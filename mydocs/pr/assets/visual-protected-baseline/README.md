@@ -330,3 +330,7 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 - `agri-vocational` wasm 196쪽 99.74% → 99.75%.
 
 [전쪽 검증](../issues-oldest-batch13-20261221/protected-validation.json) · [갱신 영수증](updates/issues-oldest-batch13-20261221.json).
+
+## 2026-12-22 오래된 이슈 15차 보호 기준 상향
+
+동일 원본과 한컴 Print의 Native·fresh WASM 5,264행에서 하락·누락 0행, 농업직업교육 보고서 582쪽의 두 backend 각각 99.98% → 100.00%를 확인했다. [전쪽 검증](../issues-oldest-batch15-20261222/protected-validation.json) · [갱신 영수증](updates/issues-oldest-batch15-20261222.json).

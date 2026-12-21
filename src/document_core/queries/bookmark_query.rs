@@ -9,7 +9,9 @@
 use crate::document_core::helpers::find_control_text_positions;
 use crate::document_core::{header_footer_apply_from_u8, master_page_slot, DocumentCore};
 use crate::error::HwpError;
-use crate::model::control::{Bookmark, Control, Field, FieldType, Parameter, ParameterList};
+use crate::model::control::{
+    Bookmark, Control, Field, FieldType, IndexMark, Parameter, ParameterList,
+};
 use crate::model::paragraph::{FieldRange, OrphanFieldEnd, Paragraph};
 use crate::parser::tags;
 
@@ -106,6 +108,205 @@ impl DocumentCore {
         self.shift_active_field(place, insert_idx, true);
         self.bookmark_edited(place);
         Ok(r#"{"ok":true}"#.to_string())
+    }
+
+    /// 색인 표시를 본문 또는 중첩 문단의 글자 위치에 삽입한다.
+    pub fn insert_index_mark_native(
+        &mut self,
+        sec: usize,
+        para: usize,
+        offset: usize,
+        first_key: &str,
+        second_key: &str,
+    ) -> Result<String, HwpError> {
+        self.insert_index_mark_by_path_native(sec, para, &[], offset, first_key, second_key)
+    }
+
+    pub fn insert_index_mark_by_path_native(
+        &mut self,
+        sec: usize,
+        para: usize,
+        path: &[(usize, usize, usize)],
+        offset: usize,
+        first_key: &str,
+        second_key: &str,
+    ) -> Result<String, HwpError> {
+        if first_key.trim().is_empty()
+            || [first_key, second_key]
+                .iter()
+                .any(|key| key.encode_utf16().count() > u16::MAX as usize)
+        {
+            return Err(invalid("색인 첫째 키가 비었거나 키가 너무 깁니다"));
+        }
+        let place = BookmarkPlace {
+            section: sec,
+            para,
+            cell_path: path.to_vec(),
+            header_footer: None,
+        };
+        let (list, idx) = self.bookmark_list_mut(&place)?;
+        let paragraph = list.get_mut(idx).ok_or_else(|| invalid("문단 범위 초과"))?;
+        if offset > paragraph.text.chars().count() {
+            return Err(invalid("글자 자리가 문단 끝을 넘습니다"));
+        }
+        let control = Control::IndexMark(IndexMark {
+            first_key: first_key.to_owned(),
+            second_key: second_key.to_owned(),
+        });
+        let index = insert_point_control(paragraph, offset, control, None);
+        self.shift_active_field(&place, index, true);
+        self.bookmark_edited(&place);
+        Ok(serde_json::json!({"ok": true, "controlIndex": index}).to_string())
+    }
+
+    pub fn remove_index_mark_native(
+        &mut self,
+        sec: usize,
+        para: usize,
+        offset: usize,
+    ) -> Result<String, HwpError> {
+        self.remove_index_mark_by_path_native(sec, para, &[], offset)
+    }
+
+    /// 같은 자리의 여러 색인 중 문서 순서 첫 표시 하나만 삭제한다.
+    pub fn remove_index_mark_by_path_native(
+        &mut self,
+        sec: usize,
+        para: usize,
+        path: &[(usize, usize, usize)],
+        offset: usize,
+    ) -> Result<String, HwpError> {
+        let place = BookmarkPlace {
+            section: sec,
+            para,
+            cell_path: path.to_vec(),
+            header_footer: None,
+        };
+        let (list, idx) = self.bookmark_list_mut(&place)?;
+        let paragraph = list.get_mut(idx).ok_or_else(|| invalid("문단 범위 초과"))?;
+        let positions = paragraph.control_edit_positions();
+        let Some(index) = paragraph
+            .controls
+            .iter()
+            .enumerate()
+            .position(|(i, control)| {
+                matches!(control, Control::IndexMark(_)) && positions.get(i) == Some(&offset)
+            })
+        else {
+            return Ok(r#"{"ok":false,"error":"해당 위치에 색인 표시가 없습니다."}"#.to_string());
+        };
+        remove_point_control(paragraph, index)?;
+        self.shift_active_field(&place, index, false);
+        self.bookmark_edited(&place);
+        Ok(r#"{"ok":true}"#.to_string())
+    }
+
+    /// 저장된 색인 표시와 실제 글자 위치를 문서 순서로 조회한다. page는 0 기반이다.
+    pub fn get_index_marks_native(&self) -> Result<String, HwpError> {
+        let mut marks = Vec::new();
+        for (sec, section) in self.document.sections.iter().enumerate() {
+            for (para, paragraph) in section.paragraphs.iter().enumerate() {
+                let place = BookmarkPlace {
+                    section: sec,
+                    para,
+                    cell_path: Vec::new(),
+                    header_footer: None,
+                };
+                self.index_marks_in_paragraph(paragraph, &place, &mut marks);
+            }
+            for (slot, master) in section.section_def.master_pages.iter().enumerate() {
+                for (para, paragraph) in master.paragraphs.iter().enumerate() {
+                    let place = BookmarkPlace {
+                        section: sec,
+                        para,
+                        cell_path: Vec::new(),
+                        header_footer: Some(BookmarkHeaderFooter {
+                            is_header: false,
+                            apply_to: crate::document_core::MASTER_PAGE_APPLY_BASE + slot as u8,
+                        }),
+                    };
+                    self.index_marks_in_paragraph(paragraph, &place, &mut marks);
+                }
+            }
+        }
+        Ok(serde_json::Value::Array(marks).to_string())
+    }
+
+    fn index_marks_in_paragraph(
+        &self,
+        paragraph: &Paragraph,
+        place: &BookmarkPlace,
+        marks: &mut Vec<serde_json::Value>,
+    ) {
+        let positions = paragraph.control_edit_positions();
+        for (index, control) in paragraph.controls.iter().enumerate() {
+            if let Control::IndexMark(mark) = control {
+                let offset = positions.get(index).copied().unwrap_or(0);
+                let rect = if place.header_footer.is_some() {
+                    None
+                } else if place.cell_path.is_empty() {
+                    self.get_cursor_rect_native(place.section, place.para, offset)
+                        .ok()
+                } else {
+                    self.get_cursor_rect_by_path_native(
+                        place.section,
+                        place.para,
+                        &Self::format_path_json(&place.cell_path),
+                        offset,
+                    )
+                    .ok()
+                };
+                let page = rect
+                    .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
+                    .and_then(|rect| rect.get("pageIndex").and_then(serde_json::Value::as_u64))
+                    .or_else(|| {
+                        if place.header_footer.is_some() || !place.cell_path.is_empty() {
+                            return None;
+                        }
+                        let pages = self
+                            .find_pages_for_paragraph(place.section, place.para)
+                            .ok()?;
+                        match pages.as_slice() {
+                            [only] => Some(u64::from(*only)),
+                            _ => None,
+                        }
+                    });
+                marks.push(serde_json::json!({
+                    "sec": place.section, "para": place.para, "offset": offset,
+                    "firstKey": mark.first_key, "secondKey": mark.second_key,
+                    "page": page, "controlIndex": index, "place": place,
+                }));
+            }
+            for (cell, area, children) in child_lists(control) {
+                for (inner, child) in children.iter().enumerate() {
+                    let mut child_place = place.clone();
+                    if place.cell_path.is_empty()
+                        && place.header_footer.is_none()
+                        && matches!(area, "header" | "footer")
+                    {
+                        let (is_header, apply_to) = match control {
+                            Control::Header(header) => (true, header.apply_to),
+                            Control::Footer(footer) => (false, footer.apply_to),
+                            _ => unreachable!(),
+                        };
+                        if self.find_header_footer_control(place.section, is_header, apply_to)
+                            == Some((place.para, index))
+                        {
+                            child_place.para = inner;
+                            child_place.header_footer = Some(BookmarkHeaderFooter {
+                                is_header,
+                                apply_to: crate::document_core::header_footer_apply_to_u8(apply_to),
+                            });
+                        } else {
+                            child_place.cell_path.push((index, cell, inner));
+                        }
+                    } else {
+                        child_place.cell_path.push((index, cell, inner));
+                    }
+                    self.index_marks_in_paragraph(child, &child_place, marks);
+                }
+            }
+        }
     }
 
     /// `addBlockBookmark`: 주소 문단의 `start`부터 같은 문단 목록의 `end_para` 문단 `end`까지를
@@ -267,7 +468,7 @@ impl DocumentCore {
         let (list, idx) = self.bookmark_list_mut(place)?;
         let paragraph = list.get(idx).ok_or_else(|| invalid("문단 범위 초과"))?;
         match paragraph.controls.get(ctrl_idx) {
-            Some(Control::Bookmark(_)) => remove_point_bookmark(&mut list[idx], ctrl_idx)?,
+            Some(Control::Bookmark(_)) => remove_point_control(&mut list[idx], ctrl_idx)?,
             Some(Control::Field(field)) if field.field_type == FieldType::Bookmark => {
                 let field_id = field.field_id;
                 let closed = paragraph
@@ -527,7 +728,7 @@ impl DocumentCore {
                 "셀 누름틀 편집을 끝낸 뒤 책갈피를 삭제하세요.".into(),
             ));
         }
-        remove_point_bookmark(paragraph, ctrl_idx)?;
+        remove_point_control(paragraph, ctrl_idx)?;
         if let Some(active) = self.active_field.as_mut() {
             if active.section_idx == sec
                 && active.para_idx == para
@@ -902,30 +1103,37 @@ fn crosses(
 
 /// 문단의 글자 자리에 보통 책갈피를 넣고 그 컨트롤 번호를 돌려준다. 같은 자리의 개체·각주 뒤에 든다.
 fn insert_point_bookmark(paragraph: &mut Paragraph, char_offset: usize, name: &str) -> usize {
-    let insert_idx = find_control_insert_index(paragraph, char_offset);
-    paragraph.controls.insert(
-        insert_idx,
+    insert_point_control(
+        paragraph,
+        char_offset,
         Control::Bookmark(Bookmark {
-            name: name.to_string(),
+            name: name.to_owned(),
         }),
-    );
-    // CTRL_DATA 레코드 생성 (ParameterSet: 책갈피 이름)
-    let ctrl_data = build_bookmark_ctrl_data(name);
+        Some(build_bookmark_ctrl_data(name)),
+    )
+}
+
+/// 본문의 글자를 소비하지 않는 8유닛 표지 컨트롤 삽입.
+fn insert_point_control(
+    paragraph: &mut Paragraph,
+    char_offset: usize,
+    control: Control,
+    ctrl_data: Option<Vec<u8>>,
+) -> usize {
+    let insert_idx = find_control_insert_index(paragraph, char_offset);
+    paragraph.controls.insert(insert_idx, control);
     if paragraph.ctrl_data_records.len() >= insert_idx {
-        paragraph
-            .ctrl_data_records
-            .insert(insert_idx, Some(ctrl_data));
+        paragraph.ctrl_data_records.insert(insert_idx, ctrl_data);
     }
-    // 책갈피도 스트림에서 8유닛을 차지한다. 글자별 배열에 항목을 끼우지 않고 뒤 글자와
-    // 같은 축의 참조를 함께 민다. 삭제와 같은 이유로 저장 줄 경계는 새 조판 결과를 쓴다.
+    // 원시 스트림과 같은 축의 참조를 함께 옮기고 현재 조판에서 새 줄 경계를 구한다.
     paragraph.shift_for_inline_control_insert(insert_idx, char_offset);
     paragraph.char_count += 8;
     paragraph.stored_text_partition_dirty = true;
     insert_idx
 }
 
-/// 문단의 보통 책갈피 하나를 그 8유닛 자리와 함께 지운다.
-fn remove_point_bookmark(paragraph: &mut Paragraph, ctrl_idx: usize) -> Result<(), HwpError> {
+/// 문단의 점 표지를 그 8유닛 자리와 함께 지운다.
+fn remove_point_control(paragraph: &mut Paragraph, ctrl_idx: usize) -> Result<(), HwpError> {
     // 글자별 배열에서 컨트롤 번호의 항목을 빼면 글자 하나의 원시 좌표가 사라진다.
     // 변경 전에 8유닛 슬롯 위치를 확인하고 같은 축의 참조를 함께 당긴다.
     let start = bookmark_raw_start(paragraph, ctrl_idx)?;

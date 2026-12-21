@@ -23,10 +23,12 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
 import { unsupportedHwpJsonControls } from './hwpjson-paste-guard';
-import { sanitizeOfficeHtmlForCore } from './office-html-sanitize';
+import { prepareOfficeHtmlForCore } from './office-html-sanitize';
+import { userSettings } from '@/core/user-settings';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
+import { insertFootnoteText } from './input-handler-text';
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -1155,6 +1157,14 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       e.preventDefault();
       this.cursor.moveToParagraphEdgeInFn(e.key === 'Home' ? -1 : 1);
       this.updateCaret();
+      return;
+    }
+
+    // Tab은 각주·미주 내의 일반 문자 입력이며 브라우저 포커스를 이동시키지 않는다.
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (e.shiftKey) return;
+      insertFootnoteText.call(this, '\t');
       return;
     }
 
@@ -2331,7 +2341,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
 
 /** jb: 외부 HTML 붙여넣기 본체 — 코어 정리 → pasteHtml → 실패 시 text/plain 폴백. */
 function pasteExternalHtml(this: any, html: string, text: string, hasSelection: boolean): void {
-  const htmlForCore = sanitizeOfficeHtmlForCore(html);
+  const htmlForCore = prepareOfficeHtmlForCore(html, userSettings.getAll().import.defaultHtmlTableBorder);
   console.debug(`[paste] HTML 붙여넣기 시작: 원본 ${html.length}자 → 정리 ${htmlForCore.length}자, img ${(htmlForCore.match(/<img\b/gi) ?? []).length}개`);
   let htmlPasted = false;
   let selectionConsumed = false;

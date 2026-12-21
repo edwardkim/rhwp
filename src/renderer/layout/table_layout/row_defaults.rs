@@ -34,4 +34,25 @@ impl LayoutEngine {
             400
         }
     }
+
+    /// 편집에서 행을 다시 풀 때만 병합 셀로만 덮인 행의 100HU 최소 높이를 적용한다.
+    /// 이 하한은 rowspan 제약을 풀기 전에 넣고, 셀의 요구가 더 크면 그 값을 사용한다.
+    /// 기존 저장 표의 실제 0HU 행은 보존한다 (#8755).
+    pub(crate) fn seed_reflowed_span_row_floors(
+        table: &Table,
+        row_heights: &mut [f64],
+        content_floors: &mut [f64],
+        dpi: f64,
+    ) {
+        if !table.has_reflowed_cell_text() {
+            return;
+        }
+        let minimum = crate::renderer::hwpunit_to_px(100, dpi);
+        for (row, (height, floor)) in row_heights.iter_mut().zip(content_floors).enumerate() {
+            if Self::unresolved_row_default_hu(table, row) == 0 {
+                *height = height.max(minimum);
+                *floor = floor.max(minimum);
+            }
+        }
+    }
 }

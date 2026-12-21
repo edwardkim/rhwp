@@ -1881,15 +1881,20 @@ HWP 문서를 HWPX(ZIP+XML)로 변환 저장. `convert`(배포용 해제)와 별
 - 출력 생략 시 입력과 같은 폴더에 `<입력 stem>.hwpx`. 입력==출력 경로면 거부(원본 보호).
 - `--verify` — 변환 후 산출물을 재파싱하여 원본 IR과 산출물 IR 차이를 검출한다.
   차이가 있으면 산출물은 남기고 종료 코드 3으로 실패한다.
+  `imageAssets`는 저장본 그림의 manifest ID와 ZIP 자산을 별도로 검사한다.
+  `embeddedReferences`, `externalReferences`, `placeholderReferences`는 참조의 종류별 건수이며
+  `unresolvedReferences`는 해소되지 않은 참조 ID의 목록이다. 원본에서 이미 빠진 그림도
+  진단하며, IR 동일성 및 종료 코드 계약은 유지한다.
 - `--verify-pages` — 변환 전/후 렌더 페이지 수를 비교한다.
   불일치하면 산출물은 남기고 종료 코드 4로 실패한다.
 - `--output-password <값>` / `--output-password-stdin` — 출력 HWPX의 ODF encryption-data와
   AES-256-CBC/PBKDF2 보호를 설정한다.
 - `--json` (#3596): 변환·검증 봉투를 stdout 순수 JSON 으로.
-  `{"schemaVersion":"1.0","source","output","format":"hwpx","bytes","verify","verifyPages"}`
+  `{"schemaVersion":"1.0","source","output","format":"hwpx","bytes","verify","verifyPages","imageAssets"}`
   — `verify`/`verifyPages` 는 해당 옵션을 준 경우에만 객체(`{identical,diffCount}` /
   `{before,after,identical}`), 아니면 `null`. **종료 코드 계약은 무변경**: 차이가
   검출되면 봉투를 낸 뒤 exit 3/4 로 끝난다(`ir-diff --json` 과 같은 "판정은 데이터" 규약).
+  `imageAssets`는 `--verify`를 준 경우에만 진단 객체가 되고 검사 실패 시 `error`를 제공한다.
   재파싱 실패는 판정 불가이므로 stdout 을 비우고 기존 코드로 끝난다.
   `convert` 는 이 옵션을 받지 않는다(구현 없는 침묵 수용 방지, exit 2).
 - 더 넓은 시각 정합은 `tools/roundtrip_fidelity_harness.py` 또는 `render-diff`로 별도 대조한다.

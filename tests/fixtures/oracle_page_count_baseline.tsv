@@ -127,9 +127,13 @@ samples/chart/원형/쪼개진원형.hwp	1	1
 samples/chart/원형/쪼개진원형.hwpx	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwp	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwpx	1	1
+# 검증한 과거 경로: pdf/docs103/notice-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs103/notice.hwp	1	1
 # 검증한 과거 경로: pdf/docs1169/spectrum-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/docs1167/cabinet.hwpx	3	3
 samples/docs1169/spectrum.hwp	5	5
+# 검증한 과거 경로: pdf/docs20/receipt-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs20/receipt.hwp	2	2
 # 검증한 과거 경로: pdf/docs462/consent-2022.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/docs462/consent.hwp	1	1
 samples/draw-group.hwp	1	1
@@ -1053,3 +1057,19 @@ samples/issue8320/hancom-affect-spacing-135.hwpx	1	1
 samples/issue8322/cell-floating-table.hwpx	1	1
 # 검증한 과거 경로: pdf/issue8323/nested-group-textbox-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue8323/nested-group-textbox.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10425/s29-emptyrow-two-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10425/s29-emptyrow-two.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10425/s29-merged-big-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10425/s29-merged-big.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10498/repro_split_eq-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10498/repro_split_eq.hwp	3	3
+# 검증한 과거 경로: pdf/issue10577/ip_statistics_final_report-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10577/ip_statistics_final_report.hwp	202	202
+# 검증한 과거 경로: pdf/issue7857/hancom-origin-mixed-lines-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7857/hancom-origin-mixed-lines.hwpx	5	5
+# 검증한 과거 경로: pdf/issue8114/serializer-visible-source-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8114/serializer-visible-source.hwp	1	1
+# 검증한 과거 경로: pdf/issue8423/30396-childcare-leave-recommendation-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8423/30396-childcare-leave-recommendation.hwp	25	25
+# 검증한 과거 경로: pdf/issue9389/three-tac-tables-one-stored-line-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9389/three-tac-tables-one-stored-line.hwpx	2	2

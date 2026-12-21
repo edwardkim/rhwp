@@ -76,3 +76,37 @@ export function sanitizeOfficeHtmlForCore(html: string): string {
   }
   return out;
 }
+
+/** 테두리 없음의 명시적 지정도 포함한다. collapse와 spacing은 선의 지정이 아니다. */
+const BORDER_DECLARATION = /(?:^|[;{])\s*border(?:-(?!collapse\b|spacing\b)[\w-]+)?\s*:/i;
+
+/** 외부 HTML 표의 테두리 미지정 시 선택적으로 한컴 표 기본 실선을 적용한다. */
+export function prepareOfficeHtmlForCore(html: string, defaultTableBorder: boolean): string {
+  const sanitized = sanitizeOfficeHtmlForCore(html);
+  if (!defaultTableBorder || !/<table\b/i.test(sanitized)) return sanitized;
+
+  // 코어가 제거하는 스타일시트에도 명시적 테두리가 있을 수 있다.
+  // CSS의 우선순위를 임의로 바꾸지 않도록 이 경우 보정을 생략한다.
+  const styleBlocks = html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi);
+  for (const [, css] of styleBlocks) {
+    if (BORDER_DECLARATION.test(css)) return sanitized;
+  }
+
+  // 템플릿의 내용은 문서에 붙이지 않으므로 외부 리소스나 스크립트를 실행하지 않는다.
+  const template = document.createElement('template');
+  template.innerHTML = sanitized;
+  let changed = false;
+  for (const table of template.content.querySelectorAll('table')) {
+    const members = [table, ...table.querySelectorAll('thead,tbody,tfoot,tr,td,th,col,colgroup')]
+      .filter(element => element.closest('table') === table);
+    if (members.some(element => element.hasAttribute('border') ||
+        element.hasAttribute('frame') || element.hasAttribute('rules') ||
+        BORDER_DECLARATION.test(element.getAttribute('style') ?? ''))) continue;
+    for (const cell of members.filter(element => element.matches('td,th'))) {
+      const style = cell.getAttribute('style') ?? '';
+      cell.setAttribute('style', `${style};border:0.12mm solid #000000;`);
+      changed = true;
+    }
+  }
+  return changed ? template.innerHTML : sanitized;
+}

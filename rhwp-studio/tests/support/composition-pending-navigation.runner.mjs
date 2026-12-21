@@ -35,11 +35,15 @@ const bodyText = 'x'.repeat(36) + ' alpha beta' + 'x'.repeat(33);
 const rect = { pageIndex: 0, x: 100, y: 100, height: 12 };
 
 function createHandler(mode = 'body') {
-  const calls = { bodyNavigation: [], commands: [], barriers: [], hfInserts: [], selectionUpdates: 0, scrollTop: 100 };
+  const calls = { bodyNavigation: [], commands: [], barriers: [], hfInserts: [], fnInserts: [], selectionUpdates: 0, scrollTop: 100 };
   const wasm = {
     insertTextInHeaderFooter(_sec, _isHeader, _applyTo, para, offset, inserted) {
       calls.hfInserts.push({ para, offset, inserted });
       return JSON.stringify({ charOffset: offset + inserted.length });
+    },
+    insertTextInFootnote(_sec, _para, _ctrl, para, offset, inserted) {
+      calls.fnInserts.push({ para, offset, inserted });
+      return { charOffset: offset + inserted.length };
     },
     navigateNextEditable(sec, para, offset, delta) {
       calls.bodyNavigation.push({ sec, para, offset, delta });
@@ -239,13 +243,16 @@ for (const mode of ['header', 'footnote']) {
   assert.equal(state.cursor.isInFootnote(), false);
 }
 
-// 일반 키보드 경로가 소비하지 않는 키는 재생 여부만으로 native 기본 동작을 막지 않는다.
-for (const mode of ['footnote']) {
-  const state = createHandler(mode);
-  commitWithKey(state, 'Tab', {}, { handled: false });
+// 각주 Tab도 조합 종료 후 한 번만 넣고 본문의 캐럿 위치를 보존한다.
+{
+  const state = createHandler('footnote');
+  commitWithKey(state, 'Tab');
+  assert.deepEqual(state.calls.fnInserts, [{ para: 0, offset: 5, inserted: '\t' }]);
+  assert.equal(state.cursor.fnCharOffset, 6);
   assert.deepEqual(state.cursor.getPosition(), BODY_POSITION);
   assert.equal(state.calls.commands.filter(operation => operation.kind === 'command').length, 0);
 }
+// 일반 키보드 경로가 소비하지 않는 키는 native 기본 동작을 보존한다.
 for (const mode of ['body', 'header', 'footnote']) {
   for (const key of ['PageUp', 'PageDown']) {
     const state = createHandler(mode);

@@ -1,0 +1,78 @@
+{
+  "key": "spec13",
+  "backend": "wasm",
+  "input": {
+    "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+    "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+    "bytes": 342528
+  },
+  "pdf": {
+    "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+    "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+    "bytes": 830986
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 71,
+  "minimum": "99.92",
+  "render_source": "a2d03fbf4bd7ff47914331caf9840efda774e60f",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 구형 HWP5 글머리표 없음. sample16 수식은 baseline 67인 분수이며 최종 추정 적분 조건에 해당하지 않음.",
+  "font_program_count": 11,
+  "font_programs": [
+    {
+      "filename": "RHWPOldHangul-Regular.woff2",
+      "sha256": "1a45a61e9a320c1bc62ca1401f7b23ceffffe8133dc2a9650ad4e12524f8dcab"
+    },
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "HYGTRE_MAC.TTF",
+      "sha256": "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0"
+    },
+    {
+      "filename": "HanSantteutDotum-Bold.ttf",
+      "sha256": "b7c90dadfc6459cba605d8556ac281bc205141c5e58c51b6d9fa9e8c5f78c5bc"
+    },
+    {
+      "filename": "HanSantteutDotum-Regular.ttf",
+      "sha256": "423874746eb96c13b5255599135447312ed50c624d252eea1c6f3c67a83b681d"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "filename": "HDOTUM.TTF",
+      "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+    },
+    {
+      "filename": "wingding.ttf",
+      "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+    }
+  ],
+  "font_supply_sha256": "c701deabca360ebe8475230147e6b9d55adc15bfd8f773f1db77fd69e2d617bb",
+  "binary_sha256": "727da57ea11c1fd2b8181d06f928b36fbe069560a44b11c7891d2eeae8b5d269",
+  "run_manifest_sha256": "693e71f6828a94a67cbff59b157a78a696b6548260ed21a1df29f03d6060a63a",
+  "silhouette_manifest_sha256": "43c5bbb2447a5c0106f2a718558af3d27fc746cc370c5f96812212a04e68f64f",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/wasm/spec13.tsv",
+  "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

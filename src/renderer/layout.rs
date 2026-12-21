@@ -4662,7 +4662,7 @@ pub(crate) use text_measurement::{
     estimate_text_width_unrounded, estimate_text_width_unrounded_with_storage,
     extract_tab_leaders_with_extended, find_next_tab_stop, hancom2024_resupplies_glyph,
     hancom_regenerated_space_width, has_hft_bold_tracking, is_cjk_char, is_halfwidth_cjk_quote,
-    is_hancom2024_hcr_supplied_glyph, is_ideographic_variation_pair,
+    is_hancom2024_hcr_supplied_glyph, is_hancom_print_glyph_zero, is_ideographic_variation_pair,
     is_ideographic_variation_selector, is_orphan_ideographic_variation_selector,
     kopub_declared_space_em, kopub_space_advance_em, line_break_text_width,
     resolved_letter_spacing, resolved_to_text_style, split_into_clusters,

@@ -6673,6 +6673,12 @@ impl LayoutEngine {
             }
         }
 
+        Self::seed_reflowed_span_row_floors(
+            table,
+            &mut row_heights,
+            &mut content_row_floor,
+            self.dpi,
+        );
         let initial_span_rows = row_heights.clone();
         let mut span_content_requirements = Vec::new();
         // 2단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
@@ -7543,20 +7549,12 @@ impl LayoutEngine {
         {
             return Some(0.0);
         }
-        let [para] = cell.paragraphs.as_slice() else {
-            return None;
-        };
-        let [line] = para.line_segs.as_slice() else {
-            return None;
-        };
-        let style = styles.para_styles.get(para.para_shape_id as usize)?;
-        if !profile.hwpx_stored_layout()
-            || line.vertical_pos <= 0
-            || crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi) != line.vertical_pos
-        {
+        if !profile.hwpx_stored_layout() && !profile.hwp5_stored_pagination_layout() {
             return None;
         }
-        let height = crate::renderer::float_placement::stored_picture_only_cell_height_hu(cell)?;
+        let height = crate::renderer::float_placement::stored_picture_with_lead_height_hu(
+            cell, styles, self.dpi,
+        )?;
         let slack = (inner_height - hwpunit_to_px(height, self.dpi)).max(0.0);
         Some(match alignment {
             VerticalAlign::Top => 0.0,
@@ -16145,8 +16143,10 @@ content_cell_y + pad_top + match cell.vertical_align {
             cell.row_span > 1
                 && eu > su
                 && eu < len
-                && crate::renderer::float_placement::stored_picture_cell_content_end_hu(cell)
-                    .is_some()
+                && crate::renderer::float_placement::stored_picture_cell_content_end_hu(
+                    cell, styles, self.dpi,
+                )
+                .is_some()
         })
     }
 
@@ -16238,7 +16238,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                     || (cell.row_span > 1
                         && eu > su
                         && crate::renderer::float_placement::stored_picture_cell_content_end_hu(
-                            cell,
+                            cell, styles, self.dpi,
                         )
                         .is_some()
                         && picture_band_height.is_some_and(|band| {
@@ -16515,7 +16515,8 @@ content_cell_y + pad_top + match cell.vertical_align {
         {
             return None;
         }
-        let source = crate::renderer::float_placement::stored_picture_cell_flow(cell)?;
+        let source =
+            crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)?;
         let units = self.cell_units(cell, table, styles);
         let (start, end) = cut.unwrap_or((0, units.len()));
         let (start, end) = (start.min(units.len()), end.min(units.len()));
@@ -21618,7 +21619,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .borrow()
                 .cell_frame_reflowed(table, cell)
         {
-            if let Some(flow) = crate::renderer::float_placement::stored_picture_cell_flow(cell) {
+            if let Some(flow) =
+                crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)
+            {
                 // 다음 저장 앵커까지의 전진량은 이미 그림과 빈 줄을 함께 담는다.
                 // 내용·그림 소유 유닛은 유지하고 같은 공간을 다시 더한 몫만 회수한다.
                 for (pi, para) in cell.paragraphs.iter().enumerate() {

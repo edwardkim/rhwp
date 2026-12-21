@@ -12048,6 +12048,68 @@ impl HwpDocument {
         self.core.get_bookmarks_native().map_err(|e| e.into())
     }
 
+    /// 문서의 색인 표시를 나열한다. page는 0 기반이며 반복 영역에는 null을 반환한다.
+    #[wasm_bindgen(js_name = getIndexMarks)]
+    pub fn get_index_marks(&self) -> Result<String, JsValue> {
+        self.core.get_index_marks_native().map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = insertIndexMark)]
+    pub fn insert_index_mark(
+        &mut self,
+        sec: usize,
+        para: usize,
+        offset: usize,
+        first_key: &str,
+        second_key: &str,
+    ) -> Result<String, JsValue> {
+        self.core
+            .insert_index_mark_native(sec, para, offset, first_key, second_key)
+            .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = insertIndexMarkByPath)]
+    pub fn insert_index_mark_by_path(
+        &mut self,
+        sec: usize,
+        para: usize,
+        path_json: &str,
+        offset: usize,
+        first_key: &str,
+        second_key: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.core
+            .insert_index_mark_by_path_native(sec, para, &path, offset, first_key, second_key)
+            .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = removeIndexMark)]
+    pub fn remove_index_mark(
+        &mut self,
+        sec: usize,
+        para: usize,
+        offset: usize,
+    ) -> Result<String, JsValue> {
+        self.core
+            .remove_index_mark_native(sec, para, offset)
+            .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = removeIndexMarkByPath)]
+    pub fn remove_index_mark_by_path(
+        &mut self,
+        sec: usize,
+        para: usize,
+        path_json: &str,
+        offset: usize,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.core
+            .remove_index_mark_by_path_native(sec, para, &path, offset)
+            .map_err(Into::into)
+    }
+
     /// 문서 구조(개요/조문) 트리를 JSON으로 반환 (사이드바 목차 네비게이션용)
     ///
     /// `mode`: `"auto"` | `"outline"` | `"clause"` (인식 불가 시 `auto`).

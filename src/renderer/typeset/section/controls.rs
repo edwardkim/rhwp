@@ -461,20 +461,22 @@ impl TypesetEngine {
                                 continue;
                             }
                         }
-                        let routed =
-                            if crate::renderer::pagination::is_routable_anchored_picture_or_shape(
-                                ctrl,
-                            ) {
-                                crate::renderer::pagination::find_inline_control_target_page(
-                                    &st.pages,
-                                    &st.current_items,
-                                    para_idx,
-                                    ctrl_idx,
-                                    para,
-                                )
-                            } else {
-                                None
-                            };
+                        let routed = match ctrl {
+                            // 수식의 원시 제어 슬롯을 저장/재조판 줄 경계에 투영한다.
+                            // ComposedParagraph.inline_controls의 line_index는 모든
+                            // 개체가 0인 미계산 값이므로 실제 소유 줄로 쓸 수 없다.
+                            Control::Equation(eq) if eq.common.treat_as_char => {
+                                crate::renderer::pagination::find_inline_control_target_page_with_storage(
+                                    &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
+                                )?
+                            }
+                            _ if crate::renderer::pagination::is_routable_anchored_picture_or_shape(ctrl) => {
+                                crate::renderer::pagination::find_inline_control_target_page_with_storage(
+                                    &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
+                                )?
+                            }
+                            _ => None,
+                        };
                         let item = PageItem::Shape {
                             para_index: para_idx,
                             control_index: ctrl_idx,

@@ -1,0 +1,143 @@
+{
+  "summary": {
+    "compared_pages": 3,
+    "average_silhouette_raw_match_percent": 99.85527,
+    "worst_silhouette_raw_match_percent": 99.56581,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 98.41436,
+    "worst_pixel_match_percent": 97.17489,
+    "average_ink_match_percent": 53.31343,
+    "worst_ink_match_percent": 47.55246,
+    "average_visual_accuracy_proxy_percent": 53.31343,
+    "worst_visual_accuracy_proxy_percent": 47.55246,
+    "average_tolerant_content_match_percent": 99.85527,
+    "worst_tolerant_content_match_percent": 99.56581,
+    "worst_pages": [
+      1,
+      2,
+      3
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch15-20261222/visual-final/final-v4-tools/native/split-equation-2020/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch15-20261222/visual-final/final-v4-tools/native/split-equation-2020/pdf_png/pdf-001.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch15-20261222/10498/split-equation-2020/native/overlay/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 25168,
+      "diff_ratio": 0.0282511,
+      "pixel_match_percent": 97.17489,
+      "ink_union_pixels": 47987,
+      "ink_diff_pixels": 25168,
+      "ink_diff_ratio": 0.52447538,
+      "ink_match_percent": 47.55246,
+      "visual_accuracy_proxy_percent": 47.55246,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47987,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 2.559,
+      "max_channel_delta": 238,
+      "diff_bbox": [
+        77,
+        109,
+        716,
+        536
+      ]
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch15-20261222/visual-final/final-v4-tools/native/split-equation-2020/rhwp_png/rhwp_002.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch15-20261222/visual-final/final-v4-tools/native/split-equation-2020/pdf_png/pdf-002.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch15-20261222/10498/split-equation-2020/native/overlay/overlay_002.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 16849,
+      "diff_ratio": 0.01891302,
+      "pixel_match_percent": 98.1087,
+      "ink_union_pixels": 32244,
+      "ink_diff_pixels": 16849,
+      "ink_diff_ratio": 0.52254683,
+      "ink_match_percent": 47.74532,
+      "visual_accuracy_proxy_percent": 47.74532,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.56581,
+      "silhouette_raw_unmatched_pixels": 140,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 32244,
+      "tolerant_content_match_percent": 99.56581,
+      "mean_abs_channel_delta": 1.292,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        76,
+        602,
+        716,
+        1007
+      ]
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch15-20261222/visual-final/final-v4-tools/native/split-equation-2020/rhwp_png/rhwp_003.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch15-20261222/visual-final/final-v4-tools/native/split-equation-2020/pdf_png/pdf-003.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch15-20261222/10498/split-equation-2020/native/overlay/overlay_003.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 361,
+      "diff_ratio": 0.00040522,
+      "pixel_match_percent": 99.95948,
+      "ink_union_pixels": 1021,
+      "ink_diff_pixels": 361,
+      "ink_diff_ratio": 0.35357493,
+      "ink_match_percent": 64.64251,
+      "visual_accuracy_proxy_percent": 64.64251,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 1021,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 0.021,
+      "max_channel_delta": 91,
+      "diff_bbox": [
+        77,
+        96,
+        294,
+        109
+      ]
+    }
+  ]
+}

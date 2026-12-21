@@ -327,7 +327,7 @@ Gym은 에이전트 능력 벤치마크다. 결과만으로 한컴 조판 동등
 `edit set-cell` 은 `oldText` 때문에 `untrustedContent:true`,
 `edit fill-fields`·`replace-text` 는 `false` 다(실측).
 
-### 2-2. 전수 사전 — 352개 필드
+### 2-2. 전수 사전 — 353개 필드
 
 `capabilities` 의 `recordFields`와 그 밖의 실측·참조 필드를 합친 목록이다. `등장 명령` 은 자기서술
 기준이며, 실제 봉투에는 조건부로 더 실리는 필드가 있다(§2-5).
@@ -520,6 +520,7 @@ Gym은 에이전트 능력 벤치마크다. 결과만으로 한컴 조판 동등
 | `changedPages` | number[]\|null | **재조판 후 0 기준으로 바뀐 쪽.** `null` = 확정 불가(전체를 봐야 한다). dry-run 은 항상 `null` | `edit` 3종·`csv-to-table`·`run` |
 | `verify` | object\|null | `{identical,diffCount}` 자기검증 결과. `--verify` 를 주지 않으면 **`null`** (실측) | `run`·`export-hwpx`·`csv-to-table`·`convert`·`edit` |
 | `verifyPages` | object\|null | 쪽 수 대조 결과. `--verify-pages` 없으면 `null` | `export-hwpx`·`convert` |
+| `imageAssets` | object\|null | HWPX 그림 참조의 내장 자산 존재·외부 참조·빈 참조 개수 및 미해결 ID 목록 또는 `error`. `--verify` 없으면 `null` | `export-hwpx` |
 | `replacedCount` | number | 치환 건수. **0 이면 출력 파일을 만들지 않는다** | `edit replace-text` |
 | `overflow` | array | 넘침 보고. 빈 배열이면 안 넘쳤다. **채우기를 막지 않는다** | `edit set-cell`·`edit insert-image` |
 | `inPlace` | bool | 원본을 덮어썼나 | `edit redact` |

@@ -1,0 +1,38 @@
+{
+  "key": "seo-pic-crop-01",
+  "backend": "wasm",
+  "input": {
+    "path": "samples/pic-crop-01.hwp",
+    "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "bytes": 131072
+  },
+  "pdf": {
+    "path": "pdf/pic-crop-01-2022.pdf",
+    "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "bytes": 19211
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "a2d03fbf4bd7ff47914331caf9840efda774e60f",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 구형 HWP5 글머리표 없음. sample16 수식은 baseline 67인 분수이며 최종 추정 적분 조건에 해당하지 않음.",
+  "font_program_count": 1,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_supply_sha256": "3014401338c0270bff21d16a67a2c024d363549043a22be9c07e90daf26a1bca",
+  "binary_sha256": "727da57ea11c1fd2b8181d06f928b36fbe069560a44b11c7891d2eeae8b5d269",
+  "run_manifest_sha256": "3b9e9e7f38699664666f716fa792944c45f081bb89487f2cf0345d5e33794be0",
+  "silhouette_manifest_sha256": "fc62e47813635738881bd5178b4f6b15f7d4f13d2f7ecb009a6b23fb9bd872f6",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/wasm/seo-pic-crop-01.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

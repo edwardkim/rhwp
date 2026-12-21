@@ -1,0 +1,33 @@
+{
+  "accepted_at": "2026-12-22T03:03:05.254549+09:00",
+  "code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "previous_table_sha256": "4159dd6d767ac9a01de23fb5976d222573f1a56324b72e31fdef31d9c2c5adc2",
+  "table_sha256": "41c9dbbb56a8a2f62dde0ac5ed606cfd8d17d6c1c5ea7eceab106d931ad39087",
+  "evaluated_row_count": 5264,
+  "increased_row_count": 2,
+  "decreased_row_count": 0,
+  "unchanged_row_count": 5262,
+  "condition_evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected-validation.json",
+  "condition_evidence_sha256": "aa35b802584ea2100a8211326f551a6a0f9369b7fa58c35f7806ced319b0bc95",
+  "acceptance_basis": "동일 원본·독립 한컴 Print·글꼴 공급의 전쪽 실측과 영향 범위 확인에 따른 재사용 증적의 상승값 반영",
+  "changed_rows": [
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 582,
+      "official": "99.98",
+      "display": "100.00",
+      "delta": "0.02"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 582,
+      "official": "99.98",
+      "display": "100.00",
+      "delta": "0.02"
+    }
+  ]
+}

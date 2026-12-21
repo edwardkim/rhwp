@@ -1,0 +1,299 @@
+{
+  "tested_source": "8397026e2cd8947b60c21fa40da54c5d38563b2d",
+  "verified_base": "2edbfad2c835dbf6c030ebbe1e11f17b02ae1e60",
+  "latest_base_at_preflight": "5d51a5aed6f5a55f9de36717b80b8da9b15372bf",
+  "latest_base_change": "#10632 old Hangul search and replacement; no paths overlap current candidate; merge-tree exit 0",
+  "os": "macOS 27.3 aarch64",
+  "rustc": "1.93.1",
+  "nextest": "0.9.154",
+  "node": "24.15.0",
+  "wasm_pack": "0.15.2",
+  "regression_fonts": {
+    "coretext_system_scope_count": 504,
+    "normal_scope_count": 1635,
+    "fontconfig_system_only": true
+  },
+  "full_regression": {
+    "passed": 15793,
+    "failed": 0,
+    "skipped": 43,
+    "summary": "Summary [ 328.208s] 15793 tests run: 15793 passed (2 slow), 43 skipped",
+    "isolation": "No other cargo build or test used target/pr-review during final run.",
+    "security_samples": [
+      "samples/docs103/notice.hwp",
+      "samples/docs20/receipt.hwp",
+      "samples/issue10323/intact.hwp",
+      "samples/issue10323/missing.hwp",
+      "samples/issue10425/s29-emptyrow-two.hwpx",
+      "samples/issue10425/s29-merged-big.hwpx",
+      "samples/issue10498/repro_split_eq.hwp",
+      "samples/issue10577/ip_statistics_final_report.hwp",
+      "samples/issue7857/hancom-origin-mixed-lines.hwpx",
+      "samples/issue7857/repacked-base.hwpx",
+      "samples/issue7857/repro_mixed_lineseg.hwpx",
+      "samples/issue7857/variant_a_no_lineseg.hwpx",
+      "samples/issue7857/variant_b_p10_no_lineseg.hwpx",
+      "samples/issue7857/variant_c_without_p0_3.hwpx",
+      "samples/issue8114/serializer-visible-source.hwp",
+      "samples/issue9389/three-tac-tables-one-stored-line.hwpx",
+      "samples/issue9389/three-tac-tables-three-stored-lines.hwpx"
+    ],
+    "prior_runs": [
+      {
+        "passed": 15773,
+        "failed": 20,
+        "reason": "18 verified exam equation duplication cases, new index mark delegation guard and imageAssets document field missing; corrected in 8397026e2c."
+      },
+      {
+        "passed": 15788,
+        "failed": 5,
+        "reason": "Three CLI subprocess SIGKILL and two Kitty feature mismatches from shared CLI replacement by simultaneous Native Skia build. Final isolated regression passes all five."
+      }
+    ]
+  },
+  "focused_passed": 60,
+  "native_skia_lib_passed": 2,
+  "native_skia_modules": [
+    {
+      "module": "cli_exit_codes_native",
+      "exit": 0,
+      "passed": 3,
+      "log_sha256": "a95f83a7c9600c11b5e90b79052c37b249bd9d0f33fa82163a30f6c49d71a3e8"
+    },
+    {
+      "module": "issue_1144_native",
+      "exit": 0,
+      "passed": 1,
+      "log_sha256": "ccd32134505d9b1dc4ca90e391cf86486200b5ef8c174bb6cb9af7b5c532a5c4"
+    },
+    {
+      "module": "issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "passed": 2,
+      "log_sha256": "f79fd542b28c417129e947f408ae44d9bd37de0bd0833c4fc39d2c21f10df090"
+    },
+    {
+      "module": "render_p37_direct_pdf_export",
+      "exit": 0,
+      "passed": 51,
+      "log_sha256": "d13dd8a327975d5a0bb273a670b3929e34e601fed2f7d81846ce90a8043984ef"
+    },
+    {
+      "module": "issue_7950_pdf_paint",
+      "exit": 0,
+      "passed": 4,
+      "log_sha256": "c2aa57620ddd794b9fdc7db8dab718e5de2c7f5f1dc15acffa43997fa9516796"
+    },
+    {
+      "module": "issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "passed": 1,
+      "log_sha256": "d4396e2e612b57ea73940437d81dd9612391f034e497d2bafcd9aa5a6377e8f9"
+    },
+    {
+      "module": "issue_2292_chart_png_clip",
+      "exit": 0,
+      "passed": 1,
+      "log_sha256": "b2df63ec58f14557efbef417a6bbff9aa4324377660912c3a8e7d47c63579b49"
+    },
+    {
+      "module": "issue_2293_chart_png_text",
+      "exit": 0,
+      "passed": 2,
+      "log_sha256": "af031b26fe91b78542345289fc55d46fb48cfbd6773597b459d36e1771b27a7a"
+    },
+    {
+      "module": "issue_7820_sixel_contract",
+      "exit": 0,
+      "passed": 7,
+      "log_sha256": "4c3250ad70e7b5b02ab3c5fd5c0984685765e537d5aba8047b4cd11d282e32e3"
+    },
+    {
+      "module": "issue_8150_kitty_contract",
+      "exit": 0,
+      "passed": 8,
+      "log_sha256": "d7d214a984dafb9d585b4d8cc0e8a99d171ba135f8fb0f201253c4e33ada7612"
+    },
+    {
+      "module": "issue_4961_font_decision_trace",
+      "exit": 0,
+      "passed": 12,
+      "log_sha256": "074744907da03a406d951d5ef8aa142f134d1c9684f6e5a64ab4aa6aedcc2f9a"
+    },
+    {
+      "module": "issue_7902_original_frame_and_content",
+      "exit": 0,
+      "passed": 7,
+      "log_sha256": "2bc1770343695de286735cfa6a3dddca8ccff523722a55dfceb0e1fa9bdf05d4"
+    },
+    {
+      "module": "issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "passed": 4,
+      "log_sha256": "6958f1784a8c3fe974c0bb950780a476f5195571f01d50b23faec0f5754335e5"
+    },
+    {
+      "module": "native_fractional_glyph_origin",
+      "exit": 0,
+      "passed": 7,
+      "log_sha256": "d2d1151e7c2cefbd4c7be9c2156acc4df37cedce4aac95d8ba27765817e6d981"
+    },
+    {
+      "module": "skia_native_glyph_replay",
+      "exit": 0,
+      "passed": 26,
+      "log_sha256": "082878a28fe5674f7ba215ab01ea7a5ad65565ec885ee9b0ab9611e26cbc570c"
+    },
+    {
+      "module": "issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "passed": 2,
+      "log_sha256": "4bdc0eb053b9c8fd37f98bbafb053a90a3bbbf00040275bba9225ad6a4f16611"
+    },
+    {
+      "module": "issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "passed": 9,
+      "log_sha256": "866d4c6b222bdc2f4d15c683be585f60879862fe7fbf94ae1e07765e563c53fd"
+    },
+    {
+      "module": "issue_8153_symbol_fallback",
+      "exit": 0,
+      "passed": 2,
+      "log_sha256": "ebb8c11f8c306144f1dbbd2954ebf01524ee35b68c6aead3ee1bd75160d227eb"
+    },
+    {
+      "module": "issue_536_native_region_cache",
+      "exit": 0,
+      "passed": 48,
+      "log_sha256": "f4cdaebeeca6a31126be64b4198af897f38c48f0ece3abdc057ee00e1002cb0d"
+    },
+    {
+      "module": "skia_region_plan",
+      "exit": 0,
+      "passed": 10,
+      "log_sha256": "dd166b1c21c2adb4c70e816c8fcbac3b05febb73ca0f8d4c752702e2fecd2135"
+    },
+    {
+      "module": "skia_host_surface",
+      "exit": 0,
+      "passed": 13,
+      "log_sha256": "4d2c9ba2ba12dab9079db77f0f54fdc03e280b85d6caf5eb91e274c5933b68eb"
+    }
+  ],
+  "studio": {
+    "passed": 3004,
+    "failed": 0,
+    "skipped": 2
+  },
+  "artifacts": {
+    "native_sha256": "cb43931bfeb73f0530109fe9577c087298b892af6073f09dba0c6870ab49b335",
+    "wasm_sha256": "6d7707e1ab07ab052940cee9a6cec7f42c4ea30bc4435981102610e0338af83e",
+    "wasm_build": "scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt (Mac local alternative)"
+  },
+  "checks": {
+    "final-v4-native-skia-lib": {
+      "exit": 0,
+      "log": "final-v4-native-skia-lib.log",
+      "sha256": "8e70ecee249895bf188e7889d68b7d1b137876f21f39c11236a723e6bccc9bd5"
+    },
+    "final-v4-fmt": {
+      "exit": 0,
+      "log": "final-v4-fmt.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final-v4-diff-check": {
+      "exit": 0,
+      "log": "final-v4-diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final-v4-clippy": {
+      "exit": 0,
+      "log": "final-v4-clippy.log",
+      "sha256": "318747674aed78721b7ca86879705c956158f1623d1c6d9022a03ed55abee530"
+    },
+    "final-v4-wasm-clippy": {
+      "exit": 0,
+      "log": "final-v4-wasm-clippy.log",
+      "sha256": "984a8b862a39d4111f8ceee4a69134f873846fecb7c648c65991cd3d3f4618e0"
+    },
+    "final-v4-workspace-clippy": {
+      "exit": 0,
+      "log": "final-v4-workspace-clippy.log",
+      "sha256": "88837e80d6c09d477de24720fa0f1df0941b14c3e13b8fa8315edc9bee709d29"
+    },
+    "final-v4-doc-test": {
+      "exit": 0,
+      "log": "final-v4-doc-test.log",
+      "sha256": "4eff9f12242c442a0ac6c3929b762129bc670fa309d768703a2eaff3cf4f2756"
+    },
+    "final-v4-release-build": {
+      "exit": 0,
+      "log": "final-v4-release-build.log",
+      "sha256": "f325671d17c1714613629091445ad06fe73eda33a21b381d81d56118fa397d7c"
+    },
+    "final-v4-release-lib": {
+      "exit": 0,
+      "log": "final-v4-release-lib.log",
+      "sha256": "c3c263a5ca9d702a2a1007a610a4919d7116195ecb5a2669e3e6784010da20dd"
+    },
+    "final-v4-workspace-build": {
+      "exit": 0,
+      "log": "final-v4-workspace-build.log",
+      "sha256": "373a76bd0ca9ab8b7df01f38261e4269e82120c809f65940a552d5e27d125578"
+    },
+    "final-v4-manifest-check": {
+      "exit": 0,
+      "log": "final-v4-manifest-check.log",
+      "sha256": "dfc1e726172f5e6cf32937e1be72ffda3fe9b38abcb2c0173259254f5f625694"
+    },
+    "final-unit-tier-check": {
+      "exit": 0,
+      "log": "final-unit-tier-check.log",
+      "sha256": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4"
+    },
+    "final-v5-native-build": {
+      "exit": 0,
+      "log": "final-v5-native-build.log",
+      "sha256": "1cdf594cfd36b3bba02a9855f8a9035a31f22ecd009e78af4b5c081190af9049"
+    },
+    "final-v5-fresh-wasm": {
+      "exit": 0,
+      "log": "final-v5-fresh-wasm.log",
+      "sha256": "2fc012534300b5feb113f157d7d944110032a5f5bf72333e1062241e6923936b"
+    },
+    "final-v5-focused-nextest": {
+      "exit": 0,
+      "log": "final-v5-focused-nextest.log",
+      "sha256": "fda52b7ccce7ee5620c17f890f317fc2c5f3b0642fc048af9233e45ce7ef7a7d"
+    },
+    "final-v5-isolated-full-nextest": {
+      "exit": 0,
+      "log": "final-v5-isolated-full-nextest.log",
+      "sha256": "c5f3863a97c0b20d39f01ae9f93948479c925436424c0352d39d6a14beb3c268"
+    },
+    "final-studio-typecheck-v2": {
+      "exit": 0,
+      "log": "final-studio-typecheck-v2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final-studio-npm-test-v2": {
+      "exit": 0,
+      "log": "final-studio-npm-test-v2.log",
+      "sha256": "801a5c8e44051f632950b408d838b64bc25fa95734145bd13ea4f3f75d42b0a1"
+    },
+    "final-10613-note-e2e-v2": {
+      "exit": 0,
+      "log": "final-10613-note-e2e-v2.log",
+      "sha256": "532483a2c80f0f26e7827e7e68836c568782b9ee61e451003d29a750b529e58b"
+    }
+  },
+  "protected_gate_python_contracts": {
+    "ci_failure_job": "https://github.com/edwardkim/rhwp/actions/runs/50884177546/job/157063675298",
+    "cause": "Protected baseline was raised while two fixed consumers still recorded its previous SHA-256. Both consumers now match the measured table and manifest.",
+    "passed": 292,
+    "failed": 0,
+    "log_sha256": "58008db1ff5a05b23944884048009530ca412949ed099125886982a23cbf65e7",
+    "rust_and_wasm_source_reused": "Only Python reference SHA and validation documentation changed."
+  }
+}

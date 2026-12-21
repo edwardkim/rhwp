@@ -167,6 +167,11 @@ impl DeviceContext {
         self.window = self.window.scale(x, y);
         self
     }
+
+    pub fn viewport_scale(mut self, x_num: i16, x_denom: i16, y_num: i16, y_denom: i16) -> Self {
+        self.window = self.window.scale_viewport(x_num, x_denom, y_num, y_denom);
+        self
+    }
 }
 
 impl DeviceContext {
@@ -275,6 +280,19 @@ pub struct Window {
     /// SetWindowExt y < 0 (Cartesian, bottom-up) — 논리 y 가 커질수록 장치에서는 위로 간다.
     /// SVG 는 top-down 이라 `to_device` 가 y 축을 뒤집는다.
     pub y_inverted: bool,
+    /// MM_ANISOTROPIC 뷰포트. `None` 이면 창 범위가 곧 장치(viewBox) 범위다.
+    /// 그림 안에 끼워 넣은 하위 메타파일은 `ScaleViewportExt` 로 뷰포트를 줄이고
+    /// 자기 창 원점·범위를 새로 둔다(MS-WMF META_SCALEVIEWPORTEXT).
+    pub viewport: Option<Viewport>,
+}
+
+/// 장치(viewBox) 좌표의 뷰포트 원점·범위.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Viewport {
+    pub origin_x: f32,
+    pub origin_y: f32,
+    pub ext_x: f32,
+    pub ext_y: f32,
 }
 
 impl Default for Window {
@@ -289,6 +307,7 @@ impl Default for Window {
             ext_explicitly_set: false,
             x_inverted: false,
             y_inverted: false,
+            viewport: None,
         }
     }
 }
@@ -320,7 +339,52 @@ impl Window {
         let dy = y - f32::from(self.origin_y);
         let dx = if self.x_inverted { -dx } else { dx };
         let dy = if self.y_inverted { -dy } else { dy };
-        (dx / self.scale_x, dy / self.scale_y)
+        let (ux, uy) = (dx / self.scale_x, dy / self.scale_y);
+        match self.viewport {
+            // 장치 = (논리 − 창 원점) × 뷰포트 범위 / 창 범위 + 뷰포트 원점.
+            // 뷰포트가 없을 때의 장치 단위는 창 범위(= 뷰포트 범위)와 같다.
+            Some(v) => {
+                let (fx, fy) = self.viewport_ratio(v);
+                (ux * fx + v.origin_x, uy * fy + v.origin_y)
+            }
+            None => (ux, uy),
+        }
+    }
+
+    fn viewport_ratio(&self, v: Viewport) -> (f32, f32) {
+        (
+            v.ext_x / f32::from(self.x.max(1)),
+            v.ext_y / f32::from(self.y.max(1)),
+        )
+    }
+
+    /// 논리 길이(글꼴 높이·펜 폭·반지름)를 장치 길이로 옮기는 배율.
+    /// 뷰포트가 없으면 1 이다 — 최상위 그림의 길이는 종전처럼 논리값을 그대로 쓴다.
+    pub fn size_factor(&self) -> (f32, f32) {
+        match self.viewport {
+            Some(v) => {
+                let (fx, fy) = self.viewport_ratio(v);
+                (fx / self.scale_x, fy / self.scale_y)
+            }
+            None => (1.0, 1.0),
+        }
+    }
+
+    /// META_SCALEVIEWPORTEXT. 처음 줄일 때의 뷰포트는 현재 창이 차지한 장치 범위다.
+    pub fn scale_viewport(mut self, x_num: i16, x_denom: i16, y_num: i16, y_denom: i16) -> Self {
+        if x_denom == 0 || y_denom == 0 {
+            return self;
+        }
+        let mut v = self.viewport.unwrap_or(Viewport {
+            origin_x: 0.0,
+            origin_y: 0.0,
+            ext_x: f32::from(self.x.max(1)),
+            ext_y: f32::from(self.y.max(1)),
+        });
+        v.ext_x = v.ext_x * f32::from(x_num) / f32::from(x_denom);
+        v.ext_y = v.ext_y * f32::from(y_num) / f32::from(y_denom);
+        self.viewport = Some(v);
+        self
     }
 
     pub fn origin(mut self, origin_x: i16, origin_y: i16) -> Self {

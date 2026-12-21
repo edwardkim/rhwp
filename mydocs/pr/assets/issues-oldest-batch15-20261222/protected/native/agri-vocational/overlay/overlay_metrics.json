@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 97.60447,
+    "worst_pixel_match_percent": 97.60447,
+    "average_ink_match_percent": 72.40376,
+    "worst_ink_match_percent": 72.40376,
+    "average_visual_accuracy_proxy_percent": 72.40376,
+    "worst_visual_accuracy_proxy_percent": 72.40376,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      582
+    ]
+  },
+  "pages": [
+    {
+      "page": 582,
+      "rhwp_png": "output/pr-review/issues-oldest-batch15-20261222/protected/final-v2-tail/native/agri-vocational/rhwp_png/rhwp_582.png",
+      "pdf_png": "output/pr-review/issues-oldest-batch15-20261222/protected/final-v2-tail/native/agri-vocational/pdf_png/pdf-582.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/agri-vocational/overlay/overlay_582.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 21341,
+      "diff_ratio": 0.02395529,
+      "pixel_match_percent": 97.60447,
+      "ink_union_pixels": 77333,
+      "ink_diff_pixels": 21341,
+      "ink_diff_ratio": 0.2759624,
+      "ink_match_percent": 72.40376,
+      "visual_accuracy_proxy_percent": 72.40376,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77333,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 2.105,
+      "max_channel_delta": 244,
+      "diff_bbox": [
+        135,
+        133,
+        657,
+        997
+      ]
+    }
+  ]
+}

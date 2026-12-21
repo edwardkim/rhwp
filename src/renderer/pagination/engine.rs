@@ -2135,14 +2135,30 @@ impl Paginator {
                         st.current_height += pic_h + margin_top + margin_bottom;
                     }
                 }
-                Control::Equation(_) => {
-                    storage.push(
-                        &mut st.current_items,
-                        PageItem::Shape {
-                            para_index: para_idx,
-                            control_index: ctrl_idx,
-                        },
-                    )?;
+                Control::Equation(eq) => {
+                    let routed = if eq.common.treat_as_char {
+                        super::find_inline_control_target_page_with_storage(
+                            &st.pages,
+                            &st.current_items,
+                            para_idx,
+                            ctrl_idx,
+                            para,
+                            storage,
+                        )?
+                    } else {
+                        None
+                    };
+                    let item = PageItem::Shape {
+                        para_index: para_idx,
+                        control_index: ctrl_idx,
+                    };
+                    if let Some(column) = routed.and_then(|(page_idx, col_idx)| {
+                        st.pages.get_mut(page_idx)?.column_contents.get_mut(col_idx)
+                    }) {
+                        storage.push(&mut column.items, item)?;
+                    } else {
+                        storage.push(&mut st.current_items, item)?;
+                    }
                 }
                 Control::Footnote(fn_ctrl) => {
                     if let Some(page) = st.pages.last_mut() {

@@ -372,13 +372,28 @@ fn stored_frame_prefix(
     }
     if start > 0 {
         // 현재 조각 바로 앞 줄을 이전 실제 페이지가 소유했고, 저장 축은 이어진다.
+        // 일부 저장 줄만 있는 HWPX에서 앞쪽 누락 줄을 복원하면 뒤의 원본
+        // 좌표가 양수 방향으로 이동한다. 이 이전 쪽에서 합성 줄을 실제로
+        // 소비해 원본의 한 쪽을 나눠 가진 경우, 새 쪽의 양수 원점을 0으로
+        // 재기준했다고 해서 뒤의 원본 reset까지 새 물리 경계로 볼 수 없다.
+        let reconstructed_prefix = st.profile.hwpx_stored_layout()
+            && para.line_segs[start].vertical_pos > position(para, start)
+            && previous_items.iter().any(|item| {
+                matches!(
+                    item,
+                    PageItem::FullParagraph { .. } | PageItem::PartialParagraph { .. }
+                ) && paragraphs
+                    .get(item.para_index())
+                    .is_some_and(crate::renderer::para_has_no_stored_line_segs)
+            });
         return (matches!(previous,
             PageItem::PartialParagraph { para_index, end_line, .. }
             if *para_index == owner && *end_line == start)
             && position(para, start) > position(para, start - 1)
             && ((0..start).any(|line| position(para, line) == 0)
-                || consumed_float_body_prefix(previous_items, para, owner, start)))
-        .then_some(StoredFramePrefix::ConsumedOnEarlierPage);
+                || consumed_float_body_prefix(previous_items, para, owner, start)
+                || reconstructed_prefix))
+            .then_some(StoredFramePrefix::ConsumedOnEarlierPage);
     }
     let before_index = owner.checked_sub(1)?;
     let before = paragraphs

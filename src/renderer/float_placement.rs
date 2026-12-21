@@ -3676,11 +3676,34 @@ fn stored_empty_square_picture_cell_frame(
     })
 }
 
+/// 그림 하나만 있는 셀의 폭 없는 첫 줄이 문단 앞 간격에 놓인 경우다.
+/// 그림은 문단 원점에서 시작하고 저장 줄은 그 안에 놓인다(#8427, #10048).
+/// 셀의 행 높이와 전체·분할 배치가 같은 기준으로 앞 간격을 해석한다.
+pub(crate) fn stored_picture_with_lead_height_hu(
+    cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let height = stored_picture_only_cell_height_hu(cell)?;
+    let para = cell.paragraphs.first()?;
+    let line = para.line_segs.first()?;
+    let before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_before;
+    (line.vertical_pos > 0 && line.vertical_pos == super::px_to_hwpunit(before, dpi))
+        .then_some(height)
+}
+
 /// 빈 그림 앵커와 뒤 문단의 저장 위치가 함께 증명하는 셀 내용 끝점.
 /// 다음 문단이 그림 바닥 뒤에서 시작하면 그 전진량에 그림이 이미 포함된다.
 /// 편집·합성 줄·겹침 허용 그림·다른 개체가 있으면 이 원본 흐름을 사용하지 않는다.
-pub(crate) fn stored_picture_cell_content_end_hu(cell: &crate::model::table::Cell) -> Option<i32> {
-    stored_picture_cell_flow(cell).map(|flow| flow.content_end_hu)
+pub(crate) fn stored_picture_cell_content_end_hu(
+    cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    stored_picture_cell_flow(cell, styles, dpi).map(|flow| flow.content_end_hu)
 }
 
 pub(crate) struct StoredPictureCellFlow {
@@ -3713,6 +3736,8 @@ impl StoredPictureCellFlow {
 
 pub(crate) fn stored_picture_cell_flow(
     cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
 ) -> Option<StoredPictureCellFlow> {
     use crate::model::paragraph::LineSeg;
     if cell.text_direction != 0 || cell.dirty_flag || cell.paragraphs.is_empty() {
@@ -3734,9 +3759,11 @@ pub(crate) fn stored_picture_cell_flow(
             || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
             || line.line_height <= 0
             || line.vertical_pos < end
-            || (index == 0 && line.vertical_pos != 0)
         {
             return None;
+        }
+        if index == 0 && line.vertical_pos != 0 {
+            stored_picture_with_lead_height_hu(cell, styles, dpi)?;
         }
         // 저장 줄이 직전 그림 끝에서 첫 그림의 전체 띠만큼 전진했다면
         // 그 줄은 첫 그림 뒤의 앵커다. 그림에 그 전진량을 다시 얹지 않는다.
@@ -3747,9 +3774,10 @@ pub(crate) fn stored_picture_cell_flow(
             signed_hwpunit(picture.common.vertical_offset)
                 .checked_add(signed_hwpunit(picture.common.height))
         });
-        let origin = if index > 0
-            && first_band
-                .is_some_and(|band| band > 0 && end.checked_add(band) == Some(line.vertical_pos))
+        let origin = if index == 0 {
+            0
+        } else if first_band
+            .is_some_and(|band| band > 0 && end.checked_add(band) == Some(line.vertical_pos))
         {
             end
         } else {
@@ -10311,6 +10339,7 @@ pub(crate) fn stored_single_column_cell_flow(
     for (pi, para) in paragraphs.iter().enumerate() {
         if para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
+            || para.stored_rows_include_hidden_guide()
             || para.line_segs.is_empty()
             || !matches!(
                 para.column_type,
@@ -10322,6 +10351,18 @@ pub(crate) fn stored_single_column_cell_flow(
         let positions = para.control_utf16_positions();
         let mut defines_band = false;
         for (ci, control) in para.controls.iter().enumerate() {
+            // 값이 문단의 실제 글자로 저장된 누름틀은 별도 줄 상자를 차지하지 않는다.
+            // 빈 필드, 개체를 감싼 필드, 숨긴 안내문까지 담은 저장 줄(#9005)은 제외한다.
+            if matches!(control, Control::Field(field)
+                if field.field_type == crate::model::control::FieldType::ClickHere)
+                && para.field_ranges.iter().any(|range| {
+                    range.control_idx == ci
+                        && range.start_char_idx < range.end_char_idx
+                        && range.inner_slot_count == 0
+                })
+            {
+                continue;
+            }
             let Control::ColumnDef(columns) = control else {
                 return None;
             };
