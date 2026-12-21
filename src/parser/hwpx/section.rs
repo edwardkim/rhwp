@@ -3159,6 +3159,7 @@ fn parse_table_cell(
                         // subList: vertAlign + textDirection 속성 파싱
                         for attr in ce.attributes().flatten() {
                             match attr.key.as_ref().as_bytes() {
+                                b"metatag" => cell.sub_list_metatag = Some(attr_str(&attr)),
                                 b"vertAlign" => {
                                     cell.vertical_align = match attr_str(&attr).as_str() {
                                         "CENTER" => VerticalAlign::Center,
@@ -3219,6 +3220,13 @@ fn parse_table_cell(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"subList" => {
+                        cell.sub_list_metatag = ce
+                            .attributes()
+                            .flatten()
+                            .find(|attr| attr.key.as_ref().as_bytes() == b"metatag")
+                            .map(|attr| attr_str(&attr));
+                    }
                     b"cellAddr" => {
                         for attr in ce.attributes().flatten() {
                             match attr.key.as_ref().as_bytes() {
