@@ -2717,6 +2717,22 @@ fn measure_scalar_advance<'a>(
                 }
             })
             .or_else(|| {
+                // #10507: 한컴 2020의 HFT 선언 굵은 HCI Poppy 슬래시는 605/1000em 전진한다.
+                // sample16 HWP2022의 S/W 제목은 같은 이름의 TTF 선언이어서
+                // 기존 전진을 사용한다. 한컴 2024 Print의 규칙도 별도로 유지한다.
+                (!style.hangul2024_layout
+                    && source_hft
+                    && !style.source_hwp3_hft_bold
+                    && style.bold
+                    && !style.italic
+                    && chars[i] == '/'
+                    && original_glyph_face
+                        .map(String::as_str)
+                        .unwrap_or_else(|| css_primary_face(measured_family))
+                        == "HCI Poppy")
+                    .then_some(0.605)
+            })
+            .or_else(|| {
                 original_glyph_face.and_then(|face| {
                     // 표시용 Unicode로 바꾸기 전의 원본 프로그램 hit를 먼저 소비한다.
                     // source 결측일 때만 기존 표시 글리프의 확인된 폭으로 내려간다.

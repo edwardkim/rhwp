@@ -18,10 +18,25 @@ fn bold_poppy_slash_preserves_original_print_advance() {
         font_size: 1000.0 * 96.0 / 7200.0,
         ratio: 90.0,
         bold: true,
+        source_font_is_hft: true,
         original_glyph_metric_family: Some("HCI Poppy".to_owned().into()),
         ..Default::default()
     };
     let positions = EmbeddedTextMeasurer.compute_char_positions("/", &style);
     let expected = style.font_size * 0.605 * 0.9;
     assert!((positions[1] - expected).abs() < 0.05);
+    let mut protected_style = style.clone();
+    protected_style.hangul2024_layout = true;
+    let modern = EmbeddedTextMeasurer.compute_char_positions("/", &protected_style);
+    assert!((modern[1] - expected).abs() > 0.05);
+    protected_style.hangul2024_layout = false;
+    protected_style.source_hwp3_hft_bold = true;
+    let hwp3 = EmbeddedTextMeasurer.compute_char_positions("/", &protected_style);
+    assert!((hwp3[1] - expected).abs() > 0.05);
+    protected_style.source_hwp3_hft_bold = false;
+    protected_style.font_family = "HCI Poppy".into();
+    protected_style.source_font_is_hft = false;
+    protected_style.source_font_is_ttf = true;
+    let supplied = EmbeddedTextMeasurer.compute_char_positions("/", &protected_style);
+    assert!((supplied[1] - expected).abs() > 0.05);
 }
