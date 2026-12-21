@@ -45,9 +45,11 @@ fn mixed_literal(name: &str) -> bool {
     matches!(bytes.len(), 2..=4)
         && bytes[1..].iter().any(u8::is_ascii_uppercase)
         && bytes.iter().any(u8::is_ascii_lowercase)
-        && ["rm", "it", "over", "bar"]
-            .iter()
-            .any(|key| name.eq_ignore_ascii_case(key))
+        && [
+            "rm", "it", "over", "bar", "bold", "atop", "hat", "sqrt", "root",
+        ]
+        .iter()
+        .any(|key| name.eq_ignore_ascii_case(key))
 }
 
 fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
@@ -93,9 +95,10 @@ fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
             _ => {}
         }
         let class = classify_command(&token.value);
-        // 독립 한컴 Print에서 혼합 대소문자의 SQRT/ROOT는 일반 문자다.
-        // 모든 대문자·소문자 및 공개 LaTeX tokenizer의 계약은 유지한다.
-        let mixed_root = class == EqCommandClass::Sqrt
+        // 현대 문서는 위의 mixed_literal에서 SqRt/RoOt를 문자로 보존하고
+        // Sqrt/Root는 명령으로 읽는다. 옛 OLE·정규화 경로의 계약은 유지한다.
+        let mixed_root = (legacy_display || normalized.is_some())
+            && class == EqCommandClass::Sqrt
             && token.value != token.value.to_ascii_uppercase()
             && token.value != token.value.to_ascii_lowercase();
         if mixed_root
@@ -113,6 +116,27 @@ fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
         }
     }
     retain_escaped_underline_brace(tokens, &chars)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{tokenize, TokenType};
+
+    #[test]
+    fn modern_document_command_case_follows_independent_print() {
+        for command in [
+            "bold", "BOLD", "atop", "ATOP", "hat", "HAT", "sqrt", "SQRT", "Sqrt", "root", "ROOT",
+            "Root",
+        ] {
+            let tokens = tokenize(&format!("{command} {{x}}"));
+            assert_eq!(tokens[0].ty, TokenType::Command, "{command}");
+        }
+        for literal in ["bOld", "bolD", "aTop", "atoP", "hAt", "haT", "SqRt", "RoOt"] {
+            let tokens = tokenize(&format!("{literal} {{x}}"));
+            assert_eq!(tokens[0].ty, TokenType::Text, "{literal}");
+            assert_eq!(tokens[0].value, literal);
+        }
+    }
 }
 
 /// escaped UNDERLINE이 표시하는 첫 여는 괄호와 실제 인자 닫힘을 함께
