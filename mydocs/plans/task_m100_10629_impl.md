@@ -2,6 +2,8 @@
 
 2026-12-22 · [이슈 #10629](https://github.com/edwardkim/rhwp/issues/10629) · [논의 #10627](https://github.com/edwardkim/rhwp/discussions/10627) · 기준 `upstream/devel` `2edbfad2c835dbf6c030ebbe1e11f17b02ae1e60`
 
+작업 브랜치는 `task/10629-old-hangul-search`다.
+
 ## 재현과 완료 조건
 
 이슈에 기록한 두 빌드의 36개 조건 중 24개에서 두 낱말을 모두 찾지 못했다. HWP·HWPX로 다시 열어도 입력 코드는 보존됐다. 동일한 본문에 두 검색어를 각각 적용하고 아래 원문 위치와 길이를 확인한다. 위치는 문단 첫 글자를 0으로 세며, 구분자는 공백을 포함한 ` / `다.
