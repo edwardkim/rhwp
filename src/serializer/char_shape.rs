@@ -9,13 +9,14 @@ use crate::model::style::CharShape;
 
 pub fn serialize_char_shape(cs: &CharShape) -> Vec<u8> {
     let mut w = ByteWriter::new();
-    write_char_shape(cs, &mut w).expect("Vec binary writer");
+    write_char_shape(cs, &mut w, false).expect("Vec binary writer");
     w.into_bytes()
 }
 
 pub(crate) fn write_char_shape<W: std::io::Write>(
     cs: &CharShape,
     w: &mut ByteWriter<W>,
+    legacy_strike_bit_one: bool,
 ) -> std::io::Result<()> {
     for &id in &cs.font_ids {
         w.write_u16(id)?;
@@ -48,7 +49,14 @@ pub(crate) fn write_char_shape<W: std::io::Write>(
     set_flag(&mut attr, 16, cs.subscript);
 
     if cs.strikethrough {
-        let style = ((attr >> 18) & 0x07).max(2);
+        let stored = (attr >> 18) & 0x07;
+        // Preserve a valid source flag. A newly enabled strike uses the existing
+        // value 2, also required when 5.0.2.4 interprets flag 1 as no strike (#8423).
+        let style = if stored == 0 || (legacy_strike_bit_one && stored == 1) {
+            2
+        } else {
+            stored
+        };
         write_field(&mut attr, 18, 3, style);
     } else {
         write_field(&mut attr, 18, 3, 0);

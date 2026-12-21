@@ -44,9 +44,9 @@ last_verified: 2026-12-12
 
 | 항목 | 내용 |
 |------|------|
-| 스펙 위치 | 표 67 (문단 리스트 헤더) |
-| 스펙 기술 | UINT32 속성 필드에서 bit 0\~2=텍스트 방향, bit 3\~4=줄바꿈, bit 5\~6=세로 정렬 |
-| 실제 구현 | 비트 위치가 **상위 16비트**에 존재: bit 16\~18=텍스트 방향, bit 19\~20=줄바꿈, bit 21\~22=세로 정렬 |
+| 스펙 위치 | revision 1.3 표 65 (문단 리스트 헤더) |
+| 스펙 기술 | INT16 문단 수 + UINT32 속성(6바이트), 속성 bit 0\~2=텍스트 방향, bit 3\~4=줄바꿈, bit 5\~6=세로 정렬 |
+| 실제 저장 및 모델 | 현대 한컴 저장본은 문단 수 슬롯 4바이트와 UINT32 속성 4바이트를 사용한다. 기존 모델이 offset 2에서 `list_attr`를 읽으므로 실제 속성의 낮은 16비트가 모델의 상위 16비트에 위치한다. 실제 속성 비트 번호는 스펙과 일치한다. |
 | 검증 방법 | `list_attr=0x00200000` (bit 21 설정) → 세로정렬=Center(1). 스펙대로 bit 5\~6을 읽으면 항상 0(Top)이 됨 |
 | 추출 공식 | `text_direction = (list_attr >> 16) & 0x07`, `vertical_align = (list_attr >> 21) & 0x03` |
 | 수정 파일 | `src/parser/control.rs` |
@@ -151,10 +151,10 @@ last_verified: 2026-12-12
 
 | 항목 | 내용 |
 |------|------|
-| 스펙 위치 | 표 67 (문단 리스트 헤더), 표 82 (셀 속성) |
+| 스펙 위치 | revision 1.3 표 65 (문단 리스트 헤더), 셀 속성 |
 | 스펙 기술 | **정의 없음** (HWP 5.0 스펙에 누락) |
 | HWPML 3.0 스펙 | `Header` 속성으로 문서화: "제목 셀인지 여부, default=false" |
-| 실제 비트 위치 | LIST_HEADER의 확장 속성(bytes 6-7)에서 **bit 2** (= hwplib property bit 18) |
+| 실제 비트 위치 | offset 4의 UINT32 속성 bit 18이며, 기존 모델의 `list_header_width_ref`(bytes 6-7)에서는 bit 2에 해당한다. |
 | hwplib 매핑 | `ListHeaderPropertyForCell`: bit16=안여백지정, bit17=셀보호, **bit18=제목셀**, bit19=양식모드 |
 | 동작 규칙 | `表.repeat_header=true` AND 행0에 `is_header=true` 셀이 있어야 제목행 반복 |
 | 우리 코드에서의 추출 | `cell.is_header = (cell.list_header_width_ref & 0x04) != 0;` |
@@ -208,13 +208,13 @@ HasMargin) 모두에서 무시**하며, 재저장 시 원값 그대로 보존 �
 
 ---
 
-## 13. CommonObjAttr — prevent_page_break 필드 미기재
+## 13. CommonObjAttr — prevent_page_break 필드 위치
 
 | 항목 | 내용 |
 |------|------|
-| 스펙 위치 | 표 72 (공통 객체 속성) |
-| 스펙 기술 | attr(UINT32) 이후 필드 나열에 `prevent_page_break` **없음** |
-| 실제 구현 | attr 이후에 INT32 `prevent_page_break` 4바이트 존재 |
+| 스펙 위치 | revision 1.3 표 69 (개체 공통 속성) |
+| 스펙 기술 | instance ID 뒤 INT32 쪽나눔 방지 on(1) / off(0), 이후 개체 설명문 길이 |
+| 실제 구현 | 스펙과 같은 위치에 `prevent_page_break` 4바이트를 읽고 쓴다. |
 | 위반 시 결과 | 이 필드를 생략하면 이후 모든 필드(개체 설명문 길이 + 데이터)의 오프셋이 4바이트 밀림 → 파일 구조 손상 |
 | 수정 파일 | `src/serializer/control.rs`, `src/parser/control.rs`, `src/model/shape.rs` |
 | 참조 문서 | `troubleshootings/picture_save_hancom_compatibility.md` §1 |
