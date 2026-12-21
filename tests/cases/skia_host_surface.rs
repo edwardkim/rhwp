@@ -238,6 +238,9 @@ fn host_surface_rejects_invalid_arguments_without_touching_target_pixels_or_stat
             assert!(renderer
                 .render_to_surface_strict(&mut target, &tree, options)
                 .is_err());
+            assert!(renderer
+                .render_to_surface_atomic(&mut target, &tree, options)
+                .is_err());
         }
     }
     for invalid in [
@@ -257,6 +260,9 @@ fn host_surface_rejects_invalid_arguments_without_touching_target_pixels_or_stat
             }
             assert!(renderer
                 .render_to_surface_strict(&mut target, &invalid_tree, options)
+                .is_err());
+            assert!(renderer
+                .render_to_surface_atomic(&mut target, &invalid_tree, options)
                 .is_err());
         }
     }
@@ -447,10 +453,17 @@ fn host_surface_rejects_lazy_image_decode_even_after_a_cpu_cache_hit() {
             )
         );
     }
-    // Borrowed replay permits earlier paints; the GL presenter provides atomic
+    // Direct replay permits earlier paints; the GL presenter provides atomic
     // publication by replaying strictly into its own unpublished scratch FBO.
     assert_eq!(pixel(&mut target, 6, 7), [255, 0, 0, 255]);
     assert_eq!(pixel(&mut target, 14, 7), [255, 0, 255, 255]);
+    let mut frame = surface();
+    let before = pixels(&mut frame);
+    let error = renderer
+        .render_to_surface_atomic(&mut frame, &invalid, Default::default())
+        .unwrap_err();
+    assert!(error.to_string().contains("image decode failed"), "{error}");
+    assert!(pixels(&mut frame) == before);
     let valid = tree(vec![PaintOp::image(
         BoundingBox::new(10.0, 2.0, 4.0, 4.0),
         ImageNode::new(71, Some(authored_png())),
@@ -459,6 +472,10 @@ fn host_surface_rejects_lazy_image_decode_even_after_a_cpu_cache_hit() {
     renderer
         .render_to_surface_strict(&mut target, &valid, Default::default())
         .unwrap();
+    renderer
+        .render_to_surface_atomic(&mut frame, &valid, Default::default())
+        .unwrap();
+    assert!(pixels(&mut frame) != before);
 }
 
 #[test]
@@ -621,4 +638,126 @@ fn host_surface_svg_image_keeps_device_resolution_after_a_quarter_turn() {
         differences, 0,
         "rotating a host target must preserve the SVG's raster resolution"
     );
+}
+
+#[test]
+fn host_atomic_replay_keeps_pixels_and_state_on_a_late_error_then_recovers() {
+    let bounds = BoundingBox::new(0.0, 0.0, 24.0, 18.0);
+    let mut page = tree(vec![
+        rect(bounds, 0x0000ff),
+        PaintOp::image(bounds, ImageNode::new(41, None), None),
+    ]);
+    page.root = LayerNode::clip_rect(bounds, None, bounds, page.root, ClipKind::Generic);
+    let renderer = SkiaLayerRenderer::new();
+    let mut target = surface();
+    let canvas = target.canvas();
+    canvas.save();
+    canvas.translate((3.0, 4.0));
+    canvas.clip_rect(
+        skia_safe::Rect::from_xywh(1.0, 2.0, 16.0, 12.0),
+        None,
+        false,
+    );
+    let state = (
+        canvas.save_count(),
+        canvas.local_to_device(),
+        canvas.device_clip_bounds(),
+    );
+    let before = pixels(&mut target);
+    let options = SkiaSurfaceRenderOptions {
+        background_color: Some(0xffffff),
+        ..Default::default()
+    };
+    let error = renderer
+        .render_to_surface_atomic(&mut target, &page, options)
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("image data is missing"),
+        "{error}"
+    );
+    let canvas = target.canvas();
+    assert_eq!(
+        state,
+        (
+            canvas.save_count(),
+            canvas.local_to_device(),
+            canvas.device_clip_bounds()
+        )
+    );
+    assert!(
+        pixels(&mut target) == before,
+        "a failed page changed host pixels"
+    );
+
+    renderer
+        .render_to_surface_atomic(&mut target, &tree(vec![rect(bounds, 0x0000ff)]), options)
+        .unwrap();
+    assert_eq!(pixel(&mut target, 6, 7), [255, 0, 0, 255]);
+    assert_eq!(pixel(&mut target, 2, 3), [255, 0, 255, 255]);
+}
+
+#[test]
+fn host_atomic_replay_matches_direct_paint_under_device_transforms_and_clip() {
+    let renderer = SkiaLayerRenderer::new();
+    let bounds = BoundingBox::new(2.0, 1.0, 16.0, 16.0);
+    let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M1 2L15 13" stroke="#163f9a" stroke-width="0.75"/></svg>"##;
+    let page = tree(vec![
+        rect(BoundingBox::new(1.0, 2.0, 8.0, 6.0), 0x0000ff),
+        PaintOp::image(bounds, ImageNode::new(12, Some(svg.to_vec())), None),
+    ]);
+    for matrix in [
+        Matrix::scale_translate((1.5, 1.375), (3.5, 2.75)),
+        Matrix::new_all(0.0, -2.0, 56.0, 2.0, 0.0, 4.0, 0.0, 0.0, 1.0),
+        Matrix::new_all(-1.25, 0.2, 47.0, 0.3, 1.75, 4.5, 0.0, 0.0, 1.0),
+    ] {
+        for background_color in [None, Some(0x77ce48)] {
+            let options = SkiaSurfaceRenderOptions {
+                scale: 1.25,
+                origin_x: 1.75,
+                origin_y: 0.125,
+                background_color,
+            };
+            let draw = |atomic: bool| {
+                let mut target = surface();
+                let canvas = target.canvas();
+                canvas.save();
+                canvas.clip_rect(
+                    skia_safe::Rect::from_xywh(8.0, 6.0, 38.0, 42.0),
+                    None,
+                    false,
+                );
+                canvas.concat(&matrix);
+                let state = (
+                    canvas.save_count(),
+                    canvas.local_to_device(),
+                    canvas.device_clip_bounds(),
+                );
+                if atomic {
+                    renderer
+                        .render_to_canvas_atomic(canvas, &page, options)
+                        .unwrap();
+                } else {
+                    renderer
+                        .render_to_canvas_strict(canvas, &page, options)
+                        .unwrap();
+                }
+                assert_eq!(
+                    state,
+                    (
+                        canvas.save_count(),
+                        canvas.local_to_device(),
+                        canvas.device_clip_bounds()
+                    )
+                );
+                assert_eq!(pixel(&mut target, 6, 4), [255, 0, 255, 255]);
+                pixels(&mut target)
+            };
+            let direct = draw(false);
+            assert!(direct.chunks_exact(4).any(|p| p == [255, 0, 0, 255]));
+            assert!(
+                draw(true) == direct,
+                "host matrix {matrix:?}, background {background_color:?}"
+            );
+        }
+    }
 }

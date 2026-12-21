@@ -1,6 +1,6 @@
 //! Borrowed host targets, including GPU-backed Skia surfaces.
 
-use skia_safe::{AutoCanvasRestore, Canvas, Matrix, Rect, Surface};
+use skia_safe::{AutoCanvasRestore, Canvas, Matrix, PictureRecorder, Rect, Surface};
 
 use super::renderer::colorref_to_skia;
 use super::SkiaLayerRenderer;
@@ -64,7 +64,7 @@ impl SkiaLayerRenderer {
     /// raster fallbacks return an error instead of the CPU raster placeholder.
     /// Replay is **not atomic**: a late resource error can leave earlier paint
     /// and the requested background in the target. Hosts requiring atomic
-    /// frames should render into their own offscreen surface before publishing.
+    /// frames can use [`Self::render_to_canvas_atomic`] or publish their own scratch surface.
     ///
     /// GPU-backed surfaces can consume this directly when the host enables a
     /// compatible skia-safe backend. Some individual resources still use CPU
@@ -81,6 +81,49 @@ impl SkiaLayerRenderer {
             .map(|_| ())
     }
 
+    /// Record a strict page and draw it only if recording succeeds.
+    ///
+    /// See [`Self::render_to_canvas_atomic`] for the memory and error guarantees.
+    pub fn render_to_surface_atomic(
+        &self,
+        surface: &mut Surface,
+        tree: &PageLayerTree,
+        options: SkiaSurfaceRenderOptions,
+    ) -> LayerRenderResult<()> {
+        self.render_to_canvas_atomic(surface.canvas(), tree, options)
+    }
+
+    /// Keep the prior frame, including its background, on any returned error.
+    ///
+    /// This uses the same strict resource and device scale policy as
+    /// [`Self::render_to_canvas_strict`]. It holds one page of drawing commands
+    /// and their resources until replay. The host still owns GPU submission,
+    /// device loss handling and presentation. No GPU work is synchronized here.
+    pub fn render_to_canvas_atomic(
+        &self,
+        canvas: &Canvas,
+        tree: &PageLayerTree,
+        options: SkiaSurfaceRenderOptions,
+    ) -> LayerRenderResult<()> {
+        let host = HostPage::new(canvas, tree, options)?;
+        let mut recorder = PictureRecorder::new();
+        let recording = recorder.begin_recording(host.device_bounds, false);
+        // Keep resolution-dependent paints in the same device coordinates as
+        // direct replay. The host clip remains on the destination canvas.
+        recording.concat(&canvas.local_to_device_as_3x3());
+        self.render_page_to_canvas_strict(tree, host.raster_scale, false, || {
+            host.prepare(recording, None)
+        })?;
+        let picture = recorder
+            .finish_recording_as_picture(None)
+            .ok_or_else(|| HwpError::RenderError("Skia host page recording failed".into()))?;
+
+        let _restore = AutoCanvasRestore::guard(canvas, true);
+        canvas.reset_matrix();
+        canvas.draw_picture(&picture, None, None);
+        Ok(())
+    }
+
     // Only the GL tile presenter supplies a clip in canonical device pixels.
     // Record the entire page per plane, then apply that clip at playback.
     pub(crate) fn render_to_canvas_strict_counted(
@@ -90,6 +133,29 @@ impl SkiaLayerRenderer {
         options: SkiaSurfaceRenderOptions,
         tile_clip: Option<Rect>,
     ) -> LayerRenderResult<usize> {
+        let host = HostPage::new(canvas, tree, options)?;
+        let _restore = AutoCanvasRestore::guard(canvas, true);
+        // Shared replay validates first, before the host transform, clip or clear.
+        self.render_page_to_canvas_strict(tree, host.raster_scale, tile_clip.is_some(), || {
+            host.prepare(canvas, tile_clip)
+        })
+    }
+}
+
+struct HostPage {
+    page: Rect,
+    placement: Matrix,
+    device_bounds: Rect,
+    raster_scale: f32,
+    background_color: Option<ColorRef>,
+}
+
+impl HostPage {
+    fn new(
+        canvas: &Canvas,
+        tree: &PageLayerTree,
+        options: SkiaSurfaceRenderOptions,
+    ) -> LayerRenderResult<Self> {
         let invalid = || HwpError::RenderError("invalid Skia host surface geometry".into());
         let scale = options.scale as f32;
         let origin_x = options.origin_x as f32;
@@ -130,18 +196,24 @@ impl SkiaLayerRenderer {
         {
             return Err(invalid());
         }
-        let _restore = AutoCanvasRestore::guard(canvas, true);
-        // Shared replay validates first, before the host transform, clip or clear.
-        self.render_page_to_canvas_strict(tree, fallback_raster_scale, tile_clip.is_some(), || {
-            if let Some(clip) = tile_clip {
-                canvas.clip_rect(clip, None, false);
-            }
-            canvas.concat(&placement);
-            canvas.clip_rect(page, None, false);
-            if let Some(color) = options.background_color {
-                canvas.clear(colorref_to_skia(color, 1.0));
-            }
-            canvas
+        Ok(Self {
+            page,
+            placement,
+            device_bounds: device_page,
+            raster_scale: fallback_raster_scale,
+            background_color: options.background_color,
         })
+    }
+
+    fn prepare<'a>(&self, canvas: &'a Canvas, tile_clip: Option<Rect>) -> &'a Canvas {
+        if let Some(clip) = tile_clip {
+            canvas.clip_rect(clip, None, false);
+        }
+        canvas.concat(&self.placement);
+        canvas.clip_rect(self.page, None, false);
+        if let Some(color) = self.background_color {
+            canvas.clear(colorref_to_skia(color, 1.0));
+        }
+        canvas
     }
 }
