@@ -294,14 +294,14 @@
       "pdf_sha256": "9f857a15c8a906a0289256b8f973c588ce0264cec8d8d7cce6fa91457639b2b0",
       "pages": 4,
       "provenance": "desktop_hancom_print",
-      "evidence": "mydocs/verification/aggregate-capacity/native.tsv",
+      "evidence": "mydocs/pr/assets/aggregate-capacity/native.tsv",
       "logical_page_comparison": {
         "native": {
-          "tsv": "mydocs/verification/aggregate-capacity/native.tsv",
+          "tsv": "mydocs/pr/assets/aggregate-capacity/native.tsv",
           "sha256": "5e242a0e90aa8127d125f55064be159fc56a67aacea9ee897f97126b981f2744"
         },
         "wasm": {
-          "tsv": "mydocs/verification/aggregate-capacity/wasm.tsv",
+          "tsv": "mydocs/pr/assets/aggregate-capacity/wasm.tsv",
           "sha256": "745a6561f8717c4e450da70ebadb745e516f3b2c2e14ed3d590cf754b0feb571"
         }
       }
