@@ -610,11 +610,15 @@ pub(crate) fn layout_for_paint(
     // baseline. Hancom Print paints their math at the natural frame origin;
     // the nominal percentage only reserves the inline line. Confirm the
     // producer's complete frame before using this contract.
+    let leading_integral = matches!(&result.kind, layout::LayoutKind::Row(items)
+        if items.first().is_some_and(|item| matches!(&item.kind,
+            layout::LayoutKind::SubSup { base, .. }
+                if matches!(&base.kind, layout::LayoutKind::MathSymbol(symbol) if symbol == "∫"))));
     if equation.uses_hyhwpeq_font()
         && equation.common.treat_as_char
         && !equation.common.size_protect
         && equation.baseline == 85
-        && !is_simple_box_expression(&result)
+        && (leading_integral || !is_simple_box_expression(&result))
         && {
             let (width, height, baseline) = flow_metrics_hwp(equation);
             let (_, _, declared_baseline) = declared_flow_metrics(equation);
@@ -629,13 +633,9 @@ pub(crate) fn layout_for_paint(
         // its generic baseline is the large operator's baseline, not the
         // ordinary math run's baseline. Hancom 2020 and 2024 both preserve the
         // nominal frame and paint the body at its mathematical axis.
-        if matches!(&result.kind, layout::LayoutKind::Row(items)
-            if items.first().is_some_and(|item| matches!(&item.kind,
-                layout::LayoutKind::BigOp { symbol, sub: Some(_), sup: Some(_), .. }
-                    if symbol == "∫")))
-        {
+        if leading_integral {
             let producer = layout::EqLayout::new(fs).layout(ast);
-            result.y += producer.baseline - fs * layout::AXIS_HEIGHT - result.baseline;
+            result.y = producer.baseline - fs * layout::AXIS_HEIGHT - result.baseline;
         }
         return result;
     }
