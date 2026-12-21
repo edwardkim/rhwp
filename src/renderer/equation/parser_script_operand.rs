@@ -13,6 +13,15 @@ impl EqParser {
     }
 
     fn parse_script_span(&mut self, opposite: TokenType, occupied: bool) -> EqNode {
+        // 명시적인 공백도 한컴 첨자의 단일 인자다. 뒤의 OVER 등은 바깥 항이다.
+        if self.document_terms
+            && self.current_type() == TokenType::Whitespace
+            && matches!(self.current_value(), "`" | "~")
+        {
+            let node = super::atoms::whitespace_node(self.current_value());
+            self.pos += 1;
+            return node;
+        }
         // 구형 위첨자는 뒤 아래첨자까지 자기 인자로 소유한다. 일반 아래첨자의
         // 뒤 위첨자는 바깥 병렬 슬롯이며, 이미 안쪽 소유가 정해진 경우는 이어받는다.
         // Version 60의 명시적 인자 종료와 병렬 슬롯 계약은 유지한다.
