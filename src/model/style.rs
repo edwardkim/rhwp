@@ -383,6 +383,10 @@ pub struct ParaShape {
     pub spacing_after: i32,
     /// 줄 간격
     pub line_spacing: i32,
+    /// HWPX HwpUnitChar 분기에서 줄 간격에 CHAR 단위를 명시했는지 보존한다.
+    /// default에서 복원한 간격 수치나 여백의 단위와 독립적인 저장 속성이다.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hwpx_case_line_spacing_char: bool,
     /// 정렬 방식
     pub alignment: Alignment,
     /// 줄 간격 종류
@@ -462,6 +466,7 @@ impl PartialEq for ParaShape {
             && self.spacing_before == other.spacing_before
             && self.spacing_after == other.spacing_after
             && self.line_spacing == other.line_spacing
+            && self.hwpx_case_line_spacing_char == other.hwpx_case_line_spacing_char
             && self.alignment == other.alignment
             && self.line_spacing_type == other.line_spacing_type
             && self.tab_def_id == other.tab_def_id
@@ -1292,6 +1297,9 @@ impl ParaShapeMods {
         }
         if let Some(v) = self.line_spacing_type {
             ps.line_spacing_type = v;
+        }
+        if ps.line_spacing != base.line_spacing || ps.line_spacing_type != base.line_spacing_type {
+            ps.hwpx_case_line_spacing_char = false;
         }
         if let Some(v) = self.indent {
             ps.indent = v;

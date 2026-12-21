@@ -1388,8 +1388,7 @@ where
 ///   - `case`(HwpUnitChar) 값 = 저장값 / 2 (margin), lineSpacing 은 PERCENT=저장값,
 ///     그 외(Fixed/SpaceOnly/Minimum)=저장값/2
 ///
-/// 파서는 `case` 를 우선 읽으므로 라운드트립 시 `case × 2 = 저장값` 으로 IR 이
-/// 정확히 복원된다(한컴 원본의 저장값은 항상 짝수).
+/// 홀수 간격의 정밀도는 파서가 default에서 복원한다. case의 단위는 별도로 보존한다.
 fn write_para_margin_switch<W: Write, S: crate::storage::Storage>(
     w: &mut Writer<W>,
     ps: &ParaShape,
@@ -1465,7 +1464,14 @@ where
         &[
             ("type", line_spacing_type_str(ps.line_spacing_type)),
             ("value", &xml_value(storage, value)?),
-            ("unit", "HWPUNIT"),
+            (
+                "unit",
+                if case && ps.hwpx_case_line_spacing_char {
+                    "CHAR"
+                } else {
+                    "HWPUNIT"
+                },
+            ),
         ],
         storage,
     )
