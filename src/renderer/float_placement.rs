@@ -3676,6 +3676,25 @@ fn stored_empty_square_picture_cell_frame(
     })
 }
 
+/// 그림 하나만 있는 셀의 폭 없는 첫 줄이 문단 앞 간격에 놓인 경우다.
+/// 그림은 문단 원점에서 시작하고 저장 줄은 그 안에 놓인다(#8427, #10048).
+/// 셀의 행 높이와 전체·분할 배치가 같은 기준으로 앞 간격을 해석한다.
+pub(crate) fn stored_picture_with_lead_height_hu(
+    cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let height = stored_picture_only_cell_height_hu(cell)?;
+    let para = cell.paragraphs.first()?;
+    let line = para.line_segs.first()?;
+    let before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_before;
+    (line.vertical_pos > 0 && line.vertical_pos == super::px_to_hwpunit(before, dpi))
+        .then_some(height)
+}
+
 /// 빈 그림 앵커와 뒤 문단의 저장 위치가 함께 증명하는 셀 내용 끝점.
 /// 다음 문단이 그림 바닥 뒤에서 시작하면 그 전진량에 그림이 이미 포함된다.
 /// 편집·합성 줄·겹침 허용 그림·다른 개체가 있으면 이 원본 흐름을 사용하지 않는다.
@@ -3743,20 +3762,8 @@ pub(crate) fn stored_picture_cell_flow(
         {
             return None;
         }
-        // 문단 기준 그림은 첫 글줄의 앞 간격 전부터 시작한다(#8427).
-        // 폭 없는 앵커 한 줄의 저장 위치가 문단 앞 간격으로 설명될 때만
-        // 원점을 분리한다. 줄 끝은 아래에서 원래의 세로 위치로 계산한다.
         if index == 0 && line.vertical_pos != 0 {
-            let before = styles
-                .para_styles
-                .get(para.para_shape_id as usize)?
-                .spacing_before;
-            if line.segment_width != 0
-                || para.controls.len() != 1
-                || line.vertical_pos != super::px_to_hwpunit(before, dpi)
-            {
-                return None;
-            }
+            stored_picture_with_lead_height_hu(cell, styles, dpi)?;
         }
         // 저장 줄이 직전 그림 끝에서 첫 그림의 전체 띠만큼 전진했다면
         // 그 줄은 첫 그림 뒤의 앵커다. 그림에 그 전진량을 다시 얹지 않는다.

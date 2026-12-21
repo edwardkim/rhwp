@@ -7543,20 +7543,12 @@ impl LayoutEngine {
         {
             return Some(0.0);
         }
-        let [para] = cell.paragraphs.as_slice() else {
-            return None;
-        };
-        let [line] = para.line_segs.as_slice() else {
-            return None;
-        };
-        let style = styles.para_styles.get(para.para_shape_id as usize)?;
-        if !profile.hwpx_stored_layout()
-            || line.vertical_pos <= 0
-            || crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi) != line.vertical_pos
-        {
+        if !profile.hwpx_stored_layout() && !profile.hwp5_stored_pagination_layout() {
             return None;
         }
-        let height = crate::renderer::float_placement::stored_picture_only_cell_height_hu(cell)?;
+        let height = crate::renderer::float_placement::stored_picture_with_lead_height_hu(
+            cell, styles, self.dpi,
+        )?;
         let slack = (inner_height - hwpunit_to_px(height, self.dpi)).max(0.0);
         Some(match alignment {
             VerticalAlign::Top => 0.0,
