@@ -639,10 +639,13 @@ pub(crate) fn recompose_horizontal_cell_lines_for_width_with_storage<S: crate::s
     let _: () = {
         let stored_geometry_policy = stored_geometry_policy.into();
         let style = styles.para_styles.get(para.para_shape_id as usize);
-        let stored_minimum_width = (repair_stored_overflow
-            && !stored_geometry_policy.requires_realign)
-            .then(|| stored_minimum_cell_row_width(para, cell_inner_width_px, style, dpi, styles.source_hwp3_native))
-            .flatten();
+        let stored_minimum_width = stored_minimum_cell_row_width(
+            stored_geometry_policy,
+            para,
+            cell_inner_width_px,
+            style,
+            dpi,
+        );
         let cell_box = stored_minimum_width.map_or_else(
             || ParagraphBox::content_for_style(cell_inner_width_px, style, dpi),
             |minimum| ParagraphBox::content(0..minimum),
