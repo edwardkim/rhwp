@@ -33,3 +33,9 @@
 ## 보호문서
 
 [최종 검증](protected-validation.json)의 24문서 48 데이터셋, 5,264행에서 하락·누락 0행. 농업직업교육 보고서 582쪽 Native·WASM 99.98% → 100.00%, 상승 기준값과 manifest를 함께 갱신했다. 최종 수식 보정의 보호문서 재사용 범위는 같은 JSON과 [원시 제어 슬롯 소유·페이지 항목·래스터 동일성 기록](final-routing-identity.json)에 근거를 남겼다. 기존 시험지 21쪽 전체 렌더 트리는 devel과 바이트가 같고, 수식이 존재하는 보호문서 네 건의 전쪽 항목도 이전 후보와 같다.
+
+## 로컬 최종 게이트
+
+[검증 결과 및 로그 해시](local-validation.json). 전체 일반 회귀 15,793건 전부 통과, 기존 skip 43건, 신규/변경 sample 17건 보안 검사 및 SVG snapshot 통과. Native Skia 라이브러리 2건 및 CI 대응 21개 그룹 220건, focused 60건, Studio npm 3,004건(기존 skip 2건), TypeScript·실제 브라우저 E2E·형식·Native/WASM/workspace Clippy·doc test·release·workspace 빌드 통과.
+
+초기 전체 회귀에서 발견한 수식 소유·위임 분류·필드 사전 누락을 보정했다. 다음 전체 실행에서 Native Skia 병행 빌드가 공용 CLI 실행 파일을 교체해 발생한 5건은 다른 Cargo 작업을 종료한 뒤 전체 15,793건을 단독으로 재실행해 모두 통과했다.
