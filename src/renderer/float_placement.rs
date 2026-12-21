@@ -10339,6 +10339,7 @@ pub(crate) fn stored_single_column_cell_flow(
     for (pi, para) in paragraphs.iter().enumerate() {
         if para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
+            || para.stored_rows_include_hidden_guide()
             || para.line_segs.is_empty()
             || !matches!(
                 para.column_type,
@@ -10350,6 +10351,18 @@ pub(crate) fn stored_single_column_cell_flow(
         let positions = para.control_utf16_positions();
         let mut defines_band = false;
         for (ci, control) in para.controls.iter().enumerate() {
+            // 값이 문단의 실제 글자로 저장된 누름틀은 별도 줄 상자를 차지하지 않는다.
+            // 빈 필드, 개체를 감싼 필드, 숨긴 안내문까지 담은 저장 줄(#9005)은 제외한다.
+            if matches!(control, Control::Field(field)
+                if field.field_type == crate::model::control::FieldType::ClickHere)
+                && para.field_ranges.iter().any(|range| {
+                    range.control_idx == ci
+                        && range.start_char_idx < range.end_char_idx
+                        && range.inner_slot_count == 0
+                })
+            {
+                continue;
+            }
             let Control::ColumnDef(columns) = control else {
                 return None;
             };
