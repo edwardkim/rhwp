@@ -898,5 +898,324 @@
     "156686456": "a47536e7426f45f3b4c42f2474b5014fca441ee9cd7332a7d1da0dd2c2184ba1",
     "156742286": "e0a7277bd8c55eb81986a500e578d11a1c1c75db599afe0fe7072d32e3dcce0e",
     "156690746": "c33aecb3fad55a157c2b0ed3408b58348635e14e76fb247f32b4cb51abe7b90e"
-  }
+  },
+  "final_native": [
+    {
+      "id": "70888",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "70888",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "direct-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "ir-diff",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "second",
+      "exit": 0
+    }
+  ],
+  "final_edited": [
+    {
+      "id": "3215047",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "3215047",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1326793",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1326793",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1343047",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1343047",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156528605",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156528605",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156547957",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156547957",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156672384",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156672384",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156686456",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156686456",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156690746",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156690746",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156742286",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156742286",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    }
+  ],
+  "final_source_sha": "37b598b8506054c88081ab65b6c73ed00c78ca01"
 }
