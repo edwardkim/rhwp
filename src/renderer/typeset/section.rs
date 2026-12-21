@@ -686,6 +686,36 @@ impl TypesetEngine {
                     }
                 }
             }
+            // [문서 이슈 #313] 표를 단 문단은 #3837 되감김 규칙(글 문단의 `whole_fit`)을
+            // 지나지 않는다. 앞 문단 저장 줄보다 위로, 쪽 위쪽 띠에서 다시 시작하는 저장
+            // 사다리는 한/글이 그 앞에서 쪽을 끊었다는 신호다. 글 문단과 같은 채움률
+            // 관문(`STORED_VPOS_REWIND_MIN_FILL`)을 함께 요구해 쪽 중간의 부분 후퇴는 거른다.
+            // 대상은 흐름을 차지하지 않는 글 뒤로·글 앞으로 표뿐이다. 자리차지 표는 표 분할
+            // 경로가 남은 높이로 쪽을 이미 넘기므로, 여기서 또 끊으면 분할 위치가 어긋난다
+            // (1092000-201600017 pi=76: 한/글 2024 159쪽 유지).
+            // 39549 대한민국국기법 시행령 2쪽: 빈 문단 pi=24 (vpos 66852) 까지 891.4/895.7px,
+            // 글 뒤로 쪽 크기 표를 단 pi=25 는 vpos 500 — 한/글 2024 는 3쪽에서 시작한다.
+            if st.col_count == 1
+                && !st.current_items.is_empty()
+                && para.controls.iter().any(|c| {
+                    matches!(c, super::Control::Table(table)
+                    if !table.common.treat_as_char
+                        && matches!(
+                            table.common.text_wrap,
+                            crate::model::shape::TextWrap::BehindText
+                                | crate::model::shape::TextWrap::InFrontOfText
+                        ))
+                })
+                && super::stored_vpos_rewinds(
+                    super::preceding_stored_vpos(paragraphs, para_idx),
+                    para,
+                )
+                && super::stored_vpos_restarts_near_body_top(para)
+                && st.current_height
+                    >= st.base_available_height() * super::STORED_VPOS_REWIND_MIN_FILL
+            {
+                st.advance_column_or_new_page_with_storage(storage)?;
+            }
             // A saved page reset following a table with a stale outer-width declaration
             // may precede the first actual text by two ordinary blank lines. Hancom
             // recomposes that table and applies the section's hide-first-empty-line
