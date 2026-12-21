@@ -1,25 +1,18 @@
 //! 관계형·고정형 검사. HWPX 헤더와 DocInfo의 금칙 문자 목록 및 호환 설정을 대조한다.
-//! 주석 갱신 2026-12-22T03:21:50+09:00 (새 파일).
+//! 주석 갱신 2026-12-22T04:07:16+09:00. 직전 변경 2026-12-22T03:26:52+09:00 ada978c395ab5830bb531d29b36eaa08efb04125.
 //! 2026-12-22 한컴 2024 13.0.0.4225의 양방향 저장으로 문서 #1289의 원본 20804791·20804793에서
 //! 태그 94의 길이 0·0·92·51과 네 문자열을 확인했다. 문서 #1290의 22012513·22012403과 탭
 //! 설정 대조군의 레코드 30·31은 같은 Word 기본값이다. 화면 위치를 고정하지 않는 저장 검사다.
 
-use rhwp::parser::hwpx::header::parse_hwpx_header;
 use rhwp::DocumentCore;
 use std::io::Read;
 
 fn document(settings: &str) -> DocumentCore {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
-    let xml = format!(
-        r#"<hh:head xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head">
-        <hh:refList></hh:refList>{settings}</hh:head>"#
-    );
-    let (info, _) = parse_hwpx_header(&xml).unwrap();
-    let base = &mut core.document_mut().doc_info;
-    base.extra_records = info.extra_records;
-    base.hwpx_head_tail = info.hwpx_head_tail;
-    core
+    // 빈 HWP의 원본 DocInfo 스트림을 물려받지 않도록 설정을 담은 HWPX부터 연다.
+    core.document_mut().doc_info.hwpx_head_tail = Some(settings.to_owned());
+    DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap()
 }
 
 fn record(core: &DocumentCore, tag: u16) -> &[u8] {
@@ -122,11 +115,10 @@ fn invalid_record_lengths_never_export_partial_strings() {
 }
 
 fn word_source(flags: &str) -> DocumentCore {
-    let core = document(&format!(
+    document(&format!(
         r#"<hh:compatibleDocument targetProgram="MS_WORD">
         <hh:layoutCompatibility>{flags}</hh:layoutCompatibility></hh:compatibleDocument>{LINK}"#
-    ));
-    DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap()
+    ))
 }
 
 fn exported_flags(core: &DocumentCore) -> Vec<String> {
