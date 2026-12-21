@@ -144,8 +144,29 @@ pub(super) fn xml_escape_with_storage<S: crate::storage::Storage>(
 where
     S::Error: std::fmt::Display,
 {
+    escape_with_mode(s, storage, Escape::Literal)
+}
+
+pub(super) fn xml_attribute_with_storage<S: crate::storage::Storage>(
+    s: &str,
+    storage: &S,
+) -> Result<String, SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    escape_with_mode(s, storage, Escape::Attribute)
+}
+
+fn escape_with_mode<S: crate::storage::Storage>(
+    s: &str,
+    storage: &S,
+    mode: Escape,
+) -> Result<String, SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
     let bytes = storage
-        .binary(&XmlPayload::Text(s, Escape::Literal))
+        .binary(&XmlPayload::Text(s, mode))
         .map_err(xml_error)?;
     Ok(String::from_utf8(bytes).expect("XML encoder preserves UTF-8"))
 }
