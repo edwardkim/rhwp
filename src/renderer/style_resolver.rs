@@ -1360,7 +1360,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         &font_families,
         font_families_metric_face[1].as_deref(),
         latin_slot_legacy,
-        font_families_hft_hangul[0],
+        font_families_hft_hangul[0] || font_families_source_hft[0],
         latin_declared_hft,
         cs.bold,
         cs.italic,
