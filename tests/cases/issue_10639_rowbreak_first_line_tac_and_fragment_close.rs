@@ -1,0 +1,232 @@
+//! 관계형·고정형: (1) 칸 문단 첫 줄에 공백과 글자처럼 취급 표만 있으면 그 줄이 표 자리라 표는 둘째 글줄 앞에 놓이고 조각 높이에 다시 더해지지 않는다(관계형). (2) 뒤에 행이 남은 행은 비끝 조각 닫는 선을 넘으면 통째로 받지 않고 가른다(관계형). (3) 저장 줄이 폭을 품지 못한 중첩 표는 부모 셀 밖으로 나간 몫을 부모 경계에서 자른다(관계형). 전체 쪽수 27쪽은 고정형이다.
+//! 주석 갱신: MEASURE_TS (새 파일, 직전 파일 커밋 없음).
+//! 측정: MEASURE_DAY, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-2020.pdf, 전 27쪽, 원본 lastSavedWith 9.6.1.8619 · 제품 미표기 → 엔진 2020).
+//! 대상 쪽 Native / fresh WASM: MEASURE_TARGETS
+//! 전 27쪽 최저: MEASURE_MIN
+//! 측정 source: MEASURE_SRC. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png.
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::path::Path;
+
+use rhwp::document_core::DocumentCore;
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+const SAMPLE: &str = "samples/issue10639/gwangju_redevelopment_forms.hwp";
+/// 독립 한컴 2020 Print PDF 전체 쪽수.
+const PDF_PAGES: u32 = 27;
+/// 구역 1 의 3×1 RowBreak 표(별지 제1호서식) 문단.
+const FORM1_PARA: u64 = 5;
+
+fn load() -> DocumentCore {
+    let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE))
+        .expect("#10639 원본 읽기");
+    DocumentCore::from_bytes(&bytes).expect("문서 로드")
+}
+
+fn walk<'a>(node: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
+    out.push(node);
+    for child in &node.children {
+        walk(child, out);
+    }
+}
+
+fn nodes(core: &DocumentCore, page: u32) -> Vec<RenderNode> {
+    let tree = core.build_page_render_tree(page).expect("쪽 배치");
+    let mut flat = Vec::new();
+    walk(&tree.root, &mut flat);
+    flat.into_iter().cloned().collect()
+}
+
+fn line_text(node: &RenderNode) -> String {
+    let mut runs = Vec::new();
+    walk(node, &mut runs);
+    runs.iter()
+        .filter_map(|n| match &n.node_type {
+            RenderNodeType::TextRun(run) => Some(run.text.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn bottom(node: &RenderNode) -> f64 {
+    node.bbox.y + node.bbox.height
+}
+
+/// (startRow, endRow, startCut, endCut) — 쪽 `page`(0 기반)에 놓인 별지 제1호서식 조각.
+fn form1_fragment(core: &DocumentCore, page: u32) -> (u64, u64, Vec<u64>, Vec<u64>) {
+    let items = core.dump_page_items_json(Some(page));
+    let cut = |item: &serde_json::Value, key: &str| -> Vec<u64> {
+        item.get(key)
+            .and_then(|v| v.as_array())
+            .map(|cut| cut.iter().filter_map(|u| u.as_u64()).collect())
+            .unwrap_or_default()
+    };
+    items
+        .as_array()
+        .and_then(|pages| pages.first())
+        .and_then(|page| page.get("columns"))
+        .and_then(|columns| columns.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|column| column.get("items").and_then(|items| items.as_array()))
+        .flatten()
+        .find(|item| {
+            item.get("section").and_then(|v| v.as_u64()).unwrap_or(1) == 1
+                && item.get("paraIndex").and_then(|v| v.as_u64()) == Some(FORM1_PARA)
+                && item.get("kind").and_then(|v| v.as_str()) == Some("partialTable")
+        })
+        .map(|item| {
+            (
+                item.get("startRow").and_then(|v| v.as_u64()).unwrap_or(0),
+                item.get("endRow").and_then(|v| v.as_u64()).unwrap_or(0),
+                cut(item, "startCut"),
+                cut(item, "endCut"),
+            )
+        })
+        .unwrap_or_else(|| panic!("{}쪽에 별지 제1호서식 조각이 없다", page + 1))
+}
+
+/// 6쪽: 칸 문단의 첫 저장 줄(8257HU)은 공백 두 칸과 3×7 호수밀도 표뿐이고 둘째 줄이
+/// 「2) 주택접도율 현황」이다. 한/글 2020 Print 는 표를 쪽 맨 위 첫 줄 자리에, 제목을 그
+/// 아래에, 다음 주택접도율 표를 제목 아래에 둔다. 조각 아래 괘선은 마지막 글줄
+/// 「5) 건축물의 노후·불량 등의 현황」 바로 아래다. 수정 전에는 첫 줄 자리를 비워 둔 채
+/// 표를 제목 뒤에 다시 그렸고(제목 → 호수밀도 → 주택접도율), 칸 높이 측정도 표 높이를
+/// 한 번 더 세어 조각 아래 괘선이 표 높이만큼 더 내려갔다.
+#[test]
+fn first_line_tac_table_owns_its_line_in_a_split_fragment() {
+    let core = load();
+    assert_eq!(core.page_count(), PDF_PAGES, "한컴 2020 Print 와 같은 27쪽");
+    let page = nodes(&core, 5);
+    let tables: Vec<&RenderNode> = page
+        .iter()
+        .filter(|n| {
+            matches!(&n.node_type, RenderNodeType::Table(t) if t.row_count == 3 && t.col_count == 7)
+        })
+        .collect();
+    assert_eq!(tables.len(), 1, "6쪽에 호수밀도 3×7 표 하나");
+    let density = tables[0];
+    let heading = page
+        .iter()
+        .find(|n| {
+            matches!(n.node_type, RenderNodeType::TextLine(_))
+                && line_text(n).contains("주택접도율 현황")
+        })
+        .expect("6쪽에 「2) 주택접도율 현황」 글줄");
+    let road = page
+        .iter()
+        .find(|n| {
+            matches!(&n.node_type, RenderNodeType::Table(t) if t.row_count == 2 && t.col_count == 4)
+        })
+        .expect("6쪽에 주택접도율 2×4 표");
+    assert!(
+        bottom(density) <= heading.bbox.y + 0.5,
+        "호수밀도 표({:.1}..{:.1})는 제목 글줄({:.1}) 앞 첫 줄 자리에 있어야 한다",
+        density.bbox.y,
+        bottom(density),
+        heading.bbox.y
+    );
+    assert!(
+        bottom(heading) <= road.bbox.y + 0.5,
+        "주택접도율 표({:.1})는 제목 글줄({:.1}) 뒤에 온다",
+        road.bbox.y,
+        bottom(heading)
+    );
+
+    let form = page
+        .iter()
+        .find(|n| {
+            matches!(&n.node_type, RenderNodeType::Table(t)
+                if t.row_count == 3 && t.col_count == 1 && t.cell_context.is_none())
+        })
+        .expect("6쪽 별지 제1호서식 조각");
+    let last_text = page
+        .iter()
+        .filter(|n| {
+            matches!(n.node_type, RenderNodeType::TextLine(_)) && !line_text(n).trim().is_empty()
+        })
+        .map(|n| bottom(n))
+        .fold(f64::MIN, f64::max);
+    assert!(
+        bottom(form) - last_text < density.bbox.height,
+        "조각 아래({:.1})와 마지막 글줄 아래({:.1})의 틈은 표 높이({:.1})를 한 번 더 센 값보다 작아야 한다",
+        bottom(form),
+        last_text,
+        density.bbox.height
+    );
+}
+
+/// 15→16쪽: 행 1 의 남은 상자(944.19px)는 남은 948.69px 에는 들지만 비끝 조각 닫는 선
+/// (본문 아래 − 바깥 아래 여백 − 100HU = 943.59px)을 넘는다. 한/글 2020 은 마지막 빈 문단을
+/// 16쪽 첫머리로 넘기고(저장 줄 vpos 0) 16쪽에서 행 1 을 닫은 뒤 행 2(용지 규격)를 잇는다.
+/// 수정 전에는 15쪽이 행 1 을 끝까지 받아 16쪽에 행 2 만 남았다.
+#[test]
+fn row_crossing_the_closing_line_is_split_before_the_next_row() {
+    let core = load();
+    let (_, end15, _, end_cut15) = form1_fragment(&core, 14);
+    let (start16, end16, start_cut16, _) = form1_fragment(&core, 15);
+    assert_eq!(end15, 2, "15쪽은 행 1 을 담는다");
+    assert!(
+        end_cut15.iter().any(|units| *units > 0),
+        "15쪽은 행 1 을 끝까지 받지 않고 내용 컷에서 끊는다: 끝 컷 {end_cut15:?}"
+    );
+    assert_eq!(
+        (start16, end16),
+        (1, 3),
+        "16쪽은 행 1 의 나머지와 행 2 를 잇는다"
+    );
+    assert_eq!(start_cut16, end_cut15, "앞 조각의 끝 컷에서 잇는다");
+    let page16 = core.extract_page_text_native(15).unwrap_or_default();
+    assert!(
+        page16.contains("백상지"),
+        "16쪽에 행 2 「210㎜×297㎜ 백상지」"
+    );
+    assert!(
+        !core
+            .extract_page_text_native(14)
+            .unwrap_or_default()
+            .contains("백상지"),
+        "행 2 는 15쪽에 오지 않는다"
+    );
+}
+
+/// 18쪽(별지 제3호 서식): 바깥 7×5 표의 행 4 칸(폭 48102HU)에 든 성명·권리내역 중첩 표는
+/// 들여쓰기 500HU 뒤에서 시작하고 폭이 47617HU 라 부모 셀 오른쪽 괘선을 약 4px 넘는다.
+/// 호스트 저장 줄 폭은 46820HU 로 그 폭을 품지 않는다. 한/글 2020 Print 는 중첩 표의 가로선을
+/// 부모 괘선(718px)에서 끊는다. 수정 전에는 셀 clip 을 중첩 표 오른쪽 괘선까지 넓혀 722px
+/// 에 세로선이 하나 더 그려졌다.
+#[test]
+fn unreserved_nested_table_is_clipped_at_the_parent_cell() {
+    let core = load();
+    let page = nodes(&core, 17);
+    let outer_cells: Vec<&RenderNode> = page
+        .iter()
+        .filter(|n| matches!(&n.node_type, RenderNodeType::TableCell(c) if c.col_span == 5 && c.row == 4))
+        .collect();
+    assert_eq!(outer_cells.len(), 1, "18쪽 바깥 표 행 4 칸 하나");
+    let host = outer_cells[0];
+    let grid_right = page
+        .iter()
+        .filter_map(|n| match &n.node_type {
+            RenderNodeType::TableCell(c) if c.row == 0 && c.col == 4 && c.col_span == 1 => {
+                Some(n.bbox.x + n.bbox.width)
+            }
+            _ => None,
+        })
+        .next()
+        .expect("바깥 표 행 0 마지막 칸");
+    let nested_right = host
+        .children
+        .iter()
+        .filter(|n| matches!(n.node_type, RenderNodeType::Table(_)))
+        .map(|n| n.bbox.x + n.bbox.width)
+        .fold(f64::MIN, f64::max);
+    assert!(
+        nested_right > grid_right + 2.0,
+        "전제: 중첩 표({nested_right:.1})는 부모 격자 오른쪽({grid_right:.1})을 넘는다"
+    );
+    assert!(
+        host.bbox.x + host.bbox.width <= grid_right + 0.5,
+        "행 4 칸 clip 오른쪽({:.1})은 부모 격자 오른쪽({grid_right:.1})을 넘지 않는다",
+        host.bbox.x + host.bbox.width
+    );
+}
