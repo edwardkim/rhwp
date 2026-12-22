@@ -898,18 +898,26 @@ pub(super) fn prepare_tac_paragraph<S: crate::storage::Storage>(
     flow: tac_flow::TacFlowQuery<'_>,
     storage: &S,
 ) -> Result<tac_fit::TacFitPlan, S::Error> {
-    let plan = tac_fit::prepare(
-        para_idx,
-        para,
-        fmt,
-        measured_tables,
-        st.tac_fit_page(),
-        || st.available_height(),
-        flow,
-        storage,
-    )?;
+    let prepare = |st: &TypesetState| {
+        tac_fit::prepare(
+            para_idx,
+            para,
+            fmt,
+            measured_tables,
+            st.tac_fit_page(),
+            || st.available_height(),
+            flow,
+            storage,
+        )
+    };
+    let plan = prepare(st)?;
     if plan.advance_before_place {
         st.advance_column_or_new_page_with_storage(storage)?;
+        // 앞 문단이 넘긴 표가 새 쪽 위를 차지하면 새 쪽도 빈 쪽이 아니다. 남은 자리에
+        // 들어가지 않으면 한/글처럼 넘긴 표만 그 쪽에 두고 이 문단은 다음 쪽에서 시작한다.
+        if st.tac_fit_page().carried_frame && prepare(st)?.advance_before_place {
+            st.advance_column_or_new_page_with_storage(storage)?;
+        }
     }
     Ok(plan)
 }
