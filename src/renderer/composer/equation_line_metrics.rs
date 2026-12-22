@@ -1,7 +1,11 @@
 //! 실제 수식 상자로 바뀐 줄의 점유 메트릭을 공통 구성 결과에 반영한다.
 
 use super::{ComposedLine, ComposedParagraph, ResolvedStyleSet};
-use crate::model::{control::Control, paragraph::Paragraph};
+use crate::model::{
+    control::Control,
+    paragraph::Paragraph,
+    shape::{HorzAlign, HorzRelTo, TextWrap, VertRelTo},
+};
 use crate::renderer::{hwpunit_to_px, px_to_hwpunit, DEFAULT_DPI};
 
 pub(super) fn refresh_equation_rows(
@@ -146,6 +150,18 @@ fn try_refresh_rows<S: crate::storage::Storage>(
                         spacing_object_height = spacing_object_height.max(height);
                     }
                 }
+                // 문단 좌우에 떠 있는 어울림 그림은 별도의 배치로 줄 폭을 줄인다.
+                // 줄 높이는 글자와 인라인 개체의 실제 상자로 계산한다.
+                Control::Picture(picture)
+                    if !picture.common.treat_as_char
+                        && !picture.common.affect_line_spacing
+                        && picture.common.text_wrap == TextWrap::Square
+                        && picture.common.vert_rel_to == VertRelTo::Para
+                        && picture.common.horz_rel_to == HorzRelTo::Para
+                        && matches!(
+                            picture.common.horz_align,
+                            HorzAlign::Left | HorzAlign::Right
+                        ) => {}
                 Control::Picture(_) | Control::Table(_) | Control::Shape(_) => supported = false,
                 _ => {}
             }
