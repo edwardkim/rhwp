@@ -102,3 +102,24 @@ fn continuation_reserve_boundary_matches_hancom() {
         "남은 높이 103·93 HU 경계가 한/글 2020 Print 와 다르다 (쪽별 전체: {data_rows:?})"
     );
 }
+
+/// #7639: 행 색인 재사용 후 원본 5,277행 대형 표의 쪽수와 실제 셀 편집을 유지한다.
+/// Native/fresh WASM의 162쪽 한컴 2020 Print 대조 및 시간 계측은 별도 증적에 저장한다.
+#[test]
+fn issue_7639_huge_table_edit_keeps_page_count_and_cell_text() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue2063_huge_cellbreak_table.hwp");
+    let mut core = DocumentCore::from_bytes(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(core.page_count(), 162);
+    let length = core
+        .get_cell_paragraph_length_native(0, 3, 0, 0, 0)
+        .unwrap();
+    core.insert_text_in_cell_native(0, 3, 0, 0, 0, length.min(1), "가")
+        .unwrap();
+    assert_eq!(
+        core.get_cell_paragraph_length_native(0, 3, 0, 0, 0)
+            .unwrap(),
+        length + 1
+    );
+    assert_eq!(core.page_count(), 162);
+}

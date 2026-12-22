@@ -249,3 +249,43 @@ fn unstored_tac_pictures_share_one_row_composition_in_cell_valign() {
         }
     }
 }
+
+/// #7683 제보와 같은 크기·줄 간격을 가진 공개 합성 재현물. 한컴 2020 Print에서
+/// 둘째 쪽 온전한 셀의 두 그림 높이와 상단 좌표가 유지된다.
+#[test]
+fn issue_7683_split_table_keeps_unstored_picture_cell_alignment() {
+    fn images(node: &RenderNode, out: &mut Vec<(f64, f64)>) {
+        if matches!(node.node_type, RenderNodeType::Image(_)) {
+            out.push((node.bbox.y, node.bbox.height));
+        }
+        for child in &node.children {
+            images(child, out);
+        }
+    }
+    for (name, first_y, second_y) in [
+        ("tall-source-nols", 185.6, 477.1),
+        ("reported-y-nols", 275.9, 567.4),
+    ] {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("samples/issue7683/{name}.hwp"));
+        let core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        assert_eq!(core.page_count(), 2, "{name}");
+        let mut first = Vec::new();
+        images(&core.build_page_render_tree(0).unwrap().root, &mut first);
+        assert!(first.is_empty(), "{name}");
+        let mut second = Vec::new();
+        images(&core.build_page_render_tree(1).unwrap().root, &mut second);
+        second.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(second.len(), 2, "{name}");
+        for ((y, height), (want_y, want_height)) in second
+            .into_iter()
+            .zip([(first_y, 283.5), (second_y, 329.6)])
+        {
+            assert!((y - want_y).abs() <= 1.0, "{name}: y={y}");
+            assert!(
+                (height - want_height).abs() <= 1.0,
+                "{name}: height={height}"
+            );
+        }
+    }
+}
