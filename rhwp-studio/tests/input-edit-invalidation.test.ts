@@ -495,7 +495,7 @@ test('문서 전환은 deferred·IME·iOS 입력 세션 상태를 격리한다',
   assert.match(deactivateSource, /this\._lastComposedText = '';/);
   assert.match(deactivateSource, /this\._iosAnchor = null;/);
   assert.match(deactivateSource, /this\._iosRequiresFullRefresh = false;/);
-  assert.match(deactivateSource, /this\.textarea\.value = '';/);
+  assert.match(deactivateSource, /_text\.setTypedText\.call\(this, ''\);|this\.setTypedText\(''\);/);
 });
 
 test('저장·다른 이름 저장·인쇄는 resumable job을 출력 전에 동기 barrier로 마감한다', () => {
