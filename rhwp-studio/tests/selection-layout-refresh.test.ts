@@ -188,6 +188,17 @@ test('a page edit superseding full mutation preparation still refreshes the docu
     await Promise.all([full, page]);
     assert.deepEqual(scopes, [[null, body], [null, undefined]]);
     assert.deepEqual(calls, ['layout', 'document-layout-refreshed']);
+
+    // 나누기·합치기의 문단 수는 확인한 값만 넘기고, 온전하지 않으면 한 문단으로 줄여 읽지 않는다.
+    scopes.length = 0;
+    const split = { ...body, restructuredCount: 2 };
+    for (const value of [split, { ...body, restructuredCount: 1 }, { ...body, restructuredCount: 3 }, { ...body, restructuredCount: '2' }]) {
+      selections.push(deferred<unknown>());
+      selections[0].resolve(null);
+      view.fullMutationRefreshPending = false;
+      await view.refreshPagesForMutation(value);
+    }
+    assert.deepEqual(scopes, [[null, split], [null, { ...body, restructuredCount: 1 }], [null, undefined], [null, undefined]]);
   } finally {
     await vite.close();
   }

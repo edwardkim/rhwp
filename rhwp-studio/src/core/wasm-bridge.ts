@@ -337,9 +337,10 @@ export class WasmBridge {
     if (bodyParagraph && webFontHost !== null
       && prepared?.document === documentGeneration && prepared.fonts === fonts && prepared.host === webFontHost
       && document.fonts.status === 'loaded' && current()
-      && metricDoc?.canvasMetricsCoverBodyParagraph?.(documentGeneration, fonts,
-        bodyParagraph.sectionIndex, bodyParagraph.paragraphIndex)) {
-      // The edit only changed text in a paragraph whose font needs are already supplied.
+      && Array.from({ length: bodyParagraph.restructuredCount ?? 1 }, (_, offset) => bodyParagraph.paragraphIndex + offset)
+        .every(paragraph => metricDoc?.canvasMetricsCoverBodyParagraph?.(documentGeneration, fonts,
+          bodyParagraph.sectionIndex, paragraph))) {
+      // The edit only changed text in paragraphs whose font needs are already supplied.
       return false;
     }
     // A superseding local edit cannot reuse a partially prepared font environment.
