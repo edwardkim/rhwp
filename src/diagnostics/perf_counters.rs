@@ -18,6 +18,8 @@ thread_local! {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_CONTENT_DIGESTS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_KEY_TEXT_BYTES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FAMILY_ENUMERATIONS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FONT_SOURCE_COPIES: Cell<u64> = const { Cell::new(0) };
@@ -132,6 +134,13 @@ pub fn thread_skia_content_digests() -> u64 {
     THREAD_SKIA_CONTENT_DIGESTS.with(Cell::get)
 }
 
+/// Skia 캐시의 키와 항목 크기를 구하려고 Debug 글로 적은 바이트 수.
+/// 키에 원본 그대로 섞은 그림 바이트는 제외한다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_key_text_bytes() -> u64 {
+    THREAD_SKIA_KEY_TEXT_BYTES.with(Cell::get)
+}
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_replay_index() {
     THREAD_SKIA_REPLAY_INDEXES.with(|count| count.set(count.get().saturating_add(1)));
@@ -140,6 +149,11 @@ pub(crate) fn record_skia_replay_index() {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_content_digest() {
     THREAD_SKIA_CONTENT_DIGESTS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_key_text(bytes: usize) {
+    THREAD_SKIA_KEY_TEXT_BYTES.with(|count| count.set(count.get().saturating_add(bytes as u64)));
 }
 
 pub(crate) fn record_page_tree_copy() {

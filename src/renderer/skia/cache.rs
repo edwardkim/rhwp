@@ -4,6 +4,7 @@ use crate::diagnostics::perf_counters;
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::fmt::{self, Debug, Write};
+use std::io::BufWriter;
 use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
@@ -15,8 +16,10 @@ use super::replay_policy::ReplayPolicy;
 use crate::paint::replay_order::ReplayPlanes;
 use crate::paint::{
     validate_text_variant_scope, ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode,
-    LayerNodeKind, PageLayerTree, PaintOp, ResourceArena, TextVariantScopeError, LAYER_TREE_SCHEMA,
+    LayerNodeKind, PageLayerTree, PaintOp, ResolvedImagePayload, ResourceArena,
+    TextVariantScopeError, LAYER_TREE_SCHEMA,
 };
+use crate::renderer::render_tree::{PageBackgroundImage, PageBackgroundNode};
 
 mod bounded;
 pub use bounded::NativeSkiaCacheUsage;
@@ -36,20 +39,18 @@ pub struct NativeSkiaCacheStats {
     pub images: NativeSkiaCacheUsage,
 }
 
-/// Formatting is streamed directly into BLAKE3, without materializing a giant
-/// key string. Derived Debug includes all private/new paint fields and preserves
-/// round-trip floating precision; unlike output JSON it does not round geometry.
-/// This is deliberately not a persistent or cross-version serialization format.
+/// Debug 글을 통째로 만들지 않고 고정 버퍼에 모아 BLAKE3에 넣는다. 파생 Debug는
+/// 비공개 필드와 새 필드까지 적고, 출력 JSON과 달리 좌표를 반올림하지 않는다.
+/// 저장하거나 다른 버전과 비교하는 형식은 아니다.
 struct KeyWriter {
-    hasher: blake3::Hasher,
+    hasher: BufWriter<blake3::Hasher>,
     remaining: usize,
 }
 
 impl Write for KeyWriter {
     fn write_str(&mut self, value: &str) -> fmt::Result {
         self.remaining = self.remaining.checked_sub(value.len()).ok_or(fmt::Error)?;
-        self.hasher.update(value.as_bytes());
-        Ok(())
+        std::io::Write::write_all(&mut self.hasher, value.as_bytes()).map_err(|_| fmt::Error)
     }
 }
 
@@ -63,14 +64,125 @@ pub(super) fn debug_size(value: &impl Debug) -> Option<usize> {
 
 fn bounded_debug(value: &impl Debug) -> Option<(CacheKey, usize)> {
     let mut writer = KeyWriter {
-        hasher: blake3::Hasher::new(),
+        hasher: BufWriter::new(blake3::Hasher::new()),
         remaining: MAX_KEY_BYTES,
     };
-    write!(&mut writer, "{value:?}").ok()?;
-    Some((
-        *writer.hasher.finalize().as_bytes(),
-        MAX_KEY_BYTES - writer.remaining,
-    ))
+    let written = write!(&mut writer, "{value:?}");
+    let bytes = MAX_KEY_BYTES - writer.remaining;
+    perf_counters::record_skia_key_text(bytes);
+    written.ok()?;
+    let hasher = writer.hasher.into_inner().ok()?;
+    Some((*hasher.finalize().as_bytes(), bytes))
+}
+
+/// 노드의 Debug 글에서 그림 바이트만 빈 목록으로 적고 따로 모은다. 나머지는 파생 Debug와
+/// 같은 글이다. 새 필드는 그 글에 저절로 들어가고, 여기서 풀어 쓴 구조에 생기면 컴파일
+/// 오류가 난다. 적을 때마다 바이트를 모으므로 한 노드는 한 번만 적는다.
+#[derive(Default)]
+struct NodePictures<'a>(RefCell<Vec<&'a [u8]>>);
+
+impl<'a> NodePictures<'a> {
+    fn collect(&self, bytes: &'a [u8]) -> Vec<u8> {
+        self.0.borrow_mut().push(bytes);
+        Vec::new()
+    }
+
+    fn write_node(&self, node: &'a LayerNode, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let LayerNode {
+            bounds,
+            source_node_id,
+            layer,
+            kind,
+        } = node;
+        f.debug_struct("LayerNode")
+            .field("bounds", bounds)
+            .field("source_node_id", source_node_id)
+            .field("layer", layer)
+            .field("kind", &fmt::from_fn(|f| self.write_kind(kind, f)))
+            .finish()
+    }
+
+    fn write_kind(&self, kind: &'a LayerNodeKind, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let node = |node: &'a LayerNode| fmt::from_fn(move |f| self.write_node(node, f));
+        match kind {
+            LayerNodeKind::ClipPath { paths, child } => f
+                .debug_struct("ClipPath")
+                .field("paths", paths)
+                .field("child", &node(child))
+                .finish(),
+            LayerNodeKind::Group {
+                children,
+                cache_hint,
+                group_kind,
+            } => {
+                let children =
+                    fmt::from_fn(|f| f.debug_list().entries(children.iter().map(node)).finish());
+                f.debug_struct("Group")
+                    .field("children", &children)
+                    .field("cache_hint", cache_hint)
+                    .field("group_kind", group_kind)
+                    .finish()
+            }
+            LayerNodeKind::ClipRect {
+                clip,
+                child,
+                clip_kind,
+            } => f
+                .debug_struct("ClipRect")
+                .field("clip", clip)
+                .field("child", &node(child))
+                .field("clip_kind", clip_kind)
+                .finish(),
+            LayerNodeKind::Leaf { ops } => {
+                let op = |op: &'a PaintOp| fmt::from_fn(move |f| self.write_op(op, f));
+                let ops = fmt::from_fn(|f| f.debug_list().entries(ops.iter().map(op)).finish());
+                f.debug_struct("Leaf").field("ops", &ops).finish()
+            }
+        }
+    }
+
+    fn write_op(&self, op: &'a PaintOp, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match op {
+            PaintOp::Image {
+                bbox,
+                image,
+                resolved,
+            } => {
+                let data = image.data.as_deref().map(|data| self.collect(data));
+                let resolved = resolved.as_ref().map(|resolved| ResolvedImagePayload {
+                    data: self.collect(&resolved.data),
+                    ..**resolved
+                });
+                f.debug_struct("Image")
+                    .field("bbox", bbox)
+                    .field("image", &image.with_data(data))
+                    .field("resolved", &resolved)
+                    .finish()
+            }
+            PaintOp::PageBackground { bbox, background } => {
+                let image = background.image.as_ref().map(|image| PageBackgroundImage {
+                    data: self.collect(&image.data),
+                    ..*image
+                });
+                let background = PageBackgroundNode {
+                    gradient: background.gradient.clone(),
+                    image,
+                    ..**background
+                };
+                f.debug_struct("PageBackground")
+                    .field("bbox", bbox)
+                    .field("background", &background)
+                    .finish()
+            }
+            op => Debug::fmt(op, f),
+        }
+    }
+}
+
+/// 빈 목록 `[]`에 바이트를 `[137, 80]`처럼 모두 적을 때 늘어나는 글자 수.
+fn listed_bytes(bytes: &[u8]) -> usize {
+    let digits = |byte: &u8| 1 + usize::from(*byte >= 10) + usize::from(*byte >= 100);
+    bytes.iter().map(digits).sum::<usize>() + ", ".len() * bytes.len().saturating_sub(1)
 }
 
 #[derive(Clone, Copy)]
@@ -86,6 +198,29 @@ impl ContentIdentity {
             digest,
             debug_bytes,
         })
+    }
+
+    /// 그림은 원본 바이트를 그대로 섞는다. 글 길이 상한은 바이트를 모두 적은 길이로 잰다.
+    fn of_node(node: &LayerNode) -> Option<Self> {
+        let pictures = NodePictures::default();
+        let mut text = Self::new(&fmt::from_fn(|f| pictures.write_node(node, f)))?;
+        let pictures = pictures.0.into_inner();
+        // 바이트마다 한 글자 이상 적으므로 바이트 수만으로 상한을 넘으면 글자를 세지 않는다.
+        if pictures.iter().map(|bytes| bytes.len()).sum::<usize>() > MAX_KEY_BYTES {
+            return None;
+        }
+        text.debug_bytes += pictures.iter().copied().map(listed_bytes).sum::<usize>();
+        if text.debug_bytes > MAX_KEY_BYTES {
+            return None;
+        }
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(&text.digest);
+        for bytes in pictures {
+            hasher.update(&(bytes.len() as u64).to_le_bytes());
+            hasher.update(bytes);
+        }
+        text.digest = *hasher.finalize().as_bytes();
+        Some(text)
     }
 
     fn with_properties(self, properties: &impl Debug, punctuation: usize) -> Option<CacheKey> {
@@ -112,13 +247,17 @@ pub(super) struct ReplayKeys {
 }
 
 impl ReplayKeys {
-    fn identity<T: Debug>(map: &Identities<T>, value: &T) -> Option<ContentIdentity> {
+    fn identity<T>(
+        map: &Identities<T>,
+        value: &T,
+        read: impl FnOnce(&T) -> Option<ContentIdentity>,
+    ) -> Option<ContentIdentity> {
         const MAX_IDENTITIES: usize = 4096;
         let mut map = map.borrow_mut();
         if let Some(identity) = map.get(&(value as *const T)) {
             return *identity;
         }
-        let result = ContentIdentity::new(value);
+        let result = read(value);
         if map.len() < MAX_IDENTITIES {
             map.insert(value, result);
         }
@@ -127,11 +266,12 @@ impl ReplayKeys {
 
     pub(super) fn key(&self, node: &LayerNode, properties: &impl Debug) -> Option<CacheKey> {
         // The properties tuple already includes both parentheses.
-        Self::identity(&self.groups, node)?.with_properties(properties, ", ".len())
+        Self::identity(&self.groups, node, ContentIdentity::of_node)?
+            .with_properties(properties, ", ".len())
     }
 
     pub(super) fn glyph(&self, op: &PaintOp, seed: CacheKey) -> Option<CacheKey> {
-        Self::identity(&self.glyphs, op)?.with_properties(&seed, "(, )".len())
+        Self::identity(&self.glyphs, op, ContentIdentity::new)?.with_properties(&seed, "(, )".len())
     }
 }
 
