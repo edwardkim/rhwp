@@ -53,21 +53,30 @@ fn stored_table_and_text_frames_follow_the_hancom_263_page_print() {
     core.set_hangul2024_compat(true);
     assert_eq!(core.page_count(), 263, "독립 한컴 Print의 전체 쪽수");
 
-    // The first fragment opens with the complete repeated heading on the next page.
-    for (page, para) in [(111, 23), (163, 438), (199, 723), (216, 901)] {
+    // The next page owns the complete heading. The table on page 200 fits whole,
+    // so it has a Table item rather than a PartialTable item.
+    for (page, para, expected_kind) in [
+        (111, 23, "partialTable"),
+        (163, 438, "partialTable"),
+        (199, 723, "table"),
+        (216, 901, "partialTable"),
+    ] {
         let earlier = page_items(&core, page);
         assert!(
-            !earlier
-                .iter()
-                .any(|item| item["kind"] == "partialTable" && item["paraIndex"] == para),
+            !earlier.iter().any(|item| {
+                matches!(item["kind"].as_str(), Some("table" | "partialTable"))
+                    && item["paraIndex"] == para
+            }),
             "{page}쪽 제목만 있는 첫 조각"
         );
         let next = page_items(&core, page + 1);
         let fragment = next
             .iter()
-            .find(|item| item["kind"] == "partialTable" && item["paraIndex"] == para)
-            .expect("다음 쪽 첫 표 조각");
-        assert_eq!(fragment["startRow"], 0, "제목 블록 전체를 다음 쪽에서 시작");
+            .find(|item| item["kind"] == expected_kind && item["paraIndex"] == para)
+            .unwrap_or_else(|| panic!("{}쪽 첫 표 조각: {para}", page + 1));
+        if expected_kind == "partialTable" {
+            assert_eq!(fragment["startRow"], 0, "제목 블록 전체를 다음 쪽에서 시작");
+        }
     }
 
     // The stored page-number position line owns a 1,600 HU advance before the table.
