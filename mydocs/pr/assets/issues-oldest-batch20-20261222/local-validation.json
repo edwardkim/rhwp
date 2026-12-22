@@ -1,0 +1,189 @@
+{
+  "candidate_product_source_sha": "e0ad4479da903dc4b66919b4acf0361c80f8230a",
+  "full_nextest": {
+    "tests": 15895,
+    "passed": 15895,
+    "slow": 6,
+    "skipped": 43,
+    "exit": 0
+  },
+  "focused_nextest": {
+    "tests": 24,
+    "passed": 24,
+    "exit": 0
+  },
+  "native_skia_lib": {
+    "tests": 4037,
+    "passed": 4037,
+    "ignored": 11,
+    "exit": 0
+  },
+  "native_skia_modules": [
+    {
+      "module": "cli_exit_codes_native",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.26s"
+      ]
+    },
+    {
+      "module": "issue_1144_native",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+      ]
+    },
+    {
+      "module": "issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 444 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "module": "render_p37_direct_pdf_export",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 379 filtered out; finished in 2.24s"
+      ]
+    },
+    {
+      "module": "issue_7950_pdf_paint",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 426 filtered out; finished in 1.80s"
+      ]
+    },
+    {
+      "module": "issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 424 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "module": "issue_2292_chart_png_clip",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 423 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "module": "issue_2293_chart_png_text",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 444 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "module": "issue_7820_sixel_contract",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.51s"
+      ]
+    },
+    {
+      "module": "issue_8150_kitty_contract",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 436 filtered out; finished in 0.93s"
+      ]
+    },
+    {
+      "module": "issue_4961_font_decision_trace",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 419 filtered out; finished in 0.46s"
+      ]
+    },
+    {
+      "module": "issue_7902_original_frame_and_content",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 405 filtered out; finished in 4.96s"
+      ]
+    },
+    {
+      "module": "issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.50s"
+      ]
+    },
+    {
+      "module": "native_fractional_glyph_origin",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 417 filtered out; finished in 0.23s"
+      ]
+    },
+    {
+      "module": "skia_native_glyph_replay",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 409 filtered out; finished in 1.01s"
+      ]
+    },
+    {
+      "module": "issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "module": "issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 435 filtered out; finished in 0.16s"
+      ]
+    },
+    {
+      "module": "issue_8153_symbol_fallback",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "module": "issue_536_native_region_cache",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 396 filtered out; finished in 1.03s"
+      ]
+    },
+    {
+      "module": "skia_region_plan",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 417 filtered out; finished in 0.04s"
+      ]
+    },
+    {
+      "module": "skia_host_surface",
+      "exit": 0,
+      "summaries": [
+        "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 431 filtered out; finished in 0.14s"
+      ]
+    }
+  ],
+  "gates": {
+    "prepare": 0,
+    "manifest": 0,
+    "unit-policy": 0,
+    "fmt": 0,
+    "clippy-native": 0,
+    "clippy-wasm": 0,
+    "workspace-build": 0,
+    "clippy-workspace": 0
+  },
+  "minimal_font_isolation": {
+    "declared_fixture": "ttfs/redistributable/happiness-sans/HappinessSansVF.ttf",
+    "first_compile_exit": 101,
+    "cause": "sandbox profile blocked explicit test fixture at compile time",
+    "coretext_set_equal": true,
+    "private_font_blocked": true,
+    "preflight_pass": true,
+    "retry_exit": 0
+  }
+}
