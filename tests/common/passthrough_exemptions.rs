@@ -5,6 +5,12 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/foreign_paste.rs",
+        "paste_foreign_document_native",
+        Exempt::DelegatesTo("paste_foreign_document_impl"),
+        "외부 문서 붙여넣기를 공통 함수에 위임한다. 공통 함수가 DocInfo 및 대상 구역 원본 스트림을 무효화한다.",
+    ),
+    (
         "commands/text_editing.rs",
         "delete_range_in_cell_by_path",
         Exempt::DelegatesTo("delete_cell_range_by_path"),
