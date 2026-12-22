@@ -122,6 +122,12 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 가장자리 안티앨리어싱 값이 달라질 수 있다. 호스트가 편집한 줄을 먼저 표시하고
 현재 리비전의 주변 타일을 준비하면 그 타일로 교체한다.
 
+패치 재생은 고정 타일과 같은 건너뛰기 규칙과 재생 색인을 쓴다. 장치 클립 밖에 있다고 증명된
+단순 사각형·타원과 자르기·효과·변환·투명도가 없는 PNG·JPEG, 빈 클립 아래의 내용은 그리지
+않는다. 범위를 증명하지 못한 내용은 표면 밖에 있어도 재생한다. 같은 쪽 트리의 타일이나 전체
+쪽을 이어서 그리면 패치가 만든 색인을 다시 쓴다. `tests/cases/issue_536_patch_culling.rs`는
+건너뛰기를 끈 재생과의 픽셀 일치, 그림 조회 수, 색인 생성 수를 검사한다.
+
 ## Native session retention
 
 `NativeDocumentSession::render_region` retains up to four prepared page/scale

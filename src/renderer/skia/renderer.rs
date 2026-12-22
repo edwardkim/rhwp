@@ -587,7 +587,7 @@ impl SkiaLayerRenderer {
         self
     }
 
-    /// Cull proven bounds outside a raster canvas clip. Screen fixed tiles
+    /// Cull proven bounds outside a raster canvas clip. Screen tiles and patches
     /// can also skip bounded bitmaps and any content under an empty clip.
     /// Disable for direct pixel/counter comparison.
     pub fn with_viewport_culling(mut self, enabled: bool) -> Self {

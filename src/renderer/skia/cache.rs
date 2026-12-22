@@ -456,7 +456,8 @@ impl SharedReplayIndex {
             .is_some_and(|p| std::ptr::eq(p.as_ref(), tree));
         if shared {
             if let Some(index) = &self.index {
-                if (index.viewport, index.screen_tiles) == (viewport, screen_tiles) {
+                // 그림 증명은 타일 표면에서만 쓰이므로 타일 색인은 일반 재생에도 같은 판정을 낸다.
+                if index.viewport == viewport && (index.screen_tiles || !screen_tiles) {
                     return Ok(Rc::clone(index));
                 }
             }

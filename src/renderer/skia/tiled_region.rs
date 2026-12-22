@@ -205,7 +205,8 @@ impl SkiaLayerRenderer {
             right,
             bottom,
         };
-        let patch = self.prepare_tile(tree, bounds, options, None)?;
+        // 표면 밖 증명은 실제 장치 클립을 쓰므로 패치 크기와 위치에 의존하지 않는다.
+        let patch = self.prepare_tile(tree, bounds, options, &OnceCell::new())?;
         read_region(Some((&patch.image, (left, top))), plan, options)
     }
 
@@ -214,13 +215,13 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         bounds: SkiaTileBounds,
         options: RasterRenderOptions,
-        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
+        preparation: &OnceCell<CheckedReplayPreparation>,
     ) -> LayerRenderResult<PreparedSkiaTile> {
         bounds.paint(clear_color(options), |canvas| {
             if options.scale != 1.0 {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
-            self.render_prepared_raster(canvas, tree, options.scale as f32, preparation)
+            self.render_prepared_raster(canvas, tree, options.scale as f32, Some(preparation))
         })
     }
 
@@ -500,6 +501,6 @@ impl SkiaTileReplay<'_> {
 
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
         self.renderer
-            .prepare_tile(self.tree, bounds, self.options, Some(&self.preparation))
+            .prepare_tile(self.tree, bounds, self.options, &self.preparation)
     }
 }
