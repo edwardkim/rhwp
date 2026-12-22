@@ -98,6 +98,7 @@ test('같은 글자의 좌표를 호출별로 구분하고 성공과 실패 뒤�
   }, program.url);
   const input = {number: 2, scale: 1, targets};
   const trace = await readInkProbe(page, input, [sha256], [program], [program]);
+  assert.deepEqual(trace.sampleStatus, ['candidate', 'candidate', 'candidate', 'outsideNeighborhood']);
   assert.deepEqual(trace.jobs.map(job => [job.method, job.samples.map(s => s.i)]),
     [['fillText', [0, 1]], ['strokeText', [2]]]);
   assert.deepEqual(trace.jobs.flatMap(job => job.samples.map(s => s.d2)), [0, 1, 0]);
@@ -124,4 +125,40 @@ test('같은 글자의 좌표를 호출별로 구분하고 성공과 실패 뒤�
     /different font program/);
   assert.ok(await page.evaluate(() => globalThis.probeIsClean()));
   await assert.rejects(readInkProbe(page, {...input, targets: [{...targets[0], x: -1}]}, [], [], []), /Invalid ink sample/);
+
+  const missing = await readInkProbe(noCdp, {...input, targets: [{...targets[0], glyph: 'B'}]}, [], [], []);
+  assert.equal(missing.calls, 2);
+  assert.deepEqual(missing.sampleStatus, ['glyphNotFound']);
+  assert.deepEqual(missing.jobs, []);
+
+  // 합성 경로만 그리면 호출 부재를 명시하고, 글자를 찾지 못한 경우와 구분한다.
+  await page.evaluate(() => {
+    const draw = canvas => {
+      canvas.width = 240;
+      canvas.height = 60;
+      const context = canvas.getContext('2d');
+      context.rect(10, 10, 20, 30);
+      context.fill();
+    };
+    draw(document.getElementById('page'));
+    globalThis.sweepDocument.renderPageToCanvasFilteredWithProfile = (_index, canvas) => draw(canvas);
+  });
+  const paths = await readInkProbe(noCdp, input, [sha256], [program], [program]);
+  assert.equal(paths.calls, 0);
+  assert.deepEqual(paths.sampleStatus, targets.map(() => 'noTextCalls'));
+  assert.deepEqual(paths.jobs, []);
+  assert.deepEqual(paths.resolved, []);
+
+  // 경로만 그린 페이지도 원본 재현과 호출 순서 검증을 건너뛰지 않는다.
+  await page.evaluate(() => {
+    const draw = globalThis.sweepDocument.renderPageToCanvasFilteredWithProfile;
+    let count = 0;
+    globalThis.sweepDocument.renderPageToCanvasFilteredWithProfile = (index, canvas) => {
+      draw(index, canvas);
+      if (++count === 2) canvas.getContext('2d').fillText('A', 0, 0);
+      if (count === 3) canvas.getContext('2d').fillRect(0, 0, 1, 1);
+    };
+  });
+  await assert.rejects(readInkProbe(page, input, [], [], []), /Text calls changed/);
+  await assert.rejects(readInkProbe(page, input, [], [], []), /Control replay did not match/);
 });
