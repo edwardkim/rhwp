@@ -28,3 +28,7 @@
 ## 최종 공통 검증
 
 최종 Native·fresh WASM 직접 비교, 전체 회귀 15,821건, Native Skia 라이브러리 57건 및 21그룹 220건, 보호문서 5,264쪽 하락 0건, Rust lint·release·workspace 빌드와 Studio 검증을 모두 통과했다. 최종 제품 코드 이후 테스트 입력만 정정했으며 전체 회귀를 재실행했다. [통합 검증](../assets/issues-oldest-batch16-20261222/README.md).
+
+## Merge 후 contributor PR comment 계획
+
+원 head `9af3d4c40a2d4d2c750caa1ed9fa9b70540c97f4` 반영 범위와 합성 빈 문서의 실제 splitSection 6개 경계, HWP·HWPX 저장 및 재열기 24건을 설명한다. 독립 검증의 기준판 4개 실패, 후보 6개 정상 결과와 [구역 나누기 기록](../assets/issues-oldest-batch16-20261222/pr10634-section-wasm.json)을 함께 연결한다. 원 PR의 핵심 주장은 편집·저장 또는 구조 검증으로, 실제 원본과 저장 속성·명령 결과에 대해 확인했다. [원본 검증 기록](../assets/issues-oldest-batch16-20261222/original-pr-claims.json)과 [통합 결과](../assets/issues-oldest-batch16-20261222/README.md)를 최종 통합 PR 및 merge SHA로 고정해 연결한다. 이 원 PR의 주장에 한컴 PDF 시각 일치율은 해당하지 않는다. 통합 전체 보호 검증과 code CI 완료 사실을 함께 적고, 원 PR에 Comment 리뷰를 남긴 뒤 남은 리뷰 요청 정리 및 종료를 확인한다.
