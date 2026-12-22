@@ -27,6 +27,12 @@
 
 원 PR의 표본 대조값 99.07%와의 0.01%p 차이는 이 Mac에서 동일 환경 기준판과 후보의 해당 페이지 PNG가 바이트 단위로 일치하는 조건에서 재현된다. 최종 검증에서는 실제 제품 회귀 여부와 공식 환경 차이 판정 규칙을 재확인한다. [초기 전쪽 비교 및 직접 판독](../assets/issues-oldest-batch19-20261222/10651/initial-claim-comparison.json) · [한컴 Print 작업](../assets/issues-oldest-batch19-20261222/10651/print-receipt.json).
 
+## 최종 후보의 시각 재검증
+
+코드 `7760c34c69`의 Native 및 새 WASM에서 초기 검증 5개 대조군의 12쪽씩 전부 재출력했다. 페이지별 표시값 하락 0쪽, 최저 99.06%. 실제 삽입본과 scaffold 기준 1쪽은 각각 Native 99.06443%, WASM 99.06298%로 초기 후보와 동일했다. 원 PR의 99.07%와의 차이는 같은 Mac의 devel에서도 동일한 점수와 PNG로 확인한 환경 차이다. [전쪽 비교](../assets/issues-oldest-batch19-20261222/10651/final-page-comparison.tsv) · [페이지별 출력 해시](../assets/issues-oldest-batch19-20261222/10651/final-comparison-receipt.json).
+
+조판 원칙은 편집 시 저장기 공통 속성과 실제 쪽의 사용 영역을 판단 근거로 삼는 범위에서 충족한다. 표본 삽입 후 다시 열 때 당직일지, 아이돌 굿즈, 입법 요약의 추가 쪽 문제는 원 PR 본문에도 남은 범위로 명시되어 있으므로 전체 표 삽입 유형이 해결됐다고 확대하지 않는다.
+
 ## 병합 후 처리
 
 최종 병합 SHA, 코드·후속 CI와 독립 Print 증적의 고정 링크를 원 PR과 #10647에 게시하고 검증 범위의 완료 여부를 확인한다.

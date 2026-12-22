@@ -24,6 +24,12 @@
 
 Studio 실제 브라우저에서 자동과 Canvas2D의 첫 화면을 확인했다. 확대 125%와 복귀 후 비교에서 같은 크기로 돌아온 화면의 내용 픽셀은 일치했다. `auto`는 `formatConverted;unsupportedEncodedImage;effect=grayScale`의 호환 오버레이 필요성을 검출해 Canvas2D를 선택했다. 강제 CanvasKit은 이 대조군의 직접 raw SVG 재생을 지원하지 않아 별도 진단에서 내용이 표시되지 않는 기존 제약을 확인했다. 원 PR이 다룬 자동 선택의 첫 화면은 정상이다.
 
+## 최종 후보의 시각 재검증
+
+코드 `7760c34c69`의 Native 99.02%, fresh WASM 99.05%로 초기 후보의 공개 1쪽과 같다. 비공개 실제 원본은 두 경로 모두 소수 둘째 자리 표시값 100.00%를 재확인했다. 공개 출력은 원 PR의 99.02% / 98.97%를 유지 또는 개선했다. [공개 페이지별 대조](../assets/issues-oldest-batch19-20261222/10653/final-page-comparison.tsv) · [공개 출력 해시](../assets/issues-oldest-batch19-20261222/10653/final-comparison-receipt.json).
+
+조판 원칙 검토는 EMF 비트맵 연산의 명시적 ROP와 저장된 문자 위치에 근거하는 변경으로 확인했으며, 일반 문서의 다른 글꼴을 강제하지 않는다.
+
 ## 병합 후 처리
 
 최종 병합 SHA의 공개 review 이미지·CI와 원본 검증 요약을 원 PR 댓글로 게시한다.
