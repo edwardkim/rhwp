@@ -2374,10 +2374,10 @@ fn measure_scalar_advance<'a>(
         } else {
             font_size * 0.25
         };
-        // 코드 31과 fwSpace도 일반 공백과 같은 장치 단위에서 1/4em을
-        // 먼저 내리고 장평과 자간을 적용한다. 리터럴의 숫자 폭은 유지한다.
+        // 원본 글자 모양에서 크기를 해소한 코드 31·fwSpace만 한컴 인쇄의
+        // 4 HU 격자에 맞춘다. 일반 측정의 1/4em과 리터럴의 숫자 폭은 유지한다.
         let advance = base_width_px * ratio;
-        let glyph_advance = if style.literal_figure_space {
+        let glyph_advance = if style.literal_figure_space || !style.resolved_font_size {
             advance + glyph_letter_spacing(style.letter_spacing, advance, font_size)
         } else {
             let spacing = if font_size > 0.0 {

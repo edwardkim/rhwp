@@ -1,5 +1,6 @@
 //! 관계형(줄 소속·순서·겹침과 그림 테두리) 및 고정형(쪽수·인쇄 원점과 기준선). 문서 이슈 #1180.
-//! 주석 갱신 2026-12-22T09:59:35+09:00
+//! 주석 갱신 2026-12-22T13:35:16+09:00. 이전 변경 2026-12-22T10:09:53+09:00 (25c6b41b19f5b297629fa2a8cd65e904fac884c8).
+//! 3쪽의 고정폭 빈칸 두 칸과 일반 측정의 전진을 비교한다. Native/fresh WASM 100.00%/99.85%.
 //! 2026-12-22 samples/age-tech/156678302.hwp와 독립 한컴 Print pdf/age-tech/156678302-2024.pdf.
 //! 2024 Print, 96dpi, 색상 경계 보정 전 2px 실루엣(silhouette_raw_match_percent), 인쇄 정보 print-job.json.
 //! 전 41쪽 Native/fresh WASM 최저 99.35%/98.81%. 검사 대상별 일치율(%, 순서 동일)은 다음과 같다.
@@ -259,4 +260,38 @@ fn zero_width_picture_borders_only_use_fill_in_the_selected_print_job() {
     }
     doc.set_print_job_context(None);
     assert_eq!(print(&doc, 5), before);
+}
+
+#[test]
+fn resolved_fixed_spaces_use_print_units_and_plain_measurements_keep_quarter_em() {
+    use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
+    use rhwp::renderer::TextStyle;
+
+    fn fixed_pair(node: &RenderNode) -> Option<(&TextStyle, f64)> {
+        if let Kind::TextRun(run) = &node.node_type {
+            if run.text == "\u{2007}\u{2007}" {
+                return Some((&run.style, node.bbox.width));
+            }
+        }
+        node.children.iter().find_map(fixed_pair)
+    }
+
+    let doc = document();
+    let tree = doc.build_page_render_tree(2).unwrap();
+    let (style, width) = fixed_pair(&tree.root).expect("3쪽의 첫 고정폭 빈칸 두 칸");
+    assert!(style.resolved_font_size && !style.literal_figure_space);
+    // 한컴 2024의 15pt 저장본은 한 칸 372 HU다. #7642의 독립 Print와
+    // #6597의 한 쌍 실측을 대조하고, #7998의 원본 없는 측정은 별도로 보호한다.
+    assert!((style.font_size - 20.0).abs() < 1e-6);
+    let plain = TextStyle {
+        font_size: style.font_size,
+        ratio: 1.0,
+        ..Default::default()
+    };
+    let pair =
+        |s: &TextStyle| EmbeddedTextMeasurer.compute_char_positions("\u{2007}\u{2007}", s)[2];
+    assert!((pair(&plain) / plain.font_size - 0.5).abs() < 1e-6);
+    assert!((pair(style) / style.font_size - 2.0 * 372.0 / 1500.0).abs() < 1e-6);
+    assert!(pair(style) < pair(&plain));
+    assert!((width - pair(style)).abs() < 1e-6);
 }
