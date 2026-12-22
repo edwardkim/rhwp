@@ -1,8 +1,15 @@
-import type { PageText, PageTextBounds } from '../core/page-text.ts';
+import {
+  scalarToUtf16,
+  type PageText,
+  type PageTextBounds,
+  type PageTextRegion,
+  type PageTextRegionKind,
+} from '../core/page-text.ts';
 import {
   buildPageTextTree,
   pageTextShape,
   type PageTextBlock,
+  type PageTextParagraph,
 } from './page-text-tree.ts';
 
 /** 쪽 조각이 놓일 자리. 크기는 배율 1 기준이고 `scale`을 곱해 화면에 맞춘다. */
@@ -19,6 +26,8 @@ export interface PageTextAccessibilityOptions {
   read: (page: number) => PageText | null | Promise<PageText | null>;
   place: (page: number) => PageTextPlacement | null;
   pageLabel: (page: number) => string;
+  /** 설명이 없는 개체와 영역을 부를 이름. */
+  regionName: (kind: PageTextRegionKind) => string;
   /** 읽지 못한 내용이 있을 때 쪽 끝에 둘 안내. 없으면 빈 문자열. */
   limitationNote: (limitations: readonly string[]) => string;
   /** 짧은 유휴 시간에 한 번 실행한다. 반환한 함수는 예약을 취소한다. */
@@ -31,7 +40,8 @@ interface PageEntry {
   /** 읽어 온 뒤 문서가 바뀌었다. */
   stale: boolean;
   shape: string | null;
-  paragraphs: Map<string, HTMLElement>;
+  /** 문단·영역·영역 안 항목의 요소. 구조가 같으면 이 요소들의 내용만 바꾼다. */
+  elements: Map<string, HTMLElement>;
   note: HTMLElement | null;
 }
 
@@ -65,6 +75,22 @@ function unionBounds(bounds: readonly PageTextBounds[]): PageTextBounds | null {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/** 안에 읽을 글이 없고 이름으로만 전달하는 개체. */
+const LEAF_KINDS = new Set<PageTextRegionKind>(['noteReference', 'picture', 'equation', 'drawing', 'object']);
+
+function setAttribute(element: HTMLElement, name: string, value: string): void {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
+function moveTo(element: HTMLElement, pageBounds: readonly PageTextBounds[]): void {
+  const bounds = unionBounds(pageBounds);
+  if (!bounds) return;
+  element.style.left = `${bounds.x}px`;
+  element.style.top = `${bounds.y}px`;
+  element.style.width = `${bounds.width}px`;
+  element.style.height = `${bounds.height}px`;
+}
+
 /**
  * 캔버스에 그린 쪽의 글을 보조 기술이 읽는 DOM으로 겹쳐 둔다.
  *
@@ -82,6 +108,7 @@ export class PageTextAccessibility {
   private generation = 0;
   private reading = false;
   private readonly options: PageTextAccessibilityOptions;
+  private readonly contents = new WeakMap<HTMLElement, string>();
 
   constructor(options: PageTextAccessibilityOptions) {
     this.options = options;
@@ -219,7 +246,7 @@ export class PageTextAccessibility {
     element.style.cssText = PAGE_STYLE;
     element.setAttribute('role', 'group');
     element.dataset.pageText = String(page);
-    return { element, stale: false, shape: null, paragraphs: new Map(), note: null };
+    return { element, stale: false, shape: null, elements: new Map(), note: null };
   }
 
   private insertInOrder(page: number, element: HTMLElement): void {
@@ -230,25 +257,15 @@ export class PageTextAccessibility {
   }
 
   private render(entry: PageEntry, text: PageText): void {
-    const blocks = buildPageTextTree(text.nodes);
+    const blocks = buildPageTextTree(text.nodes, text.regions);
     const shape = pageTextShape(blocks);
     if (shape !== entry.shape) {
-      entry.paragraphs.clear();
-      entry.element.replaceChildren(...this.renderBlocks(blocks, entry.paragraphs));
+      entry.elements.clear();
+      entry.element.replaceChildren(...this.renderBlocks(blocks, entry));
       entry.shape = shape;
       entry.note = null;
     }
-    for (const node of text.nodes) {
-      const element = entry.paragraphs.get(node.key);
-      if (!element) continue;
-      if (element.textContent !== node.text) element.textContent = node.text;
-      const bounds = unionBounds(node.pageBounds);
-      if (!bounds) continue;
-      element.style.left = `${bounds.x}px`;
-      element.style.top = `${bounds.y}px`;
-      element.style.width = `${bounds.width}px`;
-      element.style.height = `${bounds.height}px`;
-    }
+    this.fill(blocks, entry);
     const note = text.limitations.length > 0 ? this.options.limitationNote(text.limitations) : '';
     if (!note) {
       entry.note?.remove();
@@ -263,22 +280,46 @@ export class PageTextAccessibility {
     }
   }
 
-  private renderBlocks(blocks: readonly PageTextBlock[], paragraphs: Map<string, HTMLElement>): HTMLElement[] {
+  /** 요소의 구조만 만든다. 글·이름·위치는 `fill`이 채운다. */
+  private renderBlocks(blocks: readonly PageTextBlock[], entry: PageEntry): HTMLElement[] {
     const elements: HTMLElement[] = [];
+    let list: HTMLElement | null = null;
     for (const block of blocks) {
       if (block.kind === 'paragraph') {
+        const { node, inlines } = block;
         // 빈 줄은 읽을 내용이 없다. 빈 셀은 셀 자체로 전달된다.
-        if (!block.node.text) continue;
-        const paragraph = document.createElement('p');
-        paragraph.style.cssText = PARAGRAPH_STYLE;
-        paragraphs.set(block.node.key, paragraph);
+        if (!node.text && inlines.length === 0) continue;
+        const paragraph = this.create(node.key, 'p', entry);
+        if (node.listLevel !== undefined) {
+          paragraph.setAttribute('role', 'listitem');
+          paragraph.setAttribute('aria-level', String(node.listLevel));
+          if (!list) {
+            list = document.createElement('div');
+            list.setAttribute('role', 'list');
+            elements.push(list);
+          }
+          list.append(paragraph);
+          continue;
+        }
+        if (node.headingLevel !== undefined) {
+          paragraph.setAttribute('role', 'heading');
+          paragraph.setAttribute('aria-level', String(node.headingLevel));
+        }
+        list = null;
         elements.push(paragraph);
         continue;
       }
+      list = null;
+      if (block.kind === 'region') {
+        elements.push(this.renderRegion(block.region, block.caption, entry));
+        continue;
+      }
       const table = document.createElement('div');
+      entry.elements.set(block.key, table);
       table.setAttribute('role', 'table');
       table.setAttribute('aria-rowcount', String(block.rowCount));
       table.setAttribute('aria-colcount', String(block.columnCount));
+      if (block.caption) table.append(this.renderCaption(block.caption, table, entry));
       for (const { row, cells } of block.rows) {
         const rowElement = document.createElement('div');
         rowElement.setAttribute('role', 'row');
@@ -289,7 +330,7 @@ export class PageTextAccessibility {
           cellElement.setAttribute('aria-colindex', String(cell.layout.column + 1));
           if (cell.layout.rowSpan > 1) cellElement.setAttribute('aria-rowspan', String(cell.layout.rowSpan));
           if (cell.layout.columnSpan > 1) cellElement.setAttribute('aria-colspan', String(cell.layout.columnSpan));
-          cellElement.append(...this.renderBlocks(cell.blocks, paragraphs));
+          cellElement.append(...this.renderBlocks(cell.blocks, entry));
           rowElement.append(cellElement);
         }
         table.append(rowElement);
@@ -297,5 +338,121 @@ export class PageTextAccessibility {
       elements.push(table);
     }
     return elements;
+  }
+
+  private create(key: string, tag: string, entry: PageEntry): HTMLElement {
+    const element = document.createElement(tag);
+    element.style.cssText = PARAGRAPH_STYLE;
+    entry.elements.set(key, element);
+    return element;
+  }
+
+  private renderRegion(region: PageTextRegion, caption: PageTextRegion | undefined, entry: PageEntry): HTMLElement {
+    const leaf = LEAF_KINDS.has(region.kind);
+    const element = leaf ? this.create(region.key, 'div', entry) : document.createElement('div');
+    entry.elements.set(region.key, element);
+    element.setAttribute('role', leaf ? 'img' : 'group');
+    if (!leaf) element.append(...this.renderItems(region, entry));
+    if (!caption) return element;
+    const figure = document.createElement('div');
+    figure.setAttribute('role', 'figure');
+    figure.append(element, this.renderCaption(caption, figure, entry));
+    return figure;
+  }
+
+  /** 캡션은 개체의 이름이 되고 글은 한 번만 놓인다. */
+  private renderCaption(caption: PageTextRegion, owner: HTMLElement, entry: PageEntry): HTMLElement {
+    const element = document.createElement('div');
+    element.id = `page-text-${entry.element.dataset.pageText}-${caption.key}`;
+    element.setAttribute('role', 'caption');
+    element.append(...this.renderItems(caption, entry));
+    owner.setAttribute('aria-labelledby', element.id);
+    return element;
+  }
+
+  private renderItems(region: PageTextRegion, entry: PageEntry): HTMLElement[] {
+    return region.items.map((item, at) => {
+      const element = this.create(`${region.key}/${at}`, item.kind === 'picture' ? 'div' : 'p', entry);
+      if (item.kind === 'picture') element.setAttribute('role', 'img');
+      return element;
+    });
+  }
+
+  private fill(blocks: readonly PageTextBlock[], entry: PageEntry): void {
+    for (const block of blocks) {
+      if (block.kind === 'paragraph') {
+        const element = entry.elements.get(block.node.key);
+        if (!element) continue;
+        this.fillParagraph(element, block);
+        moveTo(element, block.node.pageBounds);
+      } else if (block.kind === 'region') {
+        this.fillRegion(block.region, entry);
+        if (block.caption) this.fillRegion(block.caption, entry);
+      } else {
+        const table = entry.elements.get(block.key);
+        // 캡션이 표의 이름이면 설명은 덧붙인 글로 읽는다.
+        const labelName = block.caption ? 'aria-description' : 'aria-label';
+        if (table && block.label) setAttribute(table, labelName, block.label);
+        else table?.removeAttribute(labelName);
+        if (block.caption) this.fillRegion(block.caption, entry);
+        for (const { cells } of block.rows) for (const cell of cells) this.fill(cell.blocks, entry);
+      }
+    }
+  }
+
+  private fillParagraph(element: HTMLElement, { node, inlines }: PageTextParagraph): void {
+    const prefix = node.marker ? `${node.marker} ` : '';
+    if (inlines.length === 0) {
+      const text = prefix + node.text;
+      if (element.textContent !== text || this.contents.delete(element)) element.textContent = text;
+      return;
+    }
+    const content = JSON.stringify([prefix, node.start.scalarOffset, node.text,
+      inlines.map(({ key, label, anchor }) => [key, label, anchor!.position.scalarOffset])]);
+    // 같은 내용이면 읽던 자리를 지키도록 자식도 다시 만들지 않는다.
+    if (this.contents.get(element) === content) return;
+    this.contents.set(element, content);
+    const children: (string | HTMLElement)[] = [prefix];
+    let from = 0;
+    for (const region of inlines) {
+      const to = Math.max(from, scalarToUtf16(node.text, region.anchor!.position.scalarOffset - node.start.scalarOffset));
+      children.push(node.text.slice(from, to), this.renderInline(region));
+      from = to;
+    }
+    children.push(node.text.slice(from));
+    element.replaceChildren(...children.filter(child => child !== ''));
+  }
+
+  private renderInline(region: PageTextRegion): HTMLElement {
+    if (region.kind === 'noteReference') {
+      const reference = document.createElement('sup');
+      reference.textContent = region.label ?? this.options.regionName(region.kind);
+      return reference;
+    }
+    const element = document.createElement('span');
+    element.setAttribute('role', 'img');
+    this.name(element, region);
+    return element;
+  }
+
+  private name(element: HTMLElement, region: PageTextRegion): void {
+    const name = this.options.regionName(region.kind);
+    setAttribute(element, 'aria-label', region.label || name);
+    if (region.kind === 'equation' && region.label) setAttribute(element, 'aria-roledescription', name);
+  }
+
+  private fillRegion(region: PageTextRegion, entry: PageEntry): void {
+    const element = entry.elements.get(region.key);
+    if (element) {
+      this.name(element, region);
+      if (LEAF_KINDS.has(region.kind)) moveTo(element, region.pageBounds);
+    }
+    region.items.forEach((item, at) => {
+      const child = entry.elements.get(`${region.key}/${at}`);
+      if (!child) return;
+      if (item.kind === 'picture') setAttribute(child, 'aria-label', item.text || this.options.regionName('picture'));
+      else if (child.textContent !== item.text) child.textContent = item.text;
+      moveTo(child, item.pageBounds);
+    });
   }
 }

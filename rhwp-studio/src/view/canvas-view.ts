@@ -244,6 +244,7 @@ export class CanvasView {
       read: page => page < this.wasm.pageCount ? this.wasm.getPageText(page) : null,
       place: page => this.placePageText(page),
       pageLabel: page => t('pageText.page', { page: page + 1, count: this.pages.length }),
+      regionName: kind => t(`pageText.region.${kind}`),
       limitationNote: limitations => limitations.some(value => !value.startsWith('geometry'))
         ? t('pageText.incomplete') : '',
       onError: (error, page) => console.warn(`[CanvasView] ${page + 1}쪽 접근성 글 조회 실패:`, error),

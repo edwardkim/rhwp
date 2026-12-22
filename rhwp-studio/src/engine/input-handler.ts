@@ -5546,7 +5546,11 @@ export class InputHandler {
   moveCursorTo(pos: DocumentPosition): boolean {
     // 이동 전 위치가 유효한지 사전 검증 (경고 로그 방지)
     try {
-      const testRect = this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
+      const testRect = pos.cellPath?.length && pos.parentParaIndex !== undefined
+        ? this.wasm.getCursorRectByPath(
+          pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), pos.charOffset,
+        )
+        : this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
       if (!testRect || testRect.pageIndex === undefined) return false;
     } catch {
       return false;

@@ -7,7 +7,7 @@ import {
   withCanvasKitSurfaceBlockers,
 } from "@/core/canvaskit-document-preflight";
 import { resolveCanvasKitFontPlan } from "@/core/font-loader";
-import { readWholePageText } from "@/core/page-text";
+import { readWholePageText, type PageTextRegionKind } from "@/core/page-text";
 import type { PageLayerTree } from "@/core/types";
 import { PageTextAccessibility } from "@/view/page-text-accessibility";
 import {
@@ -154,6 +154,22 @@ const rendererSession = new RendererSession(
   },
 );
 
+const REGION_NAMES: Record<PageTextRegionKind, string> = {
+  masterPage: "바탕쪽",
+  header: "머리말",
+  footer: "꼬리말",
+  footnotes: "각주",
+  endnotes: "미주",
+  noteReference: "주석 번호",
+  textBox: "글상자",
+  caption: "캡션",
+  table: "표",
+  picture: "그림",
+  equation: "수식",
+  drawing: "그리기 개체",
+  object: "개체",
+};
+
 /** 캔버스에 그린 쪽의 글을 Studio와 같은 DOM으로 보조 기술에 전달한다. */
 const pageText = new PageTextAccessibility({
   read(page) {
@@ -173,8 +189,9 @@ const pageText = new PageTextAccessibility({
     };
   },
   pageLabel: (page) => `${pageInfos.length}쪽 중 ${page + 1}쪽`,
+  regionName: (kind) => REGION_NAMES[kind],
   limitationNote: (limitations) => limitations.some((value) => !value.startsWith("geometry"))
-    ? "이 쪽에는 머리말, 각주, 글상자처럼 아직 읽어 드리지 못하는 내용이 더 있습니다."
+    ? "이 쪽에는 양식 개체처럼 아직 읽어 드리지 못하는 내용이 더 있습니다."
     : "",
   onError: (error, page) => console.warn(`HWP 접근성 글 조회 실패 (page=${page}):`, error),
 });

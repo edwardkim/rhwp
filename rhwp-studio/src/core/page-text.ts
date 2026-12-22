@@ -51,6 +51,40 @@ export interface PageTextNode {
     repeatedHeader: boolean;
     inlineOffsets: number[];
   };
+  /** 1부터 시작하는 개요 수준. */
+  headingLevel?: number;
+  /** 1부터 시작하는 번호·글머리표 목록의 수준. */
+  listLevel?: number;
+  /** 이 쪽에 그린 번호나 글머리표. `text`에는 들어 있지 않다. */
+  marker?: string;
+}
+
+export type PageTextRegionKind =
+  | 'masterPage' | 'header' | 'footer' | 'footnotes' | 'endnotes'
+  | 'noteReference' | 'textBox' | 'caption' | 'table'
+  | 'picture' | 'equation' | 'drawing' | 'object';
+
+/** 영역이나 개체를 소유한 문단. `position.scalarOffset`은 개체가 놓인 글 위치다. */
+export interface PageTextAnchor {
+  position: PageTextPosition;
+  control: number;
+  /** 글자처럼 놓인 개체. 아니면 문단 글 뒤에 읽는다. */
+  inline: boolean;
+  cellLayouts: PageTextCellLayout[];
+}
+
+/** 본문·표 셀 글에 담기지 않는 내용. 글은 화면에 그린 그대로이며 편집 위치로 쓸 수 없다. */
+export interface PageTextRegion {
+  kind: PageTextRegionKind;
+  key: string;
+  /** 이 영역보다 먼저 읽는 본문 노드 수. */
+  nodeIndex: number;
+  /** 없으면 쪽 자체에 속한 영역이다. */
+  anchor?: PageTextAnchor;
+  /** 작성자가 쓴 설명, 수식 스크립트, 각주 번호. */
+  label?: string;
+  items: { kind: 'paragraph' | 'picture'; text: string; pageBounds: PageTextBounds[] }[];
+  pageBounds: PageTextBounds[];
 }
 
 export interface PageText {
@@ -60,6 +94,8 @@ export interface PageText {
   truncated: boolean;
   limitations: string[];
   nextNodeOffset: number | null;
+  /** 읽는 순서. 처음 응답에만 있다. */
+  regions?: PageTextRegion[];
 }
 
 /**

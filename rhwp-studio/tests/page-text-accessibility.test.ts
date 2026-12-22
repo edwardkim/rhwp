@@ -7,6 +7,7 @@ import {
   type PageText,
   type PageTextCellLayout,
   type PageTextNode,
+  type PageTextRegion,
 } from '../src/core/page-text.ts';
 import { buildPageTextTree, pageTextShape } from '../src/view/page-text-tree.ts';
 import { PageTextAccessibility } from '../src/view/page-text-accessibility.ts';
@@ -109,9 +110,19 @@ class FakeElement {
   constructor(tag: string) { this.tag = tag; }
   get textContent(): string { return this.own + this.children.map(child => child.textContent).join(''); }
   set textContent(value: string) { this.own = value; this.children = []; }
+  id = '';
   setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
-  append(...items: FakeElement[]): void { for (const item of items) this.insertBefore(item, null); }
-  replaceChildren(...items: FakeElement[]): void {
+  getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }
+  append(...items: (FakeElement | string)[]): void {
+    for (const item of items) {
+      if (typeof item !== 'string') { this.insertBefore(item, null); continue; }
+      const text = new FakeElement('#text');
+      text.textContent = item;
+      this.insertBefore(text, null);
+    }
+  }
+  replaceChildren(...items: (FakeElement | string)[]): void {
+    this.own = '';
     for (const child of this.children) child.parentElement = null;
     this.children = [];
     this.append(...items);
@@ -137,6 +148,7 @@ function layer(t: { after: (work: () => void) => void }, read: (page: number) =>
     read,
     place: index => ({ left: '0px', top: `${index * 100}px`, width: 100, height: 90, scale: 2 }),
     pageLabel: index => `${index + 1}쪽`,
+    regionName: kind => `<${kind}>`,
     limitationNote: () => '누락 있음',
     schedule: work => {
       queue.push(work);
@@ -271,4 +283,112 @@ test('비동기 조회의 실패는 다음 변경까지 다시 시도하지 않�
   await turn();
   flush();
   assert.equal(reads, 1);
+});
+
+const bounds = [{ x: 10, y: 40, width: 30, height: 12 }];
+function region(kind: PageTextRegion['kind'], extra: Partial<PageTextRegion> & {
+  at?: [paragraph: number, control: number, offset: number]; inline?: boolean; texts?: string[];
+} = {}): PageTextRegion {
+  const { at, inline = false, texts = [], ...rest } = extra;
+  return {
+    kind, key: `${kind}:${at?.join(':') ?? ''}`, pageBounds: bounds,
+    nodeIndex: at ? at[0] + 1 : kind === 'header' ? 0 : 99,
+    items: texts.map(text => ({ kind: 'paragraph', text, pageBounds: bounds })),
+    ...(at && { anchor: {
+      position: { section: 0, paragraph: at[0], scalarOffset: at[2], cellPath: [] },
+      control: at[1], inline, cellLayouts: [],
+    } }),
+    ...rest,
+  };
+}
+
+/** 보조 기술이 읽을 순서의 `역할(이름): 글`. */
+function outline(element: FakeElement): string[] {
+  const role = element.attributes.get('role');
+  const name = element.attributes.get('aria-label');
+  const own = role || name ? [`${role}${name ? `(${name})` : ''}`] : [];
+  if (element.tag === 'p' || element.tag === '#text') {
+    const direct = element.children.length === 0 ? [element.textContent] : [];
+    return [...own, ...direct, ...element.children.flatMap(outline)];
+  }
+  if (element.tag === 'sup') return [`^${element.textContent}`];
+  return [...own, ...element.children.flatMap(outline)];
+}
+
+test('머리말·개체·각주는 읽는 순서로 한 번씩 놓인다', t => {
+  const { text, root, flush } = layer(t, () => page([node('앞글', 0), node('뒷글', 1)], { regions: [
+    region('header', { texts: ['문서 제목'] }),
+    region('textBox', { at: [0, 0, 1], texts: ['상자 글'] }),
+    region('picture', { at: [1, 0, 2], label: '월별 매출' }),
+    region('footnotes', { texts: ['1) 주석'] }),
+    region('footer', { texts: ['- 1 -'] }),
+  ] }));
+  text.show([0]);
+  flush();
+  assert.deepEqual(outline(root.children[0]).slice(1), [
+    'group(<header>)', '문서 제목', '앞글', 'group(<textBox>)', '상자 글', '뒷글', 'img(월별 매출)',
+    'group(<footnotes>)', '1) 주석', 'group(<footer>)', '- 1 -',
+  ]);
+});
+
+test('글줄 안의 수식과 각주 번호는 문장 속 제자리에 놓인다', t => {
+  let label = 'x over y';
+  const { text, root, flush } = layer(t, () => page([node('가😀나다', 0)], { regions: [
+    region('noteReference', { at: [0, 1, 4], inline: true, label: '1)' }),
+    region('equation', { at: [0, 0, 2], inline: true, label }),
+  ] }));
+  text.show([0]);
+  flush();
+  const paragraph = root.children[0].children[0];
+  assert.deepEqual(outline(paragraph), ['가😀', 'img(x over y)', '나다', '^1)']);
+  const equation = paragraph.children[1];
+  text.invalidate();
+  flush();
+  assert.equal(paragraph.children[1], equation, '내용이 같으면 읽던 요소를 바꾸지 않는다');
+  label = 'z';
+  text.invalidate();
+  flush();
+  assert.equal(root.children[0].children[0], paragraph);
+  assert.deepEqual(outline(paragraph), ['가😀', 'img(z)', '나다', '^1)']);
+});
+
+test('캡션은 자기 표와 그림의 이름이 되고 글은 한 번만 놓인다', t => {
+  const { text, root, flush } = layer(t, () => page([node('', 0), node('셀', 0, [[0, 0, 0]], [layout(0, 0)])], { regions: [
+    region('table', { at: [0, 0, 0], label: '표 설명' }),
+    region('caption', { at: [0, 0, 0], texts: ['표 1'] }),
+    region('picture', { at: [0, 1, 0], inline: true, nodeIndex: 2 }),
+    region('caption', { at: [0, 1, 0], texts: ['그림 1'], nodeIndex: 2 }),
+    region('caption', { at: [0, 2, 0], texts: ['다른 쪽 개체의 캡션'], nodeIndex: 2 }),
+  ] }));
+  text.show([0]);
+  flush();
+  assert.deepEqual(outline(root.children[0]).slice(1), [
+    'table', 'caption', '표 1', 'row', 'cell', '셀',
+    'figure', 'img(<picture>)', 'caption', '그림 1', 'group(<caption>)', '다른 쪽 개체의 캡션',
+  ]);
+  const [table, figure] = root.children[0].children;
+  assert.equal(table.attributes.get('aria-labelledby'), table.children[0].id);
+  assert.equal(table.attributes.get('aria-description'), '표 설명');
+  assert.equal(figure.attributes.get('aria-labelledby'), figure.children[1].id);
+  assert.notEqual(table.children[0].id, figure.children[1].id);
+});
+
+test('개요 문단은 제목으로, 이어지는 번호 문단은 한 목록으로 묶는다', t => {
+  const nodes = [
+    { ...node('제목', 0), headingLevel: 2, marker: '1.' },
+    { ...node('하나', 1), listLevel: 1, marker: '가.' },
+    { ...node('둘', 2), listLevel: 2, marker: '①' },
+    node('본문', 3),
+  ];
+  const { text, root, flush } = layer(t, () => page(nodes));
+  text.show([0]);
+  flush();
+  assert.deepEqual(outline(root.children[0]).slice(1),
+    ['heading', '1. 제목', 'list', 'listitem', '가. 하나', 'listitem', '① 둘', '본문']);
+  assert.equal(root.children[0].children[0].attributes.get('aria-level'), '2');
+  const heading = root.children[0].children[0];
+  nodes[0] = { ...nodes[0], headingLevel: 1 };
+  text.invalidate();
+  flush();
+  assert.notEqual(root.children[0].children[0], heading, '수준이 바뀌면 요소를 새로 만든다');
 });

@@ -85,6 +85,7 @@ export class ViewportDocumentView {
       pageLabel: page => this.lastProgress?.complete
         ? t('pageText.page', { page: page + 1, count: this.lastProgress.readyPages })
         : t('pageText.pageNumber', { page: page + 1 }),
+      regionName: kind => t(`pageText.region.${kind}`),
       limitationNote: limitations => limitations.some(value => !value.startsWith('geometry'))
         ? t('pageText.incomplete') : '',
       onError: (error, page) => {

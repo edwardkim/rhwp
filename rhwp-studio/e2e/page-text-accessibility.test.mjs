@@ -137,6 +137,70 @@ async function readsLongParagraph(page) {
   assert(!replaced.includes('나다라') && replaced.includes('제9호'), '문서를 바꾸면 이전 글이 남지 않는다');
 }
 
+/** 수식·각주·머리말·캡션과 개요 제목이 브라우저 접근성 트리에서 제 역할과 순서를 갖는다. */
+async function readsStructure(page) {
+  await createNewDocument(page);
+  const made = await page.evaluate(() => {
+    const wasm = window.__wasm;
+    const doc = wasm.doc;
+    wasm.insertText(0, 0, 0, '앞글😀뒷글');
+    doc.insertEquation(0, 0, 3, 'x over y', 1000, 0);
+    const note = JSON.parse(doc.insertFootnote(0, 0, 1));
+    doc.insertTextInFootnote(0, note.paraIdx ?? 0, note.controlIdx, 0, 0, '주석 글');
+    doc.createHeaderFooter(0, true, 0);
+    doc.insertTextInHeaderFooter(0, true, 0, 0, 0, '문서 머리말');
+    window.__eventBus.emit('document-changed');
+    return JSON.parse(doc.getPageTextRanges(0));
+  });
+  await settle(page, 1200);
+  const nodes = await accessibleNodes(page);
+  const at = name => nodes.findIndex(node => node.role === 'StaticText' && node.name === name);
+  const header = nodes.findIndex(node => node.role === 'group' && node.name === '머리말');
+  const equation = nodes.findIndex(node => node.role === 'image' && node.name === 'x over y');
+  const notes = nodes.findIndex(node => node.role === 'group' && node.name === '각주');
+  const order = [header, at('문서 머리말'), at('앞'), at('글😀'), equation, at('뒷글'), notes];
+  assert(order.every((value, index) => value >= 0 && (index === 0 || value > order[index - 1])),
+    `머리말, 문장 속 수식과 각주 번호, 각주가 읽는 순서로 있다 (${order.join(',')}) ${JSON.stringify(made.regions.map(item => item.key))}`);
+  assert(nodes.filter(node => node.role === 'StaticText' && node.name.includes('주석 글')).length === 1,
+    '각주 글은 한 번만 있다');
+  assert(!nodes.some(node => node.role === 'note'), '모두 읽은 쪽에는 누락 안내가 없다');
+}
+
+/** 찾아가기의 제목 목록에서 키보드만으로 제목을 골라 이동한다. */
+async function movesByHeading(page) {
+  await loadHwpFile(page, 'hwpspec.hwp');
+  await clickEditArea(page);
+  await page.keyboard.down('Alt');
+  await page.keyboard.press('g');
+  await page.keyboard.up('Alt');
+  await page.waitForSelector('.goto-dialog-body', { timeout: 10_000 });
+  await page.evaluate(() => document.querySelectorAll('.goto-tab-btn')[1].focus());
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.className === 'goto-heading-list');
+  const target = await page.evaluate(() => {
+    const entries = window.__wasm.getOutline();
+    const index = entries.findIndex(entry => entry.title.includes('문서 요약'));
+    const list = document.querySelector('.goto-heading-list');
+    list.selectedIndex = index - 1;
+    return { ...entries[index], count: entries.length, options: list.options.length };
+  });
+  await page.keyboard.press('ArrowDown');
+  assert(target.count > 0 && target.options === target.count, `제목 ${target.count}개가 모두 있다`);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.modal-overlay', { hidden: true, timeout: 10_000 });
+  await settle(page, 600);
+  const state = await page.evaluate(() => {
+    const at = window.__inputHandler.getCursorPosition();
+    const view = document.getElementById('scroll-container').getBoundingClientRect();
+    const caret = document.querySelector('.caret').getBoundingClientRect();
+    return { at, top: caret.top, bottom: caret.bottom, view: [view.top, view.bottom] };
+  });
+  assert(state.at.sectionIndex === target.section && state.at.paragraphIndex === target.paragraph,
+    `고른 제목 문단에 커서가 있다 (${JSON.stringify(state.at)})`);
+  assert(state.top >= state.view[0] && state.bottom <= state.view[1] + 1,
+    `이동한 제목이 화면 안에 있다 (${JSON.stringify(state)})`);
+}
+
 async function followsSelection(page) {
   await createNewDocument(page);
   await clickEditArea(page);
@@ -202,7 +266,7 @@ try {
     console.log(`\n[${search || '기본 렌더러'}]`);
     const page = await createPage(browser);
     await loadApp(page, search);
-    for (const step of [readsForm, readsLongParagraph, followsSelection]) await step(page);
+    for (const step of [readsForm, readsLongParagraph, readsStructure, movesByHeading, followsSelection]) await step(page);
     await page.close();
   }
 } catch (error) {

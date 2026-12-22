@@ -915,6 +915,18 @@ export interface DocumentPosition {
   cursorRect?: CursorRect;
 }
 
+/** 개요 문단. 표 셀 안이면 `paragraph`는 표를 품은 문단이고 `cellPath`가 셀 안 문단을 가리킨다. */
+export interface OutlineEntry {
+  level: number;
+  number: string;
+  title: string;
+  /** 1부터 센 쪽 번호 */
+  page: number;
+  section: number;
+  paragraph: number;
+  cellPath?: CellPathEntry[];
+}
+
 /** 컨트롤이 든 문단 주소 (`getBookmarks`의 `place` 꼴). cellPath는 본문 문단에서 시작하는 [컨트롤, 셀, 문단] 경로다. */
 export interface ControlPlace {
   section: number;
