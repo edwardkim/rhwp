@@ -6635,6 +6635,7 @@ let body_height=match nested_body_heights
 
         // Measurement and paint consume the same independently closed saved
         // row boxes, before any declared-height fitting can redistribute them.
+        let mut retain_stored_fitting = false;
         let stored_rows =
             if self.is_hwp3_variant || self.render_normalization.table_text_reflowed(table) {
                 None
@@ -6642,7 +6643,17 @@ let body_height=match nested_body_heights
                 // 원본 격자의 합을 검증한 뒤에만, 글줄이 늘어난 칸이 덮지 않는
                 // 행의 높이를 보존한다. 높이 0인 행도 격자에 포함한다 (#9566).
                 if self.is_native_hwp5 && (recomposed_rows.is_empty() || merged_text_rewrapped) {
-                    super::float_placement::closed_sparse_text_rows(table)
+                    use super::float_placement::{sparse_text_rows, SparseTextRows};
+                    match sparse_text_rows(table) {
+                        Some(SparseTextRows::Closed(rows)) => Some(rows),
+                        Some(SparseTextRows::Overfull) => {
+                            // 다른 문단의 편집으로 다시 측정해도 이 표의 저장 줄은
+                            // 그대로다. 행 경계를 덮어쓰지 않고 기존 축소 판정에 맡긴다.
+                            retain_stored_fitting = merged_text && recomposed_rows.is_empty();
+                            None
+                        }
+                        None => None,
+                    }
                 } else {
                     None
                 }
@@ -6757,7 +6768,7 @@ let body_height=match nested_body_heights
             // Do not compress that line or take its space from another row.
             raw_table_height
         } else if table.common.treat_as_char
-            && !self.session_edited
+            && (!self.session_edited || retain_stored_fitting)
             && !reflowed_cell_rows
             && common_h > 0.0
             && raw_table_height > common_h + shrink_threshold
@@ -7497,6 +7508,41 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
         })
     }
 
+    /// 칸을 편집한 표의 행을 저장 격자의 제약으로 다시 푼다. 표 높이는 쪽 나누기 뒤에 고치므로
+    /// 아직 편집 전 값일 수 있다. 이때는 직전 행이 높이 0인 행까지 그 높이에 맞았는지 본다.
+    fn edited_sparse_rows(
+        &self,
+        now: &MeasuredTable,
+        prev: &MeasuredTable,
+        table: &Table,
+    ) -> Option<Vec<i32>> {
+        use super::float_placement::{solve_sparse_text_rows, sparse_text_rows, SparseTextRows};
+        if !self.is_native_hwp5
+            || self.is_hwp3_variant
+            || !table.has_edited_cell_lines()
+            || self.render_normalization.table_text_reflowed(table)
+        {
+            return None;
+        }
+        // 저장 줄보다 많은 줄로 그리는 칸은 저장 줄로 높이를 알 수 없다.
+        for (measured, cell) in now.cells.iter().zip(&table.cells) {
+            let stored: usize = cell.paragraphs.iter().map(|p| p.line_segs.len()).sum();
+            if measured.line_heights.len() > stored {
+                return None;
+            }
+        }
+        if let Some(SparseTextRows::Closed(rows)) = sparse_text_rows(table) {
+            return Some(rows);
+        }
+        let before = prev.row_heights.iter().sum::<f64>() / hwpunit_to_px(1, self.dpi);
+        let closed = (before.round() as i64 - i64::from(table.common.height)).abs() <= 1;
+        if !closed || !prev.row_heights.contains(&0.0) {
+            return None;
+        }
+        let rows = solve_sparse_text_rows(table)?;
+        Some(rows.into_iter().map(|height| height as i32).collect())
+    }
+
     /// [편집 세션] 재측정 행 높이에 로드 시점 배분을 행별 하한으로 적용한다.
     ///
     /// 편집기의 행 배분은 선언 높이 비례 팽창이라, 한 셀이 자라면 다른 행의
@@ -7516,6 +7562,21 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
         table: &Table,
         storage: &S,
     ) -> Result<(), S::Error> {
+        // 저장 격자의 제약은 편집하지 않은 행의 높이도 지키므로 하한이 필요 없다. 하한을 쓰면
+        // 병합 칸이 줄어든 뒤에도 옛 배분이 남아 다시 연 문서와 행이 달라진다 (#9566).
+        if let Some(rows) = self.edited_sparse_rows(mt, prev, table) {
+            let mut end = 0.0;
+            let ends = storage.collect(std::iter::once(0.0).chain(rows.iter().map(|&row| {
+                end += hwpunit_to_px(row, self.dpi);
+                end
+            })))?;
+            let outside = mt.total_height - mt.cumulative_heights.last().copied().unwrap_or(0.0);
+            mt.total_height = ends[rows.len()] + outside;
+            mt.cumulative_heights = ends;
+            mt.row_heights =
+                storage.collect(rows.iter().map(|&row| hwpunit_to_px(row, self.dpi)))?;
+            return Ok(());
+        }
         // 하한 기준은 직전 측정이 아니라 **로드 시점 배분**이다 — 직전 측정을
         // 기준으로 삼으면 편집으로 커진 행이 undo/삭제 뒤에도 하한에 걸려
         // 되돌아오지 못한다(셀 끝 Enter 4회 → 역병합 4회: 표가 커진 채 잔존,
