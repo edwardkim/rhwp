@@ -135,7 +135,8 @@ impl EqParser {
         // HWP5에서 두 문자열을 생략해도 붙은 괄호는 구형 첨자의 일부다.
         // 토큰화와 인자 경계에 같은 문법을 적용하고, 글꼴 전진은 별도로 정한다.
         let legacy_display = equation.uses_legacy_display() || equation.uses_implicit_legacy_font();
-        let tokens = super::document_script::tokenize_with_display(&equation.script, legacy_display);
+        let tokens =
+            super::document_script::tokenize_with_display(&equation.script, legacy_display);
         Self {
             legacy_display,
             ..Self::for_document(tokens)
