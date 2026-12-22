@@ -17,3 +17,9 @@ LH 공식 [2026년 10월 22일 인천지역본부 공고](https://apply.lh.or.kr
 두 번째 보정에서 저장 줄 그룹의 중복 오프셋을 제거했다. 문제의 14쪽 Native 실루엣은 98.96% → 100.00%이며 기존 바깥 표 뒤의 문단 위치도 복원됐다. 실제 15쪽 전체의 Native·fresh WASM 및 보호 문서 검증을 이어간다.
 
 Native 전 15쪽 최저 98.96% → 99.88%, 98% 미만 0쪽. 14쪽만 98.96% → 100.00%로 상승했고 나머지 14쪽의 반올림된 raw 표시값은 유지됐다. [기준 TSV](native/base-silhouette.tsv) · [후보 TSV](native/silhouette.tsv).
+
+fresh WASM 전 15쪽은 최저 98.97% → 99.87%, 98% 미만 0쪽이다. 14쪽은 98.97% → 100.00%이고 그 외 14쪽의 표시값이 유지됐다. [기준 TSV](wasm/base-silhouette.tsv) · [후보 TSV](wasm/silhouette.tsv). Native와 fresh WASM 모두 전체 쪽수 15를 유지한다.
+
+최종 제품 코드 SHA `d62de3650feb17665c3a0b93ce4d9656017f2ee5`. 실제 Native render tree에서 표 상단 679.7px, 마지막 글줄 678.6px, 독립 Print 표 상단 680.38px이다. 바깥 표 높이 347.0px 유지, 같은 쪽의 한 줄짜리 대조군 표 상단 1019.0px 유지. [이전 Native overlay](base-overlay-p014.png) · [후보 Native](candidate-overlay-p014.png) · [후보 fresh WASM](wasm/overlay_014.png).
+
+파일과 비교 기준: [HWPX 원본](../../../../../samples/issue8179/incheon-rental-recruitment-20261022.hwpx), [한컴 PDF](../../../../../pdf/issue8179/incheon-rental-recruitment-20261022-2020.pdf). 저장 원본의 줄 관계 및 공개 렌더 트리와 해당 한컴 Print의 좌표를 검사하는 회귀를 추가했다.
