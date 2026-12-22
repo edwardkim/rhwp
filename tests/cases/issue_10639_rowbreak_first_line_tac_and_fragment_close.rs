@@ -3,7 +3,7 @@
 //! 측정: 2026-12-22, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-2020.pdf, 전 27쪽 = rhwp 27쪽, 원본 lastSavedWith 9.6.1.8619 · 제품 미표기 → 엔진 2020).
 //! 검사 범위(6·15·16·18쪽) Native / fresh WASM: 6쪽 95.75 / 94.98(수정 전 Native 23.24), 15쪽 95.27 / 93.95(수정 전 89.18), 16쪽 96.67 / 96.66(수정 전 28.41), 18쪽 96.65 / 96.45(수정 전 96.16). 검사 범위 최저 93.95%(WASM 15쪽). 남은 차이는 글리프 폭뿐 — 문서 본문 face 「나눔명조」를 한/글 Print 가 Haansoft Batang 으로 대체했다(쪽별 괘선 위치 ±2px 일치).
 //! 전 27쪽 최저: Native 88.42%(4쪽), fresh WASM 89.13%(4쪽) — 글꼴 대체만 남은 쪽으로 font_mismatch_exception(1~25쪽). 4쪽이 90% 미만이라 이 시험은 쪽수(전쪽 비교)를 고정하지 않고 검사 범위를 위 네 쪽으로 한정한다.
-//! 측정 source: 0b80670bb2(수정 f103b3b56a 위 시험·baseline·증거 커밋, devel 2304f2b694 위로 rebase — rebase 전 71722cf496 기준 TSV 와 바이트 동일), base devel 2304f2b694. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png, font_mismatch_evidence.json.
+//! 측정 source: 322b70d532(수정 cdf74eaddd 위 시험·baseline·증거 커밋, devel 11cf24faa9 위로 rebase — 이전 base 71722cf496·2304f2b694·c89c19eca7 기준 TSV 와 바이트 동일), base devel 11cf24faa9. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png, font_mismatch_evidence.json.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
