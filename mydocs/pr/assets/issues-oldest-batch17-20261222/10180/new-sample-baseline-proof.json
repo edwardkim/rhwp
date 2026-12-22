@@ -1,0 +1,159 @@
+{
+  "input": "samples/issue10180/daemo-supervision.hwp",
+  "input_sha256": "2c550edd452021433936b8d56eb7bb513fa20d4fb9cd2bcdc1c7de26bf657e11",
+  "base": "962a25fa1499cf9fce808042050c692f27bca713",
+  "candidate_product": "ec85dfc6bf076959237f94653b9fd210abde3f17",
+  "base_layout_sha256": "a2d1a640de3419611b5b29f76fd14b5d883b293e1e91e6db4e85b2abd2dd5859",
+  "candidate_layout_sha256": "a2d1a640de3419611b5b29f76fd14b5d883b293e1e91e6db4e85b2abd2dd5859",
+  "same_layout_report": true,
+  "full_page_count": 264,
+  "bottom_overflow_findings": [
+    {
+      "page_0_based": 83,
+      "bbox": {
+        "h": 959.3599999999999,
+        "w": 606.6666666666667,
+        "x": 88.8,
+        "y": 115.24000000000001
+      },
+      "boundary": {
+        "h": 914.6800000000001,
+        "w": 619.8666666666667,
+        "x": 86.92,
+        "y": 113.36000000000001
+      },
+      "maxOver": 46.559999999999945,
+      "nodeType": "Table",
+      "overBottom": 46.559999999999945,
+      "overLeft": 0.0,
+      "overRight": 0.0,
+      "overTop": 0.0,
+      "path": "Page/Body/Column0/Table0"
+    },
+    {
+      "page_0_based": 166,
+      "bbox": {
+        "h": 773.9333333333334,
+        "w": 676.5866666666668,
+        "x": 58.56,
+        "y": 282.7066666666667
+      },
+      "boundary": {
+        "h": 956.2133333333334,
+        "w": 680.32,
+        "x": 56.693333333333335,
+        "y": 98.26666666666668
+      },
+      "maxOver": 2.160000000000082,
+      "nodeType": "Table",
+      "overBottom": 2.160000000000082,
+      "overLeft": 0.0,
+      "overRight": 0.0,
+      "overTop": 0.0,
+      "path": "Page/Body/Column0/Table2"
+    },
+    {
+      "page_0_based": 172,
+      "bbox": {
+        "h": 990.0266666666663,
+        "w": 676.5866666666668,
+        "x": 58.56,
+        "y": 100.13333333333334
+      },
+      "boundary": {
+        "h": 956.2133333333334,
+        "w": 680.32,
+        "x": 56.693333333333335,
+        "y": 98.26666666666668
+      },
+      "maxOver": 35.67999999999961,
+      "nodeType": "Table",
+      "overBottom": 35.67999999999961,
+      "overLeft": 0.0,
+      "overRight": 0.0,
+      "overTop": 0.0,
+      "path": "Page/Body/Column0/Table0"
+    },
+    {
+      "page_0_based": 226,
+      "bbox": {
+        "h": 990.0266666666663,
+        "w": 676.5866666666668,
+        "x": 58.56,
+        "y": 100.13333333333334
+      },
+      "boundary": {
+        "h": 956.2133333333334,
+        "w": 680.32,
+        "x": 56.693333333333335,
+        "y": 98.26666666666668
+      },
+      "maxOver": 35.67999999999961,
+      "nodeType": "Table",
+      "overBottom": 35.67999999999961,
+      "overLeft": 0.0,
+      "overRight": 0.0,
+      "overTop": 0.0,
+      "path": "Page/Body/Column0/Table0"
+    }
+  ],
+  "official_pdf": "pdf/issue10180/daemo-supervision-2024.pdf",
+  "official_pdf_sha256": "1d97656ea95f2b674eb835072fd7621e14210f83830f014d0e618febe041b3a5",
+  "hidden_text": {
+    "clean": false,
+    "hiddenCharCount": 73,
+    "hiddenText": [
+      {
+        "charCount": 15,
+        "detail": {
+          "backgroundColor": "#FFFFFF",
+          "backgroundSource": "page",
+          "textColor": "#FFFFFF"
+        },
+        "excerpt": " 보고된 내용을 취합 제출 ",
+        "kind": "same_as_background",
+        "page": 46,
+        "paragraph": 576,
+        "section": 0
+      },
+      {
+        "charCount": 6,
+        "detail": {
+          "backgroundColor": "#FFFFFF",
+          "backgroundSource": "page",
+          "textColor": "#FFFFFF"
+        },
+        "excerpt": "(감리회사명",
+        "kind": "same_as_background",
+        "page": 46,
+        "paragraph": 580,
+        "section": 0
+      },
+      {
+        "charCount": 52,
+        "detail": {
+          "backgroundColor": "#FFFFFF",
+          "backgroundSource": "page",
+          "textColor": "#FFFFFF"
+        },
+        "excerpt": "※ 제출시기 : 월간 감리보고 시 제출하고 기성금 신청 시에는 월간 보고된 내용을 취합 제출 ",
+        "kind": "same_as_background",
+        "page": 60,
+        "paragraph": 762,
+        "section": 0
+      }
+    ],
+    "includeOffPage": false,
+    "schemaVersion": "1.0",
+    "source": "samples/issue10180/daemo-supervision.hwp",
+    "thresholdPt": 1.0,
+    "untrustedContent": true,
+    "untrustedFields": [
+      "hiddenText[].excerpt"
+    ]
+  },
+  "hancom_pdf_white_text_pages": [
+    47,
+    61
+  ]
+}
