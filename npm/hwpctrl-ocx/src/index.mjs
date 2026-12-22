@@ -129,6 +129,11 @@ const MOVE = {
 const NON_MUTATING_KINDS = new Set([
   'move',
   'movePara',
+  'page',
+  'selectCtrl',
+  'objectMove',
+  'objectTextEdit',
+  'tableColEdge',
   'select',
   'selectAll',
   'selectColumn',
@@ -138,7 +143,6 @@ const NON_MUTATING_KINDS = new Set([
   'tableBlockExtend',
   'objectSelect',
   'objectCellSelect',
-  'history',
 ]);
 
 const ACTIONS = {
@@ -589,6 +593,12 @@ const ACTIONS = {
   Select: { kind: 'select' },
   Cancel: { kind: 'cancel' },
 };
+
+/** 행 추가가 가능한 이동은 문서 변경으로 취급한다. */
+export function isRunMutating(actionID) {
+  const action = ACTIONS[actionID];
+  return !action || !NON_MUTATING_KINDS.has(action.kind) || action.to === 'nextOrAppend';
+}
 
 /**
  * `CreateSet` 이 받아 주는 파라미터셋 이름 — **실측으로 확인한 것만** 담는다.
@@ -2360,7 +2370,7 @@ export class HwpCtrl {
       return;
     }
     // 고치는 액션은 걸기 **전에** 문서를 찍어 둔다 — 되돌리기가 그 자리로 돌아간다.
-    if (!NON_MUTATING_KINDS.has(action.kind)) this.#pushHistory();
+    if (isRunMutating(actionID)) this.#pushHistory();
     if (action.kind === 'page') {
       const moved = this.#runPageAction(action);
       callback?.(null, moved, callbackUserData);

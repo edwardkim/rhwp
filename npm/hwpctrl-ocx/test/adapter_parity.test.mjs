@@ -150,3 +150,29 @@ test('Open 은 호스트에 위임한다 — 문서를 따로 만들지 않는�
   });
   assert.ok(delegated, 'host.loadDocument 를 태워야 한다');
 });
+
+test('RPC Run uses the action result and pure queries/moves avoid transactions (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = new wasm.HwpDocument(sampleBytes());
+  doc.convertToEditable?.();
+  const host = fakeHost(wasm, doc);
+  const surface = hwpctrlStudioPlugin.activate(host);
+  const before = Buffer.from(doc.exportHwp());
+  assert.equal(surface.invoke('FieldExist', ['unknown-field']), false);
+  assert.equal(surface.invoke('Run', ['MoveDocBegin']), true);
+  assert.deepEqual(surface.batch([
+    { m: 'Run', a: ['MoveDocEnd'] },
+    { m: 'Run', a: ['MoveDocBegin'] },
+    { m: 'FieldExist', a: ['unknown-field'] },
+  ]), [true, true, false]);
+  assert.equal(host.stats.transactions, 0);
+  assert.deepEqual(Buffer.from(doc.exportHwp()), before);
+  assert.equal(surface.isMutating('Run', ['TableRightCellAppend']), true);
+  assert.equal(surface.isMutating('Run', ['CharShapeBold']), true);
+  assert.equal(surface.isMutating('Run', ['UnsupportedAction']), true);
+  let callbackResult;
+  surface.invoke('Run', ['MoveDocBegin', (_sender, ok) => { callbackResult = ok; }]);
+  assert.equal(callbackResult, true);
+});

@@ -11,15 +11,19 @@
  *
  * 계획: `mydocs/plans/rhwp_studio_hwpctrl_plugin_impl.md` §5
  */
-import { createHwpCtrl } from './index.mjs';
+import { createHwpCtrl, isRunMutating } from './index.mjs';
 import { createAdoptDocument, isMutating } from './adapter.mjs';
 import { listToStudio, studioToList, listDepth, caretToCursor } from './cursor-map.mjs';
 
 const PLUGIN_ID = 'hwpctrl';
 
 /** 배치 안에 하나라도 문서를 바꾸는 호출이 있으면 트랜잭션으로 감싼다. */
+function needsTransaction(method, args) {
+  return method === 'Run' ? isRunMutating(args?.[0]) : isMutating(method);
+}
+
 function batchNeedsTransaction(ops) {
-  return ops.some((op) => isMutating(op && op.m));
+  return ops.some((op) => needsTransaction(op?.m, op?.a));
 }
 
 function callOn(ctrl, method, args) {
@@ -28,6 +32,12 @@ function callOn(ctrl, method, args) {
     const error = new Error(`HwpCtrl 에 없는 메서드입니다: ${method}`);
     error.code = 'UNKNOWN_METHOD';
     throw error;
+  }
+  // JSON RPC는 함수 인자를 전달할 수 없으므로 동기 콜백의 판정을 반환한다.
+  if (method === 'Run' && typeof args?.[1] !== 'function') {
+    let result = false;
+    ctrl.Run(args?.[0], (_sender, ok) => { result = ok; }, args?.[2]);
+    return result;
   }
   return fn.apply(ctrl, args || []);
 }
@@ -57,7 +67,7 @@ export const hwpctrlStudioPlugin = {
       // undo 스택과 두 갈래가 된다.
       if (method === 'Undo') return host.automation.execute('edit:undo');
       if (method === 'Redo') return host.automation.execute('edit:redo');
-      if (!isMutating(method)) return host.read(() => callOn(ctrl, method, args));
+      if (!needsTransaction(method, args)) return host.read(() => callOn(ctrl, method, args));
       return host.transaction(`hwpctrl:${method}`, (tx) => {
         tx.deferPagination();
         return callOn(ctrl, method, args);
@@ -125,7 +135,7 @@ export const hwpctrlStudioPlugin = {
       },
 
       /** 분류 확인용 — 어떤 이름이 트랜잭션을 타는지 밖에서 볼 수 있어야 한다. */
-      isMutating: (method) => isMutating(method),
+      isMutating: (method, args) => needsTransaction(method, args),
     };
   },
 };
