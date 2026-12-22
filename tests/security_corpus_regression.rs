@@ -1,3 +1,9 @@
+//! 고정형. 문서 #1180의 실제 흰색 별표 한 구간과 탐지 위치를 확인한다.
+//! 주석 갱신 2026-12-22T14:32:26+09:00. 이전 변경 2026-12-22T04:41:14Z (aeffbd6163e0d99c17060d9e99517849d2b4ba8f).
+//! 2026-12-22 samples/age-tech/156678302.hwp와 pdf/age-tech/156678302-2024.pdf.
+//! 96dpi 한컴 Print, 보정 전 2px raw 실루엣으로 4쪽 Native/fresh WASM 99.98%/99.88%.
+//! 전 41쪽 최저 99.35%/98.81%. mydocs/pr/assets/age-tech/{README.md,native.tsv,wasm.tsv,list-mark.png}.
+//!
 //! [#3787 S10] 에이전트 보안 축 — 코퍼스 회귀 스위트.
 //!
 //! `mydocs/tech/agent_security/test_corpus.md` 가 고정한 코퍼스 설계를 실제 회귀
@@ -573,6 +579,35 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
                     serde_json::json!(["same_as_background", 0, 580, 46, 6, "#FFFFFF", "#FFFFFF"]),
                     serde_json::json!(["same_as_background", 0, 762, 60, 52, "#FFFFFF", "#FFFFFF"]),
                 ]
+            );
+        } else if *path == repo("samples/age-tech/156678302.hwp") {
+            // 4쪽 표의 ① 앞은 검은 별표, ② 앞은 흰색 네 글자다.
+            // 원본과 한컴 인쇄본을 대조했다. 탐지 누락과 추가 구간도 실패해야 한다.
+            use sha2::{Digest, Sha256};
+            use std::fmt::Write as _;
+            let mut digest = String::with_capacity(64);
+            for byte in Sha256::digest(&data) {
+                write!(digest, "{byte:02x}").unwrap();
+            }
+            assert_eq!(
+                digest,
+                "88d4772ce617d6a5135c23e78b873313b249c9509777b835c211c9a5fbc52c9c"
+            );
+            assert!(!hidden.clean);
+            assert_eq!(hidden.hidden_char_count, 4);
+            assert_eq!(
+                serde_json::to_value(&hidden.hidden_text).unwrap(),
+                serde_json::json!([{
+                    "kind": "same_as_background",
+                    "section": 0, "paragraph": 33, "page": 3,
+                    "cell": {"control": 1, "cell": 1, "paragraph": 5},
+                    "excerpt": "  * ", "charCount": 4,
+                    "detail": {
+                        "textColor": "#FFFFFF",
+                        "backgroundColor": "#FFFFFF",
+                        "backgroundSource": "page"
+                    }
+                }])
             );
         } else if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
             dirty.push(format!(
