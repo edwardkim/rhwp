@@ -453,10 +453,20 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(len([r for r in window.worker.requests if r["op"] == "renderTiledRegion"]), 1)
         self.assertEqual(len(window.errors), 1)
 
+    def use_actual_canvas_device_scale(self, window):
+        # Match the mocked native view and tile frame to the screen used by Qt.
+        ratio = window.canvas.devicePixelRatioF()
+        window.state["config"]["deviceScale"] = ratio
+        window.view["state"]["config"]["deviceScale"] = ratio
+        window.view["visible"][0]["rasterScale"] = ratio
+        window.sync_visible_tiles()
+        return ratio
+
     def test_tile_paint_uses_actual_origin_and_clips_to_canonical_grid(self):
         window = self.tiled_window()
-        window.view["visible"][0]["pageRegion"].update(x=512, width=400)
-        window.view["visible"][0]["pageRect"]["x"] = -512
+        ratio = self.use_actual_canvas_device_scale(window)
+        window.view["visible"][0]["pageRegion"].update(x=512 / ratio, width=400 / ratio)
+        window.view["visible"][0]["pageRect"]["x"] = -512 / ratio
         window.sync_visible_tiles()
         window.render_next()
         row = b"\0\xff\0\xff" + b"\xff\0\0\xff" * 513
@@ -466,7 +476,8 @@ class AdapterTests(unittest.TestCase):
         window.show()
         self.app.processEvents()
         painted = window.canvas.grab().toImage()
-        self.assertEqual(painted.pixelColor(0, 20).name(), "#ff0000")
+        # QWidget coordinates are logical pixels, while QImage samples device pixels.
+        self.assertEqual(painted.pixelColor(0, round(20 * painted.devicePixelRatio())).name(), "#ff0000")
         self.assertEqual(window.tile_images.retained_bytes, 514 * 512 * 4)
 
     def test_dirty_close_cancel_keeps_document_and_worker(self):
@@ -952,8 +963,13 @@ class AdapterTests(unittest.TestCase):
                 window = self.idle_window(worker)
                 window.info = {"documentId": 7, "revision": 1}
                 if contents == "cleared":
+                    clipboard.setText("지우기 전")
+                    self.assertTrue(clipboard.mimeData().hasText())
                     clipboard.clear()
-                    self.assertIsNone(clipboard.mimeData())
+                    # Qt offscreen returns None. XCB retains a MIME object with no formats.
+                    cleared = clipboard.mimeData()
+                    if cleared is not None:
+                        self.assertEqual(cleared.formats(), [])
                 else:
                     mime = QMimeData()
                     if contents == "unsupported":
@@ -1266,13 +1282,16 @@ class AdapterTests(unittest.TestCase):
 
     def test_actual_widget_paint_accepts_owned_frame_and_page_rect(self):
         window = self.tiled_window()
+        self.use_actual_canvas_device_scale(window)
         window.render_next()
         self.complete_tile(window)
         window.worker.next_view = copy.deepcopy(window.view)
         window.show()
         self.app.processEvents()
         self.assertGreater(window.paint_count, 0)
-        self.assertEqual(window.canvas.grab().toImage().pixelColor(10, 20).name(), "#ff0000")
+        painted = window.canvas.grab().toImage()
+        ratio = painted.devicePixelRatio()
+        self.assertEqual(painted.pixelColor(round(10 * ratio), round(20 * ratio)).name(), "#ff0000")
 
     def test_next_queued_edit_uses_completed_revision(self):
         worker = IdleWorker()

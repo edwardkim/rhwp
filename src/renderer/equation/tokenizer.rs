@@ -542,6 +542,17 @@ impl Tokenizer {
         }
 
         // 다중 문자 기호
+        // 현대 한컴 문서에서는 연속된 작은따옴표 두 개가 한 개의 이중 prime이다.
+        if self.document_commands && !self.legacy_document_commands {
+            if ch == '\'' && self.peek(1) == Some('\'') {
+                self.pos += 2;
+                return Token::new(TokenType::Symbol, "″", start);
+            }
+            if ch == '″' {
+                self.pos += 1;
+                return Token::new(TokenType::Symbol, "″", start);
+            }
+        }
         if let Some(tok) = self.try_read_multi_char_symbol() {
             return tok;
         }
@@ -589,6 +600,7 @@ impl Tokenizer {
             while let Some(c) = self.current() {
                 if c.is_ascii()
                     || c == ' '
+                    || (c == '″' && self.document_commands && !self.legacy_document_commands)
                     || super::symbols::is_relation_symbol(&c.to_string())
                     || super::symbols::is_binary_symbol(&c.to_string())
                     || super::symbols::is_logical_symbol(&c.to_string())

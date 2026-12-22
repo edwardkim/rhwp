@@ -11,10 +11,10 @@ use rhwp::renderer::pdf::{layer_trees_to_pdf_with_options, DirectPdfExportOption
 use rhwp::renderer::render_tree::{BoundingBox, TextRunNode};
 use rhwp::renderer::TextStyle;
 
-fn assert_searchable_once(style: TextStyle) {
+fn assert_searchable_once(text: &str, style: TextStyle) {
     // The supplied Regular face contains only 가. No bold sibling is available.
     let run = TextRunNode {
-        text: "가".into(),
+        text: text.into(),
         style: TextStyle {
             font_family: "RHWP HFT Outline Fixture".into(),
             font_size: 32.0,
@@ -48,7 +48,7 @@ fn assert_searchable_once(style: TextStyle) {
     );
     let pdf = layer_trees_to_pdf_with_options(&[page], &options).unwrap();
     let doc = pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
-    assert_eq!(doc.extract_text(0).unwrap().trim(), "가");
+    assert_eq!(doc.extract_text(0).unwrap().trim(), text);
 
     // Extraction can coalesce identical overprints. Check the single-glyph
     // page stream independently to catch duplicated shadow and relief passes.
@@ -63,34 +63,59 @@ fn assert_searchable_once(style: TextStyle) {
 
 #[test]
 fn regular_face_is_searchable() {
-    assert_searchable_once(TextStyle::default());
+    assert_searchable_once("가", TextStyle::default());
 }
 
 #[test]
 fn synthetic_bold_keeps_its_source_text() {
-    assert_searchable_once(TextStyle {
-        bold: true,
-        ..Default::default()
-    });
+    assert_searchable_once(
+        "가",
+        TextStyle {
+            bold: true,
+            ..Default::default()
+        },
+    );
 }
 
 #[test]
 fn horizontally_compressed_bold_keeps_its_source_text() {
-    assert_searchable_once(TextStyle {
-        bold: true,
-        ratio: 0.75,
-        ..Default::default()
-    });
+    assert_searchable_once(
+        "가",
+        TextStyle {
+            bold: true,
+            ratio: 0.75,
+            ..Default::default()
+        },
+    );
 }
 
 #[test]
 fn shadow_and_emboss_do_not_duplicate_bold_text() {
-    assert_searchable_once(TextStyle {
-        bold: true,
-        emboss: true,
-        shadow_type: 1,
-        shadow_offset_x: 0.0,
-        shadow_offset_y: 0.0,
-        ..Default::default()
-    });
+    assert_searchable_once(
+        "가",
+        TextStyle {
+            bold: true,
+            emboss: true,
+            shadow_type: 1,
+            shadow_offset_x: 0.0,
+            shadow_offset_y: 0.0,
+            ..Default::default()
+        },
+    );
+}
+
+/// #10180: U+00B7 is visibly painted as a vector circle. The primary fill
+/// must also publish the original searchable character once, including shadows.
+#[test]
+fn vector_middle_dot_preserves_the_original_pdf_text_once() {
+    assert_searchable_once(
+        "·",
+        TextStyle {
+            bold: true,
+            shadow_type: 1,
+            shadow_offset_x: 10.0,
+            shadow_offset_y: 10.0,
+            ..Default::default()
+        },
+    );
 }

@@ -1,0 +1,115 @@
+{
+  "key": "readme",
+  "completed_pages": [
+    1,
+    2
+  ],
+  "run_state": "complete",
+  "pr_review_gate": {
+    "status": "passed",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "page_count_mismatch": false
+  },
+  "overlay_metrics": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 99.69753,
+    "worst_silhouette_raw_match_percent": 99.4509,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 96.04442,
+    "worst_pixel_match_percent": 94.32823,
+    "average_ink_match_percent": 41.38429,
+    "worst_ink_match_percent": 38.65877,
+    "average_visual_accuracy_proxy_percent": 41.38429,
+    "worst_visual_accuracy_proxy_percent": 38.65877,
+    "average_tolerant_content_match_percent": 99.69753,
+    "worst_tolerant_content_match_percent": 99.4509,
+    "worst_pages": [
+      1,
+      2
+    ]
+  },
+  "page_metrics": [
+    {
+      "page": 1,
+      "silhouette_raw_match_percent": 99.94416,
+      "silhouette_raw_unmatched_pixels": 46,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "tolerant_content_match_percent": 99.94416
+    },
+    {
+      "page": 2,
+      "silhouette_raw_match_percent": 99.4509,
+      "silhouette_raw_unmatched_pixels": 196,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "tolerant_content_match_percent": 99.4509
+    }
+  ],
+  "provenance": {
+    "hwp": {
+      "path": "output/pr-review/issues-oldest-batch17-20261222/intake/8123/N-README.HWP",
+      "sha256": "566189e183f240836aa2f93dc78c97c03f5ad6e85143d939c6714db1bd7b477d"
+    },
+    "pdf": {
+      "path": "output/pr-review/issues-oldest-batch17-20261222/intake/8123/N-README-2020.pdf",
+      "sha256": "8e19d3d3c55bbbc18a16eccf515918927ed937a6c945dacc20a6ed38c0632648"
+    },
+    "git_head": "6a1193c230859482c3365b25de1cd372e7f53772",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.0.0",
+      "pillow_core_sha256": "168f12803e9ee93c46f7b083aa496a735cd09152946fbf3986159443191a3fe7",
+      "zlib_version": "1.2.12"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/bin/python3.14",
+      "executable_sha256": "87d4df53fd91304be5bac391fb204643c36b7df2023c04a0953bcbc7d4fdf634",
+      "library": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch17-20261222/visual-venv/lib/python3.14/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "dcd603741402aab9cb2b71ee7d1857adf3b45b2d88a1c1bd53df8d654ce3a92d",
+      "version": "161.0.8216.0@sourcebuild-toolchained",
+      "wrapper_version": "5.16.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "output/pr-review/issues-oldest-batch17-20261222/r5-tools/rhwp",
+      "path": "output/pr-review/issues-oldest-batch17-20261222/r5-tools/rhwp",
+      "sha256": "ba9dec2be82162d3ff33d6d489fd2748ff2de898807bdbe3894f8bea59620561"
+    },
+    "raster_backend": "native-skia",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/native-webfont-cache/environments/a59b1484247cf72642a364a281a7c7d519c10e9637eed5e3c3cae91c638f37b2.json",
+      "sha256": "a59b1484247cf72642a364a281a7c7d519c10e9637eed5e3c3cae91c638f37b2"
+    }
+  }
+}

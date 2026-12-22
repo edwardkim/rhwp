@@ -1,0 +1,11 @@
+[RustTestSuite] issue_10432_nested_scripts_and_prime -> regression_suite_003::issue_10432_nested_scripts_and_prime
+[RustTestSuite] cargo nextest run --test regression_suite_003 -E test(/(^|::)issue_10432_nested_scripts_and_prime::/) --locked --cargo-profile release-test --target-dir target/pr-review
+   Compiling rhwp-pdf-import-backend v0.3.78-rhwp.2 (/Users/tsjang/rhwp/vendor/rhwp-pdf-import-backend)
+   Compiling rhwp v0.9.3 (/Users/tsjang/rhwp)
+    Finished `release-test` profile [optimized] target(s) in 5m 16s
+────────────
+ Nextest run ID c97017f9-8501-4757-926f-556def19ac53 with nextest profile: default
+    Starting 1 test across 1 binary (366 tests skipped)
+        PASS [   0.022s] (1/1) rhwp::regression_suite_003 issue_10432_nested_scripts_and_prime::nested_scripts_prime_and_style_boundaries_match_printed_origins
+────────────
+     Summary [   0.024s] 1 test run: 1 passed, 366 skipped

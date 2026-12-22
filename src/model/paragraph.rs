@@ -1,6 +1,6 @@
 //! 문단 (Paragraph, CharRun, LineSeg, RangeTag)
 
-use super::control::{Control, FieldType, CTRL_CHAR_CODE_UNITS};
+use super::control::{AutoNumberType, Control, FieldType, CTRL_CHAR_CODE_UNITS};
 use serde::{Deserialize, Serialize};
 
 mod control_source;
@@ -2356,6 +2356,21 @@ impl Paragraph {
     /// [`Self::delete_text_at_removing_owned_controls`]를 쓴다.
     pub fn delete_text_at(&mut self, char_offset: usize, count: usize) -> usize {
         self.delete_text_range(char_offset, count, false)
+    }
+
+    /// 본문 머리의 각주·미주 번호는 텍스트를 지울 때 앞에 보존한다.
+    pub(crate) fn body_text_deletion_start(&self, char_offset: usize) -> usize {
+        if char_offset != 0 || !self.text.starts_with(' ') {
+            return char_offset;
+        }
+        let positions = self.control_text_positions();
+        let has_note_number = self.controls.iter().enumerate().any(|(ci, control)| {
+            matches!(control, Control::AutoNumber(number) if matches!(number.number_type,
+                AutoNumberType::Footnote | AutoNumberType::Endnote))
+                && positions.get(ci) == Some(&0)
+                && self.control_owns_char(ci, 0, &[' '], &self.char_offsets)
+        });
+        usize::from(has_note_number)
     }
 
     /// 사용자 편집 지우기: [`Self::delete_text_at`]과 같되, 지운 글자를 차지한 컨트롤도 함께

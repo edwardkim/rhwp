@@ -372,3 +372,31 @@ fn patblt_uses_device_window_and_viewport_coordinates() {
         .collect();
     assert_eq!(rects, [[20, 20, 20, 10], [20, 20, 20, 10], [10, 10, 10, 5]]);
 }
+
+/// #10515: WMF의 여러 ExcludeClipRect가 만든 화살표 마스크는 DC 복원까지 유지한다.
+#[cfg(feature = "native-skia")]
+#[test]
+fn primitive_exclusions_keep_overlap_empty_and_restore_the_previous_clip() {
+    let svg = primitive(|bytes| {
+        record(0x020C, &[100, 100], bytes);
+        record(0x0416, &[100, 100, 0, 0], bytes);
+        record(0x001E, &[], bytes);
+        record(0x0415, &[60, 60, 20, 20], bytes);
+        record(0x0415, &[80, 80, 40, 40], bytes);
+        bitmap(0, 0, 100, 100, [0, 0, 255], bytes);
+        record(0x0127, &[-1], bytes);
+        bitmap(40, 40, 10, 10, [255, 0, 0], bytes);
+    });
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(100, 100).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut pixmap.as_mut(),
+    );
+    assert_eq!(pixmap.pixel(10, 10).unwrap().alpha(), 255);
+    assert_eq!(pixmap.pixel(30, 30).unwrap().alpha(), 0);
+    assert_eq!(pixmap.pixel(55, 55).unwrap().alpha(), 0);
+    assert_eq!(pixmap.pixel(70, 70).unwrap().alpha(), 0);
+    assert_eq!(pixmap.pixel(45, 45).unwrap().blue(), 255);
+}

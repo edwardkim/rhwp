@@ -10,8 +10,8 @@
 //! `id`·`baseLine`·`sz` 는 모델 값을 기대값으로 두고 글자 겹치기·감추기는 저장본에 없어 다시 읽기로 본다.
 //! 각주·미주의 `instId` 는 모델에 없는 값이라 비교에서 뺀다.
 //! 수정 전 devel 은 첫 각주에서 `지원하지 않는 hwpjson control 종류: ci=1718493216` 으로 변환 전체가 실패했다.
-//! 메모(`%%me`)는 이 변경의 범위 밖이라 모델에서 메모 표시 두 개를 뺀 것으로 검사하고, 메모가 든 모델은
-//! 종전대로 오류가 나는지(스튜디오가 HTML 경로로 돌리는 조건) 따로 본다.
+//! 기존 개체 비교는 메모 표시 두 개를 뺀 원본으로 유지한다. 실제 메모가 든 전체 모델은
+//! 메모 작성자·본문·범위·번호 및 HWP/HWPX 재저장 후 유지 여부를 별도로 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::io::{Cursor, Read};
@@ -268,9 +268,21 @@ fn pasted_document_keeps_every_control_after_hwpx_save() {
     assert!(xml.contains("가나다복지관 운영규정 제12조 기준"));
 }
 
-/// 메모(`%%me`)는 이 변경의 범위 밖이다. 메모가 든 모델은 종전처럼 오류로 끝나야 스튜디오가 HTML 경로로 간다.
+/// 원래 메모의 본문·범위를 보존하고 대상 문서에서 새 번호를 발급한다.
 #[test]
-fn model_with_memo_still_reports_an_unsupported_field() {
-    let err = hwpjson_to_hwpx_parts(S14).unwrap_err().to_string();
-    assert!(err.contains("지원하지 않는 hwpjson"), "{err}");
+fn pasted_document_preserves_real_clipboard_memo() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    doc.paste_hwp_json_native(0, 0, 0, S14).unwrap();
+    fn check(doc: &HwpDocument) {
+        let memos: Vec<Value> = serde_json::from_str(&doc.get_memo_list_json()).unwrap();
+        assert_eq!(memos.len(), 1, "{memos:?}");
+        assert_eq!(memos[0]["author"], "tester");
+        assert_eq!(memos[0]["text"], "검토의견: 단가 재확인 필요");
+        assert!(memos[0]["endCharIdx"].as_u64() > memos[0]["startCharIdx"].as_u64());
+    }
+    check(&doc);
+    for bytes in [doc.export_hwp().unwrap(), doc.export_hwpx().unwrap()] {
+        check(&HwpDocument::new(&bytes).unwrap());
+    }
 }

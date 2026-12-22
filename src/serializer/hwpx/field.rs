@@ -166,7 +166,7 @@ pub fn memo_field_children_xml(field: &Field) -> Option<String> {
 
 /// HWP 메모 명령에서만 합성한다. 원본 매개변수가 있으면 해당 원문이나 트리가 우선한다.
 /// #5866의 미분류 필드 승격과 메모 본문을 가진 필드의 기존 기본값·이스케이프를 유지한다.
-pub(super) fn generated_memo_parameters(field: &Field) -> Option<String> {
+pub(crate) fn generated_memo_parameters(field: &Field) -> Option<String> {
     if field.raw_parameters_xml.is_some()
         || !field.parameters.is_empty()
         || !field.command.starts_with("MEMO/")

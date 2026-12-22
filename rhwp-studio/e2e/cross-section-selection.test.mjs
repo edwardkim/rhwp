@@ -6,6 +6,9 @@ runTest('#7983 교차 구역 선택 변경은 문서·선택·히스토리를 �
     [...document.querySelectorAll('button.dialog-btn-primary')]
       .find(e => e.offsetParent !== null && e.textContent?.trim() === '시작하기')?.click();
   });
+  // 빈 문서 초기화의 마지막 캐럿 복원이 첫 Delete 검사의 선택을 바꾸지 않게 한다.
+  await page.waitForFunction(() => window.__wasm.pageCount > 0
+    && !document.documentElement.classList.contains('rhwp-busy'));
   const source = await page.evaluate(async () => {
     const response = await fetch('/samples/hml/aligns.hml');
     if (!response.ok) throw new Error(`fixture HTTP ${response.status}`);

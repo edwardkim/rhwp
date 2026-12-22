@@ -43,15 +43,16 @@ pub(super) fn for_output(
         .unwrap_or(face)
 }
 
-/// Use an embeddable standard bullet for the invisible PDF text corresponding
-/// to the separately painted Wingdings outline.
-pub(super) fn semantic_bullet_font(
+/// Use an embeddable font for the invisible PDF text corresponding to a
+/// separately painted symbol.
+pub(super) fn semantic_symbol_font(
     font_mgr: &FontMgr,
     bundled: &super::font_catalog::TypefaceCatalog,
     size: f32,
+    character: char,
 ) -> Option<Font> {
     let style = FontStyle::normal();
-    let character = '•' as i32;
+    let character = character as i32;
     let mut candidates = ["Noto Sans KR", "Noto Sans Symbols 2"]
         .into_iter()
         .filter_map(|family| super::font_lookup::match_supplied_family(bundled, family, style));

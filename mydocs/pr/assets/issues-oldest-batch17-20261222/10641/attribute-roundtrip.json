@@ -1,0 +1,1580 @@
+{
+  "hwpx": [
+    {
+      "document": "156672384",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156686456",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156742286",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#기관명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#배포일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#부제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자전화번호\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당부서\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자전화번호\"}"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#기관명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#배포일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#부제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자전화번호\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당부서\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자전화번호\"}"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#기관명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#배포일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#부제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자전화번호\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당부서\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자전화번호\"}"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156690746",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "1343047",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "1326793",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156528605",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156547957",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link00",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link01",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        [
+          [
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link10",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link11",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        [
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-00",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-01",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        [
+          [
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-10",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-11",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        [
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "70888",
+      "property": "memo",
+      "observed": [
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/2595016720/31237680/KIAT/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "KIAT",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-02-25T17:27:39Z"
+            },
+            "paragraphs": [
+              "30일간 공고"
+            ]
+          }
+        ],
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/2595016720/31237680/KIAT/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "KIAT",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-02-25T17:27:39Z"
+            },
+            "paragraphs": [
+              "30일간 공고"
+            ]
+          }
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "3215047",
+      "property": "memo",
+      "observed": [
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/1704646032/31250483/USER/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "USER",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-04-30T08:53:37Z"
+            },
+            "paragraphs": [
+              "(과기정통부 통신이용제도과)",
+              "인증마크 변경됨"
+            ]
+          }
+        ],
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/1704646032/31250483/USER/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "USER",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-04-30T08:53:37Z"
+            },
+            "paragraphs": [
+              "(과기정통부 통신이용제도과)",
+              "인증마크 변경됨"
+            ]
+          }
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "3177360",
+      "property": "polygon drawText editable",
+      "expected": [
+        [
+          "1931473245",
+          [
+            [
+              "1",
+              "  참고"
+            ]
+          ]
+        ],
+        [
+          "1931473213",
+          [
+            [
+              "1",
+              "  참고"
+            ]
+          ]
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1931473245",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ],
+          [
+            "1931473213",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            "1931473245",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ],
+          [
+            "1931473213",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "pass": true
+    }
+  ],
+  "wasm": [
+    {
+      "document": "156672384",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156686456",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156742286",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#기관명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#배포일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#부제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자전화번호\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당부서\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자전화번호\"}"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#기관명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#배포일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#부제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자전화번호\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당부서\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자전화번호\"}"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#기관명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#배포일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#부제목명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#책임자전화번호\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당부서\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자대외직명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자명\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#담당자전화번호\"}"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156690746",
+      "property": "HWPX extension attribute",
+      "expected": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ],
+        [
+          [
+            "Contents/section0.xml",
+            "subList",
+            "metatag",
+            "{\"name\":\"#보도일시\"}"
+          ],
+          [
+            "Contents/section0.xml",
+            "container",
+            "href",
+            "http://www.korea.kr;1;0;0;"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "1343047",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "1326793",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156528605",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "156547957",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link00",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link01",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        [
+          [
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link10",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "link11",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        [
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-00",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-01",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "0",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        [
+          [
+            "0",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-10",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "0"
+          ]
+        ],
+        [
+          [
+            "1",
+            "0"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "flag-11",
+      "property": "linkinfo",
+      "expected": [
+        [
+          "1",
+          "1"
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        [
+          [
+            "1",
+            "1"
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "70888",
+      "property": "memo",
+      "observed": [
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/2595016720/31237680/KIAT/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "KIAT",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-02-25T17:27:39Z"
+            },
+            "paragraphs": [
+              "30일간 공고"
+            ]
+          }
+        ],
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/2595016720/31237680/KIAT/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "KIAT",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-02-25T17:27:39Z"
+            },
+            "paragraphs": [
+              "30일간 공고"
+            ]
+          }
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "3215047",
+      "property": "memo",
+      "observed": [
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/1704646032/31250483/USER/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "USER",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-04-30T08:53:37Z"
+            },
+            "paragraphs": [
+              "(과기정통부 통신이용제도과)",
+              "인증마크 변경됨"
+            ]
+          }
+        ],
+        [
+          {
+            "parameters": {
+              "Prop": "0",
+              "Command": "MEMO/65535/1/1704646032/31250483/USER/\\;;",
+              "ID": "memo1",
+              "Number": "1",
+              "Author": "USER",
+              "MemoShapeIDRef": "65535",
+              "CreateDateTime": "2026-04-30T08:53:37Z"
+            },
+            "paragraphs": [
+              "(과기정통부 통신이용제도과)",
+              "인증마크 변경됨"
+            ]
+          }
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "document": "3177360",
+      "property": "polygon drawText editable",
+      "expected": [
+        [
+          "1931473245",
+          [
+            [
+              "1",
+              "  참고"
+            ]
+          ]
+        ],
+        [
+          "1931473213",
+          [
+            [
+              "1",
+              "  참고"
+            ]
+          ]
+        ]
+      ],
+      "observed": [
+        [
+          [
+            "1931473245",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ],
+          [
+            "1931473213",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            "1931473245",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ],
+          [
+            "1931473213",
+            [
+              [
+                "1",
+                "  참고"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "pass": true
+    }
+  ]
+}

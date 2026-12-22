@@ -1,0 +1,6 @@
+=== E2E: Issues #8137 #8139 #8140 #8146 editing contracts ===
+
+  [browser] headless Chrome 실행
+{"tableRoundtrips":[{"format":"hwp","cycle":1,"contents":["","CELL1","CELL2","","","CELL5","CELL6","CELL7","CELL8"],"protected":true},{"format":"hwp","cycle":2,"contents":["","CELL1","CELL2","","","CELL5","CELL6","CELL7","CELL8"],"protected":true},{"format":"hwpx","cycle":1,"contents":["","CELL1","CELL2","","","CELL5","CELL6","CELL7","CELL8"],"protected":true},{"format":"hwpx","cycle":2,"contents":["","CELL1","CELL2","","","CELL5","CELL6","CELL7","CELL8"],"protected":true}],"textRoundtrips":[{"format":"hwp","cycle":1,"text":"한ABC","font":["맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕"]},{"format":"hwp","cycle":2,"text":"한ABC","font":["맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕"]},{"format":"hwpx","cycle":1,"text":"한ABC","font":["맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕"]},{"format":"hwpx","cycle":2,"text":"한ABC","font":["맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕","맑은 고딕"]}]}
+
+📋 HTML 보고서: ../output/e2e/cell-block-font-editing-issues8137-8146-report.html
