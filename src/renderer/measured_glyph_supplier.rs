@@ -17,7 +17,8 @@ fn family_for_char(style: &TextStyle, ch: char) -> Option<&'static str> {
     // 최종 측정에서 실제로 공급자를 선택한 경우에만 그리는 글꼴도 바꾼다.
     if !matches!(
         ch,
-        '`' | '\u{2022}'
+        '`' | '\u{2013}'
+            | '\u{2022}'
             | '\u{2024}'
             | '\u{2027}'
             | '\u{21B3}'

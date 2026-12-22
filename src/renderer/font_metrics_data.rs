@@ -316,8 +316,17 @@ pub(crate) fn verified_missing_glyph_supplier(
     ch: char,
     allow_ttf_source_fallback: bool,
     explicit_glyph_primary: Option<&str>,
+    hangul2024: bool,
 ) -> Option<&'static str> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
+        // Age-Tech 21쪽의 한컴 2024 Print. 원 프로그램의 결측 기호만 함초롬바탕에서
+        // en dash 625/1000em, 한점 리더 289/1000em으로 공급한다.
+        ("HYHeadLine-Medium", 1024, false, false, '\u{2013}')
+        | ("Haan YGodic 240" | "한컴 윤고딕 240", 1000, false, false, '\u{2024}')
+            if hangul2024 =>
+        {
+            Some("HCR Batang")
+        }
         // 독립 한컴 2024 Print online-search-rfp의 5·6쪽은 MBatang에 없는
         // 영문·숫자·구두점을 한컴바탕으로 그린다. 원본 한글의 공급은 유지한다.
         ("MBatang", 1000, false, false, ch) if mbatang_print_missing_glyph(ch) => {

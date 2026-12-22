@@ -2899,6 +2899,7 @@ fn measure_scalar_advance<'a>(
                     c,
                     allow_ttf_source_fallback,
                     explicit_glyph_primary,
+                    style.hangul2024_layout,
                 )
                 .or_else(|| {
                     explicit_glyph_primary.is_none().then(|| {
