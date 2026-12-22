@@ -1,0 +1,16 @@
+{
+  "input_sha256": "77be3a1444799190ee046b259caf582c631efbd5679083894206311a0496a17b",
+  "output_filename": "17560425-hwp-2024.pdf",
+  "target": "pdf",
+  "engine": "2024",
+  "size": 202866,
+  "sha256": "dcb2a3ffb3ae996f3d562336e0eb231c1cc97260c77f66abe6202e3d70768e99",
+  "page_count": 4,
+  "mime_type": "application/pdf",
+  "backend": "hancom-com-print",
+  "hancom_version": "13.0.0.564",
+  "pdf_print_method": 0,
+  "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+  "pdf_printer": "Hancom PDF",
+  "pdf_page_count": 4
+}
