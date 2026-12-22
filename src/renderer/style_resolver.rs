@@ -644,8 +644,11 @@ pub(crate) fn resolve_styles_with_environment(
                     });
                     // 원본의 실제 폭 표가 있는 TTF에서 전진 보존을 선택하면
                     // 문서가 지정한 별도 표시용 TTF가 원본 조판 폭을 덮지 않는다.
+                    // 같은 이름의 구형 프로그램 전진은 TTF 원본의 근거가 아니다.
                     let measured_source_ttf = original.alt_type == Some(1)
-                        && source_metric_table.is_some()
+                        && source_metric_table.is_some_and(|face| {
+                            !crate::renderer::font_metrics_data::is_legacy_hft_metric_face(face)
+                        })
                         && source_font.is_some_and(|face| face.native_program.is_none())
                         && source_font
                             .and_then(|font| font.subst_font.as_ref())
