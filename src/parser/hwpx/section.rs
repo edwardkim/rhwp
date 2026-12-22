@@ -3017,8 +3017,9 @@ fn parse_caption(
                 };
             }
             b"gap" => caption.spacing = parse_i16(&attr),
-            b"width" => caption.width = parse_i32(&attr) as u32,
-            b"lastWidth" => caption.max_width = parse_i32(&attr) as u32,
+            // 원본의 음수 폭과 저장기가 출력하는 같은 비트의 u32 표기를 모두 읽는다.
+            b"width" => caption.width = parse_i32_wrapping(&attr) as u32,
+            b"lastWidth" => caption.max_width = parse_i32_wrapping(&attr) as u32,
             b"fullSz" => caption.include_margin = attr_str(&attr) == "1",
             _ => {}
         }
@@ -8193,6 +8194,26 @@ fn parse_common_shape_children(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caption_widths_accept_signed_source_and_unsigned_export() {
+        for (width, last_width, expected) in [
+            ("-65536", "4294901760", (0xffff_0000, 0xffff_0000)),
+            ("4294901760", "4294901760", (0xffff_0000, 0xffff_0000)),
+            ("2147483648", "4294967295", (0x8000_0000, u32::MAX)),
+            ("4000", "8504", (4000, 8504)),
+            ("4294967296", "invalid", (0, 0)),
+        ] {
+            let xml =
+                format!(r#"<hp:caption width="{width}" lastWidth="{last_width}"></hp:caption>"#);
+            let mut reader = Reader::from_str(&xml);
+            let Event::Start(start) = reader.read_event().unwrap() else {
+                panic!("캡션 시작 태그가 필요합니다");
+            };
+            let caption = parse_caption(&start, &mut reader).unwrap();
+            assert_eq!((caption.width, caption.max_width), expected, "{xml}");
+        }
+    }
 
     #[test]
     fn test_parse_simple_section() {
