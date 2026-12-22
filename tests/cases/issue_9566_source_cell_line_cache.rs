@@ -21,12 +21,14 @@
 //! 셀 속성으로 좁힌 표를 HWP로 다시 연 뒤 원래 너비로 복원한다. 후속 입력, 복원,
 //! 재저장 후 다음 표와의 간격과 마지막 행의 상대 높이를 비교한다.
 //!
-//! 주석 갱신 2026-12-23T01:33:24+09:00. 직전 파일 커밋 2026-12-23T00:35:53+09:00 1b4d5567e0254c5902b6f4770e88b4d3b76f20f4.
+//! 주석 갱신 2026-12-23T04:42:25+09:00. 직전 파일 커밋 2026-12-22T16:35:40+00:00 07f4a5b57522e61fc7c910fde0502211353cbd0a.
 //! 칸 여백을 편집한 뒤 뒤 문단의 위치와, 칸 안에 넣은 조직도의 행을 본문의 같은 표와 비교한다.
+//! 칸을 편집한 조직도의 높이와 다음 표까지의 간격, 표가 놓인 줄의 높이를 편집 직후와 다시 연 저장본에서 비교한다.
 //!
 //! #9566: rewriting a Hancom section must not transfer its cell metrics to rhwp.
 use rhwp::{
     diagnostics::render_geom_diff::diff_render_geometry,
+    model::{control::Control, document::Document, table::Table},
     renderer::render_tree::{RenderNode, RenderNodeType},
     DocumentCore,
 };
@@ -374,18 +376,90 @@ fn vertical_padding_keeps_the_following_table_outside_the_grown_chart() {
     }
 }
 
-fn check_rewrapped_chart(shorter_by: u32) {
-    use rhwp::model::{control::Control, document::Document, table::Table};
-    fn chart_mut(state: &mut Document) -> &mut Table {
-        state.sections[0].paragraphs[19]
-            .controls
-            .iter_mut()
-            .find_map(|c| match c {
-                Control::Table(t) => Some(t.as_mut()),
-                _ => None,
-            })
-            .unwrap()
+fn chart_mut(state: &mut Document) -> &mut Table {
+    state.sections[0].paragraphs[19]
+        .controls
+        .iter_mut()
+        .find_map(|c| match c {
+            Control::Table(t) => Some(t.as_mut()),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn editing_body_preserves_a_fitted_sparse_chart_and_its_following_gap() {
+    check_fitted_chart(|_| {});
+}
+
+/// 저장 글줄과 안 여백의 합이 선언보다 큰 칸은 여백을 편집하지 않은 원본에도 있다.
+/// 그 칸 하나 때문에 본문 편집 뒤 표의 높이 맞춤을 멈추면 안 된다.
+#[test]
+fn a_saved_cell_filled_by_its_padding_keeps_the_chart_fitted_after_a_body_edit() {
+    check_fitted_chart(|chart| {
+        let row_height = |chart: &Table| {
+            chart
+                .cells
+                .iter()
+                .filter(|cell| (cell.row, cell.row_span) == (0, 1))
+                .map(|cell| cell.height)
+                .max()
+        };
+        let before = row_height(chart);
+        let cell = &mut chart.cells[0];
+        let line = &cell.paragraphs[0].line_segs[0];
+        let ink = u32::try_from(line.vertical_pos + line.line_height).unwrap();
+        cell.padding.top = 141;
+        cell.padding.bottom = 141;
+        cell.set_apply_inner_margin(true);
+        cell.height = ink + 141;
+        // 같은 행의 다른 칸이 행 높이를 정하므로 원래 저장 행은 달라지지 않는다.
+        assert_eq!(row_height(chart), before);
+    });
+}
+
+fn check_fitted_chart(adjust: fn(&mut Table)) {
+    fn spacing(doc: &DocumentCore) -> f64 {
+        let page = doc.build_page_render_tree(1).unwrap();
+        let (chart, next) = chart_and_following_table(&page.root);
+        next.bbox.y - (chart.bbox.y + chart.bbox.height)
     }
+
+    // 너비와 셀의 저장 줄은 그대로 두고 표의 바깥 높이만 1px 줄인 HWP를 연다.
+    let mut source =
+        DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+    let mut state = source.document().clone();
+    state.sections[0].raw_stream = None;
+    let chart = chart_mut(&mut state);
+    chart.common.height -= 75;
+    adjust(chart);
+    source.set_document(state);
+    let mut doc = DocumentCore::from_bytes(&source.export_hwp_native().unwrap()).unwrap();
+    let (height, last_row) = chart_frame(&doc);
+    let gap = spacing(&doc);
+    assert!(gap > 0.0);
+    let check = |doc: &DocumentCore| {
+        let (h, last) = chart_frame(doc);
+        let after = spacing(doc);
+        assert!((after - gap).abs() < 1e-6, "표 사이 간격 {gap} → {after}");
+        assert!((height - h).abs() < 1e-6);
+        assert!((last_row - last).abs() < 1e-6);
+    };
+
+    doc.insert_text_native(0, 15, 0, "가").unwrap();
+    check(&doc);
+    let mut fresh = DocumentCore::new_empty();
+    fresh.set_document(doc.document().clone());
+    check(&fresh);
+    for bytes in [
+        doc.export_hwp_with_adapter_snapshot().unwrap(),
+        doc.export_hwpx_native().unwrap(),
+    ] {
+        check(&DocumentCore::from_bytes(&bytes).unwrap());
+    }
+}
+
+fn check_rewrapped_chart(shorter_by: u32) {
     fn collect_runs<'a>(node: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
         if matches!(&node.node_type, RenderNodeType::TextRun(run) if !run.text.is_empty()) {
             out.push(node);
@@ -490,8 +564,6 @@ fn check_rewrapped_chart(shorter_by: u32) {
 
 #[test]
 fn widening_a_reopened_merged_cell_releases_the_old_line_heights() {
-    use rhwp::model::control::Control;
-
     for inner in [2000, 1100] {
         let mut doc =
             DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
@@ -552,11 +624,80 @@ fn widening_a_reopened_merged_cell_releases_the_old_line_heights() {
     }
 }
 
+/// 칸의 줄을 다시 짜도 조직도의 높이 0인 행은 그대로이고, 표가 놓인 줄도 표와 같은 높이가 된다.
+/// 편집 직후, 저장본, 저장본을 이어 편집한 화면이 같은 행을 쓴다.
+#[test]
+fn an_edited_chart_grows_only_by_its_new_lines() {
+    // 표 높이와 표가 놓인 줄 높이(HWPUNIT).
+    fn saved_heights(doc: &DocumentCore) -> (i64, i64) {
+        let host = &doc.document().sections[0].paragraphs[19];
+        let Control::Table(table) = &host.controls[0] else {
+            panic!("조직도");
+        };
+        (
+            i64::from(table.common.height),
+            i64::from(host.line_segs[0].line_height),
+        )
+    }
+    fn edit(doc: &mut DocumentCore, index: usize, spec: &str) {
+        doc.set_cell_properties_native(0, 19, 0, index, spec)
+            .unwrap();
+    }
+    fn gap(doc: &DocumentCore) -> f64 {
+        let page = doc.build_page_render_tree(1).unwrap();
+        let (chart, next) = chart_and_following_table(&page.root);
+        next.bbox.y - (chart.bbox.y + chart.bbox.height)
+    }
+    // 저장 높이는 HWPUNIT 정수라 조직도의 마지막 한 단위가 남거나 빠질 수 있다.
+    let same = |a: f64, b: f64| (a - b).abs() <= 1.0 / 75.0 + 1e-6;
+
+    // 11번 칸은 첫 행의 높이를 혼자 정하고, 88번 칸은 두 행에 걸쳐 있다.
+    for index in [11, 88] {
+        let mut doc =
+            DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+        let original = chart_frame(&doc);
+        let original_gap = gap(&doc);
+        for growth in [300, 2400] {
+            let expected = f64::from(growth) / 75.0;
+            let check = |doc: &DocumentCore, step: &str| {
+                let frame = chart_frame(doc);
+                assert!(
+                    same(frame.0 - original.0, expected) && same(frame.1 - original.1, expected),
+                    "{step} 셀 {index}: 여백 {expected}px, 조직도 {original:?} → {frame:?}"
+                );
+                assert!(
+                    same(gap(doc), original_gap),
+                    "{step} 셀 {index}: 표 사이 간격 {original_gap} → {}px",
+                    gap(doc)
+                );
+                let (table, line) = saved_heights(doc);
+                assert_eq!(table, line, "{step} 셀 {index}: 표와 표가 놓인 줄의 높이");
+                frame
+            };
+            edit(&mut doc, index, &format!(r#"{{"paddingTop":{growth}}}"#));
+            let grown = check(&doc, "편집 직후");
+            let mut saved = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+            assert_eq!(check(&saved, "저장본"), grown);
+            for doc in [&mut doc, &mut saved] {
+                edit(doc, index, r#"{"paddingTop":0}"#);
+                let restored = chart_frame(doc);
+                assert!(
+                    same(restored.0, original.0) && same(restored.1, original.1),
+                    "셀 {index}: 여백을 되돌린 조직도 {original:?} → {restored:?}"
+                );
+                assert!(same(gap(doc), original_gap), "셀 {index}: {}", gap(doc));
+                let (table, line) = saved_heights(doc);
+                assert_eq!(table, line, "셀 {index}: 되돌린 표와 줄의 높이");
+            }
+        }
+    }
+}
+
 /// 바깥 칸은 측정한 중첩 표의 높이만큼 자란다. 중첩 표도 같은 행으로 그려야 늘어난 글줄이 칸을
 /// 벗어나거나 표 아래에 빈 띠가 남지 않는다. 같은 문서의 본문 조직도를 행 위치의 기준으로 쓴다.
 #[test]
 fn a_nested_chart_paints_the_rows_reserved_by_its_outer_cell() {
-    use rhwp::model::{control::Control, table::VerticalAlign, Padding};
+    use rhwp::model::{table::VerticalAlign, Padding};
 
     // 조직도를 본문과 같은 너비의 칸에 그대로 넣어 저장한 문서.
     fn source(narrow: bool) -> DocumentCore {

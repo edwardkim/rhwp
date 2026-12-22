@@ -333,24 +333,43 @@ impl DocumentCore {
     }
 
     /// 이번 쪽 나누기에서 다시 잴, 바뀐 문단의 글자처럼 취급 표와 직전 측정 높이.
-    /// 구역 전체를 다시 재는 경우(불러오기 등)는 편집한 표를 가릴 수 없어 넣지 않는다.
+    /// 구역 전체를 다시 재면 바뀐 문단을 알 수 없으므로, 이 세션에서 칸의 줄을 다시 짰고
+    /// 높이 0인 행이 있어 저장 격자로 행을 다시 푸는 표만 넣는다. 그 밖의 표는 중첩 표를
+    /// 나누기만 해도 다시 잰 높이가 저장 높이보다 작을 수 있어 저장 높이를 지킨다.
     pub(crate) fn tac_host_row_candidates(&self) -> Vec<TacHostRowCandidate> {
         let mut candidates = Vec::new();
         for (section_idx, dirty) in self.dirty_paragraphs.iter().enumerate() {
-            let (Some(dirty), Some(section)) =
-                (dirty.as_deref(), self.document.sections.get(section_idx))
-            else {
+            let (Some(section), Some(measured)) = (
+                self.document.sections.get(section_idx),
+                self.measured_sections.get(section_idx),
+            ) else {
                 continue;
             };
+            let dirty = dirty.as_deref();
             for (para_idx, para) in section.paragraphs.iter().enumerate() {
-                if !dirty.get(para_idx).copied().unwrap_or(false) {
+                if dirty.is_some_and(|bits| !bits.get(para_idx).copied().unwrap_or(false)) {
                     continue;
                 }
-                for control_idx in 0..para.controls.len() {
-                    if let Some(candidate) =
-                        self.tac_host_row_candidate(section_idx, para_idx, control_idx)
-                    {
-                        candidates.push(candidate);
+                for (control_idx, control) in para.controls.iter().enumerate() {
+                    let Control::Table(table) = control else {
+                        continue;
+                    };
+                    if !table.common.treat_as_char {
+                        continue;
+                    }
+                    if let Some(previous) = measured.get_measured_table(para_idx, control_idx) {
+                        if dirty.is_none()
+                            && !(table.has_edited_cell_lines()
+                                && previous.row_heights.contains(&0.0))
+                        {
+                            continue;
+                        }
+                        candidates.push((
+                            section_idx,
+                            para_idx,
+                            control_idx,
+                            previous.total_height,
+                        ));
                     }
                 }
             }
@@ -2002,7 +2021,9 @@ impl DocumentCore {
         control_idx: usize,
         measured_px: f64,
     ) -> bool {
-        let content = i64::from(px_to_hwpunit(measured_px, self.dpi));
+        // 행마다 px로 바꿔 더한 합은 정수 HWPUNIT보다 조금 작을 수 있다. 버리면 표 높이가 행 합보다
+        // 1 작아져 다시 열 때 저장 격자가 닫히지 않는다.
+        let content = (measured_px / crate::renderer::hwpunit_to_px(1, self.dpi)).round() as i64;
         let Some(paragraphs) = self
             .document
             .sections
