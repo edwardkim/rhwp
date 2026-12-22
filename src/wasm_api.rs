@@ -4352,6 +4352,28 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 머리말/꼬리말 날짜 코드를 삽입한다. options: {kind: "date" | "docDate", format?}.
+    #[wasm_bindgen(js_name = insertDateFieldInHf)]
+    pub fn insert_date_field_in_hf(
+        &mut self,
+        section_idx: usize,
+        is_header: bool,
+        apply_to: u8,
+        hf_para_idx: usize,
+        char_offset: usize,
+        options_json: &str,
+    ) -> Result<String, JsValue> {
+        self.insert_date_field_in_hf_native(
+            section_idx,
+            is_header,
+            apply_to,
+            hf_para_idx,
+            char_offset,
+            options_json,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 머리말/꼬리말 마당(템플릿)을 적용한다.
     #[wasm_bindgen(js_name = applyHfTemplate)]
     pub fn apply_hf_template(
@@ -7452,6 +7474,45 @@ impl HwpDocument {
     }
 
     // ─── 필드 API (Task 230) ─────────────────────────────────
+    /// 한컴 날짜/시간 코드 또는 만든 날짜를 본문에 삽입한다.
+    /// options: {kind: "date" | "docDate", format?}.
+    #[wasm_bindgen(js_name = insertDateField)]
+    pub fn insert_date_field(
+        &mut self,
+        section_idx: u32,
+        para_idx: u32,
+        char_offset: u32,
+        options_json: &str,
+    ) -> Result<String, JsValue> {
+        self.insert_date_field_native(
+            section_idx as usize,
+            para_idx as usize,
+            char_offset as usize,
+            options_json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 중첩 표/글상자 날짜 코드를 삽입한다.
+    #[wasm_bindgen(js_name = insertDateFieldByPath)]
+    pub fn insert_date_field_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+        options_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = parse_cell_path_arg(path_json)?;
+        self.insert_date_field_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            char_offset as usize,
+            options_json,
+        )
+        .map_err(|e| e.into())
+    }
 
     /// 문서 내 모든 필드 목록을 JSON 배열로 반환한다.
     ///
