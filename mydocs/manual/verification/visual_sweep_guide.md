@@ -568,6 +568,14 @@ Linux·Windows에서 사용한 검증 명령이나 manifest를 Mac으로 옮길 
 `$PWD`를 사용하므로 특정 사용자명이나 설치 위치에 의존하지 않는다. 다른 문서는 실제로
 요청한 연결 그림 목록으로 바꾸며, 기존 검증을 재현할 때는 manifest의 `linked_images`도
 글꼴 환경·입력·PDF와 함께 이관한다. 글꼴 설정만 복사하고 그림 공급을 빠뜨리지 않는다.
+보호문서 일괄 실행용 계획 JSON이나 드라이버를 별도로 만들 때도 `linked_images`를 필수 공급
+항목으로 이관한다. 특히 `sample10` WASM은 `samples/oracle.gif`, `samples/rdb02.gif`,
+`samples/s1.jpg` 세 경로 및 SHA-256을 계획에 기록하고, 전체 763쪽 실행을 시작하기 전에
+`--linked-image` 인자 3개와 1쪽의 실제 그림 표시를 확인한다. 연결 그림을 공급하지 않은 상태의
+PNG는 실패로 기록하고 원인을 확인한다. 동일 실행물에서 연결 그림 누락을 바로잡을 때는
+전체 기존 render tree의 그림 소속을 검사하여 영향을 받는 쪽을 재출력하고, 비영향 쪽의
+대표 출력 픽셀 동일성·전체 쪽수·입력/PDF/글꼴 조건 일치를 검증한 경우에만 기존 쪽별 증적을
+재사용한다. 재출력 범위·기존 TSV·재사용 근거를 명시한다.
 
 ```bash
 shasum -a 256 samples/oracle.gif samples/rdb02.gif samples/s1.jpg
