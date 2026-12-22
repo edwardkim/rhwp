@@ -1133,6 +1133,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                     css_primary_face(cs.font_family_for_lang(1)),
                     "Gulim" | "굴림"
                 ),
+            hangul_declares_batang_substitute: cs.hangul_declares_batang_substitute,
             // [#7391] 폭만 선언 face 의 표로 되돌린다. 표시 글꼴(`font_family`)은 그대로다.
             metric_font_family: cs
                 .metric_face_for_lang(lang_index)
@@ -2585,6 +2586,16 @@ fn measure_scalar_advance<'a>(
                         && style.bold
                         && style.ratio == 1.0
                         && style.letter_spacing < 0.0
+                        && chars[i] == '\u{2022}')
+                    // #10522의 2010 저장본 108쪽. 원본 한글 슬롯에 명시된
+                    // 한컴바탕 대체가 한양신명조에 없는 글머리표를 공급한다.
+                    // 독립 Print의 전진은 HBATANG의 474/1024em이다.
+                    || (style.legacy_hft_symbol_point
+                        && !style.bold
+                        && style.ratio == 1.0
+                        && style.letter_spacing == 0.0
+                        && style.hangul_declares_batang_substitute
+                        && !style.glyph_fallback_advance_explicit
                         && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply

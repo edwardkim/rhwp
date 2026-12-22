@@ -1430,6 +1430,19 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
     Ok(ResolvedCharStyle {
         font_family,
         font_families,
+        hangul_declares_batang_substitute: doc_info
+            .font_faces
+            .first()
+            .and_then(|faces| faces.get(cs.font_ids[0] as usize))
+            .is_some_and(|face| {
+                face.alt_type == 1
+                    && !face.is_embedded
+                    && face.subst_font.as_ref().is_some_and(|substitute| {
+                        substitute.font_type == 1
+                            && !substitute.is_embedded
+                            && matches!(substitute.face.trim(), "한컴바탕" | "Haansoft Batang")
+                    })
+            }),
         font_families_metric_trusted,
         font_families_glyph_fallback_advance_explicit,
         font_families_hft_hangul,
