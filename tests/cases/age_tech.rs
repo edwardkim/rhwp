@@ -3,7 +3,7 @@
 //! 3쪽의 고정폭 빈칸 두 칸과 일반 측정의 전진을 비교한다. Native/fresh WASM 100.00%/99.85%.
 //! 2026-12-22 samples/age-tech/156678302.hwp와 독립 한컴 Print pdf/age-tech/156678302-2024.pdf.
 //! 2024 Print, 96dpi, 색상 경계 보정 전 2px 실루엣(silhouette_raw_match_percent), 인쇄 정보 print-job.json.
-//! 전 41쪽 Native/fresh WASM 최저 99.35%/98.81%. 검사 대상별 일치율(%, 순서 동일)은 다음과 같다.
+//! 원 제출 전 41쪽 Native/fresh WASM 최저 99.35%/98.81%. 메인터너 보정 검증 99.41%/99.40%. 검사 대상별 일치율(%, 순서 동일)은 다음과 같다.
 //! 5쪽 99.44/99.41, 6쪽 99.79/99.44, 22쪽 99.81/99.82.
 //! 24쪽 99.83/99.68, 25쪽 99.88/99.72, 26쪽 99.90/99.76.
 //! 27쪽 99.92/99.55, 29쪽 99.85/99.81, 38쪽 99.35/98.81.
@@ -294,4 +294,49 @@ fn resolved_fixed_spaces_use_print_units_and_plain_measurements_keep_quarter_em(
     assert!((pair(style) / style.font_size - 2.0 * 372.0 / 1500.0).abs() < 1e-6);
     assert!(pair(style) < pair(&plain));
     assert!((width - pair(style)).abs() < 1e-6);
+}
+
+/// 독립 한컴 2024 Print의 21쪽은 원 프로그램에 없는 두 기호만 함초롬바탕으로 공급한다.
+#[test]
+fn missing_symbols_use_verified_batang_advances_without_changing_hanyang_leaders() {
+    let doc = document();
+    let trace: serde_json::Value = serde_json::from_str(
+        &doc.get_font_decision_trace_native(20, r#"{"maxCharacters":4096}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    let mut dashes = 0;
+    let mut leaders = 0;
+    let mut hanyang = 0;
+    for record in trace["records"].as_array().unwrap() {
+        let key = (
+            record["document"]["face"].as_str(),
+            record["source"]["codePoint"].as_u64(),
+        );
+        let expected = match key {
+            (Some("HY헤드라인M"), Some(0x2013)) => {
+                dashes += 1;
+                0.625
+            }
+            (Some("한컴 윤고딕 240"), Some(0x2024)) => {
+                leaders += 1;
+                0.289
+            }
+            (Some("한양신명조"), Some(0x2024)) => {
+                hanyang += 1;
+                1.0
+            }
+            _ => continue,
+        };
+        let id = record["source"]["charShapeId"].as_u64().unwrap() as usize;
+        let em = f64::from(doc.document().doc_info.char_shapes[id].base_size);
+        let decision = &record["layoutMetric"];
+        if expected != 1.0 {
+            assert_eq!(decision["widthSource"], "metricGlyphFallback");
+            assert_eq!(decision["aliasResolvedFace"], "HCR Batang");
+        }
+        let advance = decision["baseAdvanceHwpunit"].as_f64().unwrap();
+        assert!((advance - em * expected).abs() <= 1.0);
+    }
+    assert_eq!((dashes, leaders, hanyang), (2, 1, 3));
 }

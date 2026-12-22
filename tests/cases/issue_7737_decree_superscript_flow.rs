@@ -271,3 +271,65 @@ fn desktop_script_spaces_keep_body_half_space_and_explicit_glyph_space_separate(
         }
     }
 }
+
+/// 시행령 74쪽의 TTF 대체 선언은 실제 중고딕의 전진을 유지하며 구형 프로그램 폭을 쓰지 않는다.
+#[test]
+fn declared_truetype_substitution_keeps_its_actual_parentheses_and_wrap() {
+    let mut core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue6776/78494-virtual-convergence-industry-decree.hwpx"
+    ))
+    .unwrap();
+    core.set_hangul2024_compat(false);
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(include_str!(
+            "../../mydocs/verification/protected-font-supply/environments/decree-native.json"
+        ))
+        .unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(core.page_count(), 74);
+    let trace: serde_json::Value = serde_json::from_str(
+        &core
+            .get_font_decision_trace_native(73, r#"{"maxCharacters":4096}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    let mut count = 0;
+    for record in trace["records"].as_array().unwrap() {
+        if record["source"]["paragraphIndex"] != 769
+            || record["source"]["nestedPath"] != serde_json::json!([0, 0, 0])
+            || !matches!(record["source"]["character"].as_str(), Some("(" | ")"))
+        {
+            continue;
+        }
+        assert_eq!(record["document"]["altType"], 1);
+        assert_eq!(record["document"]["substFont"], "HY중고딕");
+        assert_eq!(
+            record["layoutMetric"]["aliasResolvedFace"],
+            "HYGothic-Medium"
+        );
+        assert_eq!(record["layoutMetric"]["finalAdvanceHwpunit"], 456);
+        count += 1;
+    }
+    assert_eq!(count, 2);
+    fn source_table(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::Table(table) if table.para_index == Some(769) && table.cell_context.is_none())
+        {
+            return Some(node);
+        }
+        node.children.iter().find_map(source_table)
+    }
+    let tree = core.build_page_render_tree(73).unwrap();
+    let table = source_table(&tree.root).expect("문단 769 표");
+    let cell = table
+        .children
+        .iter()
+        .find(|node| {
+            matches!(&node.node_type,
+        RenderNodeType::TableCell(cell) if cell.row == 0 && cell.col == 0)
+        })
+        .expect("첫 행 첫 칸");
+    let mut lines = Vec::new();
+    collect_lines(cell, &mut lines);
+    assert_eq!(lines, ["(정성)영향집단", "명"]);
+}

@@ -1,9 +1,10 @@
 //! 관계형: (1) 칸 문단 첫 줄에 공백과 글자처럼 취급 표만 있으면 그 줄이 표 자리라 표는 둘째 글줄 앞에 놓이고 조각 높이에 다시 더해지지 않는다. (2) 앞 쪽에서 나뉘어 이어받은 행의 남은 상자가 남은 띠에는 들지만 비끝 조각 닫는 선을 넘으면 그 선에서 다시 가르고 다음 쪽이 앞 조각의 끝 컷에서 잇는다. (3) 저장 줄이 폭을 품지 못한 중첩 표는 부모 셀 밖으로 나간 몫을 부모 경계에서 자른다. 절대 px 좌표·쪽수는 고정하지 않는다.
 //! 주석 갱신: 2026-12-22T12:58:01+09:00 (새 파일, 직전 파일 커밋 없음).
-//! 측정: 2026-12-22, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-2020.pdf, 전 27쪽 = rhwp 27쪽, 원본 lastSavedWith 9.6.1.8619 · 제품 미표기 → 엔진 2020).
-//! 검사 범위(6·15·16·18쪽) Native / fresh WASM: 6쪽 95.75 / 94.98(수정 전 Native 23.24), 15쪽 95.27 / 93.95(수정 전 89.18), 16쪽 96.67 / 96.66(수정 전 28.41), 18쪽 96.65 / 96.45(수정 전 96.16). 검사 범위 최저 93.95%(WASM 15쪽). 남은 차이는 글리프 폭뿐 — 문서 본문 face 「나눔명조」를 한/글 Print 가 Haansoft Batang 으로 대체했다(쪽별 괘선 위치 ±2px 일치).
-//! 전 27쪽 최저: Native 88.42%(4쪽), fresh WASM 89.13%(4쪽) — 글꼴 대체만 남은 쪽으로 font_mismatch_exception(1~25쪽). 4쪽이 90% 미만이라 이 시험은 쪽수(전쪽 비교)를 고정하지 않고 검사 범위를 위 네 쪽으로 한정한다.
-//! 측정 source: 322b70d532(수정 cdf74eaddd 위 시험·baseline·증거 커밋, devel 11cf24faa9 위로 rebase — 이전 base 71722cf496·2304f2b694·c89c19eca7 기준 TSV 와 바이트 동일), base devel 11cf24faa9. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png, font_mismatch_evidence.json.
+//! 원 기여자의 최초 측정: 2026-12-22, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-2020.pdf, 전 27쪽 = rhwp 27쪽, 원본 lastSavedWith 9.6.1.8619 · 제품 미표기 → 엔진 2020).
+//! 최초 검사 범위(6·15·16·18쪽) Native / fresh WASM: 6쪽 95.75 / 94.98(수정 전 Native 23.24), 15쪽 95.27 / 93.95(수정 전 89.18), 16쪽 96.67 / 96.66(수정 전 28.41), 18쪽 96.65 / 96.45(수정 전 96.16). 검사 범위 최저 93.95%(WASM 15쪽). 남은 차이는 글리프 폭뿐 — 문서 본문 face 「나눔명조」를 한/글 Print 가 Haansoft Batang 으로 대체했다(쪽별 괘선 위치 ±2px 일치).
+//! 최초 전 27쪽 최저: Native 88.42%(4쪽), fresh WASM 89.13%(4쪽) — 글꼴 대체만 남은 쪽으로 font_mismatch_exception(1~25쪽). 4쪽이 90% 미만이라 이 시험은 쪽수(전쪽 비교)를 고정하지 않고 검사 범위를 위 네 쪽으로 한정한다.
+//! 원 기여자의 최초 측정 source: 322b70d532(수정 cdf74eaddd 위 시험·baseline·증거 커밋, devel 11cf24faa9 위로 rebase — 이전 base 71722cf496·2304f2b694·c89c19eca7 기준 TSV 와 바이트 동일), base devel 11cf24faa9. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png, font_mismatch_evidence.json.
+//! 메인터너는 실제 나눔명조 공급 한컴 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-nanum-2020.pdf)로 전 27쪽을 재검증했다. Native/fresh WASM 최저 99.93%/99.93%; 4·7쪽은 100.00%.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -226,4 +227,43 @@ fn unreserved_nested_table_is_clipped_at_the_parent_cell() {
         "행 4 칸 clip 오른쪽({:.1})은 부모 격자 오른쪽({grid_right:.1})을 넘지 않는다",
         host.bbox.x + host.bbox.width
     );
+}
+
+/// 독립 한컴 2020 Print 4·7쪽의 한점 리더와 전각 큰따옴표의 원 전진을 보존한다.
+#[test]
+fn nanum_myeongjo_missing_leader_and_fullwidth_quotes_keep_print_advances() {
+    let core = load();
+    let mut leaders = 0;
+    let mut quotes = 0;
+    for page in [3, 6] {
+        let trace: serde_json::Value = serde_json::from_str(
+            &core
+                .get_font_decision_trace_native(page, r#"{"maxCharacters":4096}"#)
+                .unwrap(),
+        )
+        .unwrap();
+        for record in trace["records"].as_array().unwrap() {
+            if record["document"]["face"] != "나눔명조" {
+                continue;
+            }
+            let id = record["source"]["charShapeId"].as_u64().unwrap() as usize;
+            let em = core.document().doc_info.char_shapes[id].base_size;
+            let decision = &record["layoutMetric"];
+            match record["source"]["codePoint"].as_u64() {
+                Some(0x2024) => {
+                    assert_eq!(decision["widthSource"], "metricGlyphFallback");
+                    assert_eq!(decision["aliasResolvedFace"], "Haansoft Batang");
+                    let advance = decision["baseAdvanceHwpunit"].as_f64().unwrap();
+                    assert!((advance - f64::from(em) * 178.0 / 1024.0).abs() <= 1.0);
+                    leaders += 1;
+                }
+                Some(0xF0852 | 0xF0853) => {
+                    assert_eq!(decision["baseAdvanceHwpunit"], em);
+                    quotes += 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    assert_eq!((leaders, quotes), (9, 2));
 }
