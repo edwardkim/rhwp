@@ -169,5 +169,8 @@ fn explicit_hft_dot_operator_retains_fullwidth_advance() {
     let hangul_advance = window[1].2 - window[0].2;
     let dot_advance = window[3].2 - window[2].2;
     assert!(hangul_advance > 0.0);
-    assert!((dot_advance / hangul_advance - 1.0).abs() <= 0.03, "한글 {hangul_advance}, 기호 {dot_advance}");
+    assert!(
+        (dot_advance / hangul_advance - 1.0).abs() <= 0.03,
+        "한글 {hangul_advance}, 기호 {dot_advance}"
+    );
 }
