@@ -2231,6 +2231,12 @@ impl DocumentCore {
             )));
         }
 
+        let char_offset = if count == 0 {
+            char_offset
+        } else {
+            section.paragraphs[para_idx].body_text_deletion_start(char_offset)
+        };
+
         // 텍스트 삭제
         let apply_delete = |para: &mut Paragraph| {
             if preserve_memos {
