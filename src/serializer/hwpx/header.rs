@@ -39,6 +39,34 @@ pub fn write_header(doc: &Document, ctx: &SerializeContext) -> Result<Vec<u8>, S
     write_header_with_storage(doc, ctx, &crate::storage::Unbounded)
 }
 
+/// header.xml과 구역 XML의 루트가 선언하는 네임스페이스. 읽을 때 원본의 접두어를 여기에 맞춘다.
+pub(crate) const SAVED_NAMESPACES: &[(&str, &str)] = &[
+    ("xmlns:ha", "http://www.hancom.co.kr/hwpml/2011/app"),
+    ("xmlns:hp", "http://www.hancom.co.kr/hwpml/2011/paragraph"),
+    ("xmlns:hp10", "http://www.hancom.co.kr/hwpml/2016/paragraph"),
+    ("xmlns:hs", "http://www.hancom.co.kr/hwpml/2011/section"),
+    ("xmlns:hc", "http://www.hancom.co.kr/hwpml/2011/core"),
+    ("xmlns:hh", "http://www.hancom.co.kr/hwpml/2011/head"),
+    ("xmlns:hhs", "http://www.hancom.co.kr/hwpml/2011/history"),
+    ("xmlns:hm", "http://www.hancom.co.kr/hwpml/2011/master-page"),
+    ("xmlns:dc", "http://purl.org/dc/elements/1.1/"),
+    ("xmlns:opf", "http://www.idpf.org/2007/opf/"),
+    ("xmlns:epub", "http://www.idpf.org/2007/ops"),
+    (
+        "xmlns:ooxmlchart",
+        "http://www.hancom.co.kr/hwpml/2016/ooxmlchart",
+    ),
+    (
+        "xmlns:hwpunitchar",
+        "http://www.hancom.co.kr/hwpml/2016/HwpUnitChar",
+    ),
+    ("xmlns:hpf", "http://www.hancom.co.kr/schema/2011/hpf"),
+    (
+        "xmlns:config",
+        "urn:oasis:names:tc:opendocument:xmlns:config:1.0",
+    ),
+];
+
 pub(crate) fn write_header_with_storage<S: crate::storage::Storage>(
     doc: &Document,
     ctx: &SerializeContext,
@@ -64,33 +92,10 @@ where
         &mut w,
         "hh:head",
         &[
-            ("xmlns:ha", "http://www.hancom.co.kr/hwpml/2011/app"),
-            ("xmlns:hp", "http://www.hancom.co.kr/hwpml/2011/paragraph"),
-            ("xmlns:hp10", "http://www.hancom.co.kr/hwpml/2016/paragraph"),
-            ("xmlns:hs", "http://www.hancom.co.kr/hwpml/2011/section"),
-            ("xmlns:hc", "http://www.hancom.co.kr/hwpml/2011/core"),
-            ("xmlns:hh", "http://www.hancom.co.kr/hwpml/2011/head"),
-            ("xmlns:hhs", "http://www.hancom.co.kr/hwpml/2011/history"),
-            ("xmlns:hm", "http://www.hancom.co.kr/hwpml/2011/master-page"),
-            ("xmlns:dc", "http://purl.org/dc/elements/1.1/"),
-            ("xmlns:opf", "http://www.idpf.org/2007/opf/"),
-            ("xmlns:epub", "http://www.idpf.org/2007/ops"),
-            (
-                "xmlns:ooxmlchart",
-                "http://www.hancom.co.kr/hwpml/2016/ooxmlchart",
-            ),
-            (
-                "xmlns:hwpunitchar",
-                "http://www.hancom.co.kr/hwpml/2016/HwpUnitChar",
-            ),
-            ("xmlns:hpf", "http://www.hancom.co.kr/schema/2011/hpf"),
-            (
-                "xmlns:config",
-                "urn:oasis:names:tc:opendocument:xmlns:config:1.0",
-            ),
-            ("version", hwpml_version),
-            ("secCnt", &sec_cnt),
-        ],
+            SAVED_NAMESPACES,
+            &[("version", hwpml_version), ("secCnt", &sec_cnt)],
+        ]
+        .concat(),
         storage,
     )?;
 
