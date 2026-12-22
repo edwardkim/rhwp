@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 99.02252,
+    "worst_silhouette_raw_match_percent": 99.02252,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 91.88567,
+    "worst_pixel_match_percent": 91.88567,
+    "average_ink_match_percent": 16.87021,
+    "worst_ink_match_percent": 16.87021,
+    "average_visual_accuracy_proxy_percent": 16.87021,
+    "worst_visual_accuracy_proxy_percent": 16.87021,
+    "average_tolerant_content_match_percent": 99.02252,
+    "worst_tolerant_content_match_percent": 99.02252,
+    "worst_pages": [
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/native/notice-emf/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/native/notice-emf/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/native/notice-emf/overlay/overlay_001.png",
+      "width": 1122,
+      "height": 794,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 72288,
+      "diff_ratio": 0.08114333,
+      "pixel_match_percent": 91.88567,
+      "ink_union_pixels": 86958,
+      "ink_diff_pixels": 72288,
+      "ink_diff_ratio": 0.83129787,
+      "ink_match_percent": 16.87021,
+      "visual_accuracy_proxy_percent": 16.87021,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.02252,
+      "silhouette_raw_unmatched_pixels": 850,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86958,
+      "tolerant_content_match_percent": 99.02252,
+      "mean_abs_channel_delta": 9.629,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        56,
+        113,
+        1015,
+        618
+      ]
+    }
+  ]
+}

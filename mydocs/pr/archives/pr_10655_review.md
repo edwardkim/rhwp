@@ -1,0 +1,28 @@
+# PR #10655 리뷰 — 한컴 단축키와 특수 빈칸의 출처 보존
+
+## 최종 판정
+
+**머지 보류 — 검증 진행 중.** 첫 기여 PR의 기능 검증을 완료했고 통합 후보의 최종 검증과 CI Impact Policy를 확인한다.
+
+## 접수 정보
+
+- [원 PR #10655](https://github.com/edwardkim/rhwp/pull/10655), taemmini, 첫 기여. 원 head `4c7b30e823cd3b9a171bbe224b10c23060a0ab0f`, 리뷰어 `jangster77`.
+- 관련 이슈 [#10654](https://github.com/edwardkim/rhwp/issues/10654). 사용자의 체리픽 포함 지시에 따라 통합한다.
+- 첫 기여 workflow의 실행 경로를 검토한 뒤 승인했고 [기여자 안내 댓글](https://github.com/edwardkim/rhwp/pull/10655#issuecomment-7943434022)을 최신 상태로 수정했다.
+
+## CI 오류 원인과 메인터너 보정
+
+원 Frontend gate의 자동저장 회귀 1건은 러너 지연에 따라 실제 타이머가 예상 간격을 초과하는 기존 테스트의 불안정성으로 재실행에서 통과했다. 특수 빈칸 변경과 직접 관련된 제품 결함은 확인되지 않았다. 메인터너 보정은 유휴 타이머 테스트의 시각과 타이머를 결정적으로 제어하도록 수정했으며 제품 동작과 기존 검증 기준을 보존한다. [보정 이유](../assets/issues-oldest-batch19-20261222/autosave-timer-test.md).
+
+원 PR의 [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/51016379181)는 옛 base의 workflow에서 `Check out trusted CI impact classifier` 단계가 없어 실패했다. 최신 `devel` 위에 재구성한 통합 PR에서 정책을 검증한다.
+
+## 로컬 검증
+
+- 실제 fresh WASM 기반 Studio E2E 특수 빈칸 50개, 한컴 2022 단축키 20개 검증 항목 통과.
+- Studio 단위 테스트 3,031건 통과, 2건 skip, build 성공.
+- Native 특수 빈칸 출처 보존 집중 회귀 3건 통과.
+- 기존 리터럴 U+2007와 제어문 빈칸의 구별, IME 조합 및 중복 입력 방지, Undo/Redo, 편집 단축키의 선택 상태와 실제 화면 동작을 확인했다.
+
+## 병합 후 처리
+
+최종 head 검증 후 판정을 갱신하고 기여자에게 첫 기여 감사와 실제 보정 사유, CI 및 검증 근거를 존댓말로 안내한다. 병합 결과를 확인한 뒤 #10654와 원 PR의 후속 상태를 정리한다.
