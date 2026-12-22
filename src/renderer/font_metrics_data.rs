@@ -194,6 +194,7 @@ impl FontMetric {
         }
         // 기존 범위는 그대로 우선하며, 확인된 프로그램의 누락 구간만 보충한다.
         verified_technical_symbol_width(self, ch)
+            .or_else(|| ygodic_print_advance(self, ch))
             .or_else(|| verified_ring_operator(self, ch).filter(|&width| width != 0))
             .or_else(|| math_symbols::width(self, ch))
             .or_else(|| math_alphabet::width(self, ch))
@@ -208,6 +209,18 @@ impl FontMetric {
 }
 
 include!("font_metrics_technical_symbols.rs");
+
+/// 인쇄본의 ToUnicode와 CIDFont /W에 함께 있는 한컴 윤고딕 글리프.
+/// 다른 한자와 기호에 한글 음절의 폭을 확장하지 않는다.
+fn ygodic_print_advance(metric: &FontMetric, ch: char) -> Option<u16> {
+    match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
+        ("Haan YGodic 230" | "한컴 윤고딕 230", 1000, false, false, '○' | '↓')
+        | ("Haan YGodic 240" | "한컴 윤고딕 240", 1000, false, false, '◈') => Some(900),
+        ("Haan YGodic 230" | "한컴 윤고딕 230", 1000, false, false, '大')
+        | ("Haan YGodic 240" | "한컴 윤고딕 240", 1000, false, false, '全') => Some(920),
+        _ => None,
+    }
+}
 
 /// 원형 연산자를 공급한 실제 프로그램의 cmap과 hmtx.
 /// 굴림(Gulim.ttf 6ff0f495, gulim.ttc 4b9ac63e 제0 face)에는 글리프가 없다.
@@ -232,6 +245,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         return Some(metric.get_width(ch).is_some());
     }
     verified_program_has_glyph(metric, ch)
+        .or_else(|| ygodic_print_advance(metric, ch).map(|_| true))
         .or_else(|| verified_ring_operator(metric, ch).map(|width| width != 0))
         .or_else(|| math_symbols::has_glyph(metric, ch))
         .or_else(|| math_alphabet::entry(metric, ch).map(|(present, _)| present))
