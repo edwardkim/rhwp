@@ -3017,8 +3017,9 @@ fn parse_caption(
                 };
             }
             b"gap" => caption.spacing = parse_i16(&attr),
-            b"width" => caption.width = parse_i32(&attr) as u32,
-            b"lastWidth" => caption.max_width = parse_i32(&attr) as u32,
+            // 원본의 음수 폭과 저장기가 출력하는 같은 비트의 u32 표기를 모두 읽는다.
+            b"width" => caption.width = parse_i32_wrapping(&attr) as u32,
+            b"lastWidth" => caption.max_width = parse_i32_wrapping(&attr) as u32,
             b"fullSz" => caption.include_margin = attr_str(&attr) == "1",
             _ => {}
         }
@@ -5809,6 +5810,7 @@ fn parse_field_begin_attrs(e: &quick_xml::events::BytesStart) -> Field {
     let mut field_name: Option<String> = None;
     let mut id_attr: Option<u32> = None;
     let mut fieldid_attr: Option<u32> = None;
+    let mut z_order = 0;
     for attr in e.attributes().flatten() {
         match attr.key.as_ref().as_bytes() {
             b"type" => {
@@ -5821,6 +5823,7 @@ fn parse_field_begin_attrs(e: &quick_xml::events::BytesStart) -> Field {
                 }
             }
             b"name" => field_name = Some(attr_str(&attr)),
+            b"zorder" => z_order = parse_u32(&attr),
             // [Task #852 Stage 2.5] HWP5 직렬화에 필요한 필드 메타
             b"id" => {
                 if let Ok(v) = attr_str(&attr).parse::<u32>() {
@@ -5886,6 +5889,10 @@ fn parse_field_begin_attrs(e: &quick_xml::events::BytesStart) -> Field {
             .and_then(tags::owpml_extra_field_ctrl_id)
             .unwrap_or(0),
     };
+    // 한글은 교정부호의 zorder를 CTRL_HEADER 끝의 순번으로 저장한다(-1은 0).
+    if f.ctrl_id == tags::FIELD_UNKNOWN {
+        f.memo_index = z_order;
+    }
     // ClickHere 의 extra_properties 정답지 관찰값: 0x09
     if matches!(f.field_type, FieldType::ClickHere) {
         f.extra_properties = 0x09;

@@ -1409,6 +1409,7 @@ fn parse_para_shape_switch(
                         b"lineSpacing" => {
                             let mut ls_type = None;
                             let mut ls_val = None;
+                            let mut char_unit = false;
                             for attr in ce.attributes().flatten() {
                                 match attr.key.as_ref().as_bytes() {
                                     b"type" => {
@@ -1425,10 +1426,12 @@ fn parse_para_shape_switch(
                                         });
                                     }
                                     b"value" => ls_val = Some(parse_i32(&attr)),
+                                    b"unit" => char_unit = attr_str(&attr) == "CHAR",
                                     _ => {}
                                 }
                             }
                             if in_hwpunitchar_case {
+                                ps.hwpx_case_line_spacing_char = char_unit;
                                 if let Some(t) = ls_type {
                                     ps.line_spacing_type = t;
                                 }
@@ -1890,11 +1893,14 @@ fn parse_border_fill(
 
 // ─── TabDef ───
 
-fn parse_tab_item(ce: &quick_xml::events::BytesStart) -> TabItem {
+fn parse_tab_item(ce: &quick_xml::events::BytesStart, in_hwpunitchar_case: bool) -> TabItem {
     let mut item = TabItem::default();
     for attr in ce.attributes().flatten() {
         match attr.key.as_ref().as_bytes() {
             b"pos" => item.position = parse_u32(&attr),
+            b"unit" if in_hwpunitchar_case => {
+                item.hwpx_case_position_char = attr_str(&attr) == "CHAR"
+            }
             b"type" => {
                 item.tab_type = match attr_str(&attr).as_str() {
                     "LEFT" => 0,
@@ -1983,7 +1989,7 @@ fn parse_tab_def(
                     let cname = ce.name();
                     let local = local_name(cname.as_ref());
                     if local == b"tabItem" {
-                        let mut item = parse_tab_item(ce);
+                        let mut item = parse_tab_item(ce, in_hwpunitchar_case);
                         if in_hwpunitchar_case {
                             // HwpUnitChar 값은 실제 HWPUNIT(1× 스케일)이므로
                             // HWP 바이너리와 동일한 2× 스케일로 변환.
@@ -3213,7 +3219,11 @@ mod tests {
         let mut buf = Vec::new();
         match reader.read_event_into(&mut buf) {
             Ok(Event::Empty(ref e)) => {
-                assert_eq!(parse_tab_item(e).fill_type, 8, "DOUBLE_SLIM → fill_type 8");
+                assert_eq!(
+                    parse_tab_item(e, false).fill_type,
+                    8,
+                    "DOUBLE_SLIM → fill_type 8"
+                );
             }
             other => panic!("tabItem not parsed: {other:?}"),
         }

@@ -1,5 +1,7 @@
 //! 고정형: 행 단위로 넘기는 표(CellBreak)의 이어지는 조각이 한/글 2020 Print 와 같은 행에서 끊긴다.
-//! 주석 갱신: 2026-12-10T09:52:42+09:00; 직전 파일 커밋: 2026-12-10T00:13:58+09:00 (169f37404943).
+//! 주석 갱신: 2026-12-23 00:38 KST(+09:00). 이번 회귀 추가 전 파일 변경 `2b1c0978b116`(2026-12-10 09:53:17 +09:00).
+//! 2026-12-23 Native/fresh WASM: #7639 전 162쪽 최저 99.59%, 기존 PNG 픽셀 차이 0쪽.
+//! 증적: mydocs/pr/assets/issues-oldest-batch20-20261222/.
 //! 2026-12-10 측정 raw(96dpi, pypdfium2 한컴 2020 Print, 2px 실루엣, 경계 보정 전).
 //! 각 쪽의 값은 Native / fresh WASM 순서다.
 //! 회귀 표본 전 12쪽 최저 99.85% / 99.96%.
@@ -101,4 +103,25 @@ fn continuation_reserve_boundary_matches_hancom() {
         [27, 10, 26, 8],
         "남은 높이 103·93 HU 경계가 한/글 2020 Print 와 다르다 (쪽별 전체: {data_rows:?})"
     );
+}
+
+/// #7639: 행 색인 재사용 후 원본 5,277행 대형 표의 쪽수와 실제 셀 편집을 유지한다.
+/// Native/fresh WASM의 162쪽 한컴 2020 Print 대조 및 시간 계측은 별도 증적에 저장한다.
+#[test]
+fn issue_7639_huge_table_edit_keeps_page_count_and_cell_text() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue2063_huge_cellbreak_table.hwp");
+    let mut core = DocumentCore::from_bytes(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(core.page_count(), 162);
+    let length = core
+        .get_cell_paragraph_length_native(0, 3, 0, 0, 0)
+        .unwrap();
+    core.insert_text_in_cell_native(0, 3, 0, 0, 0, length.min(1), "가")
+        .unwrap();
+    assert_eq!(
+        core.get_cell_paragraph_length_native(0, 3, 0, 0, 0)
+            .unwrap(),
+        length + 1
+    );
+    assert_eq!(core.page_count(), 162);
 }

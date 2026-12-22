@@ -1,0 +1,72 @@
+[
+  {
+    "backend": "native",
+    "sample": "2757411",
+    "before": "base",
+    "pages": 1,
+    "pixel_differences": []
+  },
+  {
+    "backend": "native",
+    "sample": "2798457",
+    "before": "base",
+    "pages": 4,
+    "pixel_differences": []
+  },
+  {
+    "backend": "native",
+    "sample": "3063721",
+    "before": "base",
+    "pages": 3,
+    "pixel_differences": []
+  },
+  {
+    "backend": "native",
+    "sample": "3210825",
+    "before": "base",
+    "pages": 1,
+    "pixel_differences": []
+  },
+  {
+    "backend": "native",
+    "sample": "3063721-develop",
+    "before": "base",
+    "pages": 3,
+    "pixel_differences": []
+  },
+  {
+    "backend": "wasm",
+    "sample": "2757411",
+    "before": "base",
+    "pages": 1,
+    "pixel_differences": []
+  },
+  {
+    "backend": "wasm",
+    "sample": "2798457",
+    "before": "base",
+    "pages": 4,
+    "pixel_differences": []
+  },
+  {
+    "backend": "wasm",
+    "sample": "3063721",
+    "before": "base",
+    "pages": 3,
+    "pixel_differences": []
+  },
+  {
+    "backend": "wasm",
+    "sample": "3210825",
+    "before": "base",
+    "pages": 1,
+    "pixel_differences": []
+  },
+  {
+    "backend": "wasm",
+    "sample": "3063721-develop",
+    "before": "base",
+    "pages": 3,
+    "pixel_differences": []
+  }
+]

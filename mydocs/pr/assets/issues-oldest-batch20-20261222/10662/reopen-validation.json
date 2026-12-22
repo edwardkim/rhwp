@@ -1,0 +1,467 @@
+{
+  "source_sha": "e0ad4479da903dc4b66919b4acf0361c80f8230a",
+  "native": [
+    {
+      "name": "3063721",
+      "format": "hwpx",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        4294901760
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721",
+      "format": "hwpx",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        4294901760
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721",
+      "format": "hwp",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        4294901760
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721",
+      "format": "hwp",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        4294901760
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721-develop",
+      "format": "hwpx",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        0
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721-develop",
+      "format": "hwpx",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        0
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721-develop",
+      "format": "hwp",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        0
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3063721-develop",
+      "format": "hwp",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        4294901760,
+        0
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3210825",
+      "format": "hwpx",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        8504,
+        45166
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3210825",
+      "format": "hwpx",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        8504,
+        45166
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3210825",
+      "format": "hwp",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        8504,
+        45166
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "3210825",
+      "format": "hwp",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        8504,
+        45166
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2798457",
+      "format": "hwpx",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        8504,
+        39595
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2798457",
+      "format": "hwpx",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        8504,
+        39595
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2798457",
+      "format": "hwp",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        8504,
+        39595
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2798457",
+      "format": "hwp",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        8504,
+        39595
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2757411",
+      "format": "hwpx",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        8504,
+        47901
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2757411",
+      "format": "hwpx",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        8504,
+        47901
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2757411",
+      "format": "hwp",
+      "iteration": 1,
+      "exit": 0,
+      "widths": [
+        8504,
+        47901
+      ],
+      "edit_preserved": true
+    },
+    {
+      "name": "2757411",
+      "format": "hwp",
+      "iteration": 2,
+      "exit": 0,
+      "widths": [
+        8504,
+        47901
+      ],
+      "edit_preserved": true
+    }
+  ],
+  "wasm": [
+    {
+      "name": "3063721-hwp-1",
+      "format": "hwp",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 19456,
+      "widths": [
+        4294901760,
+        4294901760
+      ]
+    },
+    {
+      "name": "3063721-hwp-2",
+      "format": "hwp",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 19456,
+      "widths": [
+        4294901760,
+        4294901760
+      ]
+    },
+    {
+      "name": "3063721-hwpx-1",
+      "format": "hwpx",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 16615,
+      "widths": [
+        4294901760,
+        4294901760
+      ]
+    },
+    {
+      "name": "3063721-hwpx-2",
+      "format": "hwpx",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 16615,
+      "widths": [
+        4294901760,
+        4294901760
+      ]
+    },
+    {
+      "name": "3063721-develop-hwp-1",
+      "format": "hwp",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 13824,
+      "widths": [
+        4294901760,
+        0
+      ]
+    },
+    {
+      "name": "3063721-develop-hwp-2",
+      "format": "hwp",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 13824,
+      "widths": [
+        4294901760,
+        0
+      ]
+    },
+    {
+      "name": "3063721-develop-hwpx-1",
+      "format": "hwpx",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 16613,
+      "widths": [
+        4294901760,
+        0
+      ]
+    },
+    {
+      "name": "3063721-develop-hwpx-2",
+      "format": "hwpx",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 3,
+      "bytes": 16613,
+      "widths": [
+        4294901760,
+        0
+      ]
+    },
+    {
+      "name": "2757411-hwp-1",
+      "format": "hwp",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 13824,
+      "widths": [
+        8504,
+        47901
+      ]
+    },
+    {
+      "name": "2757411-hwp-2",
+      "format": "hwp",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 13824,
+      "widths": [
+        8504,
+        47901
+      ]
+    },
+    {
+      "name": "2757411-hwpx-1",
+      "format": "hwpx",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 9622,
+      "widths": [
+        8504,
+        47901
+      ]
+    },
+    {
+      "name": "2757411-hwpx-2",
+      "format": "hwpx",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 9622,
+      "widths": [
+        8504,
+        47901
+      ]
+    },
+    {
+      "name": "2798457-hwp-1",
+      "format": "hwp",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 4,
+      "bytes": 18432,
+      "widths": [
+        8504,
+        39595
+      ]
+    },
+    {
+      "name": "2798457-hwp-2",
+      "format": "hwp",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 4,
+      "bytes": 18432,
+      "widths": [
+        8504,
+        39595
+      ]
+    },
+    {
+      "name": "2798457-hwpx-1",
+      "format": "hwpx",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 4,
+      "bytes": 13190,
+      "widths": [
+        8504,
+        39595
+      ]
+    },
+    {
+      "name": "2798457-hwpx-2",
+      "format": "hwpx",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 4,
+      "bytes": 13190,
+      "widths": [
+        8504,
+        39595
+      ]
+    },
+    {
+      "name": "3210825-hwp-1",
+      "format": "hwp",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 14336,
+      "widths": [
+        8504,
+        45166
+      ]
+    },
+    {
+      "name": "3210825-hwp-2",
+      "format": "hwp",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 14336,
+      "widths": [
+        8504,
+        45166
+      ]
+    },
+    {
+      "name": "3210825-hwpx-1",
+      "format": "hwpx",
+      "iteration": 1,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 9905,
+      "widths": [
+        8504,
+        45166
+      ]
+    },
+    {
+      "name": "3210825-hwpx-2",
+      "format": "hwpx",
+      "iteration": 2,
+      "editPreserved": true,
+      "pages": 1,
+      "bytes": 9905,
+      "widths": [
+        8504,
+        45166
+      ]
+    }
+  ]
+}

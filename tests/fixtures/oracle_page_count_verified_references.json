@@ -315,6 +315,25 @@
       "evidence": "mydocs/pr/assets/issues7739_7743_20261119/analysis.md"
     },
     {
+      "sample": "samples/age-tech/156678302.hwp",
+      "source_sha256": "88d4772ce617d6a5135c23e78b873313b249c9509777b835c211c9a5fbc52c9c",
+      "pdf": "pdf/age-tech/156678302-2024.pdf",
+      "pdf_sha256": "972a55fda09fb669fd47917a229fe5988903771bb49ae6e0fe767ade2374c4b6",
+      "pages": 41,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/age-tech/native.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/age-tech/native.tsv",
+          "sha256": "046be72dd39b529af5a631db9a36ed73bf7bfd05eaac8ec779ee7ed01dbeae7d"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/age-tech/wasm.tsv",
+          "sha256": "2707533e072e92e48975120bdf38ed4966f38afd1fd5872c643319b276ac6f45"
+        }
+      }
+    },
+    {
       "sample": "samples/aggregate-capacity/251926.hwp",
       "source_sha256": "61bf3fbf8b7ee37d8d393b2aac77453ffb1e3db59adde3f96a6f54446e222596",
       "pdf": "pdf/aggregate-capacity/251926-2024.pdf",

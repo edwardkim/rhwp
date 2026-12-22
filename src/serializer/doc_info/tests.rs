@@ -294,6 +294,7 @@ fn test_serialize_para_shape_roundtrip() {
         break_latin_word: None,
         hwpx_plain_para_margin: false,
         hwpx_plain_para_margin_physical: false,
+        hwpx_case_line_spacing_char: false,
         hwpx_default_horizontal_margins: None,
     };
 
@@ -586,6 +587,7 @@ fn test_serialize_tab_def() {
         attr: 0x03,
         tabs: vec![crate::model::style::TabItem {
             position: 7200,
+            hwpx_case_position_char: false,
             tab_type: 0,
             fill_type: 0,
         }],
@@ -691,6 +693,7 @@ fn test_serialize_doc_info_roundtrip() {
         break_latin_word: None,
         hwpx_plain_para_margin: false,
         hwpx_plain_para_margin_physical: false,
+        hwpx_case_line_spacing_char: false,
         hwpx_default_horizontal_margins: None,
     });
     doc_info.styles.push(Style {

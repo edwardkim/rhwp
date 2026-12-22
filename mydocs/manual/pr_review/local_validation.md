@@ -17,7 +17,7 @@ code head의 기존 CI·증적 재사용은 그 조건을 확인해 기록한다
 | 적용 역할 | 검증 책임 |
 | --- | --- |
 | 일반 사용자·외부 contributor | 변경 범위에 따른 일반 검증과 Native/fresh WASM 시각 증적 제출. 조판 영향 PR의 편람 HWPX Native 383쪽 통과도 포함한다. 비공개 기준 글꼴 보유나 정본 보호 TSV 전체의 특별 하락 금지 검증은 제출 조건이 아니다. |
-| 통합 담당 collaborator·maintainer | 위 일반 검증에 더해 조판·렌더링 영향 PR의 정본 보호 TSV 전체에 대한 특별 하락 금지 검증을 완료한다. 이 특별 검증의 원본 글꼴 확보·환경 정합·보정·재검증도 통합 담당자의 책임이다. |
+| 통합 담당 collaborator·maintainer | 위 일반 검증에 더해 조판·렌더링 영향 PR의 정본 보호 TSV 전체에 대한 특별 하락 금지 검증을 완료한다. 이 특별 검증의 원본 글꼴 확보·환경 정합·보정·재검증도 통합 담당자의 책임이다. 보호문서 일괄 실행 계획에는 실제 연결 그림 공급도 이관하고, `sample10` WASM 첫 쪽의 그림 세 개를 [연결 그림 공급 절차](../verification/visual_sweep_guide.md)에 따라 전쪽 실행 전에 확인한다. |
 
 **조판에 영향을 주는 변경이 포함된 PR은 일반 기여자를 포함하여 제출 전 최종 head에서
 행정업무운영 편람 HWPX Native 383쪽을 정본에 대조해 통과해야 한다.**
@@ -888,6 +888,17 @@ CanvasKit의 로컬 글꼴 소비가 검토 범위에 들면 준비·선택과 �
 비활성화하는 방식으로 대체하지 않는다. 격리 프로필·허용 파일·실제 목록·환경별 결과를 기록한다.
 OS 버전이나 프로필 차이로 격리를 확인하지 못한 범위는 검증 결과에 명시하며, 확인한 범위만
 최소 글꼴 환경의 검증 결과로 보고한다. 이를 이유로 VM 생성이나 계정 분리를 필수로 요구하지 않는다.
+
+**격리 프로필 사전 검증과 테스트 fixture 허용.** 전체 Cargo/nextest 컴파일 전에 소스의
+`include_bytes!` 및 명시적인 파일 로드가 사용하는 저장소 내 라이선스 확인 글꼴 fixture를
+대조한다. 예를 들어 `tests/cases/issue_4969_shaping_glyph_lowering.rs`는 컴파일 중
+`ttfs/redistributable/happiness-sans/HappinessSansVF.ttf`를 읽는다. 이 파일은 테스트 목적으로
+읽을 수 있어야 하며 자동 시스템 글꼴 공급 목록에는 추가하지 않는다. `ttfs/redistributable`
+전체를 차단하여 `Operation not permitted`로 컴파일이 실패하는 일을 반복하지 않는다.
+동일한 격리 프로필에서 실제 fixture 읽기와 개인 글꼴 읽기 차단을 함께 확인하고,
+CoreText/Fontconfig 노출 목록과 `review_font_preflight.py isolated`의 실제 테스트 성공을 기록한다.
+격리 설정 오류로 실패하면 허용 fixture 경계를 수정한 후 해당 사전 검사와 실패한 Cargo 검증을
+재실행한다. 성공한 동일 head의 검증 결과와 빌드 산출물은 재사용한다.
 
 #### Windows
 

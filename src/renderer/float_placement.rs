@@ -2730,7 +2730,7 @@ pub(crate) fn stored_empty_anchor_line_follows_block_table(
     .then_some(slot)
 }
 
-/// 글 뒤의 글자처럼 취급 표 하나를 저장 줄 상자가 그대로 품는가.
+/// 글줄과 같은 문단의 글자처럼 취급 표 하나를 저장 줄 상자가 그대로 품는가.
 ///
 /// 표의 제어 문자가 속한 저장 줄의 높이가 `표 높이 + 위·아래 바깥여백`과 같으면
 /// 그 줄이 표의 세로 자리 전체다(1490000-200800034 설문지 칸: 3449 + 568 = 4017).
@@ -2757,10 +2757,12 @@ pub(crate) fn stored_line_holds_inline_table(para: &Paragraph) -> bool {
     let Some(line_index) = crate::renderer::layout::control_line_seg_index(para, 0) else {
         return false;
     };
+    // 표가 첫 줄에 있어도, 같은 줄에 표 앞 공백이 있어도 같다. 그 줄의 글자가 모두
+    // 공백이고 줄 높이가 표 바깥 상자이면 그 줄이 표의 세로 자리다(한/글 2020: 광주광역시
+    // 정비 조례 별지 6쪽 — 공백 두 칸과 3×7 표만 든 첫 줄 8257HU 가 표 높이 + 위·아래 바깥
+    // 여백이고, 둘째 줄이 「2) 주택접도율 현황」이다. 표를 글줄 뒤에 다시 쌓으면 표 높이만큼
+    // 두 번 세고 그린다).
     let line_start = para.line_seg_text_start(line_index);
-    if line_index == 0 || para.control_utf16_positions().first().copied() != Some(line_start) {
-        return false;
-    }
     let line = &para.line_segs[line_index];
     // 표가 시작하는 줄 안의 글자만 검사한다. 다음 줄의 첫 글자는 이 범위 밖이다.
     let start = para.utf16_pos_to_char_idx(line_start);

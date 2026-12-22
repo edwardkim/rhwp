@@ -36,10 +36,10 @@ const EXISTING_SUPPORTED_SYMBOLS: [char; 11] = [
 /// 원본 글꼴이 공급된 HWP3 괘선도 같은 측정·paint 경로에서 원 glyph를 쓴다.
 /// 앞선 11개 기호의 공급 순서는 유지하고, 독립 한컴 저장값 77개 중 기존 2개를
 /// 제외한 75개만 추가한다. 방향·굵기·점선의 Unicode 추정으로 IR을 바꾸지 않는다.
-pub const SUPPORTED_SYMBOLS: [char; 89] = with_hwp3_line_symbols();
+pub const SUPPORTED_SYMBOLS: [char; 91] = with_hwp3_line_symbols();
 
-const fn with_hwp3_line_symbols() -> [char; 89] {
-    let mut symbols = ['\0'; 89];
+const fn with_hwp3_line_symbols() -> [char; 91] {
+    let mut symbols = ['\0'; 91];
     let mut count = 0;
     while count < EXISTING_SUPPORTED_SYMBOLS.len() {
         symbols[count] = EXISTING_SUPPORTED_SYMBOLS[count];
@@ -78,6 +78,11 @@ const fn with_hwp3_line_symbols() -> [char; 89] {
     // #10657: 한컴바탕 1.21의 원 예시 기호(둥근 네모 안 예).
     // 원 공급자가 없는 경우는 hancom_pua의 의미 대체를 사용한다.
     symbols[count] = '\u{F00DA}';
+    count += 1;
+    // #10639: 한컴 2020 인쇄의 전각 여는·닫는 큰따옴표.
+    symbols[count] = '\u{F0852}';
+    count += 1;
+    symbols[count] = '\u{F0853}';
     count += 1;
     assert!(count == symbols.len());
     symbols

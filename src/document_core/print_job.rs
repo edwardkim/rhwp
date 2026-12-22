@@ -1,4 +1,4 @@
-//! 파일명과 현지 인쇄 시각은 호출자가 공급하는 작업 정보다.
+//! 파일명·현지 인쇄 시각·인쇄 장치의 출력 방식은 호출자가 공급하는 작업 정보다.
 
 use crate::error::HwpError;
 use chrono::{DateTime, NaiveDateTime, Timelike};
@@ -8,6 +8,7 @@ use serde::Deserialize;
 pub struct PrintJobContext {
     file_name: String,
     printed_at: NaiveDateTime,
+    pub(crate) fill_only_hairline_picture_borders: bool,
 }
 
 #[derive(Deserialize)]
@@ -15,6 +16,9 @@ pub struct PrintJobContext {
 struct PrintJobInput {
     file_name: String,
     printed_at: String,
+    // 폭 0 실선 그림 테두리를 한 장치 픽셀 채움만으로 기록하는 Print 작업.
+    #[serde(default)]
+    fill_only_hairline_picture_borders: bool,
 }
 
 impl PrintJobContext {
@@ -38,6 +42,7 @@ impl PrintJobContext {
         Ok(Self {
             file_name: input.file_name,
             printed_at: printed_at.naive_local(),
+            fill_only_hairline_picture_borders: input.fill_only_hairline_picture_borders,
         })
     }
 

@@ -6485,18 +6485,28 @@ let body_height=match nested_body_heights
         // 있는 다른 행을 줄여 흡수하지 않는다(36454139 1쪽: 두 줄로 재조판되는 칸 2개만큼
         // 표가 선언 483.5px 보다 약 20px 커지고 나머지 행은 선언 28.4px 그대로).
         // 그래서 이 성장분을 뺀 높이가 선언 안에 들면 비례 축소 대상이 아니다.
+        // 같은 행별 선언은 성장 판정과 최종 측정 기록에서 모두 읽는다.
+        // 전체 셀을 행마다 다시 찾지 않고 원본 셀의 한 순회에서 모은다.
+        let mut baseline_declared_row_heights = storage.filled(row_heights.len(), 0.0f64)?;
+        let mut rows_without_stored_lines = storage.filled(row_count, false)?;
+        for cell in &table.cells {
+            if cell.row_span != 1 {
+                continue;
+            }
+            let row = usize::from(cell.row);
+            if let Some(height) = baseline_declared_row_heights.get_mut(row) {
+                *height = height.max(hwpunit_to_px(cell.height as i32, self.dpi));
+            }
+            if let Some(unstored) = rows_without_stored_lines.get_mut(row) {
+                *unstored |= cell
+                    .paragraphs
+                    .iter()
+                    .any(crate::renderer::para_has_no_stored_line_segs);
+            }
+        }
         let reflowed_row_growth: f64 = (0..row_count)
-            .filter(|&r| {
-                table.cells.iter().any(|cell| {
-                    cell.row as usize == r
-                        && cell.row_span == 1
-                        && cell
-                            .paragraphs
-                            .iter()
-                            .any(crate::renderer::para_has_no_stored_line_segs)
-                })
-            })
-            .map(|r| (row_heights[r] - declared_row_height_px(table, r, self.dpi)).max(0.0))
+            .filter(|&r| rows_without_stored_lines[r])
+            .map(|r| (row_heights[r] - baseline_declared_row_heights[r]).max(0.0))
             .sum();
         let table_height = if stored_rows.is_some()
             || stale_recomposed_rows.iter().any(|changed| *changed)
@@ -7196,9 +7206,6 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
         }
         let (row_block_start, row_block_end) =
             compute_row_blocks_with_storage(table, row_heights.len(), storage)?;
-        let baseline_declared_row_heights = storage.collect(
-            (0..row_heights.len()).map(|row| declared_row_height_px(table, row, self.dpi)),
-        )?;
         if std::env::var("RHWP_DIAG_MEASURED_TABLE").is_ok_and(|filter| {
             filter == "all"
                 || filter
@@ -7676,19 +7683,13 @@ impl MeasuredTable {
     /// 행의 모든 셀이 단일 줄(≤1)이면 분할 불가 (이미지 셀).
     /// 2줄 이상의 셀이 하나라도 있으면 분할 가능 (텍스트 셀).
     pub fn is_row_splittable(&self, row: usize) -> bool {
-        let cells_in_row: Vec<&MeasuredCell> = self
-            .cells
-            .iter()
-            .filter(|c| c.row == row && c.row_span == 1)
-            .collect();
-        if cells_in_row.is_empty() {
-            return false;
-        }
         // [Task #1073] 다줄 셀 또는 per-중첩행 분해 가능한 중첩 표 셀(2행 이상)이면 분할 가능.
-        cells_in_row.iter().any(|c| {
-            c.line_heights.len() > 1
-                || c.nested_split_row_count > 1
-                || c.deferrable_top_and_bottom_picture
+        self.cells.iter().any(|c| {
+            c.row == row
+                && c.row_span == 1
+                && (c.line_heights.len() > 1
+                    || c.nested_split_row_count > 1
+                    || c.deferrable_top_and_bottom_picture)
         })
     }
 

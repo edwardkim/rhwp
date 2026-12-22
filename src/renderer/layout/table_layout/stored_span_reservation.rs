@@ -55,9 +55,7 @@ impl LayoutEngine {
             return None;
         }
         let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
-        table
-            .cells
-            .iter()
+        self.spanning_cells(table)
             .filter(|cell| {
                 let first = usize::from(cell.row);
                 first >= start_row

@@ -1,0 +1,267 @@
+{
+  "source": "samples/issue10639/gwangju_redevelopment_forms.hwp",
+  "source_sha256": "893d536a9acf6bed81ae64afea284ac0d4a4acad52faca14a80ba0acf86439a7",
+  "original_reference": "pdf/issue10639/gwangju_redevelopment_forms-2020.pdf",
+  "original_reference_sha256": "a573dd4005d9cb9c010085da10ae45e5da452aa5634a9e36057ebb97c52abe28",
+  "new_reference": "pdf/issue10639/gwangju_redevelopment_forms-nanum-2020.pdf",
+  "new_reference_sha256": "d6dad843ffa5c29de3fb185beb91745e0bbd443759ffd79c19c0edebc83570ea",
+  "mcp_prints": [
+    {
+      "job_id": "d93f3293-84ff-43be-8f0a-d9c0ed10a093",
+      "pdf": "gwangju_redevelopment_forms-mcp-2020.pdf",
+      "pdf_sha256": "543df2093ce3b09900a863057075af25196c737ffec8e1bbaf290ab36d7f4a5d",
+      "print_result": {
+        "job_id": "d93f3293-84ff-43be-8f0a-d9c0ed10a093",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "input_preprocess": "scripts_disabled",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "bytes": 237027,
+        "pdf_page_count": 27,
+        "font_scope": {
+          "mode": "session0",
+          "status": "verified",
+          "profile_source": "protected_config",
+          "session_id": 0,
+          "mapped_font_count": 2,
+          "registered_font_count": 2,
+          "failed_font_count": 0,
+          "parent_visibility": "verified",
+          "child_visibility": "verified"
+        }
+      },
+      "download": {
+        "job_id": "d93f3293-84ff-43be-8f0a-d9c0ed10a093",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0,
+        "input_preprocess": "scripts_disabled",
+        "pdf_page_count": 27,
+        "size": 237027,
+        "sha256": "543df2093ce3b09900a863057075af25196c737ffec8e1bbaf290ab36d7f4a5d"
+      }
+    },
+    {
+      "job_id": "233bdaad-6daa-404d-a7a5-13047908a1e8",
+      "pdf": "gwangju_redevelopment_forms-nanum-2020.pdf",
+      "pdf_sha256": "d6dad843ffa5c29de3fb185beb91745e0bbd443759ffd79c19c0edebc83570ea",
+      "print_result": {
+        "job_id": "233bdaad-6daa-404d-a7a5-13047908a1e8",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "input_preprocess": "scripts_disabled",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "bytes": 253915,
+        "pdf_page_count": 27,
+        "font_scope": {
+          "mode": "session0",
+          "status": "verified",
+          "profile_source": "protected_config",
+          "session_id": 0,
+          "mapped_font_count": 2,
+          "registered_font_count": 2,
+          "failed_font_count": 0,
+          "parent_visibility": "verified",
+          "child_visibility": "verified"
+        }
+      },
+      "download": {
+        "job_id": "233bdaad-6daa-404d-a7a5-13047908a1e8",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0,
+        "input_preprocess": "scripts_disabled",
+        "pdf_page_count": 27,
+        "size": 253915,
+        "sha256": "d6dad843ffa5c29de3fb185beb91745e0bbd443759ffd79c19c0edebc83570ea"
+      }
+    }
+  ],
+  "preinstall_raster_identity": {
+    "dpi": 96,
+    "pages": [
+      {
+        "page": "page-01.png",
+        "original_png_sha256": "6e73c26e104d8a5a9c2f3f2cd2cde9e5a10d76c4857af88273195b05416fd192",
+        "mcp_png_sha256": "6e73c26e104d8a5a9c2f3f2cd2cde9e5a10d76c4857af88273195b05416fd192",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-02.png",
+        "original_png_sha256": "f7d55a5f18792d32e921a033796f00879f306b88fe576e7014157c0c2be35fe1",
+        "mcp_png_sha256": "f7d55a5f18792d32e921a033796f00879f306b88fe576e7014157c0c2be35fe1",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-03.png",
+        "original_png_sha256": "dd70df21b435af9308451a9866b42045e05787f2d45de530b86888f460f921df",
+        "mcp_png_sha256": "dd70df21b435af9308451a9866b42045e05787f2d45de530b86888f460f921df",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-04.png",
+        "original_png_sha256": "d3fbb4469ce919c4fa60a8fbb6df26d0ad4b35456f3cc0ffb7c0f0864ef7d263",
+        "mcp_png_sha256": "d3fbb4469ce919c4fa60a8fbb6df26d0ad4b35456f3cc0ffb7c0f0864ef7d263",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-05.png",
+        "original_png_sha256": "a3497a5b21c14f1652ed6c052463354f4d332995cf29992f70d1e6a1112cf0ba",
+        "mcp_png_sha256": "a3497a5b21c14f1652ed6c052463354f4d332995cf29992f70d1e6a1112cf0ba",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-06.png",
+        "original_png_sha256": "62ff6222157e33cc233a730757833dc7df50c243ade5125cad9965e1a2ccc033",
+        "mcp_png_sha256": "62ff6222157e33cc233a730757833dc7df50c243ade5125cad9965e1a2ccc033",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-07.png",
+        "original_png_sha256": "ccb68be60da3626905d3dc30616ee649c3c6940cff3fd871476dd57c773052c7",
+        "mcp_png_sha256": "ccb68be60da3626905d3dc30616ee649c3c6940cff3fd871476dd57c773052c7",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-08.png",
+        "original_png_sha256": "87fa03c90c66f129e283c97908be8617892febfe312a96648c901561be6b0661",
+        "mcp_png_sha256": "87fa03c90c66f129e283c97908be8617892febfe312a96648c901561be6b0661",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-09.png",
+        "original_png_sha256": "2925fd388aed827e883b7b9d2bd139a767fff10a30cc2cd3837421c95a335d0e",
+        "mcp_png_sha256": "2925fd388aed827e883b7b9d2bd139a767fff10a30cc2cd3837421c95a335d0e",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-10.png",
+        "original_png_sha256": "ae317e47b4f60179fc686ec436f0bada0f9bee67f639a263bfb67580cadee072",
+        "mcp_png_sha256": "ae317e47b4f60179fc686ec436f0bada0f9bee67f639a263bfb67580cadee072",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-11.png",
+        "original_png_sha256": "565daf69fad30b76a2bd192ff4c4a33a0f05b9725c8bf42dde5e30f932da5ec9",
+        "mcp_png_sha256": "565daf69fad30b76a2bd192ff4c4a33a0f05b9725c8bf42dde5e30f932da5ec9",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-12.png",
+        "original_png_sha256": "220a328d8aee67a173bca61c219ee26e3c720f3810c93347961bbf67c19519ad",
+        "mcp_png_sha256": "220a328d8aee67a173bca61c219ee26e3c720f3810c93347961bbf67c19519ad",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-13.png",
+        "original_png_sha256": "4a453e7b632aeef3e1f2d293d289d8ff656de06f77b4fe643de4c74f5d376308",
+        "mcp_png_sha256": "4a453e7b632aeef3e1f2d293d289d8ff656de06f77b4fe643de4c74f5d376308",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-14.png",
+        "original_png_sha256": "38e97acc62930e492a17d5c49dae36a127945886c203f39ed63c2ca11ca9c89b",
+        "mcp_png_sha256": "38e97acc62930e492a17d5c49dae36a127945886c203f39ed63c2ca11ca9c89b",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-15.png",
+        "original_png_sha256": "82ead58e631059da3cf4e0e83f6a620bee4f77fca4292821dfd51f4a7b14a3ae",
+        "mcp_png_sha256": "82ead58e631059da3cf4e0e83f6a620bee4f77fca4292821dfd51f4a7b14a3ae",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-16.png",
+        "original_png_sha256": "33c50193a1b8937505c4bfc0b2febc55b0e26e856bb83e1ce2287e96fa17f12e",
+        "mcp_png_sha256": "33c50193a1b8937505c4bfc0b2febc55b0e26e856bb83e1ce2287e96fa17f12e",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-17.png",
+        "original_png_sha256": "e94d8fde0a393f6975af0651616484f51078503b9caab6f46d043e5348788109",
+        "mcp_png_sha256": "e94d8fde0a393f6975af0651616484f51078503b9caab6f46d043e5348788109",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-18.png",
+        "original_png_sha256": "d8de152eae791f1042b1874277afa8c5f92f62a70ed60e0d49a97bfa4fe3f317",
+        "mcp_png_sha256": "d8de152eae791f1042b1874277afa8c5f92f62a70ed60e0d49a97bfa4fe3f317",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-19.png",
+        "original_png_sha256": "295e89ff90b79ed22ec0150d6b9133c9bc38bf5d8672d0473f2f203735c9b09d",
+        "mcp_png_sha256": "295e89ff90b79ed22ec0150d6b9133c9bc38bf5d8672d0473f2f203735c9b09d",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-20.png",
+        "original_png_sha256": "0921d3e76a6112b4f97aeae6dfc9d8be3b66745bd48e63b98b4b5c2ff19d9b45",
+        "mcp_png_sha256": "0921d3e76a6112b4f97aeae6dfc9d8be3b66745bd48e63b98b4b5c2ff19d9b45",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-21.png",
+        "original_png_sha256": "ef5979bf0df5feb6756d5899b369d13b3ab13faac653e370f68570b564f85b02",
+        "mcp_png_sha256": "ef5979bf0df5feb6756d5899b369d13b3ab13faac653e370f68570b564f85b02",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-22.png",
+        "original_png_sha256": "706b407217450cdead69cd6f117f434a6d657c4667893c54b4144b8b7373bb43",
+        "mcp_png_sha256": "706b407217450cdead69cd6f117f434a6d657c4667893c54b4144b8b7373bb43",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-23.png",
+        "original_png_sha256": "75b539dc3e5eb4af0b317040cfd094248a5435c4913748423809f23c17523084",
+        "mcp_png_sha256": "75b539dc3e5eb4af0b317040cfd094248a5435c4913748423809f23c17523084",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-24.png",
+        "original_png_sha256": "7c0c8fb3e4fe5895f31ea10242329ad5a18a5069d581ac98fde795f6390146ab",
+        "mcp_png_sha256": "7c0c8fb3e4fe5895f31ea10242329ad5a18a5069d581ac98fde795f6390146ab",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-25.png",
+        "original_png_sha256": "d4d312f38dd31c36355d56e82f9da9d8073f55e25b63d080fc7b36de823b1efd",
+        "mcp_png_sha256": "d4d312f38dd31c36355d56e82f9da9d8073f55e25b63d080fc7b36de823b1efd",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-26.png",
+        "original_png_sha256": "9adcdad107f56ee0e60fde53ac733090fc4adb29cda4f534fff051fbcc6b9a3f",
+        "mcp_png_sha256": "9adcdad107f56ee0e60fde53ac733090fc4adb29cda4f534fff051fbcc6b9a3f",
+        "pixels_equal": true
+      },
+      {
+        "page": "page-27.png",
+        "original_png_sha256": "91dc4eccb633098362df7465d49cf39a28d1b3c47149d00dddcf9c3eb3d8ae3c",
+        "mcp_png_sha256": "91dc4eccb633098362df7465d49cf39a28d1b3c47149d00dddcf9c3eb3d8ae3c",
+        "pixels_equal": true
+      }
+    ],
+    "all_pixels_equal": true
+  },
+  "receipt_index": "not_registered_input_preprocess_scripts_disabled",
+  "font_install": [
+    {
+      "filename": "NanumMyeongjo.ttf",
+      "sha256": "a21faae83d2d16d11c639f04f25fbe410eda905969ad75eff50d63ca31569f25"
+    },
+    {
+      "filename": "NanumMyeongjoBold.ttf",
+      "sha256": "cb47c5d029dd5ee5b8f6fe142c468d670edbe4e9caaad33b91e6ac399e99194a"
+    },
+    {
+      "filename": "NanumMyeongjoExtraBold.ttf",
+      "sha256": "a03d520bccc43ae1dc0bd5f64d143195a0ffce8318aacb0f3efb6117827eee14"
+    }
+  ]
+}

@@ -194,6 +194,7 @@ impl FontMetric {
         }
         // 기존 범위는 그대로 우선하며, 확인된 프로그램의 누락 구간만 보충한다.
         verified_technical_symbol_width(self, ch)
+            .or_else(|| ygodic_print_advance(self, ch))
             .or_else(|| verified_ring_operator(self, ch).filter(|&width| width != 0))
             .or_else(|| math_symbols::width(self, ch))
             .or_else(|| math_alphabet::width(self, ch))
@@ -209,6 +210,18 @@ impl FontMetric {
 
 include!("font_metrics_technical_symbols.rs");
 
+/// 인쇄본의 ToUnicode와 CIDFont /W에 함께 있는 한컴 윤고딕 글리프.
+/// 다른 한자와 기호에 한글 음절의 폭을 확장하지 않는다.
+fn ygodic_print_advance(metric: &FontMetric, ch: char) -> Option<u16> {
+    match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
+        ("Haan YGodic 230" | "한컴 윤고딕 230", 1000, false, false, '○' | '↓')
+        | ("Haan YGodic 240" | "한컴 윤고딕 240", 1000, false, false, '◈') => Some(900),
+        ("Haan YGodic 230" | "한컴 윤고딕 230", 1000, false, false, '大')
+        | ("Haan YGodic 240" | "한컴 윤고딕 240", 1000, false, false, '全') => Some(920),
+        _ => None,
+    }
+}
+
 /// 원형 연산자를 공급한 실제 프로그램의 cmap과 hmtx.
 /// 굴림(Gulim.ttf 6ff0f495, gulim.ttc 4b9ac63e 제0 face)에는 글리프가 없다.
 /// 교육자료의 한컴 2020 Print는 HDOTUM, 2024 Print는 HANBatang을 공급했다.
@@ -217,6 +230,9 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
+        // 한글 2024 Print의 음각 고딕 원문자. HANBatang.ttf 0dbeb7b1과
+        // HANBatangB.ttf 91da0dde의 cmap과 hmtx가 모두 970/1000이다.
+        ("HCR Batang", 1000, _, false, '\u{278A}'..='\u{2793}') => Some(970),
         ("HCR Batang", 1000, false, false, '\u{2218}' | '\u{26AA}') => Some(970), // HANBatang.ttf c5d54476
         _ => None,
     }
@@ -229,6 +245,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         return Some(metric.get_width(ch).is_some());
     }
     verified_program_has_glyph(metric, ch)
+        .or_else(|| ygodic_print_advance(metric, ch).map(|_| true))
         .or_else(|| verified_ring_operator(metric, ch).map(|width| width != 0))
         .or_else(|| math_symbols::has_glyph(metric, ch))
         .or_else(|| math_alphabet::entry(metric, ch).map(|(present, _)| present))
@@ -299,8 +316,17 @@ pub(crate) fn verified_missing_glyph_supplier(
     ch: char,
     allow_ttf_source_fallback: bool,
     explicit_glyph_primary: Option<&str>,
+    hangul2024: bool,
 ) -> Option<&'static str> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
+        // Age-Tech 21쪽의 한컴 2024 Print. 원 프로그램의 결측 기호만 함초롬바탕에서
+        // en dash 625/1000em, 한점 리더 289/1000em으로 공급한다.
+        ("HYHeadLine-Medium", 1024, false, false, '\u{2013}')
+        | ("Haan YGodic 240" | "한컴 윤고딕 240", 1000, false, false, '\u{2024}')
+            if hangul2024 =>
+        {
+            Some("HCR Batang")
+        }
         // 독립 한컴 2024 Print online-search-rfp의 5·6쪽은 MBatang에 없는
         // 영문·숫자·구두점을 한컴바탕으로 그린다. 원본 한글의 공급은 유지한다.
         ("MBatang", 1000, false, false, ch) if mbatang_print_missing_glyph(ch) => {
@@ -313,6 +339,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),
+        // 광주 재개발 서식 4·7쪽의 한컴 2020 Print: 나눔명조 Regular에 없는
+        // U+2024만 HBATANG의 178/1024em으로 전진한다. 원본 cmap과 다음 글자 원점을 확인했다.
+        ("NanumMyeongjo", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
         ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),

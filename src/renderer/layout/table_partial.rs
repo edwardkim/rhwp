@@ -2540,6 +2540,30 @@ impl LayoutEngine {
             .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
             .flatten()
             .filter(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5);
+            // 온전한 무저장줄 인라인 그림 셀의 정렬에는 그림 사이 줄 전진도
+            // 포함한다. 실제 컷을 소비하는 칸은 기존 조각의 소유 높이를 유지한다.
+            let reflow_picture_content_height = (!cell_was_split
+                && !is_rowbreak_straddle
+                && !cell_content_cut_by_slice
+                && cut_units.is_none()
+                && cell.paragraphs.iter().all(|para| {
+                    para.text.is_empty()
+                        && crate::renderer::para_has_no_stored_line_segs(para)
+                        && !para.controls.is_empty()
+                        && para.controls.iter().all(|control| {
+                            matches!(control, Control::Picture(pic) if pic.common.treat_as_char)
+                        })
+                }))
+            .then(|| {
+                crate::renderer::float_placement::reflow_picture_cell_frame(
+                    cell,
+                    inner_width,
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten()
+            .map(|frame| frame.content_height);
             // 닫는 저장 빈 줄과 자식은 수용한 조각의 같은 세로 상자에 속한다.
             // 정렬에서 빈 줄을 빼면 가운데/아래 정렬이 먼저 그린 자식까지 민다.
             let stored_closing_content_height = stored_wrapper_closing_height
@@ -2552,6 +2576,7 @@ impl LayoutEngine {
                     stored_empty_picture_frame
                         .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
                 })
+                .or(reflow_picture_content_height)
                 .or(reflow_content_height)
                 .unwrap_or(total_content_height);
             // [#3820 Stage 78] RowBreak 마지막 physical tail은 paginator가 정한

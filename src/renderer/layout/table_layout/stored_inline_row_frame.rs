@@ -32,7 +32,7 @@ impl LayoutEngine {
             || !matches!(table.layout_page_break(), TablePageBreak::RowBreak)
             || cell.row_span != 1
             || cell.dirty_flag
-            || Self::row_has_prior_rowspan_cover(table, usize::from(cell.row))
+            || self.row_has_prior_rowspan_cover(table, usize::from(cell.row))
         {
             return None;
         }

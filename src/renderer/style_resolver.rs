@@ -642,12 +642,37 @@ pub(crate) fn resolve_styles_with_environment(
                             },
                         )
                     });
+                    // 원본의 실제 폭 표가 있는 TTF에서 전진 보존을 선택하면
+                    // 문서가 지정한 별도 표시용 TTF가 원본 조판 폭을 덮지 않는다.
+                    // 같은 이름의 구형 프로그램 전진은 TTF 원본의 근거가 아니다.
+                    let measured_source_ttf = original.alt_type == Some(1)
+                        && source_metric_table.is_some_and(|face| {
+                            !crate::renderer::font_metrics_data::is_legacy_hft_metric_face(face)
+                        })
+                        && source_font.is_some_and(|face| face.native_program.is_none())
+                        && source_font
+                            .and_then(|font| font.subst_font.as_ref())
+                            .is_some_and(|sub| {
+                                sub.font_type == 1
+                                    && !sub.is_embedded
+                                    && source_face.is_some_and(|source| {
+                                        source != sub.face.trim()
+                                            && environment.and_then(|env| {
+                                                env.selected_program_query_for(
+                                                    source,
+                                                    lang,
+                                                    shape.font_ids[lang],
+                                                )
+                                            }) == Some(sub.face.trim())
+                                    })
+                            });
                     // 자동 표시용 선택은 저장된 원본 HFT 메트릭의 변경이 아니다.
                     let keep_source_metrics = !primary_true_type_program
                         && preserve_source_metrics
                         && (original.alt_type == Some(2)
                             || style.font_families_source_hft[lang]
                             || gulim_with_hanyang_metrics
+                            || measured_source_ttf
                             || verified_legacy_widths_with_explicit_fallback)
                         && original.embedded != Some(true)
                         && (source_metric_table.is_some()
@@ -832,11 +857,11 @@ pub(crate) fn resolve_styles_with_environment(
         Ok(()) => (),
         Err(never) => match never {},
     }
-    // 문서 이슈 #1185. 옛 저장 줄의 굵기 전진 여부는 문단 전체를 다시
-    // 끊어 대조한다. FACE_NAME의 유형만으로 저장 줄을 폐기하지 않는다.
+    // #1185·#1180의 한글 2010·2022 저장본도 인쇄 세대가 바뀌면
+    // 굵기 전진이 달라진다. 문단 전체의 저장 경계를 재현해야만 갱신한다.
     if styles.hangul2024_layout
         && document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
-        && document.provenance.stored_rows_before_hancom_2020
+        && styles.stored_rows_before_hancom_2024
         && !styles.word_compat_target
     {
         for (cs, shape) in styles
@@ -1035,8 +1060,12 @@ fn has_own_metric_table(face: &&str, bold: bool, italic: bool) -> bool {
     }
     crate::renderer::font_metrics_data::find_metric_decision(face, bold, italic).is_some_and(
         |decision| {
-            decision.alias_rule_id.is_none()
-                && decision.metric.bold == bold
+            // #7196·#8575의 이름 연결은 같은 프로그램의 한국어·영어 표기다.
+            // 다른 글꼴의 전진을 빌리는 규칙은 원본 폭 표로 승격하지 않는다.
+            matches!(
+                decision.alias_rule_id,
+                None | Some("rule.rust-metric.ygodic230-name" | "rule.rust-metric.ygodic250-name")
+            ) && decision.metric.bold == bold
                 && decision.metric.italic == italic
         },
     )

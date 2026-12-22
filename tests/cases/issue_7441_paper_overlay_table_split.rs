@@ -1,4 +1,7 @@
-//! [Issue #7441] 용지 기준(vert=Paper) 글앞/글뒤 표가 본문 안에 통째로 들어가는데도
+//! 고정형 회귀. [Issue #7441] 용지 기준(vert=Paper) 글앞/글뒤 표가 본문 안에 통째로 들어가는데도
+//! 주석 갱신: 2026-12-23 00:38 KST(+09:00). 이번 회귀 추가 전 파일 변경 `bf7adb3e1c97`(2026-10-06 20:38:44 +09:00).
+//! 2026-12-23 Native/fresh WASM: 추가 Paper·Page 수용·Page 넘침 7쪽 모두 100.00%.
+//! 증적: mydocs/pr/assets/issues-oldest-batch20-20261222/.
 //! 행 단위로 잘리고, 잘린 행이 어느 쪽에도 그려지지 않던 결함의 회귀 가드.
 //!
 //! 근인: overlay 표 잔여 행 컷(#4568, `typeset/controls/decoration_table.rs`)이
@@ -180,4 +183,28 @@ fn issue_7441_table_ipc_paper_overlay_tables_stay_whole() {
     let doc = load(TABLE_IPC);
     assert_eq!(doc.page_count(), 10, "한컴 기준 PDF 는 10쪽이다");
     assert_every_table_whole_on_one_page(&doc, TABLE_IPC);
+}
+
+/// 한컴 2020 Print: Page 기준 표만 실제 넘치는 행을 다음 쪽에 이어 그리고,
+/// 명시적 쪽 나눔은 보존한다. 동일 조건 Paper 및 Page 수용 표는 전부 첫 쪽에 남는다.
+/// 독립 인쇄 전 7쪽의 Native/fresh WASM 실루엣은 증적 디렉터리에서 확인한다.
+#[test]
+fn issue_7441_page_overlay_preserves_rows_and_explicit_break() {
+    let doc = load("samples/issue7441/page.hwp");
+    assert_eq!(doc.page_count(), 3);
+    let opening = painted_tables(&doc, 0);
+    let continuation = painted_tables(&doc, 1);
+    assert_eq!(opening.len(), 1);
+    assert_eq!(continuation.len(), 1);
+    assert_eq!(opening[0].rows, (0..3).collect());
+    assert_eq!(continuation[0].rows, (3..5).collect());
+    assert_eq!(opening[0].key, continuation[0].key);
+    assert!((opening[0].bottom - 1005.4).abs() <= 1.0);
+    assert!(painted_tables(&doc, 2).is_empty());
+    for name in ["paper", "page-fit"] {
+        let path = format!("samples/issue7441/{name}.hwp");
+        let doc = load(&path);
+        assert_eq!(doc.page_count(), 2, "{name}");
+        assert_every_table_whole_on_one_page(&doc, &path);
+    }
 }

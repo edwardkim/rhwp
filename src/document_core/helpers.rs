@@ -743,7 +743,28 @@ pub(crate) fn build_tab_def_from_json(
         .unwrap_or_default();
     let auto_left = json_bool(json, "tabAutoLeft").unwrap_or(base.auto_tab_left);
     let auto_right = json_bool(json, "tabAutoRight").unwrap_or(base.auto_tab_right);
-    let tabs = parse_tab_stops_json(json).unwrap_or(base.tabs);
+    let tabs = if let Some(mut tabs) = parse_tab_stops_json(json) {
+        // Studio는 탭을 추가하거나 삭제할 때 단위가 없는 전체 목록을 보낸다.
+        // 위치가 그대로인 탭의 HwpUnitChar 단위를 보존한다. 같은 위치가 여러 번
+        // 저장된 경우에도 기존 항목 하나의 단위를 두 번 사용하지 않는다.
+        if base.tabs.iter().any(|item| item.hwpx_case_position_char) {
+            let mut units = std::collections::BTreeMap::<_, Vec<_>>::new();
+            for item in base.tabs.iter().rev() {
+                units
+                    .entry(item.position)
+                    .or_default()
+                    .push(item.hwpx_case_position_char);
+            }
+            for item in &mut tabs {
+                if let Some(unit) = units.get_mut(&item.position).and_then(Vec::pop) {
+                    item.hwpx_case_position_char = unit;
+                }
+            }
+        }
+        tabs
+    } else {
+        base.tabs
+    };
     let attr = (if auto_left { 1u32 } else { 0 }) | (if auto_right { 2u32 } else { 0 });
     TabDef {
         raw_data: None,
@@ -777,6 +798,7 @@ pub(crate) fn parse_tab_stops_json(json: &str) -> Option<Vec<crate::model::style
                 let fill_type = json_u8(obj, "fill").unwrap_or(0);
                 tabs.push(TabItem {
                     position,
+                    hwpx_case_position_char: false,
                     tab_type,
                     fill_type,
                 });

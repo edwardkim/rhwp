@@ -3,6 +3,8 @@
 86712_regulatory_analysis.hwp	0
 [2027] 온새미로 1 본교재.hwp	0
 [2027] 온새미로 1 본교재.hwpx	0
+# 문서 #1180의 목차 배경 묶음은 원본 높이 70245 HU를 보존한다. 2쪽에서 수정 전후 같은 1건이며 한컴 인쇄본도 본문 아래까지 배치한다. mydocs/pr/assets/age-tech/README.md
+age-tech/156678302.hwp	1
 docs1095/1057198.hwp	8
 # 문서 #462의 바깥 표는 기준과 수정본 모두 본문 아래 8.19px까지 놓인다. 한컴 인쇄본과 마지막 수신인의 하단이 같다. mydocs/verification/docs462/README.md
 docs462/consent.hwp	1
@@ -92,6 +94,10 @@ hwpx/pr-1674.hwpx	1
 hwpx_sample2.hwp	2
 issue-986-receipt.hwp	0
 issue1835_tac_stale_height.hwp	1
+# #10639 신규 공개 원본(광주광역시 정비 조례 별표·별지) 18쪽: 글자처럼 취급 7×5 표의 저장 줄 높이가 72850HU(약 971px)로
+# 본문(952px)보다 커 기준(devel 71722cf496)과 후보 모두 표 상자가 본문 바닥 아래 16.99px까지 놓인다. 한/글 2020 Print 도
+# 아래 괘선 y=1040px·마지막 잉크 1058px(본문 바닥 약 1047px 아래)로 같다(rhwp 1040·1060px, Native·fresh WASM 18쪽 raw 96.65·96.45%).
+issue10639/gwangju_redevelopment_forms.hwp	1
 issue1853_caption_precedes_body_split.hwpx	0
 issue1858_paper_anchor_float_stack.hwpx	1
 issue1891/76076_regulatory_analysis.hwpx	2

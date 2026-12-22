@@ -16,8 +16,10 @@ export async function startFontProbe(page, glyph) {
   }, glyph);
 }
 
-export async function readFontProbe(page, glyph) {
-  const requests = await page.evaluate(() => [...globalThis.reviewGlyphRequests].sort());
+export async function readFontProbe(page, glyph, requestedFonts) {
+  const requests = requestedFonts
+    ? [...new Set(requestedFonts)].sort()
+    : await page.evaluate(() => [...globalThis.reviewGlyphRequests].sort());
   const session = await page.createCDPSession();
   const result = [];
   try {

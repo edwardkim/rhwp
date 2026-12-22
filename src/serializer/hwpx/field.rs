@@ -41,6 +41,25 @@ pub fn field_begin_open_tag(field: &Field) -> String {
     let name = xml_escape_attr(field.ctrl_data_name.as_deref().unwrap_or(""));
     // [#task-m100] 원본 `fieldid` 속성 보존 — id 와 별개 값일 수 있어(#1512) 생략하면
     // 왕복 시 영구 손실된다. 없으면(None) 속성 자체를 생략(#1391 자기닫힘 태그 호환).
+    if let (tags::FIELD_UNKNOWN, Some(marker)) =
+        (field.ctrl_id, tags::revision_marker(&field.command))
+    {
+        let order = if field.memo_index == 0 {
+            -1
+        } else {
+            i64::from(field.memo_index)
+        };
+        return format!(
+            r#"<hp:fieldBegin id="{}" type="{}" name="{}" editable="{}" dirty="{}" zorder="{}" fieldid="{}""#,
+            id_str,
+            ft,
+            name,
+            bool01(field.is_editable_in_form()),
+            bool01(field.is_dirty()),
+            order,
+            field.instance_id.unwrap_or(marker),
+        );
+    }
     match field.instance_id {
         Some(fieldid) => format!(
             r#"<hp:fieldBegin id="{}" type="{}" name="{}" editable="{}" dirty="{}" fieldid="{}""#,
@@ -635,6 +654,10 @@ mod tests {
     ///   원본과 완전히 일치한다. **밑줄 있는 `TABLE_OF_CONTENTS` 는 열거 밖이라 본문을
     ///   버린다** — #2845 가 시험한 값이 그것이었다(철자 문제였다).
     const HANCOM_MEASURED_FIELD_TYPES: &[&str] = &[
+        // 한글 2024 HWP → HWPX 재저장 결과 (2620875, 3203509, 103674).
+        "PROOFREADING_MARKS_ATTACH",
+        "PROOFREADING_MARKS_SIGN",
+        "PROOFREADING_MARKS_LINE",
         "PROOFREADING_MARKS_DELETE",
         "PROOFREADING_MARKS_SIMPLECHANGE",
         "TABLEOFCONTENTS",

@@ -2,6 +2,7 @@
 // Print Canvas를 PNG로 직접 내보낸다. 각 작업자는 Chrome 하나·탭 하나를 재사용한다.
 import {wasmConsumptionCheck} from '../rhwp-studio/e2e/wasm-artifact-check.mjs';
 import {startFontProbe, readFontProbe} from './visual-sweep-font-probe.mjs';
+import {inkProbeSettings, readInkProbe} from './visual-sweep-ink-probe.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -165,6 +166,7 @@ async function main() {
   if (!Number.isSafeInteger(protocolTimeout) || protocolTimeout < 1 || protocolTimeout > 2147483647) {
     throw Error('브라우저 통신 제한 시간은 유효한 양의 밀리초여야 합니다.');
   }
+  const ink = inkProbeSettings(process.env);
   const wanted = settings.pages;
   if (wanted !== null && (!Array.isArray(wanted) || !wanted.length || wanted.some(p => !Number.isInteger(p) || p < 1)
       || new Set(wanted).size !== wanted.length)) throw Error('선택 쪽이 올바르지 않습니다.');
@@ -570,9 +572,16 @@ async function main() {
           const bytes = Buffer.from(result.png, 'base64');
           if (!bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) throw Error(`p${number} PNG signature 손상`);
           const suffix = String(number).padStart(3, '0');
+          const pngSha256 = sha(bytes);
+          // Replay into separate canvases after the measured PNG and tree have been captured.
+          if (ink?.pages[number]) {
+            const trace = await readInkProbe(page, {number, scale: settings.scale, targets: ink.pages[number]},
+              ink.programs, workerFonts, fontInfo.loaded);
+            writeFileSync(join(output, `ink-${suffix}.json`), JSON.stringify({...trace, pngSha256}, null, 2));
+          }
           writeFileSync(join(output, 'rhwp_png', `rhwp_${suffix}.png`), bytes);
           writeFileSync(join(output, 'render_tree', `render_tree_${suffix}.json`), result.tree);
-          pageRecords.push({page: number, pngSha256: sha(bytes), width: result.width, height: result.height,
+          pageRecords.push({page: number, pngSha256, width: result.width, height: result.height,
                             canvasContext: captureCanvasContext});
           console.log(`Canvas PNG p${suffix}: worker ${index + 1}`);
         }

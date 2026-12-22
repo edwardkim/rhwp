@@ -1,0 +1,48 @@
+{
+  "source_sha": "322b70d532fe49eeafb45e53f398852f6cde1ee6",
+  "hwp_sha256": "893d536a9acf6bed81ae64afea284ac0d4a4acad52faca14a80ba0acf86439a7",
+  "pdf_sha256": "a573dd4005d9cb9c010085da10ae45e5da452aa5634a9e36057ebb97c52abe28",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true,
+  "affected_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "pdf_fonts": [
+    "Haansoft Batang(본문), H2mjrE(제목), BatangChe — pdffonts 로 확인한 한/글 2020 Print PDF 의 내장 글꼴 전부. 문서 본문 face 「나눔명조」는 PDF 에 없다(한/글 2024 Print 도 같은 Haansoft Batang 대체)"
+  ],
+  "rhwp_fonts": [
+    "나눔명조 → NanumMyeongjo(저장소 assets/fonts 의 OFL NanumMyeongjo-Regular.woff2, export-svg font-family 첫 항목으로 확인). 제목 HY견명조 → HYmjrE"
+  ],
+  "font_supply_attempts": [
+    "RHWP_FONT_PATH 에 HBATANG.TTF(Haansoft Batang)·batang.ttc·KoPub 를 함께 공급 — rhwp 는 문서 지정 face 「나눔명조」를 지정대로 NanumMyeongjo 로 해석한다",
+    "기준 PDF 쪽 문제: 한/글 2020·2024 Print 출력 환경에 나눔명조가 없어 둘 다 Haansoft Batang 으로 대체했다. 출력 환경에 글꼴을 설치할 수 없다",
+    "문서 face 를 Haansoft Batang 으로 바꿔 맞추는 것은 문서 지정과 다른 글꼴을 강제하는 것이라 시도하지 않음"
+  ],
+  "unresolvable_reason": "문서 본문은 「나눔명조」를 지정했으나 독립 한/글 Print 출력이 이를 Haansoft Batang 으로 대체해 찍었다. rhwp 는 지정 face(NanumMyeongjo)를 쓰므로 글자 폭·획 모양만 다르다. 같은 결과를 내려면 문서 지정 글꼴을 무시해야 하므로 올바른 글꼴 공급으로 해결할 수 없다.",
+  "geometry_review_evidence": "96 DPI 쪽별 가로·세로 괘선 위치 대조(길이 40px 이상 괘선, ±2px): Native·fresh WASM 전 27쪽 모두 PDF 와 개수·위치 일치. 4쪽(최저 Native 88.42/WASM 89.13) 확대 대조에서 표 괘선·문단 시작·줄 나눔 일치, ·〈〉() 등 글리프 폭만 다름. 쪽수 27=27. 26·27쪽은 Native 100.00·98.14."
+}

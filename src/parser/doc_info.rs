@@ -755,6 +755,7 @@ fn parse_tab_def(data: &[u8]) -> Result<TabDef, DocInfoError> {
         }
         tabs.push(TabItem {
             position: r.read_u32().unwrap_or(0),
+            hwpx_case_position_char: false,
             tab_type: r.read_u8().unwrap_or(0),
             fill_type: r.read_u8().unwrap_or(0),
         });
@@ -905,6 +906,7 @@ fn parse_para_shape(data: &[u8], bullets: &[Bullet]) -> Result<ParaShape, DocInf
         // HWP5 원본에는 HWPX 표기 구분이 없다 — switch 형태로 방출한다 (#4898).
         hwpx_plain_para_margin: false,
         hwpx_plain_para_margin_physical: false,
+        hwpx_case_line_spacing_char: false,
         hwpx_default_horizontal_margins: None,
     })
 }

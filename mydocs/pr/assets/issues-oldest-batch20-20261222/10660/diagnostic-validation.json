@@ -1,0 +1,89 @@
+{
+  "source_pr": 10660,
+  "source_head": "7c707b3c39200bf5e20e9bf59999f259f0fd8760",
+  "integration_implementation": "7552845c8d",
+  "input": "samples/issue8478/span_page_bottom.hwpx",
+  "input_sha256": "be996e3f1867ef8d35ff061ac797e235e4d5015bc7e83c10bd6cebc37b8af851",
+  "wasm_sha256": "e77a5b0dbffe8cdab4d4709725cba9ee341f17255467b19ff52522fbbf822961",
+  "pages": [
+    1,
+    2
+  ],
+  "compat": "2024",
+  "native_product_change": false,
+  "node_tests": {
+    "pass": 67,
+    "fail": 0
+  },
+  "python_tests": {
+    "pass": 292,
+    "fail": 0
+  },
+  "browser_tests": {
+    "pass": 30,
+    "fail": 0
+  },
+  "same_output": {
+    "wasm-export-complete.json": true,
+    "rhwp_png/rhwp_002.png": true,
+    "rhwp_png/rhwp_001.png": true,
+    "render_tree/render_tree_002.json": true,
+    "render_tree/render_tree_001.json": true
+  },
+  "diagnosis": {
+    "calls": 36,
+    "targets": [
+      {
+        "x": 119,
+        "y": 847,
+        "glyph": "P"
+      },
+      {
+        "x": 138,
+        "y": 840,
+        "glyph": "머"
+      },
+      {
+        "x": 119,
+        "y": 935,
+        "glyph": "P"
+      },
+      {
+        "x": 138,
+        "y": 926,
+        "glyph": "병"
+      },
+      {
+        "x": 119,
+        "y": 891,
+        "glyph": "P"
+      }
+    ],
+    "sample_status": [
+      "candidate",
+      "candidate",
+      "candidate",
+      "candidate",
+      "outsideNeighborhood"
+    ],
+    "original_levels": [
+      32,
+      84,
+      32,
+      194,
+      255
+    ],
+    "jobs": 4,
+    "ink_sha256": "b3fb5de72565e0f690f0328059e42269c7681662af3e37e50c4c4c739206f880"
+  },
+  "expanded_final": {
+    "source_sha": "e0ad4479da903dc4b66919b4acf0361c80f8230a",
+    "byte_equal": {
+      "wasm-export-complete.json": true,
+      "rhwp_png/rhwp_002.png": true,
+      "rhwp_png/rhwp_001.png": true,
+      "render_tree/render_tree_002.json": true,
+      "render_tree/render_tree_001.json": true
+    }
+  }
+}
