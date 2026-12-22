@@ -1110,6 +1110,152 @@
         "finalText": "가나한"
       }
     ],
-    "initial_pending_browser_measurement": "The test initially compared the end caret to getCursorRectInCell instead of the path-near query used by CursorState.updateRect. Raw flat and path-near queries differ by 1.4px on the same layout; using the actual cursor query produced exact agreement, without changing product code."
-  }
+    "initial_pending_browser_measurement": "The test initially compared the end caret to getCursorRectInCell instead of the path-near query used by CursorState.updateRect. Raw flat and path-near queries differ by 1.4px on the same layout; using the actual cursor query produced exact agreement, without changing product code.",
+    "gates": {
+      "fmt": 0,
+      "native-clippy": 0,
+      "wasm-clippy": 0,
+      "workspace-build": 0,
+      "workspace-clippy": 0,
+      "suite-policy": 0,
+      "doc-test": 0
+    },
+    "suite_policy_initial_result": "Generated harnesses were stale after rebase. --prepare then --check passed; no tracked files changed."
+  },
+  "ubuntu_focused": {
+    "host": "ubuntu-ted",
+    "head": "f420386783b0f2c1ff1b5f5e7059f9764cd09521",
+    "isolated_opensource_fonts": true,
+    "issue_7785_zero_size_text_outside_body": {
+      "passed": 1,
+      "failed": 0
+    },
+    "issue_8179_foreground_table_follows_last_stored_cell_line": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "ubuntu_full_nextest": {
+    "head": "f420386783b0f2c1ff1b5f5e7059f9764cd09521",
+    "host": "ubuntu-ted",
+    "profile": "release-test",
+    "command": "cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --no-fail-fast",
+    "isolation": "bwrap, repository opensource fonts only",
+    "passed": 15910,
+    "failed": 0,
+    "skipped": 43,
+    "slow": 39,
+    "elapsed_tests_seconds": 1415.363,
+    "build_seconds": 3145,
+    "exit": 0
+  },
+  "source_pr_heads_before_submit": [
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "NEUTRAL",
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 9
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 27
+        }
+      ],
+      "headRefOid": "503272251eebc16611602ed464b715f87c156735",
+      "number": 10666,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "NEUTRAL",
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 8
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 31
+        }
+      ],
+      "headRefOid": "75acc8a79cc78f3a93e25bf450d39430761bb9f1",
+      "number": 10667,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 8
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 30
+        }
+      ],
+      "headRefOid": "71515d794cbc8ad9945fda79d0ec11a7ff4c5f4a",
+      "number": 10668,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "NEUTRAL",
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 9
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 27
+        }
+      ],
+      "headRefOid": "ff535f21bfdca48488afafac42380bab74e088fd",
+      "number": 10669,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 7
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 31
+        }
+      ],
+      "headRefOid": "c593a8229d81ebedb1b2337d0ec9fe3e213515d7",
+      "number": 10670,
+      "state": "OPEN"
+    }
+  ]
 }

@@ -16,4 +16,4 @@ Mac FFI 빌드는 성공했으나 macOS 27.3 dyld가 Mach-O 심볼 문자열 풀
 
 ## 리뷰 중 원 head 갱신
 
-기여자 후속 커밋 `71515d794cbc8ad9945fda79d0ec11a7ff4c5f4a`을 포함했다. 본문의 글줄 높이 계산을 머리말·꼬리말, 각주·미주, 회전 글상자 캐럿 및 hit-test에 확장했다. 변경은 편집 좌표 조회에 한정되며 기존 렌더링 증적은 재사용했다. 추가 회귀의 결과는 [갱신 head 검증](../assets/issues-oldest-batch21-20261223/source-head-update-validation.json)에 기록한다.
+기여자 후속 커밋 `71515d794cbc8ad9945fda79d0ec11a7ff4c5f4a`을 포함했다. 본문의 글줄 높이 계산을 머리말·꼬리말, 각주·미주, 회전 글상자 캐럿 및 hit-test에 확장했다. 변경은 편집 좌표 조회에 한정되며 기존 렌더링 증적은 재사용했다. 최신 Ubuntu 최소 글꼴 환경에서 추가 집중 회귀 1건 및 전체 회귀 15,910건(실패 0, SKIP 43)을 통과했다. 검증 결과는 [갱신 head 검증](../assets/issues-oldest-batch21-20261223/source-head-update-validation.json)에 기록한다.
