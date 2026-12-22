@@ -239,8 +239,8 @@ impl super::SkiaRegionPlan {
                         // Solid paper is a single axis-aligned fill. Its
                         // coverage inside the guarded window is local.
                         if matches!(op, PaintOp::PageBackground { background, .. }
-                            if background.pattern.is_none() && background.image.is_none()
-                                && background.gradient.is_none() && background.border_color.is_none())
+                            if background.image.is_none() && background.gradient.is_none()
+                                && background.border_color.is_none())
                         {
                             continue;
                         }
