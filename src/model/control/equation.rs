@@ -85,6 +85,12 @@ impl Equation {
                     .eq_ignore_ascii_case("Equation Version 60"))
     }
 
+    /// 현대 한컴 문서의 PILE은 마지막 # 뒤를 포함한 빈 행도 한 행씩 표시한다.
+    /// 표시와 추정 크기가 같은 행 수를 쓰도록 두 경로가 이 조건을 공유한다.
+    pub(crate) fn reserves_empty_pile_rows(&self) -> bool {
+        self.uses_hyhwpeq_font() && !self.uses_legacy_display()
+    }
+
     /// 색·호스트 이동과 분리된 수식 내용 및 선언 프레임의 서명.
     pub(crate) fn declared_frame_signature(&self) -> [u8; 32] {
         crate::model::raw_provenance::record_digest(&(

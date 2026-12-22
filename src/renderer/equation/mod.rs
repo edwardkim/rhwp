@@ -133,11 +133,36 @@ pub fn intrinsic_size_hwp(script: &str, font_size: u32) -> (u32, u32) {
     )
 }
 
+/// 개체의 글꼴·버전을 아는 경로의 추정 배치. 스크립트만 받는 공개 추정과 메트릭은 같지만
+/// 현대 문서의 PILE은 표시와 같은 행 수로 읽는다. 구형 수식은 공개 추정을 그대로 쓴다.
+pub(crate) fn estimated_layout(
+    equation: &crate::model::control::Equation,
+    font_size_px: f64,
+) -> layout::LayoutBox {
+    let ast = if equation.reserves_empty_pile_rows() {
+        document_script::parse(equation)
+    } else {
+        parser::EqParser::for_document(document_script::tokenize(&equation.script)).parse()
+    };
+    layout::EqLayout::for_estimate(equation, font_size_px).layout(&ast)
+}
+
+/// 추정 크기로 만든 개체 상자를 다시 알아보는 비교도 같은 값을 써야 한다. 생성·HML 왕복·
+/// 저장 프레임 판정이 서로 다른 함수를 쓰면 rhwp가 만든 상자를 남의 상자로 오인한다.
+pub(crate) fn estimated_size_hwp(equation: &crate::model::control::Equation) -> (u32, u32) {
+    let font_size_px = super::hwpunit_to_px(equation.font_size.max(1) as i32, super::DEFAULT_DPI);
+    let layout = estimated_layout(equation, font_size_px);
+    (
+        super::px_to_hwpunit(layout.width, super::DEFAULT_DPI).max(1) as u32,
+        super::px_to_hwpunit(layout.height, super::DEFAULT_DPI).max(1) as u32,
+    )
+}
+
 /// Legacy edits must produce the logical HFT frame used by their painter.
 /// The modern editor's existing sizing contract remains unchanged.
 pub(crate) fn edited_size_hwp(equation: &crate::model::control::Equation) -> (u32, u32) {
     if !uses_legacy_hft_metrics(equation) {
-        return intrinsic_size_hwp(&equation.script, equation.font_size);
+        return estimated_size_hwp(equation);
     }
     let ast = parser::EqParser::new(tokenizer::tokenize(&equation.script)).parse();
     let layout = layout::EqLayout::for_equation(equation, super::DEFAULT_DPI).layout(&ast);
@@ -631,15 +656,14 @@ pub(crate) fn layout_for_paint(
                 && baseline.abs_diff(declared_baseline) <= 1
         }
         && (multiline_lower_script
-            || (equation.common.width, equation.common.height)
-                == intrinsic_size_hwp(&equation.script, equation.font_size))
+            || (equation.common.width, equation.common.height) == estimated_size_hwp(equation))
     {
         // When the producer's nominal frame starts with a two-limit integral,
         // its generic baseline is the large operator's baseline, not the
         // ordinary math run's baseline. Hancom 2020 and 2024 both preserve the
         // nominal frame and paint the body at its mathematical axis.
         if leading_integral {
-            let producer = layout::EqLayout::new(fs).layout(ast);
+            let producer = layout::EqLayout::for_estimate(equation, fs).layout(ast);
             result.y = producer.baseline - fs * layout::AXIS_HEIGHT - result.baseline;
         }
         return result;

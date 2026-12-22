@@ -377,8 +377,7 @@ fn validate_equation(
     let represented = if implicit {
         crate::parser::hml::implicit_equation_print::fallback_frame()
     } else {
-        let expected_size =
-            crate::renderer::equation::intrinsic_size_hwp(&equation.script, equation.font_size);
+        let expected_size = crate::renderer::equation::estimated_size_hwp(equation);
         push_if(
             (equation.common.width, equation.common.height) != expected_size,
             path,

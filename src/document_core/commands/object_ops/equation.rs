@@ -97,29 +97,29 @@ impl DocumentCore {
         let script = crate::renderer::equation::legacy_hwpeq::normalize(&legacy_script)
             .unwrap_or(legacy_script);
 
-        // OLE 렌더러도 수식 높이를 OLE 상자에 맞춰 정하므로, 초기 편집 글자 크기도 같은
-        // 높이 비로 추정한다. 상자 자체는 그대로 보존해 전환 직후 위치·크기가 움직이지 않는다.
-        let (_, base_height) = crate::renderer::equation::intrinsic_size_hwp(&script, 1000);
-        let font_size = if base_height > 0 && common.height > 0 {
-            ((u64::from(common.height) * 1000) / u64::from(base_height)).clamp(200, 40_000) as u32
-        } else {
-            1000
-        };
         common.ctrl_id = CTRL_EQUATION;
         common.numbering_type = crate::model::shape::ObjectNumberingType::Equation;
         if common.description.is_empty() {
             common.description = "레거시 OLE 수식에서 변환한 수식입니다.".to_string();
         }
-        let equation = Equation {
+        let mut equation = Equation {
             common,
             script: script.clone(),
-            font_size,
+            font_size: 1000,
             color: 0,
             baseline: 85,
             version_info: "Equation Version 60".to_string(),
             font_name: "HYhwpEQ".to_string(),
             ..Default::default()
         };
+        // OLE 렌더러도 수식 높이를 OLE 상자에 맞춰 정하므로, 초기 편집 글자 크기도 같은
+        // 높이 비로 추정한다. 상자 자체는 그대로 보존해 전환 직후 위치·크기가 움직이지 않는다.
+        let (_, base_height) = crate::renderer::equation::estimated_size_hwp(&equation);
+        if base_height > 0 && equation.common.height > 0 {
+            equation.font_size = ((u64::from(equation.common.height) * 1000)
+                / u64::from(base_height))
+            .clamp(200, 40_000) as u32;
+        }
 
         let section = &mut self.document.sections[section_idx];
         let paragraph = &mut section.paragraphs[parent_para_idx];
@@ -472,15 +472,21 @@ impl DocumentCore {
         font_size_hwpunit: u32,
         color: u32,
     ) -> Result<String, HwpError> {
-        use crate::renderer::equation::document_script::tokenize;
-        use crate::renderer::equation::layout::EqLayout;
-        use crate::renderer::equation::parser::EqParser;
+        use crate::renderer::equation::estimated_layout;
         use crate::renderer::equation::svg_render::{eq_color_to_svg, render_equation_svg};
 
         let font_size_px = crate::renderer::hwpunit_to_px(font_size_hwpunit as i32, self.dpi);
-        let tokens = tokenize(script);
-        let ast = EqParser::for_document(tokens).parse();
-        let layout_box = EqLayout::new(font_size_px).layout(&ast);
+        // 삽입할 현대 수식과 같은 조건으로 읽어 PILE의 빈 행까지 쪽 표시와 맞춘다.
+        let layout_box = estimated_layout(
+            &crate::model::control::Equation {
+                script: script.to_string(),
+                font_size: font_size_hwpunit,
+                version_info: "Equation Version 60".to_string(),
+                font_name: "HYhwpEQ".to_string(),
+                ..Default::default()
+            },
+            font_size_px,
+        );
         let color_str = eq_color_to_svg(color);
         let svg_fragment = render_equation_svg(&layout_box, &color_str, font_size_px);
 
