@@ -2,7 +2,9 @@ import {
   ViewportDocumentClient,
   type ViewportPosition, type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportProgress,
 } from '../core/viewport-document-client';
+import { EditTextMirror } from '../engine/edit-text-mirror';
 import { t } from '../i18n/index';
+import { PageTextAccessibility, type PageTextPlacement } from './page-text-accessibility';
 import './viewport-document-view.css';
 
 interface PageSurface {
@@ -22,6 +24,11 @@ interface ViewOptions {
   error: (error: unknown) => void;
 }
 
+function isTouchInput(): boolean {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
 /** Presents only pages published by the document owner. A click uses the frame actually on screen. */
 export class ViewportDocumentView {
   readonly element = document.createElement('div');
@@ -33,6 +40,12 @@ export class ViewportDocumentView {
   private readonly caret = document.createElement('span');
   private readonly preedit = document.createElement('span');
   private readonly input = document.createElement('textarea');
+  /** iOS·Android 입력기는 캐럿 둘레의 글을 조합 대상으로 다시 잡으므로 비추지 않는다. */
+  private readonly textMirror = isTouchInput() ? null : new EditTextMirror(this.input);
+  private cursorText = '';
+  private readonly pageText: PageTextAccessibility;
+  private readonly resizeObserver: ResizeObserver;
+  private textRevision = '';
   private currentPage = 0;
   private position?: ViewportPosition;
 
@@ -56,6 +69,7 @@ export class ViewportDocumentView {
 
   constructor(private readonly options: ViewOptions) {
     this.element.className = 'viewport-document-view';
+    this.element.setAttribute('role', 'region');
     this.element.setAttribute('aria-label', t('ui.viewport.document.view.xf9ecc5e7a'));
     this.caret.className = 'viewport-document-caret';
     this.caret.hidden = true;
@@ -65,7 +79,21 @@ export class ViewportDocumentView {
     this.input.setAttribute('aria-label', t('ui.viewport.document.view.x61548ad8a'));
     this.input.spellcheck = false;
     this.sentinel.className = 'viewport-document-sentinel';
-    this.element.append(this.input, this.sentinel);
+    this.pageText = new PageTextAccessibility({
+      read: page => this.session.pageText(page),
+      place: page => this.placePageText(page),
+      pageLabel: page => this.lastProgress?.complete
+        ? t('pageText.page', { page: page + 1, count: this.lastProgress.readyPages })
+        : t('pageText.pageNumber', { page: page + 1 }),
+      limitationNote: limitations => limitations.some(value => !value.startsWith('geometry'))
+        ? t('pageText.incomplete') : '',
+      onError: (error, page) => {
+        if (!this.closed) console.warn(`[ViewportDocumentView] ${page + 1}쪽 접근성 글 조회 실패:`, error);
+      },
+    });
+    this.element.append(this.pageText.element, this.input, this.sentinel);
+    this.resizeObserver = new ResizeObserver(() => this.pageText.reposition());
+    this.resizeObserver.observe(this.element);
     this.session = new ViewportDocumentClient((progress, _revision, layoutRevision) => {
       this.progress(progress);
       const visible = this.pages.get(this.firstVisible)?.frame;
@@ -87,9 +115,12 @@ export class ViewportDocumentView {
         if ((!surface?.image || surface.frame?.layoutRevision !== this.displayedLayoutRevision)
           && this.viewRequest !== page) this.goTo(page);
       }
+      if (!this.closed) this.showPageText();
     }, {root: this.element});
     this.observer.observe(this.sentinel);
     this.element.addEventListener('pointerdown', event => this.click(event));
+    // 처리하지 않은 키가 비춘 글의 선택을 옮겼어도 문서의 캐럿으로 되돌린다.
+    for (const type of ['input', 'keyup', 'focus']) this.input.addEventListener(type, () => this.mirrorCursor());
     this.input.addEventListener('compositionstart', () => {
       this.composing = true;
       this.compositionText = '';
@@ -255,6 +286,8 @@ export class ViewportDocumentView {
   close(): void {
     this.closed = true;
     this.observer.disconnect();
+    this.resizeObserver.disconnect();
+    this.pageText.clear();
     if (this.slotTimer) cancelAnimationFrame(this.slotTimer);
     this.session.close();
     for (const page of this.pages.values()) if (page.url) URL.revokeObjectURL(page.url);
@@ -265,6 +298,7 @@ export class ViewportDocumentView {
     if (this.closed) return;
     this.lastProgress = progress;
     this.options.progress(progress);
+    this.showPageText();
     this.extendScrollRange();
   }
 
@@ -331,7 +365,8 @@ export class ViewportDocumentView {
       } else if (svg !== undefined && svg !== surface.svg) {
         url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
         image = new Image();
-        image.alt = (info.pageIndex + 1) + '쪽';
+        // 쪽 이름과 글은 pageText가 전달한다.
+        image.alt = '';
         image.draggable = false;
         image.src = url;
         try { await image.decode(); }
@@ -390,6 +425,39 @@ export class ViewportDocumentView {
       this.painted.delete(index);
       Object.assign(surface, {image: undefined, url: undefined, svg: undefined, frame: undefined});
     }
+    const revision = frame.revision + ':' + frame.layoutRevision;
+    if (revision !== this.textRevision) {
+      this.textRevision = revision;
+      this.pageText.invalidate();
+    }
+    this.showPageText();
+  }
+
+  /**
+   * 화면에 그린 쪽만 보고 있는 쪽부터 읽는다. 쪽 끝을 정하려면 다음 쪽 조판이 필요하므로,
+   * 미리 그린 이웃 쪽은 그 조판이 이미 끝났을 때만 읽어 조판을 앞당기지 않는다.
+   */
+  private showPageText(): void {
+    const distance = (page: number) => Math.abs(page - this.firstVisible);
+    const settled = (page: number) => page === this.firstVisible
+      || this.lastProgress?.complete || page + 1 < (this.lastProgress?.readyPages ?? 0);
+    this.pageText.show([...this.painted].filter(settled).sort((a, b) => distance(a) - distance(b) || a - b));
+  }
+
+  private placePageText(page: number): PageTextPlacement | null {
+    const element = this.pages.get(page)?.element;
+    if (!element) return null;
+    return {
+      left: element.offsetLeft + 'px', top: element.offsetTop + 'px',
+      width: parseFloat(element.style.width), height: parseFloat(element.style.height), scale: 1,
+    };
+  }
+
+  /** 조합 중에 입력 요소를 바꾸면 조합이 끊긴다. 끝난 뒤의 화면 갱신이 다시 비춘다. */
+  private mirrorCursor(): void {
+    if (this.composing || !this.textMirror) return;
+    const at = this.cursorPosition?.charOffset;
+    this.textMirror.show(at === undefined ? null : { text: this.cursorText, anchor: at, focus: at });
   }
 
   private click(event: PointerEvent): void {
@@ -418,6 +486,7 @@ export class ViewportDocumentView {
         this.hasAnchor = false;
         this.position = undefined;
         this.caret.hidden = true;
+        this.mirrorCursor();
         this.options.error(error);
       });
   }
@@ -427,6 +496,7 @@ export class ViewportDocumentView {
     const page = this.pages.get(caret.pageIndex);
     if (!page) return;
     this.position = cursor.position;
+    this.cursorText = cursor.text;
     this.currentPage = caret.pageIndex;
     this.caret.style.left = caret.x + 'px';
     this.caret.style.top = caret.y + 'px';
@@ -436,6 +506,7 @@ export class ViewportDocumentView {
     const bounds = page.element.getBoundingClientRect();
     this.input.style.left = bounds.left + caret.x + 'px';
     this.input.style.top = bounds.top + caret.y + 'px';
+    this.mirrorCursor();
   }
 
   finishComposition(text = this.compositionText): void {
@@ -443,7 +514,8 @@ export class ViewportDocumentView {
     this.composing = false;
     this.compositionText = '';
     this.edit({kind: 'composition', phase: text ? 'commit' : 'cancel', text});
-    this.input.value = '';
+    if (this.textMirror) this.textMirror.setTypedText('');
+    else this.input.value = '';
   }
 
   get hasPendingTextEdits(): boolean { return this.composing || this.pendingTextEdits > 0; }

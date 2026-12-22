@@ -128,7 +128,7 @@ class FakeElement {
   }
 }
 
-function layer(t: { after: (work: () => void) => void }, read: (page: number) => PageText | null) {
+function layer(t: { after: (work: () => void) => void }, read: (page: number) => PageText | null | Promise<PageText | null>) {
   const previous = globalThis.document;
   (globalThis as { document: unknown }).document = { createElement: (tag: string) => new FakeElement(tag) };
   t.after(() => { (globalThis as { document: unknown }).document = previous; });
@@ -225,4 +225,50 @@ test('조회에 실패한 쪽은 옛 글을 남기지 않고 다음 변경까지
   text.invalidate();
   flush();
   assert.equal(root.textContent, '본문');
+});
+
+const turn = () => new Promise(resolve => setImmediate(resolve));
+
+test('워커가 늦게 보낸 답은 문서가 바뀌었거나 쪽이 벗어났으면 버린다', async t => {
+  const answers: ((text: PageText) => void)[] = [];
+  const { text, root, flush } = layer(t, () => new Promise<PageText>(resolve => { answers.push(resolve); }));
+  text.show([0, 1]);
+  flush();
+  assert.equal(answers.length, 1, '한 번에 한 쪽만 요청한다');
+  text.invalidate();
+  flush();
+  answers[0](page([node('옛 글', 0)]));
+  await turn();
+  assert.equal(root.textContent, '');
+  answers[1](page([node('새 글', 0)]));
+  await turn();
+  flush();
+  assert.equal(root.textContent, '새 글');
+  text.show([0]);
+  answers[2](page([node('벗어난 쪽', 1)]));
+  await turn();
+  assert.equal(root.textContent, '새 글');
+});
+
+test('다른 요청에 밀려 취소된 조회는 오류로 보지 않고 다시 읽는다', async t => {
+  let reads = 0;
+  const { text, root, flush } = layer(t, () => ++reads === 1
+    ? Promise.reject(new DOMException('대체됨', 'AbortError')) : Promise.resolve(page([node('본문', 0)])));
+  text.show([0]);
+  flush();
+  await turn();
+  flush();
+  await turn();
+  assert.equal(reads, 2);
+  assert.equal(root.textContent, '본문');
+});
+
+test('비동기 조회의 실패는 다음 변경까지 다시 시도하지 않는다', async t => {
+  let reads = 0;
+  const { text, flush } = layer(t, () => { reads++; return Promise.reject(new Error('워커 오류')); });
+  text.show([0]);
+  flush();
+  await turn();
+  flush();
+  assert.equal(reads, 1);
 });

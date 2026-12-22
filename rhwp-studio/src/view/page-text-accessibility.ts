@@ -15,7 +15,8 @@ export interface PageTextPlacement {
 }
 
 export interface PageTextAccessibilityOptions {
-  read: (page: number) => PageText | null;
+  /** 워커가 문서를 소유하면 Promise로 답한다. 다른 요청에 밀려 취소되면 AbortError로 거절한다. */
+  read: (page: number) => PageText | null | Promise<PageText | null>;
   place: (page: number) => PageTextPlacement | null;
   pageLabel: (page: number) => string;
   /** 읽지 못한 내용이 있을 때 쪽 끝에 둘 안내. 없으면 빈 문자열. */
@@ -77,6 +78,9 @@ export class PageTextAccessibility {
   private wanted: number[] = [];
   private cancel: (() => void) | null = null;
   private failed = false;
+  /** 변경·교체 전에 보낸 비동기 조회의 답을 버리기 위한 번호. */
+  private generation = 0;
+  private reading = false;
   private readonly options: PageTextAccessibilityOptions;
 
   constructor(options: PageTextAccessibilityOptions) {
@@ -101,6 +105,8 @@ export class PageTextAccessibility {
 
   /** 문서나 조판이 바뀌었다. 새 글이 준비될 때까지 이전 글을 남겨 읽던 위치를 지킨다. */
   invalidate(): void {
+    this.generation++;
+    this.reading = false;
     for (const entry of this.entries.values()) entry.stale = true;
     if (this.wanted.length === 0) return;
     this.cancel?.();
@@ -112,6 +118,8 @@ export class PageTextAccessibility {
   clear(): void {
     this.cancel?.();
     this.cancel = null;
+    this.generation++;
+    this.reading = false;
     this.wanted = [];
     this.entries.clear();
     this.element.replaceChildren();
@@ -137,7 +145,7 @@ export class PageTextAccessibility {
   }
 
   private request(delay: number): void {
-    if (this.cancel || this.failed) return;
+    if (this.cancel || this.failed || this.reading) return;
     this.cancel = (this.options.schedule ?? scheduleIdle)(() => {
       this.cancel = null;
       const page = this.nextPage();
@@ -149,16 +157,43 @@ export class PageTextAccessibility {
   }
 
   private load(page: number): void {
-    let text: PageText | null;
+    let text: PageText | null | Promise<PageText | null>;
     try {
       text = this.options.read(page);
     } catch (error) {
-      this.options.onError?.(error, page);
-      this.entries.get(page)?.element.remove();
-      // 읽지 못한 쪽을 옛 글로 남기거나 계속 다시 시도하지 않는다. 다음 변경에서 다시 읽는다.
-      this.entries.set(page, this.createEntry(page));
+      this.reject(page, error);
       return;
     }
+    if (!(text instanceof Promise)) {
+      this.accept(page, text);
+      return;
+    }
+    const generation = this.generation;
+    this.reading = true;
+    const finish = (delay: number, apply: () => void) => {
+      if (generation !== this.generation) return;
+      this.reading = false;
+      // 읽는 동안 화면에서 벗어난 쪽은 버린다.
+      if (this.wanted.includes(page)) apply();
+      if (this.nextPage() !== null) this.request(delay);
+    };
+    text.then(
+      value => finish(0, () => this.accept(page, value)),
+      error => {
+        const superseded = error instanceof DOMException && error.name === 'AbortError';
+        finish(superseded ? PAGE_TEXT_REFRESH_DELAY_MS : 0, () => { if (!superseded) this.reject(page, error); });
+      },
+    );
+  }
+
+  private reject(page: number, error: unknown): void {
+    this.options.onError?.(error, page);
+    this.entries.get(page)?.element.remove();
+    // 읽지 못한 쪽을 옛 글로 남기거나 계속 다시 시도하지 않는다. 다음 변경에서 다시 읽는다.
+    this.entries.set(page, this.createEntry(page));
+  }
+
+  private accept(page: number, text: PageText | null): void {
     if (!text) {
       this.failed = true;
       return;

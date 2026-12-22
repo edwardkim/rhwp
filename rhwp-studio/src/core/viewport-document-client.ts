@@ -1,4 +1,5 @@
 import { decodeViewportHostImage } from './viewport-document-images.ts';
+import type { PageText } from './page-text';
 import type { ViewportHelperCount } from './viewport-font-preparation';
 import type { DocumentExportArtifact } from './export-content-loss';
 import type {
@@ -90,6 +91,11 @@ export class ViewportDocumentClient {
 
   view(pageIndex: number): Promise<ViewportFrame> {
     return this.request({ type: 'view', pageIndex });
+  }
+
+  /** 화면 읽기용 쪽 글. 편집이나 쪽 이동이 뒤따르면 AbortError로 거절된다. */
+  pageText(pageIndex: number): Promise<PageText> {
+    return this.request({ type: 'text', pageIndex });
   }
 
   hitTest(frame: ViewportFrame, pageIndex: number, x: number, y: number): Promise<ViewportCursor> {

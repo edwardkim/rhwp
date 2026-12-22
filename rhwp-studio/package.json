@@ -70,6 +70,7 @@
     "e2e:paragraph-restructure": "node e2e/run-with-vite.mjs -- node e2e/body-paragraph-restructure-metrics.test.mjs --mode=headless",
     "e2e:issue-10604": "node e2e/run-with-vite.mjs -- node e2e/body-char-format-batch-issue10604.test.mjs --mode=headless",
     "e2e:page-text-accessibility": "node e2e/run-with-vite.mjs -- node e2e/page-text-accessibility.test.mjs --mode=headless",
+    "e2e:viewport-accessibility": "node e2e/run-with-vite.mjs -- node e2e/viewport-document-accessibility.test.mjs --mode=headless",
     "e2e:vscode-page-text": "node e2e/vscode-page-text-accessibility.test.mjs --mode=headless",
     "e2e:ime-navigation": "node e2e/run-with-vite.mjs -- node e2e/ime-navigation.test.mjs --mode=headless",
     "e2e:drag-autoscroll": "node e2e/drag-selection-autoscroll.test.mjs",

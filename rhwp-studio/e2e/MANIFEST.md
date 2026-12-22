@@ -20,6 +20,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `i18n-live-locale-audit.test.mjs` | 상시 | active | #10707 동적 메뉴·AI·여백 메모·책갈피 기본 이름 양방향 전환 | 합성 문서 | npm e2e:i18n-live-locale-audit | 격리 Chrome 프로필 |
 | `ai-settings.test.mjs` | 상시 | active | AI 모델·키 설정·동의·암호화 저장·잠금·삭제 | 빈 문서 | npm e2e:ai-settings | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `page-text-accessibility.test.mjs` | 상시 | active | 캔버스 본문·중첩 표의 접근성 트리, 여러 쪽 문단 이어 읽기, 확대·스크롤·문서 교체, 캐럿·선택·IME·이모지·실행 취소 동기화 (#10643) | issue5599_oracle/3191107_leave_request_form.hwpx, 합성 새 문서 | npm e2e:page-text-accessibility | 기본·CanvasKit software 렌더러; 화면 읽기 프로그램 발화는 별도 |
+| `viewport-document-accessibility.test.mjs` | 상시 | active | 화면 우선 편집기 본문·중첩 표의 접근성 트리, 뒤쪽 조판 중지 상태의 여러 쪽 문단, 캐럿·IME·실행 취소 동기화 (#10643) | issue5599_oracle/3191107_leave_request_form.hwpx, 2025 행정업무운영 편람(최종).hwpx, 합성 새 문서 | npm e2e:viewport-accessibility | 화면 읽기 프로그램 발화는 별도 |
 | `standard-rapid-korean.test.mjs` | 상시 | active | #10041 일반 편집기에서 열 음절의 연속 조합 중 글자·캐럿 표시, 마지막 문단의 선택·복사 | 2025 행정업무운영 편람(최종).hwpx | 수동 | 383쪽 중 물리 2쪽, Chrome 합성 프레임과 단계별 화면 비교 |
 | `standard-next-page-issue10041.test.mjs` | 상시 | active | #10041 일반 편집기에서 쪽 경계의 입력과 Backspace 뒤 본문과 캐럿 갱신 | agri_vocational_education_report.hwp | 수동 | 물리 22·23쪽을 함께 표시하고 본문·캔버스·캐럿 대조, `--ime`으로 한글 조합 검사 |
 | `viewport-document-edit.test.mjs` | 상시 | active | #10041 뒤쪽 조판 중지 상태의 본문 조합·삭제·자동 저장·실행 취소·HWP와 HWPX 재열기·인쇄 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 화면 우선 편집기 |

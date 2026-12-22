@@ -2506,6 +2506,7 @@ const catalog = {
   "ai.panel.unlock": "Unlock key",
   "ai.panel.consentNotice": "Asking the AI sends parts of the current document to the selected AI provider. Agree to continue.",
   "ai.panel.giveConsent": "Agree to sending",
+  "pageText.pageNumber": "Page {page}",
   "pageText.page": "Page {page} of {count}",
   "pageText.incomplete": "This page has more content, such as headers, notes, or text boxes, that cannot be read here yet.",
   "ai.panel.modelLine": "{provider} · {model}",
