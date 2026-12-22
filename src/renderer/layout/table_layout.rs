@@ -8544,7 +8544,11 @@ impl LayoutEngine {
             .then(|| self.stored_inline_content_frame(cell, table))
             .flatten();
         let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
-        let reflow_picture_frame = (row_filter.is_none() && !single_row_fragment)
+        // 분할 표의 내부 행은 앞뒤 컷에 걸리지 않는다. 온전한 셀의 그림 문단도
+        // 이 셀의 정렬 높이를 계산한 것과 같은 재조판 프레임으로 그린다.
+        let reflow_picture_frame = (row_filter.is_none_or(|(start, end)| {
+            r > start && r + usize::from(cell.row_span) < end
+        }) && !single_row_fragment)
             .then(|| {
                 crate::renderer::float_placement::reflow_picture_cell_frame(
                     cell,
@@ -13211,7 +13215,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .filter(|frame| {
                     hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5
                 });
-            let reflow_picture_frame = (row_filter.is_none() && !single_row_fragment)
+            let reflow_picture_frame = (row_filter.is_none_or(|(start, end)| {
+                r > start && r + usize::from(cell.row_span) < end
+            }) && !single_row_fragment)
                 .then(|| {
                     crate::renderer::float_placement::reflow_picture_cell_frame(
                         cell,
