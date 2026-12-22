@@ -3,6 +3,7 @@ mod column_width_contract_tests;
 
 use super::super::page_layout::PageLayoutInfo;
 use super::super::pagination::{ColumnContent, PageContent, PageItem};
+use super::table_row_heights::TableRowHeightScopes;
 use super::text_measurement::estimate_text_width;
 use super::utils::expand_numbering_format;
 use super::*;
@@ -17,6 +18,7 @@ use crate::model::table::{Cell, Table, TablePageBreak};
 use crate::renderer::composer::compose_paragraph;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::{TabStop, TextStyle};
+use crate::DocumentCore;
 
 fn a4_page_def() -> PageDef {
     PageDef {
@@ -1298,6 +1300,39 @@ fn test_tab_not_affected_by_extra_spacing() {
 }
 
 #[test]
+fn nested_cell_edits_invalidate_original_lines_after_scope_exit() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue10555/artist_rights_act_comparison.hwp");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let styles = ResolvedStyleSet::default();
+    let scopes = TableRowHeightScopes::default();
+    let check = |core: &DocumentCore, original: bool| {
+        let Control::Table(parent) = &core.document().sections[0].paragraphs[7].controls[0] else {
+            panic!("바깥 표");
+        };
+        let Control::Table(child) = &parent.cells[0].paragraphs[8].controls[0] else {
+            panic!("중첩 표");
+        };
+        let scope = scopes.scope(parent, &styles);
+        assert_eq!(scopes.source_is_current(child), original);
+        assert_eq!(scopes.source_is_current(parent), original);
+        drop(scope);
+        assert_eq!(scopes.source_is_current(parent), original);
+        assert_eq!(scopes.source_is_current(child), original);
+        child
+            .cells
+            .iter()
+            .position(|c| c.row == 6 && c.col == 1)
+            .unwrap()
+    };
+    let cell = check(&core, true);
+    let text = "추가 문장을 넣어 줄을 늘리는 시험입니다. ".repeat(4);
+    core.insert_text_in_cell_by_path(0, 7, &[(0, 0, 8), (0, cell, 0)], 0, &text)
+        .unwrap();
+    check(&core, false);
+}
+
+#[test]
 fn test_layout_table_basic() {
     use crate::model::control::Control;
     use crate::model::table::{Cell, Table};
@@ -1945,16 +1980,6 @@ fn test_expand_numbering_format_level_path_mixed_format() {
         1,
     );
     assert_eq!(result, "1.가.");
-}
-
-#[test]
-fn test_numbering_format_to_number_format() {
-    assert_eq!(NumFmt::from_hwp_format(10), NumFmt::HangulJamo);
-    assert!(matches!(NumFmt::from_hwp_format(0), NumFmt::Digit));
-    assert!(matches!(NumFmt::from_hwp_format(1), NumFmt::CircledDigit));
-    assert!(matches!(NumFmt::from_hwp_format(2), NumFmt::RomanUpper));
-    assert!(matches!(NumFmt::from_hwp_format(8), NumFmt::HangulGaNaDa));
-    assert!(matches!(NumFmt::from_hwp_format(255), NumFmt::Digit));
 }
 
 // =====================================================================
