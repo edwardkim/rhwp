@@ -1021,6 +1021,7 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 ) -> Result<(), S::Error> {
     struct PictureGeometryContext {
         source_is_hwpx: bool,
+        hwp5_origin_hwpx: bool,
         wmf_extents: Vec<(u16, Option<(u32, u32)>)>,
     }
 
@@ -1035,6 +1036,8 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 
     let mut context = PictureGeometryContext {
         source_is_hwpx,
+        hwp5_origin_hwpx: source_is_hwpx
+            && doc.hwpx_aux_entry(HWP5_ORIGIN_HWPX_MARKER_PATH).is_some(),
         wmf_extents: storage.vec(0)?,
     };
     if source_is_hwpx {
@@ -1216,12 +1219,16 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
     // 실측 — 크기 채움 후에도 크래시 잔존, EQEDIT 바이트 대조로 확정).
     fn normalize_equation_for_hwp<S: crate::storage::Storage>(
         eq: &mut crate::model::control::Equation,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         if eq.font_size == 0 {
             eq.font_size = 1200;
         }
-        if eq.font_name.is_empty() {
+        // HWP5에서 변환한 빈 버전의 수식은 EQEDIT 선택 문자열의 생략과
+        // 명시적인 빈 문자열을 구별한다. 기본 글꼴을 채우면 두 경우가 합쳐진다.
+        let preserve_legacy_strings = context.hwp5_origin_hwpx && eq.version_info.is_empty();
+        if eq.font_name.is_empty() && !preserve_legacy_strings {
             eq.font_name = storage.string("HYhwpEQ")?;
         }
         if !(0..=100).contains(&eq.baseline) {
@@ -1384,7 +1391,7 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
                 Control::Shape(shape) => walk_shape(shape, context, storage)?,
                 // [#4367] 수식 EQEDIT 계약 정규화 — 위 normalize_equation_for_hwp 참조.
                 Control::Equation(eq) => {
-                    normalize_equation_for_hwp(eq, storage)?;
+                    normalize_equation_for_hwp(eq, context, storage)?;
                     if let Some(caption) = &mut eq.caption {
                         walk_caption(caption, context, storage)?;
                     }
