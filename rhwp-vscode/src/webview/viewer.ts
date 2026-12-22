@@ -7,7 +7,9 @@ import {
   withCanvasKitSurfaceBlockers,
 } from "@/core/canvaskit-document-preflight";
 import { resolveCanvasKitFontPlan } from "@/core/font-loader";
+import { readWholePageText } from "@/core/page-text";
 import type { PageLayerTree } from "@/core/types";
+import { PageTextAccessibility } from "@/view/page-text-accessibility";
 import {
   RendererSession,
   type RendererSessionSelection,
@@ -151,6 +153,31 @@ const rendererSession = new RendererSession(
     },
   },
 );
+
+/** 캔버스에 그린 쪽의 글을 Studio와 같은 DOM으로 보조 기술에 전달한다. */
+const pageText = new PageTextAccessibility({
+  read(page) {
+    const source = hwpDoc;
+    return source ? readWholePageText((offset) => JSON.parse(source.getPageTextRanges(page, offset))) : null;
+  },
+  place(page) {
+    const info = pageInfos[page];
+    if (!info?.element) return null;
+    const { offsetLeft, offsetTop } = info.element;
+    return {
+      left: `${offsetLeft}px`,
+      top: `${offsetTop}px`,
+      width: info.width,
+      height: info.height,
+      scale: currentZoom,
+    };
+  },
+  pageLabel: (page) => `${pageInfos.length}쪽 중 ${page + 1}쪽`,
+  limitationNote: (limitations) => limitations.some((value) => !value.startsWith("geometry"))
+    ? "이 쪽에는 머리말, 각주, 글상자처럼 아직 읽어 드리지 못하는 내용이 더 있습니다."
+    : "",
+  onError: (error, page) => console.warn(`HWP 접근성 글 조회 실패 (page=${page}):`, error),
+});
 
 interface PageInfo {
   width: number;
@@ -535,7 +562,9 @@ function makePageWrapper(i: number): HTMLDivElement {
 }
 
 function buildPageLayout(): void {
-  scrollContent.innerHTML = "";
+  // 배율만 바뀔 때 읽던 위치를 잃지 않도록 글 층은 DOM에서 떼지 않는다.
+  if (!pageText.element.isConnected) scrollContent.prepend(pageText.element);
+  while (pageText.element.nextSibling) pageText.element.nextSibling.remove();
   if (viewMode === "double") {
     // 두 쪽씩 좌우로 묶어 행(.page-row)으로 배치
     for (let i = 0; i < pageInfos.length; i += 2) {
@@ -560,6 +589,7 @@ function updateVisiblePages(): void {
   const containerRect = scrollContainer.getBoundingClientRect();
   const viewTop = containerRect.top - PREFETCH_MARGIN;
   const viewBottom = containerRect.bottom + PREFETCH_MARGIN;
+  const visible: number[] = [];
 
   for (let i = 0; i < pageInfos.length; i++) {
     const pi = pageInfos[i];
@@ -568,6 +598,7 @@ function updateVisiblePages(): void {
 
     const rect = el.getBoundingClientRect();
     if (rect.bottom >= viewTop && rect.top <= viewBottom) {
+      visible.push(i);
       if (!pi.rendered) renderPage(i);
     } else {
       if (pi.rendered) releasePage(i);
@@ -575,10 +606,33 @@ function updateVisiblePages(): void {
   }
 
   updateCurrentPage(containerRect);
+  // 끝까지 읽은 뒤 다음 쪽으로 넘어갈 수 있도록 앞뒤 한 쪽도 노출한다.
+  if (visible.length > 0) {
+    const first = Math.max(0, visible[0] - 1);
+    const last = Math.min(pageInfos.length - 1, visible[visible.length - 1] + 1);
+    pageText.show([...new Set([
+      currentPage,
+      ...visible,
+      first,
+      last,
+    ])]);
+  }
 }
 
 scrollContainer.addEventListener("scroll", () => {
   requestAnimationFrame(updateVisiblePages);
+});
+
+// 다른 탭에 가려진 동안 멈춘 쪽 갱신을 다시 잇는다.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") updateVisiblePages();
+});
+
+// 탭으로 돌아왔을 때 초점을 둔 곳이 없으면 본문에서 읽기를 이어 가게 한다.
+window.addEventListener("focus", () => {
+  if (!document.activeElement || document.activeElement === document.body) {
+    scrollContainer.focus({ preventScroll: true });
+  }
 });
 
 // ── 페이지 렌더링 ──
@@ -1380,6 +1434,7 @@ function toUint8Array(data: unknown): Uint8Array {
 function releaseRenderedDocument(): void {
   for (let pageNum = 0; pageNum < pageInfos.length; pageNum++) releasePage(pageNum);
   pageInfos = [];
+  pageText.clear();
   scrollContent.innerHTML = "";
   thumbObserver?.disconnect();
   const thumbPanel = navPanels.get("thumb");

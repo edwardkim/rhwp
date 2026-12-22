@@ -262,7 +262,13 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
       gap: 12px;
       padding: 12px 0;
     }
+    #scroll-container:focus { outline: none; }
+    #scroll-container:focus-visible {
+      outline: 1px solid var(--vscode-focusBorder, #007acc);
+      outline-offset: -1px;
+    }
     #scroll-content {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -606,7 +612,7 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
       </div>
     </div>
     <div id="nav-resizer" role="separator" aria-orientation="vertical" aria-label="사이드바 너비 조절" tabindex="0"></div>
-    <div id="scroll-container" data-wasm-uri="${wasmUri}" data-canvaskit-font-uri="${canvasKitDefaultFontUri}" data-canvaskit-fonts-base-uri="${fontsBase}"><div id="scroll-content"></div></div>
+    <div id="scroll-container" role="region" aria-label="문서 내용" tabindex="0" data-wasm-uri="${wasmUri}" data-canvaskit-font-uri="${canvasKitDefaultFontUri}" data-canvaskit-fonts-base-uri="${fontsBase}"><div id="scroll-content"></div></div>
     <button id="nav-reopen" title="\uc0ac\uc774\ub4dc\ubc14 \uc5f4\uae30">\u25b6</button>
   </div>
   <div id="status-bar">
