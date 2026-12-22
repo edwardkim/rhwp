@@ -8,6 +8,8 @@
 //! 직접 입력한 프라임과 prime 명령 모두 같은 전진 폭을 더하고 다음 어절은 다음 줄로 넘어간다.
 #![cfg(not(target_arch = "wasm32"))]
 
+use rhwp::model::control::Control;
+use rhwp::renderer::equation::layout::LayoutBox;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::DocumentCore;
 
@@ -83,4 +85,96 @@ fn literal_and_command_primes_keep_the_same_advance_before_the_word_wrap() {
         equations(target[2]).iter().map(|v| v.0).collect::<Vec<_>>(),
         ["rm E", "rmF"]
     );
+}
+
+/// 빈 문서에 수식 하나를 넣고 최종 렌더 트리의 수식 상자를 돌려준다.
+/// `implicit`이면 글꼴·버전 문자열이 생략된 구형 HWP5 수식으로 바꾼다.
+fn inserted(script: &str, size: u32, implicit: bool) -> LayoutBox {
+    fn find(node: &RenderNode) -> Option<LayoutBox> {
+        if let RenderNodeType::Equation(eq) = &node.node_type {
+            return Some((*eq.layout_box).clone());
+        }
+        node.children.iter().find_map(find)
+    }
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_equation_native(0, 0, 0, script, size, 0)
+        .unwrap();
+    if implicit {
+        let mut document = core.document().clone();
+        let equation = document.sections[0].paragraphs[0]
+            .controls
+            .iter_mut()
+            .find_map(|control| match control {
+                Control::Equation(equation) => Some(equation),
+                _ => None,
+            })
+            .expect("삽입한 수식");
+        equation.implicit_legacy_font = true;
+        equation.font_name.clear();
+        equation.version_info.clear();
+        core.set_document(document);
+    }
+    find(&core.build_page_render_tree(0).unwrap().root).expect("삽입한 수식의 배치 상자")
+}
+
+/// 프라임이 겹치거나 비ASCII 글자·첨자에 붙어 한 토큰이 되어도 명령과 같은 상자를 쓴다.
+#[test]
+fn joined_literal_primes_use_the_command_advance() {
+    for size in [900, 1000] {
+        for (literal, command) in [
+            ("f′′", "f prime prime"),
+            ("rmD′′", "rm D prime prime"),
+            ("α′", "alpha prime"),
+            ("가′", "가 prime"),
+            ("D^′", "D^prime"),
+        ] {
+            let literal_box = inserted(literal, size, false);
+            let command_box = inserted(command, size, false);
+            assert!(literal_box.width > 0.0);
+            assert!(
+                (literal_box.width - command_box.width).abs() < 0.01,
+                "{size}HU {literal}: {} != {command}: {}",
+                literal_box.width,
+                command_box.width
+            );
+        }
+    }
+}
+
+/// 프라임을 기호로 나누어도 앞뒤 첨자는 붙은 글자 전체를 소유한다.
+#[test]
+fn joined_literal_primes_keep_their_script_owner() {
+    for (literal, grouped) in [
+        ("x^α′", "x^{alpha prime}"),
+        ("α′^2", "{alpha prime}^2"),
+        ("α′_2", "{alpha prime}_2"),
+    ] {
+        let literal_box = inserted(literal, 1000, false);
+        let grouped_box = inserted(grouped, 1000, false);
+        for (actual, expected) in [
+            (literal_box.width, grouped_box.width),
+            (literal_box.height, grouped_box.height),
+            (literal_box.baseline, grouped_box.baseline),
+        ] {
+            assert!(
+                (actual - expected).abs() < 0.01,
+                "{literal}: {actual} != {grouped}: {expected}"
+            );
+        }
+    }
+}
+
+/// 구형 글꼴 수식은 프라임을 일반 글자로 읽어 원래의 구형 글줄 높이를 유지한다.
+#[test]
+fn implicit_legacy_primes_stay_on_the_legacy_line() {
+    let line = inserted("x", 1000, true).height;
+    assert!(line > inserted("x", 1000, false).font_size);
+    for script in ["x′", "x′′", "가′"] {
+        let height = inserted(script, 1000, true).height;
+        assert!(
+            height >= line - 0.01,
+            "{script}: {height}px가 구형 글줄 {line}px보다 낮다"
+        );
+    }
 }
