@@ -1574,6 +1574,18 @@ pub(crate) fn tac_column_top_stored_vpos_px(
     (vpos_px <= spacing_before + 0.5).then_some(vpos_px)
 }
 
+/// 앞 문단의 글자처럼 취급 표를 잇는 이 표가 자기 문단의 앞 간격을 직접 더하는가.
+/// 같은 문단의 뒤 표는 줄 전진이 이미 간격을 담으므로 첫 컨트롤만 해당한다.
+fn following_tac_table_owns_spacing_before(para: &Paragraph, control_index: usize) -> bool {
+    control_index == 0
+        && matches!(
+            para.controls.get(control_index),
+            Some(Control::Table(table)) if table.common.treat_as_char
+                && matches!(table.common.text_wrap, TextWrap::TopAndBottom)
+        )
+        && !para_has_non_whitespace_text(para)
+}
+
 pub(crate) fn para_has_non_whitespace_text(para: &Paragraph) -> bool {
     para.text
         .chars()
@@ -11084,9 +11096,23 @@ impl LayoutEngine {
                             ..
                         } = item
                         {
+                            let previous = paragraphs.get(*para_index)?;
+                            let after = styles
+                                .para_styles
+                                .get(previous.para_shape_id as usize)?
+                                .spacing_after;
+                            let before = styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)?
+                                .spacing_before;
+                            // 앞 간격을 표 배치가 더하지 않는 모양은 저장 원점을 재현하지 못한다.
+                            if before > 0.0 && !following_tac_table_owns_spacing_before(para, *next)
+                            {
+                                return None;
+                            }
                             // 저장 글줄이 확인한 표 사이의 음수 전진을 그대로 소비한다.
                             return super::height_cursor::stored_inline_table_boundary(
-                                paragraphs.get(*para_index)?,
+                                previous,
                                 *control_index,
                                 para,
                                 *next,
@@ -11094,6 +11120,8 @@ impl LayoutEngine {
                                     hcursor.min_flow_floor - y_before_vpos_adjust,
                                     self.dpi,
                                 ),
+                                super::px_to_hwpunit(after, self.dpi),
+                                super::px_to_hwpunit(before, self.dpi),
                             )
                             .then_some(());
                         }
@@ -18896,17 +18924,11 @@ impl LayoutEngine {
                         // 간격을 둔다(한글문서파일형식 25쪽 pi=166→167: 5438 + 15368 + 600 + 500 =
                         // 21906). 조판은 이 간격을 이미 전진에 넣으므로 배치만 빠뜨려 표마다
                         // 6.67px 씩 위로 누적됐다.
-                        if control_index == 0
-                            && !is_column_top
+                        if !is_column_top
                             && (self.profile.get().hwpx_stored_layout()
                                 || self.profile.get().hwp5_stored_pagination_layout()
                                 || crate::renderer::para_has_no_stored_line_segs(para))
-                            && t.common.treat_as_char
-                            && matches!(
-                                t.common.text_wrap,
-                                crate::model::shape::TextWrap::TopAndBottom
-                            )
-                            && !para_has_non_whitespace_text(para)
+                            && following_tac_table_owns_spacing_before(para, control_index)
                         {
                             let spacing_before = styles
                                 .para_styles
