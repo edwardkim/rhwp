@@ -456,6 +456,17 @@ pub fn para_line_wrap_str(attr2: u32) -> &'static str {
     }
 }
 
+impl ParaShape {
+    /// 편집으로 줄 간격이 달라지면 원본 HwpUnitChar 분기의 단위를 새 값에 상속하지 않는다.
+    pub(crate) fn set_line_spacing(&mut self, value: i32, kind: LineSpacingType) {
+        if self.line_spacing != value || self.line_spacing_type != kind {
+            self.hwpx_case_line_spacing_char = false;
+            self.line_spacing = value;
+            self.line_spacing_type = kind;
+        }
+    }
+}
+
 /// ParaShape 비교: raw_data 필드 제외 (라운드트립용 원본 바이트는 논리적 동일성과 무관)
 impl PartialEq for ParaShape {
     fn eq(&self, other: &Self) -> bool {
@@ -1296,15 +1307,10 @@ impl ParaShapeMods {
         if let Some(v) = self.alignment {
             ps.alignment = v;
         }
-        if let Some(v) = self.line_spacing {
-            ps.line_spacing = v;
-        }
-        if let Some(v) = self.line_spacing_type {
-            ps.line_spacing_type = v;
-        }
-        if ps.line_spacing != base.line_spacing || ps.line_spacing_type != base.line_spacing_type {
-            ps.hwpx_case_line_spacing_char = false;
-        }
+        ps.set_line_spacing(
+            self.line_spacing.unwrap_or(base.line_spacing),
+            self.line_spacing_type.unwrap_or(base.line_spacing_type),
+        );
         if let Some(v) = self.indent {
             ps.indent = v;
         }

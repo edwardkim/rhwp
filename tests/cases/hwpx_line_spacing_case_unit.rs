@@ -1,8 +1,9 @@
 //! 고정형·관계형 회귀. 문서 #1295의 분기별 고정 줄 간격과 #1281의 탭 위치 단위와 홀수 정밀도를 확인한다.
-//! 주석 갱신 2026-12-22T12:40:42+09:00. 직전 변경 2026-12-22T10:28:38+09:00 48431be9a53379cf9ef4571367893c1e9f8f479d.
+//! 주석 갱신 2026-12-22T14:17:42+09:00. 직전 변경 2026-12-22T13:17:40+09:00 974cb054cb758e9245b10d25f6472664f0ba5e6e.
 //! 2026-12-22 원본 20556445·21364165의 탭 정의 4는 case 200 CHAR와 default 401을 포함한 다섯 쌍이다.
 //! 2026-12-22 통영시 21914167의 원본 header.xml에서 문단 모양 34~37의 case는
 //! 390 CHAR, default는 781 HWPUNIT이다. XML 저장 계약만 검사하며 화면 줄 높이를 고정하지 않는다.
+//! HTML 붙여넣기 때 정렬이 바뀐 문단과 줄 간격을 지정한 문단의 단위를 재열기 후 구분한다.
 
 use rhwp::model::style::{LineSpacingType, ParaShape, ParaShapeMods};
 use rhwp::parser::hwpx::header::parse_hwpx_header;
@@ -189,6 +190,50 @@ fn editing_the_original_forms_preserves_all_branch_units_twice() {
                 "검증".repeat(pass),
                 "{file} {pass}"
             );
+        }
+    }
+}
+
+#[test]
+fn html_line_height_replaces_only_the_inherited_spacing_unit() {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.document_mut().doc_info.para_shapes[0] = spacing("CHAR");
+    core.paste_html_native(
+        0,
+        0,
+        0,
+        r#"<p>앞</p><p style="text-align:center">정렬</p><p style="line-height:200%">비율</p><p style="line-height:20px">고정</p><p>뒤</p>"#,
+    )
+    .unwrap();
+
+    for _ in 0..2 {
+        let bytes = core.export_hwpx_native().unwrap();
+        let xml = header_xml(&bytes);
+        let tree = roxmltree::Document::parse(&xml).unwrap();
+        core = DocumentCore::from_bytes(&bytes).unwrap();
+        let paragraphs = &core.document().sections[0].paragraphs;
+        for (text, kind, unit) in [
+            ("정렬", "FIXED", "CHAR"),
+            ("비율", "PERCENT", "HWPUNIT"),
+            ("고정", "FIXED", "HWPUNIT"),
+        ] {
+            let para = paragraphs.iter().find(|p| p.text == text).unwrap();
+            let id = para.para_shape_id.to_string();
+            let owner = tree
+                .descendants()
+                .find(|node| {
+                    node.has_tag_name("paraPr") && node.attribute("id") == Some(id.as_str())
+                })
+                .unwrap();
+            let item = owner
+                .descendants()
+                .find(|node| {
+                    node.has_tag_name("lineSpacing") && node.parent().unwrap().has_tag_name("case")
+                })
+                .unwrap();
+            assert_eq!(item.attribute("type"), Some(kind), "{text}");
+            assert_eq!(item.attribute("unit"), Some(unit), "{text}");
         }
     }
 }
