@@ -3634,11 +3634,16 @@ impl DocumentCore {
             }
             // 화면에 쓰던 유효한 쪽이 있으면 그 조각을 읽는다. 조회를 위해
             // 새 쪽을 만들거나 후보 순서를 바꾸지 않는다. 캐시 대여는 탐색 전에 끝낸다.
-            let cached = self
-                .page_tree_cache
-                .borrow()
-                .get(page_num as usize)
-                .cloned();
+            // 일괄 편집 중에는 쪽 나누기와 캐시 무효화가 끝날 때까지 미뤄지므로 편집 전
+            // 쪽이 남아 있다. 이때는 고친 셀을 읽는 부분 조판 경로를 쓴다.
+            let cached = (!self.batch_mode)
+                .then(|| {
+                    self.page_tree_cache
+                        .borrow()
+                        .get(page_num as usize)
+                        .cloned()
+                })
+                .flatten();
             if let Some(tree) = cached {
                 let paragraph = self.get_cell_paragraph_ref(
                     section_idx,
