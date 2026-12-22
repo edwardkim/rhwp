@@ -83,7 +83,7 @@ impl EqParser {
             }
             TokenType::LBrace => {
                 let group = self.parse_group();
-                self.try_parse_scripts(group)
+                self.try_parse_group_scripts(group)
             }
             TokenType::LParen => {
                 // #1305: `(...)` 뒤에 첨자가 오면 Paren 그룹으로 묶어 첨자를 결합한다
