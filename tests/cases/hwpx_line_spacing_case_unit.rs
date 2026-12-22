@@ -1,13 +1,24 @@
 //! 고정형·관계형 회귀. 문서 #1295의 분기별 고정 줄 간격과 #1281의 탭 위치 단위와 홀수 정밀도를 확인한다.
-//! 주석 갱신 2026-12-22T03:28:43+09:00. 직전 변경 2026-12-22T02:23:05+09:00 b355c560183d17435b4db5c911a4dfac9aaa0165.
+//! 주석 갱신 2026-12-22T12:40:42+09:00. 직전 변경 2026-12-22T10:28:38+09:00 48431be9a53379cf9ef4571367893c1e9f8f479d.
 //! 2026-12-22 원본 20556445·21364165의 탭 정의 4는 case 200 CHAR와 default 401을 포함한 다섯 쌍이다.
 //! 2026-12-22 통영시 21914167의 원본 header.xml에서 문단 모양 34~37의 case는
-//! 390 CHAR, default는 781 HWPUNIT다. XML 저장 계약만 검사하며 화면 줄 높이를 고정하지 않는다.
+//! 390 CHAR, default는 781 HWPUNIT이다. XML 저장 계약만 검사하며 화면 줄 높이를 고정하지 않는다.
 
 use rhwp::model::style::{LineSpacingType, ParaShape, ParaShapeMods};
 use rhwp::parser::hwpx::header::parse_hwpx_header;
 use rhwp::DocumentCore;
 use std::io::Read;
+
+fn header_xml(bytes: &[u8]) -> String {
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    let mut xml = String::new();
+    archive
+        .by_name("Contents/header.xml")
+        .unwrap()
+        .read_to_string(&mut xml)
+        .unwrap();
+    xml
+}
 
 fn spacing(unit: &str) -> ParaShape {
     let xml = format!(
@@ -29,13 +40,7 @@ fn check_units(shape: ParaShape, expected: [(&str, &str); 2]) {
     core.document_mut().doc_info.para_shapes[0] = shape;
     for _ in 0..2 {
         let bytes = core.export_hwpx_native().unwrap();
-        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
-        let mut saved = String::new();
-        archive
-            .by_name("Contents/header.xml")
-            .unwrap()
-            .read_to_string(&mut saved)
-            .unwrap();
+        let saved = header_xml(&bytes);
         let tree = roxmltree::Document::parse(&saved).unwrap();
         let para = tree
             .descendants()
@@ -108,13 +113,7 @@ fn mixed_tab_units_follow_each_item_and_keep_odd_default_positions() {
             [401, 801]
         );
         let bytes = core.export_hwpx_native().unwrap();
-        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
-        let mut saved = String::new();
-        archive
-            .by_name("Contents/header.xml")
-            .unwrap()
-            .read_to_string(&mut saved)
-            .unwrap();
+        let saved = header_xml(&bytes);
         let tree = roxmltree::Document::parse(&saved).unwrap();
         let items = tree
             .descendants()
@@ -139,5 +138,57 @@ fn mixed_tab_units_follow_each_item_and_keep_odd_default_positions() {
             ]
         );
         core = DocumentCore::from_bytes(&bytes).unwrap();
+    }
+}
+
+/// 저장기의 모델 변환을 거치지 않고 원본 XML의 정의 ID와 분기별 순서로 대조한다.
+fn unit_rows(bytes: &[u8], property: &str) -> Vec<(String, String, String, Option<String>)> {
+    let (owner, value) = match property {
+        "lineSpacing" => ("paraPr", "value"),
+        "tabItem" => ("tabPr", "pos"),
+        _ => unreachable!(),
+    };
+    let xml = header_xml(bytes);
+    let tree = roxmltree::Document::parse(&xml).unwrap();
+    tree.descendants()
+        .filter(|node| node.has_tag_name(property))
+        .map(|node| {
+            let definition = node.ancestors().find(|p| p.has_tag_name(owner)).unwrap();
+            (
+                definition.attribute("id").unwrap().to_owned(),
+                node.parent().unwrap().tag_name().name().to_owned(),
+                node.attribute(value).unwrap().to_owned(),
+                node.attribute("unit").map(str::to_owned),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn editing_the_original_forms_preserves_all_branch_units_twice() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples");
+    for (file, property, count) in [
+        ("docs1295/21914167.hwpx", "lineSpacing", 196),
+        ("docs1281/20556445.hwpx", "tabItem", 182),
+        ("docs1281/21364165.hwpx", "tabItem", 182),
+    ] {
+        let source = std::fs::read(root.join(file)).unwrap();
+        let original = unit_rows(&source, property);
+        assert_eq!(original.len(), count, "{file}");
+        assert!(original
+            .iter()
+            .any(|(_, branch, _, unit)| { branch == "case" && unit.as_deref() == Some("CHAR") }));
+        let mut core = DocumentCore::from_bytes(&source).unwrap();
+        for pass in 1..=2 {
+            core.insert_text_native(0, 0, 0, "검증").unwrap();
+            let bytes = core.export_hwpx_native().unwrap();
+            assert_eq!(unit_rows(&bytes, property), original, "{file} {pass}");
+            core = DocumentCore::from_bytes(&bytes).unwrap();
+            assert_eq!(
+                core.get_text_range_native(0, 0, 0, pass * 2).unwrap(),
+                "검증".repeat(pass),
+                "{file} {pass}"
+            );
+        }
     }
 }
