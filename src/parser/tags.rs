@@ -350,8 +350,41 @@ pub fn plane15_to_hancom_symbol(cp: u32) -> Option<u16> {
     HANCOM_SYMBOL_BMP_TO_PLANE15.contains(&unit).then_some(unit)
 }
 
+// 한글 2024에서 2620875·3203509·103674를 HWP로 저장하면 세 종류 모두
+// %unk이고, 다시 HWPX로 저장하면 명령 이름에 따라 원래 종류가 복원된다.
+// %unk만으로는 종류를 알 수 없으므로 양방향 ID 표와 분리한다.
+const REVISION_COMMANDS: &[(&str, &str, u32)] = &[
+    (
+        "$RevisionAttach",
+        "PROOFREADING_MARKS_ATTACH",
+        ctrl_id(b"%%*a"),
+    ),
+    ("$RevisionSign", "PROOFREADING_MARKS_SIGN", ctrl_id(b"%sig")),
+    ("$RevisionLine", "PROOFREADING_MARKS_LINE", ctrl_id(b"%%*L")),
+];
+
+/// 한글 2024의 PARA_TEXT 시작 표식은 HWPX fieldid와 같고 CTRL_HEADER는 %unk이다.
+pub fn revision_marker(command: &str) -> Option<u32> {
+    revision_by_command(command).map(|(_, id)| id)
+}
+
+pub fn is_revision_marker(id: u32) -> bool {
+    REVISION_COMMANDS.iter().any(|entry| entry.2 == id)
+}
+
+fn revision_by_command(command: &str) -> Option<(&'static str, u32)> {
+    let (key, _) = command.split_once([';', '?'])?;
+    REVISION_COMMANDS
+        .iter()
+        .find(|(cmd, _, _)| *cmd == key)
+        .map(|&(_, name, id)| (name, id))
+}
+
 /// 필드 command → OWPML `type` 문자열 (표에 없으면 `None`).
 pub fn owpml_field_type_by_command(command: &str) -> Option<&'static str> {
+    if let Some((name, _)) = revision_by_command(command) {
+        return Some(name);
+    }
     OWPML_FIELD_TYPE_BY_COMMAND
         .iter()
         .find(|(prefix, _)| command.starts_with(prefix))
@@ -360,6 +393,12 @@ pub fn owpml_field_type_by_command(command: &str) -> Option<&'static str> {
 
 /// OWPML `type` 문자열 → HWP5 필드 ctrl_id (표에 없으면 `None`).
 pub fn owpml_extra_field_ctrl_id(type_str: &str) -> Option<u32> {
+    if REVISION_COMMANDS
+        .iter()
+        .any(|(_, name, _)| *name == type_str)
+    {
+        return Some(FIELD_UNKNOWN);
+    }
     OWPML_EXTRA_FIELD_TYPES
         .iter()
         .find(|(name, _)| *name == type_str)
