@@ -29,8 +29,8 @@ const BAR_SUP_FRAMES: [[u32; 5]; 14] = [
 
 fn bar_sup_metrics(fs: f64, radical: bool, dpi: f64) -> Option<(f64, f64)> {
     let hu = super::font_frame_metrics::base_unit_at_dpi(fs, dpi);
-    let row = BAR_SUP_FRAMES.iter().find(|row| row[0] == hu);
-    if row.is_none() && hu == 2200 && !radical {
+    let measured = measured_bar_sup_metrics(hu, radical, dpi);
+    if measured.is_none() && hu == 2200 && !radical {
         // 독립 22pt 근호·윗줄 위첨자 대조에서 본체 높이는 단일 위첨자에
         // 윗줄의 추가 논리 띠를 더한 값이다. 사설 글리프나 화면 좌표를 쓰지 않는다.
         let (sup_height, sup_baseline) = super::font_frame_metrics::superscript_at_dpi(fs, dpi)?;
@@ -41,7 +41,11 @@ fn bar_sup_metrics(fs: f64, radical: bool, dpi: f64) -> Option<(f64, f64)> {
         let percent = ((sup_baseline + extra) / height * 100.0).round();
         return Some((height, height * percent / 100.0));
     }
-    let row = row?;
+    measured
+}
+
+fn measured_bar_sup_metrics(hu: u32, radical: bool, dpi: f64) -> Option<(f64, f64)> {
+    let row = BAR_SUP_FRAMES.iter().find(|row| row[0] == hu)?;
     let index = if radical { 3 } else { 1 };
     let height = crate::renderer::hwpunit_to_px(row[index] as i32, dpi);
     Some((height, height * f64::from(row[index + 1]) / 100.0))
@@ -78,6 +82,29 @@ fn vector_inner_sup_metrics(fs: f64, dpi: f64) -> Option<(f64, f64)> {
     Some((height, height * f64::from(row[2]) / 100.0))
 }
 
+/// 마지막 윗줄의 첨자는 앞 항까지 포함하는 그룹에 붙기도 한다.
+/// 앞 항도 같은 기준선의 윗줄 위첨자이면 두 첨자는 같은 세로 공간을 쓴다.
+/// 원본 그룹을 다시 묶거나 이미 지수가 있는 항에 지수를 겹치지 않는다.
+fn bar_sup_base(value: &LayoutBox, fs: f64) -> bool {
+    match &value.kind {
+        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+            bar_sup_base(body, fs)
+        }
+        LayoutKind::Row(items) => items.split_last().is_some_and(|(last, prefix)| {
+            bar_font_line(last, fs)
+                && horizontal_row(value, items)
+                && (prefix.is_empty() || bar_sup_row(prefix, fs) == Some(true))
+        }),
+        _ => bar_font_line(value, fs),
+    }
+}
+
+fn bar_sup_row(items: &[LayoutBox], fs: f64) -> Option<bool> {
+    items.iter().try_fold(false, |has_sup, item| {
+        Some(has_sup | bar_sup_radical_body(item, fs)?)
+    })
+}
+
 /// 일반 글자와 윗줄의 단일 위첨자로 구성한 피근호식만 수용한다.
 /// 중첩 근호·분수·아래첨자·근 지수·별도 크기 변경을 같은 프레임으로 접지 않는다.
 fn bar_sup_radical_body(value: &LayoutBox, fs: f64) -> Option<bool> {
@@ -86,16 +113,14 @@ fn bar_sup_radical_body(value: &LayoutBox, fs: f64) -> Option<bool> {
     }
     match &value.kind {
         LayoutKind::Superscript { base, sup }
-            if bar_font_line(base, fs) && font_line(sup, sup.font_size) =>
+            if bar_sup_base(base, fs) && font_line(sup, sup.font_size) =>
         {
             Some(true)
         }
         LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
             bar_sup_radical_body(body, fs)
         }
-        LayoutKind::Row(items) => items.iter().try_fold(false, |has_sup, item| {
-            Some(has_sup | bar_sup_radical_body(item, fs)?)
-        }),
+        LayoutKind::Row(items) if horizontal_row(value, items) => bar_sup_row(items, fs),
         _ => None,
     }
 }
@@ -189,19 +214,26 @@ pub(super) fn superscript_shift(
     }
     // 근호의 추가 상단 띠도 원본 글줄 기준선 위의 첨자 공간이다.
     // 아래첨자와 같은 인증을 사용하며 복합 본체를 일반 글줄로 접지 않는다.
-    let extension = if font_line(base, fs) {
+    let barred = bar_sup_base(base, fs);
+    let extension = if barred || font_line(base, fs) {
         0.0
     } else {
         super::fraction_sup_frame::line_extension(base, fs, dpi)?
     };
+    let hu = super::font_frame_metrics::base_unit_at_dpi(fs, dpi);
     if !font_line(sup, sup.font_size)
         || (sup.font_size - fs * 0.68).abs() > f64::EPSILON * fs * 4.0
-        || (super::font_frame_metrics::base_unit_at_dpi(fs, dpi) == 2200
-            && (contains_prime(base) || contains_prime(sup)))
+        || (hu == 2200 && (contains_prime(base) || contains_prime(sup)))
     {
         return None;
     }
-    let (sup_height, _) = super::font_frame_metrics::superscript_at_dpi(fs, dpi)?;
+    // 윗줄 위첨자의 독립 논리 높이에 이미 윗줄 띠가 포함되어 있다.
+    // 저장용으로만 유도한 프레임은 표시 기준선 이동량의 근거로 쓰지 않는다.
+    let (sup_height, _) = if barred {
+        measured_bar_sup_metrics(hu, false, dpi)?
+    } else {
+        super::font_frame_metrics::superscript_at_dpi(fs, dpi)?
+    };
     let (line_height, line_baseline) = super::font_frame_metrics::line_at_dpi(fs, dpi)?;
     let shift = sup_height - line_height + line_baseline * (1.0 - sup.font_size / fs) + extension;
     Some(shift)
