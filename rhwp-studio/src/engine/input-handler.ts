@@ -3976,8 +3976,13 @@ export class InputHandler {
   private consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
     const effects = this.rawTextMutationEffects.consume();
     if (!characterFormatApplied) return this.prepareTextMutationBeforeCursor(effects);
+    // 글자 모양은 원문 치환 뒤에 적용된다. 치환 때 받은 캐럿과 조합 시작의 상자는
+    // 이전 글꼴의 기준선과 크기이므로 버리고 새 조판에서 다시 읽는다. 다시 그릴 범위도
+    // 이전 줄 높이라 커진 글자가 잘리므로 쪽 전체를 그린다.
     return this.prepareTextMutationBeforeCursor(
-      effects.affectedPageIndex !== undefined ? IMMEDIATE_TEXT_MUTATION_EFFECTS : { ...effects, bodyParagraph: undefined },
+      effects.affectedPageIndex !== undefined
+        ? IMMEDIATE_TEXT_MUTATION_EFFECTS
+        : { ...effects, bodyParagraph: undefined, focusedCursorGeometry: undefined, focusedPagePatch: undefined },
     );
   }
 
