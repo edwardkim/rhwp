@@ -4972,7 +4972,7 @@ impl LayoutEngine {
         indices.into_iter().map(move |index| &table.cells[index])
     }
 
-    fn spanning_cells<'a>(
+    pub(crate) fn spanning_cells<'a>(
         &self,
         table: &'a crate::model::table::Table,
     ) -> impl Iterator<Item = &'a crate::model::table::Cell> {

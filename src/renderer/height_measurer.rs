@@ -7676,19 +7676,13 @@ impl MeasuredTable {
     /// 행의 모든 셀이 단일 줄(≤1)이면 분할 불가 (이미지 셀).
     /// 2줄 이상의 셀이 하나라도 있으면 분할 가능 (텍스트 셀).
     pub fn is_row_splittable(&self, row: usize) -> bool {
-        let cells_in_row: Vec<&MeasuredCell> = self
-            .cells
-            .iter()
-            .filter(|c| c.row == row && c.row_span == 1)
-            .collect();
-        if cells_in_row.is_empty() {
-            return false;
-        }
         // [Task #1073] 다줄 셀 또는 per-중첩행 분해 가능한 중첩 표 셀(2행 이상)이면 분할 가능.
-        cells_in_row.iter().any(|c| {
-            c.line_heights.len() > 1
-                || c.nested_split_row_count > 1
-                || c.deferrable_top_and_bottom_picture
+        self.cells.iter().any(|c| {
+            c.row == row
+                && c.row_span == 1
+                && (c.line_heights.len() > 1
+                    || c.nested_split_row_count > 1
+                    || c.deferrable_top_and_bottom_picture)
         })
     }
 

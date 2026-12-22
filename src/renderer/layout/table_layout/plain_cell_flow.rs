@@ -112,7 +112,7 @@ impl super::LayoutEngine {
         row_heights: &[f64],
         styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     ) -> bool {
-        table.cells.iter().any(|cell| {
+        self.spanning_cells(table).any(|cell| {
             if usize::from(cell.row) > row
                 || usize::from(cell.row) + usize::from(cell.row_span) <= row + 1
                 || cell.height >= 0x8000_0000

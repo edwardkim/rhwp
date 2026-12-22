@@ -3138,9 +3138,8 @@ impl LayoutEngine {
             .render_normalization
             .borrow()
             .row_frame_reflowed(table, row)
-            && table.cells.iter().any(|cell| {
-                usize::from(cell.row) == row
-                    && self.original_stored_text_frame_cell(cell, table, styles)
+            && self.cells_starting_on_row(table, row).any(|cell| {
+                self.original_stored_text_frame_cell(cell, table, styles)
                     && stored_plain_text_cell_has_frame_reset(cell, styles, self.dpi)
             })
     }
@@ -8546,9 +8545,9 @@ impl LayoutEngine {
         let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
         // 분할 표의 내부 행은 앞뒤 컷에 걸리지 않는다. 온전한 셀의 그림 문단도
         // 이 셀의 정렬 높이를 계산한 것과 같은 재조판 프레임으로 그린다.
-        let reflow_picture_frame = (row_filter.is_none_or(|(start, end)| {
-            r > start && r + usize::from(cell.row_span) < end
-        }) && !single_row_fragment)
+        let reflow_picture_frame = (row_filter
+            .is_none_or(|(start, end)| r > start && r + usize::from(cell.row_span) < end)
+            && !single_row_fragment)
             .then(|| {
                 crate::renderer::float_placement::reflow_picture_cell_frame(
                     cell,
@@ -13215,9 +13214,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .filter(|frame| {
                     hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5
                 });
-            let reflow_picture_frame = (row_filter.is_none_or(|(start, end)| {
-                r > start && r + usize::from(cell.row_span) < end
-            }) && !single_row_fragment)
+            let reflow_picture_frame = (row_filter
+                .is_none_or(|(start, end)| r > start && r + usize::from(cell.row_span) < end)
+                && !single_row_fragment)
                 .then(|| {
                     crate::renderer::float_placement::reflow_picture_cell_frame(
                         cell,
@@ -19675,7 +19674,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 .filter(|cell| cell.row as usize == ri && cell.row_span == 1)
                                 .collect();
                             row_cells.sort_by_key(|cell| cell.col);
-                            let prior_span = Self::row_has_prior_rowspan_cover(nt, ri);
+                            let prior_span = self.row_has_prior_rowspan_cover(nt, ri);
                             let starts_span = nt
                                 .cells
                                 .iter()
@@ -26785,18 +26784,14 @@ content_cell_y + pad_top + match cell.vertical_align {
         // already recorded by HWPX cell measurement, including equal origins.
         let use_measured_page_reset =
             mode == StoredPlainRestartCut::PageCapacity && self.profile.get().hwpx_stored_layout();
-        let mut cells: Vec<_> = table
-            .cells
-            .iter()
-            // RowCut indices enumerate ordinary cells. Spanning owners have
-            // their own continuation cuts and cannot invalidate this stream.
-            .filter(|cell| cell.row as usize == row && cell.row_span == 1)
-            .collect();
-        cells.sort_by_key(|cell| cell.col);
+        // RowCut indices enumerate ordinary cells in stable column order.
+        // Spanning owners retain their own continuation cuts.
+        let cells = self.indexed_row_cut_cell_order(table, row);
         let mut cut = Vec::new();
         let mut resumed = false;
         let mut confirmed_source_boundary = !source_owned;
-        for cell in cells {
+        for index in cells {
+            let cell = &table.cells[index];
             if cell.row_span != 1
                 || cell.paragraphs.iter().any(|para| {
                     !crate::renderer::cell_paragraph_has_only_text_metadata(para)
@@ -27494,7 +27489,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             && !native_hwp5_single_cell_topbottom_cross_para_reset;
         let allow_midpage_reset_absorb =
             self.profile.get().hwpx_stored_layout() || row_has_top_and_bottom_flow;
-        let rewind_internal_hard_break_orphan = Self::row_has_prior_rowspan_cover(table, row);
+        let rewind_internal_hard_break_orphan = self.row_has_prior_rowspan_cover(table, row);
         let rowbreak_atomic_non_inline_entry = matches!(
             table.layout_page_break(),
             crate::model::table::TablePageBreak::RowBreak
@@ -29506,8 +29501,8 @@ content_cell_y + pad_top + match cell.vertical_align {
         true
     }
 
-    fn row_has_prior_rowspan_cover(table: &crate::model::table::Table, row: usize) -> bool {
-        table.cells.iter().any(|cell| {
+    fn row_has_prior_rowspan_cover(&self, table: &crate::model::table::Table, row: usize) -> bool {
+        self.spanning_cells(table).any(|cell| {
             let start = cell.row as usize;
             let end = start + (cell.row_span as usize).max(1);
             cell.row_span > 1 && start < row && row < end
@@ -32594,7 +32589,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             if r >= row_count {
                 continue;
             }
-            let rowspan_touched = table.cells.iter().any(|cell| {
+            let rowspan_touched = self.spanning_cells(table).any(|cell| {
                 cell.row_span > 1
                     && usize::from(cell.row) <= r
                     && r < usize::from(cell.row) + usize::from(cell.row_span)
@@ -32605,10 +32600,9 @@ content_cell_y + pad_top + match cell.vertical_align {
             // (resolve_row_heights) 유지. 단 RowBreak 의 큰 rowspan 블록 내부
             // 행을 typeset 이 per-row cut 으로 분할한 split boundary 에서는
             // 렌더러도 같은 cut 높이를 적용해야 한다.
-            let has_single_row_cells = table
-                .cells
-                .iter()
-                .any(|c| c.row as usize == r && c.row_span == 1);
+            let has_single_row_cells = self
+                .cells_starting_on_row(table, r)
+                .any(|c| c.row_span == 1);
             if rowspan_touched && su.is_empty() && eu.is_empty() && !has_single_row_cells {
                 continue;
             }
@@ -32936,7 +32930,7 @@ content_cell_y + pad_top + match cell.vertical_align {
     ) -> Option<f64> {
         // 병합 밴드의 일반 셀 내용이 모두 끝났으면 기존 밴드가 행을 닫는다.
         // 미소비 유닛이 있는 실제 분할만 독립 셀의 최소 높이를 이어받는다.
-        if Self::row_has_prior_rowspan_cover(table, row)
+        if self.row_has_prior_rowspan_cover(table, row)
             && accepted_cut.is_some_and(|cut| {
                 cut.is_empty()
                     || self
@@ -32952,10 +32946,8 @@ content_cell_y + pad_top + match cell.vertical_align {
         {
             return None;
         }
-        table
-            .cells
-            .iter()
-            .filter(|cell| cell.row as usize == row && cell.row_span == 1)
+        self.cells_starting_on_row(table, row)
+            .filter(|cell| cell.row_span == 1)
             .filter(|cell| {
                 cell.height < 0x8000_0000
                     && Self::cell_has_plain_reflow_paragraphs(

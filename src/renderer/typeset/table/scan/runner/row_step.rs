@@ -341,9 +341,8 @@ impl TypesetEngine {
                     // 행의 일반 칸 내용은 이 쪽에 다 들고, 남은 띠는 다음 조각이 같은 행에서
                     // 잇는다(한/글 2020: 자영업 생태계 보고서 부록 1 표 행 84~85 걸침 칸 4줄 중
                     // 3줄은 113쪽, `ls[3]` 되감김 뒤 「명시」는 114쪽 행 85 이어진 조각).
-                    let span_tail_records_page_reset = table
-                        .cells
-                        .iter()
+                    let span_tail_records_page_reset = layout_engine
+                        .spanning_cells(table)
                         .filter(|cell| {
                             cell.row_span > 1
                                 && (cell.row as usize) < r
@@ -382,10 +381,9 @@ impl TypesetEngine {
                         && row_start_cut.is_empty()
                         // 이 행에서 닫히는 칸의 내용이 있어야 한다. 새 걸침 칸만 시작하는 행은
                         // 끝 행 내용으로 잴 것이 없다(1342000 구역 1 표 행 30).
-                        && table
-                            .cells
-                            .iter()
-                            .any(|cell| cell.row as usize == r && cell.row_span <= 1)
+                        && layout_engine
+                            .cells_starting_on_row(table, r)
+                            .any(|cell| cell.row_span <= 1)
                         && visible_height <= closing_box
                         && stored_closing_frame
                         && !st.profile.session_edited()
@@ -438,19 +436,17 @@ impl TypesetEngine {
                     && !row_has_nested
                     && rest > 0.0
                     && row_start_cut.is_empty()
-                    && table
-                        .cells
-                        .iter()
-                        .any(|cell| cell.row as usize == r && cell.row_span > 1)
+                    && layout_engine
+                        .cells_starting_on_row(table, r)
+                        .any(|cell| cell.row_span > 1)
                 {
                     let table::scan::row::RowBandProbe {
                         probe,
                         visible_height,
                     } = row_query.probe_band(row_start_cut, rest);
-                    let ordinary_fit = table
-                        .cells
-                        .iter()
-                        .filter(|cell| cell.row as usize == r && cell.row_span <= 1)
+                    let ordinary_fit = layout_engine
+                        .cells_starting_on_row(table, r)
+                        .filter(|cell| cell.row_span <= 1)
                         .all(|cell| {
                             mt.cells
                                 .iter()
@@ -459,10 +455,9 @@ impl TypesetEngine {
                                     m.total_content_height + m.padding_top + m.padding_bottom < rest
                                 })
                         });
-                    let span_records_page_reset = table
-                        .cells
-                        .iter()
-                        .filter(|cell| cell.row as usize == r && cell.row_span > 1)
+                    let span_records_page_reset = layout_engine
+                        .cells_starting_on_row(table, r)
+                        .filter(|cell| cell.row_span > 1)
                         .any(|cell| {
                             layout_engine.cell_records_internal_page_reset(cell, table, styles)
                         });
@@ -586,7 +581,7 @@ impl TypesetEngine {
                         // 닫힌 저장 프레임의 가운데·아래 정렬은 상자 높이를
                         // 바꾸면 내용 원점도 움직인다. 위 정렬의 빈 밴드만
                         // 전체 행 허용량보다 먼저 분할한다.
-                        && table.cells.iter().filter(|cell| cell.row as usize == r).all(
+                        && layout_engine.cells_starting_on_row(table, r).all(
                             |cell| cell.vertical_align == crate::model::table::VerticalAlign::Top,
                         )
                         && {
@@ -1300,7 +1295,7 @@ impl TypesetEngine {
                     )
                     && squeeze_rest > 0.0
                     && res.consumed_height + padding <= squeeze_rest
-                    && table.cells.iter().filter(|cell| cell.row as usize == r).all(|cell| {
+                    && layout_engine.cells_starting_on_row(table, r).all(|cell| {
                         cell.paragraphs.iter().all(|para| {
                             para.controls.is_empty()
                                 && !para.stored_text_partition_is_dirty()
@@ -1321,14 +1316,13 @@ impl TypesetEngine {
                             && squeeze_rest <= TERMINAL_ROW_BOTTOM_SQUEEZE_MAX_REST_PX
                             && squeeze_rest - (res.consumed_height + padding)
                                 >= TERMINAL_ROW_BOTTOM_SQUEEZE_MIN_HEADROOM_PX))
-                    && !table.cells.iter().any(|cell| {
-                        cell.row as usize == r
-                            && cell.paragraphs.iter().any(|paragraph| {
-                                paragraph
-                                    .controls
-                                    .iter()
-                                    .any(|control| matches!(control, Control::Table(_)))
-                            })
+                    && !layout_engine.cells_starting_on_row(table, r).any(|cell| {
+                        cell.paragraphs.iter().any(|paragraph| {
+                            paragraph
+                                .controls
+                                .iter()
+                                .any(|control| matches!(control, Control::Table(_)))
+                        })
                     });
                 if terminal_row_bottom_squeeze {
                     if std::env::var("RHWP_DIAG_SCAN").is_ok() {
@@ -1978,10 +1972,9 @@ impl TypesetEngine {
             // (#8472 선언 2648HU → 198.6px, 합성 선언 5000HU → 66.7px; 선언이 작으면 내용 18.4px).
             let (split_total, source_blank_band) =
                 if deferred_picture_band_keep && row_start_cut.is_empty() {
-                    let declared = table
-                        .cells
-                        .iter()
-                        .filter(|cell| cell.row as usize == r && cell.row_span == 1)
+                    let declared = layout_engine
+                        .cells_starting_on_row(table, r)
+                        .filter(|cell| cell.row_span == 1)
                         .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
                         .fold(0.0f64, f64::max);
                     let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
@@ -2019,10 +2012,9 @@ impl TypesetEngine {
                     // 행에는 이월 규칙을 적용하지 않는다.
                     let mut single_line_cell = false;
                     let mut multi_line_cell = false;
-                    for cell in table
-                        .cells
-                        .iter()
-                        .filter(|cell| cell.row as usize == r && cell.row_span == 1)
+                    for cell in layout_engine
+                        .cells_starting_on_row(table, r)
+                        .filter(|cell| cell.row_span == 1)
                     {
                         let saved_lines: usize = cell
                             .paragraphs
@@ -2087,15 +2079,15 @@ impl TypesetEngine {
                 // source owner가 drift하는 것은 현재 분할 row에 1×1 nested child가
                 // 직접 있는 경우로 확인됐다. 1×1 child가 없는 giant cell(#1949)은
                 // 같은 측정 차이를 보여도 이 보정 대상이 아니다.
-                let row_has_single_cell_nested = table.cells.iter().any(|cell| {
-                    cell.row as usize == r
-                        && cell.paragraphs.iter().any(|paragraph| {
+                let row_has_single_cell_nested =
+                    layout_engine.cells_starting_on_row(table, r).any(|cell| {
+                        cell.paragraphs.iter().any(|paragraph| {
                             paragraph.controls.iter().any(|control| {
                                 matches!(control, Control::Table(nested)
                                     if nested.row_count == 1 && nested.col_count == 1)
                             })
                         })
-                });
+                    });
                 let continuation_nested_owner_boundary =
                     r == cursor_row && is_continuation && !row_start_cut.is_empty();
                 // 일반 native continuation에 strict cut을 넓히면 원본 giant-cell이
