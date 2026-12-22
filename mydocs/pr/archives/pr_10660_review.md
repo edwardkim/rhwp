@@ -15,3 +15,5 @@
 Node.js 단위 67건, Python Visual Sweep 292건, 브라우저 30건 모두 통과했다. 별개 fresh WASM 패키지로 `samples/issue8478/span_page_bottom.hwpx`의 1·2쪽을 2024 인쇄 조건, 96 DPI로 내보내고 진단 전후 PNG 2개, render tree 2개, 내보내기 완료 명세가 각각 바이트 단위로 동일함을 재확인했다. 1쪽 36회 텍스트 호출에서 네 표본의 후보를 찾았고 멀리 떨어진 다섯째 표본은 `outsideNeighborhood`다. [실행 및 SHA 검증](../assets/issues-oldest-batch20-20261222/10660/diagnostic-validation.json).
 
 별도의 코드 보정은 필요하지 않았다. 직접 제품 변경이 없는 검사 도구이므로 원 PR 자체에 독립 인쇄 점수 요건을 적용하지 않으며, 통합 조판 변경의 보호문서 비교에는 이 도구의 현재 버전을 사용한다.
+
+최종 통합 제품 SHA `e0ad4479da903dc4b66919b4acf0361c80f8230a`의 fresh WASM에서도 정상/진단 실행의 PNG·render tree·완료 명세 5개가 전부 동일한 바이트임을 재확인했다.

@@ -1,0 +1,7878 @@
+{
+  "candidate_head": "e0ad4479da903dc4b66919b4acf0361c80f8230a",
+  "native_before": [
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 2,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 2,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 2,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 1,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 4,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 2,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 2,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 3,
+      "fields_equal": false,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": false
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": false,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    }
+  ],
+  "native_after": [
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 4,
+            "ends": {
+              "0": 4
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 4,
+            "ends": {
+              "0": 4
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "edit_exit": 0,
+      "save_exit": 0,
+      "reopen_exit": 0,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    }
+  ],
+  "native_original_raster_comparison": [
+    {
+      "pr": "10665",
+      "sample": "103674",
+      "exit": 0,
+      "pages": 7,
+      "input_sha256": "d629dc17812f562e979d4aab2df730b280663951c8f0b9c257930779a459c7ee",
+      "different_pages": [],
+      "base_pages": 7
+    },
+    {
+      "pr": "10665",
+      "sample": "18779377",
+      "exit": 0,
+      "pages": 2,
+      "input_sha256": "e9e152c04e92d92988e0a95e98ad2c358ae44fc7b521f686472e4286c8de12ee",
+      "different_pages": [],
+      "base_pages": 2
+    },
+    {
+      "pr": "10665",
+      "sample": "2620833",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "f9c43a2f2013154824f7e48933d3445819768166861c3305492be1b01b8eb337",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10665",
+      "sample": "2620875",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "4d4ef8cac0160bfd2a786bb86f2cf9c564ec77b86b9a564ace43fdd530d5dfa3",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10665",
+      "sample": "3039049",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "c3d42252ab6695c11a8e42da2f81061ab838f57655ddb024b68346fd65bbfac4",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10665",
+      "sample": "3039051",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "949a23f1c22591e8cf7f6f66379b127ae93d69155cfcec5cda195b608f6be514",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10665",
+      "sample": "3066845",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "bf9d93e1de519af0c1ada914ba1a296eee5d137e350d45ee089bc5030f0411a9",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10665",
+      "sample": "3092361",
+      "exit": 0,
+      "pages": 3,
+      "input_sha256": "45770d556aa555f92cd3501bb9ee1afb888854280bdcbec5ccbcf4e77e6a1bb3",
+      "different_pages": [],
+      "base_pages": 3
+    },
+    {
+      "pr": "10665",
+      "sample": "3120553",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "e573ec2c7696902ba52d1f6dfac608cb637d8f1904e99f1ddb157de3b859825b",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10665",
+      "sample": "3203499",
+      "exit": 0,
+      "pages": 20,
+      "input_sha256": "133bdb140455678f3cb64b58831c1c82d77469e476482a487df22646a7494f4e",
+      "different_pages": [],
+      "base_pages": 20
+    },
+    {
+      "pr": "10665",
+      "sample": "3203501",
+      "exit": 0,
+      "pages": 21,
+      "input_sha256": "359af9d27ebb4032aa8ae00b3d25247bd187e70e8983957b7ce6d6d0d9809996",
+      "different_pages": [],
+      "base_pages": 21
+    },
+    {
+      "pr": "10665",
+      "sample": "3203507",
+      "exit": 0,
+      "pages": 20,
+      "input_sha256": "d943b6aab65f6bdb6eefed0990d2749b0401c433e403c6ff741dab5af2be8120",
+      "different_pages": [],
+      "base_pages": 20
+    },
+    {
+      "pr": "10665",
+      "sample": "3203509",
+      "exit": 0,
+      "pages": 17,
+      "input_sha256": "93750eac3730e690d71a593da2a1d1240a3b87f5cba7accd0d4732ab010d8b7d",
+      "different_pages": [],
+      "base_pages": 17
+    },
+    {
+      "pr": "10665",
+      "sample": "3214079",
+      "exit": 0,
+      "pages": 4,
+      "input_sha256": "437acebc30ba5f0b26ed4dc44697cd27f8811d665757eb5d8238c47f38d57520",
+      "different_pages": [],
+      "base_pages": 4
+    },
+    {
+      "pr": "10665",
+      "sample": "97642",
+      "exit": 0,
+      "pages": 5,
+      "input_sha256": "4ae8bd9146058e3f81f2f9ef405cf0f4eb56e4f985fe059dbdf22dbf43db5669",
+      "different_pages": [],
+      "base_pages": 5
+    },
+    {
+      "pr": "10665",
+      "sample": "99274",
+      "exit": 0,
+      "pages": 6,
+      "input_sha256": "ddb25fab0b4499bbae959922e4b2ca12ba2a862ec553ef49c27c5b690a84bdae",
+      "different_pages": [],
+      "base_pages": 6
+    }
+  ],
+  "base_head_description": "동일 통합 브랜치의 추가 PR 및 오래된 이슈 보정 이전 동결 실행물",
+  "hancom_2024_reference_markers": [
+    {
+      "sample": "103674",
+      "reference": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "actual": [
+        {
+          "iteration": 1,
+          "exact": true,
+          "actual": {
+            "zero_headers": 0,
+            "markers": {
+              "ATTACH": {
+                "begins": 0,
+                "ends": {}
+              },
+              "SIGN": {
+                "begins": 0,
+                "ends": {}
+              },
+              "LINE": {
+                "begins": 2,
+                "ends": {
+                  "2": 1,
+                  "1": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "exact": true,
+          "actual": {
+            "zero_headers": 0,
+            "markers": {
+              "ATTACH": {
+                "begins": 0,
+                "ends": {}
+              },
+              "SIGN": {
+                "begins": 0,
+                "ends": {}
+              },
+              "LINE": {
+                "begins": 2,
+                "ends": {
+                  "2": 1,
+                  "1": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wasm": [
+        {
+          "iteration": 1,
+          "exact": true
+        },
+        {
+          "iteration": 2,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "sample": "2620875",
+      "reference": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "actual": [
+        {
+          "iteration": 1,
+          "exact": true,
+          "actual": {
+            "zero_headers": 0,
+            "markers": {
+              "ATTACH": {
+                "begins": 1,
+                "ends": {
+                  "1": 1
+                }
+              },
+              "SIGN": {
+                "begins": 0,
+                "ends": {}
+              },
+              "LINE": {
+                "begins": 0,
+                "ends": {}
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "exact": true,
+          "actual": {
+            "zero_headers": 0,
+            "markers": {
+              "ATTACH": {
+                "begins": 1,
+                "ends": {
+                  "1": 1
+                }
+              },
+              "SIGN": {
+                "begins": 0,
+                "ends": {}
+              },
+              "LINE": {
+                "begins": 0,
+                "ends": {}
+              }
+            }
+          }
+        }
+      ],
+      "wasm": [
+        {
+          "iteration": 1,
+          "exact": true
+        },
+        {
+          "iteration": 2,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "sample": "3203509",
+      "reference": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 4,
+            "ends": {
+              "0": 4
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "actual": [
+        {
+          "iteration": 1,
+          "exact": true,
+          "actual": {
+            "zero_headers": 0,
+            "markers": {
+              "ATTACH": {
+                "begins": 0,
+                "ends": {}
+              },
+              "SIGN": {
+                "begins": 4,
+                "ends": {
+                  "0": 4
+                }
+              },
+              "LINE": {
+                "begins": 0,
+                "ends": {}
+              }
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "exact": true,
+          "actual": {
+            "zero_headers": 0,
+            "markers": {
+              "ATTACH": {
+                "begins": 0,
+                "ends": {}
+              },
+              "SIGN": {
+                "begins": 4,
+                "ends": {
+                  "0": 4
+                }
+              },
+              "LINE": {
+                "begins": 0,
+                "ends": {}
+              }
+            }
+          }
+        }
+      ],
+      "wasm": [
+        {
+          "iteration": 1,
+          "exact": true
+        },
+        {
+          "iteration": 2,
+          "exact": true
+        }
+      ]
+    }
+  ],
+  "native_base_binary_sha256": "6cd5684f6cbc6649fbaee53320472a3760a1cc0a60e162b286e2ee4031031a4f",
+  "native_candidate_binary_sha256": "7cc8ccd2ec9106cdc8b931d1f62afeeb73fe4d5f5485c4571fa9224b75adb5cb",
+  "wasm_candidate_binary_sha256": "463ab17420fba28409a25c6584955e1d64dd28b61ce3557d14d455a74aa67cf7",
+  "wasm_after": [
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "103674",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "18779377",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620833",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "2620875",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039049",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 1,
+            "ends": {
+              "1": 1
+            }
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3039051",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 1,
+          "ends": {
+            "1": 1
+          }
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3066845",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3092361",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3120553",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203499",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 2,
+            "ends": {
+              "0": 2
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203501",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 2,
+          "ends": {
+            "0": 2
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 1,
+            "ends": {
+              "0": 1
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203507",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 1,
+          "ends": {
+            "0": 1
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 4,
+            "ends": {
+              "0": 4
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 4,
+            "ends": {
+              "0": 4
+            }
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3203509",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 4,
+          "ends": {
+            "0": 4
+          }
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 0,
+            "ends": {}
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "3214079",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 0,
+          "ends": {}
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "97642",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwp",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": {
+        "zero_headers": 0,
+        "markers": {
+          "ATTACH": {
+            "begins": 0,
+            "ends": {}
+          },
+          "SIGN": {
+            "begins": 0,
+            "ends": {}
+          },
+          "LINE": {
+            "begins": 2,
+            "ends": {
+              "2": 1,
+              "1": 1
+            }
+          }
+        }
+      },
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 1,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    },
+    {
+      "sample": "99274",
+      "kind": "fields",
+      "format": "hwpx",
+      "step": 2,
+      "fields_equal": true,
+      "proofreading_values_equal": true,
+      "expected_markers": {
+        "ATTACH": {
+          "begins": 0,
+          "ends": {}
+        },
+        "SIGN": {
+          "begins": 0,
+          "ends": {}
+        },
+        "LINE": {
+          "begins": 2,
+          "ends": {
+            "1": 1,
+            "2": 1
+          }
+        }
+      },
+      "raw_markers": null,
+      "raw_equal": true
+    }
+  ],
+  "wasm_execution": [
+    {
+      "stem": "103674",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 7,
+      "editPreserved": true
+    },
+    {
+      "stem": "103674",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 7,
+      "editPreserved": true
+    },
+    {
+      "stem": "103674",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 7,
+      "editPreserved": true
+    },
+    {
+      "stem": "103674",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 7,
+      "editPreserved": true
+    },
+    {
+      "stem": "18779377",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 2,
+      "editPreserved": true
+    },
+    {
+      "stem": "18779377",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 2,
+      "editPreserved": true
+    },
+    {
+      "stem": "18779377",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 2,
+      "editPreserved": true
+    },
+    {
+      "stem": "18779377",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 2,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620833",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620833",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620833",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620833",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620875",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620875",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620875",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "2620875",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039049",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039049",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039049",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039049",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039051",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039051",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039051",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3039051",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3066845",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3066845",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3066845",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3066845",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3092361",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 3,
+      "editPreserved": true
+    },
+    {
+      "stem": "3092361",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 3,
+      "editPreserved": true
+    },
+    {
+      "stem": "3092361",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 3,
+      "editPreserved": true
+    },
+    {
+      "stem": "3092361",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 3,
+      "editPreserved": true
+    },
+    {
+      "stem": "3120553",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3120553",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3120553",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3120553",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203499",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203499",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203499",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203499",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203501",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 21,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203501",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 21,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203501",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 21,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203501",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 21,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203507",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203507",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203507",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203507",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 20,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203509",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 17,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203509",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 17,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203509",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 17,
+      "editPreserved": true
+    },
+    {
+      "stem": "3203509",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 17,
+      "editPreserved": true
+    },
+    {
+      "stem": "3214079",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 4,
+      "editPreserved": true
+    },
+    {
+      "stem": "3214079",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 4,
+      "editPreserved": true
+    },
+    {
+      "stem": "3214079",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 4,
+      "editPreserved": true
+    },
+    {
+      "stem": "3214079",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 4,
+      "editPreserved": true
+    },
+    {
+      "stem": "97642",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 5,
+      "editPreserved": true
+    },
+    {
+      "stem": "97642",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 5,
+      "editPreserved": true
+    },
+    {
+      "stem": "97642",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 5,
+      "editPreserved": true
+    },
+    {
+      "stem": "97642",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 5,
+      "editPreserved": true
+    },
+    {
+      "stem": "99274",
+      "format": "hwp",
+      "iteration": 1,
+      "pages": 6,
+      "editPreserved": true
+    },
+    {
+      "stem": "99274",
+      "format": "hwp",
+      "iteration": 2,
+      "pages": 6,
+      "editPreserved": true
+    },
+    {
+      "stem": "99274",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 6,
+      "editPreserved": true
+    },
+    {
+      "stem": "99274",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 6,
+      "editPreserved": true
+    }
+  ]
+}

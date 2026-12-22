@@ -75,5 +75,15 @@
     ],
     "jobs": 4,
     "ink_sha256": "b3fb5de72565e0f690f0328059e42269c7681662af3e37e50c4c4c739206f880"
+  },
+  "expanded_final": {
+    "source_sha": "e0ad4479da903dc4b66919b4acf0361c80f8230a",
+    "byte_equal": {
+      "wasm-export-complete.json": true,
+      "rhwp_png/rhwp_002.png": true,
+      "rhwp_png/rhwp_001.png": true,
+      "render_tree/render_tree_002.json": true,
+      "render_tree/render_tree_001.json": true
+    }
   }
 }

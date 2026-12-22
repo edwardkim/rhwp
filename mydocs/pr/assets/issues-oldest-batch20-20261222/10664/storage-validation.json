@@ -1,0 +1,236 @@
+{
+  "candidate_head": "e0ad4479da903dc4b66919b4acf0361c80f8230a",
+  "native_before": [
+    {
+      "sample": "21914167",
+      "step": 1,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 196,
+      "differences": 4
+    },
+    {
+      "sample": "21914167",
+      "step": 2,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 196,
+      "differences": 4
+    },
+    {
+      "sample": "20556445",
+      "step": 1,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 5
+    },
+    {
+      "sample": "20556445",
+      "step": 2,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 5
+    },
+    {
+      "sample": "21364165",
+      "step": 1,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 5
+    },
+    {
+      "sample": "21364165",
+      "step": 2,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 5
+    }
+  ],
+  "native_after": [
+    {
+      "sample": "21914167",
+      "step": 1,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 196,
+      "differences": 0
+    },
+    {
+      "sample": "21914167",
+      "step": 2,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 196,
+      "differences": 0
+    },
+    {
+      "sample": "20556445",
+      "step": 1,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 0
+    },
+    {
+      "sample": "20556445",
+      "step": 2,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 0
+    },
+    {
+      "sample": "21364165",
+      "step": 1,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 0
+    },
+    {
+      "sample": "21364165",
+      "step": 2,
+      "kind": "units",
+      "edit_exit": 0,
+      "verify_exit": 0,
+      "expected": 182,
+      "differences": 0
+    }
+  ],
+  "native_original_raster_comparison": [
+    {
+      "pr": "10664",
+      "sample": "20556445",
+      "exit": 0,
+      "pages": 1,
+      "input_sha256": "7404ff2aad80f89cd7d77267ce661f955c08b7ad670ce89f69d73a871dfd27d3",
+      "different_pages": [],
+      "base_pages": 1
+    },
+    {
+      "pr": "10664",
+      "sample": "21364165",
+      "exit": 0,
+      "pages": 6,
+      "input_sha256": "7397ff4a557710151d9f557e30c3df9eee4fe01758b70b16efc2570bac4b40de",
+      "different_pages": [],
+      "base_pages": 6
+    },
+    {
+      "pr": "10664",
+      "sample": "21914167",
+      "exit": 0,
+      "pages": 11,
+      "input_sha256": "24c25ddfbc1356696a43cecf30aac5cb5a74aa5876bdbca08cb672e7b843f6be",
+      "different_pages": [],
+      "base_pages": 11
+    }
+  ],
+  "base_head_description": "동일 통합 브랜치의 추가 PR 및 오래된 이슈 보정 이전 동결 실행물",
+  "native_base_binary_sha256": "6cd5684f6cbc6649fbaee53320472a3760a1cc0a60e162b286e2ee4031031a4f",
+  "native_candidate_binary_sha256": "7cc8ccd2ec9106cdc8b931d1f62afeeb73fe4d5f5485c4571fa9224b75adb5cb",
+  "wasm_candidate_binary_sha256": "463ab17420fba28409a25c6584955e1d64dd28b61ce3557d14d455a74aa67cf7",
+  "wasm_after": [
+    {
+      "sample": "21914167",
+      "step": 1,
+      "kind": "units",
+      "expected": 196,
+      "differences": 0
+    },
+    {
+      "sample": "21914167",
+      "step": 2,
+      "kind": "units",
+      "expected": 196,
+      "differences": 0
+    },
+    {
+      "sample": "20556445",
+      "step": 1,
+      "kind": "units",
+      "expected": 182,
+      "differences": 0
+    },
+    {
+      "sample": "20556445",
+      "step": 2,
+      "kind": "units",
+      "expected": 182,
+      "differences": 0
+    },
+    {
+      "sample": "21364165",
+      "step": 1,
+      "kind": "units",
+      "expected": 182,
+      "differences": 0
+    },
+    {
+      "sample": "21364165",
+      "step": 2,
+      "kind": "units",
+      "expected": 182,
+      "differences": 0
+    }
+  ],
+  "wasm_execution": [
+    {
+      "stem": "21914167",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 11,
+      "editPreserved": true
+    },
+    {
+      "stem": "21914167",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 11,
+      "editPreserved": true
+    },
+    {
+      "stem": "20556445",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "20556445",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 1,
+      "editPreserved": true
+    },
+    {
+      "stem": "21364165",
+      "format": "hwpx",
+      "iteration": 1,
+      "pages": 6,
+      "editPreserved": true
+    },
+    {
+      "stem": "21364165",
+      "format": "hwpx",
+      "iteration": 2,
+      "pages": 6,
+      "editPreserved": true
+    }
+  ]
+}
