@@ -1,0 +1,287 @@
+{
+  "previous_base": "962a25fa1499cf9fce808042050c692f27bca713",
+  "previous_head": "229053324c31a5bce6008a12cdfb3374a565bb86",
+  "new_base": "02f7c52404c486d5f1e96bf14dac6257ca424ff4",
+  "rebased_head": "0945b1c3de23aa96071a9e6b433645ec49a63b05",
+  "merge_simulation_tree": "fa39da466cdeb1ebdcde38bbcbe03b626394dddc",
+  "rebased_tree": "fa39da466cdeb1ebdcde38bbcbe03b626394dddc",
+  "patches_unchanged": 29,
+  "commit_mapping": [
+    {
+      "before": "e93f83c16737e9499c3bc6b3afbff79ac2cbf3a4",
+      "after": "fb139e3f09b9082004ac57d9cf927cc4c6b52747"
+    },
+    {
+      "before": "ab418d5a1a01edaeec75af26892e21e65f50e2f4",
+      "after": "08f8296fb3f78ee92c05016cd2214b6152844f31"
+    },
+    {
+      "before": "bf775df1b24897f08e0bb97c6bd5b27fb0fec0b4",
+      "after": "f889c6383afa8a8d4cb34883c5100cacea9d8df4"
+    },
+    {
+      "before": "a48eb9e04d3579b4e663226a14c3910bd662a803",
+      "after": "821882933b2e75fd1a084ae36faf5150a02fad2e"
+    },
+    {
+      "before": "935f1c2406111d4b6b87b458299d9bcc86a351ad",
+      "after": "e14a07e267062c7741931637d60228cf41ea0e8f"
+    },
+    {
+      "before": "7d59c298840d87cbe4d21c8d164ae83cd5ab5e1f",
+      "after": "8a4c2c2fc8a41d118d0d120691c637f69ee70404"
+    },
+    {
+      "before": "5991cc0339961138ce9a4e9a445b2d4a29e202f0",
+      "after": "0be4fb1988b47328ab5805b6cb403fdc8c0682a9"
+    },
+    {
+      "before": "b9753a0c53e2e6d5bf6fd4bae96853090a90b7e4",
+      "after": "5adc38db7690c4ae43773f8105c65bbb948e4cdd"
+    },
+    {
+      "before": "a7daa9bc83457c689af9afea14ee942e12c17095",
+      "after": "0589cc22f629749252b2e84dc83b4786716b5714"
+    },
+    {
+      "before": "42704f82b2081be36f139f49070c700bfe35b240",
+      "after": "70006105ce5d24116a1f79df6126f48a0f938b9e"
+    },
+    {
+      "before": "a1b8e34fd55e998ee5638ce084a708d603d044d4",
+      "after": "30267dd654c77d6b29cf324980787c736b5c6d72"
+    },
+    {
+      "before": "67648d32136cee2c629396c513dd48342ff83c5c",
+      "after": "889026fd8c65e9d1725aa6a31a5b8579161dbbe3"
+    },
+    {
+      "before": "ea075082046feda7ef0693c0354ba5d2b2cdfbc4",
+      "after": "6769be5a3936793326000dccdd238ee1c966e6a5"
+    },
+    {
+      "before": "7f229157a90f84c32d7ed51012b48f06b6a3ffd0",
+      "after": "947b9aab07e31c9c44b2b7180d178c092bdf3f5f"
+    },
+    {
+      "before": "6a1193c230859482c3365b25de1cd372e7f53772",
+      "after": "61558b4e2c0233604a1851a4c77d7917325e43de"
+    },
+    {
+      "before": "c665209864908e0e6e9f3523615ca4d1c85c98fd",
+      "after": "23ea57ae77b5dd84f8aefb93c09b270f6cd3147e"
+    },
+    {
+      "before": "e63085132ea0dc777e506e43c3fbbfc0a73f6082",
+      "after": "b23101c5ea20c9c8d0ee1e8a15be33f3c35aaddc"
+    },
+    {
+      "before": "73585b842552cb46f50cc685f3a80bbff3543b35",
+      "after": "3f9240703882e479e637a8d8a336a7b067bab578"
+    },
+    {
+      "before": "c3a78d332e064a3376676fb2d6130e63c87ed33b",
+      "after": "3e6218bfb7480dc9625407cf7beb386e5737a236"
+    },
+    {
+      "before": "40e25a199f9c8c299ef68ef16a9e611e81027d30",
+      "after": "3811cce3bf4bb7889ea105c03fa7d4edcb9a0cb8"
+    },
+    {
+      "before": "01ec1b5c4d4c27a06e758b6efa25506342ec2092",
+      "after": "ef9e25efc06b87f42d9fd594eb0626e08f25809b"
+    },
+    {
+      "before": "7dbfb6c0a4ac2d77161aa26d62115147d9b5a64a",
+      "after": "c8ac3ab93dab4b23948c7b5e3c35d19b6e2927a3"
+    },
+    {
+      "before": "ec85dfc6bf076959237f94653b9fd210abde3f17",
+      "after": "d84ef97ebd5099c78eee72e6fb6b13f0b4b43eba"
+    },
+    {
+      "before": "3a008ced5dcf3d4406dc1ade025d5a9694b893c1",
+      "after": "290960ca92dc05cd6a5ff79bcbadc1266f935898"
+    },
+    {
+      "before": "8a820707ccaadd0a90138c20b52529d3ab0e7ee2",
+      "after": "a8e3d4de04f6f199d0c2c91a05e4ad58b4500ec3"
+    },
+    {
+      "before": "afc688ba5deb62567c758379a2a85cbdcce9877b",
+      "after": "ff560b206224ef932adbced02d704bed02629ae3"
+    },
+    {
+      "before": "0b08142f4bcb3c668a3a19f3a7b4a68c62b49004",
+      "after": "e59e59dd2eade7643409d5e9c5c57afa83e79a12"
+    },
+    {
+      "before": "851891dc5fafdd21270864f1dd0e35779a845bce",
+      "after": "aeffbd6163e0d99c17060d9e99517849d2b4ba8f"
+    },
+    {
+      "before": "229053324c31a5bce6008a12cdfb3374a565bb86",
+      "after": "0945b1c3de23aa96071a9e6b433645ec49a63b05"
+    }
+  ],
+  "changed_paths": [
+    ".github/workflows/ci.yml",
+    "mydocs/orders/20261222.md",
+    "mydocs/pr/archives/pr_10626_review.md",
+    "scripts/tests/test_ci_impact_workflow.py"
+  ],
+  "new_prs": [
+    10626,
+    10649
+  ],
+  "ci_contract_tests_passed": 87,
+  "native_skia": {
+    "cli_exit_codes_native": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_1144_native": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_2083_hide_fill_page_background": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_2225_missing_picture_placeholder": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_2292_chart_png_clip": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_2293_chart_png_text": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_4961_font_decision_trace": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_536_native_region_cache": {
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_7820_sixel_contract": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_7902_original_frame_and_content": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_7950_pdf_paint": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_8150_kitty_contract": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_8153_opaque_mixed_axis_image_sampling": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_8153_print_glyph_geometry": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_8153_symbol_fallback": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "issue_8160_hwp2022_paragraph_relations": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "lib": {
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 11,
+      "exit": 0
+    },
+    "native_fractional_glyph_origin": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "render_p37_direct_pdf_export": {
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "skia_host_surface": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "skia_native_glyph_replay": {
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "skia_region_plan": {
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    }
+  },
+  "lint_and_workspace": {
+    "fmt": 0,
+    "native_clippy": 0,
+    "wasm_clippy": 0,
+    "workspace_build": 0,
+    "workspace_clippy": 0
+  },
+  "full_nextest": {
+    "passed": 15826,
+    "failed": 3,
+    "skipped": 43,
+    "repaired_focused_tests_passed": 35,
+    "product_source_changed_after_full_run": false
+  },
+  "reused_product_and_visual_evidence": true
+}

@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 승인.** 공통 최종 게이트 완료 후 확정한다.
+**메인터너 보정 후 승인.** 로컬 공통 검증 및 최종 리베이스 증적을 확인했다.
 
 ## 접수 정보
 
@@ -25,6 +25,8 @@ Ubuntu PySide6에서 기존 xcb 1배의 빈 MIME 객체 실패를 재현하고 �
 [DPR 원인·검증](../assets/issues-oldest-batch17-20261222/qt-x11-dpr.md)
 
 ## 최종 공통 검증
+
+최종 기준 `02f7c52404c486d5f1e96bf14dac6257ca424ff4`에서 29개 커밋의 patch가 전부 동일하고 제품·회귀 소스의 변경이 없음을 확인했다. [리베이스 및 검증 내역](../assets/issues-oldest-batch17-20261222/final-rebase-validation.json).
 
 [통합 검증](../assets/issues-oldest-batch17-20261222/README.md)에 검증 head·결과 및 CI 상태를 기록한다.
 

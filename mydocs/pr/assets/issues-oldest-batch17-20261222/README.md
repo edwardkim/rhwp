@@ -8,10 +8,10 @@
 
 | PR | 기여자 | 검토 결과 | 증적 |
 |---|---|---|---|
-| #10637 | planet6897 | 메인터너 보정 후 승인 후보 | [검토](../../archives/pr_10637_review.md) |
-| #10638 | seo-rii | 메인터너 보정 후 승인 후보 | [검토](../../archives/pr_10638_review.md) |
-| #10640 | seo-rii | 승인 후보 | [검토](../../archives/pr_10640_review.md) |
-| #10641 | planet6897 | 승인 후보 | [검토](../../archives/pr_10641_review.md) |
+| #10637 | planet6897 | 메인터너 보정 후 승인 | [검토](../../archives/pr_10637_review.md) |
+| #10638 | seo-rii | 메인터너 보정 후 승인 | [검토](../../archives/pr_10638_review.md) |
+| #10640 | seo-rii | 승인 | [검토](../../archives/pr_10640_review.md) |
+| #10641 | planet6897 | 승인 | [검토](../../archives/pr_10641_review.md) |
 
 ## 재현 및 개선
 
@@ -41,4 +41,6 @@
 - 최소 글꼴 Mac 전체 nextest 15,829건 중 15,826건 통과·3건 실패, 43건 건너뜀. 기존 소스 가드 위임 분류, 공개 신규 샘플의 실제 흰 글자 탐지와 기존 4건 본문 넘침을 증거에 맞춰 시험·신규 fixture 행만 정정했다. 동일 제품 코드의 해당 회귀와 보안 검사·16개 본문 넘침 partition 포함 35건을 재검증해 모두 통과했다. 제품 코드 이전 전체 테스트 결과와 정정한 테스트의 재실행 결과를 합쳐 판단한다. CI에서는 최종 head 전부를 검증한다.
 - Studio 실제 final WASM 응답 해시는 `9d153a427682233fb2decac3712e0232f898fd0355fda198c5cc6055f5dcde97`이며 #10640 브라우저 4건, #9172 메모 브라우저와 HWP/HWPX 왕복을 다시 검증했다.
 - #10641 추가 원본 26개 135쪽 Print SVG를 전수 비교했다. 116쪽은 기준과 일치, 변경 19쪽 중 17쪽은 #10637 원 head와 일치한다. 나머지 2쪽의 바닥글 0.106667px x 좌표 차이는 한컴 2020 PDF와 재대조하여 Native 최저 99.65% 및 기준·후보 PNG 동일, fresh WASM 최저 99.66%를 확인했다. [전쪽 해시](10641/svg-integration-audit.json) · [시각 대조](10641/footer/comparison.json).
-- Rust fmt, Native/WASM Clippy, workspace 빌드와 workspace Clippy는 통과했다. Native Skia 검증은 최종 결과를 추가한다.
+- Rust fmt, Native/WASM Clippy, workspace 빌드와 workspace Clippy는 통과했다. Native Skia 라이브러리 4,037건(11 ignored)과 CI의 21개 통합 모듈 220건은 모두 통과했다.
+
+최종 기준 `02f7c52404c486d5f1e96bf14dac6257ca424ff4`로 리베이스했다. 사전 병합 시뮬레이션과 실제 tree가 동일하고 29개 커밋의 patch가 전부 일치한다. #10626·#10649로 들어온 변경은 CI npm 캐시와 기록이며, 제품·렌더·Rust 회귀 소스가 동일하므로 앞선 실행 결과를 재사용한다. 최신 CI 계약 검사 87건을 통과했다. [커밋 매핑과 검증](final-rebase-validation.json).

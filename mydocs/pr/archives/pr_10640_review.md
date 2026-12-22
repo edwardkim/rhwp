@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**승인.** 공통 최종 게이트 완료 후 확정한다.
+**승인.** 로컬 공통 검증 및 최종 리베이스 증적을 확인했다.
 
 ## 접수 정보
 
@@ -29,6 +29,8 @@
 [교차 구역](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-cross-section-selection.txt) · [셀 글꼴](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-cell-block-font-editing-issues8137-8146.txt) · [그림 드래그](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-issue-8263-picture-move-preview.txt) · [IME](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-ime-navigation.txt)
 
 ## 최종 공통 검증
+
+최종 기준 `02f7c52404c486d5f1e96bf14dac6257ca424ff4`에서 29개 커밋의 patch가 전부 동일하고 제품·회귀 소스의 변경이 없음을 확인했다. [리베이스 및 검증 내역](../assets/issues-oldest-batch17-20261222/final-rebase-validation.json).
 
 [통합 검증](../assets/issues-oldest-batch17-20261222/README.md)에 검증 head·결과 및 CI 상태를 기록한다.
 
