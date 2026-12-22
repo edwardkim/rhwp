@@ -115,15 +115,14 @@ pub(crate) fn recompose_cell_lines_with_nested_tables_with_storage<S: crate::sto
             .try_control_text_positions(storage)?
             .first()
             .is_some_and(|&position| position > 0);
-    let reflowed_table_host = (!native_hwp5
-        || width_projection.is_some()
-        || native_uncached_whitespace_host)
-        && !stored_geometry_policy.preserve_hwp3_origins
-        && crate::renderer::para_has_no_stored_line_segs(source)
-        && source.controls.iter().any(|control| {
-            matches!(control, Control::Table(table)
+    let reflowed_table_host =
+        (!native_hwp5 || width_projection.is_some() || native_uncached_whitespace_host)
+            && !stored_geometry_policy.preserve_hwp3_origins
+            && crate::renderer::para_has_no_stored_line_segs(source)
+            && source.controls.iter().any(|control| {
+                matches!(control, Control::Table(table)
                 if super::inline_table_needs_reflow_measurement(table))
-        });
+            });
     if reflowed_table_host {
         for (index, control) in source.controls.iter().enumerate() {
             let Control::Table(table) = control else {

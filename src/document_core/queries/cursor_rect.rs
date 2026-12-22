@@ -4693,10 +4693,11 @@ impl DocumentCore {
         let target_line = line_info.line_index as i32 + delta;
 
         // 결과: (new_path, new_char_offset)
-        let unchanged = || LineCursorHit { offset: char_offset, rect: None };
-        let (new_path, hit) = if target_line >= 0
-            && (target_line as usize) < line_info.line_count
-        {
+        let unchanged = || LineCursorHit {
+            offset: char_offset,
+            rect: None,
+        };
+        let (new_path, hit) = if target_line >= 0 && (target_line as usize) < line_info.line_count {
             // CASE A: 같은 문단 내 다른 줄 — preferredX 기반 오프셋 찾기
             let target_range = Self::get_line_char_range(para, target_line as usize);
             let best = self.find_best_offset_by_x_in_path(
@@ -4803,7 +4804,13 @@ impl DocumentCore {
                         );
                         (new_p, best)
                     } else {
-                        (new_p, LineCursorHit { offset: 0, rect: None })
+                        (
+                            new_p,
+                            LineCursorHit {
+                                offset: 0,
+                                rect: None,
+                            },
+                        )
                     }
                 } else {
                     // 해당 행/열에 셀 없음 — 현재 위치 유지
@@ -4847,7 +4854,12 @@ impl DocumentCore {
         // 커서 좌표 획득
         let rect = hit.rect.or_else(|| {
             self.vertical_path_cursor_rect(
-                section_idx, parent_para_idx, &new_path, &path_json_out, new_offset, true,
+                section_idx,
+                parent_para_idx,
+                &new_path,
+                &path_json_out,
+                new_offset,
+                true,
             )
             .ok()
             .and_then(|json| Self::vertical_path_rect_values(&json))
@@ -4935,7 +4947,13 @@ impl DocumentCore {
         if target_row >= 0 && (target_row as u16) < table.row_count {
             let Some(target_idx) = table.cell_index_at(target_row as u16, cell.col) else {
                 // 해당 행/열에 칸 없음 — 현재 위치 유지
-                return Ok(Some((origin.0.to_vec(), LineCursorHit { offset: origin.1, rect: None })));
+                return Ok(Some((
+                    origin.0.to_vec(),
+                    LineCursorHit {
+                        offset: origin.1,
+                        rect: None,
+                    },
+                )));
             };
             let target = &table.cells[target_idx];
             let (cpi, line) = if delta > 0 {
@@ -4967,7 +4985,10 @@ impl DocumentCore {
                         preferred_x,
                     )
                 }
-                None => LineCursorHit { offset: 0, rect: None },
+                None => LineCursorHit {
+                    offset: 0,
+                    rect: None,
+                },
             };
             return Ok(Some((parent_path, best)));
         }
@@ -4992,7 +5013,11 @@ impl DocumentCore {
             let line = Self::compute_line_info_struct(paragraph, offset)?;
             if line.line_index > 0 && offset == line.char_start {
                 if let Ok(rect) = self.get_cursor_rect_on_line_by_path_native(
-                    sec, ppi, path_json, line.line_index, false,
+                    sec,
+                    ppi,
+                    path_json,
+                    line.line_index,
+                    false,
                 ) {
                     return Ok(rect);
                 }
@@ -5022,7 +5047,10 @@ impl DocumentCore {
         range_end: usize,
         target_x: f64,
     ) -> LineCursorHit {
-        let mut best = LineCursorHit { offset: range_start, rect: None };
+        let mut best = LineCursorHit {
+            offset: range_start,
+            rect: None,
+        };
         let mut best_dist = f64::MAX;
         let mut test_path = path.to_vec();
         if let Some(last) = test_path.last_mut() {
@@ -5032,13 +5060,21 @@ impl DocumentCore {
 
         for offset in range_start..=range_end {
             if let Ok(json) = self.vertical_path_cursor_rect(
-                sec, ppi, &test_path, &path_json, offset, offset == range_start,
+                sec,
+                ppi,
+                &test_path,
+                &path_json,
+                offset,
+                offset == range_start,
             ) {
                 if let Some(rect) = Self::vertical_path_rect_values(&json) {
                     let dist = (rect.1 - target_x).abs();
                     if dist < best_dist {
                         best_dist = dist;
-                        best = LineCursorHit { offset, rect: Some(rect) };
+                        best = LineCursorHit {
+                            offset,
+                            rect: Some(rect),
+                        };
                     }
                 }
             }

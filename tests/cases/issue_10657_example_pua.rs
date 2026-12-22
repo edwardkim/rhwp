@@ -9,11 +9,11 @@ fn example_marker_keeps_meaning_and_one_em_without_original_font() {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
     core.insert_text_native(0, 0, 0, "\u{F00DA}가").unwrap();
-    core.apply_char_format_native(0, 0, 0, 2, r#"{"fontSize":1200}"#).unwrap();
+    core.apply_char_format_native(0, 0, 0, 2, r#"{"fontSize":1200}"#)
+        .unwrap();
     let x = |offset| {
-        let rect: serde_json::Value = serde_json::from_str(
-            &core.get_cursor_rect_native(0, 0, offset).unwrap(),
-        ).unwrap();
+        let rect: serde_json::Value =
+            serde_json::from_str(&core.get_cursor_rect_native(0, 0, offset).unwrap()).unwrap();
         rect["x"].as_f64().unwrap()
     };
     assert!((x(1) - x(0) - 16.0).abs() < 0.1);
@@ -26,7 +26,10 @@ fn source_example_and_triangle_survive_both_save_formats() {
     let text = "\u{F00DA} 단풍 철 \u{F02FB} ▸";
     core.insert_text_native(0, 0, 0, text).unwrap();
     assert!(!core.native_pua_font_requests().is_empty());
-    for bytes in [core.export_hwp_native().unwrap(), core.export_hwpx_native().unwrap()] {
+    for bytes in [
+        core.export_hwp_native().unwrap(),
+        core.export_hwpx_native().unwrap(),
+    ] {
         let reopened = DocumentCore::from_bytes(&bytes).unwrap();
         assert_eq!(reopened.document().sections[0].paragraphs[0].text, text);
         let extracted = reopened.extract_page_text_native(0).unwrap();

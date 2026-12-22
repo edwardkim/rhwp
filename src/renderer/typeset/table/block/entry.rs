@@ -3632,6 +3632,11 @@ impl TypesetEngine {
             && table_total <= available
         {
             st.advance_column_or_new_page();
+            // 통째 이월해도 fit에서 면제한 아래 바깥여백·뒤 간격은 뒤 흐름에
+            // 전달한다. 저장 줄 없는 1칸 중첩 표는 새 단에서 이 여백을 복원할
+            // 원본 줄이 없어 같은 쪽의 다음 표가 위로 밀린다(#8466).
+            let unreserved_flow_tail =
+                (ft.host_spacing.after - ft.host_spacing.after_for_fit).max(0.0);
             self.place_table_with_text(
                 st,
                 para_idx,
@@ -3640,12 +3645,15 @@ impl TypesetEngine {
                 table,
                 fmt,
                 para_start_height,
-                table_total,
+                table_total + unreserved_flow_tail,
                 is_first_placed,
                 is_last_placed,
                 ft.strict_following_plain_text_fit,
                 styles,
             );
+            if unreserved_flow_tail > 0.0 {
+                st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+            }
             return None;
         }
 
