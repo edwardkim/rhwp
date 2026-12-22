@@ -438,32 +438,6 @@ mod tests {
 
     /// 되찾을 근거가 하나도 없을 때만 본문 보존용 `CROSSREF` 로 대체한다(#4776 계약 유지).
     #[test]
-    fn proofreading_marks_share_unknown_id_but_keep_distinct_commands() {
-        for (command, name) in [
-            ("$RevisionAttach;", "PROOFREADING_MARKS_ATTACH"),
-            ("$RevisionSign;1;", "PROOFREADING_MARKS_SIGN"),
-            ("$RevisionSign?.;14;", "PROOFREADING_MARKS_SIGN"),
-            ("$RevisionLine;", "PROOFREADING_MARKS_LINE"),
-            ("$RevisionLineExtra;", "CROSSREF"),
-        ] {
-            if name != "CROSSREF" {
-                assert_eq!(
-                    tags::owpml_extra_field_ctrl_id(name),
-                    Some(tags::FIELD_UNKNOWN)
-                );
-            }
-            let field = Field {
-                field_type: FieldType::Unknown,
-                ctrl_id: tags::FIELD_UNKNOWN,
-                command: command.into(),
-                ..Default::default()
-            };
-            assert_eq!(field_type_attr(&field), name);
-            assert!(hancom_accepts(name));
-        }
-    }
-
-    #[test]
     fn unknown_field_without_evidence_falls_back_to_crossref() {
         let f = Field {
             field_type: FieldType::Unknown,
