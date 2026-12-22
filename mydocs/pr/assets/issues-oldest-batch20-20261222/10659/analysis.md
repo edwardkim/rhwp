@@ -20,3 +20,5 @@ WASM 표지 1쪽의 98.53%는 헤드라인 프로그램 차이였다. H2HDRM.TTF
 74쪽 문단 769의 5×2 RowBreak 표 첫 칸 `(정성)영향집단명`은 devel에서 두 줄, 행 높이 40.9px이고 후보에서는 한 줄, 23.3px로 축소된다. 독립 PDF는 두 줄이다. 같은 환경의 WASM font decision trace로 괄호 두 글자의 원본 요청 `한양중고딕`(altType 1, 지정 대체 `HY중고딕`)을 추적했다. devel은 실제 선택한 HY중고딕 metric 267로 각각 456HU를 전진했으나, 원 PR의 `measured_source_ttf` 추가 조건은 원본의 실제 TTF 폭 표와 이름이 같은 구형 HFT 폭 표를 구분하지 않아 `한양중고딕 (HFT)` metric 627의 316/308HU로 바꿨다. 두 글자의 288HU 차이로 마지막 `명`이 앞줄에 들어가며 뒤 표와 글줄의 세로 원점도 17.6px씩 당겨진다.
 
 새 TTF 전진 보존 분기는 원본 이름에 확인된 별도의 실제 TTF metric이 있을 때만 활성화한다. 같은 이름의 구형 HFT metric 매핑이 존재하는 경우 이번 확대 조건의 근거로 사용하지 않는다. 이전의 HFT 선언·검증된 HFT 폭·프로그램 소유 조건은 유지한다. 원 PR의 윤고딕 실제 TTF와 시행령의 기존 선택을 각각 Native/fresh WASM에서 다시 검증한다.
+
+원 PR head `4db5c7727583292a1a5d143f2b353100781554a9`의 Native 렌더러를 동일 Mac에서 별도로 빌드하고 동일 글꼴 36개·원본·2024 PDF·Print 설정으로 전 41쪽을 비교했다. 원 head 최저 99.12%, 4쪽 99.97%이며 보정 후보 4쪽과 PNG가 바이트 단위로 같다. 전쪽 하락 0쪽, 40쪽 PNG 동일, 21쪽 99.12% → 99.99%. 원 PR의 게시된 4쪽 99.98%와의 표시 차이가 통합 코드에 따른 하락이 아님을 실측했다. 원본 [TSV](original-head-native.tsv), [비교](original-head-native-comparison.json), [실행물·글꼴 SHA](original-native-receipt.json)를 보존한다. 최신 `devel`의 #10661을 반영한 최종 코드에서 이 결과를 다시 대조한다.
