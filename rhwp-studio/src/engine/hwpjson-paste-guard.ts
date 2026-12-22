@@ -17,6 +17,8 @@ export const SUPPORTED_HWPJSON_CONTROL_IDS: ReadonlySet<number> = new Set([
   1_735_618_336, // gso
   627_272_811, // %clk — 누름틀 시작
   157_510_763, // 	clk — 필드 끝
+  623_209_829, // %%me — 메모 시작
+  2_452_837, // \0%me — 메모 끝
   1_718_493_216, // fn — 각주
   1_701_716_000, // en — 미주
   1_635_020_399, // atno — 자동 번호

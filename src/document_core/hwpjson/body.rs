@@ -42,6 +42,7 @@ const CI_COLD: i64 = 1_668_246_628; // b"cold"
 const CI_PGNP: i64 = 1_885_826_672; // b"pgnp"
 const CI_TBL: i64 = 1_952_607_264; // b"tbl "
 const CI_GSO: i64 = 1_735_618_336; // b"gso "
+const CI_MEMO: i64 = 623_209_829; // b"%%me" 메모 시작
 const CI_CLK: i64 = 627_272_811; // b"%clk" — 누름틀 시작
 const CI_FIELD_END: i64 = 157_510_763; // b"\tclk" — 필드 끝(`fo` 가 시작 개체를 가리킨다)
 const CI_FN: i64 = 1_718_493_216; // b"fn  " 각주
@@ -1025,6 +1026,7 @@ fn emit_control(m: &Model, ids: &mut Ids, ch: &Value) -> Result<String, String> 
         CI_TBL => emit_tbl(m, ids, o),
         CI_GSO => emit_gso(m, ids, o),
         CI_CLK => Ok(emit_clickhere_begin(o)),
+        CI_MEMO => emit_memo_begin(m, ids, o),
         CI_FIELD_END => emit_field_end(m, o),
         CI_FN => emit_note(m, ids, o, "footNote", "fn"),
         CI_EN => emit_note(m, ids, o, "endNote", "en"),
@@ -1229,6 +1231,33 @@ fn emit_clickhere_begin(o: &Value) -> String {
     )
 }
 
+/// 메모의 실제 본문과 원본 FILETIME 명령을 필드 시작에 함께 싣는다.
+fn emit_memo_begin(m: &Model, ids: &mut Ids, o: &Value) -> Result<String, String> {
+    use crate::model::control::{Field, FieldType};
+
+    let fb = sub(o, "fb");
+    let field = Field {
+        field_type: FieldType::Memo,
+        command: gets(sub(fb, "pa"), "co").to_owned(),
+        ..Field::default()
+    };
+    let parameters = crate::serializer::hwpx::field::generated_memo_parameters(&field)
+        .ok_or_else(|| "지원하지 않는 hwpjson 메모 명령".to_string())?;
+    let head = m
+        .table("sl")
+        .get(gets(fb, "so"))
+        .ok_or_else(|| "hwpjson 메모 본문 참조가 없습니다".to_string())?;
+    let body = emit_sublist(m, ids, head)?;
+    Ok(format!(
+        "<hp:ctrl><hp:fieldBegin id=\"{}\" type=\"MEMO\" name=\"\" editable=\"{}\" dirty=\"{}\" zorder=\"{}\" fieldid=\"{}\">{parameters}{body}</hp:fieldBegin></hp:ctrl>",
+        u32v(geti(fb, "id", 0)),
+        b01(getb(fb, "ed")),
+        b01(getb(fb, "di")),
+        geti(fb, "zo", 0),
+        u32v(geti(fb, "fi", CI_MEMO)),
+    ))
+}
+
 /// 필드 명령 `종류:set:길이:이름:wstring:글자수:값 이름:…` 의 `(이름, 값)` 들.
 /// 값 길이는 글자 수(UTF-16 아님, 한/글 2020 클립보드 실측: `wstring:7:TGT_DPT`). 틀리면 거기서 멈춘다.
 fn parse_field_command(command: &str) -> Vec<(String, String)> {
@@ -1292,7 +1321,7 @@ fn emit_field_end(m: &Model, o: &Value) -> Result<String, String> {
         .table("cs")
         .get(gets(o, "fo"))
         .ok_or_else(|| format!("필드 끝이 가리키는 시작이 없습니다: {}", gets(o, "fo")))?;
-    if geti(begin, "ci", 0) != CI_CLK {
+    if !matches!(geti(begin, "ci", 0), CI_CLK | CI_MEMO) {
         return Err(format!(
             "지원하지 않는 hwpjson 필드 끝(시작 ci={})",
             geti(begin, "ci", 0)
