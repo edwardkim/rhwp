@@ -1,0 +1,41 @@
+[
+  {
+    "name": "paper",
+    "job_id": "c3b11bfb-3cca-4dc2-81d4-1262f7c339ce",
+    "input_sha256": "740658f6b8f6bbb6d228b53889ed6dc6e8be2b573bbaf39ed0e5bcfebaab0172",
+    "pdf_sha256": "430fef70b7a28726b5d62549eebd1c775b7c13ebd8b5810bdeba630941c76c96",
+    "result": {
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "input_preprocess": "scripts_disabled"
+    }
+  },
+  {
+    "name": "page",
+    "job_id": "6733d29f-a801-46d1-ae64-f0e49e89b92c",
+    "input_sha256": "dabbe83e20ec060a102aa8b71982d7b8696e93fd934001d91b57d1ff8fca34b2",
+    "pdf_sha256": "41b80857e68e6c493d88a6a788e695df83fcb42b3afb78649d3f2004a31b4fd7",
+    "result": {
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "input_preprocess": "scripts_disabled"
+    }
+  },
+  {
+    "name": "page-fit",
+    "job_id": "9329085e-3bdf-408b-8c2d-21506139bde2",
+    "input_sha256": "486e52523d1a515fe65a03ccad5f440ff1d84147baee598da94feb64e43f3541",
+    "pdf_sha256": "c5a0af43adb917097d0e9a983b7594ea0c176dc950031a17d48da99e776b9d9e",
+    "result": {
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "input_preprocess": "scripts_disabled"
+    }
+  }
+]

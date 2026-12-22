@@ -113,14 +113,26 @@ pub(super) fn continuation(
     // 않는다 — table-ipc/table-complex(본문 안, 한컴 기준 PDF)·온새미로 표지 틀(꼬리말 영역까지,
     // 한컴 2020·2024: 다음 쪽 본문 무이동). 이 식을 용지 기준 표에 쓰면 본문 시작만큼
     // 표가 아래에 있다고 오판해 본문 안의 표를 잘랐고, 잘린 행은 다음 쪽 표에 가려 사라졌다.
-    // 쪽 기준 표도 본문 영역 기준의 절대 위치라 같은 규칙을 따른다(한컴 출력 미확인).
-    if !matches!(
-        table.common.vert_rel_to,
-        crate::model::shape::VertRelTo::Para
-    ) {
-        return None;
-    }
-    let anchor_y = current_height + hwpunit_to_px(table.common.vertical_offset as i32, dpi);
+    // 쪽 기준 위 정렬·RowBreak 표는 한컴 2020 인쇄에서 본문 끝을 넘는 행을
+    // 다음 쪽으로 이월했다. 문단 흐름 높이를 더하지 않고 본문 기준 위치로 계산한다.
+    use crate::model::shape::{VertAlign, VertRelTo};
+    use crate::model::table::TablePageBreak;
+    let offset = hwpunit_to_px(table.common.vertical_offset as i32, dpi);
+    let anchor_y = match table.common.vert_rel_to {
+        VertRelTo::Para => current_height + offset,
+        VertRelTo::Page
+            if table.common.vert_align == VertAlign::Top
+                && table.common.flow_with_text
+                && table.layout_page_break() == TablePageBreak::RowBreak =>
+        {
+            offset
+                + hwpunit_to_px(
+                    i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+                    dpi,
+                )
+        }
+        _ => return None,
+    };
     let room = base_available_height() - anchor_y;
     if room > 0.0 && ft.effective_height > room {
         // `cumulative_heights` 는 접두합(len = 행 수 + 1)이다 —
