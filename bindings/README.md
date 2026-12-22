@@ -359,11 +359,22 @@ session의 `accessibility` 요청은 `request:{}`를 기본으로 본문·표 �
 
 요청은 최대 1000 nodes/UTF-8 text 1 MiB/깊이 32/방문 10000개로 제한합니다. `geometry:true`는 기존 core caret/selection query를 사용하며 최대 128 query/256 selection rect와 개별 문단 64 KiB 등 추가 상한을 적용합니다. `complete`, `truncated`, `limitations`를 확인해야 합니다. 노드 key는 revision+주소로 구성되며 revision 사이 identity를 보장하지 않습니다. worker는 완료를 읽을 때까지 snapshot에 8 MiB byte credit을 예약하며 이는 layout/Skia 전체 RSS 상한이 아닙니다.
 
-`native_scalar_to_utf16`/`native_utf16_to_scalar`는 OS adapter offset 변환을 지원하고 surrogate 내부 주소는 거절합니다. 이 API는 OS 접근성 등록이나 screen reader 지원의 증거가 아닙니다. header/footer·notes·shape text·읽기 순서 추론과 OS adapter 연결은 후속입니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락으로 보고하지 않습니다.
+`native_scalar_to_utf16`/`native_utf16_to_scalar`는 OS adapter offset 변환을 지원하고 surrogate 내부 주소는 거절합니다. 이 API는 OS 접근성 등록이나 screen reader 지원의 증거가 아닙니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락으로 보고하지 않습니다.
 
 `accessibilityPageTextRanges:true`인 호스트는 `request.page`에 그 쪽에 배치된 글만 반환합니다. 여러 쪽에 걸친 문단은 쪽마다 겹치지 않는 조각으로 나뉘며, 모든 쪽의 조각을 순서대로 이으면 원문이 됩니다. 노드의 `start`·`end`는 문단 전체를 기준으로 한 scalar 주소이고 `text`는 그 사이의 글입니다. `pageFragment`는 문단 전체 길이 `paragraphLength`, 앞뒤 쪽으로 이어지는지 나타내는 `continuedFromPreviousPage`·`continuesOnNextPage`, 이어지는 표에서 다시 그려진 제목 행인지 나타내는 `repeatedHeader`, 글 사이에 놓인 인라인 개체의 위치 `inlineOffsets`를 담습니다. 노드 순서는 표와 셀의 구조 순서입니다.
 
 한도에 걸려 노드가 남으면 `nextNodeOffset`이 반환됩니다. 같은 `page`와 `nodeOffset`으로 다시 요청하면 이어서 읽습니다. 한 조각이 텍스트 한도보다 길면 `textComplete:false`로 잘린 노드를 반환하므로 한도를 늘려 그 노드를 다시 읽어야 합니다. `nodeOffset`은 `page`와 함께만 쓸 수 있고 revision이 바뀌면 처음부터 다시 읽어야 합니다. `page`가 없는 문서·`range` 조회는 기존 문단 범위와 C ABI를 유지합니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락 경고에서 제외합니다.
+
+`accessibilitySemantics:true`인 호스트는 쪽 조회에 `includeSemantics:true`를 함께 받습니다. 기본값은 `false`이고 문서·`range` 조회에는 영향이 없습니다. 켜면 다음이 달라집니다.
+
+- 개요 문단은 `headingLevel`, 번호·글머리표 문단은 `listLevel`을 1부터 센 값으로 담고, 그 쪽에 그린 번호나 글머리표는 `marker`에 담습니다. `text`와 scalar 주소는 그대로입니다.
+- 본문 노드에 담기지 않는 내용은 `regions`에 읽는 순서로 옵니다. `kind`는 `masterPage`·`header`·`footer`·`footnotes`·`endnotes`·`noteReference`·`textBox`·`caption`·`table`·`picture`·`equation`·`drawing`·`object`입니다. 이 가운데 전달한 내용은 `limitations`에 남기지 않습니다.
+- `nodeIndex`는 그 영역보다 먼저 읽는 노드 수입니다. 노드를 차례로 읽다가 `nodeIndex`가 다음 노드의 순번 이하인 영역을 먼저 읽으면 됩니다. 나누어 읽어도 첫 응답에만 오며 순번은 쪽 처음부터 셉니다.
+- `anchor`는 개체를 소유한 문단의 글 위치와 컨트롤 순번입니다. `inline`이 참이면 글줄 안의 그 위치에 놓인 개체입니다. 캡션은 자기 개체와 같은 `anchor`를 갖습니다. 쪽 자체에 속한 영역에는 `anchor`가 없습니다.
+- `label`은 작성자가 쓴 설명, 수식 스크립트, 화면의 각주 번호입니다. 한글이 자동으로 채운 “그림입니다.”나 원본 파일 이름은 설명으로 보지 않습니다. 설명이 없는 그림도 `label` 없이 전달하지만 설명이 없는 선과 도형은 전달하지 않습니다.
+- `items`의 글은 화면에 그린 그대로이므로 쪽 번호가 채워져 있으며, 편집 위치로는 쓸 수 없습니다.
+
+한 쪽의 영역은 1,000개, 글은 1 MiB로 제한하고 넘으면 `traversalLimit`을 보고합니다. 양식 개체의 의미는 아직 `limitations`로만 알립니다.
 
 
 ### Native Qt 창 예제 (P63)

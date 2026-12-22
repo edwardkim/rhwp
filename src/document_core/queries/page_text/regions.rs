@@ -1,0 +1,1174 @@
+//! 본문 글 노드에 담기지 않는 영역과 개체를 읽을 순서대로 모은다.
+//!
+//! 글은 쪽에 실제로 그린 줄에서 읽는다. 쪽 번호·자동 번호처럼 모델에는 자리만 있는 값이
+//! 화면과 같고, 쪽을 넘는 각주도 각 쪽이 그린 만큼만 전달된다. 개체 주소와 설명은 문서
+//! 모델로 확인하며, 확인하지 못한 주소를 지어내지 않는다.
+
+use std::collections::{HashMap, HashSet};
+
+use super::{
+    clip_box, inline_position, order, resolve, PageTextCellLayout, PageTextLimitation,
+    MAX_PAGE_TEXT_BYTES, MAX_PAGE_TEXT_WORK_ITEMS,
+};
+use crate::document_core::helpers::get_textbox_from_shape;
+use crate::document_core::native_interaction::{
+    NativeCellPathEntry, NativeInteractionBounds, NativeTextPosition, NATIVE_CELL_PATH_MAX_DEPTH,
+};
+use crate::document_core::{DocumentCore, TABLE_CAPTION_CELL_SENTINEL};
+use crate::model::{control::Control, paragraph::Paragraph, shape::CommonObjAttr};
+use crate::renderer::layout::{CellContext, CellPathEntry};
+use crate::renderer::render_tree::{
+    doc_path_for_node, BoundingBox, FieldMarkerType, NodeId, RenderNode, RenderNodeType,
+    TextRunNode,
+};
+use serde::Serialize;
+
+/// 한 쪽에서 돌려주는 영역·개체 수의 상한.
+pub const MAX_PAGE_TEXT_REGIONS: usize = 1_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PageTextRegionKind {
+    MasterPage,
+    Header,
+    Footer,
+    /// 쪽 아래에 모은 각주.
+    Footnotes,
+    /// 본문 뒤에 이어 조판한 미주.
+    Endnotes,
+    /// 본문에 놓인 각주·미주 번호. `label`이 화면의 번호다.
+    NoteReference,
+    TextBox,
+    /// `anchor.control`이 가리키는 개체의 캡션.
+    Caption,
+    /// 설명이 있는 표. 표의 글은 본문 노드가 전달한다.
+    Table,
+    Picture,
+    /// `label`은 설명문, 없으면 수식 스크립트다.
+    Equation,
+    /// 설명이 있는 그리기 개체.
+    Drawing,
+    /// 차트·OLE 개체.
+    Object,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PageTextRegionItemKind {
+    Paragraph,
+    /// 영역 안의 그림. 글이 비어 있으면 설명이 없는 그림이다.
+    Picture,
+}
+
+/// 영역 안에서 한 번에 읽는 문단 또는 그림.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageTextRegionItem {
+    pub kind: PageTextRegionItemKind,
+    pub text: String,
+    pub page_bounds: Vec<NativeInteractionBounds>,
+}
+
+/// 영역이나 개체를 소유한 본문·표 셀 문단.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageTextAnchor {
+    /// `scalar_offset`은 문단 글에서 개체가 놓인 위치다.
+    pub position: NativeTextPosition,
+    /// 문단의 컨트롤 순번.
+    pub control: u32,
+    /// 글줄 안에 글자처럼 놓였는지. 거짓이면 문단 글 뒤에 읽는다.
+    pub inline: bool,
+    /// `position.cell_path`와 같은 순서의 셀 위치.
+    pub cell_layouts: Vec<PageTextCellLayout>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageTextRegion {
+    pub kind: PageTextRegionKind,
+    /// 한 쪽 안에서 유일하고, 내용만 바뀐 편집 뒤에도 유지되는 이름.
+    pub key: String,
+    /// 이 영역보다 먼저 읽는 본문 노드 수. 이어 읽는 쪽은 처음부터 센 값이다.
+    pub node_index: usize,
+    /// 없으면 쪽 자체에 속한 영역이다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<PageTextAnchor>,
+    /// 문서에 저장된 설명문이나 화면의 번호.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub items: Vec<PageTextRegionItem>,
+    pub page_bounds: Vec<NativeInteractionBounds>,
+}
+
+/// 문단의 개요·목록 의미.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageTextStructure {
+    /// 1부터 시작하는 개요 수준. PDF 책갈피와 같은 `Outline` 문단만 갖는다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heading_level: Option<u8>,
+    /// 1부터 시작하는 번호·글머리표 목록의 수준.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub list_level: Option<u8>,
+    /// 이 쪽에 그린 번호나 글머리표. 문단 글에는 들어 있지 않다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub marker: Option<String>,
+}
+
+impl PageTextStructure {
+    pub(super) fn new(core: &DocumentCore, paragraph: &Paragraph, marker: Option<String>) -> Self {
+        use crate::model::style::HeadType;
+        let Some(shape) = core
+            .document()
+            .doc_info
+            .para_shapes
+            .get(paragraph.para_shape_id as usize)
+        else {
+            return Self::default();
+        };
+        let level = shape.para_level.saturating_add(1);
+        let (heading_level, list_level) = match shape.head_type {
+            HeadType::None => return Self::default(),
+            HeadType::Outline => (Some(level), None),
+            HeadType::Number | HeadType::Bullet => (None, Some(level)),
+        };
+        Self {
+            heading_level,
+            list_level,
+            marker,
+        }
+    }
+}
+
+pub(super) struct Regions<'a> {
+    core: &'a DocumentCore,
+    max_depth: usize,
+    items: Vec<PageTextRegion>,
+    keys: HashSet<String>,
+    by_key: HashMap<String, usize>,
+    /// 방문 깊이와 그 깊이의 셀이 가리키는 주소. 마지막 단계의 문단은 정해지지 않았다.
+    cells: Vec<(usize, NativeTextPosition)>,
+    tables: Vec<(usize, NativeTextPosition, u32)>,
+    /// 묶음 전체를 그림 하나로 전달했으므로 그 안의 그림을 다시 전달하지 않는 깊이.
+    grouped: Option<usize>,
+    textbox: Option<(usize, CellContext)>,
+    used_controls: HashSet<(String, usize)>,
+    line: Option<(usize, NativeTextPosition)>,
+    work: usize,
+    text_bytes: usize,
+    pub(super) limits: Vec<PageTextLimitation>,
+}
+
+impl<'a> Regions<'a> {
+    pub(super) fn new(core: &'a DocumentCore, max_depth: usize) -> Self {
+        Self {
+            core,
+            max_depth,
+            items: Vec::new(),
+            keys: HashSet::new(),
+            by_key: HashMap::new(),
+            cells: Vec::new(),
+            tables: Vec::new(),
+            grouped: None,
+            textbox: None,
+            used_controls: HashSet::new(),
+            line: None,
+            work: 0,
+            text_bytes: 0,
+            limits: Vec::new(),
+        }
+    }
+
+    /// 참이면 이 노드와 자식을 영역으로 옮겼으므로 본문 수집에서 뺀다.
+    pub(super) fn visit(&mut self, node: &RenderNode, clip: BoundingBox, depth: usize) -> bool {
+        use PageTextRegionKind as Kind;
+        use RenderNodeType as Node;
+        self.cells.retain(|(at, _)| *at < depth);
+        self.tables.retain(|(at, ..)| *at < depth);
+        self.grouped = self.grouped.filter(|at| *at < depth);
+        self.line = self.line.take().filter(|(at, _)| *at < depth);
+        if let Some(source) = &node.textbox_source {
+            self.textbox = Some(source.clone());
+        }
+        // 미주에 든 개체. 표·글줄·수식은 아래에서 자기 주소로 가린다.
+        if self.cells.is_empty()
+            && !matches!(node.node_type, Node::Table(_) | Node::Equation(_))
+            && doc_path_for_node(node)
+                .is_some_and(|path| self.is_endnote(Some(path[0] as usize), Some(path[1] as usize)))
+        {
+            return self.endnote(node, clip);
+        }
+        match &node.node_type {
+            Node::MasterPage => self.page_region(Kind::MasterPage, node, clip),
+            Node::Header => self.page_region(Kind::Header, node, clip),
+            Node::Footer => self.page_region(Kind::Footer, node, clip),
+            Node::FootnoteArea => self.page_region(Kind::Footnotes, node, clip),
+            Node::TextBox => {
+                self.text_box(node, clip);
+                true
+            }
+            Node::Table(table) => {
+                // 셀 안의 표는 문단 순번이 셀 기준이라 미주와 비교할 수 없다.
+                if self.cells.is_empty() && self.is_endnote(table.section_index, table.para_index) {
+                    return self.endnote(node, clip);
+                }
+                let (Some(section), Some(paragraph), Some(control)) =
+                    (table.section_index, table.para_index, table.control_index)
+                else {
+                    return false;
+                };
+                if let Some(position) =
+                    self.table_host(section, paragraph, control, table.cell_context.as_ref())
+                {
+                    self.described(Kind::Table, node, clip, &position, control);
+                    if let Ok(control) = u32::try_from(control) {
+                        self.tables.push((depth, position, control));
+                    }
+                }
+                false
+            }
+            Node::TableCell(cell) => {
+                if let (Some((_, table, control)), Some(cell)) =
+                    (self.tables.last(), cell.model_cell_index)
+                {
+                    let mut position = table.clone();
+                    position.cell_path.push(NativeCellPathEntry {
+                        control: *control,
+                        cell,
+                        paragraph: 0,
+                    });
+                    self.cells.push((depth, position));
+                }
+                false
+            }
+            Node::TextLine(line) => {
+                self.line = line_address(node).map(|position| (depth, position));
+                if self.is_endnote(line.section_index, line.para_index) && self.cells.is_empty() {
+                    return self.endnote(node, clip);
+                }
+                if let Some((position, control)) = caption_owner(node) {
+                    self.caption(node, clip, &position, control);
+                    return true;
+                }
+                false
+            }
+            Node::Equation(equation) => {
+                if equation.note_ref.is_some() {
+                    return self.endnote(node, clip);
+                }
+                self.equation(node, clip);
+                true
+            }
+            Node::FootnoteMarker(marker) => {
+                self.note_reference(node, clip, marker);
+                true
+            }
+            Node::Image(image) => {
+                if self.grouped.is_none() && image.fill_mode.is_none() {
+                    self.placed(Kind::Picture, node, clip);
+                }
+                true
+            }
+            Node::RawSvg(raw) => {
+                if let Some(source) = &raw.control_ref {
+                    let steps = raw.cell_context.as_ref();
+                    let paragraph = steps.map_or(source.para_index, |cell| cell.parent_para_index);
+                    let steps = steps.map_or(&[][..], |cell| &cell.path);
+                    if let Some(position) = address(source.section_index, paragraph, steps) {
+                        self.object(Kind::Object, node, clip, &position, source.control_index);
+                    }
+                }
+                true
+            }
+            Node::Placeholder(placeholder) => {
+                if let Some(source) = &placeholder.control_ref {
+                    // 셀 안의 자리표시자는 경로를 갖지 않으므로 본문 직속일 때만 주소가 맞다.
+                    if self.cells.is_empty() {
+                        let kind = if source.kind == "picture" {
+                            Kind::Picture
+                        } else {
+                            Kind::Object
+                        };
+                        if let Some(position) =
+                            address(source.section_index, source.para_index, &[])
+                        {
+                            self.object(kind, node, clip, &position, source.control_index);
+                        }
+                    }
+                }
+                true
+            }
+            Node::Group(_) => {
+                if self.grouped.is_none() {
+                    let (picture, text) = contents(node);
+                    if picture {
+                        self.placed(Kind::Picture, node, clip);
+                        self.grouped = Some(depth);
+                    } else {
+                        self.placed(Kind::Drawing, node, clip);
+                    }
+                    // 묶음 안의 글상자는 따로 읽으므로 계속 내려간다.
+                    return !text;
+                }
+                false
+            }
+            Node::Rectangle(_) | Node::Ellipse(_) | Node::Path(_) | Node::Line(_) => {
+                // 글상자의 설명은 글상자 영역이 전달한다.
+                if self.grouped.is_none() && node.textbox_source.is_none() {
+                    self.placed(Kind::Drawing, node, clip);
+                }
+                false
+            }
+            Node::FormObject(_) => {
+                self.limit(PageTextLimitation::OtherControlSemantics);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// 읽는 순서로 정렬한다. 머리말은 앞, 각주와 꼬리말은 뒤에 온다.
+    pub(super) fn finish(
+        mut self,
+        nodes: &[NativeTextPosition],
+    ) -> (Vec<PageTextRegion>, Vec<PageTextLimitation>) {
+        fn is_caption(region: &PageTextRegion) -> bool {
+            region.kind == PageTextRegionKind::Caption
+        }
+        fn rank(region: &PageTextRegion) -> u8 {
+            match (region.kind, &region.anchor) {
+                (PageTextRegionKind::MasterPage, _) => 0,
+                (PageTextRegionKind::Header, _) => 1,
+                (_, Some(_)) => 2,
+                (PageTextRegionKind::Endnotes, _) => 4,
+                (PageTextRegionKind::Footnotes, _) => 5,
+                (PageTextRegionKind::Footer, _) => 6,
+                (_, None) => 3,
+            }
+        }
+        self.items
+            .retain(|region| !region.items.is_empty() || region.anchor.is_some());
+        self.items
+            .sort_by(|left, right| match (&left.anchor, &right.anchor) {
+                (Some(a), Some(b)) => order(&a.position)
+                    .chain([a.control])
+                    .cmp(order(&b.position).chain([b.control]))
+                    // 캡션은 자기 개체 바로 뒤에 읽는다.
+                    .then_with(|| is_caption(left).cmp(&is_caption(right))),
+                _ => rank(left).cmp(&rank(right)),
+            });
+        for region in &mut self.items {
+            region.node_index = match &region.anchor {
+                Some(anchor) => nodes.partition_point(|node| {
+                    order(node).lt(order(&anchor.position).chain([anchor.control]))
+                }),
+                None if rank(region) < 2 => 0,
+                None => nodes.len(),
+            };
+        }
+        (self.items, self.limits)
+    }
+
+    /// 표를 품은 문단. 셀 안의 표는 경로가 없으면 문단 순번을 셀 기준으로 본다.
+    fn table_host(
+        &self,
+        section: usize,
+        paragraph: usize,
+        control: usize,
+        context: Option<&crate::renderer::layout::CellContext>,
+    ) -> Option<NativeTextPosition> {
+        let position = match (context, self.cells.last()) {
+            (Some(cell), _) => address(section, cell.parent_para_index, &cell.path)?,
+            (None, None) => address(section, paragraph, &[])?,
+            (None, Some((_, cell))) => {
+                let mut position = cell.clone();
+                position.cell_path.last_mut()?.paragraph = u32::try_from(paragraph).ok()?;
+                position
+            }
+        };
+        let owner = resolve(self.core, &position)?.paragraph;
+        matches!(owner.controls.get(control), Some(Control::Table(_))).then_some(position)
+    }
+
+    fn is_endnote(&self, section: Option<usize>, paragraph: Option<usize>) -> bool {
+        // 미주 문단은 구역 본문 뒤의 가상 순번을 쓴다.
+        let (Some(section), Some(paragraph)) = (section, paragraph) else {
+            return false;
+        };
+        self.core
+            .document()
+            .sections
+            .get(section)
+            .is_some_and(|section| paragraph >= section.paragraphs.len())
+    }
+
+    fn page_region(
+        &mut self,
+        kind: PageTextRegionKind,
+        node: &RenderNode,
+        clip: BoundingBox,
+    ) -> bool {
+        let mut items = self.flatten(node, clip);
+        if kind == PageTextRegionKind::MasterPage {
+            // 바탕쪽의 설명 없는 그림은 배경이다.
+            items.retain(|item| !item.text.is_empty());
+        }
+        if !items.is_empty() {
+            let name = match kind {
+                PageTextRegionKind::MasterPage => "masterPage",
+                PageTextRegionKind::Header => "header",
+                PageTextRegionKind::Footer => "footer",
+                PageTextRegionKind::Endnotes => "endnotes",
+                _ => "footnotes",
+            };
+            self.append(name.to_owned(), kind, None, None, node, clip, items);
+        }
+        true
+    }
+
+    fn endnote(&mut self, node: &RenderNode, clip: BoundingBox) -> bool {
+        self.page_region(PageTextRegionKind::Endnotes, node, clip)
+    }
+
+    fn text_box(&mut self, node: &RenderNode, clip: BoundingBox) {
+        let items = self.flatten(node, clip);
+        let source = self.textbox.take();
+        let owner = source.as_ref().and_then(|(section, cell)| {
+            let (last, host) = cell.path.split_last()?;
+            let position = address(*section, cell.parent_para_index, host)?;
+            Some((position, last.control_index))
+        });
+        let anchor = owner.and_then(|(position, control)| self.anchor(&position, control));
+        let label = anchor.as_ref().and_then(|anchor| self.label(anchor));
+        if items.is_empty() && label.is_none() {
+            return;
+        }
+        let key = self.unique("textBox", anchor.as_ref());
+        self.append(
+            key,
+            PageTextRegionKind::TextBox,
+            anchor,
+            label,
+            node,
+            clip,
+            items,
+        );
+    }
+
+    /// 여러 줄로 나뉜 캡션을 한 영역으로 모은다.
+    fn caption(
+        &mut self,
+        node: &RenderNode,
+        clip: BoundingBox,
+        position: &NativeTextPosition,
+        control: usize,
+    ) {
+        let items = self.flatten(node, clip);
+        if items.is_empty() {
+            return;
+        }
+        let anchor = self.anchor(position, control);
+        let key = format!("caption:{}:k{control}", super::address_key(position));
+        self.append(
+            key,
+            PageTextRegionKind::Caption,
+            anchor,
+            None,
+            node,
+            clip,
+            items,
+        );
+    }
+
+    fn equation(&mut self, node: &RenderNode, clip: BoundingBox) {
+        let RenderNodeType::Equation(equation) = &node.node_type else {
+            return;
+        };
+        let Some((position, control)) = self.matching_control(
+            self.line_host(|| {
+                let (section, paragraph) = (equation.section_index?, equation.para_index?);
+                match self.cells.last() {
+                    Some((_, cell)) => {
+                        let mut position = cell.clone();
+                        position.cell_path.last_mut()?.paragraph =
+                            u32::try_from(equation.cell_para_index.unwrap_or(0)).ok()?;
+                        Some(position)
+                    }
+                    None => address(section, paragraph, &[]),
+                }
+            }),
+            |control| matches!(control, Control::Equation(own) if own.script == equation.script),
+        ) else {
+            self.limit(PageTextLimitation::InlineObjects);
+            return;
+        };
+        let Some(anchor) = self.anchor(&position, control) else {
+            return;
+        };
+        let label = self.label(&anchor).or_else(|| {
+            let script = readable_script(&equation.script);
+            (!script.is_empty()).then_some(script)
+        });
+        self.push(
+            PageTextRegionKind::Equation,
+            "equation",
+            anchor,
+            label,
+            node,
+            clip,
+        );
+    }
+
+    fn note_reference(
+        &mut self,
+        node: &RenderNode,
+        clip: BoundingBox,
+        marker: &crate::renderer::render_tree::FootnoteMarkerNode,
+    ) {
+        let label = marker.text.trim();
+        let Some((position, control)) = self.matching_control(
+            self.line_host(|| address(marker.section_index, marker.para_index, &[])),
+            |control| matches!(control, Control::Footnote(_) | Control::Endnote(_)),
+        ) else {
+            return;
+        };
+        if let Some(anchor) = self.anchor(&position, control) {
+            let label = (!label.is_empty()).then(|| label.to_owned());
+            self.push(
+                PageTextRegionKind::NoteReference,
+                "note",
+                anchor,
+                label,
+                node,
+                clip,
+            );
+        }
+    }
+
+    /// 렌더 노드가 문서 주소를 가진 개체.
+    fn placed(&mut self, kind: PageTextRegionKind, node: &RenderNode, clip: BoundingBox) {
+        let Some(path) = doc_path_for_node(node) else {
+            return;
+        };
+        // 셀 안 개체의 문단 순번은 셀 기준일 수 있다. 표 노드에서 얻은 주소로 바로잡는다.
+        let (Some((&control, steps)), true) = (path.split_last(), path.len() % 3 == 0) else {
+            return;
+        };
+        let mut position = NativeTextPosition {
+            section: steps[0],
+            paragraph: steps[1],
+            scalar_offset: 0,
+            cell_path: steps[2..]
+                .chunks_exact(3)
+                .map(|step| NativeCellPathEntry {
+                    control: step[0],
+                    cell: step[1],
+                    paragraph: step[2],
+                })
+                .collect(),
+        };
+        let own = |found: &Control| match kind {
+            PageTextRegionKind::Picture => matches!(found, Control::Picture(_) | Control::Shape(_)),
+            _ => matches!(found, Control::Shape(_)),
+        };
+        let addressed = |position: &NativeTextPosition| {
+            resolve(self.core, position)
+                .and_then(|found| found.paragraph.controls.get(control as usize))
+                .is_some_and(own)
+        };
+        let mut found = addressed(&position);
+        if let Some((_, cell)) = self.cells.last() {
+            // 중첩 셀의 개체는 바깥 문단만 알거나 안쪽 한 단계만 안다.
+            let mut inside = cell.clone();
+            let paragraph = position
+                .cell_path
+                .last()
+                .map_or(position.paragraph, |step| step.paragraph);
+            if let Some(last) = inside.cell_path.last_mut() {
+                last.paragraph = paragraph;
+            }
+            if position != inside {
+                position = inside;
+                found = position.cell_path.len() == cell.cell_path.len() && addressed(&position);
+            }
+            if !found {
+                let Some((position, control)) = self.next_in_cell(&own) else {
+                    self.limit(PageTextLimitation::InlineObjects);
+                    return;
+                };
+                self.placed_at(kind, node, clip, &position, control);
+                return;
+            }
+        }
+        if !found {
+            self.limit(PageTextLimitation::InlineObjects);
+            return;
+        }
+        self.used_controls
+            .insert((super::address_key(&position), control as usize));
+        self.placed_at(kind, node, clip, &position, control as usize);
+    }
+
+    /// 문단을 알 수 없는 셀 안 개체는 그린 순서대로 셀의 다음 개체와 짝짓는다.
+    fn next_in_cell(
+        &mut self,
+        matches: &impl Fn(&Control) -> bool,
+    ) -> Option<(NativeTextPosition, usize)> {
+        let mut position = self.cells.last()?.1.clone();
+        loop {
+            // 셀의 문단을 다 보면 주소를 풀 수 없어 끝난다.
+            resolve(self.core, &position)?;
+            if let Some(found) = self.matching_control(Some(position.clone()), matches) {
+                return Some(found);
+            }
+            position.cell_path.last_mut()?.paragraph += 1;
+        }
+    }
+
+    fn placed_at(
+        &mut self,
+        kind: PageTextRegionKind,
+        node: &RenderNode,
+        clip: BoundingBox,
+        position: &NativeTextPosition,
+        control: usize,
+    ) {
+        if kind == PageTextRegionKind::Drawing {
+            self.described(kind, node, clip, position, control);
+        } else {
+            self.object(kind, node, clip, position, control);
+        }
+    }
+
+    fn object(
+        &mut self,
+        kind: PageTextRegionKind,
+        node: &RenderNode,
+        clip: BoundingBox,
+        position: &NativeTextPosition,
+        control: usize,
+    ) {
+        // 주소를 확인하지 못한 그림도 있다는 사실은 알린다.
+        let Some(anchor) = self.anchor(position, control) else {
+            self.limit(PageTextLimitation::InlineObjects);
+            return;
+        };
+        let label = self.label(&anchor);
+        self.push(kind, "object", anchor, label, node, clip);
+    }
+
+    /// 설명이 있을 때만 전달한다. 선과 장식 도형은 읽을 내용이 아니다.
+    fn described(
+        &mut self,
+        kind: PageTextRegionKind,
+        node: &RenderNode,
+        clip: BoundingBox,
+        position: &NativeTextPosition,
+        control: usize,
+    ) {
+        let Some(anchor) = self.anchor(position, control) else {
+            return;
+        };
+        if let Some(label) = self.label(&anchor) {
+            self.push(kind, "object", anchor, Some(label), node, clip);
+        }
+    }
+
+    fn push(
+        &mut self,
+        kind: PageTextRegionKind,
+        name: &str,
+        anchor: PageTextAnchor,
+        label: Option<String>,
+        node: &RenderNode,
+        clip: BoundingBox,
+    ) {
+        if clip_box(node.bbox, clip).is_none() {
+            return;
+        }
+        // 한 개체를 여러 노드로 그려도 한 번만 읽는다.
+        let key = format!(
+            "{name}:{}:k{}",
+            super::address_key(&anchor.position),
+            anchor.control
+        );
+        self.append(key, kind, Some(anchor), label, node, clip, Vec::new());
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn append(
+        &mut self,
+        key: String,
+        kind: PageTextRegionKind,
+        anchor: Option<PageTextAnchor>,
+        label: Option<String>,
+        node: &RenderNode,
+        clip: BoundingBox,
+        items: Vec<PageTextRegionItem>,
+    ) {
+        let bounds = clip_box(node.bbox, clip).map(native_bounds);
+        if let Some(&index) = self.by_key.get(&key) {
+            let region = &mut self.items[index];
+            region.page_bounds.extend(bounds);
+            region.items.extend(items);
+            return;
+        }
+        if self.items.len() == MAX_PAGE_TEXT_REGIONS {
+            self.limit(PageTextLimitation::TraversalLimit);
+            return;
+        }
+        self.by_key.insert(key.clone(), self.items.len());
+        self.keys.insert(key.clone());
+        self.items.push(PageTextRegion {
+            kind,
+            key,
+            node_index: 0,
+            anchor,
+            label,
+            items,
+            page_bounds: bounds.into_iter().collect(),
+        });
+    }
+
+    /// 묶음 안의 여러 글상자는 같은 컨트롤을 소유하므로 순번으로 구분한다.
+    fn unique(&self, name: &str, anchor: Option<&PageTextAnchor>) -> String {
+        let base = anchor.map_or_else(
+            || name.to_owned(),
+            |anchor| {
+                format!(
+                    "{name}:{}:k{}",
+                    super::address_key(&anchor.position),
+                    anchor.control
+                )
+            },
+        );
+        (0..)
+            .map(|index| format!("{base}:{index}"))
+            .find(|key| !self.keys.contains(key))
+            .expect("영역 수에는 상한이 있다")
+    }
+
+    fn limit(&mut self, limitation: PageTextLimitation) {
+        if !self.limits.contains(&limitation) {
+            self.limits.push(limitation);
+        }
+    }
+
+    /// 모델에 있는 문단과 컨트롤인지 확인하고 글 안의 위치를 정한다.
+    fn anchor(&mut self, position: &NativeTextPosition, control: usize) -> Option<PageTextAnchor> {
+        if position.cell_path.len() > self.max_depth {
+            self.limit(PageTextLimitation::DepthLimit);
+            return None;
+        }
+        let resolved = resolve(self.core, position)?;
+        let inline = resolved
+            .paragraph
+            .controls
+            .get(control)?
+            .is_logical_inline();
+        let mut position = position.clone();
+        position.scalar_offset =
+            u32::try_from(inline_position(resolved.paragraph, control)?).ok()?;
+        Some(PageTextAnchor {
+            position,
+            control: u32::try_from(control).ok()?,
+            inline,
+            cell_layouts: resolved.cell_layouts,
+        })
+    }
+
+    fn label(&self, anchor: &PageTextAnchor) -> Option<String> {
+        let resolved = resolve(self.core, &anchor.position)?;
+        let common = match resolved.paragraph.controls.get(anchor.control as usize)? {
+            Control::Table(table) => &table.common,
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            Control::Equation(equation) => &equation.common,
+            _ => return None,
+        };
+        description(common)
+    }
+
+    /// 머리말·꼬리말, 글상자나 셀 안에 든 그림의 설명.
+    fn embedded_label(&self, image: &crate::renderer::render_tree::ImageNode) -> Option<String> {
+        let paragraphs = &self
+            .core
+            .document()
+            .sections
+            .get(image.section_index?)?
+            .paragraphs;
+        let mut paragraph = match (&image.header_footer_ref, &image.cell_context) {
+            (Some(owner), None) => {
+                let host = paragraphs.get(owner.outer_para_index)?;
+                match host.controls.get(owner.outer_control_index)? {
+                    Control::Header(header) => &header.paragraphs,
+                    Control::Footer(footer) => &footer.paragraphs,
+                    _ => return None,
+                }
+                .get(image.para_index?)?
+            }
+            (None, Some(cell)) => paragraphs.get(cell.parent_para_index)?,
+            _ => return None,
+        };
+        for step in image.cell_context.iter().flat_map(|cell| &cell.path) {
+            let paragraphs = match paragraph.controls.get(step.control_index)? {
+                Control::Table(table) => &table.cells.get(step.cell_index)?.paragraphs,
+                Control::Shape(shape) => &get_textbox_from_shape(shape)?.paragraphs,
+                _ => return None,
+            };
+            paragraph = paragraphs.get(step.cell_para_index)?;
+        }
+        match paragraph.controls.get(image.control_index?)? {
+            Control::Picture(picture) => description(&picture.common),
+            _ => None,
+        }
+    }
+
+    fn line_host(
+        &self,
+        fallback: impl FnOnce() -> Option<NativeTextPosition>,
+    ) -> Option<NativeTextPosition> {
+        match &self.line {
+            Some((_, position)) => Some(position.clone()),
+            None => fallback(),
+        }
+    }
+
+    /// 렌더 노드가 개체 순번을 갖지 않는 셀 안에서도 문서 순서로 짝을 찾는다.
+    fn matching_control(
+        &mut self,
+        host: Option<NativeTextPosition>,
+        matches: impl Fn(&Control) -> bool,
+    ) -> Option<(NativeTextPosition, usize)> {
+        let host = host?;
+        let key = super::address_key(&host);
+        let control = resolve(self.core, &host)?
+            .paragraph
+            .controls
+            .iter()
+            .enumerate()
+            .find(|(index, control)| {
+                matches(control) && !self.used_controls.contains(&(key.clone(), *index))
+            })?
+            .0;
+        self.used_controls.insert((key, control));
+        Some((host, control))
+    }
+
+    /// 영역에 그린 글을 그린 순서의 문단으로 묶는다.
+    fn flatten(&mut self, root: &RenderNode, clip: BoundingBox) -> Vec<PageTextRegionItem> {
+        let mut flat = Flat::default();
+        // (자식, 클립, 감싼 글줄)
+        let mut pending = vec![(root, clip, None::<NodeId>)];
+        while let Some((node, clip, line)) = pending.pop() {
+            if !node.visible || node.editor_only {
+                continue;
+            }
+            if self.work == MAX_PAGE_TEXT_WORK_ITEMS || self.text_bytes >= MAX_PAGE_TEXT_BYTES {
+                self.limit(PageTextLimitation::TraversalLimit);
+                break;
+            }
+            self.work += 1;
+            let mut inner = clip;
+            let mut inner_line = line;
+            match &node.node_type {
+                RenderNodeType::TextLine(_) => inner_line = Some(node.id),
+                RenderNodeType::TableCell(cell) if cell.clip => {
+                    let Some(cell) = clip_box(clip, node.bbox) else {
+                        continue;
+                    };
+                    inner = cell;
+                }
+                RenderNodeType::TextRun(run) if !is_editor_marker(run) => {
+                    if let Some(bounds) = clip_box(node.bbox, clip) {
+                        self.text_bytes += flat.run(run, line.unwrap_or(node.id), bounds);
+                    }
+                }
+                RenderNodeType::FootnoteMarker(marker) => {
+                    if let Some(bounds) = clip_box(node.bbox, clip) {
+                        self.text_bytes += flat.inline(&marker.text, line, bounds);
+                    }
+                }
+                RenderNodeType::Equation(equation) => {
+                    if let Some(bounds) = clip_box(node.bbox, clip) {
+                        let script = format!(" {} ", readable_script(&equation.script));
+                        self.text_bytes += flat.inline(&script, line, bounds);
+                    }
+                }
+                RenderNodeType::Image(image)
+                    if image.fill_mode.is_none() && image.control_index.is_some() =>
+                {
+                    if let Some(bounds) = clip_box(node.bbox, clip) {
+                        flat.picture(self.embedded_label(image), bounds);
+                    }
+                }
+                _ => {}
+            }
+            pending.extend(
+                node.children
+                    .iter()
+                    .rev()
+                    .map(|child| (child, inner, inner_line)),
+            );
+        }
+        flat.finish()
+    }
+}
+
+/// 같은 문단의 줄은 잇고, 줄 끝에서 그리지 않은 공백은 되살린다.
+#[derive(Default)]
+struct Flat {
+    items: Vec<PageTextRegionItem>,
+    owner: Option<(Owner, NodeId, Option<usize>)>,
+}
+
+#[derive(PartialEq)]
+enum Owner {
+    Line(NodeId),
+    Paragraph(Option<usize>, usize, Vec<(usize, usize, usize)>),
+}
+
+impl Flat {
+    fn run(&mut self, run: &TextRunNode, line: NodeId, bounds: BoundingBox) -> usize {
+        let text = run.display_or_text();
+        let owner = match (run.para_index, &run.cell_context) {
+            (_, Some(cell)) => Owner::Paragraph(
+                run.section_index,
+                cell.parent_para_index,
+                cell.path
+                    .iter()
+                    .map(|step| (step.control_index, step.cell_index, step.cell_para_index))
+                    .collect(),
+            ),
+            (Some(paragraph), None) => Owner::Paragraph(run.section_index, paragraph, Vec::new()),
+            (None, None) => Owner::Line(line),
+        };
+        let end = run.char_start.map(|start| start + run.logical_char_count());
+        let same = self
+            .owner
+            .as_ref()
+            .is_some_and(|(current, at, _)| *current == owner || *at == line);
+        if same {
+            let (at, last_end) = self
+                .owner
+                .as_ref()
+                .map_or((line, None), |(_, at, end)| (*at, *end));
+            // 줄이 바뀌면서 비는 글자는 줄 끝에 그리지 않은 공백이다.
+            if at != line
+                && matches!((run.char_start, last_end), (Some(start), Some(end)) if start > end)
+            {
+                self.text().push(' ');
+            }
+            let last_end = end.or(last_end);
+            self.owner = Some((owner, line, last_end));
+        } else {
+            self.start(PageTextRegionItemKind::Paragraph);
+            self.owner = Some((owner, line, end));
+        }
+        self.text().push_str(text);
+        self.bounds(bounds);
+        text.len()
+    }
+
+    fn inline(&mut self, text: &str, line: Option<NodeId>, bounds: BoundingBox) -> usize {
+        let joined =
+            line.is_some_and(|line| self.owner.as_ref().is_some_and(|(_, at, _)| *at == line));
+        if !joined {
+            self.start(PageTextRegionItemKind::Paragraph);
+            self.owner = line.map(|line| (Owner::Line(line), line, None));
+        }
+        self.text().push_str(text);
+        self.bounds(bounds);
+        text.len()
+    }
+
+    fn picture(&mut self, label: Option<String>, bounds: BoundingBox) {
+        self.start(PageTextRegionItemKind::Picture);
+        *self.text() = label.unwrap_or_default();
+        self.bounds(bounds);
+        self.owner = None;
+    }
+
+    fn start(&mut self, kind: PageTextRegionItemKind) {
+        self.items.push(PageTextRegionItem {
+            kind,
+            text: String::new(),
+            page_bounds: Vec::new(),
+        });
+    }
+
+    fn text(&mut self) -> &mut String {
+        &mut self.items.last_mut().expect("시작한 문단이 있다").text
+    }
+
+    fn bounds(&mut self, bounds: BoundingBox) {
+        if let Some(item) = self.items.last_mut() {
+            item.page_bounds.push(native_bounds(bounds));
+        }
+    }
+
+    fn finish(mut self) -> Vec<PageTextRegionItem> {
+        for item in &mut self.items {
+            let trimmed = item.text.trim();
+            if trimmed.len() != item.text.len() {
+                item.text = trimmed.to_owned();
+            }
+        }
+        self.items
+            .retain(|item| item.kind == PageTextRegionItemKind::Picture || !item.text.is_empty());
+        self.items
+    }
+}
+
+/// 수식 스크립트에서 간격만 뜻하는 `·~를 뺀다. 나머지는 작성자가 쓴 그대로다.
+fn readable_script(script: &str) -> String {
+    script
+        .split(|character: char| character.is_whitespace() || matches!(character, '`' | '~'))
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// 누름틀 경계와 조판부호는 편집 보조 표시다.
+fn is_editor_marker(run: &TextRunNode) -> bool {
+    run.char_start.is_none() && matches!(run.field_marker, FieldMarkerType::ShapeMarker(_))
+}
+
+fn contents(node: &RenderNode) -> (bool, bool) {
+    let (mut picture, mut text) = (false, false);
+    let mut pending = vec![node];
+    while let Some(node) = pending.pop() {
+        match &node.node_type {
+            RenderNodeType::Image(image) => picture |= image.fill_mode.is_none(),
+            RenderNodeType::TextBox => text = true,
+            _ => {}
+        }
+        pending.extend(&node.children);
+    }
+    (picture, text)
+}
+
+/// 글줄이 속한 문단. 글자 주소가 있는 run으로만 정한다.
+fn line_address(line: &RenderNode) -> Option<NativeTextPosition> {
+    line.children.iter().find_map(|child| {
+        let RenderNodeType::TextRun(run) = &child.node_type else {
+            return None;
+        };
+        super::text_position(
+            run.section_index?,
+            run.para_index,
+            run.cell_context.as_ref(),
+        )
+    })
+}
+
+/// 캡션 줄이면 캡션을 소유한 문단과 컨트롤.
+fn caption_owner(line: &RenderNode) -> Option<(NativeTextPosition, usize)> {
+    let RenderNodeType::TextLine(node) = &line.node_type else {
+        return None;
+    };
+    let context = line
+        .children
+        .iter()
+        .find_map(|child| match &child.node_type {
+            RenderNodeType::TextRun(run) => Some((run.section_index?, run.cell_context.as_ref()?)),
+            _ => None,
+        });
+    if let Some((section, cell)) = context {
+        let (last, host) = cell.path.split_last()?;
+        if node.caption_owner.is_some() || last.cell_index == TABLE_CAPTION_CELL_SENTINEL {
+            let position = address(section, cell.parent_para_index, host)?;
+            return Some((position, last.control_index));
+        }
+        return None;
+    }
+    let owner = node.caption_owner?;
+    Some((
+        address(owner.sec_idx, owner.para_idx, &[])?,
+        owner.control_idx,
+    ))
+}
+
+fn address(section: usize, paragraph: usize, path: &[CellPathEntry]) -> Option<NativeTextPosition> {
+    if path.len() > NATIVE_CELL_PATH_MAX_DEPTH {
+        return None;
+    }
+    Some(NativeTextPosition {
+        section: u32::try_from(section).ok()?,
+        paragraph: u32::try_from(paragraph).ok()?,
+        scalar_offset: 0,
+        cell_path: path
+            .iter()
+            .map(|step| {
+                Some(NativeCellPathEntry {
+                    control: u32::try_from(step.control_index).ok()?,
+                    cell: u32::try_from(step.cell_index).ok()?,
+                    paragraph: u32::try_from(step.cell_para_index).ok()?,
+                })
+            })
+            .collect::<Option<_>>()?,
+    })
+}
+
+fn native_bounds(bounds: BoundingBox) -> NativeInteractionBounds {
+    NativeInteractionBounds {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+    }
+}
+
+/// 작성자가 쓴 설명만 남긴다. 한글은 개체를 만들 때 종류와 원본 파일 정보를 설명으로 채운다.
+fn description(common: &CommonObjAttr) -> Option<String> {
+    const GENERATED: [&str; 14] = [
+        "그림입니다.",
+        "수식입니다.",
+        "표입니다.",
+        "선입니다.",
+        "사각형입니다.",
+        "타원입니다.",
+        "호입니다.",
+        "다각형입니다.",
+        "곡선입니다.",
+        "글상자입니다.",
+        "묶음 개체입니다.",
+        "개체 연결선입니다.",
+        "곡선 연결선입니다.",
+        "Equation",
+    ];
+    const METADATA: [&str; 7] = [
+        "원본 그림의 이름",
+        "원본 그림의 크기",
+        "그림의 이름",
+        "그림의 크기",
+        "프로그램 이름",
+        "사진 찍은 날짜",
+        "개체 형식은",
+    ];
+    if common.description.len() > 4096 {
+        return None;
+    }
+    let mut lines = Vec::new();
+    for line in common.description.split(['\r', '\n']) {
+        let line = line.trim();
+        if METADATA.iter().any(|name| line.starts_with(name)) {
+            // 파일 정보 뒤에는 카메라 이름 같은 자동 항목만 이어진다.
+            break;
+        }
+        if !line.is_empty()
+            && !GENERATED.contains(&line)
+            && !line.starts_with("This is ")
+            && line != "OLE 개체입니다."
+        {
+            lines.push(line);
+        }
+    }
+    let text: String = lines
+        .join(" ")
+        .chars()
+        .filter(|character| !character.is_control())
+        .collect();
+    (!text.is_empty()).then_some(text)
+}
