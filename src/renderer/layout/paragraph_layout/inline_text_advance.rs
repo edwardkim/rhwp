@@ -204,6 +204,41 @@ impl InlineTextAdvance {
         }
     }
 
+    pub(super) fn apply_saved_table_line_spacing(
+        &mut self,
+        chars: &[char],
+        start: usize,
+        end: usize,
+        correction: f64,
+        available_text_width: f64,
+        quantum: f64,
+    ) {
+        let visible_end = chars[start..end]
+            .iter()
+            .rposition(|ch| *ch != ' ')
+            .map_or(start, |position| start + position + 1);
+        let spaces = chars[start..visible_end]
+            .iter()
+            .filter(|ch| **ch == ' ')
+            .count();
+        if correction <= 0.0
+            || spaces == 0
+            || self.width(start, visible_end) + correction * spaces as f64
+                > available_text_width + quantum
+        {
+            return;
+        }
+        for (index, ch) in chars[start..visible_end].iter().enumerate() {
+            if *ch == ' ' {
+                self.widths[start + index] += correction;
+            }
+        }
+        // 같은 위치를 run 측정과 glyph 렌더링이 소비한다.
+        for index in start..self.widths.len() {
+            self.prefix[index + 1] = self.prefix[index] + self.widths[index];
+        }
+    }
+
     pub(super) fn language(&self, index: usize) -> usize {
         self.languages[index]
     }

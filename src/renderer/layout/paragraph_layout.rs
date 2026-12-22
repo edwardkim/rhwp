@@ -4948,6 +4948,61 @@ impl LayoutEngine {
                 with_stored_tabs(metric_scope.style(styles, style_id, language, index), index)
             },
         );
+        // HWP3의 실제 표 소속 저장 줄은 해당 글자 사이 공백 보정도 보존한다.
+        // 표가 차지한 폭을 함께 세어 현재 가용 폭을 넘기는 낡은 보정은 쓰지 않는다.
+        if styles.source_hwp3_native
+            && alignment == Alignment::Justify
+            && !para.stored_text_partition_is_dirty()
+            && table_seg_index + 1 < para.line_segs.len()
+        {
+            let start = if table_seg_index == 0 {
+                0
+            } else {
+                stored_line_breaks
+                    .iter()
+                    .find(|(_, index)| *index == table_seg_index)
+                    .map_or(text_chars.len(), |(start, _)| *start)
+            };
+            let end = stored_line_breaks
+                .iter()
+                .find(|(_, index)| *index > table_seg_index)
+                .map_or(text_chars.len(), |(end, _)| *end);
+            if let Some((raw_start, correction)) =
+                para.hwp3_saved_space_corrections.get(table_seg_index)
+            {
+                if table_seg.is_some_and(|line| {
+                    line.text_start == *raw_start
+                        && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                }) && start < end
+                    && !text_chars[start..end].contains(&'\t')
+                {
+                    let owned_width: f64 = inline_tables
+                        .iter()
+                        .zip(&table_declared_widths)
+                        .zip(&table_om_px)
+                        .filter(|(((index, _), _), _)| {
+                            control_positions_for_lead
+                                .get(*index)
+                                .is_some_and(|position| (start..end).contains(position))
+                        })
+                        .map(|(((_, _), width), (left, right))| width + left + right)
+                        .sum();
+                    let line_left = if table_seg_index == 0 {
+                        start_x
+                    } else {
+                        continuation_line_start_x
+                    };
+                    text_advance.apply_saved_table_line_spacing(
+                        &text_chars,
+                        start,
+                        end,
+                        hwpunit_to_px(i32::from(*correction) * 4, self.dpi),
+                        right_margin - line_left - owned_width,
+                        hwpunit_to_px(4, self.dpi),
+                    );
+                }
+            }
+        }
         let text_metrics = inline_table_geometry::InlineTableTextMetrics::new(
             &text_chars,
             &segments,
@@ -6740,7 +6795,8 @@ impl LayoutEngine {
         let alignment = para_style
             .map(|s| s.alignment)
             .unwrap_or(Alignment::Justify);
-        let stored_minimum_cell_width = self.profile.get().native_hwp5_layout()
+        let stored_minimum_cell_width = (self.profile.get().native_hwp5_layout()
+            || self.profile.get().hwp3_native_layout())
             && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox)
             && para.is_some_and(|source| {
                 crate::renderer::composer::stored_minimum_cell_row_width(
@@ -6748,6 +6804,7 @@ impl LayoutEngine {
                     col_area.width,
                     para_style,
                     self.dpi,
+                    self.profile.get().hwp3_native_layout(),
                 )
                 .is_some()
             });
@@ -8289,6 +8346,10 @@ impl LayoutEngine {
                 // 유효한 저장 줄의 시작·폭은 완성된 프레임이다. 문단 여백을
                 // 다시 적용하지 않고 별도 줄 들여쓰기만 소비한다.
                 (line_indent, 0.0)
+            } else if uses_minimum_cell_frame && self.profile.get().hwp3_native_layout() {
+                // 최소 상자가 왼쪽 여백을 대신한다. 한컴 재저장본의 첫 줄
+                // 들여쓰기 표식은 실제 칸 너비가 좁아도 유효하다.
+                (if line_idx == 0 { indent.max(0.0) } else { 0.0 }, 0.0)
             } else if uses_minimum_cell_frame
                 || hwp3_password_stored_segment_line_box
                 || stored_segment_line_box_cannot_hold_margins
@@ -9173,9 +9234,21 @@ impl LayoutEngine {
             } else {
                 vec![0; leading_space_plan.line.runs.len()]
             };
+            // #8123의 휴먼고딕 HWP3 원본은 한컴 2020이 현재 글꼴 전진으로
+            // 저장 줄의 공백 배분을 다시 계산한다. 그 원본의 줄 나눔은 보존한다.
+            let recompute_hwp3_human_gothic_spaces = styles.source_hwp3_native
+                && comp_line.runs.iter().any(|run| {
+                    styles
+                        .char_styles
+                        .get(run.char_style_id as usize)
+                        .is_some_and(|style| {
+                            style.font_family_for_lang(0).split(',').next() == Some("휴먼고딕")
+                        })
+                });
             let hwp3_saved_space = para
                 .filter(|p| {
-                    needs_justify
+                    !recompute_hwp3_human_gothic_spaces
+                        && needs_justify
                         && alignment == Alignment::Justify
                         && !p.stored_text_partition_is_dirty()
                         && !p.layout_object_projection
