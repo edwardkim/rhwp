@@ -933,7 +933,11 @@ fn accessibility_retained_bytes(snapshot: &NativeAccessibilitySnapshot) -> usize
             .saturating_add(node.key.capacity())
             .saturating_add(node.text.capacity())
             .saturating_add(position_bytes(&node.start))
-            .saturating_add(position_bytes(&node.end));
+            .saturating_add(position_bytes(&node.end))
+            .saturating_add(std::mem::size_of_val(node.page_bounds.as_slice()))
+            .saturating_add(node.page_fragment.as_ref().map_or(0, |fragment| {
+                std::mem::size_of_val(fragment.inline_offsets.as_slice())
+            }));
     }
     if let Some(selection) = &snapshot.selection {
         bytes = bytes

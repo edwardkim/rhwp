@@ -1123,6 +1123,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["exportRecoverySnapshot"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
+        capabilities["accessibilityPageTextRanges"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();
         capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();

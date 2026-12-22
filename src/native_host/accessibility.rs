@@ -1,10 +1,9 @@
 //! Bounded semantic input for a native accessibility bridge, not OS registration
-//! or evidence of screen-reader support. Document snapshots follow structural
-//! IR order. Page snapshots follow the laid-out order of addressable paragraphs.
+//! or evidence of screen-reader support. Snapshots follow structural IR order.
+//! A page snapshot contains the scalar range of each paragraph owned by that
+//! laid-out page, so consecutive pages neither repeat nor skip body text.
 //! Keys are session-local revision + address;
 //! they deliberately make no cross-revision identity promise.
-
-use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -13,8 +12,16 @@ use crate::document_core::native_interaction::{
     NativeCaretRect, NativeCellPathEntry, NativeInteractionBounds, NativeInteractionError,
     NativeSelectionRect, NativeTextPosition, NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
 };
+pub(super) use crate::document_core::queries::page_text::clip_box;
+use crate::document_core::queries::page_text::{
+    address_key, paragraphs_have_content, PageTextLimits,
+};
+pub use crate::document_core::queries::page_text::{
+    PageTextCellLayout as NativeAccessibilityCellLayout,
+    PageTextFragment as NativeAccessibilityPageFragment,
+    PageTextLimitation as NativeAccessibilityLimitation,
+};
 use crate::model::{control::Control, paragraph::Paragraph};
-use crate::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType, TextRunNode};
 
 pub const MAX_ACCESSIBILITY_NODES: usize = 1_000;
 pub const MAX_ACCESSIBILITY_TEXT_BYTES: usize = 1024 * 1024;
@@ -43,7 +50,10 @@ pub struct NativeAccessibilityRequest {
     pub range: Option<NativeAccessibilityRange>,
     /// A zero-based laid-out page, mutually exclusive with a structural range.
     /// A paragraph can occur on multiple pages with separate local bounds.
+    /// Its text ranges are disjoint, except for repeated table header rows.
     pub page: Option<u32>,
+    /// Continue a page snapshot from the preceding `nextNodeOffset`.
+    pub node_offset: usize,
     /// False performs no caret/selection geometry queries.
     pub geometry: bool,
     /// Include structural grid coordinates for paragraphs inside table cells.
@@ -61,6 +71,7 @@ impl Default for NativeAccessibilityRequest {
         Self {
             range: None,
             page: None,
+            node_offset: 0,
             geometry: false,
             include_cell_layout: false,
             max_nodes: MAX_ACCESSIBILITY_NODES,
@@ -81,25 +92,6 @@ pub enum NativeAccessibilityRole {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum NativeAccessibilityLimitation {
-    NodeLimit,
-    TextLimit,
-    DepthLimit,
-    TraversalLimit,
-    GeometryLimit,
-    GeometryUnavailable,
-    SelectionGeometryUnsupported,
-    InlineObjects,
-    HeadersFooters,
-    Notes,
-    ShapesAndTextBoxes,
-    Captions,
-    MasterPages,
-    OtherControlSemantics,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub enum NativeAccessibilityGeometryStatus {
     Complete,
     Unsupported,
@@ -115,18 +107,6 @@ pub struct NativeAccessibilityNodeGeometry {
     pub status: NativeAccessibilityGeometryStatus,
 }
 
-/// Zero-based cell origin and spans in the immediate containing table.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NativeAccessibilityCellLayout {
-    pub row: u16,
-    pub column: u16,
-    pub row_span: u16,
-    pub column_span: u16,
-    pub row_count: u16,
-    pub column_count: u16,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeAccessibilityNode {
@@ -136,6 +116,8 @@ pub struct NativeAccessibilityNode {
     pub end: NativeTextPosition,
     /// A Unicode-boundary prefix. start/end describe exactly the returned text.
     pub text: String,
+    /// The complete requested range is present. For a page snapshot this is the
+    /// page fragment, not necessarily the complete paragraph.
     pub text_complete: bool,
     pub geometry: Option<NativeAccessibilityNodeGeometry>,
     /// Laid-out text fragments on the requested page, in page-local units.
@@ -143,6 +125,9 @@ pub struct NativeAccessibilityNode {
     pub page_bounds: Vec<NativeInteractionBounds>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cell_layout: Option<NativeAccessibilityCellLayout>,
+    /// Present only for page snapshots.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_fragment: Option<NativeAccessibilityPageFragment>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -171,6 +156,9 @@ pub struct NativeAccessibilitySnapshot {
     pub complete: bool,
     pub truncated: bool,
     pub limitations: Vec<NativeAccessibilityLimitation>,
+    /// More paragraphs remain on the requested page after a node/text limit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_node_offset: Option<usize>,
 }
 
 impl NativeDocumentSession {
@@ -226,6 +214,7 @@ impl NativeDocumentSession {
                 complete: true,
                 truncated: false,
                 limitations: Vec::new(),
+                next_node_offset: None,
             },
             remaining_text: request.max_text_bytes,
             work: 0,
@@ -249,7 +238,12 @@ impl NativeDocumentSession {
                 break;
             }
             let section = &document.sections[section_index];
-            if !section.section_def.master_pages.is_empty() {
+            if section
+                .section_def
+                .master_pages
+                .iter()
+                .any(|page| paragraphs_have_content(&page.paragraphs))
+            {
                 walk.note(NativeAccessibilityLimitation::MasterPages);
             }
             let paragraphs = request.range.map_or(0..section.paragraphs.len(), |range| {
@@ -287,14 +281,8 @@ struct SnapshotWalk<'a> {
 
 impl SnapshotWalk<'_> {
     fn note(&mut self, limitation: NativeAccessibilityLimitation) {
-        use NativeAccessibilityLimitation::*;
         self.snapshot.complete = false;
-        if matches!(
-            limitation,
-            NodeLimit | TextLimit | DepthLimit | TraversalLimit | GeometryLimit
-        ) {
-            self.snapshot.truncated = true;
-        }
+        self.snapshot.truncated |= limitation.is_budget();
         if !self.snapshot.limitations.contains(&limitation) {
             self.snapshot.limitations.push(limitation);
         }
@@ -318,7 +306,6 @@ impl SnapshotWalk<'_> {
         paragraph: &Paragraph,
         start: &NativeTextPosition,
         cell_layout: Option<NativeAccessibilityCellLayout>,
-        page_bounds: Vec<NativeInteractionBounds>,
     ) {
         if self.snapshot.nodes.len() == self.request.max_nodes {
             self.note(NativeAccessibilityLimitation::NodeLimit);
@@ -338,21 +325,17 @@ impl SnapshotWalk<'_> {
             .request
             .geometry
             .then(|| self.node_geometry(paragraph, start, &end));
-        let role = if start.cell_path.is_empty() {
-            NativeAccessibilityRole::BodyParagraph
-        } else {
-            NativeAccessibilityRole::TableCellParagraph
-        };
         self.snapshot.nodes.push(NativeAccessibilityNode {
             key: node_key(self.session.revision(), start),
-            role,
+            role: node_role(start),
             start: start.clone(),
             end,
             text,
             text_complete,
             geometry,
             cell_layout,
-            page_bounds,
+            page_bounds: Vec::new(),
+            page_fragment: None,
         });
         if !text_complete {
             self.note(NativeAccessibilityLimitation::TextLimit);
@@ -369,7 +352,7 @@ impl SnapshotWalk<'_> {
         if !self.charge() {
             return Ok(());
         }
-        self.emit_paragraph(paragraph, &start, cell_layout, Vec::new());
+        self.emit_paragraph(paragraph, &start, cell_layout);
         for (control_index, control) in paragraph.controls.iter().enumerate() {
             if !self.charge() {
                 break;
@@ -414,9 +397,8 @@ impl SnapshotWalk<'_> {
                         }
                     }
                 }
-                Control::Header(_) | Control::Footer(_) => {
-                    self.note(NativeAccessibilityLimitation::HeadersFooters)
-                }
+                Control::Header(header) => self.header_footer(&header.paragraphs),
+                Control::Footer(footer) => self.header_footer(&footer.paragraphs),
                 Control::Footnote(_) | Control::Endnote(_) => {
                     self.note(NativeAccessibilityLimitation::Notes)
                 }
@@ -428,35 +410,51 @@ impl SnapshotWalk<'_> {
         Ok(())
     }
 
+    fn header_footer(&mut self, paragraphs: &[Paragraph]) {
+        if paragraphs_have_content(paragraphs) {
+            self.note(NativeAccessibilityLimitation::HeadersFooters);
+        }
+    }
+
     fn page(&mut self, page: u32) -> Result<(), NativeHostError> {
         let session = self.session;
-        let mut collector = PageParagraphs::default();
-        session.document().with_page_tree_cached(page, |tree| {
-            collector.walk(&tree.root, tree.root.bbox);
-            Ok(())
-        })?;
-        for item in collector.items {
-            if self.stopped {
-                break;
-            }
-            if item.position.cell_path.len() > self.request.max_depth {
-                self.note(NativeAccessibilityLimitation::DepthLimit);
-                continue;
-            }
-            let Ok((paragraph, layout)) = resolve_paragraph_and_layout(session, &item.position)
-            else {
-                self.note(NativeAccessibilityLimitation::OtherControlSemantics);
-                continue;
+        let text = session.document().page_text_ranges(
+            page,
+            &PageTextLimits {
+                max_nodes: self.request.max_nodes,
+                max_text_bytes: self.request.max_text_bytes,
+                max_depth: self.request.max_depth,
+                node_offset: self.request.node_offset,
+            },
+        )?;
+        for node in text.nodes {
+            let geometry = if self.request.geometry {
+                let paragraph = resolve_paragraph(session, &node.start)?;
+                Some(self.node_geometry(paragraph, &node.start, &node.end))
+            } else {
+                None
             };
-            let layout = layout.filter(|_| self.request.include_cell_layout);
-            self.emit_paragraph(paragraph, &item.position, layout, item.bounds);
+            self.snapshot.nodes.push(NativeAccessibilityNode {
+                key: node_key(session.revision(), &node.start),
+                role: node_role(&node.start),
+                start: node.start,
+                end: node.end,
+                text: node.text,
+                text_complete: node.text_complete,
+                geometry,
+                page_bounds: node.page_bounds,
+                cell_layout: node
+                    .cell_layouts
+                    .last()
+                    .copied()
+                    .filter(|_| self.request.include_cell_layout),
+                page_fragment: Some(node.fragment),
+            });
         }
-        for limitation in collector.omitted {
+        for limitation in text.limitations {
             self.note(limitation);
         }
-        if collector.limited {
-            self.note(NativeAccessibilityLimitation::TraversalLimit);
-        }
+        self.snapshot.next_node_offset = text.next_node_offset;
         Ok(())
     }
 
@@ -591,143 +589,14 @@ impl SnapshotWalk<'_> {
     }
 }
 
-#[derive(Default)]
-struct PageParagraphs {
-    items: Vec<PageParagraph>,
-    index_by_address: HashMap<String, usize>,
-    omitted: Vec<NativeAccessibilityLimitation>,
-    limited: bool,
-}
-
-struct PageParagraph {
-    position: NativeTextPosition,
-    bounds: Vec<NativeInteractionBounds>,
-}
-
-impl PageParagraphs {
-    fn walk(&mut self, root: &RenderNode, page_bounds: BoundingBox) {
-        // A stack of child iterators keeps auxiliary memory tied to tree depth.
-        let mut pending = vec![(std::slice::from_ref(root).iter(), page_bounds)];
-        let mut visited = 0;
-        while let Some((nodes, clip)) = pending.last_mut() {
-            let Some(node) = nodes.next() else {
-                pending.pop();
-                continue;
-            };
-            let parent_clip = *clip;
-            self.visit(node, parent_clip, &mut pending, &mut visited);
-            if self.limited {
-                return;
-            }
-        }
-    }
-
-    fn visit<'a>(
-        &mut self,
-        node: &'a RenderNode,
-        clip: BoundingBox,
-        descendants: &mut Vec<(std::slice::Iter<'a, RenderNode>, BoundingBox)>,
-        visited: &mut usize,
-    ) {
-        use NativeAccessibilityLimitation as Limit;
-        use RenderNodeType as Node;
-        if *visited == MAX_ACCESSIBILITY_WORK_ITEMS {
-            self.limited = true;
-            return;
-        }
-        *visited += 1;
-        if !node.visible || node.editor_only {
-            return;
-        }
-        let clip = match &node.node_type {
-            Node::Header | Node::Footer => return self.omit(Limit::HeadersFooters),
-            Node::MasterPage => return self.omit(Limit::MasterPages),
-            Node::FootnoteArea => return self.omit(Limit::Notes),
-            Node::TextBox => return self.omit(Limit::ShapesAndTextBoxes),
-            Node::Body {
-                clip_rect: Some(body),
-            } => clip_box(clip, *body),
-            Node::TableCell(cell) if cell.clip => clip_box(clip, node.bbox),
-            Node::TextRun(run) => {
-                if let (Some(position), Some(bounds)) =
-                    (page_text_position(run), clip_box(node.bbox, clip))
-                {
-                    let key = node_key(0, &position);
-                    let index = *self.index_by_address.entry(key).or_insert_with(|| {
-                        self.items.push(PageParagraph {
-                            position,
-                            bounds: Vec::new(),
-                        });
-                        self.items.len() - 1
-                    });
-                    self.items[index].bounds.push(NativeInteractionBounds {
-                        x: bounds.x,
-                        y: bounds.y,
-                        width: bounds.width,
-                        height: bounds.height,
-                    });
-                }
-                Some(clip)
-            }
-            _ => Some(clip),
-        };
-        if let Some(clip) = clip {
-            if !node.children.is_empty() {
-                descendants.push((node.children.iter(), clip));
-            }
-        }
-    }
-
-    fn omit(&mut self, limitation: NativeAccessibilityLimitation) {
-        if !self.omitted.contains(&limitation) {
-            self.omitted.push(limitation);
-        }
-    }
-}
-
-fn page_text_position(run: &TextRunNode) -> Option<NativeTextPosition> {
-    let section = u32::try_from(run.section_index?).ok()?;
-    let (paragraph, cell_path) = if let Some(cell) = &run.cell_context {
-        if cell.in_textbox || cell.path.is_empty() || cell.path.len() > MAX_ACCESSIBILITY_DEPTH {
-            return None;
-        }
-        let path = cell
-            .path
-            .iter()
-            .map(|entry| {
-                Some(NativeCellPathEntry {
-                    control: u32::try_from(entry.control_index).ok()?,
-                    cell: u32::try_from(entry.cell_index).ok()?,
-                    paragraph: u32::try_from(entry.cell_para_index).ok()?,
-                })
-            })
-            .collect::<Option<Vec<_>>>()?;
-        (u32::try_from(cell.parent_para_index).ok()?, path)
-    } else {
-        (u32::try_from(run.para_index?).ok()?, Vec::new())
-    };
-    Some(NativeTextPosition {
-        section,
-        paragraph,
-        scalar_offset: 0,
-        cell_path,
-    })
-}
-
-pub(super) fn clip_box(bounds: BoundingBox, clip: BoundingBox) -> Option<BoundingBox> {
-    let left = bounds.x.max(clip.x);
-    let top = bounds.y.max(clip.y);
-    let right = (bounds.x + bounds.width).min(clip.x + clip.width);
-    let bottom = (bounds.y + bounds.height).min(clip.y + clip.height);
-    ([left, top, right, bottom].into_iter().all(f64::is_finite) && right > left && bottom > top)
-        .then(|| BoundingBox::new(left, top, right - left, bottom - top))
-}
-
 fn validate_request(request: &NativeAccessibilityRequest) -> Result<(), NativeHostError> {
     if request.range.is_some() && request.page.is_some() {
         return Err(invalid(
             "accessibility range and page are mutually exclusive",
         ));
+    }
+    if request.node_offset != 0 && request.page.is_none() {
+        return Err(invalid("accessibility nodeOffset requires a page"));
     }
     if request.max_nodes == 0
         || request.max_nodes > MAX_ACCESSIBILITY_NODES
@@ -749,13 +618,6 @@ fn resolve_paragraph<'a>(
     session: &'a NativeDocumentSession,
     position: &NativeTextPosition,
 ) -> Result<&'a Paragraph, NativeHostError> {
-    Ok(resolve_paragraph_and_layout(session, position)?.0)
-}
-
-fn resolve_paragraph_and_layout<'a>(
-    session: &'a NativeDocumentSession,
-    position: &NativeTextPosition,
-) -> Result<(&'a Paragraph, Option<NativeAccessibilityCellLayout>), NativeHostError> {
     if position.cell_path.len() > MAX_ACCESSIBILITY_DEPTH {
         return Err(invalid("selection cell path exceeds depth limit"));
     }
@@ -766,42 +628,29 @@ fn resolve_paragraph_and_layout<'a>(
         .get(position.section as usize)
         .and_then(|section| section.paragraphs.get(position.paragraph as usize))
         .ok_or_else(|| invalid("selection address is outside the document"))?;
-    let mut layout = None;
     for entry in &position.cell_path {
         let Some(Control::Table(table)) = paragraph.controls.get(entry.control as usize) else {
             return Err(invalid("selection path must address table cells"));
         };
-        let cell = table
+        paragraph = table
             .cells
             .get(entry.cell as usize)
+            .and_then(|cell| cell.paragraphs.get(entry.paragraph as usize))
             .ok_or_else(|| invalid("selection cell address is outside the document"))?;
-        paragraph = cell
-            .paragraphs
-            .get(entry.paragraph as usize)
-            .ok_or_else(|| invalid("selection cell address is outside the document"))?;
-        layout = Some(NativeAccessibilityCellLayout {
-            row: cell.row,
-            column: cell.col,
-            row_span: cell.row_span,
-            column_span: cell.col_span,
-            row_count: table.row_count,
-            column_count: table.col_count,
-        });
     }
-    Ok((paragraph, layout))
+    Ok(paragraph)
+}
+
+fn node_role(position: &NativeTextPosition) -> NativeAccessibilityRole {
+    if position.cell_path.is_empty() {
+        NativeAccessibilityRole::BodyParagraph
+    } else {
+        NativeAccessibilityRole::TableCellParagraph
+    }
 }
 
 fn node_key(revision: u64, position: &NativeTextPosition) -> String {
-    use std::fmt::Write;
-    let mut key = format!("r{revision}:s{}:p{}", position.section, position.paragraph);
-    for entry in &position.cell_path {
-        let _ = write!(
-            key,
-            ":t{}:c{}:p{}",
-            entry.control, entry.cell, entry.paragraph
-        );
-    }
-    key
+    format!("r{revision}:{}", address_key(position))
 }
 
 fn geometry_error_status(error: &NativeInteractionError) -> NativeAccessibilityGeometryStatus {

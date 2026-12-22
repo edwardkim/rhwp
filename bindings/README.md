@@ -353,7 +353,11 @@ session의 `accessibility` 요청은 `request:{}`를 기본으로 본문·표 �
 
 요청은 최대 1000 nodes/UTF-8 text 1 MiB/깊이 32/방문 10000개로 제한합니다. `geometry:true`는 기존 core caret/selection query를 사용하며 최대 128 query/256 selection rect와 개별 문단 64 KiB 등 추가 상한을 적용합니다. `complete`, `truncated`, `limitations`를 확인해야 합니다. 노드 key는 revision+주소로 구성되며 revision 사이 identity를 보장하지 않습니다. worker는 완료를 읽을 때까지 snapshot에 8 MiB byte credit을 예약하며 이는 layout/Skia 전체 RSS 상한이 아닙니다.
 
-`native_scalar_to_utf16`/`native_utf16_to_scalar`는 OS adapter offset 변환을 지원하고 surrogate 내부 주소는 거절합니다. 이 API는 OS 접근성 등록이나 screen reader 지원의 증거가 아닙니다. header/footer·notes·shape text·읽기 순서 추론과 OS adapter 연결은 후속입니다.
+`native_scalar_to_utf16`/`native_utf16_to_scalar`는 OS adapter offset 변환을 지원하고 surrogate 내부 주소는 거절합니다. 이 API는 OS 접근성 등록이나 screen reader 지원의 증거가 아닙니다. header/footer·notes·shape text·읽기 순서 추론과 OS adapter 연결은 후속입니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락으로 보고하지 않습니다.
+
+`accessibilityPageTextRanges:true`인 호스트는 `request.page`에 그 쪽에 배치된 글만 반환합니다. 여러 쪽에 걸친 문단은 쪽마다 겹치지 않는 조각으로 나뉘며, 모든 쪽의 조각을 순서대로 이으면 원문이 됩니다. 노드의 `start`·`end`는 문단 전체를 기준으로 한 scalar 주소이고 `text`는 그 사이의 글입니다. `pageFragment`는 문단 전체 길이 `paragraphLength`, 앞뒤 쪽으로 이어지는지 나타내는 `continuedFromPreviousPage`·`continuesOnNextPage`, 이어지는 표에서 다시 그려진 제목 행인지 나타내는 `repeatedHeader`, 글 사이에 놓인 인라인 개체의 위치 `inlineOffsets`를 담습니다. 노드 순서는 표와 셀의 구조 순서입니다.
+
+한도에 걸려 노드가 남으면 `nextNodeOffset`이 반환됩니다. 같은 `page`와 `nodeOffset`으로 다시 요청하면 이어서 읽습니다. 한 조각이 텍스트 한도보다 길면 `textComplete:false`로 잘린 노드를 반환하므로 한도를 늘려 그 노드를 다시 읽어야 합니다. `nodeOffset`은 `page`와 함께만 쓸 수 있고 revision이 바뀌면 처음부터 다시 읽어야 합니다. `page`가 없는 문서·`range` 조회의 응답과 C ABI는 바뀌지 않습니다.
 
 
 ### Native Qt 창 예제 (P63)
