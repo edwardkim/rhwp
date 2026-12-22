@@ -455,7 +455,12 @@ pub(in crate::renderer::typeset) fn place(
                     }
                 }
                 let page = st.stored_tac_page(paragraphs_all);
-                if page.profile.hwp5_stored_pagination_layout() && !page.profile.session_edited() {
+                // HWP 5와 HWPX 모두 다음 저장 줄이 확인한 앵커 줄은 이 단에 남는다.
+                // 뒤로 미룬 형제 표와 함께 옮기거나 배치에서 다시 더하지 않는다.
+                if (page.profile.hwp5_stored_pagination_layout()
+                    || page.profile.hwpx_stored_layout())
+                    && !page.profile.session_edited()
+                {
                     if let Some(advance) = next_para.and_then(|next| {
                         let before = styles
                             .para_styles
