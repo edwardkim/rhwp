@@ -541,6 +541,7 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
                 "--keep-style",
                 // [#3719 §6-5] insert-image 축. 길이 인자는 전부 HWPUNIT(1/7200 inch).
                 "--image",
+                "--at-text",
                 "--page",
                 "--x",
                 "--y",
