@@ -400,6 +400,7 @@ impl SkiaTextReplay<'_> {
                 };
                 let pdf_bullet_font = std::cell::OnceCell::new();
                 let pdf_middle_dot_font = std::cell::OnceCell::new();
+                let pdf_arrow_font = std::cell::OnceCell::new();
                 let has_ratio = style.has_horizontal_ratio();
                 let shaped_spans = if suppress_glyphs {
                     Vec::new()
@@ -466,8 +467,14 @@ impl SkiaTextReplay<'_> {
                     let [dx, dy]: [f32; 2] = effect.unwrap_or_default();
                     // Even a zero-offset shadow is a separate decorative pass.
                     // Explicit stroke already draws the glyph as text in PDF.
-                    let semantic_fill =
-                        self.pdf_fonts.is_some() && effect.is_none() && style.text_paint.is_none();
+                    let pdf_pass = self.pdf_fonts.is_some() && effect.is_none();
+                    let semantic_fill = pdf_pass && style.text_paint.is_none();
+                    // Vector symbols have no glyph in either paint pass.
+                    // Publish text once, on the fill or the sole stroke.
+                    let symbol_pass = pdf_pass
+                        && style
+                            .text_paint
+                            .is_none_or(|explicit| explicit.paint.fill == stroke_width.is_none());
                     let mut text_paint = Paint::default();
                     text_paint.set_anti_alias(true);
                     text_paint.set_color(color);
@@ -641,30 +648,40 @@ impl SkiaTextReplay<'_> {
                                     canvas.draw_path(&outline.detach(), &text_paint);
                                 }
                             }
-                            if self.pdf_fonts.is_some()
-                                && symbol_sources
-                                    .as_deref()
-                                    .and_then(|source| source.get(*char_idx))
-                                    == Some(&'\u{f09f}')
+                            // 윤곽만 그리는 기호는 SVG와 같은 검색 문자를 투명하게 기록한다.
+                            let searchable = match symbol_sources
+                                .as_deref()
+                                .and_then(|source| source.get(*char_idx))
                             {
-                                if let Some(font) = pdf_bullet_font.get_or_init(|| {
+                                Some('\u{f09f}') if self.pdf_fonts.is_some() => {
+                                    Some(('•', &pdf_bullet_font))
+                                }
+                                Some('\u{f0dc}') if symbol_pass => {
+                                    Some(('\u{2b8a}', &pdf_arrow_font))
+                                }
+                                _ => None,
+                            };
+                            if let Some((symbol, slot)) = searchable {
+                                if let Some(font) = slot.get_or_init(|| {
                                     super::pdf_fonts::semantic_symbol_font(
                                         self.font_mgr,
                                         self.bundled_typefaces,
                                         font_size,
-                                        '•',
+                                        symbol,
                                     )
                                 }) {
                                     let mut semantic_paint = Paint::default();
                                     semantic_paint.set_alpha(0);
                                     let mut font = font.clone();
-                                    let width = font.measure_str("•", None).0;
+                                    let mut bytes = [0u8; 4];
+                                    let symbol: &str = symbol.encode_utf8(&mut bytes);
+                                    let width = font.measure_str(symbol, None).0;
                                     let advance = cluster_advance(*char_idx, cluster);
                                     if width > 0.0 && advance > 0.0 {
                                         font.set_scale_x(advance / width);
                                     }
                                     canvas.draw_str(
-                                        "•",
+                                        symbol,
                                         (char_x, y as f32 + dy),
                                         &font,
                                         &semantic_paint,

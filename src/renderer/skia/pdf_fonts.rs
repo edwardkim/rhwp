@@ -53,7 +53,8 @@ pub(super) fn semantic_symbol_font(
 ) -> Option<Font> {
     let style = FontStyle::normal();
     let character = character as i32;
-    let mut candidates = ["Noto Sans KR", "Noto Sans Symbols 2"]
+    // 동봉 기호 글꼴의 실제 가족 이름에는 숫자 앞에 공백이 없다.
+    let mut candidates = ["Noto Sans KR", "Noto Sans Symbols2", "Noto Sans Symbols 2"]
         .into_iter()
         .filter_map(|family| super::font_lookup::match_supplied_family(bundled, family, style));
     let suitable = |face: &Typeface| {
