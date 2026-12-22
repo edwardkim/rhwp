@@ -1717,6 +1717,11 @@ fn field_end_marker(ctrl: &Control) -> FieldEndMarker {
                 trace_index: None,
             }
         }
+        Control::Field(field) if field.ctrl_id == tags::FIELD_UNKNOWN => FieldEndMarker {
+            ctrl_id: tags::revision_marker(&field.command).unwrap_or(field.ctrl_id),
+            memo_index: field.memo_index,
+            trace_index: None,
+        },
         Control::Field(field) => FieldEndMarker {
             ctrl_id: field.ctrl_id,
             memo_index: 0,
@@ -1745,6 +1750,11 @@ fn push_field_end_ctrl(code_units: &mut Vec<u16>, marker: FieldEndMarker) {
             0x0000,
             0x0004,
         ]);
+    } else if tags::is_revision_marker(marker.ctrl_id) {
+        // 교정부호 끝 표식은 시작 ID의 하위 세 바이트와 여섯 번째 단위의 순번을 쓴다.
+        let start = code_units.len();
+        push_extended_ctrl(code_units, 0x0004, marker.ctrl_id & 0x00ff_ffff);
+        code_units[start + 5] = marker.memo_index as u16;
     } else {
         push_extended_ctrl(code_units, 0x0004, marker.ctrl_id);
     }
@@ -2881,6 +2891,32 @@ mod tests {
             control_char_code_and_id(&Control::NewNumber(NewNumber::default())).0,
             0x0015
         );
+    }
+
+    // 한글 2024로 저장한 103674의 두 번째 LINE. 헤더는 %unk이지만 시작은 %%*L이다.
+    #[test]
+    fn revision_line_uses_distinct_text_markers() {
+        let para = Paragraph {
+            char_count: 2,
+            text: "A".to_string(),
+            char_offsets: vec![8],
+            controls: vec![Control::Field(Field {
+                field_type: FieldType::Unknown,
+                ctrl_id: tags::FIELD_UNKNOWN,
+                command: "$RevisionLine;".into(),
+                memo_index: 2,
+                ..Default::default()
+            })],
+            field_ranges: vec![crate::model::paragraph::FieldRange {
+                end_char_idx: 1,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let bytes = test_serialize_para_text(&para);
+        assert!(bytes.starts_with(&[3, 0, 0x4c, 0x2a, 0x25, 0x25]));
+        let end = [4, 0, 0x4c, 0x2a, 0x25, 0, 0, 0, 0, 0, 2, 0, 0, 0, 4, 0];
+        assert!(bytes.windows(end.len()).any(|w| w == end));
     }
 
     #[test]
