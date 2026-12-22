@@ -978,6 +978,11 @@ export class HwpAction {
    */
   Execute(set) {
     if (set == null) throw new TypeError('Execute 는 파라미터셋이 필요하다');
+    if (this.#actID === 'InsertText') {
+      let ok = false;
+      this.#host.Run(this.#actID, (_sender, result) => { ok = result; }, undefined, set);
+      return ok;
+    }
     this.#host.Run(this.#actID);
     return true;
   }
@@ -2352,13 +2357,14 @@ export class HwpCtrl {
    * 블록이 없으면 한글은 "다음에 칠 글자"의 서식을 바꾼다. 이 층은 그 대기 서식을 모델링하지
    * 않아서 **아무 일도 하지 않고** 이유를 남긴다.
    */
-  Run(actionID, callback, callbackUserData) {
+  Run(actionID, callback, callbackUserData, parameterSet) {
     // 잠긴 액션은 아무 일도 하지 않는다(실측).
     if (this.#lockedCommands.has(actionID)) {
       callback?.(null, false, callbackUserData);
       return;
     }
-    const action = ACTIONS[actionID];
+    const text = actionID === 'InsertText' ? parameterSet?.Item('Text') : undefined;
+    const action = typeof text === 'string' ? { kind: 'insertActionText', text } : ACTIONS[actionID];
     if (!action) {
       console.warn(`[hwpctrl] Run("${actionID}")는 아직 구현하지 않았다`);
       callback?.(null, false, callbackUserData);
@@ -2602,6 +2608,12 @@ export class HwpCtrl {
     if (action.kind === 'breakPara' || action.kind === 'break') {
       const done = this.#runBreakPara(actionID, action.breakKind);
       if (done) this.#modified = true;
+      callback?.(null, done, callbackUserData);
+      return;
+    }
+    if (action.kind === 'insertActionText') {
+      const done = this.#runInsertText(actionID, action.text);
+      if (done && action.text.length > 0) this.#modified = true;
       callback?.(null, done, callbackUserData);
       return;
     }
@@ -3018,13 +3030,33 @@ export class HwpCtrl {
     return true;
   }
 
+  /** InsertText 파라미터셋의 CRLF/CR/LF는 문단 분할로 처리한다. */
+  #runInsertText(actionID, text) {
+    if (!text) return true;
+    if (this.#selection) {
+      const { start, end } = this.#selection;
+      if (start.list !== end.list || start.para !== end.para) return false;
+      if (!this.#runDeleteAction(actionID, { to: 'blockOnly' })) return false;
+    }
+    const paragraphs = text.split(/\r\n|\r|\n/);
+    for (let index = 0; index < paragraphs.length; index += 1) {
+      if (index > 0 && !this.#runBreakPara(actionID)) return false;
+      if (paragraphs[index] && !this.#runInsertAction(actionID, { text: paragraphs[index] })) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
    * 빈칸 하나를 캐럿 자리에 끼운다. 캐럿은 끼운 만큼 뒤로 간다(한 칸).
    *
    * 블록이 있으면 한글은 블록을 지우고 끼우겠지만 여기서는 아직 그 경우를 다루지 않는다.
    */
   #runInsertAction(actionID, action) {
-    const { list, para, pos } = this.#cursor;
+    const { list, para } = this.#cursor;
+    const bounds = this.#paraBounds(list, para);
+    const pos = Math.min(Math.max(this.#cursor.pos, bounds.start), bounds.end);
     let ok = false;
     try {
       const raw = this.#doc.insertTextAtCursor(list, para, pos, action.text);
@@ -3036,8 +3068,9 @@ export class HwpCtrl {
     if (!ok) return false;
     this.#clearSelection();
     // 글자 수가 아니라 **스트림 칸 수**만큼 민다 — 탭 하나가 8칸이다(실측: 3 → 11).
-    const units = [...action.text].reduce((n, ch) => n + (ch === '\t' ? CONTROL_CODE_UNITS : 1), 0);
+    const units = [...action.text].reduce((n, ch) => n + (ch === '\t' ? CONTROL_CODE_UNITS : ch.length), 0);
     this.#cursor = { list, para, pos: pos + units };
+    this.#listModel = null;
     return true;
   }
 

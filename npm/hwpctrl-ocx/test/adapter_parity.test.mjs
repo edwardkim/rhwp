@@ -176,3 +176,29 @@ test('RPC Run uses the action result and pure queries/moves avoid transactions (
   surface.invoke('Run', ['MoveDocBegin', (_sender, ok) => { callbackResult = ok; }]);
   assert.equal(callbackResult, true);
 });
+
+test('InsertText action consumes Text, retains tabs, and splits CRLF paragraphs (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  const ctrl = createHwpCtrl({ wasm, doc });
+  const insert = ctrl.CreateAction('InsertText');
+  const params = insert.CreateSet;
+  params.SetItem('Text', 'a\tb\r\nx');
+  assert.equal(insert.Execute(params), true);
+  assert.equal(doc.getParagraphCount(0), 2);
+  assert.equal(doc.getTextRange(0, 0, 0, 3), 'a\tb');
+  assert.equal(doc.getTextRange(0, 1, 0, 1), 'x');
+  params.SetItem('Text', 'y');
+  assert.equal(insert.Execute(params), true);
+  assert.equal(doc.getTextRange(0, 1, 0, 2), 'xy');
+  for (const bytes of [doc.exportHwp(), doc.exportHwpx()]) {
+    const reopened = new wasm.HwpDocument(bytes);
+    assert.equal(reopened.getParagraphCount(0), 2);
+    assert.equal(reopened.getTextRange(0, 0, 0, 3), 'a\tb');
+    assert.equal(reopened.getTextRange(0, 1, 0, 2), 'xy');
+    reopened.free();
+  }
+});
