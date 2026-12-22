@@ -42,7 +42,10 @@ fn has_type3_empty_character(page: &ExtractedPage, span: usize) -> bool {
         page.spans[span]
             .text
             .chars()
-            .any(|ch| font.type3_empty_unicode.binary_search(&ch).is_ok())
+            // Whitespace already has no outline and the structured path fits
+            // its observed advance. Only empty non-whitespace glyphs need a
+            // separate invisible paint shape to suppress fallback ink.
+            .any(|ch| !ch.is_whitespace() && font.type3_empty_unicode.binary_search(&ch).is_ok())
     })
 }
 
