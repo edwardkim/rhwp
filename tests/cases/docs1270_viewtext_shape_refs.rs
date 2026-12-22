@@ -1,5 +1,5 @@
 //! 관계형·고정형 HWP 본문 선택 및 편집 후 재열기 회귀.
-//! 주석 갱신 2026-12-23 03:06 KST. 한글 2024 인쇄 PDF와 2026-12-23 Visual Sweep 96 DPI로 비교했다.
+//! 주석 갱신 2026-12-23 04:35 KST. 한글 2024 인쇄 PDF와 2026-12-23 Visual Sweep 96 DPI로 비교했다.
 //! 17560425.hwp 1~4쪽 각각 Native와 fresh WASM의 2px 실루엣 raw는 100.00%이고 두 경로 최저도 100.00%다.
 //! mydocs/pr/assets/docs1270/{native,wasm}.tsv와 1·4쪽 PNG, pdf/docs1270/17560425-hwp-2024.pdf 참조.
 //! 나머지 입력은 스트림 선택 대조군이다. 좌표는 고정하지 않는다.
@@ -19,10 +19,20 @@ fn uses_view(doc: &DocumentCore) -> bool {
 }
 
 fn body(doc: &DocumentCore) -> String {
-    doc.document().sections[0]
-        .paragraphs
-        .iter()
-        .map(|p| p.text.as_str())
+    // 개정일과 조항이 표 안에 있으므로 셀 문단까지 포함한 저장 결과를 읽는다.
+    let bytes = doc.export_hwpx_native().unwrap();
+    let mut xml = String::new();
+    zip::ZipArchive::new(Cursor::new(bytes))
+        .unwrap()
+        .by_name("Contents/section0.xml")
+        .unwrap()
+        .read_to_string(&mut xml)
+        .unwrap();
+    let section = roxmltree::Document::parse(&xml).unwrap();
+    section
+        .descendants()
+        .filter(|node| node.has_tag_name("t"))
+        .filter_map(|node| node.text())
         .collect()
 }
 
@@ -33,6 +43,7 @@ fn docs1270_current_revision_survives_edit_and_repeated_save() {
         let mut doc = DocumentCore::from_bytes(&original).unwrap();
         assert!(!uses_view(&doc));
         let text = body(&doc);
+        assert_eq!(text.chars().count(), 4173);
         assert!(text.contains("2023. 12. 26."));
         assert!(!text.contains("2022. 6. 7."));
         assert!(text.contains("제26조의2제2항제6호"));
