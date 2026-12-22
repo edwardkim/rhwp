@@ -16,6 +16,9 @@ static VERIFIED_HANCOM_PUA_DISPLAY: &[(u32, &str)] = &[
     // `img-start-001.hwp` p1 본문 bullet. 한글 2022 PDF 실측: 16갈래 물방울-꽃잎
     // 방사 asterisk — 공개 글꼴의 16각 asterisk 로 의미 보존한다.
     (0xF0090, "✺"),
+    // 국어 시험지 17·18쪽, 한컴 2020 Print: 둥근 네모 안의 예.
+    // 원 글꼴 공급이 없을 때도 예시 의미와 일반 삼각형의 구별을 보존한다.
+    (0xF00DA, "예"),
     // 서명·날인 기호. 한컴 PDF는 타원 안 '인' 한 글자(1em)로 그리며, 평문 paint와 폭은
     // 렌더러 합성(`EnclosedPua::CircledSeal`, #8201)이 소유한다. 이 값은 텍스트 표면과
     // 글자겹침 안쪽 표시가 쓰는 읽기 문자열이다.
@@ -116,7 +119,7 @@ mod tests {
     #[test]
     fn verified_table_is_sorted_and_does_not_guess_unknown_pua() {
         for code_point in [
-            0xF0090, 0xF012B, 0xF02EC, 0xF02FB, 0xF02FC, 0xF031C, 0xF03A0, 0xF03A7, 0xF03A8,
+            0xF0090, 0xF00DA, 0xF012B, 0xF02EC, 0xF02FB, 0xF02FC, 0xF031C, 0xF03A0, 0xF03A7, 0xF03A8,
             0xF03C5, 0xF03DA, 0xF03EF, 0xF03F4, 0xF03FF, 0xF081C, 0xF0832, 0xF0848,
         ] {
             assert!(
