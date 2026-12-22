@@ -42,12 +42,14 @@ const CI_COLD: i64 = 1_668_246_628; // b"cold"
 const CI_PGNP: i64 = 1_885_826_672; // b"pgnp"
 const CI_TBL: i64 = 1_952_607_264; // b"tbl "
 const CI_GSO: i64 = 1_735_618_336; // b"gso "
+const CI_MEMO: i64 = 623_209_829; // b"%%me" 메모 시작
 const CI_CLK: i64 = 627_272_811; // b"%clk" — 누름틀 시작
 const CI_FIELD_END: i64 = 157_510_763; // b"\tclk" — 필드 끝(`fo` 가 시작 개체를 가리킨다)
 const CI_FN: i64 = 1_718_493_216; // b"fn  " 각주
 const CI_EN: i64 = 1_701_716_000; // b"en  " 미주
 const CI_ATNO: i64 = 1_635_020_399; // b"atno" 자동 번호
 const CI_HEAD: i64 = 1_751_474_532; // b"head" 머리말
+const CI_FOOT: i64 = 1_718_579_060; // b"foot" 꼬리말
 const CI_EQED: i64 = 1_701_930_340; // b"eqed" 수식
 const CI_BOKM: i64 = 1_651_469_165; // b"bokm" 책갈피
 const CI_TCPS: i64 = 1_952_673_907; // b"tcps" 글자 겹치기
@@ -1025,11 +1027,13 @@ fn emit_control(m: &Model, ids: &mut Ids, ch: &Value) -> Result<String, String> 
         CI_TBL => emit_tbl(m, ids, o),
         CI_GSO => emit_gso(m, ids, o),
         CI_CLK => Ok(emit_clickhere_begin(o)),
+        CI_MEMO => emit_memo_begin(m, ids, o),
         CI_FIELD_END => emit_field_end(m, o),
         CI_FN => emit_note(m, ids, o, "footNote", "fn"),
         CI_EN => emit_note(m, ids, o, "endNote", "en"),
         CI_ATNO => Ok(emit_autonum(o)),
-        CI_HEAD => emit_header(m, ids, o),
+        CI_HEAD => emit_header_footer(m, ids, o, "header", "he"),
+        CI_FOOT => emit_header_footer(m, ids, o, "footer", "fo"),
         CI_EQED => Ok(emit_equation(o)), // ctrl 래핑 없음
         CI_BOKM => Ok(emit_bookmark(o)),
         CI_TCPS => Ok(emit_compose(ids, o)), // ctrl 래핑 없음
@@ -1096,16 +1100,22 @@ fn emit_autonum(o: &Value) -> String {
     )
 }
 
-/// 머리말 → `<hp:ctrl><hp:header id applyPageType><hp:subList textWidth textHeight …>`.
-/// (꼬리말은 표본이 없어 만들지 않는다 — 모르는 컨트롤로 빠진다.)
-fn emit_header(m: &Model, ids: &mut Ids, o: &Value) -> Result<String, String> {
-    let he = sub(o, "he");
-    let head = m.table("sl").get(gets(he, "so")).unwrap_or(nullv());
+/// 머리말·꼬리말은 같은 서브 리스트 구조를 갖는다. 한/글 2020 실측
+/// 꼬리말 양쪽·짝수·홀수 표본의 `fo` 객체가 `ap`, `id`, `so`를 제공한다(#9172).
+fn emit_header_footer(
+    m: &Model,
+    ids: &mut Ids,
+    o: &Value,
+    tag: &str,
+    key: &str,
+) -> Result<String, String> {
+    let data = sub(o, key);
+    let head = m.table("sl").get(gets(data, "so")).unwrap_or(nullv());
     let body = emit_sublist_inner(m, ids, head, true)?;
     Ok(format!(
-        "<hp:ctrl><hp:header id=\"{}\" applyPageType=\"{}\">{body}</hp:header></hp:ctrl>",
-        geti(he, "id", 0),
-        enum_raw(&E_APPLYPAGE, geti(he, "ap", 0))
+        "<hp:ctrl><hp:{tag} id=\"{}\" applyPageType=\"{}\">{body}</hp:{tag}></hp:ctrl>",
+        geti(data, "id", 0),
+        enum_raw(&E_APPLYPAGE, geti(data, "ap", 0))
     ))
 }
 
@@ -1229,6 +1239,33 @@ fn emit_clickhere_begin(o: &Value) -> String {
     )
 }
 
+/// 메모의 실제 본문과 원본 FILETIME 명령을 필드 시작에 함께 싣는다.
+fn emit_memo_begin(m: &Model, ids: &mut Ids, o: &Value) -> Result<String, String> {
+    use crate::model::control::{Field, FieldType};
+
+    let fb = sub(o, "fb");
+    let field = Field {
+        field_type: FieldType::Memo,
+        command: gets(sub(fb, "pa"), "co").to_owned(),
+        ..Field::default()
+    };
+    let parameters = crate::serializer::hwpx::field::generated_memo_parameters(&field)
+        .ok_or_else(|| "지원하지 않는 hwpjson 메모 명령".to_string())?;
+    let head = m
+        .table("sl")
+        .get(gets(fb, "so"))
+        .ok_or_else(|| "hwpjson 메모 본문 참조가 없습니다".to_string())?;
+    let body = emit_sublist(m, ids, head)?;
+    Ok(format!(
+        "<hp:ctrl><hp:fieldBegin id=\"{}\" type=\"MEMO\" name=\"\" editable=\"{}\" dirty=\"{}\" zorder=\"{}\" fieldid=\"{}\">{parameters}{body}</hp:fieldBegin></hp:ctrl>",
+        u32v(geti(fb, "id", 0)),
+        b01(getb(fb, "ed")),
+        b01(getb(fb, "di")),
+        geti(fb, "zo", 0),
+        u32v(geti(fb, "fi", CI_MEMO)),
+    ))
+}
+
 /// 필드 명령 `종류:set:길이:이름:wstring:글자수:값 이름:…` 의 `(이름, 값)` 들.
 /// 값 길이는 글자 수(UTF-16 아님, 한/글 2020 클립보드 실측: `wstring:7:TGT_DPT`). 틀리면 거기서 멈춘다.
 fn parse_field_command(command: &str) -> Vec<(String, String)> {
@@ -1292,7 +1329,7 @@ fn emit_field_end(m: &Model, o: &Value) -> Result<String, String> {
         .table("cs")
         .get(gets(o, "fo"))
         .ok_or_else(|| format!("필드 끝이 가리키는 시작이 없습니다: {}", gets(o, "fo")))?;
-    if geti(begin, "ci", 0) != CI_CLK {
+    if !matches!(geti(begin, "ci", 0), CI_CLK | CI_MEMO) {
         return Err(format!(
             "지원하지 않는 hwpjson 필드 끝(시작 ci={})",
             geti(begin, "ci", 0)

@@ -76,7 +76,7 @@ await runTest('Issue #8263: picture preview does not mutate, drop commits once',
   assert.deepEqual(result.redone, result.after);
   for (const saved of result.saves) assert.deepEqual(saved.offsets, result.after, `${saved.format} roundtrip ${saved.cycle}`);
 
-  const pending = await page.evaluate(async () => {
+  const beginDrag = () => page.evaluate(async () => {
     const wasm = window.__wasm;
     const ih = window.__inputHandler;
     const target = wasm.getPageControlLayout(0).controls.find(c => c.wrap === 'square');
@@ -96,9 +96,7 @@ await runTest('Issue #8263: picture preview does not mutate, drop commits once',
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return { dragging: ih.isPictureMoveDragging, x, y: y + 24, para: target.paraIdx, control: target.controlIdx };
   });
-  assert(pending.dragging);
-  await page.keyboard.press('Escape');
-  const canceled = await page.evaluate(({ x, y, para, control }) => {
+  const release = pending => page.evaluate(({ x, y, para, control }) => {
     const ih = window.__inputHandler;
     const event = new MouseEvent('mouseup', { button: 0, clientX: x, clientY: y, bubbles: true });
     Object.defineProperty(event, 'target', { value: ih.container, configurable: true });
@@ -106,8 +104,31 @@ await runTest('Issue #8263: picture preview does not mutate, drop commits once',
     const p = window.__wasm.getPictureProperties(0, para, control);
     return { dragging: ih.isPictureMoveDragging, state: ih.pictureMoveState, offsets: [p.horzOffset, p.vertOffset] };
   }, pending);
+
+  const pending = await beginDrag();
+  assert(pending.dragging);
+  await page.keyboard.press('Escape');
+  const canceled = await release(pending);
   assert.equal(canceled.dragging, false);
   assert.equal(canceled.state, null);
   assert.deepEqual(canceled.offsets, result.after);
   console.log(JSON.stringify({ canceled }));
+
+  // 조합 종료보다 mouseup이 빠른 순서를 합성한다. 재전달된 Escape가 그림 선택까지 풀면 안 된다.
+  const composing = await beginDrag();
+  assert(composing.dragging);
+  const immediate = await page.evaluate(() => {
+    const ih = window.__inputHandler;
+    ih.textarea.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Process', code: 'Escape', keyCode: 229, isComposing: true, bubbles: true, cancelable: true,
+    }));
+    return { dragging: ih.isPictureMoveDragging, pending: ih._pendingNavAfterIME };
+  });
+  const released = await release(composing);
+  assert.deepEqual(released.offsets, result.after);
+  assert.deepEqual(immediate, { dragging: false, pending: null });
+  await page.keyboard.press('Escape');
+  assert(await page.evaluate(() => window.__inputHandler.cursor.isInPictureObjectSelection()));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.__inputHandler.cursor.isInPictureObjectSelection()), false);
 });

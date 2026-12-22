@@ -427,6 +427,9 @@ export class InputHandler {
     lastPageY: number;
     totalDeltaH: number;  // 누적 HWPUNIT 델타 (Undo용)
     totalDeltaV: number;
+    reorderStandalone?: boolean;
+    beforePara?: number;
+    hasMoved?: boolean;
   } | null = null;
 
   /**
@@ -3987,7 +3990,8 @@ export class InputHandler {
         if (this.shouldUsePageLocalRefresh(commandType, beforePos, afterPos, pageLocalOptions)) {
           this.afterPageLocalEdit(bodyParagraph);
         } else {
-          this.afterEdit(bodyParagraph === undefined, bodyParagraph);
+          this.afterEdit(bodyParagraph === undefined,
+            bodyParagraph ?? this.restructuredBodyParagraphs(commandType, beforePos, afterPos));
         }
       }
     }
@@ -4015,6 +4019,35 @@ export class InputHandler {
     } catch {
       return undefined;
     }
+  }
+
+  /**
+   * 본문 문단을 나누거나 합친 편집이면 글자가 바뀐 결과 문단들이다. 다른 문단의 글꼴 요구는 그대로다.
+   * 조판과 화면 갱신은 종전과 같고 글꼴 준비의 문서 전체 조회만 이 문단들로 좁힌다.
+   */
+  private restructuredBodyParagraphs(
+    commandType: string,
+    before: DocumentPosition,
+    after: DocumentPosition,
+  ): BodyParagraphAddress | undefined {
+    const { sectionIndex, paragraphIndex } = before;
+    const split = commandType === 'splitParagraph'
+      && after.paragraphIndex === paragraphIndex + 1 && after.charOffset === 0;
+    const merged = (commandType === 'mergeParagraph' && after.paragraphIndex === paragraphIndex - 1)
+      || (commandType === 'mergeNextParagraph' && after.paragraphIndex === paragraphIndex);
+    if ((!split && !merged) || after.sectionIndex !== sectionIndex
+      || before.parentParaIndex !== undefined || after.parentParaIndex !== undefined
+      || before.isTextBox || after.isTextBox
+      || this.isFormMode() || this.f11Field || this.pendingCharShape) return;
+    try {
+      // 합친 뒤에는 편집 전 문단 번호가 다른 문단을 가리킬 수 있어 남은 자리만 조회한다.
+      if ((split ? [before, after] : [after]).some(position => this.wasm.getFieldInfoAt(position).inField)) return;
+    } catch {
+      return;
+    }
+    return split
+      ? { sectionIndex, paragraphIndex, restructuredCount: 2 }
+      : { sectionIndex, paragraphIndex: after.paragraphIndex, restructuredCount: 1 };
   }
 
   private shouldUsePageLocalRefresh(

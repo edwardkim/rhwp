@@ -1,0 +1,196 @@
+{
+  "issue": 10620,
+  "document": "samples/kps-ai.hwp",
+  "document_sha256": "9b0fceb3d96956f27c893e15a72a1ad94f7ee005bd581381a1aadfcb1f57a7b9",
+  "same_wasm_for_format_benchmark": "f1475fd7d823b8a9246d8607531f01d376504c4c3cf4f08c53bb956a4388a831",
+  "wasm_origin": "source PR #10610 head 4b31236e66862975967cbb13ea086387054ed132 (기존 로컬 Vite 진단용 빌드)",
+  "before_front_cache_bypass": "같은 후보에서 요청 JSON 공백을 변경하여 이전의 매번 공급 동작을 재현",
+  "font_catalog": {
+    "actual_mac_program_faces": 75,
+    "detected_families": 21,
+    "catalog_sha256": "20110877efcacfe228d5a718f36d3d32f8d069a814af62ecca42dcfd63bd67c4",
+    "method": "격리 Chrome의 Local Font Access 열거 응답에 설치 파일 바이트 공급"
+  },
+  "format_state_before": {
+    "bold": false,
+    "pages": 77,
+    "imageSHA256": "1a40d75f94d237c45b4ad285432c1a58d1d8e8976bcba5df22fb785db0241fe9",
+    "hwpSHA256": "24b071f532380b3015f622aaf029e222404455b3908e8708c8c6335da5098364",
+    "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+  },
+  "format_comparison": [
+    {
+      "action": "bold",
+      "before_ms": 776,
+      "after_ms": 109,
+      "before_slow_calls": [
+        {
+          "name": "endBatch",
+          "ms": 22.5
+        },
+        {
+          "name": "prepareNativeOtfFonts",
+          "ms": 701.5
+        },
+        {
+          "name": "collectCanvasMetricRequests",
+          "ms": 25.19999998807907
+        }
+      ],
+      "after_slow_calls": [
+        {
+          "name": "applyCharFormatInCellByPath",
+          "ms": 11.399999976158142
+        },
+        {
+          "name": "endBatch",
+          "ms": 26
+        },
+        {
+          "name": "collectCanvasMetricRequests",
+          "ms": 28.700000047683716
+        }
+      ],
+      "after_otf_calls": [
+        {
+          "name": "getNativeOtfFontRequests",
+          "ms": 1
+        }
+      ],
+      "same_state": true,
+      "state": {
+        "bold": true,
+        "pages": 77,
+        "imageSHA256": "6b736c5034026086d1775ea717dd721dbd55ca1f41a20196e7a4cc08f19066d1",
+        "hwpSHA256": "3bf073bfbd705f05871f4dd6ee8030cb1a7145636ce47cc2d58348f86d11de23",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      }
+    },
+    {
+      "action": "undo",
+      "before_ms": 794,
+      "after_ms": 104,
+      "before_slow_calls": [
+        {
+          "name": "setCharShapeRunsInCellByPath",
+          "ms": 12.699999988079071
+        },
+        {
+          "name": "endBatch",
+          "ms": 22
+        },
+        {
+          "name": "prepareNativeOtfFonts",
+          "ms": 706.3000000119209
+        },
+        {
+          "name": "collectCanvasMetricRequests",
+          "ms": 25.900000035762787
+        }
+      ],
+      "after_slow_calls": [
+        {
+          "name": "setCharShapeRunsInCellByPath",
+          "ms": 14.199999988079071
+        },
+        {
+          "name": "endBatch",
+          "ms": 25.19999998807907
+        },
+        {
+          "name": "collectCanvasMetricRequests",
+          "ms": 29.399999976158142
+        }
+      ],
+      "after_otf_calls": [
+        {
+          "name": "getNativeOtfFontRequests",
+          "ms": 1.0999999642372131
+        }
+      ],
+      "same_state": true,
+      "state": {
+        "bold": false,
+        "pages": 77,
+        "imageSHA256": "1a40d75f94d237c45b4ad285432c1a58d1d8e8976bcba5df22fb785db0241fe9",
+        "hwpSHA256": "8434326b6b9a490ff619d61c8ad103185f8e7903d6a298439b6d44390b32347b",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      }
+    },
+    {
+      "action": "redo",
+      "before_ms": 784,
+      "after_ms": 87,
+      "before_slow_calls": [
+        {
+          "name": "setCharShapeRunsInCellByPath",
+          "ms": 11.300000011920929
+        },
+        {
+          "name": "endBatch",
+          "ms": 21.099999964237213
+        },
+        {
+          "name": "prepareNativeOtfFonts",
+          "ms": 699.6999999880791
+        },
+        {
+          "name": "collectCanvasMetricRequests",
+          "ms": 24.899999976158142
+        }
+      ],
+      "after_slow_calls": [
+        {
+          "name": "setCharShapeRunsInCellByPath",
+          "ms": 12.300000011920929
+        },
+        {
+          "name": "endBatch",
+          "ms": 24
+        },
+        {
+          "name": "collectCanvasMetricRequests",
+          "ms": 28.700000047683716
+        }
+      ],
+      "after_otf_calls": [
+        {
+          "name": "getNativeOtfFontRequests",
+          "ms": 1
+        }
+      ],
+      "same_state": true,
+      "state": {
+        "bold": true,
+        "pages": 77,
+        "imageSHA256": "6b736c5034026086d1775ea717dd721dbd55ca1f41a20196e7a4cc08f19066d1",
+        "hwpSHA256": "3bf073bfbd705f05871f4dd6ee8030cb1a7145636ce47cc2d58348f86d11de23",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      }
+    }
+  ],
+  "original_unmodified_front_title_ms": 827,
+  "initial_fixed_title_ms": 95,
+  "autosave": {
+    "default_idle_ms": 10000,
+    "before": {
+      "during_activity_saves": 1,
+      "actual_event_count": 28,
+      "save_relative_final_input_ms": -2579.800000011921
+    },
+    "after": {
+      "during_activity_saves": 0,
+      "actual_event_count": 28,
+      "save_relative_final_input_ms": 10033.300000011921,
+      "bytes": 379904,
+      "pages": 77
+    }
+  },
+  "studio_unit": {
+    "passed": 3004,
+    "failed": 0,
+    "skipped": 2,
+    "log": "10620-studio-full-unit-final.log"
+  },
+  "typescript": "PASS"
+}

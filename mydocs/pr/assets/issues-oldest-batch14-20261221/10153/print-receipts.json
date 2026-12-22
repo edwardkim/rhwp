@@ -1,0 +1,38 @@
+[
+  {
+    "source": "samples/issue10153/metrics.hwpx",
+    "source_sha256": "20179697dee7272e4577c369da8cc28bff394fc2f63ce7ca33000033922fa8ec",
+    "pdf": "pdf/issue10153/metrics-2024.pdf",
+    "pdf_sha256": "6958c2580424e24b447e611a19ab1d87557bba780691795a7d4681971c75ec7a",
+    "job_id": "7925ed03-7692-4449-a999-44dd9e68969f",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_page_count": 1
+  },
+  {
+    "source": "samples/issue10153/spacing-probes.hwpx",
+    "source_sha256": "d8a9aeb0ec7cd21d61747eb62bdb1a33a267bc06b49f8f5831afd5ecb45cdc1e",
+    "pdf": "pdf/issue10153/spacing-probes-2024.pdf",
+    "pdf_sha256": "c0b252e11409d52dcbfa169c090071e017135e5ec5ddd7efa2267f25d5d88fe0",
+    "job_id": "67b1b390-0bb8-4397-a178-f89e302f4428",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_page_count": 5
+  },
+  {
+    "source": "samples/issue10153/theta-probes.hwpx",
+    "source_sha256": "c319e54f5157b4971100d9d5346bfe2c549f7c90c6cebe8743f7868831222460",
+    "pdf": "pdf/issue10153/theta-probes-2024.pdf",
+    "pdf_sha256": "35a4fb2822df4d8a6625712cb233ae527e25b873350972d152d4b4c0b4ab2eb1",
+    "job_id": "0ec86af9-b2d7-49fd-989a-9de678a6de34",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_page_count": 1
+  }
+]

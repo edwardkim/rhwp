@@ -27,6 +27,25 @@ pub(super) fn measured(fs: f64, dpi: f64, index: usize) -> Option<f64> {
     Some(crate::renderer::hwpunit_to_px(row[index] as i32, dpi))
 }
 
+/// #10432 한컴 2024 Print의 15개 BaseUnit에서 이중 prime 원점부터 다음
+/// 여는 괄호까지의 전진을 읽고 기존 0.07em 괄호 여백을 제외한 논리 슬롯이다.
+pub(super) fn double_prime(fs: f64, dpi: f64) -> f64 {
+    let unit = super::super::font_frame_metrics::base_unit_at_dpi(fs, dpi);
+    let advance = match unit {
+        600 | 700 | 800 => 300,
+        900 => 525,
+        1000 | 1100 => 450,
+        1200 | 1500 => 675,
+        1300 | 1400 => 600,
+        1600 | 1800 => 750,
+        2000 => 825,
+        2200 => 975,
+        2400 => 1050,
+        _ => return fs * 0.41,
+    };
+    crate::renderer::hwpunit_to_px(advance, dpi)
+}
+
 pub(super) fn paren(fs: f64, dpi: f64) -> f64 {
     // 독립 22pt LEFT(x)의 3075HU에서 x 1275HU를 뺀 두 슬롯이다.
     // MCP 정상 저장·Print job: 2a652b98-863c-4397-97a0-d19ea108ad1e.

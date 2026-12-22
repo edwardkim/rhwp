@@ -339,3 +339,64 @@ fn primitive_clip_is_frozen_in_device_space_for_both_region_routes_and_axes() {
         }
     }
 }
+
+/// PATBLT uses the same normalized destination rectangle as the other blit records.
+#[test]
+fn patblt_uses_device_window_and_viewport_coordinates() {
+    let svg = primitive(|bytes| {
+        record(0x020B, &[10, 20], bytes); // window origin x=20, y=10
+        record(0x020C, &[100, 100], bytes);
+        let pat = |x: i16, y: i16, w: i16, h: i16, bytes: &mut Vec<u8>| {
+            let mut data = 0x00F0_0021u32.to_le_bytes().to_vec(); // PATCOPY
+            for v in [h, w, y, x] {
+                data.extend_from_slice(&v.to_le_bytes());
+            }
+            raw_record(0x061D, &data, bytes);
+        };
+        pat(40, 30, 20, 10, bytes);
+        pat(60, 40, -20, -10, bytes);
+        record(0x0412, &[2, 1, 2, 1], bytes); // half viewport extent
+        pat(40, 30, 20, 10, bytes);
+    });
+    let xml = roxmltree::Document::parse(&svg).unwrap();
+    let rects: Vec<[i32; 4]> = xml
+        .descendants()
+        .filter(|n| {
+            n.has_tag_name("rect")
+                && n.attribute("stroke") == Some("none")
+                && n.attribute("id").is_some()
+        })
+        .map(|n| {
+            ["x", "y", "width", "height"].map(|key| n.attribute(key).unwrap().parse().unwrap())
+        })
+        .collect();
+    assert_eq!(rects, [[20, 20, 20, 10], [20, 20, 20, 10], [10, 10, 10, 5]]);
+}
+
+/// #10515: WMF의 여러 ExcludeClipRect가 만든 화살표 마스크는 DC 복원까지 유지한다.
+#[cfg(feature = "native-skia")]
+#[test]
+fn primitive_exclusions_keep_overlap_empty_and_restore_the_previous_clip() {
+    let svg = primitive(|bytes| {
+        record(0x020C, &[100, 100], bytes);
+        record(0x0416, &[100, 100, 0, 0], bytes);
+        record(0x001E, &[], bytes);
+        record(0x0415, &[60, 60, 20, 20], bytes);
+        record(0x0415, &[80, 80, 40, 40], bytes);
+        bitmap(0, 0, 100, 100, [0, 0, 255], bytes);
+        record(0x0127, &[-1], bytes);
+        bitmap(40, 40, 10, 10, [255, 0, 0], bytes);
+    });
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(100, 100).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut pixmap.as_mut(),
+    );
+    assert_eq!(pixmap.pixel(10, 10).unwrap().alpha(), 255);
+    assert_eq!(pixmap.pixel(30, 30).unwrap().alpha(), 0);
+    assert_eq!(pixmap.pixel(55, 55).unwrap().alpha(), 0);
+    assert_eq!(pixmap.pixel(70, 70).unwrap().alpha(), 0);
+    assert_eq!(pixmap.pixel(45, 45).unwrap().blue(), 255);
+}

@@ -1,11 +1,11 @@
 //! 값이 최댓값 근처에 몰린 양수 차트의 값축은 0이 아닌 값에서 시작한다.
 //!
-//! 한컴(웹한글기안기 인쇄)은 `(최대-최소)/최대 < 0.2` 인 양수 데이터의 값축을
+//! 한컴 2020 데스크톱 인쇄는 `(최대-최소)/최대 < 0.2` 인 양수 데이터의 값축을
 //! `최소 - 최대×0.1` 을 눈금 단위로 내린 값에서 시작한다. rhwp 는 양수 최솟값을
 //! 항상 0으로 내려 막대 차이가 사라져 보였다. 0이 아닌 값에서 시작하는
 //! 세로 값축의 눈금 간격도 차트 높이에 따른 한컴 칸 수와 맞춘다. 입력은 공개 샘플 차트의 값을 바꾸고
-//! 차트 제목을 지운 합성 문서이고, 기대 눈금은 같은 문서의 웹한글기안기 인쇄 PDF
-//! (`pdf/issue8678/*-webhwp-print.pdf`)에서 읽은 값이다.
+//! 차트 제목을 지운 합성 문서이고, 기대 눈금은 같은 문서의 한컴 2020 인쇄 PDF
+//! (`pdf/issue8678/*-hwpx-2020.pdf`)에서 읽은 값이다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -77,6 +77,35 @@ fn bar_axis_starts_below_clustered_minimum() {
         (first - 4.1).abs() < 1e-9 && (last - 5.0).abs() < 1e-9,
         "가로 막대 값축 {labels:?} 은 4.1~5 이어야 한다"
     );
+}
+
+/// 한컴 2020 Print의 제목 없는 가로 막대에서 세로 격자는 96dpi 기준
+/// y=139~341px를 차지한다. 제목 공간을 남겨 격자를 아래로 밀지 않는다.
+#[test]
+fn titleless_horizontal_bar_uses_the_desktop_print_frame() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue8678/bar_axis_floor.hwpx");
+    let core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let svg = core
+        .render_page_svg_layer_with_profile_native(0, rhwp::paint::RenderProfile::Print)
+        .unwrap();
+    let doc = roxmltree::Document::parse(&svg).unwrap();
+    let chart = doc
+        .descendants()
+        .find(|n| n.attribute("class") == Some("hwp-ooxml-chart"))
+        .unwrap();
+    let mut grid_count = 0;
+    for line in chart.descendants().filter(|node| {
+        node.has_tag_name("line")
+            && node.attribute("class").is_none()
+            && node.attribute("x1") == node.attribute("x2")
+    }) {
+        let top = line.attribute("y1").unwrap().parse::<f64>().unwrap();
+        let bottom = line.attribute("y2").unwrap().parse::<f64>().unwrap();
+        assert!((top - 139.0).abs() <= 2.0, "grid top {top}");
+        assert!((bottom - 341.0).abs() <= 2.0, "grid bottom {bottom}");
+        grid_count += 1;
+    }
+    assert_eq!(grid_count, 10);
 }
 
 /// 세로 값축의 칸 수는 차트 높이를 따른다. 그림 영역이 높으면(26000 HU 차트)

@@ -826,7 +826,22 @@ pub(super) fn prepare(
             .or_else(|| single_saved_object_line().map(|lines| (lines, true)));
         if let Some((lines, single_saved_line)) = owned_lines {
             // 2024 단일 TAC의 앞 앵커 회수량은 일반 경로에서 후속 쪽 경계와 함께 소비한다.
-            if page.profile.hangul2024_layout() && lines.len() == 1 && lines[0].top > 0 {
+            // #10179: an independent page-number position control owns the
+            // short prefix even when the producer repeats the table height in
+            // both LineSeg records. The authenticated text-height ladder in
+            // stored_tac_lines already proves the prefix advance.
+            let numbered_prefix = page.profile.hwp5_stored_pagination_layout()
+                && matches!(
+                    para.controls.as_slice(),
+                    [Control::PageNumberPos(_), Control::Table(_)]
+                )
+                && lines.len() == 1
+                && lines[0].control == 1;
+            if page.profile.hangul2024_layout()
+                && lines.len() == 1
+                && lines[0].top > 0
+                && !numbered_prefix
+            {
                 return None;
             }
             let source_top = hwpunit_to_px(

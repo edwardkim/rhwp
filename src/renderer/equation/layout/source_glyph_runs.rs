@@ -108,6 +108,11 @@ impl EqLayout {
         if !self.hancom_latin {
             return None;
         }
+        // 단일 세로선의 현대 HYhwpEQ 슬롯은 옛 OLE의 한 em 구분자나
+        // 별개의 HancomEQN 및 레거시 저장 전진에 적용하지 않는다.
+        if text == "|" && (self.hancom_eqn || self.legacy_ole || self.legacy_hft_metrics) {
+            return None;
+        }
         let family = if self.hancom_eqn {
             "HancomEQN"
         } else {

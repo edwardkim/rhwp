@@ -1,0 +1,21 @@
+{
+  "input": "samples/aggregate-capacity/251926.hwp",
+  "reason": "The PDF names ExpoM-HM, H2gprM and HYwulB. The original common WASM font list did not explicitly supply these face programs. Native found them through the installed font environment.",
+  "additional_programs": [
+    {
+      "requested_family": "휴먼엑스포",
+      "filename": "HMFMMUEX.TTC",
+      "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+    },
+    {
+      "requested_family": "HY그래픽M",
+      "filename": "HYGPRM_MAC.TTF",
+      "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+    },
+    {
+      "requested_family": "HY울릉도B",
+      "filename": "HYWULB.TTF",
+      "sha256": "c48939f1dac8d1946d64d2063adf6e47c6dcecfb978548d52d9e47d1f70ff61a"
+    }
+  ]
+}

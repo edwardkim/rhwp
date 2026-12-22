@@ -1,0 +1,159 @@
+{
+  "product_commit": "de71d8bfad",
+  "native_render_binary_sha256": "ef34db01fbe6660dce8bf676704a2aa19233a433cb55ff7eb245ff097f9f76d7",
+  "native_render_reuse": "This binary uses the same normal document-open and rendering path; subsequent product changes are limited to clipboard conversion and guard. Browser-generated files are rendered in both paths.",
+  "fresh_wasm_sha256": "10d157b69a27e7ef2a623fe79b4e6aa5b60fc474c38935c27cc2d16eeb6c40d7",
+  "browser_e2e": {
+    "mode": "headless Chrome actual Studio clipboard event and real WASM model",
+    "exit": 0,
+    "variants": 3,
+    "saves_and_reopens_per_variant": 4,
+    "log_sha256": "7d77de744da5be0ae5a3d4dd3f948118e085ad544dede000e9a9c303c6b661e2"
+  },
+  "results": [
+    {
+      "backend": "native",
+      "key": "footer-0-hwp",
+      "pasted_file_sha256": "b8762007f54221c34cddab306068c325d5cd52b5050556b1c932e3b8aba27363",
+      "reference_pdf": "pdf/issue9172/footer-0-hancom-2020.pdf",
+      "reference_pdf_sha256": "876655359cc54fcd3d00fc0a2c71a89cdbd60c6257f8341a8387afa41823505f",
+      "raw_percent": 100.0,
+      "overlay": "pasted/native-footer-0-hwp.png",
+      "overlay_sha256": "435f155dbd4b8502df61f384428307348bf58013b83570652982347754a2fff8",
+      "run_manifest_sha256": "5ddfe9be5e218bbe4d7191308a50167017535d751c886fa2643510704c7c1a92",
+      "page_count": 1
+    },
+    {
+      "backend": "native",
+      "key": "footer-0-hwpx",
+      "pasted_file_sha256": "9a6a60d997cd2359bfbe91587a2c4398173759390bf982ed46bd0770f5e1c11a",
+      "reference_pdf": "pdf/issue9172/footer-0-hancom-2020.pdf",
+      "reference_pdf_sha256": "876655359cc54fcd3d00fc0a2c71a89cdbd60c6257f8341a8387afa41823505f",
+      "raw_percent": 100.0,
+      "overlay": "pasted/native-footer-0-hwpx.png",
+      "overlay_sha256": "a19dca84e6abdda29be1ee797c5e431f0edb87c219cb961625e020edb4bc59ad",
+      "run_manifest_sha256": "8e53113ddb68a33dd0eb1050b94632e1dd4ce3f50232607b4976f5398d01b08e",
+      "page_count": 1
+    },
+    {
+      "backend": "native",
+      "key": "footer-1-hwp",
+      "pasted_file_sha256": "b363d08167a8a9c161bb0f027f16abc44a9fbda7b3b5f278e3a648d626b04520",
+      "reference_pdf": "pdf/issue9172/footer-1-hancom-2020.pdf",
+      "reference_pdf_sha256": "1f4e35112df545855b4b6fc6cce33c58ff89fccc3017f9d9b258dda06e0ed9fe",
+      "raw_percent": 100.0,
+      "overlay": "pasted/native-footer-1-hwp.png",
+      "overlay_sha256": "61f2566f15580b5b2b996b266dd70a51527a09bbe74a15e417ab00f7167c968f",
+      "run_manifest_sha256": "0d9a7fe25727d5438f5e42db2e188dade491a010f91be2141f7eadc8cc30737b",
+      "page_count": 1
+    },
+    {
+      "backend": "native",
+      "key": "footer-1-hwpx",
+      "pasted_file_sha256": "1cf04bbcf2692ef347462ce406de58f965b23e43b2a7a37bb6050d345c989d82",
+      "reference_pdf": "pdf/issue9172/footer-1-hancom-2020.pdf",
+      "reference_pdf_sha256": "1f4e35112df545855b4b6fc6cce33c58ff89fccc3017f9d9b258dda06e0ed9fe",
+      "raw_percent": 100.0,
+      "overlay": "pasted/native-footer-1-hwpx.png",
+      "overlay_sha256": "dab4616e4767245699f728238e3d03bc87f8216fa4c53f8eeb40f4b40f99a298",
+      "run_manifest_sha256": "e6896866bac48640b0fdcc405c97b2a646bf05a6a6a1d0416c1c5c66b87eb406",
+      "page_count": 1
+    },
+    {
+      "backend": "native",
+      "key": "footer-2-hwp",
+      "pasted_file_sha256": "eccae270522c7bd10198938e448ab85c8759d77c23ef58d16a0b0c6f5a2443f5",
+      "reference_pdf": "pdf/issue9172/footer-2-hancom-2020.pdf",
+      "reference_pdf_sha256": "74fb3466ba5a64940a6b12883a0492fa315c4550307feb001048fdcaaa371f9a",
+      "raw_percent": 100.0,
+      "overlay": "pasted/native-footer-2-hwp.png",
+      "overlay_sha256": "dae2aad0cb74368a9e4de23d4cbf3c27a645b35bcbfd9b2554b0eee94b468c94",
+      "run_manifest_sha256": "df7a7678a45830b1b32a4474eaecd094b5fa10f73404a9852a03069064ee257f",
+      "page_count": 1
+    },
+    {
+      "backend": "native",
+      "key": "footer-2-hwpx",
+      "pasted_file_sha256": "49804668a4bd67532bab55787b9fbe429ba1af5c34fca657d69bdf6584fe25e8",
+      "reference_pdf": "pdf/issue9172/footer-2-hancom-2020.pdf",
+      "reference_pdf_sha256": "74fb3466ba5a64940a6b12883a0492fa315c4550307feb001048fdcaaa371f9a",
+      "raw_percent": 100.0,
+      "overlay": "pasted/native-footer-2-hwpx.png",
+      "overlay_sha256": "52c34648e7455a47746b4965398f7e60e52add899008dee91095c1654730d873",
+      "run_manifest_sha256": "ae965c372d2ad9f6736dc0ab1c49f532a980b33f8aa8f8e2fb33e3fca356b1ea",
+      "page_count": 1
+    },
+    {
+      "backend": "wasm",
+      "key": "footer-0-hwp",
+      "pasted_file_sha256": "b8762007f54221c34cddab306068c325d5cd52b5050556b1c932e3b8aba27363",
+      "reference_pdf": "pdf/issue9172/footer-0-hancom-2020.pdf",
+      "reference_pdf_sha256": "876655359cc54fcd3d00fc0a2c71a89cdbd60c6257f8341a8387afa41823505f",
+      "raw_percent": 100.0,
+      "overlay": "pasted/wasm-footer-0-hwp.png",
+      "overlay_sha256": "926927e85c4215c509e4e354d12bb9c98cf8fb66de5d62c8ae261224f19a9947",
+      "run_manifest_sha256": "39367896eeddc3d1a3a76a7fc0c20f3ee4f6d40ff844f4d414f3121c6cbf474f",
+      "page_count": 1
+    },
+    {
+      "backend": "wasm",
+      "key": "footer-0-hwpx",
+      "pasted_file_sha256": "9a6a60d997cd2359bfbe91587a2c4398173759390bf982ed46bd0770f5e1c11a",
+      "reference_pdf": "pdf/issue9172/footer-0-hancom-2020.pdf",
+      "reference_pdf_sha256": "876655359cc54fcd3d00fc0a2c71a89cdbd60c6257f8341a8387afa41823505f",
+      "raw_percent": 100.0,
+      "overlay": "pasted/wasm-footer-0-hwpx.png",
+      "overlay_sha256": "e0559ec0e025b524670ea594ac1168af169e0534229486a6b472a00f6b61d866",
+      "run_manifest_sha256": "b775776eb1e5bf2b25b0ed0c2a3a819ea86399ffe606e5b1c5d060c74dd51154",
+      "page_count": 1
+    },
+    {
+      "backend": "wasm",
+      "key": "footer-1-hwp",
+      "pasted_file_sha256": "b363d08167a8a9c161bb0f027f16abc44a9fbda7b3b5f278e3a648d626b04520",
+      "reference_pdf": "pdf/issue9172/footer-1-hancom-2020.pdf",
+      "reference_pdf_sha256": "1f4e35112df545855b4b6fc6cce33c58ff89fccc3017f9d9b258dda06e0ed9fe",
+      "raw_percent": 100.0,
+      "overlay": "pasted/wasm-footer-1-hwp.png",
+      "overlay_sha256": "4bb6d1dfda06352d9a6565f614c05433eeac1b7919b796c9aabcfd8721bee7b6",
+      "run_manifest_sha256": "8e3ce64ba6b158b27052a37657fd74ac42187d59e62893f618598ca0a86ef281",
+      "page_count": 1
+    },
+    {
+      "backend": "wasm",
+      "key": "footer-1-hwpx",
+      "pasted_file_sha256": "1cf04bbcf2692ef347462ce406de58f965b23e43b2a7a37bb6050d345c989d82",
+      "reference_pdf": "pdf/issue9172/footer-1-hancom-2020.pdf",
+      "reference_pdf_sha256": "1f4e35112df545855b4b6fc6cce33c58ff89fccc3017f9d9b258dda06e0ed9fe",
+      "raw_percent": 100.0,
+      "overlay": "pasted/wasm-footer-1-hwpx.png",
+      "overlay_sha256": "9d67e368b2abeb47e2049d73790182a5a7ceb889fa75430c4c008f2f1ee7a2db",
+      "run_manifest_sha256": "f88abe79a520899c714d2ff8ae72c52fa3bd1e4600f033c69b3b477ab5c665c0",
+      "page_count": 1
+    },
+    {
+      "backend": "wasm",
+      "key": "footer-2-hwp",
+      "pasted_file_sha256": "eccae270522c7bd10198938e448ab85c8759d77c23ef58d16a0b0c6f5a2443f5",
+      "reference_pdf": "pdf/issue9172/footer-2-hancom-2020.pdf",
+      "reference_pdf_sha256": "74fb3466ba5a64940a6b12883a0492fa315c4550307feb001048fdcaaa371f9a",
+      "raw_percent": 100.0,
+      "overlay": "pasted/wasm-footer-2-hwp.png",
+      "overlay_sha256": "3231ea9a38178c4982b6eb24514ca463182a547c7eed8ba6a4424ff6250dbfaf",
+      "run_manifest_sha256": "7cb49531abf5dd0dcf23c0f5b08e8a65572bca3f4621f4e7da897ea448e144ff",
+      "page_count": 1
+    },
+    {
+      "backend": "wasm",
+      "key": "footer-2-hwpx",
+      "pasted_file_sha256": "49804668a4bd67532bab55787b9fbe429ba1af5c34fca657d69bdf6584fe25e8",
+      "reference_pdf": "pdf/issue9172/footer-2-hancom-2020.pdf",
+      "reference_pdf_sha256": "74fb3466ba5a64940a6b12883a0492fa315c4550307feb001048fdcaaa371f9a",
+      "raw_percent": 100.0,
+      "overlay": "pasted/wasm-footer-2-hwpx.png",
+      "overlay_sha256": "59db3db5a869a3da68d66532f64648ae29f2967e7346cc326ca785efdb06beeb",
+      "run_manifest_sha256": "e8b36bb862d828862dcf164f7dea26142788f9afea5e8b4857a8deb6d9bb61de",
+      "page_count": 1
+    }
+  ]
+}

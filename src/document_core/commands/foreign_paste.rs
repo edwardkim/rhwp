@@ -39,6 +39,17 @@ impl crate::document_core::DocumentCore {
         char_offset: usize,
         foreign: Document,
     ) -> Result<String, HwpError> {
+        self.paste_foreign_document_impl(section_idx, para_idx, char_offset, foreign, false)
+    }
+
+    fn paste_foreign_document_impl(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        foreign: Document,
+        preserve_memos: bool,
+    ) -> Result<String, HwpError> {
         // 인덱스 검증 — `paste_internal_native` 와 같은 문구를 쓴다(스튜디오가 같은 처리).
         if section_idx >= self.document.sections.len() {
             return Err(HwpError::RenderError(format!(
@@ -62,6 +73,10 @@ impl crate::document_core::DocumentCore {
             .collect();
         if foreign_paras.is_empty() {
             return Ok("{\"ok\":false,\"error\":\"외부 문서에 문단이 없다\"}".to_string());
+        }
+
+        if preserve_memos {
+            super::clone_identity::reidentify_clipboard(&self.document, &mut foreign_paras)?;
         }
 
         // ① 서식표 이식. 바이너리 두 목록은 통째로 꺼내 들고 다닌다 — 글꼴(임베드)·
@@ -104,7 +119,7 @@ impl crate::document_core::DocumentCore {
                 map: &id_map,
                 foreign: &foreign,
                 pool: &mut pool,
-                next_field_id: next_free_field_id(&self.document),
+                next_field_id: (!preserve_memos).then(|| next_free_field_id(&self.document)),
             };
             ctx.paragraphs(&mut foreign_paras);
         }
@@ -121,7 +136,9 @@ impl crate::document_core::DocumentCore {
         }
         // 외부/HTML 붙여넣기는 메모 본문을 싣지 않는다. 앵커만 남기면 본문 없는
         // 메모 필드가 되므로 필드를 떼고 글자만 남긴다.
-        crate::document_core::queries::memo_query::drop_memo_fields(&mut foreign_paras);
+        if !preserve_memos {
+            crate::document_core::queries::memo_query::drop_memo_fields(&mut foreign_paras);
+        }
 
         let imported_bin = pool.imported();
         pool.restore(&mut self.document);
@@ -683,7 +700,7 @@ struct RemapCtx<'a> {
     foreign: &'a Document,
     pool: &'a mut BinPool,
     /// 누름틀 필드 id 는 문서 안에서 유일해야 한다 — 현재 문서 최대값 다음부터 채번한다.
-    next_field_id: u32,
+    next_field_id: Option<u32>,
 }
 
 impl RemapCtx<'_> {
@@ -728,8 +745,10 @@ impl RemapCtx<'_> {
             Control::Endnote(endnote) => self.paragraphs(&mut endnote.paragraphs),
             Control::HiddenComment(comment) => self.paragraphs(&mut comment.paragraphs),
             Control::Field(field) => {
-                field.field_id = self.next_field_id;
-                self.next_field_id = self.next_field_id.saturating_add(1).max(1);
+                if let Some(next_field_id) = &mut self.next_field_id {
+                    field.field_id = *next_field_id;
+                    *next_field_id = next_field_id.saturating_add(1).max(1);
+                }
                 if let Some(residue) = &mut field.guide_residue {
                     residue.char_shape_id = self.map.char_shape(residue.char_shape_id);
                 }
@@ -1008,7 +1027,7 @@ impl crate::document_core::DocumentCore {
         let parts = crate::document_core::hwpjson::hwpjson_to_hwpx_parts(json)?;
         let foreign = parts_to_document(&parts)?;
         let result =
-            self.paste_foreign_document_native(section_idx, para_idx, char_offset, foreign)?;
+            self.paste_foreign_document_impl(section_idx, para_idx, char_offset, foreign, true)?;
         // 위임 대상이 이미 패스스루를 무효화하지만, 그 계약은 이 함수 본문에서도 보이게 둔다
         // (#2724 가드는 `pub fn (&mut self)` 마다 본문에서 직접 확인한다). 붙여넣기가 IR 을
         // 바꿨으므로 저장 시 원본 바이트를 그대로 내보내면 안 된다.

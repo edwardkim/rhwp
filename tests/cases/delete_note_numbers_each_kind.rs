@@ -98,3 +98,26 @@ fn deleting_a_footnote_keeps_the_endnote_start_number() {
         .unwrap();
     assert_numbers(&doc, &[], &[3]);
 }
+
+/// [#9662] 원본의 문단 머리 미주 번호는 본문 글자 삭제와 저장을 거쳐 앞에 남는다.
+#[test]
+fn deleting_first_body_space_keeps_leading_endnote_number() {
+    use rhwp::model::control::AutoNumberType;
+
+    fn check(doc: &HwpDocument, text: &str) {
+        let para = &doc.document().sections[0].paragraphs[0];
+        assert_eq!(para.text, text);
+        assert_eq!(para.control_text_positions(), vec![0, 0, 0]);
+        let Control::AutoNumber(number) = &para.controls[2] else {
+            panic!("미주 번호가 없어졌습니다");
+        };
+        assert_eq!(number.number_type, AutoNumberType::Endnote);
+        assert_eq!(number.number, 11);
+    }
+
+    let mut doc = HwpDocument::new(include_bytes!("../../samples/eq-002.hwp")).unwrap();
+    check(&doc, "  ②");
+    doc.delete_text(0, 0, 0, 1).unwrap();
+    check(&doc, " ②");
+    check(&HwpDocument::new(&doc.export_hwp().unwrap()).unwrap(), " ②");
+}

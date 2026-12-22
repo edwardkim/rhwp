@@ -537,7 +537,44 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
 
         let hidden = core.detect_hidden_text(&HiddenTextOptions::default());
         checked_hidden += 1;
-        if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
+        if *path == repo("samples/issue10180/daemo-supervision.hwp") {
+            // 원본 한컴 2024 Print에도 47·61쪽의 해당 문구가 흰색으로 기록된다.
+            // 실제 은닉을 검출한 원본은 보존하되, 추가 탐지나 탐지 누락은 허용하지 않는다.
+            use sha2::Digest as _;
+            let digest: String = sha2::Sha256::digest(&data)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            assert_eq!(
+                digest,
+                "2c550edd452021433936b8d56eb7bb513fa20d4fb9cd2bcdc1c7de26bf657e11"
+            );
+            assert!(!hidden.clean);
+            assert_eq!(hidden.hidden_char_count, 73);
+            let findings: Vec<_> = hidden
+                .hidden_text
+                .iter()
+                .map(|finding| {
+                    serde_json::json!([
+                        finding.kind,
+                        finding.section,
+                        finding.paragraph,
+                        finding.page,
+                        finding.char_count,
+                        finding.detail.text_color,
+                        finding.detail.background_color
+                    ])
+                })
+                .collect();
+            assert_eq!(
+                findings,
+                vec![
+                    serde_json::json!(["same_as_background", 0, 576, 46, 15, "#FFFFFF", "#FFFFFF"]),
+                    serde_json::json!(["same_as_background", 0, 580, 46, 6, "#FFFFFF", "#FFFFFF"]),
+                    serde_json::json!(["same_as_background", 0, 762, 60, 52, "#FFFFFF", "#FFFFFF"]),
+                ]
+            );
+        } else if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
             dirty.push(format!(
                 "  - [hidden-text] {name}: {}건",
                 hidden.hidden_text.len()

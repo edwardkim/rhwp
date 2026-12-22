@@ -347,7 +347,7 @@ enum ControlPayload<'a> {
     PageBorder(&'a PageBorderFill),
     HeaderFooterList(ListHeaderFields),
     Common(&'a CommonObjAttr),
-    Table(&'a Table),
+    Table(&'a Table, &'a [i16]),
     Cell(&'a Cell),
     CellExtra(&'a Cell),
     Caption(&'a Caption),
@@ -367,7 +367,7 @@ impl super::byte_writer::BinaryProducer for ControlPayload<'_> {
             Self::PageBorder(value) => write_serialize_page_border_fill(value, writer),
             Self::HeaderFooterList(value) => write_header_footer_list_header(value, writer),
             Self::Common(value) => write_serialize_common_obj_attr(value, writer),
-            Self::Table(value) => write_serialize_table_record(value, writer),
+            Self::Table(value, row_sizes) => write_serialize_table_record(value, row_sizes, writer),
             Self::Cell(value) => write_cell_list(value, writer),
             Self::CellExtra(value) => write_cell_list_extra(value, writer),
             Self::Caption(value) => write_caption_list(value, writer),
@@ -954,6 +954,21 @@ fn try_serialize_table<S: crate::storage::Storage>(
         try_serialize_caption(caption, level + 1, records, storage)?;
     }
 
+    // A newly constructed table has no original TABLE record. Its row cache
+    // is derived from actual cell starts, including rows covered by spans.
+    let synthesized_sizes = if table.raw_ctrl_data.is_empty() && !table.cells.is_empty() {
+        let mut counts = storage.vec(table.row_count as usize)?;
+        counts.resize(table.row_count as usize, 0u16);
+        for cell in &table.cells {
+            if let Some(count) = counts.get_mut(cell.row as usize) {
+                *count = count.saturating_add(1);
+            }
+        }
+        Some(storage.collect(counts.into_iter().map(|count| count as i16))?)
+    } else {
+        None
+    };
+    let row_sizes = synthesized_sizes.as_deref().unwrap_or(&table.row_sizes);
     // HWPTAG_TABLE 레코드
     storage.push(
         records,
@@ -961,7 +976,7 @@ fn try_serialize_table<S: crate::storage::Storage>(
             tag_id: tags::HWPTAG_TABLE,
             level: level + 1,
             size: 0,
-            data: storage.binary(&ControlPayload::Table(table))?,
+            data: storage.binary(&ControlPayload::Table(table, row_sizes))?,
         },
     )?;
 
@@ -1002,11 +1017,12 @@ fn table_record_attr(table: &Table) -> u32 {
 }
 
 fn serialize_table_record(table: &Table) -> Vec<u8> {
-    plain_control_payload(ControlPayload::Table(table))
+    plain_control_payload(ControlPayload::Table(table, &table.row_sizes))
 }
 
 fn write_serialize_table_record<W: std::io::Write>(
     table: &Table,
+    row_sizes: &[i16],
     w: &mut ByteWriter<W>,
 ) -> std::io::Result<()> {
     w.write_u32(table_record_attr(table))?;
@@ -1022,8 +1038,8 @@ fn write_serialize_table_record<W: std::io::Write>(
     w.write_i16(table.padding.bottom)?;
 
     // 행별 셀 수 (HWP 스펙: UINT16[NRows])
-    for &h in &table.row_sizes {
-        w.write_i16(h)?;
+    for &count in row_sizes {
+        w.write_i16(count)?;
     }
 
     w.write_u16(table.border_fill_id)?;

@@ -36,6 +36,7 @@ samples/20250130-hongbo.hwp	4	4
 samples/2025년 기부·답례품 실적 지자체 보고서_양식.hwpx	30	30
 samples/[2027] 온새미로 1 본교재.hwp	46	46
 samples/[2027] 온새미로 1 본교재.hwpx	46	46
+samples/aggregate-capacity/251926.hwp	4	4
 samples/atop-equation-01.hwp	1	1
 samples/basic/BlogForm_BookReview.hwp	1	1
 samples/basic/BlogForm_MovieReview.hwp	1	1
@@ -126,9 +127,15 @@ samples/chart/원형/쪼개진원형.hwp	1	1
 samples/chart/원형/쪼개진원형.hwpx	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwp	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwpx	1	1
+# 검증한 과거 경로: pdf/docs103/notice-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs103/notice.hwp	1	1
 # 검증한 과거 경로: pdf/docs1169/spectrum-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/docs1167/cabinet.hwpx	3	3
 samples/docs1169/spectrum.hwp	5	5
+# 검증한 과거 경로: pdf/docs20/receipt-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs20/receipt.hwp	2	2
+# 검증한 과거 경로: pdf/docs462/consent-2022.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs462/consent.hwp	1	1
 samples/draw-group.hwp	1	1
 samples/endnote-01.hwp	5	5
 samples/eq-01.hwp	1	1
@@ -790,6 +797,8 @@ samples/issue8690/float_line_rowspan_infront_center.hwp	2	2
 samples/issue8690/float_line_rowspan_infront_top.hwp	2	2
 samples/issue8690/float_line_valign_center.hwp	2	2
 samples/issue8690/float_line_valign_top.hwp	2	2
+samples/issue8699/zone_table_shift.hwpx	1	1
+samples/issue8699/zone_table_shift_nozone.hwpx	1	1
 samples/issue8573/picture-cell-short-empty.hwpx	1	1
 samples/issue8573/picture-cell-short-spaces.hwpx	1	1
 samples/issue8573/picture-cell-short-text.hwpx	1	1
@@ -1050,3 +1059,58 @@ samples/issue8320/hancom-affect-spacing-135.hwpx	1	1
 samples/issue8322/cell-floating-table.hwpx	1	1
 # 검증한 과거 경로: pdf/issue8323/nested-group-textbox-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue8323/nested-group-textbox.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10425/s29-emptyrow-two-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10425/s29-emptyrow-two.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10425/s29-merged-big-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10425/s29-merged-big.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10498/repro_split_eq-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10498/repro_split_eq.hwp	3	3
+# 검증한 과거 경로: pdf/issue10577/ip_statistics_final_report-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10577/ip_statistics_final_report.hwp	202	202
+# 검증한 과거 경로: pdf/issue7857/hancom-origin-mixed-lines-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7857/hancom-origin-mixed-lines.hwpx	5	5
+# 검증한 과거 경로: pdf/issue8114/serializer-visible-source-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8114/serializer-visible-source.hwp	1	1
+# 검증한 과거 경로: pdf/issue8423/30396-childcare-leave-recommendation-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8423/30396-childcare-leave-recommendation.hwp	25	25
+# 검증한 과거 경로: pdf/issue9389/three-tac-tables-one-stored-line-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9389/three-tac-tables-one-stored-line.hwpx	2	2
+# 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10506/teacher-eval-survey-full40.hwp	40	40
+# 검증한 과거 경로: pdf/issue9094/stripped-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9094/stripped.hwpx	30	30
+# 검증한 과거 경로: pdf/issue9275/position-info-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9275/position-info.hwp	9	9
+# 검증한 과거 경로: pdf/issue9312/gap1000-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/gap1000.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9312/space2000-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/space2000.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9312/zone_tnb_table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/zone_tnb_table.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9312/zone_tnb_table_tac-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/zone_tnb_table_tac.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9320/from-to-hancom2020-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9320/from-to-hancom2020.hwp	1	1
+# 검증한 과거 경로: pdf/issue9356/issue-a-picture-caption-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9356/issue-a-picture-caption.hwp	2	2
+# 검증한 과거 경로: pdf/issue9357/issue-b-after-page-top-table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9357/issue-b-after-page-top-table.hwp	2	2
+# 검증한 과거 경로: pdf/issue9357/issue-b-page-end-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9357/issue-b-page-end.hwp	3	3
+# 검증한 과거 경로: pdf/issue9382/9382-reopen-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9382/issue_reopen_underfilled_page.hwpx	4	4
+# 검증한 과거 경로: pdf/issue9387/repro30-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro30.hwp	2	2
+# 검증한 과거 경로: pdf/issue9387/repro30-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro30.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9387/repro33-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro33.hwp	2	2
+# 검증한 과거 경로: pdf/issue9387/repro33-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro33.hwpx	2	2
+# #9172: Hancom 2020 desktop HWP/HWPX, 독립 Hancom PDF 3종 및 입력 해시: mydocs/pr/assets/issues-oldest-batch18-20261222/9172/capture-receipt.json
+samples/issue9172/footer-0-hancom-2020.hwp	1	1
+samples/issue9172/footer-0-hancom-2020.hwpx	1	1
+samples/issue9172/footer-1-hancom-2020.hwp	1	1
+samples/issue9172/footer-1-hancom-2020.hwpx	1	1
+samples/issue9172/footer-2-hancom-2020.hwp	1	1
+samples/issue9172/footer-2-hancom-2020.hwpx	1	1

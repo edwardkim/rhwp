@@ -1,0 +1,636 @@
+{
+  "records": [
+    {
+      "key": "notice",
+      "input": "samples/docs103/notice.hwp",
+      "input_sha256": "c9d9f2e7f3c83ba3959a2f7eef92656f7e04889b1f26690c9d251d76515aa3ba",
+      "pdf": "pdf/docs103/notice-2020.pdf",
+      "pdf_sha256": "5495fe0b2eb0bb5ce7a7813452d52c66369416ccaacb5c7fc0f048a2771c9ea6",
+      "job_id": "3ff33bbe-af6c-4e96-89c6-e328c1083907",
+      "status": "succeeded",
+      "result": {
+        "job_id": "3ff33bbe-af6c-4e96-89c6-e328c1083907",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "scripts_disabled",
+        "format": "pdf",
+        "bytes": 85469
+      },
+      "download_result": {
+        "job_id": "3ff33bbe-af6c-4e96-89c6-e328c1083907",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "scripts_disabled",
+        "size": 85469,
+        "sha256": "5495fe0b2eb0bb5ce7a7813452d52c66369416ccaacb5c7fc0f048a2771c9ea6"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1"
+      },
+      "use": "direct comparison",
+      "source_script_review": {
+        "streams": [
+          {
+            "stream": "Scripts/DefaultJScript",
+            "sha256": "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590",
+            "decoded_bytes": 20,
+            "contents": "empty script"
+          },
+          {
+            "stream": "Scripts/JScriptVersion",
+            "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+            "decoded_bytes": 8,
+            "contents": "version only"
+          }
+        ],
+        "basis": "No statements changing document content or rendering, no event implementation."
+      }
+    },
+    {
+      "key": "receipt",
+      "input": "samples/docs20/receipt.hwp",
+      "input_sha256": "f0ab5ecdf00aad516b6200ba9eab9e5bdfc6c5d1ad1334495103f9a47c0642bf",
+      "pdf": "pdf/docs20/receipt-2020.pdf",
+      "pdf_sha256": "ffdbf57c1819f12ea3f7c3432d2b80df83950f1a31f3e42035e7d0a4d6aba7b6",
+      "job_id": "bef487e7-cad4-474d-b731-365c6e408109",
+      "status": "succeeded",
+      "result": {
+        "job_id": "bef487e7-cad4-474d-b731-365c6e408109",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 2,
+        "logical_page_count": 2,
+        "input_preprocess": "scripts_disabled",
+        "format": "pdf",
+        "bytes": 57192
+      },
+      "download_result": {
+        "job_id": "bef487e7-cad4-474d-b731-365c6e408109",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 2,
+        "logical_page_count": 2,
+        "input_preprocess": "scripts_disabled",
+        "size": 57192,
+        "sha256": "ffdbf57c1819f12ea3f7c3432d2b80df83950f1a31f3e42035e7d0a4d6aba7b6"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2"
+      },
+      "use": "direct comparison",
+      "source_script_review": {
+        "streams": [
+          {
+            "stream": "Scripts/DefaultJScript",
+            "sha256": "1aa01fb10197cfd3ef4406d62e34b98717d4793e9e756c9e0cf32a1c055612c9",
+            "decoded_bytes": 272,
+            "contents": "default document-reference declarations and empty OnDocument_New event"
+          },
+          {
+            "stream": "Scripts/JScriptVersion",
+            "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+            "decoded_bytes": 8,
+            "contents": "version only"
+          }
+        ],
+        "basis": "No statements changing document content or rendering, no event implementation."
+      }
+    },
+    {
+      "key": "30396",
+      "input": "samples/issue8423/30396-childcare-leave-recommendation.hwp",
+      "input_sha256": "f46bfde221a2876cae05e25255698b84f6b34e79df8b13610cb08fa4ff8ccd74",
+      "pdf": "pdf/issue8423/30396-childcare-leave-recommendation-2020.pdf",
+      "pdf_sha256": "97affc3f71753c4d5a123ec9fe3dec7e84e4c330a4b5b582dc95e081ea6b9853",
+      "job_id": "ea8c8f26-9eaf-4966-804d-4b4a1041e0cd",
+      "status": "succeeded",
+      "result": {
+        "job_id": "ea8c8f26-9eaf-4966-804d-4b4a1041e0cd",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 25,
+        "logical_page_count": 25,
+        "input_preprocess": "scripts_disabled",
+        "format": "pdf",
+        "bytes": 632506
+      },
+      "download_result": {
+        "job_id": "ea8c8f26-9eaf-4966-804d-4b4a1041e0cd",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 25,
+        "logical_page_count": 25,
+        "input_preprocess": "scripts_disabled",
+        "size": 632506,
+        "sha256": "97affc3f71753c4d5a123ec9fe3dec7e84e4c330a4b5b582dc95e081ea6b9853"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "25"
+      },
+      "use": "direct comparison",
+      "source_script_review": {
+        "streams": [
+          {
+            "stream": "Scripts/DefaultJScript",
+            "sha256": "1aa01fb10197cfd3ef4406d62e34b98717d4793e9e756c9e0cf32a1c055612c9",
+            "decoded_bytes": 272,
+            "contents": "default document-reference declarations and empty OnDocument_New event"
+          },
+          {
+            "stream": "Scripts/JScriptVersion",
+            "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+            "decoded_bytes": 8,
+            "contents": "version only"
+          }
+        ],
+        "basis": "No statements changing document content or rendering, no event implementation."
+      }
+    },
+    {
+      "key": "merged-row",
+      "input": "samples/issue10425/s29-merged-big.hwpx",
+      "input_sha256": "ebbe33f5e424868eb343992e65ea4543be76e2f0ff4b569d3e0e1b4855abd3c1",
+      "pdf": "pdf/issue10425/s29-merged-big-2020.pdf",
+      "pdf_sha256": "4625b3d27f07e459d3163bb967f2359bbf7afffaf6c8151ec6958430b0b88f59",
+      "job_id": "7a21f2c1-5ce8-4dd2-adc8-c2b253b71214",
+      "status": "succeeded",
+      "result": {
+        "job_id": "7a21f2c1-5ce8-4dd2-adc8-c2b253b71214",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "none",
+        "format": "pdf",
+        "bytes": 12345
+      },
+      "download_result": {
+        "job_id": "7a21f2c1-5ce8-4dd2-adc8-c2b253b71214",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "none",
+        "size": 12345,
+        "sha256": "4625b3d27f07e459d3163bb967f2359bbf7afffaf6c8151ec6958430b0b88f59"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1"
+      },
+      "use": "direct comparison"
+    },
+    {
+      "key": "two-merged-rows",
+      "input": "samples/issue10425/s29-emptyrow-two.hwpx",
+      "input_sha256": "eeecaca4d5f314d02ec4a9c3bf50ded9d9f8f4726889241907c32e10b280c4f2",
+      "pdf": "pdf/issue10425/s29-emptyrow-two-2020.pdf",
+      "pdf_sha256": "5c657d51e5eb9397b7cb42e41e32819f19e56817efd86a9d2883937b689dd404",
+      "job_id": "e1cd917e-6bad-4acc-a0c1-1446f8e74d41",
+      "status": "succeeded",
+      "result": {
+        "job_id": "e1cd917e-6bad-4acc-a0c1-1446f8e74d41",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "none",
+        "format": "pdf",
+        "bytes": 11860
+      },
+      "download_result": {
+        "job_id": "e1cd917e-6bad-4acc-a0c1-1446f8e74d41",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "none",
+        "size": 11860,
+        "sha256": "5c657d51e5eb9397b7cb42e41e32819f19e56817efd86a9d2883937b689dd404"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1"
+      },
+      "use": "direct comparison"
+    },
+    {
+      "key": "merged-row-edit",
+      "input": "mydocs/pr/assets/issues-oldest-batch15-20261222/10425/input/base-c4-enter-1.hwpx",
+      "input_sha256": "b752d08825c6628c884784bf6560240320d38116dd1a3a6eb3de031c4ea94f9e",
+      "pdf": "pdf/issue10425/base-c4-enter-1-2020.pdf",
+      "pdf_sha256": "636736c14b1a88f49d1c25d4d06b8bef3229aff21f3f53309161c469ca673ff6",
+      "job_id": "feaaa244-5364-401d-8ee2-a3852dd54551",
+      "status": "succeeded",
+      "result": {
+        "job_id": "feaaa244-5364-401d-8ee2-a3852dd54551",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "none",
+        "format": "pdf",
+        "bytes": 12351
+      },
+      "download_result": {
+        "job_id": "feaaa244-5364-401d-8ee2-a3852dd54551",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": 1,
+        "input_preprocess": "none",
+        "size": 12351,
+        "sha256": "636736c14b1a88f49d1c25d4d06b8bef3229aff21f3f53309161c469ca673ff6"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1"
+      },
+      "use": "direct comparison"
+    },
+    {
+      "key": "split-equation-2020",
+      "input": "samples/issue10498/repro_split_eq.hwp",
+      "input_sha256": "858c316d9542cbee95c2af284dd4bc5538449f1bef761dba564698419cac8563",
+      "pdf": "pdf/issue10498/repro_split_eq-2020.pdf",
+      "pdf_sha256": "37ce60a3ced4f14720f8c4e243a872efd3b1003ef5fd5dda3c8dc101fa7155cf",
+      "job_id": "3f97d45b-93a1-451d-a9ea-54875dc59098",
+      "status": "succeeded",
+      "result": {
+        "job_id": "3f97d45b-93a1-451d-a9ea-54875dc59098",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 3,
+        "logical_page_count": 3,
+        "input_preprocess": "scripts_disabled",
+        "format": "pdf",
+        "bytes": 116448
+      },
+      "download_result": {
+        "job_id": "3f97d45b-93a1-451d-a9ea-54875dc59098",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 3,
+        "logical_page_count": 3,
+        "input_preprocess": "scripts_disabled",
+        "size": 116448,
+        "sha256": "37ce60a3ced4f14720f8c4e243a872efd3b1003ef5fd5dda3c8dc101fa7155cf"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3"
+      },
+      "use": "direct comparison",
+      "source_script_review": {
+        "streams": [
+          {
+            "stream": "Scripts/DefaultJScript",
+            "sha256": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0",
+            "decoded_bytes": 178,
+            "contents": "default document-reference declarations"
+          },
+          {
+            "stream": "Scripts/JScriptVersion",
+            "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+            "decoded_bytes": 8,
+            "contents": "version only"
+          }
+        ],
+        "basis": "No statements changing document content or rendering, no event implementation."
+      }
+    },
+    {
+      "key": "split-equation-2024",
+      "input": "samples/issue10498/repro_split_eq.hwp",
+      "input_sha256": "858c316d9542cbee95c2af284dd4bc5538449f1bef761dba564698419cac8563",
+      "pdf": "pdf/issue10498/repro_split_eq-2024.pdf",
+      "pdf_sha256": "874db6f54e715f40c3f3122ba5da9f1acb0fedff400b6d04d839719272c113c1",
+      "job_id": "c469a28f-ba3d-4cfb-b1a1-1c5f89979d6a",
+      "status": "succeeded",
+      "result": {
+        "job_id": "c469a28f-ba3d-4cfb-b1a1-1c5f89979d6a",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 3,
+        "logical_page_count": null,
+        "input_preprocess": "scripts_disabled",
+        "format": "pdf",
+        "bytes": 118405
+      },
+      "download_result": {
+        "job_id": "c469a28f-ba3d-4cfb-b1a1-1c5f89979d6a",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 3,
+        "logical_page_count": null,
+        "input_preprocess": "scripts_disabled",
+        "size": 118405,
+        "sha256": "874db6f54e715f40c3f3122ba5da9f1acb0fedff400b6d04d839719272c113c1"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3"
+      },
+      "use": "direct comparison",
+      "source_script_review": {
+        "streams": [
+          {
+            "stream": "Scripts/DefaultJScript",
+            "sha256": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0",
+            "decoded_bytes": 178,
+            "contents": "default document-reference declarations"
+          },
+          {
+            "stream": "Scripts/JScriptVersion",
+            "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+            "decoded_bytes": 8,
+            "contents": "version only"
+          }
+        ],
+        "basis": "No statements changing document content or rendering, no event implementation."
+      }
+    },
+    {
+      "key": "mixed-lineseg",
+      "input": "samples/issue7857/hancom-origin-mixed-lines.hwpx",
+      "input_sha256": "1ab9a85bc9d14ead80e5ac0bd849dbfd0cff29eee4de54f8fd4bada839ba918a",
+      "pdf": "pdf/issue7857/hancom-origin-mixed-lines-2024.pdf",
+      "pdf_sha256": "0f35f8448a5154d2f1904c4f722f8461ebab661a7fb6b31f25f1c7de54f2249d",
+      "job_id": "706bb2a1-a9b8-494f-9d2b-35cab6c6a85c",
+      "status": "succeeded",
+      "result": {
+        "job_id": "706bb2a1-a9b8-494f-9d2b-35cab6c6a85c",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 5,
+        "logical_page_count": null,
+        "input_preprocess": "none",
+        "format": "pdf",
+        "bytes": 56949
+      },
+      "download_result": {
+        "job_id": "706bb2a1-a9b8-494f-9d2b-35cab6c6a85c",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 5,
+        "logical_page_count": null,
+        "input_preprocess": "none",
+        "size": 56949,
+        "sha256": "0f35f8448a5154d2f1904c4f722f8461ebab661a7fb6b31f25f1c7de54f2249d"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "5"
+      },
+      "use": "direct comparison"
+    },
+    {
+      "key": "repacked-diagnostic",
+      "input": "samples/issue7857/repacked-base.hwpx",
+      "input_sha256": "5a0b88dcdd37bbd3103bde2361ca78bc05aa79a398406f10668d26cb09dfb588",
+      "pdf": "pdf/issue7857/repacked-base-2024.pdf",
+      "pdf_sha256": "360f1823307159720acf5097270ef2b3504bb96346fbf93defe973ff96f0d966",
+      "job_id": "00621997-0a12-4329-8699-b146f18519c4",
+      "status": "succeeded",
+      "result": {
+        "job_id": "00621997-0a12-4329-8699-b146f18519c4",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 5,
+        "logical_page_count": null,
+        "input_preprocess": "none",
+        "format": "pdf",
+        "bytes": 56949
+      },
+      "download_result": {
+        "job_id": "00621997-0a12-4329-8699-b146f18519c4",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 5,
+        "logical_page_count": null,
+        "input_preprocess": "none",
+        "size": 56949,
+        "sha256": "360f1823307159720acf5097270ef2b3504bb96346fbf93defe973ff96f0d966"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "5"
+      },
+      "use": "diagnostic only"
+    },
+    {
+      "key": "serializer-model",
+      "input": "samples/issue8114/serializer-visible-source.hwp",
+      "input_sha256": "258bef783376a21d79c3de98a5e5080c5e60ca6c745c5eb8c482e9993dbf05f9",
+      "pdf": "pdf/issue8114/serializer-visible-source-2024.pdf",
+      "pdf_sha256": "fb055a1a3adaeb2adca07523a3dd12644065625b7a79885dfc2f186c8522371b",
+      "job_id": "d8b9cbcc-f73c-432a-bc2b-914eba48f40c",
+      "status": "succeeded",
+      "result": {
+        "job_id": "d8b9cbcc-f73c-432a-bc2b-914eba48f40c",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": null,
+        "input_preprocess": "scripts_disabled",
+        "format": "pdf",
+        "bytes": 19936
+      },
+      "download_result": {
+        "job_id": "d8b9cbcc-f73c-432a-bc2b-914eba48f40c",
+        "status": "success",
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "pdf_page_count": 1,
+        "logical_page_count": null,
+        "input_preprocess": "scripts_disabled",
+        "size": 19936,
+        "sha256": "fb055a1a3adaeb2adca07523a3dd12644065625b7a79885dfc2f186c8522371b"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1"
+      },
+      "use": "direct comparison",
+      "source_script_review": {
+        "streams": [
+          {
+            "stream": "Scripts/DefaultJScript",
+            "sha256": "17a46ab1a6e4ed76a21a0e9c8bf91d42e072907c4579ce8cb2c5a5de7bb9f064",
+            "decoded_bytes": 20,
+            "contents": "empty script"
+          },
+          {
+            "stream": "Scripts/JScriptVersion",
+            "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+            "decoded_bytes": 8,
+            "contents": "version only"
+          }
+        ],
+        "basis": "No statements changing document content or rendering, no event implementation."
+      }
+    },
+    {
+      "key": "three-tac-tables",
+      "input": "samples/issue9389/three-tac-tables-one-stored-line.hwpx",
+      "input_sha256": "08bdcaf3f0786fcc73e0741c2e4998bb0f4dc31222acaac69420343c462ac128",
+      "pdf": "pdf/issue9389/three-tac-tables-one-stored-line-2020.pdf",
+      "pdf_sha256": "243679665c8993d4e9015c89b17d889908d76d1d5243ccbb4d8f511565ee6bd2",
+      "job_id": "7f4b62c5-9b14-45ff-b037-5427dd055af3",
+      "status": "succeeded",
+      "result": {
+        "job_id": "7f4b62c5-9b14-45ff-b037-5427dd055af3",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 2,
+        "logical_page_count": 2,
+        "input_preprocess": "none",
+        "format": "pdf",
+        "bytes": 9697
+      },
+      "download_result": {
+        "job_id": "7f4b62c5-9b14-45ff-b037-5427dd055af3",
+        "status": "success",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_page_count": 2,
+        "logical_page_count": 2,
+        "input_preprocess": "none",
+        "size": 9697,
+        "sha256": "243679665c8993d4e9015c89b17d889908d76d1d5243ccbb4d8f511565ee6bd2"
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2"
+      },
+      "use": "direct comparison"
+    }
+  ],
+  "source_pr_pdfs": [
+    {
+      "input": "samples/docs103/notice.hwp",
+      "input_sha256": "c9d9f2e7f3c83ba3959a2f7eef92656f7e04889b1f26690c9d251d76515aa3ba",
+      "pdf": "pdf/docs103/notice-2022.pdf",
+      "pdf_sha256": "09c83b97326401034c6487f9c33726cd3b29df9167643d0a4ebd594f7d3d7c9e",
+      "pdfinfo": {
+        "Creator": "Hwp 2022 12.0.0.4547",
+        "Producer": "Hancom PDF 1.3.0.547",
+        "Pages": "1"
+      },
+      "use": "source claim historical comparison only"
+    },
+    {
+      "input": "samples/docs20/receipt.hwp",
+      "input_sha256": "f0ab5ecdf00aad516b6200ba9eab9e5bdfc6c5d1ad1334495103f9a47c0642bf",
+      "pdf": "pdf/docs20/receipt-2022.pdf",
+      "pdf_sha256": "55c685e8a6afa0ee4776b08e6897b4f74541a783fcf9b382ff2d6b77698f0c6c",
+      "pdfinfo": {
+        "Creator": "Hwp 2022 12.0.0.4547",
+        "Producer": "Hancom PDF 1.3.0.547",
+        "Pages": "2"
+      },
+      "use": "source claim historical comparison only"
+    },
+    {
+      "input": "samples/issue10577/ip_statistics_final_report.hwp",
+      "input_sha256": "0af951ee221eb0be0682a0ab6f5c061b0068880513811c523400120cd7cdb551",
+      "pdf": "pdf/issue10577/ip_statistics_final_report-2020.pdf",
+      "pdf_sha256": "86d3d8629ab5edbd38ca9c9938b6a17c1baabf80add532f71524d7f7c59d251d",
+      "pdfinfo": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "202"
+      },
+      "use": "official source PR Hancom 2020 direct comparison"
+    }
+  ]
+}

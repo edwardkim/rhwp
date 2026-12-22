@@ -429,7 +429,7 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
 
     let mut line_seg_height = 0.0f64;
     let mut composed_height = 0.0f64;
-    for para in &caption.paragraphs {
+    for (para_index, para) in caption.paragraphs.iter().enumerate() {
         if let (Some(first), Some(last)) = (para.line_segs.first(), para.line_segs.last()) {
             let para_top = first.vertical_pos.min(0);
             let para_bottom = last.vertical_pos.saturating_add(last.line_height);
@@ -454,7 +454,11 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
         } else {
             for (i, line) in composed.lines.iter().enumerate() {
                 let line_h = hwpunit_to_px(line.line_height, dpi);
-                let spacing = if i < composed.lines.len() - 1 {
+                // 저장 사다리가 없는 캡션은 다음 문단이 앞 문단의 줄 간격을 소비한다.
+                // 캡션 전체의 마지막 줄에서만 후행 간격을 제외한다 (#9356).
+                let next_caption_paragraph = para_index + 1 < caption.paragraphs.len()
+                    && crate::renderer::para_has_no_stored_line_segs(para);
+                let spacing = if i < composed.lines.len() - 1 || next_caption_paragraph {
                     hwpunit_to_px(line.line_spacing, dpi)
                 } else {
                     0.0 // 마지막 줄은 line_spacing 제외

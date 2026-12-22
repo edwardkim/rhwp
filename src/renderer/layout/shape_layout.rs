@@ -165,6 +165,35 @@ fn is_placement_fill_mode(mode: crate::model::style::ImageFillMode) -> bool {
     )
 }
 
+/// 연결된 글상자로 넘어간 첫 문단의 위치. 넘침 문단은 첫 글상자의 문단 리스트에 함께
+/// 저장되지만 다음 상자의 너비(`segment_width`)로 조판되고 줄 위끝을 그 상자 위에서
+/// 다시 시작한다. 같은 상자 안의 저장 줄 위끝은 뒤로 가지 않으므로, 너비가 다르면서
+/// 앞 줄들의 위끝 이하로 되돌아간 줄만 넘침의 시작이다. 줄간격 때문에 앞 줄 상자의
+/// 아래끝보다 위에서 시작하는(겹친) 줄은 같은 상자의 다음 줄이다.
+fn textbox_linked_overflow_start(paragraphs: &[Paragraph]) -> Option<usize> {
+    let first_sw = paragraphs
+        .first()
+        .and_then(|p| p.line_segs.first())
+        .map(|ls| ls.segment_width)?;
+    let mut max_line_top: Option<i32> = None;
+    for (pi, para) in paragraphs.iter().enumerate() {
+        let Some(first_ls) = para.line_segs.first() else {
+            continue;
+        };
+        if pi > 0
+            && first_ls.segment_width != first_sw
+            && max_line_top.is_some_and(|top| first_ls.vertical_pos <= top)
+        {
+            return Some(pi);
+        }
+        for ls in &para.line_segs {
+            max_line_top =
+                Some(max_line_top.map_or(ls.vertical_pos, |top| top.max(ls.vertical_pos)));
+        }
+    }
+    None
+}
+
 fn textbox_contains_non_tac_picture(text_box: &TextBox) -> bool {
     text_box.paragraphs.iter().any(|para| {
         para.controls
@@ -1067,33 +1096,7 @@ impl LayoutEngine {
                 continue;
             }
 
-            // 오버플로우 감지: 첫 문단의 sw와 다른 sw를 가진 문단 찾기
-            let first_sw = tb
-                .paragraphs
-                .first()
-                .and_then(|p| p.line_segs.first())
-                .map(|ls| ls.segment_width)
-                .unwrap_or(0);
-            let mut max_vpos_end: i32 = 0;
-            let mut overflow_idx: Option<usize> = None;
-            for (tpi, tp) in tb.paragraphs.iter().enumerate() {
-                if let Some(first_ls) = tp.line_segs.first() {
-                    if tpi > 0
-                        && first_ls.segment_width != first_sw
-                        && first_ls.vertical_pos < max_vpos_end
-                    {
-                        overflow_idx = Some(tpi);
-                        break;
-                    }
-                    if let Some(last_ls) = tp.line_segs.last() {
-                        let end = last_ls.vertical_pos.saturating_add(last_ls.line_height);
-                        if end > max_vpos_end {
-                            max_vpos_end = end;
-                        }
-                    }
-                }
-            }
-            if let Some(oi) = overflow_idx {
+            if let Some(oi) = textbox_linked_overflow_start(&tb.paragraphs) {
                 let target_sw = tb.paragraphs[oi]
                     .line_segs
                     .first()
@@ -4268,37 +4271,9 @@ impl LayoutEngine {
             return;
         }
 
-        // 오버플로우 감지 (가로/세로 공통): 텍스트박스 내 문단의 line_segs에서
-        // vpos가 리셋(이전 문단보다 감소)되고 sw가 변경되면
-        // 해당 문단은 다른 텍스트박스(연결된 글상자)에 속함
-        let first_sw = textbox_paragraphs
-            .first()
-            .and_then(|p| p.line_segs.first())
-            .map(|ls| ls.segment_width)
-            .unwrap_or(0);
-        let mut max_vpos_end: i32 = 0;
-        let mut overflow_start_idx: Option<usize> = None;
-        for (pi, para) in textbox_paragraphs.iter().enumerate() {
-            if let Some(first_ls) = para.line_segs.first() {
-                let sw = first_ls.segment_width;
-                let vpos = first_ls.vertical_pos;
-                // sw가 변경되고 vpos가 이전 최대치보다 작으면 오버플로우
-                if pi > 0 && sw != first_sw && vpos < max_vpos_end {
-                    overflow_start_idx = Some(pi);
-                    break;
-                }
-                // 이 문단의 마지막 line_seg의 끝 위치 추적
-                if let Some(last_ls) = para.line_segs.last() {
-                    let end = last_ls.vertical_pos.saturating_add(last_ls.line_height);
-                    if end > max_vpos_end {
-                        max_vpos_end = end;
-                    }
-                }
-            }
-        }
-
-        // 현재 텍스트박스에 속하는 문단만 사용
-        let para_count = overflow_start_idx.unwrap_or(textbox_paragraphs.len());
+        // 연결된 글상자로 넘어간 문단은 이 상자에서 그리지 않는다(가로/세로 공통).
+        let para_count =
+            textbox_linked_overflow_start(&textbox_paragraphs).unwrap_or(textbox_paragraphs.len());
 
         // 세로쓰기: 오버플로우 감지 후 세로 레이아웃으로 분기
         if text_direction != 0 {

@@ -103,11 +103,21 @@ fn greek(ch: char, fs: f64, dpi: f64) -> Option<LayoutBox> {
         _ => return None,
     };
     let em = source_roman_advance::em_advance(fs, dpi).unwrap_or(fs);
+    // 2024 독립 Print의 ω 원점은 논리 14·16·22px에서 단순 전진보다 1px 크다.
+    let hint = if ch == 'ω'
+        && matches!(
+            super::super::font_frame_metrics::logical_size_at_dpi(fs, dpi),
+            Some(14 | 16 | 22)
+        ) {
+        dpi / 96.0
+    } else {
+        0.0
+    };
     Some(LayoutBox {
         font_size: fs,
         x: 0.0,
         y: 0.0,
-        width: source_font_text::logical_advance(units, em, dpi),
+        width: source_font_text::logical_advance(units, em, dpi) + hint,
         height: fs,
         baseline: fs * 0.8,
         kind: if display == 'ϒ' {

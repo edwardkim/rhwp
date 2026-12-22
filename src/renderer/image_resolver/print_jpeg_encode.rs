@@ -89,8 +89,20 @@ fn print_jpeg_plan<'a>(
             f64::from(width),
             f64::from(height),
         );
+        // Hancom 2020 encodes the full JPEG when the zero-origin crop ends
+        // within half a source pixel of the original raster. The subpixel
+        // complete encoded raster is the Print source window. Keep the object
+        // frame and editable crop; normalize only the output payload (IP
+        // statistics report, p90 and p98).
+        let jpeg_full_transfer = mime == "image/jpeg"
+            && source.0 == 0.0
+            && source.1 == 0.0
+            && (-1e-8..=0.5).contains(&(f64::from(width) - source.2))
+            && (-1e-8..=0.5).contains(&(f64::from(height) - source.3));
         if source == (0.0, 0.0, f64::from(width), f64::from(height)) {
             None
+        } else if jpeg_full_transfer {
+            Some([0, 0, width, height])
         } else {
             // 한컴의 불투명 BMP는 원본에 완전히 들어 있는 픽셀 창을 먼저 자른다.
             // 잘린 창도 고색수 품질과 RGB 원본을 같은 픽셀에서 구한다.

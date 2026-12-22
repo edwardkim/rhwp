@@ -320,7 +320,18 @@ pub(super) fn inspect(
             page.current_height,
             dpi,
         );
+    let stale_continuous_text_reset = super::stored_lines::continued_text_reset_is_stale(
+        page.profile,
+        page.col_count,
+        page.current_items,
+        paragraphs,
+        para_idx,
+        page.current_height,
+        available,
+        dpi,
+    );
     let stored_vpos_rewind_break = !stale_closed_float_reset
+        && !stale_continuous_text_reset
         && (saved_object_frame_reset
             || (stored_vpos_rewind_base
                 && (page_occupied_height >= available * STORED_VPOS_REWIND_MIN_FILL
@@ -343,6 +354,7 @@ pub(super) fn inspect(
     // 그대로 시작 하한을 쓴다 — 한/글은 들어가는 vpos 0 문단을 같은 쪽에 두기도 한다
     // (`pr8036_stored_tall_line/zero.hwpx`).
     let stored_vpos_rewind_overflow_break = stored_rewind_owner
+        && !stale_continuous_text_reset
         && stored_vpos_rewinds_after(preceding_line, para)
         && page.current_height + page_end_fit_height > available;
     // [compat 2024] 앵커 줄 회수분이 있거나 앞선 경계를 이미 덮은 상태에서

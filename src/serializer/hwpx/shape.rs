@@ -97,7 +97,7 @@ where
             // [#2840] lock(개체 잠금) — 파서가 읽기 시작했으므로 IR 값을 방출한다.
             ("lock", bool01(c.locked)),
             ("dropcapstyle", drop_cap_style_str(c.drop_cap_style)),
-            ("href", ""),
+            ("href", sa.href.as_deref().unwrap_or("")),
             ("groupLevel", &group_level),
             ("instid", &instid),
             ("ratio", &ratio),
@@ -215,7 +215,7 @@ where
         // [#2840] lock(개체 잠금) — IR 보존 값 방출.
         ("lock", bool01(c.locked)),
         ("dropcapstyle", drop_cap_style_str(c.drop_cap_style)),
-        ("href", ""),
+        ("href", sa.href.as_deref().unwrap_or("")),
         ("groupLevel", &group_level),
         ("instid", &instid),
     ];
@@ -380,7 +380,7 @@ where
             // [#2840] lock(개체 잠금) — IR 보존 값 방출.
             ("lock", bool01(common.locked)),
             ("dropcapstyle", drop_cap_style_str(common.drop_cap_style)),
-            ("href", ""),
+            ("href", sa.href.as_deref().unwrap_or("")),
             ("groupLevel", &group_level),
             ("instid", &id_str),
         ],
@@ -499,7 +499,7 @@ where
             // [#2840] lock(개체 잠금) — IR 보존 값 방출.
             ("lock", bool01(c.locked)),
             ("dropcapstyle", drop_cap_style_str(c.drop_cap_style)),
-            ("href", ""),
+            ("href", ole.drawing.shape_attr.href.as_deref().unwrap_or("")),
             ("groupLevel", &group_level),
             ("instid", &instid_str),
             ("objectType", "UNKNOWN"),
@@ -691,7 +691,11 @@ where
         start_tag_attrs_with_storage(
             w,
             "hp:drawText",
-            &[("lastWidth", &lw), ("name", ""), ("editable", "0")],
+            &[
+                ("lastWidth", &lw),
+                ("name", ""),
+                ("editable", bool01(tb.editable)),
+            ],
             storage,
         )?;
 

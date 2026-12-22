@@ -11,9 +11,10 @@
 //! 5. BinData → 이미지 로딩
 
 pub mod content;
-mod contract_streams;
+pub(super) mod contract_streams;
 mod crypto;
 pub mod header;
+mod namespaces;
 pub mod reader;
 pub mod section;
 mod tracked_changes;
@@ -702,7 +703,7 @@ fn parse_hwpx_package(
         .find(|(path, _)| path == "version.xml")
         .and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
         .is_some_and(physical_para_margin_units_from_version);
-    let (mut doc_info, doc_properties) = header::parse_hwpx_header_with_plain_margin_units(
+    let (mut doc_info, doc_properties, link) = header::parse_hwpx_header_with_plain_margin_units(
         &canonicalize_header_image_refs(&header_xml, &package_info.bin_data_items),
         physical_plain_margin,
     )?;
@@ -1044,12 +1045,11 @@ fn parse_hwpx_package(
     // 한컴 HWP 정답지 contract (Preview/PrvText, Preview/PrvImage, Scripts/
     // DefaultJScript) 를 HWPX 컨테이너 동등 파일 (Preview/PrvText.txt,
     // Preview/PrvImage.png, Scripts/sourceScripts) 로부터 변환. HWPX 에
-    // 동등 데이터가 없는 contract 스트림 (HwpSummaryInformation, DocOptions/
-    // _LinkDoc, Scripts/JScriptVersion) 은 Stage 2.2 의 blank2010.hwp
+    // 동등 데이터가 없는 contract 스트림 (HwpSummaryInformation, Scripts/JScriptVersion) 은 Stage 2.2 의 blank2010.hwp
     // fallback 으로 보강. cfb_writer (`src/serializer/cfb_writer.rs:155`)
     // 가 Document::extra_streams 를 그대로 OLE 스트림으로 작성.
     let contract =
-        contract_streams::extract_contract_streams(&mut reader, super::MAX_THUMBNAIL_BYTES);
+        contract_streams::extract_contract_streams(&mut reader, super::MAX_THUMBNAIL_BYTES, link);
 
     let mut doc = Document {
         memo_parents: Vec::new(),

@@ -1,0 +1,85 @@
+{
+  "final_wasm_sha256": "9d153a427682233fb2decac3712e0232f898fd0355fda198c5cc6055f5dcde97",
+  "datasets": [
+    {
+      "case": "10515-r6-wasm-all/teacher",
+      "pages": 40,
+      "minimum": 99.67,
+      "prior_tsv_sha256": "b46d07690ac58875a34bfce9268448757b8c30cb1359b1d8c1feeb102f35d422",
+      "final_tsv_sha256": "b46d07690ac58875a34bfce9268448757b8c30cb1359b1d8c1feeb102f35d422",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "10515-r6-wasm-excerpt/excerpt",
+      "pages": 4,
+      "minimum": 99.95,
+      "prior_tsv_sha256": "e4a6c7997b820de73adafc01d6d9c1199739672ede53e4281aecf1ddce5661f3",
+      "final_tsv_sha256": "e4a6c7997b820de73adafc01d6d9c1199739672ede53e4281aecf1ddce5661f3",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "10637-r6-wasm-dedup/procurement",
+      "pages": 71,
+      "minimum": 99.72,
+      "prior_tsv_sha256": "c863c305ad9da15b8b711d5353433467d5f5d39f14c908990e57e55ce7601ccf",
+      "final_tsv_sha256": "c863c305ad9da15b8b711d5353433467d5f5d39f14c908990e57e55ce7601ccf",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "8123-r5-wasm-source-fonts/readme",
+      "pages": 2,
+      "minimum": 99.45,
+      "final_tsv_sha256": "3e932a7d6e74bcc95bf292a4b742a9e6a94cfdb5470fac2d88f5dc624fe06c2f",
+      "prior_overlay_metrics_sha256": "1f548f0aead765bb44a1e2917538d73ea0eff9809627b112c0c73ca136d5082f",
+      "all_raw_display_values_equal": true
+    },
+    {
+      "case": "8678-r5-wasm-all/axis_residual_set1",
+      "pages": 6,
+      "minimum": 99.74,
+      "prior_tsv_sha256": "b5c8aa8344651b715c58b7b931c978e20f31ce1e65afa5e6aa6fefa4e0fe3a53",
+      "final_tsv_sha256": "b5c8aa8344651b715c58b7b931c978e20f31ce1e65afa5e6aa6fefa4e0fe3a53",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "8678-r5-wasm-all/axis_residual_set2",
+      "pages": 5,
+      "minimum": 99.94,
+      "prior_tsv_sha256": "414a6c3257b6a5edbe76eee03dd1ff1392380a1e47e74c5eaac1e6c795d69cad",
+      "final_tsv_sha256": "414a6c3257b6a5edbe76eee03dd1ff1392380a1e47e74c5eaac1e6c795d69cad",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "8678-r5-wasm-all/bar_axis_floor",
+      "pages": 1,
+      "minimum": 100.0,
+      "prior_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "final_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "8678-r5-wasm-all/column_axis_floor",
+      "pages": 1,
+      "minimum": 100.0,
+      "prior_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "final_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "8678-r5-wasm-all/column_axis_floor_large",
+      "pages": 1,
+      "minimum": 99.99,
+      "prior_tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+      "final_tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+      "all_tsv_rows_equal": true
+    },
+    {
+      "case": "8678-r5-wasm-all/column_axis_step_tall",
+      "pages": 1,
+      "minimum": 99.98,
+      "prior_tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+      "final_tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+      "all_tsv_rows_equal": true
+    }
+  ]
+}

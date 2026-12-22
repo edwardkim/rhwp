@@ -1,0 +1,55 @@
+{
+  "input": "samples/docs1299/156528605.hwpx",
+  "input_sha256": "3fb92004544f167ba6a7deb046c5664381b0b012ecb9998808ff50c44993ddb1",
+  "reference": "pdf/issue10641/156528605-2020.pdf",
+  "reference_sha256": "167827dd0d047dd12d6c53314d0a5d2cdf3792accff34b6a441361b739b57890",
+  "producer": "Hancom PDF 1.3.0.550",
+  "creator": "Hwp 2020 11.0.0.9172",
+  "compat": "2022",
+  "pages": 2,
+  "results": {
+    "base-native": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 99.6457,
+        "rhwp_png_sha256": "1693d730ac748116fb71b04fac37ef5475a0d7d29e3a707de9a8e445ed03c53c",
+        "pdf_png_sha256": "71ebf442f495da0ad1a5444b816e4f16fb23f6800fb2829569d04b24fb8d100c"
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 99.78632,
+        "rhwp_png_sha256": "32724ff3f2305d331ce7b2390c78bad07c0dbba6b2f66adb3556839e83d27475",
+        "pdf_png_sha256": "129ca9df7399ab63891d7d4bcb246d36a9fb03484971e3f70c7f9581d96edaae"
+      }
+    ],
+    "candidate-native": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 99.6457,
+        "rhwp_png_sha256": "1693d730ac748116fb71b04fac37ef5475a0d7d29e3a707de9a8e445ed03c53c",
+        "pdf_png_sha256": "71ebf442f495da0ad1a5444b816e4f16fb23f6800fb2829569d04b24fb8d100c"
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 99.78632,
+        "rhwp_png_sha256": "32724ff3f2305d331ce7b2390c78bad07c0dbba6b2f66adb3556839e83d27475",
+        "pdf_png_sha256": "129ca9df7399ab63891d7d4bcb246d36a9fb03484971e3f70c7f9581d96edaae"
+      }
+    ],
+    "candidate-wasm": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 99.65669,
+        "rhwp_png_sha256": "443e14dc247bdbddb325b3947456754340855820113ce1150b4f303d45bb8c5d",
+        "pdf_png_sha256": "71ebf442f495da0ad1a5444b816e4f16fb23f6800fb2829569d04b24fb8d100c"
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 99.7911,
+        "rhwp_png_sha256": "20f4e03e3651343ef3b4ea4136fd652cb03f0326ff1db01e7679565cb2d26588",
+        "pdf_png_sha256": "129ca9df7399ab63891d7d4bcb246d36a9fb03484971e3f70c7f9581d96edaae"
+      }
+    ]
+  },
+  "native_png_identical": true
+}

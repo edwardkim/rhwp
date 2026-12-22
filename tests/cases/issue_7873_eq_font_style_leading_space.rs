@@ -273,7 +273,7 @@ fn plain_rm_body_is_unchanged() {
 }
 
 /// 문서 렌더 경로(저장 문서 수식 파서)에서 라벨별 수식의 이탤릭 글리프 수.
-/// 이탤릭 글리프는 수식 글꼴의 사용자 정의 영역 글자이거나 SVG `transform` 기울임(`-0.333`)이다.
+/// 이탤릭 글리프는 원본 글꼴의 PUA, 대체 수학 이탤릭 Unicode, SVG 글꼴 스타일·기울임이다.
 fn document_italic_counts() -> std::collections::BTreeMap<String, usize> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("samples/issue7873/eq-font-state-doc.hwpx");
@@ -301,7 +301,18 @@ fn document_italic_counts() -> std::collections::BTreeMap<String, usize> {
             let private_use = content
                 .chars()
                 .any(|ch| ('\u{E000}'..='\u{F8FF}').contains(&ch));
-            if private_use || attrs.contains("matrix(1 0 -0.333 1") {
+            // 화면 SVG에서 원본 수식 face가 없으면 같은 이탤릭 변수를
+            // Unicode 수학 문자로 표시한다(#10243). 정체 문자는 계속 제외한다.
+            let math_italic = content
+                .chars()
+                .filter(|ch| matches!(*ch, '\u{1d434}'..='\u{1d467}' | '\u{210e}'))
+                .count();
+            if math_italic > 0 {
+                *counts.get_mut(label).expect("label") += math_italic;
+            } else if private_use
+                || attrs.contains("matrix(1 0 -0.333 1")
+                || attrs.contains("font-style=\"italic\"")
+            {
                 *counts.get_mut(label).expect("label") += 1;
             }
         }

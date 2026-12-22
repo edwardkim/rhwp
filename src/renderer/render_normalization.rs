@@ -21,6 +21,7 @@ pub(crate) mod math_textbox;
 pub(crate) mod pushed_square_host;
 pub(crate) mod stored_band_crossing_line;
 pub(crate) mod stored_equation_ladder;
+pub(crate) mod stored_tac_rows;
 pub(crate) mod stored_text_metrics;
 pub(crate) mod stored_word_tail;
 

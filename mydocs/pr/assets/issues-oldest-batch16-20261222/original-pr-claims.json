@@ -1,0 +1,1479 @@
+{
+  "base": [
+    {
+      "id": "70888",
+      "step": "direct",
+      "exit": 3
+    },
+    {
+      "id": "70888",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "via",
+      "exit": 3
+    },
+    {
+      "id": "3215047",
+      "step": "reopened",
+      "exit": 3
+    },
+    {
+      "id": "3215047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "direct-edit",
+      "exit": 3
+    },
+    {
+      "id": "21504369",
+      "step": "normalized",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "ir-diff",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "second",
+      "exit": 0
+    }
+  ],
+  "cherry": [
+    {
+      "id": "70888",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "70888",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "direct-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "ir-diff",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "second",
+      "exit": 0
+    }
+  ],
+  "edited": [
+    {
+      "id": "3215047",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "3215047",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1326793",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1326793",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1343047",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1343047",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156528605",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156528605",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156547957",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156547957",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156672384",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156672384",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156686456",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156686456",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156690746",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156690746",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156742286",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156742286",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    }
+  ],
+  "linkinfo": [
+    {
+      "id": "1326793",
+      "source": [
+        "1",
+        "0"
+      ],
+      "base": [
+        "0",
+        "0"
+      ],
+      "cherry": [
+        "1",
+        "0"
+      ],
+      "edited": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "id": "1343047",
+      "source": [
+        "1",
+        "0"
+      ],
+      "base": [
+        "0",
+        "0"
+      ],
+      "cherry": [
+        "1",
+        "0"
+      ],
+      "edited": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "id": "156528605",
+      "source": [
+        "1",
+        "0"
+      ],
+      "base": [
+        "0",
+        "0"
+      ],
+      "cherry": [
+        "1",
+        "0"
+      ],
+      "edited": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "id": "156547957",
+      "source": [
+        "1",
+        "0"
+      ],
+      "base": [
+        "0",
+        "0"
+      ],
+      "cherry": [
+        "1",
+        "0"
+      ],
+      "edited": [
+        "1",
+        "0"
+      ]
+    }
+  ],
+  "xml_attributes": {
+    "156672384": {
+      "source": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "base": [],
+      "cherry": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "edited": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ]
+    },
+    "156686456": {
+      "source": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "base": [],
+      "cherry": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "edited": [
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ]
+    },
+    "156742286": {
+      "source": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#기관명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#배포일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#부제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자전화번호\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당부서\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자전화번호\"}"
+        ]
+      ],
+      "base": [],
+      "cherry": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#기관명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#배포일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#부제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자전화번호\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당부서\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자전화번호\"}"
+        ]
+      ],
+      "edited": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#기관명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#배포일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#부제목명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#책임자전화번호\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당부서\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자대외직명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자명\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#담당자전화번호\"}"
+        ]
+      ]
+    },
+    "156690746": {
+      "source": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "base": [],
+      "cherry": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ],
+      "edited": [
+        [
+          "Contents/section0.xml",
+          "subList",
+          "metatag",
+          "{\"name\":\"#보도일시\"}"
+        ],
+        [
+          "Contents/section0.xml",
+          "container",
+          "href",
+          "http://www.korea.kr;1;0;0;"
+        ]
+      ]
+    }
+  },
+  "sources": {
+    "156672384": "ab04c35b353a676ba789443e613970459202d7cafe0fa2414994e458f1e32679",
+    "156686456": "a47536e7426f45f3b4c42f2474b5014fca441ee9cd7332a7d1da0dd2c2184ba1",
+    "156742286": "e0a7277bd8c55eb81986a500e578d11a1c1c75db599afe0fe7072d32e3dcce0e",
+    "156690746": "c33aecb3fad55a157c2b0ed3408b58348635e14e76fb247f32b4cb51abe7b90e"
+  },
+  "final_native": [
+    {
+      "id": "70888",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "70888",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "3215047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "direct-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "normalized-edit",
+      "exit": 0
+    },
+    {
+      "id": "21504369",
+      "step": "ir-diff",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1326793",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "1343047",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156528605",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "via",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "reopened",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156547957",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156672384",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156686456",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156690746",
+      "step": "second",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "direct",
+      "exit": 0
+    },
+    {
+      "id": "156742286",
+      "step": "second",
+      "exit": 0
+    }
+  ],
+  "final_edited": [
+    {
+      "id": "3215047",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "3215047",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1326793",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1326793",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1343047",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "1343047",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156528605",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156528605",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156547957",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156547957",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156672384",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156672384",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156686456",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156686456",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156690746",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156690746",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156742286",
+      "step": 1,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    },
+    {
+      "id": "156742286",
+      "step": 2,
+      "edit_exit": 0,
+      "reopen_exit": 0,
+      "attributes_equal": true,
+      "differences": {}
+    }
+  ],
+  "final_source_sha": "38543250c748cc4aaa5a243961418637cce1f11b",
+  "final_wasm": [
+    {
+      "id": "1326793",
+      "sourcePages": 1,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwp",
+          "pages": 1
+        },
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 1
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 1
+        }
+      ],
+      "source_sha256": "578f2b5aac4206c58efcd0b7a371d13cd9d3622cd7da87b64a31f4e3acd8b7d7",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "1343047",
+      "sourcePages": 2,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwp",
+          "pages": 2
+        },
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 2
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 2
+        }
+      ],
+      "source_sha256": "2e125e8ae958d01ad0b2bb79b5a8ec71e74811c14cd2e38f676b5e25096452c2",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "156528605",
+      "sourcePages": 2,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwp",
+          "pages": 2
+        },
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 2
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 2
+        }
+      ],
+      "source_sha256": "3fb92004544f167ba6a7deb046c5664381b0b012ecb9998808ff50c44993ddb1",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "156547957",
+      "sourcePages": 2,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwp",
+          "pages": 2
+        },
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 2
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 2
+        }
+      ],
+      "source_sha256": "75ff0457d8029d1473bfc324f490c294c0003f107a537cb5b7ca2f732fdf4373",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "156672384",
+      "sourcePages": 5,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 5
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 5
+        }
+      ],
+      "source_sha256": "ab04c35b353a676ba789443e613970459202d7cafe0fa2414994e458f1e32679",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "156686456",
+      "sourcePages": 7,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 7
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 7
+        }
+      ],
+      "source_sha256": "a47536e7426f45f3b4c42f2474b5014fca441ee9cd7332a7d1da0dd2c2184ba1",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "156690746",
+      "sourcePages": 8,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 8
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 8
+        }
+      ],
+      "source_sha256": "c33aecb3fad55a157c2b0ed3408b58348635e14e76fb247f32b4cb51abe7b90e",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    },
+    {
+      "id": "156742286",
+      "sourcePages": 7,
+      "edit": "{\"ok\":true,\"charOffset\":2}",
+      "phase": [
+        {
+          "format": "hwpx",
+          "step": 1,
+          "pages": 8
+        },
+        {
+          "format": "hwpx",
+          "step": 2,
+          "pages": 8
+        }
+      ],
+      "source_sha256": "e0a7277bd8c55eb81986a500e578d11a1c1c75db599afe0fe7072d32e3dcce0e",
+      "attribute_checks": [
+        {
+          "roundtrip": 1,
+          "equal": true,
+          "differences": {}
+        },
+        {
+          "roundtrip": 2,
+          "equal": true,
+          "differences": {}
+        }
+      ]
+    }
+  ]
+}

@@ -74,92 +74,128 @@ fn replace_char_range(text: &mut String, offset: usize, length: usize, replaceme
     *text = chars.into_iter().collect();
 }
 
-/// 문단 텍스트에서 query를 검색하여 겹치지 않는 매치의 원문 문자 (오프셋, 길이)를 반환한다.
-///
-/// [#3283] `grep`(주소를 가진 검색)이 같은 매칭 규칙을 쓰도록 크레이트에 공개한다 —
-/// 검색과 치환이 다른 규칙을 쓰면 "찾았는데 못 바꾸는" 어긋남이 생긴다.
-pub(crate) fn find_matches(text: &str, query: &str, case_sensitive: bool) -> Vec<(usize, usize)> {
-    find_in_text(text, query, case_sensitive)
-}
-
-/// 문단 텍스트에서 query를 검색하여 겹치지 않는 매치의 원문 문자 (오프셋, 길이)를 반환
-fn find_in_text(text: &str, query: &str, case_sensitive: bool) -> Vec<(usize, usize)> {
-    find_matches_limited(text, query, case_sensitive, usize::MAX)
-}
-
-/// Same source-scalar and nonoverlap rules as the legacy search paths.
-pub(crate) fn find_matches_limited(
-    text: &str,
-    query: &str,
+/// 한 번의 문서 순회에서 본문·셀·글상자·수식이 같은 검색어와 원문 범위 규칙을 쓴다.
+pub(crate) struct SearchPattern {
+    chars: Vec<char>,
     case_sensitive: bool,
-    limit: usize,
-) -> Vec<(usize, usize)> {
-    if query.is_empty() || text.is_empty() || limit == 0 {
-        return vec![];
-    }
-    let mut results = vec![];
-    // 치환도 이 범위를 역순으로 소비하므로, 앞 매치와 겹치면 후속 원문까지 삭제된다.
-    let mut match_end = 0;
-    if case_sensitive {
-        let chars: Vec<char> = text.chars().collect();
-        let qchars: Vec<char> = query.chars().collect();
-        let qlen = qchars.len();
-        if chars.len() < qlen {
-            return results;
-        }
-        for i in 0..=chars.len() - qlen {
-            if i >= match_end && chars[i..i + qlen] == qchars[..] {
-                results.push((i, qlen));
-                if results.len() == limit {
-                    break;
+    has_jamo: bool,
+}
+
+/// 비교 문자열의 한 문자. 한양 PUA 하나에서 나온 자모는 원문에서 따로 지울 수 없다.
+struct SearchChar {
+    ch: char,
+    offset: usize,
+    can_start: bool,
+    can_end: bool,
+}
+
+fn project_text(
+    text: &str,
+    case_sensitive: bool,
+    expand_pua: bool,
+    mut emit: impl FnMut(SearchChar),
+) {
+    for (offset, ch) in text.chars().enumerate() {
+        if expand_pua && ('\u{e000}'..='\u{f8ff}').contains(&ch) {
+            if let Some(jamo) = crate::renderer::pua_oldhangul::map_pua_old_hangul(ch) {
+                for (index, &ch) in jamo.iter().enumerate() {
+                    emit(SearchChar {
+                        ch,
+                        offset,
+                        can_start: index == 0,
+                        can_end: index + 1 == jamo.len(),
+                    });
                 }
-                match_end = i + qlen;
+                continue;
             }
         }
-    } else {
-        // `to_lowercase()` 는 한 원문 문자를 여러 문자로 확장할 수 있다(예: `İ` →
-        // `i` + COMBINING DOT ABOVE). lower-case 버퍼의 인덱스를 그대로 반환하면
-        // 호출자가 기대하는 원문 문자 오프셋이 밀린다. 각 확장 문자를 원문 문자
-        // 인덱스에 연결해 검색은 folded 텍스트에서 하되 시작과 끝은 원문 기준으로 돌려준다.
-        let chars: Vec<(char, usize)> = text
-            .chars()
-            .enumerate()
-            .flat_map(|(original_offset, c)| {
-                c.to_lowercase().map(move |lower| (lower, original_offset))
+        // #7984: 소문자로 펼친 İ의 일부만 찾더라도 원문의 문자 한 개를 반환한다.
+        let mut literal = |ch| {
+            emit(SearchChar {
+                ch,
+                offset,
+                can_start: true,
+                can_end: true,
             })
-            .collect();
-        let query_lower: String = query.chars().flat_map(|c| c.to_lowercase()).collect();
-        let qchars: Vec<char> = query_lower.chars().collect();
-        let qlen = qchars.len();
-        if chars.len() < qlen {
+        };
+        if case_sensitive {
+            literal(ch);
+        } else {
+            ch.to_lowercase().for_each(literal);
+        }
+    }
+}
+
+impl SearchPattern {
+    pub(crate) fn new(query: &str, case_sensitive: bool) -> Self {
+        let mut folded = String::with_capacity(query.len());
+        project_text(query, case_sensitive, true, |unit| folded.push(unit.ch));
+        // 변환표의 출력은 모두 첫가끝 자모다. 일반 검색에서는 본문의 PUA를 조회할 필요가 없다.
+        Self {
+            chars: folded.chars().collect(),
+            case_sensitive,
+            has_jamo: crate::renderer::contains_old_hangul_jamo(&folded),
+        }
+    }
+
+    pub(crate) fn find_matches(&self, text: &str) -> Vec<(usize, usize)> {
+        self.find_matches_limited(text, usize::MAX)
+    }
+
+    /// 원문 문자 단위의 (시작, 길이). 역순 치환 시 같은 원문을 두 번 지우지 않는다.
+    pub(crate) fn find_matches_limited(&self, text: &str, limit: usize) -> Vec<(usize, usize)> {
+        let len = self.chars.len();
+        if len == 0 || text.is_empty() || limit == 0 {
+            return vec![];
+        }
+        let mut results = vec![];
+        let mut match_end = 0;
+        if self.case_sensitive && !self.has_jamo {
+            let chars: Vec<char> = text.chars().collect();
+            for (offset, window) in chars.windows(len).enumerate() {
+                if offset >= match_end && window == self.chars {
+                    results.push((offset, len));
+                    if results.len() == limit {
+                        break;
+                    }
+                    match_end = offset + len;
+                }
+            }
             return results;
         }
-        for i in 0..=chars.len() - qlen {
-            if chars[i].1 >= match_end
-                && chars[i..i + qlen]
-                    .iter()
-                    .map(|(c, _)| *c)
-                    .eq(qchars.iter().copied())
+
+        let mut chars = Vec::with_capacity(text.chars().count());
+        project_text(text, self.case_sensitive, self.has_jamo, |unit| {
+            chars.push(unit)
+        });
+        for window in chars.windows(len) {
+            let start = &window[0];
+            let last = &window[len - 1];
+            if start.offset < match_end || !start.can_start || !last.can_end {
+                continue;
+            }
+            if window
+                .iter()
+                .map(|unit| unit.ch)
+                .eq(self.chars.iter().copied())
             {
-                let offset = chars[i].1;
-                let length = chars[i + qlen - 1].1 + 1 - offset;
-                results.push((offset, length));
+                match_end = last.offset + 1;
+                results.push((start.offset, match_end - start.offset));
                 if results.len() == limit {
                     break;
                 }
-                match_end = offset + length;
             }
         }
+        results
     }
-    results
 }
 
 /// 문서 본문에서 query의 첫 번째 매치만 반환 (표/글상자 내부 제외, early-exit)
 fn search_first_body(doc: &DocumentCore, query: &str, case_sensitive: bool) -> Option<SearchHit> {
+    let pattern = SearchPattern::new(query, case_sensitive);
     for (sec_idx, section) in doc.document.sections.iter().enumerate() {
         for (para_idx, para) in section.paragraphs.iter().enumerate() {
-            if let Some(&(offset, length)) = find_in_text(&para.text, query, case_sensitive).first()
-            {
+            if let Some(&(offset, length)) = pattern.find_matches_limited(&para.text, 1).first() {
                 return Some(SearchHit {
                     sec: sec_idx,
                     para: para_idx,
@@ -179,18 +215,16 @@ fn search_first_body(doc: &DocumentCore, query: &str, case_sensitive: bool) -> O
 ///
 /// 문단 텍스트와 그 문단 안 수식 script 를 같은 규칙으로 훑는다. 컨트롤을 타고 더
 /// 내려가는 일은 하지 않는다 — 하강은 `search_nested_controls` 가 맡는다.
-#[allow(clippy::too_many_arguments)]
 fn push_container_hits(
     container: &crate::model::paragraph::Paragraph,
     sec_idx: usize,
     para_idx: usize,
     cell: Option<&CellHit>,
     is_text_box: bool,
-    query: &str,
-    case_sensitive: bool,
+    pattern: &SearchPattern,
     results: &mut Vec<SearchHit>,
 ) {
-    for (offset, length) in find_in_text(&container.text, query, case_sensitive) {
+    for (offset, length) in pattern.find_matches(&container.text) {
         results.push(SearchHit {
             sec: sec_idx,
             para: para_idx,
@@ -206,7 +240,7 @@ fn push_container_hits(
     // 별도 equation_control 로 표시해 커서 이동 대상에서는 제외한다.
     for (equation_index, control) in container.controls.iter().enumerate() {
         if let Control::Equation(equation) = control {
-            for (offset, length) in find_in_text(&equation.script, query, case_sensitive) {
+            for (offset, length) in pattern.find_matches(&equation.script) {
                 results.push(SearchHit {
                     sec: sec_idx,
                     para: para_idx,
@@ -235,8 +269,7 @@ fn search_nested_controls(
     sec_idx: usize,
     parent_para: usize,
     prefix: &mut Vec<(usize, usize, usize)>,
-    query: &str,
-    case_sensitive: bool,
+    pattern: &SearchPattern,
     results: &mut Vec<SearchHit>,
 ) {
     if prefix.len() >= MAX_NEST_DEPTH {
@@ -259,8 +292,7 @@ fn search_nested_controls(
                             parent_para,
                             Some(&hit),
                             false,
-                            query,
-                            case_sensitive,
+                            pattern,
                             results,
                         );
                         search_nested_controls(
@@ -268,8 +300,7 @@ fn search_nested_controls(
                             sec_idx,
                             parent_para,
                             prefix,
-                            query,
-                            case_sensitive,
+                            pattern,
                             results,
                         );
                         prefix.pop();
@@ -291,8 +322,7 @@ fn search_nested_controls(
                             parent_para,
                             Some(&hit),
                             true,
-                            query,
-                            case_sensitive,
+                            pattern,
                             results,
                         );
                         search_nested_controls(
@@ -300,8 +330,7 @@ fn search_nested_controls(
                             sec_idx,
                             parent_para,
                             prefix,
-                            query,
-                            case_sensitive,
+                            pattern,
                             results,
                         );
                         prefix.pop();
@@ -315,33 +344,17 @@ fn search_nested_controls(
 
 /// 문서 전체를 순회하며 query와 일치하는 모든 위치를 반환
 fn search_all(doc: &DocumentCore, query: &str, case_sensitive: bool) -> Vec<SearchHit> {
+    let pattern = SearchPattern::new(query, case_sensitive);
     let mut results = vec![];
 
     for (sec_idx, section) in doc.document.sections.iter().enumerate() {
         for (para_idx, para) in section.paragraphs.iter().enumerate() {
             // 본문 문단 (자신의 텍스트 + 수식)
-            push_container_hits(
-                para,
-                sec_idx,
-                para_idx,
-                None,
-                false,
-                query,
-                case_sensitive,
-                &mut results,
-            );
+            push_container_hits(para, sec_idx, para_idx, None, false, &pattern, &mut results);
 
             // 표 셀·글상자 — 중첩 표까지 내려간다
             let mut prefix = Vec::new();
-            search_nested_controls(
-                para,
-                sec_idx,
-                para_idx,
-                &mut prefix,
-                query,
-                case_sensitive,
-                &mut results,
-            );
+            search_nested_controls(para, sec_idx, para_idx, &mut prefix, &pattern, &mut results);
         }
     }
     results
@@ -902,6 +915,10 @@ fn format_search_hit(hit: &SearchHit, wrapped: bool, total_match_count: usize) -
 mod tests {
     use super::*;
 
+    fn find_in_text(text: &str, query: &str, case_sensitive: bool) -> Vec<(usize, usize)> {
+        SearchPattern::new(query, case_sensitive).find_matches(text)
+    }
+
     #[test]
     fn find_in_text_case_sensitive() {
         assert_eq!(find_in_text("hello world", "world", true), vec![(6, 5)]);
@@ -920,7 +937,7 @@ mod tests {
     #[test]
     fn ignore_case_returns_original_char_offset_after_unicode_lowercase_expansion() {
         // `İ`가 두 lower-case 문자로 확장돼도 `stan`의 시작은 원문 2번째 문자다.
-        assert_eq!(find_matches("Aİstanbul", "stan", false), vec![(2, 4)]);
+        assert_eq!(find_in_text("Aİstanbul", "stan", false), vec![(2, 4)]);
     }
 
     #[test]

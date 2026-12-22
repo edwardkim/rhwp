@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
+use super::search_query::SearchPattern;
 use crate::document_core::DocumentCore;
 use crate::model::control::Control;
 use crate::model::paragraph::Paragraph;
@@ -284,6 +285,7 @@ impl DocumentCore {
         if query.is_empty() {
             return Vec::new();
         }
+        let pattern = SearchPattern::new(query, case_sensitive);
         let page_index = self.build_paragraph_page_index();
         let table_row_pages = self.build_table_row_page_index();
         let mut out: Vec<GrepMatch> = Vec::new();
@@ -357,9 +359,7 @@ impl DocumentCore {
                         .or(page)
                 };
 
-                for (offset, length) in
-                    super::search_query::find_matches(&para.text, query, case_sensitive)
-                {
+                for (offset, length) in pattern.find_matches(&para.text) {
                     out.push(make(&para.text, offset, length, None, None, None));
                     if limit.is_some_and(|n| out.len() >= n) {
                         return out;
@@ -412,11 +412,7 @@ impl DocumentCore {
                                         } else {
                                             None
                                         };
-                                        for (offset, length) in super::search_query::find_matches(
-                                            &cp.text,
-                                            query,
-                                            case_sensitive,
-                                        ) {
+                                        for (offset, length) in pattern.find_matches(&cp.text) {
                                             let mut hit = make_at(
                                                 match_page,
                                                 &cp.text,
@@ -441,11 +437,7 @@ impl DocumentCore {
                                             match nested_control {
                                                 Control::Equation(equation) => {
                                                     for (offset, length) in
-                                                        super::search_query::find_matches(
-                                                            &equation.script,
-                                                            query,
-                                                            case_sensitive,
-                                                        )
+                                                        pattern.find_matches(&equation.script)
                                                     {
                                                         let mut hit = make_at(
                                                             match_page,
@@ -498,11 +490,7 @@ impl DocumentCore {
                                         }
                                         None => (None, None),
                                     };
-                                    for (offset, length) in super::search_query::find_matches(
-                                        &tp.text,
-                                        query,
-                                        case_sensitive,
-                                    ) {
+                                    for (offset, length) in pattern.find_matches(&tp.text) {
                                         out.push(make_at(
                                             page,
                                             &tp.text,
@@ -527,11 +515,7 @@ impl DocumentCore {
                                         match nested_control {
                                             Control::Equation(equation) => {
                                                 for (offset, length) in
-                                                    super::search_query::find_matches(
-                                                        &equation.script,
-                                                        query,
-                                                        case_sensitive,
-                                                    )
+                                                    pattern.find_matches(&equation.script)
                                                 {
                                                     out.push(make_at(
                                                         page,
@@ -603,11 +587,7 @@ impl DocumentCore {
                                                                 None
                                                             };
                                                             for (offset, length) in
-                                                                super::search_query::find_matches(
-                                                                    &cp.text,
-                                                                    query,
-                                                                    case_sensitive,
-                                                                )
+                                                                pattern.find_matches(&cp.text)
                                                             {
                                                                 let mut hit = make_at(
                                                                     match_page,
@@ -639,11 +619,11 @@ impl DocumentCore {
                                                             {
                                                                 match inner_control {
                                                                     Control::Equation(equation) => {
-                                                                        for (offset, length) in super::search_query::find_matches(
-                                                                            &equation.script,
-                                                                            query,
-                                                                            case_sensitive,
-                                                                        ) {
+                                                                        for (offset, length) in
+                                                                            pattern.find_matches(
+                                                                                &equation.script,
+                                                                            )
+                                                                        {
                                                                             let mut hit = make_at(
                                                                                 match_page,
                                                                                 &equation.script,
@@ -697,9 +677,7 @@ impl DocumentCore {
                         // #3419(export-text/markdown 쪽 수식 텍스트화)와는 별개 경로였다.
                         // 표 셀·글상자와 동일하게 본문 문단 순회 중 함께 검색한다.
                         Control::Equation(eq) => {
-                            for (offset, length) in
-                                super::search_query::find_matches(&eq.script, query, case_sensitive)
-                            {
+                            for (offset, length) in pattern.find_matches(&eq.script) {
                                 out.push(make(
                                     &eq.script,
                                     offset,

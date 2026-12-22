@@ -1739,6 +1739,24 @@ fn parse_hwp3_object_dispatch(
                 use_decrypted_layout_contract,
             )?;
             cell.paragraphs = nested;
+            // HWP3 원본에는 HWP5형 수평 줄 상자가 없다. 좁은 칸에서 문단
+            // 여백이 가용 폭을 모두 먹으면 한/글은 문단 왼쪽 여백을 풀고
+            // 1440HU 최소 상자를 합성한다. 명시적인 들여쓰기 표식은 남긴다.
+            let inner_width = w - i32::from(cell_padding_left) - i32::from(cell_padding_right);
+            let minimum = crate::renderer::composer::HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT;
+            for paragraph in &mut cell.paragraphs {
+                if paragraph.controls.is_empty() && inner_width >= minimum {
+                    if let Some(shape) = doc_para_shapes.get(paragraph.para_shape_id as usize) {
+                        let (_, width) = hwp3_para_line_box(Some(shape), inner_width);
+                        if shape.margin_left > 0 && width < minimum {
+                            for line in &mut paragraph.line_segs {
+                                line.column_start = 0;
+                                line.segment_width = minimum;
+                            }
+                        }
+                    }
+                }
+            }
             // HWP5 계약: 모든 셀 LIST_HEADER 는 최소 1개 문단을 가져야 한다. 빈 셀
             // (nPara=0)을 방출하면 한글 2022 가 LIST_HEADER 뒤 다음 레코드를 문단으로
             // 오독해 문서 전체 개방을 거부한다(크롤 빈티지 5986748 표 셀 COM 이등분:

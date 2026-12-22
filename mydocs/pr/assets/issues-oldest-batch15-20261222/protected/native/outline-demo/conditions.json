@@ -1,0 +1,74 @@
+{
+  "key": "outline-demo",
+  "backend": "native",
+  "input": {
+    "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+    "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+    "bytes": 8468
+  },
+  "pdf": {
+    "path": "pdf/issue7382-regression-review/outline_navigation_panel_demo-2020.pdf",
+    "sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+    "bytes": 31954
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 3,
+  "minimum": "100.00",
+  "render_source": "fb34028b3ce0ac943cb0e78cc0878dd8bfec1f2b",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 수식 및 구형 HWP5 글머리표가 없음. HWP3 및 한컴 2024 저장본은 구형 HWP5 조건 밖. 이후 직렬화 신규 모델과 UI, 문서 변경은 읽기/인쇄에 영향 없음.",
+  "font_program_count": 10,
+  "font_programs": [
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "filename": "KHANB.otf",
+      "sha256": "54defb06a2bee47d6b9bf26dee07750dae82e8bf79df23998ae9d35e80aa7e51"
+    },
+    {
+      "filename": "KHANENGB.otf",
+      "sha256": "68b4fadbf336d77cd9b75315c3fce450e1480b750039d491b510534e43a6edcf"
+    },
+    {
+      "filename": "KHANENGL.otf",
+      "sha256": "5f8fd932f55c644ea1829df515ab3ab2c9dd4dc4e44511f8e20626c8fc5b4da4"
+    },
+    {
+      "filename": "KHANENGM.otf",
+      "sha256": "a14aebc96e4b35f48d2158c93f24e281adc2afdb770d9db6d91f9b0b3617622b"
+    },
+    {
+      "filename": "KHANL.otf",
+      "sha256": "d7c1da3956396bea8cb6f6108a2647bf2bcbe811a9809f73de0b5d1ba86a2313"
+    },
+    {
+      "filename": "KHANM.otf",
+      "sha256": "99e93efdc83e14953fc26b096ed0fd77b5614f715af52704e9735554a65f79b9"
+    }
+  ],
+  "font_supply_sha256": "df63da1574e46dd9a6ec23eea8e70615c71106e6c15e319fc508d3fdd9a3c59f",
+  "binary_sha256": "28ace791a85267818e9fe4d2a8a43c829bb0ccd6366b6f666fa546d0102cdb50",
+  "run_manifest_sha256": "7cbb4f4f5c69ed65437736354acd95b78236057d16855a300f175732c893541c",
+  "silhouette_manifest_sha256": "23af6370cc81a45c74508b713f530c5cb42b21d35232939ebe18c61189079f64",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/outline-demo.tsv",
+  "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

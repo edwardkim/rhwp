@@ -1009,6 +1009,7 @@ const catalog = {
   "viewport.print": "Print / PDF",
   "viewport.fullEditorInput": "Choose “Continue in full editor” to use this editing command.",
   "viewport.fullEditor": "Continue in full editor",
+  "dialog.options.defaultHtmlTableBorder": "Paste HTML tables without specified borders with 0.12 mm solid borders",
   "dialog.options.viewportLayout": "Open HWP and HWPX text first and lay out later pages while reading",
   "dialog.options.fileTab.text": "File",
   "dialog.options.fontSetBtn.text": "Register a font set",

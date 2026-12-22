@@ -23,10 +23,12 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
 import { unsupportedHwpJsonControls } from './hwpjson-paste-guard';
-import { sanitizeOfficeHtmlForCore } from './office-html-sanitize';
+import { prepareOfficeHtmlForCore } from './office-html-sanitize';
+import { userSettings } from '@/core/user-settings';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
+import { insertFootnoteText } from './input-handler-text';
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -788,10 +790,16 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     return;
   }
 
-  // 그림 이동 예비선만 움직인 상태는 문서 수정 없이 취소한다.
-  if (this.isPictureMoveDragging && e.key === 'Escape') {
+  // 조합 종료까지 기다리면 그 사이의 mouseup이 그림 이동을 확정한다.
+  const imeEscape = (e.isComposing || e.keyCode === 229) && e.code === 'Escape';
+  if (this.isPictureMoveDragging && (e.key === 'Escape' || imeEscape)) {
     e.preventDefault();
     this.cancelPictureMoveDrag();
+    if (imeEscape) {
+      // 이미 처리한 물리 키가 다시 전달돼도 그림 선택까지 해제하지 않는다.
+      this._imeNavigationGuard?.queue(toNavigationKeyInput(e));
+      this._imeNavigationGuard?.markReplayed();
+    }
     return;
   }
 
@@ -1158,6 +1166,14 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       return;
     }
 
+    // Tab은 각주·미주 내의 일반 문자 입력이며 브라우저 포커스를 이동시키지 않는다.
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (e.shiftKey) return;
+      insertFootnoteText.call(this, '\t');
+      return;
+    }
+
     // Enter → 각주 내 문단 분할
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -1412,8 +1428,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // 파생 상태를 해제하면(#2339) undo 쪽은 커맨드가 실어 둔 셀 블록으로 다시 세워진다.
     if (dispatchCellBlockGlobalShortcut.call(this, e)) return;
 
-    // Let the native clipboard event run while the selected cell block is intact.
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c') return;
+    // 한글 입력기에서 KeyC가 ㅊ으로 전달돼도 브라우저의 copy 이벤트까지 선택을 유지한다.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
+      && (e.key.toLowerCase() === 'c' || (e.key === 'ㅊ' && e.code === 'KeyC'))) return;
 
     // [Task #6741] 선택한 칸들의 내용을 한 번에 지우고 블록을 유지한다 — 한컴과 같다.
     // 종전에는 아래 "그 외 키"로 떨어져 블록이 풀리고 캐럿에서 한 글자만 지워졌다.
@@ -2331,7 +2348,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
 
 /** jb: 외부 HTML 붙여넣기 본체 — 코어 정리 → pasteHtml → 실패 시 text/plain 폴백. */
 function pasteExternalHtml(this: any, html: string, text: string, hasSelection: boolean): void {
-  const htmlForCore = sanitizeOfficeHtmlForCore(html);
+  const htmlForCore = prepareOfficeHtmlForCore(html, userSettings.getAll().import.defaultHtmlTableBorder);
   console.debug(`[paste] HTML 붙여넣기 시작: 원본 ${html.length}자 → 정리 ${htmlForCore.length}자, img ${(htmlForCore.match(/<img\b/gi) ?? []).length}개`);
   let htmlPasted = false;
   let selectionConsumed = false;

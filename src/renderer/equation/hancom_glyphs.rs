@@ -33,7 +33,7 @@ pub(super) enum Role {
 pub(super) fn is_operator(text: &str) -> bool {
     matches!(
         text,
-        "+" | "-" | "=" | ":" | "<" | ">" | "×" | "÷" | "≤" | "≥"
+        "+" | "-" | "=" | ":" | "<" | ">" | "×" | "÷" | "≤" | "≥" | "∘"
     )
 }
 
@@ -103,6 +103,8 @@ fn glyph(ch: char, role: Role) -> Option<(char, u16)> {
             // 독립 Print의 일반 괄호는 ASCII glyph가 아닌 수학 PUA다.
             '(' => (0xe044, 398),
             ')' => (0xe045, 398),
+            // 독립 현대 Print에서 인라인 |와 vert는 수학용 U+E04D를 쓴다.
+            '|' => (0xe04d, 205),
             _ => return None,
         },
         Role::Greek => {
@@ -165,7 +167,7 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
         let build = |extended: bool| {
             let mut map = Mappings::new();
             let characters = ('A'..='Z').chain('a'..='z').chain('0'..='9').chain(
-                "+-= :<>×÷≤≥∴∵,.()αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∑∏△․%".chars(),
+                "+-= :<>×÷≤≥∴∵,.()|αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∑∏△․%".chars(),
             );
             for character in characters {
                 for role in [
@@ -390,7 +392,11 @@ pub(super) fn measure(
     if text.is_empty() || !fs.is_finite() || fs <= 0.0 || !dpi.is_finite() || dpi <= 0.0 {
         return None;
     }
-    let logical_size = (fs * 48.0 / dpi).round().max(1.0) * 2.0;
+    let logical_size = if font_family == "HancomEQN" {
+        (fs * 48.0 / dpi).round().max(1.0) * 2.0
+    } else {
+        f64::from(super::font_frame_metrics::logical_size_at_dpi(fs, dpi)?)
+    };
     let mut glyphs = String::new();
     let mut positions = Vec::new();
     let mut shears = Vec::new();

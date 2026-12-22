@@ -51,6 +51,26 @@ fn parse_conversion_verify_args<'a>(
     Ok((positionals, options))
 }
 
+/// 편집과 변환 모두 실제 HWPX 저장기가 접은 쪽 번호(#6869)와 합성 줄(#8306),
+/// 원본 줄 캐시(#8310)를 같은 기준으로 비교한다. 형식 간 예외는 출처별로 한정한다.
+pub(super) fn verify_hwpx_export(
+    doc: &rhwp::wasm_api::HwpDocument,
+    reloaded: &rhwp::wasm_api::HwpDocument,
+    source: rhwp::parser::FileFormat,
+) -> rhwp::serializer::hwpx::roundtrip::IrDiff {
+    use rhwp::parser::FileFormat;
+    use rhwp::serializer::hwpx::roundtrip as rt;
+
+    let expected = rt::hwpx_export_expected_document(&doc.hwpx_export_expected_document());
+    let actual = rt::hwpx_export_expected_document(reloaded.document());
+    let diff = rt::diff_exported_hwpx_documents(&expected, &actual);
+    match source {
+        FileFormat::Hwp => rt::strip_hwp_to_hwpx_noise(diff),
+        FileFormat::Hwp3 => rt::strip_hwp3_to_hwpx_noise(&expected, &actual, diff),
+        _ => diff,
+    }
+}
+
 fn print_ir_verify_failure(diff: &rhwp::serializer::hwpx::roundtrip::IrDiff, converted: &str) {
     eprintln!(
         "검증 실패(--verify): {} 재파싱 후 IR 차이 {}건",
@@ -512,25 +532,28 @@ pub(crate) fn export_hwpx(args: &[String]) -> i32 {
     // exit 3/4 로 끝난다(ir-diff --json 과 같은 "판정은 데이터" 규약).
     let json_mode = verify_options.json;
     let output_password = cli_output_password();
-    let emit_envelope =
-        |bytes_len: usize, verify: serde_json::Value, verify_pages: serde_json::Value| {
-            println!(
-                "{}",
-                provenance::marked(
-                    serde_json::json!({
-                        "schemaVersion": ENVELOPE_SCHEMA_VERSION,
-                        "source": positionals[0],
-                        "output": output_path.display().to_string(),
-                        "format": "hwpx",
-                        "bytes": bytes_len,
-                        "passwordProtected": output_password.is_some(),
-                        "verify": verify,
-                        "verifyPages": verify_pages,
-                    }),
-                    "export-hwpx",
-                )
-            );
-        };
+    let emit_envelope = |bytes_len: usize,
+                         verify: serde_json::Value,
+                         verify_pages: serde_json::Value,
+                         image_assets: serde_json::Value| {
+        println!(
+            "{}",
+            provenance::marked(
+                serde_json::json!({
+                    "schemaVersion": ENVELOPE_SCHEMA_VERSION,
+                    "source": positionals[0],
+                    "output": output_path.display().to_string(),
+                    "format": "hwpx",
+                    "bytes": bytes_len,
+                    "passwordProtected": output_password.is_some(),
+                    "verify": verify,
+                    "verifyPages": verify_pages,
+                    "imageAssets": image_assets,
+                }),
+                "export-hwpx",
+            )
+        );
+    };
 
     let serialized = match output_password.as_deref() {
         Some(password) => doc.export_hwpx_native_with_password(password.as_bytes()),
@@ -548,6 +571,7 @@ pub(crate) fn export_hwpx(args: &[String]) -> i32 {
                 }
                 let mut verify_report = serde_json::Value::Null;
                 let mut verify_pages_report = serde_json::Value::Null;
+                let mut image_assets_report = serde_json::Value::Null;
                 let mut exit_code = EXIT_OK;
                 if verify_options.enabled() {
                     let mut reloaded =
@@ -590,39 +614,36 @@ pub(crate) fn export_hwpx(args: &[String]) -> i32 {
                     }
 
                     if verify_options.verify {
-                        // [#8306] 저장기의 의도된 정규화(#6869 쪽 번호 위치 접기, 합성 줄
-                        // 생략)를 같은 규칙으로 양쪽에 적용해 비교한다. 합성 줄은 파일에
-                        // 저장된 값이 아니라 rhwp 가 불러올 때 만드는 값이라 재파싱 쪽에도
-                        // 다시 생긴다.
-                        let expected =
-                            rhwp::serializer::hwpx::roundtrip::hwpx_export_expected_document(
-                                &doc.hwpx_export_expected_document(),
-                            );
-                        let reloaded_comparable =
-                            rhwp::serializer::hwpx::roundtrip::hwpx_export_expected_document(
-                                reloaded.document(),
-                            );
-                        // 저장 정규화와 저장 줄 캐시 계약을 모두 적용한다 (#8306, #8310).
-                        let diff = rhwp::serializer::hwpx::roundtrip::diff_exported_hwpx_documents(
-                            &expected,
-                            &reloaded_comparable,
-                        );
-                        // HWP 계열은 HWPX와 표현 자리가 다른 필드 메타데이터가 있고,
-                        // HWP3에는 하이퍼텍스트·빈 그림 imgRect의 추가 정규화가 있다.
-                        // 실제 내용·배치 차이는 계속 검출한다 (#3739).
-                        let diff = match source_format {
-                            rhwp::parser::FileFormat::Hwp => {
-                                rhwp::serializer::hwpx::roundtrip::strip_hwp_to_hwpx_noise(diff)
-                            }
-                            rhwp::parser::FileFormat::Hwp3 => {
-                                rhwp::serializer::hwpx::roundtrip::strip_hwp3_to_hwpx_noise(
-                                    &expected,
-                                    &reloaded_comparable,
-                                    diff,
-                                )
-                            }
-                            _ => diff,
+                        let decrypted = match output_password.as_deref() {
+                            Some(password) => rhwp_password_crypto::decrypt_hwpx_package(
+                                &bytes,
+                                password.as_bytes(),
+                            )
+                            .map_err(|error| error.to_string()),
+                            None => Ok(None),
                         };
+                        let image_assets = decrypted.and_then(|plain| {
+                            rhwp::serializer::hwpx::package_check::check_picture_assets(
+                                plain.as_deref().unwrap_or(&bytes),
+                            )
+                        });
+                        image_assets_report = match image_assets {
+                            Ok(report) => {
+                                if !json_mode && !report.unresolved_references.is_empty() {
+                                    eprintln!(
+                                        "그림 자산 참조 누락: {:?}",
+                                        report.unresolved_references
+                                    );
+                                }
+                                serde_json::to_value(report)
+                                    .expect("picture asset report is serializable")
+                            }
+                            Err(error) => {
+                                eprintln!("그림 자산 참조 검사 실패: {error}");
+                                serde_json::json!({"error": error})
+                            }
+                        };
+                        let diff = verify_hwpx_export(&doc, &reloaded, source_format);
                         if !diff.is_empty() {
                             print_ir_verify_failure(&diff, &output_path.display().to_string());
                             verify_report = serde_json::json!({
@@ -642,7 +663,12 @@ pub(crate) fn export_hwpx(args: &[String]) -> i32 {
                     }
                 }
                 if json_mode {
-                    emit_envelope(persisted_bytes_len, verify_report, verify_pages_report);
+                    emit_envelope(
+                        persisted_bytes_len,
+                        verify_report,
+                        verify_pages_report,
+                        image_assets_report,
+                    );
                 }
                 if exit_code != EXIT_OK {
                     process::exit(exit_code);

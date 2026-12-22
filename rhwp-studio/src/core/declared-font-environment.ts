@@ -4,6 +4,7 @@ import { loadPreferredLocalFontBytes, localFontProgramOrder, prepareDocumentLoca
 import { normalizeFontFaceData } from './sfnt-face.ts';
 import { fontSymbolDescriptors, type FontSymbolInspector } from './font-symbol-coverage.ts';
 import { sourceProgramFamilies } from './canvas-intrinsic-font.mjs';
+import type { NativePuaFontDocument } from './native-pua-font-session.ts';
 
 export interface DocumentFontSelectionPlan {
   environmentId: string | null;
@@ -28,16 +29,48 @@ const loadedPrograms = new Map<string, LoadedProgram>();
 // 곧바로 다른 family로 넘기지 않는다.
 const loadedProgramSets = new Map<string, LoadedProgram[]>();
 const suppliedAliases = new Map<string, string>();
+const preparedOtfPrograms = new WeakMap<NativePuaFontDocument, { generation: number; signature: string }>();
 
-/** 이미 승인·적재한 같은 family의 실제 프로그램만 조판에 공급한다. */
-export function declaredOpenTypeProgram(family: string, sourceTtf = false): Uint8Array | null {
+function findDeclaredOpenTypeProgram(family: string, sourceTtf = false): LoadedProgram | null {
   for (const name of sourceProgramFamilies(family, sourceTtf)) {
     const normalized = name.toLocaleLowerCase();
     const match = [...loadedPrograms.values()].find(program => (sourceTtf ? program.trueType : program.openTypeCff)
       && (program.family.toLocaleLowerCase() === normalized || program.query.toLocaleLowerCase() === normalized));
-    if (match) return new Uint8Array(match.bytes);
+    if (match) return match;
   }
   return null;
+}
+
+/** 이미 승인·적재한 같은 family의 실제 프로그램만 조판에 공급한다. */
+export function declaredOpenTypeProgram(family: string, sourceTtf = false): Uint8Array | null {
+  const program = findDeclaredOpenTypeProgram(family, sourceTtf);
+  return program ? new Uint8Array(program.bytes) : null;
+}
+
+/** 실제 요청과 공급한 프로그램의 해시가 같은 동안에는 WASM으로 글꼴을 다시 복사하지 않는다. */
+export function prepareDeclaredOtfPrograms(owner: NativePuaFontDocument | null, generation: number): void {
+  if (!owner?.prepareNativeOtfFonts) return;
+  const supply = (raw: string) => {
+    const request = JSON.parse(raw) as { family: string; source_ttf?: boolean };
+    return declaredOpenTypeProgram(request.family, Boolean(request.source_ttf));
+  };
+  if (!owner.getNativeOtfFontRequests) {
+    owner.prepareNativeOtfFonts(supply);
+    return;
+  }
+  const raw = owner.getNativeOtfFontRequests();
+  const requests = JSON.parse(raw) as Array<{ family: string; source_ttf?: boolean }>;
+  const identities = requests.map(request =>
+    findDeclaredOpenTypeProgram(request.family, Boolean(request.source_ttf))?.programId ?? null);
+  const signature = JSON.stringify([raw, identities]);
+  const previous = preparedOtfPrograms.get(owner);
+  if (previous?.generation === generation && previous.signature === signature) return;
+  owner.prepareNativeOtfFonts(supply);
+  preparedOtfPrograms.set(owner, { generation, signature });
+}
+
+export function invalidateDeclaredOtfPrograms(owner: NativePuaFontDocument | null): void {
+  if (owner) preparedOtfPrograms.delete(owner);
 }
 
 /** 로컬 감지 초기화 시 바이트·별칭·CSS face를 함께 해제한다. */

@@ -1,0 +1,41 @@
+input	query	action	saved_as	old_count	codepoints
+hwp	pua	find	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	pua	find	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	pua	single	hwp	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00
+hwp	pua	single	hwpx	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00
+hwp	pua	undo-single	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	pua	undo-single	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	pua	all	hwp	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwp	pua	all	hwpx	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwp	pua	undo-all	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	pua	undo-all	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	jamo	find	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	jamo	find	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	jamo	single	hwp	1	F53A AE00 20 2F 20 BC14 AFC8
+hwp	jamo	single	hwpx	1	F53A AE00 20 2F 20 BC14 AFC8
+hwp	jamo	undo-single	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	jamo	undo-single	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	jamo	all	hwp	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwp	jamo	all	hwpx	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwp	jamo	undo-all	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwp	jamo	undo-all	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	pua	find	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	pua	find	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	pua	single	hwp	1	F53A AE00 20 2F 20 BC14 AFC8
+hwpx	pua	single	hwpx	1	F53A AE00 20 2F 20 BC14 AFC8
+hwpx	pua	undo-single	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	pua	undo-single	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	pua	all	hwp	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwpx	pua	all	hwpx	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwpx	pua	undo-all	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	pua	undo-all	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	find	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	find	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	single	hwp	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	single	hwpx	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	undo-single	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	undo-single	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	all	hwp	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwpx	jamo	all	hwpx	0	BC14 AFC8 20 2F 20 BC14 AFC8
+hwpx	jamo	undo-all	hwp	2	F53A AE00 20 2F 20 1112 119E 11AB AE00
+hwpx	jamo	undo-all	hwpx	2	F53A AE00 20 2F 20 1112 119E 11AB AE00

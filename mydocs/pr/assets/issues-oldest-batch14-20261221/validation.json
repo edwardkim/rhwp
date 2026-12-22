@@ -1,0 +1,92 @@
+{
+  "product_head": "4dc364405a38aa9b0a6451b8b617493c5e807e0e",
+  "base_head": "2e6d839302f6eb1502a0c7c8dacbc25c6276256e",
+  "environment": {
+    "os": "macOS arm64",
+    "minimal_font_coretext_faces": 504,
+    "normal_font_coretext_faces": 1635,
+    "native_font_fixture_allowed": "ttfs/redistributable/happiness-sans/HappinessSansVF.ttf",
+    "wasm": "host wasm-pack locked, target web, no-opt"
+  },
+  "nextest": {
+    "initial": {
+      "executed": 15772,
+      "passed": 15767,
+      "failed": 5,
+      "skipped": 43,
+      "exit": 100
+    },
+    "rerun_suite_005": {
+      "passed": 416,
+      "failed": 0,
+      "exit": 0
+    },
+    "rerun_suite_019_021": {
+      "passed": 853,
+      "failed": 0,
+      "skipped": 2,
+      "exit": 0
+    },
+    "unresolved_failures": 0,
+    "product_unchanged": true,
+    "reason": "Prior screen SVG coverage assumption and original equation glyph representation, see 10243/analysis.md."
+  },
+  "release_build": {
+    "exit": 0,
+    "duration": "27m54s"
+  },
+  "release_lib": {
+    "passed": 3980,
+    "failed": 0,
+    "ignored": 11,
+    "exit": 0
+  },
+  "native_skia": "native-skia-validation.json",
+  "clippy": {
+    "exit": 0,
+    "args": "--locked --all-targets -- -D warnings"
+  },
+  "doc_test": {
+    "passed": 8,
+    "failed": 0,
+    "ignored": 3,
+    "exit": 0
+  },
+  "studio": {
+    "passed": 3004,
+    "failed": 0,
+    "skipped": 2,
+    "tsc_exit": 0
+  },
+  "fresh_wasm": {
+    "exit": 0,
+    "duration": "14m44s"
+  },
+  "fmt_exit": 0,
+  "git_diff_check_exit": 0,
+  "git_diff_check_crlf": "TSV source CRLF preserved, cr-at-eol used",
+  "rust_suite_manifest_exit": 0,
+  "unit_tier_exit": 0,
+  "protected": "protected-validation.json",
+  "source_claim_comparison": "source-claim-comparison.json",
+  "source_ci": "source-ci.json",
+  "log_directory": "output/pr-review/issues-oldest-batch14-20261221/logs",
+  "log_sha256": {
+    "full-nextest.log": "c3b934e122296425f4ff1e43758d6c763b54614caa54222b0d7e89d87941e888",
+    "final-suite005-retry.log": "c06e5409bd847a550a9fbe46ce016885337014101401471eb0c516159d9bcabd",
+    "final-suite019-021-retry.log": "816309b0fa1ca1e05a2af023003ef3a87d29c06552d43900800eed4f63d321de",
+    "final-native-skia-lib.log": "c20f528a7e90d32ec79d2a93feee8d2cf69502c2f11566f6a99dd931a528fdec",
+    "final-release-build.log": "36d02e96c8d74f5d7482912a77514e69de97124bf98a93844f2ed2a70948a854",
+    "final-release-lib.log": "e17f97ac2d6746d8758e7c0704134ba6051981919f63f810306a568318e5d814",
+    "final-clippy.log": "23904df137fa124ecd963d325d503c734132f66d19cff4a463706c93f12f3455",
+    "final-doc-test.log": "535e8956316cf098700228e0d0e7093bde2bb89266e54f75165d1fbf96624929",
+    "final-studio-unit-retry.log": "e0e1ff08f2147aad4b4b6c7ac2b88eaa1f66525f8386cd712ab9056b98de0368",
+    "final-studio-tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-fresh-wasm.log": "b43ca06d057560369f2a0552e07b633af0c1d264a2f51f947050b50afb292646",
+    "final-cargo-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-suite-check.log": "02c73612806dd2cc13d6146c4efc9e3eaf88a55165bf79e3e9c1d00fe0004007",
+    "final-unit-tier.log": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4",
+    "final-protected-native.log": "4693db020c425006a923f81424d599308ae6ff898c20ba145cef6638291e36d1",
+    "final-protected-wasm.log": "43ea48101dd43e3521c2edfce2e302a43907d73989729991825289b747e962ee"
+  }
+}

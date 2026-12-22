@@ -119,6 +119,7 @@ OFL 1.1 전문과 Reserved Font Name을 명시한다. 이 네 WOFF2는 공식 `H
 | 파일명 | 폰트명 | 라이선스 | 출처 | 용도 |
 |--------|--------|---------|------|------|
 | RHWPOldHangul-Regular.woff2 | RHWP Old Hangul subset | SIL OFL 1.1 (`SourceHanSerifK-OFL.txt`) | Adobe / Google | 옛한글 자모·합자 fallback |
+| [RHWPFindOldHangul-Regular.woff2](../../rhwp-studio/src/styles/RHWPFindOldHangul-Regular.woff2) | RHWP Find Old Hangul | SIL OFL 1.1 (`SourceHanSerifK-OFL.txt`) | RHWP Old Hangul 파생본 | Studio 찾기·바꾸기 입력란의 한양 PUA 표시 |
 | LatinModernMath-Regular.woff2 | Latin Modern Math | GUST Font License | GUST / TeX ecosystem | 수식 fallback |
 | LatinModernMath-VariableOutline-subset.otf | RHWP LMM Variable Outline | GUST Font License | 위 Latin Modern Math의 A~Z/a~z 정체와 a~z 이탤릭 윤곽 파생 subset | 공통 수식 변수 윤곽 파싱; [manifest](MANIFEST-RHWP-LMM-VariableOutline.txt) 참조 |
 

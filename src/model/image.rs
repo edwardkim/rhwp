@@ -80,7 +80,7 @@ impl Picture {
 
     /// Construct an embedded picture with the existing insertion geometry contract.
     /// `common` owns placement; the source crop and imgDim both use pixels × 75.
-    pub(crate) fn from_embedded_image(
+    pub fn from_embedded_image(
         common: CommonObjAttr,
         bin_data_id: u16,
         natural_width_px: u32,

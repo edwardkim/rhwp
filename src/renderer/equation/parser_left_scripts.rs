@@ -163,6 +163,16 @@ impl EqParser {
         if !self.document_terms || self.current_type() != TokenType::Command {
             return false;
         }
+        if self.current_value().eq_ignore_ascii_case("FROM") && sub.is_none() {
+            self.pos += 1;
+            *sub = Some(Box::new(self.parse_script_operand(sup.is_some())));
+            return true;
+        }
+        if self.current_value().eq_ignore_ascii_case("TO") && sup.is_none() {
+            self.pos += 1;
+            *sup = Some(Box::new(self.parse_superscript_operand(sub.is_some())));
+            return true;
+        }
         let Some((left, upper)) = marker(self.current_value()) else {
             return false;
         };

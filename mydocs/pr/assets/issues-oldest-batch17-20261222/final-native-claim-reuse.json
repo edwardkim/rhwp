@@ -1,0 +1,95 @@
+{
+  "binary_sha256": "675f24ab6677b018772d4deaec3284a6d53087a46b696fa462024b5caecf3a91",
+  "datasets": [
+    {
+      "case": "10515-r7-native-all/teacher",
+      "pages": 40,
+      "minimum": 99.68,
+      "equal_display": true,
+      "prior_sha256": "30297b2da9cb3663d4b836e9c7876213ad9b303594c72006f3391466638c7c66",
+      "candidate_tsv_sha256": "30297b2da9cb3663d4b836e9c7876213ad9b303594c72006f3391466638c7c66",
+      "differences": []
+    },
+    {
+      "case": "10515-r7-native-excerpt/excerpt",
+      "pages": 4,
+      "minimum": 99.94,
+      "equal_display": true,
+      "prior_sha256": "f76b1499e8ee74a101056c2c10b2888a8d225c760b731177a2e24bb708e99add",
+      "candidate_tsv_sha256": "f76b1499e8ee74a101056c2c10b2888a8d225c760b731177a2e24bb708e99add",
+      "differences": []
+    },
+    {
+      "case": "8123-r5-native/readme",
+      "pages": 2,
+      "minimum": 99.45,
+      "equal_display": true,
+      "prior_sha256": "651dbafbdfb4e1cb749a540a84b3647b5a9b75ca52a8da9f0985632ff676bcc3",
+      "candidate_tsv_sha256": "3e932a7d6e74bcc95bf292a4b742a9e6a94cfdb5470fac2d88f5dc624fe06c2f",
+      "differences": []
+    },
+    {
+      "case": "8678-r2-native/axis_residual_set1",
+      "pages": 6,
+      "minimum": 99.78,
+      "equal_display": true,
+      "prior_sha256": "16464ac2e8b2fa9b220a5e8d767b893283ead7bd1af5a923cfa1c79b5cb02541",
+      "candidate_tsv_sha256": "16464ac2e8b2fa9b220a5e8d767b893283ead7bd1af5a923cfa1c79b5cb02541",
+      "differences": []
+    },
+    {
+      "case": "8678-r2-native/axis_residual_set2",
+      "pages": 5,
+      "minimum": 99.99,
+      "equal_display": true,
+      "prior_sha256": "edc64babb46345c16dab68fbd25d8b19e7aeb9531fae2a8473f485fe0b4c9bc9",
+      "candidate_tsv_sha256": "edc64babb46345c16dab68fbd25d8b19e7aeb9531fae2a8473f485fe0b4c9bc9",
+      "differences": []
+    },
+    {
+      "case": "8678-r2-native/bar_axis_floor",
+      "pages": 1,
+      "minimum": 100.0,
+      "equal_display": true,
+      "prior_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "candidate_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "differences": []
+    },
+    {
+      "case": "8678-r2-native/column_axis_floor",
+      "pages": 1,
+      "minimum": 99.99,
+      "equal_display": true,
+      "prior_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+      "candidate_tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+      "differences": []
+    },
+    {
+      "case": "8678-r2-native/column_axis_floor_large",
+      "pages": 1,
+      "minimum": 99.98,
+      "equal_display": true,
+      "prior_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+      "candidate_tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+      "differences": []
+    },
+    {
+      "case": "8678-r2-native/column_axis_step_tall",
+      "pages": 1,
+      "minimum": 99.98,
+      "equal_display": true,
+      "prior_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+      "candidate_tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+      "differences": []
+    },
+    {
+      "case": "dot-fix-native-all/procurement",
+      "pages": 71,
+      "minimum": 99.7,
+      "equal_display": true,
+      "prior_sha256": "cf7a206245a463b0861824948555318a0d36b98a0fdfcd4065c809b5a2f80335",
+      "candidate_tsv_sha256": "cf7a206245a463b0861824948555318a0d36b98a0fdfcd4065c809b5a2f80335",
+      "differences": []
+    }
+  ]
+}

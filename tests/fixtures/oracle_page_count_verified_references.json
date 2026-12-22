@@ -22,6 +22,15 @@
       }
     },
     {
+      "sample": "samples/docs103/notice.hwp",
+      "source_sha256": "c9d9f2e7f3c83ba3959a2f7eef92656f7e04889b1f26690c9d251d76515aa3ba",
+      "pdf": "pdf/docs103/notice-2020.pdf",
+      "pdf_sha256": "5495fe0b2eb0bb5ce7a7813452d52c66369416ccaacb5c7fc0f048a2771c9ea6",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10621_review.md"
+    },
+    {
       "sample": "samples/docs1169/spectrum.hwp",
       "source_sha256": "30274d35d8ab0c2008f4da0d2801a6ee9c2599c107bc63e99b9a6609892348b0",
       "pdf": "pdf/docs1169/spectrum-2024.pdf",
@@ -29,6 +38,24 @@
       "pages": 5,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/spectrum/native/silhouette.tsv"
+    },
+    {
+      "sample": "samples/docs20/receipt.hwp",
+      "source_sha256": "f0ab5ecdf00aad516b6200ba9eab9e5bdfc6c5d1ad1334495103f9a47c0642bf",
+      "pdf": "pdf/docs20/receipt-2020.pdf",
+      "pdf_sha256": "ffdbf57c1819f12ea3f7c3432d2b80df83950f1a31f3e42035e7d0a4d6aba7b6",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10625_review.md"
+    },
+    {
+      "sample": "samples/docs462/consent.hwp",
+      "source_sha256": "8fc70594879c49425b6a73d0531bee8aa201752bea0cbfdf133d7f3ef0263007",
+      "pdf": "pdf/docs462/consent-2022.pdf",
+      "pdf_sha256": "044acc41b2d0a65d8e640af66de294bea1d5b98332bb8bf8fc6115750a3b9393",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/verification/docs462/README.md"
     },
     {
       "sample": "samples/hwpspec.hwp",
@@ -286,6 +313,25 @@
       "pages": 415,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issues7739_7743_20261119/analysis.md"
+    },
+    {
+      "sample": "samples/aggregate-capacity/251926.hwp",
+      "source_sha256": "61bf3fbf8b7ee37d8d393b2aac77453ffb1e3db59adde3f96a6f54446e222596",
+      "pdf": "pdf/aggregate-capacity/251926-2024.pdf",
+      "pdf_sha256": "9f857a15c8a906a0289256b8f973c588ce0264cec8d8d7cce6fa91457639b2b0",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/aggregate-capacity/native.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/aggregate-capacity/native.tsv",
+          "sha256": "5e242a0e90aa8127d125f55064be159fc56a67aacea9ee897f97126b981f2744"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/aggregate-capacity/wasm.tsv",
+          "sha256": "745a6561f8717c4e450da70ebadb745e516f3b2c2e14ed3d590cf754b0feb571"
+        }
+      }
     },
     {
       "sample": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
@@ -1618,6 +1664,252 @@
         "wasm": {
           "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/wasm/candidate/silhouette.tsv",
           "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue10425/s29-emptyrow-two.hwpx",
+      "source_sha256": "eeecaca4d5f314d02ec4a9c3bf50ded9d9f8f4726889241907c32e10b280c4f2",
+      "pdf": "pdf/issue10425/s29-emptyrow-two-2020.pdf",
+      "pdf_sha256": "5c657d51e5eb9397b7cb42e41e32819f19e56817efd86a9d2883937b689dd404",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/10425/analysis.md"
+    },
+    {
+      "sample": "samples/issue10425/s29-merged-big.hwpx",
+      "source_sha256": "ebbe33f5e424868eb343992e65ea4543be76e2f0ff4b569d3e0e1b4855abd3c1",
+      "pdf": "pdf/issue10425/s29-merged-big-2020.pdf",
+      "pdf_sha256": "4625b3d27f07e459d3163bb967f2359bbf7afffaf6c8151ec6958430b0b88f59",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/10425/analysis.md"
+    },
+    {
+      "sample": "samples/issue10498/repro_split_eq.hwp",
+      "source_sha256": "858c316d9542cbee95c2af284dd4bc5538449f1bef761dba564698419cac8563",
+      "pdf": "pdf/issue10498/repro_split_eq-2020.pdf",
+      "pdf_sha256": "37ce60a3ced4f14720f8c4e243a872efd3b1003ef5fd5dda3c8dc101fa7155cf",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/10498/analysis.md"
+    },
+    {
+      "sample": "samples/issue10577/ip_statistics_final_report.hwp",
+      "source_sha256": "0af951ee221eb0be0682a0ab6f5c061b0068880513811c523400120cd7cdb551",
+      "pdf": "pdf/issue10577/ip_statistics_final_report-2020.pdf",
+      "pdf_sha256": "86d3d8629ab5edbd38ca9c9938b6a17c1baabf80add532f71524d7f7c59d251d",
+      "pages": 202,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/pr10622/analysis.md",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/pr10622/native/final.tsv",
+          "sha256": "adba7520ed565c3bf9586a5829ccba1630ead14348f17ca34e9174a02434b24f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/pr10622/wasm/final.tsv",
+          "sha256": "ffd9c66b32356e71db6392e7be891dbaa7423031b3af0cd625bd4b4c57c1d7ee"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7857/hancom-origin-mixed-lines.hwpx",
+      "source_sha256": "1ab9a85bc9d14ead80e5ac0bd849dbfd0cff29eee4de54f8fd4bada839ba918a",
+      "pdf": "pdf/issue7857/hancom-origin-mixed-lines-2024.pdf",
+      "pdf_sha256": "0f35f8448a5154d2f1904c4f722f8461ebab661a7fb6b31f25f1c7de54f2249d",
+      "pages": 5,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/7857/analysis.md"
+    },
+    {
+      "sample": "samples/issue8114/serializer-visible-source.hwp",
+      "source_sha256": "258bef783376a21d79c3de98a5e5080c5e60ca6c745c5eb8c482e9993dbf05f9",
+      "pdf": "pdf/issue8114/serializer-visible-source-2024.pdf",
+      "pdf_sha256": "fb055a1a3adaeb2adca07523a3dd12644065625b7a79885dfc2f186c8522371b",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/8114/analysis.md"
+    },
+    {
+      "sample": "samples/issue8423/30396-childcare-leave-recommendation.hwp",
+      "source_sha256": "f46bfde221a2876cae05e25255698b84f6b34e79df8b13610cb08fa4ff8ccd74",
+      "pdf": "pdf/issue8423/30396-childcare-leave-recommendation-2020.pdf",
+      "pdf_sha256": "97affc3f71753c4d5a123ec9fe3dec7e84e4c330a4b5b582dc95e081ea6b9853",
+      "pages": 25,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/pr10621/30396/native/comparison.tsv"
+    },
+    {
+      "sample": "samples/issue9389/three-tac-tables-one-stored-line.hwpx",
+      "source_sha256": "08bdcaf3f0786fcc73e0741c2e4998bb0f4dc31222acaac69420343c462ac128",
+      "pdf": "pdf/issue9389/three-tac-tables-one-stored-line-2020.pdf",
+      "pdf_sha256": "243679665c8993d4e9015c89b17d889908d76d1d5243ccbb4d8f511565ee6bd2",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/9389/analysis.md"
+    },
+    {
+      "sample": "samples/issue9094/stripped.hwpx",
+      "source_sha256": "4be18876c4f5d051575c063e141a02a72ca3e45012e9e91eb25d6c0f1f78f6ff",
+      "pdf": "pdf/issue9094/stripped-2020.pdf",
+      "pdf_sha256": "d6ab5a9d9aa977e400a68837185a96dd02da0607ee81ff0af8e05dbb01ee0cd8",
+      "pages": 30,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9275/position-info.hwp",
+      "source_sha256": "492a3d74531a641d7c22714b800e6733b977cd959b3bc028128f914cc5300d75",
+      "pdf": "pdf/issue9275/position-info-2020.pdf",
+      "pdf_sha256": "ff6ae945b30a45277c58fd4723a036545611ffc72fe47cede73d1ec8fdab9e2b",
+      "pages": 9,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch16-20261222/cases/9275/native/silhouette.tsv",
+          "sha256": "a60d85724a8445a29f0886a4742e5fdc9e20f4dcbede5cb67c67c0589b5f00e2"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch16-20261222/cases/9275/wasm/silhouette.tsv",
+          "sha256": "5ad357e3c57cc508e5ba750173e2c5ebfdd3d233050336d712c4455266a2df20"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue9312/zone_tnb_table.hwpx",
+      "source_sha256": "6c567c68b6268ab87af809249c29587f7e6f43ba5f1b0d25100575b2fa2fb4f6",
+      "pdf": "pdf/issue9312/zone_tnb_table-2020.pdf",
+      "pdf_sha256": "dd77d3b825e612b73b07451db5facf09f7552194704dc954b193bb999f1883f7",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9312/zone_tnb_table_tac.hwpx",
+      "source_sha256": "437c805083128277808da33465467b88ed086ede6d85d5768f0fe737124c42c1",
+      "pdf": "pdf/issue9312/zone_tnb_table_tac-2020.pdf",
+      "pdf_sha256": "ae28b009bea6813de48e805befa59a8e820414e545c8790ef718a4baee11f892",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9312/gap1000.hwpx",
+      "source_sha256": "572430ff4385e47d41b33374b5d241bb7bbb50c28860e33815d1517d24e113c9",
+      "pdf": "pdf/issue9312/gap1000-2020.pdf",
+      "pdf_sha256": "b7b2c95c7dbd118b2e7cdab98a1423bc70e7e20a0634be88b3ad0df1bf65e88f",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9312/space2000.hwpx",
+      "source_sha256": "2a6a5baa6371746f32132c60238137afb976c64fd92c94a2083f59e09a7b4202",
+      "pdf": "pdf/issue9312/space2000-2020.pdf",
+      "pdf_sha256": "ba520dbffc1cf711f753a3acc9271878ad924a20bed608ade5a6eef859d4b0c7",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9320/from-to-hancom2020.hwp",
+      "source_sha256": "61bb554222f2d831add341449c87097af741c241511704db7daaf1c25c22f92d",
+      "pdf": "pdf/issue9320/from-to-hancom2020-2020.pdf",
+      "pdf_sha256": "b029660372e629e506b1df662614aaf8cf2e4fde748b0387cfc216be42e2b4df",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9356/issue-a-picture-caption.hwp",
+      "source_sha256": "26c490f9832564fff8ddf58fc18a705699b515cb43f94e8776d1ee4b68e10517",
+      "pdf": "pdf/issue9356/issue-a-picture-caption-2020.pdf",
+      "pdf_sha256": "7fe862b399eb85abc33c8c5eda13032eca7f1620e9541f7e031537e5851e6a89",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9357/issue-b-after-page-top-table.hwp",
+      "source_sha256": "47944824492a469ec360157a3dd9595eaffe3fd94492754bd9d93dce1bbd7823",
+      "pdf": "pdf/issue9357/issue-b-after-page-top-table-2020.pdf",
+      "pdf_sha256": "847a957cc18b6c1d7a847ad58e18f2e3d495b3ec26a1f8c1ee69045cd1646e21",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9357/issue-b-page-end.hwp",
+      "source_sha256": "58fe38181c1dd934b770adfe44ab48f736d8469d1d34bf3cf31a9ad3b765a816",
+      "pdf": "pdf/issue9357/issue-b-page-end-2020.pdf",
+      "pdf_sha256": "9f4134c1f98cc498148c095c2c7594d9b0d537c1bd416518a610e765ddc6da12",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9382/issue_reopen_underfilled_page.hwpx",
+      "source_sha256": "09cdc30a20c011d577ed5550879fad039a3ccd2f50ef7cbb4003365e916c05c4",
+      "pdf": "pdf/issue9382/9382-reopen-2020.pdf",
+      "pdf_sha256": "e1210c0fd949d6cddddafdfb0e74a5660e02c84321fe9bddcb70874d86f41e18",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9387/repro30.hwp",
+      "source_sha256": "8f68c36dcdff912d52ad256bd06482e38db6c906251c35c3fe4c2e127683fd82",
+      "pdf": "pdf/issue9387/repro30-2020.pdf",
+      "pdf_sha256": "aba8eedecfc7f0155a1c9bcaa4f41ef1e910798d6de6a2f97791dcb54b6f3067",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9387/repro30.hwpx",
+      "source_sha256": "c37209c3c3e68830c0855ad6d717e892180ca9694388d45ed879c63b8e914373",
+      "pdf": "pdf/issue9387/repro30-2020.pdf",
+      "pdf_sha256": "aba8eedecfc7f0155a1c9bcaa4f41ef1e910798d6de6a2f97791dcb54b6f3067",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9387/repro33.hwp",
+      "source_sha256": "426205d951358963513eeea044ae5822567b9ce4c88dcb202fff51add78a690a",
+      "pdf": "pdf/issue9387/repro33-2020.pdf",
+      "pdf_sha256": "683df1751e0c6325f1978a24e260b976bf89d8c2dc85f66bd1c20840268a8cc7",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue9387/repro33.hwpx",
+      "source_sha256": "c91a0e0670a4c97afbe53ff13d4536a7b03e6b76dba106a504f67ae391cdcca5",
+      "pdf": "pdf/issue9387/repro33-2020.pdf",
+      "pdf_sha256": "683df1751e0c6325f1978a24e260b976bf89d8c2dc85f66bd1c20840268a8cc7",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json"
+    },
+    {
+      "sample": "samples/issue10506/teacher-eval-survey-full40.hwp",
+      "source_sha256": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+      "pdf": "pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf",
+      "pdf_sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+      "pages": 40,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch16-20261222/print-terminal-pairs.json",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch16-20261222/cases/10507/native/silhouette.tsv",
+          "sha256": "e905d507a0a27af8d3b5d8181325b2131d6468f942360dc3cead39be2f9277a9"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch16-20261222/cases/10507/wasm/silhouette.tsv",
+          "sha256": "e694c3bc8ca305d651199ee2b8ac3630b02c56cd16556f83f1dcff63ea2d5225"
         }
       }
     }

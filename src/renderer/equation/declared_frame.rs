@@ -35,6 +35,13 @@ pub(super) fn retains_unpositioned_host_frame(equation: &Equation) -> bool {
         .is_some_and(|source| source.legacy_layout && source.signature == frame_signature(equation))
 }
 
+pub(super) fn has_unpositioned_source_frame(equation: &Equation) -> bool {
+    equation
+        .unpositioned_host_frame_seal
+        .as_ref()
+        .is_some_and(|source| source.signature == frame_signature(equation))
+}
+
 /// 원본 서명을 보존하고 수식 프레임의 조판 세대가 바뀐 구역을 반환한다.
 pub(crate) fn set_generation(
     document: &mut crate::model::document::Document,

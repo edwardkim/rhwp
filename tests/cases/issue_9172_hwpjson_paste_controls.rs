@@ -10,8 +10,8 @@
 //! `id`·`baseLine`·`sz` 는 모델 값을 기대값으로 두고 글자 겹치기·감추기는 저장본에 없어 다시 읽기로 본다.
 //! 각주·미주의 `instId` 는 모델에 없는 값이라 비교에서 뺀다.
 //! 수정 전 devel 은 첫 각주에서 `지원하지 않는 hwpjson control 종류: ci=1718493216` 으로 변환 전체가 실패했다.
-//! 메모(`%%me`)는 이 변경의 범위 밖이라 모델에서 메모 표시 두 개를 뺀 것으로 검사하고, 메모가 든 모델은
-//! 종전대로 오류가 나는지(스튜디오가 HTML 경로로 돌리는 조건) 따로 본다.
+//! 기존 개체 비교는 메모 표시 두 개를 뺀 원본으로 유지한다. 실제 메모가 든 전체 모델은
+//! 메모 작성자·본문·범위·번호 및 HWP/HWPX 재저장 후 유지 여부를 별도로 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::io::{Cursor, Read};
@@ -268,9 +268,92 @@ fn pasted_document_keeps_every_control_after_hwpx_save() {
     assert!(xml.contains("가나다복지관 운영규정 제12조 기준"));
 }
 
-/// 메모(`%%me`)는 이 변경의 범위 밖이다. 메모가 든 모델은 종전처럼 오류로 끝나야 스튜디오가 HTML 경로로 간다.
+/// 원래 메모의 본문·범위를 보존하고 대상 문서에서 새 번호를 발급한다.
 #[test]
-fn model_with_memo_still_reports_an_unsupported_field() {
-    let err = hwpjson_to_hwpx_parts(S14).unwrap_err().to_string();
-    assert!(err.contains("지원하지 않는 hwpjson"), "{err}");
+fn pasted_document_preserves_real_clipboard_memo() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    doc.paste_hwp_json_native(0, 0, 0, S14).unwrap();
+    fn check(doc: &HwpDocument) {
+        let memos: Vec<Value> = serde_json::from_str(&doc.get_memo_list_json()).unwrap();
+        assert_eq!(memos.len(), 1, "{memos:?}");
+        assert_eq!(memos[0]["author"], "tester");
+        assert_eq!(memos[0]["text"], "검토의견: 단가 재확인 필요");
+        assert!(memos[0]["endCharIdx"].as_u64() > memos[0]["startCharIdx"].as_u64());
+    }
+    check(&doc);
+    for bytes in [doc.export_hwp().unwrap(), doc.export_hwpx().unwrap()] {
+        check(&HwpDocument::new(&bytes).unwrap());
+    }
+}
+
+/// 한/글 2020 데스크톱의 실제 전체 선택·복사 CF_HTML과 같은 문서의 Hancom
+/// HWPX 저장본으로 양쪽·짝수·홀수 꼬리말을 검증한다. `foot.fo`는 각
+/// 적용 범위, subList 크기·정렬, 본문을 포함한다.
+#[test]
+fn authentic_clipboard_footers_survive_hwp_and_hwpx_reopen() {
+    let cases = [
+        (
+            include_str!("../fixtures/issue_9172/footer-0-clipboard-2020.html"),
+            include_bytes!("../../samples/issue9172/footer-0-hancom-2020.hwpx").as_slice(),
+            "BOTH",
+        ),
+        (
+            include_str!("../fixtures/issue_9172/footer-1-clipboard-2020.html"),
+            include_bytes!("../../samples/issue9172/footer-1-hancom-2020.hwpx").as_slice(),
+            "EVEN",
+        ),
+        (
+            include_str!("../fixtures/issue_9172/footer-2-clipboard-2020.html"),
+            include_bytes!("../../samples/issue9172/footer-2-hancom-2020.hwpx").as_slice(),
+            "ODD",
+        ),
+    ];
+    for (apply, (html, reference, page_type)) in cases.into_iter().enumerate() {
+        let model = html
+            .split_once("[data-hwpjson]")
+            .unwrap()
+            .1
+            .split_once("-->")
+            .unwrap()
+            .0
+            .trim();
+        let mut original_zip = zip::ZipArchive::new(Cursor::new(reference)).unwrap();
+        let mut original_xml = String::new();
+        original_zip
+            .by_name("Contents/section0.xml")
+            .unwrap()
+            .read_to_string(&mut original_xml)
+            .unwrap();
+        let parts = hwpjson_to_hwpx_parts(model).unwrap();
+        let expected = piece(&original_xml, "<hp:footer", "<hp:p ");
+        let actual = piece(&parts.section_xml, "<hp:footer", "<hp:p ");
+        assert_eq!(actual, expected, "{page_type} 꼬리말 속성 및 subList");
+        assert!(actual.contains(&format!("applyPageType=\"{page_type}\"")));
+        assert!(actual.contains("vertAlign=\"BOTTOM\""));
+        assert!(actual.contains("textWidth=\"42520\" textHeight=\"4252\""));
+
+        let source = HwpDocument::new(reference).unwrap();
+        let expected: Value = serde_json::from_str(
+            &source
+                .get_header_footer_native(0, false, apply as u8)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(expected["exists"], true);
+        assert_eq!(expected["text"], format!("FOOTER-9172-{apply}"));
+        let mut pasted = HwpDocument::create_empty();
+        pasted.create_blank_document().unwrap();
+        pasted.paste_hwp_json_native(0, 0, 0, model).unwrap();
+        for doc in [
+            HwpDocument::new(&pasted.export_hwp().unwrap()).unwrap(),
+            HwpDocument::new(&pasted.export_hwpx().unwrap()).unwrap(),
+            pasted,
+        ] {
+            let footer: Value =
+                serde_json::from_str(&doc.get_header_footer_native(0, false, apply as u8).unwrap())
+                    .unwrap();
+            assert_eq!(footer, expected, "{page_type} 꼬리말 저장·재열기");
+        }
+    }
 }

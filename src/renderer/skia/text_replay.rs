@@ -399,6 +399,7 @@ impl SkiaTextReplay<'_> {
                     (fs as f32, r as f32)
                 };
                 let pdf_bullet_font = std::cell::OnceCell::new();
+                let pdf_middle_dot_font = std::cell::OnceCell::new();
                 let has_ratio = style.has_horizontal_ratio();
                 let shaped_spans = if suppress_glyphs {
                     Vec::new()
@@ -633,10 +634,11 @@ impl SkiaTextReplay<'_> {
                                     == Some(&'\u{f09f}')
                             {
                                 if let Some(font) = pdf_bullet_font.get_or_init(|| {
-                                    super::pdf_fonts::semantic_bullet_font(
+                                    super::pdf_fonts::semantic_symbol_font(
                                         self.font_mgr,
                                         self.bundled_typefaces,
                                         font_size,
+                                        '•',
                                     )
                                 }) {
                                     let mut semantic_paint = Paint::default();
@@ -712,6 +714,32 @@ impl SkiaTextReplay<'_> {
                                     * crate::renderer::render_tree::MIDDLE_DOT_RADIUS_EM as f32,
                                 &dot_paint,
                             );
+                            // #10180: vector paint still owns the visible ink. Publish
+                            // the original Unicode character once in Direct PDF's text layer.
+                            if semantic_fill {
+                                if let Some(font) = pdf_middle_dot_font.get_or_init(|| {
+                                    super::pdf_fonts::semantic_symbol_font(
+                                        self.font_mgr,
+                                        self.bundled_typefaces,
+                                        font_size,
+                                        '·',
+                                    )
+                                }) {
+                                    let mut font = font.clone();
+                                    let width = font.measure_str("·", None).0;
+                                    if width > 0.0 && advance > 0.0 {
+                                        font.set_scale_x(advance / width);
+                                    }
+                                    let mut semantic_paint = Paint::default();
+                                    semantic_paint.set_alpha(0);
+                                    canvas.draw_str(
+                                        "·",
+                                        (char_x, y as f32),
+                                        &font,
+                                        &semantic_paint,
+                                    );
+                                }
+                            }
                             continue;
                         }
                         // [#6127] 한컴 합성 PUA 기호(사각 안 숫자 등) 평문 폴백 —

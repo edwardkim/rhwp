@@ -121,6 +121,7 @@ pub(crate) fn sources(source: &str, display: &str, style: &TextStyle) -> Option<
     if !source.chars().any(|ch| {
         advance_em(ch).is_some()
             || super::layout::is_ideographic_variation_selector(ch)
+            || ('\u{100000}'..='\u{10FFFD}').contains(&ch)
             || (ch == '•' && has_original_hft_bullet(style))
     }) || source.chars().count() != display.chars().count()
     {
@@ -138,7 +139,7 @@ pub(crate) fn ink(
     let sources = sources?;
     let source = *sources.get(index)?;
     let ratio = if style.ratio > 0.0 { style.ratio } else { 1.0 };
-    if super::layout::is_orphan_ideographic_variation_selector(sources, index) {
+    if super::layout::is_hancom_print_glyph_zero(sources, index) {
         // 한컴 2020 Print 156793376 3쪽 F7(Haansoft Batang) glyph 0, UPEM 1024.
         // 바깥 (154,9)..(870,725), 안쪽 (204,59)..(820,675). U+25A1의 폭과
         // 잉크를 빌리지 않고 선택자의 원래 위치에서 .notdef 윤곽만 그린다.

@@ -10,6 +10,8 @@
 /// 각 음절에 약 0.05em의 추가 전진을 사용하고 공백 폭은 유지한다.
 /// #10523 한컴 2020 Print 3쪽의 한양견명조 13pt 굵은 연구진 명단은
 /// 장평 100%·자간 0%에서 인접 한글 전진이 약 1.05em이다.
+/// #10515 교원능력평가 보고서 2쪽의 한양그래픽 15pt 굵은 목차에서도
+/// 한컴 2020 Print의 인접 한글 원점 간격은 20.95~21.11px(약 1.05em)이다.
 /// HFT 유형이나 CFF 형식만으로 다른 프로그램에 이 계약을 확장하지 않는다.
 pub fn is_verified_family(family: &str) -> bool {
     matches!(
@@ -31,6 +33,8 @@ pub fn is_verified_family(family: &str) -> bool {
             | "Tae Headline T Narrow"
             | "한양견명조"
             | "HY Gyeonmyeongjo"
+            | "한양그래픽"
+            | "HY Graphic"
     )
 }
 

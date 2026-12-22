@@ -5,6 +5,12 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/foreign_paste.rs",
+        "paste_foreign_document_native",
+        Exempt::DelegatesTo("paste_foreign_document_impl"),
+        "외부 문서 붙여넣기를 공통 함수에 위임한다. 공통 함수가 DocInfo 및 대상 구역 원본 스트림을 무효화한다.",
+    ),
+    (
         "commands/text_editing.rs",
         "delete_range_in_cell_by_path",
         Exempt::DelegatesTo("delete_cell_range_by_path"),
@@ -1092,6 +1098,30 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "add_bookmark_at_native",
         Exempt::DelegatesTo("bookmark_edited"),
         "보통 책갈피를 넣은 뒤 주소 공통 후처리에 맡긴다. 그 helper가 구역 raw_stream을 비우고 다시 조판한다(바탕쪽은 구역 정의도 옮긴다).",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "insert_index_mark_native",
+        Exempt::DelegatesTo("insert_index_mark_by_path_native"),
+        "본문 색인 삽입을 경로 공통 편집으로 위임한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "insert_index_mark_by_path_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "색인 삽입 뒤 공통 편집 후처리가 구역 raw_stream을 비우고 다시 조판한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "remove_index_mark_native",
+        Exempt::DelegatesTo("remove_index_mark_by_path_native"),
+        "본문 색인 삭제를 경로 공통 편집으로 위임한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "remove_index_mark_by_path_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "색인 삭제 뒤 공통 편집 후처리가 구역 raw_stream을 비우고 다시 조판한다.",
     ),
     (
         "queries/bookmark_query.rs",

@@ -42,6 +42,12 @@ hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_widt
 hwp5rb	docs1199/venue-register.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs1199/venue-register.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	endnote-01.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	2
+hwp5rb	flag-act-decree/flag-installation.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	4
+hwp5rb	flag-act-decree/flag-installation.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	2
+hwp5rb	flag-act-decree/flag-installation.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	6
+hwp5rb	flag-act-decree/flag-installation.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	3
+hwp5rb	flag-act-decree/flag-installation.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	flag-act-decree/flag-installation.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	float-stack-defer.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	48
 hwp5rb	footnote-01.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	2
 hwp5rb	hcar-001.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	89

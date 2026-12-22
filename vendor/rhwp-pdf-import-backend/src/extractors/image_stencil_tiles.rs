@@ -1,6 +1,7 @@
 //! Bake uninterrupted repeated stencil paints, never PDF text or table structure.
 use super::{
-    sample_buffer, ColorSpace, ImageData, PdfImage, PdfImageHandle, PdfImageSource, PixelFormat,
+    resolve_indexed_palette, sample_buffer, ColorSpace, ImageData, PdfImage, PdfImageHandle,
+    PdfImageSource, PixelFormat,
 };
 use crate::{error::Result, extractors::image_clip::ImageClip, geometry::Rect};
 
@@ -174,6 +175,156 @@ impl PdfImageHandle<'_> {
         );
         image.set_bbox(frame);
         image.set_matrix([frame.width, 0.0, 0.0, frame.height, frame.x, frame.y]);
+        image.interpolate = Some(false);
+        Ok(Some(image))
+    }
+}
+
+impl PdfImageHandle<'_> {
+    /// Cheap, exact adjacency check for independently encoded vertical strips.
+    /// Restrict to a common pixel grid and opaque axis-aligned Indexed RGB paint.
+    pub fn consecutive_indexed_strip(&self, next: &Self) -> bool {
+        [self, next].iter().all(|h| {
+            matches!(h.source, PdfImageSource::XObject(_))
+                && h.color_space == ColorSpace::Indexed
+                && h.indexed_base == Some(ColorSpace::DeviceRGB)
+                && h.bits_per_component == 8
+                && h.width > 0
+                && h.height > 0
+                && h.opacity == 1.0
+                && h.ctm.b == 0.0
+                && h.ctm.c == 0.0
+                && h.ctm.a.is_finite()
+                && h.ctm.a > 0.0
+                && h.ctm.d.is_finite()
+                && h.ctm.d > 0.0
+                && h.ctm.e.is_finite()
+                && h.ctm.f.is_finite()
+                && matches!(h.clip, ImageClip::Unbounded | ImageClip::Rectangle(_))
+        }) && std::ptr::eq(self.doc, next.doc)
+            && self.width == next.width
+            && self.ctm.a == next.ctm.a
+            && self.ctm.e == next.ctm.e
+            && f64::from(self.ctm.d) * f64::from(next.height)
+                == f64::from(next.ctm.d) * f64::from(self.height)
+            && (self.ctm.f == next.ctm.f + next.ctm.d || next.ctm.f == self.ctm.f + self.ctm.d)
+    }
+
+    /// Join only nonintervening, unmasked strips with the same original palette.
+    /// Decode exact rows without interpolation, resampling, or colour alteration.
+    pub fn decode_indexed_strips(run: &[Self], max_pixels: u64) -> Result<Option<PdfImage>> {
+        use crate::object::Object;
+        let Some(first) = run.first() else {
+            return Ok(None);
+        };
+        let Some(budget) = first.doc.import_budget() else {
+            return Ok(None);
+        };
+        if run.len() < 2
+            || !run
+                .windows(2)
+                .all(|pair| pair[0].consecutive_indexed_strip(&pair[1]))
+        {
+            return Ok(None);
+        }
+        let descending = run[0].ctm.f > run[1].ctm.f;
+        if !run
+            .windows(2)
+            .all(|pair| (pair[0].ctm.f > pair[1].ctm.f) == descending)
+        {
+            return Ok(None);
+        }
+        let Some(height) = run
+            .iter()
+            .try_fold(0u32, |height, h| height.checked_add(h.height))
+        else {
+            return Ok(None);
+        };
+        let pixels = u64::from(first.width) * u64::from(height);
+        if first.width > 16_384 || height > 16_384 || pixels > max_pixels.min(16_000_000) {
+            return Ok(None);
+        }
+        // Check the source dictionaries before allocating the combined raster.
+        let mut palette = None;
+        for h in run {
+            budget.check()?;
+            if h.clip.visible_bounds(h.bbox)? != Some(h.bbox) {
+                return Ok(None);
+            }
+            let PdfImageSource::XObject(reference) = h.source else {
+                return Ok(None);
+            };
+            let obj = h.doc.load_object(reference)?;
+            let Some(dict) = obj.as_dict() else {
+                return Ok(None);
+            };
+            if ["Mask", "SMask", "Matte", "Decode"]
+                .iter()
+                .any(|key| dict.contains_key(*key))
+                || ["ImageMask", "Interpolate"].iter().any(|key| {
+                    dict.get(*key)
+                        .is_some_and(|v| !matches!(v, Object::Boolean(false) | Object::Null))
+                })
+            {
+                return Ok(None);
+            }
+            let Some(cs) = dict.get("ColorSpace") else {
+                return Ok(None);
+            };
+            let Some(resolved) = resolve_indexed_palette(Some(h.doc), cs)? else {
+                return Ok(None);
+            };
+            if resolved.base_fmt != PixelFormat::RGB
+                || resolved.base_profile.is_some()
+                || !resolved.retains_source_samples
+            {
+                return Ok(None);
+            }
+            if palette.as_ref().is_some_and(|p| p != &resolved.palette) {
+                return Ok(None);
+            }
+            palette = Some(resolved.palette);
+        }
+        let mut output = sample_buffer(pixels as usize * 3, Some(budget))?;
+        for index in 0..run.len() {
+            budget.check()?;
+            let h = &run[if descending {
+                index
+            } else {
+                run.len() - 1 - index
+            }];
+            let tile = h.decode()?;
+            let ImageData::Raw {
+                pixels,
+                format: PixelFormat::RGB,
+            } = tile.data()
+            else {
+                return Ok(None);
+            };
+            if tile.width() != h.width
+                || tile.height() != h.height
+                || pixels.len() != h.width as usize * h.height as usize * 3
+            {
+                return Ok(None);
+            }
+            output.extend_from_slice(pixels);
+        }
+        let bottom = run.first().unwrap().ctm.f.min(run.last().unwrap().ctm.f);
+        let top = (run.first().unwrap().ctm.f + run.first().unwrap().ctm.d)
+            .max(run.last().unwrap().ctm.f + run.last().unwrap().ctm.d);
+        let bounds = Rect::new(first.ctm.e, bottom, first.ctm.a, top - bottom);
+        let mut image = PdfImage::new(
+            first.width,
+            height,
+            ColorSpace::DeviceRGB,
+            8,
+            ImageData::Raw {
+                pixels: output,
+                format: PixelFormat::RGB,
+            },
+        );
+        image.set_bbox(bounds);
+        image.set_matrix([bounds.width, 0.0, 0.0, bounds.height, bounds.x, bounds.y]);
         image.interpolate = Some(false);
         Ok(Some(image))
     }

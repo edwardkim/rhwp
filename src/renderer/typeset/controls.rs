@@ -562,6 +562,13 @@ pub(super) fn reconcile_tac_height(
 
     let capped_bottom =
         tac_reconcile::capped_bottom(para_idx, snapped_base, cap, st.tac_height_page());
+    // 재조판한 개체 전용 문단은 표의 확정 끝 뒤에 별도 그림 줄도 수용한다.
+    // 표의 metadata 끝만으로 상한을 정하면 이미 소비한 그림 줄을 회수한다.
+    let capped_bottom = if crate::renderer::para_has_composed_object_rows(para) {
+        capped_bottom.max(snapped_base + cap)
+    } else {
+        capped_bottom
+    };
     st.commit_tac_capped_bottom(capped_bottom);
 }
 

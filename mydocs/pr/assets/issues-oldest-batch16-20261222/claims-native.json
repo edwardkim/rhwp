@@ -1,0 +1,280 @@
+[
+  {
+    "key": "9094",
+    "backend": "native",
+    "pages": 30,
+    "minimum": 98.49,
+    "minimum_page": 18,
+    "tsv_sha256": "6e4e1aafaed39f1f7d79e2224159859c3b524d6556fc7ab58c37bd9d85416fe8",
+    "representative_pages": [
+      7,
+      17,
+      18,
+      30
+    ],
+    "review_files": [
+      "review_007.png",
+      "review_017.png",
+      "review_018.png",
+      "review_030.png"
+    ]
+  },
+  {
+    "key": "9275",
+    "backend": "native",
+    "pages": 9,
+    "minimum": 99.78,
+    "minimum_page": 9,
+    "tsv_sha256": "a60d85724a8445a29f0886a4742e5fdc9e20f4dcbede5cb67c67c0589b5f00e2",
+    "representative_pages": [
+      1,
+      2,
+      9
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png",
+      "review_009.png"
+    ]
+  },
+  {
+    "key": "9312-zone",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1
+    ],
+    "review_files": [
+      "review_001.png"
+    ]
+  },
+  {
+    "key": "9312-tac",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1
+    ],
+    "review_files": [
+      "review_001.png"
+    ]
+  },
+  {
+    "key": "9312-gap",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1
+    ],
+    "review_files": [
+      "review_001.png"
+    ]
+  },
+  {
+    "key": "9312-space",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1
+    ],
+    "review_files": [
+      "review_001.png"
+    ]
+  },
+  {
+    "key": "9320",
+    "backend": "native",
+    "pages": 1,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "representative_pages": [
+      1
+    ],
+    "review_files": [
+      "review_001.png"
+    ]
+  },
+  {
+    "key": "9356",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1,
+      2
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png"
+    ]
+  },
+  {
+    "key": "9357-after-top",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1,
+      2
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png"
+    ]
+  },
+  {
+    "key": "9357-page-end",
+    "backend": "native",
+    "pages": 3,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "representative_pages": [
+      1,
+      2,
+      3
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png",
+      "review_003.png"
+    ]
+  },
+  {
+    "key": "9382",
+    "backend": "native",
+    "pages": 4,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+    "representative_pages": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png",
+      "review_003.png",
+      "review_004.png"
+    ]
+  },
+  {
+    "key": "9387-repro30-hwp",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1,
+      2
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png"
+    ]
+  },
+  {
+    "key": "9387-repro30-hwpx",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1,
+      2
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png"
+    ]
+  },
+  {
+    "key": "9387-repro33-hwp",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1,
+      2
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png"
+    ]
+  },
+  {
+    "key": "9387-repro33-hwpx",
+    "backend": "native",
+    "pages": 2,
+    "minimum": 100.0,
+    "minimum_page": 1,
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "representative_pages": [
+      1,
+      2
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png"
+    ]
+  },
+  {
+    "key": "10507",
+    "backend": "native",
+    "pages": 40,
+    "minimum": 98.8,
+    "minimum_page": 12,
+    "tsv_sha256": "e905d507a0a27af8d3b5d8181325b2131d6468f942360dc3cead39be2f9277a9",
+    "representative_pages": [
+      2,
+      12,
+      38
+    ],
+    "review_files": [
+      "review_002.png",
+      "review_012.png",
+      "review_038.png"
+    ]
+  },
+  {
+    "key": "10544",
+    "backend": "native",
+    "pages": 3,
+    "minimum": 99.76,
+    "minimum_page": 1,
+    "tsv_sha256": "c20fb73a30fae501433469318b160735f1e58ff7e27b2a00dc81533d0595abad",
+    "representative_pages": [
+      1,
+      2,
+      3
+    ],
+    "review_files": [
+      "review_001.png",
+      "review_002.png",
+      "review_003.png"
+    ]
+  }
+]

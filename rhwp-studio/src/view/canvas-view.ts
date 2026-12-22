@@ -88,9 +88,10 @@ function isDocumentIndex(value: unknown): value is number {
 }
 
 function readBodyParagraphAddress(value: unknown): BodyParagraphAddress | undefined {
-  const { sectionIndex, paragraphIndex } = (value ?? {}) as Partial<BodyParagraphAddress>;
+  const { sectionIndex, paragraphIndex, restructuredCount } = (value ?? {}) as Partial<BodyParagraphAddress>;
   if (isDocumentIndex(sectionIndex) && isDocumentIndex(paragraphIndex)) {
-    return { sectionIndex, paragraphIndex };
+    if (restructuredCount === undefined) return { sectionIndex, paragraphIndex };
+    if (restructuredCount === 1 || restructuredCount === 2) return { sectionIndex, paragraphIndex, restructuredCount };
   }
   return undefined;
 }
@@ -549,6 +550,7 @@ export class CanvasView {
     }
     for (const payload of pages) this.refreshInvalidatedPage(payload, !!changed);
     this.scheduleTextEditRefreshFrame();
+    if (this.textEditRefreshRafId === null) this.eventBus.emit('document-activity-completed');
   }
 
   private async selectMutationRevision(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<PreparedRevision | null> {
@@ -632,7 +634,8 @@ export class CanvasView {
     // 본문 편집 또는 단일 text-edit만 쪽 세대로 좁힌다.
     const queuedPages = this.pendingPageMutationRefreshes?.length ?? 0;
     const checkScreen = !!this.screenRevision && (
-      (this.fullMutationRefreshPending && !!paragraph) || queuedPages > 1
+      // 문단 나누기·합치기는 글꼴 준비만 줄이고 화면은 종전처럼 모두 다시 그린다.
+      (this.fullMutationRefreshPending && !!paragraph && paragraph.restructuredCount === undefined) || queuedPages > 1
       || (editedPage !== null && queuedPages === 1)
     );
     // invalidateDocumentRevision이 이미지 보정 작업을 취소하기 전에 확인한다.
@@ -2364,6 +2367,7 @@ export class CanvasView {
       for (const [pendingPageIndex, pendingContext] of pending) {
         this.refreshInvalidatedPageNow(pendingPageIndex, pendingContext);
       }
+      this.eventBus.emit('document-activity-completed');
     });
   }
 
@@ -2690,6 +2694,13 @@ export class CanvasView {
       this.viewportManager.setScrollTop(this.virtualScroll.getPageOffset(pageIndex));
     }
     return true;
+  }
+
+  /** 현재 편집이 요청한 조판·글꼴 준비·가시 쪽 갱신이 아직 끝나지 않았다. */
+  get hasPendingDocumentRefresh(): boolean {
+    return this.rendererSelectionPending || this.fullMutationRefreshPending
+      || this.pendingPageMutationRefreshes.length > 0
+      || (!document.hidden && (this.pendingTextEditRefreshes.size > 0 || this.textEditRefreshRafId !== null));
   }
 
   getRenderBackend(): RenderBackend {

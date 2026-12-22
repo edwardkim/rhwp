@@ -44,6 +44,18 @@ pub(crate) fn select_native_programs(document: &Document, styles: &mut ResolvedS
                 .font_faces
                 .get(lang)
                 .and_then(|faces| faces.get(font_id as usize));
+            // HWP3의 독립 Print에서 별도로 선언한 반각 영문 원본(명조·고딕·산세리프)은
+            // 한글 슬롯의 좁은 ASCII 구두점보다 영문 원본의 반각을 쓴다.
+            if source_format == SourceFormat::Hwp3
+                && lang == 1
+                && face.is_some_and(|font| fixed_ascii_face(Some(font.name.as_str())))
+                && document.doc_info.font_faces[0]
+                    .get(shape.font_ids[0] as usize)
+                    .zip(face)
+                    .is_some_and(|(hangul, latin)| hangul.name != latin.name)
+            {
+                style.ascii_punct_latin_slot = true;
+            }
             // HWP3 글꼴 목록에는 유형이 없다. 확인된 원본 HFT 이름만
             // HFT의 굵기 전진 계약에 연결한다.
             if source_format == SourceFormat::Hwp3

@@ -49,6 +49,7 @@ use super::HwpxError;
 
 /// section*.xml을 파싱하여 Section 모델로 변환한다.
 pub fn parse_hwpx_section(xml: &str) -> Result<Section, HwpxError> {
+    let xml = &*super::namespaces::canonicalize_prefixes(xml);
     // A section fragment without secPr opens at Hancom's default A4 page
     // geometry. Explicit section attributes continue to replace the fallback.
     let mut section = Section {
@@ -304,6 +305,7 @@ fn push_master_page_id_ref(e: &quick_xml::events::BytesStart, refs: &mut Vec<Str
 
 /// masterpage*.xml을 파싱하여 기존 HWP 바탕쪽 모델로 변환한다.
 pub fn parse_hwpx_master_page(xml: &str) -> Result<MasterPage, HwpxError> {
+    let xml = &*super::namespaces::canonicalize_prefixes(xml);
     let mut master_page = MasterPage::default();
     let mut reader = Reader::from_str(xml);
     let mut buf = Vec::new();
@@ -3159,6 +3161,7 @@ fn parse_table_cell(
                         // subList: vertAlign + textDirection 속성 파싱
                         for attr in ce.attributes().flatten() {
                             match attr.key.as_ref().as_bytes() {
+                                b"metatag" => cell.sub_list_metatag = Some(attr_str(&attr)),
                                 b"vertAlign" => {
                                     cell.vertical_align = match attr_str(&attr).as_str() {
                                         "CENTER" => VerticalAlign::Center,
@@ -3219,6 +3222,13 @@ fn parse_table_cell(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"subList" => {
+                        cell.sub_list_metatag = ce
+                            .attributes()
+                            .flatten()
+                            .find(|attr| attr.key.as_ref().as_bytes() == b"metatag")
+                            .map(|attr| attr_str(&attr));
+                    }
                     b"cellAddr" => {
                         for attr in ce.attributes().flatten() {
                             match attr.key.as_ref().as_bytes() {
@@ -3999,6 +4009,7 @@ fn parse_object_element_attrs(
                 };
             }
             b"instid" => ids.instid = parse_u32(&attr),
+            b"href" if !attr.value.is_empty() => shape_attr.href = Some(attr_str(&attr)),
             b"groupLevel" => shape_attr.group_level = attr_str(&attr).parse().unwrap_or(0),
             b"ratio" => ids.round_rate = parse_u8(&attr).min(100),
             // [Task #1379] numberingType (캡션 번호 범주) 보존 — exam_kor 등 광범위 사용.
@@ -4979,8 +4990,13 @@ fn parse_shape_object(
                         border_line = parse_line_shape_attr(ce);
                     }
                     b"drawText" => {
-                        let mut tb = TextBox::default();
-                        tb.max_width = common.width;
+                        let mut tb = TextBox {
+                            max_width: common.width,
+                            editable: ce.attributes().flatten().any(|attr| {
+                                attr.key.as_ref().as_bytes() == b"editable" && parse_bool(&attr)
+                            }),
+                            ..Default::default()
+                        };
                         // `<hp:drawText/>` 는 글이 없는 빈 글상자다 — 자식만 건너뛰고
                         // 글상자 자체는 남긴다(도형의 HWP5 저장 종류가 바뀌지 않도록).
                         if !self_closing {
@@ -7835,9 +7851,7 @@ fn parse_hp_ole_element(
     // 원문 id=0을 instance_id로 다시 써서 라운드트립을 깨뜨린다.
     let mut id_attr: Option<u32> = None;
     let mut saw_instid = false;
-    // [#5716] hp:ole 자신의 groupLevel — shape_attr 는 자식 파싱 단계에서 만들어지므로
-    // 지역에 받아 두었다가 채운다.
-    let mut group_level: u16 = 0;
+    let mut shape_attr = ShapeComponentAttr::default();
 
     for attr in e.attributes().flatten() {
         match attr.key.as_ref().as_bytes() {
@@ -7899,7 +7913,8 @@ fn parse_hp_ole_element(
             b"dropcapstyle" => common.drop_cap_style = parse_ole_drop_cap_style(&attr),
             // [#5716] groupLevel — 종전 미파싱으로 그룹 멤버 OLE 의 중첩 레벨이
             // 왕복 시 0 으로 유실됐다(직렬화기 하드코딩도 같은 이슈에서 제거).
-            b"groupLevel" => group_level = attr_str(&attr).parse().unwrap_or(0),
+            b"groupLevel" => shape_attr.group_level = attr_str(&attr).parse().unwrap_or(0),
+            b"href" if !attr.value.is_empty() => shape_attr.href = Some(attr_str(&attr)),
             _ => {}
         }
     }
@@ -7911,10 +7926,6 @@ fn parse_hp_ole_element(
     }
 
     let mut extent: Option<(i32, i32)> = None;
-    let mut shape_attr = ShapeComponentAttr {
-        group_level,
-        ..Default::default()
-    };
     let mut caption: Option<crate::model::shape::Caption> = None;
     let mut line_shape: Option<crate::model::style::ShapeBorderLine> = None;
     parse_common_shape_children(

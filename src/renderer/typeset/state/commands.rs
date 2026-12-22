@@ -1065,6 +1065,9 @@ impl TypesetState {
         // 표 띠 교정 바닥과 저장 줄 없는 어울림 상자는 앞 존의 단 흐름 좌표다. 새 존은 흐름
         // 높이를 0 에서 다시 세므로 물려받으면 새 존 첫 문단이 앞 존 표 높이만큼 밀린다.
         self.data.ladder_band_floor = 0.0;
+        // 문단 기준 자리차지 개체의 밴드도 이전 단의 흐름 원점을 사용한다.
+        // 새 다단 영역은 그 높이를 이미 세로 원점에 포함했다 (#9312).
+        self.data.visible_float_exclusions.clear();
         let page = self.data.pages.len();
         self.data
             .unstored_square_boxes

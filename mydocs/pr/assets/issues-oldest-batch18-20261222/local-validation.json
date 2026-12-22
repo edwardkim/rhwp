@@ -1,0 +1,57 @@
+{
+  "base": "c89c19eca75fbce342af8e1dc09292ddfe863c9c",
+  "tested_product_head": "de71d8bfad",
+  "checks": {
+    "clippy-native": {
+      "exit": 0,
+      "log_sha256": "c0d5c470567b6ee8efca5dc86bffb4f8577b715e9059b5f9b0eb9fe3da30799e"
+    },
+    "clippy-wasm": {
+      "exit": 0,
+      "log_sha256": "89cc81eb68124aa09b38b6063b9aced12116e7573ae14bbd02f5879b1f962484"
+    },
+    "clippy-workspace-build": {
+      "exit": 0,
+      "log_sha256": "c8888860c7c35c2c417c0e9f0bb71519f19a002ff97d02209448aa45710d60c1"
+    },
+    "clippy-workspace-clippy": {
+      "exit": 0,
+      "log_sha256": "4e22ae6ab9f44be672783c6c6c45a632636198955fab2dc66189c4c0ecd83284"
+    },
+    "fresh-wasm": {
+      "exit": 0,
+      "log_sha256": "f445028c28445a0e32698a8aec45afbc855ab3e769ceea6c05330809649fbc8d"
+    },
+    "focused-nextest": {
+      "exit": 0,
+      "log_sha256": "2b9b2c47bbff01838e86449abe727d83433cd886b5044a28c4241a7625a77562"
+    },
+    "studio-unit": {
+      "exit": 0,
+      "log_sha256": "c2a8bf50a5cb56e9b7dc953b6339b3211b948794e5bc26f6ca88d71a49327ccc"
+    },
+    "studio-build": {
+      "exit": 0,
+      "log_sha256": "ae3feb4bb070ff8fa65cac1693928f06830c9e0d61c401742119299b5364bd74"
+    },
+    "studio-footer-e2e": {
+      "exit": 0,
+      "log_sha256": "7d77de744da5be0ae5a3d4dd3f948118e085ad544dede000e9a9c303c6b661e2"
+    },
+    "studio-10646-e2e": {
+      "exit": 0,
+      "log_sha256": "a072595a9f373cd019de9082f7eaa493f74faca63c0a67e91e2faf0f1b1ffd53"
+    },
+    "final-full-nextest": {
+      "exit": 0,
+      "log_sha256": "d1bd1b16681004e73e81b428c267d88faec80f60f2f5238dbfa5fe04da1b3693",
+      "tests": 15843,
+      "passed": 15843,
+      "failed": 0,
+      "skipped": 43,
+      "elapsed_test_seconds": 469.118,
+      "environment": "macOS sandbox-exec denies user and installed shared fonts, fontconfig OS defaults and repo open-source fonts; RHWP_FONT_PATH unset",
+      "command": "cargo nextest run --locked --cargo-profile release-test --tests --test-threads 8 --no-fail-fast"
+    }
+  }
+}

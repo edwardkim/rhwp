@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { prepareDeclaredLocalPrograms, declaredOpenTypeProgram } from '../src/core/declared-font-environment.ts';
+import { prepareDeclaredLocalPrograms, declaredOpenTypeProgram, prepareDeclaredOtfPrograms, invalidateDeclaredOtfPrograms, clearDeclaredLocalPrograms } from '../src/core/declared-font-environment.ts';
 import { getDetectedOSFonts, registerLoadedLocalFontFace, clearLoadedLocalFontFaces } from '../src/core/font-loader.ts';
 import { fontFamilyCandidatesForDisplay } from '../src/core/font-substitution.ts';
 import { clearStoredLocalFonts, detectLocalFonts, loadStoredLocalFonts, resetLocalFontsForTests } from '../src/core/local-fonts.ts';
@@ -106,7 +106,7 @@ test('승인된 SFNT의 같은 glyph 프로그램을 정규화한 뒤 선언 환
   }
   const values = {
     FontFace: ValidatedFace,
-    document: { fonts: { add(face: ValidatedFace) { supplied.push(face); } } },
+    document: { fonts: { add(face: ValidatedFace) { supplied.push(face); }, delete() {} } },
     queryLocalFonts: async () => [{
       family: 'RHWP Bitmap SVG Glyph Smoke', fullName: 'RHWP Bitmap SVG Glyph Smoke Regular',
       postscriptName: 'RHWPBitmapSvgGlyphSmoke-Regular', style: 'Regular',
@@ -133,6 +133,28 @@ test('승인된 SFNT의 같은 glyph 프로그램을 정규화한 뒤 선언 환
     );
     assert.equal(declaredOpenTypeProgram('Missing Original, RHWPBitmapSvgGlyphSmoke-Regular', true), null,
       '뒤의 표시 프로그램을 원본 TrueType으로 승격하지 않는다');
+    let requests = [{ family: 'RHWPBitmapSvgGlyphSmoke-Regular', source_ttf: true, bold: false, italic: false }];
+    const suppliedPrograms: Array<Array<Uint8Array | Uint8Array[] | null>> = [];
+    const owner = {
+      getNativeOtfFontRequests: () => JSON.stringify(requests),
+      prepareNativeOtfFonts: (supply: (request: string) => Uint8Array | Uint8Array[] | null) => {
+        suppliedPrograms.push(requests.map(request => supply(JSON.stringify(request))));
+        return true;
+      },
+    };
+    prepareDeclaredOtfPrograms(owner, 1);
+    prepareDeclaredOtfPrograms(owner, 1);
+    assert.equal(suppliedPrograms.length, 1, '동일 글꼴 요청의 반복 편집은 WASM 공급을 되풀이하지 않는다');
+    assert.deepEqual(suppliedPrograms[0][0], new Uint8Array(provider.source));
+    requests = [...requests, { ...requests[0], bold: true }];
+    prepareDeclaredOtfPrograms(owner, 1);
+    assert.equal(suppliedPrograms.length, 2, '새 굵은체 요청은 다시 공급한다');
+    assert.equal(suppliedPrograms[1].length, 2);
+    prepareDeclaredOtfPrograms(owner, 2);
+    assert.equal(suppliedPrograms.length, 3, '글꼴 세대 변경도 다시 공급한다');
+    invalidateDeclaredOtfPrograms(owner);
+    prepareDeclaredOtfPrograms(owner, 2);
+    assert.equal(suppliedPrograms.length, 4, '호스트 공급 전환이나 초기화 뒤에는 공급을 복원한다');
     assert.ok(supplied.every(face => face.source === provider.source), '선택과 표시 별칭은 같은 바이트를 소비한다');
     const normalized = new DataView(provider.source);
     for (const tag of [0x676c7966, 0x686d7478]) { // glyf, hmtx
@@ -145,6 +167,10 @@ test('승인된 SFNT의 같은 glyph 프로그램을 정규화한 뒤 선언 환
       const length = source.getUint32(sourceRecord! + 12, false);
       assert.deepEqual(new Uint8Array(provider.source, targetOffset, length), new Uint8Array(original, sourceOffset, length), '원본 윤곽·전진폭은 정규화로 바뀌지 않는다');
     }
+    clearDeclaredLocalPrograms();
+    prepareDeclaredOtfPrograms(owner, 2);
+    assert.equal(suppliedPrograms.length, 5, '요청과 세대가 같아도 실제 프로그램 공급이 사라지면 갱신한다');
+    assert.deepEqual(suppliedPrograms[4], [null, null]);
   } finally {
     resetLocalFontsForTests();
     for (const key of keys) {

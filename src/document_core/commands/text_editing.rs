@@ -2231,6 +2231,12 @@ impl DocumentCore {
             )));
         }
 
+        let char_offset = if count == 0 {
+            char_offset
+        } else {
+            section.paragraphs[para_idx].body_text_deletion_start(char_offset)
+        };
+
         // 텍스트 삭제
         let apply_delete = |para: &mut Paragraph| {
             if preserve_memos {
@@ -2363,7 +2369,43 @@ impl DocumentCore {
     ) {
         use crate::renderer::composer::{recalculate_section_vpos_with_start, SectionReflowStart};
 
+        // 외톨이줄 방지로 함께 넘어간 저장 줄은 폭·줄 경계·높이가 그대로인
+        // 글자 교체에서 쪽 원점을 잃지 않아야 한다. 바뀐 조판은 별도로 재계산한다.
+        let owner = &self.document.sections[section_idx].paragraphs[para_idx];
+        let saved_widow_rows = (owner.controls.is_empty()
+            && self
+                .styles
+                .para_styles
+                .get(owner.para_shape_id as usize)
+                .is_some_and(|style| style.widow_orphan)
+            && owner
+                .line_segs
+                .windows(2)
+                .any(|rows| rows[0].vertical_pos > 0 && rows[1].vertical_pos == 0))
+        .then(|| owner.line_segs.clone());
         self.reflow_paragraph(section_idx, para_idx);
+        if let Some(saved) = saved_widow_rows {
+            let current = &mut self.document.sections[section_idx].paragraphs[para_idx].line_segs;
+            if saved.len() == current.len()
+                && saved.iter().zip(current.iter()).all(|(old, new)| {
+                    old.text_start == new.text_start
+                        && old.line_height == new.line_height
+                        && old.text_height == new.text_height
+                        && old.baseline_distance == new.baseline_distance
+                        && old.line_spacing == new.line_spacing
+                        && old.column_start == new.column_start
+                        && old.segment_width == new.segment_width
+                })
+            {
+                for (old, new) in saved.iter().zip(current.iter_mut()) {
+                    new.vertical_pos = old.vertical_pos;
+                    new.tag = (old.tag & !crate::model::paragraph::LineSeg::TAG_AUTO_HYPHENATION)
+                        | (new.tag & crate::model::paragraph::LineSeg::TAG_AUTO_HYPHENATION);
+                }
+                // 마지막 실제 저장 흐름 원점 역시 그대로이므로 뒤 문단을 밀 이유가 없다.
+                return;
+            }
+        }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
         recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
@@ -4176,6 +4218,9 @@ impl DocumentCore {
                 return Self::cell_metrics_for_control(control, cell_idx);
             }
             para = match control {
+                Control::Table(t) if cell_idx == super::super::TABLE_CAPTION_CELL_SENTINEL => {
+                    t.caption.as_ref()?.paragraphs.get(cell_para_idx)?
+                }
                 Control::Table(t) => t.cells.get(cell_idx)?.paragraphs.get(cell_para_idx)?,
                 Control::Shape(s) => super::super::helpers::get_textbox_at(s, cell_idx)?
                     .paragraphs
@@ -6809,11 +6854,32 @@ impl DocumentCore {
 
     // ─── Phase 2 Native: 커서/히트 테스트 API ────────────────────
 
-    /// 문단이 포함된 글로벌 페이지 번호 목록을 반환한다.
-    pub(crate) fn find_pages_for_paragraph(
+    /// 문단이 포함된 문서 전체 기준 페이지 번호(0부터 시작)를 반환한다.
+    /// 커서·검색에 필요한 내용 없는 자리 항목도 포함하며 조판 결과만 읽는다.
+    pub fn find_pages_for_paragraph(
         &self,
         section_idx: usize,
         para_idx: usize,
+    ) -> Result<Vec<u32>, HwpError> {
+        self.find_paragraph_pages(section_idx, para_idx, false)
+    }
+
+    /// 문단의 내용이 배치된 문서 전체 기준 페이지 번호(0부터 시작)를 반환한다.
+    /// 조판 경계의 0줄·0행 자리 항목을 제외하며 문서 상태는 변경하지 않는다.
+    /// 기존 커서와 검색용 조회에는 영향을 주지 않는다.
+    pub fn find_content_pages_for_paragraph(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+    ) -> Result<Vec<u32>, HwpError> {
+        self.find_paragraph_pages(section_idx, para_idx, true)
+    }
+
+    fn find_paragraph_pages(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        content_only: bool,
     ) -> Result<Vec<u32>, HwpError> {
         if section_idx >= self.pagination.len() {
             return Err(HwpError::RenderError(format!(
@@ -6836,15 +6902,20 @@ impl DocumentCore {
                                 } => Some(*para_index),
                                 crate::renderer::pagination::PageItem::PartialParagraph {
                                     para_index,
-                                    ..
-                                } => Some(*para_index),
+                                    start_line,
+                                    end_line,
+                                } => {
+                                    (!content_only || end_line > start_line).then_some(*para_index)
+                                }
                                 crate::renderer::pagination::PageItem::Table {
                                     para_index, ..
                                 } => Some(*para_index),
                                 crate::renderer::pagination::PageItem::PartialTable {
                                     para_index,
+                                    start_row,
+                                    end_row,
                                     ..
-                                } => Some(*para_index),
+                                } => (!content_only || end_row > start_row).then_some(*para_index),
                                 crate::renderer::pagination::PageItem::Shape {
                                     para_index, ..
                                 } => Some(*para_index),
@@ -6873,9 +6944,11 @@ impl DocumentCore {
                     for wp in &pr.wrap_around_paras {
                         if wp.para_index == para_idx {
                             // 표 호스트 문단의 페이지에서 렌더링됨
-                            if let Ok(table_pages) =
-                                self.find_pages_for_paragraph(section_idx, wp.table_para_index)
-                            {
+                            if let Ok(table_pages) = self.find_paragraph_pages(
+                                section_idx,
+                                wp.table_para_index,
+                                content_only,
+                            ) {
                                 return Ok(table_pages);
                             }
                         }
@@ -7975,6 +8048,7 @@ impl DocumentCore {
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
     use crate::document_core::helpers::removed_para_meta_of;
     use crate::model::paragraph::{CharShapeRef, ColumnBreakType, NumberingRestart};

@@ -127,6 +127,19 @@ result.bodyVsCellCmp = sign(cmp(bodyPos(3, 0), innerPos(0, 2, 0, 0)));
 result.antisymmetry = sign(cmp(aAnchor, aFocus)) === -sign(cmp(aFocus, aAnchor));
 result.reflexivity = sign(cmp(aAnchor, { ...aAnchor })) === 0;
 
+// 각 구역에서 표 경로와 문단 번호는 다시 시작한다.
+result.sectionOrder = [
+  [flatCellPos(0, 0), flatCellPos(0, 0)],
+  [innerPos(0, 2, 0, 0), innerPos(0, 2, 0, 0)],
+  [innerPos(1, 3, 2, 5), innerPos(0, 2, 0, 0)],
+  [bodyPos(5, 0), flatCellPos(0, 0)],
+  [flatCellPos(0, 0), bodyPos(0, 0)],
+  [bodyPos(5, 0), bodyPos(0, 0)],
+].map(([first, position]) => {
+  const second = { ...position, sectionIndex: 1 };
+  return [sign(cmp(first, second)), sign(cmp(second, first))];
+});
+
 process.stdout.write('###' + JSON.stringify(result) + '###');
 `);
 
@@ -159,7 +172,12 @@ const observed = JSON.parse(captured[1]) as {
   bodyVsCellCmp: number;
   antisymmetry: boolean;
   reflexivity: boolean;
+  sectionOrder: number[][];
 };
+
+test('구역 순서가 셀 경로와 본문 문단 번호보다 우선한다', () => {
+  for (const pair of observed.sectionOrder) assert.deepEqual(pair, [-1, 1]);
+});
 
 test('중첩 안쪽 셀의 문단 0 끝 → 문단 1 시작 선택이 뒤바뀌지 않는다 (데이터 손실 방지)', () => {
   assert.equal(

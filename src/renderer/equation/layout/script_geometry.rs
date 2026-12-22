@@ -6,6 +6,41 @@ use super::{is_integral_symbol, EqLayout, EqNode, LayoutBox, LayoutKind};
 const SUPERSCRIPT_SHIFT_UP: f64 = 0.363;
 const SUPERSCRIPT_BOTTOM_MIN: f64 = 0.108;
 
+/// 같은 방향으로 이어진 첨자의 첫 글줄과 추가 깊이. 분수나 다줄을
+/// 일반 글줄로 취급하지 않고 실제 첨자 트리의 기준선만 연결한다.
+fn script_chain(value: &LayoutBox, upper: bool) -> Option<(&LayoutBox, usize)> {
+    use super::super::logical_font_frame::font_line;
+    let (base, child) = match &value.kind {
+        LayoutKind::Superscript { base, sup } if upper => (base, sup),
+        LayoutKind::Subscript { base, sub } if !upper => (base, sub),
+        LayoutKind::Row(items) if items.len() == 1 => return script_chain(&items[0], upper),
+        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+            return script_chain(body, upper);
+        }
+        _ => return font_line(value, value.font_size).then_some((value, 0)),
+    };
+    if !font_line(base, value.font_size) {
+        return None;
+    }
+    let (_, depth) = script_chain(child, upper)?;
+    Some((base, depth + 1))
+}
+
+fn last_subscript_baseline(value: &LayoutBox) -> Option<f64> {
+    match &value.kind {
+        LayoutKind::Subscript { sub, .. } => {
+            Some(sub.y + last_subscript_baseline(sub).unwrap_or(sub.baseline))
+        }
+        LayoutKind::Paren { body, .. }
+        | LayoutKind::Color { body, .. }
+        | LayoutKind::FontStyle { body, .. } => Some(body.y + last_subscript_baseline(body)?),
+        LayoutKind::Row(items) if items.len() == 1 => {
+            Some(items[0].y + last_subscript_baseline(&items[0])?)
+        }
+        _ => None,
+    }
+}
+
 /// 한컴의 Latin 대문자 뒤 위첨자는 정체/이탤릭 모두 0.15em을 예약한다.
 /// 명시 공백 또는 닫는 구분자 뒤에는 이 문자 전진을 중복 추가하지 않는다.
 fn ends_with_uppercase_letter(node: &EqNode) -> bool {
@@ -50,7 +85,8 @@ impl EqLayout {
         sup: &LayoutBox,
         fs: f64,
     ) -> f64 {
-        self.hancom_math_face
+        let source = self
+            .hancom_math_face
             .then(|| super::super::logical_font_frame::superscript_shift(base, sup, fs, self.dpi))
             .flatten()
             .or_else(|| {
@@ -61,11 +97,30 @@ impl EqLayout {
                         )
                     })
                     .flatten()
-            })
-            .unwrap_or_else(|| {
-                (fs * SUPERSCRIPT_SHIFT_UP)
-                    .max(sup.height - sup.baseline + fs * SUPERSCRIPT_BOTTOM_MIN)
-            })
+            });
+        if let Some(shift) = source {
+            return shift;
+        }
+        if self.hancom_math_face && !self.legacy_math_face {
+            if let Some((nucleus, depth)) = script_chain(sup, true) {
+                let unit = super::super::font_frame_metrics::base_unit_at_dpi(fs, self.dpi);
+                // 한컴 2024 11pt Print의 중첩 위첨자는 첫 첨자 기준선을
+                // 단일 첨자보다 약 0.07em 위에 두며 축소 글줄도 자기 크기로 잰다.
+                if depth > 0 && unit == 1100 {
+                    if let Some(shift) = super::super::logical_font_frame::superscript_shift(
+                        base, nucleus, fs, self.dpi,
+                    ) {
+                        return shift + fs * 0.07;
+                    }
+                }
+                if matches!(unit, 748 | 509)
+                    && super::super::logical_font_frame::font_line(base, fs)
+                {
+                    return fs * 0.5;
+                }
+            }
+        }
+        (fs * SUPERSCRIPT_SHIFT_UP).max(sup.height - sup.baseline + fs * SUPERSCRIPT_BOTTOM_MIN)
     }
 
     pub(super) fn script_subscript_geometry(
@@ -111,6 +166,33 @@ impl EqLayout {
         let source = (self.hancom_math_face || self.hancom_eqn)
             .then(|| super::super::logical_font_frame::subscript_geometry(base, sub, fs, self.dpi))
             .flatten();
+        if source.is_none() && self.hancom_math_face && !self.legacy_math_face {
+            if let Some((nucleus, depth)) = script_chain(sub, false) {
+                let unit = super::super::font_frame_metrics::base_unit_at_dpi(fs, self.dpi);
+                // 한컴 2024 Print의 중첩 첨자 하강은 축소 글자의 실제 기준선을
+                // 연결한다. 바깥 11pt 프레임은 첫 첨자에 깊이별 여유를 둔다.
+                if depth > 0 && unit == 1100 {
+                    if let Some((y, height)) = super::super::logical_font_frame::subscript_geometry(
+                        base, nucleus, fs, self.dpi,
+                    ) {
+                        let y = y + nucleus.baseline - sub.baseline + fs * 0.05 * depth as f64;
+                        return (y, height.max(y + sub.height));
+                    }
+                }
+                if matches!(unit, 748 | 509)
+                    && super::super::logical_font_frame::font_line(base, fs)
+                {
+                    let y = base.baseline + fs * 0.25 - sub.baseline;
+                    return (y, base.height.max(y + sub.height));
+                }
+                if unit == 1100 {
+                    if let Some(tail) = last_subscript_baseline(base) {
+                        let y = tail + fs * 0.23 - sub.baseline;
+                        return (y, base.height.max(y + sub.height));
+                    }
+                }
+            }
+        }
         let y = source.map_or(base.baseline * 0.4, |(y, _)| y);
         let height = source
             .map_or(base.height, |(_, height)| height)

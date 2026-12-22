@@ -1571,7 +1571,8 @@ impl TypesetEngine {
                 match whole_successor_flow_end {
                     Some(end) => st.align_flow_to(end),
                     None => st.advance_flow_by(
-                        partial_height
+                        caption_extra
+                            + partial_height
                             + host_spacing_total
                             + (terminal_occupancy - host_spacing_after_in_total).max(0.0),
                     ),
@@ -3721,6 +3722,40 @@ impl TypesetEngine {
                 styles,
             )
             .or(next_start_row_height_override);
+        // The source first frame can close a fully consumed ordinary row
+        // before its complete physical band. Carry only the authenticated
+        // remainder, using the same exhausted unit cut on the next fragment.
+        let penultimate_tail = (!is_continuation
+            && cursor_row == 0
+            && split_end_limit == 0.0
+            && split_block_start.is_none()
+            && !crossing_span_owns_tail
+            && table_footnotes.is_empty()
+            && next_start_row_height_override.is_none()
+            && end_row + 1 == row_count
+            && saved_first_fragment_source_frame.is_some_and(|(height, _)| {
+                (height - partial_height).abs() <= hwpunit_to_px(2, self.dpi)
+            }))
+        .then(|| {
+            let row = end_row.checked_sub(1)?;
+            let accepted = end_row_height_override?;
+            let height = self.stored_repeated_header_penultimate_tail(st, input, row, accepted)?;
+            let cut = layout_engine.advance_row_cut(table, row, &[], accepted, styles);
+            (cut.fully_consumed
+                && layout_engine.row_cut_consumes_all_ordinary_units(
+                    table,
+                    row,
+                    &cut.end_cut,
+                    styles,
+                ))
+            .then_some((height, cut.end_cut))
+        })
+        .flatten();
+        let has_penultimate_tail = penultimate_tail.is_some();
+        let (next_start_row_height_override, next_source_cut) = match penultimate_tail {
+            Some((height, cut)) => (Some(height), cut),
+            None => (next_start_row_height_override, next_source_cut),
+        };
         if defer_terminal_advance && next_start_row_height_override.is_some() {
             st.advance_column_or_new_page();
         }
@@ -3739,8 +3774,9 @@ impl TypesetEngine {
             source_frame_band.max(reserved_straddle_end_band) + ledger_page_end_band
         };
         // 완료 일반 행을 다시 열지 않는다. 계속되는 병합 칸의 실제 공간은 공통 행 계획이 예약한다.
-        let has_intra_row_tail = split_end_limit > 0.0
-            && !(complete_physical_end_cut && next_start_row_height_override.is_none());
+        let has_intra_row_tail = has_penultimate_tail
+            || (split_end_limit > 0.0
+                && !(complete_physical_end_cut && next_start_row_height_override.is_none()));
         continuation.straddle_page_bands =
             crate::renderer::layout::LayoutEngine::straddle_page_bands_after_fragment(
                 row_geometry_table,

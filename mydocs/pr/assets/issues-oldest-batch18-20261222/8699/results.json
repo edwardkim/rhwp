@@ -1,0 +1,26 @@
+{
+  "base": "c89c19eca75fbce342af8e1dc09292ddfe863c9c",
+  "pdf_creator": "Hwp 2020 11.0.0.9172",
+  "pdf_producer": "Hancom PDF 1.3.0.550",
+  "dpi": 96,
+  "records": [
+    {
+      "source": "samples/issue8699/zone_table_shift.hwpx",
+      "source_sha256": "3dbcf7a920be00e9f35a9baf93758cdda577507a550f7735ba793e6bb7e8717d",
+      "pdf": "pdf/issue8699/zone_table_shift-hwpx-2020.pdf",
+      "pdf_sha256": "243a59e203a6c26371bd8500466f4619abe9bba263e13a2d19d09020952496b7",
+      "pages": 1,
+      "native": 99.4847,
+      "wasm": 99.48487
+    },
+    {
+      "source": "samples/issue8699/zone_table_shift_nozone.hwpx",
+      "source_sha256": "05708b264b2dce0594989effd2fc8500be92d5f2d63cb3a2e15d830803bbecf6",
+      "pdf": "pdf/issue8699/zone_table_shift_nozone-hwpx-2020.pdf",
+      "pdf_sha256": "521b331c420fb7e4618b27d1997570443ec3e3d8ae057049f0d9ca8676084936",
+      "pages": 1,
+      "native": 100.0,
+      "wasm": 100.0
+    }
+  ]
+}

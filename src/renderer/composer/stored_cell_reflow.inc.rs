@@ -998,7 +998,7 @@ pub(crate) fn missing_lineseg_indented_cell_has_uniform_metrics_with_tracking(
 /// | 1440 초과 | 83,127 | 0.8% |
 ///
 /// 근거·재현: `mydocs/report/2026-08-28-cell-min-line-width.md`
-const HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT: i32 = 1440;
+pub(crate) const HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT: i32 = 1440;
 
 /// 문단 여백으로 하한보다 좁아진 칸에서 원본이 기록한 줄 상자다.
 ///
@@ -1011,10 +1011,11 @@ pub(crate) fn stored_minimum_cell_row_width(
     content_width: f64,
     style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
     dpi: f64,
+    hwp3_native: bool,
 ) -> Option<i32> {
     let style = style?;
     let minimum = HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT;
-    (style.indent == 0.0
+    ((style.indent == 0.0 || (hwp3_native && style.indent > 0.0))
         && style.margin_left > 0.0
         && matches!(style.head_type, crate::model::style::HeadType::None)
         && crate::renderer::px_to_hwpunit(content_width, dpi) >= minimum
@@ -1025,7 +1026,8 @@ pub(crate) fn stored_minimum_cell_row_width(
         && paragraph.line_segs.iter().all(|line| {
             line.column_start == 0
                 && line.segment_width == minimum
-                && line.tag & (LineSeg::TAG_IMPLEMENTATION_PROPERTY | LineSeg::TAG_INDENTATION) == 0
+                && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                && (hwp3_native || line.tag & LineSeg::TAG_INDENTATION == 0)
         }))
     .then_some(minimum)
 }

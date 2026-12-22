@@ -1009,6 +1009,7 @@ const catalog = {
   "viewport.print": "인쇄·PDF",
   "viewport.fullEditorInput": "이 편집은 ‘전체 편집기에서 계속’을 눌러 사용할 수 있습니다.",
   "viewport.fullEditor": "전체 편집기에서 계속",
+  "dialog.options.defaultHtmlTableBorder": "테두리 지정 없는 HTML 표를 0.12mm 실선으로 붙여넣기",
   "dialog.options.viewportLayout": "HWP·HWPX 본문을 먼저 열고 뒤쪽은 읽는 동안 조판",
   "dialog.options.fileTab.text": "파일",
   "dialog.options.fontSetBtn.text": "대표 글꼴 등록하기",

@@ -66,7 +66,7 @@ static BULLET_2: [u16; 1] = [1000];
 // CBTA Print47쪽의 굵게는 HCI Poppy CID83의500/1000em을 소비한다.
 // 조회와 glyph-fit은 아래 서식 범위를 함께 확인하며 기존 대체 폭을 보존한다.
 static EN_DASH_2: [u16; 1] = [1000];
-static RANGES_2: [LatinRange; 5] = [
+static RANGES_2: [LatinRange; 6] = [
     LatinRange {
         start: 0x0020,
         end: 0x007e,
@@ -90,6 +90,10 @@ static RANGES_2: [LatinRange; 5] = [
         end: 0x221a,
         widths: &SQUARE_ROOT_2,
     },
+    // #10623 HWPX 기호 슬롯의 명시 HFT 한양신명조 U+22C5.
+    // 한컴 2020 Print 34쪽 신고⋅접수⋅처리의 각 기호 전진은 1em이다.
+    // #10330에서 확인한 같은 원본 글꼴의 전각 계약을 명시 HFT 범위에도 둔다.
+    single(0x22c5, &[1000]),
 ];
 
 // 명시적 대체 글꼴이 없는 한양중고딕의 Type3 프로그램 폭이다.

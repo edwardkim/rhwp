@@ -3676,11 +3676,34 @@ fn stored_empty_square_picture_cell_frame(
     })
 }
 
+/// 그림 하나만 있는 셀의 폭 없는 첫 줄이 문단 앞 간격에 놓인 경우다.
+/// 그림은 문단 원점에서 시작하고 저장 줄은 그 안에 놓인다(#8427, #10048).
+/// 셀의 행 높이와 전체·분할 배치가 같은 기준으로 앞 간격을 해석한다.
+pub(crate) fn stored_picture_with_lead_height_hu(
+    cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let height = stored_picture_only_cell_height_hu(cell)?;
+    let para = cell.paragraphs.first()?;
+    let line = para.line_segs.first()?;
+    let before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_before;
+    (line.vertical_pos > 0 && line.vertical_pos == super::px_to_hwpunit(before, dpi))
+        .then_some(height)
+}
+
 /// 빈 그림 앵커와 뒤 문단의 저장 위치가 함께 증명하는 셀 내용 끝점.
 /// 다음 문단이 그림 바닥 뒤에서 시작하면 그 전진량에 그림이 이미 포함된다.
 /// 편집·합성 줄·겹침 허용 그림·다른 개체가 있으면 이 원본 흐름을 사용하지 않는다.
-pub(crate) fn stored_picture_cell_content_end_hu(cell: &crate::model::table::Cell) -> Option<i32> {
-    stored_picture_cell_flow(cell).map(|flow| flow.content_end_hu)
+pub(crate) fn stored_picture_cell_content_end_hu(
+    cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    stored_picture_cell_flow(cell, styles, dpi).map(|flow| flow.content_end_hu)
 }
 
 pub(crate) struct StoredPictureCellFlow {
@@ -3713,6 +3736,8 @@ impl StoredPictureCellFlow {
 
 pub(crate) fn stored_picture_cell_flow(
     cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
 ) -> Option<StoredPictureCellFlow> {
     use crate::model::paragraph::LineSeg;
     if cell.text_direction != 0 || cell.dirty_flag || cell.paragraphs.is_empty() {
@@ -3734,9 +3759,11 @@ pub(crate) fn stored_picture_cell_flow(
             || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
             || line.line_height <= 0
             || line.vertical_pos < end
-            || (index == 0 && line.vertical_pos != 0)
         {
             return None;
+        }
+        if index == 0 && line.vertical_pos != 0 {
+            stored_picture_with_lead_height_hu(cell, styles, dpi)?;
         }
         // 저장 줄이 직전 그림 끝에서 첫 그림의 전체 띠만큼 전진했다면
         // 그 줄은 첫 그림 뒤의 앵커다. 그림에 그 전진량을 다시 얹지 않는다.
@@ -3747,9 +3774,10 @@ pub(crate) fn stored_picture_cell_flow(
             signed_hwpunit(picture.common.vertical_offset)
                 .checked_add(signed_hwpunit(picture.common.height))
         });
-        let origin = if index > 0
-            && first_band
-                .is_some_and(|band| band > 0 && end.checked_add(band) == Some(line.vertical_pos))
+        let origin = if index == 0 {
+            0
+        } else if first_band
+            .is_some_and(|band| band > 0 && end.checked_add(band) == Some(line.vertical_pos))
         {
             end
         } else {
@@ -5904,6 +5932,107 @@ pub(crate) fn captioned_para_table_frame(
         table_top,
         occupied_bottom: table_top + measured_height + after,
     })
+}
+
+/// A trailing picture is anchored to the stored line containing its control.
+/// Reserve its band only when the following stored text can use the gap.
+pub(crate) fn trailing_picture_gap_placement(
+    host: &Paragraph,
+    following: &[Paragraph],
+    control_index: usize,
+    host_y: f64,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    let [Control::Picture(picture)] = host.controls.as_slice() else {
+        return None;
+    };
+    let common = &picture.common;
+    if control_index != 0
+        || picture.caption.is_some()
+        || common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.horz_rel_to != HorzRelTo::Column
+        || common.text_wrap != TextWrap::TopAndBottom
+        || host.stored_text_partition_is_dirty()
+        || host.text.trim().is_empty()
+        || host.line_segs.len() < 2
+    {
+        return None;
+    }
+    let index = super::layout::control_line_seg_index(host, control_index)?;
+    if index + 1 != host.line_segs.len() {
+        return None;
+    }
+    let first = host.line_segs.first()?;
+    let owner = host.line_segs.get(index)?;
+    if host.line_segs.iter().any(|line| {
+        line.line_height <= 0
+            || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    }) || host.line_segs.windows(2).any(|pair| {
+        pair[1].vertical_pos
+            != pair[0]
+                .vertical_pos
+                .saturating_add(pair[0].line_height)
+                .saturating_add(pair[0].line_spacing)
+    }) {
+        return None;
+    }
+    let anchor_delta = owner.vertical_pos.checked_sub(first.vertical_pos)?;
+    let offset = body_para_topbottom_vertical_offset_hu(common);
+    let band_top = owner.vertical_pos.checked_add(offset)?;
+    // Confirm a visible successor line genuinely fits in the gap before the
+    // picture. The saved text ladder must still be continuous up to that line.
+    let mut expected = owner
+        .vertical_pos
+        .checked_add(owner.line_height)?
+        .checked_add(owner.line_spacing)?;
+    let mut visible_fits = false;
+    for paragraph in following {
+        if !paragraph.controls.is_empty()
+            || paragraph.stored_text_partition_is_dirty()
+            || paragraph.column_type != crate::model::paragraph::ColumnBreakType::None
+        {
+            break;
+        }
+        for line in &paragraph.line_segs {
+            if line.vertical_pos != expected
+                || line.line_height <= 0
+                || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            {
+                return None;
+            }
+            if line.vertical_pos.checked_add(line.line_height)? > band_top {
+                if !visible_fits {
+                    return None;
+                }
+                let anchor_y = host_y + hwpunit_to_px(anchor_delta, dpi);
+                let top = anchor_y + hwpunit_to_px(offset, dpi);
+                let height = hwpunit_to_px(common.height as i32, dpi)
+                    + hwpunit_to_px(
+                        i32::from(common.margin.top) + i32::from(common.margin.bottom),
+                        dpi,
+                    );
+                return Some(ParagraphFloatPlacement {
+                    flow: ParagraphFloatFlow::Exclusion,
+                    anchor_y,
+                    stored_host_origin: Some(host_y),
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: top,
+                    occupied_bottom: top + height,
+                });
+            }
+            visible_fits |= !paragraph.text.trim().is_empty();
+            expected = line
+                .vertical_pos
+                .checked_add(line.line_height)?
+                .checked_add(line.line_spacing)?;
+        }
+    }
+    None
 }
 
 /// A following flow table must preserve the accepted end of earlier flow
@@ -10311,6 +10440,7 @@ pub(crate) fn stored_single_column_cell_flow(
     for (pi, para) in paragraphs.iter().enumerate() {
         if para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
+            || para.stored_rows_include_hidden_guide()
             || para.line_segs.is_empty()
             || !matches!(
                 para.column_type,
@@ -10322,6 +10452,18 @@ pub(crate) fn stored_single_column_cell_flow(
         let positions = para.control_utf16_positions();
         let mut defines_band = false;
         for (ci, control) in para.controls.iter().enumerate() {
+            // 값이 문단의 실제 글자로 저장된 누름틀은 별도 줄 상자를 차지하지 않는다.
+            // 빈 필드, 개체를 감싼 필드, 숨긴 안내문까지 담은 저장 줄(#9005)은 제외한다.
+            if matches!(control, Control::Field(field)
+                if field.field_type == crate::model::control::FieldType::ClickHere)
+                && para.field_ranges.iter().any(|range| {
+                    range.control_idx == ci
+                        && range.start_char_idx < range.end_char_idx
+                        && range.inner_slot_count == 0
+                })
+            {
+                continue;
+            }
             let Control::ColumnDef(columns) = control else {
                 return None;
             };

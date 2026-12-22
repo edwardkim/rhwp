@@ -65,7 +65,10 @@ pub(super) mod unit_diagnostics;
 mod wrapper_cell_viewport;
 pub(super) use stored_nested_host_flow::StoredNestedHostFlow;
 
-use super::super::composer::{compose_paragraph, ComposedLine, ComposedParagraph};
+use super::super::composer::{
+    compose_paragraph, owned_tac_prefix_rows, stored_owned_tac_line, ComposedLine,
+    ComposedParagraph,
+};
 use super::super::height_measurer::{
     fit_measured_table_declared_tail_to_declared_height,
     fit_measured_table_nested_tail_to_declared_height,
@@ -4414,7 +4417,7 @@ impl LayoutEngine {
             .is_none()
             .then(|| self.measured_reflow_block_table(table, styles))
             .flatten();
-        let measured_table = measured_table.or(reflow_measured.as_ref());
+        let measured_table = measured_table.or(reflow_measured.as_deref());
         if table.cells.is_empty() {
             if depth == 0 {
                 return y_start;
@@ -6365,7 +6368,7 @@ impl LayoutEngine {
         if measured_table.is_none() {
             if let Some(frames) = self
                 .measured_reflow_block_table(table, styles)
-                .and_then(|measured| measured.row_frame_heights)
+                .and_then(|measured| measured.row_frame_heights.clone())
             {
                 return frames;
             }
@@ -6670,6 +6673,12 @@ impl LayoutEngine {
             }
         }
 
+        Self::seed_reflowed_span_row_floors(
+            table,
+            &mut row_heights,
+            &mut content_row_floor,
+            self.dpi,
+        );
         let initial_span_rows = row_heights.clone();
         let mut span_content_requirements = Vec::new();
         // 2단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
@@ -7540,20 +7549,12 @@ impl LayoutEngine {
         {
             return Some(0.0);
         }
-        let [para] = cell.paragraphs.as_slice() else {
-            return None;
-        };
-        let [line] = para.line_segs.as_slice() else {
-            return None;
-        };
-        let style = styles.para_styles.get(para.para_shape_id as usize)?;
-        if !profile.hwpx_stored_layout()
-            || line.vertical_pos <= 0
-            || crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi) != line.vertical_pos
-        {
+        if !profile.hwpx_stored_layout() && !profile.hwp5_stored_pagination_layout() {
             return None;
         }
-        let height = crate::renderer::float_placement::stored_picture_only_cell_height_hu(cell)?;
+        let height = crate::renderer::float_placement::stored_picture_with_lead_height_hu(
+            cell, styles, self.dpi,
+        )?;
         let slack = (inner_height - hwpunit_to_px(height, self.dpi)).max(0.0);
         Some(match alignment {
             VerticalAlign::Top => 0.0,
@@ -11542,9 +11543,18 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 // (공개 결재 문서 본문 칸 문단 3: 커서가 줄 위끝보다 4.8px 위).
                                 let reflowed_first_unit = start_line == 0
                                     && crate::renderer::para_has_no_stored_line_segs(para);
+                                // 공백·표식 줄 뒤의 표도 같은 조각에서 자기 줄을 단독으로
+                                // 소유하면 그 줄이 이미 문단 위 간격을 소비했다. 저장 위치가
+                                // 되감긴 이어받기 줄에는 앞 조각의 원점을 적용하지 않는다.
+                                let after_prefix = stored_owned_tac_line(para, ctrl_idx)
+                                    .is_some_and(|(owner, _)| {
+                                        own_line == Some(owner)
+                                            && owned_tac_prefix_rows(para, owner)
+                                    });
                                 let table_anchor_y =
                                     if crate::renderer::composer::stored_first_tac_line(para)
                                         .is_some()
+                                        || after_prefix
                                         || reflowed_first_unit
                                     {
                                         cell_node.children[paragraph_children_start..]
@@ -16133,8 +16143,10 @@ content_cell_y + pad_top + match cell.vertical_align {
             cell.row_span > 1
                 && eu > su
                 && eu < len
-                && crate::renderer::float_placement::stored_picture_cell_content_end_hu(cell)
-                    .is_some()
+                && crate::renderer::float_placement::stored_picture_cell_content_end_hu(
+                    cell, styles, self.dpi,
+                )
+                .is_some()
         })
     }
 
@@ -16226,7 +16238,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                     || (cell.row_span > 1
                         && eu > su
                         && crate::renderer::float_placement::stored_picture_cell_content_end_hu(
-                            cell,
+                            cell, styles, self.dpi,
                         )
                         .is_some()
                         && picture_band_height.is_some_and(|band| {
@@ -16503,7 +16515,8 @@ content_cell_y + pad_top + match cell.vertical_align {
         {
             return None;
         }
-        let source = crate::renderer::float_placement::stored_picture_cell_flow(cell)?;
+        let source =
+            crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)?;
         let units = self.cell_units(cell, table, styles);
         let (start, end) = cut.unwrap_or((0, units.len()));
         let (start, end) = (start.min(units.len()), end.min(units.len()));
@@ -21606,7 +21619,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .borrow()
                 .cell_frame_reflowed(table, cell)
         {
-            if let Some(flow) = crate::renderer::float_placement::stored_picture_cell_flow(cell) {
+            if let Some(flow) =
+                crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)
+            {
                 // 다음 저장 앵커까지의 전진량은 이미 그림과 빈 줄을 함께 담는다.
                 // 내용·그림 소유 유닛은 유지하고 같은 공간을 다시 더한 몫만 회수한다.
                 for (pi, para) in cell.paragraphs.iter().enumerate() {

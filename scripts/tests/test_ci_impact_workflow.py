@@ -723,6 +723,36 @@ class CiImpactWorkflowTests(unittest.TestCase):
         self.assertIn("npm --prefix rhwp-studio run test", package)
         self.assertIn("npm --prefix rhwp-studio run build", package)
 
+    def test_npm_cache_is_shared_and_only_trusted_regression_can_save(self) -> None:
+        unit = self._job("frontend-unit-gates")
+        package = self._job("frontend-package-gates")
+        for job in (unit, package):
+            setup = self._step("Set up Node.js", job)
+            self.assertIn("package-manager-cache: false", setup)
+            self.assertNotRegex(setup, r"(?m)^ *cache:")
+            self.assertIn("npm config get cache", self._step("Resolve npm cache directory", job))
+            restore = self._step("Restore frontend npm cache", job)
+            self.assertIn("uses: actions/cache/restore@", restore)
+            self.assertLess(job.index("Restore frontend npm cache"), job.index("npm --prefix"))
+        self.assertNotIn("actions/cache/save@", unit)
+        inputs = self._step("Restore frontend npm cache", unit)
+        self.assertIn("with: &frontend-npm-cache", inputs)
+        self.assertIn("with: *frontend-npm-cache", self._step("Restore frontend npm cache", package))
+        self.assertIn("node-cache-${{ runner.os }}-x64-npm-", inputs)
+        self.assertEqual(re.findall(r"'([^']+/package-lock.json)'", inputs), [
+            f"{directory}/package-lock.json" for directory in
+            ("rhwp-studio", "rhwp-chrome", "rhwp-firefox", "rhwp-vscode", "scripts/frontend-metrics")
+        ])
+        save = self._step("Save frontend npm cache", package)
+        self.assertIn("uses: actions/cache/save@", save)
+        for step in (inputs, save):
+            self.assertIn("path: ${{ steps.npm_cache_dir.outputs.path }}", step)
+        self.assertIn("key: ${{ steps.npm_cache.outputs.cache-primary-key }}", save)
+        condition = " ".join(save.split("if: >-", 1)[1].split("uses:", 1)[0].split())
+        self.assertEqual(condition, "github.event_name == 'workflow_dispatch' && inputs.release_grade != true && "
+                         "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && "
+                         "steps.npm_cache.outputs.cache-hit != 'true' && steps.npm_cache.outputs.cache-primary-key != ''")
+
     def test_frontend_package_install_uses_cache_first_without_implicit_audit(self) -> None:
         package = self._job("frontend-package-gates")
         install = self._step("Install frontend package dependencies", package)

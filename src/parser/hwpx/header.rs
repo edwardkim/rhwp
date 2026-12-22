@@ -6,7 +6,7 @@
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
-use crate::model::document::{DocInfo, DocProperties, RawRecord};
+use crate::model::document::{DocInfo, DocProperties, LinkInheritance, RawRecord};
 use crate::model::document_compatibility::CompatibilityTarget;
 use crate::model::style::*;
 use crate::parser::tags;
@@ -88,14 +88,16 @@ fn parse_hwpx_head_attr(xml: &str, key: &[u8]) -> Option<String> {
 
 /// header.xml을 파싱하여 DocInfo와 DocProperties를 생성한다.
 pub fn parse_hwpx_header(xml: &str) -> Result<(DocInfo, DocProperties), HwpxError> {
-    parse_hwpx_header_with_plain_margin_units(xml, true)
+    parse_hwpx_header_with_plain_margin_units(xml, true).map(|(info, props, _)| (info, props))
 }
 
 /// 패키지 버전이 정한 평문 여백 단위를 헤더 소비자까지 전달한다.
 pub(super) fn parse_hwpx_header_with_plain_margin_units(
     xml: &str,
     physical_plain_margin: bool,
-) -> Result<(DocInfo, DocProperties), HwpxError> {
+) -> Result<(DocInfo, DocProperties, LinkInheritance), HwpxError> {
+    let xml = &*super::namespaces::canonicalize_prefixes(xml);
+    let mut link = LinkInheritance::default();
     let mut doc_info = DocInfo::default();
     let mut doc_props = DocProperties::default();
 
@@ -156,7 +158,7 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
                         parse_memo_shape(e, &mut doc_info);
                     }
                     b"linkinfo" => {
-                        parse_doc_option_linkinfo(e, &mut doc_info);
+                        link = parse_doc_option_linkinfo(e, &mut doc_info);
                     }
                     b"trackchageConfig" => parse_track_change_config(e, &mut doc_info),
                     // [Task #1058 후속] BULLET 누락 시 한컴이 default 글머리표를 본문
@@ -198,7 +200,7 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
                         parse_memo_shape(e, &mut doc_info);
                     }
                     b"linkinfo" => {
-                        parse_doc_option_linkinfo(e, &mut doc_info);
+                        link = parse_doc_option_linkinfo(e, &mut doc_info);
                     }
                     b"trackchageConfig" => parse_track_change_config(e, &mut doc_info),
                     _ => {}
@@ -235,7 +237,7 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
     }
     doc_info.memo_properties_xml = extract_memo_properties(xml);
 
-    Ok((doc_info, doc_props))
+    Ok((doc_info, doc_props, link))
 }
 
 /// HWPX 헤더 원문에서 `<hh:memoProperties>...</hh:memoProperties>`
@@ -294,18 +296,8 @@ fn parse_compatibility_target(xml: &str, parent_depth: usize) -> Option<Compatib
     }
 }
 
-fn parse_doc_option_linkinfo(e: &quick_xml::events::BytesStart, doc_info: &mut DocInfo) {
-    let mut page_inherit = false;
-    let mut footnote_inherit = false;
-
-    for attr in e.attributes().flatten() {
-        match attr.key.as_ref().as_bytes() {
-            b"pageInherit" => page_inherit = parse_bool(&attr),
-            b"footnoteInherit" => footnote_inherit = parse_bool(&attr),
-            _ => {}
-        }
-    }
-
+/// HWPX에서 생성하는 인쇄 설정 레코드. 구버전 변환본 복원도 이 배치 전체를 확인한다.
+pub(super) fn print_data(print_method: u32, overlap_size: u32) -> Vec<u8> {
     let mut data = Vec::with_capacity(80);
     data.extend_from_slice(&0x021c_u16.to_le_bytes());
     data.extend_from_slice(&1_u16.to_le_bytes());
@@ -319,8 +311,8 @@ fn parse_doc_option_linkinfo(e: &quick_xml::events::BytesStart, doc_info: &mut D
     let items = [
         (0x400a_u16, 0x0006_u16, 0_u32),
         (0x400e_u16, 0x0006_u16, 0_u32),
-        (0x4006_u16, 0x0006_u16, u32::from(page_inherit)),
-        (0x4010_u16, 0x0007_u16, u32::from(footnote_inherit)),
+        (0x4006_u16, 0x0006_u16, print_method),
+        (0x4010_u16, 0x0007_u16, overlap_size),
         (0x401a_u16, 0x0006_u16, 0_u32),
         (0x401d_u16, 0x0006_u16, 0_u32),
         (0x401f_u16, 0x0007_u16, 100_u32),
@@ -333,10 +325,30 @@ fn parse_doc_option_linkinfo(e: &quick_xml::events::BytesStart, doc_info: &mut D
         data.extend_from_slice(&value.to_le_bytes());
     }
 
+    data
+}
+
+fn parse_doc_option_linkinfo(
+    e: &quick_xml::events::BytesStart,
+    doc_info: &mut DocInfo,
+) -> LinkInheritance {
+    let mut page_inherit = false;
+    let mut footnote_inherit = false;
+
+    for attr in e.attributes().flatten() {
+        match attr.key.as_ref().as_bytes() {
+            b"pageInherit" => page_inherit = parse_bool(&attr),
+            b"footnoteInherit" => footnote_inherit = parse_bool(&attr),
+            _ => {}
+        }
+    }
+
+    // #10423: 이 두 DOC_DATA 항목은 PrintMethod와 OverlapSize이다.
+    // 문서 연결의 번호 이어받기는 DocOptions/_LinkDoc에 별도로 기록한다.
     doc_info.extra_records.push(RawRecord {
         tag_id: tags::HWPTAG_DOC_DATA,
         level: 0,
-        data,
+        data: print_data(0, 0),
     });
     doc_info.extra_records.push(RawRecord {
         tag_id: tags::HWPTAG_FORBIDDEN_CHAR,
@@ -351,6 +363,10 @@ fn parse_doc_option_linkinfo(e: &quick_xml::events::BytesStart, doc_info: &mut D
         level: 1,
         data: track_change,
     });
+    LinkInheritance {
+        page: page_inherit,
+        footnote: footnote_inherit,
+    }
 }
 
 /// `<hh:trackchageConfig flags>` 를 HWP5 `HWPTAG_TRACKCHANGE` 첫 `u32` 에 싣는다.

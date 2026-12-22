@@ -12,12 +12,17 @@ pub(super) fn title_height(chart: &OoxmlChart, has_title: bool) -> f64 {
     if !has_title {
         // 제목이 없으면 제목 글줄을 만들지 않는다. 프레임 안쪽 여백과
         // 세로 값축의 최상단 라벨 반 줄만 남긴다.
-        return FRAME_PAD
-            + if horizontal {
-                0.0
-            } else {
-                label_font_px(chart) * 0.5
-            };
+        return if horizontal && !chart.implicit_style {
+            // 제목 없는 명시 스타일 가로 막대의 독립 2020 Print는 8px를 예약한다.
+            FRAME_PAD * 0.6
+        } else {
+            FRAME_PAD
+                + if horizontal {
+                    0.0
+                } else {
+                    label_font_px(chart) * 0.5
+                }
+        };
     }
     let text = title_font_px(chart) * 1.2 + if horizontal { 0.0 } else { TICK_GAP };
     // 세로 값축의 최상단 숫자는 격자 밖으로 반 줄을 차지한다.
@@ -730,6 +735,9 @@ impl CartesianLayout {
                 if horizontal && chart.implicit_style {
                     reservation - FRAME_PAD
                         + axis_label_font_px(chart, &axis_at(chart, AxisPos::Bottom))
+                } else if horizontal && !chart.is_3d && !has_title {
+                    // 같은 Print에서 하단 수치 라벨 예약은 1/8 기본 여백만 작다.
+                    reservation - FRAME_PAD / 8.0
                 } else {
                     reservation
                 }

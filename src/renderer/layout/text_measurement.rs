@@ -1055,6 +1055,18 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
+            source_latin_slot_differs: cs
+                .original_glyph_metric_face_for_lang(1)
+                .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
+                != cs
+                    .original_glyph_metric_face_for_lang(0)
+                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
+            fallback_heavy_face: cs
+                .fallback_heavy_faces
+                .get(lang_index)
+                .copied()
+                .unwrap_or(false),
+            replay_hangul_bold: lang_index == 0 && cs.replay_hangul_bold,
             // 원본 굵기 전진의 확인에는 공급 프로그램의 신원만 필요하다.
             // 표시용 치환에 자연 폭을 허용하지 않은 슬롯도 전진 확인은 같은 프로그램을 쓴다.
             h2gtrm_faux_bold_tracking: cs.requests_h2gtrm_bold_tracking(lang_index)
@@ -2553,7 +2565,16 @@ fn measure_scalar_advance<'a>(
                 .is_some_and(|(_, chain)| css_primary_face(chain) == "Haansoft Batang");
         let use_hft_bullet_fallback = match chars[i] {
             '\u{2022}' | '\u{2219}' => {
-                style.hangul2024_layout
+                // 한컴 2020 Print: 한글 2010 계열 저장본의 기호 슬롯 굵은 •도
+                // 한컴바탕으로 공급된다(지식재산 통계 보고서 133쪽, 12pt에서 5.16pt 전진).
+                // 장평 90%, 자간 0%인 화학물질 보고서 91쪽의 굵은 기호는
+                // 원본 칸을 유지한다. 구형의 추가 보정은 확인된 전각 장평·음수 자간에 한정한다.
+                (style.hangul2024_layout
+                    || (style.legacy_hft_symbol_point
+                        && style.bold
+                        && style.ratio == 1.0
+                        && style.letter_spacing < 0.0
+                        && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
                     && (supplied_batang
@@ -2700,6 +2721,23 @@ fn measure_scalar_advance<'a>(
                 } else {
                     None
                 }
+            })
+            .or_else(|| {
+                // #10507: 혼합 한글·영문 슬롯의 한컴 2020 굵은 HCI Poppy 슬래시는
+                // 대체 글리프를 쓰면서 605/1000em 전진한다. 단일 원본 프로그램의
+                // 굵은 151/512em(#8160)과 명시 TTF·한컴 2024 규칙은 유지한다.
+                (!style.hangul2024_layout
+                    && style.source_latin_slot_differs
+                    && source_hft
+                    && !style.source_hwp3_hft_bold
+                    && style.bold
+                    && !style.italic
+                    && chars[i] == '/'
+                    && original_glyph_face
+                        .map(String::as_str)
+                        .unwrap_or_else(|| css_primary_face(measured_family))
+                        == "HCI Poppy")
+                    .then_some(0.605)
             })
             .or_else(|| {
                 original_glyph_face.and_then(|face| {
@@ -3148,7 +3186,8 @@ fn measure_scalar_advance<'a>(
             // 찍고 다음 공백까지 117/117 단위 = 18.72px). 반각 폴백이면 줄 전체가 8px
             // 왼쪽으로 쏠린다. 전각 갈래는 캔버스 보충 측정(heuristicHalfwidth 전용)
             // 대상에서도 빠진다.
-            || is_orphan_ideographic_variation_selector(chars, i)
+            // 소유자 없는 보충 사용자 영역 B 문자도 같은 glyph 0 을 1em 으로 찍는다.
+            || is_hancom_print_glyph_zero(chars, i)
             // 한컴 Print의 HFT 기호 슬롯에서 원본 폭을 찾지 못한 ∼와 ※는
             // 전각으로 전진한다. 실제 글리프 메트릭이 있으면 위의 hit 또는
             // 아래의 준비된 OTF 전진이 우선한다.
@@ -3324,24 +3363,31 @@ fn measure_scalar_advance<'a>(
     // 독립 Print의 반각 이중선처럼 같은 run 안에서도 공급 프로그램이 다르면
     // 본문용 굵기 자간을 빌리지 않는다. 준비된 원 PUA 프로그램·본문 글리프와
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
-    // 브라우저가 선언한 원 family의 실제 CFF가 한양신명조 영문 글리프의
-    // 전진을 공급하면 보통체의 hmtx에 인쇄용 HFT 굵기 전진을 다시 더하지 않는다.
-    // 선택한 글꼴과 실제 글리프 공급자의 해시가 일치해야 한다.
-    let browser_hanyang_cff_ascii_ink = hanyang_ascii_ink
+    // 독립 2024 Print의 한양신명조 동반 글꼴은 숫자·구두점의 굵기를
+    // 윤곽에만 적용한다. 실제 선택한 CFF가 그 글자의 전진을 공급할 때
+    // Native에도 브라우저와 같은 전진을 사용한다. 원본 HWP3와 선택 신원이
+    // 없는 기존 인쇄 환경의 Type3 굵기 전진은 유지한다.
+    let hanyang_cff_companion_ink = (hanyang_ascii_ink
+        || (c == '·'
+            && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+                slot.metric_font_family.as_deref()
+            }) == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE)))
         && !style.source_hwp3_hft_bold
         && otf_advance.is_some()
         && latin
             .map_or(style.selected_primary_font_program, |slot| {
                 slot.selected_primary_font_program
             })
-            .filter(|identity| identity.is_browser_local())
+            .filter(|identity| {
+                (identity.is_browser_local() && hanyang_ascii_ink) || style.hangul2024_layout
+            })
             .is_some_and(|identity| {
                 otf_metrics.is_some_and(|font| font.glyph_program_matches(c, &identity))
             });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
         && !hanyang_gulim_ascii_ink
-        && !browser_hanyang_cff_ascii_ink
+        && !hanyang_cff_companion_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
             style, latin, c,
         )
@@ -3353,7 +3399,11 @@ fn measure_scalar_advance<'a>(
     // 표시용 TTF의 bold 메트릭이나 배분 자간과 구분하고 원본 자간을 함께 소비한다.
     let font_tracking =
         if include_hft_bold_tracking && style.bold && !c.is_whitespace() && !c.is_control() {
-            if otf_advance.is_some() {
+            // #1185 저장 줄 확인용 사본에서만 옛 굵기 전진을 재생한다.
+            // 공백과 영문은 각 글꼴의 원래 전진을 유지한다.
+            if style.replay_hangul_bold && ('가'..='힣').contains(&c) {
+                font_size * 0.05
+            } else if otf_advance.is_some() {
                 // 합성 굵기는 실제 글꼴 폭을 바꾸지 않는다. 원본에 독립적으로
                 // 확인된 꾸밈 전진 계약이 있는 경우에만 추가 폭을 적용한다.
                 if otf_metrics.is_some_and(|font| font.needs_faux_bold(c)) {
@@ -3991,6 +4041,17 @@ pub(crate) fn is_ideographic_variation_pair(chars: &[char], start: usize) -> boo
 pub(crate) fn is_orphan_ideographic_variation_selector(chars: &[char], i: usize) -> bool {
     is_ideographic_variation_selector(chars[i])
         && (i == 0 || !is_ideographic_variation_pair(chars, i - 1))
+}
+
+/// 한컴 Print 가 대체 글꼴의 glyph 0(Haansoft Batang `.notdef`, 1024/1024 전진)으로
+/// 찍는 소유자 없는 문자. 고친 기저 한자가 없는 이체자 선택자와 보충 사용자 영역 B
+/// (U+100000–10FFFD) 문자다. 보충 영역 B 는 rhwp 의 한컴 기호 대응·동봉 PUA·원 PUA
+/// 프로그램 어느 것도 소유하지 않으며, 독립 한컴 2020 Print(2010 저장 보고서
+/// 1430000-201200027, 44쪽 등 휴먼명조 run 의 U+100089 글머리)는 이를 내장 부분 글꼴의
+/// CID 0 빈 네모로 1em 전진에 찍었다. 실제 글꼴 메트릭이 있으면 그 결과가 먼저 이긴다.
+pub(crate) fn is_hancom_print_glyph_zero(chars: &[char], i: usize) -> bool {
+    is_orphan_ideographic_variation_selector(chars, i)
+        || ('\u{100000}'..='\u{10FFFD}').contains(&chars[i])
 }
 
 /// 한컴이 전각으로 처리하는 기호 (메트릭 폴백 시 font_size 사용)

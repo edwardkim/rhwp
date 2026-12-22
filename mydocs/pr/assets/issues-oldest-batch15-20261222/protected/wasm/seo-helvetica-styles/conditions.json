@@ -1,0 +1,54 @@
+{
+  "key": "seo-helvetica-styles",
+  "backend": "wasm",
+  "input": {
+    "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+    "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+    "bytes": 4096
+  },
+  "pdf": {
+    "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+    "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+    "bytes": 43664
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "a2d03fbf4bd7ff47914331caf9840efda774e60f",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 구형 HWP5 글머리표 없음. sample16 수식은 baseline 67인 분수이며 최종 추정 적분 조건에 해당하지 않음.",
+  "font_program_count": 5,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "filename": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "filename": "Arial Bold Italic.ttf",
+      "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+    },
+    {
+      "filename": "Arial Italic.ttf",
+      "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+    }
+  ],
+  "font_supply_sha256": "0cadf439f6e3241bb9db98f9fec6b0900e1c7c9e0c8b3d94c81eb560de452d82",
+  "binary_sha256": "727da57ea11c1fd2b8181d06f928b36fbe069560a44b11c7891d2eeae8b5d269",
+  "run_manifest_sha256": "74be34f5ac6960b7190ac4e1f69097b20c0da253c0372fa489cfcab22b224b0c",
+  "silhouette_manifest_sha256": "f4aa5d39fb3b7a341bce7cf9705679ade6fd161107ee870045999318307889d2",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/wasm/seo-helvetica-styles.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}
