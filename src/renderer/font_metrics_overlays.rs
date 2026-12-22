@@ -29,6 +29,9 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // A854/A855 프로그램을 사용한다. /W512, UPEM1024이며 표시용
         // 전각 흰 겹낫표의 폭으로 원본 반각 전진을 덮어쓰지 않는다.
         '\u{F0854}' | '\u{F0855}' => Some(0.5),
+        // #10639 독립 한컴 2020 Print의 전각 큰따옴표는
+        // Haansoft Batang 원 프로그램에서 1024/1024em을 전진한다.
+        '\u{F0852}' | '\u{F0853}' => Some(1.0),
         // 한컴 PUA 선문자(가로선·관계도)는 표시할 때만 box drawing 으로 낮춘다(`map_pua_bullet_char`).
         // 원본 선 glyph의 전진은 0.5em 이다. 2009 교원능력평가 여론조사 응답자 특성표(굴림체 7.2pt,
         // 원본 A811·A81A 등)는 한컴 2020·2024 Print 모두 61자 윗줄이 x 255–547px(4.8px = 0.5em)다.
