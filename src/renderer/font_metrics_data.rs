@@ -330,6 +330,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),
+        // 광주 재개발 서식 4·7쪽의 한컴 2020 Print: 나눔명조 Regular에 없는
+        // U+2024만 HBATANG의 178/1024em으로 전진한다. 원본 cmap과 다음 글자 원점을 확인했다.
+        ("NanumMyeongjo", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
         ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),

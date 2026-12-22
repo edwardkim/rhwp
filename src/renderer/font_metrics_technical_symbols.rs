@@ -223,6 +223,9 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
             // arial.ttf SHA-256 b23742143bae95dfaf50d8d530e798c7863336b254b899024b0b12b09c93abfd.
             // 실제 regular 프로그램의 cmap 결측이며 다른 Arial face에는 적용하지 않는다.
             ("Arial", 2048, false, false) => return Some(false),
+            // NanumMyeongjo.ttf a21faae8…9f25의 Regular cmap 결측. 광주 서식의
+            // 독립 2020 Print에서는 이 글자만 한컴바탕이 공급한다.
+            ("NanumMyeongjo", 1024, false, false) if ch == '\u{2024}' => return Some(false),
             // malgun.ttf 7a183cf1…192f regular의 실제 cmap 결측.
             ("Malgun Gothic", 2048, false, false) if ch == '\u{2024}' => return Some(false),
             ("HumanMyeongJo", 1024, false, false) => return Some(false),
