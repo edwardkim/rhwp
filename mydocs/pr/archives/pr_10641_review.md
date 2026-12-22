@@ -24,6 +24,10 @@
 
 [파일 동일성](../assets/issues-oldest-batch17-20261222/10641/sample-identity.json) · [Native 왕복](../assets/issues-oldest-batch17-20261222/10641/native-roundtrip.json) · [WASM 왕복](../assets/issues-oldest-batch17-20261222/10641/wasm-roundtrip.json) · [셀 편집](../assets/issues-oldest-batch17-20261222/10641/native-cell-edits.json) · [속성 왕복](../assets/issues-oldest-batch17-20261222/10641/attribute-roundtrip.json)
 
+Print SVG 135쪽의 통합 비교에서 116쪽은 기준 devel과 바이트 단위로 일치했고, 변경된 19쪽 중 17쪽은 #10637 원 head의 출력과 일치했다. 나머지 2쪽(156528605)은 바닥글 글자의 x 좌표 0.106667px 이동이며 현재 devel의 굵은체를 유지한다. 해당 원본을 한컴 2020 Hancom PDF로 새로 인쇄하여 대조한 결과, Native 양쪽은 99.65%·99.79%로 기준과 후보 PNG도 완전히 동일했다. fresh WASM 후보는 99.66%·99.79%이다. 두 출력 경로 모두 98% 이상이며 이 사례의 렌더링 하락은 확인되지 않았다.
+
+[전 135쪽 SVG 해시](../assets/issues-oldest-batch17-20261222/10641/svg-integration-audit.json) · [한컴 2020 PDF](../../../pdf/issue10641/156528605-2020.pdf) · [양쪽 비교](../assets/issues-oldest-batch17-20261222/10641/footer/comparison.json)
+
 ## 최종 공통 검증
 
 [통합 검증](../assets/issues-oldest-batch17-20261222/README.md)에 검증 head·결과 및 CI 상태를 기록한다.

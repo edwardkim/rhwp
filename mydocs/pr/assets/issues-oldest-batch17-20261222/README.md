@@ -36,5 +36,9 @@
 
 ## 공통 검증
 
-최종 코드와 동일한 Native, fresh WASM, 전체 회귀 및 정본 보호 검증의 완료 결과를
-여기에 추가한다.
+- 최종 제품 코드 `ec85dfc6bf076959237f94653b9fd210abde3f17`. 정본 보호 Native 24종 2,632쪽은 공식값 상승·하락 0건이다. fresh WASM 24종 2,632쪽의 공식값 하락 1건(농업직업교육 보고서 211쪽 99.85% → 99.84%)은 고정 devel과 같은 64쪽 PNG·PDF raster·render tree가 모두 동일한 기존 환경 차이이다. 동일 환경 리뷰 하한 99.84%를 적용하며 공식 보호 기준 99.85%는 유지한다. [Native](protected-native-validation.json) · [WASM](protected-wasm-validation.json) · [211쪽 대조](protected/agri-p211/comparison.json) · [196개 공급 기록 감사](protected-font-audit.json).
+- 원 PR 및 수정 문서 Native·fresh WASM 각각 132쪽을 마지막 제품 코드로 다시 산출했다. 직전 검증의 두 자리 raw 값과 전부 일치한다. [Native 재사용 근거](final-native-claim-reuse.json) · [WASM 재사용 근거](final-claim-reuse.json). #10432 수식·크기 2쪽은 최종 Native 99.54%·100.00%, fresh WASM 99.55%·100.00%이다.
+- 최소 글꼴 Mac 전체 nextest 15,829건 중 15,826건 통과·3건 실패, 43건 건너뜀. 기존 소스 가드 위임 분류, 공개 신규 샘플의 실제 흰 글자 탐지와 기존 4건 본문 넘침을 증거에 맞춰 시험·신규 fixture 행만 정정했다. 동일 제품 코드의 해당 회귀와 보안 검사·16개 본문 넘침 partition 포함 35건을 재검증해 모두 통과했다. 제품 코드 이전 전체 테스트 결과와 정정한 테스트의 재실행 결과를 합쳐 판단한다. CI에서는 최종 head 전부를 검증한다.
+- Studio 실제 final WASM 응답 해시는 `9d153a427682233fb2decac3712e0232f898fd0355fda198c5cc6055f5dcde97`이며 #10640 브라우저 4건, #9172 메모 브라우저와 HWP/HWPX 왕복을 다시 검증했다.
+- #10641 추가 원본 26개 135쪽 Print SVG를 전수 비교했다. 116쪽은 기준과 일치, 변경 19쪽 중 17쪽은 #10637 원 head와 일치한다. 나머지 2쪽의 바닥글 0.106667px x 좌표 차이는 한컴 2020 PDF와 재대조하여 Native 최저 99.65% 및 기준·후보 PNG 동일, fresh WASM 최저 99.66%를 확인했다. [전쪽 해시](10641/svg-integration-audit.json) · [시각 대조](10641/footer/comparison.json).
+- Rust fmt, Native/WASM Clippy, workspace 빌드와 workspace Clippy는 통과했다. Native Skia 검증은 최종 결과를 추가한다.
