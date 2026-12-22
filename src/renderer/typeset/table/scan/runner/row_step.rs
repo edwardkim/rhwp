@@ -522,6 +522,36 @@ impl TypesetEngine {
             // end_cut을 선택하면 row_cut_content_height로 분할 높이를 다시 측정하고,
             // 렌더러도 같은 end_cut을 받아 잔여 전체 높이 보정을 생략한다.
             let row_total = row_query.required_height(row_total, consumed, cs_before);
+            // 앞 쪽에서 이미 나뉘어 이어받은 행(시작 컷이 있는 행)의 남은 내용을 이 쪽에서
+            // 마저 받을지는 비끝 조각 닫는 선으로 정한다. 남은 상자가 남은 띠에도 안 들면
+            // 어차피 행 안을 가르는 일반 경로가 맡으므로 이 규칙은 띠에는 들지만 닫는 선을
+            // 넘는 경우에만 쓴다. 한/글은 비끝 조각 상자를 본문 아래
+            // − 바깥 아래 여백 − 100HU(`noAdjust` 표는 0)에서 닫는다(1×1 표 조각·걸침 칸 끝
+            // 행의 닫는 선과 같은 규칙). 남은 상자가 그 선을 넘으면 통째로 받지 않고 그 선을
+            // 예산으로 행 안을 다시 가른다. 나뉘지 않은 온전한 행은 이 규칙의 대상이 아니다
+            // (온전한 행에 적용하면 편람 등에서 쪽 끝 행이 다음 쪽으로 밀려 쪽수가 는다)(한/글 2020: 광주광역시 정비 조례 별지 3×1 표
+            // 15쪽 — 행 1 의 남은 상자 944.19px 가 남은 948.69px 에는 들지만 닫는 선 943.59px
+            // 를 넘어, 저장본도 마지막 빈 문단을 16쪽 첫머리(vpos 0)로 넘겼다).
+            let fragment_closing_avail = avail_for_rows
+                - v.unreserved_outer_bottom
+                - crate::renderer::hwpunit_to_px(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                    self.dpi,
+                );
+            let avail_for_rows = if r + 1 < row_count
+                && !row_start_cut.is_empty()
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && consumed + cs_before + row_total <= avail_for_rows
+                && consumed + cs_before + row_total > fragment_closing_avail
+            {
+                fragment_closing_avail.max(consumed + cs_before)
+            } else {
+                avail_for_rows
+            };
             let table::scan::source_frame::SourceFrameSelection {
                 terminal_response_before_empty_spacer,
                 two_line_terminal_response_source_frame,

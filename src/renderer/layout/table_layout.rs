@@ -480,8 +480,8 @@ pub(super) fn unwrapped_table_cell_ctx(
 /// 둘 다 HWPUNIT 정수 비교다).
 pub(super) fn tables_with_ladder_reserved_nested_overflow(
     table: &crate::model::table::Table,
-) -> std::collections::HashSet<(u32, usize, usize)> {
-    let mut reserved = std::collections::HashSet::new();
+) -> std::collections::HashMap<(u32, usize, usize), bool> {
+    let mut reserved = std::collections::HashMap::new();
     for (index, cell) in table.cells.iter().enumerate() {
         // 폭 변경 전 호스트 사다리는 새 부모 셀의 과폭 paint를 인증하지 않는다.
         // 자식의 원본 폭은 보존하되 clip은 현재 물리 셀 경계를 소유한다.
@@ -504,10 +504,13 @@ pub(super) fn tables_with_ladder_reserved_nested_overflow(
                 let stored_width = super::control_line_seg_index(para, control_index)
                     .and_then(|line| para.line_segs.get(line))
                     .map_or(0, |segment| segment.segment_width);
-                if nested.common.width > 0
-                    && i64::from(stored_width) >= i64::from(nested.common.width)
-                {
-                    reserved.insert((index, para_index, control_index));
+                // 저장 줄이 있으면 그 줄이 폭을 품었는지(`true`)와 못 품었는지(`false`)를
+                // 함께 남긴다. 못 품은 표는 부모 셀보다 좁아도 셀 밖으로 나간 몫을 자른다.
+                if nested.common.width > 0 && stored_width > 0 {
+                    reserved.insert(
+                        (index, para_index, control_index),
+                        i64::from(stored_width) >= i64::from(nested.common.width),
+                    );
                 }
             }
         }
@@ -517,7 +520,7 @@ pub(super) fn tables_with_ladder_reserved_nested_overflow(
 
 fn extend_clipped_cell_horizontal_clip_to_nested_table_borders(
     cell_node: &mut RenderNode,
-    ladder_reserved_tables: &std::collections::HashSet<(u32, usize, usize)>,
+    ladder_reserved_tables: &std::collections::HashMap<(u32, usize, usize), bool>,
     // [#6861] 넓힌 clip 의 상한 — 본문 우단. 사다리가 자리를 잡아 줬어도 **용지 밖까지**
     // 내보내지는 않는다(1480000-201200206: 상한 없이 켜면 용지 밖 2 → 9).
     ladder_reserved_clip_right_limit: f64,
@@ -547,18 +550,27 @@ fn extend_clipped_cell_horizontal_clip_to_nested_table_borders(
         // [#5587] 부모 셀보다 넓게 저장된 중첩표는 clip 확장 대상이 아니다.
         // [#6861] 단, **저장 사다리가 그 폭만큼 자리를 잡아 준** 경우는 예외다 —
         // 한글도 그때는 부모 경계를 넘겨 그린다(위 헬퍼의 판별).
-        let ladder_reserved = cell_meta
+        let ladder_state = cell_meta
             .model_cell_index
             .zip(table_meta.para_index)
             .zip(table_meta.control_index)
-            .is_some_and(|((cell, para), control)| {
-                ladder_reserved_tables.contains(&(cell, para, control))
+            .and_then(|((cell, para), control)| {
+                ladder_reserved_tables.get(&(cell, para, control)).copied()
             });
+        let ladder_reserved = ladder_state == Some(true);
+        // 저장 줄이 표 폭을 품지 못했는데(자리를 안 잡아 줌) 표가 부모 셀 밖으로 나가면,
+        // 부모보다 좁은 표여도 한/글은 부모 경계에서 자른다(한/글 2020: 광주광역시 정비
+        // 조례 별지 제3호 서식 — 줄 폭 46820HU 의 호스트 줄에 47617HU 표가 들여쓰기
+        // 500HU 뒤에서 시작해 부모 셀 오른쪽 괘선을 약 4px 넘지만, 정본은 그 괘선에서 끊는다).
+        let unreserved_overflow = ladder_state == Some(false)
+            && (table_left < host_clip_left - NESTED_FRAGMENT_EDGE_EPSILON_PX
+                || table_right > host_clip_right + NESTED_FRAGMENT_EDGE_EPSILON_PX);
         // 사다리가 잡아 준 자리라도 본문 우단을 넘어서까지 열어 주지는 않는다.
         let ladder_reserved = ladder_reserved
             && table_node.bbox.x + table_node.bbox.width
                 <= ladder_reserved_clip_right_limit + NESTED_OVER_WIDE_EPSILON_PX;
-        let over_wide = table_node.bbox.width > host_clip_width + NESTED_OVER_WIDE_EPSILON_PX
+        let over_wide = (table_node.bbox.width > host_clip_width + NESTED_OVER_WIDE_EPSILON_PX
+            || unreserved_overflow)
             && !ladder_reserved;
         let mut found_outer_vertical_border = false;
 
@@ -1629,12 +1641,12 @@ pub(super) fn extend_completed_nested_table_border_clips(
     repair_unclipped_hwpx_top_residue: bool,
     // [#6861] 저장 사다리가 과폭 중첩 표의 자리를 잡아 준 소유 경로들과, 그때 열어 줄
     // 오른쪽 상한(용지 우단).
-    ladder_reserved_tables: &std::collections::HashSet<(u32, usize, usize)>,
+    ladder_reserved_tables: &std::collections::HashMap<(u32, usize, usize), bool>,
     ladder_reserved_clip_right_limit: f64,
 ) {
     // 셀 번호는 각 표 안에서 다시 시작한다. 하위 표는 자신의 layout에서
     // 계산한 예약만 사용하며, 상위 표의 같은 번호를 물려받지 않는다.
-    let no_inherited_reservations = std::collections::HashSet::new();
+    let no_inherited_reservations = std::collections::HashMap::new();
     for child in &mut node.children {
         extend_completed_nested_table_border_clips(
             tree,
