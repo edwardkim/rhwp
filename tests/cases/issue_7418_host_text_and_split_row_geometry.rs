@@ -188,13 +188,17 @@ fn continued_list_paragraph_lines_keep_the_marker_area() {
 fn host_line_spacing_is_not_added_again_over_a_synthesized_host_line() {
     let core = load(DOC_36384689);
     let root = page(&core, 0);
-    let host_top = nodes(&root)
+    let table_top = nodes(&root)
         .into_iter()
         .find_map(|n| match &n.node_type {
             RenderNodeType::Table(t) if t.row_count == 8 && t.col_count == 3 => Some(n.bbox.y),
             _ => None,
         })
         .expect("칸[2] 의 8×3 중첩 표");
+    // 인쇄본의 표 위 괘선은 435.36px 다. 저장된 다음 문단의 위치 28760 HU 도 표 높이 27878 에
+    // 위아래 바깥 여백 282 와 줄간격 600 을 더한 값이라, 표는 줄 위끝에서 여백만큼 내려온다.
+    near(table_top, 435.36, 1.0, "36384689 칸 안 표 위끝");
+    let host_top = table_top - 141.0 * 96.0 / 7200.0;
     let all = lines(&root);
     let line = all
         .iter()
