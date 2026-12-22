@@ -288,3 +288,28 @@ fn issue_10643_split_table_cells_join_and_repeated_headers_are_marked() {
     assert_eq!(body, expected);
     assert_eq!(repeated, (pages as usize - 1) * 2);
 }
+
+#[test]
+fn caret_text_keeps_one_scalar_for_each_inline_object() {
+    let mut core = blank("가😀나");
+    core.create_table_ex_native(0, 0, 2, 1, 1, true, None, None)
+        .unwrap();
+    assert_eq!(
+        core.caret_paragraph_text(0, 0, &[]).unwrap(),
+        "가😀\u{FFFC}나"
+    );
+    let paragraph = &core.document().sections[0].paragraphs[0];
+    let control = paragraph
+        .controls
+        .iter()
+        .position(|control| matches!(control, rhwp::model::control::Control::Table(_)))
+        .unwrap();
+    core.insert_text_in_cell_native(0, 0, control, 0, 0, 0, "셀")
+        .unwrap();
+    assert_eq!(
+        core.caret_paragraph_text(0, 0, &[(control, 0, 0)]).unwrap(),
+        "셀"
+    );
+    assert!(core.caret_paragraph_text(0, 9, &[]).is_err());
+    assert!(core.caret_paragraph_text(9, 0, &[]).is_err());
+}

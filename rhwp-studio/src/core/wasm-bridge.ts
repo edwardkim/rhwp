@@ -27,6 +27,7 @@ import { blake3 } from '@noble/hashes/blake3.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSettings, EndnoteShapeSettings, NoteEditInfo, CursorRect, HitTestResult, BodyFootnoteMarkerHit, FootnoteAtCursorResult, DeleteFootnoteResult, LineInfo, TableDimensions, CellInfo, CellBbox, CellProperties, TableProperties, DocumentPosition, MoveVerticalResult, SelectionRect, CharProperties, ParaProperties, CellPathEntry, CellPathLike, NavContextEntry, FieldInfoResult, BookmarkInfo, ControlPlace, NearestControl, LayerRenderProfile, PageLayerTree, CanvasKitDocumentPreflight } from './types';
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
+import { readWholePageText, type PageText } from './page-text';
 import { LayerResourceStore } from './layer-resource-store';
 import { readScreenPageChanges, type ScreenPageChanges } from './screen-page-changes';
 import { ScreenQueryCache } from './screen-query-cache';
@@ -1807,6 +1808,27 @@ export class WasmBridge {
   mergeParagraphInCell(sec: number, parentPara: number, controlIdx: number, cellIdx: number, cellParaIdx: number): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return this.doc.mergeParagraphInCell(sec, parentPara, controlIdx, cellIdx, cellParaIdx);
+  }
+
+  /**
+   * 한 쪽에 배치된 본문·표 셀 글 (접근성용). 이 조회를 모르는 WASM이면 null이다.
+   * 문서를 바꾸지 않으며, 주소는 유니코드 스칼라다.
+   */
+  getPageText(page: number): PageText | null {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc;
+    if (typeof doc.getPageTextRanges !== 'function') return null;
+    return readWholePageText(offset => JSON.parse(doc.getPageTextRanges(page, offset)));
+  }
+
+  /**
+   * 편집 오프셋과 같은 축의 문단 글. 인라인 개체 자리에는 U+FFFC가 온다.
+   * `pathJson`이 비면 본문 문단이다. 이 조회를 모르는 WASM이면 null이다.
+   */
+  getCaretParagraphText(sec: number, para: number, pathJson = ''): string | null {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    if (typeof this.doc.getCaretParagraphText !== 'function') return null;
+    return this.doc.getCaretParagraphText(sec, para, pathJson);
   }
 
   getTextRange(sec: number, para: number, charOffset: number, count: number): string {

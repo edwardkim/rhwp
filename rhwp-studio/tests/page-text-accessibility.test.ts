@@ -1,0 +1,228 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  readWholePageText,
+  scalarToUtf16,
+  utf16ToScalar,
+  type PageText,
+  type PageTextCellLayout,
+  type PageTextNode,
+} from '../src/core/page-text.ts';
+import { buildPageTextTree, pageTextShape } from '../src/view/page-text-tree.ts';
+import { PageTextAccessibility } from '../src/view/page-text-accessibility.ts';
+
+const layout = (row: number, column: number, extra: Partial<PageTextCellLayout> = {}): PageTextCellLayout =>
+  ({ row, column, rowSpan: 1, columnSpan: 1, rowCount: 2, columnCount: 2, ...extra });
+
+function node(text: string, paragraph: number, path: [number, number, number][] = [], layouts: PageTextCellLayout[] = []): PageTextNode {
+  const cellPath = path.map(([control, cell, itsParagraph]) => ({ control, cell, paragraph: itsParagraph }));
+  const at = (scalarOffset: number) => ({ section: 0, paragraph, scalarOffset, cellPath });
+  return {
+    key: [`s0:p${paragraph}`, ...path.map(([c, cell, p]) => `t${c}:c${cell}:p${p}`)].join(':'),
+    start: at(0), end: at([...text].length), text, textComplete: true,
+    pageBounds: [{ x: 10, y: 20, width: 30, height: 12 }], cellLayouts: layouts,
+    fragment: {
+      paragraphLength: [...text].length, continuedFromPreviousPage: false, continuesOnNextPage: false,
+      repeatedHeader: false, inlineOffsets: [],
+    },
+  };
+}
+
+const page = (nodes: PageTextNode[], extra: Partial<PageText> = {}): PageText =>
+  ({ page: 0, nodes, complete: true, truncated: false, limitations: [], nextNodeOffset: null, ...extra });
+
+test('스칼라와 UTF-16 위치를 한글·이모지·결합 문자에서 왕복한다', () => {
+  const text = '가😀e\u0301나👩‍💻';
+  const scalars = [...text].length;
+  for (let scalar = 0; scalar <= scalars; scalar++) {
+    assert.equal(utf16ToScalar(text, scalarToUtf16(text, scalar)), scalar);
+  }
+  assert.equal(scalarToUtf16(text, 2), 3);
+  assert.equal(utf16ToScalar(text, 2), null, '서로게이트 쌍의 가운데');
+  assert.equal(utf16ToScalar(text, text.length + 1), null);
+  assert.equal(scalarToUtf16(text, scalars + 5), text.length);
+});
+
+test('한도에 걸린 쪽은 이어 읽어 하나로 만들고 해소된 한도는 뺀다', () => {
+  const offsets: number[] = [];
+  const whole = readWholePageText(offset => {
+    offsets.push(offset);
+    return offset === 0
+      ? page([node('가', 0)], { complete: false, truncated: true, limitations: ['nodeLimit', 'notes'], nextNodeOffset: 1 })
+      : page([node('나', 1)], { complete: false, limitations: ['notes'] });
+  });
+  assert.deepEqual(offsets, [0, 1]);
+  assert.deepEqual(whole.nodes.map(value => value.text), ['가', '나']);
+  assert.deepEqual(whole.limitations, ['notes']);
+  assert.equal(whole.truncated, false);
+  assert.equal(whole.complete, false);
+});
+
+test('이어 읽을 위치가 늘지 않는 응답에서 멈추고 한도를 남긴다', () => {
+  let calls = 0;
+  const whole = readWholePageText(() => {
+    calls++;
+    return page([node('가', 0)], { complete: false, truncated: true, limitations: ['nodeLimit'], nextNodeOffset: 1 });
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(whole.limitations, ['nodeLimit']);
+  assert.equal(whole.truncated, true);
+});
+
+test('중첩 표는 바깥 셀 안에 놓이고 행·열은 번호 순서를 따른다', () => {
+  const outer = (column: number) => layout(1, column);
+  const blocks = buildPageTextTree([
+    node('제목', 0),
+    node('왼쪽 이름', 1, [[0, 3, 0], [0, 0, 0]], [outer(0), layout(0, 0, { columnSpan: 2 })]),
+    node('오른쪽 이름', 1, [[0, 4, 0], [0, 0, 0]], [outer(1), layout(0, 0)]),
+    node('첫 행', 1, [[0, 0, 0]], [layout(0, 0)]),
+    node('끝', 2),
+  ]);
+  assert.deepEqual(blocks.map(block => block.kind), ['paragraph', 'table', 'paragraph']);
+  const table = blocks[1];
+  assert.ok(table.kind === 'table');
+  assert.deepEqual(table.rows.map(row => [row.row, row.cells.length]), [[0, 1], [1, 2]]);
+  const nested = table.rows[1].cells[0].blocks[0];
+  assert.ok(nested.kind === 'table');
+  assert.equal(nested.rows[0].cells[0].layout.columnSpan, 2);
+  const leaf = nested.rows[0].cells[0].blocks[0];
+  assert.ok(leaf.kind === 'paragraph' && leaf.node.text === '왼쪽 이름');
+});
+
+test('구조 비교는 글이 아니라 표 구성과 빈 문단 여부만 본다', () => {
+  const shape = (nodes: PageTextNode[]) => pageTextShape(buildPageTextTree(nodes));
+  const cell = (text: string, extra = {}) => node(text, 0, [[0, 0, 0]], [layout(0, 0, extra)]);
+  assert.equal(shape([cell('가')]), shape([cell('나다')]));
+  assert.notEqual(shape([cell('가')]), shape([cell('')]));
+  assert.notEqual(shape([cell('가')]), shape([cell('가', { columnSpan: 2 })]));
+});
+
+class FakeElement {
+  children: FakeElement[] = [];
+  parentElement: FakeElement | null = null;
+  attributes = new Map<string, string>();
+  dataset: Record<string, string> = {};
+  style: Record<string, string> = {};
+  className = '';
+  private own = '';
+  readonly tag: string;
+  constructor(tag: string) { this.tag = tag; }
+  get textContent(): string { return this.own + this.children.map(child => child.textContent).join(''); }
+  set textContent(value: string) { this.own = value; this.children = []; }
+  setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
+  append(...items: FakeElement[]): void { for (const item of items) this.insertBefore(item, null); }
+  replaceChildren(...items: FakeElement[]): void {
+    for (const child of this.children) child.parentElement = null;
+    this.children = [];
+    this.append(...items);
+  }
+  insertBefore(item: FakeElement, before: FakeElement | null): void {
+    item.remove();
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, item);
+    item.parentElement = this;
+  }
+  remove(): void {
+    if (!this.parentElement) return;
+    this.parentElement.children = this.parentElement.children.filter(child => child !== this);
+    this.parentElement = null;
+  }
+}
+
+function layer(t: { after: (work: () => void) => void }, read: (page: number) => PageText | null) {
+  const previous = globalThis.document;
+  (globalThis as { document: unknown }).document = { createElement: (tag: string) => new FakeElement(tag) };
+  t.after(() => { (globalThis as { document: unknown }).document = previous; });
+  const queue: (() => void)[] = [];
+  const text = new PageTextAccessibility({
+    read,
+    place: index => ({ left: '0px', top: `${index * 100}px`, width: 100, height: 90, scale: 2 }),
+    pageLabel: index => `${index + 1}쪽`,
+    limitationNote: () => '누락 있음',
+    schedule: work => {
+      queue.push(work);
+      return () => { queue.splice(queue.indexOf(work), 1); };
+    },
+    onError: () => {},
+  });
+  return {
+    text,
+    root: text.element as unknown as FakeElement,
+    flush: () => { while (queue.length) queue.shift()!(); },
+  };
+}
+
+test('보이는 쪽을 먼저 읽어도 DOM은 쪽 순서이고 벗어난 쪽은 사라진다', t => {
+  const reads: number[] = [];
+  const { text, root, flush } = layer(t, index => {
+    reads.push(index);
+    return page([node(`${index}쪽 글`, index)]);
+  });
+  text.show([2, 1, 3]);
+  flush();
+  assert.deepEqual(reads, [2, 1, 3]);
+  assert.deepEqual(root.children.map(child => child.textContent), ['1쪽 글', '2쪽 글', '3쪽 글']);
+  text.show([3, 4]);
+  flush();
+  assert.deepEqual(reads, [2, 1, 3, 4], '이미 읽은 쪽은 스크롤로 다시 읽지 않는다');
+  assert.deepEqual(root.children.map(child => child.attributes.get('aria-label')), ['4쪽', '5쪽']);
+});
+
+test('편집 뒤 구조가 같으면 문단 요소를 유지하고 글만 바꾼다', t => {
+  let words = ['가', '나'];
+  const { text, root, flush } = layer(t, () => page(words.map((word, index) => node(word, index))));
+  text.show([0]);
+  flush();
+  const [first, second] = root.children[0].children;
+  words = ['가', '나다😀'];
+  text.invalidate();
+  assert.equal(second.textContent, '나', '새 글이 준비될 때까지 이전 글을 남긴다');
+  flush();
+  assert.equal(root.children[0].children[0], first);
+  assert.equal(root.children[0].children[1], second);
+  assert.equal(second.textContent, '나다😀');
+});
+
+test('문서를 바꾸면 이전 글이 바로 사라지고 예약한 조회도 실행되지 않는다', t => {
+  let reads = 0;
+  const { text, root, flush } = layer(t, () => { reads++; return page([node('이전', 0)]); });
+  text.show([0]);
+  flush();
+  text.invalidate();
+  text.clear();
+  assert.equal(root.children.length, 0);
+  flush();
+  assert.equal(reads, 1);
+});
+
+test('누락 안내는 제한이 있을 때만 쪽 끝에 놓인다', t => {
+  let limitations: string[] = ['headersFooters'];
+  const { text, root, flush } = layer(t, () => page([node('본문', 0)], { limitations }));
+  text.show([0]);
+  flush();
+  assert.equal(root.children[0].children.at(-1)?.attributes.get('role'), 'note');
+  limitations = [];
+  text.invalidate();
+  flush();
+  assert.equal(root.children[0].textContent, '본문');
+});
+
+test('조회에 실패한 쪽은 옛 글을 남기지 않고 다음 변경까지 다시 시도하지 않는다', t => {
+  let fail = false;
+  let reads = 0;
+  const { text, root, flush } = layer(t, () => {
+    reads++;
+    if (fail) throw new Error('범위 초과');
+    return page([node('본문', 0)]);
+  });
+  text.show([0]);
+  flush();
+  fail = true;
+  text.invalidate();
+  flush();
+  assert.equal(root.textContent, '');
+  assert.equal(reads, 2);
+  fail = false;
+  text.invalidate();
+  flush();
+  assert.equal(root.textContent, '본문');
+});

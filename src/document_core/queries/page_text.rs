@@ -239,6 +239,36 @@ impl DocumentCore {
         Ok(result)
     }
 
+    /// 편집 오프셋과 스칼라 위치가 일치하도록 인라인 개체를 U+FFFC로 나타낸 문단 글.
+    pub fn caret_paragraph_text(
+        &self,
+        section: usize,
+        paragraph: usize,
+        path: &[(usize, usize, usize)],
+    ) -> Result<String, HwpError> {
+        let paragraph = if path.is_empty() {
+            self.document()
+                .sections
+                .get(section)
+                .and_then(|section| section.paragraphs.get(paragraph))
+                .ok_or_else(|| {
+                    HwpError::RenderError(format!("문단 {section}:{paragraph} 범위 초과"))
+                })?
+        } else {
+            self.resolve_paragraph_by_path(section, paragraph, path)?
+        };
+        let mut inline = inline_offsets(paragraph).into_iter().peekable();
+        let mut text = String::with_capacity(paragraph.text.len());
+        for (index, character) in paragraph.text.chars().enumerate() {
+            while inline.next_if(|at| *at as usize <= index).is_some() {
+                text.push('\u{FFFC}');
+            }
+            text.push(character);
+        }
+        text.extend(inline.map(|_| '\u{FFFC}'));
+        Ok(text)
+    }
+
     fn page_paragraphs(&self, page: u32) -> Result<PageParagraphs, HwpError> {
         self.with_page_tree_cached(page, |tree| {
             let mut collector = PageParagraphs::default();

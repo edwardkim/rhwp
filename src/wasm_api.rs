@@ -1779,6 +1779,56 @@ impl HwpDocument {
             .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// 한 쪽에 배치된 본문·표 셀 글을 접근성용 JSON으로 반환한다.
+    ///
+    /// Native의 쪽별 접근성 조회와 같은 `page_text_ranges`를 쓴다. `start`·`end`는 문단 기준
+    /// 유니코드 스칼라 주소다. `nextNodeOffset`이 있으면 그 값을 `node_offset`으로 넘겨 이어 읽는다.
+    /// 한도를 생략하면 최댓값을 쓴다.
+    #[wasm_bindgen(js_name = getPageTextRanges)]
+    pub fn get_page_text_ranges(
+        &self,
+        page_num: u32,
+        node_offset: Option<u32>,
+        max_nodes: Option<u32>,
+        max_text_bytes: Option<u32>,
+    ) -> Result<String, JsValue> {
+        use crate::document_core::queries::page_text::PageTextLimits;
+        let mut limits = PageTextLimits {
+            node_offset: node_offset.unwrap_or(0) as usize,
+            ..Default::default()
+        };
+        if let Some(value) = max_nodes {
+            limits.max_nodes = (value as usize).clamp(1, limits.max_nodes);
+        }
+        if let Some(value) = max_text_bytes {
+            // UTF-8 한 글자는 들어가야 이어 읽기가 멈추지 않는다.
+            limits.max_text_bytes = (value as usize).clamp(4, limits.max_text_bytes);
+        }
+        let text = self
+            .page_text_ranges(page_num, &limits)
+            .map_err(JsValue::from)?;
+        serde_json::to_string(&text).map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
+    /// 문단의 글을 편집 오프셋과 같은 축으로 반환한다. 인라인 개체 자리에는 U+FFFC를 넣는다.
+    ///
+    /// `path_json`이 비어 있으면 본문 문단, 아니면 `...ByPath` API와 같은 셀·글상자 경로다.
+    #[wasm_bindgen(js_name = getCaretParagraphText)]
+    pub fn get_caret_paragraph_text(
+        &self,
+        section_idx: u32,
+        para_idx: u32,
+        path_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = if path_json.is_empty() {
+            Vec::new()
+        } else {
+            DocumentCore::parse_cell_path(path_json)?
+        };
+        self.caret_paragraph_text(section_idx as usize, para_idx as usize, &path)
+            .map_err(JsValue::from)
+    }
+
     /// 페이지 레이어 트리를 JSON 문자열로 반환한다.
     ///
     /// screen profile 기본값이므로 `getPageLayerTreeWithProfile` 로 위임한다 — 같은 핫패치

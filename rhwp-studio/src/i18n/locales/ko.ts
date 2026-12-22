@@ -2506,6 +2506,8 @@ const catalog = {
   "ai.panel.unlock": "키 잠금 해제",
   "ai.panel.consentNotice": "AI에게 질문하면 현재 문서의 내용 일부가 선택한 AI 제공자에게 전송됩니다. 동의한 뒤 사용할 수 있습니다.",
   "ai.panel.giveConsent": "전송에 동의",
+  "pageText.page": "{count}쪽 중 {page}쪽",
+  "pageText.incomplete": "이 쪽에는 머리말, 각주, 글상자처럼 아직 읽어 드리지 못하는 내용이 더 있습니다.",
   "ai.panel.modelLine": "{provider} · {model}",
   "ai.provider.claude": "Claude (Anthropic)",
   "ai.provider.openai": "OpenAI (GPT)",
