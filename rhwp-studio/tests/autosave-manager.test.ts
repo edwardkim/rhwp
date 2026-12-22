@@ -166,7 +166,8 @@ test('AutosaveManager는 입력과 탐색이 끝난 뒤에만 유휴 저장한�
   }
 });
 
-test('AutosaveManager는 긴 동기 명령과 IME·비동기 조판 시간을 유휴로 계산하지 않는다', async () => {
+test('AutosaveManager는 긴 동기 명령과 IME·비동기 조판 시간을 유휴로 계산하지 않는다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000 });
   const { store, saved } = createStore();
   const target = new EventTarget();
   let busy = false;
@@ -182,23 +183,36 @@ test('AutosaveManager는 긴 동기 명령과 IME·비동기 조판 시간을 �
     await manager.beginDocument({ fileName: 'long-edit.hwp', sourceFormat: 'hwp' });
     target.addEventListener('keydown', () => {
       manager.schedule('bold');
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      // Advance only the clock during the synchronous command; timers cannot run yet.
+      t.mock.timers.setTime(Date.now() + 50);
     }, { once: true });
     target.dispatchEvent(new Event('keydown'));
-    await sleep(10);
+    t.mock.timers.tick(0);
+    t.mock.timers.tick(10);
+    await setImmediate();
     assert.equal(saved.length, 0, '명령 자체가 30ms를 넘겨도 종료 직후 저장하지 않는다');
     target.dispatchEvent(new Event('compositionstart'));
-    await sleep(60);
+    t.mock.timers.tick(0);
+    t.mock.timers.tick(60);
+    await setImmediate();
     assert.equal(saved.length, 0, 'IME 조합 중 저장하지 않는다');
     busy = true;
     target.dispatchEvent(new Event('compositionend'));
-    await sleep(60);
+    t.mock.timers.tick(0);
+    t.mock.timers.tick(60);
+    await setImmediate();
     assert.equal(saved.length, 0, '비동기 조판 중 저장하지 않는다');
     busy = false;
     target.dispatchEvent(new Event('input'));
-    await sleep(10);
+    t.mock.timers.tick(0);
+    t.mock.timers.tick(10);
+    await setImmediate();
     assert.equal(saved.length, 0, '작업 완료 후에도 유휴 간격을 지킨다');
-    await sleep(45);
+    t.mock.timers.tick(19);
+    await setImmediate();
+    assert.equal(saved.length, 0, '유휴 간격 직전에는 저장하지 않는다');
+    t.mock.timers.tick(1);
+    await setImmediate();
     assert.equal(saved.length, 1);
   } finally {
     stop();
