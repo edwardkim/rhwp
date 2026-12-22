@@ -23,3 +23,5 @@ fresh WASM 전 15쪽은 최저 98.97% → 99.87%, 98% 미만 0쪽이다. 14쪽�
 최종 제품 코드 SHA `d62de3650feb17665c3a0b93ce4d9656017f2ee5`. 실제 Native render tree에서 표 상단 679.7px, 마지막 글줄 678.6px, 독립 Print 표 상단 680.38px이다. 바깥 표 높이 347.0px 유지, 같은 쪽의 한 줄짜리 대조군 표 상단 1019.0px 유지. [이전 Native overlay](base-overlay-p014.png) · [후보 Native](candidate-overlay-p014.png) · [후보 fresh WASM](wasm/overlay_014.png).
 
 파일과 비교 기준: [HWPX 원본](../../../../../samples/issue8179/incheon-rental-recruitment-20261022.hwpx), [한컴 PDF](../../../../../pdf/issue8179/incheon-rental-recruitment-20261022-2020.pdf). 저장 원본의 줄 관계 및 공개 렌더 트리와 해당 한컴 Print의 좌표를 검사하는 회귀를 추가했다.
+
+최소 글꼴 환경 전체 회귀에서 한 줄짜리 대조군의 글줄 상단과 표 상단을 같다고 단언한 새 테스트가 실패했다. 실제 저장 좌표는 글줄에 비해 표가 소폭 아래 있으며, 한컴 Print 벡터 경계는 1017.93px, rhwp는 1019.05px이다. 따라서 두 표 상단을 독립 PDF 좌표 ±2px로 확인하고, 세 줄짜리 대상에는 앵커 줄 관계와 저장 델타를 추가로 확인하도록 기대값을 보정했다. 제품 코드는 변경하지 않았다.

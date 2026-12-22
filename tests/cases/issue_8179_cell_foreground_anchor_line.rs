@@ -31,6 +31,7 @@ fn assert_nested_anchor(
     outer_paragraph: usize,
     host_paragraph: usize,
     line_count: usize,
+    pdf_table_top: f64,
 ) {
     let mut nodes = Vec::new();
     collect(root, &mut nodes);
@@ -53,12 +54,18 @@ fn assert_nested_anchor(
     assert_eq!(lines.len(), line_count);
     let anchor = *lines.last().expect("저장 앵커 줄");
     assert!(
-        (nested.bbox.y - anchor).abs() <= 2.0,
-        "중첩 표 상단 {}, 저장 호스트 마지막 줄 {}",
+        (nested.bbox.y - pdf_table_top).abs() <= 2.0,
+        "중첩 표 상단 {}, 한컴 Print 상단 {}",
         nested.bbox.y,
-        anchor,
+        pdf_table_top,
     );
     if line_count > 1 {
+        assert!(
+            (nested.bbox.y - anchor).abs() <= 2.0,
+            "중첩 표 상단 {}, 저장 호스트 마지막 줄 {}",
+            nested.bbox.y,
+            anchor,
+        );
         assert!(
             (anchor - lines[0] - 2560.0 * 96.0 / 7200.0).abs() <= 1.0,
             "세 저장 줄의 상대 위치 보존"
@@ -77,6 +84,6 @@ fn issue8179_foreground_table_follows_last_stored_cell_line() {
     core.set_hangul2024_compat(false);
     assert_eq!(core.page_count(), 15);
     let tree = core.build_page_render_tree(13).unwrap();
-    assert_nested_anchor(&tree.root, 145, 5, 3);
-    assert_nested_anchor(&tree.root, 149, 4, 1);
+    assert_nested_anchor(&tree.root, 145, 5, 3, 680.38);
+    assert_nested_anchor(&tree.root, 149, 4, 1, 1017.93);
 }
