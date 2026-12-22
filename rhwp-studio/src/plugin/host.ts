@@ -27,6 +27,8 @@ import {
   type PluginCaret,
   type PluginLedger,
   type PluginSelectionText,
+  type PluginSelectionRange,
+  type PluginCellBlock,
   type PluginTextRange,
   type PluginUi,
   type PluginSurface,
@@ -119,9 +121,11 @@ class PluginHostFacade implements PluginHost {
     let deferred = false;
     let ran = false;
     let result!: T;
+    let nextCaret: PluginCaret | undefined;
 
     const tx: Tx = {
       doc: () => this.requireDocument(),
+      setCaret: (caret) => { nextCaret = caret; },
       deferPagination: () => {
         if (deferred) return;
         deferred = true;
@@ -139,7 +143,7 @@ class PluginHostFacade implements PluginHost {
           ran = true;
           // 조판은 커밋 직전에 한 번만 turn — 호출당 재조판을 없애는 자리다.
           if (deferred) this.deps.wasm.flushDeferredPagination();
-          return ih.getCursorPosition();
+          return nextCaret ? this.fromPluginCaret(nextCaret) : ih.getCursorPosition();
         },
       });
     } finally {
@@ -186,6 +190,42 @@ class PluginHostFacade implements PluginHost {
     return caret;
   }
 
+  getSelectionRange(): PluginSelectionRange | null {
+    const ih = this.deps.getInputHandler();
+    if (!ih || !this.deps.wasm.borrowDocumentHandle() || ih.isInSeparateCaretSpace()) return null;
+    const selection = ih.getSelection();
+    if (!selection) return null;
+    const start = this.toPluginCaret(selection.start);
+    const end = this.toPluginCaret(selection.end);
+    return start && end ? { start, end } : null;
+  }
+
+  getCellBlockSelection(): PluginCellBlock | null {
+    const ih = this.deps.getInputHandler();
+    if (!ih || !this.deps.wasm.borrowDocumentHandle()) return null;
+    const state = ih.getPluginCellBlockState();
+    const cell = this.toPluginCaret(ih.getCursorPosition());
+    if (!state || !cell || !cell.cellPath.length || state.excluded.length || state.reason !== 'manual') return null;
+    return { cell, anchor: state.anchor, focus: state.focus, extended: state.phase > 1 };
+  }
+
+  selectCellBlock(block: PluginCellBlock | null, caret?: PluginCaret): boolean {
+    const ih = this.deps.getInputHandler();
+    if (!ih || !this.deps.wasm.borrowDocumentHandle()) return false;
+    const cell = block?.cell ?? caret;
+    if (!cell) return ih.setPluginCellBlockState(null);
+    const position = this.fromPluginCaret(cell);
+    const first = cell.cellPath[0];
+    const last = cell.cellPath.at(-1);
+    if (!block) return ih.setPluginCellBlockState(null, position);
+    if (!first || !last) return false;
+    return ih.setPluginCellBlockState({
+      sec: cell.sectionIndex, ppi: cell.parentParaIndex, ci: first.controlIndex,
+      cellPath: cell.cellPath, anchor: block.anchor, focus: block.focus, phase: block.extended ? 2 : 1,
+      reason: 'manual', excluded: [],
+    }, position);
+  }
+
   getSelectionText(): PluginSelectionText | null {
     const ih = this.deps.getInputHandler();
     if (!ih || !this.deps.wasm.borrowDocumentHandle() || ih.isInSeparateCaretSpace()) return null;
@@ -202,6 +242,19 @@ class PluginHostFacade implements PluginHost {
   selectTextRange(range: PluginTextRange): boolean {
     if (!this.deps.selectTextRange || !this.deps.wasm.borrowDocumentHandle()) return false;
     return this.deps.selectTextRange(range);
+  }
+
+  private fromPluginCaret(cell: PluginCaret): DocumentPosition {
+    const first = cell.cellPath[0];
+    const last = cell.cellPath.at(-1);
+    return first && last ? {
+      sectionIndex: cell.sectionIndex, paragraphIndex: last.cellParaIndex,
+      parentParaIndex: cell.parentParaIndex, controlIndex: first.controlIndex,
+      cellIndex: first.cellIndex, cellParaIndex: first.cellParaIndex,
+      cellPath: cell.cellPath, charOffset: cell.charOffset,
+    } : {
+      sectionIndex: cell.sectionIndex, paragraphIndex: cell.parentParaIndex, charOffset: cell.charOffset,
+    };
   }
 
   /** studio 좌표 → 플러그인 좌표. 글상자 안이면 `null`. */

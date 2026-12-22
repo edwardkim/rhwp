@@ -9,7 +9,7 @@ import { WasmBridge } from '@/core/wasm-bridge';
 import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import { isCharFormatError, CharFormatRecoveryError } from '@/core/char-format-error';
 import { EventBus } from '@/core/event-bus';
-import { CursorState } from './cursor';
+import { CursorState, type CellBlockSelectionState } from './cursor';
 import { CaretRenderer } from './caret-renderer';
 import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-start-affinity';
 import { FieldMarkerRenderer } from './field-marker-renderer';
@@ -6715,6 +6715,33 @@ export class InputHandler {
     } catch {
       return 0;
     }
+  }
+
+  /** 플러그인에서 실제 F5 셀 블록을 읽는다. */
+  getPluginCellBlockState(): CellBlockSelectionState | null {
+    return this.cursor.captureCellSelection();
+  }
+
+  /** 플러그인의 셀 선택도 기존 F5 상태·렌더러에서 표시한다. */
+  setPluginCellBlockState(state: CellBlockSelectionState | null, position?: DocumentPosition): boolean {
+    if (!state) {
+      this.cursor.exitCellSelectionMode();
+      if (position) {
+        this.cursor.clearSelection();
+        this.cursor.moveTo(position);
+        this.cursor.resetPreferredX();
+      }
+      this.updateCellSelection();
+      this.updateCaret();
+      return true;
+    }
+    if (!position || this.isInSeparateCaretSpace() || !this.cursor.restoreCellSelection(state)) return false;
+    this.cursor.clearSelection();
+    this.cursor.moveTo(position);
+    this.cursor.resetPreferredX();
+    this.updateCellSelection();
+    this.updateCaret();
+    return true;
   }
 
   /** 현재 선택 범위를 반환한다 (커맨드 시스템용) */

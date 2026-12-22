@@ -1087,6 +1087,56 @@ export class HwpCtrl {
     this.#resetForNewDocument();
   }
 
+  /** 호스트의 직접 편집으로 문서의 리스트/컨트롤 색인이 무효가 됐다. */
+  invalidateStudioCaches() {
+    this.#listModel = null;
+    this.#ctrls = null;
+  }
+
+  /** 호스트 사용자 캐럿과 선택을 한 번에 반영한다. 문서와 undo는 건드리지 않는다. */
+  syncStudioSelection(caret, range = null) {
+    if (!caret || !this.#cursorExists(caret.list, caret.para)) return false;
+    this.#selectMode = false;
+    this.#clearSelection();
+    this.#cursor = { ...caret };
+    if (range && range.start.list === range.end.list &&
+        this.#cursorExists(range.start.list, range.start.para) &&
+        this.#cursorExists(range.end.list, range.end.para)) {
+      this.#selectionMode = SELECTION_NORMAL;
+      this.#selection = { start: { ...range.start }, end: { ...range.end } };
+    }
+    return true;
+  }
+
+  /** 동일 표의 실제 격자 좌표를 호스트의 F5 범위로 표시하는 데 쓴다. */
+  getStudioCellBlock() {
+    const block = this.#tableBlock;
+    if (!block) return null;
+    return {
+      focusList: block.to.listId,
+      anchor: { row: block.from.row, col: block.from.col },
+      focus: { row: block.to.row, col: block.to.col },
+      extended: this.#selectionMode === SELECTION_TABLE_EXTEND,
+    };
+  }
+
+  syncStudioCellBlock(list, anchor, focus, extended) {
+    const cell = this.#cellOf(list);
+    if (!cell) return false;
+    const cells = this.#cellsOfSameTable(cell);
+    const at = (point) => cells.find((c) => c.row <= point.row && c.col <= point.col &&
+      point.row < c.row + c.rowSpan && point.col < c.col + c.colSpan);
+    const from = at(anchor);
+    const to = at(focus);
+    if (!from || !to) return false;
+    this.#selectMode = false;
+    this.#clearSelection();
+    this.#selectionMode = extended ? SELECTION_TABLE_EXTEND : SELECTION_TABLE;
+    this.#tableBlock = { from, to };
+    this.#cursor = { list: to.listId, para: 0, pos: 0 };
+    return true;
+  }
+
   // ── 문서 관리 (규격 §8.3.1, 8.3.22, 8.3.33, 8.3.39, 8.3.50~52) ──
 
   /**

@@ -26,6 +26,8 @@ export const READ_ONLY_METHODS = new Set([
   'FieldExist', 'GetCurFieldName', 'GetFieldViewOption', 'IsModified', 'Version',
   // 커서·선택 조회
   'GetPos', 'GetPosBySet', 'GetSelectedPos', 'GetSelectedPosBySet',
+  // 문서가 아닌 자체 커서·선택 상태만 변경한다.
+  'SetPos', 'SetPosBySet', 'MovePos', 'MoveToField', 'SelectText',
   // 문서 속성 조회
   'GetDocumentInfo', 'GetHeadingString', 'GetMessageBoxMode',
   // 훑기 — InitScan/GetText/ReleaseScan 은 커서 상태만 쓴다

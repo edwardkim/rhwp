@@ -108,10 +108,10 @@ test('배치는 트랜잭션 한 번으로 묶인다', { skip: !hasWasm && 'pkg 
   const before = host.stats.transactions;
   surface.batch([
     { m: 'MovePos', a: [2, 0, 0] },
-    { m: 'MovePos', a: [3, 0, 0] },
-    { m: 'MovePos', a: [4, 0, 0] },
+    { m: 'PutFieldText', a: ['A', 'first'] },
+    { m: 'PutFieldText', a: ['A', 'second'] },
   ]);
-  assert.equal(host.stats.transactions - before, 1, '3개 호출이 트랜잭션 1건');
+  assert.equal(host.stats.transactions - before, 1, '편집 포함 3개 호출이 트랜잭션 1건');
   assert.ok(host.stats.deferred >= 1, '조판을 미룬다');
 });
 
@@ -123,7 +123,7 @@ test('읽기만 모인 배치는 트랜잭션을 열지 않는다', { skip: !has
   const surface = hwpctrlStudioPlugin.activate(host);
 
   const before = host.stats.transactions;
-  surface.batch([{ m: 'GetPos', a: [] }, { m: 'PageCount', a: [] }]);
+  surface.batch([{ m: 'GetPos', a: [] }, { m: 'PageCount', a: [] }, { m: 'MovePos', a: [2, 0, 0] }]);
   assert.equal(host.stats.transactions - before, 0, '읽기 배치는 히스토리를 건드리지 않는다');
 });
 
@@ -270,5 +270,41 @@ test('pending character action alone does not create a Studio transaction (#8992
   assert.equal(plugin.invoke('Run', ['CharShapeTextColorRed']), true);
   assert.equal(host.stats.transactions, 0);
   assert.equal(host.stats.reads, 1);
+  doc.free();
+});
+
+test('external Studio caret and text selection sync without resetting a script cursor (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  doc.insertText(0, 0, 0, 'abcdefghi');
+  const host = fakeHost(wasm, doc);
+  const { caretToCursor } = await import('../src/cursor-map.mjs');
+  const at = (charOffset) => ({ sectionIndex: 0, parentParaIndex: 0, cellPath: [], charOffset });
+  let caret = at(1);
+  let range = null;
+  const listeners = new Map();
+  host.events.on = (name, cb) => { listeners.set(name, cb); return () => listeners.delete(name); };
+  host.getCaret = () => caret;
+  host.getSelectionRange = () => range;
+  const plugin = hwpctrlStudioPlugin.activate(host);
+  const expected = caretToCursor(doc, caret);
+  assert.deepEqual(plugin.invoke('GetPos', []), expected);
+  const script = caretToCursor(doc, at(5));
+  plugin.invoke('SetPos', [script.list, script.para, script.pos]);
+  assert.deepEqual(plugin.invoke('GetPos', []), script, 'unchanged UI must not reset script cursor');
+  listeners.get('cursor-format-changed')();
+  assert.deepEqual(plugin.invoke('GetPos', []), expected, 'external caret event at the same address resyncs');
+  range = { start: at(2), end: at(7) };
+  caret = range.end;
+  const start = caretToCursor(doc, range.start);
+  const end = caretToCursor(doc, range.end);
+  assert.deepEqual(plugin.invoke('GetSelectedPos', []), {
+    slist: start.list, spara: start.para, spos: start.pos,
+    elist: end.list, epara: end.para, epos: end.pos,
+  });
+  assert.equal(host.stats.transactions, 0);
   doc.free();
 });

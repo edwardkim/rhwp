@@ -95,18 +95,20 @@ runTest('hwpctrl 플러그인', async ({ page }) => {
   const synced = await page.evaluate(() => {
     const p = window.rhwpStudio.plugins;
     const wasm = window.__wasm;
+    const auto = p.invoke('hwpctrl', 'invoke', ['GetPos', []]);
     p.invoke('hwpctrl', 'invoke', ['SetPos', [0, 0, 0]]);
     const beforeSync = p.invoke('hwpctrl', 'invoke', ['GetPos', []]);
     const at = p.invoke('hwpctrl', 'syncCursorFromCaret', []);
     const created = p.invoke('hwpctrl', 'invoke', ['CreateField', ['안내', '', '동기화필드']]);
     const field = wasm.getFieldList().find(f => f.name === '동기화필드');
     const nameAtCaret = p.invoke('hwpctrl', 'invoke', ['GetCurFieldName', [0]]);
-    return { beforeSync, at, created, field, nameAtCaret };
+    return { auto, beforeSync, at, created, field, nameAtCaret };
   });
   // SetPos(0,0,0) 은 문단 앞머리 컨트롤 뒤 첫 자리로 밀린다 — 캐럿은 거기서 두 글자 뒤다.
   assert(synced.at && synced.at.list === 0 && synced.at.para === 0
       && synced.at.pos - synced.beforeSync.pos === 2,
     `TC4b: 캐럿(글자 2)으로 커서 이동 (${JSON.stringify(synced.beforeSync)} → ${JSON.stringify(synced.at)})`);
+  assert(synced.auto?.pos === synced.at?.pos, 'TC4b: 사용자가 이동한 캐럿은 별도 호출 없이 동기화');
   assert(synced.created === true, 'TC4b: CreateField 성공');
   assert(synced.field?.startCharIdx === 2 && synced.field?.location.paraIndex === 0,
     `TC4b: 누름틀이 사용자 캐럿 자리에 들어감 (${JSON.stringify(synced.field?.location)} @${synced.field?.startCharIdx})`);
@@ -116,6 +118,43 @@ runTest('hwpctrl 플러그인', async ({ page }) => {
   const afterFieldUndo = await page.evaluate(() =>
     window.__wasm.getFieldList().some(f => f.name === '동기화필드'));
   assert(!afterFieldUndo, 'TC4b: undo 1회로 누름틀 제거');
+
+  // ── TC4c: OCX 셀 블록은 화면에 나타나고 화면의 확장은 OCX로 돌아온다. ──
+  const cellBlock = await page.evaluate(async () => {
+    const w = window.__wasm;
+    const ih = window.__inputHandler;
+    const plugins = window.rhwpStudio.plugins;
+    const invoke = (method, args) => plugins.invoke('hwpctrl', 'invoke', [method, args]);
+    const body = w.getParagraphCount(0);
+    w.doc.insertParagraph(0, body);
+    const { paraIdx, controlIdx } = w.createTable(0, body, 0, 2, 2);
+    window.__canvasView?.loadDocument?.();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const model = JSON.parse(w.doc.getCursorModel());
+    const first = model.lists.find(l => l.isCell && l.hostPara === paraIdx && l.controlIndex === controlIdx && l.row === 0 && l.col === 0);
+    invoke('SetPos', [first.listId, 0, 0]);
+    const selected = invoke('Run', ['TableCellBlock']);
+    const initial = ih.getPluginCellBlockState();
+    invoke('Run', ['TableCellBlockExtend']);
+    invoke('Run', ['TableRightCell']);
+    const extended = ih.getPluginCellBlockState();
+    ih.textarea.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown',code:'ArrowDown',bubbles:true,cancelable:true}));
+    const fromScreen = ih.getPluginCellBlockState();
+    const merged = invoke('Run', ['TableMergeCell']);
+    const dimensions = w.getTableDimensions(0, paraIdx, controlIdx);
+    const afterMerge = { position: ih.getCursorPosition(), selection: ih.getPluginCellBlockState() };
+    ih.moveCursorTo({sectionIndex:0,paragraphIndex:0,charOffset:0});
+    return {selected,initial,extended,fromScreen,merged,dimensions,afterMerge};
+  });
+  assert(cellBlock.selected && cellBlock.initial?.focus.row === 0 && cellBlock.initial?.focus.col === 0,
+    `TC4c: OCX 셀 선택이 실제 Studio F5 상태에 표시됨 (${JSON.stringify(cellBlock.initial)})`);
+  assert(cellBlock.extended?.focus.col === 1 && cellBlock.extended?.phase === 2,
+    `TC4c: OCX 오른쪽 확장 표시 (${JSON.stringify(cellBlock.extended)})`);
+  assert(cellBlock.fromScreen?.focus.row === 1 && cellBlock.merged && cellBlock.dimensions?.cellCount === 1,
+    `TC4c: 사용자 화면의 아래 확장까지 포함한 OCX 네 칸 병합 (${JSON.stringify(cellBlock)})`);
+
+  assert(!cellBlock.afterMerge.selection && cellBlock.afterMerge.position.cellPath?.at(-1)?.cellIndex === 0,
+    `TC4c: 병합 직후 캐럿과 셀 선택 유효 (${JSON.stringify(cellBlock.afterMerge)})`);
 
   // ── TC5: exportBytes ──────────────────────────────────
   const exported = await page.evaluate(() => {

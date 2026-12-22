@@ -47,12 +47,26 @@ export interface PluginCaret {
   field?: { id: number; at: 'inside' | 'before' | 'after' };
 }
 
+/** 문서 내용을 읽지 않고 사용자 선택의 양 끝을 조회한다. */
+export interface PluginSelectionRange {
+  start: PluginCaret;
+  end: PluginCaret;
+}
+
 /** `getSelectionText` 결과. `truncated` 면 `text` 는 앞쪽 `maxChars` 글자다. */
 export interface PluginSelectionText {
   text: string;
   start: PluginCaret;
   end: PluginCaret;
   truncated: boolean;
+}
+
+/** 표 칸 블록. cell은 같은 표의 실제 칸을 가리키는 경로다. */
+export interface PluginCellBlock {
+  cell: PluginCaret;
+  anchor: { row: number; col: number };
+  focus: { row: number; col: number };
+  extended: boolean;
 }
 
 /** 문서 안의 글 한 곳 — 검색 결과와 같은 좌표(구역·문단·글자, 표 칸이면 칸 좌표). */
@@ -96,6 +110,8 @@ export interface Tx {
    * 호출당 재조판을 없애는 자리 — 배치 1건이 조판 1회다.
    */
   deferPagination(): void;
+  /** 구조 변경 뒤 유효한 캐럿을 같은 undo 스텝에 기록한다. */
+  setCaret?(caret: PluginCaret): void;
 }
 
 /**
@@ -152,6 +168,11 @@ export interface PluginHost {
    * 서로 다른 표 칸에 걸친 선택이면 `null`. 읽기 전용이며 클립보드를 건드리지 않는다.
    */
   getSelectionText(): PluginSelectionText | null;
+
+  /** 사양 1의 추가 조회 기능. 이전 호스트에서도 기존 플러그인은 동작한다. */
+  getSelectionRange?(): PluginSelectionRange | null;
+  getCellBlockSelection?(): PluginCellBlock | null;
+  selectCellBlock?(block: PluginCellBlock | null, caret?: PluginCaret): boolean;
 
   /**
    * 편집기에서 글 한 곳을 선택한다(찾기와 같은 이동 규칙). 문서는 바꾸지 않는다 — 이후 커맨드가
