@@ -8,6 +8,7 @@
 use crate::model::control::Control;
 use crate::model::provenance::LayoutCompatibilityProfile;
 use crate::model::table::Table;
+use crate::renderer::height_measurer::MeasuredTable;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -25,6 +26,11 @@ pub(super) struct RowHeightContext {
 }
 
 type SolvedRows = Vec<(RowHeightContext, Arc<[f64]>)>;
+type ReflowBlockMeasurement = (
+    LayoutCompatibilityProfile,
+    Option<i32>,
+    Option<Arc<MeasuredTable>>,
+);
 
 /// 한 표가 같은 범위에서 만나는 문맥은 안쪽 여백 완화 여부와 칸 안팎 정도다.
 const CONTEXTS_PER_TABLE: usize = 4;
@@ -34,6 +40,7 @@ struct Ledger {
     /// 범위를 연 표와 그 셀 안의 표. Strong 소유자가 사는 동안 모두 살아 있다.
     tables: HashSet<usize>,
     rows: Mutex<HashMap<usize, SolvedRows>>,
+    reflow_blocks: Mutex<HashMap<usize, ReflowBlockMeasurement>>,
 }
 
 fn address(table: &Table) -> usize {
@@ -98,6 +105,7 @@ impl TableRowHeightScopes {
             styles: styles as *const ResolvedStyleSet as usize,
             tables,
             rows: Mutex::default(),
+            reflow_blocks: Mutex::default(),
         });
         let mut live = self.live.borrow_mut();
         live.retain(|ledger| ledger.strong_count() > 0);
@@ -143,5 +151,38 @@ impl TableRowHeightScopes {
 
     pub(super) fn clear(&self) {
         self.live.borrow_mut().clear();
+    }
+
+    pub(super) fn get_reflow_block(
+        &self,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        profile: LayoutCompatibilityProfile,
+        column_spacing: Option<i32>,
+    ) -> Option<Option<Arc<MeasuredTable>>> {
+        let ledger = self.ledger(table, styles)?;
+        let blocks = ledger
+            .reflow_blocks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let (saved_profile, saved_spacing, measured) = blocks.get(&address(table))?;
+        (*saved_profile == profile && *saved_spacing == column_spacing).then(|| measured.clone())
+    }
+
+    pub(super) fn put_reflow_block(
+        &self,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        profile: LayoutCompatibilityProfile,
+        column_spacing: Option<i32>,
+        measured: Option<Arc<MeasuredTable>>,
+    ) {
+        if let Some(ledger) = self.ledger(table, styles) {
+            ledger
+                .reflow_blocks
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(address(table), (profile, column_spacing, measured));
+        }
     }
 }

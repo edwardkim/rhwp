@@ -4417,7 +4417,7 @@ impl LayoutEngine {
             .is_none()
             .then(|| self.measured_reflow_block_table(table, styles))
             .flatten();
-        let measured_table = measured_table.or(reflow_measured.as_ref());
+        let measured_table = measured_table.or(reflow_measured.as_deref());
         if table.cells.is_empty() {
             if depth == 0 {
                 return y_start;
@@ -6368,7 +6368,7 @@ impl LayoutEngine {
         if measured_table.is_none() {
             if let Some(frames) = self
                 .measured_reflow_block_table(table, styles)
-                .and_then(|measured| measured.row_frame_heights)
+                .and_then(|measured| measured.row_frame_heights.clone())
             {
                 return frames;
             }
