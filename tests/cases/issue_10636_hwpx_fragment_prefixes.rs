@@ -1,5 +1,5 @@
 //! 관계형·고정형: 접두어만 다른 두 HWPX의 저장본이 같은 원문 조각을 갖는지, 저장본의 모든 이름이 선언된 접두어를 쓰는지 본다.
-//! 주석 갱신: 2026-12-22T09:25:00+09:00 (Asia/Seoul).
+//! 주석 갱신: 2026-12-22T11:51:00+09:00 (Asia/Seoul).
 //! 근거는 XML 이름공간 규격이다. 접두어는 URI의 별칭이므로 `hh:`와 `ns0:`는 같은 요소다.
 //! 저장된 XML만 검사하고 그림을 비교하지 않으므로 렌더링 측정값은 해당하지 않는다.
 
@@ -297,4 +297,91 @@ fn standard_prefix_with_another_uri_keeps_the_fragments() {
         .export_hwpx()
         .unwrap();
     assert_eq!(fragments(&saved), expected);
+}
+
+/// 접두어를 바꾼 표본의 문서 설정 끝에 XML을 더한 문서.
+fn renamed_with_tail(names: &[(&str, &str)], tail: &str) -> Vec<u8> {
+    with_parts(|mut xml| {
+        for (from, to) in names {
+            xml = xml
+                .replace(&format!("<{from}:"), &format!("<{to}:"))
+                .replace(&format!("</{from}:"), &format!("</{to}:"))
+                .replace(&format!(" {from}:"), &format!(" {to}:"))
+                .replace(&format!("xmlns:{from}="), &format!("xmlns:{to}="));
+        }
+        for close in ["</hh:head>", "</ns0:head>"] {
+            xml = xml.replace(close, &format!("{tail}{close}"));
+        }
+        xml
+    })
+}
+
+fn saved_header(bytes: &[u8]) -> String {
+    let doc = HwpDocument::from_bytes(bytes).unwrap();
+    read_part(&doc.export_hwpx().unwrap(), HEADER)
+}
+
+/// 이름만 바꾸고 값, 글, 태그 안의 공백은 둔다. 태그가 아닌 글을 태그로 보지 않는다.
+#[test]
+fn only_names_change_in_a_fragment() {
+    for (tail, expected) in [
+        (
+            r#"<ns0:a  t = 'ns0>'  ns1:u="&lt;" >ns0 : t &amp;<ns1:b /></ns0:a >"#,
+            r#"<hh:a  t = 'ns0>'  hc:u="&lt;">ns0 : t &amp;<hc:b/></hh:a >"#,
+        ),
+        (
+            "<!-- </hh:head> --><?x </hh:head>?><ns0:a><![CDATA[</hh:head>&]]></ns0:a>",
+            "<hh:a>&lt;/hh:head&gt;&amp;</hh:a>",
+        ),
+        (
+            r#"<ns0:a><q:a xmlns:q="urn:b"/><q:a xmlns:q="urn:c"/></ns0:a>"#,
+            r#"<hh:a xmlns:q="urn:b" xmlns:x1="urn:c"><q:a/><x1:a/></hh:a>"#,
+        ),
+    ] {
+        let saved = saved_header(&renamed_with_tail(RENAMED, tail));
+        assert_all_prefixes_bound(&saved, tail);
+        assert!(
+            saved.contains(&format!("{expected}</hh:head>")),
+            "{tail}\n{}",
+            between(&saved, "</hh:refList>", "</hh:head>")
+        );
+    }
+}
+
+/// 뜻을 확정할 수 없는 문서는 고치지 않는다. 원문 조각이 그대로 남는다.
+#[test]
+fn documents_that_cannot_be_resolved_stay() {
+    // 문서를 고치면 `ns1:z`가 `hc:z`로 바뀐다.
+    const MARK: &str = "<ns1:z/>";
+    let save = |tail: &str| saved_header(&renamed_with_tail(&[("hc", "ns1")], tail));
+    assert!(save(&format!("<hh:a/>{MARK}")).contains("<hh:a/><hc:z/>"));
+    for tail in [
+        "<y:a/>",
+        "<hh:a y:k='1'/>",
+        // 원문 조각의 값이 접두어로 이름을 가리킨다.
+        "<hh:a t='ns1:Custom'/>",
+        "<hh:a>ns1:Custom</hh:a>",
+        "<hh:a t='ns1&#58;Custom'/>",
+        "<hh:a>ns1&#58;Custom</hh:a>",
+        "<hh:a>ns<![CDATA[1:]]>Custom</hh:a>",
+        "<hh:a>Local <!-- --><![CDATA[ns1:Custom]]></hh:a>",
+        "<hh:a t='x:y (ns1:Custom)'/>",
+        "<hh:a xmlns:수·식='urn:x'>수·식:Custom</hh:a>",
+        "<hh:a xmlns:ana='urn:x'>banana:1</hh:a>",
+        "<hh:a xmlns:e\u{301}='urn:x' t='e\u{301}:Custom'/>",
+        "<hh:a><b xmlns='urn:b'>Custom</b></hh:a>",
+        "<hh:a xmlns:i='http://www.w3.org/2001/XMLSchema-instance' i:type='Custom'/>",
+    ] {
+        let tail = format!("{tail}{MARK}");
+        assert!(save(&tail).contains(&tail), "{tail}");
+    }
+}
+
+/// 깊이 겹친 조각도 문서 크기에 비례하는 시간 안에 읽는다.
+#[test]
+fn deeply_nested_fragments_are_renamed() {
+    let depth = 100_000;
+    let nest = |p: &str| format!("<{p}:a>").repeat(depth) + &format!("</{p}:a>").repeat(depth);
+    let saved = saved_header(&renamed_with_tail(RENAMED, &nest("ns0")));
+    assert!(saved.contains(&nest("hh")));
 }
