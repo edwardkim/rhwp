@@ -188,18 +188,27 @@ pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
             },
         });
     }
-    if !matches!(text, "'" | "′") {
+    if !matches!(text, "'" | "′" | "″") {
         return None;
     }
+    let (glyph, width) = if text == "″" {
+        // 한컴 2024 11pt Print의 이중 prime 슬롯은 450HU다.
+        ("″", super::source_font_advance::double_prime(fs, dpi))
+    } else {
+        (
+            "′",
+            super::source_font_advance::measured(fs, dpi, 2).unwrap_or(fs * 276.0 / 1024.0),
+        )
+    };
     Some(LayoutBox {
         font_size: fs,
         x: 0.0,
         y: 0.0,
-        width: super::source_font_advance::measured(fs, dpi, 2).unwrap_or(fs * 276.0 / 1024.0),
+        width,
         height: fs,
         baseline: fs * 0.8,
         kind: LayoutKind::FontGlyph {
-            text: "′".to_string(),
+            text: glyph.to_string(),
             font_family: "Haansoft Batang, 한컴바탕, Batang, 바탕, serif",
             paint: None,
             outline: None,
