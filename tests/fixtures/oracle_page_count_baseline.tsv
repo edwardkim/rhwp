@@ -797,6 +797,8 @@ samples/issue8690/float_line_rowspan_infront_center.hwp	2	2
 samples/issue8690/float_line_rowspan_infront_top.hwp	2	2
 samples/issue8690/float_line_valign_center.hwp	2	2
 samples/issue8690/float_line_valign_top.hwp	2	2
+samples/issue8699/zone_table_shift.hwpx	1	1
+samples/issue8699/zone_table_shift_nozone.hwpx	1	1
 samples/issue8573/picture-cell-short-empty.hwpx	1	1
 samples/issue8573/picture-cell-short-spaces.hwpx	1	1
 samples/issue8573/picture-cell-short-text.hwpx	1	1
@@ -1105,3 +1107,10 @@ samples/issue9387/repro30.hwpx	2	2
 samples/issue9387/repro33.hwp	2	2
 # 검증한 과거 경로: pdf/issue9387/repro33-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue9387/repro33.hwpx	2	2
+# #9172: Hancom 2020 desktop HWP/HWPX, 독립 Hancom PDF 3종 및 입력 해시: mydocs/pr/assets/issues-oldest-batch18-20261222/9172/capture-receipt.json
+samples/issue9172/footer-0-hancom-2020.hwp	1	1
+samples/issue9172/footer-0-hancom-2020.hwpx	1	1
+samples/issue9172/footer-1-hancom-2020.hwp	1	1
+samples/issue9172/footer-1-hancom-2020.hwpx	1	1
+samples/issue9172/footer-2-hancom-2020.hwp	1	1
+samples/issue9172/footer-2-hancom-2020.hwpx	1	1

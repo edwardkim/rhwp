@@ -1,0 +1,140 @@
+{
+  "acquisition": "Windows desktop Hancom automation, SelectAll and Copy, direct raw CF_HTML bytes from Windows clipboard; HWP saved via actual HwpObject GetTextFile; HWPX/PDF generated with official MCP engine 2020",
+  "variants": [
+    {
+      "apply_page_type": "BOTH",
+      "source_ci": 1718579060,
+      "source_cc": 16,
+      "footer": {
+        "ap": 0,
+        "id": 1,
+        "so": "01DD91E3E752F44000000004",
+        "li": 1
+      },
+      "sublist": {
+        "co": "01DD91E3E752F44000000002",
+        "id": 1,
+        "td": 0,
+        "lw": 0,
+        "va": 2,
+        "ll": "",
+        "ln": "",
+        "tw": 42520,
+        "th": 4252,
+        "ht": false,
+        "hn": false,
+        "hp": "01DD91E3E752F44000000005"
+      },
+      "product": "Hancom Office Hangeul 2020 11.0.0.9172",
+      "pdf_producer": "Hancom PDF 1.3.0.550",
+      "files": [
+        {
+          "path": "tests/fixtures/issue_9172/footer-0-clipboard-2020.html",
+          "sha256": "be35129976a9fa0c920aaa2cc731d4146f7d91e9887cf9b71a6539819676d20d"
+        },
+        {
+          "path": "samples/issue9172/footer-0-hancom-2020.hwp",
+          "sha256": "ca52869ac71e6d4b1585d69127a833f1b2fe3ee900ffe150cc511e1afce16a0c"
+        },
+        {
+          "path": "samples/issue9172/footer-0-hancom-2020.hwpx",
+          "sha256": "b27b0181596797191c25e0a08fba096e015181810caaa4a1be77542fcf9c9411"
+        },
+        {
+          "path": "pdf/issue9172/footer-0-hancom-2020.pdf",
+          "sha256": "876655359cc54fcd3d00fc0a2c71a89cdbd60c6257f8341a8387afa41823505f"
+        }
+      ]
+    },
+    {
+      "apply_page_type": "EVEN",
+      "source_ci": 1718579060,
+      "source_cc": 16,
+      "footer": {
+        "ap": 1,
+        "id": 1,
+        "so": "01DD91E3E9EFBF3000000004",
+        "li": 1
+      },
+      "sublist": {
+        "co": "01DD91E3E9EFBF3000000002",
+        "id": 1,
+        "td": 0,
+        "lw": 0,
+        "va": 2,
+        "ll": "",
+        "ln": "",
+        "tw": 42520,
+        "th": 4252,
+        "ht": false,
+        "hn": false,
+        "hp": "01DD91E3E9EFBF3000000005"
+      },
+      "product": "Hancom Office Hangeul 2020 11.0.0.9172",
+      "pdf_producer": "Hancom PDF 1.3.0.550",
+      "files": [
+        {
+          "path": "tests/fixtures/issue_9172/footer-1-clipboard-2020.html",
+          "sha256": "28c97046dd98166f19a62ea59b3755f5c42c3f936a70ddf4a619fc9939d28905"
+        },
+        {
+          "path": "samples/issue9172/footer-1-hancom-2020.hwp",
+          "sha256": "5cf9fdc78c70c2099caa2552bb675191b2be0906ef9587175e690f4cdb1fcc26"
+        },
+        {
+          "path": "samples/issue9172/footer-1-hancom-2020.hwpx",
+          "sha256": "ba92db9f8d6f222f4f04f47874ad75b37d1ffe0d0285bd4c259b0e8b1df5b4cf"
+        },
+        {
+          "path": "pdf/issue9172/footer-1-hancom-2020.pdf",
+          "sha256": "1f4e35112df545855b4b6fc6cce33c58ff89fccc3017f9d9b258dda06e0ed9fe"
+        }
+      ]
+    },
+    {
+      "apply_page_type": "ODD",
+      "source_ci": 1718579060,
+      "source_cc": 16,
+      "footer": {
+        "ap": 2,
+        "id": 1,
+        "so": "01DD91E3EC76430000000004",
+        "li": 1
+      },
+      "sublist": {
+        "co": "01DD91E3EC76430000000002",
+        "id": 1,
+        "td": 0,
+        "lw": 0,
+        "va": 2,
+        "ll": "",
+        "ln": "",
+        "tw": 42520,
+        "th": 4252,
+        "ht": false,
+        "hn": false,
+        "hp": "01DD91E3EC76430000000005"
+      },
+      "product": "Hancom Office Hangeul 2020 11.0.0.9172",
+      "pdf_producer": "Hancom PDF 1.3.0.550",
+      "files": [
+        {
+          "path": "tests/fixtures/issue_9172/footer-2-clipboard-2020.html",
+          "sha256": "7e75374d2865e571e8dca82dd9d61c8e7533995a3ecf8e8c732ef8944ca29e3e"
+        },
+        {
+          "path": "samples/issue9172/footer-2-hancom-2020.hwp",
+          "sha256": "7d2456cbf4d16266b4fe3a40eaaf458b0ecc65c15f539a197b38a09d77b5eee4"
+        },
+        {
+          "path": "samples/issue9172/footer-2-hancom-2020.hwpx",
+          "sha256": "4a6acc440dfd58c5b6c51aeb1008072006ef8a04e13e9d35b7366638efe46043"
+        },
+        {
+          "path": "pdf/issue9172/footer-2-hancom-2020.pdf",
+          "sha256": "74fb3466ba5a64940a6b12883a0492fa315c4550307feb001048fdcaaa371f9a"
+        }
+      ]
+    }
+  ]
+}

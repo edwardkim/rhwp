@@ -1,0 +1,204 @@
+{
+  "wasm_sha256": "be3628ceacd274ae0bc29cb74911fd42cedd79ae106a82cae7b04929d26d1e5c",
+  "wasm_js_sha256": "e2459554f3f9a1480245ed026a894964d2799aca84bb6ab91755a385907e4881",
+  "base_wasm_sha256": "9d153a427682233fb2decac3712e0232f898fd0355fda198c5cc6055f5dcde97",
+  "font_environment_sha256": "818780e27cdc474c1af8f6d77acd5be5b5c75422c47dc1199023a1e2d37a8591",
+  "selected_programs": {
+    "HCI Poppy": {
+      "family": "HCI Poppy",
+      "openTypeCff": true,
+      "programId": "sweep-404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+      "query": "HCI Poppy",
+      "trueType": false
+    },
+    "HY견고딕": {
+      "family": "HYGothic-Extra",
+      "openTypeCff": false,
+      "programId": "sweep-5f64ab96d886cc2fe90fbe70632e5b3b82d6410f6789d12224887cdf88faf5b1",
+      "query": "HY견고딕",
+      "trueType": true
+    },
+    "HY신명조": {
+      "family": "HYSinMyeongJo-Medium",
+      "openTypeCff": false,
+      "programId": "sweep-9d56ac6f59a57794a1f2c03c09846a301b239ae1fe402a12bb0c32971c41774a",
+      "query": "HY신명조",
+      "trueType": true
+    },
+    "HY울릉도M": {
+      "family": "HYwulM",
+      "openTypeCff": false,
+      "programId": "sweep-645ebfdf9925b0601fea7cb7d61361889347a604142c8081bfe030f84d522c29",
+      "query": "HY울릉도M",
+      "trueType": true
+    },
+    "HY헤드라인M": {
+      "family": "HYHeadLine-Medium",
+      "openTypeCff": false,
+      "programId": "sweep-c956b7f4082859ac04b5d29b44951b49971ca2c28580d2d99379517e0bd5f248",
+      "query": "HY헤드라인M",
+      "trueType": true
+    },
+    "굴림": {
+      "family": "Gulim",
+      "openTypeCff": false,
+      "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "query": "굴림",
+      "trueType": true
+    },
+    "굴림체": {
+      "collectionFace": true,
+      "family": "GulimChe",
+      "openTypeCff": false,
+      "programId": "sweep-5015ac2719ced9fec5b145414a753949d0256d5050f95df8ea27d48362ed0b6a",
+      "query": "굴림체",
+      "trueType": true
+    },
+    "나눔고딕": {
+      "family": "NanumGothic",
+      "openTypeCff": false,
+      "programId": "sweep-badb9944d99fc61dc918977b6bf3f8989904665c1205afc1402ed75126c56d79",
+      "query": "나눔고딕",
+      "trueType": true
+    },
+    "돋움": {
+      "collectionFace": true,
+      "family": "Dotum",
+      "openTypeCff": false,
+      "programId": "sweep-3ce6869b59e8034b8f1cc8dfdfe81e33bbdf215a9a0cc53ef264393811c36aba",
+      "query": "돋움",
+      "trueType": true
+    },
+    "돋움체": {
+      "family": "DotumChe",
+      "openTypeCff": false,
+      "programId": "sweep-097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62",
+      "query": "돋움체",
+      "trueType": true
+    },
+    "맑은 고딕": {
+      "family": "Malgun Gothic",
+      "openTypeCff": false,
+      "programId": "sweep-0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+      "query": "맑은 고딕",
+      "trueType": true
+    },
+    "명조": {
+      "family": "Myeongjo",
+      "openTypeCff": true,
+      "programId": "sweep-f3d0c041c7f2b3867efb951fd6f59cc37561109e87eb82db11628d0877513917",
+      "query": "명조",
+      "trueType": false
+    },
+    "바탕": {
+      "collectionFace": true,
+      "family": "Batang",
+      "openTypeCff": false,
+      "programId": "sweep-d1b08b64aa81f0d5a131c64e4ba8b6352842cfbe9822e61f91bd6efb4c0787a1",
+      "query": "바탕",
+      "trueType": true
+    },
+    "산돌고딕 L": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "산세리프": {
+      "family": "Sans Serif",
+      "openTypeCff": true,
+      "programId": "sweep-2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32",
+      "query": "산세리프",
+      "trueType": false
+    },
+    "신명 세명조": {
+      "family": "Sinmyeong Semyeongjo",
+      "openTypeCff": true,
+      "programId": "sweep-332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416",
+      "query": "신명 세명조",
+      "trueType": false
+    },
+    "신명 신명조": {
+      "family": "Sinmyeong Sinmyeongjo",
+      "openTypeCff": true,
+      "programId": "sweep-5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+      "query": "신명 신명조",
+      "trueType": false
+    },
+    "태 헤드라인T": {
+      "family": "Tae Headline T",
+      "openTypeCff": true,
+      "programId": "sweep-25b885c9f39788cecb9b604e1d7055babbdcb464ba66d99dda3ba4e2b56da691",
+      "query": "태 헤드라인T",
+      "trueType": false
+    },
+    "한양견고딕": {
+      "family": "HY Gyeongothic",
+      "openTypeCff": true,
+      "programId": "sweep-c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc",
+      "query": "한양견고딕",
+      "trueType": false
+    },
+    "한양견명조": {
+      "family": "HY Gyeonmyeongjo",
+      "openTypeCff": true,
+      "programId": "sweep-a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e",
+      "query": "한양견명조",
+      "trueType": false
+    },
+    "한양궁서": {
+      "family": "HY Gungseo",
+      "openTypeCff": true,
+      "programId": "sweep-05ea7807959beb7d0cecc7f8e65cad578b3ffd27ae9cde9530f3d5c6c66fcf7e",
+      "query": "한양궁서",
+      "trueType": false
+    },
+    "한양신명조": {
+      "family": "HY Sinmyeongjo",
+      "openTypeCff": true,
+      "programId": "sweep-15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+      "query": "한양신명조",
+      "trueType": false
+    },
+    "한양중고딕": {
+      "family": "HY Junggothic",
+      "openTypeCff": true,
+      "programId": "sweep-f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459",
+      "query": "한양중고딕",
+      "trueType": false
+    },
+    "한컴바탕": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "함초롬바탕": {
+      "family": "HCR Batang",
+      "openTypeCff": false,
+      "programId": "sweep-c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "query": "함초롬바탕",
+      "trueType": true
+    },
+    "휴먼명조": {
+      "family": "휴먼명조",
+      "openTypeCff": false,
+      "programId": "sweep-8f9a6d929e8acc4ba81e39e41019d408432d0da8941426a9c8b1a9906f3efc3d",
+      "query": "휴먼명조",
+      "trueType": true
+    },
+    "휴먼옛체": {
+      "family": "휴먼옛체",
+      "openTypeCff": false,
+      "programId": "sweep-43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119",
+      "query": "휴먼옛체",
+      "trueType": true
+    }
+  },
+  "page_count": 263,
+  "min_displayed": 98.62,
+  "input_sha256": "2c550edd452021433936b8d56eb7bb513fa20d4fb9cd2bcdc1c7de26bf657e11",
+  "pdf_sha256": "1d97656ea95f2b674eb835072fd7621e14210f83830f014d0e618febe041b3a5"
+}

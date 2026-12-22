@@ -96,6 +96,7 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
     xml: &str,
     physical_plain_margin: bool,
 ) -> Result<(DocInfo, DocProperties, LinkInheritance), HwpxError> {
+    let xml = &*super::namespaces::canonicalize_prefixes(xml);
     let mut link = LinkInheritance::default();
     let mut doc_info = DocInfo::default();
     let mut doc_props = DocProperties::default();

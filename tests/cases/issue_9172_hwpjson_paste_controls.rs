@@ -286,3 +286,74 @@ fn pasted_document_preserves_real_clipboard_memo() {
         check(&HwpDocument::new(&bytes).unwrap());
     }
 }
+
+/// 한/글 2020 데스크톱의 실제 전체 선택·복사 CF_HTML과 같은 문서의 Hancom
+/// HWPX 저장본으로 양쪽·짝수·홀수 꼬리말을 검증한다. `foot.fo`는 각
+/// 적용 범위, subList 크기·정렬, 본문을 포함한다.
+#[test]
+fn authentic_clipboard_footers_survive_hwp_and_hwpx_reopen() {
+    let cases = [
+        (
+            include_str!("../fixtures/issue_9172/footer-0-clipboard-2020.html"),
+            include_bytes!("../../samples/issue9172/footer-0-hancom-2020.hwpx").as_slice(),
+            "BOTH",
+        ),
+        (
+            include_str!("../fixtures/issue_9172/footer-1-clipboard-2020.html"),
+            include_bytes!("../../samples/issue9172/footer-1-hancom-2020.hwpx").as_slice(),
+            "EVEN",
+        ),
+        (
+            include_str!("../fixtures/issue_9172/footer-2-clipboard-2020.html"),
+            include_bytes!("../../samples/issue9172/footer-2-hancom-2020.hwpx").as_slice(),
+            "ODD",
+        ),
+    ];
+    for (apply, (html, reference, page_type)) in cases.into_iter().enumerate() {
+        let model = html
+            .split_once("[data-hwpjson]")
+            .unwrap()
+            .1
+            .split_once("-->")
+            .unwrap()
+            .0
+            .trim();
+        let mut original_zip = zip::ZipArchive::new(Cursor::new(reference)).unwrap();
+        let mut original_xml = String::new();
+        original_zip
+            .by_name("Contents/section0.xml")
+            .unwrap()
+            .read_to_string(&mut original_xml)
+            .unwrap();
+        let parts = hwpjson_to_hwpx_parts(model).unwrap();
+        let expected = piece(&original_xml, "<hp:footer", "<hp:p ");
+        let actual = piece(&parts.section_xml, "<hp:footer", "<hp:p ");
+        assert_eq!(actual, expected, "{page_type} 꼬리말 속성 및 subList");
+        assert!(actual.contains(&format!("applyPageType=\"{page_type}\"")));
+        assert!(actual.contains("vertAlign=\"BOTTOM\""));
+        assert!(actual.contains("textWidth=\"42520\" textHeight=\"4252\""));
+
+        let source = HwpDocument::new(reference).unwrap();
+        let expected: Value = serde_json::from_str(
+            &source
+                .get_header_footer_native(0, false, apply as u8)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(expected["exists"], true);
+        assert_eq!(expected["text"], format!("FOOTER-9172-{apply}"));
+        let mut pasted = HwpDocument::create_empty();
+        pasted.create_blank_document().unwrap();
+        pasted.paste_hwp_json_native(0, 0, 0, model).unwrap();
+        for doc in [
+            HwpDocument::new(&pasted.export_hwp().unwrap()).unwrap(),
+            HwpDocument::new(&pasted.export_hwpx().unwrap()).unwrap(),
+            pasted,
+        ] {
+            let footer: Value =
+                serde_json::from_str(&doc.get_header_footer_native(0, false, apply as u8).unwrap())
+                    .unwrap();
+            assert_eq!(footer, expected, "{page_type} 꼬리말 저장·재열기");
+        }
+    }
+}

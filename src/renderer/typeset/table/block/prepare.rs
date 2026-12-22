@@ -1150,6 +1150,35 @@ impl TypesetEngine {
             self.stored_truncated_head_row_px(st, table)
                 .unwrap_or(first_row)
         };
+        // #10179: a repeated multi-row heading is an indivisible opening
+        // band when it fits a fresh column. A partial heading on the preceding
+        // page would be painted again by the continuation without any body row.
+        let split_unit_h = if st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && table.repeat_header
+            && !stored_declares_table_split
+            && !table.common.treat_as_char
+            && !para_has_visible_text(para)
+            && is_para_topbottom_float(&table.common)
+        {
+            let header = row_geometry_table.leading_header_rows();
+            if header.len() > 1 && header.len() < row_count {
+                let heading_height = header
+                    .iter()
+                    .map(|&r| mt.row_heights[r].max(cut_row_h[r]))
+                    .sum::<f64>()
+                    + cs * (header.len() - 1) as f64;
+                if heading_height <= (base_available - first_frag_overhead).max(0.0) {
+                    split_unit_h.max(heading_height)
+                } else {
+                    split_unit_h
+                }
+            } else {
+                split_unit_h
+            }
+        } else {
+            split_unit_h
+        };
         // CellBreak keeps the opening single-cell row together even when it
         // exceeds a fresh page. Subsequent ordinary rows may be carried at row
         // boundaries if they fit a fresh page. A recorded internal split still

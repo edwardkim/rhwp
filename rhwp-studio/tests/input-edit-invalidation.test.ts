@@ -324,6 +324,44 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
       }
     });
 
+    await t.test('splitting or merging plain body paragraphs certifies only the resulting paragraphs', () => {
+      const at = (paragraphIndex: number, charOffset = 0) => ({ sectionIndex: 0, paragraphIndex, charOffset });
+      const split = { sectionIndex: 0, paragraphIndex: 7, restructuredCount: 2 };
+      for (const [label, type, start, end, setup, expected] of [
+        ['split', 'splitParagraph', at(7, 10), at(8), {}, split],
+        ['merge into previous', 'mergeParagraph', at(7), at(6, 20), {}, { sectionIndex: 0, paragraphIndex: 6, restructuredCount: 1 }],
+        ['merge next', 'mergeNextParagraph', at(7, 10), at(7, 10), {}, { sectionIndex: 0, paragraphIndex: 7, restructuredCount: 1 }],
+        ['failed split', 'splitParagraph', at(7, 10), at(7, 10), {}, undefined],
+        ['other section', 'splitParagraph', at(7, 10), { ...at(8), sectionIndex: 1 }, {}, undefined],
+        ['cell split', 'splitParagraphInCell', baseCellPos, { ...baseCellPos, paragraphIndex: 8, charOffset: 0 }, {}, undefined],
+        ['cell position', 'splitParagraph', { ...at(7, 10), parentParaIndex: 3 }, { ...at(8), parentParaIndex: 3 }, {}, undefined],
+        ['text box', 'splitParagraph', { ...at(7, 10), isTextBox: true }, { ...at(8), isTextBox: true }, {}, undefined],
+        ['field', 'splitParagraph', at(7, 10), at(8), { field: true }, undefined],
+        ['field lookup failure', 'splitParagraph', at(7, 10), at(8), { fieldError: true }, undefined],
+        ['pending format', 'splitParagraph', at(7, 10), at(8), { formatted: true }, undefined],
+        ['selection delete', 'deleteSelection', at(7, 10), at(7), {}, undefined],
+      ] as Array<[string, string, object, object, { field?: boolean; fieldError?: boolean; formatted?: boolean }, object | undefined]>) {
+        const { handler } = handlerFor(settled, 2);
+        const fields: number[] = [];
+        handler.wasm.getFieldInfoAt = (position: { paragraphIndex: number }) => {
+          if (setup.fieldError) throw new Error('field lookup');
+          fields.push(position.paragraphIndex);
+          return { inField: !!setup.field };
+        };
+        if (setup.formatted) handler.pendingCharShape = { fontSize: 14 };
+        const flushes: unknown[][] = [];
+        handler.flushDeferredPaginationIfNeeded = (...args: unknown[]) => flushes.push(args);
+        const emitted: unknown[][] = [];
+        handler.eventBus.emit = (...args: unknown[]) => emitted.push(args);
+        handler.refreshAfterOperation(undefined, 'auto', type, start, end, { beforePageIndex: 2, afterPageIndex: 2 });
+        assert.deepEqual(emitted, [
+          ['document-mutated', 'input-handler-edit'], ['document-changed', undefined, expected],
+        ], label);
+        assert.deepEqual(flushes, [['before-full-edit', false]], `${label}: 남은 조판은 종전처럼 먼저 끝낸다`);
+        if (label === 'merge into previous') assert.deepEqual(fields, [6], '합쳐져 사라진 문단 번호는 조회하지 않는다');
+      }
+    });
+
     await t.test('a mutation spanning two paragraphs does not certify a single metric scope', () => {
       const { handler } = handlerFor({ ...settled, flowChanged: true }, 2);
       const effects = handler.rawTextMutationEffects;

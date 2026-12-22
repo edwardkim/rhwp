@@ -49,6 +49,7 @@ const CI_FN: i64 = 1_718_493_216; // b"fn  " 각주
 const CI_EN: i64 = 1_701_716_000; // b"en  " 미주
 const CI_ATNO: i64 = 1_635_020_399; // b"atno" 자동 번호
 const CI_HEAD: i64 = 1_751_474_532; // b"head" 머리말
+const CI_FOOT: i64 = 1_718_579_060; // b"foot" 꼬리말
 const CI_EQED: i64 = 1_701_930_340; // b"eqed" 수식
 const CI_BOKM: i64 = 1_651_469_165; // b"bokm" 책갈피
 const CI_TCPS: i64 = 1_952_673_907; // b"tcps" 글자 겹치기
@@ -1031,7 +1032,8 @@ fn emit_control(m: &Model, ids: &mut Ids, ch: &Value) -> Result<String, String> 
         CI_FN => emit_note(m, ids, o, "footNote", "fn"),
         CI_EN => emit_note(m, ids, o, "endNote", "en"),
         CI_ATNO => Ok(emit_autonum(o)),
-        CI_HEAD => emit_header(m, ids, o),
+        CI_HEAD => emit_header_footer(m, ids, o, "header", "he"),
+        CI_FOOT => emit_header_footer(m, ids, o, "footer", "fo"),
         CI_EQED => Ok(emit_equation(o)), // ctrl 래핑 없음
         CI_BOKM => Ok(emit_bookmark(o)),
         CI_TCPS => Ok(emit_compose(ids, o)), // ctrl 래핑 없음
@@ -1098,16 +1100,22 @@ fn emit_autonum(o: &Value) -> String {
     )
 }
 
-/// 머리말 → `<hp:ctrl><hp:header id applyPageType><hp:subList textWidth textHeight …>`.
-/// (꼬리말은 표본이 없어 만들지 않는다 — 모르는 컨트롤로 빠진다.)
-fn emit_header(m: &Model, ids: &mut Ids, o: &Value) -> Result<String, String> {
-    let he = sub(o, "he");
-    let head = m.table("sl").get(gets(he, "so")).unwrap_or(nullv());
+/// 머리말·꼬리말은 같은 서브 리스트 구조를 갖는다. 한/글 2020 실측
+/// 꼬리말 양쪽·짝수·홀수 표본의 `fo` 객체가 `ap`, `id`, `so`를 제공한다(#9172).
+fn emit_header_footer(
+    m: &Model,
+    ids: &mut Ids,
+    o: &Value,
+    tag: &str,
+    key: &str,
+) -> Result<String, String> {
+    let data = sub(o, key);
+    let head = m.table("sl").get(gets(data, "so")).unwrap_or(nullv());
     let body = emit_sublist_inner(m, ids, head, true)?;
     Ok(format!(
-        "<hp:ctrl><hp:header id=\"{}\" applyPageType=\"{}\">{body}</hp:header></hp:ctrl>",
-        geti(he, "id", 0),
-        enum_raw(&E_APPLYPAGE, geti(he, "ap", 0))
+        "<hp:ctrl><hp:{tag} id=\"{}\" applyPageType=\"{}\">{body}</hp:{tag}></hp:ctrl>",
+        geti(data, "id", 0),
+        enum_raw(&E_APPLYPAGE, geti(data, "ap", 0))
     ))
 }
 
