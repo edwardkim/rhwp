@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { setImmediate } from 'node:timers/promises';
 
 import { DocumentDirtyState } from '../src/core/document-dirty-state.ts';
 import { EventBus } from '../src/core/event-bus.ts';
@@ -106,7 +107,9 @@ test('AutosaveManager는 새 문서 세션 시작 시 이전 draft를 정리하�
   assert.equal(saved[1].fileName, 'new.hwp');
 });
 
-test('AutosaveManager는 쉴 때 자동저장 간격 전에는 draft를 저장하지 않는다', async () => {
+test('AutosaveManager는 쉴 때 자동저장 간격 전에는 draft를 저장하지 않는다', async (t) => {
+  // 타이머 만료와 마지막 입력 이후의 경과 시간을 같은 시계로 확인한다.
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000 });
   const { store, saved } = createStore();
   const eventBus = new EventBus();
   const manager = new AutosaveManager({
@@ -124,10 +127,12 @@ test('AutosaveManager는 쉴 때 자동저장 간격 전에는 draft를 저장�
   manager.connect(eventBus);
   await manager.beginDocument({ fileName: 'idle.hwp', sourceFormat: 'hwp' });
   eventBus.emit('document-mutated', 'typing');
-  await tick();
+  t.mock.timers.tick(19);
+  await setImmediate();
 
   assert.equal(saved.length, 0);
-  await sleep(25);
+  t.mock.timers.tick(1);
+  await setImmediate();
   assert.equal(saved.length, 1);
   assert.equal(saved[0].dirtyReason, 'typing');
 });
@@ -357,7 +362,8 @@ test('AutosaveManager는 보호 문서에서 평문 draft를 저장하지 않는
   assert.ok(statuses.includes('blocked'));
 });
 
-test('AutosaveManager는 보호 문서 차단도 idle debounce로 합친다', async () => {
+test('AutosaveManager는 보호 문서 차단도 idle debounce로 합친다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000 });
   const { store, saved, deleted } = createStore();
   const eventBus = new EventBus();
   const statuses: string[] = [];
@@ -381,16 +387,19 @@ test('AutosaveManager는 보호 문서 차단도 idle debounce로 합친다', as
   manager.connect(eventBus);
   await manager.beginDocument({ fileName: 'secret.hwp', sourceFormat: 'hwp' });
   for (let idx = 0; idx < 20; idx += 1) {
+    t.mock.timers.tick(1);
     eventBus.emit('document-mutated', 'typing');
     eventBus.emit('document-changed', 'typing');
   }
-  await tick();
+  t.mock.timers.tick(19);
+  await setImmediate();
 
   assert.deepEqual(saved, []);
   assert.deepEqual(deleted, []);
   assert.deepEqual(statuses, []);
 
-  await sleep(25);
+  t.mock.timers.tick(1);
+  await setImmediate();
 
   assert.deepEqual(saved, []);
   assert.deepEqual(deleted, ['draft-protected-debounce']);
