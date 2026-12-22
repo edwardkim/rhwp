@@ -797,6 +797,8 @@ samples/issue8690/float_line_rowspan_infront_center.hwp	2	2
 samples/issue8690/float_line_rowspan_infront_top.hwp	2	2
 samples/issue8690/float_line_valign_center.hwp	2	2
 samples/issue8690/float_line_valign_top.hwp	2	2
+samples/issue8699/zone_table_shift.hwpx	1	1
+samples/issue8699/zone_table_shift_nozone.hwpx	1	1
 samples/issue8573/picture-cell-short-empty.hwpx	1	1
 samples/issue8573/picture-cell-short-spaces.hwpx	1	1
 samples/issue8573/picture-cell-short-text.hwpx	1	1
