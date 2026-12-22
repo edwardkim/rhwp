@@ -1,0 +1,7 @@
+=== E2E: Issue #8263: picture preview does not mutate, drop commits once ===
+
+  [browser] headless Chrome 실행
+{"before":[0,0],"previews":[{"offsets":[0,0],"calls":{"properties":0,"changes":0,"connectors":0},"dragging":true},{"offsets":[0,0],"calls":{"properties":0,"changes":0,"connectors":0},"dragging":true},{"offsets":[0,0],"calls":{"properties":0,"changes":0,"connectors":0},"dragging":true},{"offsets":[0,0],"calls":{"properties":0,"changes":0,"connectors":0},"dragging":true},{"offsets":[0,0],"calls":{"properties":0,"changes":0,"connectors":0},"dragging":true},{"offsets":[0,0],"calls":{"properties":0,"changes":0,"connectors":0},"dragging":true}],"after":[0,5850],"dropCalls":{"properties":1,"changes":1,"connectors":1},"undone":[0,0],"redone":[0,5850],"saves":[{"format":"hwp","cycle":1,"offsets":[0,5850]},{"format":"hwp","cycle":2,"offsets":[0,5850]},{"format":"hwpx","cycle":1,"offsets":[0,5850]},{"format":"hwpx","cycle":2,"offsets":[0,5850]}]}
+{"canceled":{"dragging":false,"state":null,"offsets":[0,5850]}}
+
+📋 HTML 보고서: ../output/e2e/issue-8263-picture-move-preview-report.html

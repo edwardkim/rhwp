@@ -1,0 +1,6 @@
+=== E2E: IME navigation executes once per physical key ===
+
+  [browser] headless Chrome 실행
+  PASS: fcitx duplicate, single-dispatch control, subsequent keys, Shift, early keyup, Enter and Undo passed
+
+📋 HTML 보고서: ../output/e2e/ime-navigation-report.html

@@ -1,0 +1,25 @@
+=== E2E: #7983 교차 구역 선택 변경은 문서·선택·히스토리를 보존한다 ===
+
+  [browser] headless Chrome 실행
+  PASS: Delete: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: Backspace: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: Enter: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: Tab: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: input: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: paste: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: cut: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: composition: 문서·선택·undo/redo 보존
+  PASS: 지원 범위 안내 표시
+  PASS: 빈 누름틀에서도 문서·선택·기존 undo/redo 보존
+  PASS: 동일 구역 삭제 유지
+  PASS: 동일 구역 undo 유지
+  PASS: 같은 구역의 편집 불가 선택에서도 Tab/Shift+Tab은 필드 탐색
+
+📋 HTML 보고서: ../output/e2e/cross-section-selection-report.html
