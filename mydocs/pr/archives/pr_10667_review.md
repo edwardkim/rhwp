@@ -17,3 +17,7 @@
 ## 리뷰 중 원 head 갱신
 
 기여자 후속 커밋 `75acc8a79cc78f3a93e25bf450d39430761bb9f1`을 포함했다. 예약한 글자 모양을 적용한 뒤 이전 줄의 캐럿과 다시 그릴 범위를 폐기하는 수정이다. 최신 fresh WASM에서 HWP·HWPX 각각 빈 셀과 기존 글자 뒤에 20pt 예약 서식으로 `ㅎ → 하 → 한` 조합을 재현했다. 총 12단계에서 조합 시작과 현재 소유자의 캐럿, 전체 쪽 갱신 요청을 확인했다. 일반 조합은 두 형식 모두 재조회 0회 유지. Studio 단위 3,036 PASS/2 SKIP, TypeScript 통과. [갱신 head 검증](../assets/issues-oldest-batch21-20261223/source-head-update-validation.json).
+
+## Merge 후 contributor PR comment 계획
+
+[통합 PR #10673](https://github.com/edwardkim/rhwp/pull/10673), 병합 SHA `9c0c76ff4864dd0030b2510c521905598521af0d` 및 [통합 리뷰](pr_10673_review.md)의 실제 최종 CI를 연결한다. 승인·최신 원 head `75acc8a79cc78f3a93e25bf450d39430761bb9f1`, 이전 일반 조합 재조회 0회 및 새 20pt 예약 서식 실제 HWP·HWPX 12단계를 기록한다. [최신 브라우저 증적](../assets/issues-oldest-batch21-20261223/source-head-update-validation.json)과 연결한다. 원 PR의 조합 위치 계약은 실제 브라우저 좌표와 갱신 요청으로 검증했다. 원 기여 코드는 추가 메인터너 제품 보정 없이 수용했다. 지정 리뷰어가 Comment 리뷰 제출 후 대기 리뷰 요청이 빈 상태임을 확인하고 원 PR을 종료한다.
