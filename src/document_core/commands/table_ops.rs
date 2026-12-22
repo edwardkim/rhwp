@@ -1989,7 +1989,7 @@ impl DocumentCore {
             .map(|_| self.measured_top_level_row_heights(section_idx, parent_para_idx, control_idx))
             .unwrap_or_default();
 
-        let (needs_reflow, wrap_changed, reflow_para_count, inline_height_changed) = {
+        let (needs_reflow, wrap_changed, stored_flow, inline_height_changed) = {
             let mut needs_reflow = false;
             let mut width_changed = false;
             let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
@@ -2100,7 +2100,7 @@ impl DocumentCore {
             (
                 needs_reflow || wrap_changed,
                 wrap_changed,
-                table.cells[cell_idx].paragraphs.len(),
+                super::text_editing::stored_cell_flow(&table.cells[cell_idx].paragraphs),
                 height_changed
                     && table.common.treat_as_char
                     && table.common.height != original_height,
@@ -2113,7 +2113,7 @@ impl DocumentCore {
         if needs_reflow || wrap_changed {
             let mut cell_path = path.to_vec();
             let depth = cell_path.len() - 1;
-            for cell_para_idx in 0..reflow_para_count {
+            for cell_para_idx in 0..stored_flow.len() {
                 cell_path[depth] = (control_idx, cell_idx, cell_para_idx);
                 self.reflow_cell_paragraph_by_path(
                     section_idx,
@@ -2122,8 +2122,8 @@ impl DocumentCore {
                     cell_para_idx,
                 );
             }
+            cell_path[depth] = (control_idx, cell_idx, 0);
             if wrap_changed {
-                cell_path[depth] = (control_idx, cell_idx, 0);
                 self.recalculate_cell_paragraph_vpos_by_path(
                     section_idx,
                     parent_para_idx,
@@ -2131,6 +2131,21 @@ impl DocumentCore {
                     0,
                     None,
                 );
+            } else {
+                let styles = self.resolve_render_styles();
+                let dpi = self.dpi;
+                let is_hwp3_variant = self.document.layout_profile().hwp3_layout();
+                if let Ok(paragraphs) =
+                    self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, &cell_path)
+                {
+                    super::text_editing::relink_reflowed_cell(
+                        paragraphs,
+                        &stored_flow,
+                        &styles,
+                        dpi,
+                        is_hwp3_variant,
+                    );
+                }
             }
         }
 
