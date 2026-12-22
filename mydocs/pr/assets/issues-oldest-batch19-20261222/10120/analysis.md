@@ -22,3 +22,7 @@ rhwp edit insert-image samples/issue10120/form.hwp --image samples/images/moogun
 [Native HWP](native/form-edited-hwp/review_001.png) · [Native HWPX](native/form-edited-hwpx/review_001.png) · [WASM HWP](wasm/form-edited-hwp/review_001.png) · [WASM HWPX](wasm/form-edited-hwpx/review_001.png) · [검증 기록](validation.json) · [독립 Print 작업](pdf-results.json) · [입력 해시](source-sha256.txt).
 
 검증 시점의 native와 WASM은 해당 기능 코드를 작업 트리에 포함한 빌드다. 공식 기록의 Git head는 기능 커밋 직전 또는 #7881 자료 정정 커밋이며, 출력 생산자의 해시를 별도 기록했다. 통합 최종 head의 전체 회귀 및 보호문서 검증은 별도로 진행한다.
+
+## 전체 회귀의 패스스루 분류 보완
+
+최종 전체 nextest에서 #2724의 `classification_drift_is_blocked`가 새 공개 `insert_picture_overlay_native`를 미분류 뮤테이터로 검출했다. 신규 진입점은 인수의 배치 기준을 설정하여 기존 `insert_picture_native_anchored`에 위임한다. 이 구현은 본문 및 셀 경로의 `section.raw_stream = None`과 이미지 자원 등록 경로를 사용한다. 기존 `insert_picture_native`, `insert_picture_in_cell_native`와 같은 `DelegatesTo` 계약을 분류 표에 추가한다. 저장 무효화 규칙이나 제품 구현 및 시각 결과의 기대값은 바뀌지 않는다. 기존 #2724의 위임 대상 실제 무효화 검사와 분류·원장·미사용 분류 검사를 재실행한다.
