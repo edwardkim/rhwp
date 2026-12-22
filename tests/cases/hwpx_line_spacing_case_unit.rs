@@ -1,9 +1,10 @@
 //! 고정형·관계형 회귀. 문서 #1295의 분기별 고정 줄 간격과 #1281의 탭 위치 단위와 홀수 정밀도를 확인한다.
-//! 주석 갱신 2026-12-22T14:17:42+09:00. 직전 변경 2026-12-22T13:17:40+09:00 974cb054cb758e9245b10d25f6472664f0ba5e6e.
+//! 주석 갱신 2026-12-22T15:46:22+09:00. 직전 변경 2026-12-22T14:21:34+09:00 9b7c012f3606d8de0a572bc8383e9f599e4b7980.
 //! 2026-12-22 원본 20556445·21364165의 탭 정의 4는 case 200 CHAR와 default 401을 포함한 다섯 쌍이다.
 //! 2026-12-22 통영시 21914167의 원본 header.xml에서 문단 모양 34~37의 case는
 //! 390 CHAR, default는 781 HWPUNIT이다. XML 저장 계약만 검사하며 화면 줄 높이를 고정하지 않는다.
 //! HTML 붙여넣기 때 정렬이 바뀐 문단과 줄 간격을 지정한 문단의 단위를 재열기 후 구분한다.
+//! 20556445의 탭 정의 4를 첫 문단에 선택하고 앞에 새 탭을 삽입한 사본에서 원래 다섯 위치의 단위를 대조한다.
 
 use rhwp::model::style::{LineSpacingType, ParaShape, ParaShapeMods};
 use rhwp::parser::hwpx::header::parse_hwpx_header;
@@ -235,5 +236,66 @@ fn html_line_height_replaces_only_the_inherited_spacing_unit() {
             assert_eq!(item.attribute("type"), Some(kind), "{text}");
             assert_eq!(item.attribute("unit"), Some(unit), "{text}");
         }
+    }
+}
+
+#[test]
+fn inserting_a_tab_preserves_the_units_of_the_other_positions() {
+    let source =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/docs1281/20556445.hwpx");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(source).unwrap()).unwrap();
+    // 원본의 탭 정의 4를 참조하는 문단 모양을 선택한 뒤 맨 앞에 탭을 추가한다.
+    let shape_id = core
+        .document()
+        .doc_info
+        .para_shapes
+        .iter()
+        .position(|p| p.tab_def_id == 4)
+        .unwrap();
+    core.document_mut().sections[0].paragraphs[0].para_shape_id = shape_id as u16;
+    core.apply_para_format_native(
+        0,
+        0,
+        r#"{"tabStops":[
+            {"position":100,"type":1,"fill":1},
+            {"position":401,"type":0,"fill":0},
+            {"position":801,"type":0,"fill":0},
+            {"position":1201,"type":0,"fill":0},
+            {"position":1601,"type":0,"fill":0},
+            {"position":2001,"type":0,"fill":0}
+        ]}"#,
+    )
+    .unwrap();
+
+    for _ in 0..2 {
+        let bytes = core.export_hwpx_native().unwrap();
+        core = DocumentCore::from_bytes(&bytes).unwrap();
+        let shape = core.document().sections[0].paragraphs[0].para_shape_id;
+        let id = core.document().doc_info.para_shapes[shape as usize]
+            .tab_def_id
+            .to_string();
+        let rows = unit_rows(&bytes, "tabItem");
+        let active = rows
+            .iter()
+            .filter(|row| row.0 == id)
+            .map(|row| (row.1.as_str(), row.2.as_str(), row.3.as_deref()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            active,
+            [
+                ("case", "50", Some("HWPUNIT")),
+                ("default", "100", None),
+                ("case", "200", Some("CHAR")),
+                ("default", "401", None),
+                ("case", "400", Some("CHAR")),
+                ("default", "801", None),
+                ("case", "600", Some("CHAR")),
+                ("default", "1201", None),
+                ("case", "800", Some("CHAR")),
+                ("default", "1601", None),
+                ("case", "1000", Some("CHAR")),
+                ("default", "2001", None),
+            ]
+        );
     }
 }
