@@ -733,6 +733,10 @@ impl EqLayout {
         }
     }
 
+    fn uses_modern_hyhwpeq_commands(&self) -> bool {
+        self.hancom_math_face && !self.legacy_math_face && !self.legacy_hft_metrics
+    }
+
     fn layout_math_symbol(&self, text: &str, fs: f64) -> LayoutBox {
         // 구형 CHAR의 CDOTS는 수학축에 놓이는 유니코드 명령이다. 현대식
         // 연산자 간격을 더하거나 일반 기호처럼 중앙 정렬하지 않는다.
@@ -781,7 +785,7 @@ impl EqLayout {
                 return value;
             }
         }
-        if self.hancom_math_face && !self.legacy_math_face && !self.legacy_hft_metrics {
+        if self.uses_modern_hyhwpeq_commands() {
             if let Some(result) = source_font_symbol::layout_command(text, fs, self.dpi) {
                 return result;
             }
@@ -805,7 +809,10 @@ impl EqLayout {
                 LayoutKind::MathSymbol(text.to_string())
             }
         };
-        if self.hancom_math_face {
+        // 옛 HFT 명령은 점열과 작은 집합 연산자를 원래 수학 기호로 유지한다.
+        if self.hancom_math_face
+            && !(self.legacy_hft_metrics && symbol_spacing::is_dot_or_set_operator(text))
+        {
             if let Some(width) = source_roman_advance::measured(text, fs, self.dpi) {
                 return LayoutBox {
                     font_size: fs,
