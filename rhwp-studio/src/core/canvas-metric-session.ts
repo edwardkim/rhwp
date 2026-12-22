@@ -4,6 +4,11 @@ import type { SupplementalMetricGeneration, SupplementalMetricRequest } from './
 export interface BodyParagraphAddress {
   sectionIndex: number;
   paragraphIndex: number;
+  /**
+   * 문단 나누기·합치기 뒤 글자가 바뀐 연속 문단 수(나누기 2, 합치기 1).
+   * 없으면 이 문단의 글자만 넣거나 지운 편집이다.
+   */
+  readonly restructuredCount?: 1 | 2;
 }
 
 export interface CanvasMetricDocument {
