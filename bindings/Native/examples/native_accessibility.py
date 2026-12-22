@@ -274,7 +274,7 @@ def ensure_qt_accessibility_factory():
     from PySide6.QtCore import QRect, QTextBoundaryFinder
     from PySide6.QtGui import QAccessible, QAccessibleTextInterface
     from PySide6.QtWidgets import QAccessibleWidget
-    from shiboken6 import getCppPointer
+    from shiboken6 import VoidPtr, getCppPointer
 
     class AccessibleDocument(QAccessibleWidget, QAccessibleTextInterface):
         def __init__(self, widget, binding):
@@ -283,7 +283,13 @@ def ensure_qt_accessibility_factory():
             self.binding = weakref.ref(binding) if binding is not None else lambda: None
 
         def interface_cast(self, kind):
-            return self if kind == QAccessible.InterfaceType.TextInterface else super().interface_cast(kind)
+            # interface_cast returns void*. PySide converts `self` to its first
+            # C++ base (QAccessibleWidget), and crashes converting None. Return
+            # the text base's own address, or an explicit null pointer. Python
+            # owns one C++ object per base, in declaration order.
+            if kind == QAccessible.InterfaceType.TextInterface:
+                return VoidPtr(getCppPointer(self)[1])
+            return VoidPtr(0)
 
         def model(self):
             binding = self.binding()
@@ -385,7 +391,7 @@ def ensure_qt_accessibility_factory():
             if boundary == QAccessible.TextBoundaryType.ParagraphBoundary:
                 boundaries = (*model.starts, model.character_count)
             elif boundary == QAccessible.TextBoundaryType.CharBoundary:
-                # PySide 6.10.2 cannot base-call QAccessibleTextInterface's
+                # PySide cannot base-call QAccessibleTextInterface's
                 # default out-parameter methods. Use Qt's public grapheme
                 # finder, which reports UTF-16 positions, without native I/O.
                 boundaries = getattr(model, "qt_graphemes", None)
