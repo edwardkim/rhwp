@@ -86,6 +86,8 @@ fn fallback_program_does_not_borrow_verified_tracking_in_centered_layout() {
         ("신명 중고딕", "Sinmyeong Junggothic"),
         ("한양견명조", "HY Gyeonmyeongjo"),
         ("HY Gyeonmyeongjo", "HY Gyeonmyeongjo"),
+        ("한양그래픽", "HY Graphic"),
+        ("HY Graphic", "HY Graphic"),
     ] {
         for size in [1200, 1800, 2400] {
             let regular = render(source, 2, family, CFF, "가 가", size, false);

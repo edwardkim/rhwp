@@ -33,7 +33,8 @@ pub struct SVGPlayer {
     elements: Vec<Node>,
     object_selected: SelectedGraphicsObject,
     current_clip_id: Option<String>,
-    clip_bounds: BTreeMap<String, clipping::DeviceClipBounds>,
+    clip_bounds: BTreeMap<String, Vec<clipping::DeviceClipBounds>>,
+    clip_rect_count: usize,
     source_contract: Option<source_contract::SourceContract>,
     fixed_window: bool,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
@@ -1957,7 +1958,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         };
         if let Some(rectangle) = rectangle {
             self.context_current.clipping_region = Some(rectangle.clone());
-            self.install_device_clip(record_number, &rectangle, false);
+            self.install_device_clip(record_number, &rectangle, false)?;
         } else {
             self.current_clip_id = None;
             self.context_current.clipping_region = None;
@@ -2050,11 +2051,19 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn exclude_clip_rect(
-        self,
+        mut self,
         record_number: usize,
         record: META_EXCLUDECLIPRECT,
     ) -> Result<Self, PlayError> {
-        info!("META_EXCLUDECLIPRECT: not implemented");
+        self.exclude_device_clip(
+            record_number,
+            &Rect {
+                left: record.left,
+                top: record.top,
+                right: record.right,
+                bottom: record.bottom,
+            },
+        )?;
         Ok(self)
     }
 
@@ -2083,7 +2092,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             bottom,
         };
         self.context_current = self.context_current.clipping_region(rectangle.clone());
-        self.install_device_clip(record_number, &rectangle, true);
+        self.install_device_clip(record_number, &rectangle, true)?;
 
         Ok(self)
     }
