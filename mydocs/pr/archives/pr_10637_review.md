@@ -24,7 +24,7 @@
 
 원 PR의 72→71쪽 닫힘과 반례 조건을 수용했다. 같은 Mac에서 원 head와 통합 후보를 직접 전쪽 대조한 결과 원 head 97.06%, 통합 후보 99.70%/99.72%(Native/fresh WASM)이다. 30·33·34쪽의 기호 전진 차이는 원본 글꼴 슬롯 및 한컴 PDF의 U+22C5 1em 전진에서 원인을 확인하여 보정했다. 동일 환경 원 head보다 낮아진 Native 쪽은 0이다. 작성자 환경의 Native 표시 최저는 99.71%이었다.
 
-[원인 및 전쪽 TSV](../assets/issues-oldest-batch17-20261222/10637-dot-operator.md)
+[원인 및 전쪽 TSV](../assets/issues-oldest-batch17-20261222/10637-dot-operator.md) · [Native 58쪽](../assets/issues-oldest-batch17-20261222/10637/native/overlay_058.png) · [WASM 59쪽](../assets/issues-oldest-batch17-20261222/10637/wasm/overlay_059.png) · [보정 Native 34쪽](../assets/issues-oldest-batch17-20261222/10637/native/overlay_034.png) · [보정 WASM 34쪽](../assets/issues-oldest-batch17-20261222/10637/wasm/overlay_034.png)
 
 ## 최종 공통 검증
 

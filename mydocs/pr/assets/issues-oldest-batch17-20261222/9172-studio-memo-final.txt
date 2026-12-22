@@ -1,0 +1,6 @@
+=== E2E: #9172 Hancom clipboard memo through Studio paste ===
+
+  [browser] headless Chrome 실행
+{"id":119,"index":1,"parentId":null,"author":"tester","date":"2026-10-30T08:56:11.639Z","text":"검토의견: 단가 재확인 필요","place":"body","sectionIndex":0,"paraIndex":52,"startCharIdx":17,"endCharIdx":22,"path":null,"page":4,"editable":true,"readOnlyReason":null}
+
+📋 HTML 보고서: ../output/e2e/studio-memo.mjs-report.html

@@ -26,7 +26,7 @@
 
 구역을 먼저 비교하는 캐럿 소유권, 중복 IME 물리 키를 한 번 처리하는 경계, 그림 드래그 미리보기와 실제 커밋을 검토했다. 실제 브라우저 E2E 네 건에서 교차 구역 편집 보존, 셀 글꼴 및 HWP/HWPX 두 회차 저장, 그림 미리보기 중 저장 상태 불변과 취소, drop 단일 커밋·undo/redo 및 IME 단일 처리 모두 통과했다.
 
-[교차 구역](../assets/issues-oldest-batch17-20261222/10640/10640-cross-section-selection.txt) · [셀 글꼴](../assets/issues-oldest-batch17-20261222/10640/10640-cell-block-font-editing-issues8137-8146.txt) · [그림 드래그](../assets/issues-oldest-batch17-20261222/10640/10640-issue-8263-picture-move-preview.txt) · [IME](../assets/issues-oldest-batch17-20261222/10640/10640-ime-navigation.txt)
+[교차 구역](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-cross-section-selection.txt) · [셀 글꼴](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-cell-block-font-editing-issues8137-8146.txt) · [그림 드래그](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-issue-8263-picture-move-preview.txt) · [IME](../assets/issues-oldest-batch17-20261222/10640/final-headless-10640-ime-navigation.txt)
 
 ## 최종 공통 검증
 
