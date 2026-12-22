@@ -681,6 +681,20 @@
       "provenance": "scripts/generate-paragraph-mark-font.py"
     },
     {
+      "repositoryPath": "rhwp-studio/src/styles/RHWPFindOldHangul-Regular.woff2",
+      "sha256": "f2739830eed6c374ef06f34e905766f34ba63ee4636ccb5552d80f38325477b8",
+      "copyrightNotices": [
+        "© 2017-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
+      ],
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "assets/fonts/licenses/SourceHanSerifK-OFL.txt"
+      ],
+      "primaryFamily": "RHWP Find Old Hangul",
+      "provenance": "scripts/build-find-old-hangul-font.py",
+      "modification": "Derived from RHWP Old Hangul for the Studio find and replace fields. Bundled by Vite with a content hash in the filename."
+    },
+    {
       "repositoryPath": "tests/fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf",
       "sha256": "9f9664e2edf6f045c11e774f9bd0be6993971f2544a39061a5ce478b96b051f8",
       "license": "OFL-1.1",

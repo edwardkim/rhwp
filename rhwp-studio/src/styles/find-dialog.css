@@ -39,7 +39,16 @@
   text-align: right;
 }
 
+/* #10629 원문 한 글자를 그대로 두고, 한양 PUA가 있는 입력란에서만 불러온다. */
+@font-face {
+  font-family: 'RHWP Find Old Hangul';
+  src: url('./RHWPFindOldHangul-Regular.woff2') format('woff2');
+  unicode-range: U+E0BC-EFFF, U+F100-F66E, U+F784-F800, U+F806-F864, U+F86B-F8F7;
+  font-display: swap;
+}
+
 .find-dialog-input {
+  font-family: 'RHWP Find Old Hangul', Arial;
   flex: 1;
   height: 24px;
   border: 1px solid var(--ui-border-strong);

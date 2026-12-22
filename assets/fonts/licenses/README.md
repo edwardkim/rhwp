@@ -45,8 +45,11 @@
 - Pretendard 9개, Cafe24 2개, Happiness 4개, Spoqa Han Sans 1개 WOFF2는 공식 배포 파일과
   바이트가 일치한다. 고운 글꼴의 OFL에는 Reserved Font Name 선언이 없으며 원본 저작권·OFL을 보존한다.
   Noto 파생본도 원문에 명시된 예약 이름 `Source`를 primary 이름에 사용하지 않는다.
-- 목록의 `repositoryOnlyFonts`는 공개 GitHub에 포함되는 테스트·Native 원본과
-  PDF backend의 내장 폰트다. 직접 생성한 합성 fixture에는 저장소 MIT 전문이 적용되며,
+- `repositoryOnlyFonts`에는 공통 WOFF2 목록 밖의 글꼴을 저장소 상대 경로로 등록한다.
+  테스트·Native 원본, PDF backend 내장 글꼴과 Studio의 찾기·바꾸기 전용 `RHWP Find Old Hangul`이 해당한다.
+  이 입력용 글꼴은 `RHWP Old Hangul`의 옛한글 자모를 조형한 파생본으로, Studio와 브라우저 확장에서
+  Vite가 파일명에 해시를 붙여 `assets/`에 포함한다. 원본 저작권 고지와 `SourceHanSerifK-OFL.txt`를 보존한다.
+  직접 생성한 합성 fixture에는 저장소 MIT 전문이 적용되며,
   외부 폰트는 각 항목에 명시한 원 라이선스를 따른다.
   `fonts`와 `repositoryOnlyFonts`에 등록된 각 파일의 SHA-256과 고지를 검증한다.
   Unicode Last Resort 18.000 일반판은 수식 회귀 검사 전용이며 배포 패키지에 글꼴 파일을 포함하지 않는다.
