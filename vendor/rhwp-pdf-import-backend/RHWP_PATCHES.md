@@ -36,7 +36,9 @@ parser 모든 할당 경계의 보장은 이 변경으로 주장하지 않는다
 `extract_paths_with_clips`의 실제 text-show 장부에 `Tr=1/2`의 획 두께·색·채움 여부·
 투명도·선 연결·miter를 추가한다. page/Form의 q/Q 상태와 ExtGState를 재사용하며,
 획 두께는 글자 크기가 아니라 사용자 좌표계와 균일 CTM으로 변환한다. 텍스트를 그림으로
-치환하거나 weight를 강제로 올리지 않는다. 비균일 CTM·점선·글리프 clip 결합 등 아직
+치환하거나 weight를 강제로 올리지 않는다. 직교하는 두 축의 획 폭 차이가 저장 단위인
+1/1000pt 하나를 넘지 않으면 균일한 획으로 받는다. 인쇄 드라이버가 X/Y 해상도를 따로
+반올림한 CTM이 여기에 해당한다. 그보다 큰 비균일 CTM·점선·글리프 clip 결합 등 아직
 표현하지 못하는 획은 `UnsupportedTextPaint`로 전달한다. 호출자는
 `PDF_TEXT_UNSUPPORTED`로 표시한다. 일반 검색 API의 반환 계약은 바꾸지 않는다.
 
