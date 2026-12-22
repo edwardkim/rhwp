@@ -142,7 +142,7 @@ impl EqParser {
             super::document_script::tokenize_with_display(&equation.script, legacy_display);
         Self {
             legacy_display,
-            retain_trailing_pile_row: equation.uses_hyhwpeq_font() && !legacy_display,
+            retain_trailing_pile_row: equation.reserves_empty_pile_rows(),
             ..Self::for_document(tokens)
         }
     }

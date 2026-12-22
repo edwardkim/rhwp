@@ -1,10 +1,12 @@
 //! 관계형 검사. PILE의 빈 행 수와 다중 행 구분자에 붙은 첨자의 기준선 간격을 대조한다.
 //! 주석 갱신 2026-12-22T10:26:59+09:00.
 //! 빈 문서 `saved/blank2010.hwp`에 9pt와 18pt 수식을 삽입해 em 단위의 간격과 공개 파서의 행 수를 검사한다.
+//! 삽입·편집·HML 저장이 남기는 개체 높이와 미리보기 높이도 표시와 같은 행 수를 갖는지 대조한다.
 //! 합성 수식의 배치 규칙을 비교하므로 실문서의 쪽별 실루엣 수치를 이 입력의 측정값으로 쓰지 않는다.
 //! 끝이 빈 PILE을 포함한 실문서는 `tests/fixtures/verified_exam_source_pages.tsv`의 all-13이며
 //! 해당 원본과 한컴 2024 Print의 해시는 `mydocs/working/task_m100_7642_stage78.md`에 있다.
 
+use rhwp::model::control::{Control, Equation};
 use rhwp::renderer::equation::ast::EqNode;
 use rhwp::renderer::equation::layout::{LayoutBox, LayoutKind};
 use rhwp::renderer::equation::parser::parse;
@@ -18,16 +20,67 @@ fn find_equation(node: &RenderNode) -> Option<LayoutBox> {
     node.children.iter().find_map(find_equation)
 }
 
-fn equation_layout(script: &str, size_hwpunit: u32) -> LayoutBox {
+fn inserted(script: &str, size_hwpunit: u32) -> DocumentCore {
     let mut document =
         DocumentCore::from_bytes(include_bytes!("../../saved/blank2010.hwp")).unwrap();
     document.set_hangul2024_compat(true);
     document
         .insert_equation_native(0, 0, 0, script, size_hwpunit, 0)
         .unwrap();
+    document
+}
+
+fn equation_layout(script: &str, size_hwpunit: u32) -> LayoutBox {
+    let document = inserted(script, size_hwpunit);
     let tree = document.build_page_render_tree(0).unwrap();
     find_equation(&tree.root).unwrap_or_else(|| panic!("수식 노드가 없다: {script}"))
 }
+
+/// 첫 문단에서 수식의 컨트롤 번호와 저장된 개체를 찾는다.
+fn stored_equation(document: &DocumentCore) -> (usize, &Equation) {
+    document.document().sections[0].paragraphs[0]
+        .controls
+        .iter()
+        .enumerate()
+        .find_map(|(index, control)| match control {
+            Control::Equation(equation) => Some((index, equation.as_ref())),
+            _ => None,
+        })
+        .expect("첫 문단에 수식이 없다")
+}
+
+fn stored_height(script: &str, size_hwpunit: u32) -> u32 {
+    stored_equation(&inserted(script, size_hwpunit))
+        .1
+        .common
+        .height
+}
+
+/// 편집창 미리보기 SVG가 선언한 높이(px).
+fn preview_height(script: &str, size_hwpunit: u32) -> f64 {
+    let document = DocumentCore::from_bytes(include_bytes!("../../saved/blank2010.hwp")).unwrap();
+    let svg = document
+        .render_equation_preview_native(script, size_hwpunit, 0)
+        .unwrap();
+    let (_, view_box) = svg.split_once("viewBox=\"0 0 ").unwrap();
+    let (view_box, _) = view_box.split_once('"').unwrap();
+    view_box.split_whitespace().nth(1).unwrap().parse().unwrap()
+}
+
+/// 마지막 행이 빈 PILE, 같은 자리에 글자가 있는 PILE, 한 행뿐인 PILE.
+const TRAILING_ROWS: [(&str, &str, &str); 3] = [
+    ("PILE{A#}", "PILE{A#B}", "PILE{A}"),
+    (
+        "LEFT [ X PILE{#} RIGHT ]",
+        "LEFT [ X PILE{A#B} RIGHT ]",
+        "LEFT [ X PILE{} RIGHT ]",
+    ),
+    (
+        "LEFT [ X PILE{A#B#} RIGHT ]",
+        "LEFT [ X PILE{A#B#C} RIGHT ]",
+        "LEFT [ X PILE{A#B} RIGHT ]",
+    ),
+];
 
 fn delimiter_height(layout: &LayoutBox) -> f64 {
     match &layout.kind {
@@ -143,4 +196,81 @@ fn public_equation_parser_keeps_its_pile_row_contract() {
         panic!("공개 문법의 PILE 구조가 없다")
     };
     assert_eq!(rows.len(), 1);
+}
+
+#[test]
+fn stored_frame_and_preview_reserve_the_row_that_the_page_paints() {
+    // 한컴은 저장된 수식 상자를 그대로 연다. 표시만 빈 행을 그리면 줄을 넘어 이웃 줄과 겹친다.
+    for size_hwpunit in [900, 1000] {
+        for (trailing, filled, shorter) in TRAILING_ROWS {
+            let stored = stored_height(trailing, size_hwpunit);
+            assert_eq!(stored, stored_height(filled, size_hwpunit), "{trailing}");
+            assert!(stored > stored_height(shorter, size_hwpunit), "{trailing}");
+
+            let painted = equation_layout(trailing, size_hwpunit).height;
+            let stored_px = rhwp::renderer::hwpunit_to_px(stored as i32, 96.0);
+            assert!(
+                stored_px + 0.02 >= painted,
+                "{trailing}: 저장 {stored_px:.2}px, 표시 {painted:.2}px"
+            );
+            // 미리보기는 저장할 상자와 같은 추정 배치이며 소수 둘째 자리까지 적는다.
+            let preview = preview_height(trailing, size_hwpunit);
+            assert!(
+                (preview - stored_px).abs() <= 0.02,
+                "{trailing}: 미리보기 {preview:.2}px, 저장 {stored_px:.2}px"
+            );
+        }
+    }
+}
+
+#[test]
+fn editing_a_script_stores_the_same_frame_as_inserting_it() {
+    for (trailing, _, shorter) in TRAILING_ROWS {
+        let expected = inserted(trailing, 900);
+        let expected = &stored_equation(&expected).1.common;
+        let mut document = inserted(shorter, 900);
+        let index = stored_equation(&document).0;
+        let properties = serde_json::json!({ "script": trailing }).to_string();
+        document
+            .set_equation_properties_native(0, 0, index, None, None, &properties)
+            .unwrap();
+        let edited = &stored_equation(&document).1.common;
+        assert_eq!(
+            (edited.width, edited.height),
+            (expected.width, expected.height),
+            "{trailing}"
+        );
+    }
+}
+
+#[test]
+fn hml_keeps_the_trailing_row_through_import_edit_and_save() {
+    // HML에는 수식 상자 크기가 없어 저장 검사는 읽기·편집이 만든 크기를 다시 계산해 대조한다.
+    let open = |script: &str| {
+        let xml = format!(
+            r#"<HWPML Version="2.91"><HEAD/><BODY><SECTION><P><TEXT><EQUATION BaseLine="85" BaseUnit="900" TextColor="0" Version="Equation Version 60" Font="HYhwpEQ"><SCRIPT>{script}</SCRIPT></EQUATION></TEXT></P></SECTION></BODY><TAIL/></HWPML>"#
+        );
+        DocumentCore::from_bytes(xml.as_bytes()).unwrap()
+    };
+    let height = |document: &DocumentCore| stored_equation(document).1.common.height;
+    for (trailing, filled, shorter) in TRAILING_ROWS {
+        let imported = open(trailing);
+        assert_eq!(height(&imported), height(&open(filled)), "{trailing}");
+        imported
+            .export_hml_native()
+            .unwrap_or_else(|error| panic!("{trailing}: {error:?}"));
+
+        let mut edited = open(shorter);
+        let index = stored_equation(&edited).0;
+        let properties = serde_json::json!({ "script": trailing }).to_string();
+        edited
+            .set_equation_properties_native(0, 0, index, None, None, &properties)
+            .unwrap();
+        assert_eq!(height(&edited), height(&imported), "{trailing}");
+        let bytes = edited
+            .export_hml_native()
+            .unwrap_or_else(|error| panic!("{trailing}: {error:?}"));
+        let reopened = DocumentCore::from_bytes(&bytes).unwrap();
+        assert_eq!(height(&reopened), height(&imported), "{trailing}");
+    }
 }

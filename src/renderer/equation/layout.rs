@@ -78,6 +78,8 @@ pub struct EqLayout {
     /// 생략 글꼴 수식이 큰 대괄호로 감싼 겹분수를 가진다.
     implicit_nested_fraction: bool,
     legacy_ole: bool,
+    /// 공개 글꼴 메트릭의 추정 배치도 여러 행 PILE의 빈 행을 예약한다.
+    reserve_empty_pile_rows: bool,
 }
 
 /// 비율 상수
@@ -169,6 +171,16 @@ impl EqLayout {
             implicit_legacy_font: false,
             implicit_nested_fraction: false,
             legacy_ole: false,
+            reserve_empty_pile_rows: false,
+        }
+    }
+
+    /// 한컴 대조 프레임이 없는 수식의 추정 배치. 공개 글꼴 메트릭은 그대로 쓰고
+    /// PILE의 빈 행만 표시 경로와 같은 조건으로 예약한다.
+    pub(crate) fn for_estimate(equation: &crate::model::control::Equation, font_size: f64) -> Self {
+        Self {
+            reserve_empty_pile_rows: equation.reserves_empty_pile_rows(),
+            ..Self::new(font_size)
         }
     }
 
@@ -208,6 +220,7 @@ impl EqLayout {
             implicit_legacy_font: equation.uses_implicit_legacy_font(),
             implicit_nested_fraction: false,
             legacy_ole: false,
+            reserve_empty_pile_rows: false,
         }
     }
 
