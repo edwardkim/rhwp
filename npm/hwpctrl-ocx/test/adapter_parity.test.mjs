@@ -202,3 +202,73 @@ test('InsertText action consumes Text, retains tabs, and splits CRLF paragraphs 
     reopened.free();
   }
 });
+
+test('unselected color action is retained across field writes and cleared by movement (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  const ctrl = createHwpCtrl({ wasm, doc });
+  let applied;
+  ctrl.Run('CharShapeTextColorRed', (_sender, ok) => { applied = ok; });
+  assert.equal(applied, true);
+  assert.equal(ctrl.IsModified, false);
+  for (let i = 0; i < 3; i += 1) doc.splitParagraph(0, i, 0);
+  for (const [index, name] of ['A', 'B', 'C'].entries()) {
+    ctrl.SetPos(0, index, 0);
+    assert.equal(ctrl.CreateField('', '', name), true);
+  }
+  ctrl.SetPos(0, 3, 0);
+  ctrl.Run('CharShapeTextColorRed');
+  ctrl.PutFieldText('A', '12');
+  ctrl.PutFieldText('B', '34');
+  ctrl.Run('MoveDocBegin');
+  ctrl.PutFieldText('C', '56');
+  for (const current of [doc, new wasm.HwpDocument(doc.exportHwp()), new wasm.HwpDocument(doc.exportHwpx())]) {
+    const fields = JSON.parse(current.getFieldListForCursor());
+    for (const field of fields) {
+      const shape = JSON.parse(current.getCharShapeSet(field.listId, field.paraInList, field.startPos));
+      assert.equal(shape.TextColor, field.name === 'C' ? 0 : 255, field.name);
+    }
+    if (current !== doc) current.free();
+  }
+});
+
+test('vertical moves keep desired x and stay in place at document edges (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  for (let i = 0; i < 2; i += 1) doc.splitParagraph(0, i, 0);
+  for (let i = 0; i < 3; i += 1) doc.insertText(0, i, 0, 'abcdefghijklm');
+  const ctrl = createHwpCtrl({ wasm, doc });
+  ctrl.SetPos(0, 0, 20);
+  for (const [action, para, pos] of [
+    ['MoveUp', 0, 20], ['MoveDown', 1, 4], ['MoveDown', 2, 4],
+    ['MoveDown', 2, 4], ['MoveUp', 1, 4], ['MoveUp', 0, 20], ['MoveUp', 0, 20],
+  ]) {
+    let ok;
+    ctrl.Run(action, (_sender, result) => { ok = result; });
+    assert.equal(ok, true, action);
+    assert.deepEqual(ctrl.GetPos(), { list: 0, para, pos }, action);
+  }
+  assert.equal(ctrl.IsModified, false);
+  doc.free();
+});
+
+
+test('pending character action alone does not create a Studio transaction (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  const host = fakeHost(wasm, doc);
+  const plugin = hwpctrlStudioPlugin.activate(host);
+  assert.equal(plugin.invoke('Run', ['CharShapeTextColorRed']), true);
+  assert.equal(host.stats.transactions, 0);
+  assert.equal(host.stats.reads, 1);
+  doc.free();
+});

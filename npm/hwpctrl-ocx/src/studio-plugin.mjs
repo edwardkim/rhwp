@@ -67,7 +67,8 @@ export const hwpctrlStudioPlugin = {
       // undo 스택과 두 갈래가 된다.
       if (method === 'Undo') return host.automation.execute('edit:undo');
       if (method === 'Redo') return host.automation.execute('edit:redo');
-      if (!needsTransaction(method, args)) return host.read(() => callOn(ctrl, method, args));
+      const mutates = method === 'Run' ? ctrl.runChangesDocument(args?.[0]) : needsTransaction(method, args);
+      if (!mutates) return host.read(() => callOn(ctrl, method, args));
       return host.transaction(`hwpctrl:${method}`, (tx) => {
         tx.deferPagination();
         return callOn(ctrl, method, args);

@@ -15,7 +15,7 @@
  *   `SaveAs` 는 다운로드다. Node 에서 돌릴 때는 호스트가 넣어 준 `onSave` 싱크를 쓴다.
  */
 
-import { fieldListForCursor } from './cursor-map.mjs';
+import { caretToCursor, fieldListForCursor, listToStudio } from './cursor-map.mjs';
 import { lunarToSolar, solarToLunar } from './lunar.mjs';
 
 /** 필드 목록 구분자 — 규격 §8.3.9. 마지막 필드에는 붙지 않는다. */
@@ -129,6 +129,7 @@ const MOVE = {
 const NON_MUTATING_KINDS = new Set([
   'move',
   'movePara',
+  'moveVertical',
   'page',
   'selectCtrl',
   'objectMove',
@@ -331,8 +332,13 @@ const ACTIONS = {
   MovePrevPosEx: { kind: 'move', moveID: MOVE.PREV_POS_EX },
 
   // 줄의 처음·끝. 줄 시작 자리는 파일이 코드 유닛으로 들고 있다(`LineSeg::text_start`).
-  // 줄을 **위아래로** 옮기는 이동(`MoveLineUp`·`MoveDown` 등)은 리스트를 넘나드는 기하
-  // 탐색이라(실측: 셀 10 → 15 → 20) 아직 다루지 않는다.
+  // 위아래 이동은 조판기의 캐럿 탐색을 사용하고 연속 이동의 목표 x를 유지한다.
+  MoveUp: { kind: 'moveVertical', delta: -1 },
+  MoveDown: { kind: 'moveVertical', delta: 1 },
+  MoveLineUp: { kind: 'moveVertical', delta: -1 },
+  MoveLineDown: { kind: 'moveVertical', delta: 1 },
+  MoveSelUp: { kind: 'moveVertical', delta: -1, sel: true },
+  MoveSelDown: { kind: 'moveVertical', delta: 1, sel: true },
   MoveLineBegin: { kind: 'move', moveID: MOVE.START_OF_LINE },
   MoveLineEnd: { kind: 'move', moveID: MOVE.END_OF_LINE },
   MoveSelLineBegin: { kind: 'move', moveID: MOVE.START_OF_LINE, sel: true },
@@ -1018,6 +1024,8 @@ export class HwpCtrl {
   #scan = null;
   #fieldViewOption = FIELD_VIEW_DEFAULT;
   #modified = false;
+  #pendingCharProps = null;
+  #preferredVerticalX = null;
   #editMode = EDIT_MODE_NORMAL;
   #selectionMode = SELECTION_NONE;
   /** 글자 블록의 범위 `{start, end}` (둘 다 커서 좌표). 셀 블록·블록 없음이면 null. */
@@ -1382,8 +1390,17 @@ export class HwpCtrl {
       try {
         const raw = this.#doc.setFieldValueByName(name, value);
         const parsed = parseJson(raw, { ok: false });
-        if (parsed.ok) this.#modified = true;
-        else console.warn(`[hwpctrl] PutFieldText("${name}") 실패`);
+        if (parsed.ok) {
+          this.#modified = true;
+          this.#listModel = null;
+          if (this.#pendingCharProps && value) {
+            const target = this.#fields().find((field) => field.name === name && field.fieldId === parsed.fieldId);
+            if (target && target.endPos > target.startPos) {
+              this.#doc.applyCharFormatAtCursor(target.listId, target.paraInList,
+                target.startPos, target.endPos, JSON.stringify(this.#pendingCharProps));
+            }
+          }
+        } else console.warn(`[hwpctrl] PutFieldText("${name}") 실패`);
       } catch (e) {
         // 없는 필드는 무시한다 — 규격 §8.3.34 Remarks.
         console.warn(`[hwpctrl] PutFieldText("${name}"): ${e}`);
@@ -2354,9 +2371,15 @@ export class HwpCtrl {
    * 지금 다루는 것은 글자 모양 토글뿐이다(`CharShapeBold`·`Italic`·`Underline`). 한글에서
    * 이 액션들은 **토글**이다 — 같은 액션을 두 번 걸면 되돌아온다(실측 0→1→0→1).
    *
-   * 블록이 없으면 한글은 "다음에 칠 글자"의 서식을 바꾼다. 이 층은 그 대기 서식을 모델링하지
-   * 않아서 **아무 일도 하지 않고** 이유를 남긴다.
+   * 블록이 없으면 한글은 "다음에 칠 글자"의 서식을 대기 상태로 둔다.
    */
+  /** 현재 선택이 없으면 글자 모양 액션은 문서가 아닌 대기 서식만 바꾼다. */
+  runChangesDocument(actionID) {
+    const action = ACTIONS[actionID];
+    const characterAction = action && ['char', 'toggle', 'charStep', 'charCycle'].includes(action.kind);
+    return isRunMutating(actionID) && (!characterAction || this.#selectedRanges().length > 0);
+  }
+
   Run(actionID, callback, callbackUserData, parameterSet) {
     // 잠긴 액션은 아무 일도 하지 않는다(실측).
     if (this.#lockedCommands.has(actionID)) {
@@ -2375,6 +2398,15 @@ export class HwpCtrl {
       callback?.(null, done, callbackUserData);
       return;
     }
+    // 블록 없는 글자 모양은 다음 입력과 PutFieldText에 적용할 대기 상태다.
+    const charAction = ['char', 'toggle', 'charStep', 'charCycle'].includes(action.kind);
+    if (charAction && !this.#selectedRanges().length) {
+      const props = this.#charActionProps(action);
+      this.#pendingCharProps = { ...this.#pendingCharProps, ...props };
+      callback?.(null, true, callbackUserData);
+      return;
+    }
+    if (!isRunMutating(actionID)) this.#pendingCharProps = null;
     // 고치는 액션은 걸기 **전에** 문서를 찍어 둔다 — 되돌리기가 그 자리로 돌아간다.
     if (isRunMutating(actionID)) this.#pushHistory();
     if (action.kind === 'page') {
@@ -2382,7 +2414,7 @@ export class HwpCtrl {
       callback?.(null, moved, callbackUserData);
       return;
     }
-    if (action.kind === 'move' || action.kind === 'movePara') {
+    if (action.kind === 'move' || action.kind === 'movePara' || action.kind === 'moveVertical') {
       const moved = this.#runMoveAction(action);
       callback?.(null, moved, callbackUserData);
       return;
@@ -2739,6 +2771,8 @@ export class HwpCtrl {
   }
 
   #clearSelection() {
+    this.#pendingCharProps = null;
+    this.#preferredVerticalX = null;
     this.#selectionMode = SELECTION_NONE;
     this.#selection = null;
     this.#selAnchor = null;
@@ -3023,7 +3057,9 @@ export class HwpCtrl {
     this.#listModel = null; // 문단이 늘었다 — 리스트 표의 문단 수가 달라진다
     this.#sections = null; // 구역도 늘 수 있다(BreakSection)
     this.#ctrls = null; // 표식 컨트롤이 늘 수 있다
+    const pending = this.#pendingCharProps;
     this.#clearSelection();
+    this.#pendingCharProps = pending;
     this.#cursor = landed
       ? { list, para: landed.para, pos: landed.pos }
       : { list, para: para + 1, pos: this.#paraBounds(list, para + 1).start };
@@ -3066,9 +3102,18 @@ export class HwpCtrl {
       return false;
     }
     if (!ok) return false;
-    this.#clearSelection();
     // 글자 수가 아니라 **스트림 칸 수**만큼 민다 — 탭 하나가 8칸이다(실측: 3 → 11).
     const units = [...action.text].reduce((n, ch) => n + (ch === '\t' ? CONTROL_CODE_UNITS : ch.length), 0);
+    const pending = this.#pendingCharProps;
+    if (pending && units > 0) {
+      try {
+        this.#doc.applyCharFormatAtCursor(list, para, pos, pos + units, JSON.stringify(pending));
+      } catch (error) {
+        console.warn(`[hwpctrl] pending character format: ${error}`);
+      }
+    }
+    this.#clearSelection();
+    this.#pendingCharProps = pending;
     this.#cursor = { list, para, pos: pos + units };
     this.#listModel = null;
     return true;
@@ -3443,12 +3488,79 @@ export class HwpCtrl {
     const moved =
       action.kind === 'movePara'
         ? this.#moveParagraph(action.to)
-        : this.MovePos(action.moveID, 0, 0);
+        : action.kind === 'moveVertical'
+          ? this.#moveVertical(action.delta)
+          : this.MovePos(action.moveID, 0, 0);
     if (!extending) return moved;
 
     this.#selectMode = wasSelectMode;
     this.#applyExtendedSelection(anchor);
     return moved;
+  }
+
+  #moveVertical(delta) {
+    const { list, para, pos } = this.#cursor;
+    const doc = this.#doc;
+    if (!doc) return false;
+    try {
+      let section = 0;
+      let paragraph = para;
+      let path = [];
+      if (list === 0) {
+        while (section < doc.getSectionCount() && paragraph >= doc.getParagraphCount(section)) {
+          paragraph -= doc.getParagraphCount(section++);
+        }
+        if (section >= doc.getSectionCount()) return false;
+      } else {
+        const target = listToStudio(this.#cursorModel(), list, para);
+        if (!target) return false;
+        section = target.sectionIndex;
+        paragraph = target.parentParaIndex;
+        path = target.cellPath;
+      }
+      const offset = JSON.parse(doc.getCharIndexAtStreamPos(list, para, pos)).charIndex;
+      const pathJson = JSON.stringify(path);
+      const info = JSON.parse(path.length
+        ? doc.getLineInfoInCellByPath(section, paragraph, pathJson, offset)
+        : doc.getLineInfo(section, paragraph, offset));
+      let x = this.#preferredVerticalX;
+      if (x == null) {
+        const rect = JSON.parse(offset === info.charStart
+          ? (path.length
+            ? doc.getCursorRectOnLineByPath(section, paragraph, pathJson, info.lineIndex, false)
+            : doc.getCursorRectOnLine(section, paragraph, info.lineIndex, false,
+              WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH))
+          : (path.length
+            ? doc.getCursorRectByPath(section, paragraph, pathJson, offset)
+            : doc.getCursorRect(section, paragraph, offset)));
+        x = rect.x;
+      }
+      const result = JSON.parse(path.length
+        ? doc.moveVerticalByPath(section, paragraph, pathJson, offset, delta, x)
+        : doc.moveVertical(section, paragraph, offset, delta, x,
+          WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH));
+      const target = caretToCursor(doc, {
+        ...result,
+        parentParaIndex: result.parentParaIndex ?? result.paragraphIndex,
+        cellPath: result.cellPath ?? [],
+      });
+      if (!target) return false;
+      let destination = target;
+      if (target.list === list && target.para === para) {
+        const targetLine = JSON.parse(path.length
+          ? doc.getLineInfoInCellByPath(section, paragraph, pathJson, result.charOffset)
+          : doc.getLineInfo(section, paragraph, result.charOffset));
+        // 문서 첫/끝 글줄은 한글 실측상 같은 자리에서 멈춘다.
+        if (targetLine.lineIndex === info.lineIndex) destination = this.#cursor;
+      }
+      this.#clearSelection();
+      this.#cursor = destination;
+      this.#preferredVerticalX = x;
+      return true;
+    } catch (error) {
+      console.warn(`[hwpctrl] vertical move: ${error}`);
+      return false;
+    }
   }
 
   /** 닻에서 지금 캐럿까지를 블록으로 만든다. 겹치거나 리스트를 넘으면 블록이 없다. */
@@ -3583,17 +3695,18 @@ export class HwpCtrl {
     if (action.kind === 'char') return action.props;
     if (action.kind === 'charCycle') {
       // 없음 → 위 첨자 → 아래 첨자 → 없음 (실측).
-      if (this.CharShape.Item('SuperScript')) return { superscript: false, subscript: true };
-      if (this.CharShape.Item('SubScript')) return { superscript: false, subscript: false };
+      if (this.#pendingCharProps?.superscript ?? this.CharShape.Item('SuperScript')) return { superscript: false, subscript: true };
+      if (this.#pendingCharProps?.subscript ?? this.CharShape.Item('SubScript')) return { superscript: false, subscript: false };
       return { superscript: true, subscript: false };
     }
-    const current = this.CharShape.Item(action.item);
+    const current = this.#pendingCharProps?.[action.prop] ?? this.CharShape.Item(action.item);
     if (action.kind === 'toggle') {
       const next = current ? 0 : 1;
       return { [action.prop]: action.numeric ? next : next === 1 };
     }
     // charStep
-    const base = typeof current === 'number' ? current : 0;
+    const scalar = Array.isArray(current) ? current[0] : current;
+    const base = typeof scalar === 'number' ? scalar : 0;
     const next = base + action.step;
     return { [action.prop]: action.perLang ? sevenLangs(next) : next };
   }
