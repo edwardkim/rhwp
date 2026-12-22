@@ -1,6 +1,6 @@
 //! 로드 조판 상태가 실제로 복원됐을 때 역사적인 재조판 표식만 해제한다.
 
-use super::{DocumentCore, TableTextReflowKey};
+use super::{DocumentCore, LoadedSectionMap, TableTextReflowKey};
 use crate::model::control::Control;
 use crate::model::document::{Document, Section};
 use crate::model::paragraph::Paragraph;
@@ -24,6 +24,8 @@ struct LoadedSection {
 pub(crate) struct LoadedFrames {
     doc_info: [u8; 32],
     sections: Vec<LoadedSection>,
+    // 대응표가 없으면 현재 구역 번호가 로드 시점의 구역 번호다.
+    pub(super) source_indices: Option<LoadedSectionMap>,
 }
 
 #[derive(Default)]
@@ -160,6 +162,28 @@ impl<'a> PersistenceInputs<'a> {
 }
 
 impl LoadedFrames {
+    fn source_index(&self, section: usize) -> Option<usize> {
+        match &self.source_indices {
+            Some(indices) => *indices.get(section)?,
+            None => Some(section),
+        }
+    }
+
+    fn source_mut(&mut self, section: usize) -> Option<&mut LoadedSection> {
+        let index = self.source_index(section)?;
+        self.sections.get_mut(index)
+    }
+
+    pub(super) fn remap_sources(&mut self, previous: impl Iterator<Item = Option<usize>>) {
+        // 이전 대응표를 거쳐야 연속 발췌도 처음 불러온 구역을 가리킨다.
+        // 출처가 없는 구역도 한 자리를 차지하므로 뒤 구역이 앞으로 밀리지 않는다.
+        self.source_indices = Some(
+            previous
+                .map(|old| old.and_then(|i| self.source_index(i)))
+                .collect(),
+        );
+    }
+
     fn capture(document: &Document) -> Self {
         match Self::capture_with_storage(document, &crate::storage::Unbounded) {
             Ok(value) => value,
@@ -172,6 +196,7 @@ impl LoadedFrames {
     ) -> Result<Self, S::Error> {
         Ok(Self {
             doc_info: doc_info_model_digest(&document.doc_info, &document.doc_properties),
+            source_indices: None,
             sections: storage.try_collect(document.sections.iter().map(|section| {
                 let inputs = PersistenceInputs::section_with_storage(section, storage)?;
                 Ok(LoadedSection {
@@ -190,13 +215,13 @@ impl LoadedFrames {
 
     fn note_cell_edit(
         &mut self,
-        section: usize,
+        source_index: usize,
         old_chars: usize,
         new_chars: usize,
         old_text: &[u8; 32],
         new_text: &[u8; 32],
     ) -> bool {
-        let Some(source) = self.sections.get_mut(section) else {
+        let Some(source) = self.sections.get_mut(source_index) else {
             return false;
         };
         source.cell_text_delta = source
@@ -211,7 +236,10 @@ impl LoadedFrames {
     }
 
     fn matches(&self, document: &Document, section: usize) -> bool {
-        let Some(source) = self.sections.get(section) else {
+        let Some(source) = self
+            .source_index(section)
+            .and_then(|i| self.sections.get(i))
+        else {
             return false;
         };
         let Some(current) = document.sections.get(section) else {
@@ -224,6 +252,14 @@ impl LoadedFrames {
 }
 
 impl DocumentCore {
+    pub(super) fn loaded_source_indices(&self) -> Option<&LoadedSectionMap> {
+        self.render_normalization
+            .loaded_frames
+            .as_ref()?
+            .source_indices
+            .as_ref()
+    }
+
     /// 로드 픽스업·첫 페이지 구성 또는 명시적인 문서 교체를 완료한 지점만 호출한다.
     pub(crate) fn capture_loaded_source_frames(&mut self) {
         match self.capture_loaded_source_frames_with_storage(&crate::storage::Unbounded) {
@@ -251,7 +287,10 @@ impl DocumentCore {
         let Some(frames) = &mut self.render_normalization.loaded_frames else {
             return;
         };
-        for (source, current) in frames.sections.iter_mut().zip(&self.document.sections) {
+        for (section, current) in self.document.sections.iter().enumerate() {
+            let Some(source) = frames.source_mut(section) else {
+                continue;
+            };
             let inputs = PersistenceInputs::section(current);
             source.cell_text_delta = Some(inputs.characters as i128 - source.characters as i128);
             source.text_delta = inputs.text_fingerprint;
@@ -271,10 +310,13 @@ impl DocumentCore {
         let Some(frames) = &mut self.render_normalization.loaded_frames else {
             return false;
         };
-        let candidate = frames.note_cell_edit(section, old_chars, new_chars, &old_text, &new_text);
+        let Some(index) = frames.source_index(section) else {
+            return false;
+        };
+        let candidate = frames.note_cell_edit(index, old_chars, new_chars, &old_text, &new_text);
         let saved_stream = frames
             .sections
-            .get(section)
+            .get(index)
             .is_some_and(|source| source.source_stream.is_some());
         if !candidate
             || !(saved_stream
@@ -289,7 +331,7 @@ impl DocumentCore {
         if !frames.matches(&self.document, section) {
             return false;
         }
-        frames.sections[section].restore_pending = true;
+        frames.sections[index].restore_pending = true;
         // 구역 전체가 원래 모델·스타일·저장 캐시 계약으로 돌아왔다. 다른 구역과
         // 아직 실제 변경이 남은 모델은 이 판정으로 해제하지 않는다.
         let mut changed = false;
@@ -321,7 +363,7 @@ impl DocumentCore {
             .render_normalization
             .loaded_frames
             .as_mut()
-            .and_then(|frames| frames.sections.get_mut(section))
+            .and_then(|frames| frames.source_mut(section))
         {
             source.restore_pending = restored;
         }
@@ -341,7 +383,7 @@ impl DocumentCore {
             .render_normalization
             .loaded_frames
             .as_mut()
-            .and_then(|frames| frames.sections.get_mut(section))
+            .and_then(|frames| frames.source_mut(section))
         {
             if source.restore_pending {
                 source.restore_pending = false;

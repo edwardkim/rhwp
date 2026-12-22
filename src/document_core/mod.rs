@@ -243,10 +243,14 @@ pub(crate) struct RenderNormalizationState {
 type BinDataRetention =
     Arc<std::collections::BTreeSet<commands::bin_data_prune::BinDataRetentionKey>>;
 
+/// 구역 구성이 바뀐 뒤에만 만든다. 새로 나눈 구역은 로드한 원본이 없다.
+type LoadedSectionMap = Arc<[Option<usize>]>;
+
 #[derive(Clone)]
 struct DocumentSnapshot {
     id: u32,
     document: Document,
+    loaded_source_indices: Option<LoadedSectionMap>,
     text_reflowed_tables: table_reflow_owners::TableReflowSnapshot,
     loaded_unreferenced_bin_data: BinDataRetention,
 }

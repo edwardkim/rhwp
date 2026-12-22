@@ -158,6 +158,7 @@ impl DocumentCore {
         // 새 구역은 새 쪽 맨 위에서 시작한다.
         self.reconnect_moved_lines(&mut paragraphs, 0, true);
 
+        let previous_count = self.document.sections.len();
         let new_section_idx = section_idx + 1;
         self.document.sections.insert(
             new_section_idx,
@@ -172,7 +173,12 @@ impl DocumentCore {
         if tail_sealed {
             self.document.seal_section_tail_provenance();
         }
-        self.rebuild_after_section_change();
+        self.rebuild_after_section_change(
+            (0..new_section_idx)
+                .map(Some)
+                .chain([None])
+                .chain((new_section_idx..previous_count).map(Some)),
+        );
         Ok(json_ok_with(&format!(
             "\"section\":{},\"para\":0,\"charOffset\":0",
             new_section_idx
@@ -248,7 +254,7 @@ impl DocumentCore {
         if tail_sealed {
             self.document.seal_section_tail_provenance();
         }
-        self.rebuild_after_section_change();
+        self.rebuild_after_section_change((0..count).filter(|&i| i != section_idx).map(Some));
         Ok(json_ok_with(&format!(
             "\"section\":{},\"para\":{}",
             previous, first_moved
@@ -314,7 +320,13 @@ impl DocumentCore {
 
     /// 구역 수가 바뀌면 구역 번호로 맞춘 파생 상태를 모두 다시 만든다. 주석 번호는 그대로 둔다
     /// (새 구역은 앞 구역의 번호 매기기를 이어받는다).
-    fn rebuild_after_section_change(&mut self) {
+    pub(super) fn rebuild_after_section_change(
+        &mut self,
+        previous: impl Iterator<Item = Option<usize>>,
+    ) {
+        if let Some(frames) = &mut self.render_normalization.loaded_frames {
+            frames.remap_sources(previous);
+        }
         self.rebuild_derived_state();
     }
 }
