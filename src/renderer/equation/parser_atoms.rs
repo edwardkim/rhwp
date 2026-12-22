@@ -58,14 +58,10 @@ impl EqParser {
             }
             TokenType::Text => {
                 self.pos += 1;
-                // 현대 문서의 직접 입력 U+2032도 prime 명령과 같은 한컴바탕 기호다.
-                // 일반 글자로 남기면 글꼴 전진을 잃어 저장된 옛 개체 폭을 재사용한다.
-                let prime =
-                    self.document_terms && !self.legacy_display && !roman_literal && val == "′";
-                let node = if super::super::symbols::is_relation_symbol(&val) || prime {
+                let node = if super::super::symbols::is_relation_symbol(&val) {
                     EqNode::MathSymbol(val)
                 } else {
-                    self.styled_literal(EqNode::Text(val), roman_literal)
+                    self.text_literal(val, roman_literal)
                 };
                 self.try_parse_scripts(node)
             }
@@ -183,7 +179,7 @@ impl EqParser {
                 }
             }
             TokenType::Number => EqNode::Number(val),
-            TokenType::Text => self.styled_literal(EqNode::Text(val), roman_literal),
+            TokenType::Text => self.text_literal(val, roman_literal),
             TokenType::Quoted => literal_font(EqNode::Quoted(val), roman_literal),
             TokenType::Symbol if matches!(val.as_str(), "!=" | "==") => {
                 EqNode::MathSymbol(lookup_symbol(&val).unwrap_or(&val).to_owned())
@@ -194,6 +190,29 @@ impl EqParser {
             TokenType::Whitespace => whitespace_node(&val),
             _ => self.styled_literal(EqNode::Text(val), false),
         }
+    }
+
+    /// 현대 문서의 직접 입력 U+2032도 prime 명령과 같은 한컴바탕 기호다.
+    /// 일반 글자로 남기면 글꼴 전진을 잃어 저장된 옛 개체 폭을 재사용한다.
+    /// 붙은 비ASCII 글자와 한 토큰이어도 프라임마다 기호로 나누되, 토큰은 한 항으로
+    /// 돌려주어 앞뒤 첨자의 소유를 바꾸지 않는다.
+    fn text_literal(&self, value: String, roman_literal: bool) -> EqNode {
+        // 공개 파서와 글꼴·버전이 생략된 구형 문서는 일반 글자의 전진을 유지한다.
+        if !self.document_terms || self.legacy_display || roman_literal || !value.contains('′') {
+            return self.styled_literal(EqNode::Text(value), roman_literal);
+        }
+        let mut nodes = Vec::new();
+        for piece in value.split_inclusive('′') {
+            let letters = piece.strip_suffix('′');
+            let text = letters.unwrap_or(piece);
+            if !text.is_empty() {
+                nodes.push(self.styled_literal(EqNode::Text(text.to_owned()), false));
+            }
+            if letters.is_some() {
+                nodes.push(EqNode::MathSymbol("′".to_owned()));
+            }
+        }
+        EqNode::Row(nodes).simplify()
     }
 }
 
