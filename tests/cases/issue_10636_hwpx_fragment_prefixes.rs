@@ -187,6 +187,17 @@ fn saved_prefixes_stay_byte_exact() {
     }
 }
 
+#[test]
+fn anonymized_namespace_root_keeps_existing_parameter_names() {
+    let source = include_bytes!("../../samples/issue9660/square-tac.hwpx");
+    let original = read_part(source, SECTION);
+    let expected = between(&original, "<hp:parameters", "</hp:parameters>");
+    let document = HwpDocument::from_bytes(source).unwrap();
+    let saved = read_part(&document.export_hwpx().unwrap(), SECTION);
+    assert_all_prefixes_bound(&saved, "익명화된 namespace 원본의 저장본");
+    assert!(saved.contains(expected), "{expected}");
+}
+
 /// 저장본 루트가 모르는 네임스페이스는 조각에 선언을 붙여 내용과 함께 남긴다.
 /// 원본의 선언은 루트에도, 조각과 루트 사이의 요소에도 있을 수 있다.
 #[test]

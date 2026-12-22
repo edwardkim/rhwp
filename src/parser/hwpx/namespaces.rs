@@ -213,6 +213,19 @@ impl Canonicalizer {
             }
         }
 
+        // 기존 파서는 표준 접두어만 있고 URI가 익명화된 구역도 읽는다.
+        // HWPX의 루트 URI를 확인할 수 없는 문서는 그 기존 저장 경로를 유지한다.
+        if self.open.is_empty()
+            && self
+                .scope
+                .get(source_prefix)
+                .and_then(|uris| uris.last())
+                .and_then(|(uri, _)| saved_prefix(uri))
+                .is_none()
+        {
+            return None;
+        }
+
         let is_raw = self.raw.is_none()
             && (RAW_ELEMENTS.contains(&local)
                 || self.open.last().is_some_and(|parent| parent.is_raw_parent)
