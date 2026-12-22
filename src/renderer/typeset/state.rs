@@ -962,6 +962,8 @@ impl TypesetState {
             base_column_height: self.base_available_height(),
             vpos_page_base: self.data.vpos_page_base,
             current_items: &self.data.current_items,
+            carried_frame: !self.data.page_start_stored_frames.is_empty()
+                && self.data.current_height > 0.0,
         }
     }
 
