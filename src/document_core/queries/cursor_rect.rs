@@ -137,10 +137,10 @@ fn effective_char_count(text_run: &TextRunNode) -> usize {
     text_run.text.chars().count()
 }
 
-/// [#7785] 상대 크기가 0인 수식 문서의 본문도 편집 위치를 가진다.
+/// [#7785] 상대 크기가 0인 수식 문서의 글도 본문·머리말·각주·글상자에서 편집 위치를 가진다.
 /// 글리프의 전진과 인쇄는 그대로 두고, 그릴 크기가 없으면 조판된 글줄 상자를 쓴다.
 /// 나머지 런의 캐럿은 한 줄에 섞인 각 글꼴의 기준선과 크기를 따른다.
-fn run_caret_metrics(
+pub(super) fn run_caret_metrics(
     run: &TextRunNode,
     bounds: &crate::renderer::render_tree::BoundingBox,
 ) -> (f64, f64) {
@@ -5239,14 +5239,12 @@ impl DocumentCore {
                             } else {
                                 0.0
                             };
-                            let font_size = text_run.style.font_size;
-                            let ascent = font_size * 0.8;
-                            let caret_y = node.bbox.y + text_run.baseline - ascent;
+                            let (y, height) = run_caret_metrics(text_run, &node.bbox);
                             return Some(CursorHit {
                                 page_index,
                                 x: node.bbox.x + x_in_run,
-                                y: caret_y,
-                                height: font_size,
+                                y,
+                                height,
                             });
                         }
                     }
@@ -5866,8 +5864,8 @@ impl DocumentCore {
             bbox_y: f64,
             bbox_w: f64,
             bbox_h: f64,
-            baseline: f64,
-            font_size: f64,
+            caret_y: f64,
+            caret_h: f64,
         }
 
         fn collect_hf_runs(node: &RenderNode, runs: &mut Vec<HfRunInfo>) {
@@ -5881,6 +5879,7 @@ impl DocumentCore {
                         let positions = text_run
                             .replay_positions_for(text_run.display_or_text())
                             .into_owned();
+                        let (caret_y, caret_h) = run_caret_metrics(text_run, &node.bbox);
                         runs.push(HfRunInfo {
                             hf_para_idx,
                             char_start: cs,
@@ -5891,8 +5890,8 @@ impl DocumentCore {
                             bbox_y: node.bbox.y,
                             bbox_w: node.bbox.width,
                             bbox_h: node.bbox.height,
-                            baseline: text_run.baseline,
-                            font_size: text_run.style.font_size,
+                            caret_y,
+                            caret_h,
                         });
                     }
                 }
@@ -5977,8 +5976,6 @@ impl DocumentCore {
                     run.bbox_x
                 }
             };
-            let ascent = run.font_size * 0.8;
-            let cursor_y = run.bbox_y + run.baseline - ascent;
             format!(
                 "{{\"hit\":true,\"sectionIndex\":{},\"applyTo\":{},\"paraIndex\":{},\"charOffset\":{},\"cursorRect\":{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}}}",
                 section_idx,
@@ -5987,8 +5984,8 @@ impl DocumentCore {
                 char_offset,
                 page_num,
                 cursor_x,
-                cursor_y,
-                run.font_size
+                run.caret_y,
+                run.caret_h
             )
         }
 
@@ -6379,8 +6376,8 @@ impl DocumentCore {
             bbox_y: f64,
             bbox_w: f64,
             bbox_h: f64,
-            baseline: f64,
-            font_size: f64,
+            caret_y: f64,
+            caret_h: f64,
         }
 
         // 번호 TextRun(char_start: None) 정보 — 빈 각주의 footnoteIndex/위치 결정용
@@ -6410,6 +6407,7 @@ impl DocumentCore {
                             // 본문 텍스트 TextRun
                             let positions =
                                 text_run.replay_positions_for(&text_run.text).into_owned();
+                            let (caret_y, caret_h) = run_caret_metrics(text_run, &node.bbox);
                             runs.push(FnRunInfo {
                                 footnote_index: marker_section,
                                 fn_para_idx,
@@ -6420,8 +6418,8 @@ impl DocumentCore {
                                 bbox_y: node.bbox.y,
                                 bbox_w: node.bbox.width,
                                 bbox_h: node.bbox.height,
-                                baseline: text_run.baseline,
-                                font_size: text_run.style.font_size,
+                                caret_y,
+                                caret_h,
                             });
                         } else {
                             // 번호 TextRun (char_start: None)
@@ -6504,11 +6502,9 @@ impl DocumentCore {
                     run.bbox_x
                 }
             };
-            let ascent = run.font_size * 0.8;
-            let cursor_y = run.bbox_y + run.baseline - ascent;
             format!(
                 "{{\"hit\":true,\"fnParaIndex\":{},\"charOffset\":{},\"footnoteIndex\":{},\"cursorRect\":{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}}}",
-                run.fn_para_idx, char_offset, run.footnote_index, page_num, cursor_x, cursor_y, run.font_size
+                run.fn_para_idx, char_offset, run.footnote_index, page_num, cursor_x, run.caret_y, run.caret_h
             )
         }
 
@@ -6728,8 +6724,8 @@ impl DocumentCore {
             char_positions: Vec<f64>,
             bbox_x: f64,
             bbox_y: f64,
-            baseline: f64,
-            font_size: f64,
+            caret_y: f64,
+            caret_h: f64,
         }
 
         fn collect_runs(
@@ -6742,14 +6738,15 @@ impl DocumentCore {
                 if tr.section_index == Some(section_idx) && tr.para_index == Some(para_idx) {
                     if let Some(cs) = tr.char_start {
                         let positions = tr.replay_positions_for(&tr.text).into_owned();
+                        let (caret_y, caret_h) = run_caret_metrics(tr, &node.bbox);
                         runs.push(CursorRun {
                             char_start: cs,
                             char_count: effective_char_count(tr),
                             char_positions: positions,
                             bbox_x: node.bbox.x,
                             bbox_y: node.bbox.y,
-                            baseline: tr.baseline,
-                            font_size: tr.style.font_size,
+                            caret_y,
+                            caret_h,
                         });
                     }
                 }
@@ -6790,11 +6787,9 @@ impl DocumentCore {
                 } else {
                     run.bbox_x
                 };
-                let ascent = run.font_size * 0.8;
-                let cursor_y = run.bbox_y + run.baseline - ascent;
                 return Ok(Some(format!(
                     "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}",
-                    page_num, cursor_x, cursor_y, run.font_size
+                    page_num, cursor_x, run.caret_y, run.caret_h
                 )));
             }
         }
@@ -6805,11 +6800,9 @@ impl DocumentCore {
         } else {
             last.bbox_x
         };
-        let ascent = last.font_size * 0.8;
-        let cursor_y = last.bbox_y + last.baseline - ascent;
         Ok(Some(format!(
             "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}",
-            page_num, cursor_x, cursor_y, last.font_size
+            page_num, cursor_x, last.caret_y, last.caret_h
         )))
     }
 
@@ -7140,8 +7133,8 @@ impl DocumentCore {
             bbox_x: f64,
             bbox_y: f64,
             bbox_h: f64,
-            baseline: f64,
-            font_size: f64,
+            caret_y: f64,
+            caret_h: f64,
         }
 
         fn collect_cursor_runs(
@@ -7154,6 +7147,7 @@ impl DocumentCore {
                 if tr.section_index == Some(target_section) && tr.para_index == Some(target_para) {
                     if let Some(cs) = tr.char_start {
                         let positions = tr.replay_positions_for(&tr.text).into_owned();
+                        let (caret_y, caret_h) = run_caret_metrics(tr, &node.bbox);
                         runs.push(FnCursorRun {
                             char_start: cs,
                             char_count: tr.text.chars().count(),
@@ -7161,8 +7155,8 @@ impl DocumentCore {
                             bbox_x: node.bbox.x,
                             bbox_y: node.bbox.y,
                             bbox_h: node.bbox.height,
-                            baseline: tr.baseline,
-                            font_size: tr.style.font_size,
+                            caret_y,
+                            caret_h,
                         });
                     }
                 }
@@ -7231,11 +7225,9 @@ impl DocumentCore {
                 } else {
                     run.bbox_x
                 };
-                let ascent = run.font_size * 0.8;
-                let cursor_y = run.bbox_y + run.baseline - ascent;
                 return Ok(format!(
                     "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}",
-                    page_num, cursor_x, cursor_y, run.font_size
+                    page_num, cursor_x, run.caret_y, run.caret_h
                 ));
             }
         }
@@ -7247,11 +7239,9 @@ impl DocumentCore {
         } else {
             last.bbox_x
         };
-        let ascent = last.font_size * 0.8;
-        let cursor_y = last.bbox_y + last.baseline - ascent;
         Ok(format!(
             "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}",
-            page_num, cursor_x, cursor_y, last.font_size
+            page_num, cursor_x, last.caret_y, last.caret_h
         ))
     }
 

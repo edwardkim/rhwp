@@ -1,5 +1,6 @@
 //! Editor coordinates use the very same rectangle subtree frame as paint.
 //! Line ownership and glyph advances remain those of the composed TextRun.
+use super::cursor_rect::run_caret_metrics;
 use crate::document_core::helpers::find_char_at_x;
 use crate::renderer::render_tree::{RenderNode, RenderNodeType, TextRunNode};
 
@@ -76,9 +77,9 @@ fn cursor_json(
     let positions = run.replay_positions_for(&run.text);
     let local = offset.checked_sub(start)?;
     let advance = *positions.get(local)?;
-    let y = node.bbox.y + run.baseline - run.style.font_size * 0.8;
+    let (y, height) = run_caret_metrics(run, &node.bbox);
     let (x, y) = point(frame, node.bbox.x + advance, y);
-    let height = run.style.font_size * frame[2].hypot(frame[3]);
+    let height = height * frame[2].hypot(frame[3]);
     let rotation = (-frame[2]).atan2(frame[3]).to_degrees();
     Some(format!("{{\"pageIndex\":{page},\"x\":{x:.1},\"y\":{y:.1},\"height\":{height:.1},\"rotation\":{rotation:.6}}}"))
 }
