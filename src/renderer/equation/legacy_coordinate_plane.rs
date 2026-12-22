@@ -280,7 +280,8 @@ pub(super) fn project(node: &EqNode, value: &mut LayoutBox, width: f64) -> bool 
     true
 }
 
-/// 선택 문자열이 생략된 여러 줄 수식은 가장 긴 행의 전진폭을 공유한다.
+/// 선택 문자열을 생략한 수식의 글줄과 첨자가 같은 선언 폭을 사용한다.
+/// 여러 줄은 가장 긴 행의 전진폭을 공유한다.
 /// 행마다 따로 맞추면 짧은 행의 들여쓰기와 아래첨자 원점이 어긋난다.
 /// 글자 크기와 세로 메트릭은 유지하고 가로 원점과 전진만 선언 좌표계로 옮긴다.
 pub(super) fn project_implicit_rows(value: &mut LayoutBox, width: f64) {
@@ -299,9 +300,10 @@ pub(super) fn project_implicit_rows(value: &mut LayoutBox, width: f64) {
                     project_box(item, scale);
                 }
             }
-            LayoutKind::Subscript { base, sub } => {
+            LayoutKind::Subscript { base, sub: script }
+            | LayoutKind::Superscript { base, sup: script } => {
                 project_box(base, scale);
-                project_box(sub, scale);
+                project_box(script, scale);
             }
             LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
                 project_box(body, scale);

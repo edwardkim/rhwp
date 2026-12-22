@@ -5,12 +5,25 @@ use super::{EqLayout, EqNode, LayoutBox, LayoutKind};
 
 fn atom(node: &EqNode) -> bool {
     match node.ungrouped() {
-        EqNode::Text(_) | EqNode::Number(_) | EqNode::Space(_) => true,
+        EqNode::Text(_) | EqNode::Number(_) | EqNode::Space(_) | EqNode::Function(_) => true,
         EqNode::Symbol(text) | EqNode::MathSymbol(text) => text.chars().all(|ch| {
-            matches!(
-                ch,
-                '+' | '-' | '−' | '=' | '×' | '%' | ',' | '.' | ':' | '(' | ')'
-            )
+            super::variable_style::is_greek_variable(ch)
+                || matches!(
+                    ch,
+                    '+' | '-'
+                        | '−'
+                        | '='
+                        | '×'
+                        | '⋅'
+                        | '/'
+                        | '%'
+                        | ','
+                        | '.'
+                        | ':'
+                        | '('
+                        | ')'
+                        | '′'
+                )
         }),
         EqNode::Row(items) => items.iter().all(atom),
         EqNode::FontStyle {
@@ -22,16 +35,20 @@ fn atom(node: &EqNode) -> bool {
     }
 }
 
-pub(super) fn supports(node: &EqNode) -> bool {
+pub(super) fn supports(node: &EqNode, allow_newline: bool) -> bool {
     match node.ungrouped() {
-        EqNode::Newline => true,
-        EqNode::Row(items) => !items.is_empty() && items.iter().all(supports),
-        EqNode::Subscript { base, sub } => atom(base) && atom(sub),
+        EqNode::Newline => allow_newline,
+        EqNode::Row(items) => {
+            !items.is_empty() && items.iter().all(|item| supports(item, allow_newline))
+        }
+        EqNode::Subscript { base, sub: script } | EqNode::Superscript { base, sup: script } => {
+            atom(base) && atom(script)
+        }
         EqNode::FontStyle {
             style: super::FontStyleKind::Roman,
             body,
         }
-        | EqNode::Color { body, .. } => supports(body),
+        | EqNode::Color { body, .. } => supports(body, allow_newline),
         _ => atom(node),
     }
 }
