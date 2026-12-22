@@ -142,3 +142,32 @@ fn span_end_row_with_overflowing_content_is_not_closed() {
         );
     }
 }
+
+/// 한컴 2020 Print 34쪽 `신고⋅접수⋅처리`의 글자 전진은 모두 1em이다.
+/// 명시 HFT 한양신명조의 기호 슬롯도 #10330의 전각 계약을 유지해야 한다.
+#[test]
+fn explicit_hft_dot_operator_retains_fullwidth_advance() {
+    let core = load();
+    let layout: serde_json::Value =
+        serde_json::from_str(&core.get_page_text_layout_native(33).unwrap()).unwrap();
+    let mut chars = Vec::new();
+    for run in layout["runs"].as_array().unwrap() {
+        if run["paraIdx"].as_u64() != Some(631) {
+            continue;
+        }
+        let start = run["charStart"].as_u64().unwrap() as usize;
+        let x = run["x"].as_f64().unwrap();
+        for (i, ch) in run["text"].as_str().unwrap().chars().enumerate() {
+            chars.push((start + i, ch, x + run["charX"][i].as_f64().unwrap()));
+        }
+    }
+    chars.sort_by_key(|entry| entry.0);
+    let window = chars
+        .windows(4)
+        .find(|w| w.iter().map(|c| c.1).collect::<String>() == "신고⋅접")
+        .expect("34쪽의 신고⋅접수");
+    let hangul_advance = window[1].2 - window[0].2;
+    let dot_advance = window[3].2 - window[2].2;
+    assert!(hangul_advance > 0.0);
+    assert!((dot_advance / hangul_advance - 1.0).abs() <= 0.03, "한글 {hangul_advance}, 기호 {dot_advance}");
+}
