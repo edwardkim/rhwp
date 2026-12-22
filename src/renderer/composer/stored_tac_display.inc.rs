@@ -653,6 +653,15 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
             if !has_pua_display {
                 continue;
             }
+            // 옛한글 한 글자가 여러 자모가 되거나 제어 문자가 사라지면 원문과
+            // 표시 위치를 1:1로 묶을 수 없다. 이때는 확장된 위치에 기호 원 키를
+            // 남겨 두고 최종 그리기에서만 표시 문자로 투영한다 (#7153).
+            let mixed_symbols = chars.iter().any(|&ch| super::implicit_symbol::advance_em(ch).is_some())
+                && chars.iter().any(|&ch| {
+                    ch == '\u{00AD}'
+                        || map_pua_old_hangul(ch).is_some_and(|jamos| jamos.len() != 1)
+                        || pua_plain_text_display(ch).is_some_and(|text| text.chars().count() != 1)
+                });
             let mut display = storage.string("")?;
             let mut changed = false;
             for (index, ch) in chars.iter().copied().enumerate() {
@@ -669,6 +678,7 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
                     .as_ref()
                     .is_some_and(|program| program.advance_em(ch).is_some())
                     || super::enclosed_pua(ch).is_some()
+                    || (mixed_symbols && super::implicit_symbol::advance_em(ch).is_some())
                 {
                     // 실제 공급한 원 glyph와 렌더러 합성 기호(#8201)는 Unicode 표시 대체보다
                     // 우선한다. 측정과 paint가 같은 원 키의 전진·표시를 소비한다.

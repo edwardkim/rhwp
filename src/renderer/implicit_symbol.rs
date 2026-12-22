@@ -23,6 +23,11 @@
 //! 같아 같은 프로그램이다. 표시용 U+25CF(●)를 문단 글꼴의 대체 글리프로 그리면 지름이 더
 //! 크다(#10370).
 //!
+//! #7153 한컴 2020 Print의 U+F09E(민원 서식 1쪽 CID 3)는 원이고 U+F0A0
+//! (unicode-F06C 1쪽 CID 6, synam-001 CID 3)는 네모다. UPEM 2048, hmtx 641,
+//! 윤곽 (173,592)..(469,888)은 같지만 점의 개수는 각각 12개와 4개다.
+//! 기호의 전진과 윤곽은 원 문자로 함께 선택한다. 표시용 가운뎃점에는 적용하지 않는다.
+//!
 //! U+F077은 `mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-pdf/hancom-print/ssec2609-2020.pdf`
 //! 10·26쪽의 Wingdings-Regular CID 4와 통계청 2024년 주요업무 추진계획 한컴 2022 Print
 //! 8쪽의 CID 3에서 같은 마름모다. 두 프로그램 모두 UPEM 2048, advance 1183,
@@ -57,14 +62,49 @@ pub(crate) fn diamond_vertices(cx: f64, cy: f64, rx: f64, ry: f64) -> [(f64, f64
     ]
 }
 
+/// 한컴 Print에서 확인한 기호만 원본 글리프 단위로 정의한다.
+/// 장평을 적용하기 전의 hmtx와 글리프 상자이며 문단 머리의 예약 폭과는 별개다.
+struct Symbol {
+    advance: f64,
+    shape: InkShape,
+    center_x: f64,
+    rx: f64,
+    ry: f64,
+}
+
+fn symbol(source: char) -> Option<Symbol> {
+    use InkShape::*;
+    let (advance, shape, center_x, rx, ry) = match source {
+        '\u{f09e}' => (641., Ellipse, 321., 148., 148.),
+        '\u{f0a0}' => (641., Rectangle, 321., 148., 148.),
+        '\u{f09f}' => (937., Ellipse, 469., 296., 296.),
+        '\u{f0a7}' => (937., Rectangle, 469., 296., 296.),
+        '\u{f06c}' => (1529., Ellipse, 765.5, 592.5, 592.),
+        '\u{f077}' => (1183., Diamond, 592., 419., 419.),
+        '\u{f0a1}' => (1825., Ring { inner: 592. / 740. }, 913., 740., 740.),
+        '\u{f06f}' => (
+            1825.,
+            Frame {
+                inner: 543. / 740.,
+                emboldened: false,
+            },
+            913.,
+            740.,
+            740.,
+        ),
+        _ => return None,
+    };
+    Some(Symbol {
+        advance,
+        shape,
+        center_x,
+        rx,
+        ry,
+    })
+}
+
 pub(crate) fn advance_em(source: char) -> Option<f64> {
-    match source {
-        '\u{f077}' => Some(1183.0 / 2048.0),
-        '\u{f09f}' | '\u{f0a7}' => Some(937.0 / 2048.0),
-        '\u{f0a1}' | '\u{f06f}' => Some(1825.0 / 2048.0),
-        '\u{f06c}' => Some(1529.0 / 2048.0),
-        _ => None,
-    }
+    symbol(source).map(|s| s.advance / 2048.)
 }
 
 fn has_original_hft_bullet(style: &TextStyle) -> bool {
@@ -138,40 +178,12 @@ pub(crate) fn ink(
             size * ((186.0 + bold_radius) / 1000.0),
         ));
     }
-    // (도형, 중심 x, 기준선 위 중심 높이, 반지름) — 원 프로그램의 2048 단위.
-    let (shape, center_x, center_y, radius) = match source {
-        '\u{f077}' => (InkShape::Diamond, 592.0, 740.0, 419.0),
-        '\u{f09f}' => (InkShape::Ellipse, 469.0, 740.0, 296.0),
-        // 윤곽 (173,148)..(1358,1332): 가로 반지름 592.5, 세로 592.
-        '\u{f06c}' => (InkShape::Ellipse, 765.5, 740.0, 592.5),
-        '\u{f0a7}' => (InkShape::Rectangle, 469.0, 740.0, 296.0),
-        // 안쪽 반지름 592 / 바깥 740.
-        '\u{f0a1}' => (
-            InkShape::Ring {
-                inner: 592.0 / 740.0,
-            },
-            913.0,
-            740.0,
-            740.0,
-        ),
-        // 안쪽 반폭 543 / 바깥 740.
-        '\u{f06f}' => (
-            InkShape::Frame {
-                inner: 543.0 / 740.0,
-                emboldened: false,
-            },
-            913.0,
-            740.0,
-            740.0,
-        ),
-        _ => return None,
-    };
-    let size = style.script_font_size(style.font_size);
-    Some((
-        shape,
-        size * ratio * (center_x / 2048.0),
-        -size * (center_y / 2048.0),
-        size * ratio * (radius / 2048.0),
-        size * (radius / 2048.0),
-    ))
+    symbol_ink(source, style)
+}
+
+fn symbol_ink(source: char, style: &TextStyle) -> Option<(InkShape, f64, f64, f64, f64)> {
+    let s = symbol(source)?;
+    let sy = style.script_font_size(style.font_size) / 2048.;
+    let sx = sy * if style.ratio > 0. { style.ratio } else { 1. };
+    Some((s.shape, sx * s.center_x, -sy * 740., sx * s.rx, sy * s.ry))
 }

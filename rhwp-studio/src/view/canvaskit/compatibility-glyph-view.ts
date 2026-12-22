@@ -5,7 +5,13 @@ interface FontCoverage {
   getGlyphBounds?(glyphs: Uint16Array): Float32Array;
 }
 export function compatibilityGlyphView(text: readonly string[], positions: readonly number[],
-  candidates: readonly Candidate[], font: FontCoverage): {text: string; points: string[]; positions: number[]; sourceIndices: number[]} | null {
+  candidates: readonly Candidate[], font: FontCoverage): {
+    text: string;
+    points: string[];
+    positions: number[];
+    sourceIndices: number[];
+    displayIndices: number[];
+  } | null {
   if (positions.length !== text.length + 1 || candidates.length > text.length) return null;
   let previous = 0;
   for (const c of candidates) {
@@ -21,6 +27,7 @@ export function compatibilityGlyphView(text: readonly string[], positions: reado
   }
   const byStart = new Map(candidates.map(c => [c.start, c]));
   const points: string[] = [], replayPositions: number[] = [], sourceIndices: number[] = [];
+  const displayIndices: number[] = [];
   for (let at = 0; at < text.length;) {
     const c = byStart.get(at);
     const selected = c ? [c.glyph, ...(c.fallbackGlyph ? [c.fallbackGlyph] : [])].find(glyph => {
@@ -28,10 +35,12 @@ export function compatibilityGlyphView(text: readonly string[], positions: reado
       const bounds = ids.length === 1 && ids[0] ? font.getGlyphBounds?.(ids) : undefined;
       return bounds && bounds[2] > bounds[0] && bounds[3] > bounds[1];
     }) : undefined;
+    // 옛한글 여러 자모를 한 글리프로 그려도 뒤 기호는 원래 표시 위치를 참조한다.
+    displayIndices.push(at);
     replayPositions.push(positions[at]);
     if (c && selected) {sourceIndices.push(points.length); points.push(selected); at = c.end;}
     else {points.push(text[at]); at++;}
   }
   replayPositions.push(positions[text.length]);
-  return {text: points.join(''), points, positions: replayPositions, sourceIndices};
+  return {text: points.join(''), points, positions: replayPositions, sourceIndices, displayIndices};
 }
