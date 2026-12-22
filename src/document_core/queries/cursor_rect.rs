@@ -210,33 +210,50 @@ struct CellCursorHit {
     x: f64,
     y: f64,
     height: f64,
+    bounds: Option<CellCursorBounds>,
     at_form_end: bool,
 }
 
-/// 렌더 노드 트리에서 대상 셀의 bbox 를 찾는다 (legacy/fast 공유).
-fn find_table_cell_bounds_in_node(
+// 중첩 표 한 개만 담은 문단에 글줄이 없을 때 두 조회 API가 쓰는 캐럿 높이.
+const TABLE_HOST_CURSOR_HEIGHT: f64 = 12.0;
+
+fn matches_cell_fragment(
+    parent: &crate::renderer::render_tree::RenderNode,
+    child: &crate::renderer::render_tree::RenderNode,
+    parent_para: usize,
+    ctrl_idx: usize,
+    c_idx: usize,
+) -> bool {
+    use crate::renderer::render_tree::RenderNodeType;
+    matches!((&parent.node_type, &child.node_type),
+        (RenderNodeType::Table(table), RenderNodeType::TableCell(cell))
+        if table.cell_context.is_none()
+            && table.para_index == Some(parent_para)
+            && table.control_index == Some(ctrl_idx)
+            && cell.model_cell_index == Some(c_idx as u32))
+}
+
+/// 한 쪽 안에서도 여러 단에 같은 셀이 걸칠 수 있다. 조건에 맞는 조각까지 순회한다.
+fn find_in_table_cell<T>(
     node: &crate::renderer::render_tree::RenderNode,
     parent_para: usize,
     ctrl_idx: usize,
     c_idx: usize,
-) -> Option<CellCursorBounds> {
-    use crate::renderer::render_tree::RenderNodeType;
-    if let RenderNodeType::Table(ref table) = node.node_type {
-        let matches_table =
-            table.para_index == Some(parent_para) && table.control_index == Some(ctrl_idx);
-        if matches_table {
-            for child in &node.children {
-                if let RenderNodeType::TableCell(ref cell) = child.node_type {
-                    if cell.model_cell_index == Some(c_idx as u32) {
-                        return Some(child.bbox.into());
-                    }
-                }
+    visit: &impl Fn(&crate::renderer::render_tree::RenderNode) -> Option<T>,
+) -> Option<T> {
+    if node.node_type.is_page_area() {
+        return None;
+    }
+    for child in &node.children {
+        if matches_cell_fragment(node, child, parent_para, ctrl_idx, c_idx) {
+            if let Some(found) = visit(child) {
+                return Some(found);
             }
         }
     }
     for child in &node.children {
-        if let Some(bounds) = find_table_cell_bounds_in_node(child, parent_para, ctrl_idx, c_idx) {
-            return Some(bounds);
+        if let Some(found) = find_in_table_cell(child, parent_para, ctrl_idx, c_idx, visit) {
+            return Some(found);
         }
     }
     None
@@ -347,6 +364,7 @@ fn find_cursor_in_cell_node(
                     // 양식의 원문 글자 수가 0이어도 실제 인라인 칸의 앞·뒤는 서로 다르다.
                     let hit = CellCursorHit {
                         page_index,
+                        bounds: None,
                         x: child.bbox.x
                             + if offset == position {
                                 0.0
@@ -398,6 +416,7 @@ fn find_cursor_in_cell_node(
                 let (y, height) = run_caret_metrics(text_run, &node.bbox);
                 let hit = CellCursorHit {
                     page_index,
+                    bounds: None,
                     x: node.bbox.x + x_in_run,
                     y,
                     height,
@@ -413,7 +432,7 @@ fn find_cursor_in_cell_node(
         }
     }
     for child in &node.children {
-        if let Some(hit) = find_cursor_in_cell_node(
+        if let Some(mut hit) = find_cursor_in_cell_node(
             child,
             paragraph,
             section,
@@ -424,6 +443,10 @@ fn find_cursor_in_cell_node(
             offset,
             page_index,
         ) {
+            // 글줄의 소속 단에서 얻은 좌표를 앞 단의 같은 셀 상자로 제한하면 안 된다.
+            if matches_cell_fragment(node, child, parent_para, ctrl_idx, c_idx) {
+                hit.bounds = Some(child.bbox.into());
+            }
             if hit.at_form_end {
                 end_fallback = Some(hit);
             } else {
@@ -3293,6 +3316,17 @@ impl DocumentCore {
             Some((cell_para_idx, char_offset)),
         )?;
 
+        let paragraph = self.get_cell_paragraph_ref(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            cell_idx,
+            cell_para_idx,
+        );
+        let table_only = paragraph.is_some_and(|p| {
+            p.text.trim().is_empty() && matches!(p.controls.as_slice(), [Control::Table(_)])
+        });
+        let mut table_anchor = None;
         for &page_num in &pages {
             // 본문 칸이다. 같은 문단·컨트롤 번호의 머리말·꼬리말 표 칸을 잡지 않는다.
             let mut tree = self.build_page_tree(page_num)?;
@@ -3308,17 +3342,9 @@ impl DocumentCore {
             ) {
                 return Ok(hit);
             }
-            let cell_bounds =
-                find_table_cell_bounds_in_node(&tree.root, parent_para_idx, control_idx, cell_idx);
             if let Some(hit) = find_cursor_in_cell_node(
                 &tree.root,
-                self.get_cell_paragraph_ref(
-                    section_idx,
-                    parent_para_idx,
-                    control_idx,
-                    cell_idx,
-                    cell_para_idx,
-                ),
+                paragraph,
                 section_idx,
                 parent_para_idx,
                 control_idx,
@@ -3332,16 +3358,48 @@ impl DocumentCore {
                     hit.x,
                     hit.y,
                     hit.height,
-                    cell_bounds,
+                    hit.bounds,
                 ));
             }
+            // 앞쪽에도 같은 셀이 있을 수 있다. 바깥 문단의 글줄을 먼저 찾되,
+            // 없으면 그 문단이 소유한 표의 첫 조각을 경로 조회와 같이 사용한다.
+            if table_only && table_anchor.is_none() {
+                table_anchor = find_in_table_cell(
+                    &tree.root,
+                    parent_para_idx,
+                    control_idx,
+                    cell_idx,
+                    &|cell| {
+                        cell.children.iter().find_map(|child| {
+                            let RenderNodeType::Table(table) = &child.node_type else {
+                                return None;
+                            };
+                            let (section, parent, 0, [owner]) = table.model_address(child)? else {
+                                return None;
+                            };
+                            (section == section_idx
+                                && parent == parent_para_idx
+                                && owner.control_index == control_idx
+                                && owner.cell_index == cell_idx
+                                && owner.cell_para_index == cell_para_idx)
+                                .then_some((page_num, child.bbox.x, child.bbox.y, cell.bbox.into()))
+                        })
+                    },
+                );
+            }
+        }
+        if let Some((page, x, y, bounds)) = table_anchor {
+            return Ok(format_cursor_rect_json(
+                page,
+                x,
+                y,
+                TABLE_HOST_CURSOR_HEIGHT,
+                Some(bounds),
+            ));
         }
 
-        // 빈 셀 fallback: 해당 셀의 아무 TextRun을 찾아 위치 반환.
-        // [#4128] fallback 앵커는 legacy 와 동일하게 "표의 첫 페이지" — 좁힌 후보의
-        // 첫 페이지(대상 문단이 실제 렌더되는 페이지)로 바꾸면 TextRun 없는 중첩
-        // host 문단의 캐럿 페이지가 legacy 와 달라진다. 그쪽이 UX 로는 나을 수
-        // 있으나 본 변경은 출력 불변 계약 — 개선은 별도 이슈로 다룬다.
+        // [#4128] 문단의 글줄이나 중첩 표를 찾지 못한 빈 셀은 기존처럼
+        // 표 첫 쪽의 run과 셀 상자에서 위치를 찾는다.
         let first_page = self
             .find_pages_for_paragraph(section_idx, parent_para_idx)?
             .first()
@@ -3349,8 +3407,13 @@ impl DocumentCore {
             .unwrap_or(pages[0]);
         let mut tree = self.build_page_tree(first_page)?;
         tree.root.remove_page_areas();
-        let first_page_cell_bounds =
-            find_table_cell_bounds_in_node(&tree.root, parent_para_idx, control_idx, cell_idx);
+        let first_page_cell_bounds = find_in_table_cell(
+            &tree.root,
+            parent_para_idx,
+            control_idx,
+            cell_idx,
+            &|cell| Some(cell.bbox.into()),
+        );
 
         fn find_cell_run(
             node: &RenderNode,
@@ -3959,8 +4022,6 @@ impl DocumentCore {
         );
 
         // legacy 와 동일한 매칭 함수로 캐럿·셀 bbox 탐색
-        let cell_bounds =
-            find_table_cell_bounds_in_node(&scratch_col, parent_para_idx, control_idx, cell_idx);
         if let Some(hit) = find_cursor_in_cell_node(
             &scratch_col,
             self.get_cell_paragraph_ref(
@@ -3983,7 +4044,7 @@ impl DocumentCore {
                 hit.x,
                 hit.y,
                 hit.height,
-                cell_bounds,
+                hit.bounds,
             )));
         }
         Ok(NoHit)
@@ -4436,7 +4497,13 @@ impl DocumentCore {
                         }
                     }
                     if cell_context_matches(&Some(parent_ctx), parent_para, path) {
-                        return Some((page, node.bbox.x, node.bbox.y, 12.0, current_cell_bounds));
+                        return Some((
+                            page,
+                            node.bbox.x,
+                            node.bbox.y,
+                            TABLE_HOST_CURSOR_HEIGHT,
+                            current_cell_bounds,
+                        ));
                     }
                 }
                 let table_ctx = table_ctx_from_node(
