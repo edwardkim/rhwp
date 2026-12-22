@@ -1758,6 +1758,19 @@ fn diff_paragraph_char_shapes(
             // 수식 설명 비교 (#1392) — equation 은 본문 텍스트 비교 대상이 아니므로
             // description 만 동승.
             (Control::Equation(ea), Control::Equation(eb)) => {
+                // HWP5 EQEDIT에서 생략된 글꼴은 빈 문자열과 표시 규칙이 다르다.
+                if ea.uses_implicit_legacy_font() != eb.uses_implicit_legacy_font() {
+                    diff.push(IrDifference::ObjectStoredAttribute {
+                        section,
+                        paragraph,
+                        path: format!("{path}/ctrl[{ci}]eq"),
+                        detail: format!(
+                            "implicitLegacyFont: expected={} actual={}",
+                            ea.uses_implicit_legacy_font(),
+                            eb.uses_implicit_legacy_font()
+                        ),
+                    });
+                }
                 if let Some(detail) = diff_table_caption(&ea.caption, &eb.caption) {
                     diff.push(IrDifference::ObjectCaption {
                         section,

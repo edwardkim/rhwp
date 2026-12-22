@@ -7172,7 +7172,7 @@ fn parse_equation(
     let mut baseline: i16 = 85;
     let mut color: u32 = 0;
     let mut font_size: u32 = 1000;
-    let mut font_name = String::from("HYhwpEQ");
+    let mut font_name = None;
     // [#2727] lineMode(수식이 차지하는 범위) → EQEDIT attribute bit0.
     // OWPML 기본값은 CHAR 이므로 속성이 없으면 0(글자 단위)으로 둔다.
     // `attr`/`eqedit` 두 필드가 동일한 값을 보관하므로 함께 채운다.
@@ -7197,7 +7197,7 @@ fn parse_equation(
                 }
                 eqedit = eq_attr;
             }
-            b"font" => font_name = attr_str(&attr),
+            b"font" => font_name = Some(attr_str(&attr)),
             _ => {}
         }
     }
@@ -7284,6 +7284,16 @@ fn parse_equation(
         buf.clear();
     }
 
+    // HWP5 EQEDIT에서 두 선택 문자열을 생략한 경우만 변환본에
+    // 빈 version과 생략된 font로 기록한다. 일반 HWPX는 스키마 기본값을 쓴다.
+    let implicit_legacy_font = font_name.is_none()
+        && version_info.is_empty()
+        && HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get());
+    let font_name = match font_name {
+        Some(name) => name,
+        None if implicit_legacy_font => String::new(),
+        None => String::from("HYhwpEQ"),
+    };
     let mut equation = Equation {
         align_equation_rows_independently: false,
         common,
@@ -7298,7 +7308,7 @@ fn parse_equation(
         eqedit,
         font_name,
         version_info,
-        implicit_legacy_font: false,
+        implicit_legacy_font,
         raw_ctrl_data: Vec::new(),
         raw_ctrl_seal: None,
         unpositioned_host_frame_seal: None,
