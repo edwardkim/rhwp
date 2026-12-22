@@ -15,6 +15,7 @@
 //! 두 단 검사는 같은 본문 폭으로 단을 나눠 글줄과 셀의 소속을 비교한다. 위 수치는 원본 기준이다.
 #![cfg(not(target_arch = "wasm32"))]
 
+use rhwp::diagnostics::perf_counters;
 use rhwp::wasm_api::HwpDocument;
 use serde_json::Value;
 
@@ -111,4 +112,45 @@ fn inline_table_and_following_text_use_the_second_column() {
 #[test]
 fn split_nested_table_starts_in_the_first_column_and_text_follows_in_the_second() {
     assert_host_caret(FLOW, false, true);
+}
+
+/// 일괄 편집은 쪽 나누기와 쪽 캐시 정리를 끝까지 미루므로 그 사이의 캐시에는 편집 전 쪽이 있다.
+/// 이때의 캐럿도 고친 셀에서 읽어, 일괄 편집을 마친 뒤와 같은 글자 경계에 선다.
+#[test]
+fn cell_caret_inside_a_batch_follows_the_edited_text() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document_native().unwrap();
+    let created: Value =
+        serde_json::from_str(&doc.create_table_native(0, 0, 0, 1, 1).unwrap()).unwrap();
+    let host = created["paraIdx"].as_u64().unwrap() as usize;
+    let control = created["controlIdx"].as_u64().unwrap() as usize;
+    doc.insert_text_in_cell_native(0, host, control, 0, 0, 0, "가나다라")
+        .unwrap();
+    let caret_x = |doc: &HwpDocument| {
+        let rect = doc
+            .get_cursor_rect_in_cell_native(0, host, control, 0, 0, 2)
+            .unwrap();
+        let rect: Value = serde_json::from_str(&rect).unwrap();
+        rect["x"].as_f64().unwrap()
+    };
+
+    doc.get_page_render_tree(0).unwrap();
+    perf_counters::reset_thread_page_tree_builds();
+    let painted = caret_x(&doc);
+    assert_eq!(
+        perf_counters::thread_page_tree_builds(),
+        0,
+        "편집 전 캐럿은 이미 그린 쪽에서 읽는다"
+    );
+
+    doc.begin_batch_native().unwrap();
+    doc.apply_char_format_in_cell_native(0, host, control, 0, 0, 0, 1, r#"{"fontSize":4000}"#)
+        .unwrap();
+    let pending = caret_x(&doc);
+    doc.end_batch_native().unwrap();
+    assert!(
+        pending > painted,
+        "앞 글자를 키우면 뒤 글자 경계가 밀린다: {painted} -> {pending}"
+    );
+    assert_eq!(pending, caret_x(&doc));
 }
