@@ -1,4 +1,7 @@
-//! [Issue #7441] 용지 기준(vert=Paper) 글앞/글뒤 표가 본문 안에 통째로 들어가는데도
+//! 고정형 회귀. [Issue #7441] 용지 기준(vert=Paper) 글앞/글뒤 표가 본문 안에 통째로 들어가는데도
+//! 주석 갱신: 2026-12-23 00:38 KST(+09:00). 이번 회귀 추가 전 파일 변경 `bf7adb3e1c97`(2026-10-06 20:38:44 +09:00).
+//! 2026-12-23 Native/fresh WASM: 추가 Paper·Page 수용·Page 넘침 7쪽 모두 100.00%.
+//! 증적: mydocs/pr/assets/issues-oldest-batch20-20261222/.
 //! 행 단위로 잘리고, 잘린 행이 어느 쪽에도 그려지지 않던 결함의 회귀 가드.
 //!
 //! 근인: overlay 표 잔여 행 컷(#4568, `typeset/controls/decoration_table.rs`)이

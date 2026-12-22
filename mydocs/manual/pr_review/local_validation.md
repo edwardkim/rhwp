@@ -889,6 +889,17 @@ CanvasKit의 로컬 글꼴 소비가 검토 범위에 들면 준비·선택과 �
 OS 버전이나 프로필 차이로 격리를 확인하지 못한 범위는 검증 결과에 명시하며, 확인한 범위만
 최소 글꼴 환경의 검증 결과로 보고한다. 이를 이유로 VM 생성이나 계정 분리를 필수로 요구하지 않는다.
 
+**격리 프로필 사전 검증과 테스트 fixture 허용.** 전체 Cargo/nextest 컴파일 전에 소스의
+`include_bytes!` 및 명시적인 파일 로드가 사용하는 저장소 내 라이선스 확인 글꼴 fixture를
+대조한다. 예를 들어 `tests/cases/issue_4969_shaping_glyph_lowering.rs`는 컴파일 중
+`ttfs/redistributable/happiness-sans/HappinessSansVF.ttf`를 읽는다. 이 파일은 테스트 목적으로
+읽을 수 있어야 하며 자동 시스템 글꼴 공급 목록에는 추가하지 않는다. `ttfs/redistributable`
+전체를 차단하여 `Operation not permitted`로 컴파일이 실패하는 일을 반복하지 않는다.
+동일한 격리 프로필에서 실제 fixture 읽기와 개인 글꼴 읽기 차단을 함께 확인하고,
+CoreText/Fontconfig 노출 목록과 `review_font_preflight.py isolated`의 실제 테스트 성공을 기록한다.
+격리 설정 오류로 실패하면 허용 fixture 경계를 수정한 후 해당 사전 검사와 실패한 Cargo 검증을
+재실행한다. 성공한 동일 head의 검증 결과와 빌드 산출물은 재사용한다.
+
 #### Windows
 
 개인 PC의 글꼴을 삭제하지 않는다. 한컴·사용자 글꼴을 추가하지 않은 깨끗한 Windows 가상
