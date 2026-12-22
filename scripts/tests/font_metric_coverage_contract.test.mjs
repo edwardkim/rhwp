@@ -119,6 +119,25 @@ test('classification priority produces every W3 category exactly once', () => {
   }
 });
 
+test('halfwidth forms distinguish missing characters from missing font metrics', () => {
+  const widthSource = 'heuristicHalfwidthForm';
+  const missingFace = { widthSource, matchKind: 'none', metricEntry: null };
+  assert.deepEqual(classifyCoverageDecision(decision({
+    widthSource, characterMatch: 'miss',
+  }), CONTRACT), { status: 'classified', category: 'char-miss' });
+  assert.deepEqual(classifyCoverageDecision(decision({
+    ...missingFace, characterMatch: 'notApplicable',
+  }), CONTRACT), { status: 'classified', category: 'face-miss' });
+
+  assert.throws(() => classifyCoverageDecision(decision({ widthSource }), CONTRACT),
+    /metric fallback requires characterMatch miss/);
+  assert.throws(() => classifyCoverageDecision(decision({
+    ...missingFace, characterMatch: 'miss',
+  }), CONTRACT), /character miss requires a metric entry/);
+  assert.throws(() => classifyCoverageDecision(decision(missingFace), CONTRACT),
+    /face miss requires characterMatch notApplicable/);
+});
+
 test('current metric backed sources require an actual entry and character hit', () => {
   for (const widthSource of ['canonicalHangulMetric', 'declaredGlyphFallbackMetric']) {
     assert.deepEqual(classifyCoverageDecision(decision({ widthSource }), CONTRACT), {

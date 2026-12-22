@@ -71,7 +71,10 @@ pub(super) fn classify_decision(
                 _ => Ok(CoverageClassification::Category("exact-hit")),
             }
         }
-        "heuristicFullwidth" | "heuristicHalfwidth" | "heuristicNarrow" => {
+        "heuristicFullwidth"
+        | "heuristicHalfwidth"
+        | "heuristicHalfwidthForm"
+        | "heuristicNarrow" => {
             if metric_entry.is_some() {
                 if decision.character_match != "miss" {
                     return Err(coverage_error(format!(
