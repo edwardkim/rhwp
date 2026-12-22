@@ -247,3 +247,91 @@ fn combined_sections_keep_the_page_of_each_remaining_definition() {
         .unwrap();
     check_saved_margins(&doc, [8600, 8700, 8900], false);
 }
+
+/// 구역 정의가 없는 본문 문단을 넣고 글을 쓴다.
+fn insert_body_text(doc: &mut DocumentCore, para: usize, text: &str) {
+    doc.insert_paragraph_native(0, para).unwrap();
+    doc.insert_text_native(0, para, 0, text).unwrap();
+}
+
+/// 마지막 정의가 문단과 함께 사라지면 남은 마지막 정의의 용지가 유효값이 된다.
+/// 지운 구역의 용지를 첫 문단이나 다른 정의에 적지 않는다.
+#[test]
+fn deleting_the_last_definition_keeps_the_remaining_page_margins() {
+    let mut doc = varied_margins();
+    doc.delete_paragraph_native(0, 3).unwrap();
+    check_saved_margins(&doc, [8600, 8700, 8800], false);
+    doc.apply_footnote_shape_native(0, r#"{"prefixChar":"["}"#)
+        .unwrap();
+    check_saved_margins(&doc, [8600, 8700, 8800], false);
+
+    // 유효값을 주지 않는 정의를 지우면 유효 용지는 그대로다.
+    doc.delete_paragraph_native(0, 1).unwrap();
+    check_saved_margins(&doc, [8600, 8800], false);
+    doc.delete_paragraph_native(0, 1).unwrap();
+    check_saved_margins(&doc, [8600], false);
+}
+
+/// 쪽 추출은 범위 밖 문단을 하나씩 지우므로 남긴 쪽의 용지가 그대로여야 한다.
+#[test]
+fn extracted_pages_keep_their_own_page_margins() {
+    let mut doc = varied_margins();
+    let report = doc.extract_page_range(1, 2).unwrap();
+    assert_eq!((report.kept, report.removed), (2, 2));
+    check_saved_margins(&doc, [8600, 8700], false);
+}
+
+/// 범위 삭제로 마지막 정의가 사라지면 그 용지로 접은 뒤 글도 남은 용지의 폭을 따르고,
+/// 되돌리면 용지와 줄이 함께 돌아온다.
+#[test]
+fn range_delete_moves_following_text_to_the_remaining_page_and_undo_restores_it() {
+    let mut doc = varied_margins();
+    // 0..=2는 앞 세 정의, 3은 세 번째 용지의 글, 4는 마지막 정의, 5와 6은 마지막 용지의 글이다.
+    insert_body_text(&mut doc, 3, "앞 용지의 글");
+    insert_body_text(&mut doc, 5, "지울 글");
+    insert_body_text(&mut doc, 6, &"마지막 용지에 이어 쓴 글 ".repeat(20));
+    let lines = doc.document().sections[0].paragraphs[6].line_segs.clone();
+
+    let fragment = doc.capture_delete_range_native(0, 3, 5).unwrap();
+    doc.delete_range_native(0, 3, 1, 5, 1, None).unwrap();
+    check_saved_margins(&doc, [8600, 8700, 8800], false);
+    let section = &doc.document().sections[0];
+    assert_eq!(section.section_def.page_def.margin_right, 8800);
+    let width = |para: usize| section.paragraphs[para].line_segs[0].segment_width;
+    assert_eq!(width(4), width(3), "뒤 글도 남은 용지의 폭으로 접는다");
+    assert!(width(4) > lines[0].segment_width);
+
+    doc.restore_delete_fragment_native(fragment).unwrap();
+    let section = &doc.document().sections[0];
+    assert_eq!(section.section_def.page_def.margin_right, 8900);
+    assert_eq!(section.paragraphs[6].line_segs, lines);
+    check_saved_margins(&doc, [8600, 8700, 8800, 8900], false);
+}
+
+/// 두 정의 사이에서 나눈 새 구역은 뒤 정의가 아니라 나눈 자리까지 이어진 앞 정의의 용지로 시작한다.
+#[test]
+fn splitting_between_definitions_continues_the_page_in_force() {
+    let mut doc = varied_margins();
+    insert_body_text(&mut doc, 1, "앞 구역에 남는 글");
+    insert_body_text(&mut doc, 2, "새 구역으로 옮기는 글");
+    doc.split_section_native(0, 2, 0).unwrap();
+    assert_eq!(doc.document().sections.len(), 2);
+    check_saved_margins(&doc, [8600, 8600, 8700, 8800, 8900], false);
+}
+
+/// 정의가 하나인 구역은 첫 문단의 원본 값이 아니라 바꾼 구역 용지를 잇는다.
+#[test]
+fn splitting_a_single_definition_section_continues_the_edited_page() {
+    let mut doc = varied_margins();
+    for para in (1..=3).rev() {
+        doc.delete_paragraph_native(0, para).unwrap();
+    }
+    insert_body_text(&mut doc, 1, "앞 구역에 남는 글");
+    insert_body_text(&mut doc, 2, "새 구역으로 옮기는 글");
+    doc.document_mut().sections[0]
+        .section_def
+        .page_def
+        .margin_right = 9200;
+    doc.split_section_native(0, 2, 0).unwrap();
+    check_saved_margins(&doc, [9200, 9200], false);
+}

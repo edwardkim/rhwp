@@ -75,15 +75,20 @@ impl DocumentCore {
         let column_def = Self::find_column_def_for_paragraph(&section.paragraphs, first_moved - 1);
         // 구역 중간의 구역 정의(HWPX 한 파일의 여러 secPr 등)가 있으면 그 자리에서 쓰이는 정의를 잇는다.
         // 첫 문단의 정의는 구역 정의(`section_def`)가 주인이다.
-        let mut section_def = section.paragraphs[1..first_moved]
+        let middle_def = section.paragraphs[1..first_moved]
             .iter()
             .rev()
             .flat_map(|para| para.controls.iter().rev())
             .find_map(|control| match control {
                 Control::SectionDef(def) => Some((**def).clone()),
                 _ => None,
-            })
-            .unwrap_or_else(|| section.section_def.clone());
+            });
+        // 다만 구역 정의의 용지는 구역 안 마지막 정의의 값이다. 뒤로 옮기는 정의의 용지일 수 있으므로
+        // 나눈 자리까지 이어진 첫 문단의 용지를 새 구역의 첫 정의에 적는다.
+        let leading_page_def = middle_def
+            .is_none()
+            .then(|| section.first_page_def_for_export().clone());
+        let mut section_def = middle_def.unwrap_or_else(|| section.section_def.clone());
         section_def.page_num = 0;
         section_def.picture_num = 0;
         section_def.table_num = 0;
@@ -143,11 +148,11 @@ impl DocumentCore {
         let section_def = match own_section_def {
             Some(def) => def,
             None => {
-                insert_leading_control_at(
-                    first,
-                    0,
-                    Control::SectionDef(Box::new(section_def.clone())),
-                );
+                let mut leading_def = section_def.clone();
+                if let Some(page_def) = leading_page_def {
+                    leading_def.page_def = page_def;
+                }
+                insert_leading_control_at(first, 0, Control::SectionDef(Box::new(leading_def)));
                 section_def
             }
         };

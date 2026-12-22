@@ -2408,13 +2408,23 @@ impl DocumentCore {
     /// 분할 1줄 그대로인 꼬리말이 본문을 절반으로 좁힌 뒤에도 렌더에서 386.7px 로 본문
     /// 오른쪽 끝(396.9px) 안에 들어온다 (samples/hwp3-sample19-hwp5.hwp).
     pub(crate) fn reflow_body_paragraphs_in_section(&mut self, sec_idx: usize) {
+        let count = self
+            .document
+            .sections
+            .get(sec_idx)
+            .map_or(0, |section| section.paragraphs.len());
+        self.reflow_body_paragraphs(sec_idx, 0..count);
+    }
+
+    /// `reflow_body_paragraphs_in_section` 을 본문 문단 `range` 에만 적용한다.
+    pub(crate) fn reflow_body_paragraphs(&mut self, sec_idx: usize, range: std::ops::Range<usize>) {
         let styles = self.resolve_render_styles();
         let dpi = self.dpi;
         let wrap_width = self.body_wrap_width(sec_idx);
         let Some(section) = self.document.sections.get_mut(sec_idx) else {
             return;
         };
-        for para in section.paragraphs.iter_mut() {
+        for para in &mut section.paragraphs[range.clone()] {
             // 영역 폭에서 그 문단의 좌우 여백을 빼는 일은
             // `ParagraphBox::body_for_style` 하나가 소유한다 — 여기서 같은 뺄셈을
             // 다시 하면 본문 상자의 주인이 둘이 된다. 폭이 남지 않는 문단은
@@ -2427,7 +2437,7 @@ impl DocumentCore {
             para.line_segs.clear();
             reflow_line_segs(para, paragraph_box, &styles, dpi);
         }
-        for para_idx in 0..self.document.sections[sec_idx].paragraphs.len() {
+        for para_idx in range {
             self.fit_cell_grid(sec_idx, para_idx, &styles);
         }
     }

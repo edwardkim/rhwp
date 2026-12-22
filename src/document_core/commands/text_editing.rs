@@ -13,7 +13,7 @@ use crate::error::HwpError;
 use crate::model::control::{Control, FieldType};
 use crate::model::document::Document;
 use crate::model::event::DocumentEvent;
-use crate::model::page::{ColumnDef, PageAreas};
+use crate::model::page::{ColumnDef, PageAreas, PageDef};
 use crate::model::paragraph::{normalize_text_newlines, LineSeg, ParaMeta, Paragraph};
 use crate::model::shape::{ShapeObject, TextWrap, VertRelTo};
 use crate::model::style::Alignment;
@@ -4674,6 +4674,43 @@ impl DocumentCore {
         self.inherit_text_reflowed_table_controls(section_idx, para_idx, 0, &kept)
     }
 
+    /// 유효 용지를 주던 정의가 문단과 함께 지워진 구역을 남은 정의의 용지 `page_def`로 바꾼다.
+    ///
+    /// 본문 폭이 달라지면 다시 접을 문단 범위를 돌려준다. `first`부터 다음 정의 앞까지는 지운
+    /// 용지의 폭으로 접은 글이다. 다른 정의의 글은 제 용지에서 접은 저장 줄을 그대로 쓴다.
+    fn adopt_remaining_page_def(
+        &mut self,
+        section_idx: usize,
+        page_def: PageDef,
+        first: usize,
+    ) -> std::ops::Range<usize> {
+        let wrap_width_before = self.body_wrap_width(section_idx);
+        self.document.sections[section_idx].section_def.page_def = page_def;
+        if self.body_wrap_width(section_idx) == wrap_width_before {
+            return first..first;
+        }
+        self.document.sections[section_idx].paragraphs_before_next_page_def(first)
+    }
+
+    /// [`Self::adopt_remaining_page_def`]가 돌려준 문단을 새 폭으로 다시 접고 앞 글에 이어,
+    /// 구역 전체를 새 용지로 다시 재게 한다. 쪽 나누기는 호출자가 한다.
+    fn refold_removed_page_text(&mut self, section_idx: usize, text: &std::ops::Range<usize>) {
+        if !text.is_empty() {
+            self.reflow_body_paragraphs(section_idx, text.clone());
+            let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut self.document.sections[section_idx].paragraphs,
+                text.start,
+                Some(text.clone()),
+                None,
+                &self.styles,
+                self.dpi,
+                doc_hwp3_layout,
+            );
+        }
+        self.recompose_section(section_idx);
+    }
+
     fn delete_range_internal(
         &mut self,
         section_idx: usize,
@@ -4830,6 +4867,7 @@ impl DocumentCore {
             // 셀 경로 검증 실패는 원시 저장 스트림에도 영향을 주지 않는다.
             let retained_origin = self.terminal_float_edit_origin(section_idx, start_para);
             let mut reflowed_split_float = None;
+            let mut removed_page_text = None;
             self.document.sections[section_idx].raw_stream = None;
             // ─── 본문 deleteRange ───
             if start_para == end_para {
@@ -4927,6 +4965,9 @@ impl DocumentCore {
                         self.dpi,
                     )
                 });
+                // 끝 문단의 구역 정의는 시작 문단에 합쳐지므로 가운데 문단의 정의만 사라진다.
+                let remaining_page_def = self.document.sections[section_idx]
+                    .page_def_after_removing(start_para + 1..end_para);
                 // 1) 마지막 문단 앞부분 삭제
                 self.delete_body_paragraph_range(
                     section_idx,
@@ -4981,6 +5022,9 @@ impl DocumentCore {
                         &source_table_controls,
                     )?;
                 }
+                removed_page_text = remaining_page_def.map(|page_def| {
+                    self.adopt_remaining_page_def(section_idx, page_def, start_para + 1)
+                });
                 // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처([#9593] 끝 문단 기준, 줄이 없으면 시작 문단).
                 let stored_end_for_reset = end_stored_end.or_else(|| {
                     crate::renderer::composer::paragraph_flow_end(
@@ -5042,6 +5086,9 @@ impl DocumentCore {
                 }
                 // 병합된 문단 재구성
                 self.recompose_paragraph(section_idx, start_para);
+                if let Some(text) = &removed_page_text {
+                    self.refold_removed_page_text(section_idx, text);
+                }
             }
 
             // 재페이지네이션
@@ -5066,6 +5113,9 @@ impl DocumentCore {
                     self.recompose_section(section_idx);
                     self.paginate_if_needed();
                 }
+            }
+            if let Some(text) = removed_page_text {
+                self.reflow_footnotes_of_paragraphs(section_idx, text);
             }
 
             // 캐럿 위치 갱신
@@ -6012,9 +6062,13 @@ impl DocumentCore {
             .count();
         self.document.sections[section_idx].raw_stream = None;
         self.forget_text_reflowed_tables_in_paragraph_at(section_idx, para_idx);
+        let remaining_page_def =
+            self.document.sections[section_idx].page_def_after_removing(para_idx..para_idx + 1);
         self.document.sections[section_idx]
             .paragraphs
             .remove(para_idx);
+        let removed_page_text = remaining_page_def
+            .map(|page_def| self.adopt_remaining_page_def(section_idx, page_def, para_idx));
 
         let reflow_idx = if para_idx > 0 { para_idx - 1 } else { 0 };
         let old_col = self
@@ -6044,6 +6098,9 @@ impl DocumentCore {
         );
         if reflow_idx < self.document.sections[section_idx].paragraphs.len() {
             self.recompose_paragraph(section_idx, reflow_idx);
+        }
+        if let Some(text) = &removed_page_text {
+            self.refold_removed_page_text(section_idx, text);
         }
         self.paginate_if_needed();
 
@@ -6079,6 +6136,11 @@ impl DocumentCore {
                 self.recompose_paragraph(section_idx, reflow_idx);
             }
             self.paginate_if_needed();
+        }
+
+        // 각주 영역 폭은 쪽 배정을 따르므로 새 용지로 쪽을 나눈 뒤에 다시 접는다.
+        if let Some(text) = removed_page_text {
+            self.reflow_footnotes_of_paragraphs(section_idx, text);
         }
 
         let new_count = self.document.sections[section_idx].paragraphs.len();

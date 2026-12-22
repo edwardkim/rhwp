@@ -34,6 +34,7 @@ use crate::document_core::table_reflow_owners::TableReflowSnapshot;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::event::DocumentEvent;
+use crate::model::page::PageDef;
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::raw_provenance::SectionSeal;
 
@@ -61,6 +62,9 @@ pub struct DeleteFragment {
     pub captured_paras: Vec<Paragraph>,
     /// 삭제 범위 뒤 문단들의 현재 줄과 저장 좌표 스냅샷. 첫 항목은 `end_para + 1`이다.
     tail_line_frames: Vec<TailLineFrame>,
+    /// 삭제로 구역의 유효 용지가 바뀔 때만 담는 직전 용지와 새 폭으로 다시 접힐 문단들.
+    /// 첫 문단은 `end_para + 1`이다. 줄뿐 아니라 줄 폭에 딸린 표지와 각주도 바뀌므로 통째로 둔다.
+    replaced_page: Option<(PageDef, Vec<Paragraph>)>,
     /// 삭제 직전 구역 raw 스트림(None 이면 원래도 None). delete 가 None 으로 박는 것을 되돌려
     /// 저장 바이트 왕복 동일성을 지킨다.
     pub raw_stream: Option<Vec<u8>>,
@@ -118,6 +122,17 @@ impl DocumentCore {
                 first_origin: p.layout_stored_first_origin,
             })
             .collect();
+        // 끝 문단의 구역 정의는 시작 문단에 합쳐진다. `delete_range_native`와 같은 범위로 판정한다.
+        let replaced_page = (start_para < end_para)
+            .then(|| section.page_def_after_removing(start_para + 1..end_para))
+            .flatten()
+            .map(|_| {
+                let refolded = section.paragraphs_before_next_page_def(end_para + 1);
+                (
+                    section.section_def.page_def.clone(),
+                    section.paragraphs[refolded].to_vec(),
+                )
+            });
         let fragment = DeleteFragment {
             section_idx,
             start_para,
@@ -125,6 +140,7 @@ impl DocumentCore {
             pre_para_count: section.paragraphs.len(),
             captured_paras,
             tail_line_frames,
+            replaced_page,
             raw_stream: section.raw_stream.clone(),
             raw_provenance: section.raw_provenance.clone(),
             caret: (
@@ -199,6 +215,11 @@ impl DocumentCore {
                 paragraph.source_line_seg_vertical_pos = frame.source_origins.clone();
                 paragraph.layout_stored_first_origin = frame.first_origin;
             }
+        }
+
+        if let Some((page_def, refolded)) = &frag.replaced_page {
+            section.section_def.page_def = page_def.clone();
+            section.paragraphs[frag.end_para + 1..][..refolded.len()].clone_from_slice(refolded);
         }
 
         // 구역 raw 필드 복원 — 저장 바이트 왕복 동일성의 핵심
