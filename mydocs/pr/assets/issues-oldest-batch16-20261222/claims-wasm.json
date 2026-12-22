@@ -268,10 +268,12 @@
     "tsv_sha256": "c20fb73a30fae501433469318b160735f1e58ff7e27b2a00dc81533d0595abad",
     "representative_pages": [
       1,
+      2,
       3
     ],
     "review_files": [
       "review_001.png",
+      "review_002.png",
       "review_003.png"
     ]
   }

@@ -1,0 +1,583 @@
+{
+  "status": "passed",
+  "base": "71722cf49610aae079d1627923949af8961f3d46",
+  "product_source": "38543250c748cc4aaa5a243961418637cce1f11b",
+  "validated_head": "001e87c83984f4ef5985cb2438eb012727958af4",
+  "platform": "macOS arm64",
+  "render_artifacts": {
+    "native_sha256": "3128c835cf6505c10c1ed69ccf4ce25a512cd954a9ff1e49cb65e9e1d8b7223d",
+    "fresh_wasm_sha256": "0e244744c6fe1ce74a77f457c5ba215d16b4cc0fa648a8b25776edc94bb00dad",
+    "wasm_mode": "local wasm-pack locked --target web --out-dir pkg --no-opt"
+  },
+  "full_regression_environment": "sandbox-exec custom minimum-font profile and FONTCONFIG_FILE; RHWP_FONT_PATH unset",
+  "new_security_samples": [
+    "samples/issue9094/stripped.hwpx",
+    "samples/issue9275/position-info.hwp",
+    "samples/issue9312/gap1000.hwpx",
+    "samples/issue9312/space2000.hwpx",
+    "samples/issue9312/zone_tnb_table.hwpx",
+    "samples/issue9312/zone_tnb_table_tac.hwpx",
+    "samples/issue9320/from-to-hancom2020.hwp",
+    "samples/issue9356/issue-a-picture-caption.hwp",
+    "samples/issue9357/issue-b-after-page-top-table.hwp",
+    "samples/issue9357/issue-b-page-end.hwp",
+    "samples/issue9382/issue_reopen_underfilled_page.hwpx",
+    "samples/issue9387/repro30.hwp",
+    "samples/issue9387/repro30.hwpx",
+    "samples/issue9387/repro33.hwp",
+    "samples/issue9387/repro33.hwpx"
+  ],
+  "gates": {
+    "suite-prepare": {
+      "name": "suite-prepare",
+      "exit_code": 0,
+      "log": "logs/suite-prepare.log",
+      "log_sha256": "83419187973c01a9f5bae6ca6427d87c69c424cd8096dfee6712a6ab6aebe410",
+      "summaries": []
+    },
+    "full-nextest": {
+      "name": "full-nextest",
+      "exit_code": 0,
+      "log": "logs/full-nextest.log",
+      "log_sha256": "be437806a2db4a2568fc4a197584086a754a9a0914e9699f542e8cc688178595",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 3m 23s",
+        "Summary [ 652.723s] 15821 tests run: 15821 passed (21 slow), 43 skipped"
+      ]
+    },
+    "native-skia-build": {
+      "name": "native-skia-build",
+      "exit_code": 0,
+      "log": "logs/native-skia-build.log",
+      "log_sha256": "9f687a778672fa645050d3698a02f0f7d500145b87d65fa68ec93882bbac0f54",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 6m 53s"
+      ]
+    },
+    "native-skia-lib": {
+      "name": "native-skia-lib",
+      "exit_code": 0,
+      "log": "logs/native-skia-lib.log",
+      "log_sha256": "4c753c22d956e61efaa42bf644087e67a55ec48ce0d9a84fcd4ebe4550b7c98e",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.67s",
+        "test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 3809 filtered out; finished in 0.49s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s"
+      ]
+    },
+    "native-skia-cli_exit_codes_native": {
+      "name": "native-skia-cli_exit_codes_native",
+      "exit_code": 0,
+      "log": "logs/native-skia-cli_exit_codes_native.log",
+      "log_sha256": "025ac393d0773b981738d4a6623534cfd10468089938b6787f2ba7663d08018b",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.92s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.50s"
+      ]
+    },
+    "native-skia-issue_1144_native": {
+      "name": "native-skia-issue_1144_native",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_1144_native.log",
+      "log_sha256": "36a24eed519aa7db11cc1c138bb3c62b8c69c1231f1c07607fd8743fb5a8eff9",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.50s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s"
+      ]
+    },
+    "native-skia-issue_2083_hide_fill_page_background": {
+      "name": "native-skia-issue_2083_hide_fill_page_background",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_2083_hide_fill_page_background.log",
+      "log_sha256": "fb4a4345580c1454116364d8e09e8bfd2f77f985f62962c2c4db8a5572111bb9",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.24s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 436 filtered out; finished in 0.19s"
+      ]
+    },
+    "native-skia-issue_2225_missing_picture_placeholder": {
+      "name": "native-skia-issue_2225_missing_picture_placeholder",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_2225_missing_picture_placeholder.log",
+      "log_sha256": "0ed40c649b05422a8f0367e933fe39855d7679edbb542f2990a38a645f78f3b9",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.69s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 458 filtered out; finished in 2.80s"
+      ]
+    },
+    "native-skia-issue_2292_chart_png_clip": {
+      "name": "native-skia-issue_2292_chart_png_clip",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_2292_chart_png_clip.log",
+      "log_sha256": "bc133af92cf5871cd1749626a86aed45cf6f48b22427dec058a23fdd1ac89a21",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.70s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 394 filtered out; finished in 0.14s"
+      ]
+    },
+    "native-skia-issue_2293_chart_png_text": {
+      "name": "native-skia-issue_2293_chart_png_text",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_2293_chart_png_text.log",
+      "log_sha256": "534cb482c44720fef1ae86f5bf89b2923cbb22d35c84f94820c7d2de1eccbaa1",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.23s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.54s"
+      ]
+    },
+    "native-skia-issue_4961_font_decision_trace": {
+      "name": "native-skia-issue_4961_font_decision_trace",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_4961_font_decision_trace.log",
+      "log_sha256": "f5e49a08dc67fc8528c4917fa79574aac0704605109e2f346b1f03029f987177",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.47s",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 417 filtered out; finished in 0.45s"
+      ]
+    },
+    "native-skia-issue_536_native_region_cache": {
+      "name": "native-skia-issue_536_native_region_cache",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_536_native_region_cache.log",
+      "log_sha256": "eb7f57f3aecfe93f3e9f39a2e40827107064ea1c612d89e13efccf112b7e3ddf",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.71s",
+        "test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 386 filtered out; finished in 0.99s"
+      ]
+    },
+    "native-skia-issue_7820_sixel_contract": {
+      "name": "native-skia-issue_7820_sixel_contract",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_7820_sixel_contract.log",
+      "log_sha256": "7686a22ab308fed45d4089cd72ae93762b2d98dc778feb524b11bd1a1b561933",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.28s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 0.51s"
+      ]
+    },
+    "native-skia-issue_7902_original_frame_and_content": {
+      "name": "native-skia-issue_7902_original_frame_and_content",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_7902_original_frame_and_content.log",
+      "log_sha256": "e1a82a23822ace1d8c75acb70c0c0ce47d7b075805ffa4530231a8babdc75172",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.68s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 453 filtered out; finished in 15.40s"
+      ]
+    },
+    "native-skia-issue_7950_pdf_paint": {
+      "name": "native-skia-issue_7950_pdf_paint",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_7950_pdf_paint.log",
+      "log_sha256": "ac56eec4ba815401ca2a47d8df553cd12f41d1b265ceed3e917eaf8fa25c972a",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.48s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 420 filtered out; finished in 2.11s"
+      ]
+    },
+    "native-skia-issue_8150_kitty_contract": {
+      "name": "native-skia-issue_8150_kitty_contract",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_8150_kitty_contract.log",
+      "log_sha256": "930521046a4c8bfd5a6b5047e2d6c081c57910e74363b192ea407387be969298",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.23s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 447 filtered out; finished in 0.97s"
+      ]
+    },
+    "native-skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "name": "native-skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_8153_opaque_mixed_axis_image_sampling.log",
+      "log_sha256": "1befc3853077254d4aa66bb74cb5df38efdb833d9218d95f11849037beac1201",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.22s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 1.18s"
+      ]
+    },
+    "native-skia-issue_8153_print_glyph_geometry": {
+      "name": "native-skia-issue_8153_print_glyph_geometry",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_8153_print_glyph_geometry.log",
+      "log_sha256": "a296a20e98f3fa1965f10a7cc5472b771de2d6baddf1d3363abe265fcc0bd22a",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.22s",
+        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 425 filtered out; finished in 0.17s"
+      ]
+    },
+    "native-skia-issue_8153_symbol_fallback": {
+      "name": "native-skia-issue_8153_symbol_fallback",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_8153_symbol_fallback.log",
+      "log_sha256": "6b2fe96f8d8088451c77c7cb9e7d43552c3bbb12e2f77fbf9fa4244494891223",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.65s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 422 filtered out; finished in 0.12s"
+      ]
+    },
+    "native-skia-issue_8160_hwp2022_paragraph_relations": {
+      "name": "native-skia-issue_8160_hwp2022_paragraph_relations",
+      "exit_code": 0,
+      "log": "logs/native-skia-issue_8160_hwp2022_paragraph_relations.log",
+      "log_sha256": "518f042d0dab14d3f7abebd9690058ce4eef1823093856e2247ce900d0ef24e4",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.54s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 426 filtered out; finished in 0.52s"
+      ]
+    },
+    "native-skia-native_fractional_glyph_origin": {
+      "name": "native-skia-native_fractional_glyph_origin",
+      "exit_code": 0,
+      "log": "logs/native-skia-native_fractional_glyph_origin.log",
+      "log_sha256": "f71aee3baa64637fa33a6142021e179b0e9af4acf378b45c2dcda5939fb92f99",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.71s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 402 filtered out; finished in 0.22s"
+      ]
+    },
+    "native-skia-render_p37_direct_pdf_export": {
+      "name": "native-skia-render_p37_direct_pdf_export",
+      "exit_code": 0,
+      "log": "logs/native-skia-render_p37_direct_pdf_export.log",
+      "log_sha256": "8d335e6a147bc9d89ec0e0e9d8aab043836ec4b586f956e7ba1b06db19932893",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.51s",
+        "test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 372 filtered out; finished in 2.54s"
+      ]
+    },
+    "native-skia-skia_host_surface": {
+      "name": "native-skia-skia_host_surface",
+      "exit_code": 0,
+      "log": "logs/native-skia-skia_host_surface.log",
+      "log_sha256": "8489d717b1963b565025fbbce56799946727997d8602cdb8b1b6b440e5f50668",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.23s",
+        "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 421 filtered out; finished in 0.14s"
+      ]
+    },
+    "native-skia-skia_native_glyph_replay": {
+      "name": "native-skia-skia_native_glyph_replay",
+      "exit_code": 0,
+      "log": "logs/native-skia-skia_native_glyph_replay.log",
+      "log_sha256": "ad634d5f6e058b476a52a4b4bf52b7b76a7450a22471f24845879416ca6c4cc6",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.22s",
+        "test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 405 filtered out; finished in 0.89s"
+      ]
+    },
+    "native-skia-skia_region_plan": {
+      "name": "native-skia-skia_region_plan",
+      "exit_code": 0,
+      "log": "logs/native-skia-skia_region_plan.log",
+      "log_sha256": "2690b97e82f452a0460d8e58c69ab6b5ccdafd76cd0f63d87643dc903347631c",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 0.69s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 419 filtered out; finished in 0.06s"
+      ]
+    },
+    "fmt-check": {
+      "name": "fmt-check",
+      "exit_code": 0,
+      "log": "logs/fmt-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summaries": []
+    },
+    "clippy-native": {
+      "name": "clippy-native",
+      "exit_code": 0,
+      "log": "logs/clippy-native.log",
+      "log_sha256": "ab08acdb4ad2f60a7e7eb62acd620268cb595af2a747b9fa0a493d9dc46a62f2",
+      "summaries": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 14s"
+      ]
+    },
+    "clippy-wasm": {
+      "name": "clippy-wasm",
+      "exit_code": 0,
+      "log": "logs/clippy-wasm.log",
+      "log_sha256": "55aa427c8f1a62eee965a3b16b085f5efc0db3663e4a9c56fe1b578cbfeb98ee",
+      "summaries": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 53.96s"
+      ]
+    },
+    "workspace-build": {
+      "name": "workspace-build",
+      "exit_code": 0,
+      "log": "logs/workspace-build.log",
+      "log_sha256": "ca20d50f9f2f6bcb29fe1131a33aef7a29333c2e3f63402ef7a71f5a5987f557",
+      "summaries": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 41s"
+      ]
+    },
+    "clippy-workspace": {
+      "name": "clippy-workspace",
+      "exit_code": 0,
+      "log": "logs/clippy-workspace.log",
+      "log_sha256": "e6b505078045cfff8f417bdda3b2db714d4a95addea8aac10e04d5c350489c6e",
+      "summaries": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 21s"
+      ]
+    },
+    "suite-check": {
+      "name": "suite-check",
+      "exit_code": 0,
+      "log": "logs/suite-check.log",
+      "log_sha256": "a30e5a86da4ad2384f5c23ed6b7407876ce58a895aa5ca9e3ae02aab9b5c897c",
+      "summaries": []
+    },
+    "release-build": {
+      "name": "release-build",
+      "exit_code": 0,
+      "log": "logs/release-build.log",
+      "log_sha256": "4524d4ce0780a791533f4377297e145d21a0bbf2ad62a3e93074bc1d43e4ca9f",
+      "summaries": [
+        "Finished `release` profile [optimized] target(s) in 11m 38s"
+      ]
+    },
+    "release-lib": {
+      "name": "release-lib",
+      "exit_code": 0,
+      "log": "logs/release-lib.log",
+      "log_sha256": "4dd581de069623fc229d3aa597dfd4aa72d3794a2cf8254297d9fe98a50a9e32",
+      "summaries": [
+        "Finished `release` profile [optimized] target(s) in 9m 54s",
+        "test result: ok. 3798 passed; 0 failed; 11 ignored; 0 measured; 0 filtered out; finished in 7.61s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    "doc-test": {
+      "name": "doc-test",
+      "exit_code": 0,
+      "log": "logs/doc-test.log",
+      "log_sha256": "ddc8df310cb565dec9e7b6fc4a5e2de8a949f66a766f97262c477875d6586dc6",
+      "summaries": [
+        "Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 23s",
+        "test result: ok. 8 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.52s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    "r14-unit-tier-check": {
+      "name": "r14-unit-tier-check",
+      "exit_code": 0,
+      "log": "logs/r14-unit-tier-check.log",
+      "log_sha256": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4",
+      "summaries": [
+        "[RustUnitTier] 확인 완료: 4091 tests / 295 modules / ready 0 / support 85 / white-box 4002 / cfg support items 28"
+      ]
+    },
+    "r14-contributor-visual": {
+      "name": "r14-contributor-visual",
+      "exit_code": 0,
+      "log": "logs/r14-contributor-visual.log",
+      "log_sha256": "95bcd3b4e023479ad0ba4f6ac365bebe023d4f5a56580909b17a4fcb7ebd89c4",
+      "summaries": [
+        "기여자 공통 검사: /Users/tsjang/rhwp/output/pr-review/issues-oldest-batch16-20261222/r14/contributor/contributor-gate.json (passed)"
+      ]
+    },
+    "candidate-native-r14": {
+      "name": "candidate-native-r14",
+      "exit_code": 0,
+      "log": "logs/candidate-native-r14.log",
+      "log_sha256": "cf451e03a0e622dca0744aedb2f527699b407cb053506651738d5d3b91cc0a5d",
+      "summaries": [
+        "Finished `release-test` profile [optimized] target(s) in 5m 27s"
+      ]
+    },
+    "r14-wasm-build": {
+      "name": "r14-wasm-build",
+      "exit_code": 0,
+      "log": "logs/r14-wasm-build.log",
+      "log_sha256": "6cdf2b0fcc2a8b5fc1a8d83f3b1bc09de6b7c4a901e36ddf50ce9aca6b7533f8",
+      "summaries": [
+        "Finished `release` profile [optimized] target(s) in 8m 39s"
+      ]
+    },
+    "r14-focus": {
+      "name": "r14-focus",
+      "exit_code": 0,
+      "log": "logs/r14-focus.log",
+      "log_sha256": "f2e37e15a35051665643e216bd1c15a04d3d06b61f7b1e162abcd7049c6c3088",
+      "summaries": []
+    },
+    "r14-claims-native": {
+      "name": "r14-claims-native",
+      "exit_code": 0,
+      "log": "logs/r14-claims-native.log",
+      "log_sha256": "98a5efe91bd52d6fd583be973c02b9c45b1e27bf31113874bab1a0db477710e7",
+      "summaries": []
+    },
+    "r14-claims-wasm": {
+      "name": "r14-claims-wasm",
+      "exit_code": 0,
+      "log": "logs/r14-claims-wasm.log",
+      "log_sha256": "5f6b5df311f0fab45996e5fa60a8b44a143b632b5372b25e7308bd730899e622",
+      "summaries": []
+    },
+    "r14-protected-focus-native": {
+      "name": "r14-protected-focus-native",
+      "exit_code": 0,
+      "log": "logs/r14-protected-focus-native.log",
+      "log_sha256": "82b21fd0953941d4a31df0f6ea63ea8a2cd9cbcce7f6fb306fc76b3beb980c1c",
+      "summaries": []
+    },
+    "r14-protected-focus-wasm": {
+      "name": "r14-protected-focus-wasm",
+      "exit_code": 0,
+      "log": "logs/r14-protected-focus-wasm.log",
+      "log_sha256": "fbf9fe3a39d4d82696ceeb07078b66de064e198f069c4939b1020beffba54d77",
+      "summaries": []
+    },
+    "r14-sample10-linked-retry": {
+      "name": "r14-sample10-linked-retry",
+      "exit_code": 0,
+      "log": "logs/r14-sample10-linked-retry.log",
+      "log_sha256": "63da8ca85069bbdf31920c2a3976da3dc2a8c165ee9543fc38fe24caf2322cfd",
+      "summaries": []
+    },
+    "r14-restored-controls-native": {
+      "name": "r14-restored-controls-native",
+      "exit_code": 0,
+      "log": "logs/r14-restored-controls-native.log",
+      "log_sha256": "0b5de7b064925d7fc06053b239b6d85514906c610bbc4fb91860a5246e2254c5",
+      "summaries": []
+    },
+    "r14-restored-controls-wasm": {
+      "name": "r14-restored-controls-wasm",
+      "exit_code": 0,
+      "log": "logs/r14-restored-controls-wasm.log",
+      "log_sha256": "afe027684ec424082db10f9a5b45f6f69f24780fd87873ecfbf808b842968b92",
+      "summaries": []
+    },
+    "r14-geometry-audit": {
+      "name": "r14-geometry-audit",
+      "exit_code": 0,
+      "log": "logs/r14-geometry-audit.log",
+      "log_sha256": "1eab479903a9717d9fab9f670890c87d706613ffe4cfabdeb05e6905fc5abb01",
+      "summaries": []
+    },
+    "r14-original-claims": {
+      "name": "r14-original-claims",
+      "exit_code": 0,
+      "log": "logs/r14-original-claims.log",
+      "log_sha256": "f70c59da5f3ad1492a8da2a39a95d00ba619062f5e23641a169ffc9952972fa5",
+      "summaries": []
+    },
+    "r14-original-edit": {
+      "name": "r14-original-edit",
+      "exit_code": 0,
+      "log": "logs/r14-original-edit.log",
+      "log_sha256": "452440250f83081eae523ffb4e5458e1bea6770306905212e3b7f4fffd8be4d2",
+      "summaries": []
+    },
+    "r14-original-wasm": {
+      "name": "r14-original-wasm",
+      "exit_code": 0,
+      "log": "logs/r14-original-wasm.log",
+      "log_sha256": "14d35f7906af20d611950380001b6599d19e6fb3b368c9fdd8e292539183c1a6",
+      "summaries": []
+    },
+    "r14-section-wasm-two": {
+      "name": "r14-section-wasm-two",
+      "exit_code": 0,
+      "log": "logs/r14-section-wasm-two.log",
+      "log_sha256": "7b067e192656ae93c670031e6e5eabbccdcc0fa2fe88b144c4a37f377c620b17",
+      "summaries": []
+    },
+    "r14-9382-control-wasm": {
+      "name": "r14-9382-control-wasm",
+      "exit_code": 0,
+      "log": "logs/r14-9382-control-wasm.log",
+      "log_sha256": "0382d20f3222362f60e719f029e46fd5813faa6abfaf57bb2c8aee049cda643f",
+      "summaries": []
+    },
+    "studio-tsc": {
+      "name": "studio-tsc",
+      "exit_code": 0,
+      "log": "logs/studio-tsc.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summaries": []
+    },
+    "studio-npm-test": {
+      "name": "studio-npm-test",
+      "exit_code": 0,
+      "log": "logs/studio-npm-test.log",
+      "log_sha256": "02694953b53a735ac82e61d05b89321c7620a2501cb4a04796bed13cbedadb16",
+      "summaries": [
+        "ℹ tests 3006",
+        "ℹ pass 3004",
+        "ℹ fail 0",
+        "ℹ skipped 2"
+      ]
+    }
+  },
+  "native_skia_integration_group_count": 21,
+  "native_skia_integration_tests_passed": 220,
+  "native_skia_library_tests_passed": 57,
+  "contributor_gate": [
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "minimum": "99.99756",
+      "status": "passed"
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "minimum": "99.99756",
+      "status": "passed"
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed"
+    }
+  ],
+  "test_only_correction": {
+    "commit": "001e87c839",
+    "first_full": {
+      "exit_code": 100,
+      "passed": 15820,
+      "failed": 1,
+      "log_sha256": "3601203b07459d6ff85041bc94bac13a330ab66213470804e5269a98c4d5c9df"
+    },
+    "reason": "New synthetic test used Gulim for the existing single-program HCI Poppy display fallback. Corrected that fixture to Palatino Linotype. All actual product source and Native/WASM rendering evidence are unchanged."
+  },
+  "studio_reuse": "No Studio product source changes from R12 to the validated head; TypeScript and 3004 JS tests passed, 2 skipped."
+}
