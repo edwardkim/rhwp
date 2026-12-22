@@ -58,7 +58,11 @@ impl EqParser {
             }
             TokenType::Text => {
                 self.pos += 1;
-                let node = if super::super::symbols::is_relation_symbol(&val) {
+                // 현대 문서의 직접 입력 U+2032도 prime 명령과 같은 한컴바탕 기호다.
+                // 일반 글자로 남기면 글꼴 전진을 잃어 저장된 옛 개체 폭을 재사용한다.
+                let prime =
+                    self.document_terms && !self.legacy_display && !roman_literal && val == "′";
+                let node = if super::super::symbols::is_relation_symbol(&val) || prime {
                     EqNode::MathSymbol(val)
                 } else {
                     self.styled_literal(EqNode::Text(val), roman_literal)
