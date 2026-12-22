@@ -115,3 +115,34 @@ python3 scripts/visual_sweep.py "${common[@]}" --wasm-pkg "$PWD/pkg" --out outpu
 |---|---|---|
 | `11cf24faa93b3f8b7ef897f5e5157afb69c86f7d` | `b4909bef66e5e2b302b1daeafd9acb1749b0e186c2e8772f66c53289128258fc` | `d8093e12efc4d128c5ed242ec78f962b845bd0989de22167dab669fab1469093` |
 | `cbea59819343de0e217e3df5c034aa6af4cd8d51` | `78363aa471254a6e99df3d7c512c6e48884aef1be1139d71c14d67b487a21783` | `2e4caccadc13b89b5130de893704f5184a9adb6c859accbe05bc15ce9a2b6982` |
+
+## 보호 문서 24종
+
+위 두 빌드를 Linux의 동일 호스트에서 실행했다. OS별 경로를 바꾸지 않았고, 시스템 글꼴을 두 실행 사이에 바꾸지 않았다. [공식 쪽별 값](../../../pr/assets/visual-protected-baseline/final.tsv), [정본 명세](../../../pr/assets/visual-protected-baseline/manifest.json), [공급 명세](../../../verification/protected-font-supply/manifest.json)는 모두 기준 커밋 `11cf24faa9`에서 고정했다. 세 파일의 SHA-256은 순서대로 다음과 같다.
+
+```text
+41c9dbbb56a8a2f62dde0ac5ed606cfd8d17d6c1c5ea7eceab106d931ad39087
+fcc26d441d595c924135830fdd9f1915052d92d4735bd0e7b1a7dfa0f5723d19
+d71dcfc998cdfee568b4dc257ece1848497f588ed7ee0f744adc9d4482dc4444
+```
+
+입력과 한컴 인쇄본의 해시, 조판 세대, DPI, 글꼴 순서, 쪽 번호와 출력 해시를 확인했다. [문서별 집계](protection-summary.tsv) · [공식값·기준·보완본과 PNG 해시](protection.tsv)
+
+| 경로 | 쪽 수 | 기준과 점수 동일 | PNG 변경 | 과거 하한 미달 | 과거 하한 초과 | 최저 |
+|---|---:|---:|---:|---:|---:|---:|
+| Native Skia | 2,632 | 2,632 | 10 | 431 | 28 | 97.27% |
+| Chrome 159 WASM | 2,632 | 2,632 | 10 | 210 | 10 | 98.82% |
+
+과거 하한 미달 641행은 전부 같은 환경에서 새로 빌드한 기준과 PNG까지 일치했다. [환경별 리뷰 하한](../../../manual/verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)을 적용했다. 정본 수치와 허용 글꼴 목록은 유지했다. 양쪽에서 달라진 10쪽씩은 모두 과거 하한을 충족했다.
+
+- 편람 HWP와 HWPX는 각각 383쪽이며 최저는 Native 99.97%, WASM 99.96%다. 각 문서 280·296쪽의 ‘읍·면·동’에서 원문 U+F09E와 뒤 글자의 간격을 확인했다. 296쪽 질문의 글자 묶음 폭은 397.1px에서 397.2px로 바뀌었다. 두 쪽 모두 100.00%를 유지하며 줄바꿈과 후속 글자가 보존됐다.
+- 농업직업교육 보고서 609쪽 중 7·15·70·106·107·545쪽은 원형 기호 가장자리가 달라졌다. 한컴 인쇄의 U+F09E는 전진 641, 경계 (173,592)~(469,888)이다. 본문 누락·겹침·쪽 이동은 없었다. 두 경로에서 106쪽은 99.99%, 나머지 다섯 쪽은 100.00%를 유지했다.
+- `sample10`의 최초 브라우저 출력은 연결 그림이 빠져 1쪽이 31.60%였다. `samples/oracle.gif`, `samples/rdb02.gif`, `samples/s1.jpg`의 바이트를 두 소스에서 대조하고 `--linked-image`로 공급했다. 전체 763쪽을 다시 측정한 결과만 사용했다. 두 빌드의 1쪽은 99.96%, 브라우저 전쪽 최저는 99.57%다.
+
+### 실제 글꼴과 실행 환경
+
+- [공급 순서와 SHA-256](font-supply.tsv) 1,784행에서 지시한 프로그램과 각 입력의 허용 해시를 대조했다. 농업직업교육 보고서의 지정 `MG.TTF`(`7a91c5c5…`)는 확보하지 못했다. 기준과 후보 모두 Native·WASM에 같은 `MunhwaGothicStd-Regular.otf`(`2a21cc8f…`)를 공급했다. 글꼴을 추가 배포하지 않았다.
+- [브라우저 등록 기록](font-registrations.tsv)은 문서마다 각 작업자의 Chrome 버전, 쪽, 등록된 family·weight·style·원본 SHA-256·face index 목록을 순서대로 직렬화해 비교한 해시다. 전체 124개 작업자에 대해 등록 원본이 카탈로그에 있고 제외 대상이 아님을 확인했다.
+- [대표 쪽의 선택 관측](font-probes.tsv)은 전쪽 실행과 별도로 수집했다. 편람 296쪽 ‘읍’의 브라우저 요청에서 KoPubBatangLight와 KoPubDotumMedium을 확인했다. Native는 fallback 기록이 없을 때 사용 글꼴을 추정하지 않았다. 중첩 표의 ‘조’, sample16의 ‘세’처럼 Canvas 문자 호출이 잡히지 않는 경우에도 파일 적재만으로 글리프의 출처를 단정하지 않았다. 경로로 그린 기호는 한컴 인쇄 윤곽과 확대 그림으로 확인했다.
+- Native에서 Visual Sweep이 자동으로 대체 설정을 추가하면 등록된 환경 파일과 최종 환경 해시가 달라진다. 시행령은 이 조건에서 대표 쪽 사전 검사가 환경 불일치를 보고했다. [해당 11종의 전쪽 대조](direct-env.tsv)에서 등록된 입력 조건으로 Native CLI `export-png --profile print`를 직접 실행했다. 두 빌드에서 각각 10종은 자동 경로와 PNG까지 같았다.
+- [시행령 74쪽](decree-direct.tsv)은 자동 대체가 적용되면 13쪽에서 Pretendard-Regular 요청이 HCR Dotum으로 이어진다. 직접 지정한 경로와 자동 경로는 74쪽의 PNG가 다르다. 13쪽은 각각 99.74%와 97.27%였다. 직접 지정해도 과거 하한 미달이 26쪽 남았다. 두 경로 모두 같은 조건에서 두 빌드를 비교하면 전쪽 점수와 PNG가 모두 같다. 집계에는 일관되게 자동 경로를 사용했다.
