@@ -12,7 +12,9 @@ use super::image_effect::binary_effect_png;
 
 use crate::model::image::ImageEffect;
 use crate::model::style::ImageFillMode;
-use crate::renderer::image_resolver::{detect_image_mime_type, grayscale_jpeg_bytes_to_png_bytes};
+use crate::renderer::image_resolver::{
+    detect_image_mime_type, grayscale_jpeg_bytes_to_png_bytes, upright_jpeg,
+};
 
 const MAX_SVG_FRAGMENT_BYTES: usize = 4 * 1024 * 1024;
 // 완결된 WMF/EMF/EPS 그림은 내장 래스터를 data URI로 포함한다.
@@ -673,6 +675,12 @@ pub(super) fn draw_image_bytes(
         // raster-specific dither cannot leak to a differently sized placement.
         let binary_png = binary_effect.and_then(|effect| binary_effect_png(encoded_bytes, effect));
         let encoded_bytes = binary_png.as_deref().unwrap_or(encoded_bytes);
+        // Skia의 지연 디코더는 JPEG를 EXIF 방향대로 돌린다. 한/글처럼 저장된 화소
+        // 배치로 그리도록 디코드·미리보기·축소가 모두 방향을 해제한 바이트를 쓴다.
+        let upright = (encoded_bytes.len() <= crate::model::bin_data::MAX_BIN_DATA_BYTES)
+            .then(|| upright_jpeg(encoded_bytes))
+            .flatten();
+        let encoded_bytes = upright.as_deref().unwrap_or(encoded_bytes);
         if sampling.strict_resource_failures
             && encoded_bytes.len() > crate::model::bin_data::MAX_BIN_DATA_BYTES
         {
