@@ -28,8 +28,19 @@ function rawSvgFragmentToDataUrl(
   return `data:image/svg+xml;base64,${utf8ToBase64(svg)}`;
 }
 
+// web_canvas::render_raw_svg가 조각을 감싸지 않고 그림만 꺼내 쓰는 경우다.
+// svg_fragment::try_parse_single_image_data_url과 같이 단일 <image/>만 해당한다.
+function isSingleDataImage(fragment: string): boolean {
+  const tag = fragment.trim();
+  return tag.startsWith('<image')
+    && tag.endsWith('/>')
+    && tag.indexOf('<', 1) === -1
+    && /[ \t\r\n](?:xlink:)?href="data:/.test(tag);
+}
+
 /**
- * 레이어 트리에서 벡터 rawSvg(내부 raster data URL이 없는) op을 수집한다.
+ * 레이어 트리에서 Canvas가 SVG로 감싸 그리는 rawSvg 조각을 수집한다.
+ * 내부 무늬 그림의 디코드가 끝나도 바깥 SVG는 아직 로드 중일 수 있다.
  *
  * `getPageLayerTree`의 bbox 계약은 `x/y/width/height`다. 구형
  * `getPageRenderTree` JSON의 `w/h`와 혼동하지 않는다.
@@ -40,7 +51,7 @@ export function collectVectorRawSvgDataUrls(node: unknown, out: string[]): void 
   if (
     record.type === 'rawSvg'
     && typeof record.svg === 'string'
-    && !record.svg.includes('data:image/')
+    && !isSingleDataImage(record.svg)
   ) {
     const bbox = record.bbox as
       | { x?: unknown; y?: unknown; width?: unknown; height?: unknown }
