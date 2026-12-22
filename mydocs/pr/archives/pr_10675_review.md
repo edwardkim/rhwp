@@ -3,7 +3,7 @@
 - 원 PR [#10675](https://github.com/edwardkim/rhwp/pull/10675), 기여자 `planet6897`
 - 원 head `447e93ec2799599cb0adae4f5917ec33140860c1`, 통합 기준 `d62f4a30a45eb3a36263fe81c2942aa5f441260a`
 - 통합 코드 head `d4e71f050f` (원 커밋 네 개를 순차 체리픽, 충돌 없음)
-- 판정: 코드·시각·실제 저장 검토 승인. 최종 로컬 게이트 결과는 통합 PR 제출 전 추가 기록한다.
+- 판정: **승인** (원 PR의 코드 그대로 통합).
 
 ## 변경 및 검토
 
@@ -31,6 +31,10 @@ WASM Visual Sweep에서는 설치된 원본 글꼴 중 해당 문서의 공급 �
 대조군 17443009의 `layout-anomaly --overflow-tolerance 2 --json`은 기준·후보 결과가 바이트 단위로 동일했다. 1쪽 기존 표 상자 넘침 4.76px 한 건, 다른 겹침·문자 겹침·off-canvas 0건이다. 신규 입력의 기존 결과를 기록한 baseline 한 줄만 추가됐으며 기존 문서 기준은 유지된다. [실제 기하 검사](../assets/issues-oldest-batch23-20261223/pr10675/17443009-anomaly-2px.json) 및 한컴 독립 출력 [후보 1쪽](../assets/issues-oldest-batch23-20261223/pr10675/17443009-candidate-native-001.png)을 확인했다.
 
 정본 24종·2,632쪽의 입력 SHA-256과 CFB 스트림을 대조했다. [영향 경계 확인](../assets/issues-oldest-batch23-20261223/pr10675/protected-viewtext-audit.json)에서 일반 ViewText 선택이 가능한 문서는 0종이다. 사양서 `spec13`은 배포용 플래그가 켜져 기존 분기를 사용하며, 기준·후보 모두 71쪽이고 69개 SVG 바이트가 동일하다. SVG를 생략한 2·4쪽의 Native PNG도 픽셀 단위로 동일하다. [SVG 대조](../assets/issues-oldest-batch23-20261223/pr10675/spec13-svg-equality.json), [PNG 대조](../assets/issues-oldest-batch23-20261223/pr10675/spec13-blank-png-equality.json). 다른 보호 입력은 ViewText가 없거나 HWP5 일반 스트림 선택과 무관한 형식이며 이전 #10673의 Native/fresh WASM 5,264쪽 증적을 유지한다.
+
+## 최종 사전 검증
+
+원 PR exact head CI 성공 32개·생략 7개. 새 devel에 #10672 product 변경이 있으므로 통합 code head에서 최소 글꼴 사전 검사, 집중 29건, 전체 nextest 15,904 PASS/43 SKIP/0 FAIL, fmt·Native/WASM/workspace Clippy·workspace build·suite manifest·doc test를 모두 실제 확인했다. 새 HWP 5건을 보안 검사 환경에 지정했다. [로컬 결과](../assets/issues-oldest-batch23-20261223/pr10675/local-validation.json) 및 [원 PR CI](../assets/issues-oldest-batch23-20261223/pr10675/original-ci.json).
 
 ## Merge 후 contributor PR comment 계획
 

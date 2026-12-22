@@ -1,0 +1,70 @@
+{
+  "base": "d62f4a30a45eb3a36263fe81c2942aa5f441260a",
+  "source_original": "447e93ec2799599cb0adae4f5917ec33140860c1",
+  "product_head": "d4e71f050f9dc1e4b775e0fffd71cfe703d633cb",
+  "original_ci": {
+    "success": 32,
+    "skip": 7
+  },
+  "base_native_sha256": "472863dda239b01b9e65e9386b1c398591871fec931d00d21606f8b34cb2835f",
+  "base_wasm_sha256": "355df3e67e330f0310f1bb089c03994b47d8075fff7bf65244e4815f839f8e46",
+  "candidate_native_sha256": "649e1f1dfc8303276d14efcca28d163db2e786b1e775099139376e73a1121329",
+  "candidate_wasm_sha256": "a41f5aeef9cc96c039bfa3f8767a335d822c809affaad573e53f848d7c86f016",
+  "fresh_wasm_mode": "local --no-opt",
+  "minimal_font_preflight": {
+    "pass": 1,
+    "coretext_entries": 232,
+    "private_paths_visible": 0
+  },
+  "focused": {
+    "passed": 29,
+    "failed": 0,
+    "included_security_sweep_samples": 5
+  },
+  "full_nextest": {
+    "passed": 15904,
+    "failed": 0,
+    "skipped": 43,
+    "test_seconds": 367.338
+  },
+  "doc_test": {
+    "passed": 8,
+    "ignored": 3,
+    "failed": 0
+  },
+  "native_edit_save": {
+    "passed": 20,
+    "failed": 0
+  },
+  "wasm_edit_save": {
+    "passed": 20,
+    "failed": 0
+  },
+  "gates": {
+    "native-skia-build": 0,
+    "fresh-wasm": 0,
+    "wasm-edit-save": 0,
+    "candidate-wasm-driver": 0,
+    "suite-prepare": 0,
+    "minimal-font-preflight": 0,
+    "focused": 0,
+    "full-nextest": 0,
+    "fmt": 0,
+    "native-clippy": 0,
+    "wasm-clippy": 0,
+    "workspace-build": 0,
+    "workspace-clippy": 0,
+    "suite-policy": 0,
+    "doc-test": 0,
+    "gates-driver": 0
+  },
+  "protected": {
+    "registered_documents": 24,
+    "pages_per_backend": 2632,
+    "eligible_plain_ViewText_documents": 0,
+    "spec13_document_pages": 71,
+    "spec13_identical_svg": 69,
+    "spec13_identical_png": 2,
+    "reuse": "mydocs/pr/assets/issues-oldest-batch21-20261223/protected-validation.json"
+  }
+}
