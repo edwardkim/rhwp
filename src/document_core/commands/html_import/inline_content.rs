@@ -358,14 +358,13 @@ impl DocumentCore {
             let lh = lh.trim();
             if lh.ends_with('%') {
                 if let Ok(pct) = lh.trim_end_matches('%').parse::<i32>() {
-                    ps.line_spacing = pct;
-                    ps.line_spacing_type = LineSpacingType::Percent;
+                    ps.set_line_spacing(pct, LineSpacingType::Percent);
                 }
             } else if lh.ends_with("px") {
                 if let Ok(px) = lh.trim_end_matches("px").parse::<f64>() {
                     // px → HWPUNIT (1px ≈ 75 HWPUNIT at 96dpi)
-                    ps.line_spacing = (px * 7200.0 / 25.4 / (self.dpi / 25.4)).round() as i32;
-                    ps.line_spacing_type = LineSpacingType::Fixed;
+                    let value = (px * 7200.0 / 25.4 / (self.dpi / 25.4)).round() as i32;
+                    ps.set_line_spacing(value, LineSpacingType::Fixed);
                 }
             }
         }
