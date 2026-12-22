@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**머지 보류 — 검증 진행 중.** 공개 대조군 및 실제 원본의 검증은 통과했다. 최종 통합 후보의 보호문서 및 공통 회귀 검증을 완료한 뒤 판정을 갱신한다.
+**승인.** 검증 코드 `7760c34c69`, 패스스루 검사 분류 보완 `b9b0e156b2`의 통합 후보에서 적용 범위의 시각·기능 검증과 공통 회귀를 완료했다. 통합 PR의 정확한 원격 head CI를 확인한 뒤 병합한다.
 
 ## 접수 정보
 
@@ -29,6 +29,10 @@ Studio 실제 브라우저에서 자동과 Canvas2D의 첫 화면을 확인했�
 코드 `7760c34c69`의 Native 99.02%, fresh WASM 99.05%로 초기 후보의 공개 1쪽과 같다. 비공개 실제 원본은 두 경로 모두 소수 둘째 자리 표시값 100.00%를 재확인했다. 공개 출력은 원 PR의 99.02% / 98.97%를 유지 또는 개선했다. [공개 페이지별 대조](../assets/issues-oldest-batch19-20261222/10653/final-page-comparison.tsv) · [공개 출력 해시](../assets/issues-oldest-batch19-20261222/10653/final-comparison-receipt.json).
 
 조판 원칙 검토는 EMF 비트맵 연산의 명시적 ROP와 저장된 문자 위치에 근거하는 변경으로 확인했으며, 일반 문서의 다른 글꼴을 강제하지 않는다.
+
+## 통합 순서 및 공통 검증
+
+체리픽 SHA `f4f2a94419`, `2e3fcf37ba`, `44abb14bfd`, `a55d4d6822`, `3deca9b870`, `ca7047dc0c`. 원 기여 코드의 별도 메인터너 보정은 없었다. 공통 보호 문서 24종×2,632쪽씩 Native·fresh WASM에서 정본 하락 0쪽, 최저 98.81%·98.82%였다. [쪽별 대조](../assets/issues-oldest-batch19-20261222/protected-pages.tsv) · [전체 회귀 및 분류 재검증](../assets/issues-oldest-batch19-20261222/full-nextest-receipt.json).
 
 ## Merge 후 contributor PR comment 계획
 

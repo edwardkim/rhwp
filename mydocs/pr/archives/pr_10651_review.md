@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**머지 보류 — 검증 진행 중.** 독립 Print의 변경 대상은 모두 98% 이상이다. 통합 후보의 나머지 변동을 반영한 최종 전쪽 검증과 공통 회귀를 완료한 뒤 판정을 갱신한다.
+**승인.** 검증 코드 `7760c34c69`, 패스스루 검사 분류 보완 `b9b0e156b2`의 통합 후보에서 적용 범위의 시각·기능 검증과 공통 회귀를 완료했다. 통합 PR의 정확한 원격 head CI를 확인한 뒤 병합한다.
 
 ## 접수 정보
 
@@ -32,6 +32,10 @@
 코드 `7760c34c69`의 Native 및 새 WASM에서 초기 검증 5개 대조군의 12쪽씩 전부 재출력했다. 페이지별 표시값 하락 0쪽, 최저 99.06%. 실제 삽입본과 scaffold 기준 1쪽은 각각 Native 99.06443%, WASM 99.06298%로 초기 후보와 동일했다. 원 PR의 99.07%와의 차이는 같은 Mac의 devel에서도 동일한 점수와 PNG로 확인한 환경 차이다. [전쪽 비교](../assets/issues-oldest-batch19-20261222/10651/final-page-comparison.tsv) · [페이지별 출력 해시](../assets/issues-oldest-batch19-20261222/10651/final-comparison-receipt.json).
 
 조판 원칙은 편집 시 저장기 공통 속성과 실제 쪽의 사용 영역을 판단 근거로 삼는 범위에서 충족한다. 표본 삽입 후 다시 열 때 당직일지, 아이돌 굿즈, 입법 요약의 추가 쪽 문제는 원 PR 본문에도 남은 범위로 명시되어 있으므로 전체 표 삽입 유형이 해결됐다고 확대하지 않는다.
+
+## 통합 순서 및 공통 검증
+
+체리픽 SHA `a4931d3968`, `9ff1d95cfa`, `f7cd17b0f6`, `2c3ca35bf9`. 보완 독립 Print 증거 `fd0c6b1522`. 원 기여 코드의 별도 메인터너 보정은 없었다. 공통 보호 문서 24종×2,632쪽씩 Native·fresh WASM에서 정본 하락 0쪽, 최저 98.81%·98.82%였다. [쪽별 대조](../assets/issues-oldest-batch19-20261222/protected-pages.tsv) · [전체 회귀 및 분류 재검증](../assets/issues-oldest-batch19-20261222/full-nextest-receipt.json).
 
 ## Merge 후 contributor PR comment 계획
 
