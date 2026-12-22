@@ -811,9 +811,11 @@ impl PathExtractor {
                 // Line width lives in user space, not text space (9.3.6).
                 // An anisotropic CTM needs an affine stroke, not an averaged width.
                 // The editable consumer stores widths in 1/1000 pt. Orthogonal
-                // axes that quantize to the very same width are representable
-                // without adding a document-specific scale tolerance (printer
-                // CTMs can carry independently rounded X/Y device resolutions).
+                // axes no further apart than that one stored unit are
+                // representable without adding a document-specific scale
+                // tolerance (printer CTMs can carry independently rounded X/Y
+                // device resolutions). Compare the distance, not the rounded
+                // values: 0.28065 and 0.28049 straddle a rounding boundary.
                 let width_x = state.line_width * scale2.sqrt();
                 let width_y = state.line_width * (m.c * m.c + m.d * m.d).sqrt();
                 if !scale2.is_finite()
@@ -821,8 +823,7 @@ impl PathExtractor {
                     || m.c * m.c + m.d * m.d <= 0.0
                     || (m.a * m.c + m.b * m.d).abs() > scale2 * 1e-6
                     || !width_y.is_finite()
-                    || (f64::from(width_x) * 1000.0).round()
-                        != (f64::from(width_y) * 1000.0).round()
+                    || (f64::from(width_x) - f64::from(width_y)).abs() * 1000.0 > 1.0
                     || !state.line_width.is_finite()
                     || state.line_width < 0.0
                     || !state.miter_limit.is_finite()
