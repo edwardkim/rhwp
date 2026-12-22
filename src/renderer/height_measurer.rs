@@ -3627,7 +3627,7 @@ impl HeightMeasurer {
         let mut reach = 0.0_f64;
         if depth < Self::MAX_NESTED_DEPTH {
             for (index, para) in cell.paragraphs.iter().enumerate() {
-                for control in &para.controls {
+                for (control_index, control) in para.controls.iter().enumerate() {
                     let Control::Table(child) = control else {
                         continue;
                     };
@@ -3652,6 +3652,8 @@ impl HeightMeasurer {
                         i32::from(child.outer_margin_top) + i32::from(child.outer_margin_bottom);
                     if let Some(frame) =
                         crate::renderer::float_placement::nested_overlay_outer_frame(
+                            para,
+                            control_index,
                             child,
                             origin,
                             body.total_height + hwpunit_to_px(margins, self.dpi),

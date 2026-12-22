@@ -1,0 +1,21 @@
+{
+  "source_sha": "d62de3650feb17665c3a0b93ce4d9656017f2ee5",
+  "macos_build": "release-test + native-skia compiled",
+  "macos_runtime": {
+    "result": "blocked by dyld",
+    "error": "mis-aligned LINKEDIT string pool",
+    "macos": "27.3 (26C62)",
+    "lc_symtab_stroff": 55640828,
+    "stroff_mod8": 4,
+    "strip_retry": "same error"
+  },
+  "ubuntu_ted": {
+    "source_sha": "d62de3650feb17665c3a0b93ce4d9656017f2ee5",
+    "arch": "x86_64",
+    "build": "release-test native-skia FFI",
+    "isolation": "bwrap: repository opensource fonts only, hidden host additional fonts",
+    "api_test": "bindings/Native/tests/native_zero_size_caret_contract.py",
+    "exit": 0,
+    "observed_log": "NATIVE_ZERO_SIZE_CARET_PASS"
+  }
+}

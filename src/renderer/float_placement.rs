@@ -10948,6 +10948,8 @@ pub(crate) fn stored_overlay_guide_owns_flow(paragraphs: &[Paragraph], index: us
 /// and the supplied height already contains both outer margins. Measurement and
 /// painting consume this same outer frame, independently of cursor advance.
 pub(crate) fn nested_overlay_outer_frame(
+    para: &Paragraph,
+    control_index: usize,
     table: &Table,
     paragraph_origin: f64,
     outer_height: f64,
@@ -10961,8 +10963,52 @@ pub(crate) fn nested_overlay_outer_frame(
     {
         return None;
     }
-    let top = paragraph_origin + hwpunit_to_px(nested_overlay_vertical_offset_hu(table), dpi);
+    let anchor_offset = stored_in_front_table_anchor_offset(para, control_index, table);
+    let top = paragraph_origin
+        + hwpunit_to_px(
+            anchor_offset.saturating_add(nested_overlay_vertical_offset_hu(table)),
+            dpi,
+        );
     Some(top..top + outer_height)
+}
+
+/// A saved foreground table following a trailing blank reservation belongs to
+/// that control's last stored line. The offset is relative to the line, so it
+/// does not move the preceding text or add a separate flow band (#8179).
+fn stored_in_front_table_anchor_offset(
+    para: &Paragraph,
+    control_index: usize,
+    table: &Table,
+) -> i32 {
+    let common = &table.common;
+    if common.text_wrap != TextWrap::InFrontOfText
+        || common.horz_rel_to != HorzRelTo::Para
+        || common.horz_align != HorzAlign::Left
+        || !common.flow_with_text
+        || common.allow_overlap
+        || signed_hwpunit(common.vertical_offset) > 0
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !para.text.ends_with(' ')
+        || para.line_segs.len() < 2
+        || para
+            .line_segs
+            .iter()
+            .any(|seg| seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return 0;
+    }
+    let last_index = para.line_segs.len() - 1;
+    if crate::renderer::layout::control_line_seg_index(para, control_index) != Some(last_index)
+        || para.control_text_positions().get(control_index).copied()
+            != Some(para.text.chars().count())
+    {
+        return 0;
+    }
+    para.line_segs[last_index]
+        .vertical_pos
+        .saturating_sub(para.line_segs[0].vertical_pos)
+        .max(0)
 }
 
 /// 칸 안 문단 기준 글 앞/뒤 표의 세로 오프셋. '쪽 영역 안으로 제한'(`flow_with_text`)이
@@ -11192,8 +11238,22 @@ pub(crate) fn nested_group_occupied_height(
             continue;
         }
         if nested_table_is_overlay(table) {
-            let bottom = nested_overlay_outer_frame(table, -stored_line_lead, heights[ci], dpi)
-                .map_or(heights[ci], |frame| frame.end);
+            // The callers of the group measurement already add the stored
+            // line's offset. Keep the overlay extent relative to that line.
+            let group_anchor = if group.line == para.line_segs.len().checked_sub(1) {
+                hwpunit_to_px(stored_in_front_table_anchor_offset(para, ci, table), dpi)
+            } else {
+                0.0
+            };
+            let bottom = nested_overlay_outer_frame(
+                para,
+                ci,
+                table,
+                -stored_line_lead - group_anchor,
+                heights[ci],
+                dpi,
+            )
+            .map_or(heights[ci], |frame| frame.end);
             overlay_height = overlay_height.max(bottom);
         } else if nested_table_is_page_overlay(table) {
             continue;

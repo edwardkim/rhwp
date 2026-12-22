@@ -816,11 +816,16 @@ fn focused_cursor_geometry_json_suffix(
 ) -> String {
     // absolute origin은 검증된 cached TextLine patch와 한 revision으로 묶일 때만 권위가
     // 있다. patch 실패 뒤 geometry만 내보내면 stale page-tree 기준 caret가 게시된다.
-    let (Some(_), Some(delta_x)) = (focused_page_tree_patch, delta_x) else {
+    let (Some(patch), Some(delta_x)) = (focused_page_tree_patch, delta_x) else {
         return String::new();
     };
+    let start = patch
+        .start_rect_json
+        .as_deref()
+        .map(|rect| format!(",\"startRect\":{rect}"))
+        .unwrap_or_default();
     format!(
-        ",\"focusedCursorGeometry\":{{\"baseRevision\":{},\"revision\":{},\"sourceCharOffset\":{},\"targetCharOffset\":{},\"deltaX\":{}}}",
+        ",\"focusedCursorGeometry\":{{\"baseRevision\":{},\"revision\":{},\"sourceCharOffset\":{},\"targetCharOffset\":{},\"deltaX\":{}{start}}}",
         base_revision, revision, source_char_offset, target_char_offset, delta_x
     )
 }
@@ -3033,6 +3038,8 @@ impl DocumentCore {
                     geometry.line_start,
                     old_text_len,
                     new_text_len,
+                    // 조합 교체 시 source는 직전 끝이다. 실제 입력 위치만 시작점으로 보낸다.
+                    (new_chars_count > 0 && inserted_at == char_offset).then_some(inserted_at),
                 )
             })
         } else {
@@ -3401,6 +3408,7 @@ impl DocumentCore {
                     geometry.line_start,
                     old_text_len,
                     new_text_len,
+                    None,
                 )
             })
         } else {
@@ -8057,6 +8065,7 @@ mod tests {
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {
         let patch = FocusedPageTreePatch {
             page_index: 0,
+            start_rect_json: None,
             dirty_rect: crate::renderer::render_tree::BoundingBox::new(0.0, 0.0, 1.0, 1.0),
         };
 

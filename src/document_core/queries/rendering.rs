@@ -63,10 +63,12 @@ fn layer_profile_bits(profile: RenderProfile) -> u16 {
     bits << 5
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 pub(crate) struct FocusedPageTreePatch {
     pub(crate) page_index: u32,
     pub(crate) dirty_rect: BoundingBox,
+    /// 이 패치에서 실제로 삽입한 첫 글자의 평면 셀 조회 결과.
+    pub(crate) start_rect_json: Option<String>,
 }
 
 fn focused_partial_repaint_alignment_is_safe(
@@ -106,6 +108,7 @@ fn focused_partial_repaint_style_is_safe(style: &TextStyle) -> bool {
 #[derive(Clone)]
 struct CachedFocusedTailLine {
     page_index: usize,
+    cell_bbox: Option<BoundingBox>,
     line_node_id: u32,
     line_bbox: BoundingBox,
     run_x: f64,
@@ -137,6 +140,7 @@ fn focused_flat_cell_context_matches(
 #[allow(clippy::too_many_arguments)]
 fn collect_cached_focused_tail_lines(
     node: &RenderNode,
+    cell_bbox: Option<&BoundingBox>,
     page_index: usize,
     section_idx: usize,
     parent_para_idx: usize,
@@ -224,6 +228,7 @@ fn collect_cached_focused_tail_lines(
                     {
                         output.push(CachedFocusedTailLine {
                             page_index,
+                            cell_bbox: cell_bbox.copied(),
                             line_node_id: node.id,
                             line_bbox: node.bbox,
                             run_x: child.bbox.x,
@@ -243,9 +248,18 @@ fn collect_cached_focused_tail_lines(
         }
     }
 
+    // 이미 탐색하는 경로의 셀 경계를 함께 보존한다. 조합 시작점을 위해
+    // 패치한 뒤 쪽 트리를 처음부터 다시 순회하지 않는다.
+    let cell_bbox = match &node.node_type {
+        RenderNodeType::TableCell(cell) => {
+            (cell.model_cell_index == Some(cell_idx as u32)).then_some(&node.bbox)
+        }
+        _ => cell_bbox,
+    };
     for child in &node.children {
         collect_cached_focused_tail_lines(
             child,
+            cell_bbox,
             page_index,
             section_idx,
             parent_para_idx,
@@ -8994,6 +9008,7 @@ impl DocumentCore {
         line_start: usize,
         old_text_len: usize,
         new_text_len: usize,
+        insertion_start: Option<usize>,
     ) -> Option<FocusedPageTreePatch> {
         // partial Canvas replay는 일반 화면 text만 대상으로 한다. 편집 표식/디버그
         // overlay는 bbox 밖에 별도 glyph를 그릴 수 있으므로 기존 full repaint를 유지한다.
@@ -9081,6 +9096,7 @@ impl DocumentCore {
             for (page_index, tree) in cache.iter() {
                 collect_cached_focused_tail_lines(
                     &tree.root,
+                    None,
                     page_index,
                     section_idx,
                     parent_para_idx,
@@ -9204,7 +9220,7 @@ impl DocumentCore {
             return None;
         }
 
-        let print_fill_changed =
+        let (print_fill_changed, start_rect_json) =
             self.page_tree_cache
                 .borrow_mut()
                 .edit(template.page_index, |tree| {
@@ -9226,13 +9242,27 @@ impl DocumentCore {
                         LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat);
                     let before = descendants_bytes(line_node);
                     line_node.children = replacement_nodes;
+                    // 두 줄의 경계는 앞줄 끝과 다음 줄 시작이 같은 offset이다.
+                    // 기존 조회와 줄 affinity 보정이 두 줄을 보고 결정하게 둔다.
+                    let start_rect = insertion_start
+                        .filter(|&offset| line_index == 0 || offset > line_start)
+                        .and_then(|offset| {
+                            super::cursor_rect::focused_cell_start_rect_json(
+                                line_node,
+                                template.cell_bbox?,
+                                section_idx,
+                                &template.cell_context,
+                                offset,
+                                template.page_index as u32,
+                            )
+                        });
                     let after = descendants_bytes(line_node);
                     let changed = had_fill
                         != LayerBuilder::node_has_print_solid_fill(
                             line_node,
                             self.hangul2024_compat,
                         );
-                    Some((changed, before, after))
+                    Some(((changed, start_rect), before, after))
                 })?;
 
         self.page_generations
@@ -9245,6 +9275,7 @@ impl DocumentCore {
         self.header_footer_preview_tree_cache.borrow_mut().take();
         Some(FocusedPageTreePatch {
             page_index: template.page_index as u32,
+            start_rect_json,
             dirty_rect: BoundingBox::new(
                 template.line_bbox.x - FOCUSED_PAGE_REPAINT_PAD,
                 template.line_bbox.y - FOCUSED_PAGE_REPAINT_PAD,

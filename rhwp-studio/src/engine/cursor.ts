@@ -56,6 +56,8 @@ export class CursorState {
   private focusedGeometryRevision: number | null = null;
   /** mutation 직후 다음 moveTo 한 번에만 소비하는 focused geometry transition. */
   private preparedFocusedGeometry: FocusedCellCursorGeometry | null = null;
+  /** 패치된 줄에서 확인한 조합 시작점. 이동이 승인된 revision에서만 유효하다. */
+  private focusedCompositionStart: { anchor: DocumentPosition; rect: CursorRect; revision: number } | null = null;
 
   /** 수직 이동 시 원래 X 좌표를 기억 (§6.4.4 preferred X) */
   private preferredX: number | null = null;
@@ -562,7 +564,10 @@ export class CursorState {
    * 준비가 실패하면 mutation 뒤의 직전 rect는 더 이상 현재 문서의 exact geometry가
    * 아니므로 invalid로 두고, moveTo가 기존 WASM exact query로 복구하게 한다.
    */
-  prepareFocusedCellCursorGeometry(geometry: FocusedCellCursorGeometry): boolean {
+  prepareFocusedCellCursorGeometry(
+    geometry: FocusedCellCursorGeometry,
+    compositionAnchor: DocumentPosition | null = null,
+  ): boolean {
     this.preparedFocusedGeometry = null;
     const revisionMatches = this.focusedGeometryRevision === null
       || geometry.baseRevision === this.focusedGeometryRevision;
@@ -579,13 +584,36 @@ export class CursorState {
       this.invalidateFocusedCellCursorGeometry();
       return false;
     }
+    // 경로 조회로 얻은 this.rect는 run 상단을 가리킨다. 조합 글자는 평면 셀
+    // 조회처럼 기준선에 맞춰야 하므로 해당 편집에서 받은 시작점만 사용한다.
+    const start = geometry.start;
+    const cell = this.rect.cellBounds;
+    const bounds = start?.rect.cellBounds;
+    if (compositionAnchor && start && cell && bounds
+      && start.rect.cellOverflowed === false && start.rect.pageIndex === this.rect.pageIndex
+      && cell.x === bounds.x && cell.y === bounds.y && cell.w === bounds.w && cell.h === bounds.h
+      && CursorState.sameFocusedCellPosition(start.position, compositionAnchor)
+      && (CursorState.sameFocusedCellPosition(geometry.source, compositionAnchor)
+        || this.getFocusedCompositionStart(compositionAnchor))) {
+      this.focusedCompositionStart = { anchor: start.position, rect: start.rect, revision: geometry.revision };
+    } else {
+      this.focusedCompositionStart = null;
+    }
     this.preparedFocusedGeometry = geometry;
     return true;
+  }
+
+  getFocusedCompositionStart(anchor: DocumentPosition): CursorRect | null {
+    const start = this.focusedCompositionStart;
+    if (!start || !this.focusedGeometryValid || start.revision !== this.focusedGeometryRevision
+      || !CursorState.sameFocusedCellPosition(start.anchor, anchor)) return null;
+    return { ...start.rect };
   }
 
   /** pagination commit/flush 또는 geometry 없는 mutation 뒤 다음 이동을 exact query로 강제한다. */
   invalidateFocusedCellCursorGeometry(): void {
     this.preparedFocusedGeometry = null;
+    this.focusedCompositionStart = null;
     this.focusedGeometryValid = false;
     this.focusedGeometryRevision = null;
   }

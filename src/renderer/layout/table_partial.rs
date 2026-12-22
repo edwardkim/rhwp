@@ -5416,7 +5416,7 @@ cell_y + pad_top + match cell.vertical_align {
                                     // 첫 원본 유닛을 소유할 때만 앵커를 새로 연다.
                                     let overlay_frame = (owns_paragraph_entry && start_line == 0)
                                         .then(|| crate::renderer::float_placement::nested_overlay_outer_frame(
-                                            nested_table, para_y_before_lines, nested_h, self.dpi,
+                                            para, ctrl_idx, nested_table, para_y_before_lines, nested_h, self.dpi,
                                         ))
                                         .flatten();
                                     let nested_origin = if stored_nested_block_frame

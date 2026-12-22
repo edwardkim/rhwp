@@ -1,5 +1,5 @@
 //! 관계형·고정형: 글꼴 메트릭 coverage 집계의 수량·출처와 입력 불변성을 검사한다.
-//! 주석 갱신: 2026-10-31T23:52:21+09:00; 직전 파일 커밋: 2026-10-31T23:19:18+09:00 (d6b5b19b30e14d913d123651df75dbc01efc456c).
+//! 주석은 2026-12-22T11:26:27+09:00에 갱신했다. 직전 커밋은 ac284bc8972ae2a1d1860d5aac6842e3cd60aed0 (2026-12-04T00:18:51+09:00)이다.
 //! 합성 문서와 samples/task-001.hwp의 분석 API 계약이다. 출력 전후 동일성만 비교하며 시각 일치율을 판정하지 않는다.
 //! 근거: mydocs/tech/README.md 및 #4962 coverage 분석 API의 검사 본문.
 use rhwp::document_core::DocumentCore;
@@ -425,6 +425,21 @@ fn public_blank_derived_documents_reach_every_current_positive_category() {
             "A",
             "face-miss",
             "heuristicHalfwidth",
+            false,
+        ),
+        // 같은 반각 가운뎃점도 W2에서 메트릭 항목이 있으면 문자 결측, 없으면 글꼴 결측이다.
+        (
+            "MBatang",
+            "\u{FF65}",
+            "char-miss",
+            "heuristicHalfwidthForm",
+            false,
+        ),
+        (
+            "W3 Missing Face",
+            "\u{FF65}",
+            "face-miss",
+            "heuristicHalfwidthForm",
             false,
         ),
         (

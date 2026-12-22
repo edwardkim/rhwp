@@ -62,6 +62,7 @@
     "heuristicFallback": [
       "heuristicFullwidth",
       "heuristicHalfwidth",
+      "heuristicHalfwidthForm",
       "heuristicNarrow"
     ],
     "policyHeuristic": [

@@ -1,0 +1,1261 @@
+{
+  "validated_head": "f420386783b0f2c1ff1b5f5e7059f9764cd09521",
+  "wasm_sha256": "cea4863a7af8855b7b6af908952a8a41125d5dae96396a9bbbbee0e148cdc43e",
+  "old_product_source": "d62de3650feb17665c3a0b93ce4d9656017f2ee5",
+  "source_updates": [
+    {
+      "pr": 10667,
+      "old": "8fbb8aaf14fab313d6454d165918f974ef614115",
+      "new": "75acc8a79cc78f3a93e25bf450d39430761bb9f1",
+      "applied_commit": "771f21c3f02719be787d86d9d50f680133316fea"
+    },
+    {
+      "pr": 10668,
+      "old": "e81ab249c687be2b499dc2616367f742d5a20aa9",
+      "new": "71515d794cbc8ad9945fda79d0ec11a7ff4c5f4a",
+      "applied_commit": "7a782c79b68df8af5619cda318c381c3c8030b1d"
+    }
+  ],
+  "delta_files": [
+    "rhwp-studio/src/engine/input-handler.ts",
+    "rhwp-studio/tests/pending-char-shape.test.ts",
+    "rhwp-studio/tests/support/pending-char-shape-composition.runner.mjs",
+    "src/document_core/queries/cursor_rect.rs",
+    "src/document_core/queries/transformed_text.rs",
+    "tests/cases/issue_7785_hml_equation_print.rs"
+  ],
+  "static_rendering_reuse": {
+    "reason": "Changes confined to Studio IME edit state and caret query geometry; no layout, paint, input document, PDF, font environment or visual sweep changes.",
+    "original_protected_pages": 5264,
+    "issue8179_p14_wasm_pixel_identical": true,
+    "original_png_sha256": "e431c83edd31259bd5af4475fd5512ccf5ea102d9f8462a635e432ab7326201c",
+    "updated_png_sha256": "e431c83edd31259bd5af4475fd5512ccf5ea102d9f8462a635e432ab7326201c"
+  },
+  "macos": {
+    "studio_unit": {
+      "pass": 3036,
+      "skip": 2,
+      "fail": 0
+    },
+    "pending_char_shape_unit": {
+      "pass": 5,
+      "skip": 1,
+      "fail": 0
+    },
+    "typescript_exit": 0,
+    "fresh_wasm_exit": 0,
+    "ordinary_browser": [
+      {
+        "format": "hwp",
+        "observed": [
+          {
+            "text": "ㅎ",
+            "cached": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "exact": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "calls": 0
+          },
+          {
+            "text": "하",
+            "cached": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "exact": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "calls": 0
+          },
+          {
+            "text": "한",
+            "cached": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "exact": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "calls": 0
+          }
+        ],
+        "calls": 0,
+        "text": "가한",
+        "position": {
+          "sectionIndex": 0,
+          "paragraphIndex": 0,
+          "charOffset": 2,
+          "parentParaIndex": 0,
+          "controlIndex": 2,
+          "cellIndex": 0,
+          "cellParaIndex": 0,
+          "cellPath": [
+            {
+              "controlIndex": 2,
+              "cellIndex": 0,
+              "cellParaIndex": 0
+            }
+          ]
+        }
+      },
+      {
+        "format": "hwpx",
+        "observed": [
+          {
+            "text": "ㅎ",
+            "cached": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "exact": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "calls": 0
+          },
+          {
+            "text": "하",
+            "cached": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "exact": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "calls": 0
+          },
+          {
+            "text": "한",
+            "cached": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "exact": {
+              "pageIndex": 0,
+              "x": 136.9,
+              "y": 138.6,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 17.1
+              },
+              "cellOverflowed": false
+            },
+            "calls": 0
+          }
+        ],
+        "calls": 0,
+        "text": "가한",
+        "position": {
+          "sectionIndex": 0,
+          "paragraphIndex": 0,
+          "charOffset": 2,
+          "parentParaIndex": 0,
+          "controlIndex": 2,
+          "cellIndex": 0,
+          "cellParaIndex": 0,
+          "cellPath": [
+            {
+              "controlIndex": 2,
+              "cellIndex": 0,
+              "cellParaIndex": 0
+            }
+          ]
+        }
+      }
+    ],
+    "pending_large_format_browser": [
+      {
+        "format": "hwp",
+        "initial": "",
+        "startHeight": 13.3,
+        "observed": [
+          {
+            "text": "ㅎ",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 124,
+                "y": 139.3,
+                "height": 26.7,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.80000000000001
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 124,
+              "y": 139.3,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "하",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 124,
+                "y": 139.3,
+                "height": 26.7,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.80000000000001
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 124,
+              "y": 139.3,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "한",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 124,
+                "y": 139.3,
+                "height": 26.7,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.80000000000001
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 124,
+              "y": 139.3,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          }
+        ],
+        "finalText": "한"
+      },
+      {
+        "format": "hwp",
+        "initial": "가나",
+        "startHeight": 13.3,
+        "observed": [
+          {
+            "text": "ㅎ",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 149.9,
+                "y": 149.9,
+                "height": 13.3,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.799999999999983
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 149.9,
+              "y": 149.9,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "하",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 149.9,
+                "y": 149.9,
+                "height": 13.3,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.799999999999983
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 149.9,
+              "y": 149.9,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "한",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 149.9,
+                "y": 149.9,
+                "height": 13.3,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.799999999999983
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 149.9,
+              "y": 149.9,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          }
+        ],
+        "finalText": "가나한"
+      },
+      {
+        "format": "hwpx",
+        "initial": "",
+        "startHeight": 13.3,
+        "observed": [
+          {
+            "text": "ㅎ",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 124,
+                "y": 139.3,
+                "height": 26.7,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.80000000000001
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 124,
+              "y": 139.3,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "하",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 124,
+                "y": 139.3,
+                "height": 26.7,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.80000000000001
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 124,
+              "y": 139.3,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "한",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 124,
+                "y": 139.3,
+                "height": 26.7,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.80000000000001
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 124,
+              "y": 139.3,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 149.8,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          }
+        ],
+        "finalText": "한"
+      },
+      {
+        "format": "hwpx",
+        "initial": "가나",
+        "startHeight": 13.3,
+        "observed": [
+          {
+            "text": "ㅎ",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 149.9,
+                "y": 149.9,
+                "height": 13.3,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.799999999999983
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 149.9,
+              "y": 149.9,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "하",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 149.9,
+                "y": 149.9,
+                "height": 13.3,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.799999999999983
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 149.9,
+              "y": 149.9,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          },
+          {
+            "text": "한",
+            "shown": {
+              "start": {
+                "pageIndex": 0,
+                "x": 149.9,
+                "y": 149.9,
+                "height": 13.3,
+                "cellBounds": {
+                  "x": 117.2,
+                  "y": 136,
+                  "w": 559.4,
+                  "h": 30.4
+                },
+                "cellOverflowed": false
+              },
+              "width": 25.799999999999983
+            },
+            "caret": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactStart": {
+              "pageIndex": 0,
+              "x": 149.9,
+              "y": 149.9,
+              "height": 13.3,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "exactEnd": {
+              "pageIndex": 0,
+              "x": 175.7,
+              "y": 137.9,
+              "height": 26.7,
+              "cellBounds": {
+                "x": 117.2,
+                "y": 136,
+                "w": 559.4,
+                "h": 30.4
+              },
+              "cellOverflowed": false
+            },
+            "invalidations": [
+              {
+                "event": "document-page-invalidated",
+                "payload": {
+                  "pageIndex": 0,
+                  "reason": "text-edit"
+                }
+              }
+            ]
+          }
+        ],
+        "finalText": "가나한"
+      }
+    ],
+    "initial_pending_browser_measurement": "The test initially compared the end caret to getCursorRectInCell instead of the path-near query used by CursorState.updateRect. Raw flat and path-near queries differ by 1.4px on the same layout; using the actual cursor query produced exact agreement, without changing product code.",
+    "gates": {
+      "fmt": 0,
+      "native-clippy": 0,
+      "wasm-clippy": 0,
+      "workspace-build": 0,
+      "workspace-clippy": 0,
+      "suite-policy": 0,
+      "doc-test": 0
+    },
+    "suite_policy_initial_result": "Generated harnesses were stale after rebase. --prepare then --check passed; no tracked files changed."
+  },
+  "ubuntu_focused": {
+    "host": "ubuntu-ted",
+    "head": "f420386783b0f2c1ff1b5f5e7059f9764cd09521",
+    "isolated_opensource_fonts": true,
+    "issue_7785_zero_size_text_outside_body": {
+      "passed": 1,
+      "failed": 0
+    },
+    "issue_8179_foreground_table_follows_last_stored_cell_line": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "ubuntu_full_nextest": {
+    "head": "f420386783b0f2c1ff1b5f5e7059f9764cd09521",
+    "host": "ubuntu-ted",
+    "profile": "release-test",
+    "command": "cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --no-fail-fast",
+    "isolation": "bwrap, repository opensource fonts only",
+    "passed": 15910,
+    "failed": 0,
+    "skipped": 43,
+    "slow": 39,
+    "elapsed_tests_seconds": 1415.363,
+    "build_seconds": 3145,
+    "exit": 0
+  },
+  "source_pr_heads_before_submit": [
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "NEUTRAL",
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 9
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 27
+        }
+      ],
+      "headRefOid": "503272251eebc16611602ed464b715f87c156735",
+      "number": 10666,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "NEUTRAL",
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 8
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 31
+        }
+      ],
+      "headRefOid": "75acc8a79cc78f3a93e25bf450d39430761bb9f1",
+      "number": 10667,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 8
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 30
+        }
+      ],
+      "headRefOid": "71515d794cbc8ad9945fda79d0ec11a7ff4c5f4a",
+      "number": 10668,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "NEUTRAL",
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 9
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 27
+        }
+      ],
+      "headRefOid": "ff535f21bfdca48488afafac42380bab74e088fd",
+      "number": 10669,
+      "state": "OPEN"
+    },
+    {
+      "checks": [
+        {
+          "conclusion": null,
+          "n": 1
+        },
+        {
+          "conclusion": "SKIPPED",
+          "n": 7
+        },
+        {
+          "conclusion": "SUCCESS",
+          "n": 31
+        }
+      ],
+      "headRefOid": "c593a8229d81ebedb1b2337d0ec9fe3e213515d7",
+      "number": 10670,
+      "state": "OPEN"
+    }
+  ]
+}

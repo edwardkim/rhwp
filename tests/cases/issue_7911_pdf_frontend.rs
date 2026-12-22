@@ -8,20 +8,25 @@
 #![cfg(feature = "pdf-import")]
 
 use rhwp::model::{control::Control, provenance::SourceFormat};
-use rhwp::parser::pdf::{parse_pdf_with_options, PdfImportOptions};
+use rhwp::parser::pdf::{parse_pdf_with_options, PdfImportLayout, PdfImportOptions};
 use std::collections::BTreeSet;
 
 fn pdf(pages: &[(&str, &str)]) -> Vec<u8> {
+    pdf_with_widths(pages.iter().map(|&(text, font)| (text, font, 200)))
+}
+
+fn pdf_with_widths<'a>(pages: impl IntoIterator<Item = (&'a str, &'a str, u32)>) -> Vec<u8> {
     let mut objects = vec![
         "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
         String::new(),
     ];
     let mut kids = Vec::new();
-    for (text, font) in pages {
+    for (text, font, width) in pages {
         let page = objects.len() + 1;
         kids.push(format!("{page} 0 R"));
+        let text = text.replace('\n', ") Tj 0 -16 Td (");
         let content = format!("BT /F1 12 Tf 30 140 Td ({text}) Tj ET");
-        objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 {} 0 R >> >> /Contents {} 0 R >>", page + 2, page + 1));
+        objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} 200] /Resources << /Font << /F1 {} 0 R >> >> /Contents {} 0 R >>", page + 2, page + 1));
         objects.push(format!(
             "<< /Length {} >>\nstream\n{}\nendstream",
             content.len(),
@@ -33,7 +38,7 @@ fn pdf(pages: &[(&str, &str)]) -> Vec<u8> {
     }
     objects[1] = format!(
         "<< /Type /Pages /Count {} /Kids [{}] >>",
-        pages.len(),
+        kids.len(),
         kids.join(" ")
     );
     encode_pdf(&objects)
@@ -260,6 +265,41 @@ fn all_pages_share_valid_style_pools_and_unique_instance_ids() {
 }
 
 #[test]
+fn editable_import_keeps_positioned_pages_when_only_running_headers_remain() {
+    // Each page has one short line in the same band. Together they are
+    // running headers, but a single selected page has a body paragraph.
+    let source = pdf(&[("FIRST", "Helvetica"), ("SECOND", "Helvetica")]);
+    let options = PdfImportOptions {
+        layout: PdfImportLayout::Editable,
+        ..PdfImportOptions::default()
+    };
+    let imported = parse_pdf_with_options(&source, &options).unwrap();
+    assert_eq!(texts(&imported.document), ["FIRST", "SECOND"]);
+    assert_eq!(
+        imported
+            .metadata
+            .pages
+            .iter()
+            .map(|page| (page.source_page, page.output_section))
+            .collect::<Vec<_>>(),
+        [(0, 0), (1, 1)]
+    );
+
+    let selected = parse_pdf_with_options(
+        &source,
+        &PdfImportOptions {
+            source_pages: Some(vec![0]),
+            ..options
+        },
+    )
+    .unwrap();
+    assert!(selected.document.sections[0]
+        .paragraphs
+        .iter()
+        .any(|paragraph| paragraph.text == "FIRST"));
+}
+
+#[test]
 fn selection_is_explicit_and_keeps_source_page_mapping() {
     let source = pdf(&[("FIRST", "Helvetica"), ("SECOND", "Courier")]);
     let imported = parse_pdf_with_options(
@@ -286,6 +326,38 @@ fn selection_is_explicit_and_keeps_source_page_mapping() {
         .unwrap();
         assert_eq!(error.code, "PDF_PAGE_SELECTION");
     }
+}
+
+#[test]
+fn editable_import_maps_mixed_paper_sizes_across_positioned_pages() {
+    // The first two selected pages share one flow section. A blank page of
+    // another size keeps its own section, followed by a new flow section.
+    let source = pdf_with_widths([
+        ("SKIP", "Helvetica", 200),
+        ("AAA\nBBB\nCCC", "Helvetica", 200),
+        ("DDD\nEEE\nFFF", "Helvetica", 200),
+        ("", "Helvetica", 240),
+        ("LAST", "Helvetica", 280),
+    ]);
+    let imported = parse_pdf_with_options(
+        &source,
+        &PdfImportOptions {
+            layout: rhwp::parser::pdf::PdfImportLayout::Editable,
+            source_pages: Some(vec![1, 2, 3, 4]),
+            ..PdfImportOptions::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(imported.document.sections.len(), 3);
+    assert_eq!(
+        imported
+            .metadata
+            .pages
+            .iter()
+            .map(|page| (page.source_page, page.output_section))
+            .collect::<Vec<_>>(),
+        [(1, 0), (2, 0), (3, 1), (4, 2)]
+    );
 }
 
 #[test]
