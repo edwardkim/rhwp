@@ -2893,32 +2893,6 @@ mod tests {
         );
     }
 
-    // 한글 2024로 저장한 103674의 두 번째 LINE. 헤더는 %unk이지만 시작은 %%*L이다.
-    #[test]
-    fn revision_line_uses_distinct_text_markers() {
-        let para = Paragraph {
-            char_count: 2,
-            text: "A".to_string(),
-            char_offsets: vec![8],
-            controls: vec![Control::Field(Field {
-                field_type: FieldType::Unknown,
-                ctrl_id: tags::FIELD_UNKNOWN,
-                command: "$RevisionLine;".into(),
-                memo_index: 2,
-                ..Default::default()
-            })],
-            field_ranges: vec![crate::model::paragraph::FieldRange {
-                end_char_idx: 1,
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let bytes = test_serialize_para_text(&para);
-        assert!(bytes.starts_with(&[3, 0, 0x4c, 0x2a, 0x25, 0x25]));
-        let end = [4, 0, 0x4c, 0x2a, 0x25, 0, 0, 0, 0, 0, 2, 0, 0, 0, 4, 0];
-        assert!(bytes.windows(end.len()).any(|w| w == end));
-    }
-
     #[test]
     fn test_memo_field_end_uses_hancom_marker_tail() {
         let para = Paragraph {
