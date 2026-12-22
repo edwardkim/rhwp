@@ -42,6 +42,33 @@ await runTest('한양 PUA와 첫가끝 혼용 본문의 찾기와 바꾸기', as
     await ctrl('KeyZ');
     assert.equal(await text(), original);
   };
+  // 글꼴 등록만으로는 Chrome이 실제로 입력란에 그린 글리프를 확인할 수 없다.
+  const cdp = await page.createCDPSession();
+  try {
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', {
+      nodeId: root.nodeId, selector: '.find-dialog-input',
+    });
+    assert.equal(nodeIds.length, 2);
+    for (const [index, field] of [find, replace].entries()) {
+      // 두 음절로 표시되는 U+E231도 입력값과 캐럿에서는 한 문자다.
+      const value = '\uF53A\uE231';
+      await fill(field, value);
+      const actual = await field.evaluate(async input => {
+        input.getBoundingClientRect();
+        await document.fonts.ready;
+        return [input.value, input.selectionStart, input.selectionEnd];
+      });
+      assert.deepEqual(actual, [value, 2, 2]);
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: nodeIds[index] });
+      assert.ok(fonts.some(f => f.isCustomFont && f.familyName === 'RHWP Find Old Hangul'
+        && f.glyphCount === 2), JSON.stringify(fonts));
+    }
+  } finally {
+    await cdp.detach();
+  }
   await fill(find, jamo);
   await next.click();
   assert.deepEqual(await selection(), [0, 2]);

@@ -41,6 +41,15 @@ fonttools ttLib.woff2 decompress \
 `head.checkSumAdjustment`를 제외한 실질 table과 glyph outline은 WOFF2 source와 동일하다. 이 OTF는 fixture와
 exact-source shaping 입력이며 제품 WASM에 자동 embedding하지 않는다.
 
+Studio의 찾기·바꾸기 입력란은 위 OTF에서 파생한 [RHWP Find Old Hangul](../../rhwp-studio/src/styles/RHWPFindOldHangul-Regular.woff2)을 쓴다.
+[한양 PUA 변환표](../../src/renderer/pua_oldhangul.rs)의 자모열을 HarfBuzz로 조형한 뒤
+각 PUA에 윤곽과 폭을 지정한다. 입력값을 바꾸지 않고 한 문자로 선택·복사할 수 있다.
+글꼴의 패밀리와 PostScript 이름을 바꾸고 원본 저작권 고지와 [OFL 전문](../../assets/fonts/SourceHanSerifK-OFL.txt)을 보존했다.
+
+재생성할 때만 Python 환경에 `fonttools==4.62.1`, `brotli==1.2.0`, `uharfbuzz==0.57.0`을 설치하고
+저장소 루트에서 `python3 scripts/build-find-old-hangul-font.py`를 실행한다.
+스크립트는 [입력란 CSS](../../rhwp-studio/src/styles/find-dialog.css)와 변환표의 문자 범위가 같은지 검사한다.
+
 `NotoSansKR-Regular.ttf`와 대응 WOFF2는 Google Fonts `ofl/notosanskr` variable source를
 `wght=400`으로 instance화한 뒤 `tools/subset_noto_sans_kr_regular.py`로 생성한다. 기존
 Regular cmap에 `U+2500-257F`, `U+25A0-25FF`를 더해 CanvasKit에서 `■`·`▪` 글머리와
