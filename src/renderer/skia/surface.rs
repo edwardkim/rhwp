@@ -111,7 +111,7 @@ impl SkiaLayerRenderer {
         // Keep resolution-dependent paints in the same device coordinates as
         // direct replay. The host clip remains on the destination canvas.
         recording.concat(&canvas.local_to_device_as_3x3());
-        self.render_page_to_canvas_strict(tree, host.raster_scale, false, || {
+        self.render_page_to_canvas_strict(canvas, tree, host.raster_scale, false, || {
             host.prepare(recording, None)
         })?;
         let picture = recorder
@@ -136,9 +136,13 @@ impl SkiaLayerRenderer {
         let host = HostPage::new(canvas, tree, options)?;
         let _restore = AutoCanvasRestore::guard(canvas, true);
         // Shared replay validates first, before the host transform, clip or clear.
-        self.render_page_to_canvas_strict(tree, host.raster_scale, tile_clip.is_some(), || {
-            host.prepare(canvas, tile_clip)
-        })
+        self.render_page_to_canvas_strict(
+            canvas,
+            tree,
+            host.raster_scale,
+            tile_clip.is_some(),
+            || host.prepare(canvas, tile_clip),
+        )
     }
 }
 

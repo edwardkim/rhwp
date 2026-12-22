@@ -496,10 +496,12 @@ struct PageReplayOutput {
     replay_time: Duration,
 }
 
-enum ReplayMode {
+enum ReplayMode<'a> {
     Raster,
-    Strict,
-    StrictTiles,
+    Strict {
+        destination: &'a Canvas,
+        cache_page_root: bool,
+    },
 }
 
 pub struct SkiaLayerRenderer {
@@ -1081,21 +1083,20 @@ impl SkiaLayerRenderer {
     /// caller's responsibility.
     pub(super) fn render_page_to_canvas_strict<'a>(
         &self,
+        destination: &Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
         cache_page_root: bool,
         prepare_canvas: impl FnOnce() -> &'a Canvas,
     ) -> LayerRenderResult<usize> {
-        let mode = if cache_page_root {
-            ReplayMode::StrictTiles
-        } else {
-            ReplayMode::Strict
-        };
         self.render_page_to_canvas_with_options(
             prepare_canvas,
             tree,
             fallback_raster_scale,
-            mode,
+            ReplayMode::Strict {
+                destination,
+                cache_page_root,
+            },
             None,
             None,
         )
@@ -1113,7 +1114,10 @@ impl SkiaLayerRenderer {
             || canvas,
             tree,
             fallback_raster_scale,
-            ReplayMode::Strict,
+            ReplayMode::Strict {
+                destination: canvas,
+                cache_page_root: false,
+            },
             None,
             pdf_headings,
         )
@@ -1144,7 +1148,7 @@ impl SkiaLayerRenderer {
         prepare_canvas: impl FnOnce() -> &'a Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
-        mode: ReplayMode,
+        mode: ReplayMode<'_>,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
         pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
     ) -> LayerRenderResult<PageReplayOutput> {
@@ -1182,11 +1186,20 @@ impl SkiaLayerRenderer {
             })?;
         // Host transforms, clipping and background fills follow successful preparation.
         let canvas = prepare_canvas();
+        // A PictureRecorder has an unknown color type, even when replay will
+        // land on a raster host. Keep stroke and clip policy tied to the host.
+        let (destination, cache_page_root) = match mode {
+            ReplayMode::Raster => (canvas, false),
+            ReplayMode::Strict {
+                destination,
+                cache_page_root,
+            } => (destination, cache_page_root),
+        };
         let mut cache_context = ReplayCacheContext::new(
             tree,
             fallback_raster_scale,
             strict_resource_failures,
-            tile_raster || canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
+            tile_raster || destination.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
             preparation,
         );
@@ -1230,7 +1243,7 @@ impl SkiaLayerRenderer {
                 fallback_raster_scale,
                 strict_resource_failures,
                 &cache_context,
-                matches!(mode, ReplayMode::StrictTiles),
+                cache_page_root,
             )?;
         }
         if pdf_headings.is_some() {
