@@ -57,6 +57,7 @@ use super::glyph_replay::{
 use super::image_cache::ImageResourceCache;
 use super::image_conv::{draw_image_bytes, draw_svg_fragment};
 use super::line_replay::{draw_line, floor_stroke_to_device};
+use super::placeholder_replay::draw_placeholder_shape;
 use super::text_replay::SkiaTextReplay;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1404,6 +1405,7 @@ impl SkiaLayerRenderer {
             floor_stroke_to_device(canvas, &mut paint, raster_target);
             paint
         };
+        // 그림 데이터가 없거나 SVG 자원을 그리지 못한 자리의 회색 상자.
         let draw_placeholder = |bbox: crate::renderer::render_tree::BoundingBox, label: &str| {
             if bbox.width <= 0.0 || bbox.height <= 0.0 {
                 return;
@@ -2709,7 +2711,34 @@ impl SkiaLayerRenderer {
                             self.draw_form_control(canvas, *bbox, form);
                         }
                         PaintOp::Placeholder { bbox, placeholder } => {
-                            draw_placeholder(*bbox, placeholder.label.as_str());
+                            // 면적이 없는 개체는 테두리·라벨도 남기지 않는다.
+                            if bbox.width > 0.0 && bbox.height > 0.0 {
+                                let drawing =
+                                    crate::renderer::placeholder_appearance::placeholder_drawing(
+                                        placeholder,
+                                        *bbox,
+                                    );
+                                for (shape, style) in &drawing.shapes {
+                                    let fill = shape_fill.paint(bbox, style, None);
+                                    let stroke = make_stroke_paint(style);
+                                    for paint in fill.iter().chain(&stroke) {
+                                        draw_placeholder_shape(canvas, shape, paint);
+                                    }
+                                }
+                                if let Some(label) = drawing.label {
+                                    let style = crate::renderer::TextStyle {
+                                        font_family: label.font_family.into(),
+                                        font_size: label.font_size,
+                                        color: label.color,
+                                        ..Default::default()
+                                    };
+                                    text_replay.draw_centered_label(
+                                        label.text,
+                                        label.center,
+                                        &style,
+                                    );
+                                }
+                            }
                         }
                         PaintOp::RawSvg { bbox, raw } => {
                             if !draw_svg_fragment(

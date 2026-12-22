@@ -27,6 +27,7 @@ mod line_replay;
 mod metafile_print;
 mod pdf_fonts;
 pub(crate) mod pdf_image;
+mod placeholder_replay;
 mod prepared_page;
 mod print_image_sampling;
 mod raster_encode;

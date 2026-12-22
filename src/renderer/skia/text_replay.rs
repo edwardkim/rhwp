@@ -21,6 +21,7 @@ use super::renderer::colorref_to_skia;
 use super::synthetic_typeface::{draw_synthetic_bold_paths, unemboldened_typeface};
 
 pub(super) mod fonts;
+mod label;
 mod lines;
 mod marks;
 mod monochrome;
