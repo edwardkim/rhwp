@@ -13,3 +13,7 @@ Mac FFI 빌드는 성공했으나 macOS 27.3 dyld가 Mach-O 심볼 문자열 풀
 [원 PR #10668](https://github.com/edwardkim/rhwp/pull/10668), seo-rii, 원 head `e81ab249c687be2b499dc2616367f742d5a20aa9`. 기준 devel `05615001a3d4bd24b3fab6f28410cd028850627c`. 원 저자의 커밋을 순서대로 충돌 없이 적용했다. 최종 통합 제품 SHA `d62de3650feb17665c3a0b93ce4d9656017f2ee5`.
 
 [공통 보호 검증](../assets/issues-oldest-batch21-20261223/protected-validation.json).
+
+## 리뷰 중 원 head 갱신
+
+기여자 후속 커밋 `71515d794cbc8ad9945fda79d0ec11a7ff4c5f4a`을 포함했다. 본문의 글줄 높이 계산을 머리말·꼬리말, 각주·미주, 회전 글상자 캐럿 및 hit-test에 확장했다. 변경은 편집 좌표 조회에 한정되며 기존 렌더링 증적은 재사용했다. 추가 회귀의 결과는 [갱신 head 검증](../assets/issues-oldest-batch21-20261223/source-head-update-validation.json)에 기록한다.

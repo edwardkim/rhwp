@@ -13,3 +13,7 @@
 [원 PR #10667](https://github.com/edwardkim/rhwp/pull/10667), seo-rii, 원 head `8fbb8aaf14fab313d6454d165918f974ef614115`. 기준 devel `05615001a3d4bd24b3fab6f28410cd028850627c`. 원 저자의 커밋을 순서대로 충돌 없이 적용했다. 최종 통합 제품 SHA `d62de3650feb17665c3a0b93ce4d9656017f2ee5`.
 
 [공통 보호 검증](../assets/issues-oldest-batch21-20261223/protected-validation.json).
+
+## 리뷰 중 원 head 갱신
+
+기여자 후속 커밋 `75acc8a79cc78f3a93e25bf450d39430761bb9f1`을 포함했다. 예약한 글자 모양을 적용한 뒤 이전 줄의 캐럿과 다시 그릴 범위를 폐기하는 수정이다. 최신 fresh WASM에서 HWP·HWPX 각각 빈 셀과 기존 글자 뒤에 20pt 예약 서식으로 `ㅎ → 하 → 한` 조합을 재현했다. 총 12단계에서 조합 시작과 현재 소유자의 캐럿, 전체 쪽 갱신 요청을 확인했다. 일반 조합은 두 형식 모두 재조회 0회 유지. Studio 단위 3,036 PASS/2 SKIP, TypeScript 통과. [갱신 head 검증](../assets/issues-oldest-batch21-20261223/source-head-update-validation.json).
