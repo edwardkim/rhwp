@@ -12,9 +12,10 @@ use crate::renderer::{boxed_pua_char_overlap_semantics, clamp_tab_leader_end_x, 
 
 use super::font_catalog::TypefaceCatalog;
 use super::font_lookup::{
-    font_style_for_text, match_supplied_family, match_system_family_style,
-    select_typeface_for_character, text_typeface_candidates, text_typeface_candidates_for_source,
-    text_typeface_candidates_for_style, typeface_declares_family, SystemFontFamilies,
+    match_supplied_family, match_system_family_style, select_typeface_for_character,
+    text_typeface_candidates_for_source, text_typeface_candidates_for_style,
+    typeface_declares_family, CandidateRequest, FontSelectionCache, SystemFontFamilies,
+    TypefaceCandidate,
 };
 use super::renderer::colorref_to_skia;
 use super::synthetic_typeface::{draw_synthetic_bold_paths, unemboldened_typeface};
@@ -26,7 +27,7 @@ mod monochrome;
 mod overlap;
 
 pub(super) struct SkiaTextReplay<'a> {
-    pub(super) candidate_cache: &'a super::font_lookup::TextCandidateCache,
+    pub(super) font_selection: &'a FontSelectionCache,
     pub(super) pdf_fonts: Option<&'a super::pdf_fonts::PdfFontCache>,
     pub(super) canvas: &'a Canvas,
     pub(super) font_fallback_observer: Option<&'a super::font_observation::FontFallbackObserver>,
@@ -43,6 +44,33 @@ pub(super) struct SkiaTextReplay<'a> {
 }
 
 impl SkiaTextReplay<'_> {
+    /// 본문 스타일이 아니라 직접 정한 family로 그리는 글자의 후보 목록이다.
+    fn family_candidates(
+        &self,
+        family: &str,
+        font_style: FontStyle,
+        source_ttf: bool,
+    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
+        let request = CandidateRequest::Text {
+            fixed_advances: false,
+            explicit_advances: false,
+            source_ttf,
+        };
+        self.font_selection
+            .candidates(request, family, font_style, || {
+                text_typeface_candidates_for_source(
+                    self.font_mgr,
+                    self.system_families,
+                    self.custom_typefaces,
+                    self.bundled_typefaces,
+                    family,
+                    font_style,
+                    source_ttf,
+                )
+                .1
+            })
+    }
+
     pub(super) fn draw_text(
         &self,
         text: &str,
@@ -79,14 +107,15 @@ impl SkiaTextReplay<'_> {
                 // baseline 이동은 아래 `y` 계산에서 함께 적용한다.
                 let (draw_font_size, _) = style.script_draw_metrics(base_font_size, 0.0);
                 let font_size = draw_font_size as f32;
-                let font_style = font_style_for_text(style);
+                let run_style = fonts::RunFontStyle::new(style);
+                let font_style = run_style.font_style;
                 // 1) 사용자 지정 폰트 (--font-path) 우선 검색
                 // 2) 시스템 FontMgr 검색 (한글 fallback chain 포함)
                 // 3) 마지막 fallback (legacy_make_typeface)
                 //
                 // 모든 후보를 chain 으로 보존 — char 단위 fallback 에 사용.
                 // 후보와 glyph 선택은 opt-in font decision trace도 그대로 사용한다.
-                let typeface_chain = self.candidate_cache.for_style(style, font_style, || {
+                let typeface_chain = self.font_selection.for_style(style, font_style, || {
                     text_typeface_candidates_for_style(
                         self.font_mgr,
                         self.system_families,
@@ -151,23 +180,20 @@ impl SkiaTextReplay<'_> {
                     if let Some(family) =
                         crate::renderer::measured_glyph_supplier::family(style, sample)
                     {
-                        let (_, chain) = text_typeface_candidates_for_source(
-                            self.font_mgr,
-                            self.system_families,
-                            self.custom_typefaces,
-                            self.bundled_typefaces,
-                            family,
-                            font_style,
-                            style.source_font_is_ttf,
-                        );
-                        return fonts::for_text(self, &chain, sample, size, style);
+                        let chain =
+                            self.family_candidates(family, font_style, style.source_font_is_ttf);
+                        return fonts::for_text(self, &chain, sample, size, &run_style);
                     }
                     if let Some((glyph, _)) =
                         crate::renderer::pua_glyph::source_program_glyph(style, sample)
                     {
-                        if let Some(font) =
-                            fonts::for_text(self, &typeface_chain, &glyph.to_string(), size, style)
-                        {
+                        if let Some(font) = fonts::for_text(
+                            self,
+                            &typeface_chain,
+                            &glyph.to_string(),
+                            size,
+                            &run_style,
+                        ) {
                             return Some(font);
                         }
                     }
@@ -180,12 +206,12 @@ impl SkiaTextReplay<'_> {
                                     &typeface_chain[..1],
                                     &glyph.to_string(),
                                     size,
-                                    style,
+                                    &run_style,
                                 );
                             }
                         }
                     }
-                    fonts::for_text(self, &typeface_chain, sample, size, style)
+                    fonts::for_text(self, &typeface_chain, sample, size, &run_style)
                 };
                 let baseline_y = if baseline > 0.0 {
                     bbox.y + baseline
@@ -763,14 +789,8 @@ impl SkiaTextReplay<'_> {
                                             .join(","),
                                         style.font_family
                                     );
-                                    let (_, inner_faces) = text_typeface_candidates(
-                                        self.font_mgr,
-                                        self.system_families,
-                                        self.custom_typefaces,
-                                        self.bundled_typefaces,
-                                        &family,
-                                        FontStyle::normal(),
-                                    );
+                                    let inner_faces =
+                                        self.family_candidates(&family, FontStyle::normal(), false);
                                     let inner_char = inner_text.chars().next();
                                     if let Some(face) = inner_char.and_then(|character| {
                                         select_typeface_for_character(&inner_faces, character)
@@ -1169,16 +1189,11 @@ impl SkiaTextReplay<'_> {
                         bold: geometry.bold,
                         ..TextStyle::default()
                     };
-                    let (_, faces) = text_typeface_candidates(
-                        self.font_mgr,
-                        self.system_families,
-                        self.custom_typefaces,
-                        self.bundled_typefaces,
-                        geometry.font_family,
-                        font_style_for_text(&mark_style),
-                    );
+                    let mark_run = fonts::RunFontStyle::new(&mark_style);
+                    let faces =
+                        self.family_candidates(geometry.font_family, mark_run.font_style, false);
                     if let Some(mut font) =
-                        fonts::for_text(self, &faces, geometry.glyph, font_size, &mark_style)
+                        fonts::for_text(self, &faces, geometry.glyph, font_size, &mark_run)
                     {
                         font.set_scale_x(geometry.ratio as f32);
                         font.set_skew_x((geometry.skew_x * geometry.ratio) as f32);

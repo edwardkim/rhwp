@@ -10,7 +10,6 @@ use std::sync::{Arc, Weak};
 
 use super::culling::CullingIndex;
 use super::diagnostics::ReplayDiagnostics;
-use super::font_lookup::TextCandidateCache;
 use super::glyph_replay::gradient_stop_byte_cost;
 use super::replay_policy::ReplayPolicy;
 use crate::paint::replay_order::ReplayPlanes;
@@ -481,7 +480,6 @@ impl SharedReplayIndex {
 /// Per-request state shared only by the tile misses of this replay.
 pub(super) struct ReplayPreparation {
     index: Rc<ReplayIndex>,
-    text_candidates: TextCandidateCache,
     resources: Option<(CacheKey, usize)>,
     hft_outlines: super::legacy_font_outline::HftPageOutlines,
     decoded_image_cost: OnceCell<usize>,
@@ -502,7 +500,6 @@ impl ReplayPreparation {
             index: shared
                 .borrow_mut()
                 .prepare(tree, viewport_culling, screen_tile_culling)?,
-            text_candidates: TextCandidateCache::default(),
             resources: resource_identity(&tree.resources),
             hft_outlines: Default::default(),
             decoded_image_cost: OnceCell::new(),
@@ -513,7 +510,6 @@ impl ReplayPreparation {
 #[derive(Clone, Copy)]
 pub(super) struct ReplayCacheContext<'a> {
     pub culling: &'a CullingIndex,
-    pub text_candidates: &'a TextCandidateCache,
     pub replay_keys: &'a ReplayKeys,
     pub seed: Option<CacheKey>,
     pub page_bounds: skia_safe::Rect,
@@ -564,7 +560,6 @@ impl<'a> ReplayCacheContext<'a> {
         });
         Self {
             culling: &preparation.index.culling,
-            text_candidates: &preparation.text_candidates,
             replay_keys: &preparation.index.replay_keys,
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),

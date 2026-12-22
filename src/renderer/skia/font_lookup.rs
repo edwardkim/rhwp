@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use skia_safe::{FontMgr, FontStyle, Typeface};
@@ -345,25 +346,6 @@ pub(super) fn declared_family_candidates(requested: &str) -> Vec<String> {
     families
 }
 
-pub(super) fn text_typeface_candidates(
-    font_mgr: &FontMgr,
-    system_families: &SystemFontFamilies,
-    custom_typefaces: &TypefaceCatalog,
-    bundled_typefaces: &TypefaceCatalog,
-    requested: &str,
-    style: FontStyle,
-) -> (Vec<String>, Vec<TypefaceCandidate>) {
-    text_typeface_candidates_for_source(
-        font_mgr,
-        system_families,
-        custom_typefaces,
-        bundled_typefaces,
-        requested,
-        style,
-        false,
-    )
-}
-
 /// 명시적 TTF 슬롯은 같은 family의 CFF보다 OS가 선택한 TTF를 먼저 쓴다.
 pub(super) fn text_typeface_candidates_for_source(
     font_mgr: &FontMgr,
@@ -388,49 +370,97 @@ pub(super) fn text_typeface_candidates_for_source(
     (families, chain)
 }
 
-struct LastTextCandidates {
-    family: String,
-    font_style: FontStyle,
-    fixed_advances: bool,
-    explicit_advances: bool,
-    source_ttf: bool,
-    chain: std::rc::Rc<Vec<TypefaceCandidate>>,
+/// 후보 목록의 구성 규칙이다. family와 스타일이 같아도 종류가 다르면 목록이 다르다.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum CandidateRequest {
+    /// 고정 전진과 명시 공급이 모두 없으면 family를 직접 지정한 요청과 같다.
+    Text {
+        fixed_advances: bool,
+        explicit_advances: bool,
+        source_ttf: bool,
+    },
+    /// 한글이 있으면 본문 대체보다 앞에 명조 대체 family를 더한다.
+    Equation { has_cjk: bool },
+    /// 원 수식 family의 프로그램만 담고 생성된 대체는 뺀다.
+    EquationSource,
 }
 
-/// Catalogs are fixed for a single replay request. Cache only its most recent
-/// style; actual glyph coverage remains a per-character decision.
+/// renderer 하나가 만든 후보 목록과, 목록에 없는 글자의 대체 face다.
+/// 목록 안의 글리프 보유 판정과 폴백 관측은 호출자가 글자마다 한다.
+/// 목록은 `MAX_SYSTEM_LOOKUPS`개, 대체 face는 `MAX_CHARACTER_DECISIONS`개까지 담는다.
+/// 가득 찬 표는 비우고 다시 채운다.
+/// 공급 글꼴을 바꾸는 builder는 `clear_caches()`로 비운다. 다른 이유로 비워도
+/// 같은 결과를 다시 만든다. 실행 중 OS에 설치한 글꼴은 비우기 전까지 보이지 않는다.
 #[derive(Default)]
-pub(super) struct TextCandidateCache(RefCell<Option<LastTextCandidates>>);
+pub(super) struct FontSelectionCache {
+    chains: RefCell<HashMap<(CandidateRequest, FontLookupKey), Rc<Vec<TypefaceCandidate>>>>,
+    characters: RefCell<HashMap<(char, FontStyleCacheKey), Option<TypefaceCandidate>>>,
+}
 
-impl TextCandidateCache {
+impl FontSelectionCache {
     pub(super) fn for_style(
         &self,
         style: &crate::renderer::TextStyle,
         font_style: FontStyle,
         build: impl FnOnce() -> Vec<TypefaceCandidate>,
-    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
-        if let Some(last) = self.0.borrow().as_ref() {
-            if last.family == style.font_family
-                && last.font_style == font_style
-                && last.fixed_advances == style.fixed_glyph_advances
-                && last.explicit_advances == style.glyph_fallback_advance_explicit
-                && last.source_ttf == style.source_font_is_ttf
-            {
-                return last.chain.clone();
-            }
+    ) -> Rc<Vec<TypefaceCandidate>> {
+        let request = CandidateRequest::Text {
+            fixed_advances: style.fixed_glyph_advances,
+            explicit_advances: style.glyph_fallback_advance_explicit,
+            source_ttf: style.source_font_is_ttf,
+        };
+        self.candidates(request, &style.font_family, font_style, build)
+    }
+
+    pub(super) fn candidates(
+        &self,
+        request: CandidateRequest,
+        family: &str,
+        font_style: FontStyle,
+        build: impl FnOnce() -> Vec<TypefaceCandidate>,
+    ) -> Rc<Vec<TypefaceCandidate>> {
+        if family.len() > MAX_CACHED_FAMILY_BYTES {
+            return Rc::new(build());
         }
-        let chain = std::rc::Rc::new(build());
-        if style.font_family.len() <= MAX_CACHED_FAMILY_BYTES && chain.len() <= 64 {
-            *self.0.borrow_mut() = Some(LastTextCandidates {
-                family: style.font_family.clone(),
-                font_style,
-                fixed_advances: style.fixed_glyph_advances,
-                explicit_advances: style.glyph_fallback_advance_explicit,
-                source_ttf: style.source_font_is_ttf,
-                chain: chain.clone(),
-            });
+        let lookup = FontLookupKey {
+            family: family.to_owned(),
+            style: FontStyleCacheKey::new(font_style),
+        };
+        let key = (request, lookup);
+        if let Some(chain) = self.chains.borrow().get(&key) {
+            return chain.clone();
+        }
+        let chain = Rc::new(build());
+        if chain.len() <= MAX_CACHED_CANDIDATES {
+            insert_bounded(&self.chains, MAX_SYSTEM_LOOKUPS, key, chain.clone());
         }
         chain
+    }
+
+    /// 찾지 못한 결과도 보존하여 같은 글자의 플랫폼 조회를 반복하지 않는다.
+    fn character_fallback(
+        &self,
+        character: char,
+        style: FontStyle,
+        find: impl FnOnce() -> Option<TypefaceCandidate>,
+    ) -> Option<TypefaceCandidate> {
+        let key = (character, FontStyleCacheKey::new(style));
+        if let Some(found) = self.characters.borrow().get(&key) {
+            return found.clone();
+        }
+        let found = find();
+        insert_bounded(
+            &self.characters,
+            MAX_CHARACTER_DECISIONS,
+            key,
+            found.clone(),
+        );
+        found
+    }
+
+    pub(super) fn clear(&self) {
+        self.chains.borrow_mut().clear();
+        self.characters.borrow_mut().clear();
     }
 }
 
@@ -494,6 +524,7 @@ fn typeface_candidates_for_families_for_source(
     style: FontStyle,
     source_ttf: bool,
 ) -> Vec<TypefaceCandidate> {
+    crate::diagnostics::perf_counters::record_skia_typeface_chain_build();
     let mut chain = Vec::new();
     let mut seen = HashSet::new();
     let mut push = |typeface: Typeface, source: &'static str, family_order: usize| {
@@ -608,6 +639,7 @@ pub(super) fn resolve_typeface_for_character<'a>(
     style: FontStyle,
     custom: &TypefaceCatalog,
     bundled: &TypefaceCatalog,
+    cache: &FontSelectionCache,
 ) -> Option<std::borrow::Cow<'a, TypefaceCandidate>> {
     if let Some(candidate) = select_typeface_for_character(chain, character) {
         return Some(std::borrow::Cow::Borrowed(candidate));
@@ -619,6 +651,21 @@ pub(super) fn resolve_typeface_for_character<'a>(
     {
         return None;
     }
+    cache
+        .character_fallback(character, style, || {
+            fallback_for_character(character, font_mgr, style, custom, bundled)
+        })
+        .map(std::borrow::Cow::Owned)
+}
+
+fn fallback_for_character(
+    character: char,
+    font_mgr: &FontMgr,
+    style: FontStyle,
+    custom: &TypefaceCatalog,
+    bundled: &TypefaceCatalog,
+) -> Option<TypefaceCandidate> {
+    crate::diagnostics::perf_counters::record_skia_character_fallback_query();
     let covered = |face, source| {
         let candidate = TypefaceCandidate {
             typeface: face,
@@ -628,7 +675,7 @@ pub(super) fn resolve_typeface_for_character<'a>(
         };
         select_typeface_for_character(std::slice::from_ref(&candidate), character)
             .is_some()
-            .then_some(std::borrow::Cow::Owned(candidate))
+            .then_some(candidate)
     };
     if let Some(candidate) = font_mgr
         .match_family_style_character("", style, &["ko"], character as i32)
@@ -869,9 +916,26 @@ struct FontLookupKey {
     style: FontStyleCacheKey,
 }
 
-// Each thread retains at most 64 KiB of family-name payload per lookup cache.
+// Each lookup cache retains at most 64 KiB of family-name payload.
 const MAX_SYSTEM_LOOKUPS: usize = 256;
 const MAX_CACHED_FAMILY_BYTES: usize = 256;
+/// 목록 하나가 붙드는 face 수의 상한. 넘는 목록은 만들어 쓰고 보관하지 않는다.
+const MAX_CACHED_CANDIDATES: usize = 64;
+/// 글자마다 남기는 결과의 상한. 한글 한 쪽에는 family 조회 상한보다 많은 음절이 나온다.
+pub(super) const MAX_CHARACTER_DECISIONS: usize = 4096;
+
+fn insert_bounded<K: Eq + std::hash::Hash, V>(
+    cache: &RefCell<HashMap<K, V>>,
+    limit: usize,
+    key: K,
+    value: V,
+) {
+    let mut entries = cache.borrow_mut();
+    if entries.len() >= limit {
+        entries.clear();
+    }
+    entries.insert(key, value);
+}
 
 fn remember_system_lookup<T: Clone>(
     cache: &RefCell<HashMap<FontLookupKey, T>>,
@@ -881,11 +945,7 @@ fn remember_system_lookup<T: Clone>(
     if key.family.len() > MAX_CACHED_FAMILY_BYTES {
         return;
     }
-    let mut entries = cache.borrow_mut();
-    if entries.len() >= MAX_SYSTEM_LOOKUPS {
-        entries.clear();
-    }
-    entries.insert(key, value.clone());
+    insert_bounded(cache, MAX_SYSTEM_LOOKUPS, key, value.clone());
 }
 
 thread_local! {

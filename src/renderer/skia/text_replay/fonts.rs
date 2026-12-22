@@ -1,12 +1,13 @@
 //! 선택한 실제 face와 본문 스타일로 동일한 글자 폰트를 만든다.
 use super::super::font_lookup::{
     font_style_for_text, resolve_typeface_for_character, typeface_declares_family,
-    TypefaceCandidate,
+    TypefaceCandidate, MAX_CHARACTER_DECISIONS,
 };
 use super::super::synthetic_typeface::{unemboldened_typeface, unobliqued_typeface};
 use crate::renderer::{internal_font_family_members, TextStyle};
 use skia_safe::{
-    font, font_arguments::VariationPosition, Canvas, Font, FontArguments, FontMgr, Paint, Typeface,
+    font, font_arguments::VariationPosition, Canvas, Font, FontArguments, FontMgr, FontStyle,
+    Paint, Typeface,
 };
 use std::{cell::RefCell, collections::HashMap};
 
@@ -152,7 +153,7 @@ fn same_static_glyph(original: &Typeface, prepared: &Typeface, character: char) 
     };
     VERIFIED_SYSTEM_GLYPHS.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if cache.len() >= 4096 {
+        if cache.len() >= MAX_CHARACTER_DECISIONS {
             cache.clear();
         }
         cache.insert(key, same);
@@ -177,17 +178,33 @@ fn candidate_typeface(candidate: &TypefaceCandidate, font_mgr: &FontMgr, sample:
     candidate.typeface.clone()
 }
 
-fn owns_intrinsic_heavy_face(typeface: &Typeface, style: &TextStyle) -> bool {
-    if style.bold {
-        return false;
+/// 한 런의 모든 글자와 paint pass가 함께 쓰는 글꼴 요청이다.
+/// 글자나 선택한 face와 무관한 판정만 담아 런마다 한 번 구한다.
+pub(super) struct RunFontStyle<'a> {
+    style: &'a TextStyle,
+    pub(super) font_style: FontStyle,
+    visually_bold: bool,
+    /// 굵게를 지정하지 않은 런이 첫 family로 요청한 굵은 제목 글꼴.
+    heavy_family: Option<&'a str>,
+}
+
+impl<'a> RunFontStyle<'a> {
+    pub(super) fn new(style: &'a TextStyle) -> Self {
+        let first_family = internal_font_family_members(&style.font_family)
+            .first()
+            .copied();
+        Self {
+            style,
+            font_style: font_style_for_text(style),
+            visually_bold: style.is_visually_bold(),
+            heavy_family: first_family.filter(|family| {
+                !style.bold && crate::renderer::style_resolver::is_heavy_display_face(family)
+            }),
+        }
     }
-    let members = internal_font_family_members(&style.font_family);
-    let Some(&requested) = members.first() else {
-        return false;
-    };
-    if !crate::renderer::style_resolver::is_heavy_display_face(requested) {
-        return false;
-    }
+}
+
+fn owns_intrinsic_heavy_face(typeface: &Typeface, requested: &str) -> bool {
     // 따옴표를 감싼 굵은 계열 이름은 임의로 길 수 있다. 긴 입력도 같은 방식으로 판정한다.
     let key = (requested.len() <= MAX_CACHED_FAMILY_BYTES)
         .then(|| (typeface.unique_id(), requested.to_owned()));
@@ -211,8 +228,9 @@ pub(super) fn for_text(
     chain: &[TypefaceCandidate],
     sample: &str,
     size: f32,
-    style: &TextStyle,
+    run: &RunFontStyle<'_>,
 ) -> Option<Font> {
+    let style = run.style;
     let font_mgr = replay.font_mgr;
     let observer = replay.font_fallback_observer;
     if let Some(ch) = sample
@@ -223,9 +241,10 @@ pub(super) fn for_text(
             chain,
             ch,
             font_mgr,
-            font_style_for_text(style),
+            run.font_style,
             replay.custom_typefaces,
             replay.bundled_typefaces,
+            replay.font_selection,
         ) else {
             if let Some(observer) = observer {
                 observer.missing(&style.font_family);
@@ -239,7 +258,7 @@ pub(super) fn for_text(
                     let font = Font::new(face.clone(), size);
                     (face.unichar_to_glyph(ch as i32) == 0
                         && font.get_path(0).is_some_and(|path| !path.is_empty()))
-                    .then(|| finish(face.clone(), size, style, replay))
+                    .then(|| finish(face.clone(), size, run, replay))
                 });
             }
             return None;
@@ -247,7 +266,7 @@ pub(super) fn for_text(
         let font = finish(
             candidate_typeface(&candidate, font_mgr, sample),
             size,
-            style,
+            run,
             replay,
         );
         if !candidate.declared {
@@ -266,7 +285,7 @@ pub(super) fn for_text(
         Some(finish(
             candidate_typeface(candidate, font_mgr, sample),
             size,
-            style,
+            run,
             replay,
         ))
     } else {
@@ -287,7 +306,13 @@ pub(super) fn preserve_geometry(font: &mut Font, geometric_text: bool) {
     }
 }
 
-fn finish(tf: Typeface, size: f32, style: &TextStyle, replay: &super::SkiaTextReplay<'_>) -> Font {
+fn finish(
+    tf: Typeface,
+    size: f32,
+    run: &RunFontStyle<'_>,
+    replay: &super::SkiaTextReplay<'_>,
+) -> Font {
+    let style = run.style;
     let font_mgr = replay.font_mgr;
     let tf = if style.italic {
         unobliqued_typeface(font_mgr, &tf).unwrap_or(tf)
@@ -296,7 +321,9 @@ fn finish(tf: Typeface, size: f32, style: &TextStyle, replay: &super::SkiaTextRe
     };
     // nominal과 SkShaper가 같은 일반 텍스트용 기본 윤곽 프로그램을 소비한다.
     let tf = super::monochrome::text_typeface(font_mgr, &tf).unwrap_or(tf);
-    let owns_heavy = owns_intrinsic_heavy_face(&tf, style);
+    let owns_heavy = run
+        .heavy_family
+        .is_some_and(|family| owns_intrinsic_heavy_face(&tf, family));
     let tf = if owns_heavy {
         // source의 bold가 아닌 fallback 보완 weight다. fontconfig가 붙인
         // 가상 weight도 원 프로그램으로 되돌리며 실제 bold·기울임은 보존한다.
@@ -319,7 +346,7 @@ fn finish(tf: Typeface, size: f32, style: &TextStyle, replay: &super::SkiaTextRe
         font.set_baseline_snap(false);
     }
     preserve_geometry(&mut font, replay.geometric_text);
-    if style.is_visually_bold() && !is_bold_face && !owns_heavy {
+    if run.visually_bold && !is_bold_face && !owns_heavy {
         font.set_embolden(true);
     }
     // 한컴 Print의 직립 프로그램 합성은 x/y shear 1/3이다.

@@ -20,6 +20,10 @@ thread_local! {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_KEY_TEXT_BYTES: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_TYPEFACE_CHAIN_BUILDS: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_CHARACTER_FALLBACK_QUERIES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FAMILY_ENUMERATIONS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FONT_SOURCE_COPIES: Cell<u64> = const { Cell::new(0) };
@@ -133,6 +137,28 @@ pub fn thread_skia_family_enumerations() -> u64 {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_family_enumeration() {
     THREAD_SKIA_FAMILY_ENUMERATIONS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 호출 스레드에서 family 순서대로 글꼴 후보 목록을 새로 만든 횟수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_typeface_chain_builds() -> u64 {
+    THREAD_SKIA_TYPEFACE_CHAIN_BUILDS.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_typeface_chain_build() {
+    THREAD_SKIA_TYPEFACE_CHAIN_BUILDS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 호출 스레드에서 후보 목록에 없는 글자의 대체 face를 플랫폼과 공급 글꼴에서 찾은 횟수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_character_fallback_queries() -> u64 {
+    THREAD_SKIA_CHARACTER_FALLBACK_QUERIES.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_character_fallback_query() {
+    THREAD_SKIA_CHARACTER_FALLBACK_QUERIES.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 /// 같은 불변 쪽과 재생 모드에서 재사용할 수 있는 색인의 실제 생성 횟수.

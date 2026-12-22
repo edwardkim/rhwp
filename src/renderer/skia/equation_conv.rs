@@ -1,7 +1,7 @@
 use skia_safe::{paint, Canvas, Color, FontMgr, Paint, PathBuilder};
 
 use super::font_catalog::TypefaceCatalog;
-use super::font_lookup::SystemFontFamilies;
+use super::font_lookup::{FontSelectionCache, SystemFontFamilies};
 mod glyphs;
 use glyphs::{
     draw_hancom_glyphs, draw_stretch_bracket, draw_text, draw_text_with_family, source_face_covers,
@@ -18,6 +18,7 @@ const EQ_FONT_FAMILY: &str =
 
 /// Font resources supplied to body text and every recursive equation branch.
 pub(super) struct EquationFonts<'a> {
+    pub(super) font_selection: &'a FontSelectionCache,
     pub(super) pdf_fonts: Option<&'a super::pdf_fonts::PdfFontCache>,
     pub(super) font_mgr: &'a FontMgr,
     pub(super) system_families: &'a SystemFontFamilies,

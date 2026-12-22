@@ -48,7 +48,7 @@ mod native_pua_fonts;
 mod text_shadow_fonts;
 use super::font_lookup::{
     collect_system_families, font_style_for_text, legacy_typeface_for_style, match_supplied_family,
-    match_system_family_style, SystemFontFamilies,
+    match_system_family_style, FontSelectionCache, SystemFontFamilies,
 };
 use super::glyph_replay::{
     construct_glyph_font, finite_scalar, glyph_run_minimum_byte_cost, prepare_glyph_outline,
@@ -521,6 +521,7 @@ pub struct SkiaLayerRenderer {
     /// headless macOS 에서 missing family 를 CoreText 에 넘기면 downloadable font
     /// lookup IPC가 영구 대기할 수 있어, match_family_style 호출 전 사전 필터로 사용한다.
     system_families: SystemFontFamilies,
+    font_selection: FontSelectionCache,
     shared_index: RefCell<SharedReplayIndex>,
     picture_cache: RefCell<BoundedCache<CachedPicture>>,
     glyph_cache: RefCell<BoundedCache<Rc<PreparedGlyph>>>,
@@ -552,6 +553,7 @@ impl SkiaLayerRenderer {
             custom_typefaces: TypefaceCatalog::default(),
             bundled_typefaces: TypefaceCatalog::default(),
             system_families: system_families.clone(),
+            font_selection: FontSelectionCache::default(),
             shared_index: RefCell::default(),
             picture_cache: RefCell::new(BoundedCache::new(
                 DEFAULT_CACHE_ENTRIES,
@@ -578,7 +580,8 @@ impl SkiaLayerRenderer {
     }
 
     /// Bound each of the picture, glyph and image caches independently. Zero
-    /// disables retention; replay and fallback policy remain unchanged.
+    /// disables retention; replay and fallback policy remain unchanged. Font
+    /// selections keep their own fixed bound.
     pub fn with_cache_limits(mut self, max_entries: usize, max_bytes: usize) -> Self {
         self.shared_index = RefCell::default();
         self.picture_cache = RefCell::new(BoundedCache::new(max_entries, max_bytes));
@@ -621,6 +624,7 @@ impl SkiaLayerRenderer {
     /// Drop all retained native objects and reset cache diagnostics.
     pub fn clear_caches(&self) {
         self.shared_index.take();
+        self.font_selection.clear();
         self.picture_cache.borrow_mut().clear();
         self.glyph_cache.borrow_mut().clear();
         self.image_cache.clear();
@@ -741,6 +745,7 @@ impl SkiaLayerRenderer {
             font_style_for_text(style),
             &self.custom_typefaces,
             &self.bundled_typefaces,
+            &self.font_selection,
         );
         if let Some(std::borrow::Cow::Owned(candidate)) = selected.as_ref() {
             let family = candidate.typeface.family_name();
@@ -1465,6 +1470,7 @@ impl SkiaLayerRenderer {
             )
         };
         let equation_fonts = EquationFonts {
+            font_selection: &self.font_selection,
             pdf_fonts: self.pdf_fonts.as_ref(),
             font_mgr: &self.font_mgr,
             system_families: &self.system_families,
@@ -1472,7 +1478,7 @@ impl SkiaLayerRenderer {
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
-            candidate_cache: cache_context.text_candidates,
+            font_selection: &self.font_selection,
             pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),
@@ -4058,14 +4064,16 @@ mod tests {
             "공급한 Bold 프로그램은 700 굵기를 선언한다"
         );
         for wanted in [FontStyle::normal(), FontStyle::bold()] {
-            let (_, chain) = crate::renderer::skia::font_lookup::text_typeface_candidates(
-                &renderer.font_mgr,
-                &renderer.system_families,
-                &renderer.custom_typefaces,
-                &renderer.bundled_typefaces,
-                FAMILY,
-                wanted,
-            );
+            let (_, chain) =
+                crate::renderer::skia::font_lookup::text_typeface_candidates_for_source(
+                    &renderer.font_mgr,
+                    &renderer.system_families,
+                    &renderer.custom_typefaces,
+                    &renderer.bundled_typefaces,
+                    FAMILY,
+                    wanted,
+                    false,
+                );
             assert_eq!(
                 *chain[0].typeface.font_style().weight(),
                 *wanted.weight(),
