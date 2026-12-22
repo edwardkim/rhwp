@@ -1,0 +1,1507 @@
+[
+  {
+    "file": "kps-ai.hwp",
+    "base": {
+      "forceFull": true,
+      "info": {
+        "pageCount": 77,
+        "documentLoadAndInitialRenderMs": 460.6000000014901
+      },
+      "selection": {
+        "section": 0,
+        "para": 420,
+        "offset": 18,
+        "count": 841
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 22.600000001490116
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              421,
+              0
+            ],
+            "elapsed": 152.7470000000003
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 22.80000000447035
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              420,
+              18
+            ],
+            "elapsed": 79.78208399999949
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 22.899999998509884
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              421,
+              0
+            ],
+            "elapsed": 85.9852920000003
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 23.299999997019768
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              420,
+              18
+            ],
+            "elapsed": 92.47204099999999
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 22.599999994039536
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              421,
+              0
+            ],
+            "elapsed": 80.0400410000002
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 23.299999997019768
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              420,
+              18
+            ],
+            "elapsed": 96.26400000000012
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 77,
+        "count": 841,
+        "sha": "902e754a816416b39f47e4063e04e269ce8368e93043eaf3fc282d1daa5b55ed"
+      }
+    },
+    "candidate": {
+      "forceFull": false,
+      "info": {
+        "pageCount": 77,
+        "documentLoadAndInitialRenderMs": 272.8999999985099
+      },
+      "selection": {
+        "section": 0,
+        "para": 420,
+        "offset": 18,
+        "count": 841
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": true,
+                "ms": 0.10000000149011612
+              },
+              {
+                "kind": "cover",
+                "para": 421,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              421,
+              0
+            ],
+            "elapsed": 74.70187500000065
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              420,
+              18
+            ],
+            "elapsed": 63.77454200000102
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 421,
+                "ok": true,
+                "ms": 0.10000000149011612
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              421,
+              0
+            ],
+            "elapsed": 63.86650000000009
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": true,
+                "ms": 0.10000000149011612
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              420,
+              18
+            ],
+            "elapsed": 63.671791999999186
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 421,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              421,
+              0
+            ],
+            "elapsed": 58.22379100000035
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 420,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 77,
+            "cursor": [
+              0,
+              420,
+              18
+            ],
+            "elapsed": 59.5707910000001
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 77,
+        "count": 841,
+        "sha": "902e754a816416b39f47e4063e04e269ce8368e93043eaf3fc282d1daa5b55ed"
+      }
+    }
+  },
+  {
+    "file": "80168_regulatory_analysis.hwp",
+    "base": {
+      "forceFull": true,
+      "info": {
+        "pageCount": 157,
+        "documentLoadAndInitialRenderMs": 795.6999999955297
+      },
+      "selection": {
+        "section": 0,
+        "para": 720,
+        "offset": 26,
+        "count": 1419
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 30.200000002980232
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              721,
+              0
+            ],
+            "elapsed": 259.0400410000002
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 30.700000002980232
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              720,
+              26
+            ],
+            "elapsed": 246.38800000000083
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 26.700000002980232
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              721,
+              0
+            ],
+            "elapsed": 214.60545799999818
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 29.80000000447035
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              720,
+              26
+            ],
+            "elapsed": 248.8482499999991
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 30.600000001490116
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              721,
+              0
+            ],
+            "elapsed": 255.705750000001
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 31
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              720,
+              26
+            ],
+            "elapsed": 264.4807920000021
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 157,
+        "count": 1419,
+        "sha": "baa56aa48dd601cf71b6f4f3a721f9b1a1440828e8ca20bf5c7679d220acf90c"
+      }
+    },
+    "candidate": {
+      "forceFull": false,
+      "info": {
+        "pageCount": 157,
+        "documentLoadAndInitialRenderMs": 904.6999999955297
+      },
+      "selection": {
+        "section": 0,
+        "para": 720,
+        "offset": 26,
+        "count": 1419
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 721,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              721,
+              0
+            ],
+            "elapsed": 245.50212499999907
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              720,
+              26
+            ],
+            "elapsed": 259.7072079999998
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 721,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              721,
+              0
+            ],
+            "elapsed": 231.07716699999946
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": true,
+                "ms": 0.10000000149011612
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              720,
+              26
+            ],
+            "elapsed": 213.83937499999956
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 721,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              721,
+              0
+            ],
+            "elapsed": 197.81283299999996
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 720,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 157,
+            "cursor": [
+              0,
+              720,
+              26
+            ],
+            "elapsed": 181.45879199999763
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 157,
+        "count": 1419,
+        "sha": "baa56aa48dd601cf71b6f4f3a721f9b1a1440828e8ca20bf5c7679d220acf90c"
+      }
+    }
+  },
+  {
+    "file": "hwp3-sample11-hwp5.hwp",
+    "base": {
+      "forceFull": true,
+      "info": {
+        "pageCount": 151,
+        "documentLoadAndInitialRenderMs": 418.8999999985099
+      },
+      "selection": {
+        "section": 0,
+        "para": 2816,
+        "offset": 21,
+        "count": 5633
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 42.399999998509884
+              }
+            ],
+            "pages": 152,
+            "cursor": [
+              0,
+              2817,
+              0
+            ],
+            "elapsed": 153.06725000000006
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 44.600000001490116
+              }
+            ],
+            "pages": 151,
+            "cursor": [
+              0,
+              2816,
+              21
+            ],
+            "elapsed": 162.06712499999776
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 42.5
+              }
+            ],
+            "pages": 152,
+            "cursor": [
+              0,
+              2817,
+              0
+            ],
+            "elapsed": 128.48429199999737
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 42.600000001490116
+              }
+            ],
+            "pages": 151,
+            "cursor": [
+              0,
+              2816,
+              21
+            ],
+            "elapsed": 113.66916700000002
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 42.399999998509884
+              }
+            ],
+            "pages": 152,
+            "cursor": [
+              0,
+              2817,
+              0
+            ],
+            "elapsed": 116.75954199999978
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 45.899999998509884
+              }
+            ],
+            "pages": 151,
+            "cursor": [
+              0,
+              2816,
+              21
+            ],
+            "elapsed": 129.06183299999975
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 151,
+        "count": 5633,
+        "sha": "f33beeb3baa4e8060c10e5e941003bf9912dccae67d10843f716791592a18764"
+      }
+    },
+    "candidate": {
+      "forceFull": false,
+      "info": {
+        "pageCount": 151,
+        "documentLoadAndInitialRenderMs": 398.30000000447035
+      },
+      "selection": {
+        "section": 0,
+        "para": 2816,
+        "offset": 21,
+        "count": 5633
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 2817,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 152,
+            "cursor": [
+              0,
+              2817,
+              0
+            ],
+            "elapsed": 93.47270799999751
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 151,
+            "cursor": [
+              0,
+              2816,
+              21
+            ],
+            "elapsed": 80.41258300000118
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 2817,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 152,
+            "cursor": [
+              0,
+              2817,
+              0
+            ],
+            "elapsed": 79.90724999999657
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 151,
+            "cursor": [
+              0,
+              2816,
+              21
+            ],
+            "elapsed": 81.21274999999878
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 2817,
+                "ok": true,
+                "ms": 0.09999999403953552
+              }
+            ],
+            "pages": 152,
+            "cursor": [
+              0,
+              2817,
+              0
+            ],
+            "elapsed": 80.45524999999907
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 2816,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 151,
+            "cursor": [
+              0,
+              2816,
+              21
+            ],
+            "elapsed": 79.76408299999457
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 151,
+        "count": 5633,
+        "sha": "f33beeb3baa4e8060c10e5e941003bf9912dccae67d10843f716791592a18764"
+      }
+    }
+  },
+  {
+    "file": "정책연구용역사업 중간진도보고서(살아있는 간장 기증자의 의학적 선별기준 연구).hwp",
+    "base": {
+      "forceFull": true,
+      "info": {
+        "pageCount": 215,
+        "documentLoadAndInitialRenderMs": 1021.3999999985099
+      },
+      "selection": {
+        "section": 0,
+        "para": 1288,
+        "offset": 16,
+        "count": 2567
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 105.10000000149012
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1289,
+              0
+            ],
+            "elapsed": 311.6575410000005
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 113
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1288,
+              16
+            ],
+            "elapsed": 281.8475419999959
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 98.70000000298023
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1289,
+              0
+            ],
+            "elapsed": 247.04508300000452
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 97
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1288,
+              16
+            ],
+            "elapsed": 247.15241600000445
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 104
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1289,
+              0
+            ],
+            "elapsed": 263.62187500000437
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 94.60000000149012
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1288,
+              16
+            ],
+            "elapsed": 247.4381659999999
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 215,
+        "count": 2567,
+        "sha": "362be2a5ab31d4f9826666ed4cbdcd815deee3872aeba5247a9dc1c1a2841ee0"
+      }
+    },
+    "candidate": {
+      "forceFull": false,
+      "info": {
+        "pageCount": 215,
+        "documentLoadAndInitialRenderMs": 911.1000000014901
+      },
+      "selection": {
+        "section": 0,
+        "para": 1288,
+        "offset": 16,
+        "count": 2567
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 1289,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1289,
+              0
+            ],
+            "elapsed": 156.01995799999713
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": true,
+                "ms": 0.10000000149011612
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1288,
+              16
+            ],
+            "elapsed": 149.7570410000044
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 1289,
+                "ok": true,
+                "ms": 0.10000000149011612
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1289,
+              0
+            ],
+            "elapsed": 147.08662500000355
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1288,
+              16
+            ],
+            "elapsed": 147.4222910000026
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 1289,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1289,
+              0
+            ],
+            "elapsed": 145.4962499999965
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 1288,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 215,
+            "cursor": [
+              0,
+              1288,
+              16
+            ],
+            "elapsed": 147.72374999999738
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 215,
+        "count": 2567,
+        "sha": "362be2a5ab31d4f9826666ed4cbdcd815deee3872aeba5247a9dc1c1a2841ee0"
+      }
+    }
+  },
+  {
+    "file": "hwp3-sample10.hwp",
+    "base": {
+      "forceFull": true,
+      "info": {
+        "pageCount": 763,
+        "documentLoadAndInitialRenderMs": 1839.2999999970198
+      },
+      "selection": {
+        "section": 0,
+        "para": 13383,
+        "offset": 23,
+        "count": 26767
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 260
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13384,
+              0
+            ],
+            "elapsed": 547.8210000000036
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 259.5
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13383,
+              23
+            ],
+            "elapsed": 535.0461670000004
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 247
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13384,
+              0
+            ],
+            "elapsed": 511.97091699999874
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 245
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13383,
+              23
+            ],
+            "elapsed": 512.5137919999979
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 248.69999999552965
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13384,
+              0
+            ],
+            "elapsed": 515.0842499999999
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": false,
+                "ms": 0
+              },
+              {
+                "kind": "full",
+                "ms": 278.5
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13383,
+              23
+            ],
+            "elapsed": 562.9996669999964
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 763,
+        "count": 26767,
+        "sha": "b1eb0b24ec8308205907eb82f87f5e4f96a43ba726b4c7ada5faba39b1f9991f"
+      }
+    },
+    "candidate": {
+      "forceFull": false,
+      "info": {
+        "pageCount": 763,
+        "documentLoadAndInitialRenderMs": 1855.8000000044703
+      },
+      "selection": {
+        "section": 0,
+        "para": 13383,
+        "offset": 23,
+        "count": 26767
+      },
+      "pairs": [
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 13384,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13384,
+              0
+            ],
+            "elapsed": 274.61095800000476
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": true,
+                "ms": 0.10000000149011612
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13383,
+              23
+            ],
+            "elapsed": 264.5690420000028
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 13384,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13384,
+              0
+            ],
+            "elapsed": 247.143084000003
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": true,
+                "ms": 0.09999999403953552
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13383,
+              23
+            ],
+            "elapsed": 249.4059999999954
+          }
+        },
+        {
+          "split": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": true,
+                "ms": 0
+              },
+              {
+                "kind": "cover",
+                "para": 13384,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13384,
+              0
+            ],
+            "elapsed": 277.8739159999968
+          },
+          "merge": {
+            "calls": [
+              {
+                "kind": "cover",
+                "para": 13383,
+                "ok": true,
+                "ms": 0
+              }
+            ],
+            "pages": 763,
+            "cursor": [
+              0,
+              13383,
+              23
+            ],
+            "elapsed": 263.24699999999575
+          }
+        }
+      ],
+      "preserved": {
+        "pages": 763,
+        "count": 26767,
+        "sha": "b1eb0b24ec8308205907eb82f87f5e4f96a43ba726b4c7ada5faba39b1f9991f"
+      }
+    }
+  }
+]

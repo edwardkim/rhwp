@@ -1,0 +1,506 @@
+[
+  {
+    "input": "samples/issue8160/poppy-math-fallback-independent.hwpx",
+    "sha256": "530d31df7872c76ae918674a1767e9c20ecb2d7988b1ba9de851a36323f20ded",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 13987"
+          }
+        ],
+        "output": "prefix-roundtrip-base/00-poppy-math-fallback-independent.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/issue8160/tab-leader-independent.hwpx",
+    "sha256": "f0b72e57ca14b3e4d5d4b050a797745abef7fde3e418621dcd36567fc5b3650d",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11501"
+          }
+        ],
+        "output": "prefix-roundtrip-base/01-tab-leader-independent.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/issue8160/synthetic-italic-independent.hwpx",
+    "sha256": "9dab270ebc6b9c35359c249687fcd1ba899c82a2362110ff5a869dc0dac8ce7c",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 47545"
+          }
+        ],
+        "output": "prefix-roundtrip-base/02-synthetic-italic-independent.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/cell-top-intact.hwpx",
+    "sha256": "69efc3d24ad0572efe1cc80cc9d2827d4998724a19763709e00de5768b35afa3",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/03-cell-top-intact.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-body--600.hwpx",
+    "sha256": "cf9e96b7d61198873535b9b5fa8d872e04c6713898f39908423ca1968de75e42",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/04-pure-body--600.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/overlay-bottom.hwpx",
+    "sha256": "6f457a17897e2417674ed730daf36dd70dadf199a817337a471ffaccdfc1f2f6",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/05-overlay-bottom.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-cell-top-collapsed.hwpx",
+    "sha256": "ad914c31245d642f07095688c7eec82ee0bffd26ae9570288142c6be0b2cf3c7",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/06-pure-cell-top-collapsed.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/flow-bottom.hwpx",
+    "sha256": "5fea65790d51ec100b8149aa799f2f8aff0f9d6b88b9ea753f37b6abc8a66aec",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/07-flow-bottom.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/body--600.hwpx",
+    "sha256": "8da0fd8af06bc45afa6714b309a09517230636ff0557234749c5208a416d3944",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/08-body--600.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/square-bottom.hwpx",
+    "sha256": "0a36e2f42708247cdbc02b3751180be04e1939fd5ce2fed85b0a3baa6c2ea2ee",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/09-square-bottom.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-cell-center-intact.hwpx",
+    "sha256": "7102b42b05bcafaa70a6832b51e86f21b1aac2929304c725d21500029169e600",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/10-pure-cell-center-intact.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/square-top.hwpx",
+    "sha256": "f4b279c3b8bcbdb880b277d64dd4da42737d5848f087c96482f2670b09ef9b68",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/11-square-top.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-cell-bottom-intact.hwpx",
+    "sha256": "b9de9747707c46b1905cc57f01efa0ea4c621cf83fc68878ab9950214aa09d2c",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/12-pure-cell-bottom-intact.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-body-0.hwpx",
+    "sha256": "079a26ca40362a67e27bdb5c259254a136d42a7322b2994ca785610ec1836194",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/13-pure-body-0.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/square-center.hwpx",
+    "sha256": "be845e366a1f6c114cc513b56488d2069bdf276486d15712a473b54e6eac315b",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/14-square-center.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-cell-bottom-collapsed.hwpx",
+    "sha256": "71a5c3430090dfadf59d47e1d0fe09ab4f32345be73ea27c98af945bf623e105",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/15-pure-cell-bottom-collapsed.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/cell-center-collapsed.hwpx",
+    "sha256": "829c667a8fa150ed3bed1d1d1550d5aa9a93d35d1cc1338c64a478297e4dadad",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/16-cell-center-collapsed.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/flow-center.hwpx",
+    "sha256": "28558dcb32c50a62da354872900a22fb0c11a65985774651f53783c0f07ba2a7",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/17-flow-center.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/overlay-center.hwpx",
+    "sha256": "82f47168e773ceb84809552703d6a72a8311173659374f54d214e500b962fe38",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/18-overlay-center.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/flow-top.hwpx",
+    "sha256": "2daf3533a699327a0b27be01607ae1279449c03428c4a8ec2a6973c7bebda889",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/19-flow-top.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/body-0.hwpx",
+    "sha256": "48e739e54e29e6e83c453f9606cdd2c8c35fd9ace32944d1420f8f06a391a003",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/20-body-0.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/overlay-top.hwpx",
+    "sha256": "b2f8069202597e006e0cc2dacb17f89f9c95db6a718ac65669ef634bc002a5a4",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/21-overlay-top.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-cell-center-collapsed.hwpx",
+    "sha256": "8fc806b33c83f295ce6206371112db1cbda607afe7640bf8ee193ed4fded3bae",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/22-pure-cell-center-collapsed.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/cell-bottom-collapsed.hwpx",
+    "sha256": "091ab513251020bee5779b2c740d1eac18757b5d6081a668f54a1fa55325a879",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/23-cell-bottom-collapsed.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/cell-top-collapsed.hwpx",
+    "sha256": "8dbd9a15ff5f1401766d88ae5e3dae3ffa14fef29f0aa59136b5e43a2397087a",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/24-cell-top-collapsed.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/cell-center-intact.hwpx",
+    "sha256": "9dc975ab2432075916524c42939273f2dc8b4165188ff3a20799cebdb76b1cf9",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/25-cell-center-intact.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/pure-cell-top-intact.hwpx",
+    "sha256": "84e4cc628cfb8d3f5e5e654a4b2e4be5445586b9a625b9e2fa477d09e19f71c1",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/26-pure-cell-top-intact.hwpx",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "input": "samples/stored-nested-content-flow/cell-bottom-intact.hwpx",
+    "sha256": "84af7250272bc797a4499f9bcccf1ba8e0ef4f082c6e898b96eb80e314b14ae7",
+    "passes": [
+      {
+        "pass": 1,
+        "exit": 0,
+        "xml_errors": [
+          {
+            "part": "Contents/header.xml",
+            "error": "unbound prefix: line 1, column 11502"
+          }
+        ],
+        "output": "prefix-roundtrip-base/27-cell-bottom-intact.hwpx",
+        "stderr": ""
+      }
+    ]
+  }
+]
