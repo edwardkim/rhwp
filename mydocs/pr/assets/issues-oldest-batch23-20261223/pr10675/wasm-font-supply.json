@@ -1,0 +1,90 @@
+[
+  {
+    "filename": "batang.TTC",
+    "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+  },
+  {
+    "filename": "gulim.ttc",
+    "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+  },
+  {
+    "filename": "HBATANG.TTF",
+    "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+  },
+  {
+    "filename": "HDOTUM.TTF",
+    "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+  },
+  {
+    "filename": "HANBatang.ttf",
+    "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+  },
+  {
+    "filename": "HANBatangB.ttf",
+    "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+  },
+  {
+    "filename": "HANDotum.ttf",
+    "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+  },
+  {
+    "filename": "HANDotumB.ttf",
+    "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+  },
+  {
+    "filename": "malgun.ttf",
+    "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+  },
+  {
+    "filename": "malgunbd.ttf",
+    "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+  },
+  {
+    "filename": "H2MJSM.TTF",
+    "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+  },
+  {
+    "filename": "H2GTRM.TTF",
+    "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+  },
+  {
+    "filename": "H2GTRE.TTF",
+    "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+  },
+  {
+    "filename": "HGSMJ.otf",
+    "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+  },
+  {
+    "filename": "SPMJ-small.otf",
+    "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+  },
+  {
+    "filename": "SPJGT-small.otf",
+    "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+  },
+  {
+    "filename": "HGGGT.otf",
+    "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+  },
+  {
+    "filename": "TESSMEN.otf",
+    "sha256": "d33bda726b4eba581344dc26e43afcfea0f5da6a4707666faf0bdb8fea7c6f2a"
+  },
+  {
+    "filename": "TESEMEN.otf",
+    "sha256": "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6"
+  },
+  {
+    "filename": "TESMJEN.otf",
+    "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+  },
+  {
+    "filename": "KoPub Dotum Light.ttf",
+    "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+  },
+  {
+    "filename": "KoPub Batang Light.ttf",
+    "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+  }
+]

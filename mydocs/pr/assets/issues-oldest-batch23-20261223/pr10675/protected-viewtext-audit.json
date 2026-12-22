@@ -1,0 +1,255 @@
+[
+  {
+    "key": "yeongwol",
+    "pages": 4,
+    "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+    "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "seo-body-list-typed",
+    "pages": 1,
+    "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+    "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "handbook-hwp",
+    "pages": 383,
+    "path": "samples/2025 행정업무운영 편람(최종).hwp",
+    "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "seo-helvetica-styles",
+    "pages": 1,
+    "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+    "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "sample16-hwpx",
+    "pages": 64,
+    "path": "samples/hwp3-sample16-hwp5.hwpx",
+    "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "sample16-hwp2022",
+    "pages": 64,
+    "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+    "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "seo-re-03-latin",
+    "pages": 1,
+    "path": "samples/re-03-latin-only-hancom.hwp",
+    "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "angle-narrow",
+    "pages": 1,
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "outline",
+    "pages": 9,
+    "path": "samples/task3307/issue3307_outline_number.hwpx",
+    "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "issue8040-insert",
+    "pages": 4,
+    "path": "samples/pr8040/exam-social-insert.hwp",
+    "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "nested",
+    "pages": 17,
+    "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+    "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "sample16-hwp2024",
+    "pages": 64,
+    "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+    "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "handbook-hwpx",
+    "pages": 383,
+    "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+    "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "issue7905",
+    "pages": 6,
+    "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+    "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "sample10",
+    "pages": 763,
+    "path": "samples/hwp3-sample10.hwp",
+    "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "issue8040-insert-delete",
+    "pages": 4,
+    "path": "samples/pr8040/exam-social-insert-delete.hwp",
+    "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "seo-pic-crop-01",
+    "pages": 1,
+    "path": "samples/pic-crop-01.hwp",
+    "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "seo-shape-group-02",
+    "pages": 1,
+    "path": "samples/shape-group-02.hwp",
+    "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "chemical",
+    "pages": 103,
+    "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+    "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "spec13",
+    "pages": 71,
+    "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+    "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+    "viewtext_sections": [
+      "ViewText/Section0",
+      "ViewText/Section1",
+      "ViewText/Section2",
+      "ViewText/Section3",
+      "ViewText/Section4",
+      "ViewText/Section5"
+    ],
+    "container": "hwp5-cfb",
+    "flags": 131077,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "outline-demo",
+    "pages": 3,
+    "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+    "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "decree",
+    "pages": 74,
+    "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+    "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "outline-minimal",
+    "pages": 1,
+    "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+    "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+    "viewtext_sections": [],
+    "container": "other",
+    "plain_viewtext_selection_possible": false
+  },
+  {
+    "key": "agri-vocational",
+    "pages": 609,
+    "path": "samples/issue9833/agri_vocational_education_report.hwp",
+    "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+    "viewtext_sections": [],
+    "container": "hwp5-cfb",
+    "flags": 1,
+    "tracking_bit": false,
+    "plain_viewtext_selection_possible": false
+  }
+]
