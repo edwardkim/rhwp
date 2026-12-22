@@ -1,4 +1,4 @@
-//! #8832: 공개 식품제조 서식의 공백·인라인 중첩 표·개행은 실제 한컴 PDF와 같은 세 쪽에 배치한다.
+//! #8832: 공개 음식물류 폐기물 서식의 공백·인라인 중첩 표·개행은 실제 한컴 PDF와 같은 세 쪽에 배치한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
