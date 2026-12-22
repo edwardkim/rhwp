@@ -1,6 +1,6 @@
 # 문자표와 사용자 정의 글머리표의 표시 근거
 
-2026-12-21 KST · [#7153](https://github.com/edwardkim/rhwp/issues/7153) · 비교 기준 `2e6d839302f6eb1502a0c7c8dacbc25c6276256e`
+2026-12-21~22 KST · [#7153](https://github.com/edwardkim/rhwp/issues/7153) · 비교 기준 `11cf24faa93b3f8b7ef897f5e5157afb69c86f7d`
 
 ## 무엇을 확인했는가
 
@@ -19,11 +19,11 @@
 
 ## 공개 대조본
 
-[입력 HWPX](../../../../samples/issue7153/symbol-styles.hwpx)는 공개 표본 `samples/issue8680/wingdings_pua_symbols.hwpx`의 구조를 이용해 만든 시험 문서다. 실제 [한컴 2020 PDF](../../../../pdf/issue7153/symbol-styles-2020.pdf)는 Windows에서 Hwp 11.0.0.9172가 PDF로 저장한 독립 출력이다. 원고 편집 화면과 제보자가 제공한 인쇄본을 각각 따로 확인했다.
+[입력 HWPX](../../../../samples/issue7153/symbol-styles.hwpx)는 공개 표본 `samples/issue8680/wingdings_pua_symbols.hwpx`의 구조를 이용해 만든 시험 문서다. 실제 [한컴 2020 PDF](../../../../pdf/issue7153/symbol-styles-2020.pdf)는 한컴 2020 11.0.0.9172에서 Hancom PDF 프린터로 한 면씩 인쇄했다. 공개 원본과 독립 편집본의 [인쇄 영수증](print-receipts.json)에서 전처리가 없었음을 확인했다. 두 문서는 앞서 PDF로 저장한 자료와 96·288 DPI 모두 0픽셀 차이였다. 원고 편집 화면과 제보자가 제공한 인쇄본을 각각 따로 확인했다.
 
 - 첫 두 줄에 A~E 사이의 원문 기호 4개를 넣고 일반 가운뎃점·검은 원 두 종류를 이어 썼다. 첫 줄은 15pt, 장평 80%, 빨강이고 다음 줄은 18pt, 장평 125%, 파랑이다.
 - 세 번째 줄은 옛한글 첫가끝 세 자모 뒤에 작은 네모와 원을 둔다. 마지막 네 줄은 위 네 기호를 글머리표로 지정하고 본문과 다른 글자 모양을 사용한다.
-- 같은 입력을 한컴 2020에서 HWP와 HWPX로 각각 다시 저장했다. 한컴이 다시 저장한 두 파일은 원문과 분리해 판정했다.
+- 같은 입력을 한컴 2020에서 HWP와 HWPX로 각각 다시 저장했다. 한컴이 다시 저장한 두 파일은 원문과 분리해 판정했다. HWP 인쇄에는 서비스의 스크립트 비활성화가 적용됐다. 두 형식 모두 공개 원본과 96·288 DPI에서 동일한 픽셀을 확인했다.
 
 ## 옛한글과 구형 문자 경계
 
@@ -33,7 +33,7 @@ HWP 3의 0xF06C·0xF09E·0xF0A0는 기존 조합형 해독기에서 각각 U+891
 
 ## 출력과 저장 검증
 
-제품 소스는 `ea0a57c0c5`다. 같은 변경을 커밋하기 전에 빌드한 실행 파일을 사용했다. Native Skia와 Chrome 159의 최적화된 웹 WASM에서 각각 전쪽을 측정했다. `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`의 PDFium 기준, 색상 경계 보정 전 2px 실루엣 일치율이며 엄격한 픽셀 동일성은 따로 SHA-256으로 판별했다. [Native 원본 TSV](native.tsv) · [브라우저 Canvas2D 원본 TSV](wasm.tsv) · [쪽별 비교](pages.tsv)
+기호 변경 `ea0a57c0c5`에 최신 기준과 앵커 줄 보완을 반영한 제품 소스는 `cbea59819343de0e217e3df5c034aa6af4cd8d51`이다. Native Skia와 Chrome 159의 최적화된 웹 WASM에서 각각 전쪽을 측정했다. `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`의 PDFium 기준, 색상 경계 보정 전 2px 실루엣 일치율이며 엄격한 픽셀 동일성은 따로 SHA-256으로 판별했다. [Native 원본 TSV](native.tsv) · [브라우저 Canvas2D 원본 TSV](wasm.tsv) · [쪽별 비교](pages.tsv)
 
 | 1쪽짜리 시험 입력 | 수정 전 Native | 수정 후 Native | 수정 전 WASM | 수정 후 WASM |
 |---|---:|---:|---:|---:|
@@ -71,7 +71,7 @@ python3 scripts/visual_sweep.py "${common[@]}" --wasm-pkg "$PWD/pkg" --out outpu
 
 ## 기존 문서의 전쪽 비교
 
-다음 표의 최저값은 해당 경로에서 기준과 수정본 모두 같다. 각 경로에서 여섯 문서 109쪽의 표시 점수가 전부 유지됐다. PNG가 달라진 쪽은 각각 8쪽으로, 기호의 윤곽과 전진을 바꾼 부분을 포함한다. 2px 실루엣 점수가 같아도 픽셀은 달라질 수 있다.
+각 렌더러에서 여섯 문서 109쪽 중 HWPX 3쪽이 개선됐고 다른 108쪽은 점수가 같았다. PNG가 달라진 쪽은 각각 9쪽이다. 2px 실루엣 점수가 같아도 픽셀은 달라질 수 있다. 다음 표는 보완 뒤의 최저값이다.
 
 | 비교표 키 | 입력 | 쪽 수 | Native 최저 | WASM 최저 | PNG 변경 쪽 |
 |---|---|---:|---:|---:|---|
@@ -80,23 +80,38 @@ python3 scripts/visual_sweep.py "${common[@]}" --wasm-pkg "$PWD/pkg" --out outpu
 | synam | `samples/synam-001.hwp` | 35 | 99.10% | 98.90% | 14–16 |
 | old | `samples/pua-test.hwp` | 1 | 99.76% | 99.76% | 1 |
 | bullet | `samples/pr-1674.hwp` | 35 | 98.40% | 98.53% | 11 |
-| bulletx | `samples/hwpx/pr-1674.hwpx` | 35 | 80.70% | 80.95% | 11 |
+| bulletx | `samples/hwpx/pr-1674.hwpx` | 35 | 98.52% | 98.35% | 3, 11 |
 
 [쪽별 비교](pages.tsv)의 `styles-input`은 공개 입력, `styles`와 `stylesh`는 한컴에서 재저장한 HWPX와 HWP다. `matrix`와 `matrixh`는 U+F53A를 추가한 두 형식이다. 제보자 로컬 문서의 두 행을 제외했다. 나머지 독립 기준은 순서대로 `pdf/2912695_civil_petition_form-2020.pdf`, `pdf/synam-001-hwp-2020.pdf`, `samples/pua-test.pdf`, `pdf/pr-1674-hwp-2020.pdf`, `pdf/hwpx/pr-1674-hwpx-2020.pdf`다.
 
-### 제출 전 재검토할 쪽
+### 표의 마지막 조각과 제목 사이의 저장 줄
 
-두 pr-1674 형식에서 바뀐 11쪽은 U+F06C를 포함한다. 변경은 각 렌더러에서 16픽셀이며 Native 99.81%, WASM 99.89%를 유지했다. HWPX 3쪽은 대상 기호가 없고 기준과 수정본의 PNG가 Native와 WASM에서 각각 같다. 이 쪽만 두 경로 모두 90% 미만이다.
+두 형식의 11쪽은 U+F06C의 윤곽이 달라졌다. HWPX 3쪽에는 대상 기호가 없다. [#1686](https://github.com/edwardkim/rhwp/issues/1686)과 [#1722](https://github.com/edwardkim/rhwp/pull/1722)가 정한 표의 순서와 쪽수를 유지하면서 [저장 줄 점유](../../../../src/renderer/typeset/controls/flow_table.rs)를 두 형식에서 함께 처리했다.
 
-3쪽 첫 표의 위치·높이는 HWP와 HWPX가 같다. 그 뒤 문단 위치는 HWP 484.8px, HWPX 454.3px다. HWPX 저장 줄 시작점 차이 2,784 HWPUNIT에서 뒤 문단 앞 간격 500을 빼면 2,284가 된다. 줄 높이 1,400과 줄간격 884의 합으로 96 DPI에서 30.45px다. 표 마지막 조각 뒤의 앵커 줄과 문단 간격을 따로 검토해야 한다. 기호 처리에서 표 위치를 보정하지 않았다. 이 쪽은 제출 승인이나 예외를 받지 않았다.
+| 대상 | 3쪽 Native | 3쪽 fresh WASM | 35쪽 전쪽 측정값 |
+|---|---:|---:|---|
+| HWP | 99.69% 유지 | 99.70% 유지 | [Native](bullet-native.tsv) · [WASM](bullet-wasm.tsv) |
+| HWPX | 80.70% → 99.69% | 80.95% → 99.70% | [Native](bulletx-native.tsv) · [WASM](bulletx-wasm.tsv) |
 
-[#1686](https://github.com/edwardkim/rhwp/issues/1686)과 [해결 PR #1722](https://github.com/edwardkim/rhwp/pull/1722)에서는 같은 문서의 표 순서와 쪽수를 고쳤다. 현재 두 경로 모두 35쪽이고 ‘다. 우대요건 등’은 3쪽에 있다. 이번에 확인한 차이는 그 문단의 세로 위치다.
+한컴 인쇄에서 3쪽 제목은 약 484.7px에 시작한다. HWPX에서 454.3px이던 시작점이 484.8px로 바뀌었다. 두 형식 모두 제목 위에는 앞쪽부터 이어진 표의 마지막 조각이, 아래에는 다음 표가 보인다. 같은 문단의 두 번째 표는 4쪽에 남는다. [입력과 단 사용량](../../../working/task_m100_7153_stage1.md) · [관계형 회귀](../../../../tests/cases/issue_7153_deferred_sibling_line.rs)
+
+![HWPX 3쪽 한컴 인쇄와 Native 및 오버레이](table-native-003.png)
+![HWPX 3쪽 한컴 인쇄와 브라우저 WASM 및 오버레이](table-wasm-003.png)
 
 ## 브라우저에서 저장한 파일의 한컴 재출력
 
-공개 HWPX의 첫 번째 본문 줄에서 A 앞에 Z 한 글자를 넣었다. 한쪽은 원본 XML에서 같은 위치에 직접 Z를 넣은 대조군이고, 다른 쪽은 브라우저에서 rhwp의 편집 API로 입력하고 HWP와 HWPX 각각 한 번 저장한 뒤 다시 열어 두 번째로 저장한 네 파일이다. 모두 한컴 2020으로 열어 PDF로 저장한 뒤 같은 해상도의 PDFium RGB 픽셀을 비교했다.
+공개 HWPX의 첫 번째 본문 줄에서 A 앞에 Z 한 글자를 넣었다. 한쪽은 원본 XML에서 같은 위치에 직접 Z를 넣은 대조군이고, 다른 쪽은 브라우저에서 rhwp의 편집 API로 입력하고 HWP와 HWPX 각각 한 번 저장한 뒤 다시 열어 두 번째로 저장한 네 파일이다. 한컴 2020의 Hancom PDF 프린터로 각 파일을 인쇄해 PDFium의 RGB 픽셀을 비교했다. 인쇄 서비스는 HWP 저장본의 스크립트를 비활성화했다. 이 인쇄 결과는 재열기 보조 근거로 사용하고, 독립 기준에는 전처리하지 않은 HWPX를 사용했다.
 
 - 96 DPI(794×1,122)와 288 DPI(2,380×3,364)에서 네 파일의 차이는 각각 0픽셀이다. 독립 대조군의 RGB SHA-256은 각각 `0ef19d9611fa6b51673f4a04a63afa65eb55babbe27f07a6d8339086d7a4371c`, `dd7f0d3bcba44cbb130d1a7cd8ea0024764ac1cf1b69b44b7e48e1060d808b50`다.
 - rhwp로도 네 저장본을 각각 열었다. 독립 대조군의 PDF 대비 96 DPI 실루엣은 Native·fresh WASM에서 각각 1쪽 전부 100.00%다. [저장본별 SHA-256과 결과](roundtrip.tsv)
 
 ![한컴 재출력. 왼쪽부터 독립 편집본, 두 번째 HWP, 두 번째 HWPX](hancom-roundtrip.png)
+
+## 빌드 식별과 재검증
+
+기준과 보완본은 별도의 경로에 실행 파일을 고정한 뒤 측정했다. 처음 준비한 비교용 웹 빌드에서 Cargo가 보완본을 재사용한 것을 확인해 그 결과를 폐기했다. 공유 대상 디렉터리에서 생성된 WASM만 분리하고 기준 소스의 재컴파일을 확인했다. Chrome이 읽은 WASM 해시와 각 실행 원장도 대조했다.
+
+| 소스 | Native CLI SHA-256 | 최적화 웹 WASM SHA-256 |
+|---|---|---|
+| `11cf24faa93b3f8b7ef897f5e5157afb69c86f7d` | `b4909bef66e5e2b302b1daeafd9acb1749b0e186c2e8772f66c53289128258fc` | `d8093e12efc4d128c5ed242ec78f962b845bd0989de22167dab669fab1469093` |
+| `cbea59819343de0e217e3df5c034aa6af4cd8d51` | `78363aa471254a6e99df3d7c512c6e48884aef1be1139d71c14d67b487a21783` | `2e4caccadc13b89b5130de893704f5184a9adb6c859accbe05bc15ce9a2b6982` |
