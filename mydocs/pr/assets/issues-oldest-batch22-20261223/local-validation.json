@@ -1,0 +1,55 @@
+{
+  "base": "cb4337d763f659aed1d6640db4c4916eab525c8d",
+  "product_source_sha": "7bb587b0167a02bbc110e1d79813cad2de6e27e7",
+  "validated_head": "08bab0c557ac6fedda8a11383f14539a153ea560",
+  "host": "macOS aarch64",
+  "minimal_fonts": {
+    "coretext_entries": 232,
+    "private_font_paths": 0,
+    "private_font_read_denied": true,
+    "redistributable_fixture_readable": true,
+    "preflight_pass": 1
+  },
+  "focused": {
+    "passed": 3,
+    "failed": 0
+  },
+  "full_nextest": {
+    "passed": 15902,
+    "skipped": 43,
+    "failed": 0,
+    "test_seconds": 364.603
+  },
+  "doc_test": {
+    "passed": 8,
+    "ignored": 3,
+    "failed": 0
+  },
+  "wasm_pdf_contract": {
+    "assertions_passed": 271,
+    "workers": 17,
+    "exit": 0
+  },
+  "gates": {
+    "focused-10672": 0,
+    "full-nextest": 0,
+    "fmt": 0,
+    "native-clippy": 0,
+    "wasm-clippy": 0,
+    "workspace-build": 0,
+    "workspace-clippy": 0,
+    "suite-policy-final": 0,
+    "fmt-final-generated": 0,
+    "doc-test": 0,
+    "minimal-font-preflight": 0,
+    "10672-fresh-wasm": 0,
+    "10672-pdf-import-wasm-contract": 0,
+    "10672-native-skia-build": 0
+  },
+  "suite_policy_retry": "After the final test-source documentation edit, the existing derived harnesses reported drift. Re-ran --prepare, --check and fmt --check on final source, all succeeded. No tracked generated harness changes.",
+  "protected_hwp_hwpx": {
+    "reused": "mydocs/pr/assets/issues-oldest-batch21-20261223/protected-validation.json",
+    "pages": 5264,
+    "reason": "PDF structured import lowering only; no HWP/HWPX input, renderer, font supply or layout implementation changes."
+  }
+}

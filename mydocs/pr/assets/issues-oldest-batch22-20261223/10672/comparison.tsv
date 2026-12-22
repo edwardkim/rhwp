@@ -1,0 +1,10 @@
+route	page	silhouette_raw_match_percent	raw_unmatched_pixels	boundary_reconciled_pixels
+base-native-source	1	99.77713	217	0
+candidate-native-source	1	100.00000	0	0
+base-native-hancom	1	99.29771	702	0
+candidate-native-hancom	1	99.41853	564	0
+direct-native-hancom	1	99.41853	564	0
+base-wasm	1	99.77718	217	0
+candidate-wasm	1	100.00000	0	0
+base-wasm-hancom	1	99.29675	703	0
+candidate-wasm-hancom	1	99.41849	564	0
