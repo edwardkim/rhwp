@@ -1,0 +1,11 @@
+{
+  "tag": "v0.9.3",
+  "archive": "rhwp-v0.9.3-windows-x86_64.zip",
+  "archive_sha256": "07054649e84507c05bd412fac9c95a45b002b36c6403e2b5efdb53df30b9ae8c",
+  "release_checksum_matches": true,
+  "member": "rhwp/rhwp.exe",
+  "exe_sha256": "2dbc20c86fdf8aa2f7b1309fa197eab79d226c55a30ba8f414955a06cb67c0e7",
+  "pe_magic": "0x20b",
+  "security_directory_offset": 0,
+  "security_directory_size": 0
+}

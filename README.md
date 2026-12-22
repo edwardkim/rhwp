@@ -215,6 +215,22 @@ sha256sum -c SHA256SUMS.txt --ignore-missing # 무결성 확인 (선택)
 
 PATH 에 두면 아래 MCP 절의 `"command": "rhwp"` 가 그대로 동작합니다.
 
+### Windows에서 애플리케이션 제어 정책으로 실행이 차단되는 경우
+
+v0.9.3 Windows 릴리스의 `rhwp.exe`에는 내장 Authenticode 서명이 없습니다. ZIP의
+SHA-256이 `SHA256SUMS.txt`와 일치하더라도 Windows의 게시자 신뢰 정책은 별도로 적용됩니다.
+PowerShell에서 다운로드한 ZIP의 해시와 압축을 푼 실행 파일의 서명 상태를 확인할 수 있습니다.
+
+```powershell
+Get-FileHash .\rhwp-v0.9.3-windows-x86_64.zip -Algorithm SHA256
+Get-AuthenticodeSignature .\rhwp\rhwp.exe | Select-Object Status, StatusMessage
+```
+
+관리되는 PC에서는 IT 관리자에게 공식 릴리스 URL과 해시를 전달해 해당 조직의
+[App Control 정책에 따른 허용 절차](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/select-types-of-rules-to-create)를 문의하세요.
+Windows 11의 Smart App Control에 의한 차단은 [Microsoft 공식 안내](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)를 참고하세요.
+설치 정책상 실행이 허용되지 않는 경우 브라우저 사용이 허용되는 환경에서 [온라인 데모](https://edwardkim.github.io/rhwp/)를 사용할 수 있습니다.
+
 ## Quick Start (소스 빌드)
 
 처음 프로젝트에 참여하는 개발자는 [온보딩 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/onboarding_guide.md)를 먼저 읽어보세요. 프로젝트 아키텍처, 디버깅 도구, 개발 워크플로우를 한눈에 파악할 수 있습니다.
