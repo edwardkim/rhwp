@@ -21,6 +21,9 @@
 //! 셀 속성으로 좁힌 표를 HWP로 다시 연 뒤 원래 너비로 복원한다. 후속 입력, 복원,
 //! 재저장 후 다음 표와의 간격과 마지막 행의 상대 높이를 비교한다.
 //!
+//! 주석 갱신 2026-12-23T01:33:24+09:00. 직전 파일 커밋 2026-12-23T00:35:53+09:00 1b4d5567e0254c5902b6f4770e88b4d3b76f20f4.
+//! 칸 여백을 편집한 뒤 뒤 문단의 위치와, 칸 안에 넣은 조직도의 행을 본문의 같은 표와 비교한다.
+//!
 //! #9566: rewriting a Hancom section must not transfer its cell metrics to rhwp.
 use rhwp::{
     diagnostics::render_geom_diff::diff_render_geometry,
@@ -188,6 +191,142 @@ fn chart_and_following_table(root: &RenderNode) -> (&RenderNode, &RenderNode) {
             .unwrap()
     };
     (table_at(19), table_at(20))
+}
+
+/// 안 여백을 바꾸면 칸의 모든 문단을 다시 짠다. 앞 문단의 높이가 달라지면 뒤 문단도 새 줄 끝에
+/// 이어야 하고, 그대로면 떠 있는 개체 등이 벌려 둔 저장 간격을 지켜야 한다.
+#[test]
+fn cell_padding_edits_move_only_the_paragraphs_after_a_resized_one() {
+    use rhwp::model::{paragraph::Paragraph, table::VerticalAlign};
+
+    fn flow_end(paragraph: &Paragraph) -> i32 {
+        let last = paragraph.line_segs.last().unwrap();
+        last.vertical_pos + last.line_height + last.line_spacing
+    }
+    fn paragraphs(doc: &DocumentCore) -> &[Paragraph] {
+        doc.document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| &paragraph.controls)
+            .find_map(|control| match control {
+                rhwp::model::control::Control::Table(table) => Some(&table.cells[0].paragraphs[..]),
+                _ => None,
+            })
+            .unwrap()
+    }
+    fn gap(doc: &DocumentCore) -> i32 {
+        let cell = paragraphs(doc);
+        cell[1].line_segs[0].vertical_pos - flow_end(&cell[0])
+    }
+    fn text_lines(node: &RenderNode, lines: &mut Vec<(f64, f64)>) {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            lines.push((node.bbox.y, node.bbox.height));
+        }
+        for child in &node.children {
+            text_lines(child, lines);
+        }
+    }
+
+    let first = "가나다라마바사아자차카타파하".repeat(3);
+    let mut doc = DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    let created: serde_json::Value =
+        serde_json::from_str(&doc.create_table_native(0, 0, 0, 1, 2).unwrap()).unwrap();
+    let para = created["paraIdx"].as_u64().unwrap() as usize;
+    let control = created["controlIdx"].as_u64().unwrap() as usize;
+    doc.insert_text_in_cell_native(0, para, control, 0, 0, 0, &format!("{first}둘째 문단"))
+        .unwrap();
+    doc.split_paragraph_in_cell_native(0, para, control, 0, 0, first.chars().count(), None)
+        .unwrap();
+    let source = doc.document().clone();
+    // 첫 문단의 저장 줄 수와 두 문단 사이에 더 벌릴 간격만 다른 원본을 연다.
+    let open = |stored_lines: usize, extra_gap: i32| {
+        let mut state = source.clone();
+        state.sections[0].raw_stream = None;
+        let rhwp::model::control::Control::Table(table) =
+            &mut state.sections[0].paragraphs[para].controls[control]
+        else {
+            panic!("표");
+        };
+        let cell = &mut table.cells[0];
+        cell.vertical_align = VerticalAlign::Top;
+        let end = flow_end(&cell.paragraphs[0]);
+        cell.paragraphs[0].line_segs.truncate(stored_lines);
+        let shift = flow_end(&cell.paragraphs[0]) - end + extra_gap;
+        for line in &mut cell.paragraphs[1].line_segs {
+            line.vertical_pos += shift;
+        }
+        for paragraph in &mut cell.paragraphs {
+            paragraph.layout_space_metrics.clear();
+            paragraph.cell_lines_edited = false;
+        }
+        let mut doc = DocumentCore::new_empty();
+        doc.set_document(state);
+        doc
+    };
+
+    // 저장 줄 수가 모자라면 세로 여백만 바꿔도 줄이 늘고, 가로 여백은 칸을 좁혀 줄을 늘린다.
+    for (stored_lines, spec) in [
+        (1, r#"{"applyInnerMargin":true,"paddingTop":2400}"#),
+        (
+            usize::MAX,
+            r#"{"applyInnerMargin":true,"paddingLeft":5000,"paddingRight":5000}"#,
+        ),
+    ] {
+        let mut doc = open(stored_lines, 0);
+        let line_count = paragraphs(&doc)[0].line_segs.len();
+        let expected = gap(&doc);
+        doc.set_cell_properties_native(0, para, control, 0, spec)
+            .unwrap();
+        let reopened = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+        for (step, doc) in [("편집 직후", &doc), ("다시 열기", &reopened)] {
+            assert!(
+                paragraphs(doc)[0].line_segs.len() > line_count,
+                "{step} {spec}: 줄이 늘어나는 대조군"
+            );
+            assert_eq!(gap(doc), expected, "{step} {spec}: 두 문단 사이");
+            let tree = doc.build_page_render_tree(0).unwrap();
+            let mut tables = Vec::new();
+            collect_tables(&tree.root, &mut tables);
+            let cell = tables[0]
+                .children
+                .iter()
+                .find(|node| {
+                    matches!(&node.node_type, RenderNodeType::TableCell(c) if (c.row, c.col) == (0, 0))
+                })
+                .unwrap();
+            let mut lines = Vec::new();
+            text_lines(cell, &mut lines);
+            assert!(lines.len() > line_count);
+            for pair in lines.windows(2) {
+                assert!(
+                    pair[0].0 + pair[0].1 <= pair[1].0 + 0.5,
+                    "{step} {spec}: 글줄이 겹침 {pair:?}"
+                );
+            }
+        }
+    }
+
+    // 줄 수가 그대로인 편집은 저장된 간격을 접지 않는다.
+    let mut doc = open(usize::MAX, 3000);
+    let positions = |doc: &DocumentCore| -> Vec<i32> {
+        paragraphs(doc)
+            .iter()
+            .flat_map(|paragraph| &paragraph.line_segs)
+            .map(|line| line.vertical_pos)
+            .collect()
+    };
+    let before = positions(&doc);
+    doc.set_cell_properties_native(
+        0,
+        para,
+        control,
+        0,
+        r#"{"applyInnerMargin":true,"paddingTop":2400}"#,
+    )
+    .unwrap();
+    assert!(paragraphs(&doc)[0].cell_lines_edited);
+    assert_eq!(positions(&doc), before);
 }
 
 #[test]
@@ -410,5 +549,159 @@ fn widening_a_reopened_merged_cell_releases_the_old_line_heights() {
         assert_eq!(check(&reopened), wide_frame);
         let saved = DocumentCore::from_bytes(&reopened.export_hwp_native().unwrap()).unwrap();
         assert_eq!(check(&saved), wide_frame);
+    }
+}
+
+/// 바깥 칸은 측정한 중첩 표의 높이만큼 자란다. 중첩 표도 같은 행으로 그려야 늘어난 글줄이 칸을
+/// 벗어나거나 표 아래에 빈 띠가 남지 않는다. 같은 문서의 본문 조직도를 행 위치의 기준으로 쓴다.
+#[test]
+fn a_nested_chart_paints_the_rows_reserved_by_its_outer_cell() {
+    use rhwp::model::{control::Control, table::VerticalAlign, Padding};
+
+    // 조직도를 본문과 같은 너비의 칸에 그대로 넣어 저장한 문서.
+    fn source(narrow: bool) -> DocumentCore {
+        let mut doc =
+            DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+        let last = doc.document().sections[0].paragraphs.len() - 1;
+        let created: serde_json::Value =
+            serde_json::from_str(&doc.create_table_native(0, last, 0, 2, 1).unwrap()).unwrap();
+        let para = created["paraIdx"].as_u64().unwrap() as usize;
+        let control = created["controlIdx"].as_u64().unwrap() as usize;
+        let mut state = doc.document().clone();
+        state.sections[0].raw_stream = None;
+        if narrow {
+            let Control::Table(chart) = &mut state.sections[0].paragraphs[19].controls[0] else {
+                panic!("조직도");
+            };
+            let mut padding = chart.padding;
+            let cell = chart
+                .cells
+                .iter_mut()
+                .find(|cell| cell.paragraphs.iter().any(|p| p.text == "정책보좌관"))
+                .unwrap();
+            let inset = cell.width.checked_sub(2000).unwrap();
+            padding.left = (inset / 2).try_into().unwrap();
+            padding.right = (inset - inset / 2).try_into().unwrap();
+            cell.padding = padding;
+            cell.set_apply_inner_margin(true);
+        }
+        let mut host = state.sections[0].paragraphs[19].clone();
+        host.line_segs[0].vertical_pos = 0;
+        let width = u32::try_from(host.line_segs[0].segment_width).unwrap();
+        let Control::Table(outer) = &mut state.sections[0].paragraphs[para].controls[control]
+        else {
+            panic!("바깥 표");
+        };
+        outer.padding = Padding::default();
+        outer.cells[0].paragraphs = vec![host];
+        for cell in &mut outer.cells {
+            let line_height = cell.paragraphs[0].line_segs[0].line_height;
+            cell.width = width;
+            cell.height = u32::try_from(line_height).unwrap();
+            cell.padding = Padding::default();
+            cell.vertical_align = VerticalAlign::Top;
+        }
+        outer.update_ctrl_dimensions();
+        doc.set_document(state);
+        DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap()
+    }
+    fn cells(table: &RenderNode) -> Vec<((u16, u16), &RenderNode)> {
+        table
+            .children
+            .iter()
+            .filter_map(|node| match &node.node_type {
+                RenderNodeType::TableCell(cell) => Some(((cell.row, cell.col), node)),
+                _ => None,
+            })
+            .collect()
+    }
+    fn text_end(node: &RenderNode) -> f64 {
+        let own = match &node.node_type {
+            RenderNodeType::TextRun(run) if !run.text.is_empty() => node.bbox.y + node.bbox.height,
+            _ => f64::MIN,
+        };
+        node.children.iter().map(text_end).fold(own, f64::max)
+    }
+    // 바깥 칸이 중첩 표보다 더 차지한 높이와 중첩 표의 높이.
+    fn check(doc: &DocumentCore, step: &str) -> (f64, f64) {
+        let Control::Table(chart) = &doc.document().sections[0].paragraphs[19].controls[0] else {
+            panic!("조직도");
+        };
+        let target = chart
+            .cells
+            .iter()
+            .find(|cell| cell.paragraphs.iter().any(|p| p.text == "정책보좌관"))
+            .map(|cell| (cell.row, cell.col))
+            .unwrap();
+        let body_page = doc.build_page_render_tree(1).unwrap();
+        let (body, _) = chart_and_following_table(&body_page.root);
+        let body_cells = cells(body);
+        let mut found = None;
+        for page in 0..doc.page_count() {
+            let tree = doc.build_page_render_tree(page).unwrap();
+            let mut tables = Vec::new();
+            collect_tables(&tree.root, &mut tables);
+            for (_, outer_cell) in tables.iter().flat_map(|table| cells(table)) {
+                let mut inner = Vec::new();
+                collect_tables(outer_cell, &mut inner);
+                let Some(nested) = inner.into_iter().find(|node| {
+                    matches!(&node.node_type, RenderNodeType::Table(t) if (t.row_count, t.col_count) == (chart.row_count, chart.col_count))
+                }) else {
+                    continue;
+                };
+                assert!(found.is_none(), "{step}: 중첩 조직도는 하나다");
+                let nested_cells = cells(nested);
+                assert_eq!(nested_cells.len(), body_cells.len(), "{step}");
+                for ((address, cell), (body_address, body_cell)) in
+                    nested_cells.iter().zip(&body_cells)
+                {
+                    assert_eq!(address, body_address, "{step}");
+                    let top = cell.bbox.y - nested.bbox.y;
+                    let body_top = body_cell.bbox.y - body.bbox.y;
+                    assert!(
+                        (top - body_top).abs() < 0.5
+                            && (cell.bbox.height - body_cell.bbox.height).abs() < 0.5,
+                        "{step} {address:?}: 중첩 {top}+{}px, 본문 {body_top}+{}px",
+                        cell.bbox.height,
+                        body_cell.bbox.height
+                    );
+                    if *address == target {
+                        let end = cell.bbox.y + cell.bbox.height;
+                        assert!(
+                            text_end(cell) <= end + 0.5,
+                            "{step}: 칸의 아래 경계 {end}px, 글줄의 끝 {}px",
+                            text_end(cell)
+                        );
+                    }
+                }
+                found = Some((
+                    outer_cell.bbox.height - nested.bbox.height,
+                    nested.bbox.height,
+                ));
+            }
+        }
+        found.expect("중첩 조직도")
+    }
+
+    let mut original = None;
+    for narrow in [false, true] {
+        let mut doc = source(narrow);
+        let opened = check(&doc, "열기");
+        let (slack, height) = *original.get_or_insert(opened);
+        assert!(
+            (opened.0 - slack).abs() < 0.5,
+            "바깥 칸에 남은 높이 {slack} → {}px",
+            opened.0
+        );
+        assert_eq!(opened.1 > height + 1.0, narrow, "좁힌 칸만 글줄이 늘어난다");
+        doc.insert_text_native(0, 15, 0, "가").unwrap();
+        let saved = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+        for (doc, step) in [(&doc, "본문 편집"), (&saved, "다시 열기")] {
+            let after = check(doc, step);
+            assert!(
+                (after.0 - opened.0).abs() < 0.5 && (after.1 - opened.1).abs() < 0.5,
+                "{step}: 남은 높이와 표 높이 {opened:?} → {after:?}"
+            );
+        }
     }
 }

@@ -585,6 +585,61 @@ fn relative_paragraph_flow_advance(paragraph: &Paragraph) -> Option<i64> {
     )
 }
 
+/// 다시 짜기 전 칸 문단의 흐름. 높이가 달라진 문단의 뒤만 다시 잇는 기준이다.
+#[derive(Clone, Copy)]
+pub(super) struct StoredCellFlow {
+    /// 저장 위치가 되돌아가 다음 쪽 조각이 시작되는 문단인가.
+    starts_fragment: bool,
+    advance: Option<i64>,
+}
+
+pub(super) fn stored_cell_flow(paragraphs: &[Paragraph]) -> Vec<StoredCellFlow> {
+    paragraphs
+        .iter()
+        .enumerate()
+        .map(|(index, paragraph)| StoredCellFlow {
+            starts_fragment: index > 0 && cell_vpos_resets(&paragraphs[index - 1], paragraph),
+            advance: relative_paragraph_flow_advance(paragraph),
+        })
+        .collect()
+}
+
+/// 칸 문단을 모두 다시 짠 뒤, 흐름 높이가 달라진 문단의 다음 문단부터 위치를 잇는다.
+///
+/// 문단별 재조판은 저장된 시작 위치를 지키므로 줄 수가 바뀌면 뒤 문단과 겹치거나 사이가
+/// 빈다. 높이가 모두 같으면 떠 있는 개체나 안쪽 표가 벌린 저장 간격을 건드리지 않는다.
+/// 조각의 첫 위치는 쪽 나눔 신호이므로 조각마다 따로 잇는다.
+pub(super) fn relink_reflowed_cell(
+    paragraphs: &mut [Paragraph],
+    stored: &[StoredCellFlow],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) {
+    let mut start = 0;
+    while start < stored.len() {
+        let stop = (start + 1..stored.len())
+            .find(|&index| stored[index].starts_fragment)
+            .unwrap_or(stored.len());
+        let changed = (start..stop).find(|&index| {
+            relative_paragraph_flow_advance(&paragraphs[index]) != stored[index].advance
+        });
+        if let Some(changed) = changed {
+            // 줄이 있던 문단의 시작 위치는 그대로다. 줄이 없던 문단은 이번에 처음 자리를 받는다.
+            let first = changed + usize::from(stored[changed].advance.is_some());
+            apply_cell_vpos_ladder(
+                &mut paragraphs[start..stop],
+                first - start,
+                stop - start,
+                styles,
+                dpi,
+                is_hwp3_variant,
+            );
+        }
+        start = stop;
+    }
+}
+
 /// focused page-tree patch가 사용하는 LineSeg identity가 동일한지 확인한다.
 ///
 /// HWPX suffix edit은 저장 prefix를 보존할 수 있어도 마지막 줄의 `text_start`만 이동할
