@@ -72,6 +72,8 @@ pub struct EqParser {
     document_terms: bool,
     /// 구형 표시 세대의 잘못된 열 인자는 앞 항도 포함해 수식을 무효화한다.
     legacy_display: bool,
+    /// 현대 한컴 문서의 PILE은 마지막 # 뒤 빈 행도 예약한다.
+    retain_trailing_pile_row: bool,
     term_limit: usize,
     /// 독립 Print의 명령형 첨자 오류는 중첩 그룹/행을 포함한 수식 전체에 적용된다.
     invalid_document_script: bool,
@@ -100,6 +102,7 @@ impl EqParser {
             paren_match,
             document_terms: false,
             legacy_display: false,
+            retain_trailing_pile_row: false,
             term_limit,
             invalid_document_script: false,
             stopped_document_input: false,
@@ -139,6 +142,7 @@ impl EqParser {
             super::document_script::tokenize_with_display(&equation.script, legacy_display);
         Self {
             legacy_display,
+            retain_trailing_pile_row: equation.uses_hyhwpeq_font() && !legacy_display,
             ..Self::for_document(tokens)
         }
     }
