@@ -38,6 +38,7 @@ async function inspectInk({number, scale, targets, alternatives}) {
   const originalLevels = targets.map(({x, y}) => level(before, (width * y + x) * 4));
   const indexed = targets.map(({x, y, glyph}, i) => ({x, y, glyph, i}));
   const calls = [];
+  const seenGlyphs = new Set();
   const jobs = [];
   const programs = [];
   function replay(skip, first, forced) {
@@ -58,6 +59,7 @@ async function inspectInk({number, scale, targets, alternatives}) {
           calls.push(signature);
           const interested = indexed.filter(t => String(text).includes(t.glyph));
           if (interested.length) {
+            for (const {glyph} of interested) seenGlyphs.add(glyph);
             const measure = this.measureText(String(text));
             const xs = [x - measure.actualBoundingBoxLeft, x + measure.actualBoundingBoxRight];
             const ys = [y - measure.actualBoundingBoxAscent, y + measure.actualBoundingBoxDescent];
@@ -102,9 +104,11 @@ async function inspectInk({number, scale, targets, alternatives}) {
   if (requested) globalThis.sweepRequestedFonts = new Set();
   try {
     replay(-1, true);
-    if (!calls.length || jobs.length > 96) throw Error('Select a smaller ink neighborhood or verify canvas text calls');
+    if (jobs.length > 96) throw Error('Select a smaller ink neighborhood');
     if (jobs.length * alternatives.length > 128) throw Error('Too many single-call font controls');
-    for (const {sha256, url, weight, style} of alternatives) {
+    // A page painted entirely with paths still needs both unmodified replay checks.
+    const controls = jobs.length ? alternatives : [];
+    for (const {sha256, url, weight, style} of controls) {
       const response = await fetch(url);
       if (!response.ok) throw Error('Missing font program for ink inspection');
       const data = await response.arrayBuffer();
@@ -162,7 +166,12 @@ async function inspectInk({number, scale, targets, alternatives}) {
       }
     }
     replay(-1, false);
-    const trace = {number, width, height, calls: calls.length, targets, originalLevels, jobs};
+    const sampleStatus = indexed.map(({glyph, i}) => {
+      if (!calls.length) return 'noTextCalls';
+      if (!seenGlyphs.has(glyph)) return 'glyphNotFound';
+      return jobs.some(job => job.targetIndices.includes(i)) ? 'candidate' : 'outsideNeighborhood';
+    });
+    const trace = {number, width, height, calls: calls.length, targets, originalLevels, sampleStatus, jobs};
     return {trace, faces: programs.map(p => p.face)};
   } catch (error) {
     for (const {face} of programs) document.fonts.delete(face);
@@ -193,7 +202,7 @@ export async function readInkProbe(page, input, ids, supplied, loaded) {
     for (const symbol of new Set(input.targets.map(t => t.glyph))) {
       const requested = trace.jobs.filter(job => job.glyphs.includes(symbol))
         .flatMap(job => [job.font, ...job.controls.map(c => c.css)]);
-      trace.resolved.push(await readFontProbe(page, symbol, requested));
+      if (requested.length) trace.resolved.push(await readFontProbe(page, symbol, requested));
     }
     return trace;
   } finally {
