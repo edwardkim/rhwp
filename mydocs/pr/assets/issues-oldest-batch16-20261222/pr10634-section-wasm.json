@@ -1,0 +1,1619 @@
+{
+  "base_sha": "71722cf49610aae079d1627923949af8961f3d46",
+  "candidate_sha": "38543250c748cc4aaa5a243961418637cce1f11b",
+  "base": [
+    {
+      "kind": "page",
+      "boundary": "start",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 3,
+        "texts": [
+          [
+            "가나다",
+            ""
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "page-start-hwp-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-start-hwp-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-start-hwpx-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-start-hwpx-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다",
+          ""
+        ],
+        [
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true
+    },
+    {
+      "kind": "page",
+      "boundary": "end",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "page-end-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-end-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-end-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-end-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다"
+        ],
+        [
+          "",
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": false
+    },
+    {
+      "kind": "column",
+      "boundary": "start",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            ""
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "column-start-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-start-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-start-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-start-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다",
+          ""
+        ],
+        [
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true
+    },
+    {
+      "kind": "column",
+      "boundary": "end",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "column-end-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-end-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-end-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-end-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다"
+        ],
+        [
+          "",
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": false
+    },
+    {
+      "kind": "colDef",
+      "boundary": "start",
+      "before": {
+        "sections": 1,
+        "pages": 1,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          2
+        ]
+      },
+      "saved": [
+        {
+          "name": "colDef-start-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-start-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-start-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-start-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다",
+          ""
+        ],
+        [
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": false
+    },
+    {
+      "kind": "colDef",
+      "boundary": "end",
+      "before": {
+        "sections": 1,
+        "pages": 1,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          2
+        ]
+      },
+      "saved": [
+        {
+          "name": "colDef-end-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-end-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-end-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-end-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다"
+        ],
+        [
+          "",
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": false
+    }
+  ],
+  "candidate": [
+    {
+      "kind": "page",
+      "boundary": "start",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 3,
+        "texts": [
+          [
+            "가나다",
+            ""
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "page-start-hwp-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-start-hwp-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-start-hwpx-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-start-hwpx-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다",
+          ""
+        ],
+        [
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true,
+      "reopened_hwpx_break": {
+        "section": 0,
+        "paragraph": 1,
+        "attributes": {
+          "pageBreak": "1",
+          "columnBreak": "0"
+        },
+        "column_counts": []
+      }
+    },
+    {
+      "kind": "page",
+      "boundary": "end",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 3,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "page-end-hwp-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-end-hwp-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-end-hwpx-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "page-end-hwpx-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다"
+        ],
+        [
+          "",
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true,
+      "reopened_hwpx_break": {
+        "section": 1,
+        "paragraph": 1,
+        "attributes": {
+          "pageBreak": "1",
+          "columnBreak": "0"
+        },
+        "column_counts": []
+      }
+    },
+    {
+      "kind": "column",
+      "boundary": "start",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            ""
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "column-start-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-start-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-start-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-start-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다",
+          ""
+        ],
+        [
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true,
+      "reopened_hwpx_break": {
+        "section": 0,
+        "paragraph": 1,
+        "attributes": {
+          "pageBreak": "0",
+          "columnBreak": "1"
+        },
+        "column_counts": []
+      }
+    },
+    {
+      "kind": "column",
+      "boundary": "end",
+      "before": {
+        "sections": 1,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 3,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "column-end-hwp-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-end-hwp-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-end-hwpx-1",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "column-end-hwpx-2",
+          "sections": 2,
+          "pages": 3,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다"
+        ],
+        [
+          "",
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true,
+      "reopened_hwpx_break": {
+        "section": 1,
+        "paragraph": 1,
+        "attributes": {
+          "pageBreak": "0",
+          "columnBreak": "1"
+        },
+        "column_counts": []
+      }
+    },
+    {
+      "kind": "colDef",
+      "boundary": "start",
+      "before": {
+        "sections": 1,
+        "pages": 1,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다",
+            ""
+          ],
+          [
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          2
+        ]
+      },
+      "saved": [
+        {
+          "name": "colDef-start-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-start-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-start-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "colDef-start-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다",
+              ""
+            ],
+            [
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다",
+          ""
+        ],
+        [
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true,
+      "reopened_hwpx_break": {
+        "section": 0,
+        "paragraph": 1,
+        "attributes": {
+          "pageBreak": "0",
+          "columnBreak": "0"
+        },
+        "column_counts": [
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "colDef",
+      "boundary": "end",
+      "before": {
+        "sections": 1,
+        "pages": 1,
+        "texts": [
+          [
+            "가나다",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1
+        ]
+      },
+      "caret": {
+        "ok": true,
+        "section": 1,
+        "para": 0,
+        "charOffset": 0
+      },
+      "after": {
+        "sections": 2,
+        "pages": 2,
+        "texts": [
+          [
+            "가나다"
+          ],
+          [
+            "",
+            "라마바",
+            "사아자"
+          ]
+        ],
+        "columns": [
+          1,
+          1
+        ]
+      },
+      "saved": [
+        {
+          "name": "colDef-end-hwp-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "colDef-end-hwp-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "colDef-end-hwpx-1",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        },
+        {
+          "name": "colDef-end-hwpx-2",
+          "sections": 2,
+          "pages": 2,
+          "texts": [
+            [
+              "가나다"
+            ],
+            [
+              "",
+              "라마바",
+              "사아자"
+            ]
+          ],
+          "columns": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "가나다"
+        ],
+        [
+          "",
+          "라마바",
+          "사아자"
+        ]
+      ],
+      "match": true,
+      "reopened_hwpx_break": {
+        "section": 1,
+        "paragraph": 1,
+        "attributes": {
+          "pageBreak": "0",
+          "columnBreak": "0"
+        },
+        "column_counts": [
+          "2"
+        ]
+      }
+    }
+  ],
+  "input_coldef_two_sha256": "dc8bb690778a19580daae4a4f19d6bbe483cd1e6a56826738ea4eaaed14cb68d"
+}

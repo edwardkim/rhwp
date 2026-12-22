@@ -1073,3 +1073,35 @@ samples/issue8114/serializer-visible-source.hwp	1	1
 samples/issue8423/30396-childcare-leave-recommendation.hwp	25	25
 # 검증한 과거 경로: pdf/issue9389/three-tac-tables-one-stored-line-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue9389/three-tac-tables-one-stored-line.hwpx	2	2
+# 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10506/teacher-eval-survey-full40.hwp	40	40
+# 검증한 과거 경로: pdf/issue9094/stripped-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9094/stripped.hwpx	30	30
+# 검증한 과거 경로: pdf/issue9275/position-info-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9275/position-info.hwp	9	9
+# 검증한 과거 경로: pdf/issue9312/gap1000-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/gap1000.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9312/space2000-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/space2000.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9312/zone_tnb_table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/zone_tnb_table.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9312/zone_tnb_table_tac-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9312/zone_tnb_table_tac.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9320/from-to-hancom2020-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9320/from-to-hancom2020.hwp	1	1
+# 검증한 과거 경로: pdf/issue9356/issue-a-picture-caption-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9356/issue-a-picture-caption.hwp	2	2
+# 검증한 과거 경로: pdf/issue9357/issue-b-after-page-top-table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9357/issue-b-after-page-top-table.hwp	2	2
+# 검증한 과거 경로: pdf/issue9357/issue-b-page-end-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9357/issue-b-page-end.hwp	3	3
+# 검증한 과거 경로: pdf/issue9382/9382-reopen-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9382/issue_reopen_underfilled_page.hwpx	4	4
+# 검증한 과거 경로: pdf/issue9387/repro30-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro30.hwp	2	2
+# 검증한 과거 경로: pdf/issue9387/repro30-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro30.hwpx	2	2
+# 검증한 과거 경로: pdf/issue9387/repro33-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro33.hwp	2	2
+# 검증한 과거 경로: pdf/issue9387/repro33-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9387/repro33.hwpx	2	2

@@ -1,0 +1,51 @@
+{
+  "previous_page1_raw": 31.6,
+  "final_page1_raw": 99.96378,
+  "linked_image_sha256": {
+    "samples/oracle.gif": "464e863dd2c1650fc6997b03a5d96c9413e61bbabaf7337c783db27203cc2761",
+    "samples/rdb02.gif": "bfadf4cdbbeeb5f3d8632cb54c8c3696977f405204b651f99a7a24c8f39532cf",
+    "samples/s1.jpg": "77dea18ce7f8f93b0931e133dec222aec642eef0ed87b8f2031b94dcbea5c514"
+  },
+  "same_page1_render_tree": true,
+  "page_2_to_763_reuse_evidence": "sample10-linked-image-scan.json",
+  "scanned_pages": 763,
+  "references": [
+    {
+      "page": 1,
+      "images": [
+        {
+          "para": 1,
+          "control": 0,
+          "bbox": {
+            "x": 124.7,
+            "y": 165.0,
+            "w": 128.0,
+            "h": 41.6
+          }
+        },
+        {
+          "para": 12,
+          "control": 0,
+          "bbox": {
+            "x": 220.0,
+            "y": 489.2,
+            "w": 353.8,
+            "h": 185.7
+          }
+        },
+        {
+          "para": 22,
+          "control": 0,
+          "bbox": {
+            "x": 166.7,
+            "y": 899.9,
+            "w": 83.1,
+            "h": 77.0
+          }
+        }
+      ]
+    }
+  ],
+  "original_scan": "mydocs/pr/assets/semanticist21_20261110/sample10-linked-image-reuse-audit.json",
+  "page1_tsv_sha256": "719dd9ffd0e95fd0a77dbc2adca026e24a3239c8cffa7f53429ae04bd32db3e9"
+}

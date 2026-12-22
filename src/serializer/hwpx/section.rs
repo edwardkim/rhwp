@@ -3584,7 +3584,7 @@ where
             // fieldBegin은 <hp:ctrl>...</hp:ctrl>로 감싸야 함 (Table/Picture와 달리)
             storage.push_str(out, "<hp:ctrl>").map_err(xml_error)?;
             // [#5866] HWP5 출처 메모(command `MEMO/…`)는 한글 실측 형상(파라미터
-            // 6종 + 빈 subList)으로 방출한다 — CROSSREF 로 굳히면 필드 범위
+            // 6종, 시각이 있으면 7종 + 빈 subList)으로 방출한다 — CROSSREF 로 굳히면 필드 범위
             // 숨김이 풀려 메모 대상 텍스트가 본문에 붙는다.
             if let Some(memo_children) = super::field::memo_field_children_xml(f) {
                 storage
@@ -3869,37 +3869,8 @@ fn generated_field_parameters(field: &Field) -> Option<String> {
     if field.command.is_empty() {
         return None;
     }
-    // HWP5-origin memo fields have their whole identity in the command. Hancom's
-    // HWPX shape carries the same values as named parameters; emitting only
-    // `Command` loses the author and number for readers that do not split it.
-    if field.field_type == crate::model::control::FieldType::Memo
-        && field.command.starts_with("MEMO/")
-    {
-        let tokens: Vec<&str> = field.command.split('/').collect();
-        let shape = tokens.get(1).copied().unwrap_or("65535");
-        let number = tokens.get(2).copied().unwrap_or("0");
-        let author = tokens.get(5).copied().unwrap_or("");
-        let date = crate::model::memo_time::date(&field.command);
-        return Some(format!(
-            concat!(
-                r#"<hp:parameters cnt="{count}" name="">"#,
-                r#"<hp:integerParam name="Prop">0</hp:integerParam>"#,
-                r#"<hp:stringParam name="Command">{command}</hp:stringParam>"#,
-                r#"<hp:stringParam name="ID">memo{number}</hp:stringParam>"#,
-                r#"<hp:integerParam name="Number">{number}</hp:integerParam>"#,
-                r#"<hp:stringParam name="Author">{author}</hp:stringParam>"#,
-                r#"<hp:stringParam name="MemoShapeIDRef">{shape}</hp:stringParam>"#,
-                r#"{date}</hp:parameters>"#,
-            ),
-            count = if date.is_some() { 7 } else { 6 },
-            date = date
-                .map(|d| format!(r#"<hp:stringParam name="CreateDateTime">{d}</hp:stringParam>"#))
-                .unwrap_or_default(),
-            command = xml_escape(&field.command),
-            number = xml_escape(number),
-            author = xml_escape(author),
-            shape = xml_escape(shape),
-        ));
+    if let Some(parameters) = super::field::generated_memo_parameters(field) {
+        return Some(parameters);
     }
     Some(format!(
         r#"<hp:parameters cnt="1" name=""><hp:stringParam name="Command">{}</hp:stringParam></hp:parameters>"#,
@@ -4881,7 +4852,7 @@ where
         storage,
         format_args!(
             concat!(
-                r#"<hp:{tag} id="{id}" zOrder="{zo}" numberingType="{nt}" textWrap="{tw}" textFlow="{tf}" lock="{lock}" dropcapstyle="{dcs}" href="" groupLevel="{gl}" instid="{iid}"{extra}>"#,
+                r#"<hp:{tag} id="{id}" zOrder="{zo}" numberingType="{nt}" textWrap="{tw}" textFlow="{tf}" lock="{lock}" dropcapstyle="{dcs}" href="{href}" groupLevel="{gl}" instid="{iid}"{extra}>"#,
                 "{block}",
                 "{geometry}",
                 r#"<hp:sz width="{w}" height="{h}" widthRelTo="{wrt}" heightRelTo="{hrt}" protect="{prot}"/>"#,
@@ -4898,6 +4869,12 @@ where
             // [#2840] lock(개체 잠금) — IR 보존 값 방출 (종전 "0" 하드코딩).
             lock = if c.locked { "1" } else { "0" },
             dcs = super::shape::drop_cap_style_str(c.drop_cap_style),
+            href = super::utils::xml_attribute_with_storage(
+                drawing
+                    .and_then(|d| d.shape_attr.href.as_deref())
+                    .unwrap_or(""),
+                storage,
+            )?,
             gl = group_level,
             iid = instid,
             tw = text_wrap_to_hwpx(c.text_wrap),

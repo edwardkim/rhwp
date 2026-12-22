@@ -24,6 +24,63 @@ pub(in crate::renderer::typeset) fn stored_page_boundary_invalidated_at_current_
         )
 }
 
+/// A page starting in the middle of a continuous saved text ladder has a
+/// different physical origin. A subsequent saved zero is stale if the first
+/// line fits. Explicit breaks, objects and previously stored internal resets
+/// do not participate in this repacking.
+pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    col_count: u16,
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    current_height: f64,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+    let Some(para) = paragraphs.get(para_idx) else {
+        return false;
+    };
+    col_count == 1
+        && profile.hwpx_stored_layout()
+        && para.column_type == crate::model::paragraph::ColumnBreakType::None
+        && para.controls.is_empty()
+        && !para.text.trim().is_empty()
+        && items.first().is_some_and(|item| {
+            let PageItem::PartialParagraph {
+                para_index,
+                start_line,
+                ..
+            } = item
+            else {
+                return false;
+            };
+            let host = &paragraphs[*para_index];
+            *start_line > 0
+                && host.controls.is_empty()
+                && host
+                    .line_segs
+                    .get(*start_line)
+                    .zip(host.line_segs.get(*start_line - 1))
+                    .is_some_and(|(current, previous)| {
+                        current.vertical_pos > previous.vertical_pos
+                            && !crate::renderer::typeset::is_synthetic_line_seg(current)
+                            && !crate::renderer::typeset::is_synthetic_line_seg(previous)
+                    })
+                && paragraphs[*para_index..para_idx]
+                    .iter()
+                    .all(|p| p.controls.is_empty())
+        })
+        && para.line_segs.first().is_some_and(|line| {
+            line.vertical_pos == 0
+                && !crate::renderer::typeset::is_synthetic_line_seg(line)
+                && line.line_height > 0
+                && current_height + crate::renderer::hwpunit_to_px(line.line_height, dpi)
+                    < available
+        })
+}
+
 /// A blank at an automatic reset may fit at the end of a shortened body frame.
 /// The blank still consumes its entire stored advance. The following paragraph
 /// keeps the new source page and enters it with its own stored origin.
@@ -174,7 +231,16 @@ pub(in crate::renderer::typeset) fn stored_tail_boundary_invalidated_at_current_
     index: usize,
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
 ) -> bool {
-    (st.col_count == 1
+    continued_text_reset_is_stale(
+        st.profile,
+        st.col_count,
+        &st.current_items,
+        paragraphs,
+        index,
+        st.current_height,
+        st.available_height(),
+        st.layout.dpi,
+    ) || (st.col_count == 1
         && crate::renderer::typeset::stored_reset_ownership::closed_float_reset_is_stale(
             st.profile,
             paragraphs,

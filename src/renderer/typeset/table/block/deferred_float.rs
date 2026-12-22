@@ -44,18 +44,27 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
     // 계속 흘린다. 이때는 쪽 영역 제한 여부와 무관하다(한컴독스 Print, 생성 대조군
     // `samples/issue7620/b-rowbreak-bottom-margin-overflow.hwp` 1쪽 뒤 문단 · 2쪽 표).
     // 한 행이라도 들어가면 기존 분할 경로가 행 경계에서 나눈다(같은 대조 40행 표).
-    let rowbreak_without_first_unit = table.layout_page_break() == TablePageBreak::RowBreak
+    let saved_host = saved_host_matches_current_frame(st, input, dpi);
+    let defer_rowbreak = table.layout_page_break() == TablePageBreak::RowBreak
         && input.mt.is_some_and(|mt| {
             let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
             let outer_bottom = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
             let first_unit = mt.min_first_line_height_for_row(0, 0.0) + mt.max_padding_for_row(0);
             let whole = outer_top + ft.effective_height + outer_bottom;
-            first_unit > 0.0
+            let first_unit_does_not_fit = first_unit > 0.0
                 && st.current_height + fmt.spacing_before + outer_top + first_unit + outer_bottom
-                    > st.available_height()
+                    > st.available_height();
+            // 저장 사다리가 호스트 줄 바로 뒤에 본문이 같은 쪽에 남았음을 증명하면
+            // 첫 행만 들어가더라도 개체 전체가 다음 쪽을 소유한다 (#9387).
+            let stored_body_follows_host = saved_host
+                && input
+                    .paragraphs_all
+                    .get(para_idx + 1)
+                    .is_some_and(crate::renderer::layout::para_has_non_whitespace_text)
+                && !crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table);
+            (first_unit_does_not_fit || stored_body_follows_host)
                 && whole <= st.base_available_height()
         });
-    let saved_host = saved_host_matches_current_frame(st, input, dpi);
     // [#8651] 문단 기준 세로 offset 은 개체가 호스트와 같은 쪽에 있을 때의 원점이다.
     // 저장 사다리가 뒤 본문을 호스트 줄 바로 다음에 둔 경우(= 개체가 이 쪽 흐름을 밀지
     // 않고 다음 쪽으로 이월됨)에만 양수 offset 을 허용한다. 이월된 표는 offset 을 버리고
@@ -72,7 +81,7 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
     };
     if st.col_count != 1
         || !(table.layout_page_break() == TablePageBreak::None && table.common.flow_with_text
-            || rowbreak_without_first_unit)
+            || defer_rowbreak)
         || !is_para_topbottom_float(&table.common)
         || table.common.vert_align != crate::model::shape::VertAlign::Top
         || !(computed_empty_table_host(para, table) || saved_host || computed_visible_host)

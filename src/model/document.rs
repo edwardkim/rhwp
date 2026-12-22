@@ -317,6 +317,40 @@ impl DocInfo {
 /// 한컴이 `HWPTAG_TRACKCHANGE` 없는 문서에 쓰는 변경 추적 설정값 (실측).
 pub const TRACK_CHANGE_FLAGS_DEFAULT: u32 = 56;
 
+/// 문서 연결의 번호 이어받기. 한글 2024는 경로 260 WCHAR 뒤의 DWORD에
+/// 쪽 번호(bit 0)와 각주 번호(bit 1)를 둔다. DocInfo의 인쇄 방식과 별개다.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct LinkInheritance {
+    pub page: bool,
+    pub footnote: bool,
+}
+
+impl LinkInheritance {
+    pub const STREAM: &str = "/DocOptions/_LinkDoc";
+    const PATH_BYTES: usize = 260 * 2;
+
+    pub fn stream(self) -> Vec<u8> {
+        let mut data = vec![0; Self::PATH_BYTES];
+        let flags = u32::from(self.page) | (u32::from(self.footnote) << 1);
+        data.extend_from_slice(&flags.to_le_bytes());
+        data
+    }
+
+    pub fn from_document(doc: &Document) -> Self {
+        let flags = doc
+            .extra_streams
+            .iter()
+            .find(|(path, _)| path == Self::STREAM)
+            .and_then(|(_, data)| data.get(Self::PATH_BYTES..Self::PATH_BYTES + 4))
+            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+            .unwrap_or_default();
+        Self {
+            page: flags & 1 != 0,
+            footnote: flags & 2 != 0,
+        }
+    }
+}
+
 /// HWP5 `HWPTAG_DOC_DATA` 안에서 인쇄 방식을 담는 키.
 ///
 /// 레코드는 `(u32 key, u32 value)` 의 평평한 목록이고 **키 순서가 문서마다 다르다** —

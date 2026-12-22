@@ -1,0 +1,51 @@
+{
+  "source": "samples/hwp3-sample14-hwp5.hwpx",
+  "base_sha": "71722cf49610aae079d1627923949af8961f3d46",
+  "candidate_sha": "38543250c748cc4aaa5a243961418637cce1f11b",
+  "base": [
+    {
+      "p": 0,
+      "extra": 100,
+      "before": 11,
+      "edited": 12,
+      "reopened": 12
+    },
+    {
+      "p": 0,
+      "extra": 500,
+      "before": 11,
+      "edited": 14,
+      "reopened": 14
+    },
+    {
+      "p": 0,
+      "extra": 1000,
+      "before": 11,
+      "edited": 16,
+      "reopened": 16
+    }
+  ],
+  "candidate": [
+    {
+      "p": 0,
+      "extra": 100,
+      "before": 11,
+      "edited": 12,
+      "reopened": 12
+    },
+    {
+      "p": 0,
+      "extra": 500,
+      "before": 11,
+      "edited": 14,
+      "reopened": 14
+    },
+    {
+      "p": 0,
+      "extra": 1000,
+      "before": 11,
+      "edited": 16,
+      "reopened": 16
+    }
+  ]
+}

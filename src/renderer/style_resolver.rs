@@ -416,6 +416,12 @@ pub(crate) fn resolve_styles_with_environment(
                         .unwrap_or_else(|| primary_font_name(&style.font_families[lang]))
                         .to_owned();
                     style.font_families[lang] = decision.css_family_chain.join(",");
+                    style.fallback_heavy_faces[lang] = decision
+                        .requested_face
+                        .as_deref()
+                        .is_some_and(is_heavy_display_face)
+                        && !is_heavy_display_face(&style.font_families[lang]);
+
                     // 독립 2020·2024 Print에서 한양신명조의 영문 슬롯을 굴림으로
                     // 공급한 경우 숫자와 ASCII 구두점은 같은 경로로 그린다.
                     // 원본 프로그램으로 인쇄한 sample16의 Type3 숫자와 구분한다.
@@ -1402,6 +1408,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_hft_symbol_program,
         font_families_source_hft_substitute,
         font_families_source_ttf,
+        fallback_heavy_faces: [false; LANG_COUNT],
         font_families_primary_program: vec![None; LANG_COUNT],
         font_families_verified_hft_bold_tracking,
         font_families_hft_print_frame,

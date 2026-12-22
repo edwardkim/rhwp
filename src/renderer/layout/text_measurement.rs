@@ -1055,6 +1055,17 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
+            source_latin_slot_differs: cs
+                .original_glyph_metric_face_for_lang(1)
+                .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
+                != cs
+                    .original_glyph_metric_face_for_lang(0)
+                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
+            fallback_heavy_face: cs
+                .fallback_heavy_faces
+                .get(lang_index)
+                .copied()
+                .unwrap_or(false),
             replay_hangul_bold: lang_index == 0 && cs.replay_hangul_bold,
             // 원본 굵기 전진의 확인에는 공급 프로그램의 신원만 필요하다.
             // 표시용 치환에 자연 폭을 허용하지 않은 슬롯도 전진 확인은 같은 프로그램을 쓴다.
@@ -2710,6 +2721,23 @@ fn measure_scalar_advance<'a>(
                 } else {
                     None
                 }
+            })
+            .or_else(|| {
+                // #10507: 혼합 한글·영문 슬롯의 한컴 2020 굵은 HCI Poppy 슬래시는
+                // 대체 글리프를 쓰면서 605/1000em 전진한다. 단일 원본 프로그램의
+                // 굵은 151/512em(#8160)과 명시 TTF·한컴 2024 규칙은 유지한다.
+                (!style.hangul2024_layout
+                    && style.source_latin_slot_differs
+                    && source_hft
+                    && !style.source_hwp3_hft_bold
+                    && style.bold
+                    && !style.italic
+                    && chars[i] == '/'
+                    && original_glyph_face
+                        .map(String::as_str)
+                        .unwrap_or_else(|| css_primary_face(measured_family))
+                        == "HCI Poppy")
+                    .then_some(0.605)
             })
             .or_else(|| {
                 original_glyph_face.and_then(|face| {
