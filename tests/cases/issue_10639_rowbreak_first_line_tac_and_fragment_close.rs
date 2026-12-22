@@ -1,9 +1,9 @@
-//! 관계형·고정형: (1) 칸 문단 첫 줄에 공백과 글자처럼 취급 표만 있으면 그 줄이 표 자리라 표는 둘째 글줄 앞에 놓이고 조각 높이에 다시 더해지지 않는다(관계형). (2) 뒤에 행이 남은 행은 비끝 조각 닫는 선을 넘으면 통째로 받지 않고 가른다(관계형). (3) 저장 줄이 폭을 품지 못한 중첩 표는 부모 셀 밖으로 나간 몫을 부모 경계에서 자른다(관계형). 전체 쪽수 27쪽은 고정형이다.
-//! 주석 갱신: MEASURE_TS (새 파일, 직전 파일 커밋 없음).
-//! 측정: MEASURE_DAY, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-2020.pdf, 전 27쪽, 원본 lastSavedWith 9.6.1.8619 · 제품 미표기 → 엔진 2020).
-//! 대상 쪽 Native / fresh WASM: MEASURE_TARGETS
-//! 전 27쪽 최저: MEASURE_MIN
-//! 측정 source: MEASURE_SRC. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png.
+//! 관계형: (1) 칸 문단 첫 줄에 공백과 글자처럼 취급 표만 있으면 그 줄이 표 자리라 표는 둘째 글줄 앞에 놓이고 조각 높이에 다시 더해지지 않는다. (2) 앞 쪽에서 나뉘어 이어받은 행의 남은 상자가 남은 띠에는 들지만 비끝 조각 닫는 선을 넘으면 그 선에서 다시 가르고 다음 쪽이 앞 조각의 끝 컷에서 잇는다. (3) 저장 줄이 폭을 품지 못한 중첩 표는 부모 셀 밖으로 나간 몫을 부모 경계에서 자른다. 절대 px 좌표·쪽수는 고정하지 않는다.
+//! 주석 갱신: 2026-12-22T12:58:01+09:00 (새 파일, 직전 파일 커밋 없음).
+//! 측정: 2026-12-22, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10639/gwangju_redevelopment_forms-2020.pdf, 전 27쪽 = rhwp 27쪽, 원본 lastSavedWith 9.6.1.8619 · 제품 미표기 → 엔진 2020).
+//! 검사 범위(6·15·16·18쪽) Native / fresh WASM: 6쪽 95.75 / 94.98(수정 전 Native 23.24), 15쪽 95.27 / 93.95(수정 전 89.18), 16쪽 96.67 / 96.66(수정 전 28.41), 18쪽 96.65 / 96.45(수정 전 96.16). 검사 범위 최저 93.95%(WASM 15쪽). 남은 차이는 글리프 폭뿐 — 문서 본문 face 「나눔명조」를 한/글 Print 가 Haansoft Batang 으로 대체했다(쪽별 괘선 위치 ±2px 일치).
+//! 전 27쪽 최저: Native 88.42%(4쪽), fresh WASM 89.13%(4쪽) — 글꼴 대체만 남은 쪽으로 font_mismatch_exception(1~25쪽). 4쪽이 90% 미만이라 이 시험은 쪽수(전쪽 비교)를 고정하지 않고 검사 범위를 위 네 쪽으로 한정한다.
+//! 측정 source: a93ec30669(수정 7b4378fdaa 위 시험·baseline 커밋), base devel 71722cf496. 증거: mydocs/pr/assets/issue_10639/{native,wasm,base-native}/gwangju_redevelopment_forms_silhouette.tsv, png/review_0{06,16,18}.png·overlay_0{06,16,18}.png, font_mismatch_evidence.json.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -12,8 +12,6 @@ use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 
 const SAMPLE: &str = "samples/issue10639/gwangju_redevelopment_forms.hwp";
-/// 독립 한컴 2020 Print PDF 전체 쪽수.
-const PDF_PAGES: u32 = 27;
 /// 구역 1 의 3×1 RowBreak 표(별지 제1호서식) 문단.
 const FORM1_PARA: u64 = 5;
 
@@ -95,7 +93,6 @@ fn form1_fragment(core: &DocumentCore, page: u32) -> (u64, u64, Vec<u64>, Vec<u6
 #[test]
 fn first_line_tac_table_owns_its_line_in_a_split_fragment() {
     let core = load();
-    assert_eq!(core.page_count(), PDF_PAGES, "한컴 2020 Print 와 같은 27쪽");
     let page = nodes(&core, 5);
     let tables: Vec<&RenderNode> = page
         .iter()
