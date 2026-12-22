@@ -5,16 +5,14 @@ use super::tokenizer::{self, Token, TokenType};
 
 /// 파일 속성의 표시 세대를 측정과 모든 실제 배치 경로에 함께 전달한다.
 pub(crate) fn parse(equation: &crate::model::control::Equation) -> super::ast::EqNode {
-    let tokens = tokenize_with_display(&equation.script, equation.uses_legacy_display());
-    super::parser::EqParser::for_equation(tokens, equation).parse()
+    super::parser::EqParser::for_equation(equation).parse()
 }
 
 pub(super) fn has_matrix_without_body(equation: &crate::model::control::Equation) -> bool {
     if !contains_command_candidate(&equation.script, b"MATRIX") {
         return false;
     }
-    let tokens = tokenize_with_display(&equation.script, false);
-    let mut parser = super::parser::EqParser::for_equation(tokens, equation);
+    let mut parser = super::parser::EqParser::for_equation(equation);
     parser.parse();
     parser.missing_matrix_body()
 }
@@ -52,7 +50,7 @@ fn mixed_literal(name: &str) -> bool {
         .any(|key| name.eq_ignore_ascii_case(key))
 }
 
-fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
+pub(super) fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
     let normalized = super::legacy_hwpeq::normalize(script);
     let script = normalized.as_deref().unwrap_or(script);
     let lexer = if legacy_display {
