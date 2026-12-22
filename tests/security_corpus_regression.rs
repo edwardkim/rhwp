@@ -541,8 +541,12 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
             // 원본 한컴 2024 Print에도 47·61쪽의 해당 문구가 흰색으로 기록된다.
             // 실제 은닉을 검출한 원본은 보존하되, 추가 탐지나 탐지 누락은 허용하지 않는다.
             use sha2::Digest as _;
+            let digest: String = sha2::Sha256::digest(&data)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
             assert_eq!(
-                format!("{:x}", sha2::Sha256::digest(&data)),
+                digest,
                 "2c550edd452021433936b8d56eb7bb513fa20d4fb9cd2bcdc1c7de26bf657e11"
             );
             assert!(!hidden.clean);
