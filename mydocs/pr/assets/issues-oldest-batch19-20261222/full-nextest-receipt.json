@@ -1,0 +1,23 @@
+{
+  "code_sha": "7760c34c6964842ed00ebb5a061f1a3b2f393b84",
+  "test_only_fix_sha": "b9b0e156b23e15b4a2c553e44d54c7414da883ed",
+  "full_nextest": {
+    "duration_seconds": 644.982,
+    "run": 15868,
+    "passed": 15867,
+    "failed": 1,
+    "skipped": 43,
+    "failed_test": "rhwp::regression_suite_021 issue_2724_passthrough_invalidation_guard::classification_drift_is_blocked"
+  },
+  "focused_recovery": {
+    "run": 7,
+    "passed": 7,
+    "failed": 0,
+    "filtered": 15904
+  },
+  "combined_distinct_tests": {
+    "passed": 15868,
+    "failed": 0
+  },
+  "reuse_reason": "The product source is unchanged. The only test difference is the #2724 registry declaration used by the five guard tests. Those five and the two #10120 tests were rerun after the fix. All other recorded full-run outcomes remain applicable."
+}
