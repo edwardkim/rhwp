@@ -30,6 +30,8 @@ Studio 실제 브라우저에서 자동과 Canvas2D의 첫 화면을 확인했�
 
 조판 원칙 검토는 EMF 비트맵 연산의 명시적 ROP와 저장된 문자 위치에 근거하는 변경으로 확인했으며, 일반 문서의 다른 글꼴을 강제하지 않는다.
 
-## 병합 후 처리
+## Merge 후 contributor PR comment 계획
 
 최종 병합 SHA의 공개 review 이미지·CI와 원본 검증 요약을 원 PR 댓글로 게시한다.
+
+공개 납입고지서 1쪽의 Native·WASM review와 overlay를 고정 SHA로 게시하고 실제 원본은 문서 식별 정보 없이 100.00% 판정 요약만 제공한다.
