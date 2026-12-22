@@ -11191,6 +11191,8 @@ content_cell_y + pad_top + match cell.vertical_align {
                             sequential_control_origin.unwrap_or(para_y_before_compose);
                         let overlay_frame =
                             crate::renderer::float_placement::nested_overlay_outer_frame(
+                                para,
+                                ctrl_idx,
                                 nested_table,
                                 overlay_paragraph_origin,
                                 self.calc_nested_table_height(nested_table, styles),
@@ -20744,19 +20746,24 @@ content_cell_y + pad_top + match cell.vertical_align {
                     // 문단에 표가 하나뿐이고 그 표가 글 앞·뒤 개체일 때의 그리기 상자.
                     let overlay_frame = match source_controls
                         .iter()
-                        .filter_map(|control| match control {
-                            Control::Table(child) => Some(child.as_ref()),
+                        .enumerate()
+                        .filter_map(|(control_index, control)| match control {
+                            Control::Table(child) => Some((control_index, child.as_ref())),
                             _ => None,
                         })
                         .collect::<Vec<_>>()
                         .as_slice()
                     {
-                        [child] => crate::renderer::float_placement::nested_overlay_outer_frame(
-                            child,
-                            0.0,
-                            self.calc_nested_table_height(child, styles),
-                            self.dpi,
-                        ),
+                        [(control_index, child)] => {
+                            crate::renderer::float_placement::nested_overlay_outer_frame(
+                                p,
+                                *control_index,
+                                child,
+                                0.0,
+                                self.calc_nested_table_height(child, styles),
+                                self.dpi,
+                            )
+                        }
                         _ => None,
                     };
                     let target_h = if stored_before_visible_host.is_some()
@@ -21953,6 +21960,8 @@ content_cell_y + pad_top + match cell.vertical_align {
                         }
                         let Some(frame) =
                             crate::renderer::float_placement::nested_overlay_outer_frame(
+                                para,
+                                control_index,
                                 child,
                                 origin,
                                 self.calc_nested_table_height(child, styles),
@@ -22150,7 +22159,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             if seen.get(unit.para_idx).is_some_and(|seen| !seen) {
                 seen[unit.para_idx] = true;
                 if let Some(para) = cell.paragraphs.get(unit.para_idx) {
-                    for control in &para.controls {
+                    for (control_index, control) in para.controls.iter().enumerate() {
                         let Control::Table(child) = control else {
                             continue;
                         };
@@ -22159,6 +22168,8 @@ content_cell_y + pad_top + match cell.vertical_align {
                         }
                         if let Some(frame) =
                             crate::renderer::float_placement::nested_overlay_outer_frame(
+                                para,
+                                control_index,
                                 child,
                                 origin,
                                 self.calc_nested_table_height(child, styles),
