@@ -7,6 +7,9 @@
 //! 편집 검사 추가 2026-12-22T04:53:38+09:00. 직전 파일 변경 a69ac5d2f1d7f831be3862c96e9f9add6efd7b0f 2026-12-21T07:06:02+09:00.
 //! 위 인쇄 점수는 편집 전 원본에 해당한다. 추가 검사는 다른 문단 입력 전후의
 //! 행 조각·저장 줄 전진·앵커·다음 문단과 셀 자체를 고친 결과를 대조한다.
+//! 표를 아래로 민 편집 검사 추가 2026-12-23T01:40:00+09:00. 직전 파일 변경 9dd51f39243f268b0fbb5c02de7d3909963333aa 2026-12-23T00:35:43+09:00.
+//! 이 검사는 `samples/task2097/21298295_byeolpyo5_disaster.hwp` 의 표 앞 글을 늘린 파생 입력에서
+//! 행이 놓인 쪽만 대조하는 관계형이며, 편집한 문서의 한컴 출력과 일치한다는 증거가 아니다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -452,5 +455,94 @@ fn drawing_untouched_pieces_does_not_freeze_later_nested_edits() {
     assert_eq!(cold.len(), warm.len());
     for (idx, (a, b)) in cold.iter().zip(&warm).enumerate() {
         assert!(a == b, "{}쪽의 중첩 셀 편집 결과가 다름", idx + 26);
+    }
+}
+
+/// 본문 문단 `para` 의 표에서 병합하지 않은 `row` 행이 그려지는 쪽들.
+fn row_pages(core: &DocumentCore, para: usize, row: u16) -> Vec<u32> {
+    (0..core.page_count())
+        .filter(|&page| {
+            let tree = core.build_page_render_tree(page).expect("render tree");
+            top_table(&tree.root, para).is_some_and(|table| {
+                table.children.iter().any(|node| {
+                    matches!(&node.node_type, RenderNodeType::TableCell(cell)
+                        if cell.row == row && cell.row_span == 1)
+                })
+            })
+        })
+        .collect()
+}
+
+/// 표의 선언 높이는 저장 당시 첫 쪽에 놓인 조각의 끝이다. 앞 글이 늘어 표가 내려가면 그
+/// 끝을 가로지르던 행도 다음 쪽에 통째로 들어간다. 옛 끝에서 다시 자르면 첫 줄만 남긴
+/// 쪽이 비고 나머지 행이 모두 한 쪽 뒤로 밀린다.
+#[test]
+fn row_across_the_opening_frame_stays_whole_after_the_table_moves_down() {
+    const MOVED_SAMPLE: &str = "samples/task2097/21298295_byeolpyo5_disaster.hwp";
+    const TITLE_PARA: usize = 2;
+    const PARA: usize = 4;
+    let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(MOVED_SAMPLE)).unwrap();
+    let edited = |text: &str| {
+        let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+        core.insert_text_native(0, TITLE_PARA, 0, text)
+            .expect("표 앞 제목에 삽입");
+        core.begin_batch_native().unwrap();
+        core.end_batch_native().unwrap();
+        core
+    };
+
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let table = model_table(&core, PARA);
+    let mut end = 0;
+    let row = table
+        .get_raw_row_heights()
+        .iter()
+        .position(|height| {
+            end += *height;
+            end > table.common.height
+        })
+        .expect("첫 조각의 끝을 가로지르는 행") as u16;
+    assert!(
+        table
+            .cells
+            .iter()
+            .filter(|cell| cell.row == row && cell.row_span == 1)
+            .any(|cell| matches!(cell.paragraphs[0].line_segs.as_slice(),
+                [first, second, ..] if first.vertical_pos == 0 && second.vertical_pos == 0)),
+        "그 행의 둘째 저장 줄은 다음 쪽 원점에서 다시 시작한다"
+    );
+    let original = row_pages(&core, PARA, row);
+    assert_eq!(original, [0, 1], "원본은 그 행을 두 쪽에 나눈다");
+
+    // 제목이 한 줄에 머물면 표는 제자리이고 그 행은 여전히 쪽 끝에 걸린다.
+    assert_eq!(row_pages(&edited("가"), PARA, row), original);
+
+    // 한 번 더하면 그 행이, 세 번 더하면 앞 행이 다음 쪽의 첫 행이 된다.
+    let title = format!(
+        "{} ",
+        core.document().sections[0].paragraphs[TITLE_PARA].text
+    );
+    for (repeat, first_row) in [(1, row), (3, row - 1)] {
+        let core = edited(&title.repeat(repeat));
+        assert_eq!(
+            row_pages(&core, PARA, first_row),
+            [1],
+            "제목 {repeat}번 추가: 다음 쪽의 첫 행"
+        );
+        assert_eq!(
+            row_pages(&core, PARA, first_row - 1),
+            [0],
+            "제목 {repeat}번 추가: 앞 쪽의 마지막 행"
+        );
+        assert_eq!(
+            row_pages(&core, PARA, row),
+            [1],
+            "제목 {repeat}번 추가: 통째로 들어가는 행은 나누지 않는다"
+        );
+        assert_eq!(
+            row_pages(&core, PARA, row + 1),
+            [1],
+            "제목 {repeat}번 추가: 뒤 행이 같은 쪽의 남은 자리를 채운다"
+        );
     }
 }
