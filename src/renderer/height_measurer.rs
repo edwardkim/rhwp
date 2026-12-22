@@ -6302,6 +6302,9 @@ let body_height=match nested_body_heights
                             } else {
                                 0.0
                             };
+                            if let Some(height) = self.unstored_picture_advance_px(cell, pidx, styles) {
+                                return Ok(height);
+                            }
     Ok(if comp.lines.is_empty() {
                                 // [#2169] NO_LS 순수 빈 문단 = em 줄박스 (한글 공식).
                                 let h = if crate::renderer::para_has_no_stored_line_segs(p)
