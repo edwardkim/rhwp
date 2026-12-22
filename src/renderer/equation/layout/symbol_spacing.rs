@@ -3,10 +3,8 @@
 
 use super::{estimate_text_width, source_font_symbol, EqLayout, EqNode, LayoutBox, LayoutKind};
 
-fn operator(node: &EqNode) -> bool {
-    matches!(node.ungrouped(), EqNode::Symbol(s) | EqNode::MathSymbol(s)
-        if super::super::hancom_glyphs::is_operator(s) || super::super::symbols::is_binary_symbol(s)
-            || matches!(s.as_str(), "=" | "≠" | "<" | ">" | "≤" | "≥" | "⋯" | "…" | "∩" | "∪"))
+pub(super) fn is_dot_or_set_operator(text: &str) -> bool {
+    matches!(text, "⋯" | "…" | "∩" | "∪")
 }
 
 /// 명시적인 공백은 자동 연산자 간격을 지우는 인접 경계가 아니다.
@@ -146,62 +144,70 @@ fn boundary_element(node: &EqNode, first: bool) -> &EqNode {
     }
 }
 
-fn before_operator_gap(
-    previous: &EqNode,
-    adjacent: bool,
-    source: bool,
-    hancom_eqn: bool,
-    padding: f64,
-    fs: f64,
-    relation: bool,
-) -> f64 {
-    if (operator(boundary_element(previous, false)) && adjacent)
-        || opening_delimiter(previous)
-        || (source && adjacent && reserves_operator_gap(previous, hancom_eqn))
-    {
-        0.0
-    } else if source && ends_with_script(previous) {
-        padding.max(fs * if relation { 0.3 } else { 0.2 })
-    } else {
-        padding
-    }
-}
-
 impl EqLayout {
+    fn operator_text<'a>(&self, node: &'a EqNode) -> Option<&'a str> {
+        match node.ungrouped() {
+            EqNode::Symbol(text) | EqNode::MathSymbol(text)
+                if super::super::hancom_glyphs::is_operator(text)
+                    || super::super::symbols::is_binary_symbol(text)
+                    || matches!(text.as_str(), "=" | "≠" | "<" | ">" | "≤" | "≥")
+                    || (!self.legacy_hft_metrics && is_dot_or_set_operator(text)) =>
+            {
+                Some(text)
+            }
+            _ => None,
+        }
+    }
+
+    fn row_operator_metrics(&self, text: &str, fs: f64) -> Option<(f64, f64)> {
+        source_font_symbol::operator_metrics(text, fs, self.dpi)
+    }
+
+    fn before_operator_gap(
+        &self,
+        previous: &EqNode,
+        adjacent: bool,
+        source: bool,
+        padding: f64,
+        fs: f64,
+        relation: bool,
+    ) -> f64 {
+        if (adjacent
+            && self
+                .operator_text(boundary_element(previous, false))
+                .is_some())
+            || opening_delimiter(previous)
+            || (source && adjacent && reserves_operator_gap(previous, self.hancom_eqn))
+        {
+            0.0
+        } else if source && ends_with_script(previous) {
+            padding.max(fs * if relation { 0.3 } else { 0.2 })
+        } else {
+            padding
+        }
+    }
+
     /// 연산자 기저의 오른쪽 자동 간격은 부착 첨자 앞에서 한 번 예약한다.
     /// 바깥 행은 왼쪽 경계만 연산자로 읽고 첨자 끝을 다시 연산자로 읽지 않는다.
     pub(super) fn script_base_operator_gap(&self, base: &EqNode, fs: f64) -> f64 {
         if !self.hancom_math_face {
             return 0.0;
         }
-        let edge = boundary_element(base, false);
-        if !operator(edge) {
-            return 0.0;
-        }
-        match edge {
-            EqNode::Symbol(text) | EqNode::MathSymbol(text) => {
-                source_font_symbol::operator_metrics(text, fs, self.dpi).map_or(0.0, |(_, gap)| gap)
-            }
-            _ => 0.0,
-        }
+        self.operator_text(boundary_element(base, false))
+            .and_then(|text| self.row_operator_metrics(text, fs))
+            .map_or(0.0, |(_, gap)| gap)
     }
 
     /// & 칸 경계의 연산자도 왼쪽 항이 소비한 여유를 한 번만 센다.
     pub(super) fn alignment_boundary_gap(&self, left: &EqNode, right: &EqNode, fs: f64) -> f64 {
-        let next = boundary_element(right, true);
-        if !operator(next) {
+        let Some(text) = self.operator_text(boundary_element(right, true)) else {
             return 0.0;
-        }
-        let text = match next {
-            EqNode::Symbol(text) | EqNode::MathSymbol(text) => text,
-            _ => return 0.0,
         };
-        let source = source_font_symbol::operator_metrics(text, fs, self.dpi);
-        before_operator_gap(
+        let source = self.row_operator_metrics(text, fs);
+        self.before_operator_gap(
             left,
             true,
             source.is_some(),
-            self.hancom_eqn,
             source.map_or(fs * 0.15, |(_, pad)| pad),
             fs,
             super::super::symbols::is_relation_symbol(text),
@@ -258,28 +264,20 @@ impl EqLayout {
                 }
                 // 항 묶음의 경계에도 바깥 피연산자의 연산자 문맥을 전달한다.
                 // 첨자 결합과 명시적 그룹은 보존하고 경계 여백만 한 번 소비한다.
-                if !operator(node) {
+                let Some(operator) = self.operator_text(node) else {
                     let edge_metrics = |first| {
-                        let edge = boundary_element(node, first);
-                        if !operator(edge) {
-                            return None;
-                        }
-                        let text = match edge {
-                            EqNode::Symbol(text) | EqNode::MathSymbol(text) => text,
-                            _ => return None,
-                        };
-                        source_font_symbol::operator_metrics(text, fs, self.dpi)
+                        let text = self.operator_text(boundary_element(node, first))?;
+                        self.row_operator_metrics(text, fs)
                             .map(|(_, pad)| (pad, super::super::symbols::is_relation_symbol(text)))
                     };
                     let left = edge_metrics(true).map_or(0.0, |(pad, relation)| {
                         if position == 0 {
                             return 0.0;
                         }
-                        before_operator_gap(
+                        self.before_operator_gap(
                             &nodes[significant[position - 1]],
                             !explicit_gap(nodes, significant[position - 1], significant[position]),
                             true,
-                            self.hancom_eqn,
                             pad,
                             fs,
                             relation,
@@ -287,7 +285,9 @@ impl EqLayout {
                     });
                     let right = edge_metrics(false).map_or(0.0, |(pad, _)| {
                         if position + 1 == significant.len()
-                            || (operator(boundary_element(&nodes[significant[position + 1]], true))
+                            || (self
+                                .operator_text(boundary_element(&nodes[significant[position + 1]], true))
+                                .is_some()
                                 && !explicit_gap(
                                     nodes,
                                     significant[position],
@@ -313,36 +313,34 @@ impl EqLayout {
                         baseline: result.baseline,
                         kind: LayoutKind::Row(vec![result]),
                     };
-                }
+                };
                 let text = match &result.kind {
                     LayoutKind::Symbol(text) => text.as_str(),
                     LayoutKind::FontGlyph { text, .. } => text.as_str(),
-                    LayoutKind::HancomGlyphs(_) => match node.ungrouped() {
-                        EqNode::Symbol(text) | EqNode::MathSymbol(text) => text.as_str(),
-                        _ => return result,
-                    },
+                    LayoutKind::HancomGlyphs(_) => operator,
                     _ => return result,
                 };
                 // 자동 간격은 원본 연산자의 계약을 소비한다. 표시 글리프 런의
                 // 종류로 바꾸면 같은 연산자가 그룹 안팎에서 다른 여백을 갖는다.
                 // HancomGlyphs의 실제 전진폭은 아래에서 그대로 보존한다.
-                let source_metrics = source_font_symbol::operator_metrics(text, fs, self.dpi);
+                let source_metrics = self.row_operator_metrics(text, fs);
                 let padding = source_metrics.map_or(fs * 0.15, |(_, padding)| padding);
                 let left = if position == 0 {
                     0.0
                 } else {
-                    before_operator_gap(
+                    self.before_operator_gap(
                         &nodes[significant[position - 1]],
                         !explicit_gap(nodes, significant[position - 1], significant[position]),
                         source_metrics.is_some(),
-                        self.hancom_eqn,
                         padding,
                         fs,
                         super::super::symbols::is_relation_symbol(text),
                     )
                 };
                 let right = if position + 1 == significant.len()
-                    || (operator(boundary_element(&nodes[significant[position + 1]], true))
+                    || (self
+                        .operator_text(boundary_element(&nodes[significant[position + 1]], true))
+                        .is_some()
                         && !explicit_gap(nodes, significant[position], significant[position + 1]))
                 {
                     0.0

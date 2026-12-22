@@ -7,26 +7,25 @@ use super::{LayoutBox, LayoutKind};
 /// 현대 한컴 수학 명령의 표시 기호를 실제 대체 face와 함께 전달한다.
 /// 원문 기호와 LEFT·RIGHT 구분자를 바꾸지 않고 표시 글리프만 선택한다.
 pub(super) fn layout_command(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
-    let display = match text {
-        "△" => "∆",
+    const BATANG: &str = "Haansoft Batang, 한컴바탕, Batang, 바탕, serif";
+    let (display, font_family) = match text {
+        "△" => ("∆", BATANG),
         // Vert·VERT는 AST에서 이중 세로선이다. 한컴 2020·2024 Print는
         // U+2225를 사용하지만, 관계 기호의 양옆 여백은 붙이지 않는다.
-        "‖" => "∥",
+        "‖" => ("∥", BATANG),
         _ => return None,
     };
-    let em = super::source_roman_advance::em_advance(fs, dpi).unwrap_or(fs);
     Some(LayoutBox {
         font_size: fs,
         x: 0.0,
         y: 0.0,
-        // Haansoft Batang의 ∆와 ∥는 모두 1024/1024 전진이다.
-        // 표시에는 원래 크기를, 다음 글자의 원점에는 논리 em을 사용한다.
-        width: super::source_font_text::logical_advance(1024, em, dpi),
+        // 두 표시 기호 모두 1024/1024 전진이다. 자동 여백은 경계에서만 더한다.
+        width: scaled_metrics(1024, 0.0, fs, dpi).0,
         height: fs,
         baseline: fs * 0.8,
         kind: LayoutKind::FontGlyph {
             text: display.to_string(),
-            font_family: "Haansoft Batang, 한컴바탕, Batang, 바탕, serif",
+            font_family,
             paint: None,
             outline: None,
         },
@@ -66,13 +65,17 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
         "%" => (853, 0.0),
         _ => return None,
     };
+    Some(scaled_metrics(advance, padding, fs, dpi))
+}
+
+fn scaled_metrics(advance: u16, padding: f64, fs: f64, dpi: f64) -> (f64, f64) {
     // 독립 800/1200/1600HU의 단독·분수·중첩 표현식에서 같은 논리 em
     // 격자를 소비한다. 명목 크기를 직접 쓰면 ×·−의 전진폭이 한 격자 어긋난다.
     let advance_size = super::source_roman_advance::em_advance(fs, dpi).unwrap_or(fs);
-    Some((
+    (
         super::source_font_text::logical_advance(advance, advance_size, dpi),
         fs * padding,
-    ))
+    )
 }
 
 pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
