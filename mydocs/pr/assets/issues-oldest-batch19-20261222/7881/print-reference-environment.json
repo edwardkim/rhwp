@@ -1,0 +1,11 @@
+{
+  "id": "hancom2020-print-actual-substitutes",
+  "substitutions": {
+    "KoPubWorld돋움체_Pro Medium": "Haansoft Batang",
+    "a로케트": "Haansoft Batang",
+    "KBL 점프체 B TTF": "Haansoft Batang"
+  },
+  "trueTypeFaces": [
+    "Haansoft Batang"
+  ]
+}

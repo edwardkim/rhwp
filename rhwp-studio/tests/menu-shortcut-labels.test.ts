@@ -248,3 +248,36 @@ test('표 줄/칸 메뉴는 macOS에서 Option 기호로 표시한다', () => {
     assert.equal(deleteItem.shortcut?.textContent, '⌥+fn+Delete');
   });
 });
+
+test('고정폭 빈칸(반띄움) 프로덕션 커맨드 단축키는 Windows에서 Ctrl+Space, macOS에서 ⌥Space로 표시한다', async () => {
+  const { createServer } = await import('vite');
+  const vite = await createServer({
+    root: rootDir,
+    appType: 'custom',
+    logLevel: 'silent',
+    server: { middlewareMode: true },
+  });
+  try {
+    const mod = await vite.ssrLoadModule('/src/command/commands/insert.ts') as { insertCommands: CommandDef[] };
+    const fixedSpaceDef = mod.insertCommands.find((cmd) => cmd.id === 'insert:fixed-width-space');
+    assert.ok(fixedSpaceDef, 'insert:fixed-width-space command must exist');
+
+    withPlatform('other', () => {
+      const item = new FakeMenuItem('insert:fixed-width-space', 'Alt+Space');
+      const registry = new CommandRegistry();
+      registry.register(fixedSpaceDef);
+      syncMenuShortcutLabels(new FakeContainer([item]) as unknown as HTMLElement, registry);
+      assert.equal(item.shortcut?.textContent, 'Ctrl+Space');
+    });
+
+    withPlatform('mac', () => {
+      const item = new FakeMenuItem('insert:fixed-width-space', 'Ctrl+Space');
+      const registry = new CommandRegistry();
+      registry.register(fixedSpaceDef);
+      syncMenuShortcutLabels(new FakeContainer([item]) as unknown as HTMLElement, registry);
+      assert.equal(item.shortcut?.textContent, '⌥Space');
+    });
+  } finally {
+    await vite.close();
+  }
+});

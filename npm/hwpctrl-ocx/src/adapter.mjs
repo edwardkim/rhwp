@@ -23,15 +23,17 @@
 export const READ_ONLY_METHODS = new Set([
   // 문서 조회
   'PageCount', 'GetTextFile', 'GetText', 'GetPageText', 'GetFieldText', 'GetFieldList',
-  'GetCurFieldName', 'GetFieldViewOption', 'IsModified', 'Version',
+  'FieldExist', 'GetCurFieldName', 'GetFieldViewOption', 'IsModified', 'Version',
   // 커서·선택 조회
   'GetPos', 'GetPosBySet', 'GetSelectedPos', 'GetSelectedPosBySet',
+  // 문서가 아닌 자체 커서·선택 상태만 변경한다.
+  'SetPos', 'SetPosBySet', 'MovePos', 'MoveToField', 'SelectText',
   // 문서 속성 조회
   'GetDocumentInfo', 'GetHeadingString', 'GetMessageBoxMode',
   // 훑기 — InitScan/GetText/ReleaseScan 은 커서 상태만 쓴다
   'InitScan', 'ReleaseScan',
   // 파라미터셋 조회
-  'CreateSet', 'GetCurFieldName',
+  'CreateSet',
 ]);
 
 /** 이름으로 트랜잭션 필요 여부를 판정한다. 모르면 **바꾼다**고 본다. */

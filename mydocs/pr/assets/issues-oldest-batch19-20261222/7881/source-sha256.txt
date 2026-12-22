@@ -1,0 +1,4 @@
+3d973ca03799d4ee48840b3a6f670aeb6d5b544212424be60c9fcd2d22ca8e5d  samples/hwpx/[2027] 온새미로 1 본교재.hwpx
+0fef32eb64c369b108ef7c22c0611c11ac6516fa0169679ae4c5121bcc1b6d10  samples/hwpx/hancom-hwp/[2027] 온새미로 1 본교재.hwp
+c9ef761953944665e7f9886f5414955c9d52291f1b2e2fd12f62277aafdafa3e  tests/fixtures/issue7881/onsamiro-legacy-conversion.hwp
+a0b7abf5648de5fa0f0975f641d3d1b1c8c6faf2a443893f63bd36d1629b578e  pdf/hwpx/hancom-hwp/[2027] 온새미로 1 본교재-hwp-2020.pdf

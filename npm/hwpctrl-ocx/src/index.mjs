@@ -15,7 +15,7 @@
  *   `SaveAs` 는 다운로드다. Node 에서 돌릴 때는 호스트가 넣어 준 `onSave` 싱크를 쓴다.
  */
 
-import { fieldListForCursor } from './cursor-map.mjs';
+import { caretToCursor, fieldListForCursor, listToStudio } from './cursor-map.mjs';
 import { lunarToSolar, solarToLunar } from './lunar.mjs';
 
 /** 필드 목록 구분자 — 규격 §8.3.9. 마지막 필드에는 붙지 않는다. */
@@ -129,6 +129,12 @@ const MOVE = {
 const NON_MUTATING_KINDS = new Set([
   'move',
   'movePara',
+  'moveVertical',
+  'page',
+  'selectCtrl',
+  'objectMove',
+  'objectTextEdit',
+  'tableColEdge',
   'select',
   'selectAll',
   'selectColumn',
@@ -138,7 +144,6 @@ const NON_MUTATING_KINDS = new Set([
   'tableBlockExtend',
   'objectSelect',
   'objectCellSelect',
-  'history',
 ]);
 
 const ACTIONS = {
@@ -327,8 +332,13 @@ const ACTIONS = {
   MovePrevPosEx: { kind: 'move', moveID: MOVE.PREV_POS_EX },
 
   // 줄의 처음·끝. 줄 시작 자리는 파일이 코드 유닛으로 들고 있다(`LineSeg::text_start`).
-  // 줄을 **위아래로** 옮기는 이동(`MoveLineUp`·`MoveDown` 등)은 리스트를 넘나드는 기하
-  // 탐색이라(실측: 셀 10 → 15 → 20) 아직 다루지 않는다.
+  // 위아래 이동은 조판기의 캐럿 탐색을 사용하고 연속 이동의 목표 x를 유지한다.
+  MoveUp: { kind: 'moveVertical', delta: -1 },
+  MoveDown: { kind: 'moveVertical', delta: 1 },
+  MoveLineUp: { kind: 'moveVertical', delta: -1 },
+  MoveLineDown: { kind: 'moveVertical', delta: 1 },
+  MoveSelUp: { kind: 'moveVertical', delta: -1, sel: true },
+  MoveSelDown: { kind: 'moveVertical', delta: 1, sel: true },
   MoveLineBegin: { kind: 'move', moveID: MOVE.START_OF_LINE },
   MoveLineEnd: { kind: 'move', moveID: MOVE.END_OF_LINE },
   MoveSelLineBegin: { kind: 'move', moveID: MOVE.START_OF_LINE, sel: true },
@@ -589,6 +599,12 @@ const ACTIONS = {
   Select: { kind: 'select' },
   Cancel: { kind: 'cancel' },
 };
+
+/** 행 추가가 가능한 이동은 문서 변경으로 취급한다. */
+export function isRunMutating(actionID) {
+  const action = ACTIONS[actionID];
+  return !action || !NON_MUTATING_KINDS.has(action.kind) || action.to === 'nextOrAppend';
+}
 
 /**
  * `CreateSet` 이 받아 주는 파라미터셋 이름 — **실측으로 확인한 것만** 담는다.
@@ -968,6 +984,11 @@ export class HwpAction {
    */
   Execute(set) {
     if (set == null) throw new TypeError('Execute 는 파라미터셋이 필요하다');
+    if (this.#actID === 'InsertText') {
+      let ok = false;
+      this.#host.Run(this.#actID, (_sender, result) => { ok = result; }, undefined, set);
+      return ok;
+    }
     this.#host.Run(this.#actID);
     return true;
   }
@@ -1003,6 +1024,8 @@ export class HwpCtrl {
   #scan = null;
   #fieldViewOption = FIELD_VIEW_DEFAULT;
   #modified = false;
+  #pendingCharProps = null;
+  #preferredVerticalX = null;
   #editMode = EDIT_MODE_NORMAL;
   #selectionMode = SELECTION_NONE;
   /** 글자 블록의 범위 `{start, end}` (둘 다 커서 좌표). 셀 블록·블록 없음이면 null. */
@@ -1062,6 +1085,56 @@ export class HwpCtrl {
   setDocument(doc) {
     this.#doc = doc;
     this.#resetForNewDocument();
+  }
+
+  /** 호스트의 직접 편집으로 문서의 리스트/컨트롤 색인이 무효가 됐다. */
+  invalidateStudioCaches() {
+    this.#listModel = null;
+    this.#ctrls = null;
+  }
+
+  /** 호스트 사용자 캐럿과 선택을 한 번에 반영한다. 문서와 undo는 건드리지 않는다. */
+  syncStudioSelection(caret, range = null) {
+    if (!caret || !this.#cursorExists(caret.list, caret.para)) return false;
+    this.#selectMode = false;
+    this.#clearSelection();
+    this.#cursor = { ...caret };
+    if (range && range.start.list === range.end.list &&
+        this.#cursorExists(range.start.list, range.start.para) &&
+        this.#cursorExists(range.end.list, range.end.para)) {
+      this.#selectionMode = SELECTION_NORMAL;
+      this.#selection = { start: { ...range.start }, end: { ...range.end } };
+    }
+    return true;
+  }
+
+  /** 동일 표의 실제 격자 좌표를 호스트의 F5 범위로 표시하는 데 쓴다. */
+  getStudioCellBlock() {
+    const block = this.#tableBlock;
+    if (!block) return null;
+    return {
+      focusList: block.to.listId,
+      anchor: { row: block.from.row, col: block.from.col },
+      focus: { row: block.to.row, col: block.to.col },
+      extended: this.#selectionMode === SELECTION_TABLE_EXTEND,
+    };
+  }
+
+  syncStudioCellBlock(list, anchor, focus, extended) {
+    const cell = this.#cellOf(list);
+    if (!cell) return false;
+    const cells = this.#cellsOfSameTable(cell);
+    const at = (point) => cells.find((c) => c.row <= point.row && c.col <= point.col &&
+      point.row < c.row + c.rowSpan && point.col < c.col + c.colSpan);
+    const from = at(anchor);
+    const to = at(focus);
+    if (!from || !to) return false;
+    this.#selectMode = false;
+    this.#clearSelection();
+    this.#selectionMode = extended ? SELECTION_TABLE_EXTEND : SELECTION_TABLE;
+    this.#tableBlock = { from, to };
+    this.#cursor = { list: to.listId, para: 0, pos: 0 };
+    return true;
   }
 
   // ── 문서 관리 (규격 §8.3.1, 8.3.22, 8.3.33, 8.3.39, 8.3.50~52) ──
@@ -1367,8 +1440,17 @@ export class HwpCtrl {
       try {
         const raw = this.#doc.setFieldValueByName(name, value);
         const parsed = parseJson(raw, { ok: false });
-        if (parsed.ok) this.#modified = true;
-        else console.warn(`[hwpctrl] PutFieldText("${name}") 실패`);
+        if (parsed.ok) {
+          this.#modified = true;
+          this.#listModel = null;
+          if (this.#pendingCharProps && value) {
+            const target = this.#fields().find((field) => field.name === name && field.fieldId === parsed.fieldId);
+            if (target && target.endPos > target.startPos) {
+              this.#doc.applyCharFormatAtCursor(target.listId, target.paraInList,
+                target.startPos, target.endPos, JSON.stringify(this.#pendingCharProps));
+            }
+          }
+        } else console.warn(`[hwpctrl] PutFieldText("${name}") 실패`);
       } catch (e) {
         // 없는 필드는 무시한다 — 규격 §8.3.34 Remarks.
         console.warn(`[hwpctrl] PutFieldText("${name}"): ${e}`);
@@ -2339,16 +2421,23 @@ export class HwpCtrl {
    * 지금 다루는 것은 글자 모양 토글뿐이다(`CharShapeBold`·`Italic`·`Underline`). 한글에서
    * 이 액션들은 **토글**이다 — 같은 액션을 두 번 걸면 되돌아온다(실측 0→1→0→1).
    *
-   * 블록이 없으면 한글은 "다음에 칠 글자"의 서식을 바꾼다. 이 층은 그 대기 서식을 모델링하지
-   * 않아서 **아무 일도 하지 않고** 이유를 남긴다.
+   * 블록이 없으면 한글은 "다음에 칠 글자"의 서식을 대기 상태로 둔다.
    */
-  Run(actionID, callback, callbackUserData) {
+  /** 현재 선택이 없으면 글자 모양 액션은 문서가 아닌 대기 서식만 바꾼다. */
+  runChangesDocument(actionID) {
+    const action = ACTIONS[actionID];
+    const characterAction = action && ['char', 'toggle', 'charStep', 'charCycle'].includes(action.kind);
+    return isRunMutating(actionID) && (!characterAction || this.#selectedRanges().length > 0);
+  }
+
+  Run(actionID, callback, callbackUserData, parameterSet) {
     // 잠긴 액션은 아무 일도 하지 않는다(실측).
     if (this.#lockedCommands.has(actionID)) {
       callback?.(null, false, callbackUserData);
       return;
     }
-    const action = ACTIONS[actionID];
+    const text = actionID === 'InsertText' ? parameterSet?.Item('Text') : undefined;
+    const action = typeof text === 'string' ? { kind: 'insertActionText', text } : ACTIONS[actionID];
     if (!action) {
       console.warn(`[hwpctrl] Run("${actionID}")는 아직 구현하지 않았다`);
       callback?.(null, false, callbackUserData);
@@ -2359,14 +2448,23 @@ export class HwpCtrl {
       callback?.(null, done, callbackUserData);
       return;
     }
+    // 블록 없는 글자 모양은 다음 입력과 PutFieldText에 적용할 대기 상태다.
+    const charAction = ['char', 'toggle', 'charStep', 'charCycle'].includes(action.kind);
+    if (charAction && !this.#selectedRanges().length) {
+      const props = this.#charActionProps(action);
+      this.#pendingCharProps = { ...this.#pendingCharProps, ...props };
+      callback?.(null, true, callbackUserData);
+      return;
+    }
+    if (!isRunMutating(actionID)) this.#pendingCharProps = null;
     // 고치는 액션은 걸기 **전에** 문서를 찍어 둔다 — 되돌리기가 그 자리로 돌아간다.
-    if (!NON_MUTATING_KINDS.has(action.kind)) this.#pushHistory();
+    if (isRunMutating(actionID)) this.#pushHistory();
     if (action.kind === 'page') {
       const moved = this.#runPageAction(action);
       callback?.(null, moved, callbackUserData);
       return;
     }
-    if (action.kind === 'move' || action.kind === 'movePara') {
+    if (action.kind === 'move' || action.kind === 'movePara' || action.kind === 'moveVertical') {
       const moved = this.#runMoveAction(action);
       callback?.(null, moved, callbackUserData);
       return;
@@ -2595,6 +2693,12 @@ export class HwpCtrl {
       callback?.(null, done, callbackUserData);
       return;
     }
+    if (action.kind === 'insertActionText') {
+      const done = this.#runInsertText(actionID, action.text);
+      if (done && action.text.length > 0) this.#modified = true;
+      callback?.(null, done, callbackUserData);
+      return;
+    }
     if (action.kind === 'insert') {
       const done = this.#runInsertAction(actionID, action);
       if (done) this.#modified = true;
@@ -2717,6 +2821,8 @@ export class HwpCtrl {
   }
 
   #clearSelection() {
+    this.#pendingCharProps = null;
+    this.#preferredVerticalX = null;
     this.#selectionMode = SELECTION_NONE;
     this.#selection = null;
     this.#selAnchor = null;
@@ -3001,10 +3107,30 @@ export class HwpCtrl {
     this.#listModel = null; // 문단이 늘었다 — 리스트 표의 문단 수가 달라진다
     this.#sections = null; // 구역도 늘 수 있다(BreakSection)
     this.#ctrls = null; // 표식 컨트롤이 늘 수 있다
+    const pending = this.#pendingCharProps;
     this.#clearSelection();
+    this.#pendingCharProps = pending;
     this.#cursor = landed
       ? { list, para: landed.para, pos: landed.pos }
       : { list, para: para + 1, pos: this.#paraBounds(list, para + 1).start };
+    return true;
+  }
+
+  /** InsertText 파라미터셋의 CRLF/CR/LF는 문단 분할로 처리한다. */
+  #runInsertText(actionID, text) {
+    if (!text) return true;
+    if (this.#selection) {
+      const { start, end } = this.#selection;
+      if (start.list !== end.list || start.para !== end.para) return false;
+      if (!this.#runDeleteAction(actionID, { to: 'blockOnly' })) return false;
+    }
+    const paragraphs = text.split(/\r\n|\r|\n/);
+    for (let index = 0; index < paragraphs.length; index += 1) {
+      if (index > 0 && !this.#runBreakPara(actionID)) return false;
+      if (paragraphs[index] && !this.#runInsertAction(actionID, { text: paragraphs[index] })) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -3014,7 +3140,9 @@ export class HwpCtrl {
    * 블록이 있으면 한글은 블록을 지우고 끼우겠지만 여기서는 아직 그 경우를 다루지 않는다.
    */
   #runInsertAction(actionID, action) {
-    const { list, para, pos } = this.#cursor;
+    const { list, para } = this.#cursor;
+    const bounds = this.#paraBounds(list, para);
+    const pos = Math.min(Math.max(this.#cursor.pos, bounds.start), bounds.end);
     let ok = false;
     try {
       const raw = this.#doc.insertTextAtCursor(list, para, pos, action.text);
@@ -3024,10 +3152,20 @@ export class HwpCtrl {
       return false;
     }
     if (!ok) return false;
-    this.#clearSelection();
     // 글자 수가 아니라 **스트림 칸 수**만큼 민다 — 탭 하나가 8칸이다(실측: 3 → 11).
-    const units = [...action.text].reduce((n, ch) => n + (ch === '\t' ? CONTROL_CODE_UNITS : 1), 0);
+    const units = [...action.text].reduce((n, ch) => n + (ch === '\t' ? CONTROL_CODE_UNITS : ch.length), 0);
+    const pending = this.#pendingCharProps;
+    if (pending && units > 0) {
+      try {
+        this.#doc.applyCharFormatAtCursor(list, para, pos, pos + units, JSON.stringify(pending));
+      } catch (error) {
+        console.warn(`[hwpctrl] pending character format: ${error}`);
+      }
+    }
+    this.#clearSelection();
+    this.#pendingCharProps = pending;
     this.#cursor = { list, para, pos: pos + units };
+    this.#listModel = null;
     return true;
   }
 
@@ -3400,12 +3538,79 @@ export class HwpCtrl {
     const moved =
       action.kind === 'movePara'
         ? this.#moveParagraph(action.to)
-        : this.MovePos(action.moveID, 0, 0);
+        : action.kind === 'moveVertical'
+          ? this.#moveVertical(action.delta)
+          : this.MovePos(action.moveID, 0, 0);
     if (!extending) return moved;
 
     this.#selectMode = wasSelectMode;
     this.#applyExtendedSelection(anchor);
     return moved;
+  }
+
+  #moveVertical(delta) {
+    const { list, para, pos } = this.#cursor;
+    const doc = this.#doc;
+    if (!doc) return false;
+    try {
+      let section = 0;
+      let paragraph = para;
+      let path = [];
+      if (list === 0) {
+        while (section < doc.getSectionCount() && paragraph >= doc.getParagraphCount(section)) {
+          paragraph -= doc.getParagraphCount(section++);
+        }
+        if (section >= doc.getSectionCount()) return false;
+      } else {
+        const target = listToStudio(this.#cursorModel(), list, para);
+        if (!target) return false;
+        section = target.sectionIndex;
+        paragraph = target.parentParaIndex;
+        path = target.cellPath;
+      }
+      const offset = JSON.parse(doc.getCharIndexAtStreamPos(list, para, pos)).charIndex;
+      const pathJson = JSON.stringify(path);
+      const info = JSON.parse(path.length
+        ? doc.getLineInfoInCellByPath(section, paragraph, pathJson, offset)
+        : doc.getLineInfo(section, paragraph, offset));
+      let x = this.#preferredVerticalX;
+      if (x == null) {
+        const rect = JSON.parse(offset === info.charStart
+          ? (path.length
+            ? doc.getCursorRectOnLineByPath(section, paragraph, pathJson, info.lineIndex, false)
+            : doc.getCursorRectOnLine(section, paragraph, info.lineIndex, false,
+              WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH))
+          : (path.length
+            ? doc.getCursorRectByPath(section, paragraph, pathJson, offset)
+            : doc.getCursorRect(section, paragraph, offset)));
+        x = rect.x;
+      }
+      const result = JSON.parse(path.length
+        ? doc.moveVerticalByPath(section, paragraph, pathJson, offset, delta, x)
+        : doc.moveVertical(section, paragraph, offset, delta, x,
+          WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH, WHOLE_PARAGRAPH));
+      const target = caretToCursor(doc, {
+        ...result,
+        parentParaIndex: result.parentParaIndex ?? result.paragraphIndex,
+        cellPath: result.cellPath ?? [],
+      });
+      if (!target) return false;
+      let destination = target;
+      if (target.list === list && target.para === para) {
+        const targetLine = JSON.parse(path.length
+          ? doc.getLineInfoInCellByPath(section, paragraph, pathJson, result.charOffset)
+          : doc.getLineInfo(section, paragraph, result.charOffset));
+        // 문서 첫/끝 글줄은 한글 실측상 같은 자리에서 멈춘다.
+        if (targetLine.lineIndex === info.lineIndex) destination = this.#cursor;
+      }
+      this.#clearSelection();
+      this.#cursor = destination;
+      this.#preferredVerticalX = x;
+      return true;
+    } catch (error) {
+      console.warn(`[hwpctrl] vertical move: ${error}`);
+      return false;
+    }
   }
 
   /** 닻에서 지금 캐럿까지를 블록으로 만든다. 겹치거나 리스트를 넘으면 블록이 없다. */
@@ -3540,17 +3745,18 @@ export class HwpCtrl {
     if (action.kind === 'char') return action.props;
     if (action.kind === 'charCycle') {
       // 없음 → 위 첨자 → 아래 첨자 → 없음 (실측).
-      if (this.CharShape.Item('SuperScript')) return { superscript: false, subscript: true };
-      if (this.CharShape.Item('SubScript')) return { superscript: false, subscript: false };
+      if (this.#pendingCharProps?.superscript ?? this.CharShape.Item('SuperScript')) return { superscript: false, subscript: true };
+      if (this.#pendingCharProps?.subscript ?? this.CharShape.Item('SubScript')) return { superscript: false, subscript: false };
       return { superscript: true, subscript: false };
     }
-    const current = this.CharShape.Item(action.item);
+    const current = this.#pendingCharProps?.[action.prop] ?? this.CharShape.Item(action.item);
     if (action.kind === 'toggle') {
       const next = current ? 0 : 1;
       return { [action.prop]: action.numeric ? next : next === 1 };
     }
     // charStep
-    const base = typeof current === 'number' ? current : 0;
+    const scalar = Array.isArray(current) ? current[0] : current;
+    const base = typeof scalar === 'number' ? scalar : 0;
     const next = base + action.step;
     return { [action.prop]: action.perLang ? sevenLangs(next) : next };
   }

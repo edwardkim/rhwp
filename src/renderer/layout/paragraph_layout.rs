@@ -15147,8 +15147,6 @@ pub fn map_pua_bullet_char(ch: char) -> char {
             // 반각 전진은 implicit_symbol_advance_em이 별도로 소유한다.
             0xF0854 => '\u{300E}', // 『 LEFT WHITE CORNER BRACKET
             0xF0855 => '\u{300F}', // 』 RIGHT WHITE CORNER BRACKET
-            // 예시 마커 — `(F00DA 단풍 철 : 철 성분)` 패턴 — 한컴 PDF 시각 검증 필요
-            0xF00DA => '\u{25B8}', // ▸ BLACK SMALL TRIANGLE (잠정, 시각 판정 후 정정)
             // [Task #826] HWP3 한컴 PUA 그래픽 라인 (PR #753 후속 — johab.rs:65,67).
             // 한컴 함초롬 폰트는 PUA glyph 보유, rhwp-studio 번들 폰트 (오픈 라이선스)
             // 부재 → render-time substitution. 측정/렌더링 양쪽 자동 적용.

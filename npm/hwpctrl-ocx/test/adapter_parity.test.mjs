@@ -108,10 +108,10 @@ test('배치는 트랜잭션 한 번으로 묶인다', { skip: !hasWasm && 'pkg 
   const before = host.stats.transactions;
   surface.batch([
     { m: 'MovePos', a: [2, 0, 0] },
-    { m: 'MovePos', a: [3, 0, 0] },
-    { m: 'MovePos', a: [4, 0, 0] },
+    { m: 'PutFieldText', a: ['A', 'first'] },
+    { m: 'PutFieldText', a: ['A', 'second'] },
   ]);
-  assert.equal(host.stats.transactions - before, 1, '3개 호출이 트랜잭션 1건');
+  assert.equal(host.stats.transactions - before, 1, '편집 포함 3개 호출이 트랜잭션 1건');
   assert.ok(host.stats.deferred >= 1, '조판을 미룬다');
 });
 
@@ -123,7 +123,7 @@ test('읽기만 모인 배치는 트랜잭션을 열지 않는다', { skip: !has
   const surface = hwpctrlStudioPlugin.activate(host);
 
   const before = host.stats.transactions;
-  surface.batch([{ m: 'GetPos', a: [] }, { m: 'PageCount', a: [] }]);
+  surface.batch([{ m: 'GetPos', a: [] }, { m: 'PageCount', a: [] }, { m: 'MovePos', a: [2, 0, 0] }]);
   assert.equal(host.stats.transactions - before, 0, '읽기 배치는 히스토리를 건드리지 않는다');
 });
 
@@ -149,4 +149,162 @@ test('Open 은 호스트에 위임한다 — 문서를 따로 만들지 않는�
     surface.invoke('Open', [sampleBytes(), '', '', (ok) => (ok ? resolve() : reject(new Error('Open 실패')))]);
   });
   assert.ok(delegated, 'host.loadDocument 를 태워야 한다');
+});
+
+test('RPC Run uses the action result and pure queries/moves avoid transactions (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = new wasm.HwpDocument(sampleBytes());
+  doc.convertToEditable?.();
+  const host = fakeHost(wasm, doc);
+  const surface = hwpctrlStudioPlugin.activate(host);
+  const before = Buffer.from(doc.exportHwp());
+  assert.equal(surface.invoke('FieldExist', ['unknown-field']), false);
+  assert.equal(surface.invoke('Run', ['MoveDocBegin']), true);
+  assert.deepEqual(surface.batch([
+    { m: 'Run', a: ['MoveDocEnd'] },
+    { m: 'Run', a: ['MoveDocBegin'] },
+    { m: 'FieldExist', a: ['unknown-field'] },
+  ]), [true, true, false]);
+  assert.equal(host.stats.transactions, 0);
+  assert.deepEqual(Buffer.from(doc.exportHwp()), before);
+  assert.equal(surface.isMutating('Run', ['TableRightCellAppend']), true);
+  assert.equal(surface.isMutating('Run', ['CharShapeBold']), true);
+  assert.equal(surface.isMutating('Run', ['UnsupportedAction']), true);
+  let callbackResult;
+  surface.invoke('Run', ['MoveDocBegin', (_sender, ok) => { callbackResult = ok; }]);
+  assert.equal(callbackResult, true);
+});
+
+test('InsertText action consumes Text, retains tabs, and splits CRLF paragraphs (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  const ctrl = createHwpCtrl({ wasm, doc });
+  const insert = ctrl.CreateAction('InsertText');
+  const params = insert.CreateSet;
+  params.SetItem('Text', 'a\tb\r\nx');
+  assert.equal(insert.Execute(params), true);
+  assert.equal(doc.getParagraphCount(0), 2);
+  assert.equal(doc.getTextRange(0, 0, 0, 3), 'a\tb');
+  assert.equal(doc.getTextRange(0, 1, 0, 1), 'x');
+  params.SetItem('Text', 'y');
+  assert.equal(insert.Execute(params), true);
+  assert.equal(doc.getTextRange(0, 1, 0, 2), 'xy');
+  for (const bytes of [doc.exportHwp(), doc.exportHwpx()]) {
+    const reopened = new wasm.HwpDocument(bytes);
+    assert.equal(reopened.getParagraphCount(0), 2);
+    assert.equal(reopened.getTextRange(0, 0, 0, 3), 'a\tb');
+    assert.equal(reopened.getTextRange(0, 1, 0, 2), 'xy');
+    reopened.free();
+  }
+});
+
+test('unselected color action is retained across field writes and cleared by movement (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  const ctrl = createHwpCtrl({ wasm, doc });
+  let applied;
+  ctrl.Run('CharShapeTextColorRed', (_sender, ok) => { applied = ok; });
+  assert.equal(applied, true);
+  assert.equal(ctrl.IsModified, false);
+  for (let i = 0; i < 3; i += 1) doc.splitParagraph(0, i, 0);
+  for (const [index, name] of ['A', 'B', 'C'].entries()) {
+    ctrl.SetPos(0, index, 0);
+    assert.equal(ctrl.CreateField('', '', name), true);
+  }
+  ctrl.SetPos(0, 3, 0);
+  ctrl.Run('CharShapeTextColorRed');
+  ctrl.PutFieldText('A', '12');
+  ctrl.PutFieldText('B', '34');
+  ctrl.Run('MoveDocBegin');
+  ctrl.PutFieldText('C', '56');
+  for (const current of [doc, new wasm.HwpDocument(doc.exportHwp()), new wasm.HwpDocument(doc.exportHwpx())]) {
+    const fields = JSON.parse(current.getFieldListForCursor());
+    for (const field of fields) {
+      const shape = JSON.parse(current.getCharShapeSet(field.listId, field.paraInList, field.startPos));
+      assert.equal(shape.TextColor, field.name === 'C' ? 0 : 255, field.name);
+    }
+    if (current !== doc) current.free();
+  }
+});
+
+test('vertical moves keep desired x and stay in place at document edges (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  for (let i = 0; i < 2; i += 1) doc.splitParagraph(0, i, 0);
+  for (let i = 0; i < 3; i += 1) doc.insertText(0, i, 0, 'abcdefghijklm');
+  const ctrl = createHwpCtrl({ wasm, doc });
+  ctrl.SetPos(0, 0, 20);
+  for (const [action, para, pos] of [
+    ['MoveUp', 0, 20], ['MoveDown', 1, 4], ['MoveDown', 2, 4],
+    ['MoveDown', 2, 4], ['MoveUp', 1, 4], ['MoveUp', 0, 20], ['MoveUp', 0, 20],
+  ]) {
+    let ok;
+    ctrl.Run(action, (_sender, result) => { ok = result; });
+    assert.equal(ok, true, action);
+    assert.deepEqual(ctrl.GetPos(), { list: 0, para, pos }, action);
+  }
+  assert.equal(ctrl.IsModified, false);
+  doc.free();
+});
+
+
+test('pending character action alone does not create a Studio transaction (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  const host = fakeHost(wasm, doc);
+  const plugin = hwpctrlStudioPlugin.activate(host);
+  assert.equal(plugin.invoke('Run', ['CharShapeTextColorRed']), true);
+  assert.equal(host.stats.transactions, 0);
+  assert.equal(host.stats.reads, 1);
+  doc.free();
+});
+
+test('external Studio caret and text selection sync without resetting a script cursor (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = wasm.HwpDocument.createEmpty();
+  doc.createBlankDocument();
+  doc.insertText(0, 0, 0, 'abcdefghi');
+  const host = fakeHost(wasm, doc);
+  const { caretToCursor } = await import('../src/cursor-map.mjs');
+  const at = (charOffset) => ({ sectionIndex: 0, parentParaIndex: 0, cellPath: [], charOffset });
+  let caret = at(1);
+  let range = null;
+  const listeners = new Map();
+  host.events.on = (name, cb) => { listeners.set(name, cb); return () => listeners.delete(name); };
+  host.getCaret = () => caret;
+  host.getSelectionRange = () => range;
+  const plugin = hwpctrlStudioPlugin.activate(host);
+  const expected = caretToCursor(doc, caret);
+  assert.deepEqual(plugin.invoke('GetPos', []), expected);
+  const script = caretToCursor(doc, at(5));
+  plugin.invoke('SetPos', [script.list, script.para, script.pos]);
+  assert.deepEqual(plugin.invoke('GetPos', []), script, 'unchanged UI must not reset script cursor');
+  listeners.get('cursor-format-changed')();
+  assert.deepEqual(plugin.invoke('GetPos', []), expected, 'external caret event at the same address resyncs');
+  range = { start: at(2), end: at(7) };
+  caret = range.end;
+  const start = caretToCursor(doc, range.start);
+  const end = caretToCursor(doc, range.end);
+  assert.deepEqual(plugin.invoke('GetSelectedPos', []), {
+    slist: start.list, spara: start.para, spos: start.pos,
+    elist: end.list, epara: end.para, epos: end.pos,
+  });
+  assert.equal(host.stats.transactions, 0);
+  doc.free();
 });

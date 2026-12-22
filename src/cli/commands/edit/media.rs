@@ -82,6 +82,8 @@ struct InsertImageArgs<'a> {
     file_path: &'a str,
     image_path: &'a str,
     page: u32,
+    at_text: Option<&'a str>,
+    occurrence: Option<usize>,
     x_hu: u32,
     y_hu: u32,
     width: Option<u32>,
@@ -93,11 +95,14 @@ struct InsertImageArgs<'a> {
 }
 
 fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> {
-    const USAGE: &str = "사용법: rhwp edit insert-image <파일> --image <그림> [--page N] [--x N --y N] [--width N --height N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit insert-image <파일> --image <그림> [--page N --x N --y N | --at-text TEXT [--occurrence N]] [--width N --height N] [-o <출력>] [--dry-run] [--verify] [--json]";
 
     let mut file_path = None;
     let mut image_path = None;
     let mut page = 0;
+    let mut at_text = None;
+    let mut occurrence = None;
+    let mut explicit_coordinates = false;
     let mut x_hu = 0;
     let mut y_hu = 0;
     let mut width = None;
@@ -120,8 +125,28 @@ fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> 
                     }
                 }
             }
+            "--at-text" => {
+                i += 1;
+                at_text = args
+                    .get(i)
+                    .map(String::as_str)
+                    .filter(|text| !text.is_empty() && !text.contains(['\r', '\n']));
+                if at_text.is_none() {
+                    eprintln!("오류: --at-text 뒤에 한 줄 문자열이 필요합니다.");
+                    return Err(EXIT_USAGE);
+                }
+            }
+            "--occurrence" => {
+                i += 1;
+                occurrence = args.get(i).and_then(|raw| raw.parse::<usize>().ok());
+                if occurrence.is_none() {
+                    eprintln!("오류: --occurrence는 0 이상의 정수입니다.");
+                    return Err(EXIT_USAGE);
+                }
+            }
             "--page" | "--x" | "--y" | "--width" | "--height" => {
                 let name = args[i].as_str();
+                explicit_coordinates |= matches!(name, "--page" | "--x" | "--y");
                 // 단위를 오류 문구에도 박아 둔다 — px 로 넣으면 도장이 사라진다.
                 let unit = if name == "--page" {
                     " (0부터)"
@@ -183,10 +208,16 @@ fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> 
         }
     }
 
+    if (at_text.is_some() && explicit_coordinates) || (occurrence.is_some() && at_text.is_none()) {
+        eprintln!("오류: --at-text는 --page/--x/--y와 함께 쓸 수 없으며 --occurrence는 --at-text가 필요합니다.");
+        return Err(EXIT_USAGE);
+    }
     Ok(InsertImageArgs {
         file_path,
         image_path,
         page,
+        at_text,
+        occurrence,
         x_hu,
         y_hu,
         width,
@@ -213,9 +244,11 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
     let InsertImageArgs {
         file_path,
         image_path,
-        page: page_arg,
-        x_hu,
-        y_hu,
+        page: mut page_arg,
+        at_text,
+        occurrence,
+        mut x_hu,
+        mut y_hu,
         width: width_arg,
         height: height_arg,
         output: out_path,
@@ -312,6 +345,49 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
         }
     };
 
+    let mut text_anchor = None;
+    if let Some(text) = at_text {
+        let candidates = match doc.find_text_anchors_native(text) {
+            Ok(candidates) => candidates,
+            Err(error) => {
+                eprintln!("오류: 글자 위치 검색 실패: {error}");
+                return EXIT_RUNTIME;
+            }
+        };
+        let candidate = if let Some(index) = occurrence {
+            candidates.get(index)
+        } else if candidates.len() == 1 {
+            candidates.first()
+        } else {
+            None
+        };
+        let Some(candidate) = candidate else {
+            eprintln!(
+                "오류: --at-text 후보 {}개. --occurrence로 선택하십시오. {}",
+                candidates.len(),
+                serde_json::json!(&candidates)
+            );
+            return EXIT_USAGE;
+        };
+        page_arg = candidate.page;
+        let x = rhwp::renderer::px_to_hwpunit(
+            candidate.bbox.x + candidate.bbox.width / 2.0,
+            rhwp::renderer::DEFAULT_DPI,
+        ) as i64
+            - i64::from(width_hu) / 2;
+        let y = rhwp::renderer::px_to_hwpunit(
+            candidate.bbox.y + candidate.bbox.height / 2.0,
+            rhwp::renderer::DEFAULT_DPI,
+        ) as i64
+            - i64::from(height_hu) / 2;
+        if x < 0 || y < 0 || x > i64::from(i32::MAX) || y > i64::from(i32::MAX) {
+            eprintln!("오류: 중심을 맞춘 그림 위치가 용지 원점 또는 좌표 범위를 벗어납니다.");
+            return EXIT_USAGE;
+        }
+        x_hu = x as u32;
+        y_hu = y as u32;
+        text_anchor = Some(candidate.clone());
+    }
     let page_count = doc.page_count();
     if page_arg >= page_count {
         eprintln!(
@@ -320,7 +396,11 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
         );
         return EXIT_USAGE;
     }
-    let Some((sec, para)) = insert_image_page_anchor(&doc, page_arg) else {
+    let Some((sec, para)) = text_anchor
+        .as_ref()
+        .map(|a| (a.section, a.paragraph))
+        .or_else(|| insert_image_page_anchor(&doc, page_arg))
+    else {
         eprintln!("오류: {page_arg}쪽(0 기준)에서 그림을 붙일 본문 문단을 찾지 못했습니다.");
         return EXIT_RUNTIME;
     };
@@ -354,21 +434,39 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_default();
-        let inserted = match doc.insert_picture_native(
-            sec,
-            para,
-            0,
-            &[],
-            &image_bytes,
-            width_hu,
-            height_hu,
-            natural_w_px,
-            natural_h_px,
-            &image_ext,
-            &description,
-            Some(x_hu as i32),
-            Some(y_hu as i32),
-        ) {
+        let insertion = if text_anchor.is_some() {
+            doc.insert_picture_overlay_native(
+                sec,
+                para,
+                0,
+                &image_bytes,
+                width_hu,
+                height_hu,
+                natural_w_px,
+                natural_h_px,
+                &image_ext,
+                &description,
+                x_hu as i32,
+                y_hu as i32,
+            )
+        } else {
+            doc.insert_picture_native(
+                sec,
+                para,
+                0,
+                &[],
+                &image_bytes,
+                width_hu,
+                height_hu,
+                natural_w_px,
+                natural_h_px,
+                &image_ext,
+                &description,
+                Some(x_hu as i32),
+                Some(y_hu as i32),
+            )
+        };
+        let inserted = match insertion {
             Ok(v) => v,
             Err(e) => {
                 eprintln!("오류: 그림 삽입 실패 - {}", e);

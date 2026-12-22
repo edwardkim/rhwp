@@ -6,6 +6,7 @@ use crate::model::{paragraph::Paragraph, provenance::LayoutCompatibilityProfile}
 use crate::renderer::hwpunit_to_px;
 use std::cell::Cell;
 
+#[derive(Clone, Copy)]
 pub(in crate::renderer::typeset) struct TacFlowQuery<'a> {
     dpi: f64,
     profile: &'a Cell<LayoutCompatibilityProfile>,

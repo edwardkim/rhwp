@@ -1413,10 +1413,8 @@ export class PageRenderer {
     while ((d = dataUrlRe.exec(json)) !== null) {
       enqueue(`data:${d[1]};base64,${d[2]}`);
     }
-    // 벡터 rawSvg(차트/OLE 미리보기)는 내부 raster data URL 이 없어 위 정규식으로
-    // 잡히지 않는다. web_canvas.render_raw_svg 와 동일하게 조각을 wrap 한 SVG data URL
-    // 을 프리페치해야 비동기 로드 완료 신호를 얻어 지연 재렌더(finish)가 발동하고,
-    // WASM 캐시의 SVG 이미지가 로드 완료 상태로 flow-static overlay 에 그려진다.
+    // 차트/OLE는 web_canvas.render_raw_svg가 실제로 그리는 바깥 SVG도 기다린다.
+    // 내부 무늬 그림만 준비된 시점에 finish하면 재그리기 예약이 모두 취소된다.
     const hadRawSvg = json.includes('"type":"rawSvg"');
     if (hadRawSvg && layerTree !== null) {
       const vectorRawSvgUrls: string[] = [];

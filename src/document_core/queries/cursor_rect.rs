@@ -4,6 +4,7 @@ use super::super::helpers::{
     find_char_at_x, find_logical_control_positions, is_treat_as_char_object_control,
     navigable_text_len, LineInfoResult,
 };
+use super::cursor_nav::LineCursorHit;
 use crate::document_core::native_interaction::PageHit;
 use crate::document_core::{header_footer_apply_to_u8, DocumentCore};
 use crate::error::HwpError;
@@ -4666,11 +4667,13 @@ impl DocumentCore {
 
         // preferredX 결정
         let actual_px = if preferred_x < 0.0 {
-            match self.get_cursor_rect_by_path_native(
+            match self.vertical_path_cursor_rect(
                 section_idx,
                 parent_para_idx,
+                &path,
                 path_json,
                 char_offset,
+                true,
             ) {
                 Ok(json) => super::super::helpers::json_f64(&json, "x").unwrap_or(0.0),
                 Err(_) => 0.0,
@@ -4690,9 +4693,11 @@ impl DocumentCore {
         let target_line = line_info.line_index as i32 + delta;
 
         // 결과: (new_path, new_char_offset)
-        let (new_path, new_offset) = if target_line >= 0
-            && (target_line as usize) < line_info.line_count
-        {
+        let unchanged = || LineCursorHit {
+            offset: char_offset,
+            rect: None,
+        };
+        let (new_path, hit) = if target_line >= 0 && (target_line as usize) < line_info.line_count {
             // CASE A: 같은 문단 내 다른 줄 — preferredX 기반 오프셋 찾기
             let target_range = Self::get_line_char_range(para, target_line as usize);
             let best = self.find_best_offset_by_x_in_path(
@@ -4799,11 +4804,17 @@ impl DocumentCore {
                         );
                         (new_p, best)
                     } else {
-                        (new_p, 0)
+                        (
+                            new_p,
+                            LineCursorHit {
+                                offset: 0,
+                                rect: None,
+                            },
+                        )
                     }
                 } else {
                     // 해당 행/열에 셀 없음 — 현재 위치 유지
-                    (path.clone(), char_offset)
+                    (path.clone(), unchanged())
                 }
             } else {
                 // CASE D: 표의 첫/마지막 줄 — 바깥 칸 기준으로 위/아래 줄을 찾는다
@@ -4829,31 +4840,33 @@ impl DocumentCore {
                                 return Ok(self.format_vertical_move(flat, None, actual_px));
                             }
                             // 문서 끝 — 현재 위치 유지
-                            None => (path.clone(), char_offset),
+                            None => (path.clone(), unchanged()),
                         }
                     }
                 }
             }
         };
 
+        let new_offset = hit.offset;
         let new_para = new_path.last().unwrap().2;
         let path_json_out = Self::format_path_json(&new_path);
 
         // 커서 좌표 획득
-        let (rect_valid, page_idx, fx, fy, fh) = match self.get_cursor_rect_by_path_native(
-            section_idx,
-            parent_para_idx,
-            &path_json_out,
-            new_offset,
-        ) {
-            Ok(json) => (
+        let rect = hit.rect.or_else(|| {
+            self.vertical_path_cursor_rect(
+                section_idx,
+                parent_para_idx,
+                &new_path,
+                &path_json_out,
+                new_offset,
                 true,
-                super::super::helpers::json_f64(&json, "pageIndex").unwrap_or(0.0) as usize,
-                super::super::helpers::json_f64(&json, "x").unwrap_or(0.0),
-                super::super::helpers::json_f64(&json, "y").unwrap_or(0.0),
-                super::super::helpers::json_f64(&json, "height").unwrap_or(18.0),
-            ),
-            Err(_) => (false, 0, 0.0, 0.0, 18.0),
+            )
+            .ok()
+            .and_then(|json| Self::vertical_path_rect_values(&json))
+        });
+        let (rect_valid, page_idx, fx, fy, fh) = match rect {
+            Some((page, x, y, height)) => (true, page, x, y, height),
+            None => (false, 0, 0.0, 0.0, 18.0),
         };
 
         // MoveVerticalResult 형식 (톱레벨 pageIndex/x/y/height)
@@ -4883,7 +4896,7 @@ impl DocumentCore {
         origin: (&[(usize, usize, usize)], usize),
         delta: i32,
         preferred_x: f64,
-    ) -> Result<Option<(Vec<(usize, usize, usize)>, usize)>, HwpError> {
+    ) -> Result<Option<(Vec<(usize, usize, usize)>, LineCursorHit)>, HwpError> {
         if path.len() < 2 {
             return Ok(None);
         }
@@ -4934,7 +4947,13 @@ impl DocumentCore {
         if target_row >= 0 && (target_row as u16) < table.row_count {
             let Some(target_idx) = table.cell_index_at(target_row as u16, cell.col) else {
                 // 해당 행/열에 칸 없음 — 현재 위치 유지
-                return Ok(Some((origin.0.to_vec(), origin.1)));
+                return Ok(Some((
+                    origin.0.to_vec(),
+                    LineCursorHit {
+                        offset: origin.1,
+                        rect: None,
+                    },
+                )));
             };
             let target = &table.cells[target_idx];
             let (cpi, line) = if delta > 0 {
@@ -4966,7 +4985,10 @@ impl DocumentCore {
                         preferred_x,
                     )
                 }
-                None => 0,
+                None => LineCursorHit {
+                    offset: 0,
+                    rect: None,
+                },
             };
             return Ok(Some((parent_path, best)));
         }
@@ -4975,8 +4997,47 @@ impl DocumentCore {
         self.vertical_line_in_outer_cell_by_path(sec, ppi, &parent_path, origin, delta, preferred_x)
     }
 
-    /// 경로 기반 문단 내 지정 범위에서 preferredX에 가장 가까운 char offset을 찾는다.
-    pub(crate) fn find_best_offset_by_x_in_path(
+    /// 줄 시작과 앞 줄 끝이 같은 문자 자리인 경우 세로 이동에서는 다음 줄의
+    /// 물리 캐럿을 사용한다. 공개 경로 좌표 조회의 경계 규칙은 그대로 유지한다.
+    fn vertical_path_cursor_rect(
+        &self,
+        sec: usize,
+        ppi: usize,
+        path: &[(usize, usize, usize)],
+        path_json: &str,
+        offset: usize,
+        prefer_line_start: bool,
+    ) -> Result<String, HwpError> {
+        if prefer_line_start {
+            let paragraph = self.resolve_paragraph_by_path(sec, ppi, path)?;
+            let line = Self::compute_line_info_struct(paragraph, offset)?;
+            if line.line_index > 0 && offset == line.char_start {
+                if let Ok(rect) = self.get_cursor_rect_on_line_by_path_native(
+                    sec,
+                    ppi,
+                    path_json,
+                    line.line_index,
+                    false,
+                ) {
+                    return Ok(rect);
+                }
+            }
+        }
+        self.get_cursor_rect_by_path_native(sec, ppi, path_json, offset)
+    }
+
+    fn vertical_path_rect_values(json: &str) -> Option<(u32, f64, f64, f64)> {
+        use super::super::helpers::json_f64;
+        Some((
+            json_f64(json, "pageIndex")? as u32,
+            json_f64(json, "x")?,
+            json_f64(json, "y")?,
+            json_f64(json, "height")?,
+        ))
+    }
+
+    /// 경로 기반 문단 내 지정 범위에서 preferredX에 가장 가까운 캐럿과 실제 상자를 찾는다.
+    fn find_best_offset_by_x_in_path(
         &self,
         sec: usize,
         ppi: usize,
@@ -4985,11 +5046,12 @@ impl DocumentCore {
         range_start: usize,
         range_end: usize,
         target_x: f64,
-    ) -> usize {
-        let mut best_offset = range_start;
+    ) -> LineCursorHit {
+        let mut best = LineCursorHit {
+            offset: range_start,
+            rect: None,
+        };
         let mut best_dist = f64::MAX;
-
-        // 경로에서 para_idx를 사용하는 새 경로 생성
         let mut test_path = path.to_vec();
         if let Some(last) = test_path.last_mut() {
             last.2 = para_idx;
@@ -4997,17 +5059,27 @@ impl DocumentCore {
         let path_json = Self::format_path_json(&test_path);
 
         for offset in range_start..=range_end {
-            if let Ok(json) = self.get_cursor_rect_by_path_native(sec, ppi, &path_json, offset) {
-                if let Some(x) = super::super::helpers::json_f64(&json, "x") {
-                    let dist = (x - target_x).abs();
+            if let Ok(json) = self.vertical_path_cursor_rect(
+                sec,
+                ppi,
+                &test_path,
+                &path_json,
+                offset,
+                offset == range_start,
+            ) {
+                if let Some(rect) = Self::vertical_path_rect_values(&json) {
+                    let dist = (rect.1 - target_x).abs();
                     if dist < best_dist {
                         best_dist = dist;
-                        best_offset = offset;
+                        best = LineCursorHit {
+                            offset,
+                            rect: Some(rect),
+                        };
                     }
                 }
             }
         }
-        best_offset
+        best
     }
 
     /// CellPath를 JSON 문자열로 포맷한다.

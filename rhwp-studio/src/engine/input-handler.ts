@@ -9,7 +9,7 @@ import { WasmBridge } from '@/core/wasm-bridge';
 import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import { isCharFormatError, CharFormatRecoveryError } from '@/core/char-format-error';
 import { EventBus } from '@/core/event-bus';
-import { CursorState } from './cursor';
+import { CursorState, type CellBlockSelectionState } from './cursor';
 import { CaretRenderer } from './caret-renderer';
 import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-start-affinity';
 import { FieldMarkerRenderer } from './field-marker-renderer';
@@ -579,6 +579,16 @@ export class InputHandler {
   private _compositionOutsideField = false;
   private _lastCompositionText = '';
   private _lastComposedText = '';
+  private _pendingEarlyCompositionEnd = false;
+  private _earlyCommittedComposition: {
+    anchor: DocumentPosition;
+    text: string;
+    command: InsertTextCommand | null;
+    followupCommand: EditCommand | null;
+    charFormat: Partial<CharProperties> | undefined;
+    allowUpgrade: boolean;
+  } | null = null;
+  private _capturingEarlyFollowup = false;
   /** HF 선택 위 IME는 선택 삭제와 최종 조합 문자열을 하나의 snapshot으로 기록한다. */
   private headerFooterSelectionComposition = false;
   private _pendingNavAfterIME: NavigationKeyInput | null = null;
@@ -676,13 +686,19 @@ export class InputHandler {
     this.onDblClickBound = this.onDblClick.bind(this);
     this.onKeyDownBound = this.onKeyDown.bind(this);
     this.onKeyUpBound = e => this._imeNavigationGuard.release(e);
-    this.onIMEWindowBlurBound = () => this._imeNavigationGuard.reset();
+    this.onIMEWindowBlurBound = () => {
+      this._imeNavigationGuard.reset();
+      this._earlyCommittedComposition = null;
+      _keyboard.clearPendingChords(this);
+    };
     this.onInputBound = this.onInput.bind(this);
     this.onCompositionStartBound = this.onCompositionStart.bind(this);
     this.onCompositionEndBound = this.onCompositionEnd.bind(this);
     this.onInputBlurBound = () => {
       this.finishIOSInput();
       this._imeNavigationGuard.reset();
+      this._earlyCommittedComposition = null;
+      _keyboard.clearPendingChords(this);
       this.flushDeferredPaginationIfNeeded('input-blur', false);
     };
     this.onCopyBound = this.onCopy.bind(this);
@@ -3145,6 +3161,12 @@ export class InputHandler {
   /** Undo 처리 */
   private handleUndo(): void {
     this.finishIOSInput();
+    if (this.isComposing) {
+      this.finalizeCompositionBeforeCommand({ allowSyllableUpgrade: false });
+    }
+    if (this._earlyCommittedComposition) {
+      this._earlyCommittedComposition.allowUpgrade = false;
+    }
     this.withCommandErrorBoundary('undo', () => {
       this.flushDeferredPaginationIfNeeded('before-undo', false);
       let newPos: DocumentPosition | null;
@@ -3168,12 +3190,18 @@ export class InputHandler {
   /** Redo 처리 */
   private handleRedo(): void {
     this.finishIOSInput();
+    if (this.isComposing) {
+      this.finalizeCompositionBeforeCommand({ allowSyllableUpgrade: true });
+    }
     this.withCommandErrorBoundary('redo', () => {
       this.flushDeferredPaginationIfNeeded('before-redo', false);
       let newPos: DocumentPosition | null;
       try { newPos = this.history.redo(this.wasm); }
       catch (error) { this.handleCharFormatError(error); return; }
       if (newPos) {
+        if (this._earlyCommittedComposition) {
+          this._earlyCommittedComposition.allowUpgrade = false;
+        }
         const boundaryHandled = this.prepareTextMutationBeforeCursor(
           this.history.consumeLastExecutionEffects(),
         );
@@ -3513,6 +3541,7 @@ export class InputHandler {
           let newPos: DocumentPosition;
           try { newPos = this.history.execute(desc.command, this.wasm); }
           catch (error) { this.handleCharFormatError(error); return; }
+          this.noteHistoryMutationForEarlyComposition(this.history.peekUndoTop());
           const boundaryHandled = this.prepareTextMutationBeforeCursor(
             this.history.consumeLastExecutionEffects(),
           );
@@ -3580,6 +3609,7 @@ export class InputHandler {
           // [Task #2370] operation 이 무변경(null)을 알리면 기록도 리프레시도 없다.
           // 문서가 그대로이므로 다시 그릴 것이 없고, 커서도 움직이지 않았다.
           if (cmd.isNoOp()) break;
+          this.noteHistoryMutationForEarlyComposition(this.history.peekUndoTop());
           if (cmd instanceof SubmodeSelectionSnapshotCommand) {
             this.restoreEditContextAfterHistory(cmd, newPos);
             this.restoreSelectionAfterRedo(cmd);
@@ -3597,6 +3627,7 @@ export class InputHandler {
         case 'record': {
           const pos = this.cursor.getPosition();
           this.history.recordWithoutExecute(desc.command, this.wasm);
+          this.noteHistoryMutationForEarlyComposition(this.history.peekUndoTop());
           this.refreshAfterOperation(desc.meta?.refresh, 'none', desc.command.type, pos, pos);
           break;
         }
@@ -3615,6 +3646,9 @@ export class InputHandler {
     desc: Extract<OperationDescriptor, { kind: 'snapshot' }>,
     render: () => Promise<void>,
   ): Promise<void> {
+    if (this._earlyCommittedComposition) {
+      this._earlyCommittedComposition.allowUpgrade = false;
+    }
     if (!this.isOperationAllowedInEditMode(desc)) {
       throw new Error('현재 편집 모드에서는 document-agent snapshot을 실행할 수 없습니다.');
     }
@@ -3704,6 +3738,43 @@ export class InputHandler {
   /** 텍스트 입력 처리 (textarea input 이벤트) */
   private onInput(e?: Event): void {
     _text.onInput.call(this, e as InputEvent);
+  }
+
+  /** 현재 편집 문맥(본문·셀·글상자·머리말/꼬리말·각주)에 확정 텍스트를 삽입한다 */
+  insertPlainText(text: string): boolean {
+    return _text.insertCommittedText.call(this, text);
+  }
+
+  /** 단축키·코드 실행 전 진행 중인 IME 조합을 현재 문맥에서 확정한다 */
+  finalizeCompositionBeforeCommand(opts?: { allowSyllableUpgrade?: boolean }): boolean {
+    return _text.finalizeCompositionBeforeCommand.call(this, opts);
+  }
+
+  /** 조기 확정 직후 실행되는 단일 후속 커맨드를 추적해 #10395 지연 승격 대상을 정확히 한정한다 */
+  captureEarlyCompositionFollowup<T>(fn: () => T): T {
+    const early = this._earlyCommittedComposition;
+    if (!early || !early.allowUpgrade) return fn();
+    const prev = this._capturingEarlyFollowup;
+    this._capturingEarlyFollowup = true;
+    try {
+      return fn();
+    } finally {
+      this._capturingEarlyFollowup = prev;
+    }
+  }
+
+  private noteHistoryMutationForEarlyComposition(top: EditCommand | null): void {
+    const early = this._earlyCommittedComposition;
+    if (!early) return;
+    if (this._capturingEarlyFollowup
+      && early.allowUpgrade
+      && early.followupCommand === null
+      && top
+      && top !== early.command) {
+      early.followupCommand = top;
+    } else {
+      early.allowUpgrade = false;
+    }
   }
 
   /** 위치에 텍스트를 삽입한다 (WASM 직접 호출, IME 조합용) */
@@ -4898,6 +4969,9 @@ export class InputHandler {
     this.pendingCharShapeAnchor = null;
     this._lastCompositionText = '';
     this._lastComposedText = '';
+    this._pendingEarlyCompositionEnd = false;
+    this._earlyCommittedComposition = null;
+    this._capturingEarlyFollowup = false;
     this._pendingNavAfterIME = null;
     this._imeNavigationGuard.reset();
     this._cellBlockLetterImeGuard.reset();
@@ -4957,6 +5031,9 @@ export class InputHandler {
     this.pendingCharShapeAnchor = null;
     this._lastCompositionText = '';
     this._lastComposedText = '';
+    this._pendingEarlyCompositionEnd = false;
+    this._earlyCommittedComposition = null;
+    this._capturingEarlyFollowup = false;
     this._pendingNavAfterIME = null;
     this._imeNavigationGuard.reset();
     this._cellBlockLetterImeGuard.reset();
@@ -6638,6 +6715,33 @@ export class InputHandler {
     } catch {
       return 0;
     }
+  }
+
+  /** 플러그인에서 실제 F5 셀 블록을 읽는다. */
+  getPluginCellBlockState(): CellBlockSelectionState | null {
+    return this.cursor.captureCellSelection();
+  }
+
+  /** 플러그인의 셀 선택도 기존 F5 상태·렌더러에서 표시한다. */
+  setPluginCellBlockState(state: CellBlockSelectionState | null, position?: DocumentPosition): boolean {
+    if (!state) {
+      this.cursor.exitCellSelectionMode();
+      if (position) {
+        this.cursor.clearSelection();
+        this.cursor.moveTo(position);
+        this.cursor.resetPreferredX();
+      }
+      this.updateCellSelection();
+      this.updateCaret();
+      return true;
+    }
+    if (!position || this.isInSeparateCaretSpace() || !this.cursor.restoreCellSelection(state)) return false;
+    this.cursor.clearSelection();
+    this.cursor.moveTo(position);
+    this.cursor.resetPreferredX();
+    this.updateCellSelection();
+    this.updateCaret();
+    return true;
   }
 
   /** 현재 선택 범위를 반환한다 (커맨드 시스템용) */

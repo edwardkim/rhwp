@@ -351,6 +351,7 @@ impl DocumentCore {
         // [#4813] 손상 입력 DoS 방어 — 파싱 직후, compose/pagination/layout 이 저장
         // line_seg 를 소비하기 전에 물리적으로 불가능한 과다 line_seg 배열을 제거한다.
         Self::drop_corrupt_oversized_linesegs(&mut document);
+        crate::document_core::queries::field_query::refresh_current_date_fields(&mut document)?;
         crate::renderer::equation::document_alignment::prepare(&mut document);
 
         // 저장 줄을 재조판하기 전에 물리 셀 프레임을 공통 모델에 복구한다.
@@ -4893,14 +4894,15 @@ impl DocumentCore {
             // 리터럴로 나간다(한글 2022 오라클 실측: x2x 26 · x2h 27 경로).
             //
             // 같은 함정이 소프트 하이픈(비트 24)·고정폭 빈칸(비트 31)에도 있다 —
-            // 고정폭 빈칸은 `hwpx_to_hwp.rs` 의 `materialize_fixed_width_space_control` 이
-            // 지워진 비트를 나중에 다시 세우는 방식으로 우회하고 있다.
+            // 고정폭 빈칸 비트(0x1F)까지 함께 보존해야 HWPX 재열기 후 내부 복사·붙여넣기에서도
+            // `<hp:fwSpace/>` 제어 출처가 리터럴 U+2007로 강등되지 않는다.
             mask | (para.control_mask & REPRESENTATION_ORIGIN_MASK)
         }
 
         /// 파서만 알 수 있는 **표기 출처** 비트 — 재계산으로 되살릴 수 없으므로 보존한다.
-        /// 묶음 빈칸(0x1E, #5174)과 소프트 하이픈 요소(0x18, #7993)를 파서가 세운다.
-        const REPRESENTATION_ORIGIN_MASK: u32 = (1u32 << 0x001E) | (1u32 << 0x0018);
+        /// 고정폭 빈칸 요소(0x1F, #4675), 묶음 빈칸(0x1E, #5174), 소프트 하이픈 요소(0x18, #7993)를 파서가 세운다.
+        const REPRESENTATION_ORIGIN_MASK: u32 =
+            (1u32 << 0x001F) | (1u32 << 0x001E) | (1u32 << 0x0018);
 
         fn process_para(para: &mut Paragraph) {
             if para.char_shapes.is_empty() {

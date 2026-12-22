@@ -556,6 +556,8 @@ pub(super) fn print() {
     println!("      --dry-run/--json          형제 edit 과 같음");
     println!();
     println!("  edit insert-image <파일> --image <그림> [옵션]");
+    println!("      --at-text TEXT            같은 줄의 표시 문자열 중심에 글 앞으로 배치 (page/x/y와 배타적)");
+    println!("      --occurrence N            중복 문자열 후보를 0부터 선택");
     println!("      도장·서명 그림을 쪽 좌표에 붙인다 (용지 기준 떠 있는 그림)");
     println!();
     println!("      --image <경로>            png·jpg·jpeg·bmp·tif·tiff (그 밖은 인자 오류)");

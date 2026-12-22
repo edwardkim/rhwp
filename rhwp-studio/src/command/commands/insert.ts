@@ -25,6 +25,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import type { InputHandler } from '@/engine/input-handler';
 import { SetObjectPropsCommand, SetZOrderCommand, type RefreshPolicy } from '@/engine/command';
 import { getObjectProps, setObjectProps, type ObjectPropsRef } from '@/engine/object-props';
+import { detectPlatformKind } from '@/engine/navigation-keymap';
 
 import { t } from '../../i18n/index.ts';
 /** 스텁 커맨드 생성 헬퍼 */
@@ -87,6 +88,10 @@ function insertNote(
 ): void {
   const ih = services.getInputHandler();
   if (!ih) return;
+  const cursor = (ih as any).cursor;
+  if (cursor?.isInHeaderFooter?.() || cursor?.isInFootnote?.()) return;
+  const curPos = ih.getCursorPosition();
+  if (curPos.parentParaIndex !== undefined || curPos.isTextBox) return;
   const pos = ih.getPosition();
   let result: { ok: boolean; paraIdx: number; controlIdx: number } | undefined;
   ih.executeOperation({
@@ -125,6 +130,7 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:image',
     label: t('command.insert.image.label'),
     icon: 'icon-image',
+    shortcutLabel: 'Ctrl+M,I',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -219,7 +225,7 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:field',
     opensDialog: true,
     label: t('command.insert.field.label'),
-    shortcutLabel: 'Ctrl+K+E',
+    shortcutLabel: 'Ctrl+K,E',
     canExecute: (ctx) => ctx.hasDocument && !ctx.isFormMode,
     // 이름·안내문·메모 등을 매개변수로 받으면 대화상자 없이 캐럿 위치에 바로 넣는다.
     runsWithoutDialog: (params) => hasFieldInsertParams(params),
@@ -287,7 +293,10 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:footnote',
     label: t('command.insert.footnote.label'),
     icon: 'icon-footnote',
-    canExecute: (ctx) => ctx.hasDocument,
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTable && !ctx.inCellSelectionMode
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection,
     execute(services) {
       insertNote(services, 'footnote');
     },
@@ -296,7 +305,11 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:endnote',
     label: t('command.insert.endnote.label'),
     icon: 'icon-endnote',
-    canExecute: (ctx) => ctx.hasDocument,
+    shortcutLabel: 'Ctrl+M,E',
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTable && !ctx.inCellSelectionMode
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection,
     execute(services) {
       insertNote(services, 'endnote');
     },
@@ -335,13 +348,49 @@ export const insertCommands: CommandDef[] = [
     opensDialog: true,
     label: t('command.insert.symbols.label'),
     icon: 'icon-symbols',
-    shortcutLabel: 'Alt+F10',
+    shortcutLabel: 'Ctrl+F10',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       if (!symbolsDialog) {
         symbolsDialog = new SymbolsDialog(services);
       }
       symbolsDialog.show();
+    },
+  },
+  {
+    id: 'insert:fixed-width-space',
+    label: t('command.insert.fixedWidthSpace.label'),
+    // Windows/Linux 브라우저는 Alt+Space가 OS 창 메뉴에 가로채이므로 한컴독스 웹 표준 Ctrl+Space 표기
+    get shortcutLabel() {
+      return detectPlatformKind() === 'mac' ? 'Alt+Space' : 'Ctrl+Space';
+    },
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection && !ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      // HWP5 제어 코드 31(0x001F)을 전달해 코어가 리터럴 U+2007이 아닌
+      // 고정폭 빈칸(0.25em 반띄움 · HWPX <hp:fwSpace/> · HWP5 0x001F)으로 기록하게 한다.
+      // executeOperation / afterEdit 경로가 성공 시에만 document-changed 를 발생시킨다.
+      ih.insertPlainText('\u001F');
+      ih.focus();
+    },
+  },
+  {
+    id: 'insert:non-breaking-space',
+    label: t('command.insert.nonBreakingSpace.label'),
+    shortcutLabel: 'Ctrl+Alt+Space',
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection && !ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      // HWP5 제어 코드 30(0x001E)을 전달해 코어가 리터럴 U+00A0이 아닌
+      // 묶음 빈칸 제어 출처(HWPX <hp:nbSpace/> · HWP5 0x001E)로 기록하게 한다.
+      ih.insertPlainText('\u001E');
+      ih.focus();
     },
   },
   hyperlinkCommand,

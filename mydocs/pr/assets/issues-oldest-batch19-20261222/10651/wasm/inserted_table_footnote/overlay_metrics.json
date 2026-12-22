@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 99.53149,
+    "worst_silhouette_raw_match_percent": 99.06298,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 96.83,
+    "worst_pixel_match_percent": 94.8109,
+    "average_ink_match_percent": 36.16638,
+    "worst_ink_match_percent": 25.02925,
+    "average_visual_accuracy_proxy_percent": 36.16638,
+    "worst_visual_accuracy_proxy_percent": 25.02925,
+    "average_tolerant_content_match_percent": 99.53149,
+    "worst_tolerant_content_match_percent": 99.06298,
+    "worst_pages": [
+      2,
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/wasm/inserted_table_footnote/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/wasm/inserted_table_footnote/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/wasm/inserted_table_footnote/overlay/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 46228,
+      "diff_ratio": 0.05189096,
+      "pixel_match_percent": 94.8109,
+      "ink_union_pixels": 87725,
+      "ink_diff_pixels": 46228,
+      "ink_diff_ratio": 0.52696495,
+      "ink_match_percent": 47.30351,
+      "visual_accuracy_proxy_percent": 47.30351,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.06298,
+      "silhouette_raw_unmatched_pixels": 822,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 87725,
+      "tolerant_content_match_percent": 99.06298,
+      "mean_abs_channel_delta": 4.544,
+      "max_channel_delta": 246,
+      "diff_bbox": [
+        114,
+        136,
+        679,
+        1007
+      ]
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/wasm/inserted_table_footnote/rhwp_png/rhwp_002.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/wasm/inserted_table_footnote/pdf_png/pdf-002.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch19-20261222/visual-candidate/wasm/inserted_table_footnote/overlay/overlay_002.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 10253,
+      "diff_ratio": 0.011509,
+      "pixel_match_percent": 98.8491,
+      "ink_union_pixels": 13676,
+      "ink_diff_pixels": 10253,
+      "ink_diff_ratio": 0.74970752,
+      "ink_match_percent": 25.02925,
+      "visual_accuracy_proxy_percent": 25.02925,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 13676,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 1.027,
+      "max_channel_delta": 219,
+      "diff_bbox": [
+        116,
+        135,
+        676,
+        276
+      ]
+    }
+  ]
+}

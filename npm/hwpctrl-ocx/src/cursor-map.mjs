@@ -77,6 +77,25 @@ export function studioToList(model, { sectionIndex = 0, parentParaIndex = 0, cel
   return null;
 }
 
+/** OCX의 현재 위치를 Studio 캐럿으로 되돌린다. 본문 문단 번호는 구역별로 푼다. */
+export function cursorToCaret(doc, { list, para, pos }) {
+  let target;
+  if (list === 0) {
+    let sectionIndex = 0;
+    let parentParaIndex = para;
+    while (sectionIndex < doc.getSectionCount() && parentParaIndex >= doc.getParagraphCount(sectionIndex)) {
+      parentParaIndex -= doc.getParagraphCount(sectionIndex++);
+    }
+    if (sectionIndex >= doc.getSectionCount()) return null;
+    target = { sectionIndex, parentParaIndex, cellPath: [] };
+  } else {
+    target = listToStudio(JSON.parse(doc.getCursorModel()), list, para);
+    if (!target) return null;
+  }
+  const { charIndex: charOffset } = JSON.parse(doc.getCharIndexAtStreamPos(list, para, pos));
+  return { ...target, charOffset };
+}
+
 /** 사슬 깊이. 본문은 0, 단층 셀은 1, 중첩 셀은 2 이상이다. */
 export function listDepth(model, listId) {
   if (listId === 0) return 0;

@@ -87,6 +87,13 @@ const SUBMODE_GLOBAL_COMMANDS = new Set([
   'edit:redo',
   'edit:goto',
   'edit:select-all',
+  'insert:fixed-width-space',
+  'insert:non-breaking-space',
+]);
+
+const SPECIAL_SPACE_COMMANDS = new Set([
+  'insert:fixed-width-space',
+  'insert:non-breaking-space',
 ]);
 
 /**
@@ -148,6 +155,29 @@ function dispatchCellBlockLetterShortcut(this: any, e: KeyboardEvent): boolean {
   this._cellBlockLetterImeGuard?.arm(e);
   e.preventDefault();
   this.dispatcher.dispatch(resolution.commandId);
+  return true;
+}
+
+/**
+ * 표·그림 개체 선택 상태에서 수정자 없는 물리 P(영문 'p'·두벌식 'ㅔ'·IME Process+KeyP)를
+ * IME 조기 반환 전에 가로채 개체 속성으로 라우팅하고 후속 조합 이벤트를 격리한다.
+ */
+function dispatchObjectPropertiesLetterShortcut(this: any, e: KeyboardEvent): boolean {
+  if (!this.dispatcher) return false;
+  if (!this.cursor.isInTableObjectSelection() && !this.cursor.isInPictureObjectSelection()) {
+    return false;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+
+  const key = (e.key ?? '').toLowerCase();
+  const isAsciiLetter = /^[a-z]$/.test(key);
+  const isP = key === 'p' || e.key === 'ㅔ' || (!isAsciiLetter && e.code === 'KeyP');
+  if (!isP) return false;
+  if (!(this.dispatcher.isEnabled?.('format:object-properties') ?? true)) return false;
+
+  this._cellBlockLetterImeGuard?.arm(e);
+  e.preventDefault();
+  this.dispatcher.dispatch('format:object-properties');
   return true;
 }
 
@@ -570,53 +600,192 @@ export async function writeImageToClipboard(
   await navigator.clipboard.write([item]);
 }
 
+export const CHORD_TIMEOUT_MS = 2000;
+
+const MODIFIER_ONLY_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+
+type PendingChordKind = 'K' | 'M' | 'V' | 'G';
+
 /** 코드 단축키 → 커맨드 ID 매핑 (Ctrl+K,? 형태) */
-const chordMapK: Record<string, string> = {
+export const chordMapK: Record<string, string> = {
   h: 'insert:hyperlink',
   ㅗ: 'insert:hyperlink', // 한글 IME 상태
   b: 'insert:bookmark',
   ㅠ: 'insert:bookmark', // 한글 IME 상태
   n: 'format:para-num-shape',
   ㅜ: 'format:para-num-shape', // 한글 IME 상태
+  e: 'insert:field', // 한컴 2022 Ctrl+K,E (필드/누름틀 입력)
+  ㄷ: 'insert:field', // 한글 IME 상태
 };
 
 /** 코드 단축키 → 커맨드 ID 매핑 (Ctrl+M,? 형태)
  *
- * 한컴 표준 영역 영역 Ctrl+N 영역 영역 chord 시작 영역 영역 Chrome 영역 영역 reserved shortcut
- * (새 창) 영역 영역 JS 차단 불가 영역 영역 Ctrl+M 영역 영역 변경 (PR #786 후속 정정).
+ * 한컴 표준 Ctrl+N chord 시작 키는 Chrome reserved shortcut(새 창)으로
+ * JS 차단 불가해 Ctrl+M 계열로 대체한다(PR #786 후속 정정).
  */
-const chordMapM: Record<string, string> = {
-  a: 'table:split',   // 한컴 Ctrl+N,A — Chrome 이 Ctrl+N 을 차단해 Ctrl+M 계열로 이관
-  ㅁ: 'table:split',  // 한글 IME
-  z: 'table:attach',  // 한컴 Ctrl+N,Z
-  ㅋ: 'table:attach', // 한글 IME
-  n: 'insert:footnote',
+export const chordMapM: Record<string, string> = {
+  a: 'table:split',     // 한컴 Ctrl+N,A — 표 나누기
+  ㅁ: 'table:split',    // 한글 IME
+  z: 'table:attach',    // 한컴 Ctrl+N,Z — 표 붙이기
+  ㅋ: 'table:attach',   // 한글 IME
+  n: 'insert:footnote', // 한컴 Ctrl+N,N — 각주
   ㅜ: 'insert:footnote', // 한글 IME
-  s: 'page:hide',
-  ㄴ: 'page:hide', // 한글 IME
-  m: 'insert:equation',
+  e: 'insert:endnote',  // 한컴 Ctrl+N,E — 미주
+  ㄷ: 'insert:endnote', // 한글 IME
+  t: 'table:create',    // 한컴 Ctrl+N,T — 표 만들기
+  ㅅ: 'table:create',   // 한글 IME
+  i: 'insert:image',    // 한컴 Ctrl+N,I — 그림 넣기
+  ㅑ: 'insert:image',   // 한글 IME
+  s: 'page:hide',       // 한컴 Ctrl+N,S — 감추기
+  ㄴ: 'page:hide',      // 한글 IME
+  m: 'insert:equation', // 한컴 Ctrl+N,M — 수식
   ㅡ: 'insert:equation', // 한글 IME
+  k: 'field:edit',      // 한컴 Ctrl+N,K — 고치기(누름틀 편집)
+  ㅏ: 'field:edit',     // 한글 IME
+  f: 'table:formula',   // 한컴 Ctrl+N,F — 계산식
+  ㄹ: 'table:formula',  // 한글 IME
 };
 
 /** 코드 단축키 → 커맨드 ID 매핑 (Alt+V,? 형태 — 보기 메뉴) */
-const chordMapV: Record<string, string> = {
+export const chordMapV: Record<string, string> = {
   t: 'view:border-transparent',
   ㅅ: 'view:border-transparent', // 한글 IME
 };
 
 /** 코드 단축키 → 커맨드 ID 매핑 (Ctrl+G,? 형태 — 보기/조판 메뉴) */
-const chordMapG: Record<string, string> = {
+export const chordMapG: Record<string, string> = {
   c: 'view:ctrl-mark',        // 조판 부호
   ㅊ: 'view:ctrl-mark',       // 한글 IME
   t: 'view:para-mark',        // 문단 부호
   ㅅ: 'view:para-mark',       // 한글 IME
   p: 'view:zoom-fit-page',    // 쪽 맞춤
-  ㅍ: 'view:zoom-fit-page',   // 한글 IME
+  ㅔ: 'view:zoom-fit-page',   // 한글 IME (두벌식 P = 'ㅔ')
   w: 'view:zoom-fit-width',   // 폭 맞춤
   ㅈ: 'view:zoom-fit-width',  // 한글 IME
   q: 'view:zoom-100',         // 100%
   ㅂ: 'view:zoom-100',        // 한글 IME
 };
+
+const CHORD_MAPS: Record<PendingChordKind, Record<string, string>> = {
+  K: chordMapK,
+  M: chordMapM,
+  V: chordMapV,
+  G: chordMapG,
+};
+
+export function clearPendingChords(ih: any): void {
+  ih._pendingChordK = false;
+  ih._pendingChordM = false;
+  ih._pendingChordV = false;
+  ih._pendingChordG = false;
+  ih._pendingChordAt = 0;
+}
+
+function armPendingChord(ih: any, kind: PendingChordKind): void {
+  clearPendingChords(ih);
+  if (kind === 'K') ih._pendingChordK = true;
+  else if (kind === 'M') ih._pendingChordM = true;
+  else if (kind === 'V') ih._pendingChordV = true;
+  else ih._pendingChordG = true;
+  ih._pendingChordAt = Date.now();
+}
+
+function activePendingChord(ih: any): PendingChordKind | null {
+  let kind: PendingChordKind | null = null;
+  if (ih._pendingChordK) kind = 'K';
+  else if (ih._pendingChordM) kind = 'M';
+  else if (ih._pendingChordV) kind = 'V';
+  else if (ih._pendingChordG) kind = 'G';
+  if (!kind) return null;
+  const armedAt = ih._pendingChordAt ?? 0;
+  if (armedAt > 0 && Date.now() - armedAt > CHORD_TIMEOUT_MS) {
+    clearPendingChords(ih);
+    return null;
+  }
+  return kind;
+}
+
+function resolveChordSecondKey(e: KeyboardEvent): { physical: string | null; key: string } {
+  const code = e.code ?? '';
+  const physical = /^Key([A-Z])$/.test(code) ? code.slice(3).toLowerCase() : null;
+  return { physical, key: (e.key ?? '').toLowerCase() };
+}
+
+function handlePendingChordKeyDown(ih: any, e: KeyboardEvent): boolean {
+  const pending = activePendingChord(ih);
+  if (!pending) return false;
+
+  // 수정자 단독 keydown(Ctrl/Meta/Shift/Alt)은 대기 중인 chord를 소모하지 않는다.
+  if (MODIFIER_ONLY_KEYS.has(e.key)) {
+    return true;
+  }
+  if (e.key === 'Escape' || e.code === 'Escape') {
+    e.preventDefault();
+    clearPendingChords(ih);
+    // fcitx 등 IME가 Process+Escape로 chord를 취소한 뒤 같은 물리 Escape를 일반 keydown으로
+    // 재전달해 셀 편집 모드를 빠져나가는 것을 방지한다(keyup에서 자동 해제).
+    if (e.isComposing || e.keyCode === 229 || ih.isComposing) {
+      ih._imeNavigationGuard?.queue({
+        key: 'Escape',
+        code: 'Escape',
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+      });
+      ih._imeNavigationGuard?.markReplayed();
+    }
+    return true;
+  }
+
+  // 2번째 키에 교차 수정자(Ctrl chord 중 Alt/Shift, Alt+V 중 Ctrl/Meta/Shift)가 섞이면 취소.
+  // 같은 수정자를 유지한 채 2번째 키를 누른 경우(예: Ctrl+K→Ctrl+H)는 그 키가 비파괴 활성 기본 단축키
+  // (예: Ctrl+S 저장, Ctrl+F 찾기)에 매칭될 때만 기본 단축키로 양보한다.
+  // Ctrl+E(edit:delete)처럼 파괴적 단축키는 Ctrl+K,E / Ctrl+M,E chord와 충돌할 때 선택 삭제를 막기 위해 양보하지 않는다.
+  const hasCrossModifier = pending === 'V'
+    ? (e.ctrlKey || e.metaKey || e.shiftKey)
+    : (e.altKey || e.shiftKey);
+  const hasSameModifier = pending === 'V' ? e.altKey : (e.ctrlKey || e.metaKey);
+  clearPendingChords(ih);
+  if (hasCrossModifier) {
+    return false;
+  }
+  if (hasSameModifier) {
+    const primaryCmd = matchShortcut(e, defaultShortcuts);
+    if (primaryCmd && primaryCmd !== 'edit:delete' && (ih.dispatcher?.isEnabled?.(primaryCmd) ?? true)) {
+      return false;
+    }
+  }
+
+  const map = CHORD_MAPS[pending];
+  const { physical, key } = resolveChordSecondKey(e);
+  // 비-QWERTY 배열(Colemak/Dvorak 등)에서 ASCII 영문자는 e.key를 우선하고,
+  // 한글 IME(Process/자모)·macOS Option 특수문자 등 비-ASCII 영문자일 때만 물리 e.code로 폴백한다.
+  const cmdId = map[key] ?? (!/^[a-z]$/.test(key) && physical ? map[physical] : undefined);
+  // 머리말/꼬리말·각주 같은 별도 캐럿 공간에서는 본문/표 삽입 계열 K/M chord를 차단한다.
+  const separateCaretSpace = Boolean(ih.cursor?.isInHeaderFooter?.() || ih.cursor?.isInFootnote?.());
+  const blockedInSeparateCaret = separateCaretSpace && (pending === 'K' || pending === 'M');
+  if (cmdId && ih.dispatcher && !blockedInSeparateCaret && (ih.dispatcher.isEnabled?.(cmdId) ?? true)) {
+    e.preventDefault();
+    // 주석·표 등 편집 문맥을 바꾸는 chord 실행 전에 진행 중인 본문 조합을 원래 문맥에서 확정한다.
+    // allowSyllableUpgrade=true + captureEarlyCompositionFollowup 으로 #10395 지연 완성 음절도 보존한다.
+    ih.finalizeCompositionBeforeCommand?.({ allowSyllableUpgrade: true });
+    if (ih.captureEarlyCompositionFollowup) {
+      ih.captureEarlyCompositionFollowup(() => ih.dispatcher.dispatch(cmdId));
+    } else {
+      ih.dispatcher.dispatch(cmdId);
+    }
+    return true;
+  }
+  // Ctrl+M,E / Ctrl+K,E 처럼 코드 2번째 키가 파괴적 기본 단축키(Ctrl+E edit:delete)와 겹칠 때는
+  // 해당 chord 명령이 현재 문맥(표 셀·F5 셀 블록·별도 캐럿 등)에서 비활성이더라도 edit:delete 로
+  // 폴스루해 선택 텍스트나 셀 내용을 지우지 않도록 이벤트를 소비한다.
+  if (cmdId && hasSameModifier && matchShortcut(e, defaultShortcuts) === 'edit:delete') {
+    e.preventDefault();
+    return true;
+  }
+  return false;
+}
 
 /**
  * PgUp/PgDn 처리 — 화면을 쪽 단위로 옮기고, 캐럿을 **화면상 같은 자리**에 남긴다.
@@ -814,51 +983,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
   // 물리 입력까지 억제 상태가 새지 않게 한다. 현재 S/M이면 아래 resolver가 다시 arm한다.
   this._cellBlockLetterImeGuard?.reset();
 
-  // ─── 1. 코드 단축키 2번째 키 처리 (Ctrl+K → ? / Ctrl+M → ?) ───
-  if (this._pendingChordK) {
-    this._pendingChordK = false;
-    const key = e.key.toLowerCase();
-    const cmdId = chordMapK[key];
-    if (cmdId && this.dispatcher) {
-      e.preventDefault();
-      this.dispatcher.dispatch(cmdId);
-      return;
-    }
-  }
-  // 한글 IME 조합 중이면 e.key 가 'Process' 라 여기서 chord 를 판별할 수 없다.
-  // flag 를 소모하지 않고 아래 IME 전용 분기(e.code 기반)로 넘긴다 — 종전에는
-  // 여기서 flag 를 지워 버려 IME 분기가 도달 불가였다. (M chord 만 IME 전용
-  // 분기를 갖고 있어 예외도 M 에만 둔다 — K/V/G 는 IME 경로 자체가 없다.)
-  if (this._pendingChordM && !(e.isComposing || e.keyCode === 229)) {
-    this._pendingChordM = false;
-    const key = e.key.toLowerCase();
-    const cmdId = chordMapM[key];
-    if (cmdId && this.dispatcher) {
-      e.preventDefault();
-      this.dispatcher.dispatch(cmdId);
-      return;
-    }
-  }
-  if (this._pendingChordV) {
-    this._pendingChordV = false;
-    const key = e.key.toLowerCase();
-    const cmdId = chordMapV[key];
-    if (cmdId && this.dispatcher) {
-      e.preventDefault();
-      this.dispatcher.dispatch(cmdId);
-      return;
-    }
-  }
-  if (this._pendingChordG) {
-    this._pendingChordG = false;
-    const key = e.key.toLowerCase();
-    const cmdId = chordMapG[key];
-    if (cmdId && this.dispatcher) {
-      e.preventDefault();
-      this.dispatcher.dispatch(cmdId);
-      return;
-    }
-  }
+  // ─── 1. 코드 단축키 2번째 키 처리 (Ctrl+K/M/G · Alt+V → ?, IME/물리 e.code 공통) ───
+  if (handlePendingChordKeyDown(this, e)) return;
 
   // 연결선 드로잉 모드
   if (this.connectorDrawingMode) {
@@ -918,32 +1044,36 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
 
   if (dispatchCellBlockCtrlShiftS.call(this, e)) return;
   if (dispatchCellBlockLetterShortcut.call(this, e)) return;
+  if (dispatchObjectPropertiesLetterShortcut.call(this, e)) return;
 
   // IME 조합 중 처리 (한국어 IME에서 e.key는 항상 'Process'이므로 e.code로 판별)
   if (e.isComposing || e.keyCode === 229) {
-    // [PR #786 후속] Ctrl+M chord 1번째/2번째 키 영역 영역 IME 합성 중 영역 영역도 활성화.
-    // 한글 IME 영역 영역 e.key === 'Process' 영역 영역, e.code (KeyM/KeyN/KeyS/KeyF/KeyK 등) 영역 영역 판별.
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyM') {
-      e.preventDefault();
-      this._pendingChordM = true;
-      return;
-    }
-    // chord 2번째 키 — _pendingChordM 활성화 시 e.code 영역 영역 chordMapM lookup
-    if (this._pendingChordM) {
-      this._pendingChordM = false;
-      const codeToKey: Record<string, string> = {
-        KeyM: 'm', KeyN: 'n', KeyS: 's', KeyF: 'f', KeyK: 'k',
-        KeyA: 'a', KeyZ: 'z', // 표 나누기/붙이기 (Ctrl+M,A / Ctrl+M,Z)
-      };
-      const key = codeToKey[e.code];
-      if (key && this.dispatcher) {
-        const cmdId = chordMapM[key];
-        if (cmdId) {
+    // 코드 단축키 1번째 키(Ctrl+K/M/G · Alt+V) — 비-QWERTY 영문자는 e.key를 우선하고
+    // IME 'Process'/자모 등 비-ASCII 영문자일 때만 물리 e.code로 진입한다.
+    // 머리말/꼬리말·각주 같은 별도 캐럿 공간에서는 본문/표 삽입용 K/M chord를 열지 않는다.
+    const imeLowerKey = (e.key ?? '').toLowerCase();
+    const isImeAsciiLetter = /^[a-z]$/.test(imeLowerKey);
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+      const isChordK = imeLowerKey === 'k' || e.key === 'ㅏ' || (!isImeAsciiLetter && e.code === 'KeyK');
+      const isChordM = imeLowerKey === 'm' || e.key === 'ㅡ' || (!isImeAsciiLetter && e.code === 'KeyM');
+      if (isChordK || isChordM) {
+        if (!this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()) {
           e.preventDefault();
-          this.dispatcher.dispatch(cmdId);
+          armPendingChord(this, isChordK ? 'K' : 'M');
           return;
         }
       }
+      if (imeLowerKey === 'g' || e.key === 'ㅎ' || (!isImeAsciiLetter && e.code === 'KeyG')) {
+        e.preventDefault();
+        armPendingChord(this, 'G');
+        return;
+      }
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
+      && (imeLowerKey === 'v' || e.key === 'ㅍ' || (!isImeAsciiLetter && e.code === 'KeyV'))) {
+      e.preventDefault();
+      armPendingChord(this, 'V');
+      return;
     }
     // 조합 중에도 e.code로 판별 가능한 기본 Ctrl/Meta 단축키는 일반 경로와 같은 dispatcher로 보낸다.
     // Ctrl+M chord는 위에서 먼저 소비하고, 매칭되지 않는 키는 기존 조합 처리로 계속 진행한다.
@@ -957,6 +1087,29 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
             this.updateCellSelection();
           }
           return;
+        }
+        const willExecute = cmdId === 'edit:undo' || (this.dispatcher.isEnabled?.(cmdId) ?? true);
+        if (!SPECIAL_SPACE_COMMANDS.has(cmdId) && willExecute) {
+          this.finalizeCompositionBeforeCommand?.({ allowSyllableUpgrade: cmdId !== 'edit:undo' });
+        }
+        this.dispatcher.dispatch(cmdId);
+        return;
+      }
+    }
+    // 한글 IME 조합 중 Alt/Alt+Shift 단축키(반띄움 Alt+Space, 글자/문단 모양, 위/아래 첨자, 장평/자간 등)도
+    // 물리 e.code로 가로채 macOS Option 문자 삽입을 막고 커맨드로 실행한다.
+    // 표 밖 Alt+Delete/Alt+Backspace는 단어 삭제 경로를 보존한다.
+    const isAltWordKeyInIme = e.altKey && (
+      e.key === 'Backspace' ||
+      (e.key === 'Delete' && !this.cursor.isInCell())
+    );
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !isAltWordKeyInIme && this.dispatcher) {
+      const cmdId = matchShortcut(e, defaultShortcuts);
+      if (cmdId) {
+        e.preventDefault();
+        const willExecute = cmdId === 'edit:undo' || (this.dispatcher.isEnabled?.(cmdId) ?? true);
+        if (!SPECIAL_SPACE_COMMANDS.has(cmdId) && willExecute) {
+          this.finalizeCompositionBeforeCommand?.({ allowSyllableUpgrade: true });
         }
         this.dispatcher.dispatch(cmdId);
         return;
@@ -988,6 +1141,15 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     } else {
       this.flushDeferredPaginationIfNeeded('before-navigation', false);
     }
+  }
+
+  // 독립적인 일반 문자 키 입력이 시작되면 직전 조기 확정 조합의 지연 가드를 해제한다.
+  // (chord 2번째 키와 IME 이벤트는 위에서 이미 반환했고, 수정자 동반 단축키는 제외한다.)
+  if (!this.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey
+    && e.key !== 'Process' && e.key.length === 1) {
+    this._lastComposedText = '';
+    this._pendingEarlyCompositionEnd = false;
+    this._earlyCommittedComposition = null;
   }
 
   // ─── 4. PgUp/PgDn 화면 이동 ───────────────────────────────
@@ -1115,8 +1277,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       return;
     }
 
-    // Backspace / Delete는 handleBackspace/handleDelete에서 처리
-    if (e.key === 'Backspace' || e.key === 'Delete') {
+    // Backspace / Delete는 handleBackspace/handleDelete에서 처리 (Ctrl+Shift+Delete 등 수정자 조합 제외)
+    if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       if (this.getNonEmptyHeaderFooterSelection()) {
         this.deleteSelection();
@@ -1189,8 +1351,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       return;
     }
 
-    // Backspace / Delete
-    if (e.key === 'Backspace' || e.key === 'Delete') {
+    // Backspace / Delete (Ctrl+Shift+Delete 등 수정자 조합 제외)
+    if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       const target = { sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx, controlIdx: this.cursor.fnControlIdx, footnoteIndex: this.cursor.fnFootnoteIndex, pageNum: this.cursor.fnPageNum };
       const innerParaIdx = this.cursor.fnInnerParaIdx;
@@ -1200,7 +1362,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
           try {
             // [Task #2337] 삭제 텍스트를 반환에서 확보해 역연산 기록. Backspace → undo 후 커서 fnOff.
             const res = this.wasm.deleteTextInFootnote(target.sectionIdx, target.paraIdx, target.controlIdx, innerParaIdx, fnOff - 1, 1);
-            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff - 1, res.deletedText ?? '', fnOff) });
+            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff - 1, res.deletedText ?? '', fnOff, res.restoreText) });
             this.cursor.setFnCursorPosition(innerParaIdx, fnOff - 1);
             this.afterEdit();
           } catch { /* ignore */ }
@@ -1220,7 +1382,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
           // 문단 끝(삭제 대상 없음)에서는 clamp 로 실삭제 0 → 유령 undo 엔트리를 만들지
           // 않도록 실제로 삭제됐을 때만 기록한다(HF Delete 의 charCount 가드와 동형).
           if (res.deletedText) {
-            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff, res.deletedText, fnOff) });
+            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff, res.deletedText, fnOff, res.restoreText) });
           }
           this.afterEdit();
         } catch { /* ignore */ }
@@ -1295,7 +1457,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      this.dispatcher?.dispatch('edit:delete');
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        this.dispatcher?.dispatch('edit:delete');
+      }
       return;
     }
     // Ctrl+C/X는 메뉴·컨텍스트 메뉴와 같은 edit command로 실행한다.
@@ -1337,6 +1501,11 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // — 차트뿐 아니라 그림·도형 공통으로 개체 속성이 열리지 않던 원인.
     {
       const cmdId = matchShortcut(e, defaultShortcuts);
+      if (cmdId && SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        // 개체 선택 중 특수 빈칸 단축키는 선택을 풀거나 본문에 삽입하지 않고 소비한다.
+        e.preventDefault();
+        return;
+      }
       if (cmdId && this.dispatcher?.isEnabled?.(cmdId)) {
         e.preventDefault();
         this.dispatcher.dispatch(cmdId);
@@ -1369,7 +1538,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      this.dispatcher?.dispatch('edit:delete');
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        this.dispatcher?.dispatch('edit:delete');
+      }
       return;
     }
     // Ctrl+C/X는 그림 선택과 마찬가지로 canonical edit command를 사용한다.
@@ -1398,6 +1569,19 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     }
     // 수정자 키만 누른 경우 무시
     if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+    // 표 개체 선택 상태에서 유효한 단축키('P' 개체 속성)와 비활성 빈칸 단축키를 폴스루 전에 처리한다.
+    {
+      const cmdId = matchShortcut(e, defaultShortcuts);
+      if (cmdId && SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        e.preventDefault();
+        return;
+      }
+      if (cmdId && this.dispatcher?.isEnabled?.(cmdId)) {
+        e.preventDefault();
+        this.dispatcher.dispatch(cmdId);
+        return;
+      }
+    }
     // 그 외 키 → 표 객체 선택 해제 후 기본 키 처리
     this.cursor.exitTableObjectSelection();
     this.eventBus.emit('table-object-selection-changed', false);
@@ -1447,6 +1631,11 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       this.dispatcher?.dispatch('edit:delete');
       return;
     }
+    // Ctrl+Shift+Delete는 F5 셀 선택을 해제하거나 내용을 지우지 않는 무해한 no-op으로 소비한다.
+    if (e.key === 'Delete' && e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      return;
+    }
     const cellArrowAction = getCellSelectionArrowAction(e);
     if (cellArrowAction === 'resize') {
       e.preventDefault();
@@ -1483,10 +1672,15 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       this.updateCellSelection();
       return;
     }
-    // M/S 셀 명령은 한글 IME의 Process/물리 code를 보존하기 위해 조기 resolver가 소유한다.
-    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+    // M/S/H/W 셀 명령은 한글 IME의 Process/물리 code를 보존하기 위해 조기 resolver가 소유한다.
+    {
       const cmdId = matchShortcut(e, defaultShortcuts);
-      if (cmdId === 'edit:format-copy') {
+      if (cmdId && SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        // F5 셀 블록 중 특수 빈칸 단축키는 셀 선택을 해제하거나 문자를 넣지 않고 소비한다.
+        e.preventDefault();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && cmdId === 'edit:format-copy') {
         e.preventDefault();
         this.dispatcher?.dispatch(cmdId);
         return;
@@ -1525,15 +1719,23 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     (e.key === 'Delete' && !this.cursor.isInCell())
   );
   if (e.altKey && !isAltWordKey && this.dispatcher) {
-    // Alt+V → Chord 대기 (보기 메뉴 단축키, 한컴 Alt+V,T 계승)
-    if ((e.key === 'v' || e.key === 'V' || e.key === 'ㅍ') && !e.shiftKey && !e.ctrlKey) {
+    // Alt+V → Chord 대기 (보기 메뉴 단축키, 한컴 Alt+V,T 계승 — macOS Option+V('√')도 물리 KeyV로 포착)
+    const lowerKey = e.key.toLowerCase();
+    const isAsciiLetter = /^[a-z]$/.test(lowerKey);
+    if ((lowerKey === 'v' || e.key === 'ㅍ' || (!isAsciiLetter && e.code === 'KeyV')) && !e.shiftKey && !e.ctrlKey) {
       e.preventDefault();
-      this._pendingChordV = true;
+      armPendingChord(this, 'V');
       return;
     }
     const cmdId = matchShortcut(e, defaultShortcuts);
     if (cmdId) {
       e.preventDefault();
+      if (this.isComposing && !SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        const willExecute = cmdId === 'edit:undo' || (this.dispatcher.isEnabled?.(cmdId) ?? true);
+        if (willExecute) {
+          this.finalizeCompositionBeforeCommand?.({ allowSyllableUpgrade: true });
+        }
+      }
       this.dispatcher.dispatch(cmdId);
       return;
     }
@@ -1779,27 +1981,34 @@ export function handleCtrlKey(this: any, e: KeyboardEvent): void {
     const cmdId = matchShortcut(e, defaultShortcuts);
     if (cmdId) {
       e.preventDefault();
+      if (this.isComposing && !SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        const willExecute = cmdId === 'edit:undo' || (this.dispatcher.isEnabled?.(cmdId) ?? true);
+        if (willExecute) {
+          this.finalizeCompositionBeforeCommand?.({ allowSyllableUpgrade: cmdId !== 'edit:undo' });
+        }
+      }
       this.dispatcher.dispatch(cmdId);
       return;
     }
   }
 
-  // ─── 코드 단축키 1번째 키 (Ctrl+K / Ctrl+M) ───
-  if ((e.key === 'k' || e.key === 'K' || e.key === 'ㅏ') && !e.shiftKey && !e.altKey) {
+  // ─── 코드 단축키 1번째 키 (Ctrl+K / Ctrl+M / Ctrl+G) ───
+  const ctrlLowerKey = e.key.toLowerCase();
+  const isCtrlAsciiLetter = /^[a-z]$/.test(ctrlLowerKey);
+  if ((ctrlLowerKey === 'k' || e.key === 'ㅏ' || (!isCtrlAsciiLetter && e.code === 'KeyK')) && !e.shiftKey && !e.altKey) {
     e.preventDefault();
-    this._pendingChordK = true;
+    armPendingChord(this, 'K');
     return;
   }
-  // [PR #786 후속] Ctrl+N 영역 영역 Chrome reserved shortcut (새 창) 영역 영역 JS 차단 불가
-  // 영역 영역 Ctrl+M 영역 영역 chord 1번째 키 영역 영역 변경.
-  if ((e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') && !e.shiftKey && !e.altKey) {
+  // [PR #786 후속] Ctrl+N은 Chrome reserved shortcut(새 창)이라 JS 차단 불가 → Ctrl+M으로 대체
+  if ((ctrlLowerKey === 'm' || e.key === 'ㅡ' || (!isCtrlAsciiLetter && e.code === 'KeyM')) && !e.shiftKey && !e.altKey) {
     e.preventDefault();
-    this._pendingChordM = true;
+    armPendingChord(this, 'M');
     return;
   }
-  if ((e.key === 'g' || e.key === 'G' || e.key === 'ㅎ') && !e.shiftKey && !e.altKey) {
+  if ((ctrlLowerKey === 'g' || e.key === 'ㅎ' || (!isCtrlAsciiLetter && e.code === 'KeyG')) && !e.shiftKey && !e.altKey) {
     e.preventDefault();
-    this._pendingChordG = true;
+    armPendingChord(this, 'G');
     return;
   }
 
@@ -1824,7 +2033,7 @@ export function handleCtrlKey(this: any, e: KeyboardEvent): void {
       break;
     }
     case 'delete': {
-      if (!e.ctrlKey) break;
+      if (!e.ctrlKey || e.shiftKey) break;
       e.preventDefault();
       if (this.isFormMode?.()) return;
       if (this.cursor.hasSelection()) {

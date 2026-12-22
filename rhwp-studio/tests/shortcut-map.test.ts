@@ -126,3 +126,65 @@ test('기본 도구 상자 접기/펴기는 한컴 호환 Ctrl/Command+F1로 매
   assert.equal(command({ key: 'f1', metaKey: true }, 'mac'), 'view:toolbox-basic');
   assert.equal(command({ key: 'F1' }), null);
 });
+
+test('한컴 호환 고정폭 빈칸(반띄움) 단축키를 Windows/Linux Ctrl+Space 및 Alt+Space / Alt+Shift+Space로 매핑한다', () => {
+  // Windows/Linux 브라우저: 한컴독스/웹한글 공식 Ctrl+Space(Alt+Space OS 창 메뉴 충돌 회피).
+  assert.equal(command({ key: ' ', code: 'Space', ctrlKey: true }, 'other'), 'insert:fixed-width-space');
+  assert.equal(command({ key: 'Process', code: 'Space', ctrlKey: true }, 'other'), 'insert:fixed-width-space');
+  // 비-Mac Meta+Space(Win+Space)나 Ctrl+Meta+Space는 가로채지 않는다.
+  assert.equal(command({ key: ' ', code: 'Space', metaKey: true }, 'other'), null);
+  assert.equal(command({ key: ' ', code: 'Space', ctrlKey: true, metaKey: true }, 'other'), null);
+  // macOS에서는 Cmd+Space(Spotlight) / Ctrl+Space(입력소스 전환)를 가로채지 않는다.
+  assert.equal(command({ key: ' ', code: 'Space', metaKey: true }, 'mac'), null);
+  assert.equal(command({ key: ' ', code: 'Space', ctrlKey: true }, 'mac'), null);
+  assert.equal(command({ key: ' ', code: 'Space', altKey: true }), 'insert:fixed-width-space');
+  // macOS Option+Space는 e.key='\u00a0'를 내지만 물리 Space로 고정폭 빈칸에 매핑한다.
+  assert.equal(command({ key: '\u00a0', code: 'Space', altKey: true }, 'mac'), 'insert:fixed-width-space');
+  // 한글 IME 조합 중 key='Process'여도 물리 Space로 판별한다.
+  assert.equal(command({ key: 'Process', code: 'Space', altKey: true }), 'insert:fixed-width-space');
+  // 크로스플랫폼 보조 단축키.
+  assert.equal(command({ key: ' ', code: 'Space', altKey: true, shiftKey: true }), 'insert:fixed-width-space');
+  assert.equal(command({ key: '\u00a0', code: 'Space', altKey: true, shiftKey: true }, 'mac'), 'insert:fixed-width-space');
+  // 일반 스페이스바 / Shift+Space는 가로채지 않는다.
+  assert.equal(command({ key: ' ', code: 'Space' }), null);
+  assert.equal(command({ key: ' ', code: 'Space', shiftKey: true }), null);
+});
+
+test('한컴 호환 묶음 빈칸 단축키를 Ctrl+Alt+Space / Ctrl+Shift+Space로 매핑한다', () => {
+  assert.equal(command({ key: ' ', code: 'Space', ctrlKey: true, altKey: true }), 'insert:non-breaking-space');
+  assert.equal(command({ key: 'Process', code: 'Space', ctrlKey: true, altKey: true }), 'insert:non-breaking-space');
+  assert.equal(command({ key: ' ', code: 'Space', ctrlKey: true, shiftKey: true }), 'insert:non-breaking-space');
+  assert.equal(command({ key: ' ', code: 'Space', metaKey: true, shiftKey: true }, 'mac'), 'insert:non-breaking-space');
+});
+
+test('Alt+L 두벌식 오타를 수정해 ㅣ/KeyL만 글자 모양으로 매핑하고 ㄹ(F키)은 오발동하지 않는다', () => {
+  assert.equal(command({ key: 'l', code: 'KeyL', altKey: true }), 'format:char-shape');
+  assert.equal(command({ key: 'ㅣ', altKey: true }), 'format:char-shape');
+  assert.equal(command({ key: '¬', code: 'KeyL', altKey: true }, 'mac'), 'format:char-shape');
+  assert.equal(command({ key: 'Process', code: 'KeyL', altKey: true }), 'format:char-shape');
+  assert.equal(command({ key: 'ㄹ', code: 'KeyF', altKey: true }), null);
+});
+
+test('한컴 2022 위·아래 첨자(Alt+Shift+P/S), 문자표(Ctrl+F10/Alt+F10), 문단 번호(Ctrl+Shift+Insert)를 매핑한다', () => {
+  assert.equal(command({ key: 'p', code: 'KeyP', altKey: true, shiftKey: true }), 'format:superscript');
+  assert.equal(command({ key: 'ㅔ', altKey: true, shiftKey: true }), 'format:superscript');
+  assert.equal(command({ key: 'Process', code: 'KeyP', altKey: true, shiftKey: true }), 'format:superscript');
+  assert.equal(command({ key: 's', code: 'KeyS', altKey: true, shiftKey: true }), 'format:subscript');
+  assert.equal(command({ key: 'ㄴ', altKey: true, shiftKey: true }), 'format:subscript');
+  assert.equal(command({ key: 'Process', code: 'KeyS', altKey: true, shiftKey: true }), 'format:subscript');
+  assert.equal(command({ key: 'F10', code: 'F10', ctrlKey: true }), 'insert:symbols');
+  assert.equal(command({ key: 'F10', code: 'F10', altKey: true }), 'insert:symbols');
+  assert.equal(command({ key: 'Insert', code: 'Insert', ctrlKey: true, shiftKey: true }), 'format:toggle-numbering');
+});
+
+test('비-QWERTY(QWERTZ/Dvorak/Colemak) 배열에서 e.key가 e.code보다 우선하고 미매핑 ASCII 문자가 다른 단축키를 오발동하지 않는다', () => {
+  // QWERTZ: Ctrl+Y (key='y', code='KeyZ') → Redo (Undo 아님)
+  assert.equal(command({ key: 'y', code: 'KeyZ', ctrlKey: true }), 'edit:redo');
+  // Dvorak: Ctrl+F (key='f', code='KeyY') → Find, Ctrl+L (key='l', code='KeyP') → Find Again
+  assert.equal(command({ key: 'f', code: 'KeyY', ctrlKey: true }), 'edit:find');
+  assert.equal(command({ key: 'l', code: 'KeyP', ctrlKey: true }), 'edit:find-again');
+  // Dvorak 미매핑 Ctrl+J (key='j', code='KeyC') → null (다른 커맨드로 폴백 금지)
+  assert.equal(command({ key: 'j', code: 'KeyC', ctrlKey: true }), null);
+  // Colemak: Ctrl+U (key='u', code='KeyI') → Underline (Italic 아님)
+  assert.equal(command({ key: 'u', code: 'KeyI', ctrlKey: true }), 'format:underline');
+});

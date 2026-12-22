@@ -103,13 +103,26 @@ pub(crate) fn recompose_cell_lines_with_nested_tables_with_storage<S: crate::sto
     }
     let mut projected = None;
     let mut heights = Vec::new();
-    let reflowed_table_host = (!native_hwp5 || width_projection.is_some())
-        && !stored_geometry_policy.preserve_hwp3_origins
-        && crate::renderer::para_has_no_stored_line_segs(source)
-        && source.controls.iter().any(|control| {
-            matches!(control, Control::Table(table)
+    // 저장 줄이 없는 HWP5 셀에서도 공백 뒤 인라인 표와 명시적 개행은
+    // 현재 프레임이 소유한다. 원본 줄이 없으면 공백 전진과 개행 소속을
+    // 기존 HWP5 저장 줄 경로에서 복원할 수 없다.
+    let native_uncached_whitespace_host = native_hwp5
+        && source.line_segs.is_empty()
+        && source.text.ends_with('\n')
+        && source.text.chars().all(char::is_whitespace)
+        && matches!(&source.controls[..], [Control::Table(table)] if table.common.treat_as_char)
+        && source
+            .try_control_text_positions(storage)?
+            .first()
+            .is_some_and(|&position| position > 0);
+    let reflowed_table_host =
+        (!native_hwp5 || width_projection.is_some() || native_uncached_whitespace_host)
+            && !stored_geometry_policy.preserve_hwp3_origins
+            && crate::renderer::para_has_no_stored_line_segs(source)
+            && source.controls.iter().any(|control| {
+                matches!(control, Control::Table(table)
                 if super::inline_table_needs_reflow_measurement(table))
-        });
+            });
     if reflowed_table_host {
         for (index, control) in source.controls.iter().enumerate() {
             let Control::Table(table) = control else {

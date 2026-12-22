@@ -170,6 +170,167 @@ impl DocumentCore {
         (result, walk.lists)
     }
 
+    /// 한컴 날짜/시간 코드와 문서 만든 날짜를 본문에 삽입한다.
+    pub fn insert_date_field_native(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        options_json: &str,
+    ) -> Result<String, HwpError> {
+        let (field, value, created_at) = self.prepare_date_field(options_json)?;
+        let field_id = field.field_id;
+        let location = FieldLocation {
+            section_index: section_idx,
+            para_index: para_idx,
+            nested_path: Vec::new(),
+        };
+        let stored_end = self.field_body_flow_end(&location);
+        let offset = insert_date_field_model(
+            self.get_para_mut_at_location(&location)?,
+            char_offset,
+            field,
+            &value,
+        )?;
+        if let Some(created_at) = created_at {
+            self.update_document_summary(super::document_info::DocumentSummary {
+                created_at: Some(created_at),
+                ..Default::default()
+            });
+        }
+        self.document.sections[section_idx].raw_stream = None;
+        self.reflow_field_location_after_edit(&location, stored_end)?;
+        self.recompose_paragraph(section_idx, para_idx);
+        self.paginate_if_needed();
+        self.invalidate_page_tree_cache();
+        self.event_log.push(DocumentEvent::TextInserted {
+            section: section_idx,
+            para: para_idx,
+            offset,
+            len: value.chars().count(),
+        });
+        Ok(serde_json::json!({"ok":true,"fieldId":field_id,"charOffset":offset + value.chars().count()}).to_string())
+    }
+
+    /// 중첩 표·글상자 문단의 날짜 코드를 삽입한다.
+    pub fn insert_date_field_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        char_offset: usize,
+        options_json: &str,
+    ) -> Result<String, HwpError> {
+        let (field, value, created_at) = self.prepare_date_field(options_json)?;
+        let field_id = field.field_id;
+        let &(outer_ctrl, outer_cell, _) = path
+            .first()
+            .ok_or_else(|| HwpError::InvalidField("cellPath가 비어 있음".into()))?;
+        let inner_para = path.last().unwrap().2;
+        let offset = insert_date_field_model(
+            self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?,
+            char_offset,
+            field,
+            &value,
+        )?;
+        if let Some(created_at) = created_at {
+            self.update_document_summary(super::document_info::DocumentSummary {
+                created_at: Some(created_at),
+                ..Default::default()
+            });
+        }
+        self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, inner_para);
+        self.recalculate_cell_paragraph_vpos_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            inner_para,
+            None,
+        );
+        self.mark_cell_control_dirty(section_idx, parent_para_idx, outer_ctrl);
+        self.document.sections[section_idx].raw_stream = None;
+        self.mark_section_dirty(section_idx);
+        self.paginate_if_needed();
+        self.invalidate_page_tree_cache();
+        self.event_log.push(DocumentEvent::CellTextChanged {
+            section: section_idx,
+            para: parent_para_idx,
+            ctrl: outer_ctrl,
+            cell: outer_cell,
+        });
+        Ok(serde_json::json!({"ok":true,"fieldId":field_id,"charOffset":offset + value.chars().count()}).to_string())
+    }
+
+    pub(crate) fn prepare_date_field(
+        &self,
+        options_json: &str,
+    ) -> Result<(Field, String, Option<String>), HwpError> {
+        use chrono::{Local, Utc};
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Options {
+            kind: String,
+            format: Option<String>,
+        }
+        let options: Options = serde_json::from_str(options_json)
+            .map_err(|e| HwpError::InvalidField(e.to_string()))?;
+        let now = Local::now();
+        let field_id = self.next_click_here_field_id();
+        if field_id == u32::MAX {
+            return Err(HwpError::InvalidField(
+                "필드 ID 공간이 소진되었습니다".into(),
+            ));
+        }
+        let (field_type, ctrl_id, command, properties, value, created_at) =
+            match options.kind.as_str() {
+                "date" => {
+                    let format = options.format.as_deref().unwrap_or("1년 2월 3일");
+                    let command = format!(":{}", format.strip_prefix(':').unwrap_or(format));
+                    let value = format_date_command(&command, &now).ok_or_else(|| {
+                        HwpError::InvalidField("지원하지 않는 날짜 코드 형식".into())
+                    })?;
+                    (FieldType::Date, tags::FIELD_DATE, command, 0, value, None)
+                }
+                "docDate" if options.format.is_none() => {
+                    // 한컴 2020 InsertDateCode가 쓰는 실제 필드는 SUMMERY/$createtime이다.
+                    let summary = self.document_summary();
+                    let existing = summary
+                        .created_at
+                        .as_deref()
+                        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok());
+                    let date = existing
+                        .map(|value| value.with_timezone(&Local))
+                        .unwrap_or(now);
+                    let created_at = existing.is_none().then(|| {
+                        date.with_timezone(&Utc)
+                            .to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+                    });
+                    (
+                        FieldType::Summary,
+                        tags::FIELD_SUMMARY,
+                        "$createtime".to_string(),
+                        1,
+                        format_created_date(&date),
+                        created_at,
+                    )
+                }
+                _ => return Err(HwpError::InvalidField(
+                    "date 또는 docDate를 지정하십시오. docDate의 형식은 한컴 만든 날짜 형식입니다"
+                        .into(),
+                )),
+            };
+        let field = Field {
+            field_type,
+            command,
+            properties,
+            extra_properties: 8,
+            field_id,
+            ctrl_id,
+            ..Default::default()
+        };
+        Ok((field, value, created_at))
+    }
+
     /// 본문 문단의 현재 커서 위치에 빈 ClickHere 누름틀을 삽입한다.
     pub fn insert_click_here_field_at(
         &mut self,
@@ -2777,6 +2938,134 @@ fn insert_click_here_field_in_para(
     };
 
     insert_field_in_para(para, char_offset, field).map(|(start, _)| start)
+}
+
+/// Hancom 2024 Print에서 확인한 날짜 코드의 숫자 토큰을 사용한다.
+fn format_date_command(command: &str, date: &chrono::DateTime<chrono::Local>) -> Option<String> {
+    use chrono::{Datelike, Timelike};
+    let format = command.strip_prefix(':')?;
+    if format.is_empty() || format.len() > 256 || !format.chars().any(|ch| matches!(ch, '1'..='6'))
+    {
+        return None;
+    }
+    let weekday =
+        ["월", "화", "수", "목", "금", "토", "일"][date.weekday().num_days_from_monday() as usize];
+    let mut value = String::new();
+    for ch in format.chars() {
+        match ch {
+            '1' => value.push_str(&date.year().to_string()),
+            '2' => value.push_str(&date.month().to_string()),
+            '3' => value.push_str(&date.day().to_string()),
+            '4' => value.push_str(&date.hour12().1.to_string()),
+            '5' => value.push_str(&date.minute().to_string()),
+            '6' => value.push_str(weekday),
+            '0' | '7'..='9' | '\r' | '\n' | '\t' => return None,
+            c => value.push(c),
+        }
+    }
+    Some(value)
+}
+
+fn format_created_date(date: &chrono::DateTime<chrono::Local>) -> String {
+    use chrono::{Datelike, Timelike};
+    let weekday =
+        ["월", "화", "수", "목", "금", "토", "일"][date.weekday().num_days_from_monday() as usize];
+    let (pm, hour) = date.hour12();
+    format!(
+        "{}년 {}월 {}일 {}요일 {} {}:{:02}:{:02}",
+        date.year(),
+        date.month(),
+        date.day(),
+        weekday,
+        if pm { "오후" } else { "오전" },
+        hour,
+        date.minute(),
+        date.second()
+    )
+}
+
+pub(crate) fn insert_date_field_model(
+    para: &mut Paragraph,
+    char_offset: usize,
+    field: Field,
+    value: &str,
+) -> Result<usize, HwpError> {
+    if char_offset > para.text.chars().count()
+        || para
+            .field_ranges
+            .iter()
+            .any(|r| r.start_char_idx < char_offset && char_offset < r.end_char_idx)
+    {
+        return Err(HwpError::InvalidField(
+            "날짜 코드는 기존 필드 내부에 만들 수 없습니다".into(),
+        ));
+    }
+    let mut candidate = para.clone();
+    let properties = field.properties;
+    let (offset, ci) = insert_field_in_para(&mut candidate, char_offset, field)?;
+    let index = candidate
+        .field_ranges
+        .iter()
+        .position(|r| r.control_idx == ci)
+        .ok_or_else(|| HwpError::InvalidField("날짜 코드 범위 없음".into()))?;
+    DocumentCore::replace_field_text_model(&mut candidate, index, value)?;
+    if let Some(Control::Field(field)) = candidate.controls.get_mut(ci) {
+        field.properties = properties;
+    }
+    *para = candidate;
+    Ok(offset)
+}
+
+/// 문서가 열리는 시각의 날짜 코드를 실제 텍스트 범위에 적용한다.
+pub(crate) fn refresh_current_date_fields(
+    document: &mut crate::model::document::Document,
+) -> Result<(), HwpError> {
+    use crate::model::identity::walk::{walk, Node};
+    let now = chrono::Local::now();
+    for section in &mut document.sections {
+        let mut changed = false;
+        let mut refresh = |node: &mut Node<'_>| -> Result<(), HwpError> {
+            if let Node::Paragraph(para) = node {
+                for index in (0..para.field_ranges.len()).rev() {
+                    let range = &para.field_ranges[index];
+                    let ci = range.control_idx;
+                    let Some(Control::Field(field)) = para.controls.get(ci) else {
+                        continue;
+                    };
+                    if field.field_type != FieldType::Date {
+                        continue;
+                    }
+                    let Some(value) = format_date_command(&field.command, &now) else {
+                        continue;
+                    };
+                    let previous: String = para
+                        .text
+                        .chars()
+                        .skip(range.start_char_idx)
+                        .take(range.end_char_idx.saturating_sub(range.start_char_idx))
+                        .collect();
+                    if previous == value {
+                        continue;
+                    }
+                    let properties = field.properties;
+                    DocumentCore::replace_field_text_model(para, index, &value)?;
+                    if let Some(Control::Field(field)) = para.controls.get_mut(ci) {
+                        field.properties = properties;
+                    }
+                    changed = true;
+                }
+            }
+            Ok(())
+        };
+        walk(&mut section.paragraphs, &mut refresh)?;
+        for master in &mut section.section_def.master_pages {
+            walk(&mut master.paragraphs, &mut refresh)?;
+        }
+        if changed {
+            section.raw_stream = None;
+        }
+    }
+    Ok(())
 }
 
 /// 문단의 글자 자리에 빈 필드를 넣고 (시작 글자, 필드 컨트롤 번호)를 돌려준다.

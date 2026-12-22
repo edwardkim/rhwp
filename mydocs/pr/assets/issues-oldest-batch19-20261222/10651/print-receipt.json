@@ -1,0 +1,72 @@
+[
+  {
+    "name": "carried-100-110-2024.pdf",
+    "job": "4d1a2d4b-0729-40e0-8289-f383cf558f5f",
+    "status": "succeeded",
+    "input": "mydocs/pr/assets/issue_10647_inserted_table_restrict/carried-100-110.hwpx",
+    "input_sha256": "2dad472fbc635705dfc4aa389ad34ae58ff25471b61d10e92a15b849daa611cd",
+    "reference": "pdf/issue10647/carried-100-110-2024.pdf",
+    "reference_sha256": "9ad4d8e7aab3b1d4af9bc1bef79e3cc0027bdd1fa1743efee340728906a9cafa",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "2"
+    }
+  },
+  {
+    "name": "carried-180-111-2024.pdf",
+    "job": "a6d6191a-a5cc-47e1-8754-78e609db4d96",
+    "status": "succeeded",
+    "input": "mydocs/pr/assets/issue_10647_inserted_table_restrict/carried-180-111.hwpx",
+    "input_sha256": "0552304fc6097ed0e2dc6f42876be95277238087cdb07d2bf085f1b4846ea6e8",
+    "reference": "pdf/issue10647/carried-180-111-2024.pdf",
+    "reference_sha256": "63d969140339c75f4b09bc6595b2da2d92fb4579bb38e1729d13a8da833b0315",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "3"
+    }
+  },
+  {
+    "name": "carried-280-110-2024.pdf",
+    "job": "6528e289-5c4a-44e7-80c2-1a8a11c86e28",
+    "status": "succeeded",
+    "input": "mydocs/pr/assets/issue_10647_inserted_table_restrict/carried-280-110.hwpx",
+    "input_sha256": "86903425087e33889d232044e17b54619642d4136af4312560c655ae5c5f30b6",
+    "reference": "pdf/issue10647/carried-280-110-2024.pdf",
+    "reference_sha256": "d4c110bd6cfd3e859819e657ed4e5041eb06b3c289a0e945beb1ae87d83fe832",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "3"
+    }
+  },
+  {
+    "name": "inserted_table_footnote-2024.pdf",
+    "job": "1c848723-613b-4215-8293-70dac2d765ce",
+    "status": "succeeded",
+    "input": "mydocs/pr/assets/issue_10647_inserted_table_restrict/inserted_table_footnote.hwpx",
+    "input_sha256": "79f945bd03b7b624974f3be1c297fb152649903a5ab0ccf892998a5dad3fe350",
+    "reference": "pdf/issue10647/inserted_table_footnote-2024.pdf",
+    "reference_sha256": "d25dfa3207a862e758077cb09c3cb92eb9eb32a55ec9b924cf7bee2a37310f74",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "2"
+    }
+  },
+  {
+    "name": "inserted_table_footnote_base-2024.pdf",
+    "job": "b8c405cc-10d3-4420-a9cb-61360a15c7e8",
+    "status": "succeeded",
+    "input": "mydocs/pr/assets/issue_10647_inserted_table_restrict/inserted_table_footnote_base.hwpx",
+    "input_sha256": "3e554f8c594a135e9a7308ccc5deeac65e8a6a131e9825174bd57d260562e856",
+    "reference": "pdf/issue10647/inserted_table_footnote_base-2024.pdf",
+    "reference_sha256": "d24638034a04daed970e4ee1d439e09526ca19e0ee268eee54547f58b186e103",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "2"
+    }
+  }
+]

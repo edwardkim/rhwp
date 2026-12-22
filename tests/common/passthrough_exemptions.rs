@@ -120,6 +120,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "칸 경로를 검증한 뒤 같은 공통 구현에 칸 문단 앵커로 위임한다(#8556).",
     ),
     (
+        "commands/object_ops/picture.rs",
+        "insert_picture_overlay_native",
+        Exempt::DelegatesTo("insert_picture_native_anchored"),
+        "용지 기준 글 앞으로 그림을 넣는 진입점은 동일한 구역 무효화 및 이미지 자원 등록 공통 구현에 위임한다(#10120).",
+    ),
+    (
         "commands/clipboard.rs",
         "paste_internal_native",
         Exempt::DelegatesTo("paste_internal_at_caret_native"),

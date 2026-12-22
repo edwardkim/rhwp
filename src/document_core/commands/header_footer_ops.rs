@@ -432,6 +432,7 @@ impl DocumentCore {
             .skip(actual_offset)
             .take(count)
             .collect();
+        let restore_text = hf_para.deleted_restore_text(actual_offset, count);
         hf_para.delete_text_at_removing_owned_controls(actual_offset, count);
 
         // 리플로우
@@ -456,10 +457,19 @@ impl DocumentCore {
                 inserted_end_para: hf_para_idx,
                 inserted_end_offset: actual_offset,
             });
+        let restore_field = if restore_text != deleted_text {
+            format!(
+                ",\"restoreText\":\"{}\"",
+                super::super::helpers::json_escape(&restore_text)
+            )
+        } else {
+            String::new()
+        };
         Ok(super::super::helpers::json_ok_with(&format!(
-            "\"charOffset\":{},\"deletedText\":\"{}\"",
+            "\"charOffset\":{},\"deletedText\":\"{}\"{}",
             actual_offset,
-            super::super::helpers::json_escape(&deleted_text)
+            super::super::helpers::json_escape(&deleted_text),
+            restore_field
         )))
     }
 
@@ -1277,7 +1287,7 @@ impl DocumentCore {
     }
 
     /// 머리말/꼬리말 문단에 필드 마커를 삽입한다.
-    /// field_type: 1=쪽번호(\u{0015}), 2=총쪽수(\u{0016}), 3=파일이름(\u{0017})
+    /// field_type: 1=쪽번호(\u{0015}), 2=총쪽수(\u{0016}), 3=파일이름(\u{0017}), 4=현재 날짜, 5=만든 날짜
     pub fn insert_field_in_hf_native(
         &mut self,
         section_idx: usize,
@@ -1287,6 +1297,21 @@ impl DocumentCore {
         char_offset: usize,
         field_type: u8,
     ) -> Result<String, HwpError> {
+        if matches!(field_type, 4 | 5) {
+            let options = if field_type == 4 {
+                r#"{"kind":"date"}"#
+            } else {
+                r#"{"kind":"docDate"}"#
+            };
+            return self.insert_date_field_in_hf_native(
+                section_idx,
+                is_header,
+                apply_to,
+                hf_para_idx,
+                char_offset,
+                options,
+            );
+        }
         let marker = match field_type {
             1 => "\u{0015}", // 현재 쪽번호
             2 => "\u{0016}", // 총 쪽수
@@ -1327,6 +1352,54 @@ impl DocumentCore {
             "\"charOffset\":{},\"insertedAt\":{},\"insertedLength\":1",
             new_offset, inserted_at
         )))
+    }
+
+    /// 머리말/꼬리말에 한컴 날짜 코드를 삽입한다.
+    pub fn insert_date_field_in_hf_native(
+        &mut self,
+        section_idx: usize,
+        is_header: bool,
+        apply_to: u8,
+        hf_para_idx: usize,
+        char_offset: usize,
+        options_json: &str,
+    ) -> Result<String, HwpError> {
+        let (field, value, created_at) = self.prepare_date_field(options_json)?;
+        let field_id = field.field_id;
+        let para = self.get_hf_paragraph_mut(section_idx, is_header, apply_to, hf_para_idx)?;
+        let inserted_at = crate::document_core::queries::field_query::insert_date_field_model(
+            para,
+            char_offset,
+            field,
+            &value,
+        )?;
+        if let Some(created_at) = created_at {
+            self.update_document_summary(
+                crate::document_core::queries::document_info::DocumentSummary {
+                    created_at: Some(created_at),
+                    ..Default::default()
+                },
+            );
+        }
+        self.reflow_hf_paragraph(section_idx, is_header, apply_to, hf_para_idx);
+        self.sync_master_page_edit(section_idx, apply_to);
+        self.document.sections[section_idx].raw_stream = None;
+        self.mark_section_dirty(section_idx);
+        self.paginate_if_needed();
+        let length = value.chars().count();
+        self.event_log
+            .push(DocumentEvent::HeaderFooterTextReplaced {
+                section: section_idx,
+                is_header,
+                apply_to,
+                start_para: hf_para_idx,
+                start_offset: inserted_at,
+                end_para: hf_para_idx,
+                end_offset: inserted_at,
+                inserted_end_para: hf_para_idx,
+                inserted_end_offset: inserted_at + length,
+            });
+        Ok(serde_json::json!({"ok":true,"fieldId":field_id,"charOffset":inserted_at+length,"insertedAt":inserted_at,"insertedLength":length}).to_string())
     }
 
     /// 머리말/꼬리말 마당(템플릿)을 적용한다.

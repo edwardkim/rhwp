@@ -201,6 +201,12 @@ fn try_compose_lines<S: crate::storage::Storage>(
             let keep_stored_boundary = post_text_clean.is_empty()
                 && line_idx + 1 < line_seg_count
                 && (try_tac_inline_object_starts_at(para, text_end, storage)?
+                    // 현재 프레임이 개행 뒤 물리 줄을 이미 발행했다. TAC 표가 개행
+                    // 앞 줄에 들어 있어도 그 높이를 복제한 빈 줄을 추가하지 않는다.
+                    || (post_text.is_empty()
+                        && line_seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                        && para.line_segs[line_idx + 1].tag
+                            & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
                     // [#8480] 반대로 표가 개행 앞의 저장 줄을 이미 소유할 때도
                     // 다음 줄은 자체 LineSeg로 구성한다. 표 높이를 복제하면
                     // 뒤쪽 빈 줄의 범위가 저장 줄 수를 넘어 전진이 사라진다.

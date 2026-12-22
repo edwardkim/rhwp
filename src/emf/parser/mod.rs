@@ -135,10 +135,12 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<Record>, Error> {
 
 /// 손상 스트림 프리픽스 구제 판단용 — Player 가 실제로 그리는 레코드인지.
 fn is_paintable(record: &Record) -> bool {
+    if let Record::StretchDIBits(bitmap) = record {
+        return !bitmap.preserves_destination();
+    }
     matches!(
         record,
-        Record::StretchDIBits(_)
-            | Record::PatternBlt(_)
+        Record::PatternBlt(_)
             | Record::ExtTextOutW(_)
             | Record::Rectangle(_)
             | Record::Ellipse(_)

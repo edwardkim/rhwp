@@ -614,6 +614,15 @@ pub(crate) fn layout_for_paint(
         if items.first().is_some_and(|item| matches!(&item.kind,
             layout::LayoutKind::SubSup { base, .. }
                 if matches!(&base.kind, layout::LayoutKind::MathSymbol(symbol) if symbol == "∫"))));
+    let has_multiline_lower_script = |node: &ast::EqNode| {
+        matches!(node.ungrouped(), ast::EqNode::SubSup { sub, .. }
+            if matches!(sub.ungrouped(), ast::EqNode::Row(items)
+                if items.iter().any(|item| matches!(item, ast::EqNode::Newline))))
+    };
+    let multiline_lower_script = match ast.ungrouped() {
+        ast::EqNode::Row(items) => items.iter().any(has_multiline_lower_script),
+        node => has_multiline_lower_script(node),
+    };
     if equation.uses_hyhwpeq_font()
         && equation.common.treat_as_char
         && !equation.common.size_protect
@@ -626,8 +635,9 @@ pub(crate) fn layout_for_paint(
                 && height == equation.common.height
                 && baseline.abs_diff(declared_baseline) <= 1
         }
-        && (equation.common.width, equation.common.height)
-            == intrinsic_size_hwp(&equation.script, equation.font_size)
+        && (multiline_lower_script
+            || (equation.common.width, equation.common.height)
+                == intrinsic_size_hwp(&equation.script, equation.font_size))
     {
         // When the producer's nominal frame starts with a two-limit integral,
         // its generic baseline is the large operator's baseline, not the

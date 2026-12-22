@@ -1,0 +1,17 @@
+comparison	backend	page	width	height	different_rgb_pixels	bbox_xyxy_exclusive
+carried-100-110_base_vs_candidate	native	1	794	1122	0	none
+carried-100-110_base_vs_candidate	native	2	794	1122	0	none
+carried-180-111_base_vs_candidate	native	1	794	1122	0	none
+carried-180-111_base_vs_candidate	native	2	794	1122	1000	117,821,517,1122
+carried-180-111_base_vs_candidate	native	3	794	1122	1636	117,135,517,555
+carried-280-110_base_vs_candidate	native	1	794	1122	0	none
+carried-280-110_base_vs_candidate	native	2	794	1122	0	none
+carried-280-110_base_vs_candidate	native	3	794	1122	1628	117,135,517,551
+carried-100-110_base_vs_candidate	wasm	1	794	1122	0	none
+carried-100-110_base_vs_candidate	wasm	2	794	1122	0	none
+carried-180-111_base_vs_candidate	wasm	1	794	1122	0	none
+carried-180-111_base_vs_candidate	wasm	2	794	1122	1000	117,821,517,1122
+carried-180-111_base_vs_candidate	wasm	3	794	1122	1636	117,135,517,555
+carried-280-110_base_vs_candidate	wasm	1	794	1122	0	none
+carried-280-110_base_vs_candidate	wasm	2	794	1122	0	none
+carried-280-110_base_vs_candidate	wasm	3	794	1122	1628	117,135,517,551

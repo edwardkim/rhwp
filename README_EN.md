@@ -219,6 +219,22 @@ sha256sum -c SHA256SUMS.txt --ignore-missing # optional integrity check
 
 Put it on your PATH and the MCP snippet below works as-is.
 
+### Windows application control blocks execution
+
+The v0.9.3 Windows release's `rhwp.exe` has no embedded Authenticode signature.
+Windows publisher trust policies still apply when the ZIP's SHA-256 matches `SHA256SUMS.txt`.
+In PowerShell, check the downloaded archive's hash and the extracted executable's signature status.
+
+```powershell
+Get-FileHash .\rhwp-v0.9.3-windows-x86_64.zip -Algorithm SHA256
+Get-AuthenticodeSignature .\rhwp\rhwp.exe | Select-Object Status, StatusMessage
+```
+
+On a managed PC, provide the official release URL and hash to your IT administrator and ask about
+[the organization's App Control approval process](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/select-types-of-rules-to-create).
+For Windows 11 Smart App Control, see [Microsoft's guidance](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
+If installation is restricted, the [online demo](https://edwardkim.github.io/rhwp/) is available where browser use is permitted.
+
 ## Use with AI Agents (MCP)
 
 rhwp embeds an MCP (Model Context Protocol) server — one line of config lets

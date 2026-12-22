@@ -9,7 +9,19 @@ use rhwp::model::document::Document;
 use serde_json::Value;
 use std::{fs, path::PathBuf, process::Command, sync::OnceLock};
 
-const INPUT: &str = "samples/hwpx/hancom-hwp/[2027] 온새미로 1 본교재.hwp";
+const INPUT: &str = "tests/fixtures/issue7881/onsamiro-legacy-conversion.hwp";
+const HANCOM_INPUT: &str = "samples/hwpx/hancom-hwp/[2027] 온새미로 1 본교재.hwp";
+
+#[test]
+fn hancom_resaved_fixture_restores_the_original_stored_line() {
+    let bytes = fs::read(root().join(HANCOM_INPUT)).unwrap();
+    let doc = rhwp::document_core::DocumentCore::from_bytes(&bytes).unwrap();
+    let paragraph = &doc.document().sections[1].paragraphs[143];
+    assert_eq!(paragraph.line_segs.len(), 1);
+    assert_eq!(paragraph.line_segs[0].column_start, 850);
+    assert_eq!(paragraph.line_segs[0].vertical_pos, 43076);
+    assert_eq!(doc.page_count(), 46);
+}
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

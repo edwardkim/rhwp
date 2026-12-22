@@ -300,7 +300,25 @@ impl EqLayout {
         let shift = self.script_superscript_shift(&b, &sp, fs);
         let sup_y = b.baseline - shift - sp.baseline;
         let letter_gap = self.script_uppercase_gap(base, fs);
-        let (sub_y, sub_height) = self.script_subscript_geometry(&b, &sb, fs);
+        let first_sub_line = match (&sb.kind, sub) {
+            (LayoutKind::EqAlign { rows }, EqNode::Row(items))
+                if self.hancom_math_face
+                    && !self.legacy_math_face
+                    && items.iter().any(|item| matches!(item, EqNode::Newline)) =>
+            {
+                rows.first().map(|(_, first)| first)
+            }
+            _ => None,
+        };
+        let (sub_y, sub_height) = if let Some(first) = first_sub_line {
+            // 명시적 줄바꿈으로 나뉜 아래첨자는 첫 글줄 기준선을
+            // 일반 아래첨자와 맞춘다. 이후 줄의 높이는 실제 상자로 예약한다.
+            let (y, _) = self.script_subscript_geometry(&b, first, fs);
+            let y = y - first.y;
+            (y, b.height.max(y + sb.height))
+        } else {
+            self.script_subscript_geometry(&b, &sb, fs)
+        };
         let base_y = (-sup_y).max(-sub_y).max(0.0);
 
         let mut base_box = b;

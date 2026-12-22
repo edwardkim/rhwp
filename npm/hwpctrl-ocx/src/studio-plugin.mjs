@@ -11,15 +11,19 @@
  *
  * 계획: `mydocs/plans/rhwp_studio_hwpctrl_plugin_impl.md` §5
  */
-import { createHwpCtrl } from './index.mjs';
+import { createHwpCtrl, isRunMutating } from './index.mjs';
 import { createAdoptDocument, isMutating } from './adapter.mjs';
-import { listToStudio, studioToList, listDepth, caretToCursor } from './cursor-map.mjs';
+import { listToStudio, studioToList, listDepth, caretToCursor, cursorToCaret } from './cursor-map.mjs';
 
 const PLUGIN_ID = 'hwpctrl';
 
 /** 배치 안에 하나라도 문서를 바꾸는 호출이 있으면 트랜잭션으로 감싼다. */
+function needsTransaction(method, args) {
+  return method === 'Run' ? isRunMutating(args?.[0]) : isMutating(method);
+}
+
 function batchNeedsTransaction(ops) {
-  return ops.some((op) => isMutating(op && op.m));
+  return ops.some((op) => needsTransaction(op?.m, op?.a));
 }
 
 function callOn(ctrl, method, args) {
@@ -28,6 +32,12 @@ function callOn(ctrl, method, args) {
     const error = new Error(`HwpCtrl 에 없는 메서드입니다: ${method}`);
     error.code = 'UNKNOWN_METHOD';
     throw error;
+  }
+  // JSON RPC는 함수 인자를 전달할 수 없으므로 동기 콜백의 판정을 반환한다.
+  if (method === 'Run' && typeof args?.[1] !== 'function') {
+    let result = false;
+    ctrl.Run(args?.[0], (_sender, ok) => { result = ok; }, args?.[2]);
+    return result;
   }
   return fn.apply(ctrl, args || []);
 }
@@ -48,19 +58,103 @@ export const hwpctrlStudioPlugin = {
       onSave: (bytes, fileName) => ({ bytes, fileName }),
     });
 
-    // studio 가 문서를 갈아끼우면 빌린 핸들을 다시 받는다. 안 받으면 이 층이 옛 문서를 만진다.
-    host.onDocumentSwap((next) => { ctrl.setDocument?.(next.handle); });
+    // 읽기·편집 RPC 사이에 사용자가 화면에서 실제로 이동하거나 편집한 경우에만
+    // OCX 상태를 갱신한다. 스크립트가 방금 이동한 커서를 이전 화면 캐럿으로 되돌리지 않는다.
+    let active = false;
+    let editorDirty = true;
+    let lastEditorState = null;
+    const supportsSelectionSync = typeof host.getSelectionRange === 'function';
+    host.events?.on('document-changed', () => {
+      if (!active) {
+        ctrl.invalidateStudioCaches();
+        editorDirty = true;
+      }
+    });
+    host.events?.on('cursor-format-changed', () => { if (!active) editorDirty = true; });
+    host.onDocumentSwap((next) => {
+      ctrl.setDocument?.(next.handle);
+      editorDirty = true;
+      lastEditorState = null;
+    });
+
+    const editorState = () => ({
+      caret: host.getCaret(),
+      range: host.getSelectionRange(),
+      block: host.getCellBlockSelection?.() ?? null,
+    });
+
+    const syncFromEditor = () => {
+      if (!supportsSelectionSync) return;
+      const { caret, range, block } = editorState();
+      const signature = JSON.stringify({ caret, range, block });
+      if (!editorDirty && signature === lastEditorState) return;
+      lastEditorState = signature;
+      editorDirty = false;
+      if (!caret) return;
+      host.read((doc) => {
+        const at = caretToCursor(doc, caret);
+        if (!at) return;
+        if (block) {
+          const table = caretToCursor(doc, block.cell);
+          if (table && ctrl.syncStudioCellBlock(table.list, block.anchor, block.focus, block.extended)) return;
+        }
+        const start = range && caretToCursor(doc, range.start);
+        const end = range && caretToCursor(doc, range.end);
+        ctrl.syncStudioSelection(at, start && end ? { start, end } : null);
+      });
+    };
+
+    const withEditorSync = (fn) => {
+      syncFromEditor();
+      const before = ctrl.getStudioCellBlock();
+      active = true;
+      let succeeded = false;
+      try {
+        const result = fn();
+        succeeded = true;
+        return result;
+      } finally {
+        try {
+          if (!succeeded) {
+            ctrl.invalidateStudioCaches();
+            editorDirty = true;
+          }
+          const after = ctrl.getStudioCellBlock();
+          if (succeeded && typeof host.selectCellBlock === 'function' && JSON.stringify(before) !== JSON.stringify(after)) {
+            const block = after && host.read((doc) => {
+              const cell = listToStudio(JSON.parse(doc.getCursorModel()), after.focusList, 0);
+              return cell && { cell: { ...cell, charOffset: 0 }, anchor: after.anchor, focus: after.focus, extended: after.extended };
+            });
+            const caret = !after ? host.read((doc) => cursorToCaret(doc, ctrl.GetPos())) : undefined;
+            if (host.selectCellBlock(block ?? null, caret ?? undefined)) {
+              lastEditorState = JSON.stringify(editorState());
+              editorDirty = false;
+            }
+          }
+        } finally { active = false; }
+      }
+    };
 
     /** 한 번의 호출. 읽기는 히스토리를 건드리지 않는다. */
     const invoke = (method, args) => {
       // 되돌리기는 studio 히스토리가 단일 진실이다 — 이 층의 자체 스냅샷을 쓰면 사용자가 보는
       // undo 스택과 두 갈래가 된다.
-      if (method === 'Undo') return host.automation.execute('edit:undo');
-      if (method === 'Redo') return host.automation.execute('edit:redo');
-      if (!isMutating(method)) return host.read(() => callOn(ctrl, method, args));
+      if (method === 'Undo' || method === 'Redo') {
+        editorDirty = true;
+        ctrl.invalidateStudioCaches();
+        return host.automation.execute(method === 'Undo' ? 'edit:undo' : 'edit:redo');
+      }
+      const mutates = method === 'Run' ? ctrl.runChangesDocument(args?.[0]) : needsTransaction(method, args);
+      if (!mutates) return host.read(() => callOn(ctrl, method, args));
       return host.transaction(`hwpctrl:${method}`, (tx) => {
         tx.deferPagination();
-        return callOn(ctrl, method, args);
+        const block = ctrl.getStudioCellBlock();
+        const result = callOn(ctrl, method, args);
+        if (block && !ctrl.getStudioCellBlock() && tx.setCaret) {
+          const caret = cursorToCaret(tx.doc(), ctrl.GetPos());
+          if (caret) tx.setCaret(caret);
+        }
+        return result;
       });
     };
 
@@ -75,13 +169,19 @@ export const hwpctrlStudioPlugin = {
       }
       return host.transaction(`hwpctrl:batch(${list.length})`, (tx) => {
         tx.deferPagination();
-        return list.map((op) => callOn(ctrl, op.m, op.a));
+        const block = ctrl.getStudioCellBlock();
+        const result = list.map((op) => callOn(ctrl, op.m, op.a));
+        if (block && !ctrl.getStudioCellBlock() && tx.setCaret) {
+          const caret = cursorToCaret(tx.doc(), ctrl.GetPos());
+          if (caret) tx.setCaret(caret);
+        }
+        return result;
       });
     };
 
     return {
-      invoke: (method, args) => invoke(method, args),
-      batch: (ops) => batch(ops),
+      invoke: (method, args) => withEditorSync(() => invoke(method, args)),
+      batch: (ops) => withEditorSync(() => batch(ops)),
 
       /** 현재 문서를 바이트로. 저장은 호스트(브리지)가 받아 내려받기를 처리한다. */
       exportBytes: (format) => host.read((doc) => {
@@ -125,7 +225,7 @@ export const hwpctrlStudioPlugin = {
       },
 
       /** 분류 확인용 — 어떤 이름이 트랜잭션을 타는지 밖에서 볼 수 있어야 한다. */
-      isMutating: (method) => isMutating(method),
+      isMutating: (method, args) => needsTransaction(method, args),
     };
   },
 };

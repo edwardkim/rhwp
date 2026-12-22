@@ -1,0 +1,3 @@
+backend	case	page	initial_candidate_raw_percent	final_candidate_raw_percent
+native	notice-emf	1	99.02	99.02
+wasm	notice-emf	1	99.05	99.05
