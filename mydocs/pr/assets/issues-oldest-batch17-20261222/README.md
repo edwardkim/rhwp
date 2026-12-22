@@ -44,3 +44,5 @@
 - Rust fmt, Native/WASM Clippy, workspace 빌드와 workspace Clippy는 통과했다. Native Skia 라이브러리 4,037건(11 ignored)과 CI의 21개 통합 모듈 220건은 모두 통과했다.
 
 최종 기준 `02f7c52404c486d5f1e96bf14dac6257ca424ff4`로 리베이스했다. 사전 병합 시뮬레이션과 실제 tree가 동일하고 29개 커밋의 patch가 전부 일치한다. #10626·#10649로 들어온 변경은 CI npm 캐시와 기록이며, 제품·렌더·Rust 회귀 소스가 동일하므로 앞선 실행 결과를 재사용한다. 최신 CI 계약 검사 87건을 통과했다. [커밋 매핑과 검증](final-rebase-validation.json).
+
+코드 head `a9fb3965bf5370032d2f4f4f4d0c15efe452e31f`의 GitHub 전체 CI 및 최종 CI Impact Policy 성공, 성공 34·생략 7·실패 0. [CI 전체 기록](code-ci.json).
