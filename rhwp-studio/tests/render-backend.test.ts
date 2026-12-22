@@ -1,3 +1,8 @@
+// 납입고지서 RawSvg 프리페치 검사 추가분은 관계형이다. 외부 SVG와 내부 그림의 소속을 확인한다.
+// 주석 갱신 2026-12-22 10:11 KST (+0900). 직전 변경 2026-12-08 23:39:03 KST, 70c37c50b9b19a4a1cfadf0a9fa9371749dfb881.
+// 2026-12-22 notice-emf.hwp와 한컴 2024 인쇄본을 96 DPI Print로 비교했다.
+// 색상 경계 보정 전 2px silhouette_raw_match_percent. 1쪽 및 전쪽 최저 Native 99.02%, fresh WASM 98.97% (각 1쪽).
+// mydocs/pr/assets/ole-payment-notice/native.tsv 및 mydocs/pr/assets/ole-payment-notice/wasm.tsv.
 import test from 'node:test';
 import { codeOnly } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
@@ -722,7 +727,29 @@ test('순수 RawSvg 프리페치는 PageLayerTree bbox 계약으로 SVG URL을 �
     bbox: { x: 0, y: 0, width: 1, height: 1 },
     svg: '<image href="data:image/png;base64,AA=="/>',
   }, urls);
-  assert.equal(urls.length, 1, '내부 raster data URL이 있는 rawSvg는 별도 프리페치하지 않는다');
+  assert.equal(urls.length, 1, '단일 그림은 별도 SVG로 감싸지 않는다');
+});
+
+test('무늬 그림이 있는 OLE는 표와 글자를 담은 바깥 SVG도 프리페치한다', () => {
+  const bbox = { x: 0, y: 0, width: 100, height: 80 };
+  const image = '<image xlink:href="data:image/png;base64,AA=="/>';
+  const grid = '<g><defs><pattern id="p">' + image + '</pattern></defs>'
+    + '<rect width="100" height="80" fill="url(#p)"/><text>납입통지서</text></g>';
+  const urls: string[] = [];
+  collectVectorRawSvgDataUrls({
+    ops: [
+      { type: 'rawSvg', bbox, svg: grid },
+      { type: 'rawSvg', bbox, svg: image + image },
+      { type: 'rawSvg', bbox, svg: '  ' + image + '\n' },
+    ],
+  }, urls);
+
+  const fragments = urls.map((url) => {
+    assert.match(url, /^data:image\/svg\+xml;base64,/);
+    const svg = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64').toString('utf8');
+    return svg.slice(svg.indexOf('\n') + 1, svg.lastIndexOf('\n'));
+  });
+  assert.deepEqual(fragments, [grid, image + image]);
 });
 
 test('CanvasView gives visible work precedence over deferred prefetch work', () => {
