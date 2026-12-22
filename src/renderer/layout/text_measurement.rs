@@ -3363,24 +3363,31 @@ fn measure_scalar_advance<'a>(
     // 독립 Print의 반각 이중선처럼 같은 run 안에서도 공급 프로그램이 다르면
     // 본문용 굵기 자간을 빌리지 않는다. 준비된 원 PUA 프로그램·본문 글리프와
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
-    // 브라우저가 선언한 원 family의 실제 CFF가 한양신명조 영문 글리프의
-    // 전진을 공급하면 보통체의 hmtx에 인쇄용 HFT 굵기 전진을 다시 더하지 않는다.
-    // 선택한 글꼴과 실제 글리프 공급자의 해시가 일치해야 한다.
-    let browser_hanyang_cff_ascii_ink = hanyang_ascii_ink
+    // 독립 2024 Print의 한양신명조 동반 글꼴은 숫자·구두점의 굵기를
+    // 윤곽에만 적용한다. 실제 선택한 CFF가 그 글자의 전진을 공급할 때
+    // Native에도 브라우저와 같은 전진을 사용한다. 원본 HWP3와 선택 신원이
+    // 없는 기존 인쇄 환경의 Type3 굵기 전진은 유지한다.
+    let hanyang_cff_companion_ink = (hanyang_ascii_ink
+        || (c == '·'
+            && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+                slot.metric_font_family.as_deref()
+            }) == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE)))
         && !style.source_hwp3_hft_bold
         && otf_advance.is_some()
         && latin
             .map_or(style.selected_primary_font_program, |slot| {
                 slot.selected_primary_font_program
             })
-            .filter(|identity| identity.is_browser_local())
+            .filter(|identity| {
+                (identity.is_browser_local() && hanyang_ascii_ink) || style.hangul2024_layout
+            })
             .is_some_and(|identity| {
                 otf_metrics.is_some_and(|font| font.glyph_program_matches(c, &identity))
             });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
         && !hanyang_gulim_ascii_ink
-        && !browser_hanyang_cff_ascii_ink
+        && !hanyang_cff_companion_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
             style, latin, c,
         )

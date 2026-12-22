@@ -6,6 +6,110 @@ use crate::renderer::typeset::{
     stored_vpos_rewinds, ColumnBreakType, Control, PageItem, Paragraph, ResolvedStyleSet,
     TypesetEngine, TypesetState,
 };
+
+/// 끝까지 소비한 이어받기 표 뒤, 다음 표가 한 쪽 전체의 저장 첫 프레임을
+/// 소유할 때 원래 앞쪽 하단의 빈 줄을 새 표 앞의 실제 줄로 이월하지 않는다.
+fn empty_tail_before_owned_table_frame(
+    st: &TypesetState,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    dpi: f64,
+) -> bool {
+    if st.col_count != 1
+        || st.profile.session_edited()
+        || !st.profile.hwp5_stored_pagination_layout()
+    {
+        return false;
+    }
+    let empty_line = |para: &Paragraph| {
+        para.text.is_empty()
+            && para.controls.is_empty()
+            && para.column_type == ColumnBreakType::None
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && matches!(para.line_segs.as_slice(), [line] if !is_synthetic_line_seg(line) && line.line_height > 0)
+    };
+    if !empty_line(&paragraphs[para_idx]) {
+        return false;
+    }
+    let first = paragraphs[..para_idx]
+        .iter()
+        .rposition(|para| !empty_line(para))
+        .map_or(0, |previous| previous + 1);
+    let Some(previous) = first.checked_sub(1) else {
+        return false;
+    };
+    let terminal = st
+        .current_items
+        .iter()
+        .rev()
+        .find(|item| item.para_index() < first);
+    let Some(PageItem::PartialTable {
+        para_index,
+        control_index,
+        end_row,
+        end_cut,
+        is_continuation: true,
+        row_cursor_is_nested: false,
+        remaining_child_row: None,
+        ..
+    }) = terminal
+    else {
+        return false;
+    };
+    let Some(Control::Table(previous_table)) = paragraphs[previous].controls.get(*control_index)
+    else {
+        return false;
+    };
+    if *para_index != previous
+        || *end_row != usize::from(previous_table.row_count)
+        || !end_cut.is_empty()
+    {
+        return false;
+    }
+    let Some(next_index) =
+        (para_idx + 1..paragraphs.len()).find(|&index| !empty_line(&paragraphs[index]))
+    else {
+        return false;
+    };
+    let next = &paragraphs[next_index];
+    let [Control::Table(next_table)] = next.controls.as_slice() else {
+        return false;
+    };
+    let Some(successor) = paragraphs.get(next_index + 1) else {
+        return false;
+    };
+    if crate::renderer::float_placement::stored_table_terminal_suffix_start(
+        next, successor, next_table,
+    )
+    .is_none()
+    {
+        return false;
+    }
+    let [anchor] = next.line_segs.as_slice() else {
+        return false;
+    };
+    let body = st.available_height();
+    let Ok(height) = i32::try_from(next_table.common.height) else {
+        return false;
+    };
+    let frame = hwpunit_to_px(height, dpi)
+        + hwpunit_to_px(
+            i32::from(next_table.common.margin.top) + i32::from(next_table.common.margin.bottom),
+            dpi,
+        );
+    let first_line = &paragraphs[first].line_segs[0];
+    let last_line = &paragraphs[next_index - 1].line_segs[0];
+    // 2024 과업지시서 철근·철골 체크리스트: 앞 표가 닫힌 뒤 저장 빈 줄들이
+    // 본문 하단에 있고 뒤 표의 첫 행 프레임은 그 빈 줄 하나도 들일 수 없다.
+    hwpunit_to_px(first_line.vertical_pos, dpi) > body * 0.9
+        && paragraphs[first..next_index]
+            .windows(2)
+            .all(|pair| pair[0].line_segs[0].vertical_pos <= pair[1].line_segs[0].vertical_pos)
+        && anchor.vertical_pos >= last_line.vertical_pos
+        && frame <= body
+        && frame + hwpunit_to_px(first_line.line_height, dpi) > body
+}
 impl TypesetEngine {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn absorb_section_tail(
@@ -50,6 +154,16 @@ impl TypesetEngine {
         force_page_break: bool,
         storage: &S,
     ) -> Result<bool, S::Error> {
+        if empty_tail_before_owned_table_frame(st, paragraphs, para_idx, self.dpi) {
+            st.hide_empty_paragraph_with_storage(para_idx, storage)?;
+            st.append_item_with_storage(
+                PageItem::FullParagraph {
+                    para_index: para_idx,
+                },
+                storage,
+            )?;
+            return Ok(true);
+        }
         // 조기 흡수 전에 실제 paint와 같은 각주 경계를 조회한다.
         // 원본 프레임의 소속과 현재 fit을 분리하며 뒤 flow도 같은 예약을 소비한다.
         st.prepare_saved_empty_run(para_idx, paragraphs, styles, self.dpi, |st| {

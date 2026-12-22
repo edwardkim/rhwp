@@ -961,6 +961,7 @@ impl TypesetState {
             current_height: self.data.current_height,
             base_column_height: self.base_available_height(),
             vpos_page_base: self.data.vpos_page_base,
+            vpos_col_anchor: self.data.vpos_col_anchor,
             current_items: &self.data.current_items,
         }
     }

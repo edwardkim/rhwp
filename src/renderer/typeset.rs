@@ -1061,6 +1061,49 @@ fn terminal_tac_visible_prefix(para: &Paragraph, owner: usize) -> bool {
             .all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
 }
 
+/// #10179: a visible text line closes the previous source frame while
+/// the terminal TAC row starts from zero on the next page. Both pre-fit and
+/// the actual reset use the same source-owner and physical-origin check.
+fn stored_terminal_tac_reset_prefix(
+    para: &Paragraph,
+    owner: usize,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    current_height: f64,
+    source_base: Option<i32>,
+    column_anchor: f64,
+    dpi: f64,
+) -> bool {
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return false;
+    };
+    let [text, object] = para.line_segs.as_slice() else {
+        return false;
+    };
+    profile.hwp5_stored_pagination_layout()
+        && !profile.session_edited()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && owner == 1
+        && table.common.treat_as_char
+        && table.caption.is_none()
+        && para_has_visible_text(para)
+        && para.line_seg_text_start(1) as usize == para.text.encode_utf16().count()
+        && text.vertical_pos > 0
+        && text.line_height == text.text_height
+        && text.line_height > 0
+        && object.vertical_pos == 0
+        && i64::from(object.line_height)
+            == i64::from(table.common.height)
+                + i64::from(table.outer_margin_top)
+                + i64::from(table.outer_margin_bottom)
+        && !is_synthetic_line_seg(text)
+        && !is_synthetic_line_seg(object)
+        && source_base.is_some_and(|base| {
+            let top = column_anchor + hwpunit_to_px(text.vertical_pos.saturating_sub(base), dpi);
+            (top - current_height).abs() <= dpi / 7200.0
+        })
+}
+
 /// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
 fn hwp5_tac_prefix_has_owned_object_line(para: &Paragraph, table_line: usize) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
@@ -4839,6 +4882,35 @@ impl TypesetEngine {
                 == Some(0);
         let intra_para_reset = ctrl_reset || seg_reset;
         if intra_para_reset && !st.current_items.is_empty() {
+            // #10179: the source may place the visible text at the end of the
+            // old page and its terminal object on the next page. Consume the
+            // authenticated text line before advancing to the object's zero.
+            let stored_visible_prefix = seg_reset
+                && stored_terminal_tac_reset_prefix(
+                    para,
+                    tac_seg_idx,
+                    st.profile,
+                    st.current_height,
+                    st.vpos_page_base.or(st.vpos_lazy_base),
+                    st.vpos_col_anchor,
+                    self.dpi,
+                )
+                && !st.pre_emitted_host_paras.contains(&para_idx)
+                && !st
+                    .current_items
+                    .iter()
+                    .any(|item| item.para_index() == para_idx)
+                && st.current_height + fmt.line_content_height(0..1, 0.0) <= st.available_height();
+            if stored_visible_prefix {
+                st.record_host_text_fragment(para_idx, 0..1, para, fmt, self.dpi);
+                st.append_item(PageItem::PartialParagraph {
+                    para_index: para_idx,
+                    start_line: 0,
+                    end_line: 1,
+                });
+                st.advance_flow_by(fmt.line_advances_sum(0..1));
+                st.mark_pre_emitted_host(para_idx);
+            }
             st.advance_column_or_new_page();
         }
         // 비가시 제어가 소유한 저장 줄의 전진을 첫 표의 적합 판정과 배치에 함께 반영한다.

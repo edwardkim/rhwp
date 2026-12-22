@@ -1,0 +1,132 @@
+{
+  "input_sha256": "2c550edd452021433936b8d56eb7bb513fa20d4fb9cd2bcdc1c7de26bf657e11",
+  "reference_pdf_sha256": "1d97656ea95f2b674eb835072fd7621e14210f83830f014d0e618febe041b3a5",
+  "font_environment_sha256": "f440d747907c0feac4141c61af7d7395af861db20606d7334b57bc7372f3ce96",
+  "font_files": [
+    {
+      "filename": "Gulim.ttf",
+      "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+    },
+    {
+      "filename": "H2GTRE.TTF",
+      "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+    },
+    {
+      "filename": "H2HDRM-variant-2.TTF",
+      "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+    },
+    {
+      "filename": "H2MJSM.TTF",
+      "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+    },
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "HDOTUM.TTF",
+      "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "dotumche.ttf",
+      "sha256": "097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "malgun.ttf",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    {
+      "filename": "malgunbd.ttf",
+      "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+    },
+    {
+      "filename": "wingding.ttf",
+      "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+    },
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "HMKMOLD_MAC.TTF",
+      "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+    },
+    {
+      "filename": "HYWULM.TTF",
+      "sha256": "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0"
+    },
+    {
+      "filename": "NanumGothic.ttf",
+      "sha256": "48a28e97b34fc8e5b157657633670cd1b7de126cfc414da65ce9c3d5bc8be733"
+    },
+    {
+      "filename": "NanumGothicBold.ttf",
+      "sha256": "454eb3f503f377782a99eb84fc4bb7dde22a0f075d41b47427737f2985053bc9"
+    },
+    {
+      "filename": "ENGGT.otf",
+      "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+    },
+    {
+      "filename": "ENGMJ.otf",
+      "sha256": "a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e"
+    },
+    {
+      "filename": "ENSS.otf",
+      "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+    },
+    {
+      "filename": "HGGS.otf",
+      "sha256": "05ea7807959beb7d0cecc7f8e65cad578b3ffd27ae9cde9530f3d5c6c66fcf7e"
+    },
+    {
+      "filename": "HGSMJ.otf",
+      "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+    },
+    {
+      "filename": "HJJGT.otf",
+      "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+    },
+    {
+      "filename": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "filename": "JPMJ.otf",
+      "sha256": "f3d0c041c7f2b3867efb951fd6f59cc37561109e87eb82db11628d0877513917"
+    },
+    {
+      "filename": "TEHDTHG.otf",
+      "sha256": "25b885c9f39788cecb9b604e1d7055babbdcb464ba66d99dda3ba4e2b56da691"
+    },
+    {
+      "filename": "TESEMHG.otf",
+      "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+    },
+    {
+      "filename": "TESMJHG.otf",
+      "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+    },
+    {
+      "filename": "native.ttf",
+      "sha256": "f40f958a1dd2310490030505337433de9244d5d8b30b3ae2bc8592689cdbc2c8"
+    }
+  ],
+  "native_bin_sha256": "ef34db01fbe6660dce8bf676704a2aa19233a433cb55ff7eb245ff097f9f76d7"
+}

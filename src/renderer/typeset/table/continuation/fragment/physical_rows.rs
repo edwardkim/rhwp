@@ -230,6 +230,46 @@ impl TypesetEngine {
             .then_some(hwpunit_to_px(closing, self.dpi))
     }
 
+    /// #10179: the first stored frame can end inside the penultimate
+    /// row even after all of its ordinary cells have been consumed. The
+    /// successor's stored origin must close the remaining physical row band,
+    /// repeated heading and final ordinary row exactly.
+    pub(super) fn stored_repeated_header_penultimate_tail(
+        &self,
+        st: &TypesetState,
+        input: FragmentInput<'_>,
+        row: usize,
+        accepted: f64,
+    ) -> Option<f64> {
+        let table = input.source.table;
+        let last = usize::from(table.row_count).checked_sub(1)?;
+        if row + 1 != last
+            || table.leading_header_rows().contains(&row)
+            || !row_cells_hold_only_text_lines(table, row)
+            || table.cells.iter().any(|cell| {
+                cell.dirty_flag
+                    || cell.paragraphs.iter().any(|para| {
+                        para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty
+                    })
+            })
+            || self.render_normalization.row_frame_reflowed(table, row)
+        {
+            return None;
+        }
+        let measured = &input.source.measured_table.row_heights;
+        let header: f64 = table
+            .leading_header_rows()
+            .iter()
+            .map(|&r| measured[r])
+            .sum();
+        let (closing, _) = self.stored_header_successor_frame_hu(st, input, header)?;
+        let last_declared = self.stored_header_ordinary_row_height_hu(table, last)?;
+        let remainder = closing.checked_sub(last_declared)?;
+        let measured_remainder = crate::renderer::px_to_hwpunit(measured[row] - accepted, self.dpi);
+        (remainder > 0 && (i64::from(remainder) - i64::from(measured_remainder)).abs() <= 4)
+            .then_some(hwpunit_to_px(remainder, self.dpi))
+    }
+
     /// 원본 쪽 프레임으로만 나뉜 일반 행의 마지막 조각 상자.
     ///
     /// 한/글은 쪽을 넘는 행의 칸 높이를 각 쪽 조각 상자의 합으로 저장한다(조달청 설계
