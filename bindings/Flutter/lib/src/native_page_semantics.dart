@@ -251,6 +251,10 @@ class _PageSemanticsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {}
 
+  // Sits above the editor: touches, drags and long presses belong to it.
+  @override
+  bool? hitTest(Offset position) => false;
+
   @override
   bool shouldRepaint(_PageSemanticsPainter oldDelegate) => false;
 
