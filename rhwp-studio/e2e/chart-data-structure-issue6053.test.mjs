@@ -1,3 +1,7 @@
+// 관계형. #10687 차트 종류 편집, 취소와 거부 시의 데이터 보존을 확인한다.
+// 주석 갱신 2026-12-23T19:25:30+09:00. 직전 파일 변경 2026-08-27T17:14:21+09:00 d2d535a74a606c5ebae743001d612d71a948eb12.
+// 2026-12-23 세로 막대 HWP → 가로 막대 한 쪽 전체의 PDFium 96 dpi 실루엣 원점수(2px)
+// Native 99.86%, fresh WASM 99.75%. mydocs/working/assets/issue10687/initial.tsv (col-bar_hwp).
 /**
  * [#6053] 차트 행·열·라벨 구조 편집 UI — 본선 e2e.
  *
@@ -9,6 +13,7 @@
  * 사전 비활성·모달 위 ESC)이라 CLI 로 표현할 수 없다. #4694 가 같은 이유로 UI 계약을
  * 계약에 넣지 않은 것과 같은 판단이다.
  */
+import assert from 'node:assert/strict';
 import { runTest, loadHwpFile, screenshot } from './helpers.mjs';
 
 const BAR = 'chart/세로막대형/묶은세로막대형.hwp';
@@ -120,6 +125,74 @@ async function clickMenuItem(page, label) {
   await pause(page, 300);
 }
 
+const typeSelector = '.chart-data-type select';
+
+async function checkChartConversion(page) {
+  const read = () => page.evaluate(() => window.__wasm.getChartDataByIndex(0));
+  const apply = async () => {
+    await page.click('.dialog-btn-primary');
+    await pause(page, 450);
+    assert.equal(await dialogOpen(page), false);
+  };
+  const shortcut = async (key) => {
+    await page.keyboard.down('Control');
+    await page.keyboard.press(key);
+    await page.keyboard.up('Control');
+    await pause(page, 450);
+  };
+  const original = await read();
+  assert.equal(original.convertibleType, 'column');
+  await openDialog(page);
+  await page.select(typeSelector, 'bar');
+  await page.keyboard.press('Escape');
+  await pause(page);
+  assert.deepEqual(await read(), original);
+
+  // 종류만 바꿔도 쓰기가 필요하다. 다시 연 창에는 취소한 선택이 남지 않는다.
+  await openDialog(page);
+  assert.equal(await page.$eval(typeSelector, (s) => s.value), 'column');
+  await page.select(typeSelector, 'bar');
+  await apply();
+  const bar = await read();
+  assert.equal(bar.convertibleType, 'bar');
+  assert.deepEqual(bar.series, original.series);
+
+  // 값과 종류가 한 번의 실행 취소로 함께 돌아와야 한다.
+  await openDialog(page);
+  await page.select(typeSelector, 'line');
+  await page.$eval('.chart-data-grid td input', (input) => {
+    input.value = '7.25';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await apply();
+  const line = await read();
+  assert.equal(line.convertibleType, 'line');
+  assert.equal(line.series[0].values[0], '7.25');
+  await shortcut('z');
+  assert.deepEqual(await read(), bar);
+  await shortcut('y');
+  assert.deepEqual(await read(), line);
+
+  // 편집창을 열어 둔 사이에 다른 호출이 쓴 값을 덮어쓰지 않는다.
+  await openDialog(page);
+  await page.select(typeSelector, 'column');
+  const changed = await page.evaluate(() => {
+    const wasm = window.__wasm;
+    const series = wasm.getChartDataByIndex(0).series.map(({ values }) => ({ values }));
+    series[0].values[0] = '6.4';
+    return wasm.setChartDataByIndex(0, { series });
+  });
+  assert.equal(changed.ok, true);
+  await page.click('.dialog-btn-primary');
+  await pause(page);
+  assert.equal(await dialogOpen(page), true);
+  const current = await read();
+  assert.equal(current.convertibleType, 'line');
+  assert.equal(current.series[0].values[0], '6.4');
+  await page.keyboard.press('Escape');
+  await pause(page);
+}
+
 runTest('#6053 차트 구조 편집 — 우클릭 행 추가·undo·무흔적·ESC·종류별 사전 판정', async ({ page }) => {
   // ── 1. 본선: 묶은세로막대형에서 행을 넣는다 ──
   const info = await loadHwpFile(page, BAR);
@@ -199,12 +272,15 @@ runTest('#6053 차트 구조 편집 — 우클릭 행 추가·undo·무흔적·E
   await pause(page, 400);
   if (await dialogOpen(page)) throw new Error('두 번째 ESC 에 다이얼로그가 닫히지 않았다');
 
+  await checkChartConversion(page);
+
   // ── 5. 원형 — 계열 추가를 막지 않고 안내한다 (#6037: 파손이 아니라 무효과) ──
   await loadHwpFile(page, PIE);
   await dismissSkinOnboarding(page);
   const pie = await chartShape(page);
   console.log(`원형: plot=${pie.plot} · 계열 ${pie.series}`);
   await openDialog(page);
+  assert.equal(await page.$(typeSelector), null);
   await rightClickCell(page, 0, 0);
   await pause(page, 300);
   const pieMenu = await menuItems(page);

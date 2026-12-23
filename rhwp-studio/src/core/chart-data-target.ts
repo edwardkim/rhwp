@@ -38,12 +38,16 @@ export interface ChartInvalidEntry {
   [key: string]: unknown;
 }
 
+/** #10687 두 표현에서 보존할 수 있는 묶은 세로막대, 묶은 가로막대, 꺾은선. */
+export type ConvertibleChartType = 'column' | 'bar' | 'line';
+
 /** getChartData/getChartDataByIndex 응답. 실패는 `{ ok: false, invalid: [...] }`. */
 export interface ChartDataResult {
   ok: boolean;
   /** 1-based 표시 번호 — CLI `--chart N` 과 같은 값. */
   chart?: number;
   axis?: 'scatter' | 'category';
+  convertibleType?: ConvertibleChartType;
   /**
    * [#6037] 둘러싼 plot 요소의 종류 — `axis` 와 같이 **첫 계열 기준**이다.
    * 표면이 "이 편집이 화면에 나타나는가"를 사전에 판단할 근거다(원형은 첫 계열만 그린다).
@@ -76,6 +80,7 @@ export interface ChartDataResult {
  * 값은 **문자열**이어야 한다(숫자로 보내면 `4.3`→`4.30` 되쓰기로 무편집 왕복이 깨진다).
  */
 export interface ChartEditsInput {
+  targetType?: ConvertibleChartType;
   /**
    * 라벨. `structure` 가 없으면 편집할 때만 싣는다(코어는 분산형에서만 기록).
    * `structure: true` 면 **목표 라벨**이라 행 수가 바뀌면 필수다.
@@ -196,6 +201,7 @@ export function unsafeTextIssue(text: string): 'unsafeText' | null {
 
 /** `buildChartEdits` 의 구조 편집 확장 — 주지 않으면 B1 페이로드 그대로다. */
 export interface ChartEditsOptions {
+  targetType?: ConvertibleChartType;
   /** 목표 행렬로 해석시킨다. `needsStructure` 가 판정한 값을 그대로 넘긴다. */
   structure?: boolean;
   /** 목표 계열명. `null`/`undefined` 인 자리는 `name` 을 싣지 않는다(`c:tx` 부재 자리). */
@@ -280,6 +286,9 @@ export function buildChartEdits(
     edits.labels = [...labels];
   }
   if (structure) edits.structure = true;
+  if (opts?.targetType && data.convertibleType && opts.targetType !== data.convertibleType) {
+    edits.targetType = opts.targetType;
+  }
   return edits;
 }
 
@@ -294,7 +303,9 @@ export function hasAnyEdit(
   values: string[][],
   labels?: string[],
   names?: (string | null)[],
+  targetType?: ConvertibleChartType,
 ): boolean {
+  if (targetType && data.convertibleType && targetType !== data.convertibleType) return true;
   const series = data.series ?? [];
   if (values.length !== series.length) return true;
   for (let i = 0; i < values.length; i++) {
@@ -309,6 +320,21 @@ export function hasAnyEdit(
     }
   }
   return false;
+}
+
+/** 순번은 바뀔 수 있으므로 선택 주소를 다시 찾은 뒤 실제 편집 대상을 대조한다. */
+export function sameChartContents(before: ChartDataResult, current: ChartDataResult): boolean {
+  const series = current.series;
+  if (!before.ok || !current.ok || !before.series || !series) return false;
+  return before.convertibleType === current.convertibleType &&
+    before.plot === current.plot && before.axis === current.axis &&
+    before.labelsShared === current.labelsShared &&
+    before.labelsMultiLevel === current.labelsMultiLevel &&
+    before.hasUpDownBars === current.hasUpDownBars &&
+    sameStrings(before.labels ?? [], current.labels ?? []) &&
+    before.series.length === series.length &&
+    before.series.every((s, i) =>
+      s.name === series[i].name && sameStrings(s.values, series[i].values));
 }
 
 function sameStrings(a: readonly string[], b: readonly string[]): boolean {

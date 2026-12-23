@@ -5,6 +5,17 @@
   gap: 8px;
 }
 
+.chart-data-type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-data-type select {
+  font: inherit;
+  padding: 3px 6px;
+}
+
 .chart-data-grid-wrap {
   max-height: 320px;
   overflow: auto;

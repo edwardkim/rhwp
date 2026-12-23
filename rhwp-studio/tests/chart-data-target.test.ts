@@ -1,3 +1,7 @@
+// 관계형. #10687 차트 종류 편집, 취소와 거부 시의 데이터 보존을 확인한다.
+// 주석 갱신 2026-12-23T19:25:30+09:00. 직전 파일 변경 2026-08-27T17:14:21+09:00 d2d535a74a606c5ebae743001d612d71a948eb12.
+// 2026-12-23 세로 막대 HWP → 가로 막대 한 쪽 전체의 PDFium 96 dpi 실루엣 원점수(2px)
+// Native 99.86%, fresh WASM 99.75%. mydocs/working/assets/issue10687/initial.tsv (col-bar_hwp).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -10,6 +14,7 @@ import {
   labelsStructurallyEditable,
   matchChartRef,
   needsStructure,
+  sameChartContents,
   unsafeTextIssue,
   type ChartDataResult,
   type ChartRefJson,
@@ -355,4 +360,42 @@ test('structure 페이로드의 name — null 자리는 싣지 않는다(c:tx �
 test('hasAnyEdit 는 계열명 변경도 편집으로 센다', () => {
   assert.equal(hasAnyEdit(CATEGORY_DATA, SAME_GRID, undefined, ['계열 1', '']), false);
   assert.equal(hasAnyEdit(CATEGORY_DATA, SAME_GRID, undefined, ['계열 하나', '']), true);
+});
+
+test('#10687 종류만 변경하거나 계열과 함께 수정해도 같은 요청에 담는다', () => {
+  const chart: ChartDataResult = {
+    ok: true,
+    plot: 'bar',
+    convertibleType: 'column',
+    labels: ['A', 'B'],
+    series: [{ name: '계열', values: ['4.30', '2'] }],
+  };
+  const values = [['4.30', '2']];
+  const base = { series: [{ values: ['4.30', '2'] }] };
+  assert.equal(hasAnyEdit(chart, values, undefined, undefined, 'column'), false);
+  assert.equal(hasAnyEdit(chart, values, undefined, undefined, 'bar'), true);
+  assert.deepEqual(buildChartEdits(chart, values, undefined, { targetType: 'column' }), base);
+  assert.deepEqual(buildChartEdits(chart, values, undefined, { targetType: 'bar' }),
+    { ...base, targetType: 'bar' });
+  assert.deepEqual(buildChartEdits(chart, [['7.25', '2']], chart.labels, {
+    targetType: 'line', structure: true, names: ['변경'],
+  }), {
+    structure: true, labels: ['A', 'B'], targetType: 'line',
+    series: [{ name: '변경', values: ['7.25', '2'] }],
+  });
+  const unsupported = { ...chart, convertibleType: undefined };
+  assert.equal(hasAnyEdit(unsupported, values, undefined, undefined, 'line'), false);
+  assert.deepEqual(buildChartEdits(unsupported, values, undefined, { targetType: 'line' }), base);
+});
+
+test('#10687 편집 중 순번만 바뀌면 허용하고 방향·값·범주가 바뀌면 거부한다', () => {
+  const original: ChartDataResult = {
+    ok: true, chart: 1, plot: 'bar', convertibleType: 'column',
+    series: [{ name: '계열', values: ['4.30'] }], labels: ['A'],
+  };
+  assert.equal(sameChartContents(original, { ...original, chart: 2 }), true);
+  assert.equal(sameChartContents(original, { ...original, convertibleType: 'bar' }), false);
+  assert.equal(sameChartContents(original, { ...original, labels: ['B'] }), false);
+  assert.equal(sameChartContents(original, { ...original, series: [{ name: '계열', values: ['4.31'] }] }), false);
+  assert.equal(sameChartContents(original, { ok: false }), false);
 });
