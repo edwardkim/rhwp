@@ -505,6 +505,8 @@ export interface StudioOptions extends EditorOptions {
  * const resp = await fetch('document.hwp');
  * await editor.loadFile(await resp.arrayBuffer());
  * ```
+ *
+ * Studio가 초기화에 실패하면 `code`가 `STUDIO_INIT_FAILED`이고 원인이 `message`에 담긴 오류로 거절합니다.
  */
 export declare function createEditor(
   container: string | HTMLElement,

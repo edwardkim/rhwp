@@ -5,6 +5,7 @@ import {
 } from '../../../npm/editor/password-save-contract.js';
 import type { PasswordProtectedDocumentExport } from '../../../npm/editor/index.js';
 import { StudioCommandError } from '../core/command-error.ts';
+import { StudioInitializationError } from '../core/studio-init.ts';
 import {
   EMBED_PROTOCOL_VERSION,
   EMBED_CAPABILITIES,
@@ -119,7 +120,8 @@ function bindPort(
         ? await error.report : undefined;
       response.error = {
         ...(commandError ? { commandError } : {}),
-        code: commandError?.code ?? documentAgentError?.code ?? 'RPC_ERROR',
+        code: commandError?.code ?? documentAgentError?.code
+          ?? (error instanceof StudioInitializationError ? error.code : 'RPC_ERROR'),
         message: errorText(error),
         ...(typeof documentAgentError?.recovered === 'boolean'
           ? { recovered: documentAgentError.recovered }
