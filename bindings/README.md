@@ -344,6 +344,12 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 화살표가 생긴다. 글상자를 넣은 뒤의 선택은 그 글상자 안이다. `inlineEquation`이 있으면 `insertEquation`의
 `inline:true`로 수식을 커서가 있는 문장 안에 넣는다. 생략하면 전처럼 수식만 든 문단을 만든다.
 
+`textShapeFormatting`이 있으면 `textShape {selection,cellBlock?,cells?}`로 고른 글이나 셀의 글자·문단 모양을
+읽고 `formatTextShape`로 바꾼다. 고른 글의 값이 서로 다르면 `null`로 준다. `paragraph`와 `character`에는 바꿀
+값만 넣으며, 나머지 값은 글마다 지금 모양을 지킨다. `fontFamilies`, `ratios`, `spacings`, `relativeSizes`,
+`charOffsets`는 한글부터 사용자까지 일곱 언어의 배열이고 `null`은 바꾸지 않는다. 길이는 문서에 저장된 단위다.
+커서만 있으면 문단 모양만 바꾸며, 글자 모양은 빈 문단에서만 받는다.
+
 아래 명령은 `action.kind`로 할 일을 고른다. 모두 실행 취소 한 건이며, 달라지는 것이 없으면 문서와 실행
 취소 기록을 그대로 둔다.
 

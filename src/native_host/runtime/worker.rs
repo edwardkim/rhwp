@@ -359,6 +359,26 @@ fn execute(
                 table: session.table_object(target.revision, &position, page)?,
             })
         }
+        C::TextShape {
+            target,
+            selection,
+            cell_block,
+            cells,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let (values, editable) = doc.editor()?.text_shape_for_cells(
+                target.revision,
+                &selection,
+                cell_block,
+                &cells,
+            )?;
+            Ok(O::TextShape {
+                target,
+                values,
+                editable,
+            })
+        }
         C::TableCellAppearance {
             target,
             selection,
@@ -1130,6 +1150,7 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
             &request.command,
             NativeRuntimeCommand::ExportRenderSnapshot { .. }
                 | NativeRuntimeCommand::ParagraphStyles { .. }
+                | NativeRuntimeCommand::TextShape { .. }
                 | NativeRuntimeCommand::TableCellAppearance { .. }
         );
         let mut open_timings = None;
@@ -1193,6 +1214,7 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
             Ok(NativeRuntimeOutput::Accessibility { snapshot, .. }) => {
                 accessibility_retained_bytes(snapshot)
             }
+            Ok(NativeRuntimeOutput::TextShape { values, .. }) => values.retained_bytes(),
             Ok(NativeRuntimeOutput::TableCellAppearance { appearance, .. }) => {
                 appearance.retained_bytes()
             }

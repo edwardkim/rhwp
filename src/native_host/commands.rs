@@ -28,6 +28,8 @@ use crate::model::{
 mod cell_appearance;
 pub(crate) use cell_appearance::property_bytes;
 pub(super) use cell_appearance::with_batch;
+#[path = "text_shape.rs"]
+pub(super) mod text_shape;
 pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
@@ -382,6 +384,19 @@ pub enum NativeEditCommand {
     /// Format selected text in one paragraph or reserve the next input at a
     /// body caret. Font size is in HWPUNIT (100 units per point).
     FormatCharacters(NativeCharacterFormatting),
+    /// Merge the changed values of the character and paragraph dialogs into the
+    /// selected text or cells. At a caret only the paragraph changes.
+    FormatTextShape {
+        selection: NativeTextSelection,
+        #[serde(default)]
+        cell_block: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+        #[serde(default)]
+        paragraph: serde_json::Map<String, serde_json::Value>,
+        #[serde(default)]
+        character: serde_json::Map<String, serde_json::Value>,
+    },
     /// Align the paragraph that owns the selection. A collapsed caret is valid.
     SetParagraphAlignment {
         alignment: NativeParagraphAlignment,
@@ -611,6 +626,20 @@ impl NativeEditor {
                     self.join_previous_cell_paragraph(expected_revision)?
                 }
             }
+            NativeEditCommand::FormatTextShape {
+                selection,
+                cell_block,
+                cells,
+                paragraph,
+                character,
+            } => self.format_text_shape(
+                expected_revision,
+                selection,
+                cell_block,
+                paragraph,
+                character,
+                &cells,
+            )?,
             NativeEditCommand::FormatCharacters(formatting) => {
                 self.format_characters(expected_revision, formatting)?
             }

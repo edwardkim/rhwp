@@ -240,6 +240,14 @@ pub enum NativeRuntimeCommand {
         position: NativeTextPosition,
         page: u32,
     },
+    TextShape {
+        target: NativeRuntimeTarget,
+        selection: NativeTextSelection,
+        #[serde(default)]
+        cell_block: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+    },
     TableCellAppearance {
         target: NativeRuntimeTarget,
         selection: NativeTextSelection,
@@ -627,7 +635,10 @@ impl NativeRuntimeCommand {
                         })
                     })
             }
-            Self::TableCellAppearance {
+            Self::TextShape {
+                selection, cells, ..
+            }
+            | Self::TableCellAppearance {
                 selection, cells, ..
             } => selection_bytes(selection).and_then(|n| {
                 n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
@@ -646,6 +657,22 @@ impl NativeRuntimeCommand {
                     n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
                 })
                 .and_then(|n| n.checked_add(super::commands::property_bytes(properties))),
+            Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::FormatTextShape {
+                        selection,
+                        cells,
+                        paragraph,
+                        character,
+                        ..
+                    },
+                ..
+            } => selection_bytes(selection)
+                .and_then(|n| {
+                    n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
+                })
+                .and_then(|n| n.checked_add(super::commands::property_bytes(paragraph)))
+                .and_then(|n| n.checked_add(super::commands::property_bytes(character))),
             Self::InsertPicture { bytes, .. } => {
                 if bytes.len() > MAX_PICTURE_BYTES {
                     return Err(NativeRuntimeError::InvalidArgument);
@@ -933,6 +960,11 @@ pub enum NativeRuntimeOutput {
         object: Option<NativeEditableObject>,
         picture_address: Option<NativePictureObjectAddress>,
     },
+    TextShape {
+        target: NativeRuntimeTarget,
+        values: super::commands::text_shape::NativeTextShape,
+        editable: bool,
+    },
     TableCellAppearance {
         target: NativeRuntimeTarget,
         appearance: super::commands::NativeTableCellAppearance,
@@ -1061,6 +1093,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::PageSetup { .. } => "PageSetup",
             Self::DocumentQuery { .. } => "DocumentQuery",
             Self::TableObject { .. } => "TableObject",
+            Self::TextShape { .. } => "TextShape",
             Self::TableCellAppearance { .. } => "TableCellAppearance",
             Self::TableCellSelection { .. } => "TableCellSelection",
             Self::EditableObject { .. } => "EditableObject",
