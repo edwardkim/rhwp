@@ -1,0 +1,82 @@
+[
+  {
+    "document": "kps-ai.hwp",
+    "pages": 77,
+    "paragraphs": 841,
+    "visible": [
+      0
+    ],
+    "narrowMs": 8.699999988079071,
+    "painted": 36,
+    "queries": [
+      {
+        "from": 0,
+        "to": 34,
+        "ms": 4.9000000059604645,
+        "rects": 33
+      }
+    ],
+    "fullRectMs": 199.79999999701977,
+    "fullTextRects": 951
+  },
+  {
+    "document": "80168_regulatory_analysis.hwp",
+    "pages": 157,
+    "paragraphs": 1419,
+    "visible": [
+      0
+    ],
+    "narrowMs": 4.5999999940395355,
+    "painted": 13,
+    "queries": [
+      {
+        "from": 0,
+        "to": 15,
+        "ms": 3.2000000029802322,
+        "rects": 14
+      }
+    ],
+    "fullRectMs": 563.8999999910593,
+    "fullTextRects": 1785
+  },
+  {
+    "document": "hwp3-sample11-hwp5.hwp",
+    "pages": 151,
+    "paragraphs": 5633,
+    "visible": [
+      0
+    ],
+    "narrowMs": 8.300000011920929,
+    "painted": 106,
+    "queries": [
+      {
+        "from": 0,
+        "to": 107,
+        "ms": 5.799999997019768,
+        "rects": 107
+      }
+    ],
+    "fullRectMs": 392.20000000298023,
+    "fullTextRects": 5835
+  },
+  {
+    "document": "정책연구용역사업 중간진도보고서(살아있는 간장 기증자의 의학적 선별기준 연구).hwp",
+    "pages": 215,
+    "paragraphs": 2567,
+    "visible": [
+      0
+    ],
+    "narrowMs": 6.0999999940395355,
+    "painted": 63,
+    "queries": [
+      {
+        "from": 0,
+        "to": 59,
+        "ms": 4.299999997019768,
+        "rects": 64
+      }
+    ],
+    "fullRectMs": 655.5999999940395,
+    "fullTextRects": 5166
+  }
+]

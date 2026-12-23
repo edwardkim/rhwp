@@ -1,0 +1,104 @@
+{
+  "base": "8bdfc50544ec5075b29e0affcd67a0e0a1e5e755",
+  "candidate": "7f025f164b",
+  "unit": {
+    "passed": 3047,
+    "skipped": 2,
+    "failed": 0
+  },
+  "typescript": 0,
+  "manifest": 0,
+  "build": 0,
+  "e2e": [
+    {
+      "test": "e2e-body-char-format-batch-issue10604",
+      "exit": 0,
+      "pass": 15,
+      "fail": 0,
+      "error": []
+    },
+    {
+      "test": "e2e-control-only-table-selection-issue9866",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "error": []
+    },
+    {
+      "test": "e2e-issue-4272-nested-cell-text-selection",
+      "exit": 1,
+      "pass": 0,
+      "fail": 0,
+      "error": [
+        "테스트 오류: ENOENT: no such file or directory, open '/Users/tsjang/rhwp/output/4272/nested-cell-text-selection.png'"
+      ]
+    },
+    {
+      "test": "e2e-issue-4272-retry",
+      "exit": 1,
+      "pass": 0,
+      "fail": 0,
+      "error": [
+        "테스트 오류: 내부 클립보드 생성"
+      ]
+    },
+    {
+      "test": "e2e-long-selection-visible-pages",
+      "exit": 0,
+      "pass": 49,
+      "fail": 0,
+      "error": []
+    },
+    {
+      "test": "e2e-select-all-cmd-a",
+      "exit": 1,
+      "pass": 62,
+      "fail": 1,
+      "error": [
+        "  FAIL: e: 포커스가 버튼에 있음을 확인 (실제 TEXTAREA)"
+      ]
+    },
+    {
+      "test": "e2e-selection-layout-issue8103",
+      "exit": 0,
+      "pass": 278,
+      "fail": 0,
+      "error": []
+    },
+    {
+      "test": "e2e-table-delete-row-selection",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "error": []
+    },
+    {
+      "test": "base-e2e-issue-4272-nested-cell-text-selection",
+      "exit": 1,
+      "pass": 0,
+      "fail": 0,
+      "error": [
+        "테스트 오류: ENOENT: no such file or directory, open '/Users/tsjang/rhwp/output/4272/nested-cell-text-selection.png'"
+      ]
+    },
+    {
+      "test": "base-e2e-issue-4272-retry",
+      "exit": 1,
+      "pass": 0,
+      "fail": 0,
+      "error": [
+        "테스트 오류: 내부 클립보드 생성"
+      ]
+    },
+    {
+      "test": "base-e2e-select-all-cmd-a",
+      "exit": 1,
+      "pass": 62,
+      "fail": 1,
+      "error": [
+        "  FAIL: e: 포커스가 버튼에 있음을 확인 (실제 TEXTAREA)"
+      ]
+    }
+  ],
+  "wasm_source": "prior merged #10679 product source; frontend-only change"
+}
