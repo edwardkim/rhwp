@@ -48,7 +48,7 @@ import {
   type GridModel,
 } from '@/core/chart-grid-model';
 
-import { t } from '../i18n/index.ts';
+import { t, getLocale } from '../i18n/index.ts';
 const emptyCellNote = () =>
   t('ui.chart.data.dialog.x0b357c3c0');
 const absentCellNote = () => t('ui.chart.data.dialog.xca83600c4');
@@ -77,6 +77,7 @@ function sameChartAddress(a: ChartRefJson, b: ChartRefJson): boolean {
 }
 
 export class ChartDataDialog extends ModalDialog {
+  readonly locale = getLocale();
   private wasm: WasmBridge;
   private eventBus: EventBus;
   private services?: CommandServices;

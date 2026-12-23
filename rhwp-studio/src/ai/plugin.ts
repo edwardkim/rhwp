@@ -38,7 +38,7 @@ export const createAiAssistantPlugin = (capturePage: CapturePage): StudioPlugin 
 
     host.ui.registerSidePanel({
       id: AI_PANEL_ID,
-      title: t('ai.panel.title'),
+      get title() { return t('ai.panel.title'); },
       defaultWidth: 380,
       mount: (container) => panel.mount(container),
       unmount: () => panel.dispose(),
@@ -47,12 +47,12 @@ export const createAiAssistantPlugin = (capturePage: CapturePage): StudioPlugin 
 
     host.automation.registerCommand({
       id: AI_TOGGLE_COMMAND,
-      label: t('ai.command.togglePanel'),
+      get label() { return t('ai.command.togglePanel'); },
       execute: () => { host.ui.toggleSidePanel(AI_PANEL_ID); },
     });
     host.automation.registerCommand({
       id: AI_SETTINGS_COMMAND,
-      label: t('ai.command.settings'),
+      get label() { return t('ai.command.settings'); },
       opensDialog: true,
       execute: () => panel.openSettings(),
     });

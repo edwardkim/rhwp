@@ -10,6 +10,7 @@
 import type { CommandDispatcher } from '@/command/dispatcher';
 import type { CommandRegistry } from '@/command/registry';
 import type { CommandResult, EditorContext } from '@/command/types';
+import { bindLocaleText } from '../i18n/index.ts';
 import { formatShortcutLabel } from '@/engine/navigation-keymap';
 import {
   findMenuBody,
@@ -137,13 +138,15 @@ export class AutomationHost implements StudioAutomation {
 
     // 같은 커맨드를 두 번 심으면 항목이 겹친다. 먼저 걷어내고 새로 심는다.
     removeMenuItemEl(body, spec.commandId);
-    insertMenuItem(
+    const item = insertMenuItem(
       body,
       spec.commandId,
       def.label,
       def.shortcutLabel ? formatShortcutLabel(def.shortcutLabel) : undefined,
       spec.position,
     );
+    const label = item.querySelector<HTMLElement>('.md-label');
+    if (label) bindLocaleText(label, () => def.label);
     this.ownedMenuItems.add(spec.commandId);
   }
 

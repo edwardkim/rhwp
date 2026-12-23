@@ -25,7 +25,7 @@ import {
   type PicturePropsPatch,
 } from './picture-props-apply-model';
 
-import { t as i18nText } from '../i18n/index.ts';
+import { t as i18nText, getLocale } from '../i18n/index.ts';
 /** HWPUNIT ↔ mm 변환 상수 (1 inch = 25.4 mm = 7200 HWPUNIT) */
 const HWP_PER_MM = 7200 / 25.4; // ≈ 283.46
 
@@ -81,6 +81,7 @@ const LINE_TAB_IDS: PictureTabId[] = ['basic', 'margin', 'line', 'shadow'];
 export const MAX_OBJECT_DESCRIPTION_LEN = 4000;
 
 export class PicturePropsDialog {
+  readonly locale = getLocale();
   private overlay!: HTMLDivElement;
   private dialog!: HTMLDivElement;
   private built = false;

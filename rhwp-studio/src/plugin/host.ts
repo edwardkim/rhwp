@@ -332,7 +332,7 @@ class PluginHostFacade implements PluginHost {
     return {
       registerSidePanel: (spec) => {
         if (!panels) throw pluginError('UI_UNAVAILABLE', '이 구성에는 패널 자리가 없습니다');
-        const off = panels.register({ ...spec, id: scoped(spec.id) });
+        const off = panels.register({ ...spec, id: scoped(spec.id), get title() { return spec.title; } });
         ledger.uiUnsubs.push(off);
         return off;
       },

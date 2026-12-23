@@ -18,5 +18,6 @@ export function installDocumentTitle(
   };
   bridge.onFileNameChanged = update;
   appModes.addEventListener('change', update);
+  document.addEventListener('rhwp-locale-changed', update);
   update();
 }

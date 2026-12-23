@@ -4,7 +4,7 @@ import type { CompareSessionStore } from '@/compare/session';
 import type { CompareSession, DiffAnchor, DiffItem } from '@/compare/types';
 import { WasmBridge } from '@/core/wasm-bridge';
 
-import { t } from '../i18n/index.ts';
+import { t, bindLocaleText } from '../i18n/index.ts';
 type CompareSourceDocument = {
   bytes: Uint8Array;
   fileName: string;
@@ -36,6 +36,10 @@ export class CompareResultWindow {
   private leftSource: CompareSourceDocument | null = null;
   private rightSource: CompareSourceDocument | null = null;
   private loadingToken = 0;
+  private readonly onLocaleChange = () => {
+    const item = this.session?.diffItems[this.session.currentDiffIndex];
+    if (item) this.renderInspectorText(item);
+  };
 
   isOpen(): boolean {
     return this._open;
@@ -57,15 +61,17 @@ export class CompareResultWindow {
       this._open = true;
       this.build();
       document.body.appendChild(this.wrap);
+      document.addEventListener('rhwp-locale-changed', this.onLocaleChange);
     }
-    this.titleEl.textContent = t('dialog.compareResult.titleEl.text', { p1: session.left.name, p2: session.right.name });
-    this.leftTitleEl.textContent = t('dialog.compareResult.leftTitleEl.text', { p1: session.left.name });
-    this.rightTitleEl.textContent = t('dialog.compareResult.rightTitleEl.text', { p1: session.right.name });
+    bindLocaleText(this.titleEl, () => t('dialog.compareResult.titleEl.text', { p1: session.left.name, p2: session.right.name }));
+    bindLocaleText(this.leftTitleEl, () => t('dialog.compareResult.leftTitleEl.text', { p1: session.left.name }));
+    bindLocaleText(this.rightTitleEl, () => t('dialog.compareResult.rightTitleEl.text', { p1: session.right.name }));
     void this.focusDiff(initialIndex);
   }
 
   hide(): void {
     this._open = false;
+    document.removeEventListener('rhwp-locale-changed', this.onLocaleChange);
     this.wrap?.remove();
     try {
       this.leftWasm?.releaseDocument();
@@ -88,13 +94,17 @@ export class CompareResultWindow {
     const item = this.session.diffItems[index];
     if (!item) return;
     await this.ensureCompareDocumentsLoaded();
+    this.renderInspectorText(item);
+    this.renderRealDocumentPreview(item);
+  }
+
+  private renderInspectorText(item: DiffItem): void {
     const locCombined = formatDiffLocationCombined(item);
     this.metaEl.textContent = locCombined
       ? `[${item.kind}] ${formatDiffTitle(item.title)}\n${locCombined}`
       : `[${item.kind}] ${formatDiffTitle(item.title)}`;
     this.leftPane.innerHTML = this.highlightPreview(item, 'left');
     this.rightPane.innerHTML = this.highlightPreview(item, 'right');
-    this.renderRealDocumentPreview(item);
   }
 
   private build(): void {
@@ -104,7 +114,7 @@ export class CompareResultWindow {
     const head = document.createElement('div');
     head.className = 'compare-inspector-head';
     this.titleEl = document.createElement('span');
-    this.titleEl.textContent = t('dialog.compareResult.titleEl.text.x625781');
+    bindLocaleText(this.titleEl, () => t('dialog.compareResult.titleEl.text.x625781'));
     const close = document.createElement('button');
     close.className = 'dialog-close';
     close.textContent = '\u00D7';
@@ -122,10 +132,10 @@ export class CompareResultWindow {
     const leftWrap = document.createElement('div');
     leftWrap.className = 'compare-inspector-pane';
     this.leftTitleEl = document.createElement('h4');
-    this.leftTitleEl.textContent = t('dialog.compareResult.leftTitleEl.text.xc4474f');
+    bindLocaleText(this.leftTitleEl, () => t('dialog.compareResult.leftTitleEl.text.xc4474f'));
     this.leftStatusEl = document.createElement('div');
     this.leftStatusEl.className = 'compare-inspector-page-status';
-    this.leftStatusEl.textContent = t('dialog.compareResult.leftStatusEl.text');
+    bindLocaleText(this.leftStatusEl, () => t('dialog.compareResult.leftStatusEl.text'));
     this.leftCanvasWrap = document.createElement('div');
     this.leftCanvasWrap.className = 'compare-inspector-canvas-wrap';
     this.leftCanvas = document.createElement('canvas');
@@ -140,10 +150,10 @@ export class CompareResultWindow {
     const rightWrap = document.createElement('div');
     rightWrap.className = 'compare-inspector-pane';
     this.rightTitleEl = document.createElement('h4');
-    this.rightTitleEl.textContent = t('dialog.compareResult.rightTitleEl.text.xa8d18e');
+    bindLocaleText(this.rightTitleEl, () => t('dialog.compareResult.rightTitleEl.text.xa8d18e'));
     this.rightStatusEl = document.createElement('div');
     this.rightStatusEl.className = 'compare-inspector-page-status';
-    this.rightStatusEl.textContent = t('dialog.compareResult.rightStatusEl.text');
+    bindLocaleText(this.rightStatusEl, () => t('dialog.compareResult.rightStatusEl.text'));
     this.rightCanvasWrap = document.createElement('div');
     this.rightCanvasWrap.className = 'compare-inspector-canvas-wrap';
     this.rightCanvas = document.createElement('canvas');
@@ -160,7 +170,7 @@ export class CompareResultWindow {
     nav.className = 'compare-inspector-nav';
     const prev = document.createElement('button');
     prev.className = 'dialog-btn';
-    prev.textContent = t('dialog.compareResult.prev.text');
+    bindLocaleText(prev, () => t('dialog.compareResult.prev.text'));
     prev.addEventListener('click', () => {
       const item = this.store?.prevDiff();
       if (!item || !this.session) return;
@@ -168,7 +178,7 @@ export class CompareResultWindow {
     });
     const next = document.createElement('button');
     next.className = 'dialog-btn';
-    next.textContent = t('dialog.compareResult.next.text');
+    bindLocaleText(next, () => t('dialog.compareResult.next.text'));
     next.addEventListener('click', () => {
       const item = this.store?.nextDiff();
       if (!item || !this.session) return;
@@ -373,8 +383,8 @@ export class CompareResultWindow {
   private async ensureCompareDocumentsLoaded(): Promise<void> {
     if (!this.leftSource || !this.rightSource) return;
     const token = ++this.loadingToken;
-    this.leftStatusEl.textContent = t('dialog.compareResult.leftStatusEl.text.xe80e5a');
-    this.rightStatusEl.textContent = t('dialog.compareResult.rightStatusEl.text.x1fb3cd');
+    bindLocaleText(this.leftStatusEl, () => t('dialog.compareResult.leftStatusEl.text.xe80e5a'));
+    bindLocaleText(this.rightStatusEl, () => t('dialog.compareResult.rightStatusEl.text.x1fb3cd'));
     try {
       const leftKey = `${this.leftSource.fileName}:${this.leftSource.bytes.byteLength}`;
       const rightKey = `${this.rightSource.fileName}:${this.rightSource.bytes.byteLength}`;
@@ -409,12 +419,12 @@ export class CompareResultWindow {
         /* noop */
       }
       if (this.loadingToken !== token) return;
-      this.leftStatusEl.textContent = t('dialog.compareResult.leftStatusEl.text.x6941e3');
-      this.rightStatusEl.textContent = t('dialog.compareResult.rightStatusEl.text.xf6ad95');
+      bindLocaleText(this.leftStatusEl, () => t('dialog.compareResult.leftStatusEl.text.x6941e3'));
+      bindLocaleText(this.rightStatusEl, () => t('dialog.compareResult.rightStatusEl.text.xf6ad95'));
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      this.leftStatusEl.textContent = t('dialog.compareResult.leftStatusEl.text.x822528', { p1: msg });
-      this.rightStatusEl.textContent = t('dialog.compareResult.rightStatusEl.text.x822528', { p1: msg });
+      bindLocaleText(this.leftStatusEl, () => t('dialog.compareResult.leftStatusEl.text.x822528', { p1: msg }));
+      bindLocaleText(this.rightStatusEl, () => t('dialog.compareResult.rightStatusEl.text.x822528', { p1: msg }));
     }
   }
 
@@ -464,7 +474,7 @@ export class CompareResultWindow {
     item: DiffItem,
   ): void {
     if (!wasm) {
-      statusEl.textContent = t('dialog.compareResult.statusEl.text');
+      bindLocaleText(statusEl, () => t('dialog.compareResult.statusEl.text'));
       marker.style.display = 'none';
       return;
     }
@@ -508,11 +518,11 @@ export class CompareResultWindow {
           } else {
             marker.style.display = 'none';
           }
-          statusEl.textContent = t('dialog.compareResult.statusEl.text.x124792', { p1: locShort ? `${locShort} · ` : '', p2: pageLine, p3: contextNote });
+          bindLocaleText(statusEl, () => t('dialog.compareResult.statusEl.text.x124792', { p1: locShort ? `${locShort} · ` : '', p2: pageLine, p3: contextNote }));
           wrap.scrollTop = Math.max(0, marker.offsetTop - Math.floor(wrap.clientHeight * 0.15));
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
-          statusEl.textContent = t('dialog.compareResult.statusEl.text.x85cf7a', { p1: msg });
+          bindLocaleText(statusEl, () => t('dialog.compareResult.statusEl.text.x85cf7a', { p1: msg }));
           marker.style.display = 'none';
         }
       };
@@ -521,7 +531,7 @@ export class CompareResultWindow {
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      statusEl.textContent = t('dialog.compareResult.statusEl.text.x85cf7a', { p1: msg });
+      bindLocaleText(statusEl, () => t('dialog.compareResult.statusEl.text.x85cf7a', { p1: msg }));
       marker.style.display = 'none';
     }
   }

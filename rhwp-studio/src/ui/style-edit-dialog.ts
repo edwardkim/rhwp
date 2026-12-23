@@ -78,7 +78,7 @@ export class StyleEditDialog extends ModalDialog {
   ) {
     super(mode === 'add' ? t('dialog.styleEdit.title') : t('dialog.styleEdit.title.x136817'), 480);
     this.addMode = mode === 'add';
-    this.styleInfo = styleInfo ?? { id: -1, name: '새 스타일', englishName: '', type: 0, nextStyleId: 0 };
+    this.styleInfo = styleInfo ?? { id: -1, name: t('dialog.styleEdit.defaultName'), englishName: '', type: 0, nextStyleId: 0 };
     this.baseInfo = baseInfo ?? {};
   }
 

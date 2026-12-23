@@ -1027,10 +1027,10 @@ export class InputHandler {
   ): { ok: boolean; error?: string } {
     const pagePoint = this.pagePointFromClientPoint(clientX, clientY);
     if (!pagePoint) {
-      return { ok: false, error: '그림을 넣을 문단을 찾지 못했습니다.' };
+      return { ok: false, error: t('ui.image.noParagraph') };
     }
     if (naturalWidth <= 0 || naturalHeight <= 0) {
-      return { ok: false, error: '이미지 크기를 확인할 수 없습니다.' };
+      return { ok: false, error: t('ui.image.noSize') };
     }
 
     let hit: DocumentPosition | null = null;
@@ -1040,7 +1040,7 @@ export class InputHandler {
       hit = null;
     }
     if (!hit) {
-      return { ok: false, error: '그림을 넣을 문단을 찾지 못했습니다.' };
+      return { ok: false, error: t('ui.image.noParagraph') };
     }
 
     const sec = hit.sectionIndex;
@@ -5634,7 +5634,7 @@ export class InputHandler {
       return false;
     }
 
-    void showConfirm('지우기', '[누름틀]을 지울까요?')
+    void showConfirm(t('ui.field.deleteTitle'), t('ui.field.deleteConfirm'))
       .then((ok) => {
         if (ok) this.removeCurrentField(pos);
         this.focusTextarea();

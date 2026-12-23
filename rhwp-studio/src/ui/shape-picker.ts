@@ -34,7 +34,7 @@ const GROUPS: ShapeGroup[] = [
     get title() { return t('dialog.shapePicker.tooltip.x7e90bf'); },
     columns: 3,
     items: [
-      { type: 'connector-straight',       label: t('dialog.shapePicker.label'),         icon: '─' },
+      { type: 'connector-straight',       get label() { return t('dialog.shapePicker.label'); },         icon: '─' },
       { type: 'connector-straight-arrow', get label() { return t('dialog.shapePicker.label.xf3879e'); }, icon: '→' },
       { type: 'connector-stroke',         get label() { return t('dialog.shapePicker.label.x9d1e71'); },         icon: '⌐' },
       { type: 'connector-stroke-arrow',   get label() { return t('dialog.shapePicker.label.x558836'); }, icon: '⮎' },

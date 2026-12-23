@@ -37,7 +37,7 @@ export const HTML_EXPORT_DETAILS: Record<
   { extension: string; mimeType: string; label: string }
 > = {
   html: { extension: 'html', mimeType: 'text/html;charset=utf-8', label: 'HTML' },
-  doc: { extension: 'doc', mimeType: 'application/msword', label: uiText('ui.export.html.x4dfbb0acf') },
+  doc: { extension: 'doc', mimeType: 'application/msword', get label() { return uiText('ui.export.html.x4dfbb0acf'); } },
 };
 
 /**
@@ -109,7 +109,7 @@ ${innerHtml}
 
 /** "문서.hwp" → "문서". 이름이 비면 기본값을 쓴다. */
 export function htmlExportBaseName(fileName: string | undefined): string {
-  const name = (fileName ?? '').trim() || '문서';
+  const name = (fileName ?? '').trim() || uiText('ui.document.defaultBaseName');
   return name.replace(/\.(hwpx?|hml|html?|doc)$/i, '');
 }
 

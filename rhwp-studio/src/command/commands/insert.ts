@@ -27,7 +27,7 @@ import { SetObjectPropsCommand, SetZOrderCommand, type RefreshPolicy } from '@/e
 import { getObjectProps, setObjectProps, type ObjectPropsRef } from '@/engine/object-props';
 import { detectPlatformKind } from '@/engine/navigation-keymap';
 
-import { t } from '../../i18n/index.ts';
+import { t, getLocale } from '../../i18n/index.ts';
 /** 스텁 커맨드 생성 헬퍼 */
 function stub(id: string, labelKey: string, icon?: string, shortcut?: string): CommandDef {
   return {
@@ -155,7 +155,7 @@ export const insertCommands: CommandDef[] = [
               }
               resolve();
             };
-            img.onerror = () => reject(new Error('브라우저가 이 이미지 파일을 읽지 못했습니다.'));
+            img.onerror = () => reject(new Error(t('ui.image.unreadable')));
             img.src = objectUrl;
           });
           ih.enterImagePlacementMode(data, ext, img.naturalWidth, img.naturalHeight, file.name);
@@ -217,7 +217,9 @@ export const insertCommands: CommandDef[] = [
         },
       });
       if (!result) return;
-      equationEditorDialog ??= new EquationEditorDialog(services.wasm, services.eventBus, services);
+      if (!equationEditorDialog || equationEditorDialog.locale !== getLocale()) {
+        equationEditorDialog = new EquationEditorDialog(services.wasm, services.eventBus, services);
+      }
       equationEditorDialog.open(pos.sectionIndex, result.paraIdx, result.controlIdx);
     },
   },
@@ -420,13 +422,13 @@ export const insertCommands: CommandDef[] = [
       const ref = ih.getSelectedPictureRef();
       if (!ref) return;
       if (ref.type === 'equation') {
-        if (!equationPropsDialog) {
+        if (!equationPropsDialog || equationPropsDialog.locale !== getLocale()) {
           equationPropsDialog = new EquationPropertiesDialog(services.wasm, services.eventBus, services);
         }
         equationPropsDialog.open(ref.sec, ref.ppi, ref.ci, ref.cellIdx, ref.cellParaIdx, ref.noteRef);
         return;
       }
-      if (!picturePropsDialog) {
+      if (!picturePropsDialog || picturePropsDialog.locale !== getLocale()) {
         picturePropsDialog = new PicturePropsDialog(services.wasm, services.eventBus, services);
       }
       // [Task #825] 머리말/꼬리말 그림은 ref.headerFooter 동반 — dialog 에 전달.
@@ -477,7 +479,7 @@ export const insertCommands: CommandDef[] = [
         return;
       }
       if (!matched) return;
-      if (!chartDataDialog) {
+      if (!chartDataDialog || chartDataDialog.locale !== getLocale()) {
         chartDataDialog = new ChartDataDialog(services.wasm, services.eventBus, services);
       }
       // 닫힘 후 편집기 포커스 복구 — 없으면 이어지는 Ctrl+Z 가 문서에 닿지 않는다
@@ -511,7 +513,7 @@ export const insertCommands: CommandDef[] = [
         ih.selectPictureObject(oleRef.sec, promoted.paraIdx, promoted.controlIdx, 'equation');
         ref = { ...oleRef, ppi: promoted.paraIdx, ci: promoted.controlIdx, type: 'equation' };
       }
-      if (!equationEditorDialog) {
+      if (!equationEditorDialog || equationEditorDialog.locale !== getLocale()) {
         equationEditorDialog = new EquationEditorDialog(services.wasm, services.eventBus, services);
       }
       equationEditorDialog.open(ref.sec, ref.ppi, ref.ci, ref.cellIdx, ref.cellParaIdx, ref.noteRef);

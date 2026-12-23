@@ -154,5 +154,6 @@ export const memoCommand: CommandDef = {
 export const memoInsertCommand: CommandDef = {
   ...memoCommand,
   id: 'insert:memo-here',
+  get label() { return memoCommand.label; },
   execute: services => memoCommand.execute(services, { compose: 'insert' }),
 };
