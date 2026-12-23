@@ -187,3 +187,39 @@ fn missing_bullet_glyph_advances_by_the_supplier_width() {
         close(gap, 1400.0 * HU, "14pt 글머리 전진");
     }
 }
+
+#[test]
+fn merged_row_double_border_remains_continuous_across_the_table() {
+    fn find_table(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::Table(t) if t.row_count == 5 && t.col_count == 4) {
+            return Some(node);
+        }
+        node.children.iter().find_map(find_table)
+    }
+
+    let tree = load().build_page_render_tree(3).expect("4쪽 렌더 트리");
+    let table = find_table(&tree.root).expect("5행 4열 표");
+    let merged = table.children.iter().find(|child| {
+        matches!(&child.node_type, RenderNodeType::TableCell(c) if c.row == 1 && c.col == 0 && c.col_span == 3)
+    }).expect("둘째 행의 가로 병합 셀");
+    let boundary = merged.bbox.y + merged.bbox.height;
+    let mut above = Vec::new();
+    let mut below = Vec::new();
+    for child in &table.children {
+        if let RenderNodeType::Line(line) = &child.node_type {
+            if (line.y1 - line.y2).abs() <= 0.01 && (line.y1 - boundary).abs() < 1.0 {
+                let segments = if line.y1 < boundary { &mut above } else { &mut below };
+                segments.push((line.x1.min(line.x2), line.x1.max(line.x2)));
+            }
+        }
+    }
+    for (name, mut segments) in [("위 이중선", above), ("아래 이중선", below)] {
+        segments.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut covered = table.bbox.x;
+        for (start, end) in segments {
+            assert!(start <= covered + 0.5, "{name}의 단절: {covered:.2}~{start:.2}");
+            covered = covered.max(end);
+        }
+        assert!(covered >= table.bbox.x + table.bbox.width - 0.5, "{name}이 표 끝까지 이어져야 한다");
+    }
+}
