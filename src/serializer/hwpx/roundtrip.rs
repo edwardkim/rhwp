@@ -600,7 +600,9 @@ fn is_cross_format_incomparable(d: &IrDifference) -> bool {
     match d {
         // HWPX verbatim parameters 소실 — 대상 포맷에 자리가 없다.
         IrDifference::FieldContent { detail, .. } => {
-            detail.contains("parameters:") && detail.contains("actual=None")
+            // metaTag 도 HWP5 에 자리가 없다(한글 2024 의 HWP 저장에서도 사라진다).
+            (detail.contains("parameters:") || detail.starts_with("metaTag:"))
+                && detail.contains("actual=None")
         }
         // 원본이 값을 안 가진 imgDim 만 — 다른 크기 필드가 섞여 있으면 남긴다.
         IrDifference::PictureSize { detail, .. } => {
@@ -1555,6 +1557,34 @@ fn diff_paragraph_char_shapes(
         });
     }
 
+    // 필드가 감싸는 글자 범위와 앞 문단 필드를 닫는 표지 — 컨트롤이 남아 있어도 끝 표지의
+    // 순서가 바뀌면 값이 필드 밖으로 나간다.
+    let field_scope = |para: &crate::model::paragraph::Paragraph| {
+        let mut ranges: Vec<_> = para
+            .field_ranges
+            .iter()
+            .map(|fr| (fr.start_char_idx, fr.end_char_idx))
+            .collect();
+        ranges.sort_unstable();
+        let mut ends: Vec<_> = para
+            .orphan_field_ends
+            .iter()
+            .filter(|end| end.begin_id_ref != 0)
+            .map(|end| end.char_idx)
+            .collect();
+        ends.sort_unstable();
+        (ranges, ends)
+    };
+    let (scope_a, scope_b) = (field_scope(pa), field_scope(pb));
+    if scope_a != scope_b {
+        diff.push(IrDifference::FieldContent {
+            section,
+            paragraph,
+            path: path.to_string(),
+            detail: format!("fieldScope: expected={scope_a:?} actual={scope_b:?}"),
+        });
+    }
+
     // 인라인 슬롯 컨트롤 타입 시퀀스 비교 (#1379) — subList 컨트롤 소실 검출.
     // Bookmark 등 위치 정보가 없는 비슬롯 컨트롤은 제외 (serializer 가 문단 선두로
     // 재배치하므로 순서 비교가 성립하지 않음).
@@ -1757,6 +1787,17 @@ fn diff_paragraph_char_shapes(
                         detail: format!(
                             "parameters: expected={:?} actual={:?}",
                             fa.raw_parameters_xml, fb.raw_parameters_xml
+                        ),
+                    });
+                }
+                if fa.meta_tag != fb.meta_tag {
+                    diff.push(IrDifference::FieldContent {
+                        section,
+                        paragraph,
+                        path: format!("{path}/ctrl[{ci}]field"),
+                        detail: format!(
+                            "metaTag: expected={:?} actual={:?}",
+                            fa.meta_tag, fb.meta_tag
                         ),
                     });
                 }

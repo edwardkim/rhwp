@@ -820,6 +820,11 @@ pub struct Field {
     /// 로 재조립하며, 둘 다 없으면 기존처럼 `command` 하나만 담은 최소
     /// `<hp:parameters cnt="1">` 를 합성한다.
     pub parameters: ParameterList,
+    /// HWPX `<hp:fieldBegin>` 자식 `<hp:metaTag>` 의 글(예: `{"name":"#본문"}`).
+    ///
+    /// HWP5 에는 자리가 없다. 한글 2024 도 HWP 로 저장하면 이 값을 버린다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta_tag: Option<String>,
     /// rhwp가 링크 색/밑줄을 적용하기 전의 서식. 한컴 필드 Command에 섞지 않고
     /// 별도 rhwp 컨테이너 메타데이터로 보존한다. 없으면 해제 시 현재 서식을 유지한다.
     #[serde(skip_serializing_if = "Option::is_none")]
