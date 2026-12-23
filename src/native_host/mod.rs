@@ -38,6 +38,7 @@ pub mod header_footer;
 #[cfg(feature = "native-skia")]
 mod live_pdf;
 pub mod memo_edit;
+pub mod object_arrange;
 mod object_deletion;
 pub mod page_setup;
 pub mod paragraph_style;

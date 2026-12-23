@@ -12,7 +12,9 @@ use super::{NativeDocumentSession, NativeHostError};
 use crate::document_core::native_interaction::NativeInteractionBounds;
 use crate::model::control::Control;
 use crate::model::shape::{CommonObjAttr, ShapeObject, SizeCriterion};
-use crate::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType, ShapeTransform};
+use crate::renderer::render_tree::{
+    BoundingBox, ObjectControlRef, RenderNode, RenderNodeType, ShapeTransform,
+};
 use crate::DocumentCore;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,7 +26,7 @@ pub struct NativeObjectAddress {
 }
 
 impl NativeObjectAddress {
-    fn resolve(self, core: &DocumentCore) -> Option<&Control> {
+    pub(super) fn resolve(self, core: &DocumentCore) -> Option<&Control> {
         core.document()
             .sections
             .get(self.section as usize)?
@@ -32,6 +34,14 @@ impl NativeObjectAddress {
             .get(self.paragraph as usize)?
             .controls
             .get(self.control as usize)
+    }
+
+    pub(super) fn indices(self) -> (usize, usize, usize) {
+        (
+            self.section as usize,
+            self.paragraph as usize,
+            self.control as usize,
+        )
     }
 
     fn from_indices(
@@ -127,6 +137,29 @@ fn can_change_size(common: &CommonObjAttr) -> bool {
 pub struct NativePageObjectHit {
     pub object: Option<NativeEditableObject>,
     pub picture_address: Option<NativePictureObjectAddress>,
+    /// The topmost body object of any kind, including a group or a chart.
+    pub address: Option<NativeObjectAddress>,
+}
+
+impl NativePageObjectHit {
+    fn picture(address: Option<NativePictureObjectAddress>) -> Self {
+        Self {
+            object: None,
+            picture_address: address,
+            address: address.map(|address| NativeObjectAddress {
+                section: address.section,
+                paragraph: address.paragraph,
+                control: address.control,
+            }),
+        }
+    }
+
+    fn other(address: Option<NativeObjectAddress>) -> Self {
+        Self {
+            address,
+            ..Self::default()
+        }
+    }
 }
 
 impl NativeDocumentSession {
@@ -218,28 +251,38 @@ fn top_object(
         }
         N::Image(image) => {
             hit_bounds(node, image.transform, x, y)?;
-            return Some(NativePageObjectHit {
-                object: None,
-                picture_address: picture_address(node),
-            });
+            return Some(NativePageObjectHit::picture(picture_address(node)));
         }
-        N::Placeholder(_) if inside => {
-            return Some(NativePageObjectHit {
-                object: None,
-                picture_address: picture_address(node),
-            });
+        N::Placeholder(placeholder) => {
+            return inside.then(|| match picture_address(node) {
+                Some(address) => NativePageObjectHit::picture(Some(address)),
+                None => NativePageObjectHit::other(control_address(
+                    placeholder.control_ref.as_ref(),
+                    placeholder.cell_context.is_none(),
+                )),
+            })
         }
         N::Group(g) if g.control_index.is_some() || g.paint_transform.is_some() => {
+            let address = if g.cell_context.is_none() {
+                NativeObjectAddress::from_indices(g.section_index, g.para_index, g.control_index)
+            } else {
+                None
+            };
+            return inside.then(|| NativePageObjectHit::other(address));
+        }
+        N::RawSvg(svg) => {
+            return inside.then(|| {
+                NativePageObjectHit::other(control_address(
+                    svg.control_ref.as_ref(),
+                    svg.cell_context.is_none(),
+                ))
+            })
+        }
+        N::Table(_) | N::FootnoteArea | N::TextBox | N::FormObject(_) => {
             return inside.then(NativePageObjectHit::default)
         }
-        N::Table(_)
-        | N::FootnoteArea
-        | N::TextBox
-        | N::FormObject(_)
-        | N::Placeholder(_)
-        | N::RawSvg(_) => return inside.then(NativePageObjectHit::default),
         N::Path(s) if s.control_index.is_some() => {
-            return inside.then(NativePageObjectHit::default)
+            return inside.then(|| NativePageObjectHit::other(shape_address!(s)))
         }
         _ => {
             return crate::renderer::paint_order::children(node)
@@ -288,7 +331,20 @@ fn top_object(
     Some(NativePageObjectHit {
         object,
         picture_address: None,
+        address,
     })
+}
+
+fn control_address(
+    reference: Option<&ObjectControlRef>,
+    body: bool,
+) -> Option<NativeObjectAddress> {
+    let reference = reference.filter(|_| body)?;
+    NativeObjectAddress::from_indices(
+        Some(reference.section_index),
+        Some(reference.para_index),
+        Some(reference.control_index),
+    )
 }
 
 fn hit_bounds(

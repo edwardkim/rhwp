@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use crate::document_core::native_interaction::NativeTextPosition;
 
+use super::editable_object::NativeObjectAddress;
 use super::{NativeDocumentSession, NativeHostError};
 
 /// 한 번에 돌려주는 결과의 한도.
@@ -81,6 +82,14 @@ pub enum NativeDocumentQuery {
         formula: String,
         format: String,
     },
+    /// 그 개체에 쓸 수 있는 명령과 캡션.
+    ObjectState {
+        object: NativeObjectAddress,
+    },
+    /// 차트의 항목·계열과 값.
+    ChartData {
+        object: NativeObjectAddress,
+    },
 }
 
 impl NativeDocumentSession {
@@ -129,6 +138,8 @@ impl NativeDocumentSession {
                 formula,
                 format,
             } => encode(&self.formula_preview(revision, &position, &formula, &format)?)?,
+            Query::ObjectState { object } => encode(&self.object_state(revision, object)?)?,
+            Query::ChartData { object } => self.chart_data(revision, object)?,
         };
         let result = value.to_string();
         if result.len() > MAX_DOCUMENT_QUERY_BYTES {

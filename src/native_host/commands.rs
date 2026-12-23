@@ -444,6 +444,10 @@ pub enum NativeEditCommand {
     EditSection {
         action: super::section_edit::NativeSectionAction,
     },
+    /// Group, order, caption and delete body objects, and edit chart values.
+    ArrangeObjects {
+        action: super::object_arrange::NativeObjectArrangeAction,
+    },
     /// Insert, delete, merge and split cells. A structure edit needs a
     /// rectangle: the two endpoints, the whole table or a listed block.
     EditTableGrid {
@@ -486,6 +490,8 @@ pub struct NativeCommandOutcome {
     /// Carry this into the next vertical command to keep the preferred column.
     /// Other commands return None, so the host can reset its vertical sequence.
     pub preferred_x: Option<f64>,
+    /// The new group made by `ArrangeObjects`.
+    pub object: Option<NativeObjectAddress>,
 }
 
 pub(super) fn normalize_equation_script(script: String) -> Result<String, NativeHostError> {
@@ -529,6 +535,7 @@ impl NativeEditor {
     ) -> Result<NativeCommandOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let mut preferred_x = None;
+        let mut object = None;
         let outcome = match command {
             NativeEditCommand::MoveLeft { extend_selection } => {
                 let target = self.horizontal_target(true, extend_selection)?;
@@ -706,6 +713,11 @@ impl NativeEditor {
             NativeEditCommand::EditSection { action } => {
                 self.edit_section(expected_revision, action)?
             }
+            NativeEditCommand::ArrangeObjects { action } => {
+                let (outcome, grouped) = self.arrange_objects(expected_revision, action)?;
+                object = grouped;
+                outcome
+            }
             NativeEditCommand::EditTableGrid {
                 selection,
                 all,
@@ -737,6 +749,7 @@ impl NativeEditor {
         Ok(NativeCommandOutcome {
             outcome,
             preferred_x,
+            object,
         })
     }
 

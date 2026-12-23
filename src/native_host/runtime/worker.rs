@@ -255,6 +255,7 @@ fn execute(
                 page,
                 object: hit.object,
                 picture_address: hit.picture_address,
+                address: hit.address,
             })
         }
         C::ExportPictureOriginal {

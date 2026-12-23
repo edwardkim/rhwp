@@ -775,7 +775,7 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
     let result: Result<Value, NativeHostError> = (|| {
         Ok(match output {
             NativeRuntimeOutput::CommandExecuted(result) => {
-                json!({"ok":true,"kind":"command","outcome":result.outcome,"preferredX":result.preferred_x})
+                json!({"ok":true,"kind":"command","outcome":result.outcome,"preferredX":result.preferred_x,"object":result.object})
             }
             NativeRuntimeOutput::SelectionFormatting {
                 target,
@@ -815,8 +815,9 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 page,
                 object,
                 picture_address,
+                address,
             } => {
-                json!({"ok":true,"kind":"editableObject","target":target,"fontGeneration":font_generation,"page":page,"object":object,"pictureAddress":picture_address})
+                json!({"ok":true,"kind":"editableObject","target":target,"fontGeneration":font_generation,"page":page,"object":object,"pictureAddress":picture_address,"address":address})
             }
             NativeRuntimeOutput::PictureOriginal { target, original } => {
                 let mut value = picture_original_result(host, original)?;
@@ -1186,6 +1187,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["sectionEditing"] = true.into();
         capabilities["styleEditing"] = true.into();
         capabilities["tableTools"] = true.into();
+        capabilities["objectArrange"] = true.into();
         capabilities["tableGridEditing"] = true.into();
         capabilities["insertTextControls"] = true.into();
         capabilities["wordEditing"] = true.into();
@@ -1316,7 +1318,7 @@ pub unsafe extern "C" fn rhwp_session_request(
                     });
                     Ok(json!({"ok":true,"snapshot":session.accessibility_snapshot(&request, selection)?}))
                 }
-                Request::ExecuteCommand {command,expected_revision}=>{let result=record.editor_mut()?.execute_command(expected_revision,command)?;Ok(json!({"ok":true,"outcome":result.outcome,"preferredX":result.preferred_x}))},
+                Request::ExecuteCommand {command,expected_revision}=>{let result=record.editor_mut()?.execute_command(expected_revision,command)?;Ok(json!({"ok":true,"outcome":result.outcome,"preferredX":result.preferred_x,"object":result.object}))},
                 Request::SelectionFormatting {expected_revision, font_generation, selection}=>{
                     let formatting=record.editor_mut()?.selection_formatting(expected_revision,font_generation,&selection)?;
                     Ok(json!({"ok":true,"kind":"selectionFormatting","revision":expected_revision,
