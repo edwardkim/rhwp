@@ -84,6 +84,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `cell-block-equalize-issue9767.test.mjs` | 상시 | active | #9767 본문·중첩 표 실제 F5 H/W 조작과 Undo 복원 | 새 빈 문서 | 수동 | 실제 키·Chromium |
 | `cell-plain-text-paste-issue6638.test.mjs` | 상시 | active | #6638 셀 평문 붙여넣기 빈 문단·끝 개행·커서·undo/redo 보존 | — | npm e2e:issue-6638 | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `hwpjson-paste-in-cell-issue7943.test.mjs` | 상시 | active | #7943 표 칸 안에 한글 클립보드(문서 모델 주석이 든 HTML)를 붙이면 그 칸에 들어가고 캐럿이 칸에 남음·undo | — | npm e2e:issue-7943 | 합성 paste 이벤트, OS 클립보드 미사용 |
+| `toolbar-clipboard-buttons.test.mjs` | 상시 | active | 도구 상자 오려두기·복사하기·붙이기 단추와 편집 메뉴 붙이기, 클립보드 읽기 권한이 없을 때 내부 복사본 붙이기 | 새 빈 문서 | 수동 | 임시 headless 프로필의 실제 클립보드 |
 | `hwpjson-footer-issue9172.test.mjs` | 상시 | active | #9172 한컴 2020 실제 클립보드 문서 모델의 양쪽·짝수·홀수 꼬리말 붙여넣기, HWP/HWPX 두 번 저장·재열기 | 실제 CF_HTML fixture 3종 | npm e2e:issue-9172 | 실제 한컴 캡처 HTML을 Studio paste 이벤트로 입력 |
 | `command-palette.test.mjs` | 상시 | active | /커맨드 팔레트 | — | 수동 |  |
 | `content-loss-save-issue4430.test.mjs` | 상시 | active | Issue #4430/#5986 — serializer 내용 손실 보고의 명시 저장·fallback·암호 저장, 저장 실패의 보호 상태 보존 및 취소 무알림 계약 | test-image.hwpx | npm e2e:issue-4430-content-loss | fresh WASM 필수 · synthetic 보고서 주입 없음 |

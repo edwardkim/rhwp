@@ -6196,7 +6196,45 @@ export class InputHandler {
   performPaste(): boolean {
     if (this.editMode === 'form') return false;
     this.focusTextarea();
-    return document.execCommand('paste');
+    if (document.execCommand('paste')) return true;
+    // 웹 페이지에서는 브라우저가 execCommand('paste')를 막아 늘 false다.
+    // 클립보드 읽기 API로 받은 내용을 Ctrl+V와 같은 paste 처리로 넘긴다.
+    void this.pasteFromClipboardApi();
+    return true;
+  }
+
+  /**
+   * 클립보드 읽기 API로 글·HTML·그림을 받아 textarea에 paste 이벤트로 넘긴다.
+   * 읽기 권한이 없으면 편집기 안에서 복사한 내용을 붙이고, 그것도 없으면 Ctrl+V를 안내한다.
+   */
+  private async pasteFromClipboardApi(): Promise<void> {
+    const data = new DataTransfer();
+    let readable = false;
+    try {
+      const items = await navigator.clipboard.read();
+      readable = true;
+      for (const item of items) {
+        for (const type of item.types) {
+          if (type === 'text/plain' || type === 'text/html') {
+            data.setData(type, await (await item.getType(type)).text());
+          } else if (type.startsWith('image/')) {
+            data.items.add(new File([await item.getType(type)], 'clipboard', { type }));
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('[InputHandler] 클립보드 읽기 실패:', error);
+    }
+    if (!this.active) return;
+    this.focusTextarea();
+    if (data.items.length > 0) {
+      this.textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    } else if (!readable && this.wasm.hasInternalClipboard()) {
+      // 읽기는 됐는데 붙일 내용이 없으면(파일 복사 등) 예전에 복사한 내용을 대신 붙이지 않는다.
+      this.textarea.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
+    } else {
+      showToast({ message: t('editor.pasteWithShortcut') });
+    }
   }
 
   /** 잘라내기 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */

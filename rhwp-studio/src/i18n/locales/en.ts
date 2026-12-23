@@ -433,6 +433,7 @@ const catalog = {
   "dialog.localFontList.postscript": "PostScript name",
   "dialog.localFontList.presenceOnly": "Presence only",
   "editor.crossSectionSelectionUnsupported": "Editing a selection across sections is not supported yet. Select and edit one section at a time.",
+  "editor.pasteWithShortcut": "The browser blocked clipboard access. Press Ctrl+V to paste.",
   "dialog.fill.keepGradient": "Keep existing gradient",
   "dialog.fill.keepImage": "Keep existing image fill",
   "dialog.fill.keepExisting": "Keep existing fill",
