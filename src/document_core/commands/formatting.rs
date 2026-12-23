@@ -1517,7 +1517,8 @@ impl DocumentCore {
         // [#2755] 깊이 1 셀은 flat 형제가 셀 폭 리플로우(paint-only 게이팅 포함)를 담당한다.
         // `apply_char_format_in_cell_native`(:1103)는 char_shape_mods_affect_text_flow 로
         // 게이팅한 뒤에만 reflow_cell_paragraph 를 호출하므로 밑줄/색 변경은 리플로우하지 않는다.
-        if path.len() == 1 {
+        let story = self.is_story_path(sec_idx, parent_para_idx, path);
+        if path.len() == 1 && !story {
             let (control_idx, cell_idx, cell_para_idx) = path[0];
             return self.apply_char_format_in_cell_native(
                 sec_idx,
@@ -1559,12 +1560,12 @@ impl DocumentCore {
             // [#7265] 리플로우가 줄 수·높이를 바꿨으면 후속 문단 사다리도 다시 세운다.
             // #6639 의 지연 기구를 그대로 쓴다 — 저장 RowBreak 원점을 보존하고
             // 배치 경계에서 조각마다 한 번만 돈다.
-            if let Ok(cell_para) =
-                self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)
-            {
-                cell_para.cell_format_vpos_dirty = true;
+            // 머리말·꼬리말과 주석 글은 셀 원점 사다리를 쓰지 않는다.
+            if !story {
+                self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)?
+                    .cell_format_vpos_dirty = true;
+                self.pending_cell_format_vpos = true;
             }
-            self.pending_cell_format_vpos = true;
         }
         let outer_ctrl = path[0].0;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_ctrl);
@@ -1609,7 +1610,8 @@ impl DocumentCore {
         // [#2755] 깊이 1 셀은 flat 형제가 셀 폭 리플로우를 담당한다.
         // `set_char_shape_id_in_cell_native`(:1268)는 (복원 대상 모양의 내용을 알 수 없으므로)
         // 무조건 reflow_cell_paragraph 를 호출한다. undo 복원 경로의 do/undo 대칭을 지킨다.
-        if path.len() == 1 {
+        let story = self.is_story_path(sec_idx, parent_para_idx, path);
+        if path.len() == 1 && !story {
             let (control_idx, cell_idx, cell_para_idx) = path[0];
             return self.set_char_shape_id_in_cell_native(
                 sec_idx,
@@ -1641,10 +1643,11 @@ impl DocumentCore {
         // [#7265] 리플로우가 줄 수·높이를 바꿨으면 후속 문단 사다리도 다시 세운다.
         // #6639 의 지연 기구를 그대로 쓴다 — 저장 RowBreak 원점을 보존하고
         // 배치 경계에서 조각마다 한 번만 돈다.
-        if let Ok(cell_para) = self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path) {
-            cell_para.cell_format_vpos_dirty = true;
+        if !story {
+            self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)?
+                .cell_format_vpos_dirty = true;
+            self.pending_cell_format_vpos = true;
         }
-        self.pending_cell_format_vpos = true;
         let outer_ctrl = path[0].0;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_ctrl);
         self.document.sections[sec_idx].raw_stream = None;
@@ -2688,7 +2691,7 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         let paragraph = match *path {
             [(control, cell, cell_para)]
-                if !self.is_header_footer_control(sec_idx, parent_para_idx, control) =>
+                if !self.is_story_control(sec_idx, parent_para_idx, control) =>
             {
                 self.get_cell_paragraph_ref(sec_idx, parent_para_idx, control, cell, cell_para)
                     .ok_or_else(|| HwpError::RenderError("셀 문단을 찾을 수 없음".to_string()))?
@@ -2724,7 +2727,7 @@ impl DocumentCore {
         style_id: usize,
     ) -> Result<String, HwpError> {
         if let [(control, cell, cell_para)] = *path {
-            if !self.is_header_footer_control(sec_idx, parent_para_idx, control) {
+            if !self.is_story_control(sec_idx, parent_para_idx, control) {
                 return self.apply_cell_style_native(
                     sec_idx,
                     parent_para_idx,
@@ -2758,19 +2761,19 @@ impl DocumentCore {
             .styles
             .get(current_style_id as usize)
             .cloned();
-        let header_footer = path.len() == 1;
+        let story = self.is_story_path(sec_idx, parent_para_idx, path);
 
         if style.style_type == 1 {
             let text_len = {
                 let cell_para =
                     self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)?;
                 cell_para.apply_char_shape_to_entire_text(new_char_shape_id);
-                cell_para.cell_format_vpos_dirty |= !header_footer;
+                cell_para.cell_format_vpos_dirty |= !story;
                 cell_para.text.chars().count()
             };
 
             self.reflow_cell_paragraph_by_path(sec_idx, parent_para_idx, path, inner_para);
-            self.pending_cell_format_vpos |= !header_footer;
+            self.pending_cell_format_vpos |= !story;
             self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_control);
             self.document.sections[sec_idx].raw_stream = None;
             self.rebuild_section_deferred_in_batch(sec_idx);
@@ -2788,7 +2791,7 @@ impl DocumentCore {
             _ => self.resolve_style_para_shape_id(style_id, current_psid),
         };
         let (old_indent, new_indent) = self.para_shape_indents(current_psid, new_para_shape_id);
-        if !header_footer {
+        if !story {
             self.restamp_cell_format_origin_by_path(
                 sec_idx,
                 parent_para_idx,
@@ -2802,7 +2805,7 @@ impl DocumentCore {
             let cell_para = self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)?;
             cell_para.style_id = style_id as u8;
             cell_para.para_shape_id = new_para_shape_id;
-            cell_para.cell_format_vpos_dirty |= !header_footer;
+            cell_para.cell_format_vpos_dirty |= !story;
             restamp_indentation(&mut cell_para.line_segs, old_indent, new_indent);
             if let Some(old) = old_style {
                 cell_para.replace_style_char_shape_preserving_overrides(
@@ -2815,7 +2818,7 @@ impl DocumentCore {
         }
 
         self.reflow_cell_paragraph_by_path(sec_idx, parent_para_idx, path, inner_para);
-        self.pending_cell_format_vpos |= !header_footer;
+        self.pending_cell_format_vpos |= !story;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_control);
         self.document.sections[sec_idx].raw_stream = None;
         self.rebuild_section_deferred_in_batch(sec_idx);
@@ -3018,6 +3021,67 @@ impl DocumentCore {
             section_idx,
             items.join(",")
         ))
+    }
+
+    /// 그 쪽에 적용되는 감추기를 문서 순서로 돌려준다.
+    pub(crate) fn page_hides_on_page(
+        &self,
+        page: u32,
+    ) -> Result<Vec<&crate::model::control::PageHide>, crate::error::HwpError> {
+        use crate::model::control::Control;
+        let (section_idx, sources) = self.page_hide_sources_on_page(page)?;
+        let mut hides = Vec::with_capacity(sources.len());
+        for source in &sources {
+            if let Some(Control::PageHide(hide)) = self
+                .page_hide_source_paragraph(section_idx, source)?
+                .controls
+                .get(source.control)
+            {
+                hides.push(hide);
+            }
+        }
+        Ok(hides)
+    }
+
+    /// 감추기 표식을 새로 둘 그 쪽 첫 글 자리. 그 쪽이 앞 쪽에서 이어진 표뿐이면 `None`이다.
+    pub(crate) fn page_text_start(
+        &self,
+        page: u32,
+    ) -> Result<Option<(usize, usize, usize)>, crate::error::HwpError> {
+        use crate::renderer::pagination::PageItem;
+        let (content, _, _) = self.find_page(page)?;
+        let section_idx = content.section_index;
+        let paragraphs = &self.document.sections[section_idx].paragraphs;
+        for item in content.column_contents.iter().flat_map(|col| &col.items) {
+            // 미주는 구역 문단 뒤의 번호를 쓴다. 본문이 아니므로 건너뛴다.
+            let Some(paragraph) = paragraphs.get(item.para_index()) else {
+                continue;
+            };
+            let start_line = match item {
+                PageItem::FullParagraph { .. }
+                | PageItem::Table { .. }
+                | PageItem::PartialTable {
+                    is_continuation: false,
+                    ..
+                } => 0,
+                PageItem::PartialParagraph { start_line, .. } => *start_line,
+                _ => continue,
+            };
+            let offset = if start_line == 0 {
+                0
+            } else {
+                let Some(line) = paragraph.line_segs.get(start_line) else {
+                    continue;
+                };
+                paragraph
+                    .char_offsets
+                    .iter()
+                    .position(|&offset| offset >= line.text_start)
+                    .unwrap_or(paragraph.char_offsets.len())
+            };
+            return Ok(Some((section_idx, item.para_index(), offset)));
+        }
+        Ok(None)
     }
 
     /// 한/글 12.30 쪽 > 감추기처럼 쪽의 감추기를 정한다. 그 쪽의 감추기 조판 부호를 모두 지우고, 하나라도

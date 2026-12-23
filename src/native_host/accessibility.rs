@@ -190,7 +190,7 @@ impl NativeDocumentSession {
         }
         if let Some(selection) = selection {
             for position in [&selection.anchor, &selection.focus] {
-                let paragraph = resolve_paragraph(self, position)?;
+                let paragraph = self.document().native_text_paragraph(position)?;
                 if paragraph.text.len() > MAX_ACCESSIBILITY_TEXT_BYTES {
                     return Err(NativeHostError::LimitExceeded(
                         "selection paragraph exceeds bounded validation limit".into(),
@@ -517,7 +517,8 @@ impl SnapshotWalk<'_> {
             rectangles: Vec::new(),
             status: NativeAccessibilityGeometryStatus::Limited,
         };
-        let paragraph = resolve_paragraph(self.session, &selection.focus)?;
+        let document = self.session.document();
+        let paragraph = document.native_text_paragraph(&selection.focus)?;
         if paragraph.text.len() > MAX_ACCESSIBILITY_GEOMETRY_TEXT_BYTES {
             self.note(NativeAccessibilityLimitation::GeometryLimit);
             return Ok(result);
@@ -541,13 +542,17 @@ impl SnapshotWalk<'_> {
         let mut text_bytes = 0;
         let mut selected_scalars = 0;
         for index in first..=last {
-            let mut position = start.clone();
+            let mut position = NativeTextPosition {
+                scalar_offset: 0,
+                inline_affinity: 0,
+                ..start.clone()
+            };
             if let Some(leaf) = position.cell_path.last_mut() {
                 leaf.paragraph = index;
             } else {
                 position.paragraph = index;
             }
-            let paragraph = resolve_paragraph(self.session, &position)?;
+            let paragraph = document.native_text_paragraph(&position)?;
             if paragraph.text.len() > MAX_ACCESSIBILITY_GEOMETRY_TEXT_BYTES - text_bytes {
                 self.note(NativeAccessibilityLimitation::GeometryLimit);
                 result.status = NativeAccessibilityGeometryStatus::Limited;
@@ -572,7 +577,7 @@ impl SnapshotWalk<'_> {
             }
         }
         self.geometry_queries += 1;
-        match self.session.document().native_selection_rects(selection) {
+        match document.native_selection_rects(selection) {
             Ok(mut rectangles) => {
                 if rectangles.len() > self.request.max_selection_rects {
                     rectangles.truncate(self.request.max_selection_rects);

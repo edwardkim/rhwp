@@ -78,6 +78,8 @@ struct Composition {
 pub struct NativeEditor {
     session: NativeDocumentSession,
     selection: NativeTextSelection,
+    /// The body selection to return to when leaving a header or footer.
+    pub(super) story_return: Option<NativeTextSelection>,
     undo: VecDeque<HistoryEntry>,
     redo: Vec<HistoryEntry>,
     history_capacity: usize,
@@ -150,6 +152,7 @@ impl NativeEditor {
             history_byte_budget: DEFAULT_HISTORY_BYTES,
             session,
             selection,
+            story_return: None,
             undo: VecDeque::new(),
             redo: Vec::new(),
             history_capacity,
@@ -269,8 +272,28 @@ impl NativeEditor {
         self.session.check_revision(expected_revision)?;
         self.require_no_composition()?;
         Self::validate_selection(&self.session.core, &selection)?;
-        self.selection = selection;
+        self.selection = self.after_note_number(selection);
+        if self.story_return.is_some()
+            && (self.session.core)
+                .native_story(&self.selection.focus)
+                .is_none()
+        {
+            self.story_return = None;
+        }
         Ok(self.outcome(false, false))
+    }
+
+    /// A note paragraph starts with its automatic number and placeholder. The
+    /// caret stays behind them, so typing and deletion cannot break the number.
+    fn after_note_number(&self, mut selection: NativeTextSelection) -> NativeTextSelection {
+        for position in [&mut selection.anchor, &mut selection.focus] {
+            let start = self.session.core.native_story_text_start(position);
+            if position.scalar_offset < start {
+                position.scalar_offset = start;
+                position.inline_affinity = 0;
+            }
+        }
+        selection
     }
 
     /// Insert at a collapsed selection, delete with an empty string, or replace a
@@ -693,6 +716,11 @@ impl NativeEditor {
         // Resolve through the editable path to check every ancestor cell's
         // protection before any mutation, including a join through the range.
         core.native_editable_text_paragraph(start)?;
+        if start.scalar_offset < core.native_story_text_start(start) {
+            return Err(NativeHostError::Unsupported(
+                "the automatic note number cannot be edited as text".into(),
+            ));
+        }
         if first == last {
             return Self::check_inline_deletion_protection(core, selection);
         } else {

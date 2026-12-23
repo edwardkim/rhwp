@@ -762,6 +762,9 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             NativeRuntimeOutput::PageSetup { target, page_setup } => {
                 json!({"ok":true,"kind":"pageSetup","target":target,"pageSetup":page_setup})
             }
+            NativeRuntimeOutput::DocumentQuery { target, data } => {
+                json!({"ok":true,"kind":"documentQuery","target":target,"data":serde_json::from_str::<Value>(&data).map_err(|e| NativeHostError::InvalidArgument(e.to_string()))?})
+            }
             NativeRuntimeOutput::TableObject {
                 target,
                 font_generation,
@@ -1120,6 +1123,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
+        capabilities["storyTextEditing"] = true.into();
+        capabilities["documentQuery"] = true.into();
         capabilities["workerClearCaches"] = true.into();
         capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
         capabilities["workerSearchTextPage"] = true.into();

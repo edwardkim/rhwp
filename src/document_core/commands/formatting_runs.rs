@@ -156,7 +156,7 @@ impl DocumentCore {
         }
         paragraph.restore_char_shape_runs(start, end, &runs);
         let &(control, cell, cell_para) = path.last().ok_or_else(|| range_error("빈 셀 경로"))?;
-        if path.len() == 1 {
+        if path.len() == 1 && !self.is_story_control(sec, para, control) {
             self.reflow_cell_paragraph(sec, para, control, cell, cell_para);
         } else {
             self.reflow_cell_paragraph_by_path(sec, para, path, cell_para);

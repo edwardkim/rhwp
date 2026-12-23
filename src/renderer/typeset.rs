@@ -3722,7 +3722,9 @@ mod controls;
 #[path = "typeset/inline_flow.rs"]
 mod inline_flow;
 mod notes;
-pub(crate) use notes::endnotes::content::endnote_first_para_render_offset;
+pub(crate) use notes::endnotes::content::{
+    endnote_first_para_prefix, endnote_first_para_render_offset,
+};
 /// 회귀 테스트가 미주 단 재생의 이어 하기 판정을 부르는 입구. rhwp 의 API 가 아니다.
 #[doc(hidden)]
 pub use notes::endnotes::replay_resume::{extent_replay_verdict, ExtentReplayProbe};

@@ -1,0 +1,70 @@
+//! 앱 화면이 명령을 보이거나 창을 채울 때 읽는 문서 정보.
+//!
+//! 문서를 바꾸지 않는다. 결과는 물음마다 정한 JSON 하나다.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::document_core::native_interaction::NativeTextPosition;
+
+use super::{NativeDocumentSession, NativeHostError};
+
+/// 한 번에 돌려주는 결과의 한도.
+pub const MAX_DOCUMENT_QUERY_BYTES: usize = 2 * 1024 * 1024;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum NativeDocumentQuery {
+    /// 그 쪽에 적용되는 머리말(꼬리말)의 구역·적용 쪽과 영역.
+    HeaderFooter { page: u32, is_header: bool },
+    /// 그 쪽에서 감추는 것.
+    PageHide { page: u32 },
+    /// 앞이나 뒤에서 머리말(꼬리말)을 그린 가장 가까운 쪽.
+    HeaderFooterNeighbor {
+        page: u32,
+        is_header: bool,
+        forward: bool,
+    },
+    /// 그 자리에 붙은 주석 번호.
+    NoteAt { position: NativeTextPosition },
+}
+
+impl NativeDocumentSession {
+    pub fn document_query(
+        &self,
+        revision: u64,
+        query: NativeDocumentQuery,
+    ) -> Result<String, NativeHostError> {
+        use NativeDocumentQuery as Query;
+        let value: Value = match query {
+            Query::HeaderFooter { page, is_header } => {
+                encode(&self.header_footer(revision, page, is_header)?)?
+            }
+            Query::PageHide { page } => encode(&self.page_hide(revision, page)?)?,
+            Query::HeaderFooterNeighbor {
+                page,
+                is_header,
+                forward,
+            } => json!({
+                "page": self.header_footer_neighbor(revision, page, is_header, forward)?
+            }),
+            Query::NoteAt { position } => json!({ "note": self.note_at(revision, &position)? }),
+        };
+        let result = value.to_string();
+        if result.len() > MAX_DOCUMENT_QUERY_BYTES {
+            return Err(NativeHostError::LimitExceeded(
+                "the document query result is too large".into(),
+            ));
+        }
+        Ok(result)
+    }
+}
+
+fn encode(value: &impl Serialize) -> Result<Value, NativeHostError> {
+    serde_json::to_value(value).map_err(|error| NativeHostError::InvalidArgument(error.to_string()))
+}

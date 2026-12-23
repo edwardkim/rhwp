@@ -4574,6 +4574,26 @@ impl DocumentCore {
                     let width = page_def.layout_stored_body_width();
                     return (cell_idx == 0).then_some(CellReflowMetrics::new(width, 0, 0, false));
                 }
+                if matches!(control, Control::Footnote(_) | Control::Endnote(_)) {
+                    // 각주·미주 글 폭 = 각주를 그린 단 폭, 없으면 쪽 글 영역 폭
+                    // (`reflow_footnote_paragraph`와 같다). 셀 안 주석도 쪽 영역에 모아 그린다.
+                    let width = (i == 0)
+                        .then(|| {
+                            self.footnote_column_frame_width(section_idx, parent_para_idx, ctrl_idx)
+                        })
+                        .flatten()
+                        .map(|px| crate::renderer::px_to_hwpunit(px, self.dpi))
+                        .or_else(|| {
+                            let page_def = &self
+                                .document
+                                .sections
+                                .get(section_idx)?
+                                .section_def
+                                .page_def;
+                            Some(page_def.layout_stored_body_width())
+                        })?;
+                    return (cell_idx == 0).then_some(CellReflowMetrics::new(width, 0, 0, false));
+                }
                 return Self::cell_metrics_for_control(control, cell_idx);
             }
             para = match control {
@@ -4622,15 +4642,9 @@ impl DocumentCore {
         )
         .max(0.0);
 
-        // 머리말·꼬리말 문단은 그 편집 경로(`reflow_hf_paragraph`)와 같은 상자로 다시 짠다.
-        let header_footer = path.len() == 1
-            && self
-                .document
-                .sections
-                .get(section_idx)
-                .and_then(|section| section.paragraphs.get(parent_para_idx))
-                .and_then(|para| para.controls.get(path[0].0))
-                .is_some_and(|control| control.header_footer_paragraphs().is_some());
+        // 머리말·꼬리말과 각주·미주 문단은 그 편집 경로(`reflow_hf_paragraph`,
+        // `reflow_footnote_paragraph`)와 같은 상자로 다시 짠다.
+        let story = self.is_story_path(section_idx, parent_para_idx, path);
         let Ok(paras) = self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)
         else {
             return;
@@ -4648,7 +4662,7 @@ impl DocumentCore {
             return;
         };
         let para_style = styles.para_styles.get(cell_para.para_shape_id as usize);
-        let paragraph_box = if header_footer {
+        let paragraph_box = if story {
             let margins = para_style.map_or(0.0, |s| s.margin_left + s.margin_right);
             ParagraphBox::content_width_px((available_width - margins).max(0.0), dpi)
         } else {
@@ -7756,15 +7770,17 @@ impl DocumentCore {
         text: &str,
     ) -> Result<String, HwpError> {
         if let [(control, cell, para)] = path {
-            return self.insert_text_in_cell_native(
-                section_idx,
-                parent_para_idx,
-                *control,
-                *cell,
-                *para,
-                char_offset,
-                text,
-            );
+            if !self.is_story_control(section_idx, parent_para_idx, *control) {
+                return self.insert_text_in_cell_native(
+                    section_idx,
+                    parent_para_idx,
+                    *control,
+                    *cell,
+                    *para,
+                    char_offset,
+                    text,
+                );
+            }
         }
         self.replace_text_in_cell_by_path(
             section_idx,
@@ -7787,15 +7803,17 @@ impl DocumentCore {
         count: usize,
     ) -> Result<String, HwpError> {
         if let [(control, cell, para)] = path {
-            return self.delete_text_in_cell_native(
-                section_idx,
-                parent_para_idx,
-                *control,
-                *cell,
-                *para,
-                char_offset,
-                count,
-            );
+            if !self.is_story_control(section_idx, parent_para_idx, *control) {
+                return self.delete_text_in_cell_native(
+                    section_idx,
+                    parent_para_idx,
+                    *control,
+                    *cell,
+                    *para,
+                    char_offset,
+                    count,
+                );
+            }
         }
         self.replace_text_in_cell_by_path(
             section_idx,
@@ -8202,18 +8220,12 @@ impl DocumentCore {
                             HwpError::RenderError("경로: 글상자가 아닙니다".to_string())
                         })?
                 }
-                // 머리말·꼬리말 뿌리: 그 문단에 든 표로 내려간다(머리말 문단 자체는 머리말 API가 맡는다).
-                Some(ctrl @ (Control::Header(_) | Control::Footer(_)))
-                    if i == 0 && cell_idx == 0 && path.len() > 1 =>
-                {
-                    para = ctrl
-                        .header_footer_paragraphs_mut()
-                        .and_then(|paragraphs| paragraphs.get_mut(_cpi))
-                        .ok_or_else(|| {
-                            HwpError::RenderError("머리말·꼬리말 문단 범위 초과".to_string())
-                        })?;
-                    continue;
-                }
+                // 머리말·꼬리말과 각주·미주는 셀 0이다. 그 글의 문단과 거기 든 표를 같은 경로로 잇는다.
+                Some(ctrl @ (Control::Header(_) | Control::Footer(_))) if cell_idx == 0 => ctrl
+                    .header_footer_paragraphs_mut()
+                    .expect("머리말·꼬리말 컨트롤"),
+                Some(Control::Footnote(note)) if cell_idx == 0 => &mut note.paragraphs,
+                Some(Control::Endnote(note)) if cell_idx == 0 => &mut note.paragraphs,
                 _ => {
                     return Err(HwpError::RenderError(
                         "경로: 표나 글상자가 아닙니다".to_string(),
@@ -8331,18 +8343,12 @@ impl DocumentCore {
                             HwpError::RenderError("경로: 글상자가 아닙니다".to_string())
                         })?
                 }
-                // 머리말·꼬리말 뿌리: 그 문단에 든 표로 내려간다(머리말 문단 자체는 머리말 API가 맡는다).
-                Some(ctrl @ (Control::Header(_) | Control::Footer(_)))
-                    if i == 0 && cell_idx == 0 && path.len() > 1 =>
-                {
-                    para = ctrl
-                        .header_footer_paragraphs_mut()
-                        .and_then(|paragraphs| paragraphs.get_mut(_cpi))
-                        .ok_or_else(|| {
-                            HwpError::RenderError("머리말·꼬리말 문단 범위 초과".to_string())
-                        })?;
-                    continue;
-                }
+                // 머리말·꼬리말과 각주·미주는 셀 0이다. 그 글의 문단과 거기 든 표를 같은 경로로 잇는다.
+                Some(ctrl @ (Control::Header(_) | Control::Footer(_))) if cell_idx == 0 => ctrl
+                    .header_footer_paragraphs_mut()
+                    .expect("머리말·꼬리말 컨트롤"),
+                Some(Control::Footnote(note)) if cell_idx == 0 => &mut note.paragraphs,
+                Some(Control::Endnote(note)) if cell_idx == 0 => &mut note.paragraphs,
                 _ => {
                     return Err(HwpError::RenderError(
                         "경로: 표나 글상자가 아닙니다".to_string(),

@@ -298,6 +298,10 @@ pub enum NativeEditCommand {
         border_scope: NativeCellBorderScope,
         properties: serde_json::Map<String, serde_json::Value>,
     },
+    /// Headers, footers, footnotes, endnotes and page hiding.
+    EditStory {
+        action: super::story_edit::NativeStoryAction,
+    },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
         properties: NativeTableObjectPropertyChanges,
@@ -480,6 +484,9 @@ impl NativeEditor {
                 properties,
                 &cells,
             )?,
+            NativeEditCommand::EditStory { action } => {
+                self.edit_story(expected_revision, action)?
+            }
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?
             }
@@ -820,6 +827,19 @@ impl NativeEditor {
             })?;
             end.scalar_offset = 0;
             end.inline_affinity = 0;
+        } else if self.session().document().native_is_story_text(&start) {
+            // A header, footer or note is one text of its own, like the body.
+            let last = self
+                .session()
+                .document()
+                .native_text_container(&start)?
+                .len()
+                - 1;
+            start.set_leaf_paragraph(0);
+            start.scalar_offset = self.session().document().native_story_text_start(&start);
+            end.set_leaf_paragraph(u32::try_from(last).map_err(|_| {
+                NativeHostError::LimitExceeded("paragraph address range exhausted".into())
+            })?);
         }
         end.scalar_offset = scalar_len(self.command_text(&end)?)?;
         end.inline_affinity = self.session().document().native_inline_slots(&end)?;
@@ -953,6 +973,12 @@ impl NativeEditor {
         }
         let text = self.command_text(&focus)?;
         let length = scalar_len(text)?;
+        if backward
+            && focus.scalar_offset > 0
+            && focus.scalar_offset <= self.session().document().native_story_text_start(&focus)
+        {
+            return self.set_selection(revision, self.selection().clone());
+        }
         if backward && focus.scalar_offset == 0 {
             return if focus.cell_path.is_empty() {
                 self.join_at(revision, focus.paragraph)
@@ -961,6 +987,9 @@ impl NativeEditor {
             };
         }
         if !backward && focus.scalar_offset == length {
+            if self.session().document().native_is_story_text(&focus) {
+                return self.join_next_story_paragraph(revision, focus);
+            }
             let count = self.session().document().document().sections[focus.section as usize]
                 .paragraphs
                 .len();

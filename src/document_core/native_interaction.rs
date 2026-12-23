@@ -4,6 +4,10 @@
 //! shape text boxes, including those inside tables. At a scalar boundary
 //! with inline objects, `inline_affinity` identifies how many adjacent inline
 //! slots precede the caret. This also addresses the gap between two objects.
+//!
+//! Headers, footers, footnotes and endnotes are addressed the same way: the path
+//! enters their control as cell 0. A header is drawn on several pages, so its
+//! geometry takes the page the caret belongs to.
 
 use super::{DocumentCore, TABLE_CAPTION_CELL_SENTINEL};
 use crate::error::HwpError;
@@ -49,7 +53,6 @@ impl NativeTextPosition {
             .map_or(self.paragraph, |entry| entry.paragraph)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn set_leaf_paragraph(&mut self, paragraph: u32) {
         self.inline_affinity = 0;
         if let Some(entry) = self.cell_path.last_mut() {
@@ -110,6 +113,28 @@ pub(super) enum PageHit {
     Legacy(String),
 }
 
+/// Text drawn apart from the body flow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NativeStoryKind {
+    Header,
+    Footer,
+    Footnote,
+    Endnote,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeStory {
+    pub kind: NativeStoryKind,
+    pub section: u32,
+    /// Header and footer page range: 0 both, 1 even, 2 odd.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub apply_to: Option<u8>,
+    /// Cell path entries up to the story. A longer path is a table or text box inside it.
+    pub path_length: u32,
+}
+
 /// Page-local layout coordinates, in the same units as the core page tree.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -120,6 +145,9 @@ pub struct NativeCaretRect {
     pub height: f64,
     pub cell_bounds: Option<NativeInteractionBounds>,
     pub cell_overflowed: bool,
+    /// Set when the caret is in a header, footer or note instead of the body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub story: Option<NativeStory>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -266,7 +294,37 @@ impl DocumentCore {
         &self,
         position: &NativeTextPosition,
     ) -> Result<NativeCaretRect, NativeInteractionError> {
+        self.native_caret_rect_on(position, None)
+    }
+
+    /// `page` picks one of the pages that repeat a header or footer. Other text
+    /// has one place and ignores it.
+    pub fn native_caret_rect_on(
+        &self,
+        position: &NativeTextPosition,
+        page: Option<u32>,
+    ) -> Result<NativeCaretRect, NativeInteractionError> {
         self.check_native_interaction_support(position)?;
+        if let Some(page) = page {
+            self.native_validate_page(page)?;
+        }
+        let story = self.native_story(position);
+        if let Some(target) = self.story_target(position) {
+            let caret = self
+                .story_caret(&target, position, page)?
+                .ok_or(STORY_NOT_SHOWN)?;
+            return Ok(NativeCaretRect {
+                story,
+                ..self.native_decode_caret(LegacyCaret {
+                    page_index: caret.page,
+                    x: geometry_tenth(caret.x),
+                    y: geometry_tenth(caret.y),
+                    height: geometry_tenth(caret.height),
+                    cell_bounds: None,
+                    cell_overflowed: false,
+                })?
+            });
+        }
         let json = if position.cell_path.is_empty() {
             self.get_cursor_rect_native(
                 position.section as usize,
@@ -274,14 +332,18 @@ impl DocumentCore {
                 self.native_layout_offset(position)?,
             )?
         } else {
-            self.get_cursor_rect_by_path_native(
+            self.get_cursor_rect_by_path_with_hint(
                 position.section as usize,
                 position.paragraph as usize,
                 &legacy_path_json(&position.cell_path),
                 self.native_layout_offset(position)?,
+                page.filter(|_| story.is_some()),
             )?
         };
-        self.native_decode_caret(decode(&json)?)
+        Ok(NativeCaretRect {
+            story,
+            ..self.native_decode_caret(decode(&json)?)?
+        })
     }
 
     pub fn native_hit_test(
@@ -296,8 +358,20 @@ impl DocumentCore {
                 "hit coordinates must be finite",
             ));
         }
+        if let Some(position) = self.footnote_hit(page, x, y)? {
+            return self.native_story_hit(position, page);
+        }
         let hit = self.resolve_page_hit(page, x, y)?;
         if let Some((template, logical, caret)) = hit.text_geometry(page) {
+            if template.cell_path.is_empty() {
+                if let Some(position) = self.endnote_hit(
+                    template.section as usize,
+                    template.paragraph as usize,
+                    logical,
+                ) {
+                    return self.native_story_hit(position, page);
+                }
+            }
             // PageHit offsets include the inline slots at each scalar boundary.
             let position = self.native_position_at_logical(&template, logical)?;
             return Ok(NativeHitTest {
@@ -315,18 +389,94 @@ impl DocumentCore {
         })
     }
 
-    /// Selections must remain within one body section or one table-cell
-    /// container. Different paragraphs in that container are supported.
+    /// Hit test the header or footer drawn at this point. `None` means that the
+    /// point is outside both areas, or that no definition exists there yet.
+    pub fn native_header_footer_hit_test(
+        &self,
+        page: u32,
+        x: f64,
+        y: f64,
+    ) -> Result<Option<NativeHitTest>, NativeInteractionError> {
+        self.native_validate_page(page)?;
+        if !x.is_finite() || !y.is_finite() {
+            return Err(NativeInteractionError::InvalidInput(
+                "hit coordinates must be finite",
+            ));
+        }
+        self.header_footer_hit(page, x, y)?
+            .map(|(position, logical)| self.native_nested_story_hit(position, logical, page))
+            .transpose()
+    }
+
+    /// Keep a drag inside the header, footer or note where it started. `None`
+    /// means that this page does not draw that text.
+    pub fn native_story_hit_test(
+        &self,
+        within: &NativeTextPosition,
+        page: u32,
+        x: f64,
+        y: f64,
+    ) -> Result<Option<NativeHitTest>, NativeInteractionError> {
+        self.native_validate_page(page)?;
+        self.check_native_interaction_support(within)?;
+        if !x.is_finite() || !y.is_finite() {
+            return Err(NativeInteractionError::InvalidInput(
+                "hit coordinates must be finite",
+            ));
+        }
+        let Some(story) = self.story_target(within) else {
+            return Ok(None);
+        };
+        self.story_hit_within(&story, within, page, x, y)?
+            .map(|position| self.native_story_hit(position, page))
+            .transpose()
+    }
+
+    fn native_nested_story_hit(
+        &self,
+        mut position: NativeTextPosition,
+        logical: Option<usize>,
+        page: u32,
+    ) -> Result<NativeHitTest, NativeInteractionError> {
+        if let Some(logical) = logical {
+            position = self.native_position_at_logical(&position, logical)?;
+        }
+        self.native_story_hit(position, page)
+    }
+
+    fn native_story_hit(
+        &self,
+        position: NativeTextPosition,
+        page: u32,
+    ) -> Result<NativeHitTest, NativeInteractionError> {
+        self.validate_native_text_position(&position)?;
+        let caret = self.native_caret_rect_on(&position, Some(page)).ok();
+        Ok(NativeHitTest { position, caret })
+    }
+
+    /// Selections must remain within one body section, table cell, header,
+    /// footer or note. Different paragraphs in that container are supported.
     pub fn native_selection_rects(
         &self,
         selection: &NativeTextSelection,
+    ) -> Result<Vec<NativeSelectionRect>, NativeInteractionError> {
+        self.native_selection_rects_on(selection, None)
+    }
+
+    pub fn native_selection_rects_on(
+        &self,
+        selection: &NativeTextSelection,
+        page: Option<u32>,
     ) -> Result<Vec<NativeSelectionRect>, NativeInteractionError> {
         self.check_native_selection_support(selection)?;
         let (start, end) = selection.ordered();
         if start == end {
             return Ok(Vec::new());
         }
-        let mut rects = self.selection_rects_for_positions(start, end)?;
+        let mut rects = match self.story_target(start) {
+            Some(story) => self.story_selection_rects(&story, start, end, page)?,
+            None => self.selection_rects_for_positions(start, end)?,
+        };
         for rect in &mut rects {
             self.native_validate_page(rect.page)?;
             let b = &mut rect.bounds;
@@ -377,6 +527,15 @@ impl DocumentCore {
             NativeVerticalDirection::Up => -1,
             NativeVerticalDirection::Down => 1,
         };
+        if let Some(story) = self.story_target(position) {
+            let (position, preferred_x) =
+                self.story_vertical_target(&story, position, delta > 0, preferred_x, None)?;
+            return Ok(NativeVerticalMove {
+                position,
+                caret: None,
+                preferred_x,
+            });
+        }
         let preferred_x = preferred_x.unwrap_or(-1.0);
         let json = if position.cell_path.is_empty() {
             self.move_vertical_native(
@@ -508,9 +667,14 @@ impl DocumentCore {
                         .ok_or_else(invalid_position)?
                         .paragraphs
                 }
+                Control::Header(_) | Control::Footer(_) if entry.cell == 0 => control
+                    .header_footer_paragraphs()
+                    .ok_or_else(invalid_position)?,
+                Control::Footnote(note) if entry.cell == 0 => &note.paragraphs,
+                Control::Endnote(note) if entry.cell == 0 => &note.paragraphs,
                 _ => {
                     return Err(NativeInteractionError::Unsupported(
-                        "the text container is not a table cell or shape text box",
+                        "the text container is not a table cell, shape text box, header, footer or note",
                     ))
                 }
             };
@@ -616,6 +780,7 @@ impl DocumentCore {
             height: legacy.height,
             cell_bounds,
             cell_overflowed: legacy.cell_overflowed,
+            story: None,
         })
     }
 }
@@ -689,6 +854,10 @@ fn geometry_tenth(value: f64) -> f64 {
     }
     scaled.round_ties_even() / 10.0
 }
+
+const STORY_NOT_SHOWN: NativeInteractionError = NativeInteractionError::Unsupported(
+    "no page of this document shows this header, footer or note",
+);
 
 fn invalid_position() -> NativeInteractionError {
     NativeInteractionError::InvalidPosition("text position is outside the document".into())

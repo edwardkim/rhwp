@@ -141,7 +141,7 @@ cellPath의 `{control, cell, paragraph}` 항목은 바깥 문단에서 안쪽 �
 반환한다. `moveVertical{position,direction:"up"|"down",preferredX}`는 다음 위치와 preferredX를
 반환한다. 화면 위치는 P52 원점/scale 식으로 먼저 페이지 좌표로 변환한다. 유효한 위치만 있고
 실제 caret geometry가 없으면 null이며, 임의의 (0,0) 사각형을 만들어내지 않는다.
-본문·중첩 표 셀·글상자를 조회하며 caption/note/header/footer와 서로 다른 container를
+본문·중첩 표 셀·글상자·머리말·꼬리말·각주·미주를 조회하며 caption과 서로 다른 container를
 가로지르는 선택은 명시적으로 unsupported 오류를 반환한다.
 
 ## 본문 편집, IME와 undo (P55)
@@ -304,6 +304,16 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 문장 사이의 공백은 바로 앞 문장에 속한다. 결과는 앞에서 뒤로 향하는 선택이며 문서 revision,
 저장 상태, 실행 취소와 다시 실행 기록을 그대로 유지한다.
 
+`storyTextEditing`이 있으면 `editStory` 명령으로 머리말·꼬리말·각주·미주를 열어 본문과 같은 편집
+명령으로 고친다. 이 글의 위치도 `cellPath`로 가리킨다. `leave`는 주석에서는 그 번호 뒤로, 머리말·
+꼬리말에서는 들어오기 전 본문 선택으로 돌아간다. 머리말은 여러 쪽에 그려지므로 `caretRect`와
+`selectionRects`에 편집 중인 `page`를 함께 준다. `hitTest`의 `headerFooter:true`는 머리말·꼬리말
+영역까지, `within`은 지금 편집하는 글 안에서만 위치를 찾는다. 모두 생략하면 이전과 같다.
+
+`documentQuery {target,query}`는 문서를 바꾸지 않고 화면에 필요한 정보를 하나씩 읽는다.
+`query.kind`는 `headerFooter {page,isHeader}`, `headerFooterNeighbor {page,isHeader,forward}`,
+`noteAt {position}`, `pageHide {page}`다.
+
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을
 받는다. OS API가 UTF-16을 쓰면 adapter에서 변환하고 surrogate 중간으로 커서를 만들지 않는다.
@@ -332,8 +342,8 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 `paragraphStyles` 기능은 현재 편집 선택에 적용할 수 있는 문단 스타일을 조회하고 적용한다.
 worker 조회는 `target`, 동기 세션 조회는 `expectedRevision`을 받으며 둘 다 현재 `selection`이 필요하다.
 응답은 `currentStyleId`와 `styles: [{id, name}]`를 반환한다. `currentStyleId`는 현재 스타일을
-목록에서 찾을 수 없으면 null이다. `{command:"applyParagraphStyle",styleId:1}`은 본문 또는
-최상위 표 셀의 단일 문단에 스타일을 적용한다. 직접 지정한 글자 및 문단 모양과 선택은 유지하며,
+목록에서 찾을 수 없으면 null이다. `{command:"applyParagraphStyle",styleId:1}`은 본문,
+표 셀(안쪽 표 포함), 글상자, 머리말·꼬리말, 주석의 단일 문단에 스타일을 적용한다. 직접 지정한 글자 및 문단 모양과 선택은 유지하며,
 변경은 한 번의 undo로 되돌릴 수 있다. 현재 스타일을 다시 적용해도 revision은 바뀌지 않는다.
 
 ### Native clipboard (P61)
