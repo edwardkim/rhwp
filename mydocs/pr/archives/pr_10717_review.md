@@ -20,6 +20,8 @@
 
 17쪽의 두 경로 모두 98% 이상이다. 원 PR보다 낮게 표시된 Native 9쪽과 WASM 6·7·9·10·17쪽은 같은 인쇄본·폰트 공급·호스트에서 체리픽 전 렌더러로 재출력했다. 각각 PNG SHA-256과 render tree SHA-256이 최종 후보와 동일했다. 차이는 원 PR 환경의 점수와 현재 Mac의 점수 사이에 존재하며 통합 변경에 의한 출력 회귀는 검출되지 않았다. [원 PR과 실제 전후 비교](../assets/issues-oldest-batch26-20261224/10717/original-page-comparison.json) · [Native 전쪽](../assets/issues-oldest-batch26-20261224/10717/native/silhouette.tsv) · [WASM 전쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/silhouette.tsv).
 
+원 PR의 GitHub CI [실제 표준 release WASM 산출물](https://github.com/edwardkim/rhwp/actions/runs/51382674118)도 재검증했다. 최신 `devel`과 원 PR 최종 head의 실제 병합 tree `53bbab4d4fc1789c162c12b584345086a1d6555e`에서 생성한 최적화 WASM SHA-256 `bd347ee6c3a1b38171763ac88d081cd12f2e2b52ac98ad6172bf0da23315e7e3`를 내려받고 빌드 영수증을 검증했다. 동일 Mac 글꼴·Print 조건에서 17쪽 모두 통합 후보와 표시값 및 PNG SHA-256이 일치한다. [원 PR CI WASM 전쪽 실측과 비교 영수증](../assets/issues-oldest-batch26-20261224/10717/original-ci-wasm-page-comparison.json).
+
 ![최종 Native 5쪽](../assets/issues-oldest-batch26-20261224/10717/native/review/review_005.png)
 
 ![최종 fresh WASM 5쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/review/review_005.png)
