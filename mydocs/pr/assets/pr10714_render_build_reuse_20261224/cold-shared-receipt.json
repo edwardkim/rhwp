@@ -1,0 +1,67 @@
+{
+  "identity": {
+    "schema": 1,
+    "kind": "wasm",
+    "tree": "e7d62c3be86f8aef2b972306731099734a70ac4350dfeb2cba0f4fd76f69970c",
+    "image": "20261129.29.1",
+    "os": "ubuntu24",
+    "arch": "x86_64",
+    "workspace": "/home/runner/work/rhwp/rhwp",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)\nbinary: rustc\ncommit-hash: 01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf\ncommit-date: 2026-02-11\nhost: x86_64-unknown-linux-gnu\nrelease: 1.93.1\nLLVM version: 21.1.8",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "settings": {
+      "CARGO_INCREMENTAL": "0"
+    },
+    "wasm_pack": "wasm-pack 0.15.2",
+    "wasm_pack_binary": {
+      "sha256": "5b90dfdcf2d891c351bd0b6b17729f3e74df9f7f71ebf5689d8231cfb6d84526",
+      "bytes": 8615216
+    },
+    "command": "release standard web locked"
+  },
+  "key": "2887d7f90d1606e25f39a5badf8aa35f907a8d5e67f52be8713fd5f285bc3cd8",
+  "source_sha": "c1ffd7ac60c865e15c5e7dba4efafb69248bd479",
+  "run_id": "51356978428",
+  "run_attempt": "1",
+  "event": "pull_request",
+  "ref": "refs/pull/10714/merge",
+  "pr_number": 10714,
+  "files": {
+    "build.json": {
+      "sha256": "31f746e927e3e62c37253adc0d5ebaa13f241d69f5b24c43420831e80f1d1d00",
+      "bytes": 2880
+    },
+    "pkg/.gitignore": {
+      "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+      "bytes": 1
+    },
+    "pkg/LICENSE": {
+      "sha256": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b",
+      "bytes": 1072
+    },
+    "pkg/README.md": {
+      "sha256": "bbe842ef0003a0295301614633fb5ef6891832651ae9d9352e71939ac6d411d6",
+      "bytes": 11634
+    },
+    "pkg/package.json": {
+      "sha256": "8d71aa27690e8ed424cae2086c2bedc359fb0fe6d77769ef7f37a62ec2347c8d",
+      "bytes": 429
+    },
+    "pkg/rhwp.d.ts": {
+      "sha256": "850b42f4bf78de6b069ab287f984b138010ab1a72b3c892b04c62c9694994ec1",
+      "bytes": 285834
+    },
+    "pkg/rhwp.js": {
+      "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "bytes": 699881
+    },
+    "pkg/rhwp_bg.wasm": {
+      "sha256": "8b855ff812a5e5beeed87853ff43a3e3df176761724c73057de8fb5e00215c21",
+      "bytes": 30629847
+    },
+    "pkg/rhwp_bg.wasm.d.ts": {
+      "sha256": "180e94a89d39e59bf7084ef21d7dece6572b40c89869b57ea242a1ee3f94bdb7",
+      "bytes": 96584
+    }
+  }
+}
