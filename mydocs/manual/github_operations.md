@@ -84,8 +84,25 @@ gh api "repos/edwardkim/rhwp/actions/jobs/$job_id/logs"
 `devel` 또는 `main`에서 일반 회귀 CI를 수동 실행하면 최적화 WASM 빌드와 프런트엔드
 검사가 성공한 뒤 해당 브랜치의 Cargo 캐시를 채운다. 예를 들어 `gh workflow run ci.yml
 --ref devel`을 사용한다. 저장 키는 빌드 전에 복원 단계가 계산한 기본 키를 사용한다.
-같은 키가 이미 있으면 저장을 생략한다. PR은 대상 브랜치의 캐시를 읽으며, 캐시 적중 시에도
-WASM 패키지를 다시 만들고 기존 검사를 실행한다.
+같은 키가 이미 있으면 저장을 생략한다. Cargo 의존성 캐시 복원은 제품 cache 적중과 구분한다.
+
+### 표준 WASM·Native CLI 제품 재사용 (#10712)
+
+PR의 Frontend Canvas와 Render Diff는 표준 release WASM 빌드 입력 키가 같은 경우 검증된 제품을 복원한다.
+키에는 컴파일에 관련된 Git tree, 도구 버전과 runner image 및 빌드 설정을 포함한다.
+Studio와 review·오늘할일·계획 경로는 빌드 키에서 제외하되 최종 Cargo dep-info에서 참조되면
+제품 등록을 생략한다. 내장 매뉴얼·그림·글꼴 등 빌드 자산은 포함한다.
+캐시 쓰기는 `devel`/`main`의 수동 실행에만 허용하며 PR은 정확한 키로 읽는다. 캐시 receipt와
+파일 해시를 검사하고 불일치하면 정식 빌드를 실행한다. 같은 PR의 CI에서 새 표준 WASM을
+빌드하면 Render Diff는 실제 합성 checkout SHA와 생산 run/attempt/PR, archive 및 package 해시를
+확인한 뒤 사용한다. 제한 시간 내에 공유 산출물을 확보하지 못하면 자체 빌드한다.
+캐시나 공유 산출물의 적중은 기존 Canvas·Native direct PDF·CanvasKit readiness·Frontend E2E
+검사를 생략하는 조건이 아니다. 생산·소비 SHA를 build receipt에 기록한다.
+
+기존 수동 비용 비교는 새 빌드로 유지한다. 신뢰 branch의 수동 standard Render Diff가 성공하면
+제품 cache를 채운다. 동일 입력의 warm-cache 측정은 `gh workflow run render-diff.yml --ref devel -f reuse-builds=true`로
+명시한다. Rust 입력 또는 runner 환경이 변경되면 새 키로 다시 빌드한다.
+이 제품 cache는 배포의 exact-source standard release 계약에 적용하지 않는다.
 
 ## Archive 분산과 로컬 실행 (#8267)
 

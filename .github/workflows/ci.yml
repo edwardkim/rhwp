@@ -2039,11 +2039,51 @@ jobs:
         if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
         run: wasm-pack build --target web --dev
 
-      # #9097: Canvas 검증과 나머지 frontend gate가 같은 최적화 WASM을 소비한다.
-      # Native PDF가 필요한 입력은 별도의 기존 Render Diff도 계속 실행한다.
-      - name: Build optimized WASM for frontend Canvas gates
+      # #10712: PR은 신뢰 브랜치의 정확한 빌드 입력 키를 복원하고, 실제
+      # 새 최적화 WASM은 같은 후보의 Render Diff에 즉시 공급한다.
+      - name: Resolve frontend standard WASM product key
+        id: frontend_product_key
         if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
-        run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/frontend-canvas-build
+        continue-on-error: true
+        run: python3 scripts/ci_render_build_cache.py key --kind wasm >> "$GITHUB_OUTPUT"
+
+      - name: Restore frontend standard WASM product
+        id: frontend_product_cache
+        if: ${{ github.event_name == 'pull_request' && steps.frontend_product_key.outputs.key != '' }}
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: output/ci-render-build-cache/wasm
+          key: ${{ steps.frontend_product_key.outputs.key }}
+
+      - name: Build optimized WASM for frontend Canvas gates
+        id: frontend_standard_wasm
+        if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
+        env:
+          PRODUCT_CACHE_HIT: ${{ steps.frontend_product_cache.outputs.cache-hit }}
+          PRODUCT_KEY: ${{ steps.frontend_product_key.outputs.key }}
+        run: |
+          set -euo pipefail
+          bundle=output/ci-render-build-cache/wasm
+          manifest=output/frontend-canvas-build/build.json
+          if [[ "$PRODUCT_CACHE_HIT" == true ]] && python3 scripts/ci_render_build_cache.py restore --bundle "$bundle" --manifest "$manifest"; then
+            exit 0
+          fi
+          python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/frontend-canvas-build
+          if [[ -n "$PRODUCT_KEY" ]] && python3 scripts/ci_render_build_cache.py record --bundle "$bundle" --manifest "$manifest"; then
+            echo 'bundle_ready=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload shared standard WASM
+        if: ${{ github.event_name == 'pull_request' && steps.frontend_standard_wasm.outputs.bundle_ready == 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        continue-on-error: true
+        with:
+          name: rhwp-standard-wasm-${{ github.run_id }}-${{ github.run_attempt }}
+          path: output/ci-render-build-cache/wasm/
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -2073,6 +2113,7 @@ jobs:
         run: |
           node --test scripts/frontend-wasm-bindings.test.mjs scripts/frontend-editor-embed.test.mjs
           node --test scripts/tests/frontend-canvas-gates.test.mjs
+          python3 -m unittest discover -s scripts/tests -p test_ci_render_build_cache.py
           node --test scripts/tests/font_decision_trace_contract.test.mjs scripts/tests/font_decision_trace_e2e.test.mjs
 
       - name: Verify build dependency compatibility
@@ -2193,6 +2234,17 @@ jobs:
         with:
           path: ${{ steps.npm_cache_dir.outputs.path }}
           key: ${{ steps.npm_cache.outputs.cache-primary-key }}
+
+      - name: Save frontend standard WASM product
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_grade != true &&
+          (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') &&
+          steps.frontend_standard_wasm.outputs.bundle_ready == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: output/ci-render-build-cache/wasm
+          key: ${{ steps.frontend_product_key.outputs.key }}
 
       - name: Save frontend WASM cargo cache
         if: >-
