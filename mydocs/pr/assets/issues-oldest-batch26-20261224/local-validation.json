@@ -1,0 +1,98 @@
+{
+  "latest_devel": "6ec1a81de9a0f0e4c1e7207be5cdf3101148165b",
+  "prior_integrated_head": "0e9038062cc5c96f5915bccce1e817eff47ff8e2",
+  "rebased_integration_head": "f4e705ce093f319aa2fb49de025439d83b248908",
+  "expected_and_actual_merge_tree": "db4a007d4143c629b8596592cf2a5477b049b8e0",
+  "product_and_test_source_unchanged": true,
+  "original_prs": [
+    {
+      "number": 10708,
+      "original_head": "d5ffce2fab871f04fc7c444681f20245bda38d92",
+      "cherry_picks_in_order": [
+        "3bbfa188b5e345e6599aab110e35439337b82f54",
+        "d52ff62d6edf200889d15edc61ed7f2c01f0fd49",
+        "6df4c57ea348c90cca97d496d16f048643aa138f"
+      ],
+      "verdict": "승인"
+    },
+    {
+      "number": 10713,
+      "original_head": "38d0bdba652692b19f5873f839941017c89617a9",
+      "cherry_picks_in_order": [
+        "1935bf6d9116400c618fe84571982bd07bb3d368",
+        "b2360199be33f6b4e00fdc3e3b84a6ef6fbfa99d"
+      ],
+      "verdict": "승인"
+    },
+    {
+      "number": 10717,
+      "original_head": "23a31c169d9e6befac6ef41783641030f8534cfa",
+      "cherry_picks_in_order": [
+        "e58ec5604ec15c82359dedaf01ea2ce3cf9b3bad",
+        "bbb61395d53fb5461a4d50c0f63f6aeb989c64b0",
+        "5d676fac9c862ad52f0ed335a41d1a5bf09b688a",
+        "9b462ec99902d4def22f18f60f7d7aeb31ec97a5"
+      ],
+      "verdict": "승인"
+    }
+  ],
+  "actual_final_product_source_before_rebase": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+  "actual_final_product_source_after_rebase": "366da7412553b461539a1f0c0f83f5c78b7ccaad",
+  "mac": {
+    "nextest": {
+      "passed": 15932,
+      "failed": 0,
+      "skipped": 43,
+      "slow": 3,
+      "test_execution_seconds": 379.608
+    },
+    "focused_tracked_viewtext": 11,
+    "cargo_fmt": "pass",
+    "clippy_native": "pass",
+    "clippy_wasm": "pass",
+    "workspace_build": "pass",
+    "workspace_all_targets_clippy": "pass",
+    "suite_manifest": "pass",
+    "unit_test_tiers": "pass",
+    "doc_tests": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 3
+    },
+    "native_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "host_release_no_opt_wasm_sha256": "194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241"
+  },
+  "ubuntu": {
+    "native_skia_ci_test_modules": 21,
+    "passed": 279,
+    "failed": 0,
+    "isolated_fonts": "repository redistributable/opensource fonts"
+  },
+  "latest_devel_change_verification": {
+    "upstream_pr": 10732,
+    "chart_manifests": "runtime file reads from unchanged V4 test binaries",
+    "rust_passed": 4,
+    "python_unittest_passed": 13,
+    "rerender_required": false,
+    "reason": "upstream #10732 changes chart evidence, manifests, and Python tools; all product, test, dependency and frontend source unchanged"
+  },
+  "protected": {
+    "documents": 24,
+    "native_pages": 2632,
+    "wasm_pages": 2632,
+    "min_native": 98.81,
+    "min_wasm": 98.82,
+    "declines": 0,
+    "below98": 0
+  },
+  "local_logs": [
+    "v4-full-nextest.log",
+    "v4-driver.log",
+    "ubuntu-v4-native-skia.log",
+    "rebase-6ec1a81d.log",
+    "rebase-6ec1a81d-range-diff.log",
+    "rebase-6ec1a81d-chart-ledger-reuse.log",
+    "rebase-6ec1a81d-chart-judgment-python.log",
+    "reuse-png-tsv.log"
+  ]
+}

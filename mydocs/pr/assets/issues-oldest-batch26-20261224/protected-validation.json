@@ -3110,5 +3110,12 @@
     "protected_images_same_baseline_display_rows": 5264,
     "sample10_dev_release_png_equal_pages": 763,
     "status": "all_protected_paths_unaffected"
+  },
+  "rebase_verification": {
+    "latest_devel": "6ec1a81de9a0f0e4c1e7207be5cdf3101148165b",
+    "rebased_integration_head": "f4e705ce093f319aa2fb49de025439d83b248908",
+    "source_commit_equivalent": "366da7412553b461539a1f0c0f83f5c78b7ccaad",
+    "expected_and_actual_tree": "db4a007d4143c629b8596592cf2a5477b049b8e0",
+    "unchanged_product_source": true
   }
 }
