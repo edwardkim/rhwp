@@ -124,9 +124,9 @@ test('평문 사본은 명시적 보호 해제 동작에서만 만든다', () =>
     '암호 없이 저장만 평문 결과를 내야 합니다',
   );
   const prompt = between(commandSource, 'async function promptSaveAsOptions', 'async function saveAsFormat');
-  assert.match(
+  assertShowsText(
     prompt,
-    /HML 형식은 문서 암호를 지원하지 않습니다/,
+    'HML 형식은 문서 암호를 지원하지 않습니다. 암호 없이 저장하면 보호가 해제됩니다. 계속할까요?',
     '암호 미지원 형식은 보호 해제 경고를 거쳐야 합니다',
   );
   assert.match(prompt, /showConfirm\(/, '보호 해제 경고는 확인 대화상자여야 합니다');

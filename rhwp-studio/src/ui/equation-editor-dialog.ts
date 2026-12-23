@@ -5,7 +5,7 @@ import type { CommandServices } from '@/command/types';
 import { appendSvgMarkup } from './dom-utils';
 import { enableDialogDrag } from './dialog-drag';
 
-import { t as i18nText } from '../i18n/index.ts';
+import { t as i18nText, getLocale } from '../i18n/index.ts';
 /**
  * 수식 편집 대화상자
  * - 듀얼 모드: HWP 네이티브 ↔ LaTeX 입력
@@ -209,6 +209,7 @@ function buildCommandList(): CommandEntry[] {
 const ALL_COMMANDS = buildCommandList();
 
 export class EquationEditorDialog {
+  readonly locale = getLocale();
   private wasm: WasmBridge;
   private eventBus: EventBus;
 

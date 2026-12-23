@@ -41,7 +41,7 @@ const FUNCTIONS = [
   { name: 'EXP', get desc() { return t('ui.formula.dialog.x243f70db8'); } },
   { name: 'LN', get desc() { return t('ui.formula.dialog.x3388e265a'); } },
   { name: 'LOG', get desc() { return t('ui.formula.dialog.x0f2eb2566'); } },
-  { name: 'LOG10', desc: t('ui.formula.dialog.x0f2eb2566') },
+  { name: 'LOG10', get desc() { return t('ui.formula.dialog.x0f2eb2566'); } },
   { name: 'SIN', get desc() { return t('ui.formula.dialog.x0246652d6'); } },
   { name: 'COS', get desc() { return t('ui.formula.dialog.x0f7d160bd'); } },
   { name: 'TAN', get desc() { return t('ui.formula.dialog.xa26cb9b12'); } },

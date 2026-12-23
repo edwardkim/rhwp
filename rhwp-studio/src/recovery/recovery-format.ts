@@ -2,7 +2,7 @@ import { t as uiText, getLocale } from '../i18n/index.ts';
 import type { AutosaveDraft } from './autosave-store.ts';
 
 function baseNameWithoutKnownExtension(fileName: string): string {
-  const trimmed = fileName.trim() || '문서.hwp';
+  const trimmed = fileName.trim() || `${uiText('ui.document.defaultBaseName')}.hwp`;
   const dot = trimmed.lastIndexOf('.');
   if (dot <= 0) return trimmed;
 
@@ -16,7 +16,7 @@ function baseNameWithoutKnownExtension(fileName: string): string {
 export function recoveryFileName(fileName: string): string {
   const base = baseNameWithoutKnownExtension(fileName);
   // autosave draft는 exportHwp() 결과이므로 모든 출처의 복구본은 HWP로 생성한다.
-  return `${base} 복구본.hwp`;
+  return uiText('ui.recovery.defaultName', { base });
 }
 
 export function formatDraftSavedAt(timestamp: number): string {

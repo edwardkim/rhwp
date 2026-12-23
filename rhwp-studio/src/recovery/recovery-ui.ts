@@ -65,9 +65,9 @@ class AutosaveRecoveryDialog extends ModalDialog {
       title.classList.add('recovery-draft-title');
       const displayName = draft.fileName || (() => {
         switch (draft.sourceFormat?.toLowerCase()) {
-          case 'hml': return '문서.hml';
-          case 'hwpx': return '문서.hwpx';
-          default: return '문서.hwp';
+          case 'hml': return `${uiText('ui.document.defaultBaseName')}.hml`;
+          case 'hwpx': return `${uiText('ui.document.defaultBaseName')}.hwpx`;
+          default: return `${uiText('ui.document.defaultBaseName')}.hwp`;
         }
       })();
       title.textContent = displayName;

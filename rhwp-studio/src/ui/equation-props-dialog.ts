@@ -5,7 +5,7 @@ import type { CommandServices } from '@/command/types';
 import { EquationEditorDialog } from './equation-editor-dialog';
 import { enableDialogDrag } from './dialog-drag';
 
-import { t } from '../i18n/index.ts';
+import { t, getLocale } from '../i18n/index.ts';
 /** 탭 ID — 로직은 ID 로만 탭을 구분하고, 화면 글자는 TAB_LABELS 에서 가져온다 */
 type TabId = 'basic' | 'margin' | 'equation';
 
@@ -41,6 +41,7 @@ function hexToColorRef(hex: string): number {
 }
 
 export class EquationPropertiesDialog {
+  readonly locale = getLocale();
   private overlay!: HTMLDivElement;
   private dialog!: HTMLDivElement;
   private tabGroup!: HTMLDivElement;
