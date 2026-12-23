@@ -32,6 +32,14 @@ pub enum NativeDocumentQuery {
     },
     /// 그 자리에 붙은 주석 번호.
     NoteAt { position: NativeTextPosition },
+    /// 그 자리의 링크.
+    LinkAt { position: NativeTextPosition },
+    /// 문서의 모든 책갈피.
+    Bookmarks {},
+    /// 그 자리의 누름틀.
+    FieldAt { position: NativeTextPosition },
+    /// 문서의 모든 누름틀과 채운 값.
+    Fields {},
 }
 
 impl NativeDocumentSession {
@@ -54,6 +62,10 @@ impl NativeDocumentSession {
                 "page": self.header_footer_neighbor(revision, page, is_header, forward)?
             }),
             Query::NoteAt { position } => json!({ "note": self.note_at(revision, &position)? }),
+            Query::LinkAt { position } => json!({ "link": self.link_at(revision, &position)? }),
+            Query::Bookmarks {} => json!({ "bookmarks": self.bookmarks(revision)? }),
+            Query::FieldAt { position } => json!({ "field": self.field_at(revision, &position)? }),
+            Query::Fields {} => json!({ "fields": self.fields(revision)? }),
         };
         let result = value.to_string();
         if result.len() > MAX_DOCUMENT_QUERY_BYTES {

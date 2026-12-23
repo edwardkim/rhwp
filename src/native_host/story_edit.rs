@@ -567,7 +567,7 @@ fn note_start(
     Ok(position)
 }
 
-fn header_footer_start(
+pub(super) fn header_footer_start(
     core: &DocumentCore,
     section: usize,
     is_header: bool,
@@ -639,7 +639,7 @@ fn without_control(
 
 /// 경로가 지나는 문단마다 그 컨트롤이 글을 담는 컨트롤 가운데 몇 번째인지 센다. 감추기나
 /// 책갈피 같은 표식을 넣고 빼도 이 순서는 그대로다.
-fn container_ranks(core: &DocumentCore, position: &NativeTextPosition) -> Vec<usize> {
+pub(super) fn container_ranks(core: &DocumentCore, position: &NativeTextPosition) -> Vec<usize> {
     let mut host = position.clone();
     host.cell_path.clear();
     host.scalar_offset = 0;
@@ -660,7 +660,7 @@ fn container_ranks(core: &DocumentCore, position: &NativeTextPosition) -> Vec<us
     ranks
 }
 
-fn at_container_ranks(
+pub(super) fn at_container_ranks(
     core: &DocumentCore,
     mut position: NativeTextPosition,
     ranks: &[usize],

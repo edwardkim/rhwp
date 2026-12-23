@@ -324,6 +324,18 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 `query.kind`는 `headerFooter {page,isHeader}`, `headerFooterNeighbor {page,isHeader,forward}`,
 `noteAt {position}`, `pageHide {page}`다.
 
+`referenceEditing`이 있으면 `editReference` 명령의 `action.kind`로 링크·책갈피·누름틀을 다룬다.
+
+| 대상 | 명령 | 읽기(`documentQuery`) |
+| --- | --- | --- |
+| 링크 | `insertLink`, `updateLink`, `removeLink` | `linkAt {position}` |
+| 책갈피 | `insertBookmark`, `renameBookmark`, `deleteBookmark` | `bookmarks` |
+| 누름틀 | `insertField`, `updateField`, `removeField`, `fillFields` | `fieldAt {position}`, `fields` |
+
+링크의 `destination`은 `{url}`이나 `{bookmark}`다. 읽은 링크의 `destination`은 주소의 종류이며,
+열면 안 되는 주소에서는 `null`이다. 책갈피의 `place`와 `control`은 목록이 준 값을 그대로 돌려준다.
+`fillFields`는 누름틀 여러 개를 실행 취소 한 건으로 채운다.
+
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을
 받는다. OS API가 UTF-16을 쓰면 adapter에서 변환하고 surrogate 중간으로 커서를 만들지 않는다.

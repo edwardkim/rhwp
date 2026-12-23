@@ -42,6 +42,7 @@ pub mod page_setup;
 pub mod paragraph_style;
 pub mod picture_object;
 pub mod presentation;
+pub mod reference_edit;
 #[cfg(feature = "native-skia")]
 pub mod region_cache;
 pub mod render_snapshot;
