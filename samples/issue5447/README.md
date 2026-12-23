@@ -45,9 +45,15 @@ SHA-256 은 이 원장이 유일한 정본**이고 README 에 복사하지 않�
 # 원장 전체 재계산 — 파일 SHA-256 + 래스터 + 판정 + 불변식
 python tools/hancom_chart_judgment_verify.py
 
-# 보고서 §2 의 해시 축(poppler)으로 재계산
+# 현행 PDF의 Poppler 해시와 보관본의 기존 해시를 각각 재계산
 python tools/hancom_chart_judgment_verify.py --rasterizer pdftoppm
+python tools/hancom_chart_judgment_verify.py --edition 2022 --rasterizer pdftoppm
 ```
+
+기본값은 현행 인쇄본이다. `--edition 2022`는 같은 원본에 대해 `archive_2022`에 보존한
+한컴 2022 인쇄본의 경로·파일 해시·화면 해시를 함께 선택한다. 현행본은 PyMuPDF 1.28.2와
+Poppler 24.02.0으로 측정했다. [인쇄본별 근거](../../mydocs/working/task_m100_5447_editor_stage1.md)와
+[엔진·Studio 편집기 검증](../issue5652/README.md)을 구분한다.
 
 `tests/issue_4100_chart_data_edit.rs::b2_judgment_assets_match_the_manifest` 가 같은 대조의
 파일 해시 부분을 CI 에서 상시로 돌린다(렌더러 의존성이 없어서다).
