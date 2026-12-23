@@ -25,3 +25,7 @@ Rust 소스의 변경이 없어 직전 #10688의 fresh dev WASM(`8eba2dc3d014c96
 
 - [실제 부분 조판 화면](../pr/assets/issue_10689/actual-viewport.png) · [전체 편집기 전환](../pr/assets/issue_10689/actual-full-editor.png)
 - 로그 디렉터리 `output/viewport-invalid-font-20261223/`: `before-real-fonts.log`, `headline-before.log`, `headline-after.log`, `before-regression.log`, `after-regression-final.log`, `viewport-edit.log`, `focused.log`, `unit-final.log`, `tsc-final.log`, `build-final.log`.
+
+### PR 제출 확인
+
+제출 준비 head `414cda588461d847f814ff8e25b9d9476d8299e3`에서 `CARGO_TARGET_DIR=target/pr-review scripts/wasm-pack-locked.sh --target web --out-dir pkg --dev`로 fresh WASM 빌드를 완료했다(1분 52초). JS SHA-256 `2dc61b213bebf4916bbf896aa59010d8389d436e009b5af39ae123d3d9696eff`, WASM SHA-256 `8eba2dc3d014c964d0dd63372f1882876a269234e6a30fe80709efa3d19d6a5c`이다. 직전 전체 검증에서 사용한 package와 바이트가 동일하고 제품 소스 변경이 없으므로 전체 단위·빌드·기존 E2E 검사를 재사용했다. `pr-build.json`의 manifest를 지정해 `npm run e2e:issue-10689`를 다시 실행하여, 브라우저가 실제로 수신한 WASM 해시 일치 및 핵심 결함 회귀·정상 face 대조·실제 옵션 열기·전체 편집기 전환을 확인했다. 제출 로그는 같은 디렉터리의 `pr-wasm-build.log`, `pr-build.json`, `pr-regression.log`, `consumption/`이다. 최신 devel과 병합 시뮬레이션 충돌 없음, 본인 열린 PR 0건을 확인했다.
