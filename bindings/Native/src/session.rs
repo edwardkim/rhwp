@@ -1163,6 +1163,11 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["pageSetup"] = true.into();
         capabilities["storyTextEditing"] = true.into();
         capabilities["documentQuery"] = true.into();
+        capabilities["insertTextControls"] = true.into();
+        capabilities["wordEditing"] = true.into();
+        capabilities["documentEdgeMovement"] = true.into();
+        capabilities["tabKeyCommands"] = true.into();
+        capabilities["overwriteTyping"] = true.into();
         capabilities["htmlObjectPaste"] = true.into();
         capabilities["maxHtmlObjectBytes"] = MAX_HTML_OBJECT_BYTES.into();
         capabilities["workerClearCaches"] = true.into();

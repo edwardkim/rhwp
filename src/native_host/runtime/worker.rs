@@ -855,6 +855,13 @@ fn execute(
                 .begin_composition(target.revision)
                 .map(O::Edited)
         }
+        C::BeginOverwriteComposition { target } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            doc.editor()?
+                .begin_overwrite_composition(target.revision)
+                .map(O::Edited)
+        }
         C::UpdateComposition {
             target,
             composition_id,
