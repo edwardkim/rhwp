@@ -1,0 +1,174 @@
+[
+  {
+    "key": "merge-empty-primary",
+    "format": "hwp",
+    "pages": 1,
+    "before": {
+      "count": 1,
+      "lengths": [
+        2
+      ]
+    },
+    "after": {
+      "count": 1,
+      "lengths": [
+        2
+      ]
+    }
+  },
+  {
+    "key": "merge-empty-primary",
+    "format": "hwpx",
+    "pages": 1,
+    "before": {
+      "count": 1,
+      "lengths": [
+        2
+      ]
+    },
+    "after": {
+      "count": 1,
+      "lengths": [
+        2
+      ]
+    }
+  },
+  {
+    "key": "merge-corner-borders",
+    "format": "hwp",
+    "pages": 1,
+    "before": {
+      "borders": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "fill": "#ffcccc"
+    },
+    "after": {
+      "borders": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "fill": "#ffcccc"
+    }
+  },
+  {
+    "key": "merge-corner-borders",
+    "format": "hwpx",
+    "pages": 1,
+    "before": {
+      "borders": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "fill": "#ffcccc"
+    },
+    "after": {
+      "borders": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "fill": "#ffcccc"
+    }
+  },
+  {
+    "key": "merge-first-no-border",
+    "format": "hwp",
+    "pages": 1,
+    "before": {
+      "borders": [
+        0,
+        3,
+        0,
+        3
+      ],
+      "fill": "#ffffff"
+    },
+    "after": {
+      "borders": [
+        0,
+        3,
+        0,
+        3
+      ],
+      "fill": "#ffffff"
+    }
+  },
+  {
+    "key": "merge-first-no-border",
+    "format": "hwpx",
+    "pages": 1,
+    "before": {
+      "borders": [
+        0,
+        3,
+        0,
+        3
+      ],
+      "fill": "#ffffff"
+    },
+    "after": {
+      "borders": [
+        0,
+        3,
+        0,
+        3
+      ],
+      "fill": "#ffffff"
+    }
+  },
+  {
+    "key": "merge-last-no-border",
+    "format": "hwp",
+    "pages": 1,
+    "before": {
+      "borders": [
+        2,
+        0,
+        2,
+        0
+      ],
+      "fill": "#ffcccc"
+    },
+    "after": {
+      "borders": [
+        2,
+        0,
+        2,
+        0
+      ],
+      "fill": "#ffcccc"
+    }
+  },
+  {
+    "key": "merge-last-no-border",
+    "format": "hwpx",
+    "pages": 1,
+    "before": {
+      "borders": [
+        2,
+        0,
+        2,
+        0
+      ],
+      "fill": "#ffcccc"
+    },
+    "after": {
+      "borders": [
+        2,
+        0,
+        2,
+        0
+      ],
+      "fill": "#ffcccc"
+    }
+  }
+]

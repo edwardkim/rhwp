@@ -1,0 +1,66 @@
+{
+  "merge-empty-primary-hwp": {
+    "status": "succeeded",
+    "job_id": "3524fa55-5ea9-4542-800e-a1d22a392137",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "65961ea8584360e441703c2bdb37d60cec28267be265a9dfaa329876d727506e"
+  },
+  "merge-empty-primary-hwpx": {
+    "status": "succeeded",
+    "job_id": "3920773c-193e-46ca-a9a6-89d9f8114378",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "b43e1891d2cfa8d967fe845a050907a9bad013c831d7e345eec961f172aaaa93"
+  },
+  "merge-corner-borders-hwp": {
+    "status": "succeeded",
+    "job_id": "8e2460c4-d54d-4e51-ae30-1b474065feac",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "fb0350cd033083c546b2107b389437060a04fb6ced7cb981162f490d347bfce9"
+  },
+  "merge-corner-borders-hwpx": {
+    "status": "succeeded",
+    "job_id": "e495b3c8-bcec-414b-ba16-3e83bee33be7",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "28abfb7347ec591881ed9c69e7f1f6411ba78c052bf7d8c342ec097693453be4"
+  },
+  "merge-first-no-border-hwp": {
+    "status": "succeeded",
+    "job_id": "bf581b1e-0186-437d-afe3-3f2b79039fdd",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "e6d80c7cd57cb4da75527b2a0753d0ef9672557d3f5696782299bd597c0383e1"
+  },
+  "merge-first-no-border-hwpx": {
+    "status": "succeeded",
+    "job_id": "8804c065-f0bd-41f1-945e-1ba7e1ae8990",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "5678d466ce7bf3c0239119f2e200db45f38fbbd59d10284b689a9004a90d6254"
+  },
+  "merge-last-no-border-hwp": {
+    "status": "succeeded",
+    "job_id": "9af40030-47ed-4a29-8cb6-0fee219eab5a",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "a52b18b22c15868191a8c947420bfe1a5bbef4430278bec8f1606ab405789236"
+  },
+  "merge-last-no-border-hwpx": {
+    "status": "succeeded",
+    "job_id": "24db2775-14df-45bd-ac91-79e279567dee",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_sha256": "497a12b8088215893f0462be14c98006a4c6bb980e57c2ff635748f1621d11d9"
+  }
+}

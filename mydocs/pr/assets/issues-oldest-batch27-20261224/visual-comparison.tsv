@@ -1,0 +1,9 @@
+document	page	native_base	wasm_base	native_candidate	wasm_candidate
+merge-empty-primary-hwp	1	38.83	38.75	100.00	100.00
+merge-empty-primary-hwpx	1	38.83	38.85	100.00	100.00
+merge-corner-borders-hwp	1	100.00	100.00	100.00	100.00
+merge-corner-borders-hwpx	1	100.00	100.00	100.00	100.00
+merge-first-no-border-hwp	1	100.00	100.00	100.00	100.00
+merge-first-no-border-hwpx	1	100.00	100.00	100.00	100.00
+merge-last-no-border-hwp	1	100.00	100.00	100.00	100.00
+merge-last-no-border-hwpx	1	100.00	100.00	100.00	100.00

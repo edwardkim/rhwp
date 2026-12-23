@@ -1,0 +1,5 @@
+=== E2E: 표 테두리 굵기를 5.0mm까지 고른다 ===
+
+  [browser] headless Chrome 실행
+
+📋 HTML 보고서: ../output/e2e/table-border-width-list-report.html

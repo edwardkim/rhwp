@@ -800,6 +800,45 @@ impl DocumentCore {
         )))
     }
 
+    /// 합친 셀의 테두리/배경 ID. 왼쪽·위 선, 배경, 대각선은 첫 셀에서, 오른쪽·아래 선은
+    /// 마지막 셀에서 온다(한글 2022 실측). 첫 셀의 ID를 그대로 쓰면 되면 `None`.
+    fn merged_cell_border_fill_id(&mut self, first_id: u16, last_id: u16) -> Option<u16> {
+        use super::super::helpers::border_fills_equal;
+        if first_id == last_id {
+            return None;
+        }
+        let fills = &self.document.doc_info.border_fills;
+        // ID 0 is the public no-border/no-fill value and has no DocInfo record.
+        let empty = crate::model::style::BorderFill {
+            borders: [crate::model::style::BorderLine {
+                line_type: crate::model::style::BorderLineType::None,
+                ..Default::default()
+            }; 4],
+            ..Default::default()
+        };
+        let lookup = |id: u16| match id {
+            0 => Some(&empty),
+            _ => fills.get(usize::from(id) - 1),
+        };
+        let first = lookup(first_id)?;
+        let last = lookup(last_id)?;
+        let mut merged = first.clone();
+        merged.borders[1] = last.borders[1];
+        merged.borders[3] = last.borders[3];
+        // 원본 레코드가 남으면 저장할 때 바꾼 선이 사라진다.
+        merged.raw_data = None;
+        if border_fills_equal(first, &merged) {
+            return None;
+        }
+        if let Some(index) = fills.iter().position(|f| border_fills_equal(f, &merged)) {
+            return u16::try_from(index + 1).ok();
+        }
+        let id = u16::try_from(fills.len() + 1).ok()?;
+        self.document.doc_info.border_fills.push(merged);
+        self.document.doc_info.raw_stream_dirty = true;
+        Some(id)
+    }
+
     /// `merge_table_cells_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기·이벤트를 맡는다.
     pub(super) fn merge_table_cells_edit(
         &mut self,
@@ -810,6 +849,10 @@ impl DocumentCore {
     ) -> Result<usize, HwpError> {
         self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let corner_border_ids = table
+            .cell_at(start_row, start_col)
+            .zip(table.cell_at(end_row, end_col))
+            .map(|(first, last)| (first.border_fill_id, last.border_fill_id));
         table
             .merge_cells(start_row, start_col, end_row, end_col)
             .map_err(|e| HwpError::RenderError(e))?;
@@ -839,6 +882,15 @@ impl DocumentCore {
             table.rebuild_grid();
         }
         let cell_count = table.cells.len();
+        if let Some((first_id, last_id)) = corner_border_ids {
+            if let Some(merged_id) = self.merged_cell_border_fill_id(first_id, last_id) {
+                let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+                if let Some(cell) = table.cell_at_mut(start_row, start_col) {
+                    cell.border_fill_id = merged_id;
+                }
+                self.rebuild_resolved_styles();
+            }
+        }
 
         // 주 셀 폭이 흡수된 셀들만큼 넓어졌으므로 문단들을 새 폭으로 재배치(line_segs
         // 재계산)한다. set_table_column_widths_native/resize_table_cells_native와 동일 규약

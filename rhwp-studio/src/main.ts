@@ -118,6 +118,7 @@ import { CENTER_ZOOM_ANCHOR } from '@/view/zoom-anchor';
 import { withBusyCursor } from '@/view/busy-cursor';
 import { formatPageIndicator } from '@/view/page-indicator';
 import { installEmbedRuntime } from '@/embed/runtime';
+import { StudioInitializationError } from '@/core/studio-init';
 import { HostPasswordSave } from '@/embed/host-password-save';
 import { PasswordSaveError } from '../../npm/editor/password-save-contract.js';
 import { subscribeFieldChanges } from '@/embed/field-events';
@@ -2581,6 +2582,9 @@ installEmbedRuntime({
   handlers: {
     async ready() {
       await initPromise;
+      if (rendererInitializationError !== null) {
+        throw new StudioInitializationError(rendererInitializationError);
+      }
       return true;
     },
     async loadFile(data, fileName, skipUnsavedGuard, suppressDialogs) {

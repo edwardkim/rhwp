@@ -2859,7 +2859,12 @@ export class SetSectionPropsCommand implements EditCommand {
 
 /** [#5959] 셀 테두리/배경 적용 대상 — 다이얼로그가 범위를 데이터로 고정해 넘긴다. */
 export type CellBorderFillTarget =
-  | { kind: 'cells'; cellIdxes: number[] }
+  | {
+      kind: 'cells';
+      cellIdxes: number[];
+      /** cellIdxes와 같은 순서의 칸별 테두리. 고른 범위의 바깥 변과 안쪽 변에 다른 선을 줄 때 쓴다. */
+      cellBorders?: Partial<CellProperties>[];
+    }
   | { kind: 'zone'; range: { startRow: number; startCol: number; endRow: number; endCol: number } };
 
 interface CellBorderFillUndoState {
@@ -2966,18 +2971,18 @@ export class SetCellBorderFillCommand implements EditCommand {
       } else {
         const target = this.target;
         if (target.kind !== 'cells') throw new Error(`${this.type} 잘못된 대상`);
-        // The dialog's untouched preview sides describe the first selected cell.
-        // Send a delta so another cell keeps its own unrelated edges and fill base.
-        const cellProps = { ...this.props };
-        const borderPaintSides = cellProps.borderPaintSides;
-        if (Array.isArray(borderPaintSides)) {
-          const keys = ['borderLeft', 'borderRight', 'borderTop', 'borderBottom'];
-          keys.forEach((key, i) => { if (!borderPaintSides[i]) delete cellProps[key]; });
-          delete cellProps.borderFillId;
-        }
         // 셀 수만큼 setCellProperties 를 호출하므로 재페이지네이션을 묶는다(#4118).
         wasm.runInBatch(() => {
-          for (const cellIdx of target.cellIdxes) {
+          target.cellIdxes.forEach((cellIdx, i) => {
+            // The dialog's untouched preview sides describe the first selected cell.
+            // Send a delta so another cell keeps its own unrelated edges and fill base.
+            const cellProps: Record<string, unknown> = { ...this.props, ...target.cellBorders?.[i] };
+            const borderPaintSides = cellProps.borderPaintSides;
+            if (Array.isArray(borderPaintSides)) {
+              const keys = ['borderLeft', 'borderRight', 'borderTop', 'borderBottom'];
+              keys.forEach((key, side) => { if (!borderPaintSides[side]) delete cellProps[key]; });
+              delete cellProps.borderFillId;
+            }
             const r = nested
               ? wasm.setCellPropertiesByPath(
                   this.sec, this.ppi, this.cellPath!, cellIdx,
@@ -3016,7 +3021,7 @@ export class SetCellBorderFillCommand implements EditCommand {
                 });
               }
             }
-          }
+          });
         });
       }
     } catch (applyError) {

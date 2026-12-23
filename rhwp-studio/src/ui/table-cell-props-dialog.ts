@@ -1,5 +1,6 @@
 import { ModalDialog } from './dialog';
 import { appendSvgMarkup } from './dom-utils';
+import { BORDER_WIDTH_OPTIONS } from './border-width-options';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { CellPathEntry, CellProperties, TableProperties } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
@@ -873,14 +874,7 @@ export class TableCellPropsDialog extends ModalDialog {
     const attrSection = this.createSection(i18nText('dialog.tableCellProps.createSection.label.x6ac29f'));
     const widthRow = this.row();
     widthRow.appendChild(this.label(i18nText('dialog.tableCellProps.label.label.x4482fe')));
-    this.borderWidthSelect = document.createElement('select');
-    this.borderWidthSelect.className = 'dialog-select';
-    const widths = ['0.1mm', '0.12mm', '0.15mm', '0.2mm', '0.25mm', '0.3mm', '0.4mm'];
-    widths.forEach((text, i) => {
-      const opt = document.createElement('option');
-      opt.value = String(i); opt.textContent = text;
-      this.borderWidthSelect.appendChild(opt);
-    });
+    this.borderWidthSelect = this.selectOptions(BORDER_WIDTH_OPTIONS);
     widthRow.appendChild(this.borderWidthSelect);
     attrSection.appendChild(widthRow);
 
@@ -1047,7 +1041,7 @@ export class TableCellPropsDialog extends ModalDialog {
     // 4방향 테두리 선
     const drawBorder = (x1: number, y1: number, x2: number, y2: number, b: { type: number; width: number; color: string }) => {
       if (b.type === 0) return;
-      const w = Math.max(0.5, (b.width + 1) * 0.7);
+      const w = Math.min(8, Math.max(0.5, (b.width + 1) * 0.7));
       const dashMap: Record<number, string> = {
         2: '6,3', 3: '2,2', 4: '8,3,2,3', 5: '8,3,2,3,2,3', 6: '12,3',
       };

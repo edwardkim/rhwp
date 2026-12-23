@@ -1,0 +1,5 @@
+=== E2E: 한글 조합 표시와 문서 글자 모양 ===
+
+  [browser] headless Chrome 실행
+
+📋 HTML 보고서: ../output/e2e/composition-overlay-keeps-glyph-report.html

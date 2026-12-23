@@ -130,7 +130,9 @@ export class RhwpEditor {
       try {
         const result = await this._request('ready');
         if (result) return;
-      } catch {
+      } catch (error) {
+        // 초기화 실패는 다시 물어도 바뀌지 않는다. 원인을 바로 호스트에 전달한다.
+        if (error?.code === 'STUDIO_INIT_FAILED') throw error;
         // 아직 준비 안 됨 — 재시도
       }
       await new Promise((r) => setTimeout(r, 500));

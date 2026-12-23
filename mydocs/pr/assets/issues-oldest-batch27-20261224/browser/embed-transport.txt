@@ -1,0 +1,23 @@
+=== E2E: Issue #2186 @rhwp/editor MessageChannel v1 iframe transport ===
+
+  [browser] headless Chrome 실행
+  result: {"pageCount":6,"publicDiagnosticsSchema":1,"publicDiagnosticsPage":0,"publicDiagnosticsRequestBackend":"canvas2d","publicDiagnosticsSelectionRequestBackend":"auto","publicFontTraceSchema":1,"publicFontTraceStatus":"truncated","publicFontTraceRecords":64,"publicFontTraceCanvas2dStatus":"complete","publicFontTraceCanvaskitStatus":"notObserved","traceSvgByteIdentical":true,"traceHwpByteIdentical":true,"traceSideEffects":{"fetch":0,"fontFaceLoad":0,"queryLocalFonts":0},"callerBytesPreserved":true,"hwpLength":15360,"hwpxLength":13290,"hwpxMagic":[80,75,3,4],"forgedConnected":false,"publicDestroyed":true,"legacyReady":true,"legacyPageCountType":"number","legacyDiagnosticsPage":0}
+  PASS: public loadFile이 transferable HWP buffer를 Studio에 로드한다
+  PASS: public getRendererDiagnostics가 versioned page snapshot을 반환한다
+  PASS: renderer-diagnostics-v1 request backend enum은 기존 canvas2d 기본값을 유지한다
+  PASS: additive selection diagnostics가 실제 auto 요청을 보존한다
+  PASS: public getFontDecisionTrace가 bounded v1 trace를 반환한다
+  PASS: public getFontDecisionTrace가 요청한 문자 상한을 조용히 넘지 않는다
+  PASS: Studio trace가 현재 Canvas2D와 CanvasKit snapshot을 보강한다
+  PASS: trace query 전후 SVG와 HWP serialization bytes가 동일하다
+  PASS: trace query가 fetch, FontFace load 또는 Local Font Access 권한 요청을 시작하지 않는다
+  PASS: loadFile에 넘긴 동일 caller ArrayBuffer가 detach·변경되지 않는다
+  PASS: public exportHwp가 transferable bytes를 반환한다
+  PASS: public exportHwpx가 transferable bytes를 반환한다
+  PASS: HWPX export가 ZIP signature를 유지한다
+  PASS: sibling iframe forged peer는 v1 연결을 성립시키지 못한다
+  PASS: public destroy가 SDK iframe을 제거한다
+  PASS: legacy request/response 경로를 유지한다
+  PASS: legacy renderer diagnostics 경로를 유지한다
+
+📋 HTML 보고서: ../output/e2e/embed-transport-report.html
