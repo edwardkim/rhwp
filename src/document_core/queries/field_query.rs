@@ -2576,6 +2576,83 @@ pub(crate) fn find_click_here(para: &Paragraph, field_id: u32) -> Option<&Field>
     })
 }
 
+/// 누름틀 고치기 창이 다루는 속성.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ClickHereProperties {
+    pub name: String,
+    pub guide: String,
+    pub memo: String,
+    /// 양식 모드에서도 고칠 수 있다.
+    pub editable: bool,
+}
+
+impl ClickHereProperties {
+    pub fn of(field: &Field) -> Self {
+        // 필드 이름: ctrl_data_name → command Name: 키 순서
+        let name = field
+            .ctrl_data_name
+            .as_deref()
+            .filter(|name| !name.is_empty())
+            .or_else(|| field.extract_wstring_value("Name:"));
+        Self {
+            name: name.unwrap_or("").to_string(),
+            guide: field.guide_text().unwrap_or("").to_string(),
+            memo: field.memo_text().unwrap_or("").to_string(),
+            editable: field.is_editable_in_form(),
+        }
+    }
+}
+
+impl DocumentCore {
+    pub fn click_here_properties(&self, field_id: u32) -> Option<ClickHereProperties> {
+        self.document
+            .sections
+            .iter()
+            .flat_map(|section| &section.paragraphs)
+            .find_map(|para| find_click_here(para, field_id))
+            .map(ClickHereProperties::of)
+    }
+
+    /// 누름틀의 속성을 바꾼다. 그 번호의 누름틀이 없으면 false다.
+    pub fn update_click_here_properties(
+        &mut self,
+        field_id: u32,
+        properties: &ClickHereProperties,
+    ) -> bool {
+        let ClickHereProperties {
+            name,
+            guide,
+            memo,
+            editable,
+        } = properties;
+        for section in &mut self.document.sections {
+            let Some((para, control_idx)) = section
+                .paragraphs
+                .iter_mut()
+                .find_map(|para| find_click_here_mut(para, field_id))
+            else {
+                continue;
+            };
+            if let Some(Control::Field(field)) = para.controls.get_mut(control_idx) {
+                // guide/memo가 원본과 같으면 command 문자열을 보존한다. 원본 command에는
+                // trailing space 등이 있을 수 있어 다시 만들지 않아야 한컴 호환성이 유지된다.
+                if guide != field.guide_text().unwrap_or("")
+                    || memo != field.memo_text().unwrap_or("")
+                {
+                    field.command = Field::build_clickhere_command(guide, memo);
+                }
+                field.properties = (field.properties & !1) | u32::from(*editable);
+                field.ctrl_data_name = (!name.is_empty()).then(|| name.clone());
+            }
+            write_ctrl_data_name(&mut para.ctrl_data_records, control_idx, name);
+            section.raw_stream = None;
+            self.invalidate_page_tree_cache();
+            return true;
+        }
+        false
+    }
+}
+
 /// [`find_click_here`] 와 같은 순서로 찾아 누름틀을 가진 문단과 컨트롤 번호를 돌려준다.
 pub(crate) fn find_click_here_mut(
     para: &mut Paragraph,

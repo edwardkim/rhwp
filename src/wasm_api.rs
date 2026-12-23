@@ -8369,36 +8369,17 @@ impl HwpDocument {
     /// 반환: JSON `{"ok":true,"guide":"안내문","memo":"메모","name":"이름","editable":true}`
     #[wasm_bindgen(js_name = getClickHereProps)]
     pub fn get_click_here_props(&self, field_id: u32) -> String {
-        use crate::document_core::queries::field_query::find_click_here;
-        self.document
-            .sections
-            .iter()
-            .flat_map(|section| &section.paragraphs)
-            .find_map(|para| find_click_here(para, field_id))
-            .map_or_else(
-                || r#"{"ok":false}"#.to_string(),
-                |field| self.format_click_here_props(field),
-            )
-    }
-
-    /// ClickHere 필드 속성을 JSON으로 포맷한다.
-    fn format_click_here_props(&self, f: &crate::model::control::Field) -> String {
-        let guide = f.guide_text().unwrap_or("");
-        let memo = f.memo_text().unwrap_or("");
-        // 필드 이름: ctrl_data_name → command Name: 키 순서
-        let name = f
-            .ctrl_data_name
-            .as_deref()
-            .filter(|s| !s.is_empty())
-            .or_else(|| f.extract_wstring_value("Name:"))
-            .unwrap_or("");
-        let editable = f.is_editable_in_form();
-        format!(
-            "{{\"ok\":true,\"guide\":\"{}\",\"memo\":\"{}\",\"name\":\"{}\",\"editable\":{}}}",
-            json_escape(guide),
-            json_escape(memo),
-            json_escape(name),
-            editable,
+        self.click_here_properties(field_id).map_or_else(
+            || r#"{"ok":false}"#.to_string(),
+            |field| {
+                format!(
+                    "{{\"ok\":true,\"guide\":\"{}\",\"memo\":\"{}\",\"name\":\"{}\",\"editable\":{}}}",
+                    json_escape(&field.guide),
+                    json_escape(&field.memo),
+                    json_escape(&field.name),
+                    field.editable,
+                )
+            },
         )
     }
 
@@ -8414,36 +8395,14 @@ impl HwpDocument {
         name: &str,
         editable: bool,
     ) -> String {
-        use crate::document_core::queries::field_query::{
-            find_click_here_mut, write_ctrl_data_name,
+        let properties = crate::document_core::queries::field_query::ClickHereProperties {
+            name: name.to_string(),
+            guide: guide.to_string(),
+            memo: memo.to_string(),
+            editable,
         };
-        use crate::model::control::{Control, Field};
-
-        for section in &mut self.document.sections {
-            let Some((para, control_idx)) = section
-                .paragraphs
-                .iter_mut()
-                .find_map(|para| find_click_here_mut(para, field_id))
-            else {
-                continue;
-            };
-            if let Some(Control::Field(field)) = para.controls.get_mut(control_idx) {
-                // guide/memo가 원본과 같으면 command 문자열을 보존한다. 원본 command에는
-                // trailing space 등이 있을 수 있어 다시 만들지 않아야 한컴 호환성이 유지된다.
-                if guide != field.guide_text().unwrap_or("")
-                    || memo != field.memo_text().unwrap_or("")
-                {
-                    field.command = Field::build_clickhere_command(guide, memo);
-                }
-                field.properties = (field.properties & !1) | u32::from(editable);
-                field.ctrl_data_name = (!name.is_empty()).then(|| name.to_string());
-            }
-            write_ctrl_data_name(&mut para.ctrl_data_records, control_idx, name);
-            section.raw_stream = None;
-            self.invalidate_page_tree_cache();
-            return r#"{"ok":true}"#.to_string();
-        }
-        r#"{"ok":false}"#.to_string()
+        let ok = self.update_click_here_properties(field_id, &properties);
+        format!("{{\"ok\":{ok}}}")
     }
 
     /// 커서 좌표(list/para/pos)로 글자 서식을 건다 — 웹한글컨트롤 `Run("CharShape*")`.

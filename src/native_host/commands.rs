@@ -338,6 +338,10 @@ pub enum NativeEditCommand {
     EditStory {
         action: super::story_edit::NativeStoryAction,
     },
+    /// Links, bookmarks and click-here fields.
+    EditReference {
+        action: super::reference_edit::NativeReferenceAction,
+    },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
         properties: NativeTableObjectPropertyChanges,
@@ -552,6 +556,9 @@ impl NativeEditor {
             )?,
             NativeEditCommand::EditStory { action } => {
                 self.edit_story(expected_revision, action)?
+            }
+            NativeEditCommand::EditReference { action } => {
+                self.edit_reference(expected_revision, action)?
             }
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?
