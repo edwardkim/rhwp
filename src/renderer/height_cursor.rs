@@ -1613,6 +1613,43 @@ impl HeightCursor {
             let y_delta_hu =
                 ((untrimmed_y_offset - self.col_area_y) / self.dpi * 7200.0).round() as i32;
             let lazy_base_corrected = prev_vpos_end - (y_delta_hu + trailing_ls_hu);
+            // 수용한 단 원점 축에서 현재 흐름이 이 문단의 저장 첫 줄 위치와 이미
+            // 일치하면, 앞 문단의 줄간격·아래 간격은 그 위치까지 모두 소비됐다.
+            // 표 뒤에서 기준점만 비워진 경우 같은 축을 이어 쓰고, 소비한 간격을
+            // 기준에서 다시 빼지 않는다. 비표시 컨트롤이 함께 있어도 같다. 글자 문단은
+            // 실제 줄 하단이 간격 소비를 증언하므로 이 규칙을 쓰지 않는다(아래
+            // rendered_spent_trailing 경로). 앞 문단의 아래 간격은
+            // 저장 줄 끝과 다음 저장 시작 사이에 들어간다(36300012 3쪽 표 문단: 500HU).
+            let accepted_axis_base = (self.suppress_hwpx_stale_forward
+                && !self.session_edited
+                && !synthetic_prev_seg
+                && !self.prev_item_was_partial_table
+                && para_has_treat_as_char_table(prev_para)
+                && self.trimmed_prev_spacing_before_px.abs() < 0.1
+                && !prev_para.stored_text_partition_is_dirty()
+                && !prev_para.cell_format_vpos_dirty
+                && paragraphs.get(item_para).is_some_and(|para| {
+                    !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && para.line_segs.first().is_some_and(|line| {
+                            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                == 0
+                        })
+                }))
+            .then_some(self.stored_column_origin.zip(curr_first_vpos))
+            .flatten()
+            .filter(|&((origin, anchor), start)| {
+                let gap = start - prev_vpos_end;
+                let spacing_after = styles
+                    .para_styles
+                    .get(prev_para.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        (style.spacing_after * 7200.0 / self.dpi).round() as i32
+                    });
+                let expected = anchor + hwpunit_to_px(start - origin, self.dpi);
+                (gap == 0 || (gap - spacing_after).abs() <= 1) && (y_offset - expected).abs() < 0.1
+            })
+            .map(|(_, start)| start - y_delta_hu);
             // 누적 HWPX 좌표와 원본의 쪽 내부 좌표가 동일한 차이로
             // 이어지고 현재 흐름도 원본 시작점에 도착했다면, 빈 줄의
             // 후행 간격을 역산 기준에서 다시 빼지 않는다.
@@ -1693,9 +1730,16 @@ impl HeightCursor {
                     if plain_line_consumed || whole_table_consumed {
                         Some(prev_vpos_end - y_delta_hu)
                     } else {
-                        ((y_offset - self.col_area_y - hwpunit_to_px(curr_source, self.dpi)).abs()
-                            < 0.1)
-                            .then_some(base)
+                        let matches_source_page =
+                            (y_offset - self.col_area_y - hwpunit_to_px(curr_source, self.dpi))
+                                .abs()
+                                < 0.1;
+                        if matches_source_page && self.stored_column_origin.is_none() {
+                            // 원본 쪽 좌표와 실제 흐름이 같은 자리에서 만났다. 이 축은 뒤의
+                            // 글자취급 표가 활성 기준을 비워도 유효하므로 단 원점으로 남긴다.
+                            self.stored_column_origin = Some((base, self.col_area_y));
+                        }
+                        matches_source_page.then_some(base)
                     }
                 })
                 .flatten();
@@ -1741,7 +1785,8 @@ impl HeightCursor {
                     seg.vertical_pos.saturating_add(seg.line_height)
                         - ((bottom - self.col_area_y) / self.dpi * 7200.0).round() as i32
                 });
-            let lazy_base = source_continuous_base
+            let lazy_base = accepted_axis_base
+                .or(source_continuous_base)
                 .or(flow_bottom_base)
                 .unwrap_or_else(|| {
                     lazy_base_rounding::resolve_lazy_base(

@@ -1,0 +1,54 @@
+{
+  "source_sha": "1b6c218214170caeb396edbcc244c0f7ac21b50b",
+  "actual_devel": "d1cbb40cfc652b34deb89cde3187071c1d322b73",
+  "difference": [
+    "mydocs/orders/20261224.md",
+    "mydocs/pr/archives/pr_10719_review.md",
+    "mydocs/pr/archives/pr_10721_review.md",
+    "mydocs/pr/archives/pr_10727_review.md",
+    "mydocs/pr/archives/pr_10728_review.md",
+    "mydocs/pr/archives/pr_10729_review.md",
+    "mydocs/pr/archives/pr_10730_review.md",
+    "mydocs/pr/archives/pr_10731_review.md",
+    "mydocs/pr/archives/pr_10735_review.md"
+  ],
+  "verified_files": {
+    "build.json": {
+      "sha256": "cc138d587f2fdc5c750a5a22450289b5853f24b512387b83bcb18a2c6058e8dc",
+      "bytes": 2893
+    },
+    "pkg/.gitignore": {
+      "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+      "bytes": 1
+    },
+    "pkg/LICENSE": {
+      "sha256": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b",
+      "bytes": 1072
+    },
+    "pkg/README.md": {
+      "sha256": "bbe842ef0003a0295301614633fb5ef6891832651ae9d9352e71939ac6d411d6",
+      "bytes": 11634
+    },
+    "pkg/package.json": {
+      "sha256": "8d71aa27690e8ed424cae2086c2bedc359fb0fe6d77769ef7f37a62ec2347c8d",
+      "bytes": 429
+    },
+    "pkg/rhwp.d.ts": {
+      "sha256": "850b42f4bf78de6b069ab287f984b138010ab1a72b3c892b04c62c9694994ec1",
+      "bytes": 285834
+    },
+    "pkg/rhwp.js": {
+      "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "bytes": 699881
+    },
+    "pkg/rhwp_bg.wasm": {
+      "sha256": "df2b05ad6805a22ec68d2ca0a2e4d68455cf488290f901befa5e1f5c5b39e3be",
+      "bytes": 30682154
+    },
+    "pkg/rhwp_bg.wasm.d.ts": {
+      "sha256": "180e94a89d39e59bf7084ef21d7dece6572b40c89869b57ea242a1ee3f94bdb7",
+      "bytes": 96584
+    }
+  },
+  "run_id": "51433958809"
+}

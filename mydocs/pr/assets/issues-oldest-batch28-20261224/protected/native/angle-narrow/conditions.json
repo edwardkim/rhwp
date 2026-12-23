@@ -1,0 +1,41 @@
+{
+  "key": "angle-narrow",
+  "backend": "native",
+  "input": {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "bytes": 6848
+  },
+  "pdf": {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+    "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+    "bytes": 10328
+  },
+  "identity": {
+    "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "reference_pdf_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+    "compat": "2022",
+    "dpi": 96,
+    "profile": "print",
+    "metric": "silhouette_raw_match_percent",
+    "radius_px": 2
+  },
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "review_code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "font_program_count": 1,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_set": "3014401338c0270b",
+  "font_environment": null,
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "raster_backend": "native-skia",
+  "git_head_at_measurement": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "native_binary_sha256": "ff7cfea8f4a1c6d214f526952aadfb70ae31913efb2f37b16cba1d4a4d52ab2c",
+  "build_note": "보정 소스 빌드 직후 b9f6c125e0 커밋. 같은 고정 Native 실행 파일로 전쪽 검증."
+}

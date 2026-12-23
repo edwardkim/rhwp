@@ -1,0 +1,158 @@
+[
+  {
+    "issue": 10680,
+    "backend": "native",
+    "pages": [
+      {
+        "page": 1,
+        "display": "99.97",
+        "devel_display": "85.79"
+      },
+      {
+        "page": 2,
+        "display": "98.28",
+        "devel_display": "24.88"
+      },
+      {
+        "page": 3,
+        "display": "99.78",
+        "devel_display": "69.38"
+      },
+      {
+        "page": 4,
+        "display": "99.94",
+        "devel_display": "97.89"
+      },
+      {
+        "page": 5,
+        "display": "99.73",
+        "devel_display": "99.73"
+      },
+      {
+        "page": 6,
+        "display": "99.96",
+        "devel_display": "99.96"
+      }
+    ],
+    "engine": "2020",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "dpi": 96,
+    "compat": "2022"
+  },
+  {
+    "issue": 10680,
+    "backend": "wasm",
+    "pages": [
+      {
+        "page": 1,
+        "display": "98.79",
+        "devel_display": "84.75",
+        "source_head_display": "98.79",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "98.79",
+        "premaintainer_display_png_equal": true
+      },
+      {
+        "page": 2,
+        "display": "98.26",
+        "devel_display": "24.95",
+        "source_head_display": "98.26",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "98.26",
+        "premaintainer_display_png_equal": true
+      },
+      {
+        "page": 3,
+        "display": "99.72",
+        "devel_display": "68.78",
+        "source_head_display": "99.72",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "99.72",
+        "premaintainer_display_png_equal": true
+      },
+      {
+        "page": 4,
+        "display": "99.93",
+        "devel_display": "97.91",
+        "source_head_display": "99.71",
+        "source_head_display_png_equal": false,
+        "premaintainer_display": "99.71",
+        "premaintainer_display_png_equal": false
+      },
+      {
+        "page": 5,
+        "display": "99.81",
+        "devel_display": "99.81",
+        "source_head_display": "99.81",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "99.81",
+        "premaintainer_display_png_equal": true
+      },
+      {
+        "page": 6,
+        "display": "99.87",
+        "devel_display": "99.87",
+        "source_head_display": "99.87",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "99.87",
+        "premaintainer_display_png_equal": true
+      }
+    ],
+    "engine": "2020",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "dpi": 96,
+    "compat": "2022"
+  },
+  {
+    "issue": 10681,
+    "backend": "native",
+    "pages": [
+      {
+        "page": 1,
+        "display": "100.00",
+        "devel_display": "97.80"
+      },
+      {
+        "page": 2,
+        "display": "100.00",
+        "devel_display": "75.58"
+      }
+    ],
+    "engine": "2020",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "dpi": 96,
+    "compat": "2022"
+  },
+  {
+    "issue": 10681,
+    "backend": "wasm",
+    "pages": [
+      {
+        "page": 1,
+        "display": "100.00",
+        "devel_display": "97.81",
+        "source_head_display": "100.00",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "100.00",
+        "premaintainer_display_png_equal": true
+      },
+      {
+        "page": 2,
+        "display": "100.00",
+        "devel_display": "74.89",
+        "source_head_display": "100.00",
+        "source_head_display_png_equal": true,
+        "premaintainer_display": "100.00",
+        "premaintainer_display_png_equal": true
+      }
+    ],
+    "engine": "2020",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "dpi": 96,
+    "compat": "2022"
+  }
+]

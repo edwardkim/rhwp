@@ -1,0 +1,124 @@
+{
+  "base": "d1cbb40cfc652b34deb89cde3187071c1d322b73",
+  "original_pr": 10734,
+  "original_head": "c86c48c655b7b2b0272887d4a85394b851166e9e",
+  "original_cherry_pick_head": "ed61c502335672571bce2fab5b25fe995e518fd0",
+  "render_source": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "test_format_commit": "02b8ee996512e636da30914ea43626fadb448abd",
+  "protected_baseline_commit": "111d727c604226ea1897ab4d40fdc5fdd7d8414b",
+  "native_sha256": "ff7cfea8f4a1c6d214f526952aadfb70ae31913efb2f37b16cba1d4a4d52ab2c",
+  "wasm_sha256": "e82af10da69c5dc43629088f73ba5f8359fe6a02f3598e2fdb4a3d2071f055e5",
+  "wasm_mode": "Mac local host release --no-opt; fresh standard web package, not Docker optimized build",
+  "full_nextest": {
+    "code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
+    "passed": 15949,
+    "failed": 0,
+    "skipped": 43,
+    "wall_seconds": 590.811,
+    "command": "cargo nextest run --locked --cargo-profile release-test --tests --test-threads 6 --no-fail-fast",
+    "isolation": "Mac sandbox-exec, private font access blocked, FONTCONFIG_FILE repo open fonts only"
+  },
+  "focused_after_format": {
+    "case": "issue_10680_approval_plan_flow",
+    "passed": 5,
+    "failed": 0,
+    "note": "prepare rerun after rustfmt changed derived suite routing; prior zero-test filtered run not counted"
+  },
+  "native_skia": {
+    "host": "ubuntu-ted",
+    "code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
+    "isolation": "bubblewrap system and user font dirs unavailable; repo open fonts only",
+    "modules": {
+      "lib": 58,
+      "cli_exit_codes_native": 3,
+      "issue_1144_native": 1,
+      "issue_2225_missing_picture_placeholder": 2,
+      "render_p37_direct_pdf_export": 51,
+      "issue_7950_pdf_paint": 4,
+      "issue_2083_hide_fill_page_background": 1,
+      "issue_2292_chart_png_clip": 1,
+      "issue_2293_chart_png_text": 2,
+      "issue_7820_sixel_contract": 7,
+      "issue_8150_kitty_contract": 8,
+      "issue_4961_font_decision_trace": 12,
+      "issue_7902_original_frame_and_content": 7,
+      "issue_8160_hwp2022_paragraph_relations": 4,
+      "native_fractional_glyph_origin": 7,
+      "skia_native_glyph_replay": 27,
+      "issue_8153_opaque_mixed_axis_image_sampling": 2,
+      "issue_8153_print_glyph_geometry": 9,
+      "issue_8153_symbol_fallback": 2,
+      "issue_536_native_region_cache": 48,
+      "skia_region_plan": 10,
+      "skia_host_surface": 13
+    },
+    "passed": 279,
+    "failed": 0,
+    "same_checkout_verify_exit": 0
+  },
+  "format": true,
+  "clippy_native": true,
+  "clippy_wasm": true,
+  "workspace_build": true,
+  "workspace_clippy": true,
+  "suite_manifest_check": true,
+  "unit_test_tier_check": true,
+  "minimal_font_preflight": {
+    "passed": 1,
+    "failed": 0
+  },
+  "python_visual_sweep_tests": {
+    "passed": 292,
+    "failed": 0
+  },
+  "protected": {
+    "documents": 24,
+    "page_rows": 5264,
+    "declines": 0,
+    "increases": 2,
+    "new_table_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+    "minimum": "98.81"
+  },
+  "exact_devel_native_sha256": "0965a7df9d85c6a1c21c979121d1980766bcb6d6d0b5602a12fd124daf4d8ac7",
+  "exact_original_head_wasm_sha256": "8991e6515518766fa38985eddfee9dd255a6ea3c45564990ff31d28e17116734",
+  "exact_original_head_wasm": {
+    "source": "c86c48c655b7b2b0272887d4a85394b851166e9e",
+    "profile": "release",
+    "no_opt": true,
+    "public_total_pages": 8,
+    "unchanged_png_and_render_tree_pages": 7,
+    "improved_pages": 1,
+    "declines": 0,
+    "private_total_pages": 8,
+    "private_unchanged_png_pages": 7,
+    "private_improved_pages": 1,
+    "private_declines": 0
+  },
+  "devel_comparison": {
+    "native_and_wasm_public_pages": 16,
+    "native_and_wasm_private_pages": 16,
+    "declines": 0
+  },
+  "premaintainer_wasm_sha256": "9ca9174e0c0b52c76f240110095150a4141b98219940b4e148c6434f40f5890a",
+  "premaintainer_wasm": {
+    "source": "ed61c502335672571bce2fab5b25fe995e518fd0",
+    "build_host": "ubuntu-ted",
+    "profile": "release",
+    "no_opt": true,
+    "same_mac_comparison": {
+      "public_pages": 8,
+      "private_pages": 8,
+      "source_head_png_equal_pages": 16,
+      "candidate_improved_pages": 2,
+      "declines": 0
+    }
+  },
+  "code_ci": {
+    "head": "02eab59a8f98473f41c8864f0e1dc3e1d1b778de",
+    "counts": {
+      "SUCCESS": 34,
+      "SKIPPED": 7
+    },
+    "policy_status": "https://github.com/edwardkim/rhwp/actions/runs/51457566939"
+  }
+}

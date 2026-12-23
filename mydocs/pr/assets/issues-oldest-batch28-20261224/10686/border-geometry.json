@@ -1,0 +1,27 @@
+{
+  "base_code": "ed61c502335672571bce2fab5b25fe995e518fd0",
+  "candidate_code": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "y": [
+    914.4,
+    914.88
+  ],
+  "before_spans": [
+    [
+      56.69,
+      165.04
+    ],
+    [
+      246.8,
+      720.25
+    ]
+  ],
+  "after_spans": [
+    [
+      56.69,
+      720.25
+    ]
+  ],
+  "before_sha256": "c47aabc7f41612aad471d5e334511d0527cd40416478cb2467996ef0c2d12bbb",
+  "after_sha256": "41a1fd6e55af1c921d290727edcf9130284fb6e56484d564c346164a36e99106",
+  "negative_test": "위 이중선의 단절: 165.04~246.80"
+}

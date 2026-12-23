@@ -125,6 +125,13 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     {
         return Some((true, 1024));
     }
+    // HBATANG.TTF 35f84328…의 U+2981 hmtx는 1024/1024em이다. 36300012 4쪽의 독립 한컴
+    // 2020 Print에서도 14pt 글머리 뒤의 글자가 18.56px 뒤에서 시작한다.
+    if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
+        == ("Haansoft Batang", 1024, false, false, '\u{2981}')
+    {
+        return Some((true, 1024));
+    }
     // 위 HBATANG.TTF 1.21의 cmap과 hmtx에서 U+2500..U+257F 128자 모두 1024/1024em.
     // 한컴 Print의 U+2502도 9pt에서 9pt 전진한다. HNC 반각 괘선은 이 범위 밖이다.
     // 기존 U+257A는 화학 원본 Print의 Haansoft Batang(xref 28, glyph 6)으로도 확인했다.
@@ -210,6 +217,14 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
         && metric.name == "Malgun Gothic"
         && metric.em_size == 2048
         && !metric.italic
+    {
+        return Some(false);
+    }
+    // H2MJSM.TTF f78f5388…925b 제0 face의 cmap에도 U+2981이 없다. 독립 한컴 2020
+    // Print(36300012 4쪽)는 HBATANG 글리프로 찍고 1em 뒤에서 다음 글자를 시작한다.
+    if ch == '\u{2981}'
+        && (metric.name, metric.em_size, metric.bold, metric.italic)
+            == ("HYSinMyeongJo-Medium", 1024, false, false)
     {
         return Some(false);
     }
