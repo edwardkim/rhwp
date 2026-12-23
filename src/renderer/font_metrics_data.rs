@@ -409,7 +409,8 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("Malgun Gothic", 2048, _, false, '\u{2218}') => Some("HCR Dotum"),
         // 기호 슬롯을 HY신명조 TTF로 지정한 독립2020 Print의 두 점은
         // HBATANG이다. HFT 한양신명조의 전진은 해당 overlay가 보존한다.
-        ("HYSinMyeongJo-Medium", 1024, false, false, '\u{2024}' | '\u{2027}') => {
+        // 글머리 U+2981도 같은 프로그램의 결측이며 HBATANG이 공급한다(36300012 4쪽).
+        ("HYSinMyeongJo-Medium", 1024, false, false, '\u{2024}' | '\u{2027}' | '\u{2981}') => {
             Some("Haansoft Batang")
         }
         // H2HDRM의 확인된 U+2024 결측과 독립 한컴2020 Print의 실제 공급자다.
