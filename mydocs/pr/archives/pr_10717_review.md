@@ -22,6 +22,8 @@
 
 원 PR의 GitHub CI [실제 표준 release WASM 산출물](https://github.com/edwardkim/rhwp/actions/runs/51382674118)도 재검증했다. 최신 `devel`과 원 PR 최종 head의 실제 병합 tree `53bbab4d4fc1789c162c12b584345086a1d6555e`에서 생성한 최적화 WASM SHA-256 `bd347ee6c3a1b38171763ac88d081cd12f2e2b52ac98ad6172bf0da23315e7e3`를 내려받고 빌드 영수증을 검증했다. 동일 Mac 글꼴·Print 조건에서 17쪽 모두 통합 후보와 표시값 및 PNG SHA-256이 일치한다. [원 PR CI WASM 전쪽 실측과 비교 영수증](../assets/issues-oldest-batch26-20261224/10717/original-ci-wasm-page-comparison.json).
 
+같은 최신 `devel`과 원 PR 최종 head의 병합 tree를 별도로 Native Skia로 빌드해 17쪽 전부 재생했다. 원 PR의 Native 및 CI 최적화 WASM과 통합 후보의 Native 및 호스트 release no-opt WASM 각각 17/17쪽에서 표시값·PNG·render tree SHA-256이 모두 일치했다. [원 PR Native 전쪽 비교](../assets/issues-oldest-batch26-20261224/10717/original-merge-native-page-comparison.json) · [원 PR WASM 전쪽 비교](../assets/issues-oldest-batch26-20261224/10717/original-merge-wasm-page-comparison.json).
+
 ![최종 Native 5쪽](../assets/issues-oldest-batch26-20261224/10717/native/review/review_005.png)
 
 ![최종 fresh WASM 5쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/review/review_005.png)
