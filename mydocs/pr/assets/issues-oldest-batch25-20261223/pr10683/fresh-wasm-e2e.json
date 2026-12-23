@@ -1,0 +1,32 @@
+{
+  "wasm_sha256": "9dc355b324bd0af8ea5655774ea13b9b68850ed606b5d9867a38893fb1f0514b",
+  "candidate_commit": "9db4c74005",
+  "mode": "macOS Chrome headless, local Vite, fresh WASM",
+  "cases": {
+    "body-char-format-batch-issue10604": {
+      "pass": 15,
+      "fail": 0,
+      "exit": 0
+    },
+    "control-only-table-selection-issue9866": {
+      "pass": 4,
+      "fail": 0,
+      "exit": 0
+    },
+    "long-selection-visible-pages": {
+      "pass": 49,
+      "fail": 0,
+      "exit": 0
+    },
+    "selection-layout-issue8103": {
+      "pass": 278,
+      "fail": 0,
+      "exit": 0
+    },
+    "table-delete-row-selection": {
+      "pass": 9,
+      "fail": 0,
+      "exit": 0
+    }
+  }
+}

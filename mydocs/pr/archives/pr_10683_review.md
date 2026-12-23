@@ -8,3 +8,11 @@
 - 저장소의 77·157·151·215쪽 문서를 실제 Chrome에서 전체 본문 선택 후 음영 갱신했다. 후보의 `updateSelection`은 각각 8.7·4.6·8.3·6.1ms, 실제 음영 36·13·106·63개였다. 동일 문서에서 전체 텍스트 rect 조회만 별도로 잰 값은 199.8·563.9·392.2·655.6ms였으며, 이 값은 작성자가 기록한 기존 키 입력 Event Timing 전체값과 측정 범위가 다르다. [실측](../assets/issues-oldest-batch25-20261223/pr10683/selection-performance.json) · [로컬 검사](../assets/issues-oldest-batch25-20261223/pr10683/local-validation.json).
 - 원 PR 정확한 head의 [CI](https://github.com/edwardkim/rhwp/actions/runs/51224455214) · [Canvas visual diff](https://github.com/edwardkim/rhwp/actions/runs/51224455063) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/51228279466) 성공. 성공 20, 생략 20, neutral 1. [원 PR CI 기록](../assets/issues-oldest-batch25-20261223/pr10683/original-ci.json).
 - Studio 선택 음영만 변경되어 공식 PDF 정본 비교의 조판·출력 경로에 영향이 없다.
+
+## 최종 통합 후보 재검증
+
+#10678을 보정하고 새롭게 빌드한 WASM으로 동일 E2E 5개를 다시 실행했다. 긴 선택 49, selection-layout 278, control-only 표 4, 표 행 삭제 9, 본문 서식 15 assertion 모두 성공했다. [새 WASM SHA 및 결과](../assets/issues-oldest-batch25-20261223/pr10683/fresh-wasm-e2e.json).
+
+## Merge 후 contributor PR comment 계획
+
+#10683의 원 head와 체리픽 커밋, 최신 통합 후보의 실제 CI 및 검증 결과를 링크한다. 긴 선택 음영만 바뀌었고 네 실물 문서의 측정 범위와 값을 설명한다. 두 기존 E2E 실패의 동일 기준 재현과 성공한 기능 검사를 명시하고, 제품 메인터너 보정 없이 승인한 판정과 #10682 해결을 알린다. 통합 PR 병합 확인 뒤 원 PR에 검토 댓글을 게시하고 종료한다.
