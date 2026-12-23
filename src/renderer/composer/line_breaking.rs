@@ -4050,7 +4050,7 @@ fn inline_control_line_height_hwp(para: &Paragraph) -> Option<i32> {
         .max()
 }
 
-fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
+pub(crate) fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
     match inline_control_size_hwp_with_storage(ctrl, &crate::storage::Unbounded) {
         Ok(value) => value,
         Err(never) => match never {},

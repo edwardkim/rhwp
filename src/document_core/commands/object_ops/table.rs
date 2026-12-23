@@ -1820,6 +1820,7 @@ impl DocumentCore {
         use crate::document_core::helpers::{json_bool, json_i32};
 
         let path = Self::parse_cell_path_json(cell_path_json)?;
+        self.remember_inline_object(section_idx, parent_para_idx, &path, inner_control_idx);
         let restrict_change = json_bool(props_json, "restrictInPage");
         let restrict_enabled_by_this_call = restrict_change.unwrap_or(false);
         let clamp_horz =
@@ -2077,6 +2078,7 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         self.validate_image_fill_reference(props_json)?;
         let path = Self::parse_cell_path_json(cell_path_json)?;
+        self.remember_inline_object(section_idx, parent_para_idx, &path, inner_control_idx);
         let caption_styles = self.resolve_render_styles();
         let (dpi, hwp3_layout) = (self.dpi, self.document.layout_profile().hwp3_layout());
         let caption_changed = {

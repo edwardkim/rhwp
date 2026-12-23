@@ -255,6 +255,7 @@ impl FollowingLines {
 
 // 글자처럼 취급 표는 셀 편집 후 sync_tac_host_rows가 호스트 줄의 높이와
 // 뒤 문단의 원본 좌표도 함께 바꾼다. 표 전체나 다른 셀 내용은 보관하지 않는다.
+// 글자처럼 취급 그림·도형의 캡션을 고치면 sync_inline_object가 같은 일을 한다.
 struct InlineFrame {
     heights: Vec<(usize, u32, Option<[u8; 4]>)>,
     rows: Vec<StoredRow>,
@@ -282,7 +283,14 @@ impl InlineFrame {
                 _ => None,
             })
             .collect();
-        if heights.is_empty() {
+        let captioned = body[0].controls.iter().any(|control| match control {
+            Control::Picture(picture) => picture.common.treat_as_char && picture.caption.is_some(),
+            Control::Shape(shape) => {
+                shape.common().treat_as_char && DocumentCore::shape_caption_ref(shape).is_some()
+            }
+            _ => false,
+        });
+        if heights.is_empty() && !captioned {
             return None;
         }
         let rows = body

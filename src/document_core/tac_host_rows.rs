@@ -18,10 +18,146 @@ use crate::renderer::px_to_hwpunit;
 /// px 왕복 반올림 오차는 높이 변화로 보지 않는다.
 const ROUNDING_HU: i64 = 10;
 
+/// 고치는 중인 글자처럼 취급 그림·도형의 자리와 고치기 전 점유 크기(HU).
+/// `owner`는 그 개체가 든 문단까지의 칸 경로이고, 본문 개체면 비어 있다.
+pub(crate) struct InlineObject {
+    section: usize,
+    paragraph: usize,
+    owner: Vec<(usize, usize, usize)>,
+    control: usize,
+    size: (i32, i32),
+}
+
 /// 직전 쪽 나누기 측정과 비교할 표: (구역, 문단, 컨트롤, 직전 측정 높이 px).
 pub(crate) type TacHostRowCandidate = (usize, usize, usize, f64);
 
 impl DocumentCore {
+    /// 캡션 글을 고치기 직전에 부른다. `path` 끝 마디가 그림이나 도형의 캡션일 때만 적는다.
+    pub(crate) fn remember_caption_host(
+        &mut self,
+        section: usize,
+        paragraph: usize,
+        path: &[(usize, usize, usize)],
+    ) {
+        let Some((&(control, cell, _), owner)) = path.split_last() else {
+            return;
+        };
+        let caption = match self.inline_object_host(section, paragraph, owner) {
+            Some(host) => match host.controls.get(control) {
+                Some(Control::Picture(_)) => true,
+                Some(Control::Shape(_)) => cell == super::TABLE_CAPTION_CELL_SENTINEL,
+                _ => false,
+            },
+            None => false,
+        };
+        if caption {
+            self.remember_inline_object(section, paragraph, owner, control);
+        }
+    }
+
+    /// 글자처럼 취급 그림·도형을 고치기 직전에 부른다. 한 편집이 같은 개체를 여러 번 만지면
+    /// 처음 크기를 지킨다.
+    pub(crate) fn remember_inline_object(
+        &mut self,
+        section: usize,
+        paragraph: usize,
+        owner: &[(usize, usize, usize)],
+        control: usize,
+    ) {
+        let Some(size) = self.inline_object_size(section, paragraph, owner, control) else {
+            return;
+        };
+        if self.inline_object.as_ref().is_some_and(|object| {
+            (object.section, object.paragraph, object.control) == (section, paragraph, control)
+                && object.owner == owner
+        }) {
+            return;
+        }
+        self.sync_inline_object();
+        self.inline_object = Some(InlineObject {
+            section,
+            paragraph,
+            owner: owner.to_vec(),
+            control,
+            size,
+        });
+    }
+
+    /// 고친 개체의 점유 크기가 달라졌으면(캡션 줄 수가 바뀐 때 등) 그 개체가 놓인 글줄을 다시
+    /// 잡는다. 옛 높이로 남은 줄은 개체를 줄 위로 밀어 올리고 뒤 문단이 캡션에 겹친다.
+    pub(crate) fn sync_inline_object(&mut self) {
+        let Some(InlineObject {
+            section,
+            paragraph,
+            owner,
+            control,
+            size,
+        }) = self.inline_object.take()
+        else {
+            return;
+        };
+        if self
+            .inline_object_size(section, paragraph, &owner, control)
+            .is_none_or(|now| now == size)
+        {
+            return;
+        }
+        if let Some(&(_, _, inner)) = owner.last() {
+            self.reflow_cell_paragraph_by_path(section, paragraph, &owner, inner);
+            self.recalculate_cell_paragraph_vpos_by_path(section, paragraph, &owner, inner, None);
+        } else {
+            let stored_end =
+                paragraph_flow_end(&self.document.sections[section].paragraphs[paragraph]);
+            self.reflow_paragraph(section, paragraph);
+            let hwp3_layout = self.document.layout_profile().hwp3_layout();
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut self.document.sections[section].paragraphs,
+                paragraph,
+                None,
+                stored_end,
+                &self.styles,
+                self.dpi,
+                hwp3_layout,
+            );
+        }
+        self.document.sections[section].raw_stream = None;
+        self.recompose_section(section);
+    }
+
+    fn inline_object_host(
+        &self,
+        section: usize,
+        paragraph: usize,
+        owner: &[(usize, usize, usize)],
+    ) -> Option<&Paragraph> {
+        if owner.is_empty() {
+            self.document
+                .sections
+                .get(section)?
+                .paragraphs
+                .get(paragraph)
+        } else {
+            self.resolve_paragraph_by_path(section, paragraph, owner)
+                .ok()
+        }
+    }
+
+    pub(crate) fn inline_object_size(
+        &self,
+        section: usize,
+        paragraph: usize,
+        owner: &[(usize, usize, usize)],
+        control: usize,
+    ) -> Option<(i32, i32)> {
+        let control = self
+            .inline_object_host(section, paragraph, owner)?
+            .controls
+            .get(control)?;
+        matches!(control, Control::Picture(_) | Control::Shape(_))
+            .then(|| crate::renderer::composer::inline_control_size_hwp(control))
+            .flatten()
+    }
+
     /// 이번 쪽 나누기에서 다시 잴, 바뀐 문단의 글자처럼 취급 표와 직전 측정 높이.
     /// 구역 전체를 다시 재는 경우(불러오기 등)는 편집한 표를 가릴 수 없어 넣지 않는다.
     pub(crate) fn tac_host_row_candidates(&self) -> Vec<TacHostRowCandidate> {

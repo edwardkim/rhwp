@@ -3775,6 +3775,11 @@ impl DocumentCore {
         {
             self.materialize_managed_cell_metrics_for_edit(section_idx);
         }
+        self.remember_caption_host(
+            section_idx,
+            parent_para_idx,
+            &[(control_idx, cell_idx, cell_para_idx)],
+        );
         if section_idx >= self.document.sections.len() {
             return Err(HwpError::RenderError(format!(
                 "구역 인덱스 {} 범위 초과",
@@ -7608,6 +7613,7 @@ impl DocumentCore {
         if path.is_empty() {
             return Err(HwpError::RenderError("경로가 비어있습니다".to_string()));
         }
+        self.remember_caption_host(section_idx, parent_para_idx, path);
         let section = self
             .document
             .sections
