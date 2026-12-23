@@ -433,6 +433,7 @@ const catalog = {
   "dialog.localFontList.postscript": "PostScript 이름",
   "dialog.localFontList.presenceOnly": "존재만 확인",
   "editor.crossSectionSelectionUnsupported": "구역을 걸친 선택 편집은 아직 지원하지 않습니다. 구역별로 선택해 편집하세요.",
+  "editor.pasteWithShortcut": "브라우저가 클립보드 읽기를 막았습니다. Ctrl+V로 붙이세요.",
   "dialog.fill.keepGradient": "기존 그라데이션 유지",
   "dialog.fill.keepImage": "기존 그림 배경 유지",
   "dialog.fill.keepExisting": "기존 채우기 유지",
