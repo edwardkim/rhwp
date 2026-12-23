@@ -44,7 +44,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `blogform.test.mjs` | 상시 | active | BlogForm_BookReview.hwp 누름틀 안내문 | BlogForm_BookReview.hwp | 수동 |  |
 | `body-char-format-batch-issue10604.test.mjs` | 상시 | active | #10604 본문 여러 문단 글자 서식의 batch 한 번 적용, 실행 취소·다시 실행, 문단 하나의 종전 경로, HWP·HWPX 재열기 | 새 문서 | npm e2e:issue-10604 | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-outside-click-fallback.test.mjs` | 진단 | hold | 보류 ② 본문 외곽 클릭 fallback 결함 — 가설 (b) master page 글상자 hit 확정 e2e | hwpctl_Action_Table__v1.1.hwp | 수동 | legacy-name · 보류② 이슈 종속 |
-| `long-selection-visible-pages.test.mjs` | 상시 | active | 긴 본문 선택의 음영 계산 범위, 스크롤·배율·두 쪽 보기 뒤 보이는 쪽 음영, 선택 전체의 복사·지우기·실행 취소, 해제한 선택, 표가 밀려 문단·쪽 순서가 어긋난 문서, 표 상자의 쪽 | 새 문서(900문단)·issue8842/1351000-201800239_hpv_cohort_final_report.hwp·hwpx/hancom-hwp/form-002.hwp | npm e2e:long-selection | dev server 필요 — run-with-vite.mjs 경유 |
+| `long-selection-visible-pages.test.mjs` | 상시 | active | 긴 본문 선택의 음영 계산 범위, 스크롤·배율·두 쪽 보기 뒤 보이는 쪽 음영, 선택 전체의 복사·지우기·실행 취소, 해제한 선택, 표가 밀려 문단·쪽 순서가 어긋난 문서, 표 상자의 쪽과 안쪽 표의 겹침 | 새 문서(900문단)·issue8842/1351000-201800239_hpv_cohort_final_report.hwp·hwpx/hancom-hwp/form-002.hwp | npm e2e:long-selection | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-paragraph-restructure-metrics.test.mjs` | 상시 | active | 본문 Enter·문단 합치기의 글자 폭 조회 범위, 탭 문단·표 칸의 문서 전체 조회, 실행 취소·다시 실행, HWP·HWPX 재열기 | 새 문서 | npm e2e:paragraph-restructure | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-plain-text-paste-issue8197.test.mjs` | 상시 | active | #8197 본문 400문단 배치, 형식별 재저장·복구·Undo/Redo·선택 대체 | 합성 평문 | 수동 | 실제 붙여넣기 이벤트와 WASM |
 | `bridge-lifecycle.test.mjs` | 상시 | active | Studio Bridge — 부모 페이지에서 createStudio 로 chrome·커맨드·hwpctrl 제어와 destroy 회수 | table-001.hwp | npm e2e:bridge |  |
