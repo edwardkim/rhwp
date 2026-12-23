@@ -1,0 +1,48 @@
+Port 7700 is in use, trying another one...
+  ➜  Local:   http://127.0.0.1:7701/
+=== E2E: 표시 언어 설정과 한국어·영어 문서 보존 ===
+
+  [browser] headless Chrome 실행
+  PASS: 새 프로필은 브라우저 영어를 따른다
+  PASS: 메뉴도 영어로 표시된다
+  PASS: 취소하면 표시 언어가 변경되지 않는다
+  PASS: 영어 언어 선택 항목의 전체 이름이 표시된다
+  Screenshot: e2e/screenshots/issue5852-language-en.png
+  PASS: 확인 즉시 한국어로 변경된다
+  PASS: 메뉴도 즉시 한국어로 변경된다
+  PASS: 현재 구역 상태도 한국어로 변경된다
+  Screenshot: e2e/screenshots/issue10705-immediate-ko.png
+  PASS: 한국어 선택이 저장된다
+  PASS: 언어 설정으로 문서 쪽수와 HWP 저장 바이트가 달라지지 않는다
+  PASS: 커맨드 레지스트리도 한국어로 변경된다
+  PASS: 영어로 되돌릴 수 있다
+  Screenshot: e2e/screenshots/issue10705-immediate-en.png
+  PASS: 두 번의 전환 후 문서 저장 바이트가 유지된다
+  PASS: 영어 언어 선택 항목의 전체 이름이 표시된다
+  Screenshot: e2e/screenshots/issue5852-language-en.png
+  PASS: 다음 실행은 저장된 한국어 선택을 따른다
+  PASS: 한국어 언어 선택 항목의 전체 이름이 표시된다
+  Screenshot: e2e/screenshots/issue5852-language-ko.png
+  PASS: 동일 원본의 한국어와 영어 쪽수가 일치한다
+  PASS: 동일 원본의 한국어와 영어 HWP 저장 바이트가 일치한다
+  PASS: URL 영어가 저장된 한국어보다 우선한다
+  PASS: 영어 언어 선택 항목의 전체 이름이 표시된다
+  Screenshot: e2e/screenshots/issue5852-language-en.png
+  PASS: 링크로 연 편집기에서도 사용자 언어 선택을 즉시 적용한다
+  PASS: 명시적으로 변경하면 현재 링크 언어만 제거한다
+  PASS: 자동 선택은 브라우저 언어로 즉시 변경된다
+  PASS: 자동 선택은 저장된 언어를 지운다
+  PASS: 자동 선택으로 브라우저 영어를 다시 따른다
+  PASS: 하이퍼링크 연결 대상 라벨이 영어로 표시된다
+  Screenshot: e2e/screenshots/issue5852-hyperlink-en.png
+  PASS: PDF import and advanced settings are displayed in English
+  Screenshot: e2e/screenshots/issue5852-pdf-import-en.png
+  PASS: 편집 이력과 선택이 있는 미저장 문서를 준비했다
+  PASS: 언어 전환 후 문서 세대·캐럿·선택·Undo 이력이 유지된다
+  PASS: 미저장 편집 문서의 바이트도 유지된다
+  PASS: 언어 변경 후 기존 편집 Undo가 작동한다
+  PASS: Redo로 편집 내용이 복원된다
+  PASS: 영어 언어 선택 항목의 전체 이름이 표시된다
+  Screenshot: e2e/screenshots/issue5852-language-en.png
+
+📋 HTML 보고서: ../output/e2e/i18n-language-issue5852-report.html
