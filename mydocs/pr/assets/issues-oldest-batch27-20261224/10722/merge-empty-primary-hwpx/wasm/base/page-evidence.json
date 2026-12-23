@@ -1,0 +1,39 @@
+{
+  "page": 1,
+  "width": 794,
+  "height": 1122,
+  "pixel_diff_threshold": 32,
+  "overlay_color_legend": {
+    "rhwp_only": "blue",
+    "pdf_only": "red",
+    "both_different": "orange",
+    "matching": "gray"
+  },
+  "total_pixels": 890868,
+  "diff_pixels": 3049,
+  "diff_ratio": 0.0034225,
+  "pixel_match_percent": 99.65775,
+  "ink_union_pixels": 3084,
+  "ink_diff_pixels": 3049,
+  "ink_diff_ratio": 0.9886511,
+  "ink_match_percent": 1.13489,
+  "visual_accuracy_proxy_percent": 1.13489,
+  "tolerant_content_match_radius_px": 2,
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "silhouette_raw_match_percent": 38.84565,
+  "silhouette_raw_unmatched_pixels": 1886,
+  "silhouette_boundary_reconciled_pixels": 0,
+  "silhouette_color_tolerance": 32,
+  "silhouette_content_union_pixels": 3084,
+  "tolerant_content_match_percent": 38.84565,
+  "mean_abs_channel_delta": 0.605,
+  "max_channel_delta": 255,
+  "diff_bbox": [
+    116,
+    135,
+    676,
+    174
+  ],
+  "input_png_sha256": "81dd8b048b9a227a82b71f0446359cbb81f6edb487a838605995f808d9d19899",
+  "pdf_png_sha256": "b80192855b20da7842be1cccb14976f40e59c573331951502e2979ff901599be"
+}

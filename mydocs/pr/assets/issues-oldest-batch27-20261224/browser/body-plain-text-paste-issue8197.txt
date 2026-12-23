@@ -1,0 +1,8 @@
+=== E2E: Issue 8197: body plain-text paste keeps edits and batches layout ===
+
+  [browser] headless Chrome 실행
+400문단 쪽별 텍스트 배치와 HWP/HWPX 반복 저장 통과
+서식, 캐럿과 Undo/Redo 통과
+400문단 배치·캐럿, HWP/HWPX 재저장, 서식·선택·Undo/Redo 및 배치 중 실패 복구 확인
+
+📋 HTML 보고서: ../output/e2e/body-plain-text-paste-issue8197-report.html

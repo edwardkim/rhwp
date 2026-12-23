@@ -1,0 +1,7 @@
+=== E2E: 외부 HTML 글자색과 HWP/HWPX 반복 저장 ===
+
+  [browser] headless Chrome 실행
+{"label":"body","initial":[["plain","#000000"],["red","#d00000"]],"reopened":[{"ext":"hwp","cycle":1,"values":[["plain","#000000"],["red","#d00000"]]},{"ext":"hwp","cycle":2,"values":[["plain","#000000"],["red","#d00000"]]},{"ext":"hwpx","cycle":1,"values":[["plain","#000000"],["red","#d00000"]]},{"ext":"hwpx","cycle":2,"values":[["plain","#000000"],["red","#d00000"]]}]}
+{"label":"table","initial":[["black cell","#ffffff"],["white cell","#000000"]],"reopened":[{"ext":"hwp","cycle":1,"values":[["black cell","#ffffff"],["white cell","#000000"]]},{"ext":"hwp","cycle":2,"values":[["black cell","#ffffff"],["white cell","#000000"]]},{"ext":"hwpx","cycle":1,"values":[["black cell","#ffffff"],["white cell","#000000"]]},{"ext":"hwpx","cycle":2,"values":[["black cell","#ffffff"],["white cell","#000000"]]}]}
+
+📋 HTML 보고서: ../output/e2e/paste-save-repeat.mjs-report.html

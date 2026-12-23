@@ -1,0 +1,125 @@
+=== E2E: 편집 undo 계약 실동작 (Task #2301) ===
+
+  [browser] headless Chrome 실행
+
+[1] 모두 바꾸기 undo...
+  PASS: 치환 전 alpha 2건
+  PASS: 찾아 바꾸기 다이얼로그 열림
+  PASS: 모두 바꾸기 후 alpha 0건
+  PASS: 모두 바꾸기 후 gamma 2건
+  PASS: undo 스택에 기록됨 (depth=4)
+  PASS: undo 후 alpha 2건 복원
+  PASS: undo 후 gamma 0건
+  Screenshot: e2e/screenshots/undo-01-find-replace.png
+  PASS: 치환 후 원문 X 보존: {"text":"İX","query":"i̇","actual":"ZX"}
+  PASS: #7984 치환은 history에 기록된다
+  PASS: #7984 undo는 원문을 복원한다
+  PASS: #7984 redo도 원문 X를 보존한다
+  PASS: 치환 후 원문 X 보존: {"text":"i̇X","query":"İ","actual":"ZX"}
+  PASS: #7984 치환은 history에 기록된다
+  PASS: #7984 undo는 원문을 복원한다
+  PASS: #7984 redo도 원문 X를 보존한다
+  PASS: 치환 후 원문 X 보존: {"text":"aX","query":"A","actual":"ZX"}
+  PASS: #7984 치환은 history에 기록된다
+  PASS: #7984 undo는 원문을 복원한다
+  PASS: #7984 redo도 원문 X를 보존한다
+
+[2] 그림 속성 다이얼로그 undo...
+  변경 전 restrictInPage=false
+  PASS: 설정 후 restrictInPage 변경됨 (false→true)
+  PASS: 다이얼로그 확인이 undo 스택에 1건 기록
+  PASS: undo 후 restrictInPage 복원 (false)
+  Screenshot: e2e/screenshots/undo-02-picture-props.png
+
+[2b] 그림 속성 실키 Ctrl+Z smoke...
+  PASS: smoke: 설정 후 restrictInPage 변경됨 (false→true)
+  PASS: smoke: 확인이 undo 스택에 1건 기록
+  PASS: smoke: 실키 Escape 로 개체 선택 해제됨 (키보드 dispatch — 개체 모드 분기)
+  PASS: smoke: 실키 Ctrl+Z 후 restrictInPage 복원 (false)
+  PASS: smoke: undo 스택 1건 소비
+  PASS: smoke: 커맨드 실행 실패 0건 (수집 0)
+  Screenshot: e2e/screenshots/undo-02b-picture-ctrlz-smoke.png
+
+[3] 수식 속성 다이얼로그 undo...
+  변경 전 fontSize=1000
+  PASS: 설정 후 fontSize 변경됨 (1000→2000)
+  PASS: 다이얼로그 확인이 undo 스택에 1건 기록
+  PASS: undo 후 fontSize 복원 (1000)
+  Screenshot: e2e/screenshots/undo-03-equation-props.png
+
+[4] 표/셀 속성 다이얼로그 undo...
+  변경 전 restrictInPage=true
+  PASS: 확인 후 restrictInPage 변경됨 (true→false)
+  PASS: 다이얼로그 확인이 undo 스택에 1건 기록
+  PASS: undo 후 restrictInPage 복원 (true)
+  Screenshot: e2e/screenshots/undo-04-table-props.png
+
+[5] Through 배치 보존...
+  PASS: 사전 상태 textWrap=Through (Through)
+  PASS: 확인만 눌러도 Through 유지 (Through)
+  Screenshot: e2e/screenshots/undo-05-wrap-through.png
+  PASS: header input: {"text":"A가X","offset":3}
+  PASS: header undo: {"text":"A가","offset":2} = "A가"
+  PASS: header undo: {"text":"A","offset":1} = "A"
+  PASS: header redo: {"text":"A가","offset":2} = "A가"
+  PASS: redo 후 scalar 커서
+  PASS: header redo: {"text":"A가X","offset":3} = "A가X"
+  PASS: redo 후 scalar 커서
+  PASS: header input: {"text":"A😀X","offset":3}
+  PASS: header undo: {"text":"A😀","offset":2} = "A😀"
+  PASS: header undo: {"text":"A","offset":1} = "A"
+  PASS: header redo: {"text":"A😀","offset":2} = "A😀"
+  PASS: redo 후 scalar 커서
+  PASS: header redo: {"text":"A😀X","offset":3} = "A😀X"
+  PASS: redo 후 scalar 커서
+  PASS: header input: {"text":"A𠮷X","offset":3}
+  PASS: header undo: {"text":"A𠮷","offset":2} = "A𠮷"
+  PASS: header undo: {"text":"A","offset":1} = "A"
+  PASS: header redo: {"text":"A𠮷","offset":2} = "A𠮷"
+  PASS: redo 후 scalar 커서
+  PASS: header redo: {"text":"A𠮷X","offset":3} = "A𠮷X"
+  PASS: redo 후 scalar 커서
+  PASS: footer input: {"text":"A가X","offset":3}
+  PASS: footer undo: {"text":"A가","offset":2} = "A가"
+  PASS: footer undo: {"text":"A","offset":1} = "A"
+  PASS: footer redo: {"text":"A가","offset":2} = "A가"
+  PASS: redo 후 scalar 커서
+  PASS: footer redo: {"text":"A가X","offset":3} = "A가X"
+  PASS: redo 후 scalar 커서
+  PASS: footer input: {"text":"A😀X","offset":3}
+  PASS: footer undo: {"text":"A😀","offset":2} = "A😀"
+  PASS: footer undo: {"text":"A","offset":1} = "A"
+  PASS: footer redo: {"text":"A😀","offset":2} = "A😀"
+  PASS: redo 후 scalar 커서
+  PASS: footer redo: {"text":"A😀X","offset":3} = "A😀X"
+  PASS: redo 후 scalar 커서
+  PASS: footer input: {"text":"A𠮷X","offset":3}
+  PASS: footer undo: {"text":"A𠮷","offset":2} = "A𠮷"
+  PASS: footer undo: {"text":"A","offset":1} = "A"
+  PASS: footer redo: {"text":"A𠮷","offset":2} = "A𠮷"
+  PASS: redo 후 scalar 커서
+  PASS: footer redo: {"text":"A𠮷X","offset":3} = "A𠮷X"
+  PASS: redo 후 scalar 커서
+  PASS: footnote input: {"text":"  A가X","offset":5}
+  PASS: footnote undo: {"text":"  A가","offset":4} = "  A가"
+  PASS: footnote undo: {"text":"  A","offset":3} = "  A"
+  PASS: footnote redo: {"text":"  A가","offset":4} = "  A가"
+  PASS: redo 후 scalar 커서
+  PASS: footnote redo: {"text":"  A가X","offset":5} = "  A가X"
+  PASS: redo 후 scalar 커서
+  PASS: footnote input: {"text":"  A😀X","offset":5}
+  PASS: footnote undo: {"text":"  A😀","offset":4} = "  A😀"
+  PASS: footnote undo: {"text":"  A","offset":3} = "  A"
+  PASS: footnote redo: {"text":"  A😀","offset":4} = "  A😀"
+  PASS: redo 후 scalar 커서
+  PASS: footnote redo: {"text":"  A😀X","offset":5} = "  A😀X"
+  PASS: redo 후 scalar 커서
+  PASS: footnote input: {"text":"  A𠮷X","offset":5}
+  PASS: footnote undo: {"text":"  A𠮷","offset":4} = "  A𠮷"
+  PASS: footnote undo: {"text":"  A","offset":3} = "  A"
+  PASS: footnote redo: {"text":"  A𠮷","offset":4} = "  A𠮷"
+  PASS: redo 후 scalar 커서
+  PASS: footnote redo: {"text":"  A𠮷X","offset":5} = "  A𠮷X"
+  PASS: redo 후 scalar 커서
+
+📋 HTML 보고서: ../output/e2e/undo-contracts-report.html

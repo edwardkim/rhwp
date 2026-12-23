@@ -1,0 +1,82 @@
+[
+  {
+    "key": "merge-empty-primary-hwp",
+    "sample": "samples/issue10722/merge-empty-primary.hwp",
+    "input_sha256": "47a9e16e8697a7e5a5c169aaf0639a365e6fd7abe8bd32d18280ea3a444e01cb",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10722/merge-empty-primary-hwp-2024.pdf",
+    "pdf_sha256": "65961ea8584360e441703c2bdb37d60cec28267be265a9dfaa329876d727506e",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:17:11 2026 KST\nModDate:         Thu Dec 24 05:17:11 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       11143 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\nINPILL+HCRBatang                     CID TrueType      Identity-H       yes yes yes     12  0\n"
+  },
+  {
+    "key": "merge-empty-primary-hwpx",
+    "sample": "samples/issue10722/merge-empty-primary.hwpx",
+    "input_sha256": "cc137059c9370466bd90dde72fc3dc59875391a8a348774328d5e88907c2b1d6",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10722/merge-empty-primary-hwpx-2024.pdf",
+    "pdf_sha256": "b43e1891d2cfa8d967fe845a050907a9bad013c831d7e345eec961f172aaaa93",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:17:29 2026 KST\nModDate:         Thu Dec 24 05:17:29 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       11143 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\nINPILL+HCRBatang                     CID TrueType      Identity-H       yes yes yes     12  0\n"
+  },
+  {
+    "key": "merge-corner-borders-hwp",
+    "sample": "samples/issue10723/merge-corner-borders.hwp",
+    "input_sha256": "45b55db85750011ccf1a3eb98cb658ada79cff711c1673dbbbee9e6aa5f040e9",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10723/merge-corner-borders-hwp-2024.pdf",
+    "pdf_sha256": "fb0350cd033083c546b2107b389437060a04fb6ced7cb981162f490d347bfce9",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:17:46 2026 KST\nModDate:         Thu Dec 24 05:17:46 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       9080 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\n"
+  },
+  {
+    "key": "merge-corner-borders-hwpx",
+    "sample": "samples/issue10723/merge-corner-borders.hwpx",
+    "input_sha256": "602eb13b5155414bf47116f2167d8aff0f3d5cd0bbdc548deb858879a71ce2fe",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10723/merge-corner-borders-hwpx-2024.pdf",
+    "pdf_sha256": "28abfb7347ec591881ed9c69e7f1f6411ba78c052bf7d8c342ec097693453be4",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:18:01 2026 KST\nModDate:         Thu Dec 24 05:18:01 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       9080 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\n"
+  },
+  {
+    "key": "merge-first-no-border-hwp",
+    "sample": "samples/issue10723/merge-first-no-border.hwp",
+    "input_sha256": "d3f9eb4e2477dc89bf1e2183029ed1a640c3bcb7ce207e645145f469b29c0e7a",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10723/merge-first-no-border-hwp-2024.pdf",
+    "pdf_sha256": "e6d80c7cd57cb4da75527b2a0753d0ef9672557d3f5696782299bd597c0383e1",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:18:15 2026 KST\nModDate:         Thu Dec 24 05:18:15 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       8831 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\n"
+  },
+  {
+    "key": "merge-first-no-border-hwpx",
+    "sample": "samples/issue10723/merge-first-no-border.hwpx",
+    "input_sha256": "81b2bd6bb2caa44f5440b7dc2fcafdadbb588a943e3cdf7e645b05fdafbe7e5b",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10723/merge-first-no-border-hwpx-2024.pdf",
+    "pdf_sha256": "5678d466ce7bf3c0239119f2e200db45f38fbbd59d10284b689a9004a90d6254",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:18:28 2026 KST\nModDate:         Thu Dec 24 05:18:28 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       8831 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\n"
+  },
+  {
+    "key": "merge-last-no-border-hwp",
+    "sample": "samples/issue10723/merge-last-no-border.hwp",
+    "input_sha256": "a52a7c8b7b90b767f0258dff4e4d4cda7704deb7b3782f67395cbe0211b168a8",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10723/merge-last-no-border-hwp-2024.pdf",
+    "pdf_sha256": "a52b18b22c15868191a8c947420bfe1a5bbef4430278bec8f1606ab405789236",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:18:41 2026 KST\nModDate:         Thu Dec 24 05:18:41 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       8411 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\n"
+  },
+  {
+    "key": "merge-last-no-border-hwpx",
+    "sample": "samples/issue10723/merge-last-no-border.hwpx",
+    "input_sha256": "c868a709ffd4cc354ebf249e580dcf368ecac3de347f1e4f1376bb74871676f7",
+    "native_wasm_saved_bytes_equal": true,
+    "pdf": "pdf/issue10723/merge-last-no-border-hwpx-2024.pdf",
+    "pdf_sha256": "497a12b8088215893f0462be14c98006a4c6bb980e57c2ff635748f1621d11d9",
+    "pdfinfo": "Author:          SYSTEM\nCreator:         Hwp 2024 13.0.0.4225\nProducer:        Hancom PDF 1.3.0.550\nCreationDate:    Thu Dec 24 05:18:58 2026 KST\nModDate:         Thu Dec 24 05:18:58 2026 KST\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595 x 841 pts (A4)\nPage rot:        0\nFile size:       8411 bytes\nOptimized:       no\nPDF version:     1.4\n",
+    "pdffonts": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\n"
+  }
+]

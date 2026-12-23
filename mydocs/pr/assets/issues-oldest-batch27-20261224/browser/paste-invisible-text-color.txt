@@ -1,0 +1,8 @@
+=== E2E: 외부 HTML 붙여넣기에서 흰 종이에 안 보이는 글자색을 걷어 낸다 ===
+
+  [browser] headless Chrome 실행
+  PASS: 다크 화면 WebKit이 넣은 기본 흰 글자색은 지운다: {"text":"plain","color":"#000000"}
+  PASS: 다크 페이지의 밝은 글자색과 어두운 배경은 지운다: {"text":"page","color":"#000000"}
+  PASS: 명시한 유채색은 남긴다: {"text":"red","color":"#d00000"}
+
+📋 HTML 보고서: ../output/e2e/paste-invisible-text-color-report.html
