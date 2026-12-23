@@ -1,5 +1,6 @@
 import { ModalDialog } from './dialog';
 import { applyCommandThroughRouter } from './dialog-apply';
+import { BORDER_WIDTH_MM, BORDER_WIDTH_OPTIONS } from './border-width-options';
 import { SetCellBorderFillCommand } from '@/engine/command';
 import type { CellBorderFillTarget } from '@/engine/command';
 import type { WasmBridge } from '@/core/wasm-bridge';
@@ -43,28 +44,9 @@ const diagonalLineTypeOptions = (): string[][] => [
   ['16', t('option.diagonalLineTypeOptions.16')],
   ['17', t('option.diagonalLineTypeOptions.17')],
 ];
-const DIAGONAL_WIDTH_OPTIONS: string[][] = [
-  ['0', '0.1mm'],
-  ['1', '0.12mm'],
-  ['2', '0.15mm'],
-  ['3', '0.2mm'],
-  ['4', '0.25mm'],
-  ['5', '0.3mm'],
-  ['6', '0.4mm'],
-  ['7', '0.5mm'],
-  ['8', '0.6mm'],
-  ['9', '0.7mm'],
-  ['10', '1.0mm'],
-  ['11', '1.5mm'],
-  ['12', '2.0mm'],
-  ['13', '3.0mm'],
-  ['14', '4.0mm'],
-  ['15', '5.0mm'],
-];
-const DIAGONAL_WIDTH_MM = [0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0];
 
 function diagonalPreviewWidthPx(widthIndex: number): number {
-  const mm = DIAGONAL_WIDTH_MM[widthIndex] ?? DIAGONAL_WIDTH_MM[0];
+  const mm = BORDER_WIDTH_MM[widthIndex] ?? BORDER_WIDTH_MM[0];
   return Math.min(8, Math.max(0.8, mm * 2.6));
 }
 
@@ -289,13 +271,7 @@ export class CellBorderBgDialog extends ModalDialog {
     const attrSection = this.createSection(i18nText('dialog.cellBorderBg.createSection.label.x6ac29f'));
     const widthRow = this.row();
     widthRow.appendChild(this.label(i18nText('dialog.cellBorderBg.label.label')));
-    this.borderWidthSelect = document.createElement('select');
-    this.borderWidthSelect.className = 'dialog-select';
-    ['0.1mm', '0.12mm', '0.15mm', '0.2mm', '0.25mm', '0.3mm', '0.4mm'].forEach((text, i) => {
-      const opt = document.createElement('option');
-      opt.value = String(i); opt.textContent = text;
-      this.borderWidthSelect.appendChild(opt);
-    });
+    this.borderWidthSelect = this.selectOptions(BORDER_WIDTH_OPTIONS);
     widthRow.appendChild(this.borderWidthSelect);
     attrSection.appendChild(widthRow);
 
@@ -417,7 +393,7 @@ export class CellBorderBgDialog extends ModalDialog {
     };
     const drawLine = (x1: number, y1: number, x2: number, y2: number, b: { type: number; width: number; color: string }) => {
       if (b.type === 0) return;
-      const w = Math.max(0.5, (b.width + 1) * 0.7);
+      const w = Math.min(8, Math.max(0.5, (b.width + 1) * 0.7));
       if (b.type === 7) {
         const offset = w * 0.8;
         const isVert = x1 === x2;
@@ -578,7 +554,7 @@ export class CellBorderBgDialog extends ModalDialog {
 
     const widthRow = this.row();
     widthRow.appendChild(this.label(i18nText('dialog.cellBorderBg.label.label')));
-    this.diagWidthSelect = this.selectOptions(DIAGONAL_WIDTH_OPTIONS);
+    this.diagWidthSelect = this.selectOptions(BORDER_WIDTH_OPTIONS);
     this.diagWidthSelect.addEventListener('change', () => this.updateDiagonalPreview());
     widthRow.appendChild(this.diagWidthSelect);
     lineSection.appendChild(widthRow);
