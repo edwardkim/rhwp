@@ -1104,7 +1104,6 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "worker":true,"maxWorkers":4,"hostRequests":true,"viewState":true,"accessibilitySnapshots":true,"threadAffine":true,"maxSessions":MAX_SESSIONS,"maxDocumentBytes":MAX_DOCUMENT_BYTES,
         "maxRequestBytes":MAX_REQUEST_BYTES,"maxBufferBytes":MAX_BUFFER_BYTES,
         "livePdfExport":cfg!(feature="native-skia"),
-        "taggedPdf":cfg!(feature="native-skia"),
         "maxLivePdfPages":rhwp_core::native_host::runtime::MAX_LIVE_PDF_PAGES,
         "maxLivePdfBytes":rhwp_core::native_host::runtime::MAX_LIVE_PDF_BYTES,
         "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
@@ -1114,6 +1113,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["gpuMetal"] = json!({
             "available": cfg!(all(feature = "native-skia-metal", any(target_os = "macos", target_os = "ios")))
         });
+        capabilities["taggedPdf"] = cfg!(feature = "native-skia").into();
         capabilities["renderPatch"] = cfg!(feature = "native-skia").into();
         // Accepted workerOpen `pdfLayout` values. Empty when PDF import is not built in.
         capabilities["pdfImportLayouts"] = json!(rhwp_core::native_host::pdf_import_layouts());

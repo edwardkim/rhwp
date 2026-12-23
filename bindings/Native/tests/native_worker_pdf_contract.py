@@ -80,6 +80,7 @@ def run(library, native_skia):
         worker.wait_closed()
         data = worker.copy_buffer(exported)
         assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF")
+        assert b"/StructTreeRoot" not in data
         try:
             worker.copy_buffer(exported)
         except NativeCallError:
@@ -88,10 +89,34 @@ def run(library, native_skia):
             raise AssertionError("PDF buffer could be consumed twice")
 
 
+def run_tagged(library):
+    with NativeWorker(library, {"maxPendingBytes": 1024 * 1024}) as worker:
+        info = worker.wait(worker.submit({"op": "new"}))["info"]
+        target = {"documentId": info["documentId"], "revision": info["revision"]}
+        position = {"section": 0, "paragraph": 0, "scalarOffset": 0, "cellPath": []}
+        selection = {"anchor": position, "focus": position}
+        worker.wait(worker.submit({"op": "beginEdit", "target": target, "selection": selection}))
+        worker.wait(worker.submit({"op": "replace", "target": target, "text": "Tagged"}))
+        live = worker.wait(worker.submit({"op": "info"}))["info"]
+        exported = worker.wait(worker.submit({
+            "op": "exportPdf",
+            "target": {"documentId": live["documentId"], "revision": live["revision"]},
+            "fontGeneration": live["fontGeneration"],
+            "firstPage": 0,
+            "pageCount": 1,
+            "maxOutputBytes": 1024 * 1024,
+            "tagged": True,
+        }))
+        data = worker.copy_buffer(exported)
+        assert b"/StructTreeRoot" in data and b"/StructElem" in data
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, required=True)
     parser.add_argument("--native-skia", choices=("enabled", "disabled"), required=True)
     args = parser.parse_args()
     run(args.library, args.native_skia == "enabled")
+    if args.native_skia == "enabled":
+        run_tagged(args.library)
     print("Native live PDF worker contract passed")
