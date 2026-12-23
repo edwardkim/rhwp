@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 import {
   SAVE_FORMAT_DETAILS,
   type FilePickerType,
@@ -65,7 +66,7 @@ export const HWP_DOCUMENT_ACCEPT: Record<string, string[]> = {
 };
 
 const HWP_OPEN_PICKER_TYPES: FilePickerType[] = [{
-  description: 'HWP/HWPX/HML 문서',
+  description: uiText('ui.file.system.access.x7fde1d36c'),
   accept: HWP_DOCUMENT_ACCEPT,
 }];
 
@@ -135,7 +136,7 @@ export async function pickOpenFileHandle(windowLike: FileSystemWindowLike, pdfIm
       excludeAcceptAllOption: true,
       multiple: false,
       types: pdfImportEnabled
-        ? [{ description: 'HWP/HWPX/HML/PDF 문서', accept: { ...HWP_DOCUMENT_ACCEPT, 'application/pdf': ['.pdf'] } }]
+        ? [{ description: uiText('ui.file.system.access.x07e68761b'), accept: { ...HWP_DOCUMENT_ACCEPT, 'application/pdf': ['.pdf'] } }]
         : HWP_OPEN_PICKER_TYPES,
     });
     return handles[0] ?? null;

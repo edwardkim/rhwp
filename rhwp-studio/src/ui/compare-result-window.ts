@@ -1,3 +1,4 @@
+import { formatDiffTitle } from '@/compare/diff-display-label';
 import { formatDiffLocationCombined, formatParagraphLocationForSide, isComparePreviewAbsent } from '@/compare/diff-location-label';
 import type { CompareSessionStore } from '@/compare/session';
 import type { CompareSession, DiffAnchor, DiffItem } from '@/compare/types';
@@ -89,8 +90,8 @@ export class CompareResultWindow {
     await this.ensureCompareDocumentsLoaded();
     const locCombined = formatDiffLocationCombined(item);
     this.metaEl.textContent = locCombined
-      ? `[${item.kind}] ${item.title}\n${locCombined}`
-      : `[${item.kind}] ${item.title}`;
+      ? `[${item.kind}] ${formatDiffTitle(item.title)}\n${locCombined}`
+      : `[${item.kind}] ${formatDiffTitle(item.title)}`;
     this.leftPane.innerHTML = this.highlightPreview(item, 'left');
     this.rightPane.innerHTML = this.highlightPreview(item, 'right');
     this.renderRealDocumentPreview(item);
@@ -270,7 +271,7 @@ export class CompareResultWindow {
       const cb = Number(mb[2]);
       return ra !== rb ? ra - rb : ca - cb;
     });
-    if (changed.length === 0) return { left: '(셀 텍스트 동일)', right: '(셀 텍스트 동일)' };
+    if (changed.length === 0) return { left: t('ui.compare.result.window.xdfb311f31'), right: t('ui.compare.result.window.xdfb311f31') };
     const cellLabel = (k: string) => k.replace(/^r(\d+)c(\d+)$/i, t('dialog.compareResult.formatTableCprevChangedCellsOnly.text'));
     const left = changed.map((k) => t('dialog.compareResult.formatTableCprevChangedCellsOnly.text.x7b2f84', { p1: cellLabel(k), p2: Lm.get(k) ?? t('dialog.compareResult.formatTableCprevChangedCellsOnly.param.x7c9d8e') })).join('\n');
     const right = changed.map((k) => t('dialog.compareResult.formatTableCprevChangedCellsOnly.text.x7b2f84', { p1: cellLabel(k), p2: Rm.get(k) ?? t('dialog.compareResult.formatTableCprevChangedCellsOnly.param.x7c9d8e') })).join('\n');
@@ -284,7 +285,7 @@ export class CompareResultWindow {
   }
 
   private formatInspectorText(raw: string): string {
-    if (!raw) return '(없음)';
+    if (!raw || raw === '(없음)') return t('compare.ui.none');
     if (!raw.includes('=')) return raw;
 
     const kv = this.parseKvSummary(raw);
@@ -301,25 +302,25 @@ export class CompareResultWindow {
       const cells = this.parseCellPreview(cprev);
       if (cells.length > 0) {
         for (const [cell, text] of cells.slice(0, 5)) {
-          lines.push(`${cell.replace(/^r(\d+)c(\d+)$/i, '$1행$2열')}: ${text}`);
+          lines.push(`${cell.replace(/^r(\d+)c(\d+)$/i, (_, row, col) => t('compare.ui.cellPosition', { row, col }))}: ${text}`);
         }
-        if (cells.length > 5) lines.push(`... 외 ${cells.length - 5}개 셀`);
+        if (cells.length > 5) lines.push(t('ui.compare.result.window.xa45362798', { p1: String(cells.length - 5) }));
       } else {
-        push('셀 텍스트', cprev);
+        push(t('ui.compare.result.window.x9df82c1be'), cprev);
       }
     }
 
-    push('행', kv.r);
-    push('열', kv.c);
-    push('크기', kv.box?.replace(/^(-?\d+)x(-?\d+)$/, '$1px × $2px'));
-    push('텍스트', kv.text);
-    push('자르기', kv.crop);
-    push('효과', kv.effect);
-    push('밝기/대비', kv.bc);
-    push('회전', kv.rot ? `${kv.rot}도` : undefined);
-    push('대칭', kv.flip);
-    push('배치', kv.wrap);
-    push('기준', kv.rel);
+    push(t('ui.compare.result.window.x91c4aeab2'), kv.r);
+    push(t('ui.compare.result.window.xcfc1e124a'), kv.c);
+    push(t('ui.compare.result.window.x8451e9aa3'), kv.box?.replace(/^(-?\d+)x(-?\d+)$/, '$1px × $2px'));
+    push(t('ui.compare.result.window.x6223fadb9'), kv.text);
+    push(t('ui.compare.result.window.x3f3f9e8bb'), kv.crop);
+    push(t('ui.compare.result.window.xce49decb6'), kv.effect);
+    push(t('ui.compare.result.window.x834f9e3a7'), kv.bc);
+    push(t('ui.compare.result.window.xe14c4f3bb'), kv.rot ? t('ui.compare.result.window.xf5a00dc7d', { p1: String(kv.rot) }) : undefined);
+    push(t('ui.compare.result.window.xcffbd8ff5'), kv.flip);
+    push(t('ui.compare.result.window.x1b715d8de'), kv.wrap);
+    push(t('ui.compare.result.window.x39b300c74'), kv.rel);
 
     if (lines.length === 0) return raw;
     return lines.join('\n');

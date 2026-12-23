@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { LOCALE_STORAGE_KEY, LOCALE_QUERY_PARAM } from '../src/i18n/resolve.ts';
+import { runInNewContext } from 'node:vm';
+import { LOCALE_STORAGE_KEY, LOCALE_QUERY_PARAM, resolveLocale } from '../src/i18n/resolve.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const initSource = readFileSync(join(rootDir, 'public', 'locale-init.js'), 'utf8');
@@ -22,8 +23,22 @@ test('locale-init.js 는 resolve.ts 와 같은 질의 이름을 읽는다', () =
     `locale-init.js 가 ?${LOCALE_QUERY_PARAM}= 을 읽어야 한다`);
 });
 
-test('locale-init.js 는 브라우저 언어를 보지 않는다 — resolve.ts 의 기본과 같아야 한다', () => {
-  assert.ok(!/navigator\.language/.test(initSource));
+test('locale-init.js와 resolveLocale의 브라우저 언어 우선순위가 일치한다', () => {
+  const cases = [
+    { search: '?lang=ko', stored: 'en', navigator: 'en-US' },
+    { search: '', stored: 'ko', navigator: 'en-US' },
+    { search: '', stored: null, navigator: 'en-US' },
+    { search: '?lang=ja', stored: null, navigator: 'ja-JP' },
+    { search: '?lang=ja', stored: 'bad', navigator: 'en-US' },
+  ];
+  for (const entry of cases) {
+    const document = { documentElement: { lang: '' } };
+    runInNewContext(initSource, {
+      URLSearchParams, document, location: { search: entry.search },
+      localStorage: { getItem: () => entry.stored }, navigator: { language: entry.navigator },
+    });
+    assert.equal(document.documentElement.lang, resolveLocale(entry));
+  }
 });
 
 test('index.html 은 theme-init 바로 뒤에서 locale-init 을 동기 로드한다', () => {

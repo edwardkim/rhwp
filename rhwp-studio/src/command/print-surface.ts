@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 const DEFAULT_PRINT_SURFACE_PATH = 'print.html';
 const DEFAULT_PRINT_SURFACE_TIMEOUT_MS = 10_000;
 const PRINT_FRAME_ID = 'rhwp-print-surface';
@@ -30,7 +31,7 @@ export interface PrintPreviewSurfaceOptions {
 
 export class PrintPreviewBlockedError extends Error {
   constructor() {
-    super('인쇄 미리보기 팝업이 차단되었습니다.');
+    super(uiText('ui.print.surface.x8733ebaa9'));
     this.name = 'PrintPreviewBlockedError';
   }
 }
@@ -55,7 +56,7 @@ export async function createPrintSurface(
 
   const frame = hostDocument.createElement('iframe');
   frame.id = PRINT_FRAME_ID;
-  frame.title = '인쇄 문서';
+  frame.title = uiText('ui.print.surface.x72ceeff55');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.position = 'fixed';
   frame.style.inset = '0';

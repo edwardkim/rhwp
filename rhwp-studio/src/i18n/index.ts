@@ -12,7 +12,7 @@ import koCatalog from './locales/ko.ts';
 import enCatalog from './locales/en.ts';
 import { getLocale, registerCatalog, setLocale, type Locale } from './core.ts';
 import { applyI18nToDom } from './dom.ts';
-import { collectBrowserSources, resolveLocale, storeLocale } from './resolve.ts';
+import { collectBrowserSources, resolveLocale, storeLocale, type LocalePreference } from './resolve.ts';
 
 export {
   DEFAULT_LOCALE,
@@ -28,7 +28,7 @@ export {
   type MessageParams,
 } from './core.ts';
 export { applyI18nToDom, applyI18nToElement } from './dom.ts';
-export { LOCALE_QUERY_PARAM, resolveLocale } from './resolve.ts';
+export { LOCALE_QUERY_PARAM, resolveLocale, readLocalePreference, type LocalePreference } from './resolve.ts';
 
 // 번들 카탈로그는 모듈을 읽는 순간 등록한다.
 //
@@ -61,7 +61,7 @@ export function initI18n(): Locale {
 
 /** 언어 선택의 결과. */
 export interface LocalePreferenceResult {
-  locale: Locale;
+  locale: LocalePreference;
   /** 지금 화면과 다른 언어를 골랐는가 — 참이면 '다음 실행부터 적용됩니다' 를 알린다. */
   appliesOnNextLaunch: boolean;
 }
@@ -75,7 +75,8 @@ export interface LocalePreferenceResult {
  * 대화상자에는 이전 언어가 남는다. 새로고침으로 적용하는 길을 연다면 미저장 문서 보호 흐름을
  * 먼저 거쳐야 하므로 그것도 여기서 하지 않는다 — 호출하는 UI 가 결과를 보고 안내한다.
  */
-export function setPreferredLocale(locale: Locale): LocalePreferenceResult {
+export function setPreferredLocale(locale: LocalePreference): LocalePreferenceResult {
   storeLocale(locale);
-  return { locale, appliesOnNextLaunch: locale !== getLocale() };
+  const nextLocale = resolveLocale({ ...collectBrowserSources(), search: null, stored: locale });
+  return { locale, appliesOnNextLaunch: nextLocale !== getLocale() };
 }

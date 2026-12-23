@@ -239,10 +239,10 @@ export class StyleDialog extends ModalDialog {
     const nextStyleName = nextStyle?.name ?? style?.name ?? '';
 
     return [
-      `왼쪽 여백: ${ml} pt&nbsp;&nbsp;&nbsp;첫 줄: ${firstLine}`,
-      `오른쪽 여백: ${mr} pt&nbsp;&nbsp;&nbsp;정렬 방식: ${align}`,
-      `줄 간격: ${lsStr}`,
-      `다음 스타일: ${nextStyleName}`,
+      t('ui.style.dialog.x48a8fdb82', { p1: String(ml), p2: String(firstLine) }),
+      t('ui.style.dialog.xbb4cab366', { p1: String(mr), p2: String(align) }),
+      t('ui.style.dialog.x49cd15351', { p1: String(lsStr) }),
+      t('ui.style.dialog.xca2c86af7', { p1: String(nextStyleName) }),
     ].join('<br>');
   }
 
@@ -252,9 +252,9 @@ export class StyleDialog extends ModalDialog {
     const ratio = cp.ratios?.[0] ?? 100;
     const spacing = cp.spacings?.[0] ?? 0;
     return [
-      `글꼴: ${font}`,
-      `크기: ${size} pt`,
-      `장평: ${ratio}%&nbsp;&nbsp;자간: ${spacing}%`,
+      t('ui.style.dialog.xcf83537d6', { p1: String(font) }),
+      t('ui.style.dialog.x2ee130212', { p1: String(size) }),
+      t('ui.style.dialog.xe490dfd42', { p1: String(ratio), p2: String(spacing) }),
     ].join('<br>');
   }
 

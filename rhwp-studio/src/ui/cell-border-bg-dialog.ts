@@ -601,18 +601,18 @@ export class CellBorderBgDialog extends ModalDialog {
     const bsRow = this.row();
     bsRow.appendChild(this.label(i18nText('dialog.cellBorderBg.label.label.xa2ebd4')));
     bsRow.appendChild(this.createDiagonalButtonGroup('backSlash', [
-      ['CENTER', 0b010, '단순 역대각선'],
-      ['CENTER_BELOW', 0b011, '아래쪽 분기 역대각선'],
-      ['ALL', 0b111, '전체 분기 역대각선'],
+      ['CENTER', 0b010, i18nText('ui.cell.border.bg.dialog.xdc20bce15')],
+      ['CENTER_BELOW', 0b011, i18nText('ui.cell.border.bg.dialog.x66bec128a')],
+      ['ALL', 0b111, i18nText('ui.cell.border.bg.dialog.xeccf87932')],
     ]));
     dirSection.appendChild(bsRow);
 
     const fsRow = this.row();
     fsRow.appendChild(this.label(i18nText('dialog.cellBorderBg.label.label.xde6e59')));
     fsRow.appendChild(this.createDiagonalButtonGroup('slash', [
-      ['CENTER', 0b010, '단순 대각선'],
-      ['CENTER_BELOW', 0b011, '아래쪽 분기 대각선'],
-      ['ALL', 0b111, '전체 분기 대각선'],
+      ['CENTER', 0b010, i18nText('ui.cell.border.bg.dialog.xe810f7bf8')],
+      ['CENTER_BELOW', 0b011, i18nText('ui.cell.border.bg.dialog.xf3e50cd54')],
+      ['ALL', 0b111, i18nText('ui.cell.border.bg.dialog.x63f7b35ca')],
     ]));
     dirSection.appendChild(fsRow);
 
@@ -645,7 +645,7 @@ export class CellBorderBgDialog extends ModalDialog {
   ): HTMLDivElement {
     const group = document.createElement('div');
     group.className = 'tcp-diag-button-grid';
-    const clearTitle = kind === 'slash' ? '대각선 해제' : '역대각선 해제';
+    const clearTitle = kind === 'slash' ? i18nText('ui.cell.border.bg.dialog.x8f4d844bd') : i18nText('ui.cell.border.bg.dialog.xb77bdef8c');
     const clearBtn = this.createIconButton(clearTitle, this.createEmptyDiagonalIcon());
     clearBtn.addEventListener('click', () => {
       if (kind === 'slash') {

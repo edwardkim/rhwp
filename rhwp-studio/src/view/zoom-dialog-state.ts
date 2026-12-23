@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 import {
   MAX_DOCUMENT_ZOOM,
   MIN_DOCUMENT_ZOOM,
@@ -44,20 +45,20 @@ export type CustomZoomValidationResult =
 export function validateCustomZoomPercent(rawValue: string): CustomZoomValidationResult {
   const value = rawValue.trim();
   if (value === '') {
-    return { valid: false, message: '사용자 정의 배율을 입력하세요.' };
+    return { valid: false, message: uiText('ui.zoom.dialog.state.xcb459ae08') };
   }
 
   const percent = Number(value);
   if (!Number.isFinite(percent)) {
-    return { valid: false, message: '사용자 정의 배율은 숫자로 입력하세요.' };
+    return { valid: false, message: uiText('ui.zoom.dialog.state.x2b9639d32') };
   }
   if (!Number.isInteger(percent)) {
-    return { valid: false, message: '사용자 정의 배율은 정수로 입력하세요.' };
+    return { valid: false, message: uiText('ui.zoom.dialog.state.x9fbe0fbd1') };
   }
   if (percent < MIN_CUSTOM_ZOOM_PERCENT || percent > MAX_CUSTOM_ZOOM_PERCENT) {
     return {
       valid: false,
-      message: `${MIN_CUSTOM_ZOOM_PERCENT}~${MAX_CUSTOM_ZOOM_PERCENT}% 사이의 배율을 입력하세요.`,
+      message: uiText('ui.zoom.dialog.state.xbdd3442f6', { p1: String(MIN_CUSTOM_ZOOM_PERCENT), p2: String(MAX_CUSTOM_ZOOM_PERCENT) }),
     };
   }
   return { valid: true, percent };

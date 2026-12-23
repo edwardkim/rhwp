@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { isBodyControl } from './picture-hit-policy';
 /** input-handler table methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -549,7 +550,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
     this.imagePlacementDrag = null;
     this.container.style.cursor = 'crosshair';
     showToast({
-      message: '그림을 넣을 문단을 찾지 못했습니다.\n문서 본문이나 표 셀 안쪽을 다시 클릭하세요.',
+      message: t('message.pictureTargetMissing'),
       durationMs: 5000,
     });
     return;
@@ -660,14 +661,14 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
         paperOffsetXHu, paperOffsetYHu,
       );
       if (!result.ok) {
-        insertFailedMsg = (result as any).error || '삽입 위치 또는 이미지 정보를 확인할 수 없습니다.';
+        insertFailedMsg = (result as any).error || t('ui.main.x12dc14846');
         console.warn('[InputHandler] 그림 삽입 실패:', result);
       }
       return this.cursor.getPosition();
     }});
     if (insertFailedMsg) {
       showToast({
-        message: `그림 삽입에 실패했습니다.\n${insertFailedMsg}`,
+        message: t('ui.main.insertImageFailed', { detail: insertFailedMsg }),
         durationMs: 6000,
       });
     }
@@ -675,7 +676,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
     console.warn('[InputHandler] 그림 삽입 실패:', err);
     const msg = err instanceof Error ? err.message : String(err);
     showToast({
-      message: `그림 삽입에 실패했습니다.\n${msg}`,
+      message: t('ui.main.insertImageFailed', { detail: msg }),
       durationMs: 6000,
     });
   }
