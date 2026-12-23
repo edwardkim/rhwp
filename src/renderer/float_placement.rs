@@ -11756,13 +11756,15 @@ pub(crate) fn is_textless_coanchored_float_host(para: &Paragraph) -> bool {
     }
     // [#8516] 첫 표도 양수 오프셋인 표지 서식(1395·2666 HU, 왼쪽·오른쪽)은 두 표가 같은 가로 기준에서
     // **가로로 겹치지 않을 때** 각자 자기 오프셋에 나란히 놓인다(다음 문단 저장 vpos = 아래 표 바닥).
+    // 가로로 떨어진 두 표는 서로 밀지 않으므로 어느 쪽이 위인지는 묻지 않는다(결재문서 36300012 1쪽:
+    // 첫 표 3843, 둘째 표 3772 HU — 다음 문단 저장 vpos 17312 = 3772 + 138 + 13264 + 138).
     // 가로로 겹치는 형상(정책연구 pi=515 등)은 표끼리 쌓는 규칙의 근거가 없어 종전 경로에 남긴다.
     let (a, b) = (
         float_horizontal_range_hu(first),
         float_horizontal_range_hu(second),
     );
     lead > 0
-        && offset > lead
+        && offset > 0
         && first.common.horz_rel_to == second.common.horz_rel_to
         && (a.end <= b.start || b.end <= a.start)
 }
