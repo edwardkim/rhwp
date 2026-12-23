@@ -8,8 +8,12 @@
 //! 범위는 `Paragraph::text`의 유니코드 스칼라 오프셋이며, 두 좌표는 `inline_offsets`로
 //! 대응시킨다.
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+mod pdf_tags;
 mod regions;
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use pdf_tags::PdfStructureBuilder;
 pub use regions::{
     PageTextAnchor, PageTextRegion, PageTextRegionItem, PageTextRegionItemKind, PageTextRegionKind,
     PageTextStructure, MAX_PAGE_TEXT_REGIONS,
@@ -29,7 +33,7 @@ use crate::error::HwpError;
 use crate::model::{control::Control, paragraph::Paragraph};
 use crate::renderer::layout::CellContext;
 use crate::renderer::render_tree::{
-    BoundingBox, FieldMarkerType, RenderNode, RenderNodeType, TextRunNode,
+    BoundingBox, FieldMarkerType, NodeId, PageRenderTree, RenderNode, RenderNodeType, TextRunNode,
 };
 
 use regions::Regions;
@@ -328,23 +332,7 @@ impl DocumentCore {
         semantics: Option<usize>,
     ) -> Result<PageParagraphs, HwpError> {
         self.with_page_tree_cached(page, |tree| {
-            let mut collector = PageParagraphs::default();
-            let mut regions = semantics.map(|max_depth| Regions::new(self, max_depth));
-            collector.walk(&tree.root, tree.root.bbox, regions.as_mut());
-            collector.finish(self);
-            if let Some(regions) = regions {
-                let order: Vec<_> = collector
-                    .items
-                    .iter()
-                    .map(|item| item.position.clone())
-                    .collect();
-                let (items, limits) = regions.finish(&order);
-                collector.regions = items;
-                for limitation in limits {
-                    collector.omit(limitation);
-                }
-            }
-            Ok(collector)
+            Ok(PageParagraphs::collect(self, tree, semantics, false))
         })
     }
 }
@@ -574,16 +562,69 @@ struct PageParagraphs {
     regions: Vec<PageTextRegion>,
     /// 문단 주소마다 이 쪽에 그린 번호·글머리표.
     markers: HashMap<String, String>,
+    /// 참이면 아래 두 값과 `PageParagraph::ink`에 그린 노드를 적고 쪽 한도를 넓힌다.
+    record: bool,
+    cells: Vec<DrawnCell>,
+    /// 클립 밖이라 이 쪽에 보이지 않는 글.
+    hidden: Vec<NodeId>,
 }
+
+/// 문단 글을 그린 렌더 노드.
+struct Ink {
+    node: NodeId,
+    /// 편집 오프셋의 `[처음, 끝)`. 번호·글머리표처럼 글자 주소가 없으면 `None`이다.
+    span: Option<(usize, usize)>,
+    bounds: Option<BoundingBox>,
+    blank: bool,
+}
+
+/// 이 쪽에 그린 셀. 주소의 마지막 단계는 셀이고 그 문단 순번은 뜻이 없다.
+struct DrawnCell {
+    position: NativeTextPosition,
+    bounds: BoundingBox,
+}
+
+/// 내보내기는 화면 조회보다 큰 쪽도 끝까지 읽는다.
+const MAX_RECORDED_WORK_ITEMS: usize = 1_000_000;
 
 struct PageParagraph {
     position: NativeTextPosition,
     bounds: Vec<NativeInteractionBounds>,
     /// 수집 중에는 편집 오프셋, `finish` 뒤에는 스칼라 오프셋의 `[처음, 끝)`.
     visible: Option<(usize, usize)>,
+    ink: Vec<Ink>,
 }
 
 impl PageParagraphs {
+    fn collect(
+        core: &DocumentCore,
+        tree: &PageRenderTree,
+        semantics: Option<usize>,
+        record: bool,
+    ) -> Self {
+        let mut collector = Self {
+            record,
+            ..Self::default()
+        };
+        let mut regions = semantics.map(|max_depth| Regions::new(core, max_depth, record));
+        collector.walk(&tree.root, tree.root.bbox, regions.as_mut());
+        collector.finish(core);
+        if let Some(mut regions) = regions {
+            let order: Vec<_> = collector
+                .items
+                .iter()
+                .map(|item| item.position.clone())
+                .collect();
+            collector.cells = std::mem::take(&mut regions.drawn_cells);
+            let (items, limits) = regions.finish(&order);
+            collector.regions = items;
+            for limitation in limits {
+                collector.omit(limitation);
+            }
+        }
+        collector
+    }
+
     fn walk(
         &mut self,
         root: &RenderNode,
@@ -593,6 +634,11 @@ impl PageParagraphs {
         // A stack of child iterators keeps auxiliary memory tied to tree depth.
         let mut pending = vec![(std::slice::from_ref(root).iter(), page_bounds)];
         let mut visited = 0;
+        let limit = if self.record {
+            MAX_RECORDED_WORK_ITEMS
+        } else {
+            MAX_PAGE_TEXT_WORK_ITEMS
+        };
         loop {
             let depth = pending.len();
             let Some((nodes, clip)) = pending.last_mut() else {
@@ -603,7 +649,7 @@ impl PageParagraphs {
                 continue;
             };
             let parent_clip = *clip;
-            if visited == MAX_PAGE_TEXT_WORK_ITEMS {
+            if visited == limit {
                 self.limited = true;
                 return;
             }
@@ -702,6 +748,9 @@ impl PageParagraphs {
             )
             .is_some();
         if bounds.is_none() && !empty_visible {
+            if self.record {
+                self.hidden.push(node.id);
+            }
             return;
         }
         let end = start + run.logical_char_count();
@@ -710,6 +759,15 @@ impl PageParagraphs {
         item.visible = Some(item.visible.map_or((start, end), |(first, last)| {
             (first.min(start), last.max(end))
         }));
+        if self.record {
+            self.items[index].ink.push(Ink {
+                node: node.id,
+                span: Some((start, end)),
+                bounds,
+                blank: run.display_or_text().trim().is_empty(),
+            });
+        }
+        let item = &mut self.items[index];
         if let Some(bounds) = bounds {
             item.bounds.push(NativeInteractionBounds {
                 x: bounds.x,
@@ -733,6 +791,15 @@ impl PageParagraphs {
             .section_index
             .and_then(|section| text_position(section, run.para_index, run.cell_context.as_ref()));
         if let Some(position) = position {
+            if self.record {
+                let index = self.item(position.clone());
+                self.items[index].ink.push(Ink {
+                    node: node.id,
+                    span: None,
+                    bounds: Some(node.bbox),
+                    blank: false,
+                });
+            }
             self.markers
                 .entry(address_key(&position))
                 // 기호 글꼴의 사용자 정의 문자는 소리로 읽을 이름이 없다.
@@ -755,6 +822,7 @@ impl PageParagraphs {
             position,
             bounds: Vec::new(),
             visible: None,
+            ink: Vec::new(),
         });
         self.index_by_address.insert(key, self.items.len() - 1);
         self.items.len() - 1

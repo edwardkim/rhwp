@@ -7,8 +7,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{
-    clip_box, inline_position, order, resolve, PageTextCellLayout, PageTextLimitation,
-    MAX_PAGE_TEXT_BYTES, MAX_PAGE_TEXT_WORK_ITEMS,
+    address_key, clip_box, inline_position, order, resolve, DrawnCell, PageTextCellLayout,
+    PageTextLimitation, MAX_PAGE_TEXT_BYTES, MAX_PAGE_TEXT_WORK_ITEMS, MAX_RECORDED_WORK_ITEMS,
 };
 use crate::document_core::helpers::get_textbox_from_shape;
 use crate::document_core::native_interaction::{
@@ -20,7 +20,7 @@ use crate::model::{control::Control, paragraph::Paragraph, shape::CommonObjAttr}
 use crate::renderer::layout::{CellContext, CellPathEntry};
 use crate::renderer::render_tree::{
     doc_path_for_node, BoundingBox, FieldMarkerType, FormObjectNode, NodeId, RenderNode,
-    RenderNodeType, TextRunNode,
+    RenderNodeType, TableNode, TextRunNode,
 };
 use serde::Serialize;
 
@@ -70,6 +70,12 @@ pub struct PageTextRegionItem {
     pub kind: PageTextRegionItemKind,
     pub text: String,
     pub page_bounds: Vec<NativeInteractionBounds>,
+    /// 이 항목을 그린 렌더 노드. PDF 태그를 만들 때만 채운다.
+    #[serde(skip)]
+    pub(super) ink: Vec<NodeId>,
+    /// 각주 영역 안에서 몇 번째 각주인지. PDF 태그를 만들 때만 채운다.
+    #[serde(skip)]
+    pub(super) note: Option<usize>,
 }
 
 /// 영역이나 개체를 소유한 본문·표 셀 문단.
@@ -105,6 +111,9 @@ pub struct PageTextRegion {
     pub form: Option<FormControlState>,
     pub items: Vec<PageTextRegionItem>,
     pub page_bounds: Vec<NativeInteractionBounds>,
+    /// 이 영역을 통째로 그린 렌더 노드. PDF 태그를 만들 때만 채운다.
+    #[serde(skip)]
+    pub(super) ink: Vec<NodeId>,
 }
 
 /// 문단의 개요·목록 의미.
@@ -155,7 +164,7 @@ pub(super) struct Regions<'a> {
     by_key: HashMap<String, usize>,
     /// 방문 깊이와 그 깊이의 셀이 가리키는 주소. 마지막 단계의 문단은 정해지지 않았다.
     cells: Vec<(usize, NativeTextPosition)>,
-    tables: Vec<(usize, NativeTextPosition, u32)>,
+    tables: Vec<(usize, Option<(NativeTextPosition, u32)>)>,
     /// 묶음 전체를 그림 하나로 전달했으므로 그 안의 그림을 다시 전달하지 않는 깊이.
     grouped: Option<usize>,
     textbox: Option<(usize, CellContext)>,
@@ -164,10 +173,12 @@ pub(super) struct Regions<'a> {
     work: usize,
     text_bytes: usize,
     pub(super) limits: Vec<PageTextLimitation>,
+    record: bool,
+    pub(super) drawn_cells: Vec<DrawnCell>,
 }
 
 impl<'a> Regions<'a> {
-    pub(super) fn new(core: &'a DocumentCore, max_depth: usize) -> Self {
+    pub(super) fn new(core: &'a DocumentCore, max_depth: usize, record: bool) -> Self {
         Self {
             core,
             max_depth,
@@ -183,6 +194,17 @@ impl<'a> Regions<'a> {
             work: 0,
             text_bytes: 0,
             limits: Vec::new(),
+            record,
+            drawn_cells: Vec::new(),
+        }
+    }
+
+    /// 화면 조회의 상한. 내보내기는 같은 비율로 넓힌다.
+    fn cap(&self, limit: usize) -> usize {
+        if self.record {
+            limit.saturating_mul(MAX_RECORDED_WORK_ITEMS / MAX_PAGE_TEXT_WORK_ITEMS)
+        } else {
+            limit
         }
     }
 
@@ -219,23 +241,19 @@ impl<'a> Regions<'a> {
                 if self.cells.is_empty() && self.is_endnote(table.section_index, table.para_index) {
                     return self.endnote(node, clip);
                 }
-                let (Some(section), Some(paragraph), Some(control)) =
-                    (table.section_index, table.para_index, table.control_index)
-                else {
-                    return false;
-                };
-                if let Some(position) =
-                    self.table_host(section, paragraph, control, table.cell_context.as_ref())
-                {
-                    self.described(Kind::Table, node, clip, &position, control);
-                    if let Ok(control) = u32::try_from(control) {
-                        self.tables.push((depth, position, control));
-                    }
+                let host = self.table_host(table);
+                if let Some((position, control)) = &host {
+                    self.described(Kind::Table, node, clip, position, *control);
                 }
+                // 주소를 모르는 표도 넣어 그 칸이 바깥 표의 칸이 되지 않게 한다.
+                self.tables.push((
+                    depth,
+                    host.and_then(|(position, control)| Some((position, control.try_into().ok()?))),
+                ));
                 false
             }
             Node::TableCell(cell) => {
-                if let (Some((_, table, control)), Some(cell)) =
+                if let (Some((_, Some((table, control)))), Some(cell)) =
                     (self.tables.last(), cell.model_cell_index)
                 {
                     let mut position = table.clone();
@@ -244,6 +262,12 @@ impl<'a> Regions<'a> {
                         cell,
                         paragraph: 0,
                     });
+                    if let (true, Some(bounds)) = (self.record, clip_box(node.bbox, clip)) {
+                        self.drawn_cells.push(DrawnCell {
+                            position: position.clone(),
+                            bounds,
+                        });
+                    }
                     self.cells.push((depth, position));
                 }
                 false
@@ -377,24 +401,44 @@ impl<'a> Regions<'a> {
     }
 
     /// 표를 품은 문단. 셀 안의 표는 경로가 없으면 문단 순번을 셀 기준으로 본다.
-    fn table_host(
-        &self,
-        section: usize,
-        paragraph: usize,
-        control: usize,
-        context: Option<&crate::renderer::layout::CellContext>,
-    ) -> Option<NativeTextPosition> {
-        let position = match (context, self.cells.last()) {
+    /// 표를 담은 문단과 그 안의 컨트롤 순번.
+    fn table_host(&self, table: &TableNode) -> Option<(NativeTextPosition, usize)> {
+        let section = table.section_index?;
+        let is_table = |position: &NativeTextPosition, control: usize| {
+            // 바로 바깥 표를 가리키면 이 표의 주소가 아니다.
+            let outer = self.tables.last().and_then(|(_, outer)| outer.as_ref());
+            let outer = outer.is_some_and(|(host, outer)| {
+                *outer as usize == control && address_key(host) == address_key(position)
+            });
+            !outer
+                && resolve(self.core, position)
+                    .and_then(|found| found.paragraph.controls.get(control))
+                    .is_some_and(|found| {
+                        matches!(found, Control::Table(found)
+                            if (found.row_count, found.col_count) == (table.row_count, table.col_count))
+                    })
+        };
+        // 셀 안의 표는 경로의 마지막 단계가 표 자신이다.
+        if let Some(context) = &table.cell_context {
+            if let Some((own, host)) = context.path.split_last() {
+                if let Some(position) = address(section, context.parent_para_index, host)
+                    .filter(|position| is_table(position, own.control_index))
+                {
+                    return Some((position, own.control_index));
+                }
+            }
+        }
+        let control = table.control_index?;
+        let position = match (&table.cell_context, self.cells.last()) {
             (Some(cell), _) => address(section, cell.parent_para_index, &cell.path)?,
-            (None, None) => address(section, paragraph, &[])?,
+            (None, None) => address(section, table.para_index?, &[])?,
             (None, Some((_, cell))) => {
                 let mut position = cell.clone();
-                position.cell_path.last_mut()?.paragraph = u32::try_from(paragraph).ok()?;
+                position.cell_path.last_mut()?.paragraph = u32::try_from(table.para_index?).ok()?;
                 position
             }
         };
-        let owner = resolve(self.core, &position)?.paragraph;
-        matches!(owner.controls.get(control), Some(Control::Table(_))).then_some(position)
+        is_table(&position, control).then_some((position, control))
     }
 
     fn is_endnote(&self, section: Option<usize>, paragraph: Option<usize>) -> bool {
@@ -712,7 +756,7 @@ impl<'a> Regions<'a> {
             return;
         };
         self.text_bytes += state.text_bytes();
-        if self.text_bytes > MAX_PAGE_TEXT_BYTES {
+        if self.text_bytes > self.cap(MAX_PAGE_TEXT_BYTES) {
             self.limit(PageTextLimitation::TraversalLimit);
             return;
         }
@@ -779,9 +823,12 @@ impl<'a> Regions<'a> {
             let region = &mut self.items[index];
             region.page_bounds.extend(bounds);
             region.items.extend(items);
+            if self.record {
+                region.ink.push(node.id);
+            }
             return;
         }
-        if self.items.len() == MAX_PAGE_TEXT_REGIONS {
+        if self.items.len() == self.cap(MAX_PAGE_TEXT_REGIONS) {
             self.limit(PageTextLimitation::TraversalLimit);
             return;
         }
@@ -796,6 +843,11 @@ impl<'a> Regions<'a> {
             form: None,
             items,
             page_bounds: bounds.into_iter().collect(),
+            ink: if self.record {
+                vec![node.id]
+            } else {
+                Vec::new()
+            },
         });
     }
 
@@ -936,13 +988,17 @@ impl<'a> Regions<'a> {
     /// 영역에 그린 글을 그린 순서의 문단으로 묶는다.
     fn flatten(&mut self, root: &RenderNode, clip: BoundingBox) -> Vec<PageTextRegionItem> {
         let mut flat = Flat::default();
+        let (max_work, max_bytes) = (
+            self.cap(MAX_PAGE_TEXT_WORK_ITEMS),
+            self.cap(MAX_PAGE_TEXT_BYTES),
+        );
         // (자식, 클립, 감싼 글줄)
         let mut pending = vec![(root, clip, None::<NodeId>)];
         while let Some((node, clip, line)) = pending.pop() {
             if !node.visible || node.editor_only {
                 continue;
             }
-            if self.work == MAX_PAGE_TEXT_WORK_ITEMS || self.text_bytes >= MAX_PAGE_TEXT_BYTES {
+            if self.work == max_work || self.text_bytes >= max_bytes {
                 self.limit(PageTextLimitation::TraversalLimit);
                 break;
             }
@@ -960,17 +1016,20 @@ impl<'a> Regions<'a> {
                 RenderNodeType::TextRun(run) if !is_editor_marker(run) => {
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         self.text_bytes += flat.run(run, line.unwrap_or(node.id), bounds);
+                        flat.ink(self.record, node.id, run.section_index);
                     }
                 }
                 RenderNodeType::FootnoteMarker(marker) => {
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         self.text_bytes += flat.inline(&marker.text, line, bounds);
+                        flat.ink(self.record, node.id, None);
                     }
                 }
                 RenderNodeType::Equation(equation) => {
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         let script = format!(" {} ", readable_script(&equation.script));
                         self.text_bytes += flat.inline(&script, line, bounds);
+                        flat.ink(self.record, node.id, None);
                     }
                 }
                 RenderNodeType::FormObject(form) => {
@@ -982,6 +1041,7 @@ impl<'a> Regions<'a> {
                             .find(|text| !text.is_empty())
                             .unwrap_or_default();
                         self.text_bytes += flat.inline(&format!(" {text} "), line, bounds);
+                        flat.ink(self.record, node.id, None);
                     }
                 }
                 RenderNodeType::Image(image)
@@ -989,6 +1049,7 @@ impl<'a> Regions<'a> {
                 {
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         flat.picture(self.embedded_label(image), bounds);
+                        flat.ink(self.record, node.id, None);
                     }
                 }
                 _ => {}
@@ -1083,7 +1144,16 @@ impl Flat {
             kind,
             text: String::new(),
             page_bounds: Vec::new(),
+            ink: Vec::new(),
+            note: None,
         });
+    }
+
+    fn ink(&mut self, record: bool, node: NodeId, note: Option<usize>) {
+        if let (true, Some(item)) = (record, self.items.last_mut()) {
+            item.ink.push(node);
+            item.note = item.note.or(note);
+        }
     }
 
     fn text(&mut self) -> &mut String {
@@ -1245,6 +1315,9 @@ fn description(common: &CommonObjAttr) -> Option<String> {
             // 파일 정보 뒤에는 카메라 이름 같은 자동 항목만 이어진다.
             break;
         }
+        if is_file_path(line) {
+            continue;
+        }
         if !line.is_empty()
             && !GENERATED.contains(&line)
             && !line.starts_with("This is ")
@@ -1259,4 +1332,12 @@ fn description(common: &CommonObjAttr) -> Option<String> {
         .filter(|character| !character.is_control())
         .collect();
     (!text.is_empty()).then_some(text)
+}
+
+/// 원본 파일의 경로는 설명이 아니고, 작성자 컴퓨터의 폴더 이름을 드러낼 수 있다.
+fn is_file_path(line: &str) -> bool {
+    line.starts_with('/')
+        || line.starts_with("\\\\")
+        || line.contains(":\\")
+        || line.to_ascii_lowercase().contains("file:")
 }
