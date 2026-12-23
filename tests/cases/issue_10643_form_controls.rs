@@ -298,6 +298,202 @@ fn issue_10643_choosing_a_radio_button_clears_its_group_in_one_edit() {
     assert_eq!(radios(editor.session()), [1, 0, 1]);
 }
 
+fn radio_values(core: &DocumentCore) -> Vec<Option<i32>> {
+    core.form_controls_native()
+        .unwrap()
+        .iter()
+        .filter(|entry| entry.kind == Type::RadioButton)
+        .map(|entry| {
+            core.form_control_state_native(&entry.address)
+                .unwrap()
+                .value
+        })
+        .collect()
+}
+
+/// 이름을 붙인 묶음은 문단과 칸이 달라도 하나만 고를 수 있다.
+#[test]
+fn issue_10643_a_named_radio_group_spans_paragraphs_and_cells() {
+    let mut core = open(BASIC);
+    core.create_table_native(0, 0, 0, 1, 2).unwrap();
+    edit(&mut core, |document| {
+        let mut form = form_mut(document, FormType::RadioButton).clone();
+        let section = &mut document.sections[0];
+        form.value = 1;
+        form.properties.insert("RadioGroupName".into(), "답".into());
+        let table = section
+            .paragraphs
+            .iter_mut()
+            .flat_map(|paragraph| &mut paragraph.controls)
+            .find_map(|control| match control {
+                Control::Table(table) => Some(table),
+                _ => None,
+            })
+            .unwrap();
+        for cell in &mut table.cells {
+            cell.paragraphs[0]
+                .controls
+                .push(Control::Form(Box::new(form.clone())));
+        }
+        section
+            .paragraphs
+            .last_mut()
+            .unwrap()
+            .controls
+            .push(Control::Form(Box::new(form)));
+    });
+    let before = radio_values(&core);
+    assert_eq!(before.iter().filter(|value| **value == Some(1)).count(), 3);
+    let first = core
+        .form_controls_native()
+        .unwrap()
+        .into_iter()
+        .find(|entry| entry.kind == Type::RadioButton && !entry.address.cell_path.is_empty())
+        .unwrap();
+    let deltas = core
+        .plan_form_control_native(&first.address, &number(1))
+        .unwrap();
+    assert_eq!(deltas.len(), 2, "이미 고른 단추는 바뀌지 않는다");
+    core.apply_form_control_values_native(
+        deltas.iter().map(|delta| (&delta.address, &delta.after)),
+    )
+    .unwrap();
+    let after = radio_values(&core);
+    assert_eq!(after.iter().filter(|value| **value == Some(1)).count(), 1);
+    assert_eq!(
+        core.form_control_state_native(&first.address)
+            .unwrap()
+            .value,
+        Some(1)
+    );
+    core.apply_form_control_values_native(
+        deltas.iter().map(|delta| (&delta.address, &delta.before)),
+    )
+    .unwrap();
+    assert_eq!(radio_values(&core), before);
+}
+
+/// 글상자 안의 양식도 이름·상태와 함께 읽고 값을 바꾼다.
+#[test]
+fn issue_10643_form_controls_in_a_text_box_can_be_changed() {
+    let mut core = open(BASIC);
+    core.create_shape_control_native(
+        0,
+        0,
+        0,
+        40_000,
+        20_000,
+        0,
+        0,
+        false,
+        "InFrontOfText",
+        "textbox",
+        false,
+        false,
+        &[],
+    )
+    .unwrap();
+    edit(&mut core, |document| {
+        let paragraphs = &mut document.sections[0].paragraphs;
+        let at = paragraphs
+            .iter()
+            .position(|paragraph| {
+                paragraph.controls.iter().any(|control| {
+                    matches!(control, Control::Form(form) if form.form_type == FormType::CheckBox)
+                })
+            })
+            .unwrap();
+        let mut moved = paragraphs[at].clone();
+        moved
+            .controls
+            .retain(|control| matches!(control, Control::Form(_)));
+        assert_eq!(moved.controls.len(), paragraphs[at].controls.len());
+        let shape = paragraphs
+            .iter_mut()
+            .flat_map(|paragraph| &mut paragraph.controls)
+            .find_map(|control| match control {
+                Control::Shape(shape) => Some(shape),
+                _ => None,
+            })
+            .unwrap();
+        shape
+            .drawing_mut()
+            .unwrap()
+            .text_box
+            .as_mut()
+            .unwrap()
+            .paragraphs = vec![moved];
+    });
+    let entries: Vec<_> = core
+        .form_controls_native()
+        .unwrap()
+        .into_iter()
+        .filter(|entry| entry.in_text_box)
+        .collect();
+    assert!(!entries.is_empty());
+    let page = read(&core, 0);
+    let boxed: Vec<_> = forms(&page)
+        .into_iter()
+        .filter(|region| !address(region).position.cell_path.is_empty())
+        .collect();
+    assert_eq!(
+        boxed
+            .iter()
+            .map(|region| FormAddress::from(&address(region)))
+            .collect::<Vec<_>>(),
+        entries
+            .iter()
+            .map(|entry| entry.address.clone())
+            .collect::<Vec<_>>()
+    );
+    assert!(!page.limitations.contains(&Limit::OtherControlSemantics));
+    let order = |kind| page.regions.iter().position(|region| region.kind == kind);
+    assert!(
+        order(PageTextRegionKind::TextBox)
+            < page
+                .regions
+                .iter()
+                .position(|region| region.key == boxed[0].key)
+    );
+    let checkbox = *boxed
+        .iter()
+        .find(|region| region.form.as_ref().unwrap().kind == Type::CheckBox)
+        .unwrap();
+    let anchor = checkbox.anchor.as_ref().unwrap();
+    assert_eq!(
+        anchor.cell_layouts.len() + 1,
+        anchor.position.cell_path.len()
+    );
+    let old = checkbox.form.as_ref().unwrap().value.unwrap();
+    let key = checkbox.key.clone();
+    let checkbox = address(checkbox);
+
+    let session = NativeDocumentSession::from_core(core);
+    let selection =
+        rhwp::native_host::form_control::form_edit_selection(&session, &checkbox).unwrap();
+    let revision = session.revision();
+    let mut editor = NativeEditor::new(session, selection).unwrap();
+    let outcome = editor
+        .execute_command(
+            revision,
+            NativeEditCommand::SetFormControl {
+                form: checkbox,
+                change: number(1 - old),
+            },
+        )
+        .unwrap();
+    let value = |editor: &NativeEditor| {
+        read(editor.session().document(), 0)
+            .regions
+            .iter()
+            .find(|region| region.key == key)
+            .and_then(|region| region.form.as_ref()?.value)
+    };
+    assert_eq!(value(&editor), Some(1 - old));
+    editor.undo(outcome.outcome.revision).unwrap();
+    assert_eq!(value(&editor), Some(old));
+}
+
 /// 이 문서는 첫 문단부터 글줄에 양식 개체가 있어 캐럿을 놓을 수 없다.
 #[test]
 fn issue_10643_a_form_change_can_be_the_first_edit_of_a_viewer() {

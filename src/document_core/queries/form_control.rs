@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::form_action::FormAddress;
 use super::form_query::form_items;
-use crate::document_core::helpers::get_textbox_from_shape;
+use crate::document_core::helpers::get_textbox_at;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::control::{Control, FormObject, FormType};
@@ -95,6 +95,11 @@ pub struct FormControlEntry {
     pub enabled: bool,
     /// Tab으로 이동할 때 멈추는 개체인지.
     pub tab_stop: bool,
+    /// 표의 칸이 아니라 글상자 안에 바로 놓였는지.
+    pub in_text_box: bool,
+    /// 이름을 붙인 라디오 단추 묶음.
+    #[serde(skip)]
+    group: Option<String>,
 }
 
 fn invalid(message: &str) -> HwpError {
@@ -159,6 +164,7 @@ fn walk(
     address: &mut FormAddress,
     visited: &mut usize,
     out: &mut Vec<FormControlEntry>,
+    in_text_box: bool,
 ) -> Result<(), HwpError> {
     *visited += 1;
     if *visited > MAX_FORM_PARAGRAPHS || address.cell_path.len() > MAX_FORM_DEPTH {
@@ -183,25 +189,32 @@ fn walk(
                         .unwrap_or(0),
                     enabled: form.enabled,
                     tab_stop: flag(form, "TabStop") != Some(false),
+                    in_text_box,
+                    group: (form.form_type == FormType::RadioButton)
+                        .then(|| radio_group(form))
+                        .filter(|name| !name.is_empty())
+                        .map(str::to_owned),
                 });
             }
             Control::Table(table) => {
                 for (cell_index, cell) in table.cells.iter().enumerate() {
                     for (at, child) in cell.paragraphs.iter().enumerate() {
                         address.cell_path.push((index, cell_index, at));
-                        walk(child, address, visited, out)?;
+                        walk(child, address, visited, out, false)?;
                         address.cell_path.pop();
                     }
                 }
             }
             Control::Shape(shape) => {
-                for (at, child) in get_textbox_from_shape(shape)
-                    .iter()
-                    .flat_map(|textbox| textbox.paragraphs.iter().enumerate())
+                // 묶음은 글상자를 여러 개 가질 수 있다.
+                for (nth, textbox) in
+                    (0..).map_while(|nth| Some((nth, get_textbox_at(shape, nth)?)))
                 {
-                    address.cell_path.push((index, 0, at));
-                    walk(child, address, visited, out)?;
-                    address.cell_path.pop();
+                    for (at, child) in textbox.paragraphs.iter().enumerate() {
+                        address.cell_path.push((index, nth, at));
+                        walk(child, address, visited, out, true)?;
+                        address.cell_path.pop();
+                    }
                 }
             }
             _ => {}
@@ -223,7 +236,7 @@ impl DocumentCore {
                     control: 0,
                     cell_path: Vec::new(),
                 };
-                walk(paragraph, &mut address, &mut visited, &mut entries)?;
+                walk(paragraph, &mut address, &mut visited, &mut entries, false)?;
             }
         }
         Ok(entries)
@@ -261,25 +274,49 @@ impl DocumentCore {
         ))
     }
 
+    /// 묶음 `group`의 단추들. 고르는 단추 자신도 들어 있을 수 있다.
+    fn radio_peers(
+        &self,
+        address: &FormAddress,
+        group: &str,
+    ) -> Result<Vec<FormAddress>, HwpError> {
+        if !group.is_empty() {
+            return Ok(self
+                .form_controls_native()?
+                .into_iter()
+                .filter(|entry| entry.group.as_deref() == Some(group))
+                .map(|entry| entry.address)
+                .collect());
+        }
+        let controls = self.form_paragraph(address)?.controls.iter().enumerate();
+        Ok(controls
+            .filter(|(_, control)| {
+                matches!(control, Control::Form(peer)
+                    if peer.form_type == FormType::RadioButton && radio_group(peer).is_empty())
+            })
+            .map(|(control, _)| FormAddress {
+                control,
+                ..address.clone()
+            })
+            .collect())
+    }
+
     /// 사용자가 할 수 있는 조작인지 확인하고, 적용하면 바뀔 값을 돌려준다. 문서는 그대로다.
     ///
-    /// 라디오 단추는 같은 문단의 같은 묶음에서 선택된 단추를 함께 해제한다.
+    /// 라디오 단추는 같은 묶음에서 선택된 단추를 함께 해제한다. 이름이 있는 묶음은 문서
+    /// 전체에서, 이름이 없는 단추는 같은 문단에서 찾는다.
     pub fn plan_form_control_native(
         &self,
         address: &FormAddress,
         change: &FormControlChange,
     ) -> Result<Vec<FormControlDelta>, HwpError> {
-        let paragraph = self.form_paragraph(address)?;
         let form = self.form_at(address)?;
         let state = FormControlState::new(&self.document, form);
         if !state.enabled || state.read_only {
             return Err(invalid("form control is disabled or read-only"));
         }
-        let delta = |control: usize, before, after| FormControlDelta {
-            address: FormAddress {
-                control,
-                ..address.clone()
-            },
+        let delta = |address: &FormAddress, before, after| FormControlDelta {
+            address: address.clone(),
             before,
             after,
         };
@@ -290,22 +327,16 @@ impl DocumentCore {
         let mut deltas = Vec::new();
         match (form.form_type, change.value, &change.text) {
             (FormType::CheckBox, Some(value), None) if (0..=2).contains(&value) => {
-                deltas.push(delta(address.control, number(form.value), number(value)));
+                deltas.push(delta(address, number(form.value), number(value)));
             }
             (FormType::RadioButton, Some(1), None) => {
-                for (index, control) in paragraph.controls.iter().enumerate() {
-                    let Control::Form(peer) = control else {
-                        continue;
-                    };
-                    if index != address.control
-                        && peer.form_type == FormType::RadioButton
-                        && peer.value != 0
-                        && radio_group(peer) == radio_group(form)
-                    {
-                        deltas.push(delta(index, number(peer.value), number(0)));
+                for peer in self.radio_peers(address, radio_group(form))? {
+                    let value = self.form_at(&peer)?.value;
+                    if value != 0 && peer != *address {
+                        deltas.push(delta(&peer, number(value), number(0)));
                     }
                 }
-                deltas.push(delta(address.control, number(form.value), number(1)));
+                deltas.push(delta(address, number(form.value), number(1)));
             }
             (FormType::ComboBox | FormType::Edit, None, Some(text)) => {
                 if text.len() > MAX_FORM_TEXT_BYTES || text.contains('\0') {
@@ -322,7 +353,7 @@ impl DocumentCore {
                     value: None,
                     text: Some(text.clone()),
                 };
-                deltas.push(delta(address.control, own(&form.text), own(text)));
+                deltas.push(delta(address, own(&form.text), own(text)));
             }
             _ => return Err(invalid("change does not match the form control")),
         }

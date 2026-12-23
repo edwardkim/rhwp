@@ -88,7 +88,8 @@ pub struct PageTextAnchor {
     pub control: u32,
     /// 글줄 안에 글자처럼 놓였는지. 거짓이면 문단 글 뒤에 읽는다.
     pub inline: bool,
-    /// `position.cell_path`와 같은 순서의 셀 위치.
+    /// `position.cell_path`와 같은 순서의 셀 위치. 글상자 안의 양식은 경로의 마지막 단계가
+    /// 글상자이므로 하나 적다.
     pub cell_layouts: Vec<PageTextCellLayout>,
 }
 
@@ -168,6 +169,8 @@ pub(super) struct Regions<'a> {
     /// 묶음 전체를 그림 하나로 전달했으므로 그 안의 그림을 다시 전달하지 않는 깊이.
     grouped: Option<usize>,
     textbox: Option<(usize, CellContext)>,
+    /// 지금 읽는 글상자의 문단을 가리키는 주소. 마지막 단계의 문단은 정해지지 않았다.
+    textbox_forms: Option<NativeTextPosition>,
     used_controls: HashSet<(String, usize)>,
     line: Option<(usize, NativeTextPosition)>,
     work: usize,
@@ -189,6 +192,7 @@ impl<'a> Regions<'a> {
             tables: Vec::new(),
             grouped: None,
             textbox: None,
+            textbox_forms: None,
             used_controls: HashSet::new(),
             line: None,
             work: 0,
@@ -506,13 +510,18 @@ impl<'a> Regions<'a> {
     }
 
     fn text_box(&mut self, node: &RenderNode, clip: BoundingBox) {
-        let items = self.flatten(node, clip);
         let source = self.textbox.take();
         let owner = source.as_ref().and_then(|(section, cell)| {
             let (last, host) = cell.path.split_last()?;
             let position = address(*section, cell.parent_para_index, host)?;
             Some((position, last.control_index))
         });
+        // PDF 태그는 글상자 하나로 묶으므로 양식도 그 안의 글로 둔다.
+        self.textbox_forms = source
+            .filter(|_| !self.record)
+            .and_then(|(section, cell)| address(section, cell.parent_para_index, &cell.path));
+        let items = self.flatten(node, clip);
+        self.textbox_forms = None;
         let anchor = owner.and_then(|(position, control)| self.anchor(&position, control));
         let label = anchor.as_ref().and_then(|anchor| self.label(anchor));
         if items.is_empty() && label.is_none() {
@@ -732,11 +741,33 @@ impl<'a> Regions<'a> {
         self.push(kind, "object", anchor, label, node, clip);
     }
 
-    fn form(&mut self, node: &RenderNode, clip: BoundingBox, form: &FormObjectNode) {
-        let own = |found: &Control| {
-            matches!(found, Control::Form(own)
-                if own.form_type == form.form_type && own.name == form.name)
+    /// 거짓이면 글상자 문단의 양식인지 확인하지 못했다.
+    fn textbox_form(
+        &mut self,
+        node: &RenderNode,
+        clip: BoundingBox,
+        form: &FormObjectNode,
+    ) -> bool {
+        let Some(mut position) = self.textbox_forms.clone() else {
+            return false;
         };
+        if let (Some(last), Ok(paragraph)) = (
+            position.cell_path.last_mut(),
+            u32::try_from(form.para_index),
+        ) {
+            last.paragraph = paragraph;
+        }
+        let found = resolve(self.core, &position)
+            .and_then(|found| found.paragraph.controls.get(form.control_index))
+            .is_some_and(|found| draws(form, found));
+        if found {
+            self.form_region(node, clip, Some((position, form.control_index)));
+        }
+        found
+    }
+
+    fn form(&mut self, node: &RenderNode, clip: BoundingBox, form: &FormObjectNode) {
+        let own = |found: &Control| draws(form, found);
         // 셀 안 개체의 문단 순번은 가장 안쪽 셀 기준이다.
         let position = match self.cells.last() {
             Some((_, cell)) => {
@@ -764,6 +795,15 @@ impl<'a> Regions<'a> {
             }
             None => self.next_in_cell(&own),
         };
+        self.form_region(node, clip, found);
+    }
+
+    fn form_region(
+        &mut self,
+        node: &RenderNode,
+        clip: BoundingBox,
+        found: Option<(NativeTextPosition, usize)>,
+    ) {
         let anchor = found.and_then(|(position, control)| self.anchor(&position, control));
         let state = anchor.as_ref().and_then(|anchor| {
             match resolve(self.core, &anchor.position)?
@@ -1016,9 +1056,9 @@ impl<'a> Regions<'a> {
             self.cap(MAX_PAGE_TEXT_WORK_ITEMS),
             self.cap(MAX_PAGE_TEXT_BYTES),
         );
-        // (자식, 클립, 감싼 글줄)
-        let mut pending = vec![(root, clip, None::<NodeId>)];
-        while let Some((node, clip, line)) = pending.pop() {
+        // (자식, 클립, 감싼 글줄, 표 안인지)
+        let mut pending = vec![(root, clip, None::<NodeId>, false)];
+        while let Some((node, clip, line, table)) = pending.pop() {
             if !node.visible || node.editor_only {
                 continue;
             }
@@ -1029,8 +1069,10 @@ impl<'a> Regions<'a> {
             self.work += 1;
             let mut inner = clip;
             let mut inner_line = line;
+            let mut inner_table = table;
             match &node.node_type {
                 RenderNodeType::TextLine(_) => inner_line = Some(node.id),
+                RenderNodeType::Table(_) => inner_table = true,
                 RenderNodeType::TableCell(cell) if cell.clip => {
                     let Some(cell) = clip_box(clip, node.bbox) else {
                         continue;
@@ -1056,8 +1098,11 @@ impl<'a> Regions<'a> {
                         flat.ink(self.record, node.id, None);
                     }
                 }
+                // 글상자 안의 양식은 글상자 바로 뒤에 따로 읽는다.
+                RenderNodeType::FormObject(form)
+                    if !table && self.textbox_form(node, clip, form) => {}
                 RenderNodeType::FormObject(form) => {
-                    // 머리말·글상자의 양식은 글만 읽는다. 조작할 주소가 없음을 알린다.
+                    // 머리말이나 글상자 속 표의 양식은 글만 읽는다. 조작할 주소가 없음을 알린다.
                     self.limit(PageTextLimitation::OtherControlSemantics);
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         let text = [form.caption.trim(), form.display_or_text().trim()]
@@ -1082,11 +1127,16 @@ impl<'a> Regions<'a> {
                 node.children
                     .iter()
                     .rev()
-                    .map(|child| (child, inner, inner_line)),
+                    .map(|child| (child, inner, inner_line, inner_table)),
             );
         }
         flat.finish()
     }
+}
+
+fn draws(form: &FormObjectNode, control: &Control) -> bool {
+    matches!(control, Control::Form(own)
+        if own.form_type == form.form_type && own.name == form.name)
 }
 
 /// 같은 문단의 줄은 잇고, 줄 끝에서 그리지 않은 공백은 되살린다.

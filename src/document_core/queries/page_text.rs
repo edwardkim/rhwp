@@ -25,7 +25,9 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::document_core::helpers::{find_control_text_positions, logical_to_text_offset};
+use crate::document_core::helpers::{
+    find_control_text_positions, get_textbox_at, logical_to_text_offset,
+};
 use crate::document_core::native_interaction::{
     NativeCellPathEntry, NativeInteractionBounds, NativeTextPosition, NATIVE_CELL_PATH_MAX_DEPTH,
 };
@@ -389,8 +391,16 @@ fn resolve<'a>(core: &'a DocumentCore, position: &NativeTextPosition) -> Option<
     let mut cell_layouts = Vec::with_capacity(position.cell_path.len());
     let mut in_repeatable_header = false;
     for entry in &position.cell_path {
-        let Control::Table(table) = paragraph.controls.get(entry.control as usize)? else {
-            return None;
+        let table = match paragraph.controls.get(entry.control as usize)? {
+            Control::Table(table) => table,
+            // 글상자는 표가 아니므로 셀 위치가 없다.
+            Control::Shape(shape) => {
+                paragraph = get_textbox_at(shape, entry.cell as usize)?
+                    .paragraphs
+                    .get(entry.paragraph as usize)?;
+                continue;
+            }
+            _ => return None,
         };
         let cell = table.cells.get(entry.cell as usize)?;
         paragraph = cell.paragraphs.get(entry.paragraph as usize)?;
