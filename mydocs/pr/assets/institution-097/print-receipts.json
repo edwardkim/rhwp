@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/school-software-law.hwpx",
+      "input_sha256": "0f1777b1c926274e77b6bb1667b3bc33d758b4611c276272f381fd2101122a3e",
+      "pdf": "pdf/institution-rendering/school-software-law-hwpx-2020.pdf",
+      "pdf_sha256": "f3ad61b48546d7c91709bac7af7d3135b5588c578351de54627a451d4456617f",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "a967d772-da54-4829-8d06-65cfd531de0a",
+        "print_result": {
+          "job_id": "a967d772-da54-4829-8d06-65cfd531de0a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 76513
+        },
+        "download_result": {
+          "job_id": "a967d772-da54-4829-8d06-65cfd531de0a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 76513,
+          "sha256": "f3ad61b48546d7c91709bac7af7d3135b5588c578351de54627a451d4456617f"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

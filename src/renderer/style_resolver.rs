@@ -102,6 +102,36 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
             style.font_families_source_ttf.fill(false);
             style.font_families_print_text_device_frame.fill(false);
         }
+    } else if document.provenance.format == crate::model::provenance::SourceFormat::Hwpx
+        || document.provenance.hwpx_lineage
+    {
+        // 한컴 2020 Print의 학습지원 소프트웨어 선정 기준에서 비내장 맑은 고딕의
+        // 보통·굵은 글자는 모두 같은 600 dpi 텍스트 좌표를 쓴다. 원본의 인쇄
+        // 좌표는 표시용 대체 글꼴의 설치 여부와 분리한다. 다른 TTF와 내장·대체
+        // 선언으로 일반화하지 않으며 자연 전진을 명시한 세션은 아래에서 해제한다.
+        // HWPX를 rhwp가 HWP로 저장한 문서도 같은 글꼴 유형을 보관하므로 함께 적용한다.
+        for (shape, style) in lookup.char_shapes.iter().zip(&mut styles.char_styles) {
+            if style.italic {
+                continue;
+            }
+            for (lang, &id) in shape.font_ids.iter().enumerate() {
+                if lookup
+                    .font_faces
+                    .get(lang)
+                    .and_then(|fonts| fonts.get(id as usize))
+                    .is_some_and(|face| {
+                        face.alt_type == 1
+                            && !face.is_embedded
+                            && face.native_program.is_none()
+                            && face.subst_font.is_none()
+                            && matches!(face.name.as_str(), "맑은 고딕" | "Malgun Gothic")
+                            && style.font_family_for_lang(lang) == face.name.as_str()
+                    })
+                {
+                    style.font_families_print_text_device_frame[lang] = true;
+                }
+            }
+        }
     }
     // HWP5에서 내보낸 HWPX도 같은 줄을 다시 구성할 때 원본 폭이 필요하다.
     if profile.hwp5_stored_pagination_layout() {
