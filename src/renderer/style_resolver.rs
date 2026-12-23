@@ -134,10 +134,6 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     // HWP5에서 내보낸 HWPX도 같은 줄을 다시 구성할 때 원본 폭이 필요하다.
     if profile.hwp5_stored_pagination_layout() {
         for (shape, style) in lookup.char_shapes.iter().zip(&mut styles.char_styles) {
-            // #7092의 한글용 HY신명조 대체 폭은 영문 프로그램을 확정하지 않는다.
-            // 82846 한컴 2020 Print 9쪽의 한글은 H2mjsM, 숫자·괄호는
-            // 굴림으로 표시한 한양신명조 원본 전진이다. 76076처럼 실제로
-            // HY신명조를 선택한 경우에는 그 프로그램의 폭과 구두점 소속을 둔다.
             let latin_id = shape.font_ids[1];
             let Some(font) = lookup
                 .font_faces
@@ -146,10 +142,57 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
             else {
                 continue;
             };
-            if font.name == "한양신명조"
-                && !font.is_embedded
+            let metric = match (font.name.as_str(), font.default_name.as_deref()) {
+                // #7092의 한글용 HY신명조 대체 폭은 영문 프로그램을 확정하지 않는다.
+                // 82846 한컴 2020 Print 9쪽의 한글은 H2mjsM, 숫자·괄호는
+                // 굴림으로 표시한 한양신명조 원본 전진이다.
+                ("한양신명조", _) if verified_ttf_substitute(font) == Some("HY신명조") => {
+                    super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
+                }
+                // [#8480] 편의증진 계획의 한컴 2024 Print는 영문 슬롯이 지정한
+                // 한컴바탕으로 숫자·영문·구두점을 전진한다. 17쪽 밖에서도
+                // 하이픈 76개와 B 48개가 각각 HBATANG의 853/1024, 682/1024 em이다.
+                // 47·72·74쪽의 윤고딕310은 두 슬롯에 같은 원본이 있고,
+                // 한글과 함께 묶인 하이픈도 영문 프로그램의 전진을 쓴다.
+                ("산돌명조 L" | "-윤고딕310", _)
+                    if font.alt_type == 1
+                        && !style.bold
+                        && !style.italic
+                        && font.subst_font.as_ref().is_some_and(|sub| {
+                            sub.font_type == 1 && !sub.is_embedded && sub.face == "한컴바탕"
+                        })
+                        // 원본 프로그램을 직접 골랐으면 해시가 없는 CFF라도 그 폭을 쓴다.
+                        && !environment.is_some_and(|env| {
+                            env.selects_source_program_for(&font.name, 1, latin_id)
+                        }) =>
+                {
+                    "Haansoft Batang"
+                }
+                // [#8480, #2809] 한컴 2024·2020 인쇄에서 윤고딕 보통체는
+                // 아래 기본 영문 이름을 쓸 때 숫자·영문을 한컴바탕으로 전진했다.
+                // 대조한 두 문서 모두 useFontSpace가 꺼져 있다. 전용 공백을 쓰는
+                // 다른 인쇄 조건과 명시적으로 선택된 프로그램의 전진은 유지한다.
+                ("-윤고딕320", Some(default @ "YDIYGO320"))
+                | ("-윤고딕330", Some(default @ "YDIYGO330"))
+                    if font.alt_type == 1
+                        && !shape.use_font_space
+                        && !style.bold
+                        && !style.italic
+                        && font.alt_name.is_none()
+                        && font.subst_font.is_none()
+                        && !environment.is_some_and(|env| {
+                            env.selects_true_type(&font.name)
+                                || env.selects_true_type(default)
+                                || env.has_program_selection_for(&font.name, 1, latin_id)
+                        }) =>
+                {
+                    "Haansoft Batang"
+                }
+                _ => continue,
+            };
+            if !font.is_embedded
                 && font.native_program.is_none()
-                && verified_ttf_substitute(font) == Some("HY신명조")
+                // 76076처럼 실제로 고른 프로그램의 폭과 구두점 소속을 보존한다.
                 // 원본 폭을 보존하는 표시용 웹폰트는 프로그램 선택이 아니다.
                 && !environment.is_some_and(|env| {
                     env.replacement_for(&font.name, 1, latin_id).is_some_and(|target| {
@@ -159,8 +202,7 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
                     })
                 })
             {
-                style.font_families_metric_face[1] =
-                    Some(storage.string(super::legacy_font_advances::HANYANG_HFT_METRIC_FACE)?);
+                style.font_families_metric_face[1] = Some(storage.string(metric)?);
                 style.ascii_punct_latin_slot = true;
             }
         }
@@ -1365,12 +1407,17 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
     let mut latin_declared_hft = false;
     let latin_slot_explicit = false;
 
-    for lang in 0..LANG_COUNT {
+    use super::symbol_slot_supply::BatangSubstituteSource;
+    let mut batang_substitutes = [BatangSubstituteSource::default(); LANG_COUNT];
+    for (lang, substitute) in batang_substitutes.iter_mut().enumerate() {
         let font_id = cs.font_ids[lang];
         let source_font = doc_info
             .font_faces
             .get(lang)
             .and_then(|faces| faces.get(font_id as usize));
+        *substitute = source_font
+            .map(BatangSubstituteSource::from_font)
+            .unwrap_or_default();
         font_families_source_hft.push(source_font.is_some_and(|face| face.alt_type == 2));
         font_families_hft_symbol_program.push(
             source_font
@@ -1595,6 +1642,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_source_hft,
         font_families_hft_symbol_program,
         font_families_source_hft_substitute,
+        batang_substitutes,
         font_families_source_ttf,
         fallback_heavy_faces: [false; LANG_COUNT],
         font_families_primary_program: vec![None; LANG_COUNT],

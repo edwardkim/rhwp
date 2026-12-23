@@ -1027,6 +1027,12 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                     cs.strike_color,
                 )
             };
+        // 본문 슬롯과 구두점을 재는 영문 슬롯이 각자 선언한 글꼴로 같은 조건을 판정한다.
+        let hanyang_fallback_ink = |lang: usize| {
+            cs.hanyang_fallback_ink.get(lang).copied().unwrap_or(false)
+                && !styles.hangul2024_layout
+                && !styles.has_exact_font_source(char_style_id, lang)
+        };
         Ok(TextStyle {
             print_ink_font_size: None,
             script_metrics: styles.script_metrics,
@@ -1064,12 +1070,17 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
-            source_latin_slot_differs: cs
-                .original_glyph_metric_face_for_lang(1)
-                .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
-                != cs
-                    .original_glyph_metric_face_for_lang(0)
-                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
+            // 한글 슬롯에 휴먼명조 원본 프로그램을 확정한 글자 모양은 대체 인쇄가 아니므로
+            // 이름이 달라도 영문 슬롯의 원본 전진을 유지한다. 한양신명조의 HFT 메트릭
+            // 이름은 선언만으로도 붙으므로 원본 프로그램을 확정한 근거로 쓰지 않는다.
+            source_latin_slot_differs: cs.metric_face_for_lang(0)
+                != Some(crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE)
+                && cs
+                    .original_glyph_metric_face_for_lang(1)
+                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
+                    != cs
+                        .original_glyph_metric_face_for_lang(0)
+                        .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
             fallback_heavy_face: cs
                 .fallback_heavy_faces
                 .get(lang_index)
@@ -1097,6 +1108,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             source_verified_hft_bold_tracking: cs.verified_hft_bold_tracking_for_lang(lang_index),
             source_hwp3_hft_bold: (styles.hwp3_variant || styles.source_hwp3_native)
                 && cs.source_hft_for_lang(lang_index),
+            hanyang_fallback_ink: hanyang_fallback_ink(lang_index),
             hangul2024_layout: styles.hangul2024_layout,
             legacy_hft_symbol_point: styles.legacy_hft_symbol_point && lang_index == 5,
             preserve_hwp2007_hft_round_marker: styles.preserve_hwp2007_hft_round_marker
@@ -1193,6 +1205,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             hft_hangul_face: styles.hft_ascii_halfwidth && cs.hft_hangul_face_for_lang(lang_index),
             hft_font_face: cs.hft_hangul_face_for_lang(lang_index),
             hft_fullwidth_dot: cs.hft_fullwidth_dot_for_lang(lang_index),
+            batang_substitute: cs
+                .batang_substitutes
+                .get(lang_index)
+                .copied()
+                .unwrap_or_default(),
             font_size: cs.font_size_for_lang(lang_index),
             resolved_font_size: true,
             font_position: (cs.font_position_for_lang(lang_index) != 0)
@@ -1276,6 +1293,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                             .flatten(),
                         source_verified_hft_bold_tracking: cs
                             .verified_hft_bold_tracking_for_lang(1),
+                        hanyang_fallback_ink: hanyang_fallback_ink(1),
                         letter_spacing: cs.letter_spacing_for_lang(1),
                         ratio: cs.ratio_for_lang(1),
                     }))
@@ -2271,6 +2289,8 @@ fn measure_scalar_advance<'a>(
         .is_ascii_punctuation()
         .then_some(style.ascii_punct_latin.as_deref())
         .flatten();
+    let hanyang_fallback_ink =
+        crate::renderer::legacy_font_advances::uses_hanyang_fallback_ink(style, latin, c);
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
     // 한컴 Print는 휴먼명조·HCI Poppy·한양중고딕 HFT 위첨자의 자간에
@@ -2853,9 +2873,10 @@ fn measure_scalar_advance<'a>(
                         })
                         .flatten()
                         .or_else(|| {
+                            // 합성 굵기의 작은따옴표도 원본 정체의 폭을 유지한다.
                             font_metrics_data::declared_original_glyph_advance_em(
                                 face,
-                                style.bold,
+                                style.bold && !hanyang_fallback_ink,
                                 style.italic,
                                 original_character,
                             )
@@ -2990,6 +3011,26 @@ fn measure_scalar_advance<'a>(
             && !style.glyph_fallback_advance_explicit
             && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
                 .is_some_and(|found| found.metric.name == "HYGothic-Medium");
+        // [#8480] 윤명조320이 한컴바탕을 대체 글꼴로 선언한 경우다.
+        // 한컴 2024 Print의 10·20·22·40쪽과 한점 리더 15개에서
+        // HBATANG의 해당 글리프와 전진을 확인했다. 기호 슬롯 선언만으로
+        // 원본을 TTF로 간주하거나 확인하지 않은 기호에 확장하지 않는다.
+        let yoon_symbol = matches!(c, '․' | '※' | '∼' | '‧')
+            && style.batang_substitute
+                == symbol_slot_supply::BatangSubstituteSource::YoonMyeongjo320
+            && embedded.width_px.is_none()
+            && !supplied_primary_hit
+            && latin.is_none()
+            && !source_hft
+            && !style.hft_hangul_face
+            && !style.hft_fullwidth_dot
+            && !style.bold
+            && !style.italic
+            && !style.natural_program_metrics
+            && !style.glyph_fallback_advance_explicit
+            // 대체 글꼴은 원본 선언에서 확인했다. 표시용 치환은 측정 이름에
+            // 첫 글꼴만 남기므로 뒤 목록을 다시 요구하지 않는다.
+            && css_primary_face(measured_family) == "-윤명조320";
         // 표시용 family로 내려가기 전에 원본 결측 기호의 검증된 공급 계약을
         // 해소한다. 표시 치환이 원본의 독립 Print 전진을 전각 추정으로 바꾸지 않는다.
         // HFT 원본은 대체 메트릭이 가리키는 TTF 프로그램을 쓰지 않으므로 그 cmap 결측이
@@ -3003,7 +3044,7 @@ fn measure_scalar_advance<'a>(
             && !style.bold
             && !style.italic
             && matches!(css_primary_face(measured_family), "휴먼엑스포" | "Expo M");
-        let fallback_face = if empty_grave || expo_leader {
+        let fallback_face = if empty_grave || expo_leader || yoon_symbol {
             Some("Haansoft Batang")
         } else if embedded.width_px.is_none()
             && !supplied_primary_hit
@@ -3101,9 +3142,14 @@ fn measure_scalar_advance<'a>(
         // 확인된 결측만 다음 선언 face로 보낸다. HFT 명시 규칙은 아래에서 보호한다.
         let verified_primary_missing = !style.source_font_is_hft
             && !supplied_primary_hit
-            && metric_family == display_family
             && embedded.metric.is_some_and(|found| {
-                (found.metric.bold == style.bold || found.bold_fallback)
+                // 맑은 고딕의 ⦁ 결측은 표시용 웹폰트로 치환해도 같다.
+                // 공급자는 아래에서 명시한 순서와 실제 cmap을 따라 고른다.
+                (metric_family == display_family
+                    || (c == '⦁' && found.metric.name == "Malgun Gothic"))
+                    // 새 줄의 굵은 맑은 고딕은 보통 굵기 표로 조회한다. 결측은 표시
+                    // 굵기가 아니라 실제로 조회한 굵기의 프로그램에서 확인한다.
+                    && (found.metric.bold == measured_bold || found.bold_fallback)
                     && found.metric.italic == style.italic
                     && font_metrics_data::verified_metric_has_glyph(found.metric, c) == Some(false)
             });
@@ -3252,6 +3298,7 @@ fn measure_scalar_advance<'a>(
                 style.metric_font_family.as_deref(),
                 Some(
                     crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE
+                        | crate::renderer::legacy_font_advances::HUMAN_BOLD_DECORATION_METRIC_FACE
                         | crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE
                 )
             )
@@ -3547,6 +3594,7 @@ fn measure_scalar_advance<'a>(
             });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
+        && !hanyang_fallback_ink
         && !hanyang_gulim_ascii_ink
         && !hanyang_cff_companion_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(

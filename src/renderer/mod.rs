@@ -93,6 +93,7 @@ pub(crate) mod pdf_outline;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf_raster_fidelity;
 mod physical_units;
+pub(crate) mod placeholder_appearance;
 pub(crate) mod print_picture_pen;
 pub(crate) mod pua_glyph;
 pub mod pua_oldhangul;
@@ -132,6 +133,8 @@ pub(crate) mod out_of_range_char_size;
 pub(crate) mod pdf_stroke;
 pub(crate) mod print_image_sampling;
 pub(crate) mod print_raster;
+#[doc(hidden)]
+pub use print_raster::resample_print_frame;
 #[allow(dead_code)]
 pub(crate) mod shaping_vertical;
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
@@ -433,6 +436,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub source_font_is_ttf: bool,
     /// 한글과 영문 슬롯이 서로 다른 원본 프로그램을 명시한 글자 모양이다.
+    /// 한글 슬롯에 휴먼명조 원본 프로그램을 확정한 문서는 제외한다.
     #[serde(skip)]
     pub source_latin_slot_differs: bool,
     #[serde(skip)]
@@ -446,6 +450,9 @@ pub struct TextStyle {
     /// HWP3 원본의 HFT 굵기 전진 계약을 적용한다.
     #[serde(skip_serializing)]
     pub source_hwp3_hft_bold: bool,
+    /// 한양신명조의 숫자와 기호가 원본 전진을 유지하며 윤곽만 굵어지는 경우다.
+    #[serde(skip)]
+    pub hanyang_fallback_ink: bool,
     /// 휴먼명조의 전진에 적용할 세션의 한컴 2024 조판 여부다.
     #[serde(skip)]
     pub hangul2024_layout: bool,
@@ -680,6 +687,9 @@ pub struct TextStyle {
     /// 원본 한글 HFT 기호 슬롯의 전각 폭 보존 여부. ASCII 반각 판정과 별개다.
     #[serde(skip_serializing)]
     pub hft_fullwidth_dot: bool,
+    /// 기호별 한컴바탕 대체를 확인한 원본 글꼴 선언이다.
+    #[serde(skip_serializing)]
+    pub batang_substitute: symbol_slot_supply::BatangSubstituteSource,
     /// [#7418] 이 run 이 한글 슬롯이고 글자 모양이 `ascii_punct_latin_slot` 이면, ASCII
     /// 구두점을 잴 때 쓸 **영문 슬롯**의 기본 메트릭. run 을 쪼개지 않고 글자 단위로 폭만
     /// 영문 슬롯으로 잰다(#7051 HFT 반각 ASCII 와 같은 자리). 양쪽 정렬 여분 등 배치가 얹는
@@ -689,7 +699,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub ascii_punct_latin: Option<Box<LatinSlotMetrics>>,
 }
-crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, source_latin_slot_differs, fallback_heavy_face, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, replay_hangul_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, hangul_declares_batang_substitute, early_batang_bullet, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
+crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, source_latin_slot_differs, fallback_heavy_face, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hanyang_fallback_ink, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, replay_hangul_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, hangul_declares_batang_substitute, early_batang_bullet, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, batang_substitute, ascii_punct_latin});
 
 /// [#7418] 영문 슬롯의 기본 메트릭 — [`TextStyle::ascii_punct_latin`] 참조.
 #[derive(Debug, Clone, PartialEq)]
@@ -708,11 +718,13 @@ pub struct LatinSlotMetrics {
     pub source_font_is_ttf: bool,
     pub selected_primary_font_program: Option<font_environment::FontProgramIdentity>,
     pub source_verified_hft_bold_tracking: bool,
+    /// 영문 슬롯의 한양신명조가 윤곽만 굵어지는지 — [`TextStyle::hanyang_fallback_ink`] 참조.
+    pub hanyang_fallback_ink: bool,
     pub letter_spacing: f64,
     pub ratio: f64,
 }
 
-crate::storage::clone_fields!(LatinSlotMetrics, {font_family, native_otf_metrics, metric_font_family, original_glyph_metric_family, font_metric_trusted, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, letter_spacing, ratio});
+crate::storage::clone_fields!(LatinSlotMetrics, {font_family, native_otf_metrics, metric_font_family, original_glyph_metric_family, font_metric_trusted, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, hanyang_fallback_ink, letter_spacing, ratio});
 crate::storage::clone_copy!(crate::model::style::UnderlineType);
 
 /// 위첨자/아래첨자 글리프를 그릴 때 적용하는 본문 대비 글꼴 크기 배율.
@@ -957,6 +969,7 @@ impl Default for TextStyle {
             selected_primary_font_program: None,
             source_verified_hft_bold_tracking: false,
             source_hwp3_hft_bold: false,
+            hanyang_fallback_ink: false,
             hangul2024_layout: false,
             modern_hft_triangle_advance: false,
             legacy_hft_symbol_point: false,
@@ -1031,6 +1044,7 @@ impl Default for TextStyle {
             hft_hangul_face: false,
             hft_font_face: false,
             hft_fullwidth_dot: false,
+            batang_substitute: Default::default(),
             ascii_punct_latin: None,
         }
     }
@@ -6130,11 +6144,17 @@ mod tests {
         }
         // #10081 한양신명조(HFT) 작은따옴표는 한컴 2024 Print 가 그린 프로그램의
         // 1,024단위 왼쪽 베어링(여는 108, 닫는 97)을 원본 칸에서 유지한다.
-        // 큰따옴표·굵게·TTF 선언은 독립 기준이 없어 이 맞춤의 대상이 아니다.
+        // 큰따옴표·TTF 선언은 독립 기준이 없어 이 맞춤의 대상이 아니다. 굵게는 측정이
+        // 보통 굵기의 원본 칸을 주는 한컴 2020 HWPX 인쇄만 같은 잉크 위치를 쓴다.
         let sinmyeong = TextStyle {
             source_font_is_hft: true,
             metric_font_family: Some("한양신명조 (HFT)".into()),
             ..Default::default()
+        };
+        let bold_fallback = TextStyle {
+            bold: true,
+            hanyang_fallback_ink: true,
+            ..sinmyeong.clone()
         };
         for (quote, source_left, substitute_left) in [("‘", 108.0, 811.0), ("’", 97.0, 93.0)] {
             // 측정이 쓰는 원본 전진(0.23em)이 맞춤의 칸이다.
@@ -6153,6 +6173,18 @@ mod tests {
                     .expect("원 칸보다 넓은 대체 글리프의 잉크 정렬");
             assert_eq!(scale, 1.0);
             assert!((wide_left + shift - em * source_left / 1024.0).abs() < 1e-9);
+            assert_eq!(
+                canvas_cluster_fit(
+                    &bold_fallback,
+                    quote,
+                    cell,
+                    em,
+                    Some((wide_left, 1.0)),
+                    false
+                ),
+                Some((scale, shift)),
+                "윤곽만 굵어진 따옴표도 보통 굵기의 잉크 위치를 유지한다: {quote}",
+            );
             // 원본 칸과 같은 전진의 프로그램(굴림 공급 환경)은 옮기지 않는다.
             assert_eq!(
                 glyph_fit::hft_quote_ink_offset(&sinmyeong, quote, |_| Some((cell, wide_left))),
@@ -6165,6 +6197,16 @@ mod tests {
                 TextStyle {
                     bold: true,
                     ..sinmyeong.clone()
+                },
+                "‘",
+            ),
+            (bold_fallback.clone(), "“"),
+            (
+                // 원본 HFT 메트릭으로 측정하지 않은 굵은 글자에는 원본 칸이 없다.
+                TextStyle {
+                    font_family: "한양신명조".into(),
+                    metric_font_family: None,
+                    ..bold_fallback.clone()
                 },
                 "‘",
             ),
@@ -6747,8 +6789,8 @@ mod tests {
 
     #[test]
     fn test_generic_fallback() {
-        let serif = "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',serif";
-        let sans = "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',sans-serif";
+        let serif = "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
+        let sans = "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',sans-serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
         // Task #1224: ExtraLight 가 무거운 Noto 직전에 위치하는지 명시 검증
         assert!(sans.contains("'Noto Sans KR ExtraLight','Noto Sans KR'"));
         // [#4086] 하이픈 표기는 어떤 폰트와도 매칭되지 않는다 — 실제 패밀리명은
@@ -6769,7 +6811,7 @@ mod tests {
                 "체인 순서가 일반→확장→확장B 가 아니다"
             );
         }
-        let mono = "'GulimChe','굴림체','D2Coding','Noto Sans Mono','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',monospace";
+        let mono = "'GulimChe','굴림체','D2Coding','Noto Sans Mono',monospace,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
         // 세리프 계열
         assert_eq!(generic_fallback("함초롬바탕"), serif);
         assert_eq!(generic_fallback("바탕"), serif);
