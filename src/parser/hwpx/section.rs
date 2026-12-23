@@ -7904,7 +7904,7 @@ fn parse_hp_ole_element(
                     _ => OleObjectType::Unknown,
                 };
             }
-            b"hasMoniker" => has_moniker = attr_str(&attr) == "1",
+            b"hasMoniker" => has_moniker = parse_bool(&attr),
             // HWP5 자리가 7비트라 그 범위의 값만 받는다.
             b"eqBaseLine" => {
                 eq_baseline = attr_str(&attr)

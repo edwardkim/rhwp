@@ -55,6 +55,28 @@ fn equation_attributes_preserve_asymmetric_color_and_optional_font() {
 }
 
 #[test]
+fn hml_export_rejects_explicit_unnumbered_equation() {
+    use rhwp::model::shape::ObjectNumberingType;
+
+    let xml = br#"<HWPML Version="2.91"><HEAD/><BODY><SECTION><P><TEXT><EQUATION><SCRIPT>x</SCRIPT></EQUATION></TEXT></P></SECTION></BODY><TAIL/></HWPML>"#;
+    let mut core = DocumentCore::from_bytes(xml).unwrap();
+    assert_eq!(
+        first_equation(core.document()).common.numbering_type,
+        ObjectNumberingType::Equation
+    );
+    first_equation_mut(core.document_mut())
+        .common
+        .numbering_type = ObjectNumberingType::None;
+    let error = core
+        .export_hml_native()
+        .expect_err("HML cannot preserve an explicit NONE numbering category");
+    assert!(error
+        .blockers()
+        .iter()
+        .any(|blocker| blocker.message.contains("numbering category")));
+}
+
+#[test]
 fn unknown_equation_semantics_blockers_survive_equation_edits() {
     let xml = br#"<HWPML Version="2.91"><HEAD/><BODY><SECTION><P><TEXT><EQUATION FutureAttr="1"><SCRIPT>x</SCRIPT><FUTURE/></EQUATION></TEXT></P></SECTION></BODY><TAIL/></HWPML>"#;
     let mut core = DocumentCore::from_bytes(xml).expect("unknown equation HML should import");

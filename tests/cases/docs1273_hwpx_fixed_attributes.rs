@@ -7,7 +7,7 @@
 use rhwp::parser::{cfb_reader::decompress_stream, record::Record, tags};
 use rhwp::serializer::hwpx::roundtrip::diff_documents;
 use rhwp::DocumentCore;
-use std::io::{Cursor, Read};
+use std::io::{Cursor, Read, Write};
 
 const SAMPLES: [&str; 5] = [
     "2721717",
@@ -222,4 +222,35 @@ fn docs1273_verifier_reports_a_replaced_attribute() {
             "{name}: {report:?}"
         );
     }
+}
+
+#[test]
+fn docs1273_ole_moniker_accepts_xml_boolean_true() {
+    let source = sample("21209039.hwpx");
+    let mut input = zip::ZipArchive::new(Cursor::new(&source)).unwrap();
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for index in 0..input.len() {
+        let mut entry = input.by_index(index).unwrap();
+        let name = entry.name().expect("HWPX entry name").to_string();
+        let options =
+            zip::write::SimpleFileOptions::default().compression_method(entry.compression());
+        let mut data = Vec::new();
+        entry.read_to_end(&mut data).unwrap();
+        if name == "Contents/section0.xml" {
+            let xml = String::from_utf8(data).unwrap();
+            assert!(xml.contains(r#"hasMoniker="0""#));
+            data = xml
+                .replace(r#"hasMoniker="0""#, r#"hasMoniker="true""#)
+                .into_bytes();
+        }
+        writer.start_file(name, options).unwrap();
+        writer.write_all(&data).unwrap();
+    }
+    let input = writer.finish().unwrap().into_inner();
+    let mut doc = DocumentCore::from_bytes(&input).unwrap();
+    doc.insert_text_native(0, 0, 0, "확인").unwrap();
+    let saved = doc.export_hwpx_native().unwrap();
+    assert_eq!(hwpx_attributes(&saved).oles[0][2], "1");
+    let saved_hwp = doc.export_hwp_with_adapter().unwrap();
+    assert_eq!(hwp_attributes(&saved_hwp).oles[0] & (1 << 8), 1 << 8);
 }

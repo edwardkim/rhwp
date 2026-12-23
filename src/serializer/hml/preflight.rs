@@ -386,6 +386,12 @@ fn validate_equation(
     let mut common_without_packed_attr = equation.common.clone();
     common_without_packed_attr.attr = 0;
     // HML `EQUATION` 요소 자체가 수식 번호 범주를 뜻한다.
+    push_if(
+        common_without_packed_attr.numbering_type == crate::model::shape::ObjectNumberingType::None,
+        path,
+        "explicit NONE equation numbering category is not represented by HML EQUATION",
+        blockers,
+    );
     if common_without_packed_attr.numbering_type
         == crate::model::shape::ObjectNumberingType::Equation
     {
