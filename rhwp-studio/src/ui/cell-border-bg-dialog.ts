@@ -3,7 +3,7 @@ import { applyCommandThroughRouter } from './dialog-apply';
 import { SetCellBorderFillCommand } from '@/engine/command';
 import type { CellBorderFillTarget } from '@/engine/command';
 import type { WasmBridge } from '@/core/wasm-bridge';
-import type { CellInfo, CellPathEntry, CellProperties } from '@/core/types';
+import type { BorderLineInfo, CellInfo, CellPathEntry, CellProperties } from '@/core/types';
 import { readTableCellInfosByPath } from '@/engine/cell-block-format';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
@@ -103,12 +103,15 @@ export class CellBorderBgDialog extends ModalDialog {
   private borderWidthSelect!: HTMLSelectElement;
   private borderColorInput!: HTMLInputElement;
   private borderPreviewSvg!: SVGSVGElement;
-  private borderEdits: { type: number; width: number; color: string }[] = [
+  private borderEdits: BorderLineInfo[] = [
     { type: 1, width: 0, color: '#000000' },
     { type: 1, width: 0, color: '#000000' },
     { type: 1, width: 0, color: '#000000' },
     { type: 1, width: 0, color: '#000000' },
   ];
+  /** 고른 칸 사이의 선: [세로선, 가로선]. null이면 바꾸지 않는다. */
+  private innerBorderEdits: (BorderLineInfo | null)[] = [null, null];
+  private borderInsideButton!: HTMLButtonElement;
   private borderApplyImmediateCheck!: HTMLInputElement;
   private borderScopeRadios!: HTMLInputElement[];
 
@@ -318,18 +321,23 @@ export class CellBorderBgDialog extends ModalDialog {
     const presetGroup = document.createElement('div');
     presetGroup.className = 'dialog-btn-group';
     const presets = [
-      { label: i18nText('dialog.cellBorderBg.buildBorderTab.label.xf7473b'), dirs: [0, 1, 2, 3] },
-      { label: i18nText('dialog.cellBorderBg.buildBorderTab.label.x634f07'), dirs: [0, 1, 2, 3] },
-      { label: i18nText('dialog.cellBorderBg.buildBorderTab.label.x8eb06a'), dirs: [] as number[] },
+      { label: i18nText('dialog.cellBorderBg.buildBorderTab.label.xf7473b'), outer: true, inner: true },
+      { label: i18nText('dialog.cellBorderBg.buildBorderTab.label.x634f07'), outer: true, inner: false },
+      { label: i18nText('dialog.cellBorderBg.buildBorderTab.label.x8eb06a'), outer: false, inner: true },
     ];
     presets.forEach(p => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = p.label;
       btn.addEventListener('click', () => {
-        for (const d of p.dirs) this.applyBorderDir(d);
+        if (p.outer) {
+          this.borderPaintSides.fill(true);
+          this.borderEdits.fill(this.selectedBorderLine());
+        }
+        if (p.inner) this.innerBorderEdits.fill(this.selectedBorderLine());
         this.updateBorderPreview();
       });
+      if (!p.outer) this.borderInsideButton = btn;
       presetGroup.appendChild(btn);
     });
     presetRow.appendChild(presetGroup);
@@ -370,24 +378,79 @@ export class CellBorderBgDialog extends ModalDialog {
 
     // 적용 범위
     frag.appendChild(this.buildScopeSection('border'));
+    for (const radio of this.borderScopeRadios) {
+      radio.addEventListener('change', () => {
+        this.updateInsideAvailability();
+        this.updateBorderPreview();
+      });
+    }
 
     return frag;
   }
 
   private borderPaintSides = [false, false, false, false];
-  private applyBorderDir(dirIdx: number): void {
-    const val = {
+  private selectedBorderLine(): BorderLineInfo {
+    return {
       type: this.borderSelectedLineType,
       width: parseInt(this.borderWidthSelect.value, 10),
       color: this.borderColorInput.value,
     };
+  }
+
+  /** 고른 칸마다 그 변을 바꾼다. 왼쪽·오른쪽은 안쪽 세로선, 위·아래는 안쪽 가로선에도 닿는다. */
+  private applyBorderDir(dirIdx: number): void {
+    const val = this.selectedBorderLine();
     if (dirIdx === 4) {
       this.borderPaintSides.fill(true);
-      this.borderEdits = [val, val, val, val];
+      this.borderEdits.fill(val);
+      this.innerBorderEdits.fill(val);
     } else {
       this.borderPaintSides[dirIdx] = true;
       this.borderEdits[dirIdx] = val;
+      this.innerBorderEdits[dirIdx < 2 ? 0 : 1] = val;
     }
+  }
+
+  private isNestedTable(): boolean {
+    return (this.tableCtx.cellPath?.length ?? 0) > 1;
+  }
+
+  private tableDimensions(): { rowCount: number; colCount: number; cellCount: number } {
+    const { sec, ppi, ci, cellPath } = this.tableCtx;
+    return this.isNestedTable()
+      ? this.wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(cellPath))
+      : this.wasm.getTableDimensions(sec, ppi, ci);
+  }
+
+  /** 안쪽 선은 여러 칸을 칸마다 바꿀 때만 있다. */
+  private updateInsideAvailability(): void {
+    const cellCount = this.applyMode !== 'each'
+      ? 0
+      : this.borderScopeRadios.find(r => r.checked)?.value === 'all'
+        ? this.tableDimensions().cellCount
+        : this.selectionRange ? this.selectedCellIndicesForRange(this.selectionRange).length : 1;
+    this.borderInsideButton.disabled = cellCount < 2;
+  }
+
+  /** 칸의 네 변 가운데 고른 범위의 바깥 변에는 바깥쪽 값, 범위 안의 변에는 안쪽 값을 준다. */
+  private cellBorderEdits(cell: CellInfo, range: CellRange): Partial<CellProperties> {
+    const isOuter = [
+      cell.col <= range.startCol,
+      cell.col + Math.max(1, cell.colSpan) - 1 >= range.endCol,
+      cell.row <= range.startRow,
+      cell.row + Math.max(1, cell.rowSpan) - 1 >= range.endRow,
+    ];
+    const lines = isOuter.map((outer, side) => outer
+      ? (this.borderPaintSides[side] ? this.borderEdits[side] : null)
+      : this.innerBorderEdits[side < 2 ? 0 : 1]);
+    return {
+      borderLeft: lines[0] ?? undefined,
+      borderRight: lines[1] ?? undefined,
+      borderTop: lines[2] ?? undefined,
+      borderBottom: lines[3] ?? undefined,
+      borderPaintSides: lines.map(line => line !== null),
+      borderFillId: undefined,
+    };
   }
 
   private updateBorderPreview(): void {
@@ -415,7 +478,7 @@ export class CellBorderBgDialog extends ModalDialog {
     const dashMap: Record<number, string> = {
       2: '6,3', 3: '2,2', 4: '8,3,2,3', 5: '8,3,2,3,2,3', 6: '12,3',
     };
-    const drawLine = (x1: number, y1: number, x2: number, y2: number, b: { type: number; width: number; color: string }) => {
+    const drawLine = (x1: number, y1: number, x2: number, y2: number, b: BorderLineInfo) => {
       if (b.type === 0) return;
       const w = Math.max(0.5, (b.width + 1) * 0.7);
       if (b.type === 7) {
@@ -440,6 +503,11 @@ export class CellBorderBgDialog extends ModalDialog {
       }
     };
 
+    if (!this.borderInsideButton.disabled) {
+      const [innerVertical, innerHorizontal] = this.innerBorderEdits;
+      if (innerVertical) drawLine(60, 2, 60, 98, innerVertical);
+      if (innerHorizontal) drawLine(2, 50, 118, 50, innerHorizontal);
+    }
     drawLine(2, 2, 2, 98, this.borderEdits[0]);
     drawLine(118, 2, 118, 98, this.borderEdits[1]);
     drawLine(2, 2, 118, 2, this.borderEdits[2]);
@@ -949,6 +1017,8 @@ export class CellBorderBgDialog extends ModalDialog {
 
   private populateFields(): void {
     this.borderPaintSides.fill(false);
+    this.innerBorderEdits.fill(null);
+    this.updateInsideAvailability();
     const cp = this.cellProps;
 
     // 테두리
@@ -1046,36 +1116,44 @@ export class CellBorderBgDialog extends ModalDialog {
         : this.borderScopeRadios;
     const scope = scopeRadios?.find(r => r.checked)?.value ?? 'selected';
     const { cellPath } = this.tableCtx;
-    const isNested = (cellPath?.length ?? 0) > 1;
-    const getDims = () => isNested
-      ? this.wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(cellPath))
-      : this.wasm.getTableDimensions(sec, ppi, ci);
+    const isNested = this.isNestedTable();
+    const wholeTable = (): CellRange => {
+      const dims = this.tableDimensions();
+      return {
+        startRow: 0,
+        startCol: 0,
+        endRow: Math.max(0, dims.rowCount - 1),
+        endCol: Math.max(0, dims.colCount - 1),
+      };
+    };
+    const cellsIn = (cellIdxes: number[], range: CellRange): CellBorderFillTarget => {
+      if (!this.innerBorderEdits.some(Boolean) && !this.borderPaintSides.some(Boolean)) {
+        return { kind: 'cells', cellIdxes };
+      }
+      const infos = isNested ? readTableCellInfosByPath(this.wasm, sec, ppi, cellPath!) : null;
+      return {
+        kind: 'cells',
+        cellIdxes,
+        cellBorders: cellIdxes.map(cellIdx =>
+          this.cellBorderEdits(infos?.[cellIdx] ?? this.wasm.getCellInfo(sec, ppi, ci, cellIdx), range)),
+      };
+    };
     // [#5959] 적용 대상을 데이터로 고정한다 — 커맨드 execute 가 다시 읽지 않는다.
     const buildTargets = (): CellBorderFillTarget => {
       if (this.applyMode === 'asOne') {
         if (scope === 'all') {
-          const dims = getDims();
-          return {
-            kind: 'zone',
-            range: {
-              startRow: 0,
-              startCol: 0,
-              endRow: Math.max(0, dims.rowCount - 1),
-              endCol: Math.max(0, dims.colCount - 1),
-            },
-          };
+          return { kind: 'zone', range: wholeTable() };
         }
         if (this.selectionRange) return { kind: 'zone', range: this.selectionRange };
         return { kind: 'cells', cellIdxes: [this.cellIdx] };
       }
       if (scope === 'all') {
-        const dims = getDims();
-        const all = Array.from({ length: dims.cellCount }, (_, i) => i);
-        return { kind: 'cells', cellIdxes: all };
+        const all = Array.from({ length: this.tableDimensions().cellCount }, (_, i) => i);
+        return cellsIn(all, wholeTable());
       }
       if (this.selectionRange) {
         const cellIndices = this.selectedCellIndicesForRange(this.selectionRange);
-        return { kind: 'cells', cellIdxes: cellIndices.length > 0 ? cellIndices : [this.cellIdx] };
+        if (cellIndices.length > 0) return cellsIn(cellIndices, this.selectionRange);
       }
       return { kind: 'cells', cellIdxes: [this.cellIdx] };
     };
@@ -1095,13 +1173,14 @@ export class CellBorderBgDialog extends ModalDialog {
       }
       // 셀 수만큼 setCellProperties 를 호출하므로 재페이지네이션을 묶는다(#4118).
       this.wasm.runInBatch(() => {
-        for (const cellIdx of t.cellIdxes) {
+        t.cellIdxes.forEach((cellIdx, i) => {
+          const props = { ...newProps, ...t.cellBorders?.[i] } as Partial<CellProperties>;
           if (isNested) {
-            this.wasm.setCellPropertiesByPath(sec, ppi, cellPath!, cellIdx, newProps as Partial<CellProperties>);
+            this.wasm.setCellPropertiesByPath(sec, ppi, cellPath!, cellIdx, props);
           } else {
-            this.wasm.setCellProperties(sec, ppi, ci, cellIdx, newProps as Partial<CellProperties>);
+            this.wasm.setCellProperties(sec, ppi, ci, cellIdx, props);
           }
-        }
+        });
       });
     };
     const ih = this.services?.getInputHandler();
