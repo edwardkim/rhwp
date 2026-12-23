@@ -1685,6 +1685,14 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         this.dispatcher?.dispatch(cmdId);
         return;
       }
+      // 글자·문단 모양 단축키는 블록을 둔 채 고른 칸 모두에 준다. 아래 '그 외 키'로 넘어가면
+      // 블록이 먼저 풀려, 창에서 고른 값이 갈 칸을 잃는다.
+      if ((e.ctrlKey || e.metaKey || e.altKey) && cmdId?.startsWith('format:')
+        && this.dispatcher && !this.cursor.isProtectedCellSelectionMode()) {
+        e.preventDefault();
+        this.dispatcher.dispatch(cmdId);
+        return;
+      }
     }
     if (this.cursor.isProtectedCellSelectionMode()) {
       e.preventDefault();
