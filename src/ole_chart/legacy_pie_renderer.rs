@@ -82,8 +82,11 @@ pub(super) fn render(
     let mut slices = Vec::with_capacity(p.series.len());
     for (value, style) in series.values.iter().zip(&p.series) {
         let sweep = value / total * TAU * direction;
-        let label = style.point_label.as_deref()?;
-        if !matches!(label.position, 0 | 5 | 6) || !label.text.metrics.cache_valid {
+        let [Some(label)] = style.point_labels.as_slice() else {
+            return None;
+        };
+        let label = label.as_ref();
+        if !matches!(label.position, Some(0 | 5 | 6)) || !label.text.metrics.cache_valid {
             return None;
         }
         slices.push(Slice {
@@ -98,14 +101,14 @@ pub(super) fn render(
     // 서로 다른 이등분선 두 개 이상으로 공통 중심과 반지름을 복원한다.
     let inside = slices
         .iter()
-        .filter(|s| s.label.position == 5 && s.sweep.abs() > 0.0)
+        .filter(|s| s.label.position == Some(5) && s.sweep.abs() > 0.0)
         .collect::<Vec<_>>();
     let [cx, cy, radius] = if inside.len() >= 2 {
         solve_inside(&inside)?
     } else {
         let radius = slices
             .iter()
-            .filter(|s| s.label.position == 6 && s.sweep.abs() > 0.0)
+            .filter(|s| s.label.position == Some(6) && s.sweep.abs() > 0.0)
             .map(|s| {
                 let [x, y, w, h] = label_box(&s.label.text);
                 let [vx, vy] = s.direction();
@@ -160,7 +163,7 @@ pub(super) fn render(
             [cx + vx * distance, cy + vy * distance]
         };
         let [x, mut y] = plot.point(anchor);
-        if slice.label.position == 6 {
+        if slice.label.position == Some(6) {
             // 바깥 레이블은 저장 상자의 위쪽 여유와 첫 줄의 baseline을 분리한다.
             y -= f64::from(text.metrics.margin) * plot.sy / 2.0;
         }

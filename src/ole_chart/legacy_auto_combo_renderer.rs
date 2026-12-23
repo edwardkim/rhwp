@@ -78,7 +78,7 @@ pub(super) fn automatic_axis(
     })
 }
 
-fn text_width_twip(value: &str, font: &Font) -> f64 {
+pub(super) fn text_width_twip(value: &str, font: &Font) -> f64 {
     let style = TextStyle {
         font_family: font.family.clone(),
         font_size: font.size * 20.0,

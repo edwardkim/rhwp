@@ -55,6 +55,8 @@ pub enum SeriesAxisEvidence {
     RowLabelsEchoed,
     /// 머리행(열 이름)이 전부 재등장했다.
     ColumnLabelsEchoed,
+    /// 저장 계열 수와 각 계열의 수치 레이블이 그리드의 한 방향과 일치했다.
+    StoredSeriesLabels,
     /// 증거가 가납되지 않았다 — 작성기 관례(행=계열)로 접었다.
     Inconclusive,
 }
@@ -66,15 +68,20 @@ pub fn decide_series_axis(
 ) -> (SeriesAxis, SeriesAxisEvidence) {
     let rows = grid.data_rows();
     let cols = grid.data_cols();
+    let fallback = || {
+        stored_series_axis(contents, grid)
+            .map(|axis| (axis, SeriesAxisEvidence::StoredSeriesLabels))
+            .unwrap_or((SeriesAxis::Rows, SeriesAxisEvidence::Inconclusive))
+    };
 
     // 한 축의 데이터 항목이 1개면 "재등장하지 않음" 이 증거가 되지 않는다.
     if rows < 2 || cols < 2 {
-        return (SeriesAxis::Rows, SeriesAxisEvidence::Inconclusive);
+        return fallback();
     }
 
     let tail = match contents.get(grid.window.end..) {
         Some(tail) => tail,
-        None => return (SeriesAxis::Rows, SeriesAxisEvidence::Inconclusive),
+        None => return fallback(),
     };
 
     let row_hits = (1..=rows)
@@ -89,8 +96,45 @@ pub fn decide_series_axis(
     } else if col_hits == cols && row_hits < rows {
         (SeriesAxis::Columns, SeriesAxisEvidence::ColumnLabelsEchoed)
     } else {
-        (SeriesAxis::Rows, SeriesAxisEvidence::Inconclusive)
+        fallback()
     }
+}
+
+/// 한 쪽 치수가 1인 자동 막대 차트도 실제 계열 객체가 한 방향을 증명할 수 있다.
+/// 원본 레이블의 값과 그리드의 값까지 대조하며 예전 차트의 남은 캐시 끝은 사용하지 않는다.
+fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesAxis> {
+    let (rows, cols) = (grid.data_rows(), grid.data_cols());
+    if rows == cols {
+        return None;
+    }
+    let presentation = super::legacy_presentation::parse(contents)?;
+    if presentation.chart_type != 1 || !presentation.automatic_axes {
+        return None;
+    }
+    let (axis, categories) = if presentation.series.len() == rows {
+        (SeriesAxis::Rows, cols)
+    } else if presentation.series.len() == cols {
+        (SeriesAxis::Columns, rows)
+    } else {
+        return None;
+    };
+    for (series, style) in presentation.series.iter().enumerate() {
+        for category in 0..categories {
+            let label = style.point_labels.get(category)?.as_ref()?;
+            let (row, col) = match axis {
+                SeriesAxis::Rows => (series, category),
+                SeriesAxis::Columns => (category, series),
+            };
+            let number = grid.number(
+                grid.data_row_at((row + 1) as u16),
+                grid.data_col_at((col + 1) as u16),
+            )?;
+            if label.text.value.parse::<f64>().ok() != Some(number) {
+                return None;
+            }
+        }
+    }
+    Some(axis)
 }
 
 /// 라벨 레코드가 그리드 뒤에 바이트 그대로 다시 나오는가.
