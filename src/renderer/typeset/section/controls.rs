@@ -448,6 +448,13 @@ impl TypesetEngine {
                                     )
                                 })
                             {
+                                let (placement, target_page) = st.place_with_deferred_frames(
+                                    paragraphs,
+                                    (para_idx, ctrl_idx),
+                                    placement,
+                                    styles,
+                                    self.dpi,
+                                );
                                 st.defer_stored_frame(
                                     crate::renderer::typeset::DeferredStoredFrameControl {
                                         following_body_para_index: None,
@@ -455,7 +462,7 @@ impl TypesetEngine {
                                         para_index: para_idx,
                                         control_index: ctrl_idx,
                                         placement,
-                                        target_page: None,
+                                        target_page,
                                     },
                                 );
                                 continue;
