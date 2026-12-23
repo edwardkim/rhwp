@@ -21,12 +21,13 @@ export class CaretRenderer {
     this.caretEl.style.cssText =
       'position:absolute;width:2px;background:#000;pointer-events:none;z-index:10;display:none;';
 
-    // IME 조합 오버레이 (블랙박스 + 흰색 글자)
+    // IME 조합 오버레이. 문서에 이미 그려진 글자를 흑백 반전한다. 글자를 따로 그리면
+    // 크기·글꼴·자리가 문서 글자와 달라 깜박일 때마다 글자가 바뀌어 보인다.
     this.compEl = document.createElement('div');
     this.compEl.className = 'caret-composition';
     this.compEl.style.cssText =
-      'position:absolute;background:#000;color:#fff;pointer-events:none;z-index:10;display:none;' +
-      'line-height:1;overflow:hidden;white-space:pre;text-align:center;box-sizing:border-box;';
+      'position:absolute;background:#fff;mix-blend-mode:difference;pointer-events:none;' +
+      'z-index:10;display:none;box-sizing:border-box;';
 
     // scroll-content 안에 배치 (스크롤과 함께 이동)
     const scrollContent = container.querySelector('#scroll-content');
@@ -103,7 +104,7 @@ export class CaretRenderer {
   }
 
   /** IME 조합 오버레이를 표시한다 */
-  showComposition(startRect: CursorRect, charWidth: number, zoom: number, text: string, fontFamily: string): void {
+  showComposition(startRect: CursorRect, charWidth: number, zoom: number): void {
     this.ensureAttached();
     this.isCompMode = true;
 
@@ -115,7 +116,7 @@ export class CaretRenderer {
     const pageOffset = this.virtualScroll.getPageOffset(pageIndex);
     const pageLeft = this.calcPageLeft(pageIndex);
 
-    // 블랙박스 위치/크기
+    // 반전 상자 위치/크기
     const w = box.w * zoom;
     const h = box.h * zoom;
     const left = pageLeft + box.x * zoom;
@@ -127,10 +128,6 @@ export class CaretRenderer {
     this.compEl.style.height = `${h}px`;
     this.compEl.style.transformOrigin = '0 0';
     this.compEl.style.transform = startRect.rotation ? `rotate(${startRect.rotation}deg)` : '';
-    this.compEl.style.fontSize = `${box.h * 0.85 * zoom}px`;
-    this.compEl.style.fontFamily = fontFamily || 'sans-serif';
-    this.compEl.style.lineHeight = `${h}px`;
-    this.compEl.textContent = text;
     this.compEl.style.display = 'block';
     this.compEl.style.opacity = '1';
     this.visible = true;
