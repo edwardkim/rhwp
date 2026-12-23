@@ -4072,7 +4072,7 @@ fn inline_control_line_box_height_hwp(control: &Control) -> Option<i32> {
     height.filter(|height| *height > 0)
 }
 
-fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
+pub(crate) fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
     match inline_control_size_hwp_with_storage(ctrl, &crate::storage::Unbounded) {
         Ok(value) => value,
         Err(never) => match never {},
