@@ -1,8 +1,8 @@
-//! Named paragraph styles for an editable body or top-level table-cell paragraph.
+//! Named paragraph styles for an editable paragraph anywhere the caret can be.
 
 use serde::Serialize;
 
-use crate::document_core::native_interaction::NativeTextSelection;
+use crate::document_core::native_interaction::{legacy_cell_path, NativeTextSelection};
 use crate::model::{document::DocInfo, paragraph::Paragraph, style::Style};
 
 use super::{editor::NativeEditOutcome, editor::NativeEditor, NativeHostError};
@@ -101,26 +101,25 @@ impl NativeEditor {
             let focus = &selection.focus;
             let section = focus.section as usize;
             let paragraph = focus.paragraph as usize;
-            if let Some(cell) = focus.cell_path.first() {
-                core.apply_cell_style_native(
+            if focus.cell_path.is_empty() {
+                core.apply_style_native(section, paragraph, style_id)?;
+            } else {
+                core.apply_cell_style_by_path_native(
                     section,
                     paragraph,
-                    cell.control as usize,
-                    cell.cell as usize,
-                    cell.paragraph as usize,
+                    &legacy_cell_path(&focus.cell_path),
                     style_id,
                 )?;
-            } else {
-                core.apply_style_native(section, paragraph, style_id)?;
             }
             Ok(selection)
         })
     }
 
     fn paragraph_style_paragraph(&self) -> Result<&Paragraph, NativeHostError> {
-        if self.selection().focus.cell_path.len() > 1 {
+        let focus = &self.selection().focus;
+        if focus.cell_path.len() > 1 && self.session().document().native_is_shape_text(focus) {
             return Err(NativeHostError::Unsupported(
-                "paragraph styles require body text or a top-level table cell".into(),
+                "paragraph styles on nested text box paragraphs are not supported".into(),
             ));
         }
         self.formatting_paragraph()

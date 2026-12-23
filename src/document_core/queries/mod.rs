@@ -11,6 +11,7 @@ pub mod explain;
 /// [#gym] `explore` 명령의 어포던스 라우터 — 기존 조회 개수에서 문서별 행동 메뉴를 유도.
 pub mod explore;
 mod flow_equation_hit;
+mod story_geometry;
 /// [#9748] ←/→ 가 글자처럼 취급한 표를 지나는 자리의 캐럿 이동 조회.
 mod table_arrow_step;
 pub mod text_anchor;

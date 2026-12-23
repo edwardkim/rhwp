@@ -89,7 +89,7 @@ fn header_footer_node(
 }
 
 /// 쪽 렌더 트리의 각주 영역들. 다단 쪽은 각 단 아래·오른쪽 단 아래 배치에 따라 영역이 여럿이다.
-fn footnote_area_nodes(
+pub(super) fn footnote_area_nodes(
     root: &crate::renderer::render_tree::RenderNode,
 ) -> Vec<&crate::renderer::render_tree::RenderNode> {
     use crate::renderer::render_tree::RenderNodeType;
@@ -100,7 +100,7 @@ fn footnote_area_nodes(
 }
 
 /// 점을 품은 각주 영역, 없으면 상자까지 가장 가까운 영역.
-fn footnote_area_at(
+pub(super) fn footnote_area_at(
     root: &crate::renderer::render_tree::RenderNode,
     x: f64,
     y: f64,
@@ -5819,7 +5819,7 @@ impl DocumentCore {
     }
 
     /// 페이지 번호로 구역 인덱스를 찾는다.
-    fn find_section_for_page(&self, page_num: u32) -> (usize, usize) {
+    pub(super) fn find_section_for_page(&self, page_num: u32) -> (usize, usize) {
         let mut offset = 0u32;
         for (si, pr) in self.pagination.iter().enumerate() {
             let count = pr.pages.len() as u32;
@@ -6952,7 +6952,7 @@ impl DocumentCore {
 
     /// `cell_path`는 표 셀·글상자 안 미주의 소유 경로(`EndnoteRef::cell_path` 규약, `control_idx`는
     /// 최상위 표·도형)다. 본문 미주는 빈 경로다.
-    fn find_endnote_edit_target_in(
+    pub(super) fn find_endnote_edit_target_in(
         &self,
         section_idx: usize,
         para_idx: usize,

@@ -9,24 +9,45 @@ use crate::document_core::helpers::{
 };
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
+use crate::model::control::Control;
 use crate::model::event::DocumentEvent;
 use crate::renderer::composer::restamp_indentation;
 
 impl DocumentCore {
-    /// 본문 문단의 그 컨트롤이 머리말·꼬리말인가. 한 단계 경로의 셀 번호 API는 머리말·꼬리말을
-    /// 모르므로, 그 경로는 셀 경로 구현이 맡는다.
-    pub(crate) fn is_header_footer_control(
-        &self,
-        section: usize,
-        parent: usize,
-        control: usize,
-    ) -> bool {
+    /// 본문 문단의 그 컨트롤이 머리말·꼬리말이나 각주·미주인가. 한 단계 경로의 셀 번호 API는
+    /// 이들을 모르므로, 그 경로는 셀 경로 구현이 맡는다.
+    pub(crate) fn is_story_control(&self, section: usize, parent: usize, control: usize) -> bool {
         self.document
             .sections
             .get(section)
             .and_then(|s| s.paragraphs.get(parent))
             .and_then(|p| p.controls.get(control))
-            .is_some_and(|c| c.header_footer_paragraphs().is_some())
+            .is_some_and(|c| {
+                c.header_footer_paragraphs().is_some()
+                    || matches!(c, Control::Footnote(_) | Control::Endnote(_))
+            })
+    }
+
+    /// 셀 경로가 머리말·꼬리말이나 각주·미주의 글에서 끝나는가. 그 안의 표 칸·글상자는 아니다.
+    pub(crate) fn is_story_path(
+        &self,
+        section: usize,
+        parent: usize,
+        path: &[(usize, usize, usize)],
+    ) -> bool {
+        let Some((last, host)) = path.split_last() else {
+            return false;
+        };
+        if host.is_empty() {
+            return self.is_story_control(section, parent, last.0);
+        }
+        self.resolve_paragraph_by_path(section, parent, host)
+            .ok()
+            .and_then(|paragraph| paragraph.controls.get(last.0))
+            .is_some_and(|control| {
+                matches!(control, Control::Footnote(_) | Control::Endnote(_))
+                    || control.header_footer_paragraphs().is_some()
+            })
     }
 
     pub fn get_cell_para_properties_at_by_path(
@@ -36,7 +57,7 @@ impl DocumentCore {
         path: &[(usize, usize, usize)],
     ) -> Result<String, HwpError> {
         if let [entry] = path {
-            if !self.is_header_footer_control(section, parent, entry.0) {
+            if !self.is_story_control(section, parent, entry.0) {
                 return self.get_cell_para_properties_at_native(
                     section, parent, entry.0, entry.1, entry.2,
                 );
@@ -57,7 +78,7 @@ impl DocumentCore {
         props_json: &str,
     ) -> Result<String, HwpError> {
         if let [entry] = path {
-            if !self.is_header_footer_control(section, parent, entry.0) {
+            if !self.is_story_control(section, parent, entry.0) {
                 return self.apply_para_format_in_cell_native(
                     section, parent, entry.0, entry.1, entry.2, props_json,
                 );
@@ -115,7 +136,7 @@ impl DocumentCore {
         shape_id: u16,
     ) -> Result<String, HwpError> {
         if let [entry] = path {
-            if !self.is_header_footer_control(section, parent, entry.0) {
+            if !self.is_story_control(section, parent, entry.0) {
                 return self.set_cell_para_shape_id_native(
                     section, parent, entry.0, entry.1, entry.2, shape_id,
                 );
@@ -147,10 +168,10 @@ impl DocumentCore {
             .is_none_or(|old| marker_shape_changed(old, new_shape));
         let (old_indent, new_indent) = self.para_shape_indents(old_id, shape_id);
         let inner_para = path.last().unwrap().2;
-        // 머리말·꼬리말 문단은 셀 첫 문단의 저장 줄 원점을 쓰지 않는다. 머리말 문단 모양 바꾸기
-        // (`apply_para_format_in_hf_native`)처럼 그 문단만 다시 짠다.
-        let header_footer = path.len() == 1;
-        if !header_footer {
+        // 머리말·꼬리말과 주석 문단은 셀 첫 문단의 저장 줄 원점을 쓰지 않는다. 머리말 문단 모양
+        // 바꾸기(`apply_para_format_in_hf_native`)처럼 그 문단만 다시 짠다.
+        let story = self.is_story_path(section, parent, path);
+        if !story {
             self.restamp_cell_format_origin_by_path(section, parent, path, old_id, shape_id)?;
         }
         let paragraph = self.get_cell_paragraph_mut_by_path(section, parent, path)?;
@@ -159,7 +180,7 @@ impl DocumentCore {
         if marker_changed {
             paragraph.invalidate_layout_inputs();
         }
-        if header_footer {
+        if story {
             self.reflow_cell_paragraph_by_path(section, parent, path, inner_para);
         } else {
             paragraph.cell_format_vpos_dirty |= affects_vpos;

@@ -307,7 +307,7 @@ impl DocumentCore {
     }
 
     /// 다단 쪽에서 단 폭 각주 영역에 그리는 본문 각주의 영역 폭(px). 쪽 폭 영역이면 None.
-    fn footnote_column_frame_width(
+    pub(super) fn footnote_column_frame_width(
         &self,
         section_idx: usize,
         para_idx: usize,

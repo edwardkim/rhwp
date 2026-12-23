@@ -81,6 +81,20 @@ pub(crate) fn endnote_first_para_render_offset(
     char_offset.saturating_sub(leading_spaces) + endnote_marker_prefix(endnote).chars().count()
 }
 
+/// 미주 첫 문단에 붙여 그리는 번호 글자 수와 그 자리에서 지운 앞 공백 수.
+pub(crate) fn endnote_first_para_prefix(
+    endnote: &crate::model::footnote::Endnote,
+) -> (usize, usize) {
+    let leading_spaces = endnote
+        .paragraphs
+        .first()
+        .map_or(0, endnote_leading_space_count);
+    (
+        endnote_marker_prefix(endnote).chars().count(),
+        leading_spaces,
+    )
+}
+
 pub(in crate::renderer::typeset) fn prepend_endnote_marker_text(
     para: &mut Paragraph,
     endnote: &crate::model::footnote::Endnote,

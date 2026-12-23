@@ -637,6 +637,7 @@ fn typed_geometry_queries_reuse_core_and_reject_stale_revision() {
         Command::CaretRect {
             target,
             position: selection(1).focus,
+            page: None,
         },
     )
     else {
@@ -649,7 +650,9 @@ fn typed_geometry_queries_reuse_core_and_reject_stale_revision() {
                 target,
                 page: caret.page,
                 x: caret.x,
-                y: caret.y + caret.height / 2.0
+                y: caret.y + caret.height / 2.0,
+                header_footer: false,
+                within: None,
             }
         ),
         Output::HitTest { .. }
@@ -657,7 +660,7 @@ fn typed_geometry_queries_reuse_core_and_reject_stale_revision() {
     let mut selected = selection(0);
     selected.focus.scalar_offset = 3;
     assert!(
-        matches!(run(&mut runtime, Command::SelectionRects { target, selection: selected }), Output::SelectionRects { rects, .. } if !rects.is_empty())
+        matches!(run(&mut runtime, Command::SelectionRects { target, selection: selected, page: None }), Output::SelectionRects { rects, .. } if !rects.is_empty())
     );
     runtime
         .try_submit(Command::PageSize {

@@ -6,6 +6,7 @@
 pub mod accessibility;
 pub mod clipboard;
 pub mod commands;
+pub mod document_query;
 pub mod editable_object;
 pub mod editor;
 pub mod fonts;
@@ -33,6 +34,7 @@ pub mod gpu_metal;
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
 pub(crate) mod gpu_tiles;
+pub mod header_footer;
 #[cfg(feature = "native-skia")]
 mod live_pdf;
 mod object_deletion;
@@ -46,6 +48,7 @@ pub mod render_snapshot;
 pub mod runtime;
 pub mod save;
 pub mod search;
+pub mod story_edit;
 pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;

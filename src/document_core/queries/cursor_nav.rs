@@ -45,6 +45,45 @@ pub(crate) fn header_footer_step(
     })
 }
 
+/// 셀 경로의 각주·미주 마디. 가변 경로 해석기와 같이 셀 0만 쓴다.
+fn note_step(
+    control: &Control,
+    step: usize,
+    cell_idx: usize,
+    cell_para_idx: usize,
+) -> Result<&Paragraph, HwpError> {
+    let paragraphs = note_paragraphs(control, step, cell_idx)?;
+    paragraphs.get(cell_para_idx).ok_or_else(|| {
+        HwpError::RenderError(format!(
+            "경로[{}]: 각주·미주 문단 {} 범위 초과 (총 {}개)",
+            step,
+            cell_para_idx,
+            paragraphs.len()
+        ))
+    })
+}
+
+fn note_paragraphs(
+    control: &Control,
+    step: usize,
+    cell_idx: usize,
+) -> Result<&[Paragraph], HwpError> {
+    if cell_idx != 0 {
+        return Err(HwpError::RenderError(format!(
+            "경로[{}]: 각주·미주의 cell_index는 0이어야 합니다 ({})",
+            step, cell_idx
+        )));
+    }
+    match control {
+        Control::Footnote(note) => Ok(&note.paragraphs),
+        Control::Endnote(note) => Ok(&note.paragraphs),
+        _ => Err(HwpError::RenderError(format!(
+            "경로[{}]: 각주·미주가 아닙니다",
+            step
+        ))),
+    }
+}
+
 /// 셀 경로의 표 마디. 셀 65534는 그 표의 캡션이다(본문 셀 번호 API·가변 경로 해석기와 같은 꼴).
 fn table_step_paragraphs(
     table: &crate::model::table::Table,
@@ -76,7 +115,7 @@ fn table_step_paragraphs(
 ///
 /// `compute_char_positions(run.text)`는 raw marker의 가상 글리프 폭을 반환하므로,
 /// field display 런은 레이아웃이 확정한 bbox 끝을 모델 한 글자의 끝으로 쓴다.
-fn cursor_positions_for_render_run(run: &TextRunNode, bbox_width: f64) -> Vec<f64> {
+pub(super) fn cursor_positions_for_render_run(run: &TextRunNode, bbox_width: f64) -> Vec<f64> {
     let is_expanded_field_marker = run.display_text.is_some()
         && run.text.chars().count() == 1
         && matches!(
@@ -334,7 +373,7 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         let path = Self::parse_cell_path(path_json)?;
         if let [(control, cell, cell_para)] = path[..] {
-            if !self.is_header_footer_control(section_idx, parent_para_idx, control) {
+            if !self.is_story_control(section_idx, parent_para_idx, control) {
                 return self.get_line_info_in_cell_native(
                     section_idx,
                     parent_para_idx,
@@ -694,7 +733,7 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         let path = Self::parse_cell_path(path_json)?;
         if let [(control, cell, cell_para)] = path[..] {
-            if !self.is_header_footer_control(sec, parent_para_idx, control) {
+            if !self.is_story_control(sec, parent_para_idx, control) {
                 return self.get_cursor_rect_on_line_native(
                     sec,
                     parent_para_idx,
@@ -996,6 +1035,9 @@ impl DocumentCore {
                 Control::Header(_) | Control::Footer(_) => {
                     para = header_footer_step(ctrl, i, cell_idx, cell_para_idx)?;
                 }
+                Control::Footnote(_) | Control::Endnote(_) => {
+                    para = note_step(ctrl, i, cell_idx, cell_para_idx)?;
+                }
                 _ => {
                     return Err(HwpError::RenderError(format!(
                         "경로[{}]: controls[{}]가 표/글상자/그림 캡션이 아닙니다",
@@ -1105,6 +1147,9 @@ impl DocumentCore {
                 Some(ctrl @ (Control::Header(_) | Control::Footer(_))) => {
                     header_footer_step(ctrl, i, cell_idx, cell_para_idx)?
                 }
+                Some(ctrl @ (Control::Footnote(_) | Control::Endnote(_))) => {
+                    note_step(ctrl, i, cell_idx, cell_para_idx)?
+                }
                 _ => {
                     return Err(HwpError::RenderError(format!(
                         "경로[{}]: controls[{}]가 표/글상자/그림 캡션이 아닙니다",
@@ -1210,6 +1255,9 @@ impl DocumentCore {
                 Some(ctrl @ (Control::Header(_) | Control::Footer(_))) => {
                     header_footer_step(ctrl, i, cell_idx, cell_para_idx)?
                 }
+                Some(ctrl @ (Control::Footnote(_) | Control::Endnote(_))) => {
+                    note_step(ctrl, i, cell_idx, cell_para_idx)?
+                }
                 _ => {
                     return Err(HwpError::RenderError(format!(
                         "경로[{}]: controls[{}]가 표/글상자/그림 캡션이 아닙니다",
@@ -1247,6 +1295,9 @@ impl DocumentCore {
             Some(ctrl @ (Control::Header(_) | Control::Footer(_))) if last.1 == 0 => Ok(ctrl
                 .header_footer_paragraphs()
                 .map_or(0, |paragraphs| paragraphs.len())),
+            Some(ctrl @ (Control::Footnote(_) | Control::Endnote(_))) => {
+                Ok(note_paragraphs(ctrl, path.len() - 1, last.1)?.len())
+            }
             _ => Err(HwpError::RenderError(format!(
                 "controls[{}]가 표/글상자/그림 캡션이 아닙니다",
                 last.0

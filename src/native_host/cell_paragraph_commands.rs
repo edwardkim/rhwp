@@ -44,11 +44,39 @@ impl NativeEditor {
         })
     }
 
+    /// Delete at the end of a header, footer or note paragraph.
+    pub(super) fn join_next_story_paragraph(
+        &mut self,
+        revision: u64,
+        focus: NativeTextPosition,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        let last = self
+            .session()
+            .document()
+            .native_text_container(&focus)?
+            .len()
+            - 1;
+        if focus.leaf_paragraph() as usize >= last {
+            return self.set_selection(revision, self.selection().clone());
+        }
+        let mut next = focus.clone();
+        next.set_leaf_paragraph(focus.leaf_paragraph() + 1);
+        next.scalar_offset = 0;
+        self.join_cell_paragraph(revision, next)
+    }
+
     pub(super) fn join_previous_cell_paragraph(
         &mut self,
         revision: u64,
     ) -> Result<NativeEditOutcome, NativeHostError> {
-        let focus = self.selection().focus.clone();
+        self.join_cell_paragraph(revision, self.selection().focus.clone())
+    }
+
+    fn join_cell_paragraph(
+        &mut self,
+        revision: u64,
+        focus: NativeTextPosition,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
         let mut previous = focus.clone();
         let leaf = previous.cell_path.last_mut().ok_or_else(cell_required)?;
         if leaf.paragraph == 0 {
@@ -84,6 +112,11 @@ pub(crate) fn check_structural_cell_paragraph<'a>(
     position: &NativeTextPosition,
 ) -> Result<&'a Paragraph, NativeHostError> {
     let paragraph = core.native_editable_text_paragraph(position)?;
+    // Header, footer and note paragraphs split and join like body paragraphs:
+    // page numbers, pictures and the note number stay on their own side.
+    if core.native_is_story_text(position) {
+        return Ok(paragraph);
+    }
     if !paragraph.controls.is_empty()
         || !paragraph.field_ranges.is_empty()
         || !paragraph.orphan_field_ends.is_empty()
