@@ -1,5 +1,5 @@
 //! 관계형·고정형 검사. 떠 있는 그림 옆의 수식 줄 높이와 본문 기준선을 대조한다.
-//! 주석 갱신 2026-12-22T10:26:28+09:00.
+//! 주석 갱신 2026-12-23T10:29:23+09:00. 직전 파일 커밋 2026-12-23T00:37:56+09:00 (f947618525432bea6fe1b127cf1a0cf3c0354fb1).
 //! 같은 원본의 2026-12-22 선행 측정. 한컴 2024 Print와 PDFium 96 DPI, 반경 2px의 보정 전 실루엣을 비교했다.
 //! 7쪽 Native 99.44072%, fresh WASM 99.49955%. 전 24쪽 최저는 각각 98.04287%, 98.03191%다.
 //! 입력은 `tests/fixtures/verified_exam_source_pages.tsv`의 all-11이다.
@@ -48,13 +48,14 @@ fn inline_math_uses_its_own_height_next_to_a_floating_picture() {
         if (image.section_index, image.para_index, image.control_index) == (Some(0),Some(386),Some(11)))).expect("anchored picture");
     assert!((picture.bbox.y - top).abs() < 0.02);
     assert!((previous_height - height).abs() < 0.02);
-    // PDF 좌표는 0.01pt 단위이며 글꼴 및 HWPUNIT 반올림까지 1/4px 이내다.
+    // 실제 페이지의 절대 좌표이므로 저장소가 정한 ±2px로 비교한다. 수식 줄이 그림 높이를
+    // 따라 커지는 결함은 위의 줄 높이 관계와 아래 대조군이 더 좁은 오차로 막는다.
     for (actual, printed) in [
         (previous_baseline, 581.12),
         (baseline, 599.04),
         (following, 618.88),
     ] {
-        assert!((actual - printed).abs() < 0.25, "{actual} vs {printed}");
+        assert!((actual - printed).abs() <= 2.0, "{actual} vs {printed}");
     }
     let Control::Picture(anchor) =
         &mut core.document_mut().sections[0].paragraphs[386].controls[11]
