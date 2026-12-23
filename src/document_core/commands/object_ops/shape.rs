@@ -3004,7 +3004,7 @@ impl DocumentCore {
                 section.raw_stream = None;
                 document_end_changed |= document_end;
                 if index != edited {
-                    self.recompose_section(index);
+                    self.recompose_note_hosts(index, None);
                 }
             }
         }

@@ -1,0 +1,226 @@
+{
+  "eager": {
+    "start": 3,
+    "during": 3,
+    "pages": 3,
+    "results": [
+      {
+        "borderFillLenBefore": 3,
+        "borderPaintUndoId": null,
+        "changes": [],
+        "docInfoDirtyBefore": false,
+        "ok": true,
+        "zones": []
+      },
+      {
+        "ok": true
+      },
+      {
+        "ok": true
+      },
+      {
+        "ok": true,
+        "paraIdx": 13,
+        "controlIdx": 1,
+        "logicalOffset": 1
+      },
+      {
+        "ok": true
+      },
+      {
+        "ok": true,
+        "paraIdx": 2,
+        "controlIdx": 0,
+        "footnoteNumber": 1
+      },
+      {
+        "ok": true,
+        "paraIdx": 4,
+        "controlIdx": 0,
+        "endnoteNumber": 1
+      },
+      {
+        "ok": true,
+        "paraIdx": 3,
+        "controlIdx": 0,
+        "footnoteNumber": 2
+      },
+      {
+        "ok": true,
+        "paraIdx": 5,
+        "controlIdx": 0,
+        "endnoteNumber": 2
+      },
+      {
+        "ok": true,
+        "captionCharOffset": 3
+      },
+      {
+        "ok": true,
+        "captionCharOffset": 4
+      }
+    ],
+    "layout": [
+      {
+        "tree": "5ae65e1fab43f1bc0721c227bc6e947a2c7d24581ed32c1f8b220bbd1d11b4c7",
+        "svg": "c81d37886a0e2130dfdc85156d3ffbfae03565d4c6d15ae9759382ea47b69cbf"
+      },
+      {
+        "tree": "9f7e49b641ff5bbddfdc0d053bac21d2c138d4743e75b208af2824bd94f6997f",
+        "svg": "0d0f81b913197f64bd68173ee0fc288d914034d2996ab050e9fb6ca41f5c1d09"
+      },
+      {
+        "tree": "8c88958d80bb9aabaee23162f26dfc05e4f4a29e7668d60a12a700ff728c30ca",
+        "svg": "6fe30717803c77020ce5a8db925014ecb4ffdc90d246183efebeba605d6285b1"
+      }
+    ],
+    "saved": {
+      "hwp": {
+        "pages": 3,
+        "layout": [
+          {
+            "tree": "5ae65e1fab43f1bc0721c227bc6e947a2c7d24581ed32c1f8b220bbd1d11b4c7",
+            "svg": "c81d37886a0e2130dfdc85156d3ffbfae03565d4c6d15ae9759382ea47b69cbf"
+          },
+          {
+            "tree": "9f7e49b641ff5bbddfdc0d053bac21d2c138d4743e75b208af2824bd94f6997f",
+            "svg": "0d0f81b913197f64bd68173ee0fc288d914034d2996ab050e9fb6ca41f5c1d09"
+          },
+          {
+            "tree": "8c88958d80bb9aabaee23162f26dfc05e4f4a29e7668d60a12a700ff728c30ca",
+            "svg": "6fe30717803c77020ce5a8db925014ecb4ffdc90d246183efebeba605d6285b1"
+          }
+        ]
+      },
+      "hwpx": {
+        "pages": 3,
+        "layout": [
+          {
+            "tree": "5ae65e1fab43f1bc0721c227bc6e947a2c7d24581ed32c1f8b220bbd1d11b4c7",
+            "svg": "c81d37886a0e2130dfdc85156d3ffbfae03565d4c6d15ae9759382ea47b69cbf"
+          },
+          {
+            "tree": "9f7e49b641ff5bbddfdc0d053bac21d2c138d4743e75b208af2824bd94f6997f",
+            "svg": "0d0f81b913197f64bd68173ee0fc288d914034d2996ab050e9fb6ca41f5c1d09"
+          },
+          {
+            "tree": "8c88958d80bb9aabaee23162f26dfc05e4f4a29e7668d60a12a700ff728c30ca",
+            "svg": "6fe30717803c77020ce5a8db925014ecb4ffdc90d246183efebeba605d6285b1"
+          }
+        ]
+      }
+    }
+  },
+  "batch": {
+    "start": 3,
+    "during": 3,
+    "pages": 3,
+    "results": [
+      {
+        "borderFillLenBefore": 3,
+        "borderPaintUndoId": null,
+        "changes": [],
+        "docInfoDirtyBefore": false,
+        "ok": true,
+        "zones": []
+      },
+      {
+        "ok": true
+      },
+      {
+        "ok": true
+      },
+      {
+        "ok": true,
+        "paraIdx": 13,
+        "controlIdx": 1,
+        "logicalOffset": 1
+      },
+      {
+        "ok": true
+      },
+      {
+        "ok": true,
+        "paraIdx": 2,
+        "controlIdx": 0,
+        "footnoteNumber": 1
+      },
+      {
+        "ok": true,
+        "paraIdx": 4,
+        "controlIdx": 0,
+        "endnoteNumber": 1
+      },
+      {
+        "ok": true,
+        "paraIdx": 3,
+        "controlIdx": 0,
+        "footnoteNumber": 2
+      },
+      {
+        "ok": true,
+        "paraIdx": 5,
+        "controlIdx": 0,
+        "endnoteNumber": 2
+      },
+      {
+        "ok": true,
+        "captionCharOffset": 3
+      },
+      {
+        "ok": true,
+        "captionCharOffset": 4
+      }
+    ],
+    "layout": [
+      {
+        "tree": "5ae65e1fab43f1bc0721c227bc6e947a2c7d24581ed32c1f8b220bbd1d11b4c7",
+        "svg": "c81d37886a0e2130dfdc85156d3ffbfae03565d4c6d15ae9759382ea47b69cbf"
+      },
+      {
+        "tree": "9f7e49b641ff5bbddfdc0d053bac21d2c138d4743e75b208af2824bd94f6997f",
+        "svg": "0d0f81b913197f64bd68173ee0fc288d914034d2996ab050e9fb6ca41f5c1d09"
+      },
+      {
+        "tree": "8c88958d80bb9aabaee23162f26dfc05e4f4a29e7668d60a12a700ff728c30ca",
+        "svg": "6fe30717803c77020ce5a8db925014ecb4ffdc90d246183efebeba605d6285b1"
+      }
+    ],
+    "saved": {
+      "hwp": {
+        "pages": 3,
+        "layout": [
+          {
+            "tree": "5ae65e1fab43f1bc0721c227bc6e947a2c7d24581ed32c1f8b220bbd1d11b4c7",
+            "svg": "c81d37886a0e2130dfdc85156d3ffbfae03565d4c6d15ae9759382ea47b69cbf"
+          },
+          {
+            "tree": "9f7e49b641ff5bbddfdc0d053bac21d2c138d4743e75b208af2824bd94f6997f",
+            "svg": "0d0f81b913197f64bd68173ee0fc288d914034d2996ab050e9fb6ca41f5c1d09"
+          },
+          {
+            "tree": "8c88958d80bb9aabaee23162f26dfc05e4f4a29e7668d60a12a700ff728c30ca",
+            "svg": "6fe30717803c77020ce5a8db925014ecb4ffdc90d246183efebeba605d6285b1"
+          }
+        ]
+      },
+      "hwpx": {
+        "pages": 3,
+        "layout": [
+          {
+            "tree": "5ae65e1fab43f1bc0721c227bc6e947a2c7d24581ed32c1f8b220bbd1d11b4c7",
+            "svg": "c81d37886a0e2130dfdc85156d3ffbfae03565d4c6d15ae9759382ea47b69cbf"
+          },
+          {
+            "tree": "9f7e49b641ff5bbddfdc0d053bac21d2c138d4743e75b208af2824bd94f6997f",
+            "svg": "0d0f81b913197f64bd68173ee0fc288d914034d2996ab050e9fb6ca41f5c1d09"
+          },
+          {
+            "tree": "8c88958d80bb9aabaee23162f26dfc05e4f4a29e7668d60a12a700ff728c30ca",
+            "svg": "6fe30717803c77020ce5a8db925014ecb4ffdc90d246183efebeba605d6285b1"
+          }
+        ]
+      }
+    }
+  }
+}

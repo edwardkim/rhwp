@@ -900,6 +900,160 @@ pub(crate) fn normalized_single_line_inline_textbox_host_with_storage<
     })
 }
 
+/// The fresh lines of an unprotected inline textbox own its flow height as
+/// well as its paint bounds. Project the grown frame without changing the
+/// source document's size or its absent stored lines.
+pub(crate) fn normalized_multiline_inline_textbox_host_with_storage<S: crate::storage::Storage>(
+    host: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    geometry: crate::model::provenance::StoredGeometryPolicy,
+    storage: &S,
+) -> Result<Option<Paragraph>, S::Error> {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::SizeCriterion;
+
+    let [host_line] = host.line_segs.as_slice() else {
+        return Ok(None);
+    };
+    if host_line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 || host_line.segment_width <= 0 {
+        return Ok(None);
+    }
+    let mut grown = storage.vec(0)?;
+    for (index, control) in host.controls.iter().enumerate() {
+        let Control::Shape(shape) = control else {
+            continue;
+        };
+        let ShapeObject::Rectangle(rect) = shape.as_ref() else {
+            continue;
+        };
+        let common = &rect.common;
+        let attr = &rect.drawing.shape_attr;
+        let Some(text_box) = rect.drawing.text_box.as_ref() else {
+            continue;
+        };
+        let [paragraph] = text_box.paragraphs.as_slice() else {
+            continue;
+        };
+        if !common.treat_as_char
+            || common.size_protect
+            || common.width_criterion != SizeCriterion::Absolute
+            || common.height_criterion != SizeCriterion::Absolute
+            || common.width == 0
+            || common.height == 0
+            || common.width > i32::MAX as u32
+            || common.height > i32::MAX as u32
+            || attr.group_level != 0
+            || attr.rotation_angle != 0
+            || attr.horz_flip
+            || attr.vert_flip
+            || attr.render_b != 0.0
+            || attr.render_c != 0.0
+            || attr.render_sx != 1.0
+            || attr.render_sy != 1.0
+            || attr.original_width != common.width
+            || attr.current_width != common.width
+            || attr.original_height != common.height
+            || attr.current_height != common.height
+            || attr.current_height_was_zero
+            || rect.drawing.caption.is_some()
+            || text_box.list_attr & 0x07 != 0
+            || text_box.paint_clip.is_some()
+            || paragraph.text.is_empty()
+            || !paragraph.line_segs.is_empty()
+            || !paragraph.controls.is_empty()
+            || [
+                text_box.margin_left,
+                text_box.margin_right,
+                text_box.margin_top,
+                text_box.margin_bottom,
+            ]
+            .iter()
+            .any(|&margin| margin < 0)
+        {
+            continue;
+        }
+        let width = crate::renderer::composer::cell_inner_text_width(
+            hwpunit_to_px(common.width as i32, dpi),
+            hwpunit_to_px(i32::from(text_box.margin_left), dpi),
+            hwpunit_to_px(i32::from(text_box.margin_right), dpi),
+            dpi,
+        );
+        let composed = crate::renderer::composer::compose_paragraph_in_context_with_storage(
+            paragraph, styles, storage,
+        )?;
+        let style = styles.para_styles.get(composed.para_style_id as usize);
+        let inner_width = style.map_or(width, |style| {
+            width - style.margin_left - style.margin_right
+        });
+        if inner_width <= 0.0 {
+            continue;
+        }
+        let Some(composed) =
+            crate::renderer::composer::recompose_stored_lines_in_frame_with_storage(
+                &composed,
+                paragraph,
+                ParagraphBox::body_for_style(width, style, dpi),
+                inner_width,
+                styles,
+                dpi,
+                geometry,
+                crate::renderer::composer::StoredRowMissPolicy::Reflow,
+                &[],
+                storage,
+            )?
+        else {
+            continue;
+        };
+        let Some((last, preceding)) = composed.lines.split_last() else {
+            continue;
+        };
+        if preceding.is_empty() {
+            continue;
+        }
+        let height = preceding
+            .iter()
+            .fold(last.line_height, |height, line| {
+                height
+                    .saturating_add(line.line_height)
+                    .saturating_add(line.line_spacing)
+            })
+            .saturating_add(i32::from(text_box.margin_top))
+            .saturating_add(i32::from(text_box.margin_bottom));
+        if height > common.height as i32 {
+            storage.push(&mut grown, (index, height as u32))?;
+        }
+    }
+    if grown.is_empty() {
+        return Ok(None);
+    }
+    let mut projected = storage.clone_paragraph(host)?;
+    for (index, height) in grown {
+        let Control::Shape(shape) = &mut projected.controls[index] else {
+            continue;
+        };
+        shape.common_mut().height = height;
+        let attr = shape.shape_attr_mut();
+        attr.current_height = height;
+        attr.render_sy = f64::from(height) / f64::from(attr.original_height);
+        attr.rotation_center.y = height as i32 / 2;
+    }
+    crate::renderer::composer::try_reflow_line_segs(
+        &mut projected,
+        ParagraphBox::content_width_px(hwpunit_to_px(host_line.segment_width, dpi), dpi),
+        styles,
+        dpi,
+        storage,
+    )?;
+    // The common frame projection moves following paragraphs by the change
+    // of the one source row; a changed partition must keep its existing path.
+    if projected.line_segs.len() != 1 {
+        return Ok(None);
+    }
+    projected.line_segs[0].tag |= LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    Ok(Some(projected))
+}
+
 fn matrix_textbox_lines_overflow_height(para: &Paragraph, available_height: f64, dpi: f64) -> bool {
     para.line_segs.last().is_some_and(|seg| {
         hwpunit_to_px(seg.vertical_pos.saturating_add(seg.line_height), dpi)
@@ -3265,6 +3419,8 @@ impl LayoutEngine {
                                     if let Some(svg_bytes) =
                                         crate::renderer::image_resolver::convert_ole_wmf_to_svg(
                                             wmf_bytes,
+                                            f64::from(render_w),
+                                            f64::from(render_h),
                                         )
                                     {
                                         use base64::Engine;
@@ -3432,6 +3588,8 @@ impl LayoutEngine {
                                         if let Some(svg_bytes) =
                                             crate::renderer::image_resolver::convert_ole_wmf_to_svg(
                                                 raw,
+                                                f64::from(render_w),
+                                                f64::from(render_h),
                                             )
                                         {
                                             use base64::Engine;

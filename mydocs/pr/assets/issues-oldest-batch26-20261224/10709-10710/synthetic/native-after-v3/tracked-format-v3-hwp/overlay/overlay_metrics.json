@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 99.81434,
+    "worst_pixel_match_percent": 99.748,
+    "average_ink_match_percent": 46.95753,
+    "worst_ink_match_percent": 45.93082,
+    "average_visual_accuracy_proxy_percent": 46.95753,
+    "worst_visual_accuracy_proxy_percent": 45.93082,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      1,
+      2
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/10709-10710/synthetic/native-after-v3/tracked-format-v3-hwp/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/10709-10710/synthetic/native-after-v3/tracked-format-v3-hwp/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/10709-10710/synthetic/native-after-v3/tracked-format-v3-hwp/overlay/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 1063,
+      "diff_ratio": 0.00119322,
+      "pixel_match_percent": 99.88068,
+      "ink_union_pixels": 1966,
+      "ink_diff_pixels": 1063,
+      "ink_diff_ratio": 0.54069176,
+      "ink_match_percent": 45.93082,
+      "visual_accuracy_proxy_percent": 45.93082,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 1966,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 0.096,
+      "max_channel_delta": 159,
+      "diff_bbox": [
+        113,
+        134,
+        678,
+        183
+      ]
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/10709-10710/synthetic/native-after-v3/tracked-format-v3-hwp/rhwp_png/rhwp_002.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/10709-10710/synthetic/native-after-v3/tracked-format-v3-hwp/pdf_png/pdf-002.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/10709-10710/synthetic/native-after-v3/tracked-format-v3-hwp/overlay/overlay_002.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 2245,
+      "diff_ratio": 0.00252001,
+      "pixel_match_percent": 99.748,
+      "ink_union_pixels": 4316,
+      "ink_diff_pixels": 2245,
+      "ink_diff_ratio": 0.52015755,
+      "ink_match_percent": 47.98424,
+      "visual_accuracy_proxy_percent": 47.98424,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 4316,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 0.201,
+      "max_channel_delta": 159,
+      "diff_bbox": [
+        114,
+        133,
+        679,
+        229
+      ]
+    }
+  ]
+}

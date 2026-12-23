@@ -1,0 +1,394 @@
+[
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10708/native/spaced-cell-table/silhouette.tsv",
+    "sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "bytes": 172,
+    "pages": 3,
+    "minimum": 100.0,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "7157862cac922e1bc41c1ebc69bb423476839b37f669f85ac5e642704fd6d907",
+    "pdf_sha256": "25d92791f8c59156c1eb62748ffb9d66b28d8ae8419ede9ed546ec706e3fd170",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10713/native/createTable-hwp/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "10c256c3fbc265154e57648f2c52aae1711dd9fac2434c72849ff2e4f8f5725c",
+    "pdf_sha256": "b98aaa7e2f93dfabe45ab2269bfa926ab9b3e2bc87d88df0d1640ec15cf394b4",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10713/native/createTable-hwpx/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "64f69a11a8f1b7b5efa131faccda99209e1788215f9c527534c921c6ac939951",
+    "pdf_sha256": "89a72e10174554e289ce57733ace3eebaeca1ac61653f0c02b9e0d823c493643",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10684/native/multiline-inline-box/silhouette.tsv",
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "pages": 1,
+    "minimum": 100.0,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "d14357245f69866ec4eae0304a4a09391ec205b512e6985b0656aa99d0beb825",
+    "pdf_sha256": "eb4cf5fffc219b6b09861c60aa2ab703407d7de46d5272207be336d58438ca9e",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/synthetic/native-after-v3/tracked-format-v3/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "c117162574303f9618e0011fca526d2251a5aa99",
+    "input_sha256": "302b69e35fa669ffc0b6ade33897205f3b8d7ee71e198176a1429ff2843e6207",
+    "pdf_sha256": "833febfa1af4a7a6ef2fb0e0958c4366c530d734675ceb41759d200ea1b4b3cb",
+    "native_binary_sha256": "967972975dee57ae82138474ae197dd8c10d230a1e84c9f9ce3550a0c526bccd",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/synthetic-v4-hwp/native/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+    "input_sha256": "1905202f28a43178277d88612b02835637fc4b0169b94a44dfbbcd27225d67c1",
+    "pdf_sha256": "65d541e84e3bd9dcf5bf4f5e21aaf68d787f464ce680c42c3876fd798ed7b0f2",
+    "native_binary_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/7587-regression/native/track_change_deleted_sections/silhouette.tsv",
+    "sha256": "096bd7c69485ccf4497da315fa07b5d7e7d8775c5d8f21dd8dbcd14f48cf68e4",
+    "bytes": 148,
+    "pages": 2,
+    "minimum": 99.84,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+    "input_sha256": "f7d540d228b27985eb3d1b36837fa60c67edabf0fb92f364a0658063cf20aac7",
+    "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+    "native_binary_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/7587-regression/native/track_change_deleted_sections_no_scripts/silhouette.tsv",
+    "sha256": "096bd7c69485ccf4497da315fa07b5d7e7d8775c5d8f21dd8dbcd14f48cf68e4",
+    "bytes": 148,
+    "pages": 2,
+    "minimum": 99.84,
+    "backend": "native",
+    "candidate": true,
+    "original_render_git_head": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+    "input_sha256": "8a9fe41752163a3872f7372dfc81300fb5dc637c2d2b99c53069881a5814dc06",
+    "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+    "native_binary_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10708/wasm/spaced-cell-table/silhouette.tsv",
+    "sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "bytes": 172,
+    "pages": 3,
+    "minimum": 100.0,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "7157862cac922e1bc41c1ebc69bb423476839b37f669f85ac5e642704fd6d907",
+    "pdf_sha256": "25d92791f8c59156c1eb62748ffb9d66b28d8ae8419ede9ed546ec706e3fd170",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "2dc61b213bebf4916bbf896aa59010d8389d436e009b5af39ae123d3d9696eff"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "b2220d86571929ef92ffb44a8f827a12bd0e6aa4ffa7c810ca815f5bd0db5740"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10713/wasm/createTable-hwp/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "10c256c3fbc265154e57648f2c52aae1711dd9fac2434c72849ff2e4f8f5725c",
+    "pdf_sha256": "b98aaa7e2f93dfabe45ab2269bfa926ab9b3e2bc87d88df0d1640ec15cf394b4",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "2dc61b213bebf4916bbf896aa59010d8389d436e009b5af39ae123d3d9696eff"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "b2220d86571929ef92ffb44a8f827a12bd0e6aa4ffa7c810ca815f5bd0db5740"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10713/wasm/createTable-hwpx/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "64f69a11a8f1b7b5efa131faccda99209e1788215f9c527534c921c6ac939951",
+    "pdf_sha256": "89a72e10174554e289ce57733ace3eebaeca1ac61653f0c02b9e0d823c493643",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "2dc61b213bebf4916bbf896aa59010d8389d436e009b5af39ae123d3d9696eff"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "b2220d86571929ef92ffb44a8f827a12bd0e6aa4ffa7c810ca815f5bd0db5740"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10684/wasm/multiline-inline-box/silhouette.tsv",
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "pages": 1,
+    "minimum": 100.0,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "175527998ad3c7381a4e147ea7267e5e5cf87633",
+    "input_sha256": "d14357245f69866ec4eae0304a4a09391ec205b512e6985b0656aa99d0beb825",
+    "pdf_sha256": "eb4cf5fffc219b6b09861c60aa2ab703407d7de46d5272207be336d58438ca9e",
+    "native_binary_sha256": "fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "2dc61b213bebf4916bbf896aa59010d8389d436e009b5af39ae123d3d9696eff"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "b2220d86571929ef92ffb44a8f827a12bd0e6aa4ffa7c810ca815f5bd0db5740"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/synthetic/wasm-after-v3/tracked-format-v3/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "c117162574303f9618e0011fca526d2251a5aa99",
+    "input_sha256": "302b69e35fa669ffc0b6ade33897205f3b8d7ee71e198176a1429ff2843e6207",
+    "pdf_sha256": "833febfa1af4a7a6ef2fb0e0958c4366c530d734675ceb41759d200ea1b4b3cb",
+    "native_binary_sha256": "967972975dee57ae82138474ae197dd8c10d230a1e84c9f9ce3550a0c526bccd",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "2dc61b213bebf4916bbf896aa59010d8389d436e009b5af39ae123d3d9696eff"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "363091d9b3552c67d36d803b9db5f2e3c5d78985ded471ae82a5d210a86c6bc6"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/synthetic-v4-hwp/wasm/silhouette.tsv",
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "pages": 2,
+    "minimum": 100.0,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+    "input_sha256": "1905202f28a43178277d88612b02835637fc4b0169b94a44dfbbcd27225d67c1",
+    "pdf_sha256": "65d541e84e3bd9dcf5bf4f5e21aaf68d787f464ce680c42c3876fd798ed7b0f2",
+    "native_binary_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/7587-regression/wasm/track_change_deleted_sections/silhouette.tsv",
+    "sha256": "5acb92e75a9ea777e389f7cac75db94a20007e87f9501cff3184e8afecb41c76",
+    "bytes": 148,
+    "pages": 2,
+    "minimum": 99.79,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+    "input_sha256": "f7d540d228b27985eb3d1b36837fa60c67edabf0fb92f364a0658063cf20aac7",
+    "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+    "native_binary_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/7587-regression/wasm/track_change_deleted_sections_no_scripts/silhouette.tsv",
+    "sha256": "5acb92e75a9ea777e389f7cac75db94a20007e87f9501cff3184e8afecb41c76",
+    "bytes": 148,
+    "pages": 2,
+    "minimum": 99.79,
+    "backend": "wasm",
+    "candidate": true,
+    "original_render_git_head": "2f3968be9992a3b2a5d6d2ea355ca6de0cc307ba",
+    "input_sha256": "8a9fe41752163a3872f7372dfc81300fb5dc637c2d2b99c53069881a5814dc06",
+    "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+    "native_binary_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+    "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scoring_method": "Existing original PNG pairs, visual_sweep.py --silhouette-only --png-pair; no new rendering",
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10684/native-before/silhouette.tsv",
+    "sha256": "986aa4a9aa46e23f709eef89c5e53b0e00e43fc9563689ef64fa5d446bd5a87c",
+    "bytes": 130,
+    "backend": "native",
+    "candidate": false,
+    "source": "original before score TSV"
+  },
+  {
+    "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10684/wasm-before/silhouette.tsv",
+    "sha256": "e1e86dedd5658e57ba9407b3eb9b9a1475461cc1b37da687303ffdba2a4c4f1f",
+    "bytes": 130,
+    "backend": "wasm",
+    "candidate": false,
+    "source": "original before score TSV"
+  }
+]

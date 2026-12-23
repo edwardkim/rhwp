@@ -1287,7 +1287,7 @@ where
 
 /// #10348: 새 칸의 첫 줄에서 물려받은 임시 표식은 실제 편집으로 만든 줄에만
 /// 한해 HWPX 출력 사본에서 걷는다. 원본 누락 줄과 빈 칸의 견본은 그대로 둔다.
-pub(super) fn publish_edited_cell_lines(para: &Paragraph) -> bool {
+pub(crate) fn publish_edited_cell_lines(para: &Paragraph) -> bool {
     para.created_table_cell
         && para.cell_lines_edited
         && !para.text.is_empty()

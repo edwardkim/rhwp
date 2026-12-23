@@ -1931,6 +1931,25 @@
           "sha256": "e694c3bc8ca305d651199ee2b8ac3630b02c56cd16556f83f1dcff63ea2d5225"
         }
       }
+    },
+    {
+      "sample": "samples/issue10709/urban-ecosystem-guidelines.hwpx",
+      "source_sha256": "ea41b40f0a2f76c90e9ea26ab40195a95e5567b988be198acf5cb68997daee10",
+      "pdf": "pdf/issue10709/urban-ecosystem-guidelines-hwpx-2020.pdf",
+      "pdf_sha256": "e78d92f70371b87504d7fc3e4e79c37e30fa7512deafb10c452a8229aaf75c2c",
+      "pages": 81,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/tech/investigations/issue10709/analysis.md",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/native-after/silhouette.tsv",
+          "sha256": "bc844c744eb0687e9e1fa784547c7dda8441753e0963e88e76ede23ffbb8668f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/wasm-after/silhouette.tsv",
+          "sha256": "caf478dec0ff34636f236301771c36d3c8876744fb8111af89c8906e9ab89d47"
+        }
+      }
     }
   ]
 }

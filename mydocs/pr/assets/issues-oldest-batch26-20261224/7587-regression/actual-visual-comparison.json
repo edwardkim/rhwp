@@ -1,0 +1,105 @@
+{
+  "candidate_source": "2f3968be99",
+  "native_sha256": "51301af655ba8a65d01a5f391daf281058e2878c76afedf5336c958046525d21",
+  "wasm_release_sha256": "194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241",
+  "frame": {
+    "section": 2,
+    "paragraph": 9,
+    "previous_para_shape_id": 1,
+    "v3_para_shape_id": 0,
+    "v4_para_shape_id": 0,
+    "previous_saved_row": {
+      "vpos": 8200,
+      "lh": 63098,
+      "bl": 53633
+    },
+    "v3_saved_row": null,
+    "v4_saved_row": {
+      "vpos": 8200,
+      "lh": 63098,
+      "bl": 53633
+    }
+  },
+  "cases": [
+    {
+      "backend": "native",
+      "input": "samples/issue7587/track_change_deleted_sections.hwp",
+      "source_sha256": "f7d540d228b27985eb3d1b36837fa60c67edabf0fb92f364a0658063cf20aac7",
+      "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+      "pages": [
+        {
+          "page": 1,
+          "raw": 99.84,
+          "before_png_sha256": "2ad18003f07abf7980ebbed1126555371f6917975d19d1fed8fc84d8e76c5957",
+          "candidate_png_sha256": "2ad18003f07abf7980ebbed1126555371f6917975d19d1fed8fc84d8e76c5957"
+        },
+        {
+          "page": 2,
+          "raw": 99.94,
+          "before_png_sha256": "b210b15f84ba34bb93ef0de7b91f0496ef0f33e7fbe663a094da6a99f3ceb8ae",
+          "candidate_png_sha256": "b210b15f84ba34bb93ef0de7b91f0496ef0f33e7fbe663a094da6a99f3ceb8ae"
+        }
+      ]
+    },
+    {
+      "backend": "native",
+      "input": "samples/issue7587/track_change_deleted_sections_no_scripts.hwp",
+      "source_sha256": "8a9fe41752163a3872f7372dfc81300fb5dc637c2d2b99c53069881a5814dc06",
+      "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+      "pages": [
+        {
+          "page": 1,
+          "raw": 99.84,
+          "before_png_sha256": "2ad18003f07abf7980ebbed1126555371f6917975d19d1fed8fc84d8e76c5957",
+          "candidate_png_sha256": "2ad18003f07abf7980ebbed1126555371f6917975d19d1fed8fc84d8e76c5957"
+        },
+        {
+          "page": 2,
+          "raw": 99.94,
+          "before_png_sha256": "b210b15f84ba34bb93ef0de7b91f0496ef0f33e7fbe663a094da6a99f3ceb8ae",
+          "candidate_png_sha256": "b210b15f84ba34bb93ef0de7b91f0496ef0f33e7fbe663a094da6a99f3ceb8ae"
+        }
+      ]
+    },
+    {
+      "backend": "wasm",
+      "input": "samples/issue7587/track_change_deleted_sections.hwp",
+      "source_sha256": "f7d540d228b27985eb3d1b36837fa60c67edabf0fb92f364a0658063cf20aac7",
+      "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+      "pages": [
+        {
+          "page": 1,
+          "raw": 99.79,
+          "before_png_sha256": "054d98bb9dbcb8e49cad0cd382d3a9d424d25138cf2a2cfa5f670033ea11e1ed",
+          "candidate_png_sha256": "054d98bb9dbcb8e49cad0cd382d3a9d424d25138cf2a2cfa5f670033ea11e1ed"
+        },
+        {
+          "page": 2,
+          "raw": 99.94,
+          "before_png_sha256": "c8c2b7ec8df924d1ff5c2ed2f0cc14034763b1e01c43f21f0f93e0cbfb2518e3",
+          "candidate_png_sha256": "c8c2b7ec8df924d1ff5c2ed2f0cc14034763b1e01c43f21f0f93e0cbfb2518e3"
+        }
+      ]
+    },
+    {
+      "backend": "wasm",
+      "input": "samples/issue7587/track_change_deleted_sections_no_scripts.hwp",
+      "source_sha256": "8a9fe41752163a3872f7372dfc81300fb5dc637c2d2b99c53069881a5814dc06",
+      "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+      "pages": [
+        {
+          "page": 1,
+          "raw": 99.79,
+          "before_png_sha256": "054d98bb9dbcb8e49cad0cd382d3a9d424d25138cf2a2cfa5f670033ea11e1ed",
+          "candidate_png_sha256": "054d98bb9dbcb8e49cad0cd382d3a9d424d25138cf2a2cfa5f670033ea11e1ed"
+        },
+        {
+          "page": 2,
+          "raw": 99.94,
+          "before_png_sha256": "c8c2b7ec8df924d1ff5c2ed2f0cc14034763b1e01c43f21f0f93e0cbfb2518e3",
+          "candidate_png_sha256": "c8c2b7ec8df924d1ff5c2ed2f0cc14034763b1e01c43f21f0f93e0cbfb2518e3"
+        }
+      ]
+    }
+  ]
+}

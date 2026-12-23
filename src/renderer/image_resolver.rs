@@ -175,7 +175,10 @@ enum Conversion {
         contrast: i8,
     },
     WmfSvg,
-    OleWmfSvg,
+    OleWmfSvg {
+        width: u64,
+        height: u64,
+    },
     WmfPictureTone {
         brightness: i8,
         contrast: i8,
@@ -344,27 +347,36 @@ pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::
 
 /// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
 pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
-    convert_wmf(data, false)
+    convert_wmf(data, false, None)
 }
 
 /// Placeable OLE의 목적 extent는 WMF 창을 투영한다. 글자 셀이나 외곽선이
 /// 그 창보다 조금 크다는 이유로 전체 본체를 축소하지 않는다.
-pub(crate) fn convert_ole_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
-    convert_wmf(data, data.starts_with(&[0xD7, 0xCD, 0xC6, 0x9A]))
+pub(crate) fn convert_ole_wmf_to_svg(data: &[u8], width: f64, height: f64) -> Option<Vec<u8>> {
+    convert_wmf(
+        data,
+        data.starts_with(&[0xD7, 0xCD, 0xC6, 0x9A]),
+        Some((width, height)),
+    )
 }
 
-fn convert_wmf(data: &[u8], fixed_window: bool) -> Option<Vec<u8>> {
+fn convert_wmf(data: &[u8], fixed_window: bool, extent: Option<(f64, f64)>) -> Option<Vec<u8>> {
     use crate::wmf::converter::WMFConverter;
-    let conversion = if fixed_window {
-        Conversion::OleWmfSvg
-    } else {
-        Conversion::WmfSvg
+    let conversion = match extent {
+        Some((width, height)) => Conversion::OleWmfSvg {
+            width: width.to_bits(),
+            height: height.to_bits(),
+        },
+        None => Conversion::WmfSvg,
     };
     memoized(conversion, data, || {
         let enhanced = crate::parser::ole_container::emf_from_wmf_comment_chunks(data);
         let mut player = wmf_svg_player(enhanced.as_deref());
         if fixed_window {
             player = player.with_fixed_window();
+        }
+        if let Some((width, height)) = extent {
+            player = player.with_destination_extent(width, height);
         }
         let converter = WMFConverter::new(data, player);
         let fallback = converter.run().ok()?;

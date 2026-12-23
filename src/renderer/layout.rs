@@ -4643,6 +4643,7 @@ pub(crate) use paragraph_layout::ensure_min_baseline;
 pub(crate) use paragraph_layout::leading_endnote_prefix_geometry;
 pub(crate) use paragraph_layout::{assign_numbering_markers, list_marker_geometry};
 pub(crate) use shape_layout::{
+    normalized_multiline_inline_textbox_host_with_storage,
     normalized_single_line_inline_textbox_host,
     normalized_single_line_inline_textbox_host_with_storage,
 };

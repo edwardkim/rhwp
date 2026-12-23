@@ -37,6 +37,7 @@ pub struct SVGPlayer {
     clip_rect_count: usize,
     source_contract: Option<source_contract::SourceContract>,
     fixed_window: bool,
+    destination_extent: Option<(f64, f64)>,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
     zero_width_spaces: VecDeque<Option<[i32; 3]>>,
 }
@@ -54,6 +55,12 @@ impl SVGPlayer {
     /// Placeable OLE는 선언한 창을 목적 개체 크기에 독립 축으로 투영한다.
     pub(crate) fn with_fixed_window(mut self) -> Self {
         self.fixed_window = true;
+        self
+    }
+
+    /// OLE 그림을 원래 목적 크기에 그릴 때의 최소 장치 펜 폭을 보존한다.
+    pub(crate) fn with_destination_extent(mut self, width: f64, height: f64) -> Self {
+        self.destination_extent = Some((width, height));
         self
     }
 
@@ -153,6 +160,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             clip_bounds,
             source_contract,
             fixed_window,
+            destination_extent,
             ..
         } = self;
 
@@ -223,7 +231,16 @@ impl crate::wmf::converter::Player for SVGPlayer {
         // `Window::to_device` 가 이미 끝냈다(장치 좌표 = viewBox 좌표). 예전의
         // `translate(0, vb_h) scale(1,-1)` 그룹은 창 바닥이 논리 0 일 때만 맞는 특수식이라,
         // 원점이 0 인 y-up 창(bitmap.hwp OLE 표현, 156462405)의 그림을 viewBox 밖으로 보냈다.
-        for v in elements {
+        let min_width = destination_extent
+            .filter(|(width, height)| {
+                width.is_finite() && height.is_finite() && *width > 0.0 && *height > 0.0
+            })
+            .map(|(width, height)| (f64::from(vb_w_i32) / width).max(f64::from(vb_h_i32) / height))
+            .filter(|width| width.is_finite() && *width > 0.0);
+        for mut v in elements {
+            if let Some(min_width) = min_width {
+                v.preserve_minimum_stroke_width(min_width);
+            }
             document = document.add(v);
         }
 

@@ -618,7 +618,12 @@ impl LayoutEngine {
             || *end == 0
             || table.row_count != 1
             || table.col_count != 1
-            || table.caption.is_some()
+            || table.caption.as_ref().is_some_and(|caption| {
+                caption.direction != crate::model::shape::CaptionDirection::Top
+                    || self
+                        .saved_single_cell_opening_frame_height(table, row, &[], cut, styles)
+                        .is_none()
+            })
             || table.common.treat_as_char
             || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
             || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())

@@ -4003,7 +4003,21 @@ impl DocumentCore {
         let response =
             self.set_table_properties_edit(section_idx, parent_para_idx, control_idx, json)?;
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
+        // 캡션의 자동 번호 변경은 다른 문단에도 영향을 줄 수 있다.
+        if [
+            "\"hasCaption\"",
+            "\"captionDirection\"",
+            "\"captionSpacing\"",
+            "\"captionWidth\"",
+            "\"captionVertAlign\"",
+        ]
+        .iter()
+        .any(|&key| json.contains(key))
+        {
+            self.recompose_section(section_idx);
+        } else {
+            self.recompose_edited_hosts(section_idx, [parent_para_idx]);
+        }
         self.paginate_if_needed();
         Ok(response)
     }

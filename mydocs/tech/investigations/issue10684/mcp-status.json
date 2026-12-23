@@ -1,0 +1,17 @@
+{
+  "job_id": "070b2622-8436-4d5e-aa84-6b3a6b436097",
+  "status": "succeeded",
+  "stage": "completed",
+  "elapsed_seconds": 14,
+  "engine": "2024",
+  "output_bytes": 15320,
+  "result": {
+    "backend": "hwp-managed-direct-dll-host",
+    "engine_profile": "2024",
+    "hancom_version": "13.0.0.4225",
+    "logical_page_count": null,
+    "pdf_page_count": 1,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_print_method": 0
+  }
+}

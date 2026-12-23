@@ -187,6 +187,62 @@ fn clear_lines(node: &mut Node) {
         .retain(|n| !n.is(b"linesegarray") && !n.is(b"lineseg"));
 }
 
+/// An empty run before a deleted paragraph mark has no surviving character
+/// or control. Its character shape must not determine an empty joined line.
+fn empty_run(node: &Node) -> bool {
+    node.is(b"run")
+        && node.children.iter().all(|child| {
+            child.is_xml_spacing()
+                || (child.is(b"t")
+                    && child.children.iter().all(|part| {
+                        matches!(&part.event, Some(Event::Text(text)) if text.as_ref().is_empty())
+                    }))
+        })
+}
+
+/// The surviving paragraph mark owns the joined paragraph's formatting.
+/// Keep the first paragraph's identity and page/column boundary attributes.
+fn inherit_paragraph_format(first: &mut Node, next: &Node) -> Result<(), HwpxError> {
+    let next_start = next
+        .element()
+        .ok_or_else(|| structure("missing paragraph element"))?;
+    let first_start = first
+        .start
+        .as_mut()
+        .ok_or_else(|| structure("missing joined paragraph start"))?;
+    let is_format = |key: &str| matches!(key, "paraPrIDRef" | "styleIDRef");
+    let mut attributes = Vec::new();
+    for attribute in first_start.attributes() {
+        let attribute = attribute.map_err(|e| structure(&e.to_string()))?;
+        if !is_format(attribute.key.as_ref()) {
+            attributes.push((
+                attribute.key.as_ref().to_owned(),
+                attribute
+                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                    .map_err(xml_error)?
+                    .into_owned(),
+            ));
+        }
+    }
+    for attribute in next_start.attributes() {
+        let attribute = attribute.map_err(|e| structure(&e.to_string()))?;
+        if is_format(attribute.key.as_ref()) {
+            attributes.push((
+                attribute.key.as_ref().to_owned(),
+                attribute
+                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                    .map_err(xml_error)?
+                    .into_owned(),
+            ));
+        }
+    }
+    first_start.clear_attributes();
+    for (key, value) in &attributes {
+        first_start.push_attribute((key.as_str(), value.as_str()));
+    }
+    Ok(())
+}
+
 /// One paragraph of a list after projection, on the stored text axis.
 struct Piece {
     merged: bool,
@@ -319,8 +375,9 @@ fn project_lists(nodes: &mut Vec<Node>, visibility: &Visibility) -> Result<(), H
         // the stored lines of the chain: Hancom Print keeps them, and they
         // start a line at the first visible unit after the mark only when
         // the mark breaks the line. Without stored lines the mark breaks.
+        let deleted_boundary = hidden_end;
         let join = previous.is_some()
-            && (hidden_end
+            && (deleted_boundary
                 || start.is_some_and(|(start, starts)| {
                     let line = starts.iter().copied().filter(|&s| s >= start).min();
                     match line {
@@ -346,6 +403,13 @@ fn project_lists(nodes: &mut Vec<Node>, visibility: &Visibility) -> Result<(), H
             clear_lines(&mut output[previous]);
             clear_lines(&mut node);
             if join {
+                if let Some(Event::Empty(start)) = output[previous].event.take() {
+                    output[previous].start = Some(start);
+                }
+                if deleted_boundary {
+                    inherit_paragraph_format(&mut output[previous], &node)?;
+                    output[previous].children.retain(|run| !empty_run(run));
+                }
                 output[previous].children.extend(node.children);
                 continue;
             }

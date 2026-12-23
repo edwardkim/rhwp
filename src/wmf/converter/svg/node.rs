@@ -54,6 +54,27 @@ impl Node {
         self.attrs.get(name).map(String::as_str)
     }
 
+    /// The WMF's device coordinates are scaled to the OLE destination. Keep
+    /// a thin pen visible at that size. Nested transforms use their own axes.
+    pub(super) fn preserve_minimum_stroke_width(&mut self, minimum: f64) {
+        if self.attr("transform").is_some() || self.has_name("svg") {
+            return;
+        }
+        if self.attr("stroke").is_some_and(|stroke| stroke != "none") {
+            if let Some(width) = self.attrs.get_mut("stroke-width") {
+                if width
+                    .parse::<f64>()
+                    .is_ok_and(|value| value >= 0.0 && value < minimum)
+                {
+                    *width = minimum.to_string();
+                }
+            }
+        }
+        for child in &mut self.inner {
+            child.preserve_minimum_stroke_width(minimum);
+        }
+    }
+
     /// 합성 ROP의 바깥 svg도 모든 자식이 공유하는 같은 장치 클립을 소비한다.
     pub(super) fn shared_clip_reference(&self) -> Option<&str> {
         if let Some(clip) = self.attr("clip-path") {

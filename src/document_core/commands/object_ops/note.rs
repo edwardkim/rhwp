@@ -597,7 +597,7 @@ impl DocumentCore {
         // 프레임 수용은 같은 저장 줄의 점유를 소비하는 pagination이 계산한다.
 
         // 리플로우 + 페이지네이션
-        self.recompose_section(section_idx);
+        self.recompose_note_hosts(section_idx, Some(para_idx));
         self.paginate_if_needed();
         // 새 각주와 뒤 각주의 번호·모양을 구역의 각주 모양대로 맞춘다(한/글처럼 모양을 따른다).
         self.refresh_footnote_numbers(section_idx);
@@ -944,7 +944,7 @@ impl DocumentCore {
         // 대화형 편집의 관문과 같은 한 곳을 쓴다.
         self.reflow_paragraph(section_idx, para_idx);
 
-        self.recompose_section(section_idx);
+        self.recompose_note_hosts(section_idx, Some(para_idx));
         self.paginate_if_needed();
         self.invalidate_page_tree_cache();
 

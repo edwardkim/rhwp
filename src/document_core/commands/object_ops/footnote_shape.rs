@@ -493,7 +493,7 @@ impl DocumentCore {
             }
             if changed {
                 section.raw_stream = None;
-                self.recompose_section(index);
+                self.recompose_note_hosts(index, None);
             }
         }
         self.paginate_if_needed();

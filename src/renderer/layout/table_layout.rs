@@ -25958,6 +25958,41 @@ content_cell_y + pad_top + match cell.vertical_align {
         Some(hwpunit_to_px(table.common.height as i32, self.dpi))
     }
 
+    /// A captioned saved single-cell frame can finish with an empty stored
+    /// line. The line remains part of the centered content even though it has
+    /// no glyphs. Use its actual saved bottom, excluding inter-page advance.
+    pub(super) fn saved_captioned_opening_alignment_height(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if table.caption.as_ref()?.direction != crate::model::shape::CaptionDirection::Top {
+            return None;
+        }
+        let physical =
+            self.saved_single_cell_opening_frame_height(table, row, start_cut, end_cut, styles)?;
+        let cell = table.cells.first()?;
+        let units = self.cell_units(cell, table, styles);
+        let closing = units.get(end_cut.first()?.checked_sub(1)?)?;
+        let para = cell.paragraphs.get(closing.para_idx)?;
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        if !para.text.is_empty() || !para.controls.is_empty() || !closing.empty_spacer {
+            return None;
+        }
+        let origin = cell.paragraphs.first()?.line_segs.first()?.vertical_pos;
+        if origin != 0 {
+            return None;
+        }
+        let content = hwpunit_to_px(line.vertical_pos.checked_add(line.line_height)?, self.dpi);
+        let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
+        (content + top + bottom <= physical).then_some(content)
+    }
+
     /// 단일 셀 각주 큐를 예약하기 전에 정확한 원본 컷을 찾는다.
     /// 이후 스캐너와 실제 배치도 같은 유효성 검사를 소비한다.
     pub(crate) fn saved_single_cell_opening_frame_cut(
@@ -27903,6 +27938,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                     || hwpx_page_scale_cross_para_reset
                     || hwp5_page_scale_cross_para_reset
                     || shared_empty_frame
+                    || (current_frame_cut
+                        && u.hard_break_before
+                        && self.stored_nested_restart_closed_by_successor(cell, table, j, styles))
                     || (current_frame_cut
                         && u.page_frame_reset_before
                         && self.stored_shared_cell_frame(table, cell, j, styles));
@@ -31978,6 +32016,17 @@ content_cell_y + pad_top + match cell.vertical_align {
             return Some(0.0);
         }
         let selected = &units[start..end];
+        // 뒤 호스트 문단의 저장 원점이 확인한 이어받은 조각은 그 물리 높이로 닫힌다.
+        // 앞 줄에 이어 붙을 때의 줄 전진을 새 쪽 첫 줄에 다시 예약하지 않는다.
+        if end == run_end {
+            if let Some(height) = self.stored_nested_restart_height(cell, units, start, styles) {
+                return Some(
+                    height
+                        - self.nested_continuation_header_height(cell, units, start, styles)
+                        - selected.iter().map(|unit| unit.height).sum::<f64>(),
+                );
+            }
+        }
         // 호스트의 저장 글줄은 자식 표 안에서 선택한 행 컷의 물리 여백을
         // 대신하지 않는다. 실제 자식 커서와 앞뒤 띠를 함께 보존한 부분 투영은
         // 아래의 공통 자식 프레임 질의로 예약한다. 스칼라 저장 띠는 기존대로 둔다.

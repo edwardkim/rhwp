@@ -7469,6 +7469,8 @@ impl DocumentCore {
 
     // Only a previously reflowed plain line in a horizontal, unsplit cell can
     // keep its frame. A following cell paragraph might inherit a new origin.
+    // A repeated header needs no check: the caller requires the whole table on
+    // one page, where no header is repeated.
     fn plain_cell_line(
         &self,
         section_idx: usize,
@@ -7497,7 +7499,6 @@ impl DocumentCore {
         if table.common.treat_as_char
             || table.common.text_wrap != TextWrap::TopAndBottom
             || table.caption.is_some()
-            || table.repeat_header
             || cell.row_span != 1
             || cell.text_direction != 0
             || cell.line_wrap != 0

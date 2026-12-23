@@ -1069,6 +1069,8 @@ samples/issue10425/s29-merged-big.hwpx	1	1
 samples/issue10498/repro_split_eq.hwp	3	3
 # 검증한 과거 경로: pdf/issue10577/ip_statistics_final_report-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue10577/ip_statistics_final_report.hwp	202	202
+samples/issue10663/fire-safety-rule-ria-79566.hwp	17	17
+samples/issue10709/urban-ecosystem-guidelines.hwpx	81	81
 # 검증한 과거 경로: pdf/issue7857/hancom-origin-mixed-lines-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue7857/hancom-origin-mixed-lines.hwpx	5	5
 # 검증한 과거 경로: pdf/issue8114/serializer-visible-source-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
