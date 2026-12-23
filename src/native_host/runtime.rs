@@ -40,7 +40,7 @@ use super::commands::{
     NativeCommandOutcome, NativeEditCommand, NativeImeContext, NativeSelectionFormatting,
     MAX_EQUATION_SCRIPT_BYTES,
 };
-use super::editable_object::{NativeEditableObject, NativeEquationPatch};
+use super::editable_object::{NativeEditableObject, NativeEquationPatch, NativeObjectAddress};
 use super::editor::ime_edit::{NativeImeEdit, NativeImeEditContext, NativeImeReplacement};
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetup;
@@ -959,6 +959,7 @@ pub enum NativeRuntimeOutput {
         page: u32,
         object: Option<NativeEditableObject>,
         picture_address: Option<NativePictureObjectAddress>,
+        address: Option<NativeObjectAddress>,
     },
     TextShape {
         target: NativeRuntimeTarget,

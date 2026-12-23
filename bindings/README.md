@@ -361,6 +361,7 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 | `styleEditing` | `editStyle`: `create`, `update`, `delete`, `defineNumbering`, `defineBullet`, `applyList`, `restartNumbering`, `changeLevel`, `copyFormat`, `pasteFormat` | `styles`, `styleShape`, `listDefinitions` |
 | `tableGridEditing` | `editTableGrid`: `insertRowAbove`, `insertRowBelow`, `insertColumnLeft`, `insertColumnRight`, `deleteRow`, `deleteColumn`, `merge`, `split`, `unmerge` | `tableCellSelection`(worker 요청) |
 | `tableTools` | `editTableTools`: `split`, `joinNext`, `equalizeWidths`, `equalizeHeights`, `copyTransposed`, `pasteTransposed`, `transpose`, `setFormula`, `removeFormula`, `blockFormula`, `recalculate`, `numberFormat` | `cellFormula`, `formulaPreview` |
+| `objectArrange` | `arrangeObjects`: `group`, `ungroup`, `order`, `setCaption`, `removeCaption`, `delete`, `setChartData` | `objectState`, `chartData` |
 
 - `memos`의 `parent`는 댓글이 달린 메모다. `anchor`와 `anchorEnd`는 메모를 단 글의 처음과 끝이다.
 - `setSection`과 `setNoteShape`는 바꿀 값만 받고, `section`을 빼면 문서 전체에 적용한다.
@@ -372,6 +373,10 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 - `editTableTools`는 `selection`과 `all`, `cells`로 셀을 고른다. `copyTransposed`는 문서를 바꾸지 않는다.
   계산식과 행·열 바꾸기는 본문에 놓인 표에서만 쓸 수 있다. 계산식이 든 표의 셀을 고치면 결과도 같은 편집으로
   다시 계산한다.
+- `arrangeObjects`의 개체 주소는 본문 개체의 `{section,paragraph,control}`이다. `editableObjectAt`은 누른 자리의
+  맨 위 개체가 묶은 개체나 차트여도 그 주소를 `address`로 준다. `group`은 새 묶음의 주소를 응답의 `object`로
+  준다. `objectState`는 그 개체에 쓸 수 있는 명령과 캡션 글의 첫 위치를 알려 준다. 표는 `deleteTableObject`로
+  지운다.
 
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을
