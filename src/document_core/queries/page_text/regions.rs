@@ -404,27 +404,51 @@ impl<'a> Regions<'a> {
     /// 표를 담은 문단과 그 안의 컨트롤 순번.
     fn table_host(&self, table: &TableNode) -> Option<(NativeTextPosition, usize)> {
         let section = table.section_index?;
-        let is_table = |position: &NativeTextPosition, control: usize| {
+        let own = |mut position: NativeTextPosition, mut control: usize| {
             // 바로 바깥 표를 가리키면 이 표의 주소가 아니다.
             let outer = self.tables.last().and_then(|(_, outer)| outer.as_ref());
             let outer = outer.is_some_and(|(host, outer)| {
-                *outer as usize == control && address_key(host) == address_key(position)
+                *outer as usize == control && address_key(host) == address_key(&position)
             });
-            !outer
-                && resolve(self.core, position)
-                    .and_then(|found| found.paragraph.controls.get(control))
-                    .is_some_and(|found| {
-                        matches!(found, Control::Table(found)
-                            if (found.row_count, found.col_count) == (table.row_count, table.col_count))
-                    })
+            if outer {
+                return None;
+            }
+            let found = resolve(self.core, &position)?.paragraph;
+            let Control::Table(found) = found.controls.get(control)? else {
+                return None;
+            };
+            let mut found = found.as_ref();
+            // 펼친 투명 래퍼는 래퍼의 주소로 안쪽 표를 그린다. 칸의 글은 안쪽 주소를 쓴다.
+            while (found.row_count, found.col_count) != (table.row_count, table.col_count) {
+                let (1, 1, [cell]) = (found.row_count, found.col_count, found.cells.as_slice())
+                else {
+                    return None;
+                };
+                position.cell_path.push(NativeCellPathEntry {
+                    control: control.try_into().ok()?,
+                    cell: 0,
+                    paragraph: 0,
+                });
+                (control, found) = cell
+                    .paragraphs
+                    .first()?
+                    .controls
+                    .iter()
+                    .enumerate()
+                    .find_map(|(index, control)| match control {
+                        Control::Table(nested) => Some((index, nested.as_ref())),
+                        _ => None,
+                    })?;
+            }
+            (position.cell_path.len() <= NATIVE_CELL_PATH_MAX_DEPTH).then_some((position, control))
         };
         // 셀 안의 표는 경로의 마지막 단계가 표 자신이다.
         if let Some(context) = &table.cell_context {
-            if let Some((own, host)) = context.path.split_last() {
-                if let Some(position) = address(section, context.parent_para_index, host)
-                    .filter(|position| is_table(position, own.control_index))
+            if let Some((step, host)) = context.path.split_last() {
+                if let Some(found) = address(section, context.parent_para_index, host)
+                    .and_then(|position| own(position, step.control_index))
                 {
-                    return Some((position, own.control_index));
+                    return Some(found);
                 }
             }
         }
@@ -438,7 +462,7 @@ impl<'a> Regions<'a> {
                 position
             }
         };
-        is_table(&position, control).then_some((position, control))
+        own(position, control)
     }
 
     fn is_endnote(&self, section: Option<usize>, paragraph: Option<usize>) -> bool {
