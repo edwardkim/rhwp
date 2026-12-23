@@ -1,0 +1,170 @@
+[
+  {
+    "input": "samples/issue5699/20099369_yeongwol_forms.hwp",
+    "format": "Hwp3",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/2025 행정업무운영 편람(최종).hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/hwp3-sample16-hwp5.hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "10",
+    "possible": "0"
+  },
+  {
+    "input": "samples/hwp3-sample16-hwp5-2022.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/re-03-latin-only-hancom.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/task3307/issue3307_outline_number.hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/pr8040/exam-social-insert.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/hwp3-sample16-hwp5-2024.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/2025 행정업무운영 편람(최종).hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "179",
+    "possible": "0"
+  },
+  {
+    "input": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/hwp3-sample10.hwp",
+    "format": "Hwp3",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/pr8040/exam-social-insert-delete.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/pic-crop-01.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/shape-group-02.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+    "format": "Hwpx",
+    "hwpx_stored_layout": "true",
+    "textboxes": "0",
+    "possible": "0"
+  },
+  {
+    "input": "samples/issue9833/agri_vocational_education_report.hwp",
+    "format": "Hwp5",
+    "hwpx_stored_layout": "false",
+    "textboxes": "0",
+    "possible": "0"
+  }
+]

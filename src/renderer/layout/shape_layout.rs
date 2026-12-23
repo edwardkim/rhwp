@@ -3844,10 +3844,27 @@ impl LayoutEngine {
         let margin_top = hwpunit_to_px(text_box.margin_top as i32, self.dpi);
         let margin_bottom = hwpunit_to_px(text_box.margin_bottom as i32, self.dpi);
 
+        let physical_text_width = (w - margin_left - margin_right).max(0.0);
+        // #10678: 한/글은 저장 줄이 없는 좁은 인라인 글상자도 셀과 같은
+        // 최소 1440HU의 글줄 폭으로 나눈다. 묶음 내부 글상자도 같은 규칙이다.
+        // 실제 도형 폭과 안 여백은
+        // 그대로 두고, 순수 가로 본문을 새로 조판할 때만 하한을 적용한다.
+        let layout_text_width = if (parent_treat_as_char || drawing.shape_attr.group_level > 0)
+            && self.profile.get().hwpx_stored_layout()
+            && text_box.list_attr & 0x07 == 0
+            && text_box
+                .paragraphs
+                .iter()
+                .all(|para| para.line_segs.is_empty() && para.controls.is_empty())
+        {
+            crate::renderer::composer::cell_inner_text_width(w, margin_left, margin_right, self.dpi)
+        } else {
+            physical_text_width
+        };
         let inner_area = LayoutRect {
             x: base_x + margin_left,
             y: base_y + margin_top,
-            width: (w - margin_left - margin_right).max(0.0),
+            width: layout_text_width,
             height: (h - margin_top - margin_bottom).max(0.0),
         };
         let mut textbox_node = RenderNode::new(
