@@ -9,7 +9,7 @@ import { showToast } from '@/ui/toast';
 import { t } from '../../i18n/index.ts';
 
 export const memoCommand: CommandDef = {
-  id: 'insert:comment', label: t('command.insert.comment.label'), icon: 'icon-comment', opensDialog: true,
+  id: 'insert:comment', get label() { return t('command.insert.comment.label'); }, icon: 'icon-comment', opensDialog: true,
   canExecute: ctx => ctx.hasDocument && ctx.isEditable && !ctx.isFormMode
     && !ctx.inCellSelectionMode && !ctx.inPictureObjectSelection && !ctx.inTableObjectSelection,
   execute(services, params) {
@@ -154,5 +154,6 @@ export const memoCommand: CommandDef = {
 export const memoInsertCommand: CommandDef = {
   ...memoCommand,
   id: 'insert:memo-here',
+  get label() { return memoCommand.label; },
   execute: services => memoCommand.execute(services, { compose: 'insert' }),
 };

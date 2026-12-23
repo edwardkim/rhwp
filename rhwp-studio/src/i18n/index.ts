@@ -10,9 +10,9 @@
 
 import koCatalog from './locales/ko.ts';
 import enCatalog from './locales/en.ts';
-import { getLocale, registerCatalog, setLocale, type Locale } from './core.ts';
+import { getLocale, normalizeLocale, registerCatalog, setLocale, type Locale } from './core.ts';
 import { applyI18nToDom } from './dom.ts';
-import { collectBrowserSources, resolveLocale, storeLocale, type LocalePreference } from './resolve.ts';
+import { collectBrowserSources, resolveLocale, storeLocale, readLocalePreference, LOCALE_QUERY_PARAM, type LocalePreference } from './resolve.ts';
 
 export {
   DEFAULT_LOCALE,
@@ -27,7 +27,7 @@ export {
   type Locale,
   type MessageParams,
 } from './core.ts';
-export { applyI18nToDom, applyI18nToElement } from './dom.ts';
+export { applyI18nToDom, applyI18nToElement, bindLocaleText, localizeText, captureLocaleText } from './dom.ts';
 export { LOCALE_QUERY_PARAM, resolveLocale, readLocalePreference, type LocalePreference } from './resolve.ts';
 
 // 번들 카탈로그는 모듈을 읽는 순간 등록한다.
@@ -53,30 +53,38 @@ setLocale(resolveLocale(collectBrowserSources()));
  * @returns 적용된 로케일
  */
 export function initI18n(): Locale {
-  // 로케일은 위에서 모듈을 읽을 때 이미 정했다. 한 번 실행하는 동안 바뀌지 않는다(다음 실행부터 적용 —
-  // setPreferredLocale). DOM 이 준비된 뒤 해야 하는 일만 한다.
+  // DOM 이 준비된 뒤 초기 언어를 적용한다.
   applyI18nToDom();
   return getLocale();
 }
 
-/** 언어 선택의 결과. */
-export interface LocalePreferenceResult {
-  locale: LocalePreference;
-  /** 지금 화면과 다른 언어를 골랐는가 — 참이면 '다음 실행부터 적용됩니다' 를 알린다. */
-  appliesOnNextLaunch: boolean;
+let selectedPreference: LocalePreference | undefined;
+
+/** 현재 링크에서 지정한 언어도 설정 대화상자에 반영한다. */
+export function getDisplayLocalePreference(): LocalePreference {
+  const sources = collectBrowserSources();
+  const query = new URLSearchParams(sources.search ?? '').get(LOCALE_QUERY_PARAM);
+  return selectedPreference ?? normalizeLocale(query) ?? readLocalePreference();
 }
 
-/**
- * 사용자가 표시 언어를 골랐을 때. **선택을 저장만 하고, 적용은 다음 실행부터다.**
- *
- * 지금 화면을 바로 바꾸지 않는 이유(이슈 #5852 검토 ①): 즉시 전환은 이미 열린 대화상자,
- * 모듈을 읽을 때 번역해 둔 상수, 동적 메뉴와 상태 표시줄까지 **현재 앱 상태로** 다시 만들어야
- * 안전하다. 정적 마크업만 다시 칠하면 `구역: 2 / 3` 같은 상태 표시가 초기 문구로 돌아가고,
- * 대화상자에는 이전 언어가 남는다. 새로고침으로 적용하는 길을 연다면 미저장 문서 보호 흐름을
- * 먼저 거쳐야 하므로 그것도 여기서 하지 않는다 — 호출하는 UI 가 결과를 보고 안내한다.
- */
-export function setPreferredLocale(locale: LocalePreference): LocalePreferenceResult {
+/** 사용자가 확인하면 현재 편집기의 표시 언어를 갱신한다. */
+export function setPreferredLocale(locale: LocalePreference): void {
+  selectedPreference = locale;
   storeLocale(locale);
-  const nextLocale = resolveLocale({ ...collectBrowserSources(), search: null, stored: locale });
-  return { locale, appliesOnNextLaunch: nextLocale !== getLocale() };
+  const previous = getLocale();
+  const next = resolveLocale({ ...collectBrowserSources(), search: null, stored: locale });
+  // 명시적 사용자 선택이 현재 링크의 언어보다 우선한다. 다른 URL 상태는 보존한다.
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(LOCALE_QUERY_PARAM)) {
+      url.searchParams.delete(LOCALE_QUERY_PARAM);
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }
+  if (next === previous) return;
+  setLocale(next);
+  if (typeof document !== 'undefined') {
+    applyI18nToDom(document, previous);
+    document.dispatchEvent(new Event('rhwp-locale-changed'));
+  }
 }

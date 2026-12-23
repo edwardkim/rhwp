@@ -12,7 +12,7 @@ import { t } from '../../i18n/index.ts';
 export const formatCommands: CommandDef[] = [
   {
     id: 'format:bold',
-    label: t('command.format.bold.registryLabel'),
+    get label() { return t('command.format.bold.registryLabel'); },
     shortcutLabel: 'Ctrl+B',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -21,7 +21,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:italic',
-    label: t('command.format.italic.label'),
+    get label() { return t('command.format.italic.label'); },
     shortcutLabel: 'Ctrl+I',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -30,7 +30,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:underline',
-    label: t('command.format.underline.label'),
+    get label() { return t('command.format.underline.label'); },
     shortcutLabel: 'Ctrl+U',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -39,7 +39,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:strikethrough',
-    label: t('command.format.strikethrough.registryLabel'),
+    get label() { return t('command.format.strikethrough.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleFormat('strikethrough');
@@ -48,7 +48,7 @@ export const formatCommands: CommandDef[] = [
   // 양각/음각/외곽선/위첨자/아래첨자
   {
     id: 'format:emboss',
-    label: t('command.format.emboss.registryLabel'),
+    get label() { return t('command.format.emboss.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleFormat('emboss');
@@ -56,7 +56,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:engrave',
-    label: t('command.format.engrave.registryLabel'),
+    get label() { return t('command.format.engrave.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleFormat('engrave');
@@ -64,7 +64,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:outline',
-    label: t('command.format.outline.registryLabel'),
+    get label() { return t('command.format.outline.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleFormat('outline');
@@ -72,7 +72,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:superscript',
-    label: t('command.format.superscript.registryLabel'),
+    get label() { return t('command.format.superscript.registryLabel'); },
     shortcutLabel: 'Alt+Shift+P',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -81,7 +81,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:subscript',
-    label: t('command.format.subscript.registryLabel'),
+    get label() { return t('command.format.subscript.registryLabel'); },
     shortcutLabel: 'Alt+Shift+S',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -91,7 +91,7 @@ export const formatCommands: CommandDef[] = [
   // 줄 간격
   {
     id: 'format:line-spacing',
-    label: t('command.format.lineSpacing.registryLabel'),
+    get label() { return t('command.format.lineSpacing.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services, params) {
       const value = params?.value as number | undefined;
@@ -102,7 +102,7 @@ export const formatCommands: CommandDef[] = [
   // 줄 간격 줄이기 (Alt+Shift+A)
   {
     id: 'format:line-spacing-decrease',
-    label: t('command.format.lineSpacingDecrease.registryLabel'),
+    get label() { return t('command.format.lineSpacingDecrease.registryLabel'); },
     shortcutLabel: 'Alt+Shift+A',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -118,7 +118,7 @@ export const formatCommands: CommandDef[] = [
   // 줄 간격 늘리기 (Alt+Shift+Z)
   {
     id: 'format:line-spacing-increase',
-    label: t('command.format.lineSpacingIncrease.registryLabel'),
+    get label() { return t('command.format.lineSpacingIncrease.registryLabel'); },
     shortcutLabel: 'Alt+Shift+Z',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -133,7 +133,7 @@ export const formatCommands: CommandDef[] = [
   // 글꼴 크기 크게 (Alt+Shift+E)
   {
     id: 'format:font-size-increase',
-    label: t('command.format.fontSizeIncrease.registryLabel'),
+    get label() { return t('command.format.fontSizeIncrease.registryLabel'); },
     shortcutLabel: 'Alt+Shift+E',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -143,7 +143,7 @@ export const formatCommands: CommandDef[] = [
   // 글꼴 크기 작게 (Alt+Shift+R)
   {
     id: 'format:font-size-decrease',
-    label: t('command.format.fontSizeDecrease.registryLabel'),
+    get label() { return t('command.format.fontSizeDecrease.registryLabel'); },
     shortcutLabel: 'Alt+Shift+R',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -153,7 +153,7 @@ export const formatCommands: CommandDef[] = [
   // 장평 줄이기 (Shift+Alt+J)
   {
     id: 'format:char-ratio-decrease',
-    label: t('command.format.charRatioDecrease.registryLabel'),
+    get label() { return t('command.format.charRatioDecrease.registryLabel'); },
     shortcutLabel: 'Shift+Alt+J',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -163,7 +163,7 @@ export const formatCommands: CommandDef[] = [
   // 장평 늘리기 (Shift+Alt+K)
   {
     id: 'format:char-ratio-increase',
-    label: t('command.format.charRatioIncrease.registryLabel'),
+    get label() { return t('command.format.charRatioIncrease.registryLabel'); },
     shortcutLabel: 'Shift+Alt+K',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -173,7 +173,7 @@ export const formatCommands: CommandDef[] = [
   // 자간 줄이기 (Shift+Alt+N)
   {
     id: 'format:char-spacing-decrease',
-    label: t('command.format.charSpacingDecrease.registryLabel'),
+    get label() { return t('command.format.charSpacingDecrease.registryLabel'); },
     shortcutLabel: 'Shift+Alt+N',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -183,7 +183,7 @@ export const formatCommands: CommandDef[] = [
   // 자간 늘리기 (Shift+Alt+W)
   {
     id: 'format:char-spacing-increase',
-    label: t('command.format.charSpacingIncrease.registryLabel'),
+    get label() { return t('command.format.charSpacingIncrease.registryLabel'); },
     shortcutLabel: 'Shift+Alt+W',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -193,7 +193,7 @@ export const formatCommands: CommandDef[] = [
   // 문단 정렬
   {
     id: 'format:align-left',
-    label: t('command.format.alignLeft.label'),
+    get label() { return t('command.format.alignLeft.label'); },
     shortcutLabel: 'Ctrl+Shift+L',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -202,7 +202,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:align-center',
-    label: t('command.format.alignCenter.label'),
+    get label() { return t('command.format.alignCenter.label'); },
     shortcutLabel: 'Alt+Shift+C',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -211,7 +211,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:align-right',
-    label: t('command.format.alignRight.label'),
+    get label() { return t('command.format.alignRight.label'); },
     shortcutLabel: 'Alt+Shift+H',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -220,7 +220,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:align-justify',
-    label: t('command.format.alignJustify.label'),
+    get label() { return t('command.format.alignJustify.label'); },
     shortcutLabel: 'Ctrl+Shift+M',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -229,7 +229,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:align-distribute',
-    label: t('command.format.alignDistribute.label'),
+    get label() { return t('command.format.alignDistribute.label'); },
     shortcutLabel: 'Alt+Shift+D',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -238,7 +238,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:align-split',
-    label: t('command.format.alignSplit.registryLabel'),
+    get label() { return t('command.format.alignSplit.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.applyParaAlign('split');
@@ -248,7 +248,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:char-shape',
     opensDialog: true,
-    label: t('command.format.charShape.label'),
+    get label() { return t('command.format.charShape.label'); },
     icon: 'icon-char-shape',
     shortcutLabel: 'Alt+L',
     canExecute: (ctx) => ctx.hasDocument,
@@ -258,10 +258,13 @@ export const formatCommands: CommandDef[] = [
       const charProps = ih.getCharProperties();
       // 대화상자 열기 전 선택 범위를 저장 (대화상자 조작 중 선택이 풀릴 수 있음)
       const savedSel = ih.getSelection();
-      if (!savedSel) return;
+      // 셀 블록은 텍스트 선택을 만들지 않는다. 고른 칸의 모든 글자를 대상으로 넘긴다.
+      const cellBlock = ih.isInCellSelectionMode();
+      if (!savedSel && !cellBlock) return;
       const dialog = new CharShapeDialog(services.wasm, services.eventBus);
       dialog.onApply = (mods) => {
-        ih.applyCharPropsToRange(savedSel.start, savedSel.end, mods);
+        if (cellBlock) ih.applyCharPropsAtCursor(mods);
+        else if (savedSel) ih.applyCharPropsToRange(savedSel.start, savedSel.end, mods);
       };
       dialog.onClose = () => ih.focus();
       dialog.show(charProps);
@@ -270,7 +273,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:para-shape',
     opensDialog: true,
-    label: t('command.format.paraShape.label'),
+    get label() { return t('command.format.paraShape.label'); },
     icon: 'icon-para-shape',
     shortcutLabel: 'Alt+T',
     canExecute: (ctx) => ctx.hasDocument,
@@ -281,9 +284,12 @@ export const formatCommands: CommandDef[] = [
       const sel = ih.getSelection();
       const curPos = ih.getCursorPosition();
       const range = sel ?? { start: curPos, end: curPos };
+      // 셀 블록은 텍스트 선택을 만들지 않는다. 고른 칸의 모든 문단을 대상으로 넘긴다.
+      const cellBlock = ih.isInCellSelectionMode();
       const dialog = new ParaShapeDialog(services.wasm, services.eventBus);
       dialog.onApply = (mods) => {
-        ih.applyParaPropsToRange(range.start, range.end, mods);
+        if (cellBlock) ih.applyParaPropsAtCursor(mods);
+        else ih.applyParaPropsToRange(range.start, range.end, mods);
       };
       dialog.onClose = () => ih.focus();
       dialog.show(paraProps);
@@ -291,7 +297,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:apply-style',
-    label: t('command.format.applyStyle.registryLabel'),
+    get label() { return t('command.format.applyStyle.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services, params) {
       const styleId = params?.styleId as number | undefined;
@@ -301,7 +307,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:toggle-numbering',
-    label: t('command.format.toggleNumbering.registryLabel'),
+    get label() { return t('command.format.toggleNumbering.registryLabel'); },
     shortcutLabel: 'Ctrl+Shift+Insert',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -310,7 +316,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:toggle-bullet',
-    label: t('command.format.toggleBullet.registryLabel'),
+    get label() { return t('command.format.toggleBullet.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services, params) {
       const bulletChar = params?.bulletChar as string | undefined;
@@ -319,7 +325,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:apply-bullet',
-    label: t('command.format.applyBullet.registryLabel'),
+    get label() { return t('command.format.applyBullet.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services, params) {
       const bulletChar = params?.bulletChar as string | undefined;
@@ -330,7 +336,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:para-num-shape',
     opensDialog: true,
-    label: t('command.format.paraNumShape.label'),
+    get label() { return t('command.format.paraNumShape.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -378,7 +384,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:bullet-shape',
-    label: t('command.format.bulletShape.label'),
+    get label() { return t('command.format.bulletShape.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       // 글머리표 버튼의 팝업을 프로그래밍적으로 열기
@@ -388,7 +394,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:level-increase',
-    label: t('command.format.levelIncrease.label'),
+    get label() { return t('command.format.levelIncrease.label'); },
     shortcutLabel: 'Ctrl+Num -',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -397,7 +403,7 @@ export const formatCommands: CommandDef[] = [
   },
   {
     id: 'format:level-decrease',
-    label: t('command.format.levelDecrease.label'),
+    get label() { return t('command.format.levelDecrease.label'); },
     shortcutLabel: 'Ctrl+Num +',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -408,7 +414,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:style-dialog',
     opensDialog: true,
-    label: t('command.format.styleDialog.label'),
+    get label() { return t('command.format.styleDialog.label'); },
     shortcutLabel: 'F6',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -459,7 +465,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:object-properties',
     opensDialog: true,
-    label: t('command.format.objectProperties.label'),
+    get label() { return t('command.format.objectProperties.label'); },
     icon: 'icon-obj-props',
     shortcutLabel: 'P',
     canExecute: (ctx) => ctx.inPictureObjectSelection || ctx.inTableObjectSelection,

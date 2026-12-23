@@ -5,7 +5,7 @@ import type { CommandServices } from '@/command/types';
 import { appendSvgMarkup } from './dom-utils';
 import { enableDialogDrag } from './dialog-drag';
 
-import { t as i18nText } from '../i18n/index.ts';
+import { t as i18nText, getLocale } from '../i18n/index.ts';
 /**
  * 수식 편집 대화상자
  * - 듀얼 모드: HWP 네이티브 ↔ LaTeX 입력
@@ -36,8 +36,8 @@ interface TemplateGroup { id: string; name: string; items: TemplateEntry[] }
 interface CommandEntry { name: string; display: string; hwpInsert: string; latexInsert: string; group: string }
 
 const TEMPLATE_GROUPS: TemplateGroup[] = [
-  { id: 'struct', name: i18nText('dialog.equationEditor.label'), items: [
-    { label: i18nText('dialog.equationEditor.label.x61914b'), hwp: '{} over {}', latex: '\\frac{}{}'  },
+  { id: 'struct', get name() { return i18nText('dialog.equationEditor.label'); }, items: [
+    { get label() { return i18nText('dialog.equationEditor.label.x61914b'); }, hwp: '{} over {}', latex: '\\frac{}{}'  },
     { label: 'x²', hwp: '{}^{}', latex: '{}^{}' },
     { label: 'x₂', hwp: '{}_{}', latex: '{}_{}' },
     { label: '√', hwp: 'sqrt {}', latex: '\\sqrt{}' },
@@ -53,11 +53,11 @@ const TEMPLATE_GROUPS: TemplateGroup[] = [
     { label: '⌈⌉', hwp: 'LEFT lceil {} RIGHT rceil', latex: '\\left\\lceil {} \\right\\rceil' },
     { label: '⌊⌋', hwp: 'LEFT lfloor {} RIGHT rfloor', latex: '\\left\\lfloor {} \\right\\rfloor' },
     { label: '||', hwp: 'LEFT | {} RIGHT |', latex: '\\left| {} \\right|' },
-    { label: i18nText('dialog.equationEditor.label.xc0ff59'), hwp: 'matrix { {} # {} ; {} # {} }', latex: '\\begin{matrix} {} & {} \\\\ {} & {} \\end{matrix}' },
+    { get label() { return i18nText('dialog.equationEditor.label.xc0ff59'); }, hwp: 'matrix { {} # {} ; {} # {} }', latex: '\\begin{matrix} {} & {} \\\\ {} & {} \\end{matrix}' },
     { label: 'cases', hwp: 'cases { {} ; {} }', latex: '\\begin{cases} {} \\\\ {} \\end{cases}' },
     { label: 'lim', hwp: 'lim _{} {}', latex: '\\lim_{} {}' },
   ] },
-  { id: 'greek', name: i18nText('dialog.equationEditor.label.xb8d353'), items: [
+  { id: 'greek', get name() { return i18nText('dialog.equationEditor.label.xb8d353'); }, items: [
     { label: 'α', hwp: 'alpha', latex: '\\alpha' },
     { label: 'β', hwp: 'beta', latex: '\\beta' },
     { label: 'γ', hwp: 'gamma', latex: '\\gamma' },
@@ -92,7 +92,7 @@ const TEMPLATE_GROUPS: TemplateGroup[] = [
     { label: 'Ψ', hwp: 'Psi', latex: '\\Psi' },
     { label: 'Ω', hwp: 'Omega', latex: '\\Omega' },
   ] },
-  { id: 'op', name: i18nText('dialog.equationEditor.label.xc2f653'), items: [
+  { id: 'op', get name() { return i18nText('dialog.equationEditor.label.xc2f653'); }, items: [
     { label: '±', hwp: 'pm', latex: '\\pm' },
     { label: '∓', hwp: 'mp', latex: '\\mp' },
     { label: '×', hwp: 'times', latex: '\\times' },
@@ -127,7 +127,7 @@ const TEMPLATE_GROUPS: TemplateGroup[] = [
     { label: '∴', hwp: 'therefore', latex: '\\therefore' },
     { label: '∵', hwp: 'because', latex: '\\because' },
   ] },
-  { id: 'arrow', name: i18nText('dialog.equationEditor.label.xef18fc'), items: [
+  { id: 'arrow', get name() { return i18nText('dialog.equationEditor.label.xef18fc'); }, items: [
     { label: '←', hwp: 'larrow', latex: '\\leftarrow' },
     { label: '→', hwp: 'rarrow', latex: '\\rightarrow' },
     { label: '↑', hwp: 'uparrow', latex: '\\uparrow' },
@@ -140,7 +140,7 @@ const TEMPLATE_GROUPS: TemplateGroup[] = [
     { label: '↗', hwp: 'nearrow', latex: '\\nearrow' },
     { label: '↘', hwp: 'searrow', latex: '\\searrow' },
   ] },
-  { id: 'func', name: i18nText('dialog.equationEditor.label.x8bfce4'), items: [
+  { id: 'func', get name() { return i18nText('dialog.equationEditor.label.x8bfce4'); }, items: [
     { label: 'sin', hwp: 'sin', latex: '\\sin' },
     { label: 'cos', hwp: 'cos', latex: '\\cos' },
     { label: 'tan', hwp: 'tan', latex: '\\tan' },
@@ -162,7 +162,7 @@ const TEMPLATE_GROUPS: TemplateGroup[] = [
     { label: 'gcd', hwp: 'gcd', latex: '\\gcd' },
     { label: 'mod', hwp: 'mod', latex: '\\mod' },
   ] },
-  { id: 'deco', name: i18nText('dialog.equationEditor.label.x7a851b'), items: [
+  { id: 'deco', get name() { return i18nText('dialog.equationEditor.label.x7a851b'); }, items: [
     { label: 'â', hwp: 'hat {}', latex: '\\hat{}' },
     { label: 'ā', hwp: 'bar {}', latex: '\\bar{}' },
     { label: 'ã', hwp: 'tilde {}', latex: '\\tilde{}' },
@@ -174,7 +174,7 @@ const TEMPLATE_GROUPS: TemplateGroup[] = [
     { label: 'a̲', hwp: 'UNDERLINE {}', latex: '\\underline{}' },
     { label: 'a̅', hwp: 'OVERLINE {}', latex: '\\overline{}' },
   ] },
-  { id: 'special', name: i18nText('dialog.equationEditor.label.xee1587'), items: [
+  { id: 'special', get name() { return i18nText('dialog.equationEditor.label.xee1587'); }, items: [
     { label: 'ℓ', hwp: 'ell', latex: '\\ell' },
     { label: 'ℏ', hwp: 'hbar', latex: '\\hbar' },
     { label: 'ℵ', hwp: 'aleph', latex: '\\aleph' },
@@ -209,6 +209,7 @@ function buildCommandList(): CommandEntry[] {
 const ALL_COMMANDS = buildCommandList();
 
 export class EquationEditorDialog {
+  readonly locale = getLocale();
   private wasm: WasmBridge;
   private eventBus: EventBus;
 

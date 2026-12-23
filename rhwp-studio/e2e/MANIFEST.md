@@ -16,11 +16,13 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 |------|------|------|------|------|------|------|
 | `ai-panel.test.mjs` | 상시 | active | AI 대화·문서 도구·명령 확인·스트리밍 및 오류 복구 | 합성 문서 | npm e2e:ai-panel | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `ai-providers.test.mjs` | 상시 | active | OpenAI·Gemini 연결·모델·전송 동의·도구 왕복·오류·문서 바이트 보존 | 합성 문서 | npm e2e:ai-providers | SSE 응답 가로채기, 실제 키·외부 API 미사용 |
-| `i18n-language-issue5852.test.mjs` | 상시 | active | #5852 브라우저 언어·저장된 선택·URL 우선순위 및 한·영 동일 문서 저장 바이트 | leading-space-box.hwpx | npm e2e:i18n-language | 격리 Chrome 프로필, 새로고침 전 문서 보존 |
+| `i18n-language-issue5852.test.mjs` | 상시 | active | #5852 브라우저 언어·저장된 선택·URL 우선순위 및 한·영 동일 문서 저장 바이트 | leading-space-box.hwpx | npm e2e:i18n-language | 격리 Chrome 프로필, 즉시 전환·편집 이력 및 문서 보존 (#10705) |
+| `i18n-live-locale-audit.test.mjs` | 상시 | active | #10707 동적 메뉴·AI·여백 메모·책갈피 기본 이름 양방향 전환 | 합성 문서 | npm e2e:i18n-live-locale-audit | 격리 Chrome 프로필 |
 | `ai-settings.test.mjs` | 상시 | active | AI 모델·키 설정·동의·암호화 저장·잠금·삭제 | 빈 문서 | npm e2e:ai-settings | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `standard-rapid-korean.test.mjs` | 상시 | active | #10041 일반 편집기에서 열 음절의 연속 조합 중 글자·캐럿 표시, 마지막 문단의 선택·복사 | 2025 행정업무운영 편람(최종).hwpx | 수동 | 383쪽 중 물리 2쪽, Chrome 합성 프레임과 단계별 화면 비교 |
 | `standard-next-page-issue10041.test.mjs` | 상시 | active | #10041 일반 편집기에서 쪽 경계의 입력과 Backspace 뒤 본문과 캐럿 갱신 | agri_vocational_education_report.hwp | 수동 | 물리 22·23쪽을 함께 표시하고 본문·캔버스·캐럿 대조, `--ime`으로 한글 조합 검사 |
 | `viewport-document-edit.test.mjs` | 상시 | active | #10041 뒤쪽 조판 중지 상태의 본문 조합·삭제·자동 저장·실행 취소·HWP와 HWPX 재열기·인쇄 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 화면 우선 편집기 |
+| `viewport-invalid-font-issue10689.test.mjs` | 상시 | active | #10689 손상 cmap 글꼴의 부분 조판 열기·정상 글꼴 대조와 전체 편집기 전환 | kps-ai.hwp, RHWPHostFixture-Regular.ttf | npm e2e:issue-10689 | 공개 합성 글꼴을 메모리에서 손상시켜 실제 FontFace 및 Worker 검증 |
 | `viewport-document-paint-timing.mjs` | 유틸 | active | 한 글자씩 입력할 때 Chrome 합성 프레임에서 글자·캐럿의 첫 표시 측정 | 호출한 입력 검사의 문서 | 수동 | viewport-document-edit.test.mjs의 --measure 옵션으로 실행 |
 | `viewport-document-priority.test.mjs` | 상시 | active | #10041 뒤쪽 글꼴·그림 지연 중의 편집과 편집 도중 보이기 시작한 다음 쪽 갱신 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx, 합성 본문 | 수동 | 이전 요청 취소, 줄 추가 및 Backspace 뒤 픽셀 대조 |
 | `viewport-document-replacement.test.mjs` | 상시 | active | #10041 문서 교체 중 본문 입력 잠금과 열기 실패·취소 후 조합 및 캐럿 복원 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 교체 전 두 쪽의 본문을 HWPX에 저장해 확인 |
@@ -43,7 +45,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `blogform.test.mjs` | 상시 | active | BlogForm_BookReview.hwp 누름틀 안내문 | BlogForm_BookReview.hwp | 수동 |  |
 | `body-char-format-batch-issue10604.test.mjs` | 상시 | active | #10604 본문 여러 문단 글자 서식의 batch 한 번 적용, 실행 취소·다시 실행, 문단 하나의 종전 경로, HWP·HWPX 재열기 | 새 문서 | npm e2e:issue-10604 | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-outside-click-fallback.test.mjs` | 진단 | hold | 보류 ② 본문 외곽 클릭 fallback 결함 — 가설 (b) master page 글상자 hit 확정 e2e | hwpctl_Action_Table__v1.1.hwp | 수동 | legacy-name · 보류② 이슈 종속 |
-| `long-selection-visible-pages.test.mjs` | 상시 | active | 긴 본문 선택의 음영 계산 범위, 스크롤·배율·두 쪽 보기 뒤 보이는 쪽 음영, 선택 전체의 복사·지우기·실행 취소, 해제한 선택, 표가 밀려 문단·쪽 순서가 어긋난 문서, 표 상자의 쪽 | 새 문서(900문단)·issue8842/1351000-201800239_hpv_cohort_final_report.hwp·hwpx/hancom-hwp/form-002.hwp | npm e2e:long-selection | dev server 필요 — run-with-vite.mjs 경유 |
+| `long-selection-visible-pages.test.mjs` | 상시 | active | 긴 본문 선택의 음영 계산 범위, 스크롤·배율·두 쪽 보기 뒤 보이는 쪽 음영, 선택 전체의 복사·지우기·실행 취소, 해제한 선택, 표가 밀려 문단·쪽 순서가 어긋난 문서, 표 상자의 쪽과 안쪽 표의 겹침 | 새 문서(900문단)·issue8842/1351000-201800239_hpv_cohort_final_report.hwp·hwpx/hancom-hwp/form-002.hwp | npm e2e:long-selection | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-paragraph-restructure-metrics.test.mjs` | 상시 | active | 본문 Enter·문단 합치기의 글자 폭 조회 범위, 탭 문단·표 칸의 문서 전체 조회, 실행 취소·다시 실행, HWP·HWPX 재열기 | 새 문서 | npm e2e:paragraph-restructure | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-plain-text-paste-issue8197.test.mjs` | 상시 | active | #8197 본문 400문단 배치, 형식별 재저장·복구·Undo/Redo·선택 대체 | 합성 평문 | 수동 | 실제 붙여넣기 이벤트와 WASM |
 | `bridge-lifecycle.test.mjs` | 상시 | active | Studio Bridge — 부모 페이지에서 createStudio 로 chrome·커맨드·hwpctrl 제어와 destroy 회수 | table-001.hwp | npm e2e:bridge |  |
@@ -80,9 +82,12 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `f11-same-place-fields.test.mjs` | 상시 | active | F11로 같은 자리 빈 누름틀을 나·가 차례로 고르고 고른 누름틀에 입력, 셀 누름틀 → 표 → 본문 누름틀 | 편집 API 합성 | 수동 | run-with-vite.mjs 경유, 실제 F11·문자 키 |
 | `issue-7989-7990-cell-selection-enter-format.test.mjs` | 상시 | active | #7989 F5/Shift 셀 범위 확장, #7990 Enter 후 글자모양 보존 | 새 문서·합성 표 | 수동 | 실제 키 입력과 HWP/HWPX 저장·재열기 |
 | `cell-block-delete-keys.test.mjs` | 상시 | active | 셀 블록 지우기 키 — Backspace/Delete 내용 지우기와 Cmd+Backspace/Cmd+E 구조 삭제 확인·Undo | — | npm e2e:cell-block-delete-keys | 합성 keydown, run-with-vite.mjs 경유 |
+| `cell-block-shape-shortcuts.test.mjs` | 상시 | active | F5 셀 블록에서 Ctrl+B·Alt+L·Alt+T가 블록을 둔 채 고른 칸 모두에 적용, 되돌리기 | 새 빈 문서 | 수동 | 실제 키와 대화상자 조작 |
 | `cell-block-equalize-issue9767.test.mjs` | 상시 | active | #9767 본문·중첩 표 실제 F5 H/W 조작과 Undo 복원 | 새 빈 문서 | 수동 | 실제 키·Chromium |
 | `cell-plain-text-paste-issue6638.test.mjs` | 상시 | active | #6638 셀 평문 붙여넣기 빈 문단·끝 개행·커서·undo/redo 보존 | — | npm e2e:issue-6638 | 합성 paste 이벤트, OS 클립보드 미사용 |
+| `plain-text-paste-over-selection-undo.test.mjs` | 상시 | active | 고른 글 위에 서식 없는 글을 붙인 뒤 되돌리기 한 번에 고른 글까지 복원(본문·표 칸) | 새 빈 문서 | 수동 | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `hwpjson-paste-in-cell-issue7943.test.mjs` | 상시 | active | #7943 표 칸 안에 한글 클립보드(문서 모델 주석이 든 HTML)를 붙이면 그 칸에 들어가고 캐럿이 칸에 남음·undo | — | npm e2e:issue-7943 | 합성 paste 이벤트, OS 클립보드 미사용 |
+| `toolbar-clipboard-buttons.test.mjs` | 상시 | active | 도구 상자 오려두기·복사하기·붙이기 단추와 편집 메뉴 붙이기, 클립보드 읽기 권한이 없을 때 내부 복사본 붙이기 | 새 빈 문서 | 수동 | 임시 headless 프로필의 실제 클립보드 |
 | `hwpjson-footer-issue9172.test.mjs` | 상시 | active | #9172 한컴 2020 실제 클립보드 문서 모델의 양쪽·짝수·홀수 꼬리말 붙여넣기, HWP/HWPX 두 번 저장·재열기 | 실제 CF_HTML fixture 3종 | npm e2e:issue-9172 | 실제 한컴 캡처 HTML을 Studio paste 이벤트로 입력 |
 | `command-palette.test.mjs` | 상시 | active | /커맨드 팔레트 | — | 수동 |  |
 | `content-loss-save-issue4430.test.mjs` | 상시 | active | Issue #4430/#5986 — serializer 내용 손실 보고의 명시 저장·fallback·암호 저장, 저장 실패의 보호 상태 보존 및 취소 무알림 계약 | test-image.hwpx | npm e2e:issue-4430-content-loss | fresh WASM 필수 · synthetic 보고서 주입 없음 |
@@ -177,6 +182,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `replay-issue10360.test.mjs` | 상시 | active | #10360 확대와 그림 재생 후 두 화면 경로의 픽셀 및 자원 조회 대조 | tac-img-02.hwpx, 3191107_leave_request_form.hwpx | 수동 | Canvas2D와 software CanvasKit에서 실제 브라우저 실행 |
 | `scroll-zoom-issue10360.test.mjs` | 상시 | active | #10360 1,000쪽 문서에서 가시 쪽 표시, 스크롤과 확대의 재생 횟수 확인 | 합성 1,000쪽 문서 | 수동 | 화면 경로별로 실행하고 시간은 관찰값으로 기록 |
 | `page-border-toggle.test.mjs` | 상시 | active | 쪽 테두리/배경 미리보기 버튼 토글 | — | 수동 |  |
+| `page-border-keeps-background.test.mjs` | 상시 | active | 테두리만 바꿔도 그림·그러데이션 쪽 배경 유지, 채우기 없음 선택과 되돌리기 | issue2816/imgbrush_total_page_fill.hwpx, basic/NewYear_s_Day.hwp | 수동 | 실제 대화상자 조작 |
 | `page-break.test.mjs` | 상시 | active | biz_plan.hwp 강제 쪽 나누기 / "5. 사업추진조직" 문단 앞에 쪽 나누기 삽입 후 페이지 재배치 확인 | biz_plan.hwp | 수동 |  |
 | `page-break-caret-reveal.test.mjs` | 상시 | active | Cmd+Enter 쪽 나누기 뒤 새 쪽 캐럿 DOM 재배치와 편집 영역 viewport 자동 스크롤 | — | npm e2e:page-break-caret | dev server 필요 — run-with-vite.mjs 경유 |
 | `page-key-scroll.test.mjs` | 상시 | active | PgUp/PgDn 쪽 단위 스크롤 — 건너뜀 없음·쪽 머리 착지·캐럿 추종·포커스 밖 동작 | biz_plan.hwp | npm e2e:page-key-scroll |  |

@@ -358,6 +358,9 @@ def build_index(root, *, run_url=None, pr_head=None, tested_sha=None, sweep_dirs
                      f"dirty {code(build.get('source_dirty', 'unreported'))}, "
                      f"profile {code(build.get('profile', 'unreported'))}, "
                      f"success {code(build.get('success', 'unreported'))}. {evidence(build_json)}")
+        if build.get('reuse'):
+            reused = build['reuse']
+            lines.append(f"  - Reused via {code(reused.get('origin', 'unreported'))}, consumer {code(reused.get('consumer_source_sha', 'unreported'))}, input key {code(reused.get('input_key', 'unreported'))}.")
         for name, artifact in build.get('artifacts', {}).items():
             lines.append(f"  - {code(name)} SHA-256 {code(artifact['sha256'])}")
     else:
@@ -381,6 +384,11 @@ def build_index(root, *, run_url=None, pr_head=None, tested_sha=None, sweep_dirs
             key, _, value = line.partition(' ')
             if key == 'source_sha' or key == 'sha256':
                 native_build[key] = value.split()[0]
+    native_reuse_path = f'{BUILD}/native-reuse.json'
+    native_reuse = read_json(root / native_reuse_path)
+    if native_reuse:
+        native_build['reuse'] = native_reuse
+        lines.append(f"- Native CLI reused via {code(native_reuse.get('origin', 'unreported'))}, consumer {code(native_reuse.get('consumer_source_sha', 'unreported'))}. {evidence(native_reuse_path)}")
     modes = sorted({item['rhwpMode'] for item in pdf_rows if item.get('rhwpMode')})
     lines.append(f"- Native PDF build record {native}. Execution mode {', '.join(map(code, modes)) or 'unreported'}.")
 

@@ -52,7 +52,7 @@ export class FieldInsertDialog extends ModalDialog {
     this.guideInput = document.createElement('input');
     this.guideInput.type = 'text';
     this.guideInput.className = 'field-edit-input';
-    this.guideInput.value = '입력하세요';
+    this.guideInput.value = t('dialog.fieldInsert.defaultGuide');
     this.guideInput.maxLength = MAX_FIELD_GUIDE_LEN;
     panel.appendChild(this.guideInput);
 
@@ -159,7 +159,7 @@ export class FieldInsertDialog extends ModalDialog {
     }
 
     // 싱글턴으로 재사용되므로 이전 삽입 값이 남지 않도록 초기 상태로 리셋한다.
-    this.guideInput.value = '입력하세요';
+    this.guideInput.value = t('dialog.fieldInsert.defaultGuide');
     this.memoInput.value = '';
     this.nameInput.value = '';
     this.editableCheckbox.checked = true;

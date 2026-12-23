@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 /** input-handler text methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -117,8 +118,8 @@ function overwrittenTextAt(this: any, pos: DocumentPosition, text: string): stri
   }
 }
 
-const FOOTNOTE_DELETE_TITLE = '각주 삭제';
-const FOOTNOTE_DELETE_MESSAGE = '각주를 삭제하시겠습니까?';
+
+
 
 function tryConfirmRemoveClickHereAtBoundary(
   this: any,
@@ -188,7 +189,7 @@ function tryDeleteBodyFootnoteAtCursor(
     const paragraphIndex = hit.paragraphIndex ?? pos.paragraphIndex;
     const controlIndex = hit.controlIndex;
 
-    void showConfirm(FOOTNOTE_DELETE_TITLE, FOOTNOTE_DELETE_MESSAGE)
+    void showConfirm(t('ui.footnote.deleteTitle'), t('ui.footnote.deleteConfirm'))
       .then((ok) => {
         if (!ok) {
           this.textarea?.focus();

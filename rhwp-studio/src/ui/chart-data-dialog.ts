@@ -46,15 +46,15 @@ import {
   type GridModel,
 } from '@/core/chart-grid-model';
 
-import { t } from '../i18n/index.ts';
-const EMPTY_CELL_NOTE =
+import { t, getLocale } from '../i18n/index.ts';
+const emptyCellNote = () =>
   t('ui.chart.data.dialog.x0b357c3c0');
-const ABSENT_CELL_NOTE = t('ui.chart.data.dialog.xca83600c4');
-const NO_NAME_NOTE = t('ui.chart.data.dialog.x55827dae8');
-const GRID_NOTE = t('ui.chart.data.dialog.xa80bb176f');
-const PIE_EXTRA_SERIES_NOTE =
+const absentCellNote = () => t('ui.chart.data.dialog.xca83600c4');
+const noNameNote = () => t('ui.chart.data.dialog.x55827dae8');
+const gridNote = () => t('ui.chart.data.dialog.xa80bb176f');
+const pieExtraSeriesNote = () =>
   t('ui.chart.data.dialog.x1e7686973');
-const CANDLE_NOTE =
+const candleNote = () =>
   t('ui.chart.data.dialog.x936979978');
 
 /** 주소 동일성 — 재열거 결과에서 같은 차트를 다시 찾는 기준(순번은 흔들려도 주소는 남는다). */
@@ -75,6 +75,7 @@ function sameChartAddress(a: ChartRefJson, b: ChartRefJson): boolean {
 }
 
 export class ChartDataDialog extends ModalDialog {
+  readonly locale = getLocale();
   private wasm: WasmBridge;
   private eventBus: EventBus;
   private services?: CommandServices;
@@ -124,7 +125,7 @@ export class ChartDataDialog extends ModalDialog {
 
     const note = document.createElement('div');
     note.className = 'chart-data-note';
-    note.textContent = GRID_NOTE;
+    note.textContent = gridNote();
     body.appendChild(note);
 
     return body;
@@ -162,7 +163,7 @@ export class ChartDataDialog extends ModalDialog {
         // `계열 N` 은 표시용 대체 문구일 뿐이므로 모델에 들어가지 않는다.
         th.className = 'chart-data-series-locked';
         th.textContent = t('dialog.chartData.th.text', { p1: si + 1 });
-        th.title = NO_NAME_NOTE;
+        th.title = noNameNote();
       } else {
         const input = this.textInput(s.name, t('dialog.chartData.textInput.label'));
         input.addEventListener('input', () => {
@@ -210,7 +211,7 @@ export class ChartDataDialog extends ModalDialog {
           // 코어가 제자리 치환을 거부하는 자리다(valueNotPatchable). 값만 바꾸는 편집으로는
           // 손댈 수 없고, 행을 새로 넣어야 쓸 수 있다.
           input.disabled = true;
-          input.title = cell.origin.kind === 'empty' ? EMPTY_CELL_NOTE : ABSENT_CELL_NOTE;
+          input.title = cell.origin.kind === 'empty' ? emptyCellNote() : absentCellNote();
         } else {
           if (cell.origin.kind === 'new') input.classList.add('chart-data-new');
           input.addEventListener('input', () => {
@@ -314,20 +315,20 @@ export class ChartDataDialog extends ModalDialog {
       // 중간 삽입·중간 삭제는 양끝이 그대로라 정상이므로 막지 않는다.
       const candle = data.hasUpDownBars === true;
       // 원형은 첫 계열만 그린다 — 파손이 아니라 무효과라 막지 않고 알려만 준다(#6037).
-      const pieNote = data.plot === 'pie' || data.plot === 'ofPie' ? PIE_EXTRA_SERIES_NOTE : undefined;
+      const pieNote = data.plot === 'pie' || data.plot === 'ofPie' ? pieExtraSeriesNote() : undefined;
 
       items.push(
         {
           type: 'command',
           label: t('dialog.chartData.menuItems.label.x49f4ca'),
-          disabledReason: candle && series === 0 ? CANDLE_NOTE : undefined,
+          disabledReason: candle && series === 0 ? candleNote() : undefined,
           note: pieNote,
           run: () => this.applyModel(insertColumn(model, series)),
         },
         {
           type: 'command',
           label: t('dialog.chartData.menuItems.label.x1e0262'),
-          disabledReason: candle && series === last ? CANDLE_NOTE : undefined,
+          disabledReason: candle && series === last ? candleNote() : undefined,
           note: pieNote,
           run: () => this.applyModel(insertColumn(model, series + 1)),
         },
@@ -338,7 +339,7 @@ export class ChartDataDialog extends ModalDialog {
             model.series.length <= 1
               ? t('ui.chart.data.dialog.xb1fe3eabd')
               : candle && (series === 0 || series === last)
-                ? CANDLE_NOTE
+                ? candleNote()
                 : undefined,
           run: () => this.applyModel(deleteColumn(model, series)),
         },

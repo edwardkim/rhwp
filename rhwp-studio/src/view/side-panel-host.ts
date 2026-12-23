@@ -20,6 +20,7 @@ export interface SidePanelView {
   removeContainer(id: string): void;
   show(id: string, title: string, width: number): void;
   hide(): void;
+  setTitle?(title: string): void;
   /** 닫기 단추·Esc 로 닫으려 할 때 */
   onCloseRequest(cb: () => void): void;
   /** 사용자가 경계를 끌어 폭을 바꿨을 때 */
@@ -129,6 +130,11 @@ export class SidePanelController implements SidePanelRegistry {
     return true;
   }
 
+  refreshLocale(): void {
+    const active = this.activeId ? this.panels.get(this.activeId) : undefined;
+    if (active) this.view.setTitle?.(active.spec.title);
+  }
+
   isOpen(id: string): boolean {
     return this.activeId === id;
   }
@@ -223,6 +229,10 @@ export function createDomSidePanelView(
       root.setAttribute('aria-label', panelTitle);
       root.style.width = `${width}px`;
       root.hidden = false;
+    },
+    setTitle(panelTitle) {
+      title.textContent = panelTitle;
+      root.setAttribute('aria-label', panelTitle);
     },
     hide() {
       const hadFocus = root.contains(document.activeElement);

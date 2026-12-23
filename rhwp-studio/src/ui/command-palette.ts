@@ -3,7 +3,7 @@ import type { CommandDispatcher } from '@/command/dispatcher';
 import type { CommandDef } from '@/command/types';
 import { formatShortcutLabel } from '@/engine/navigation-keymap';
 
-import { t } from '../i18n/index.ts';
+import { t, bindLocaleText } from '../i18n/index.ts';
 /**
  * `/` 커맨드 팔레트
  *
@@ -48,6 +48,7 @@ export class CommandPalette {
     this.input.type = 'text';
     this.input.className = 'cp-input';
     this.input.placeholder = t('dialog.commandPalette.input.placeholder');
+    this.input.setAttribute('data-i18n-placeholder', "dialog.commandPalette.input.placeholder");
     this.input.autocomplete = 'off';
     this.input.spellcheck = false;
 
@@ -169,7 +170,7 @@ export class CommandPalette {
     if (filtered.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'cp-empty';
-      empty.textContent = t('dialog.commandPalette.empty.text');
+      bindLocaleText(empty, () => t('dialog.commandPalette.empty.text'));
       this.list.appendChild(empty);
       return;
     }

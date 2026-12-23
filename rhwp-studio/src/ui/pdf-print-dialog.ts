@@ -1,4 +1,4 @@
-import { PDF_PRINT_GUIDANCE, printProgressText } from '@/command/print-pages';
+import { pdfPrintGuidance, printProgressText } from '@/command/print-pages';
 import { createPrintMemoOptions, type PrintMemoOptions } from '@/command/print-memo';
 import { ModalDialog } from './dialog';
 
@@ -54,7 +54,7 @@ export class PdfPrintDialog extends ModalDialog {
 
     const guidanceText = document.createElement('span');
     guidanceText.textContent =
-      t('dialog.pdfPrint.guidanceText.text', { p1: PDF_PRINT_GUIDANCE });
+      t('dialog.pdfPrint.guidanceText.text', { p1: pdfPrintGuidance() });
 
     guidance.append(guidanceTitle, guidanceText);
 

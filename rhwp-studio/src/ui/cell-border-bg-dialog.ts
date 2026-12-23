@@ -23,7 +23,7 @@ function mmToHwp16(mm: number): number {
 const DOC_PAPER_COLOR = 'var(--doc-paper)';
 const PREVIEW_GUIDE_STROKE = 'var(--ui-border-light)';
 const LINE_SAMPLE_STROKE = 'currentColor';
-const DIAGONAL_LINE_TYPE_OPTIONS: string[][] = [
+const diagonalLineTypeOptions = (): string[][] => [
   ['0', t('option.diagonalLineTypeOptions.0')],
   ['1', t('option.diagonalLineTypeOptions.1')],
   ['2', t('option.diagonalLineTypeOptions.2')],
@@ -571,7 +571,7 @@ export class CellBorderBgDialog extends ModalDialog {
     const lineSection = this.createSection(i18nText('dialog.cellBorderBg.createSection.label.x6ac29f'));
     const typeRow = this.row();
     typeRow.appendChild(this.label(i18nText('dialog.cellBorderBg.label.label.x2ec5ae')));
-    this.diagLineTypeSelect = this.selectOptions(DIAGONAL_LINE_TYPE_OPTIONS);
+    this.diagLineTypeSelect = this.selectOptions(diagonalLineTypeOptions());
     this.diagLineTypeSelect.addEventListener('change', () => this.updateDiagonalPreview());
     typeRow.appendChild(this.diagLineTypeSelect);
     lineSection.appendChild(typeRow);

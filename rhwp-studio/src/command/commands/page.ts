@@ -221,7 +221,7 @@ export const pageCommands: CommandDef[] = [
   {
     id: 'page:setup',
     opensDialog: true,
-    label: t('command.page.setup.label'),
+    get label() { return t('command.page.setup.label'); },
     icon: 'icon-page-setup',
     shortcutLabel: 'F7',
     canExecute: (ctx) => ctx.hasDocument,
@@ -236,7 +236,7 @@ export const pageCommands: CommandDef[] = [
   {
     id: 'page:page-border',
     opensDialog: true,
-    label: t('command.page.pageBorder.label'),
+    get label() { return t('command.page.pageBorder.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -249,7 +249,7 @@ export const pageCommands: CommandDef[] = [
   // ─── 머리말 ──────────────────────────────────
   {
     id: 'page:header-create',
-    label: t('command.page.headerCreate.registryLabel'),
+    get label() { return t('command.page.headerCreate.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       enterHeaderFooterEditing(services, true);
@@ -258,7 +258,7 @@ export const pageCommands: CommandDef[] = [
   // ─── 꼬리말 ──────────────────────────────────
   {
     id: 'page:footer-create',
-    label: t('command.page.footerCreate.registryLabel'),
+    get label() { return t('command.page.footerCreate.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       enterHeaderFooterEditing(services, false);
@@ -267,7 +267,7 @@ export const pageCommands: CommandDef[] = [
   // ─── 머리말/꼬리말 닫기 ────────────────────────
   {
     id: 'page:headerfooter-close',
-    label: t('command.page.headerfooterClose.registryLabel'),
+    get label() { return t('command.page.headerfooterClose.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -295,7 +295,7 @@ export const pageCommands: CommandDef[] = [
   // ─── 머리말/꼬리말 지우기 ──────────────────────
   {
     id: 'page:headerfooter-delete',
-    label: t('command.page.headerfooterDelete.registryLabel'),
+    get label() { return t('command.page.headerfooterDelete.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -326,7 +326,7 @@ export const pageCommands: CommandDef[] = [
   // ─── 머리말/꼬리말 이전/다음 이동 ─────────────────
   {
     id: 'page:headerfooter-prev',
-    label: t('command.page.headerfooterPrev.registryLabel'),
+    get label() { return t('command.page.headerfooterPrev.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       navigateHeaderFooter(services, -1);
@@ -334,7 +334,7 @@ export const pageCommands: CommandDef[] = [
   },
   {
     id: 'page:headerfooter-next',
-    label: t('command.page.headerfooterNext.registryLabel'),
+    get label() { return t('command.page.headerfooterNext.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       navigateHeaderFooter(services, 1);
@@ -343,7 +343,7 @@ export const pageCommands: CommandDef[] = [
   {
     id: 'page:new-page-num',
     opensDialog: true,
-    label: t('command.page.newPageNum.label'),
+    get label() { return t('command.page.newPageNum.label'); },
     // [#9747] 한/글은 표 셀 안에서도 새 번호를 넣는다(그 셀 문단의 캐럿 자리).
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -370,7 +370,7 @@ export const pageCommands: CommandDef[] = [
   // ─── 머리말/꼬리말 현재 쪽 감추기 ──────────────
   {
     id: 'page:hide-headerfooter',
-    label: t('command.page.hideHeaderfooter.registryLabel'),
+    get label() { return t('command.page.hideHeaderfooter.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -396,7 +396,7 @@ export const pageCommands: CommandDef[] = [
   },
   {
     id: 'page:hide-current',
-    label: t('command.page.hideCurrent.label'),
+    get label() { return t('command.page.hideCurrent.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -422,26 +422,26 @@ export const pageCommands: CommandDef[] = [
   // ─── 머리말/꼬리말 필드 삽입 ────────────────────
   {
     id: 'page:insert-field-pagenum',
-    label: t('command.page.insertFieldPagenum.registryLabel'),
+    get label() { return t('command.page.insertFieldPagenum.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) { insertHfField(services, 1); },
   },
   {
     id: 'page:insert-field-totalpage',
-    label: t('command.page.insertFieldTotalpage.registryLabel'),
+    get label() { return t('command.page.insertFieldTotalpage.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) { insertHfField(services, 2); },
   },
   {
     id: 'page:insert-field-filename',
-    label: t('command.page.insertFieldFilename.registryLabel'),
+    get label() { return t('command.page.insertFieldFilename.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) { insertHfField(services, 3); },
   },
   // ─── 머리말/꼬리말 마당 (템플릿) ─────────────────────
   {
     id: 'page:apply-hf-template',
-    label: t('command.page.applyHfTemplate.registryLabel'),
+    get label() { return t('command.page.applyHfTemplate.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services, params) {
       const isHeader = params?.isHeader === 'true';
@@ -452,7 +452,7 @@ export const pageCommands: CommandDef[] = [
   },
   {
     id: 'page:break',
-    label: t('command.page.break.label'),
+    get label() { return t('command.page.break.label'); },
     shortcutLabel: 'Ctrl+Enter',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -483,7 +483,7 @@ export const pageCommands: CommandDef[] = [
   },
   {
     id: 'page:hide',
-    label: t('command.page.hide.registryLabel'),
+    get label() { return t('command.page.hide.registryLabel'); },
     shortcutLabel: 'Ctrl+M,S',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -515,7 +515,7 @@ export const pageCommands: CommandDef[] = [
   },
   {
     id: 'page:column-break',
-    label: t('command.page.columnBreak.label'),
+    get label() { return t('command.page.columnBreak.label'); },
     shortcutLabel: 'Ctrl+Shift+Enter',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -570,12 +570,12 @@ export const pageCommands: CommandDef[] = [
   },
   // 다단 프리셋 — ColumnDef 컨트롤 수정 (SectionDef와 독립)
   ...[
-    { id: 'page:col-1', label: t('command.page.col1.registryLabel'), cols: 1 },
-    { id: 'page:col-2', label: t('command.page.col2.registryLabel'), cols: 2 },
-    { id: 'page:col-3', label: t('command.page.col3.registryLabel'), cols: 3 },
+    { id: 'page:col-1', get label() { return t('command.page.col1.registryLabel'); }, cols: 1 },
+    { id: 'page:col-2', get label() { return t('command.page.col2.registryLabel'); }, cols: 2 },
+    { id: 'page:col-3', get label() { return t('command.page.col3.registryLabel'); }, cols: 3 },
   ].map((def): CommandDef => ({
     id: def.id,
-    label: def.label,
+    get label() { return def.label; },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -599,7 +599,7 @@ export const pageCommands: CommandDef[] = [
   })),
   {
     id: 'page:col-left',
-    label: t('command.page.colLeft.registryLabel'),
+    get label() { return t('command.page.colLeft.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -620,7 +620,7 @@ export const pageCommands: CommandDef[] = [
   },
   {
     id: 'page:col-right',
-    label: t('command.page.colRight.registryLabel'),
+    get label() { return t('command.page.colRight.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -642,7 +642,7 @@ export const pageCommands: CommandDef[] = [
   {
     id: 'page:col-settings',
     opensDialog: true,
-    label: t('command.page.colSettings.label'),
+    get label() { return t('command.page.colSettings.label'); },
     shortcutLabel: 'Ctrl+Alt+Enter',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -657,7 +657,7 @@ export const pageCommands: CommandDef[] = [
   {
     id: 'page:section-settings',
     opensDialog: true,
-    label: t('command.page.sectionSettings.label'),
+    get label() { return t('command.page.sectionSettings.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();

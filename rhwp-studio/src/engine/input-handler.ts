@@ -15,6 +15,7 @@ import { CaretRenderer } from './caret-renderer';
 import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-start-affinity';
 import { FieldMarkerRenderer } from './field-marker-renderer';
 import { SelectionRenderer } from './selection-renderer';
+import { dropCoveredRects } from './covered-rects';
 import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
@@ -665,6 +666,7 @@ export class InputHandler {
       div.setAttribute('spellcheck', 'false');
       div.setAttribute('inputmode', 'text');
       div.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
+      div.setAttribute('data-i18n-aria-label', 'ui.input.handler.x61548ad8a');
       inputHost.appendChild(div);
       // textarea 인터페이스 호환을 위한 프록시
       Object.defineProperty(div, 'value', {
@@ -681,6 +683,7 @@ export class InputHandler {
       this.textarea.setAttribute('autocapitalize', 'off');
       this.textarea.setAttribute('spellcheck', 'false');
       this.textarea.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
+      this.textarea.setAttribute('data-i18n-aria-label', 'ui.input.handler.x61548ad8a');
       inputHost.appendChild(this.textarea);
     }
 
@@ -1024,10 +1027,10 @@ export class InputHandler {
   ): { ok: boolean; error?: string } {
     const pagePoint = this.pagePointFromClientPoint(clientX, clientY);
     if (!pagePoint) {
-      return { ok: false, error: '그림을 넣을 문단을 찾지 못했습니다.' };
+      return { ok: false, error: t('ui.image.noParagraph') };
     }
     if (naturalWidth <= 0 || naturalHeight <= 0) {
-      return { ok: false, error: '이미지 크기를 확인할 수 없습니다.' };
+      return { ok: false, error: t('ui.image.noSize') };
     }
 
     let hit: DocumentPosition | null = null;
@@ -1037,7 +1040,7 @@ export class InputHandler {
       hit = null;
     }
     if (!hit) {
-      return { ok: false, error: '그림을 넣을 문단을 찾지 못했습니다.' };
+      return { ok: false, error: t('ui.image.noParagraph') };
     }
 
     const sec = hit.sectionIndex;
@@ -4692,7 +4695,9 @@ export class InputHandler {
           rects.push({ pageIndex, x: u.x0, y: u.y0, width: u.x1 - u.x0, height: u.y1 - u.y0 });
         }
       }
-      return rects;
+      // 조회는 문단·컨트롤 번호로만 표를 찾는다. 앞 표가 끝난 다음 쪽에 번호가 같은 안쪽 표가 있으면
+      // 앞 표의 이어지는 조각으로 돌려주므로, 바깥 표 위에 겹쳐 칠하지 않게 뺀다.
+      return dropCoveredRects(rects);
     } catch {
       return [];
     }
@@ -5629,7 +5634,7 @@ export class InputHandler {
       return false;
     }
 
-    void showConfirm('지우기', '[누름틀]을 지울까요?')
+    void showConfirm(t('ui.field.deleteTitle'), t('ui.field.deleteConfirm'))
       .then((ok) => {
         if (ok) this.removeCurrentField(pos);
         this.focusTextarea();
@@ -6193,7 +6198,47 @@ export class InputHandler {
   performPaste(): boolean {
     if (this.editMode === 'form') return false;
     this.focusTextarea();
-    return document.execCommand('paste');
+    if (document.execCommand('paste')) return true;
+    // 웹 페이지에서는 브라우저가 execCommand('paste')를 막아 늘 false다.
+    // 클립보드 읽기 API로 받은 내용을 Ctrl+V와 같은 paste 처리로 넘긴다.
+    void this.pasteFromClipboardApi();
+    return true;
+  }
+
+  /**
+   * 클립보드 읽기 API로 글·HTML·그림을 받아 textarea에 paste 이벤트로 넘긴다.
+   * 읽기 권한이 없으면 편집기 안에서 복사한 내용을 붙이고, 그것도 없으면 Ctrl+V를 안내한다.
+   */
+  private async pasteFromClipboardApi(): Promise<void> {
+    const generation = this.wasm.documentGeneration;
+    const data = new DataTransfer();
+    let readable = false;
+    try {
+      const items = await navigator.clipboard.read();
+      readable = true;
+      for (const item of items) {
+        for (const type of item.types) {
+          if (type === 'text/plain' || type === 'text/html') {
+            data.setData(type, await (await item.getType(type)).text());
+          } else if (type.startsWith('image/')) {
+            data.items.add(new File([await item.getType(type)], 'clipboard', { type }));
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('[InputHandler] 클립보드 읽기 실패:', error);
+    }
+    // 클립보드 권한 응답을 기다리는 사이 문서가 바뀔 수 있다.
+    if (!this.active || this.isFormMode() || this.wasm.documentGeneration !== generation) return;
+    this.focusTextarea();
+    if (data.items.length > 0) {
+      this.textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    } else if (!readable && this.wasm.hasInternalClipboard()) {
+      // 읽기는 됐는데 붙일 내용이 없으면(파일 복사 등) 예전에 복사한 내용을 대신 붙이지 않는다.
+      this.textarea.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
+    } else {
+      showToast({ message: t('editor.pasteWithShortcut') });
+    }
   }
 
   /** 잘라내기 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
@@ -6827,6 +6872,11 @@ export class InputHandler {
     } catch (err) {
       console.warn('[InputHandler] applyParaPropsToRange 실패:', err);
     }
+  }
+
+  /** 셀 블록이나 선택 범위에 글자 서식을 적용한다 (커맨드 시스템용) */
+  applyCharPropsAtCursor(props: Partial<CharProperties>): void {
+    this.applyCharFormat(props);
   }
 
   /** 커서 위치 문단에 문단 서식을 적용한다 (커맨드 시스템용) */

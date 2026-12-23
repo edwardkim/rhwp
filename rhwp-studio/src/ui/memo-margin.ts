@@ -2,7 +2,7 @@ import type { EventBus } from '@/core/event-bus';
 import type { MemoActionRequest, MemoComposeRequest, MemoInfo } from '@/core/memo-editor';
 import { formatMemoDate } from '@/core/memo-editor';
 import { userSettings } from '@/core/user-settings';
-import { t } from '../i18n/index.ts';
+import { t, localizeText } from '../i18n/index.ts';
 import { LocalContextMenu } from './local-context-menu';
 import { MemoSwitchDialog } from './memo-switch-dialog';
 
@@ -68,16 +68,19 @@ export class MemoMargin {
     header.className = 'spl-header memo-margin-header';
     const title = document.createElement('h2');
     title.className = 'spl-title';
-    title.textContent = t('dialog.memo.margin');
+    localizeText(title, 'dialog.memo.margin');
     const close = action('×', () => this.setVisible(false), 'spl-close memo-margin-close');
     close.title = t('dialog.memo.hideMargin');
+    close.dataset.i18nTitle = 'dialog.memo.hideMargin';
+    close.dataset.i18nAriaLabel = 'dialog.memo.hideMargin';
     close.setAttribute('aria-label', close.title);
     header.append(title, close);
     this.panel.className = 'memo-margin';
     this.panel.setAttribute('aria-label', title.textContent);
+    this.panel.dataset.i18nAriaLabel = 'dialog.memo.margin';
     this.panel.hidden = true;
     this.cards.className = 'memo-margin-cards';
-    this.empty.textContent = t('dialog.memo.marginEmpty');
+    localizeText(this.empty, 'dialog.memo.marginEmpty');
     this.cards.append(this.empty);
     this.panel.append(header, this.cards);
     this.guides.classList.add('memo-margin-guides');
@@ -235,16 +238,19 @@ export class MemoMargin {
     const form = document.createElement('form');
     form.className = 'memo-inline-editor';
     const title = document.createElement('strong');
-    title.textContent = t(request.kind === 'insert' ? 'dialog.memo.insertHere'
+    localizeText(title, request.kind === 'insert' ? 'dialog.memo.insertHere'
       : request.kind === 'reply' ? 'dialog.memo.addReply' : 'dialog.memo.editHere');
     const author = document.createElement('input');
     author.placeholder = t('dialog.memo.author');
+    author.dataset.i18nPlaceholder = 'dialog.memo.author';
     author.setAttribute('aria-label', author.placeholder);
+    author.dataset.i18nAriaLabel = 'dialog.memo.author';
     author.value = request.author;
     author.maxLength = 64;
     author.disabled = author.hidden = request.kind === 'update';
     const textarea = document.createElement('textarea');
     textarea.setAttribute('aria-label', t('dialog.memo.text'));
+    textarea.dataset.i18nAriaLabel = 'dialog.memo.text';
     textarea.value = request.text;
     textarea.maxLength = 100000;
     textarea.rows = 4;
@@ -262,9 +268,11 @@ export class MemoMargin {
     const focus = () => textarea.focus({ preventScroll: true });
     const save = document.createElement('button');
     save.type = 'submit';
-    save.textContent = t('dialog.memo.apply');
+    localizeText(save, 'dialog.memo.apply');
     const buttons = document.createElement('div');
-    buttons.append(save, action(t('dialog.dialog.cancelBtn.text'), () => this.closeComposer(true)));
+    const cancel = action(t('dialog.dialog.cancelBtn.text'), () => this.closeComposer(true));
+    cancel.dataset.i18n = 'dialog.dialog.cancelBtn.text';
+    buttons.append(save, cancel);
     form.append(title, author, textarea, buttons, error);
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -323,6 +331,8 @@ export class MemoMargin {
       const tools = document.createElement('div');
       tools.className = 'memo-card-actions';
       const edit = action(t('dialog.memo.editCard'), () => this.open(memo.id, 'update'));
+      edit.dataset.i18n = 'dialog.memo.editCard';
+      edit.dataset.i18nAriaLabel = 'dialog.memo.editHere';
       edit.setAttribute('aria-label', t('dialog.memo.editHere'));
       tools.append(edit, action(t('dialog.memo.reply').replace(/^↳\s*/, ''), () => this.open(memo.id, 'reply')));
       card.append(tools);
@@ -330,7 +340,7 @@ export class MemoMargin {
     if (replies.length) {
       const thread = document.createElement('details');
       const count = document.createElement('summary');
-      count.textContent = t('dialog.memo.replyCount', { p1: replies.length });
+      localizeText(count, 'dialog.memo.replyCount', { p1: replies.length });
       thread.append(count);
       for (const reply of replies) {
         const row = document.createElement('div');
@@ -349,7 +359,8 @@ export class MemoMargin {
   private renderMemoHeader(memo: MemoInfo): HTMLElement {
     const header = document.createElement('header');
     const author = document.createElement('strong');
-    author.textContent = memo.author || t('dialog.memo.noAuthor');
+    if (memo.author) author.textContent = memo.author;
+    else localizeText(author, 'dialog.memo.noAuthor');
     header.append(author);
     if (memo.date) {
       const date = document.createElement('time');
