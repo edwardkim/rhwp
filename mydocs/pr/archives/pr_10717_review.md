@@ -1,0 +1,25 @@
+# PR #10717 리뷰 — 표 안 표의 저장 줄 되감김과 쪽 소속
+
+## 최종 판정
+
+**승인 대상.** 원 PR의 추가 커밋까지 전부 적용하고 주장 경계의 두 쪽을 확인했다. 실제 독립 한컴 PDF의 사용 프로그램에 맞게 검증 글꼴 공급을 정합했다. 제품 코드 보정은 필요하지 않다. 통합 전체 검사와 CI 성공을 확인한 후 수용한다.
+
+## 접수 및 검토
+
+- [원 PR #10717](https://github.com/edwardkim/rhwp/pull/10717), planet6897, 최종 원 head `23a31c169d9e6befac6ef41783641030f8534cfa`. 리뷰어 `jangster77` 지정. 원 커밋 `8724407e6f`, `260a90b163`, `32f2d685a0`, `23a31c169d` 네 건을 모두 적용했다.
+- [#10663](https://github.com/edwardkim/rhwp/issues/10663)의 화재 안전 관련 규제영향분석서 17쪽. 4쪽 끝에서 되감긴 저장 줄부터 다음 표 조각의 높이가 뒤 문단의 저장 원점 4360 HU와 일치하는 근거로 5쪽 첫 줄 소속을 결정한다. 불일치 반례의 쪽 나눔을 강제하지 않는다. 관련 집중 회귀 2건 통과했다.
+
+## 독립 한컴 대조 및 원 PR 비교
+
+원 HWP와 한컴 2020 조판 세대 Print PDF를 사용했다. Creator Hwp 2018 11.0.0.1623, Producer Hancom PDF 1.3.0.404, 17쪽, 96 DPI, raw 실루엣 2px 이웃이다. 검증 환경에서 인쇄본의 HCR Dotum, Palatino Linotype 및 실제 한양 계열 프로그램을 대응하여 공급했다.
+
+| 경로 | 원 PR 4쪽 | 원 PR 5쪽 | 최종 4쪽 | 최종 5쪽 | 최종 최저 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native | 100.00% | 100.00% | 100.00% | 100.00% | 99.08% |
+| fresh WASM | 100.00% | 100.00% | 100.00% | 100.00% | 99.09% |
+
+17쪽의 두 경로 모두 98% 이상이다. 원 PR보다 낮게 표시된 Native 9쪽과 WASM 6·7·9·10·17쪽은 같은 인쇄본·폰트 공급·호스트에서 체리픽 전 렌더러로 재출력했다. 각각 PNG SHA-256과 render tree SHA-256이 최종 후보와 동일했다. 차이는 원 PR 환경의 점수와 현재 Mac의 점수 사이에 존재하며 통합 변경에 의한 출력 회귀는 검출되지 않았다. [원 PR과 실제 전후 비교](../assets/issues-oldest-batch26-20261224/10717/original-page-comparison.json) · [Native 전쪽](../assets/issues-oldest-batch26-20261224/10717/native/silhouette.tsv) · [WASM 전쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/silhouette.tsv).
+
+![최종 Native 5쪽](../assets/issues-oldest-batch26-20261224/10717/native/review/review_005.png)
+
+![최종 fresh WASM 5쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/review/review_005.png)

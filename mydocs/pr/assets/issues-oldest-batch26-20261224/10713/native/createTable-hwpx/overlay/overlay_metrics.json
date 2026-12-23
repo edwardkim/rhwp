@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 99.08623,
+    "worst_pixel_match_percent": 98.91196,
+    "average_ink_match_percent": 37.54301,
+    "worst_ink_match_percent": 35.9144,
+    "average_visual_accuracy_proxy_percent": 37.54301,
+    "worst_visual_accuracy_proxy_percent": 35.9144,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      2,
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/final-small/native-v3/createTable-hwpx/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/final-small/native-v3/createTable-hwpx/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/final-small/native-v3/createTable-hwpx/overlay/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 9693,
+      "diff_ratio": 0.0108804,
+      "pixel_match_percent": 98.91196,
+      "ink_union_pixels": 15935,
+      "ink_diff_pixels": 9693,
+      "ink_diff_ratio": 0.60828365,
+      "ink_match_percent": 39.17163,
+      "visual_accuracy_proxy_percent": 39.17163,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 15935,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 1.129,
+      "max_channel_delta": 219,
+      "diff_bbox": [
+        116,
+        135,
+        676,
+        1001
+      ]
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/final-small/native-v3/createTable-hwpx/rhwp_png/rhwp_002.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/final-small/native-v3/createTable-hwpx/pdf_png/pdf-002.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/pr-review/oldest-batch21-20261224/cases/final-small/native-v3/createTable-hwpx/overlay/overlay_002.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 6588,
+      "diff_ratio": 0.00739503,
+      "pixel_match_percent": 99.2605,
+      "ink_union_pixels": 10280,
+      "ink_diff_pixels": 6588,
+      "ink_diff_ratio": 0.64085603,
+      "ink_match_percent": 35.9144,
+      "visual_accuracy_proxy_percent": 35.9144,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 10280,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 0.712,
+      "max_channel_delta": 219,
+      "diff_bbox": [
+        116,
+        135,
+        676,
+        596
+      ]
+    }
+  ]
+}
