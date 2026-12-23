@@ -1616,13 +1616,15 @@ impl HeightCursor {
             // 수용한 단 원점 축에서 현재 흐름이 이 문단의 저장 첫 줄 위치와 이미
             // 일치하면, 앞 문단의 줄간격·아래 간격은 그 위치까지 모두 소비됐다.
             // 표 뒤에서 기준점만 비워진 경우 같은 축을 이어 쓰고, 소비한 간격을
-            // 기준에서 다시 빼지 않는다. 앞 문단의 개체 종류가 아니라 두 좌표의
-            // 일치가 근거이므로 비표시 컨트롤이 함께 있어도 같다. 앞 문단의 아래 간격은
+            // 기준에서 다시 빼지 않는다. 비표시 컨트롤이 함께 있어도 같다. 글자 문단은
+            // 실제 줄 하단이 간격 소비를 증언하므로 이 규칙을 쓰지 않는다(아래
+            // rendered_spent_trailing 경로). 앞 문단의 아래 간격은
             // 저장 줄 끝과 다음 저장 시작 사이에 들어간다(36300012 3쪽 표 문단: 500HU).
             let accepted_axis_base = (self.suppress_hwpx_stale_forward
                 && !self.session_edited
                 && !synthetic_prev_seg
                 && !self.prev_item_was_partial_table
+                && para_has_treat_as_char_table(prev_para)
                 && self.trimmed_prev_spacing_before_px.abs() < 0.1
                 && !prev_para.stored_text_partition_is_dirty()
                 && !prev_para.cell_format_vpos_dirty

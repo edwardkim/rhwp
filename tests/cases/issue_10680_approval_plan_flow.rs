@@ -1,6 +1,6 @@
 //! 관계형·고정형. 결재문서의 나란한 자리차지 표, 낮은 글자처럼 취급 표의 줄, 표 뒤 저장 좌표와
 //! HY신명조 글머리 ⦁의 전진 (#10680).
-//! 주석 갱신: 2026-12-23 15:45 KST (새 파일)
+//! 주석 갱신: 2026-12-23 17:09 KST (새 파일)
 //! 측정: 2026-12-23, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. WASM에는 Native와 같은 함초롬 글꼴 프로그램을 공급했다.
 //! 전체 6쪽 일치. Native 쪽별 100.00·98.04·99.75·99.70·99.68·99.95(최저 98.04), fresh WASM
@@ -106,6 +106,10 @@ fn separated_floats_stay_side_by_side_in_either_vertical_order() {
         f64::from(19232 - 3772 - 138) * HU,
         "표 뒤 문단",
     );
+    // 쪽 나눔도 두 표를 한 띠로 센다. 쌓은 높이로 세면 문단 16이 2쪽으로 넘어간다.
+    let second = page(&core, 1);
+    assert_eq!(first.lines.last().map(|l| l.0), Some(16), "1쪽 마지막 문단");
+    assert_eq!(second.lines.first().map(|l| l.0), Some(17), "2쪽 첫 문단");
 }
 
 #[test]
