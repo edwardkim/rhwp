@@ -16,6 +16,7 @@ pub(crate) const HUMAN_HFT_METRIC_FACE: &str = "HumanMyeongJo-HFT";
 pub(crate) const HANYANG_HFT_METRIC_FACE: &str = "한양신명조 (HFT)";
 // 실제 표시 family나 파일 이름이 아닌, HWP 꾸밈의 측정 계약 식별자다.
 const MALGUN_BOLD_DECORATION_METRIC_FACE: &str = "MalgunGothic-HancomBoldDecoration";
+pub(crate) const HUMAN_BOLD_DECORATION_METRIC_FACE: &str = "HumanMyeongJo-HancomBoldDecoration";
 
 /// 같은 원본 HFT 프로그램의 2020·2024 Print에서 확인된 굵기 전진이다.
 /// 실제 공급 프로그램의 소유 확인은 글리프 측정 단계에서 별도로 수행한다.
@@ -32,6 +33,11 @@ pub(crate) fn select_native_programs(document: &Document, styles: &mut ResolvedS
     ) {
         return;
     }
+    let modern_hwpx = document.layout_profile().hwpx_stored_layout()
+        && document
+            .provenance
+            .hancom_save_major
+            .is_some_and(|major| major >= 11);
     for (shape, style) in document
         .doc_info
         .char_shapes
@@ -78,6 +84,19 @@ pub(crate) fn select_native_programs(document: &Document, styles: &mut ResolvedS
                     Some(NativeFontProgram::HanyangSinMyeongJo) => Some(HANYANG_HFT_METRIC_FACE),
                     None if source_format == SourceFormat::Hwp3 && face.name == "휴먼명조" => {
                         Some(HUMAN_HFT_METRIC_FACE)
+                    }
+                    // 현대 HWPX의 한컴 2020 인쇄는 HFT 선언이어도 휴먼명조
+                    // TrueType으로 한글을 출력한다. 굵은 윤곽과 별개로 정체의
+                    // 전진을 쓴다. 원본 HFT와 문서가 지정한 대체는 구분한다.
+                    None if modern_hwpx
+                        && lang == 0
+                        && shape.bold
+                        && !shape.italic
+                        && face.alt_type == 2
+                        && face.subst_font.is_none()
+                        && face.name == "휴먼명조" =>
+                    {
+                        Some(HUMAN_BOLD_DECORATION_METRIC_FACE)
                     }
                     None => None,
                 };
@@ -130,7 +149,7 @@ pub(crate) fn uses_human_myeongjo_replacement_metrics(style: &TextStyle) -> bool
 
 pub(crate) fn measurement_face(declared: &str) -> &str {
     match declared {
-        HUMAN_HFT_METRIC_FACE => "HumanMyeongJo",
+        HUMAN_HFT_METRIC_FACE | HUMAN_BOLD_DECORATION_METRIC_FACE => "HumanMyeongJo",
         MALGUN_BOLD_DECORATION_METRIC_FACE => "Malgun Gothic",
         _ => declared,
     }
