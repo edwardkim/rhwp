@@ -15,6 +15,7 @@ import { CaretRenderer } from './caret-renderer';
 import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-start-affinity';
 import { FieldMarkerRenderer } from './field-marker-renderer';
 import { SelectionRenderer } from './selection-renderer';
+import { dropCoveredRects } from './covered-rects';
 import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
@@ -4692,7 +4693,9 @@ export class InputHandler {
           rects.push({ pageIndex, x: u.x0, y: u.y0, width: u.x1 - u.x0, height: u.y1 - u.y0 });
         }
       }
-      return rects;
+      // 조회는 문단·컨트롤 번호로만 표를 찾는다. 앞 표가 끝난 다음 쪽에 번호가 같은 안쪽 표가 있으면
+      // 앞 표의 이어지는 조각으로 돌려주므로, 바깥 표 위에 겹쳐 칠하지 않게 뺀다.
+      return dropCoveredRects(rects);
     } catch {
       return [];
     }
