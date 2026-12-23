@@ -1680,6 +1680,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_hft_print_frame,
         font_families_print_text_device_frame,
         font_families_source_dc_frame: [false; LANG_COUNT],
+        hanyang_fallback_ink: [false; LANG_COUNT],
         font_families_preserve_glyph_ink: vec![false; LANG_COUNT],
         font_families_natural_program_metrics: vec![false; LANG_COUNT],
         selected_natural_hangul_truetype: false,
