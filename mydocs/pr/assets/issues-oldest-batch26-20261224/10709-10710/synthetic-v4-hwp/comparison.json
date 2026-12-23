@@ -1,0 +1,36 @@
+[
+  {
+    "backend": "native",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 100.0,
+        "prior_png_sha256": "9fd9fc4a71ce75f1692723ee63014b368df9e010082b594b291f7e74f6c51433",
+        "final_png_sha256": "9fd9fc4a71ce75f1692723ee63014b368df9e010082b594b291f7e74f6c51433"
+      },
+      {
+        "page": 2,
+        "raw": 100.0,
+        "prior_png_sha256": "46fa2fbd3dc05fd4b912991cfb72687661436af8dd6247e481744823a74de620",
+        "final_png_sha256": "46fa2fbd3dc05fd4b912991cfb72687661436af8dd6247e481744823a74de620"
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 100.0,
+        "prior_png_sha256": "5356ae95a6679d5a338f3519f84e595e27f9c26034d58e98e75274178a0a4656",
+        "final_png_sha256": "5356ae95a6679d5a338f3519f84e595e27f9c26034d58e98e75274178a0a4656"
+      },
+      {
+        "page": 2,
+        "raw": 100.0,
+        "prior_png_sha256": "6665c7a33f8a25f294203f3c8f57100c7ccd07bb36a118775dcf5b088ce64604",
+        "final_png_sha256": "6665c7a33f8a25f294203f3c8f57100c7ccd07bb36a118775dcf5b088ce64604"
+      }
+    ]
+  }
+]
