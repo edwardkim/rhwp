@@ -808,8 +808,20 @@ impl DocumentCore {
             return None;
         }
         let fills = &self.document.doc_info.border_fills;
-        let first = fills.get(usize::from(first_id).checked_sub(1)?)?;
-        let last = fills.get(usize::from(last_id).checked_sub(1)?)?;
+        // ID 0 is the public no-border/no-fill value and has no DocInfo record.
+        let empty = crate::model::style::BorderFill {
+            borders: [crate::model::style::BorderLine {
+                line_type: crate::model::style::BorderLineType::None,
+                ..Default::default()
+            }; 4],
+            ..Default::default()
+        };
+        let lookup = |id: u16| match id {
+            0 => Some(&empty),
+            _ => fills.get(usize::from(id) - 1),
+        };
+        let first = lookup(first_id)?;
+        let last = lookup(last_id)?;
         let mut merged = first.clone();
         merged.borders[1] = last.borders[1];
         merged.borders[3] = last.borders[3];

@@ -179,3 +179,36 @@ fn merging_cells_with_equal_borders_adds_no_border_definition() {
         id
     );
 }
+
+#[test]
+fn merged_corners_handle_absent_border_fill_on_either_cell() {
+    use BorderLineType::None;
+    for empty_first in [true, false] {
+        let (mut doc, at) = document_with_table(1, 2);
+        let empty = usize::from(!empty_first);
+        let styled = 1 - empty;
+        doc.set_cell_properties_native(0, at.0, at.1, empty, r#"{"borderFillId":0}"#)
+            .expect("테두리 없음");
+        doc.set_cell_properties_native(0, at.0, at.1, styled, &look(FIRST, "#ffcccc"))
+            .expect("테두리 있음");
+        assert_eq!(table_of(&doc, at).cells[empty].border_fill_id, 0);
+        doc.merge_table_cells_native(0, at.0, at.1, 0, 0, 0, 1)
+            .expect("병합");
+        let expected = if empty_first {
+            [None, FIRST, None, FIRST]
+        } else {
+            [FIRST, None, FIRST, None]
+        };
+        let check = |doc: &HwpDocument| {
+            let table = table_of(doc, at);
+            let merged = table.cell_at(0, 0).expect("병합 셀");
+            assert_ne!(merged.border_fill_id, 0, "유효한 모서리 선이 남아야 한다");
+            assert_eq!(line_types(fill_at(doc, table, 0, 0)), expected);
+        };
+        check(&doc);
+        let hwp = doc.export_hwp_native().expect("HWP 저장");
+        check(&HwpDocument::from_bytes(&hwp).expect("HWP 재열기"));
+        let hwpx = doc.export_hwpx_native().expect("HWPX 저장");
+        check(&HwpDocument::from_bytes(&hwpx).expect("HWPX 재열기"));
+    }
+}
