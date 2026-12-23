@@ -1,0 +1,272 @@
+[
+  {
+    "key": "yeongwol",
+    "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+    "kind": "protected",
+    "input_sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+    "viewtext": false,
+    "format": "legacy-hwp-not-cfb"
+  },
+  {
+    "key": "seo-body-list-typed",
+    "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+    "kind": "protected",
+    "input_sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "handbook-hwp",
+    "path": "samples/2025 \ud589\uc815\uc5c5\ubb34\uc6b4\uc601 \ud3b8\ub78c(\ucd5c\uc885).hwp",
+    "kind": "protected",
+    "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "seo-helvetica-styles",
+    "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+    "kind": "protected",
+    "input_sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "sample16-hwpx",
+    "path": "samples/hwp3-sample16-hwp5.hwpx",
+    "kind": "protected",
+    "input_sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "sample16-hwp2022",
+    "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+    "kind": "protected",
+    "input_sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "seo-re-03-latin",
+    "path": "samples/re-03-latin-only-hancom.hwp",
+    "kind": "protected",
+    "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "angle-narrow",
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "kind": "protected",
+    "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "outline",
+    "path": "samples/task3307/issue3307_outline_number.hwpx",
+    "kind": "protected",
+    "input_sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "issue8040-insert",
+    "path": "samples/pr8040/exam-social-insert.hwp",
+    "kind": "protected",
+    "input_sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "nested",
+    "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+    "kind": "protected",
+    "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "sample16-hwp2024",
+    "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+    "kind": "protected",
+    "input_sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "handbook-hwpx",
+    "path": "samples/2025 \ud589\uc815\uc5c5\ubb34\uc6b4\uc601 \ud3b8\ub78c(\ucd5c\uc885).hwpx",
+    "kind": "protected",
+    "input_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "issue7905",
+    "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+    "kind": "protected",
+    "input_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "sample10",
+    "path": "samples/hwp3-sample10.hwp",
+    "kind": "protected",
+    "input_sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+    "viewtext": false,
+    "format": "legacy-hwp-not-cfb"
+  },
+  {
+    "key": "issue8040-insert-delete",
+    "path": "samples/pr8040/exam-social-insert-delete.hwp",
+    "kind": "protected",
+    "input_sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "seo-pic-crop-01",
+    "path": "samples/pic-crop-01.hwp",
+    "kind": "protected",
+    "input_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "seo-shape-group-02",
+    "path": "samples/shape-group-02.hwp",
+    "kind": "protected",
+    "input_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "chemical",
+    "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+    "kind": "protected",
+    "input_sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "spec13",
+    "path": "samples/\ud55c\uae00\ubb38\uc11c\ud30c\uc77c\ud615\uc2dd_5.0_revision1.3.hwp",
+    "kind": "protected",
+    "input_sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+    "viewtext": true,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "outline-demo",
+    "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+    "kind": "protected",
+    "input_sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "decree",
+    "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+    "kind": "protected",
+    "input_sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "outline-minimal",
+    "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+    "kind": "protected",
+    "input_sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+    "viewtext": false,
+    "format": "hwpx"
+  },
+  {
+    "key": "agri-vocational",
+    "path": "samples/issue9833/agri_vocational_education_report.hwp",
+    "kind": "protected",
+    "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "10717",
+    "path": "samples/issue10663/fire-safety-rule-ria-79566.hwp",
+    "kind": "claim",
+    "input_sha256": "b7735c5748e37d6d41f1cd89d7e6e1d5c83e6387db94b9f7afbc23069ebcf34a",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "10713",
+    "path": "samples/issue7216/inserted-table-60.hwp",
+    "kind": "claim",
+    "input_sha256": "10c256c3fbc265154e57648f2c52aae1711dd9fac2434c72849ff2e4f8f5725c",
+    "viewtext": false,
+    "format": "hwp5-cfb",
+    "track_change_records": 0,
+    "hidden_insert_delete_records": 0
+  },
+  {
+    "key": "10709-synthetic",
+    "path": "tests/fixtures/issue10709_tracked_paragraph_format/tracked-format-2020.hwp",
+    "kind": "claim",
+    "input_sha256": "1905202f28a43178277d88612b02835637fc4b0169b94a44dfbbcd27225d67c1",
+    "viewtext": true,
+    "format": "hwp5-cfb",
+    "track_change_records": 1,
+    "hidden_insert_delete_records": 1
+  },
+  {
+    "key": "7587-original",
+    "path": "samples/issue7587/track_change_deleted_sections.hwp",
+    "kind": "claim",
+    "input_sha256": "f7d540d228b27985eb3d1b36837fa60c67edabf0fb92f364a0658063cf20aac7",
+    "viewtext": true,
+    "format": "hwp5-cfb",
+    "track_change_records": 58,
+    "hidden_insert_delete_records": 15
+  },
+  {
+    "key": "7587-no-scripts",
+    "path": "samples/issue7587/track_change_deleted_sections_no_scripts.hwp",
+    "kind": "claim",
+    "input_sha256": "8a9fe41752163a3872f7372dfc81300fb5dc637c2d2b99c53069881a5814dc06",
+    "viewtext": true,
+    "format": "hwp5-cfb",
+    "track_change_records": 58,
+    "hidden_insert_delete_records": 15
+  }
+]

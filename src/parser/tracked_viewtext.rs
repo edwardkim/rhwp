@@ -496,7 +496,18 @@ fn merge_paragraphs(first: &mut Node, mut next: Node) -> Result<(), BodyTextErro
         .ok_or_else(|| invalid("short joined paragraph header"))?;
     let format_changed = first_format != next_format;
     first_format.copy_from_slice(next_format);
-    if !next_is_terminator || format_changed {
+    // A single table control occupies one eight-unit source slot. Its saved
+    // local row describes the table's physical frame, which is still owned by
+    // that control when only the paragraph mark is replaced. Text-bearing
+    // joins must instead recompose when the surviving format changes.
+    let table_only_host = text_child(first).is_some_and(|index| {
+        let data = &first.children[index].record.data;
+        data.len() == 18 && data.starts_with(&[11, 0]) && data.ends_with(&[13, 0])
+    }) && first.children.iter().any(|child| {
+        child.record.tag_id == tags::HWPTAG_CTRL_HEADER
+            && word(&child.record.data, 0) == Some(tags::CTRL_TABLE)
+    });
+    if !next_is_terminator || (format_changed && !table_only_host) {
         first
             .children
             .retain(|c| c.record.tag_id != tags::HWPTAG_PARA_LINE_SEG);
