@@ -956,6 +956,8 @@ struct VisibleFloatExclusion {
     /// 자기 표가 만든 zone 에 밀리면 안 된다 — 한컴은 제목을 문단 앵커(표 위)에 두고
     /// 양수 offset 표를 그 아래에 둔다. consume 시 self-owned zone 을 skip 하는 데 쓴다.
     owner_para: usize,
+    /// 이 zone 을 만든 표의 컨트롤 번호. 그림·글상자가 만든 zone 은 None.
+    owner_table: Option<usize>,
     /// true: 후속 본문 줄도 이 밴드를 피한다(자리차지 T&B 표).
     /// false: 본문은 옆을 흐르고, 후속 자리차지(T&B) 표만 밴드 아래로 밀린다
     /// (어울림 Square 그림, #5929).
@@ -1014,6 +1016,7 @@ fn square_picture_side_wrap_exclusion(
         top: bbox.y,
         bottom: bbox.y + bbox.height,
         owner_para: para_index,
+        owner_table: None,
         blocks_text: false,
         owner_stored_origin: None,
     })
@@ -14755,6 +14758,7 @@ impl LayoutEngine {
                                 top,
                                 bottom: top + placement.occupied_bottom - placement.table_top,
                                 owner_para: *para_index,
+                                owner_table: None,
                                 blocks_text: true,
                                 owner_stored_origin: None,
                             });
@@ -16011,6 +16015,9 @@ impl LayoutEngine {
                         // 자연 상단으로 보아 선행 exclusion 밴드 안에서 시작하면 그 하단으로 내린다.
                         let natural_top = table_y_start
                             .max(para_y_for_table + visible_outer_top_px + v_off.max(0.0));
+                        let table_height = mt
+                            .map(|measured| measured.total_height)
+                            .unwrap_or_else(|| hwpunit_to_px(t.common.height as i32, self.dpi));
                         let mut floor = table_y_start;
                         for zone in visible_float_exclusions.iter() {
                             // Fixed textboxes use a full-height intersection probe below.
@@ -16028,7 +16035,23 @@ impl LayoutEngine {
                             {
                                 continue;
                             }
-                            if natural_top + 0.5 >= zone.top && natural_top < zone.bottom {
+                            // [#10691] 띠 위에서 시작해 띠를 가로지르는 다른 문단의 표도 내린다.
+                            // 내려간 표는 자기 offset 을 버리고 띠에 붙는다.
+                            let crosses_zone = zone.owner_para != para_index
+                                && zone
+                                    .owner_table
+                                    .and_then(|control| {
+                                        paragraphs.get(zone.owner_para)?.controls.get(control)
+                                    })
+                                    .is_some_and(|owner| {
+                                        matches!(owner, Control::Table(owner)
+                                            if crate::renderer::float_placement::float_table_crosses_band(
+                                                t, owner, natural_top, table_height, zone.top,
+                                            ))
+                                    });
+                            if crosses_zone {
+                                floor = floor.max(zone.bottom);
+                            } else if natural_top + 0.5 >= zone.top && natural_top < zone.bottom {
                                 // 빈-host(text 없는) float 은 자기 offset 이 선행 exclusion 에
                                 // 흡수되어 표끼리 붙는다. zone 하단 아래로 그 offset 만큼 띄워
                                 // 복원한다(한컴: 표-표 간격 = 후행 표 offset). visible host 는
@@ -16052,9 +16075,6 @@ impl LayoutEngine {
                                 floor = floor.max(zone.bottom + restore);
                             }
                         }
-                        let table_height = mt
-                            .map(|measured| measured.total_height)
-                            .unwrap_or_else(|| hwpunit_to_px(t.common.height as i32, self.dpi));
                         let gap = if is_current_visible_para_float {
                             0.0
                         } else {
@@ -16675,6 +16695,7 @@ impl LayoutEngine {
                                 col_area.y + p.occupied_bottom
                             }),
                             owner_para: para_index,
+                            owner_table: Some(control_index),
                             blocks_text: true,
                             owner_stored_origin: placement
                                 .and_then(|p| p.stored_host_origin)

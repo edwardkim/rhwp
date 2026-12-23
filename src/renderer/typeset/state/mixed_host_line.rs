@@ -49,6 +49,7 @@ impl TypesetState {
                     if let Some((top, bottom)) = plan.picture_exclusion {
                         self.add_visible_float_exclusion(super::super::VisibleFloatExclusion {
                             para_index,
+                            table_index: None,
                             top,
                             bottom,
                         });
