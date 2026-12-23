@@ -2,7 +2,7 @@ import type { CommandServices } from '@/command/types';
 import type { InputHandler } from '@/engine/input-handler';
 import type { SearchResult, ReplaceResult, ReplaceAllResult } from '@/core/types';
 
-import { t } from '../i18n/index.ts';
+import { t, localizeText } from '../i18n/index.ts';
 export type FindMode = 'find' | 'replace';
 
 /** searchText는 기준 위치보다 뒤에서 시작하는 매치만 찾는다.
@@ -191,7 +191,7 @@ export class FindDialog {
     const findRow = document.createElement('div');
     findRow.className = 'find-dialog-row';
     const findLabel = document.createElement('label');
-    findLabel.textContent = t('dialog.find.findLabel.text');
+    localizeText(findLabel, 'dialog.find.findLabel.text');
     findLabel.className = 'find-dialog-label';
     this.queryInput = document.createElement('input');
     this.queryInput.type = 'text';
@@ -228,7 +228,7 @@ export class FindDialog {
     this.replaceRow = document.createElement('div');
     this.replaceRow.className = 'find-dialog-row';
     const replaceLabel = document.createElement('label');
-    replaceLabel.textContent = t('dialog.find.replaceLabel.text');
+    localizeText(replaceLabel, 'dialog.find.replaceLabel.text');
     replaceLabel.className = 'find-dialog-label';
     this.replaceInput = document.createElement('input');
     this.replaceInput.type = 'text';
@@ -254,7 +254,7 @@ export class FindDialog {
     });
     const caseLabel = document.createElement('label');
     caseLabel.htmlFor = 'find-case-sensitive';
-    caseLabel.textContent = t('dialog.find.caseLabel.text');
+    localizeText(caseLabel, 'dialog.find.caseLabel.text');
     optRow.appendChild(this.caseSensitiveCheck);
     optRow.appendChild(caseLabel);
 
@@ -279,11 +279,17 @@ export class FindDialog {
     btnRow.className = 'find-dialog-buttons';
 
     const prevBtn = this.createSearchButton(t('dialog.find.previous'), false);
+    prevBtn.setAttribute('data-i18n', 'dialog.find.previous');
     const nextBtn = this.createSearchButton(t('dialog.find.next'), true);
+    nextBtn.setAttribute('data-i18n', 'dialog.find.next');
     prevBtn.title = t('dialog.find.createButton.label');
     nextBtn.title = t('dialog.find.createButton.label.xa65469');
     prevBtn.setAttribute('aria-label', prevBtn.title);
+    prevBtn.setAttribute('data-i18n-title', 'dialog.find.createButton.label');
+    prevBtn.setAttribute('data-i18n-aria-label', 'dialog.find.createButton.label');
     nextBtn.setAttribute('aria-label', nextBtn.title);
+    nextBtn.setAttribute('data-i18n-title', 'dialog.find.createButton.label.xa65469');
+    nextBtn.setAttribute('data-i18n-aria-label', 'dialog.find.createButton.label.xa65469');
     btnRow.appendChild(prevBtn);
     btnRow.appendChild(nextBtn);
     this.wrap.appendChild(btnRow);
@@ -292,7 +298,9 @@ export class FindDialog {
     this.replaceButtonRow = document.createElement('div');
     this.replaceButtonRow.className = 'find-dialog-buttons';
     const replaceBtn = this.createButton(t('dialog.find.createButton.label.x51f3cf'), () => this.doReplace());
+    replaceBtn.setAttribute('data-i18n', 'dialog.find.createButton.label.x51f3cf');
     const replaceAllBtn = this.createButton(t('dialog.find.createButton.label.x8e3a35'), () => this.doReplaceAll());
+    replaceAllBtn.setAttribute('data-i18n', 'dialog.find.createButton.label.x8e3a35');
     this.replaceButtonRow.appendChild(replaceBtn);
     this.replaceButtonRow.appendChild(replaceAllBtn);
     this.wrap.appendChild(this.replaceButtonRow);
@@ -377,7 +385,7 @@ export class FindDialog {
 
   private applyMode(): void {
     const isReplace = this.mode === 'replace';
-    this.titleLabel.textContent = isReplace ? t('dialog.find.titleLabel.text') : t('dialog.find.titleLabel.text.xcea914');
+    localizeText(this.titleLabel, isReplace ? 'dialog.find.titleLabel.text' : 'dialog.find.titleLabel.text.xcea914');
     this.replaceRow.style.display = isReplace ? '' : 'none';
     this.replaceButtonRow.style.display = isReplace ? '' : 'none';
   }
@@ -440,7 +448,7 @@ export class FindDialog {
       const wrapped = result.wrapped && hadHit;
       this.statusLabel.dataset.state = wrapped ? 'wrapped' : '';
       if (wrapped) {
-        this.statusLabel.textContent = forward ? t('dialog.find.statusLabel.text') : t('dialog.find.statusLabel.text.x2dd4d3');
+        localizeText(this.statusLabel, forward ? 'dialog.find.statusLabel.text' : 'dialog.find.statusLabel.text.x2dd4d3');
       } else {
         this.statusLabel.textContent = '';
       }
@@ -448,7 +456,7 @@ export class FindDialog {
       this.currentHit = null;
       this.showMatchCount(0);
       this.statusLabel.dataset.state = '';
-      this.statusLabel.textContent = t('dialog.find.statusLabel.text.x88cec1');
+      localizeText(this.statusLabel, 'dialog.find.statusLabel.text.x88cec1');
     }
   }
 
@@ -465,7 +473,7 @@ export class FindDialog {
   }
 
   private showMatchCount(count: number): void {
-    this.matchCountLabel.textContent = t('dialog.find.matchCountLabel.text', { p1: count });
+    localizeText(this.matchCountLabel, 'dialog.find.matchCountLabel.text', { p1: count });
     this.matchCountLabel.hidden = false;
   }
 
@@ -551,7 +559,7 @@ export class FindDialog {
     }
 
     if (result.ok) {
-      this.statusLabel.textContent = t('dialog.find.statusLabel.text.xf6f3e3', { p1: result.count });
+      localizeText(this.statusLabel, 'dialog.find.statusLabel.text.xf6f3e3', { p1: result.count });
       this.currentHit = null;
       this.clearMatchCount();
     }

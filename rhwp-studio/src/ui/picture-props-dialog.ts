@@ -46,16 +46,16 @@ type PictureTabId = 'basic' | 'margin' | 'line' | 'fill' | 'textbox' | 'picture'
 
 /** 탭 표시 글자 */
 const PICTURE_TAB_LABELS: Record<PictureTabId, string> = {
-  basic: i18nText('dialog.pictureProps.tab.basic'),
-  margin: i18nText('dialog.pictureProps.tab.margin'),
-  line: i18nText('dialog.pictureProps.tab.line'),
-  fill: i18nText('dialog.pictureProps.tab.fill'),
-  textbox: i18nText('dialog.pictureProps.tab.textbox'),
-  picture: i18nText('dialog.pictureProps.tab.picture'),
-  shadow: i18nText('dialog.pictureProps.tab.shadow'),
-  reflection: i18nText('dialog.pictureProps.tab.reflection'),
-  glow: i18nText('dialog.pictureProps.tab.glow'),
-  softEdge: i18nText('dialog.pictureProps.tab.softEdge'),
+  get basic() { return i18nText('dialog.pictureProps.tab.basic'); },
+  get margin() { return i18nText('dialog.pictureProps.tab.margin'); },
+  get line() { return i18nText('dialog.pictureProps.tab.line'); },
+  get fill() { return i18nText('dialog.pictureProps.tab.fill'); },
+  get textbox() { return i18nText('dialog.pictureProps.tab.textbox'); },
+  get picture() { return i18nText('dialog.pictureProps.tab.picture'); },
+  get shadow() { return i18nText('dialog.pictureProps.tab.shadow'); },
+  get reflection() { return i18nText('dialog.pictureProps.tab.reflection'); },
+  get glow() { return i18nText('dialog.pictureProps.tab.glow'); },
+  get softEdge() { return i18nText('dialog.pictureProps.tab.softEdge'); },
 };
 
 /** 탭 구성 — 그림용 */

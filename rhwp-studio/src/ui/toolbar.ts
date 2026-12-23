@@ -18,11 +18,11 @@ interface FontMenuEntry {
 const BASE_FONTS = ['함초롬바탕', '함초롬돋움', '맑은 고딕', '나눔고딕', '바탕', '돋움', '궁서'];
 
 const FONT_MENU_CATEGORIES: ReadonlyArray<{ id: FontMenuCategory; label: string }> = [
-  { id: 'all', label: t('dialog.toolbar.label') },
-  { id: 'current', label: t('dialog.toolbar.label.xd6736f') },
-  { id: 'document', label: t('dialog.toolbar.label.x59330b') },
-  { id: 'fontSets', label: t('dialog.toolbar.label.xfef286') },
-  { id: 'system', label: t('dialog.toolbar.label.x8a1767') },
+  { id: 'all', get label() { return t('dialog.toolbar.label'); } },
+  { id: 'current', get label() { return t('dialog.toolbar.label.xd6736f'); } },
+  { id: 'document', get label() { return t('dialog.toolbar.label.x59330b'); } },
+  { id: 'fontSets', get label() { return t('dialog.toolbar.label.xfef286'); } },
+  { id: 'system', get label() { return t('dialog.toolbar.label.x8a1767'); } },
 ];
 
 /** 서식 도구 모음 (style-bar) 컨트롤러 */
@@ -362,6 +362,7 @@ export class Toolbar {
     actRow.className = 'sb-hl-palette-actions';
     const btnNone = document.createElement('button');
     btnNone.textContent = t('dialog.toolbar.btnNone.text');
+    btnNone.setAttribute('data-i18n', 'dialog.toolbar.btnNone.text');
     btnNone.addEventListener('mousedown', (e) => {
       e.preventDefault();
     });
@@ -373,10 +374,12 @@ export class Toolbar {
     });
     const btnOther = document.createElement('button');
     btnOther.textContent = t('dialog.toolbar.btnOther.text');
+    btnOther.setAttribute('data-i18n', 'dialog.toolbar.btnOther.text');
     const hiddenPicker = document.createElement('input');
     hiddenPicker.type = 'color';
     hiddenPicker.tabIndex = -1;
     hiddenPicker.setAttribute('aria-label', t('dialog.toolbar.setupHighlightPicker.label'));
+    hiddenPicker.setAttribute('data-i18n-aria-label', 'dialog.toolbar.setupHighlightPicker.label');
     hiddenPicker.value = this.highlightColor;
     hiddenPicker.style.cssText = 'position:absolute;width:0;height:0;opacity:0;';
     btnOther.addEventListener('mousedown', (e) => {
@@ -835,6 +838,7 @@ export class Toolbar {
     const group = document.createElement('optgroup');
     group.dataset.fontSetGroup = '';
     group.label = t('ui.toolbar.xae6b05b8c');
+    group.setAttribute('data-i18n-label', 'ui.toolbar.xae6b05b8c');
 
     for (const fs of fontSets) {
       const opt = document.createElement('option');

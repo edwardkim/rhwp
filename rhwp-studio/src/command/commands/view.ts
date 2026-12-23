@@ -78,10 +78,10 @@ function zoomLevel(pct: number, shortcutLabel?: string): CommandDef {
   };
 }
 
-function themeModeCommand(mode: ThemeMode, label: string): CommandDef {
+function themeModeCommand(mode: ThemeMode, labelKey: string): CommandDef {
   return {
     id: `view:theme-${mode}`,
-    label,
+    get label() { return t(labelKey); },
     execute(services) {
       const effective: EffectiveTheme = setThemeMode(mode);
       syncThemeMenu(mode);
@@ -91,10 +91,10 @@ function themeModeCommand(mode: ThemeMode, label: string): CommandDef {
   };
 }
 
-function themeSkinCommand(skin: ThemeSkin, label: string): CommandDef {
+function themeSkinCommand(skin: ThemeSkin, labelKey: string): CommandDef {
   return {
     id: `view:skin-${skin}`,
-    label,
+    get label() { return t(labelKey); },
     execute(services) {
       const effective: EffectiveTheme = setThemeSkin(skin);
       syncThemeMenu();
@@ -219,7 +219,7 @@ function closeMm(a: number, b: number): boolean {
 export const viewCommands: CommandDef[] = [
   {
     id: 'view:zoom-in',
-    label: t('command.view.zoomIn.label'),
+    get label() { return t('command.view.zoomIn.label'); },
     icon: 'icon-zoom-menu-in',
     shortcutLabel: 'Ctrl++',
     execute(services) {
@@ -229,7 +229,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:zoom-out',
-    label: t('command.view.zoomOut.label'),
+    get label() { return t('command.view.zoomOut.label'); },
     icon: 'icon-zoom-menu-out',
     shortcutLabel: 'Ctrl+-',
     execute(services) {
@@ -239,7 +239,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:zoom-dialog',
-    label: t('command.view.zoomDialog.label'),
+    get label() { return t('command.view.zoomDialog.label'); },
     opensDialog: true,
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -293,7 +293,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:zoom-fit-page',
-    label: t('command.view.zoomFitPage.label'),
+    get label() { return t('command.view.zoomFitPage.label'); },
     shortcutLabel: 'Ctrl+G,P',
     execute(services) {
       applyZoomFit(services, 'fitPage');
@@ -301,7 +301,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:zoom-fit-width',
-    label: t('command.view.zoomFitWidth.label'),
+    get label() { return t('command.view.zoomFitWidth.label'); },
     shortcutLabel: 'Ctrl+G,W',
     execute(services) {
       applyZoomFit(services, 'fitWidth');
@@ -315,16 +315,16 @@ export const viewCommands: CommandDef[] = [
   zoomLevel(200),
   zoomLevel(300),
   zoomLevel(500),
-  themeModeCommand('system', t('command.view.themeModeCommand.system')),
-  themeModeCommand('light', t('command.view.themeModeCommand.light')),
-  themeModeCommand('dark', t('command.view.themeModeCommand.dark')),
-  themeSkinCommand('oldschool', t('command.view.themeSkinCommand.oldschool')),
-  themeSkinCommand('default', t('command.view.themeSkinCommand.default')),
-  themeSkinCommand('flat', t('command.view.themeSkinCommand.flat')),
+  themeModeCommand('system', 'command.view.themeModeCommand.system'),
+  themeModeCommand('light', 'command.view.themeModeCommand.light'),
+  themeModeCommand('dark', 'command.view.themeModeCommand.dark'),
+  themeSkinCommand('oldschool', 'command.view.themeSkinCommand.oldschool'),
+  themeSkinCommand('default', 'command.view.themeSkinCommand.default'),
+  themeSkinCommand('flat', 'command.view.themeSkinCommand.flat'),
   // ─── 보기 메뉴: 표시/숨기기 ─────────────────────────
   {
     id: 'view:form-mode',
-    label: t('command.view.formMode.registryLabel'),
+    get label() { return t('command.view.formMode.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const next = services.getContext().isFormMode ? 'normal' : 'form';
@@ -333,7 +333,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:ctrl-mark',
-    label: t('command.view.ctrlMark.label'),
+    get label() { return t('command.view.ctrlMark.label'); },
     icon: 'icon-ctrl-mark',
     shortcutLabel: 'Ctrl+G,C',
     canExecute: (ctx) => ctx.hasDocument,
@@ -352,7 +352,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:para-mark',
-    label: t('command.view.paraMark.label'),
+    get label() { return t('command.view.paraMark.label'); },
     icon: 'icon-para-mark',
     shortcutLabel: 'Ctrl+G,T',
     canExecute: (ctx) => ctx.hasDocument,
@@ -368,7 +368,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:border-transparent',
-    label: t('command.view.borderTransparent.label'),
+    get label() { return t('command.view.borderTransparent.label'); },
     shortcutLabel: 'Alt+V,T',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -383,7 +383,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:toggle-clip',
-    label: t('command.view.toggleClip.label'),
+    get label() { return t('command.view.toggleClip.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const next = !clipEnabled;
@@ -395,14 +395,14 @@ export const viewCommands: CommandDef[] = [
   } satisfies CommandDef,
   {
     id: 'view:memo-visibility',
-    label: t('dialog.memo.visibility'),
+    get label() { return t('dialog.memo.visibility'); },
     icon: 'icon-comment',
     canExecute: ctx => ctx.hasDocument,
     execute: services => services.eventBus.emit('memo-view-toggle', 'visibility'),
   },
   {
     id: 'view:memo-guides',
-    label: t('command.view.memoGuides.label'),
+    get label() { return t('command.view.memoGuides.label'); },
     icon: 'icon-comment',
     canExecute: ctx => ctx.hasDocument,
     execute: services => services.eventBus.emit('memo-view-toggle', 'guides'),
@@ -410,11 +410,11 @@ export const viewCommands: CommandDef[] = [
   {
     ...memoCommand,
     id: 'view:memo-list',
-    label: t('dialog.memo.viewList'),
+    get label() { return t('dialog.memo.viewList'); },
   },
   {
     id: 'view:toggle-grid',
-    label: t('command.view.toggleGrid.label'),
+    get label() { return t('command.view.toggleGrid.label'); },
     icon: 'icon-grid',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -428,7 +428,7 @@ export const viewCommands: CommandDef[] = [
   {
     id: 'view:grid-settings',
     opensDialog: true,
-    label: t('command.view.gridSettings.label'),
+    get label() { return t('command.view.gridSettings.label'); },
     icon: 'icon-grid',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -451,7 +451,7 @@ export const viewCommands: CommandDef[] = [
   },
   {
     id: 'view:toolbox-basic',
-    label: t('command.view.toolboxBasic.label'),
+    get label() { return t('command.view.toolboxBasic.label'); },
     shortcutLabel: 'Ctrl+F1',
     execute() {
       userSettings.setToolbarBasic(!userSettings.getViewSettings().toolbarBasic);
@@ -460,7 +460,7 @@ export const viewCommands: CommandDef[] = [
   } satisfies CommandDef,
   {
     id: 'view:toolbox-format',
-    label: t('command.view.toolboxFormat.label'),
+    get label() { return t('command.view.toolboxFormat.label'); },
     execute() {
       userSettings.setToolbarFormat(!userSettings.getViewSettings().toolbarFormat);
       syncToolboxMenu();

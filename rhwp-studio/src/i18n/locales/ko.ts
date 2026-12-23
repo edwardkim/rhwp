@@ -419,8 +419,7 @@ const catalog = {
   "dialog.options.generalTab": "일반",
   "dialog.options.displayLanguage": "표시 언어",
   "dialog.options.languageAuto": "브라우저 언어 따르기",
-  "dialog.options.languageHint": "언어 변경은 다음 실행부터 적용됩니다. 링크에서 지정한 언어는 우선 적용됩니다.",
-  "dialog.options.languageSaved": "표시 언어를 저장했습니다. 다음 실행부터 적용됩니다.",
+  "dialog.options.languageHint": "확인을 누르면 표시 언어가 즉시 변경됩니다. 링크에서 지정한 언어는 처음 열 때 우선 적용됩니다.",
 
   "dialog.localFontList.button": "로컬 글꼴 목록",
   "dialog.localFontList.title": "로컬 글꼴 목록",

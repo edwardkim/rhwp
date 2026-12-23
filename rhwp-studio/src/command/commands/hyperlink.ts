@@ -6,7 +6,7 @@ import { showToast } from '@/ui/toast';
 import { t } from '../../i18n/index.ts';
 export const hyperlinkCommand: CommandDef = {
   id: 'insert:hyperlink',
-  label: t('command.insert.hyperlink.label'),
+  get label() { return t('command.insert.hyperlink.label'); },
   icon: 'icon-hyperlink',
   shortcutLabel: 'Ctrl+K+H',
   opensDialog: true,
@@ -97,10 +97,10 @@ export const hyperlinkCommand: CommandDef = {
 };
 
 export const editHyperlinkCommand: CommandDef = {
-  ...hyperlinkCommand, id: 'hyperlink:edit', label: t('command.hyperlink.edit.registryLabel'), shortcutLabel: undefined,
+  ...hyperlinkCommand, id: 'hyperlink:edit', get label() { return t('command.hyperlink.edit.registryLabel'); }, shortcutLabel: undefined,
   execute: services => hyperlinkCommand.execute(services, { action: 'edit' }),
 };
 export const removeHyperlinkCommand: CommandDef = {
-  ...hyperlinkCommand, id: 'hyperlink:remove', label: t('command.hyperlink.remove.registryLabel'), shortcutLabel: undefined, opensDialog: false,
+  ...hyperlinkCommand, id: 'hyperlink:remove', get label() { return t('command.hyperlink.remove.registryLabel'); }, shortcutLabel: undefined, opensDialog: false,
   execute: services => hyperlinkCommand.execute(services, { action: 'remove' }),
 };

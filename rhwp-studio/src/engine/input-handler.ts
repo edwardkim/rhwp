@@ -666,6 +666,7 @@ export class InputHandler {
       div.setAttribute('spellcheck', 'false');
       div.setAttribute('inputmode', 'text');
       div.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
+      div.setAttribute('data-i18n-aria-label', 'ui.input.handler.x61548ad8a');
       inputHost.appendChild(div);
       // textarea 인터페이스 호환을 위한 프록시
       Object.defineProperty(div, 'value', {
@@ -682,6 +683,7 @@ export class InputHandler {
       this.textarea.setAttribute('autocapitalize', 'off');
       this.textarea.setAttribute('spellcheck', 'false');
       this.textarea.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
+      this.textarea.setAttribute('data-i18n-aria-label', 'ui.input.handler.x61548ad8a');
       inputHost.appendChild(this.textarea);
     }
 
