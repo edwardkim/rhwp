@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형. 합성 글꼴 프로그램의 선택·대체 계약을 검증한다.
-//! 주석 갱신: 2026-12-09T03:14:28+09:00. 직전 변경: 2026-12-04T19:11:33+09:00 (3fae2340043b3880040a65a71b559d5aa1f455d5).
+//! 주석 갱신: 2026-12-23T16:38:57+09:00. 직전 변경: 2026-12-10T22:55:28+09:00 (ad9a213cd10e1e6389f509123dae9a305b24775f).
 //! HWP3 보충 ASCII 검사는 구두점의 원본 글꼴 소유를 비교하는 관계형이다.
 //! 주석 갱신: 2026-11-15T11:40:50+09:00; 직전 파일 커밋: 2026-11-14T05:31:54+09:00 (9e2794796787b46815462fcecd1536ab74ac8528).
 //! 추가 검사는 MIT 합성 프로그램 또는 내부 글자모양 소유 관계이며 설치 글꼴·절대 배치를 가정하지 않는다.
@@ -181,9 +181,9 @@ fn split_legacy_outline_candidates_replace_atomically_and_retain_order() {
 fn romanized_myeongjo_names_keep_serif_fallback() {
     use rhwp::renderer::generic_fallback;
     for name in ["HY Sinmyeongjo", "Sinmyeong Jungmyeongjo", "AppleMyungjo"] {
-        assert!(generic_fallback(name).ends_with(",serif"), "{name}");
+        assert!(generic_fallback(name).contains("',serif,"), "{name}");
     }
-    assert!(generic_fallback("Sinmyeong Junggothic").ends_with(",sans-serif"));
+    assert!(generic_fallback("Sinmyeong Junggothic").contains("',sans-serif,"));
 }
 
 #[test]

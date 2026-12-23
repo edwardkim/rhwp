@@ -1,9 +1,14 @@
 //! 검사 종류: 관계형(선택 순서·굵기 계약, 절대 px 고정 없음). 돋움·굴림 계열 대체 글꼴 목록의 순서와 굵기에 따른 선택 계약,
 //! 고딕 대체 목록이 리눅스 Noto CJK 한글 family에 닿는 순서 계약.
-//! 주석 갱신: 2026-11-17T01:57:01+09:00; 직전 파일 커밋: 2026-10-19T01:41:15+09:00 (`a7483726829151f430ade97ca0e7ea0417c27886`).
+//! 주석 갱신: 2026-12-23T16:38:57+09:00; 직전 파일 커밋: 2026-11-17T01:57:02+09:00 (`21950b8ab84777fb5642036e5dea9bb0dbf6eac7`).
 //! 입력·기준: 파일 내 글꼴 이름 표본과 대체 목록 API.
 //! 선택 문자열을 검사하며 화면 시각 일치율은 측정하지 않는다.
 use rhwp::renderer::{generic_fallback, generic_fallback_for_weight};
+
+/// generic은 본문 후보의 끝이다. 그 뒤에는 그림 문자 face만 온다.
+fn text_fallback_ends_with_sans(chain: &str) -> bool {
+    chain.contains("',sans-serif,'Segoe UI Emoji',")
+}
 
 #[test]
 fn legacy_dotum_gulim_keeps_light_fallback_before_modern_sans() {
@@ -16,7 +21,7 @@ fn legacy_dotum_gulim_keeps_light_fallback_before_modern_sans() {
         assert!(position("'Noto Sans KR ExtraLight'") < position("'Noto Sans KR'"));
         assert!(position("'Noto Sans KR'") < position("'Malgun Gothic'"));
         assert!(position("'HCR Dotum'") < position("'Pretendard'"));
-        assert!(chain.ends_with(",sans-serif"));
+        assert!(text_fallback_ends_with_sans(chain));
 
         let bold = generic_fallback_for_weight(source, true);
         assert!(
@@ -24,7 +29,7 @@ fn legacy_dotum_gulim_keeps_light_fallback_before_modern_sans() {
             "굵은 원문에 가는 획을 공급함: {source}"
         );
         assert!(bold.starts_with("'Noto Sans KR',"));
-        assert!(bold.ends_with(",sans-serif"));
+        assert!(text_fallback_ends_with_sans(&bold));
     }
 }
 
@@ -48,7 +53,7 @@ fn sans_fallback_reaches_linux_noto_cjk_family_like_serif() {
                 chain.contains("'Noto Sans KR','Noto Sans CJK KR',"),
                 "고딕 대체 목록에 설치 Noto CJK 한글 family가 없음: {source:?} bold={bold}: {chain}"
             );
-            assert!(chain.ends_with(",sans-serif"));
+            assert!(text_fallback_ends_with_sans(&chain));
         }
     }
     for source in ["함초롬바탕", "HY신명조", "바탕체"] {

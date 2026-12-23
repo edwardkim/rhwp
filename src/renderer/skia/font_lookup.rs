@@ -135,6 +135,8 @@ pub(super) struct TypefaceCandidate {
     pub(super) typeface: Typeface,
     pub(super) source: &'static str,
     pub(super) declared: bool,
+    /// 본문 후보가 모두 실패한 뒤에만 쓰는 공통 그림 문자 family에서 온 face다.
+    pictograph: bool,
     family_order: usize,
 }
 
@@ -145,6 +147,7 @@ impl TypefaceCandidate {
             typeface,
             source,
             declared: true,
+            pictograph: false,
             family_order: 0,
         }
     }
@@ -440,6 +443,16 @@ fn typeface_candidates_for_families_for_source(
     style: FontStyle,
     source_ttf: bool,
 ) -> Vec<TypefaceCandidate> {
+    // CSS 목록의 generic처럼 플랫폼 기본 글꼴을 공통 그림 문자 family보다 먼저 쓴다.
+    // 문서가 직접 요청한 그림 문자 family는 요청한 순서에 남긴다.
+    let pictographs = families
+        .iter()
+        .rposition(|family| {
+            postscript_requests.contains(family)
+                || !crate::renderer::font_fallback::pictograph_fallback_families()
+                    .any(|pictograph| pictograph == family)
+        })
+        .map_or(0, |last_text| last_text + 1);
     let mut chain = Vec::new();
     let mut seen = HashSet::new();
     let mut push = |typeface: Typeface, source: &'static str, family_order: usize| {
@@ -454,6 +467,7 @@ fn typeface_candidates_for_families_for_source(
                 declared: families
                     .get(family_order)
                     .is_some_and(|family| postscript_requests.contains(family)),
+                pictograph: (pictographs..families.len()).contains(&family_order),
                 family_order,
             });
         }
@@ -510,6 +524,7 @@ fn typeface_candidates_for_families_for_source(
     }
     chain.sort_by_key(|candidate| {
         (
+            candidate.pictograph,
             candidate.family_order,
             super::font_catalog::supplied_style_rank(
                 style,
@@ -536,12 +551,31 @@ pub(super) fn select_typeface_for_character<'a>(
             .iter()
             .find(|candidate| !is_placeholder_typeface(&candidate.typeface));
     }
-    let codepoint = character as i32;
-    chain.iter().find(|candidate| {
-        !is_placeholder_typeface(&candidate.typeface)
-            && candidate.typeface.unichar_to_glyph(codepoint) != 0
-            && !has_empty_symbol_glyph(&candidate.typeface, character)
-    })
+    crate::renderer::text_glyph_visibility::has_default_emoji_presentation(character)
+        .then(|| select_emoji_typeface(chain, character))
+        .flatten()
+        .or_else(|| {
+            chain
+                .iter()
+                .find(|candidate| covers_character(candidate, character))
+        })
+}
+
+fn covers_character(candidate: &TypefaceCandidate, character: char) -> bool {
+    !is_placeholder_typeface(&candidate.typeface)
+        && candidate.typeface.unichar_to_glyph(character as i32) != 0
+        && !has_empty_symbol_glyph(&candidate.typeface, character)
+}
+
+/// 그림 표시가 기본인 문자는 목록에 공급한 face를 플랫폼 기본 글꼴보다 먼저 쓴다.
+/// 기본 글꼴의 단색 글리프가 뒤에 둔 그림 문자 family를 가리지 않게 한다.
+fn select_emoji_typeface(
+    chain: &[TypefaceCandidate],
+    character: char,
+) -> Option<&TypefaceCandidate> {
+    chain
+        .iter()
+        .find(|candidate| candidate.source != "legacy" && covers_character(candidate, character))
 }
 
 /// Keep the declared/supplied ladder first, then ask the platform for a real
@@ -556,6 +590,16 @@ pub(super) fn resolve_typeface_for_character<'a>(
     bundled: &TypefaceCatalog,
 ) -> Option<std::borrow::Cow<'a, TypefaceCandidate>> {
     if let Some(candidate) = select_typeface_for_character(chain, character) {
+        // 후보의 `legacy`는 기본 글꼴 자리라는 뜻이다. 그 자리를 시스템 조회로 채웠으면
+        // 관측에는 실제 공급 출처를 알린다.
+        if candidate.source == "legacy" {
+            if let Some((_, source @ "system")) = platform_default_typeface(font_mgr, style) {
+                return Some(std::borrow::Cow::Owned(TypefaceCandidate {
+                    source,
+                    ..candidate.clone()
+                }));
+            }
+        }
         return Some(std::borrow::Cow::Borrowed(candidate));
     }
     // Private-use glyphs require the declared program's meaning. An unrelated
@@ -570,6 +614,7 @@ pub(super) fn resolve_typeface_for_character<'a>(
             typeface: face,
             source,
             declared: false,
+            pictograph: false,
             family_order: usize::MAX,
         };
         select_typeface_for_character(std::slice::from_ref(&candidate), character)
@@ -755,6 +800,9 @@ fn remember_system_lookup<T: Clone>(
     entries.insert(key, value.clone());
 }
 
+/// 글꼴과 그 공급 출처다.
+type SuppliedTypeface = (Typeface, &'static str);
+
 thread_local! {
     static EMPTY_SYMBOL_CACHE: RefCell<HashMap<u32, std::collections::BTreeSet<u32>>> =
         RefCell::new(HashMap::new());
@@ -768,7 +816,7 @@ thread_local! {
         RefCell::new(HashMap::new());
     static SYSTEM_PROGRAM_CANDIDATES: RefCell<HashMap<FontLookupKey, Vec<Typeface>>> =
         RefCell::new(HashMap::new());
-    static LEGACY_TYPEFACE_CACHE: RefCell<HashMap<FontStyleCacheKey, Option<Typeface>>> =
+    static LEGACY_TYPEFACE_CACHE: RefCell<HashMap<FontStyleCacheKey, Option<SuppliedTypeface>>> =
         RefCell::new(HashMap::new());
 }
 
@@ -945,13 +993,27 @@ pub(super) fn match_system_family_style(
 }
 
 pub(super) fn legacy_typeface_for_style(font_mgr: &FontMgr, style: FontStyle) -> Option<Typeface> {
+    platform_default_typeface(font_mgr, style).map(|(typeface, _)| typeface)
+}
+
+/// 플랫폼 기본 글꼴과 그 공급 출처다. fontconfig 설정이 기본 family를 정하지 않으면 Skia의 기본
+/// 조회가 빈다. 그때는 숫자를 가진 글꼴을 시스템에 물어 그 자리에 둔다. 비워 두면 뒤의 그림 문자
+/// family가 본문·수식의 숫자를 그린다.
+fn platform_default_typeface(font_mgr: &FontMgr, style: FontStyle) -> Option<SuppliedTypeface> {
     let key = FontStyleCacheKey::new(style);
     LEGACY_TYPEFACE_CACHE.with(|cache| {
         if let Some(cached) = { cache.borrow().get(&key).cloned() } {
             return cached;
         }
 
-        let matched = font_mgr.legacy_make_typeface(None::<&str>, style);
+        let matched = font_mgr
+            .legacy_make_typeface(None::<&str>, style)
+            .map(|typeface| (typeface, "legacy"))
+            .or_else(|| {
+                font_mgr
+                    .match_family_style_character("", style, &["ko"], '0' as i32)
+                    .map(|typeface| (typeface, "system"))
+            });
         cache.borrow_mut().insert(key, matched.clone());
         matched
     })

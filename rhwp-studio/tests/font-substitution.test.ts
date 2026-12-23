@@ -1,5 +1,5 @@
 // 관계형: 승인된 로컬 face·공개 공급·문서 대체의 선택 순서와 중복 제거를 검사한다.
-// 주석 갱신: 2026-11-04 01:26:43 KST. 실물 페이지의 px 위치나 시각 일치율을 고정하지 않는다.
+// 주석 갱신: 2026-12-23 16:38 KST. 직전 파일 변경: 5feccb130e0f695de0046d994c060130fa3e928e (2026-11-06 09:56:59 +09:00). 실물 페이지의 px 위치나 시각 일치율을 고정하지 않는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -22,7 +22,7 @@ test('fontFamilyChainForDisplay는 미승인 로컬 글꼴명을 웹 대체 글�
   assert.match(chain, /^"HY신명조"/);
   assert.doesNotMatch(chain, /"휴먼명조"/);
   assert.match(chain, /"Noto Serif KR"/);
-  assert.match(chain, /serif$/);
+  assert.match(chain, /, serif, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"$/);
 });
 
 test('fontFamilyChainForDisplay는 확인된 로컬 글꼴을 웹 대체 글꼴보다 앞에 둔다', () => {
@@ -32,7 +32,7 @@ test('fontFamilyChainForDisplay는 확인된 로컬 글꼴을 웹 대체 글꼴�
 
   assert.match(chain, /^"휴먼명조", "HY신명조"/);
   assert.match(chain, /"Noto Serif KR"/);
-  assert.match(chain, /serif$/);
+  assert.match(chain, /, serif, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"$/);
 });
 
 test('fontFamilyChainForDisplay는 등록 웹폰트도 시스템 fallback을 붙인다', () => {
@@ -40,25 +40,25 @@ test('fontFamilyChainForDisplay는 등록 웹폰트도 시스템 fallback을 붙
 
   assert.match(chain, /^"함초롬바탕"/);
   assert.match(chain, /"Noto Serif KR"/);
-  assert.match(chain, /serif$/);
+  assert.match(chain, /, serif, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"$/);
 });
 
 test('fontFamilyChainForDisplay는 중복 없이 generic font를 그대로 처리한다', () => {
   assert.equal(fontFamilyChainForDisplay('serif', 0, 0), 'serif');
   assert.equal(
     fontFamilyChainForDisplay('없는글꼴', 0, 0),
-    '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", "Noto Sans Symbols2", "함초롬바탕", "D2Coding", "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji", sans-serif',
+    '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", "Noto Sans Symbols2", "함초롬바탕", "D2Coding", sans-serif, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"',
   );
   assert.equal(
     fontFamilyChainForDisplay('없는글꼴', 0, 0, { confirmedLocalFonts: ['없는글꼴'] }),
-    '"없는글꼴", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", "Noto Sans Symbols2", "함초롬바탕", "D2Coding", "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji", sans-serif',
+    '"없는글꼴", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", "Noto Sans Symbols2", "함초롬바탕", "D2Coding", sans-serif, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"',
   );
 });
 
 test('fontFamilyWithFallback 기존 helper는 동일한 fallback 계열을 사용한다', () => {
   assert.equal(
     fontFamilyWithFallback('굴림체'),
-    '"굴림체", "GulimChe", "D2Coding", "Noto Sans Mono", "Noto Sans Symbols2", "함초롬바탕", "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji", monospace',
+    '"굴림체", "GulimChe", "D2Coding", "Noto Sans Mono", "Noto Sans Symbols2", "함초롬바탕", monospace, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"',
   );
 });
 
@@ -74,7 +74,7 @@ test('KoPub바탕체 weight face는 고정폭이 아니라 비례폭 serif로 �
     const chain = fontFamilyChainForDisplay(fontName, 0, 0);
     assert.match(chain, new RegExp(`^"${fontName}", "Batang"`, 'u'), fontName);
     assert.match(chain, /"Noto Serif KR"/u, fontName);
-    assert.match(chain, /serif$/u, fontName);
+    assert.match(chain, /, serif, "Segoe UI Emoji"/u, fontName);
     assert.doesNotMatch(chain, /monospace/u, fontName);
   }
 });
@@ -122,7 +122,7 @@ test('stand-in 웹폰트만 있는 legacy 이름은 설치된 치환 대상 face
     confirmedLocalFonts: ['HY중고딕'],
   });
   assert.match(installed, /^"HY중고딕", "한양중고딕", "Malgun Gothic"/u);
-  assert.match(installed, /sans-serif$/u);
+  assert.match(installed, /, sans-serif, "Segoe UI Emoji"/u);
 });
 
 test('치환 대상이 설치돼 있지 않으면 legacy 이름의 기존 체인을 유지한다', () => {
@@ -132,7 +132,7 @@ test('치환 대상이 설치돼 있지 않으면 legacy 이름의 기존 체인
 
   assert.equal(
     chain,
-    '"한양중고딕", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", "Noto Sans Symbols2", "함초롬바탕", "D2Coding", "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji", sans-serif',
+    '"한양중고딕", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", "Noto Sans Symbols2", "함초롬바탕", "D2Coding", sans-serif, "Segoe UI Emoji", "Noto Emoji", "Noto Color Emoji"',
   );
 });
 
@@ -162,11 +162,11 @@ test('요청 이름 자체가 설치돼 있으면 치환 대상을 앞에 두지
 });
 
 
-test('일반 글리프 후보는 문서 순서를 유지하고 본문 뒤에 그림문자 글꼴을 준비한다', () => {
+test('일반 글리프 후보는 문서 순서를 유지하고 본문과 generic 뒤에 그림문자 글꼴을 준비한다', () => {
   const candidates = ordinaryTextFontFamilies('"함초롬바탕", "Document Substitute"');
   assert.deepEqual(candidates.slice(0, 2), ['함초롬바탕', 'Document Substitute']);
   assert.ok(candidates.indexOf('Noto Serif KR') < candidates.indexOf('Segoe UI Emoji'));
-  assert.deepEqual(candidates.slice(-4), ['Segoe UI Emoji', 'Noto Emoji', 'Noto Color Emoji', 'serif']);
+  assert.deepEqual(candidates.slice(-4), ['serif', 'Segoe UI Emoji', 'Noto Emoji', 'Noto Color Emoji']);
   const chain = ordinaryTextFontFamilies(fontFamilyWithFallback('함초롬바탕'));
   assert.equal(chain.length, new Set(chain).size);
   assert.deepEqual(ordinaryTextFontFamilies(''), []);

@@ -512,7 +512,7 @@ fn prepare_with_inventory(
                 continue;
             }
             let (local_faces, public_font): (&[&str], _) =
-                if super::font_fallback::generic_fallback(&source).ends_with(",serif") {
+                if super::font_fallback::falls_back_to_serif(&source) {
                     // The pinned WOFF2's PostScript name differs from its file name.
                     // Linux fonts-noto-cjk ships the second name in this list.
                     (
