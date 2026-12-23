@@ -1,6 +1,10 @@
 //! 관계형·고정형. 칸 첫머리의 단 정의는 글줄을 만들지 않는다 (#10681).
-//! 주석 갱신: @@DATE@@ (새 파일)
-//! 측정: @@M81@@
+//! 주석 갱신: 2026-12-23 15:45 KST (새 파일)
+//! 측정: 2026-12-23, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
+//! 보정 전 2px 실루엣)로 비교했다. WASM에는 Native와 같은 함초롬 글꼴 프로그램을 공급했다.
+//! 전체 2쪽 일치. Native 100.00·100.00, fresh WASM 100.00·100.00.
+//! 수정 전 Native는 97.98·76.97이다.
+//! 증거: `mydocs/pr/assets/issue_10681/{native,wasm}/approval-column-def-table_silhouette.tsv`.
 //!
 //! 입력 `samples/issue10681/approval-column-def-table.hwpx`는 10k 오라클 36457113 결재문서
 //! (한컴오피스 2020 저장, 2쪽)의 글을 중립 문자로, 그림을 단색으로 바꾼 파생본이다. 문단·표·글자모양
