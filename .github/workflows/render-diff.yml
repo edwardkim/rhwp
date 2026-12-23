@@ -23,6 +23,8 @@ on:
       - 'ttfs/**'
       - 'scripts/renderer_baseline.py'
       - 'scripts/measure_render_diff_wasm.py'
+      - 'scripts/ci_render_build_cache.py'
+      - 'scripts/tests/test_ci_render_build_cache.py'
       - 'scripts/wasm-pack-locked.sh'
       - 'scripts/renderer_baseline_manifest.json'
       - 'scripts/ci-impact-classifier.cjs'
@@ -59,6 +61,11 @@ on:
           - auto
           - standard
           - cdylib
+      reuse-builds:
+        description: 'Restore verified standard products on devel/main for an explicit warm-cache measurement'
+        required: false
+        default: false
+        type: boolean
       fixtures:
         description: 'Comma-separated sample files under rhwp-studio/public/samples'
         required: false
@@ -104,6 +111,7 @@ jobs:
       reason: ${{ steps.finalize.outputs.reason || 'preflight-unavailable' }}
       candidate_sha: ${{ steps.finalize.outputs.candidate_sha || '' }}
       render_required: ${{ steps.impact.outputs.render_required || 'true' }}
+      frontend_canvas_required: ${{ steps.impact.outputs.frontend_canvas_required || 'false' }}
       impact_reason: ${{ steps.impact.outputs.reason || 'fail-closed:impact-unavailable' }}
 
     steps:
@@ -743,6 +751,7 @@ jobs:
     if: ${{ always() && needs.preflight.outputs.fast_pass != 'true' && needs.preflight.outputs.render_required == 'true' }}
     permissions:
       contents: read
+      actions: read
     env:
       RHWP_CHROMIUM_BUILD_ID: '1660786'
       RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/render-diff-build/build.json
@@ -751,7 +760,9 @@ jobs:
     steps:
       - name: "Render Diff identity PR #${{ github.event.pull_request.number }} base ${{ github.event.pull_request.base.sha }}"
         if: ${{ github.event_name == 'pull_request' }}
-        run: printf '%s\n' 'Render Diff identity recorded'
+        run: |
+          printf '%s\n' 'Render Diff identity recorded'
+          echo "RHWP_RENDER_JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -856,18 +867,53 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-ubuntu-24.04-render-diff-cargo-v2-${{ steps.wasm_configuration.outputs.cache_variant }}-
 
-      - name: Build WASM package
+      - name: Resolve standard build product keys
+        id: product_keys
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' && steps.wasm_configuration.outputs.profile == 'release' && steps.wasm_configuration.outputs.build_mode == 'standard' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          wasm_key=$(python3 scripts/ci_render_build_cache.py key --kind wasm)
+          native_key=$(python3 scripts/ci_render_build_cache.py key --kind native)
+          echo "wasm_$wasm_key" >> "$GITHUB_OUTPUT"
+          echo "native_$native_key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Render Diff standard WASM product
+        id: render_wasm_product
+        if: ${{ steps.product_keys.outputs.wasm_key != '' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs['reuse-builds'] == true && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main'))) }}
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: output/ci-render-build-cache/wasm
+          key: ${{ steps.product_keys.outputs.wasm_key }}
+
+      - name: Restore Render Diff native CLI product
+        id: render_native_product
+        if: ${{ steps.product_keys.outputs.native_key != '' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs['reuse-builds'] == true && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main'))) }}
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: output/ci-render-build-cache/native
+          key: ${{ steps.product_keys.outputs.native_key }}
+
+      # Native CLI is independent of the WASM producer. Build it while the
+      # matching CI Frontend job builds the optimized WASM on its runner.
+      - name: Build native CLI for PDF report
+        id: native_product_build
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
         env:
-          RHWP_WASM_PROFILE: ${{ steps.wasm_configuration.outputs.profile }}
-          RHWP_WASM_BUILD_MODE: ${{ steps.wasm_configuration.outputs.build_mode }}
-          RHWP_CARGO_CACHE_HIT: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-hit || 'false' }}
-          RHWP_CARGO_CACHE_MATCHED_KEY: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-matched-key }}
-        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE"
-
-      - name: Build native CLI for PDF report
-        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
-        run: cargo build --features native-skia --bin rhwp
+          PRODUCT_CACHE_HIT: ${{ steps.render_native_product.outputs.cache-hit }}
+          PRODUCT_KEY: ${{ steps.product_keys.outputs.native_key }}
+        run: |
+          set -euo pipefail
+          bundle=output/ci-render-build-cache/native
+          if [[ "$PRODUCT_CACHE_HIT" == true ]] && python3 scripts/ci_render_build_cache.py restore --kind native --bundle "$bundle"; then
+            exit 0
+          fi
+          cargo build --features native-skia --bin rhwp --locked
+          if [[ -n "$PRODUCT_KEY" ]] && python3 scripts/ci_render_build_cache.py record --kind native --bundle "$bundle"; then
+            echo 'bundle_ready=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Record native CLI build evidence
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
@@ -876,8 +922,44 @@ jobs:
           native_sha=$(git rev-parse HEAD)
           native_digest=$(sha256sum "${RHWP_RENDER_DIFF_RHWP_BIN#"$GITHUB_WORKSPACE"/}")
           mkdir -p output/render-diff-build
+          if [[ -f output/render-diff-build/native-reuse.json ]]; then
+            native_sha=$(python3 -c 'import json; print(json.load(open("output/render-diff-build/native-reuse.json"))["producer_source_sha"])')
+          fi
           printf 'source_sha %s\nsha256 %s\n' "$native_sha" "$native_digest" \
             > output/render-diff-build/native-build.txt
+
+      - name: Build WASM package
+        id: wasm_product_build
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        env:
+          RHWP_WASM_PROFILE: ${{ steps.wasm_configuration.outputs.profile }}
+          RHWP_WASM_BUILD_MODE: ${{ steps.wasm_configuration.outputs.build_mode }}
+          RHWP_CARGO_CACHE_HIT: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-hit || 'false' }}
+          RHWP_CARGO_CACHE_MATCHED_KEY: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-matched-key }}
+          PRODUCT_CACHE_HIT: ${{ steps.render_wasm_product.outputs.cache-hit }}
+          PRODUCT_KEY: ${{ steps.product_keys.outputs.wasm_key }}
+          SHARED_WASM: ${{ github.event_name == 'pull_request' && needs.preflight.outputs.frontend_canvas_required == 'true' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bundle=output/ci-render-build-cache/wasm
+          if [[ "$PRODUCT_CACHE_HIT" == true ]] && python3 scripts/ci_render_build_cache.py restore --bundle "$bundle"; then
+            exit 0
+          fi
+          if [[ "$SHARED_WASM" == true && -n "$PRODUCT_KEY" ]]; then
+            # Preserve enough of the 45-minute job budget for a full fallback
+            # build and the actual visual gates after slow checkout/setup.
+            remaining=$((2700 - ($(date +%s) - ${RHWP_RENDER_JOB_STARTED_AT:-0}) - 1200))
+            if (( remaining > 720 )); then remaining=720; fi
+            if (( remaining > 0 )) && python3 scripts/ci_render_build_cache.py shared-wasm --wait-seconds "$remaining"; then
+              exit 0
+            fi
+          fi
+          unset GH_TOKEN
+          python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE"
+          if [[ -n "$PRODUCT_KEY" ]] && python3 scripts/ci_render_build_cache.py record --bundle "$bundle"; then
+            echo 'bundle_ready=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Save cargo registry & build cache
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' && github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && steps.render_diff_cargo_cache_restore.outputs.cache-hit != 'true' }}
@@ -950,6 +1032,7 @@ jobs:
           node --check e2e/run-render-diff.mjs
           node --test tests/wasm-artifact-check.test.ts
           python3 -m unittest discover -s ../scripts/tests -p test_render_diff_workflow.py
+          python3 -m unittest discover -s ../scripts/tests -p test_ci_render_build_cache.py
           python3 -m py_compile ../scripts/renderer_baseline.py
           npm run e2e:renderer-contract
           npm run e2e:canvaskit-font-coverage
@@ -979,6 +1062,22 @@ jobs:
           --browser-mode headless
           --readiness-only
           --output output/renderer-baseline/canvaskit-readiness
+
+      - name: Save Render Diff standard WASM product
+        if: ${{ steps.wasm_product_build.outputs.bundle_ready == 'true' && github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: output/ci-render-build-cache/wasm
+          key: ${{ steps.product_keys.outputs.wasm_key }}
+
+      - name: Save Render Diff native CLI product
+        if: ${{ steps.native_product_build.outputs.bundle_ready == 'true' && github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: output/ci-render-build-cache/native
+          key: ${{ steps.product_keys.outputs.native_key }}
 
       - name: Index existing visual comparison evidence
         if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
