@@ -128,7 +128,10 @@ export class PageBorderDialog extends ModalDialog {
       borderRight: this.borderNoneCheck.checked ? noneBorder() : { ...this.borderEdits.Right },
       borderTop: this.borderNoneCheck.checked ? noneBorder() : { ...this.borderEdits.Top },
       borderBottom: this.borderNoneCheck.checked ? noneBorder() : { ...this.borderEdits.Bottom },
-      fillType: this.bgColorRadio.checked ? 'solid' : 'none',
+      // 둘 다 고르지 않았으면(그러데이션·그림 배경) 받은 종류를 되돌려 배경을 그대로 둔다.
+      fillType: this.bgColorRadio.checked ? 'solid'
+        : this.bgNoneRadio.checked ? 'none'
+        : this.settings.fillType,
       fillColor: this.bgColorInput.value,
       patternColor: this.bgPatternColorInput.value,
       patternType: parseInt(this.bgPatternSelect.value, 10),
@@ -323,7 +326,8 @@ export class PageBorderDialog extends ModalDialog {
       .forEach(input => { input.checked = !(this.settings.hideBorder || this.settings.hideFill); });
 
     this.bgColorRadio.checked = this.settings.fillType === 'solid';
-    this.bgNoneRadio.checked = this.settings.fillType !== 'solid';
+    // 그러데이션·그림 배경을 '채우기 없음'으로 보이면 테두리만 바꿔 설정해도 배경이 지워진다.
+    this.bgNoneRadio.checked = this.settings.fillType === 'none';
     this.bgColorInput.value = this.settings.fillColor || '#ffffff';
     this.bgPatternColorInput.value = this.settings.patternColor || '#000000';
     this.bgPatternSelect.value = String(this.settings.patternType ?? -1);
