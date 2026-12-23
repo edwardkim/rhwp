@@ -116,10 +116,10 @@ fn process_para(para: &mut Paragraph) {
             let residue_text: String = orig_chars[start..end].iter().collect();
             let ctrl_idx = para.field_ranges[fri].control_idx;
             if let Some(Control::Field(f)) = para.controls.get_mut(ctrl_idx) {
-                f.guide_residue = Some(crate::model::control::GuideResidue {
+                f.guide_residue = Some(Box::new(crate::model::control::GuideResidue {
                     text: residue_text,
                     char_shape_id: residue_shape_id,
-                });
+                }));
             }
             // 삭제 폭 = 삭제 문자들의 utf16 폭만. orig_offsets[end] 는 필드 end
             // 마커의 8유닛 갭을 건너뛴 다음 문자 위치라 갭까지 폭에 포함되어

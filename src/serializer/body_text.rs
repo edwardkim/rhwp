@@ -914,7 +914,7 @@ fn guide_residue_for<'a>(
     if f.is_dirty() {
         return None;
     }
-    let residue = f.guide_residue.as_ref()?;
+    let residue = f.guide_residue.as_deref()?;
     if residue.text.is_empty() {
         return None;
     }

@@ -837,7 +837,7 @@ pub struct Field {
     /// 빈 필드로 정규화하므로, 저장에서 이 잔재를 되살리지 않으면 파일 차원에서
     /// 텍스트가 영구 소실된다. 정규화 계약(값 API 는 빈 값)은 그대로 두고 HWPX 저장
     /// 시에만 원본 run 을 복원한다.
-    pub guide_residue: Option<GuideResidue>,
+    pub guide_residue: Option<Box<GuideResidue>>,
 }
 
 impl Field {
