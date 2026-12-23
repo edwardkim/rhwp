@@ -77,7 +77,7 @@ impl DocumentCore {
             })
     }
 
-    pub(super) fn numbering_restart_properties(
+    pub(crate) fn numbering_restart_properties(
         &self,
         sec: usize,
         para: usize,

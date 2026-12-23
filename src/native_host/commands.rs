@@ -444,6 +444,10 @@ pub enum NativeEditCommand {
     EditSection {
         action: super::section_edit::NativeSectionAction,
     },
+    /// Styles, numbering and bullet definitions, and copied formats.
+    EditStyle {
+        action: super::style_edit::NativeStyleAction,
+    },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
         properties: NativeTableObjectPropertyChanges,
@@ -681,6 +685,9 @@ impl NativeEditor {
             NativeEditCommand::EditMemo { action } => self.edit_memo(expected_revision, action)?,
             NativeEditCommand::EditSection { action } => {
                 self.edit_section(expected_revision, action)?
+            }
+            NativeEditCommand::EditStyle { action } => {
+                self.edit_style(expected_revision, action)?
             }
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?

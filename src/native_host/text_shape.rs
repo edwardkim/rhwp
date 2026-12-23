@@ -299,6 +299,68 @@ fn is_partial_array(key: &str) -> bool {
     key == "borderSpacing" || SLOTS.contains(&key)
 }
 
+/// 스타일처럼 글이 아닌 곳이 가리키는 모양을 모양 창과 같은 꼴로 읽는다.
+pub(crate) fn read_shape(
+    core: &DocumentCore,
+    section: usize,
+    id: u32,
+    character: bool,
+) -> Result<Props, NativeHostError> {
+    read(core, section, id, shape_of(character))
+}
+
+/// 바꿀 값을 거르고 `base`에서 실제로 달라지는 값만 코어에 줄 꼴로 만든다.
+pub(crate) fn prepare_shape(
+    base: &Props,
+    mut patch: Props,
+    character: bool,
+) -> Result<Option<String>, NativeHostError> {
+    validate(&mut patch, shape_of(character))?;
+    if character {
+        normalized_character(&mut patch);
+    }
+    Ok(prepare(base, &patch))
+}
+
+fn shape_of(character: bool) -> Shape {
+    if character {
+        Shape::Character
+    } else {
+        Shape::Paragraph
+    }
+}
+
+/// 읽은 모양에서 다시 쓸 수 있는 값만 남긴다. 그림 채우기처럼 모양 창이 다루지 않는
+/// 값과 보이지 않는 선·채우기의 색은 옮기지 않는다.
+fn keep_settable(props: &mut Props, shape: Shape) {
+    drop_invisible(props);
+    props.retain(|key, value| {
+        let mut one = Props::from_iter([(key.clone(), value.clone())]);
+        validate(&mut one, shape).is_ok()
+    });
+}
+
+/// 없는 선의 굵기와 없는 채우기의 색은 뜻이 없으므로 지운다. 그대로 옮기면 채우기가
+/// 새로 생긴다.
+pub(super) fn drop_invisible(props: &mut Props) {
+    for edge in EDGES {
+        if props.get(edge).is_some_and(|line| line["type"] == 0) {
+            props.insert(edge.into(), json!({ "type": 0 }));
+        }
+    }
+    match props.get("fillType").and_then(Value::as_str) {
+        Some("solid") => {}
+        kind => {
+            if kind != Some("none") {
+                props.remove("fillType");
+            }
+            for key in ["fillColor", "patternColor", "patternType"] {
+                props.remove(key);
+            }
+        }
+    }
+}
+
 fn same(a: &Value, b: &Value) -> bool {
     match (a.as_str(), b.as_str()) {
         (Some(x), Some(y)) if x.starts_with('#') => x.eq_ignore_ascii_case(y),
@@ -397,8 +459,8 @@ fn prepare(base: &Props, patch: &Props) -> Option<String> {
     Some(Value::Object(changes).to_string())
 }
 
-struct Span {
-    position: NativeTextPosition,
+pub(crate) struct Span {
+    pub(crate) position: NativeTextPosition,
     range: Range<usize>,
 }
 
@@ -442,7 +504,7 @@ fn spans(
     Ok((spans, editable))
 }
 
-fn scalar_spans(
+pub(crate) fn scalar_spans(
     core: &DocumentCore,
     selection: &NativeTextSelection,
 ) -> Result<Vec<Span>, NativeHostError> {
@@ -591,10 +653,60 @@ impl NativeEditor {
         revision: u64,
         selection: NativeTextSelection,
         cell_block: bool,
-        mut paragraph: Props,
-        mut character: Props,
+        paragraph: Props,
+        character: Props,
         cells: &[u32],
     ) -> Result<NativeEditOutcome, NativeHostError> {
+        let shape = NativeTextShape {
+            paragraph,
+            character,
+        };
+        self.format_text_shape_with_list(revision, selection, cell_block, shape, None, cells)
+    }
+
+    /// 그 자리의 글자·문단 모양을 다른 글에 그대로 입힐 수 있는 꼴로 읽는다. 번호나
+    /// 글머리표 문단이면 그 모양의 번호도 준다.
+    pub(in crate::native_host) fn copied_text_shape(
+        &self,
+        position: &NativeTextPosition,
+    ) -> Result<(NativeTextShape, Option<u16>), NativeHostError> {
+        let core = self.session().document();
+        core.validate_native_text_position(position)?;
+        let para = core.native_text_paragraph(position)?;
+        let section = position.section as usize;
+        let at = (position.scalar_offset as usize).saturating_sub(1);
+        let id = para.char_shape_id_at(at).unwrap_or(0);
+        let mut character = read(core, section, id, Shape::Character)?;
+        let mut paragraph = read(core, section, para.para_shape_id.into(), Shape::Paragraph)?;
+        let list = paragraph
+            .get("numberingId")
+            .and_then(Value::as_u64)
+            .and_then(|id| u16::try_from(id).ok());
+        keep_settable(&mut character, Shape::Character);
+        keep_settable(&mut paragraph, Shape::Paragraph);
+        Ok((
+            NativeTextShape {
+                paragraph,
+                character,
+            },
+            list,
+        ))
+    }
+
+    /// `list`는 이미 있는 번호나 글머리표 모양의 번호다. 없으면 기본 모양을 쓴다.
+    pub(in crate::native_host) fn format_text_shape_with_list(
+        &mut self,
+        revision: u64,
+        selection: NativeTextSelection,
+        cell_block: bool,
+        shape: NativeTextShape,
+        list: Option<u16>,
+        cells: &[u32],
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        let NativeTextShape {
+            mut paragraph,
+            mut character,
+        } = shape;
         self.check_edit_ready(revision)?;
         if !cell_block && selection != *self.selection() {
             return Err(invalid("stale text selection"));
@@ -617,6 +729,7 @@ impl NativeEditor {
         let heading = paragraph.get("headType").and_then(Value::as_str);
         let numbering = match heading {
             Some("None") => Some(0),
+            Some(_) if list.is_some() => list,
             Some("Number") => Some(1),
             Some("Bullet") => Some(
                 core.default_bullet_id('●')
@@ -624,8 +737,8 @@ impl NativeEditor {
             ),
             _ => None,
         };
-        let default_bullet = heading == Some("Bullet");
-        let default_number = heading == Some("Number");
+        let default_bullet = heading == Some("Bullet") && list.is_none();
+        let default_number = heading == Some("Number") && list.is_none();
         if let Some(id) = numbering {
             paragraph.insert("numberingId".into(), json!(id));
         }
@@ -701,7 +814,10 @@ impl NativeEditor {
 }
 
 /// 언어마다 이름으로 고른 글꼴을 문서에 등록하고 코어가 받는 번호로 바꾼다.
-fn with_font_ids(core: &mut DocumentCore, props: String) -> Result<String, NativeHostError> {
+pub(crate) fn with_font_ids(
+    core: &mut DocumentCore,
+    props: String,
+) -> Result<String, NativeHostError> {
     let mut patch: Props =
         serde_json::from_str(&props).map_err(|_| invalid("invalid character shape"))?;
     let Some(Value::Array(names)) = patch.remove("fontFamilies") else {

@@ -63,6 +63,14 @@ pub enum NativeDocumentQuery {
         section: u32,
         endnote: bool,
     },
+    /// 문서의 모든 스타일.
+    Styles {},
+    /// 스타일의 글자 모양과 문단 모양.
+    StyleShape {
+        id: u8,
+    },
+    /// 문서에 정의된 번호 모양과 글머리표 모양.
+    ListDefinitions {},
 }
 
 impl NativeDocumentSession {
@@ -97,6 +105,12 @@ impl NativeDocumentSession {
             Query::NoteShape { section, endnote } => {
                 Value::Object(self.note_shape(revision, section, endnote)?)
             }
+            Query::Styles {} => json!({ "styles": self.styles(revision)? }),
+            Query::StyleShape { id } => encode(&self.style_shape(revision, id)?)?,
+            Query::ListDefinitions {} => json!({
+                "numberings": self.numberings(revision)?,
+                "bullets": self.bullets(revision)?,
+            }),
         };
         let result = value.to_string();
         if result.len() > MAX_DOCUMENT_QUERY_BYTES {
