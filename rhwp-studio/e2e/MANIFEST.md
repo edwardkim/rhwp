@@ -180,6 +180,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `replay-issue10360.test.mjs` | 상시 | active | #10360 확대와 그림 재생 후 두 화면 경로의 픽셀 및 자원 조회 대조 | tac-img-02.hwpx, 3191107_leave_request_form.hwpx | 수동 | Canvas2D와 software CanvasKit에서 실제 브라우저 실행 |
 | `scroll-zoom-issue10360.test.mjs` | 상시 | active | #10360 1,000쪽 문서에서 가시 쪽 표시, 스크롤과 확대의 재생 횟수 확인 | 합성 1,000쪽 문서 | 수동 | 화면 경로별로 실행하고 시간은 관찰값으로 기록 |
 | `page-border-toggle.test.mjs` | 상시 | active | 쪽 테두리/배경 미리보기 버튼 토글 | — | 수동 |  |
+| `page-border-keeps-background.test.mjs` | 상시 | active | 테두리만 바꿔도 그림·그러데이션 쪽 배경 유지, 채우기 없음 선택과 되돌리기 | issue2816/imgbrush_total_page_fill.hwpx, basic/NewYear_s_Day.hwp | 수동 | 실제 대화상자 조작 |
 | `page-break.test.mjs` | 상시 | active | biz_plan.hwp 강제 쪽 나누기 / "5. 사업추진조직" 문단 앞에 쪽 나누기 삽입 후 페이지 재배치 확인 | biz_plan.hwp | 수동 |  |
 | `page-break-caret-reveal.test.mjs` | 상시 | active | Cmd+Enter 쪽 나누기 뒤 새 쪽 캐럿 DOM 재배치와 편집 영역 viewport 자동 스크롤 | — | npm e2e:page-break-caret | dev server 필요 — run-with-vite.mjs 경유 |
 | `page-key-scroll.test.mjs` | 상시 | active | PgUp/PgDn 쪽 단위 스크롤 — 건너뜀 없음·쪽 머리 착지·캐럿 추종·포커스 밖 동작 | biz_plan.hwp | npm e2e:page-key-scroll |  |
