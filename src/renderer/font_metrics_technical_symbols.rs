@@ -251,6 +251,9 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
             // Batang regular cmap에 U+2024·U+2027이 모두 없다. 후자의 공급자도
             // 화학 원본 27쪽의 독립 Print xref28·glyph7(178/1024em)로 확인했다.
             ("Batang", 1024, false, false) => return Some(false),
+            // 같은 batang.ttc 의 Gungsuh regular cmap 결측. 공급자는 독립 Print 로
+            // 확인한 U+2024 만 해소한다.
+            ("Gungsuh", 1024, false, false) if ch == '\u{2024}' => return Some(false),
             // batang.TTC의 BatangChe에는 U+2024와 U+2027이 모두 없으며
             // 독립 한컴 Print의 실제 공급자는 Haansoft Batang이다.
             ("BatangChe", 1024, false, false) => return Some(false),

@@ -6599,7 +6599,11 @@ let body_height=match nested_body_heights
                 .zip(floors.iter())
                 .map(|(h, f)| (h - f).max(0.0))
                 .sum();
-            if total_slack >= deficit && total_slack > 0.0 {
+            // 하한 합과 선언이 원본 HWPUNIT 로 같으면(줄 끝 5300 + 안 여백 282 = 선언 5582)
+            // px 환산 오차만 남는다. 1 HWPUNIT 미만의 부족은 여유 부족이 아니다.
+            let unit_px = self.dpi / 7200.0;
+            if total_slack > 0.0 && deficit - total_slack < unit_px {
+                let deficit = deficit.min(total_slack);
                 for (h, f) in row_heights.iter_mut().zip(floors.iter()) {
                     let slack = (*h - f).max(0.0);
                     *h -= deficit * slack / total_slack;

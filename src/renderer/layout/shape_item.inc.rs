@@ -30,6 +30,38 @@ fn placed_first_tac_table_line_y(
     Some(top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi))
 }
 
+/// 글자 없는 host 의 저장 줄에서 다음 문단까지의 저장 거리가 개체 점유 높이 이상이고,
+/// 현재 커서가 이미 그만큼 내려왔는가. 저장 좌표로 확인되지 않으면 `false` 다.
+fn stored_successor_clears_object_band(
+    para: &Paragraph,
+    successor: Option<&Paragraph>,
+    consumed: f64,
+    band: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let (Some(next), [host]) = (successor, para.line_segs.as_slice()) else {
+        return false;
+    };
+    let Some(first) = next.line_segs.first() else {
+        return false;
+    };
+    if para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+        || para.controls.len() != 1
+        || next.column_type != ColumnBreakType::None
+        || [para, next]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+        || (host.tag | first.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || first.vertical_pos <= host.vertical_pos
+    {
+        return false;
+    }
+    let unit = dpi / 7200.0;
+    let stored = hwpunit_to_px(first.vertical_pos - host.vertical_pos, dpi);
+    stored + unit >= band && (consumed - stored).abs() <= unit
+}
+
 impl LayoutEngine {
     /// Shape PageItem 레이아웃 (layout_column_item에서 분리)
     #[allow(clippy::too_many_arguments)]
@@ -996,7 +1028,22 @@ impl LayoutEngine {
                             .map_or(y_offset + shape_h + margin_bottom, |placement| {
                                 placement.occupied_bottom
                             });
-                        result_y = result_y.max(occupied_bottom);
+                        // 글자 없는 host 줄의 커서가 다음 문단의 저장 원점까지 이미
+                        // 내려왔고 그 원점이 개체 점유 끝 아래이면, 띠는 한 번 소비됐다.
+                        // 쪽 나눔도 그 원점에서 다음 문단을 시작한다.
+                        let band_already_consumed = !self.profile.get().session_edited()
+                            && para_start_y.get(&para_index).is_some_and(|&host_y| {
+                                stored_successor_clears_object_band(
+                                    para,
+                                    paragraphs.get(para_index + 1),
+                                    y_offset - host_y,
+                                    margin_top + shape_h + margin_bottom,
+                                    self.dpi,
+                                )
+                            });
+                        if !band_already_consumed {
+                            result_y = result_y.max(occupied_bottom);
+                        }
                     }
                 }
             }

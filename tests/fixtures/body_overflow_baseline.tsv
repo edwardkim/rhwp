@@ -372,3 +372,6 @@ issue10709/urban-ecosystem-guidelines.hwpx	1
 pr10736/3068005-han.hwp	3
 pr10736/3068005.hwpx	3
 pr10736/3248143.hwpx	1
+# #10738·#10739 신규 견본의 표 하단은 수정 전후가 같다. 독립 한컴 2020 Print도 본문 바닥 아래에 인쇄하고(마지막 글자 1039.8px, 아래 괘선 1063.3px) 해당 쪽은 raw 100.00%다. 근거: mydocs/pr/assets/issue_10737/body-overflow-print-proof.json.
+issue10738/approval-heading-before-table.hwpx	1
+issue10739/press-single-row-rowbreak.hwpx	1

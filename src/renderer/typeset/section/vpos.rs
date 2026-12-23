@@ -3,6 +3,81 @@ use crate::renderer::typeset::{
     stored_ladder_encodes_spacing_before, ComposedParagraph, HeightCursor, Paragraph,
     ResolvedStyleSet, TypesetEngine, TypesetState,
 };
+/// 순차 흐름이 저장 원점보다 늦은 양이 바로 앞 문단의 글줄 전진 차이뿐인가.
+///
+/// 한/글은 문단 안 다음 줄을 글자 높이(`th`) + 줄간격 자리에 놓는다(#6656). 쪽 나눔은 줄 상자를
+/// 예약하므로 상자가 `th` 보다 높은 글줄마다 그 차이만큼 늦다. 앞 문단의 저장 줄이 모두 닫혀
+/// 이 문단의 저장 원점에 이어지고, 늦은 양이 그 합과 같으면 표가 민 거리가 아니다.
+fn previous_text_rows_explain_rewind(
+    st: &TypesetState,
+    para_idx: usize,
+    paragraphs: &[Paragraph],
+    composed: &[ComposedParagraph],
+    rewind: f64,
+    dpi: f64,
+) -> bool {
+    let Some(previous) = para_idx.checked_sub(1) else {
+        return false;
+    };
+    if rewind <= 0.0
+        || !st.profile.hwpx_stored_layout()
+        || st.profile.session_edited()
+        || st.vpos_ladder_dirty
+        || st.vpos_prev_layout_para != Some(previous)
+        || st
+            .paragraph_float_placements
+            .iter()
+            .any(|(&(owner, _), placement)| {
+                owner == previous && placement.advances_paragraph_flow()
+            })
+    {
+        return false;
+    }
+    let (Some(para), Some(rows), Some(next)) = (
+        paragraphs.get(previous),
+        composed.get(previous),
+        paragraphs.get(para_idx),
+    ) else {
+        return false;
+    };
+    let (Some(last), Some(first)) = (para.line_segs.last(), next.line_segs.first()) else {
+        return false;
+    };
+    if [para, next]
+        .iter()
+        .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+        || para.line_segs.iter().any(super::is_synthetic_line_seg)
+        || super::is_synthetic_line_seg(first)
+        || rows.lines.len() != para.line_segs.len()
+        || i64::from(first.vertical_pos)
+            != i64::from(last.vertical_pos)
+                + i64::from(last.line_height)
+                + i64::from(last.line_spacing)
+    {
+        return false;
+    }
+    let mut late = 0i64;
+    for (pair, row) in para.line_segs.windows(2).zip(&rows.lines) {
+        let (line, following) = (&pair[0], &pair[1]);
+        let step = i64::from(following.vertical_pos) - i64::from(line.vertical_pos);
+        if step <= 0 {
+            return false;
+        }
+        let has_text = row
+            .runs
+            .iter()
+            .flat_map(|run| run.text.chars())
+            .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace());
+        // 흐름이 예약한 높이는 조합 줄의 상자다. 조합이 이미 글자 높이로 줄인 줄은 늦지 않는다.
+        let reserved = i64::from(row.line_height);
+        let text = i64::from(line.text_height);
+        if has_text && text > 0 && text < reserved && step == text + i64::from(line.line_spacing) {
+            late += reserved - text;
+        }
+    }
+    late > 0 && (rewind - late as f64 * dpi / 7200.0).abs() <= dpi / 7200.0
+}
+
 impl TypesetEngine {
     fn source_height_cursor(
         &self,
@@ -140,7 +215,18 @@ impl TypesetEngine {
                 &st.paragraph_origins,
             )
         {
-            hc.vpos_adjust(st.current_height, para_idx, paragraphs, styles);
+            let y = hc.vpos_adjust(st.current_height, para_idx, paragraphs, styles);
+            // 앞 글줄의 상자 예약이 남긴 차이는 표의 점유가 아니므로 표도 저장 원점에서 시작한다.
+            if previous_text_rows_explain_rewind(
+                st,
+                para_idx,
+                paragraphs,
+                composed,
+                st.current_height - y,
+                self.dpi,
+            ) {
+                st.align_flow_to(y);
+            }
         }
         st.record_rejected_stored_forward_origin(
             hc.rejected_stored_forward_origin
@@ -256,14 +342,22 @@ impl TypesetEngine {
         }
         // 렌더의 min_flow_floor는 floor뿐 아니라 직전 순차 cursor도 보호한다.
         // 회피한 표 이후 분할기만 저장 vpos로 되감으면 쪽 fit와 출력이 갈라진다.
-        if !st.inline_placements.is_empty()
+        if (!st.inline_placements.is_empty()
             || !st.inline_flow_plans.is_empty()
             || st
                 .paragraph_float_placements
                 .iter()
                 .any(|(&(owner, _), placement)| {
                     owner < para_idx && placement.advances_paragraph_flow()
-                })
+                }))
+            && !previous_text_rows_explain_rewind(
+                st,
+                para_idx,
+                paragraphs,
+                composed,
+                st.current_height - y,
+                self.dpi,
+            )
         {
             y = y.max(st.current_height - hc.stored_boundary_spacing_before);
         }
@@ -391,6 +485,24 @@ impl TypesetEngine {
                 y = st.current_height;
             }
         }
+        // 쪽 나누기 앞의 한 줄 문단은 저장 위치도 순차 흐름도 이 쪽 안인데, 앞쪽의 저장 줄이 빠져
+        // 다시 세운 기준의 저장 간격만 이 줄을 쪽 밖으로 밀 수 있다. 그 이동은 두 근거와
+        // 모두 어긋나므로 버린다(결재문서 36395236 4쪽 문단 16, 한/글은 빈 쪽을 만들지 않는다).
+        if st.profile.hwpx_stored_layout()
+            && !st.profile.session_edited()
+            && y > st.current_height
+            && break_tail_snap_leaves_stored_page(
+                paragraphs,
+                para_idx,
+                st.current_height + spacing_before_px,
+                y + spacing_before_px,
+                st.available_height(),
+                self.dpi,
+            )
+        {
+            hc.shift_vpos_base_for_rendered_backtrack(y - st.current_height);
+            y = st.current_height;
+        }
         // 페이지 배분이 확정한 단 상대 흐름 경계는 배치도 그대로 소비한다.
         // 앞 문단을 완전히 수용한 같은 단에서 다음 시작으로 이동했으면 그
         // 위치가 앞 문단의 흐름 끝이다. 글자 유무·TAC·개체 조합으로 저장 줄을
@@ -435,4 +547,55 @@ impl TypesetEngine {
 
         Ok(())
     }
+}
+
+/// 쪽 나누기 앞의 한 줄 문단을 전방 스냅이 쪽 밖으로 미는가. 저장 원본 좌표가 앞 문단과 같은 쪽의
+/// 본문 안이고 순차 흐름의 줄도 본문에 들어갈 때만 참이다.
+fn break_tail_snap_leaves_stored_page(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    flow_line_top: f64,
+    snapped_line_top: f64,
+    available_height: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::paragraph::ColumnBreakType;
+    let Some(para) = paragraphs.get(para_idx) else {
+        return false;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return false;
+    };
+    let source = |para: &Paragraph, last: bool| {
+        let positions = para.source_line_seg_vertical_pos.as_deref();
+        let lines = &para.line_segs;
+        let index = if last { lines.len().checked_sub(1)? } else { 0 };
+        let line = lines.get(index)?;
+        (!super::is_synthetic_line_seg(line)).then(|| {
+            positions
+                .and_then(|p| p.get(index))
+                .copied()
+                .unwrap_or(line.vertical_pos)
+        })
+    };
+    let Some((current, previous)) = source(para, false).zip(
+        para_idx
+            .checked_sub(1)
+            .and_then(|index| paragraphs.get(index))
+            .and_then(|para| source(para, true)),
+    ) else {
+        return false;
+    };
+    let height = super::hwpunit_to_px(line.line_height, dpi);
+    para.controls.is_empty()
+        && paragraphs.get(para_idx + 1).is_some_and(|next| {
+            matches!(
+                next.column_type,
+                ColumnBreakType::Page | ColumnBreakType::Section
+            )
+        })
+        && current > previous
+        && super::hwpunit_to_px(current, dpi) + height <= available_height
+        && flow_line_top + height <= available_height
+        && snapped_line_top + height > available_height
 }

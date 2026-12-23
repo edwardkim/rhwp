@@ -188,6 +188,39 @@ impl TypesetEngine {
                 input.budget_para_start_height -= lift;
             }
         }
+        // 앵커 줄이 이 쪽에 들어가지 않으면 문단과 표는 함께 새 쪽에서 시작한다. 앞 쪽 끝
+        // 원점으로 상자를 잡으면 통째 수용이 거부되고, 표만 새 쪽에 순차로 쌓여 표 위 틈에
+        // 저장된 뒤 문단이 표 높이를 한 번 더 더한다(결재문서 36425171 4쪽 문단 16~18).
+        let anchor_line_starts_next_page = input.is_first_placed
+            && st.col_count == 1
+            && !st.current_items.is_empty()
+            && !st.profile.session_edited()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && input.fmt.computed_host_lines.is_none()
+            && !st.pre_emitted_host_paras.contains(&input.para_idx)
+            && para_has_non_whitespace_text(input.para)
+            && crate::renderer::float_placement::ParagraphFloatPlacement::stored_host_lines_are_valid(
+                input.para,
+                input.table,
+                input.ctrl_idx,
+            )
+            // 저장 좌표가 앞 문단에서 되감긴 앵커 줄은 이미 새 쪽의 자리이고 그 안에 표
+            // 점유가 들어 있다(#9698: 표가 쪽을 열고 앵커 줄은 표 아래).
+            && input
+                .para_idx
+                .checked_sub(1)
+                .and_then(|index| input.paragraphs_all.get(index)?.line_segs.last())
+                .zip(input.para.line_segs.first())
+                .is_some_and(|(previous, host)| previous.vertical_pos < host.vertical_pos)
+            && input.fmt.line_heights.first().is_some_and(|height| {
+                input.para_start_height + input.fmt.spacing_before + height
+                    > st.available_height() + 0.5
+            });
+        if anchor_line_starts_next_page {
+            st.advance_column_or_new_page();
+            input.para_start_height = st.current_height;
+            input.budget_para_start_height = st.current_height;
+        }
         // A saved opening fragment can establish its column frame through
         // the independently known body boundary. The object-only anchor,
         // saved object height and closing outside margin must close that
