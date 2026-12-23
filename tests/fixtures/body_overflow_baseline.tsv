@@ -8,6 +8,9 @@ age-tech/156678302.hwp	1
 docs1095/1057198.hwp	8
 # 문서 #1270 대조군의 1쪽 표 상자가 수정 전후 모두 4.76px 넘는다. 한컴 인쇄 대조는 mydocs/pr/assets/docs1270/README.md 참조.
 docs1270/17443009.hwp	1
+# 문서 #1293 보험 신청서 3쪽(가로) 표는 본문 바닥(755.9px) 아래 761.05px까지 놓인다. 한글 2020 인쇄본의 아래 테두리도 760~761px이고 3쪽은 수정 전후 Native·fresh WASM 100.00%다. mydocs/pr/assets/issue_1293_hours/README.md
+docs1293/insurance.hwp	1
+docs1293/insurance.hwpx	1
 # 문서 #462의 바깥 표는 기준과 수정본 모두 본문 아래 8.19px까지 놓인다. 한컴 인쇄본과 마지막 수신인의 하단이 같다. mydocs/verification/docs462/README.md
 docs462/consent.hwp	1
 hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
