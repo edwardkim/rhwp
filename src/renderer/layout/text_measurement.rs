@@ -3229,6 +3229,7 @@ fn measure_scalar_advance<'a>(
                 style.metric_font_family.as_deref(),
                 Some(
                     crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE
+                        | crate::renderer::legacy_font_advances::HUMAN_BOLD_DECORATION_METRIC_FACE
                         | crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE
                 )
             )
