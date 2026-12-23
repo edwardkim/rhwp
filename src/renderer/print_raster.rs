@@ -21,6 +21,22 @@ pub(crate) struct Raster {
     pub height: u32,
 }
 
+/// 표본화 결과를 이전 화소별 계산과 대조하는 회귀 검사용 진입점.
+/// 화소와 장치 창의 왼쪽·위·폭·높이를 돌려준다.
+#[doc(hidden)]
+pub fn resample_print_frame(
+    values: [f64; 8],
+    rgba: &[u8],
+    source: (u32, u32),
+    matrix: [f64; 4],
+) -> Option<(Vec<u8>, (i32, i32, u32, u32))> {
+    let raster = PrintRasterFrame::from_values(values)?.rasterize(rgba, source, matrix)?;
+    Some((
+        raster.rgba,
+        (raster.left, raster.top, raster.width, raster.height),
+    ))
+}
+
 impl PrintRasterFrame {
     pub(crate) fn new(
         page: (f64, f64),
@@ -210,38 +226,50 @@ impl PrintRasterFrame {
             u64::from(ih / 8) < u64::from(source.0) * u64::from(source.1) / u64::from(iw);
         let xs = weights(source.0, iw, (cl - ox) as u32, width, bilinear)?;
         let ys = weights(source.1, ih, (ct - oy) as u32, height, bilinear)?;
+        // 한도는 종전처럼 원본 전체 행으로 판정한다. 이 경로를 쓰는 그림의 범위는 바뀌지 않는다.
         let temp_len = (source.1 as usize)
             .checked_mul(width as usize)?
             .checked_mul(4)?;
         if temp_len > 64 * 1024 * 1024 {
             return None;
         }
-        let mut temp = vec![0u8; temp_len];
-        for sy in 0..source.1 as usize {
-            for (dx, weights) in xs.iter().enumerate() {
-                for c in 0..4 {
-                    let sum: u64 = weights
-                        .iter()
-                        .map(|&(sx, w)| {
-                            u64::from(rgba[(sy * source.0 as usize + sx) * 4 + c]) * u64::from(w)
-                        })
-                        .sum();
-                    temp[(sy * width as usize + dx) * 4 + c] = (sum >> 16).min(255) as u8;
+        // 출력 행이 실제로 읽는 원본 행만 가로로 줄이고, 세로는 행 전체를 한 번에 더한다.
+        // weights()가 만드는 한 표본의 가중치 합은 정확히 65536이므로 8비트 값의 누적은 u32를 넘지 않는다.
+        let first = ys.first()?.first()?.0;
+        let end = ys.last()?.last()?.0 + 1;
+        let stride = width as usize * 4;
+        let mut temp = vec![0u8; (end - first) * stride];
+        for (row, target) in rgba
+            .chunks_exact(source.0 as usize * 4)
+            .skip(first)
+            .zip(temp.chunks_exact_mut(stride))
+        {
+            for (weights, pixel) in xs.iter().zip(target.chunks_exact_mut(4)) {
+                let mut sums = [0u32; 4];
+                // 한 표본의 원본 화소는 이어져 있으므로 첫 위치부터 차례로 읽는다.
+                let samples = row[weights.first()?.0 * 4..].chunks_exact(4);
+                for (&(_, w), sample) in weights.iter().zip(samples) {
+                    for (sum, &value) in sums.iter_mut().zip(sample) {
+                        *sum += u32::from(value) * w;
+                    }
+                }
+                for (value, sum) in pixel.iter_mut().zip(sums) {
+                    *value = (sum >> 16) as u8;
                 }
             }
         }
-        let mut out = vec![0u8; width as usize * height as usize * 4];
-        for (dy, weights) in ys.iter().enumerate() {
-            for x in 0..width as usize {
-                for c in 0..4 {
-                    let sum: u64 = weights
-                        .iter()
-                        .map(|&(sy, w)| {
-                            u64::from(temp[(sy * width as usize + x) * 4 + c]) * u64::from(w)
-                        })
-                        .sum();
-                    out[(dy * width as usize + x) * 4 + c] = (sum >> 16).min(255) as u8;
+        let mut out = vec![0u8; stride * height as usize];
+        let mut sums = vec![0u32; stride];
+        for (weights, target) in ys.iter().zip(out.chunks_exact_mut(stride)) {
+            sums.fill(0);
+            for &(sy, w) in weights {
+                let row = &temp[(sy - first) * stride..][..stride];
+                for (sum, &value) in sums.iter_mut().zip(row) {
+                    *sum += u32::from(value) * w;
                 }
+            }
+            for (value, sum) in target.iter_mut().zip(&sums) {
+                *value = (sum >> 16) as u8;
             }
         }
         Some(Raster {
