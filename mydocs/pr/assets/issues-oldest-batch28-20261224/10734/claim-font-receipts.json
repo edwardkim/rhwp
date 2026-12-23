@@ -1,0 +1,1802 @@
+[
+  {
+    "pdf_font": "GulimChe",
+    "xref": 12,
+    "chosen": {
+      "face": 1,
+      "ps": "GulimChe",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "score": 3,
+      "total": 3,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "gulim.ttc"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "Gulim",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 1,
+        "total": 3,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.166992,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": -0.074219,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 1,
+        "ps": "GulimChe",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 3,
+        "total": 3,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 2,
+        "ps": "Dotum",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 0,
+        "total": 3,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.166016,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": -0.083008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 3,
+        "ps": "DotumChe",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 1,
+        "total": 3,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          }
+        ],
+        "filename": "gulim.ttc"
+      }
+    ]
+  },
+  {
+    "pdf_font": "H2mjsM",
+    "xref": 14,
+    "chosen": {
+      "face": 0,
+      "ps": "H2mjsM",
+      "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "score": 9,
+      "total": 9,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0028",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0029",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+003A",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005B",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+4E00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "H2MJSM.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "H2mjsM",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "score": 9,
+        "total": 9,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+4E00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "H2MJSM.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "TimesNewRomanPSMT",
+    "xref": 17,
+    "chosen": {
+      "face": 0,
+      "ps": "TimesNewRomanPSMT",
+      "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3",
+      "score": 1,
+      "total": 1,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "Times New Roman.ttf"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "TimesNewRomanPSMT",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3",
+        "score": 1,
+        "total": 1,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "Times New Roman.ttf"
+      }
+    ]
+  },
+  {
+    "pdf_font": "H2hdrM",
+    "xref": 20,
+    "chosen": {
+      "face": 0,
+      "ps": "H2hdrM",
+      "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+      "score": 5,
+      "total": 5,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+00B7",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "H2HDRM.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "H2hdrM",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "score": 3,
+        "total": 5,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.03418,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "H2HDRM-variant-2.TTF"
+      },
+      {
+        "face": 0,
+        "ps": "H2hdrM",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "score": 5,
+        "total": 5,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "H2HDRM.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "HCRBatang",
+    "xref": 22,
+    "chosen": {
+      "face": 0,
+      "ps": "HCRBatang",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "score": 1,
+      "total": 1,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "HANBatang.ttf"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "HCRBatang",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "score": 1,
+        "total": 1,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "HANBatang.ttf"
+      }
+    ]
+  },
+  {
+    "pdf_font": "DotumChe",
+    "xref": 25,
+    "chosen": {
+      "face": 0,
+      "ps": "DotumChe",
+      "sha256": "097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62",
+      "score": 18,
+      "total": 18,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0028",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0029",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002F",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+003A",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005B",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0061",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+00B7",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+2018",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+2019",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+203B",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+221A",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+25CF",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "dotumche.ttf"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "Gulim",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 1,
+        "total": 18,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.166992,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.125,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.125,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": -0.125,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.166016,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002F",
+            "advance_delta": 0.083008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": -0.074219,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.166016,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0061",
+            "advance_delta": -0.0625,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.625,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+2018",
+            "advance_delta": 0.666992,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+2019",
+            "advance_delta": 0.666992,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+203B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+221A",
+            "advance_delta": 0.451172,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+25CF",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 1,
+        "ps": "GulimChe",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 2,
+        "total": 18,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002F",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0061",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+2018",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+2019",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+203B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+221A",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+25CF",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 2,
+        "ps": "Dotum",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 1,
+        "total": 18,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.166016,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.125,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.125,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": -0.089844,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.125,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+002F",
+            "advance_delta": 0.083008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": -0.083008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.160156,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+0061",
+            "advance_delta": -0.083008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.667969,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+2018",
+            "advance_delta": 0.708008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+2019",
+            "advance_delta": 0.708008,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+203B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+221A",
+            "advance_delta": 0.499023,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+25CF",
+            "advance_delta": 0.0625,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 3,
+        "ps": "DotumChe",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "score": 17,
+        "total": 18,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002F",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0061",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+2018",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+2019",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+203B",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          },
+          {
+            "cp": "U+221A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+25CF",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "gulim.ttc"
+      },
+      {
+        "face": 0,
+        "ps": "DotumChe",
+        "sha256": "097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62",
+        "score": 18,
+        "total": 18,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002F",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0061",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+2018",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+2019",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+203B",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+221A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+25CF",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "dotumche.ttf"
+      }
+    ]
+  },
+  {
+    "pdf_font": "H2gtrE",
+    "xref": 34,
+    "chosen": {
+      "face": 0,
+      "ps": "H2gtrE",
+      "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "score": 5,
+      "total": 5,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005B",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "H2GTRE.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "H2gtrE",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "score": 5,
+        "total": 5,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "H2GTRE.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "HCRDotum",
+    "xref": 46,
+    "chosen": {
+      "face": 0,
+      "ps": "HCRDotum",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+      "score": 2,
+      "total": 3,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+F000",
+          "missing": true
+        }
+      ],
+      "filename": "HANDotum.ttf"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "HCRDotum",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "score": 2,
+        "total": 3,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+F000",
+            "missing": true
+          }
+        ],
+        "filename": "HANDotum.ttf"
+      }
+    ]
+  },
+  {
+    "pdf_font": "MalgunGothic",
+    "xref": 40,
+    "chosen": {
+      "face": 0,
+      "ps": "MalgunGothic",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+      "score": 5,
+      "total": 5,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002C",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "malgun.ttf"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "MalgunGothic",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "score": 5,
+        "total": 5,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002C",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "malgun.ttf"
+      }
+    ]
+  },
+  {
+    "pdf_font": "Haansoft Batang",
+    "xref": 44,
+    "chosen": {
+      "face": 0,
+      "ps": "Haansoft Batang",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "score": 16,
+      "total": 17,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0028",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0029",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002C",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+003A",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005B",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+005D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+007E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+00B7",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+2019",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+25EF",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+2981",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+4E00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+F000",
+          "missing": true
+        }
+      ],
+      "filename": "HBATANG.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "Haansoft Batang",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "score": 16,
+        "total": 17,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002C",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005B",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+005D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+007E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+2019",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+25EF",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+2981",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+4E00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+F000",
+            "missing": true
+          }
+        ],
+        "filename": "HBATANG.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "H2gtrM",
+    "xref": 42,
+    "chosen": {
+      "face": 0,
+      "ps": "H2gtrM",
+      "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "score": 12,
+      "total": 12,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0028",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0029",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002C",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+003A",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0061",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+007E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+00B7",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+25CB",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "H2GTRM.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "H2gtrM",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "score": 12,
+        "total": 12,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002C",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+003A",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0061",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+007E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+00B7",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+25CB",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "H2GTRM.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "H2mjrE",
+    "xref": 53,
+    "chosen": {
+      "face": 0,
+      "ps": "H2mjrE",
+      "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "score": 4,
+      "total": 4,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+25CB",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+300C",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+300D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "H2MJRE.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "H2mjrE",
+        "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "score": 4,
+        "total": 4,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+25CB",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+300C",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+300D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "H2MJRE.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "Haansoft Dotum",
+    "xref": 55,
+    "chosen": {
+      "face": 0,
+      "ps": "Haansoft Dotum",
+      "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+      "score": 6,
+      "total": 6,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0028",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0029",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002D",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+002E",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+0030",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "HDOTUM.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "Haansoft Dotum",
+        "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "score": 6,
+        "total": 6,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0028",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0029",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002D",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+002E",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+0030",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "HDOTUM.TTF"
+      }
+    ]
+  },
+  {
+    "pdf_font": "ÈÞ¸Õ¸íÁ¶",
+    "xref": 57,
+    "chosen": {
+      "face": 0,
+      "ps": "Hft2ttf-HMKMM-Mac-d033df71",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+      "score": 2,
+      "total": 2,
+      "matches": [
+        {
+          "cp": "U+0020",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        },
+        {
+          "cp": "U+AC00",
+          "advance_delta": 0.0,
+          "outline_equal": true
+        }
+      ],
+      "filename": "HMKMM_MAC.TTF"
+    },
+    "alternatives": [
+      {
+        "face": 0,
+        "ps": "Hft2ttf-HMKMM-Mac-d033df71",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+        "score": 2,
+        "total": 2,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          }
+        ],
+        "filename": "HMKMM_MAC.TTF"
+      },
+      {
+        "face": 0,
+        "ps": "HumanMyeongjo-HMKMM",
+        "sha256": "8d06bb46caeb52559e10ee299c2164c7ea6d68e01b5622a5a8f9fa9838179204",
+        "score": 1,
+        "total": 2,
+        "matches": [
+          {
+            "cp": "U+0020",
+            "advance_delta": 0.0,
+            "outline_equal": true
+          },
+          {
+            "cp": "U+AC00",
+            "advance_delta": 0.0,
+            "outline_equal": false
+          }
+        ],
+        "filename": "HMKMM.otf"
+      }
+    ]
+  }
+]

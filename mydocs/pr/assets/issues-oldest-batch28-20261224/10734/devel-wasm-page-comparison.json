@@ -1,0 +1,67 @@
+{
+  "devel": "d1cbb40cfc652b34deb89cde3187071c1d322b73",
+  "devel_artifact_source": "1b6c218214170caeb396edbcc244c0f7ac21b50b",
+  "candidate": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "cases": [
+    {
+      "key": "approval-plan-flow",
+      "backend": "wasm",
+      "pages": [
+        {
+          "page": 1,
+          "devel": "86.66",
+          "candidate": "98.93",
+          "png_equal": false
+        },
+        {
+          "page": 2,
+          "devel": "25.45",
+          "candidate": "98.04",
+          "png_equal": false
+        },
+        {
+          "page": 3,
+          "devel": "70.66",
+          "candidate": "99.67",
+          "png_equal": false
+        },
+        {
+          "page": 4,
+          "devel": "98.14",
+          "candidate": "99.93",
+          "png_equal": false
+        },
+        {
+          "page": 5,
+          "devel": "99.78",
+          "candidate": "99.78",
+          "png_equal": true
+        },
+        {
+          "page": 6,
+          "devel": "99.85",
+          "candidate": "99.85",
+          "png_equal": true
+        }
+      ]
+    },
+    {
+      "key": "approval-column-def-table",
+      "backend": "wasm",
+      "pages": [
+        {
+          "page": 1,
+          "devel": "97.98",
+          "candidate": "100.00",
+          "png_equal": false
+        },
+        {
+          "page": 2,
+          "devel": "76.02",
+          "candidate": "100.00",
+          "png_equal": false
+        }
+      ]
+    }
+  ]
+}
