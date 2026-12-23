@@ -271,24 +271,29 @@ impl NativeEditor {
         Self::check_editable_text_span(&self.session.core, &self.selection)?;
         // Every range in a batch is expressed in this one paragraph.
         let target = planned[0].0.clone();
+        let formulas = Self::formula_table(&self.session.core, &target.anchor).is_some();
         let patch = self.pending_character.clone();
         let keep_typing = patch.is_some()
             && planned.len() == 1
             && target == expected.selection
             && selection == Self::replacement_end(&target, planned[0].1)?;
-        let outcome = self.commit_edit_transaction(patch.is_none().then_some(&target), |core| {
-            // Each range refers to the original context. Apply from right to
-            // left so earlier scalar offsets remain valid.
-            for (range, text) in planned.into_iter().rev() {
-                Self::apply_typed_replacement(
-                    core,
-                    &range,
-                    text,
-                    patch.as_ref().filter(|_| range == expected.selection),
-                )?;
-            }
-            Ok((selection, None))
-        })?;
+        let outcome = self.commit_edit_transaction(
+            (!formulas && patch.is_none()).then_some(&target),
+            |core| {
+                // Each range refers to the original context. Apply from right to
+                // left so earlier scalar offsets remain valid.
+                for (range, text) in planned.into_iter().rev() {
+                    Self::apply_typed_replacement(
+                        core,
+                        &range,
+                        text,
+                        patch.as_ref().filter(|_| range == expected.selection),
+                    )?;
+                }
+                Self::recalculate_formulas(core, &selection.focus)?;
+                Ok((selection, None))
+            },
+        )?;
         self.pending_character = patch.filter(|_| keep_typing);
         Ok(outcome)
     }
@@ -343,6 +348,9 @@ impl NativeEditor {
                 current,
                 changed.then_some(preview.as_str()),
             )?;
+            if changed && Self::recalculate_formulas(&mut self.session.core, &selected.focus)? {
+                self.session.did_mutate()?;
+            }
         }
         self.selection = selected;
         let composition = self
@@ -439,6 +447,7 @@ impl NativeEditor {
         let slots =
             usize::from(mutation) + usize::from(history_changed) + usize::from(preview.is_some());
         let old_before = self.composition.as_ref().map(|value| value.before.clone());
+        let formulas = Self::formula_table(&self.session.core, &committed.range.anchor).is_some();
         // Only new text at the insertion point or within its existing preview
         // inherits the reservation. An IME can also edit surrounding text.
         let typing = self.pending_character.is_some()
@@ -455,8 +464,9 @@ impl NativeEditor {
                 .as_ref()
                 .is_none_or(|next| next.range == committed_selection);
         let patch = self.pending_character.clone();
-        let target = (!self.has_external_snapshots && breaks.is_none() && patch.is_none())
-            .then_some(&committed.range);
+        let target =
+            (!self.has_external_snapshots && breaks.is_none() && !formulas && patch.is_none())
+                .then_some(&committed.range);
         let undo_selection = self
             .composition
             .as_ref()
@@ -480,6 +490,9 @@ impl NativeEditor {
                         patch.as_ref().filter(|_| typing),
                     )?;
                 }
+                if !restore_baseline && (breaks.is_some() || committed.changed) {
+                    Self::recalculate_formulas(core, &committed_selection.focus)?;
+                }
                 let after = history_changed.then(|| retain_checkpoint(core, allocated, target));
                 let preview_before = preview.as_ref().map(|next| {
                     if let Some(Checkpoint::Text(point)) = &after {
@@ -497,6 +510,7 @@ impl NativeEditor {
                             &preview.text,
                             patch.as_ref().filter(|_| keep_typing),
                         )?;
+                        Self::recalculate_formulas(core, &preview.selection.focus)?;
                     }
                     if breaks.is_some() {
                         check_structured_window(core, &preview.selection, Some(preview))?;
@@ -542,6 +556,7 @@ impl NativeEditor {
                 overwrites: false,
                 original_text: preview.original,
                 original_contains_inline: false,
+                text_only: !formulas,
                 preview_text: Some(preview.text),
                 changed: preview.changed,
             });

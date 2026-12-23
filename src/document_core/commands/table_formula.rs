@@ -298,6 +298,74 @@ impl DocumentCore {
         )
     }
 
+    /// 셀의 첫 계산식을 식·결과 형식·지금 보이는 글로 읽는다.
+    pub(crate) fn table_cell_formula(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell_idx: usize,
+    ) -> Result<Option<(String, String, String)>, HwpError> {
+        let table = self.table_at(section_idx, parent_para_idx, control_idx)?;
+        Ok(table_formulas(table)
+            .into_iter()
+            .find(|f| f.cell == cell_idx)
+            .map(|f| (f.formula, f.result_format, f.text)))
+    }
+
+    /// 셀에 넣기 전에 계산식의 결과 글을 구한다. 문서는 바꾸지 않는다.
+    pub(crate) fn preview_table_formula(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell_idx: usize,
+        formula: &str,
+        result_format: &str,
+    ) -> Result<String, String> {
+        if !valid_result_format(result_format) {
+            return Err(format!("계산식 결과 형식 오류: {result_format}"));
+        }
+        let cell = self
+            .table_at(section_idx, parent_para_idx, control_idx)
+            .map_err(|e| e.to_string())?
+            .cells
+            .get(cell_idx)
+            .ok_or_else(|| format!("셀 인덱스 {cell_idx} 범위 초과"))?;
+        result_text(
+            self.evaluate_formula_at(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                cell.row as usize,
+                cell.col as usize,
+                formula.trim(),
+            ),
+            result_format,
+        )
+        .map(|(_, text)| text)
+    }
+
+    /// 셀을 고친 뒤 다시 계산할 계산식이 표에 있는가.
+    pub(crate) fn has_table_formulas(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+    ) -> bool {
+        self.table_at(section_idx, parent_para_idx, control_idx)
+            .is_ok_and(|table| {
+                table
+                    .cells
+                    .iter()
+                    .flat_map(|cell| &cell.paragraphs)
+                    .flat_map(|para| &para.controls)
+                    .any(|control| {
+                        matches!(control, Control::Field(f) if f.field_type == FieldType::Formula)
+                    })
+            })
+    }
+
     /// 셀에 계산식 필드를 넣거나 그 셀 계산식을 바꾼다(한/글 표 > 계산식·쉬운 계산식·블록 계산식).
     ///
     /// 셀 첫 문단의 글은 계산 결과로 바뀐다. 결과 형식은 `%g`(기본)·`%.Nf`(소수 N자리)에 세 자리

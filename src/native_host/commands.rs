@@ -454,6 +454,16 @@ pub enum NativeEditCommand {
         cells: Vec<u32>,
         action: super::table_grid::NativeTableGridAction,
     },
+    /// Split, join, equalize, transpose and calculate tables. The addressed
+    /// cells work like `EditTableGrid`: a rectangle, all cells or a list.
+    EditTableTools {
+        selection: NativeTextSelection,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+        action: super::table_tools::NativeTableToolAction,
+    },
     /// Styles, numbering and bullet definitions, and copied formats.
     EditStyle {
         action: super::style_edit::NativeStyleAction,
@@ -702,6 +712,12 @@ impl NativeEditor {
                 cells,
                 action,
             } => self.edit_table_grid(expected_revision, selection, all, action, &cells)?,
+            NativeEditCommand::EditTableTools {
+                selection,
+                all,
+                cells,
+                action,
+            } => self.edit_table_tools(expected_revision, selection, all, &cells, action)?,
             NativeEditCommand::EditStyle { action } => {
                 self.edit_style(expected_revision, action)?
             }

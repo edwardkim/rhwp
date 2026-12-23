@@ -56,6 +56,7 @@ pub mod style_edit;
 pub mod table_cell_selection;
 pub mod table_grid;
 pub mod table_object;
+pub mod table_tools;
 pub mod typing_edit;
 pub mod view;
 mod viewport;

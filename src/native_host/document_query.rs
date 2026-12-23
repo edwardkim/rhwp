@@ -71,6 +71,16 @@ pub enum NativeDocumentQuery {
     },
     /// 문서에 정의된 번호 모양과 글머리표 모양.
     ListDefinitions {},
+    /// 그 셀에 든 계산식. 없으면 null이다.
+    CellFormula {
+        position: NativeTextPosition,
+    },
+    /// 그 셀에 계산식을 넣었을 때의 결과.
+    FormulaPreview {
+        position: NativeTextPosition,
+        formula: String,
+        format: String,
+    },
 }
 
 impl NativeDocumentSession {
@@ -111,6 +121,14 @@ impl NativeDocumentSession {
                 "numberings": self.numberings(revision)?,
                 "bullets": self.bullets(revision)?,
             }),
+            Query::CellFormula { position } => {
+                json!({ "formula": self.cell_formula(revision, &position)? })
+            }
+            Query::FormulaPreview {
+                position,
+                formula,
+                format,
+            } => encode(&self.formula_preview(revision, &position, &formula, &format)?)?,
         };
         let result = value.to_string();
         if result.len() > MAX_DOCUMENT_QUERY_BYTES {
