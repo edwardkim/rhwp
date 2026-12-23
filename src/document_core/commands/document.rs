@@ -7,6 +7,7 @@ mod initial_fields;
 mod legacy_font_outlines;
 mod metafile_fonts;
 mod nested_row_page_starts;
+mod published_cell_origins;
 mod reflowed_table_frames;
 mod section_activation;
 mod stale_table_heights;
@@ -4073,6 +4074,9 @@ impl DocumentCore {
         } else {
             Cow::Borrowed(&self.document)
         };
+        if self.needs_published_cell_origins(&projected) {
+            self.write_published_cell_origins(projected.to_mut());
+        }
         // [#8941] 실제 저장과 검증 기대값이 같은 사본에서 삭제된 그림만 제거한다.
         if self.needs_bin_data_pruning(&projected) {
             self.prune_edit_orphaned_bin_data(projected.to_mut(), false);
