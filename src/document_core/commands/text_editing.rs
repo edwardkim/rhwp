@@ -8198,69 +8198,18 @@ impl DocumentCore {
             .last()
             .ok_or_else(|| HwpError::RenderError("경로가 비어있습니다".to_string()))?;
         let cell_para_idx = last.2;
+        let paragraph = self
+            .get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
+            .get_mut(cell_para_idx)
+            .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
         // [#2755] 리플로우 후 재적용할 원본 vpos(분할 대상 문단 첫 seg).
-        let mut split_origin_vpos: Option<i32> = None;
-
-        // 셀에 접근하여 문단 분할
-        let section = self
-            .document
-            .sections
-            .get_mut(section_idx)
-            .ok_or_else(|| HwpError::RenderError("구역 범위 초과".to_string()))?;
-        let mut para: &mut Paragraph = section
-            .paragraphs
-            .get_mut(parent_para_idx)
-            .ok_or_else(|| HwpError::RenderError("문단 범위 초과".to_string()))?;
-
-        // path를 따라 마지막 셀까지 진입
-        for (i, &(ctrl_idx, cell_idx, _cpi)) in path.iter().enumerate() {
-            let paragraphs = match para.controls.get_mut(ctrl_idx) {
-                Some(Control::Table(t)) => t
-                    .cells
-                    .get_mut(cell_idx)
-                    .map(|cell| &mut cell.paragraphs)
-                    .ok_or_else(|| HwpError::RenderError("셀 범위 초과".to_string()))?,
-                // 글상자: 표 칸 안 글상자와 글상자 안 표 칸도 같은 경로로 내려간다.
-                // 커서·누르기가 그 글상자 글을 `[표 셀, 글상자]` 경로로 준다(#1138).
-                Some(Control::Shape(shape)) => {
-                    super::super::helpers::get_textbox_at_mut(shape, cell_idx)
-                        .map(|text_box| &mut text_box.paragraphs)
-                        .ok_or_else(|| {
-                            HwpError::RenderError("경로: 글상자가 아닙니다".to_string())
-                        })?
-                }
-                // 머리말·꼬리말과 각주·미주는 셀 0이다. 그 글의 문단과 거기 든 표를 같은 경로로 잇는다.
-                Some(ctrl @ (Control::Header(_) | Control::Footer(_))) if cell_idx == 0 => ctrl
-                    .header_footer_paragraphs_mut()
-                    .expect("머리말·꼬리말 컨트롤"),
-                Some(Control::Footnote(note)) if cell_idx == 0 => &mut note.paragraphs,
-                Some(Control::Endnote(note)) if cell_idx == 0 => &mut note.paragraphs,
-                _ => {
-                    return Err(HwpError::RenderError(
-                        "경로: 표나 글상자가 아닙니다".to_string(),
-                    ))
-                }
-            };
-            if i == path.len() - 1 {
-                // 이 셀에서 문단 분할. 리플로우/shift/recalc 는 borrow 해제 후 루프 밖에서 한다.
-                if cell_para_idx >= paragraphs.len() {
-                    return Err(HwpError::RenderError("셀문단 범위 초과".to_string()));
-                }
-                split_origin_vpos = paragraphs[cell_para_idx]
-                    .line_segs
-                    .first()
-                    .map(|seg| seg.vertical_pos);
-                let mut new_para = paragraphs[cell_para_idx].split_at(char_offset);
-                if let Some(meta) = restore_meta {
-                    restore_para_meta(&mut new_para, meta, &self.document.doc_info.para_shapes);
-                }
-                paragraphs.insert(cell_para_idx + 1, new_para);
-                break;
-            }
-            para = paragraphs
-                .get_mut(_cpi)
-                .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
+        let split_origin_vpos = paragraph.line_segs.first().map(|seg| seg.vertical_pos);
+        let mut new_para = paragraph.split_at(char_offset);
+        if let Some(meta) = restore_meta {
+            restore_para_meta(&mut new_para, meta, &self.document.doc_info.para_shapes);
         }
+        self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
+            .insert(cell_para_idx + 1, new_para);
 
         // [#2755] flat split 형제(:2387)와 동일하게 분할된 두 문단을 셀 폭으로 재래핑한 뒤
         // vpos 를 재계산한다(리플로우가 line_segs 를 재작성하므로 shift/recalc 를 그 뒤에 둔다).
@@ -8320,69 +8269,22 @@ impl DocumentCore {
             ));
         }
         let prev_idx = cell_para_idx - 1;
-        // [#2755] 리플로우 후 재적용할 원본 vpos(병합 생존 문단 첫 seg).
-        let mut merge_origin_vpos: Option<i32> = None;
-
-        let section = self
-            .document
-            .sections
-            .get_mut(section_idx)
-            .ok_or_else(|| HwpError::RenderError("구역 범위 초과".to_string()))?;
-        let mut para: &mut Paragraph = section
-            .paragraphs
-            .get_mut(parent_para_idx)
-            .ok_or_else(|| HwpError::RenderError("문단 범위 초과".to_string()))?;
-
-        let mut merge_point = 0usize;
-        // 사라지는 문단의 스코프 메타 — undo(split)가 되돌릴 값이다 (Task #2342).
-        let mut removed_meta: Option<ParaMeta> = None;
-        for (i, &(ctrl_idx, cell_idx, _cpi)) in path.iter().enumerate() {
-            let paragraphs = match para.controls.get_mut(ctrl_idx) {
-                Some(Control::Table(t)) => t
-                    .cells
-                    .get_mut(cell_idx)
-                    .map(|cell| &mut cell.paragraphs)
-                    .ok_or_else(|| HwpError::RenderError("셀 범위 초과".to_string()))?,
-                // 글상자: 표 칸 안 글상자와 글상자 안 표 칸도 같은 경로로 내려간다.
-                // 커서·누르기가 그 글상자 글을 `[표 셀, 글상자]` 경로로 준다(#1138).
-                Some(Control::Shape(shape)) => {
-                    super::super::helpers::get_textbox_at_mut(shape, cell_idx)
-                        .map(|text_box| &mut text_box.paragraphs)
-                        .ok_or_else(|| {
-                            HwpError::RenderError("경로: 글상자가 아닙니다".to_string())
-                        })?
-                }
-                // 머리말·꼬리말과 각주·미주는 셀 0이다. 그 글의 문단과 거기 든 표를 같은 경로로 잇는다.
-                Some(ctrl @ (Control::Header(_) | Control::Footer(_))) if cell_idx == 0 => ctrl
-                    .header_footer_paragraphs_mut()
-                    .expect("머리말·꼬리말 컨트롤"),
-                Some(Control::Footnote(note)) if cell_idx == 0 => &mut note.paragraphs,
-                Some(Control::Endnote(note)) if cell_idx == 0 => &mut note.paragraphs,
-                _ => {
-                    return Err(HwpError::RenderError(
-                        "경로: 표나 글상자가 아닙니다".to_string(),
-                    ))
-                }
-            };
-            if i == path.len() - 1 {
-                if cell_para_idx >= paragraphs.len() {
-                    return Err(HwpError::RenderError("셀문단 범위 초과".to_string()));
-                }
-                merge_origin_vpos = paragraphs[prev_idx]
-                    .line_segs
-                    .first()
-                    .map(|seg| seg.vertical_pos);
-                let removed = paragraphs.remove(cell_para_idx);
-                removed_meta = Some(removed.capture_meta());
-                let previous = &mut paragraphs[prev_idx];
-                merge_point = logical_paragraph_length(previous);
-                previous.merge_from(&removed);
-                break;
-            }
-            para = paragraphs
-                .get_mut(_cpi)
-                .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
+        let paragraphs =
+            self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
+        if cell_para_idx >= paragraphs.len() {
+            return Err(HwpError::RenderError("셀문단 범위 초과".to_string()));
         }
+        // [#2755] 리플로우 후 재적용할 원본 vpos(병합 생존 문단 첫 seg).
+        let merge_origin_vpos = paragraphs[prev_idx]
+            .line_segs
+            .first()
+            .map(|seg| seg.vertical_pos);
+        let removed = paragraphs.remove(cell_para_idx);
+        // 사라지는 문단의 스코프 메타 — undo(split)가 되돌릴 값이다 (Task #2342).
+        let removed_meta = removed.capture_meta();
+        let previous = &mut paragraphs[prev_idx];
+        let merge_point = logical_paragraph_length(previous);
+        previous.merge_from(&removed);
 
         // [#2755] flat merge 형제(:2486)와 동일하게 병합 생존 문단을 셀 폭으로 재래핑한 뒤
         // vpos 를 재계산한다(리플로우가 line_segs 를 재작성하므로 shift/recalc 를 그 뒤에 둔다).
@@ -8417,13 +8319,11 @@ impl DocumentCore {
             cell: path[0].1,
         });
         let prev_cpi = cell_para_idx - 1;
-        let removed_meta = removed_meta
-            .as_ref()
-            .map(super::super::helpers::removed_para_meta_field)
-            .unwrap_or_default();
         Ok(super::super::helpers::json_ok_with(&format!(
             "\"cellParaIndex\":{},\"charOffset\":{}{}",
-            prev_cpi, merge_point, removed_meta
+            prev_cpi,
+            merge_point,
+            super::super::helpers::removed_para_meta_field(&removed_meta)
         )))
     }
 
