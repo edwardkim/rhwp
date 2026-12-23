@@ -514,12 +514,32 @@ function positionAfterPasteResult(pos: DocumentPosition, parsed: any): DocumentP
 }
 
 function pastePlainText(this: any, text: string, hasSelection: boolean): void {
-  if (hasSelection) {
-    this.deleteSelection({ deferRecord: true });
-  }
+  // 붙일 글이 없으면 고른 글도 지우지 않는다.
   if (!text) return;
 
   const lines = text.split(/\r?\n/);
+  if (hasSelection && !this.cursor.isInFootnote()) {
+    // 고른 글을 지우고 붙이는 일은 다른 붙여넣기 경로처럼 한 번에 되돌린다.
+    // 삭제만 기록 없이 실행하면 되돌려도 지운 글이 돌아오지 않는다.
+    this.executeOperation({ kind: 'snapshot', operationType: 'pastePlainText', operation: (wasm: WasmBridge) => {
+      this.deleteSelection({ deferRecord: true });
+      let position: DocumentPosition = this.cursor.getPosition();
+      wasm.runInBatch(() => {
+        lines.forEach((line, index) => {
+          if (line) position = new InsertTextCommand(position, line).execute(wasm);
+          if (index === lines.length - 1) return;
+          const split = position.parentParaIndex !== undefined
+            ? new SplitParagraphInCellCommand(position)
+            : new SplitParagraphCommand(position);
+          position = split.execute(wasm);
+        });
+      });
+      return position;
+    } });
+    return;
+  }
+
+  if (hasSelection) this.deleteSelection({ deferRecord: true });
   if (!hasSelection && lines.length > 1 && this.tryPasteBodyParagraphs(lines)) return;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i]) {
