@@ -6870,6 +6870,11 @@ export class InputHandler {
     }
   }
 
+  /** 셀 블록이나 선택 범위에 글자 서식을 적용한다 (커맨드 시스템용) */
+  applyCharPropsAtCursor(props: Partial<CharProperties>): void {
+    this.applyCharFormat(props);
+  }
+
   /** 커서 위치 문단에 문단 서식을 적용한다 (커맨드 시스템용) */
   applyParaPropsAtCursor(props: Partial<ParaProperties>): void {
     this.applyParaFormat(props as Record<string, unknown>);

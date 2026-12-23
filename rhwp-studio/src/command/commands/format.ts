@@ -258,10 +258,13 @@ export const formatCommands: CommandDef[] = [
       const charProps = ih.getCharProperties();
       // 대화상자 열기 전 선택 범위를 저장 (대화상자 조작 중 선택이 풀릴 수 있음)
       const savedSel = ih.getSelection();
-      if (!savedSel) return;
+      // 셀 블록은 텍스트 선택을 만들지 않는다. 고른 칸의 모든 글자를 대상으로 넘긴다.
+      const cellBlock = ih.isInCellSelectionMode();
+      if (!savedSel && !cellBlock) return;
       const dialog = new CharShapeDialog(services.wasm, services.eventBus);
       dialog.onApply = (mods) => {
-        ih.applyCharPropsToRange(savedSel.start, savedSel.end, mods);
+        if (cellBlock) ih.applyCharPropsAtCursor(mods);
+        else if (savedSel) ih.applyCharPropsToRange(savedSel.start, savedSel.end, mods);
       };
       dialog.onClose = () => ih.focus();
       dialog.show(charProps);
@@ -281,9 +284,12 @@ export const formatCommands: CommandDef[] = [
       const sel = ih.getSelection();
       const curPos = ih.getCursorPosition();
       const range = sel ?? { start: curPos, end: curPos };
+      // 셀 블록은 텍스트 선택을 만들지 않는다. 고른 칸의 모든 문단을 대상으로 넘긴다.
+      const cellBlock = ih.isInCellSelectionMode();
       const dialog = new ParaShapeDialog(services.wasm, services.eventBus);
       dialog.onApply = (mods) => {
-        ih.applyParaPropsToRange(range.start, range.end, mods);
+        if (cellBlock) ih.applyParaPropsAtCursor(mods);
+        else ih.applyParaPropsToRange(range.start, range.end, mods);
       };
       dialog.onClose = () => ih.focus();
       dialog.show(paraProps);
