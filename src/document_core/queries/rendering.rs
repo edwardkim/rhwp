@@ -5227,6 +5227,51 @@ impl DocumentCore {
         }
     }
 
+    /// Batch edits to known owners need only replace those composed paragraphs.
+    /// Measure the whole section when the batch ends, as the previous section
+    /// recomposition did. A viewport session keeps its existing invalidation path.
+    pub(crate) fn recompose_edited_hosts(
+        &mut self,
+        section_idx: usize,
+        hosts: impl IntoIterator<Item = usize>,
+    ) {
+        if !self.batch_mode || self.viewport_layout.is_some() {
+            self.recompose_section(section_idx);
+            return;
+        }
+        for para_idx in hosts {
+            self.compose_edited_paragraph(section_idx, para_idx);
+        }
+        self.invalidate_page_tree_cache();
+        self.mark_section_dirty(section_idx);
+        if let Some(dirty) = self.dirty_paragraphs.get_mut(section_idx) {
+            *dirty = None;
+        }
+    }
+
+    /// A note insertion can change numbers on other paragraphs. Composition
+    /// caches direct note markers; nested notes are consumed by measurement of
+    /// their owning tables/shapes, which is invalidated for the entire section.
+    pub(crate) fn recompose_note_hosts(&mut self, section_idx: usize, edited: Option<usize>) {
+        if !self.batch_mode || self.viewport_layout.is_some() {
+            self.recompose_section(section_idx);
+            return;
+        }
+        let hosts: Vec<_> = self.document.sections[section_idx]
+            .paragraphs
+            .iter()
+            .enumerate()
+            .filter_map(|(index, paragraph)| {
+                (edited == Some(index)
+                    || paragraph.controls.iter().any(|control| {
+                        matches!(control, Control::Footnote(_) | Control::Endnote(_))
+                    }))
+                .then_some(index)
+            })
+            .collect();
+        self.recompose_edited_hosts(section_idx, hosts);
+    }
+
     /// 구역을 dirty로 표시만 한다 (재조판 없이).
     /// 셀 내부 편집처럼 composed 데이터가 불변인 경우 사용.
     pub(crate) fn mark_section_dirty(&mut self, section_idx: usize) {

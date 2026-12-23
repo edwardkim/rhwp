@@ -1882,7 +1882,11 @@ impl DocumentCore {
             inner_control_idx,
         )?;
         section.raw_stream = None;
-        self.recompose_section(section_idx);
+        if caption_changed {
+            self.recompose_section(section_idx);
+        } else {
+            self.recompose_edited_hosts(section_idx, [parent_para_idx]);
+        }
         self.paginate_if_needed();
         self.invalidate_page_tree_cache();
         let outer_table_ctrl = path.first().unwrap().0;

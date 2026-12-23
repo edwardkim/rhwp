@@ -204,3 +204,144 @@ fn header_footer_format_batches_match_one_by_one_calls() {
     };
     assert_eq!(layout(&reopen(&batched)), layout(&reopen(&eager)));
 }
+
+// 표·그림·주석을 같은 문서에서 바꾸고 뒤쪽 구역의 노트 번호까지 대조한다.
+fn object_seed() -> (DocumentCore, usize, usize, usize, usize) {
+    use base64::Engine;
+    let png = base64::engine::general_purpose::STANDARD
+        .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC")
+        .unwrap();
+    let mut doc = DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    for paragraph in 0..24 {
+        if paragraph != 0 {
+            doc.insert_paragraph_native(0, paragraph).unwrap();
+        }
+        doc.insert_text_native(
+            0,
+            paragraph,
+            0,
+            &format!("본문 {paragraph} notes and objects"),
+        )
+        .unwrap();
+    }
+    doc.split_section_native(0, 18, 0).unwrap();
+    doc.insert_footnote_native(0, 15, 1).unwrap();
+    doc.insert_footnote_native(1, 2, 1).unwrap();
+    doc.insert_endnote_native(0, 16, 1).unwrap();
+    doc.insert_endnote_native(1, 3, 1).unwrap();
+    let table: Value =
+        serde_json::from_str(&doc.create_table_native(0, 13, 0, 2, 2).unwrap()).unwrap();
+    let table_para = table["paraIdx"].as_u64().unwrap() as usize;
+    let table_ctrl = table["controlIdx"].as_u64().unwrap() as usize;
+    let picture: Value = serde_json::from_str(
+        &doc.insert_picture_native(
+            0,
+            1,
+            1,
+            &[],
+            &png,
+            1134,
+            567,
+            1,
+            1,
+            "png",
+            "body",
+            Some(2000),
+            Some(3000),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let picture_ctrl = picture["controlIdx"].as_u64().unwrap() as usize;
+    let cell_picture: Value = serde_json::from_str(
+        &doc.insert_picture_in_cell_native(
+            0,
+            table_para,
+            0,
+            &[(table_ctrl, 0, 0)],
+            &png,
+            1134,
+            567,
+            1,
+            1,
+            "png",
+            "cell",
+            Some(0),
+            Some(0),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let cell_picture_ctrl = cell_picture["controlIdx"].as_u64().unwrap() as usize;
+    (doc, table_para, table_ctrl, picture_ctrl, cell_picture_ctrl)
+}
+
+#[test]
+fn object_and_note_batches_match_immediate_composition_and_saved_layout() {
+    use base64::Engine;
+    let png = base64::engine::general_purpose::STANDARD
+        .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC")
+        .unwrap();
+    let (source, table_para, table_ctrl, picture_ctrl, cell_picture_ctrl) = object_seed();
+    let bytes = source.export_hwpx_native().unwrap();
+    let mut eager = DocumentCore::from_bytes(&bytes).unwrap();
+    let mut batch = DocumentCore::from_bytes(&bytes).unwrap();
+    let pages_before = batch.page_count();
+    batch.begin_batch_native().unwrap();
+    let cell_path = format!(r#"[{{"controlIndex":{table_ctrl},"cellIndex":0,"cellParaIndex":0}}]"#);
+    for doc in [&mut eager, &mut batch] {
+        doc.set_cell_properties_native(0, table_para, table_ctrl, 0, r#"{"height":1450}"#)
+            .unwrap();
+        doc.set_table_properties_native(0, table_para, table_ctrl, r#"{"paddingLeft":170}"#)
+            .unwrap();
+        doc.set_picture_properties_native(0, 1, picture_ctrl, r#"{"width":1250}"#)
+            .unwrap();
+        doc.insert_picture_in_cell_native(
+            0,
+            table_para,
+            0,
+            &[(table_ctrl, 0, 0)],
+            &png,
+            1134,
+            567,
+            1,
+            1,
+            "png",
+            "other cell",
+            Some(0),
+            Some(0),
+        )
+        .unwrap();
+        doc.set_cell_picture_properties_by_path_native(
+            0,
+            table_para,
+            &cell_path,
+            cell_picture_ctrl,
+            r#"{"width":1200}"#,
+        )
+        .unwrap();
+        for paragraph in [2, 3] {
+            doc.insert_footnote_native(0, paragraph, 1).unwrap();
+        }
+        for paragraph in [4, 5] {
+            doc.insert_endnote_native(0, paragraph, 1).unwrap();
+        }
+        // 캡션의 번호 전파는 전체 재조합 경로를 유지한다.
+        doc.set_table_properties_native(0, table_para, table_ctrl, r#"{"hasCaption":true}"#)
+            .unwrap();
+        doc.set_picture_properties_native(0, 1, picture_ctrl, r#"{"hasCaption":true}"#)
+            .unwrap();
+    }
+    assert_eq!(batch.page_count(), pages_before);
+    batch.end_batch_native().unwrap();
+    assert_eq!(layout(&batch), layout(&eager));
+    for export in [
+        DocumentCore::export_hwp_with_adapter_snapshot,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let eager_saved = DocumentCore::from_bytes(&export(&eager).unwrap()).unwrap();
+        let batch_saved = DocumentCore::from_bytes(&export(&batch).unwrap()).unwrap();
+        assert_eq!(layout(&batch_saved), layout(&eager_saved));
+    }
+}
