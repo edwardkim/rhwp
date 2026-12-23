@@ -1183,6 +1183,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             hft_hangul_face: styles.hft_ascii_halfwidth && cs.hft_hangul_face_for_lang(lang_index),
             hft_font_face: cs.hft_hangul_face_for_lang(lang_index),
             hft_fullwidth_dot: cs.hft_fullwidth_dot_for_lang(lang_index),
+            batang_substitute: cs
+                .batang_substitutes
+                .get(lang_index)
+                .copied()
+                .unwrap_or_default(),
             font_size: cs.font_size_for_lang(lang_index),
             resolved_font_size: true,
             font_position: (cs.font_position_for_lang(lang_index) != 0)
@@ -2954,11 +2959,31 @@ fn measure_scalar_advance<'a>(
             && !style.glyph_fallback_advance_explicit
             && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
                 .is_some_and(|found| found.metric.name == "HYGothic-Medium");
+        // [#8480] 윤명조320이 한컴바탕을 대체 글꼴로 선언한 경우다.
+        // 한컴 2024 Print의 10·20·22·40쪽과 한점 리더 15개에서
+        // HBATANG의 해당 글리프와 전진을 확인했다. 기호 슬롯 선언만으로
+        // 원본을 TTF로 간주하거나 확인하지 않은 기호에 확장하지 않는다.
+        let yoon_symbol = matches!(c, '․' | '※' | '∼' | '‧')
+            && style.batang_substitute
+                == symbol_slot_supply::BatangSubstituteSource::YoonMyeongjo320
+            && embedded.width_px.is_none()
+            && !supplied_primary_hit
+            && latin.is_none()
+            && !source_hft
+            && !style.hft_hangul_face
+            && !style.hft_fullwidth_dot
+            && !style.bold
+            && !style.italic
+            && !style.natural_program_metrics
+            && !style.glyph_fallback_advance_explicit
+            // 대체 글꼴은 원본 선언에서 확인했다. 표시용 치환은 측정 이름에
+            // 첫 글꼴만 남기므로 뒤 목록을 다시 요구하지 않는다.
+            && css_primary_face(measured_family) == "-윤명조320";
         // 표시용 family로 내려가기 전에 원본 결측 기호의 검증된 공급 계약을
         // 해소한다. 표시 치환이 원본의 독립 Print 전진을 전각 추정으로 바꾸지 않는다.
         // HFT 원본은 대체 메트릭이 가리키는 TTF 프로그램을 쓰지 않으므로 그 cmap 결측이
         // 공급 근거가 아니다(#8619: `#세고딕` 기호 슬롯은 독립 Print 가 HFT 전각 점을 그린다).
-        let fallback_face = if empty_grave {
+        let fallback_face = if empty_grave || yoon_symbol {
             Some("Haansoft Batang")
         } else if embedded.width_px.is_none()
             && !supplied_primary_hit

@@ -405,6 +405,16 @@ fn has_scoped_natural_lines(lines: &[super::ComposedLine], styles: &ResolvedStyl
         }
         let family = cs.font_family_for_lang(run.lang_index);
         run.text.chars().any(|ch| {
+            // 자동 공급한 결측 기호 하나로 앞줄까지 다시 나누지 않는다.
+            // 명시적 프로그램 교체는 위에서, 다른 결측은 글자별로 검사한다.
+            if run.lang_index == 5
+                && !cs.bold
+                && !cs.italic
+                && cs.font_families_natural_program_metrics.get(run.lang_index) != Some(&true)
+                && cs.batang_substitutes[run.lang_index].preserves_stored_rows(ch)
+            {
+                return false;
+            }
             crate::renderer::font_metrics_data::verified_named_program_has_glyph(
                 family, cs.bold, cs.italic, ch,
             ) == Some(false)

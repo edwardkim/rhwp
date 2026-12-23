@@ -10,6 +10,55 @@
 
 use super::font_metrics_data::{self, FontMetric};
 
+/// 실제 인쇄로 한컴바탕 대체를 확인한 원본 프로그램. 표시용 글꼴 목록은
+/// 대체 글꼴의 형식·내장 여부·쉼표를 포함한 원본 이름을 보존하지 않는다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BatangSubstituteSource {
+    #[default]
+    Unverified,
+    YoonMyeongjo320,
+    KoPubBatangLight,
+    KoPubDotumLight,
+}
+
+crate::storage::clone_copy!(BatangSubstituteSource);
+
+impl BatangSubstituteSource {
+    pub(crate) fn from_font(font: &crate::model::style::Font) -> Self {
+        if font.alt_type != 1
+            || font.is_embedded
+            || !font.subst_font.as_ref().is_some_and(|sub| {
+                sub.font_type == 1
+                    && !sub.is_embedded
+                    && matches!(sub.face.trim(), "한컴바탕" | "Haansoft Batang")
+            })
+        {
+            return Self::Unverified;
+        }
+        let face = font.name.trim();
+        if face == "-윤명조320" {
+            return Self::YoonMyeongjo320;
+        }
+        let aliases = super::installed_font_program_aliases(face);
+        if face == "KoPubBatangLight" || aliases.contains(&"KoPubBatangLight") {
+            Self::KoPubBatangLight
+        } else if face == "KoPubDotumLight" || aliases.contains(&"KoPubDotumLight") {
+            Self::KoPubDotumLight
+        } else {
+            Self::Unverified
+        }
+    }
+
+    /// #8480의 한점 리더와 #8153의 한자 숫자 영은 해당 글자만 대체하고
+    /// 저장 줄의 경계를 유지한다. 다른 결측까지 묶어 허용하지 않는다.
+    pub(crate) fn preserves_stored_rows(self, ch: char) -> bool {
+        matches!(
+            (self, ch),
+            (Self::KoPubBatangLight, '․' | '〇') | (Self::KoPubDotumLight, '․')
+        )
+    }
+}
+
 /// 기호 슬롯에 선언한 내장 HFT 프로그램의 기호 글리프 묶음.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum HftSymbolProgram {
