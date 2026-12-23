@@ -21,10 +21,20 @@ runTest('표시 언어 설정과 한국어·영어 문서 보존', async ({ page
     pages: window.__wasm.pageCount,
     hwp: Array.from(window.__wasm.exportHwp()),
   }));
+  const languageOptionsFit = () => page.$eval('#opt-display-language', select => {
+    const style = getComputedStyle(select);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${style.fontSize} ${style.fontFamily}`;
+    const longest = Math.max(...Array.from(select.options, option => ctx.measureText(option.text).width));
+    return select.clientWidth >= longest + 20;
+  });
   const selectLanguage = async value => {
     await page.click('.menu-language');
     await page.waitForSelector('#opt-display-language');
-    if (value === 'ko') await screenshot(page, 'issue5852-language-en');
+    if (value === 'ko') {
+      assert(await languageOptionsFit(), '영어 언어 선택 항목의 전체 이름이 표시된다');
+      await screenshot(page, 'issue5852-language-en');
+    }
     await page.select('#opt-display-language', value);
     await page.click('.dialog-wrap .dialog-btn-primary');
     await page.waitForFunction(() => !document.querySelector('#opt-display-language'));
@@ -46,6 +56,7 @@ runTest('표시 언어 설정과 한국어·영어 문서 보존', async ({ page
   const korean = await snapshot();
   await page.click('.menu-language');
   await page.waitForSelector('#opt-display-language', { visible: true });
+  assert(await languageOptionsFit(), '한국어 언어 선택 항목의 전체 이름이 표시된다');
   await screenshot(page, 'issue5852-language-ko');
   await page.keyboard.press('Escape');
   assert(korean.pages === english.pages, '동일 원본의 한국어와 영어 쪽수가 일치한다');

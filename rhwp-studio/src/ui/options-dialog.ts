@@ -107,7 +107,7 @@ export class OptionsDialog extends ModalDialog {
     label.textContent = i18nText('dialog.options.displayLanguage');
     this.localeSelect = document.createElement('select');
     this.localeSelect.id = label.htmlFor;
-    this.localeSelect.className = 'dialog-input';
+    this.localeSelect.className = 'dialog-select opt-language-select';
     for (const [value, text] of [
       ['auto', i18nText('dialog.options.languageAuto')],
       ['ko', '한국어'],
@@ -120,7 +120,7 @@ export class OptionsDialog extends ModalDialog {
     }
     this.localeSelect.value = readLocalePreference();
     const row = document.createElement('div');
-    row.className = 'dialog-row opt-row';
+    row.className = 'dialog-row opt-row opt-language-row';
     row.append(label, this.localeSelect);
     const hint = document.createElement('p');
     hint.className = 'opt-desc';
