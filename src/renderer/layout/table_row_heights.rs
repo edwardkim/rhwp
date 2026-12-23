@@ -1,17 +1,20 @@
-//! 표를 빌린 조판 범위에서만 살아 있는 행 높이 원장.
+//! 표를 빌린 조판 범위에서만 살아 있는 행 높이와 칸 문단 줄 구성의 원장.
 //!
 //! 분할 스캔과 조각 배치는 컷 후보마다 같은 중첩 표의 행 높이를 측정 원장 없이 다시
 //! 묻는다. 원장은 범위를 연 표와 그 셀 안의 표만 받는다. 엔진은 Weak만 보유하고 Strong
 //! 소유자는 표와 스타일의 borrow를 함께 쥐므로, 임시 표가 소멸한 뒤 같은 주소에 다른
-//! 표가 놓여도 값이 남지 않는다.
+//! 표가 놓여도 값이 남지 않는다. 칸 문단의 줄 구성도 같은 범위와 소유 규칙을 따른다.
 
 use crate::model::control::Control;
+use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::provenance::LayoutCompatibilityProfile;
 use crate::model::table::Table;
+use crate::renderer::composer::{ComposedLine, ComposedParagraph, ComposedTextRun};
 use crate::renderer::height_measurer::MeasuredTable;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::mem::size_of;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 /// 행 높이를 푼 때의 조판 문맥. 하나라도 다르면 다시 푼다.
@@ -25,6 +28,18 @@ pub(super) struct RowHeightContext {
     pub(super) object_frame: Option<super::CellObjectSizeFrame>,
 }
 
+/// 칸 문단의 줄을 구성한 때의 조판 문맥. 하나라도 다르면 다시 구성한다.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct CellParagraphContext {
+    pub(super) profile: LayoutCompatibilityProfile,
+    /// 구역 기본 탭 폭. 스타일 주소가 같아도 구역에 따라 달라진다.
+    pub(super) section_tab: u64,
+    /// 칸 안쪽 너비의 비트 표현.
+    pub(super) inner_width: u64,
+    pub(super) text_direction: u8,
+    pub(super) line_wrap_squeeze: bool,
+}
+
 type SolvedRows = Vec<(RowHeightContext, Arc<[f64]>)>;
 type ReflowBlockMeasurement = (
     LayoutCompatibilityProfile,
@@ -35,11 +50,49 @@ type ReflowBlockMeasurement = (
 /// 한 표가 같은 범위에서 만나는 문맥은 안쪽 여백 완화 여부와 칸 안팎 정도다.
 const CONTEXTS_PER_TABLE: usize = 4;
 
+/// 한 문단은 행 높이 측정과 줄 유닛에서 만나며 안쪽 너비가 다를 수 있다.
+const CONTEXTS_PER_PARAGRAPH: usize = 4;
+/// 한 범위가 보관하는 줄 구성의 어림 상한. 넘으면 새 문단은 보관하지 않는다.
+const MAX_COMPOSED_BYTES: usize = 4 * 1024 * 1024;
+
+#[derive(Default)]
+struct ComposedParagraphs {
+    entries: HashMap<usize, Vec<(CellParagraphContext, ComposedParagraph)>>,
+    bytes: usize,
+}
+
+fn paragraph_address(para: &Paragraph) -> usize {
+    para as *const Paragraph as usize
+}
+
+/// 줄 구성이 문단과 스타일만으로 정해지는 문단. 컨트롤이 있으면 중첩 표의 높이나
+/// 개체 상태도 읽으므로 받지 않고, 빈 문단은 다시 구성하는 편이 싸다.
+fn is_plain(para: &Paragraph) -> bool {
+    para.controls.is_empty() && !para.text.is_empty()
+}
+
+fn composed_bytes(comp: &ComposedParagraph) -> usize {
+    let runs = comp.lines.iter().flat_map(|line| &line.runs);
+    size_of::<(CellParagraphContext, ComposedParagraph)>()
+        + comp.lines.len() * (size_of::<ComposedLine>() + size_of::<LineSeg>())
+        + comp.tab_extended.len() * size_of::<[u16; 7]>()
+        + runs
+            .map(|run| {
+                size_of::<ComposedTextRun>()
+                    + run.text.len()
+                    + run.display_text.as_ref().map_or(0, String::len)
+            })
+            .sum::<usize>()
+}
+
 struct Ledger {
     styles: usize,
     /// 범위를 연 표와 그 셀 안의 표. Strong 소유자가 사는 동안 모두 살아 있다.
     tables: HashSet<usize>,
+    /// 위 표의 칸이 직접 소유한 문단 중 줄 구성을 보관할 수 있는 문단.
+    paragraphs: HashSet<usize>,
     rows: Mutex<HashMap<usize, SolvedRows>>,
+    composed: Mutex<ComposedParagraphs>,
     reflow_blocks: Mutex<HashMap<usize, ReflowBlockMeasurement>>,
 }
 
@@ -47,16 +100,16 @@ fn address(table: &Table) -> usize {
     table as *const Table as usize
 }
 
-fn collect(table: &Table, tables: &mut HashSet<usize>) {
+fn collect(table: &Table, tables: &mut HashSet<usize>, paragraphs: &mut HashSet<usize>) {
     tables.insert(address(table));
-    for control in table
-        .cells
-        .iter()
-        .flat_map(|cell| &cell.paragraphs)
-        .flat_map(|para| &para.controls)
-    {
-        if let Control::Table(child) = control {
-            collect(child, tables);
+    for para in table.cells.iter().flat_map(|cell| &cell.paragraphs) {
+        if is_plain(para) {
+            paragraphs.insert(paragraph_address(para));
+        }
+        for control in &para.controls {
+            if let Control::Table(child) = control {
+                collect(child, tables, paragraphs);
+            }
         }
     }
 }
@@ -78,15 +131,23 @@ pub(super) struct TableRowHeightScopes {
 }
 
 impl TableRowHeightScopes {
-    fn ledger(&self, table: &Table, styles: &ResolvedStyleSet) -> Option<Arc<Ledger>> {
-        let table = address(table);
+    fn find(
+        &self,
+        styles: &ResolvedStyleSet,
+        accepts: impl Fn(&Ledger) -> bool,
+    ) -> Option<Arc<Ledger>> {
         let styles = styles as *const ResolvedStyleSet as usize;
         self.live
             .borrow()
             .iter()
             .rev()
             .filter_map(Weak::upgrade)
-            .find(|ledger| ledger.styles == styles && ledger.tables.contains(&table))
+            .find(|ledger| ledger.styles == styles && accepts(ledger))
+    }
+
+    fn ledger(&self, table: &Table, styles: &ResolvedStyleSet) -> Option<Arc<Ledger>> {
+        let table = address(table);
+        self.find(styles, |ledger| ledger.tables.contains(&table))
     }
 
     /// 이미 바깥 범위가 받는 표에서는 새 원장을 열지 않는다. 원장의 Strong 소유자는
@@ -100,11 +161,14 @@ impl TableRowHeightScopes {
             return TableRowHeights { _owner: None };
         }
         let mut tables = HashSet::new();
-        collect(table, &mut tables);
+        let mut paragraphs = HashSet::new();
+        collect(table, &mut tables, &mut paragraphs);
         let ledger = Arc::new(Ledger {
             styles: styles as *const ResolvedStyleSet as usize,
             tables,
+            paragraphs,
             rows: Mutex::default(),
+            composed: Mutex::default(),
             reflow_blocks: Mutex::default(),
         });
         let mut live = self.live.borrow_mut();
@@ -147,6 +211,50 @@ impl TableRowHeightScopes {
         }
         solved.push((context, heights.into()));
         true
+    }
+
+    /// 범위가 소유한 문단이면 보관한 줄 구성을 돌려주고, 없으면 `compose`로 구성해
+    /// 보관한다. 범위 밖 문단과 투영한 임시 문단은 그대로 구성한다.
+    pub(super) fn compose_paragraph(
+        &self,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        context: CellParagraphContext,
+        compose: impl FnOnce() -> ComposedParagraph,
+    ) -> ComposedParagraph {
+        let key = paragraph_address(para);
+        let ledger = is_plain(para)
+            .then(|| self.find(styles, |ledger| ledger.paragraphs.contains(&key)))
+            .flatten();
+        let Some(ledger) = ledger else {
+            return compose();
+        };
+        let lock = || {
+            ledger
+                .composed
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        };
+        let saved = lock().entries.get(&key).and_then(|saved| {
+            saved
+                .iter()
+                .find(|(solved, _)| *solved == context)
+                .map(|(_, comp)| comp.clone())
+        });
+        if let Some(comp) = saved {
+            return comp;
+        }
+        let comp = compose();
+        let mut composed = lock();
+        let bytes = composed.bytes + composed_bytes(&comp);
+        if bytes <= MAX_COMPOSED_BYTES {
+            let saved = composed.entries.entry(key).or_default();
+            if saved.len() < CONTEXTS_PER_PARAGRAPH {
+                saved.push((context, comp.clone()));
+                composed.bytes = bytes;
+            }
+        }
+        comp
     }
 
     pub(super) fn clear(&self) {
