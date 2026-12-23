@@ -28,6 +28,13 @@ Studio의 선택·입력·편집 UI 변경이며 Rust 조판·렌더러·Native 
 동일 Rust source의 fresh dev WASM을 재사용했으며 로컬 최종 검사와 원 PR별 브라우저 결과는
 [통합 검증 기록](../assets/integration_10705_20261223/validation.md)에 기록한다.
 
+## 통합 코드 CI
+
+[통합 PR #10706](https://github.com/edwardkim/rhwp/pull/10706)의 코드 head
+`b7be28e180c714243c4f8525bf16983d8550bbe3`에서 [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/51335982944),
+[Canvas visual diff](https://github.com/edwardkim/rhwp/actions/runs/51335982544), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/51335982867),
+[CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/51340536019) 성공. [전체 결과](../assets/integration_10705_20261223/code-ci.json).
+
 ## Merge 후 contributor PR comment 계획
 
 통합 PR 병합 SHA와 CI 성공을 확인한 뒤 지정 리뷰어가 원 head, 최종 판정, 실제 E2E 결과,
