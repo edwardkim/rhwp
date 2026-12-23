@@ -191,7 +191,8 @@ fn missing_bullet_glyph_advances_by_the_supplier_width() {
 #[test]
 fn merged_row_double_border_remains_continuous_across_the_table() {
     fn find_table(node: &RenderNode) -> Option<&RenderNode> {
-        if matches!(&node.node_type, RenderNodeType::Table(t) if t.row_count == 5 && t.col_count == 4) {
+        if matches!(&node.node_type, RenderNodeType::Table(t) if t.row_count == 5 && t.col_count == 4)
+        {
             return Some(node);
         }
         node.children.iter().find_map(find_table)
@@ -208,7 +209,11 @@ fn merged_row_double_border_remains_continuous_across_the_table() {
     for child in &table.children {
         if let RenderNodeType::Line(line) = &child.node_type {
             if (line.y1 - line.y2).abs() <= 0.01 && (line.y1 - boundary).abs() < 1.0 {
-                let segments = if line.y1 < boundary { &mut above } else { &mut below };
+                let segments = if line.y1 < boundary {
+                    &mut above
+                } else {
+                    &mut below
+                };
                 segments.push((line.x1.min(line.x2), line.x1.max(line.x2)));
             }
         }
@@ -217,9 +222,15 @@ fn merged_row_double_border_remains_continuous_across_the_table() {
         segments.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut covered = table.bbox.x;
         for (start, end) in segments {
-            assert!(start <= covered + 0.5, "{name}의 단절: {covered:.2}~{start:.2}");
+            assert!(
+                start <= covered + 0.5,
+                "{name}의 단절: {covered:.2}~{start:.2}"
+            );
             covered = covered.max(end);
         }
-        assert!(covered >= table.bbox.x + table.bbox.width - 0.5, "{name}이 표 끝까지 이어져야 한다");
+        assert!(
+            covered >= table.bbox.x + table.bbox.width - 0.5,
+            "{name}이 표 끝까지 이어져야 한다"
+        );
     }
 }
