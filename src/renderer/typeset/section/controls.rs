@@ -555,6 +555,7 @@ impl TypesetEngine {
                                 st.add_visible_float_exclusion(
                                     super::super::VisibleFloatExclusion {
                                         para_index: para_idx,
+                                        table_index: None,
                                         top: placement.table_top,
                                         bottom: placement.occupied_bottom,
                                     },

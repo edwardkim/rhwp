@@ -772,6 +772,7 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     if let Some((top, height)) = below_own_lines {
         st.add_visible_float_exclusion(super::VisibleFloatExclusion {
             para_index: para_idx,
+            table_index: None,
             top,
             bottom: top + height,
         });

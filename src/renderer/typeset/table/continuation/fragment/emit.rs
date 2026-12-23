@@ -1199,6 +1199,7 @@ impl TypesetEngine {
                     // (위 간격 포함)을 표 영역이 다시 밀지 않는다 — 배제 띠는 흐름 끝까지만.
                     st.add_visible_float_exclusion(VisibleFloatExclusion {
                         para_index: para_idx,
+                        table_index: Some(ctrl_idx),
                         top: placement.table_top,
                         bottom: successor_flow_end.map_or(placement.occupied_bottom, |end| {
                             end.min(placement.occupied_bottom)
