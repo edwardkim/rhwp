@@ -3086,9 +3086,14 @@ fn measure_scalar_advance<'a>(
         // 확인된 결측만 다음 선언 face로 보낸다. HFT 명시 규칙은 아래에서 보호한다.
         let verified_primary_missing = !style.source_font_is_hft
             && !supplied_primary_hit
-            && metric_family == display_family
             && embedded.metric.is_some_and(|found| {
-                (found.metric.bold == style.bold || found.bold_fallback)
+                // 맑은 고딕의 ⦁ 결측은 표시용 웹폰트로 치환해도 같다.
+                // 공급자는 아래에서 명시한 순서와 실제 cmap을 따라 고른다.
+                (metric_family == display_family
+                    || (c == '⦁' && found.metric.name == "Malgun Gothic"))
+                    // 새 줄의 굵은 맑은 고딕은 보통 굵기 표로 조회한다. 결측은 표시
+                    // 굵기가 아니라 실제로 조회한 굵기의 프로그램에서 확인한다.
+                    && (found.metric.bold == measured_bold || found.bold_fallback)
                     && found.metric.italic == style.italic
                     && font_metrics_data::verified_metric_has_glyph(found.metric, c) == Some(false)
             });

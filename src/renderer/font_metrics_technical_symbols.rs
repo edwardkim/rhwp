@@ -95,6 +95,13 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
             _ => {}
         }
     }
+    // 교육혁신선도지역 보도자료 8쪽 한컴 2020 Print의 HCRDotum-Bold에서
+    // U+2981의 전진은 보통 굵기와 같은 970/1000em이다.
+    if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
+        == ("HCR Dotum", 1000, true, false, '⦁')
+    {
+        return Some((true, 970));
+    }
     // HANDotum.ttf(1d043790…)의 hmtx와 76076 독립 Print의 화살표 전진이다.
     if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
         == ("HCR Dotum", 1000, false, false, '\u{21B3}')
