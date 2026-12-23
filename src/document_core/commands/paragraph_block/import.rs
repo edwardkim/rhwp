@@ -1,4 +1,6 @@
 //! Cross-document preflight and staged boundary insertion.
+#[cfg(not(target_arch = "wasm32"))]
+mod clipboard;
 mod remap;
 mod resources;
 use super::{

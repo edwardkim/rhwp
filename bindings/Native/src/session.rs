@@ -11,6 +11,7 @@ use rhwp_core::document_core::native_interaction::{
     NativeTextPosition, NativeTextSelection, NativeVerticalDirection,
 };
 use rhwp_core::native_host::accessibility::NativeAccessibilityRequest;
+use rhwp_core::native_host::clipboard::{MAX_FRAGMENT_BYTES, MAX_HTML_OBJECT_BYTES};
 use rhwp_core::native_host::commands::{
     MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
     MAX_EQUATION_FONT_SIZE, MAX_EQUATION_SCRIPT_BYTES, MAX_SHAPE_SIZE, MIN_EQUATION_FONT_SIZE,
@@ -444,6 +445,15 @@ enum HostRequest {
         worker: u64,
         replace: Option<NativeRuntimeTarget>,
     },
+    /// The data span holds UTF-8 HTML whose pictures are `data:` URLs.
+    WorkerPasteHtml {
+        worker: u64,
+        target: NativeRuntimeTarget,
+    },
+    WorkerPasteFragment {
+        worker: u64,
+        target: NativeRuntimeTarget,
+    },
     WorkerInsertPicture {
         worker: u64,
         target: NativeRuntimeTarget,
@@ -538,6 +548,8 @@ pub unsafe extern "C" fn rhwp_native_host_request(
             | HostRequest::WorkerOpenViewport { .. }
             | HostRequest::WorkerOpenRecovery { .. } => MAX_DOCUMENT_BYTES,
             HostRequest::WorkerInsertPicture { .. } => MAX_PICTURE_BYTES,
+            HostRequest::WorkerPasteHtml { .. } => MAX_HTML_OBJECT_BYTES,
+            HostRequest::WorkerPasteFragment { .. } => MAX_FRAGMENT_BYTES,
             _ if data_len != 0 => {
                 return Err(NativeHostError::InvalidArgument(
                     "this request does not accept binary data".into(),
@@ -578,6 +590,21 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                 let mut host=host.borrow_mut();
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
                 Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::OpenRecovery {replace,bytes:data.to_vec()})))
+            }),
+            HostRequest::WorkerPasteHtml { worker, target } => {
+                let html = std::str::from_utf8(data)
+                    .map_err(|_| NativeHostError::InvalidArgument("clipboard HTML must be UTF-8".into()))?
+                    .to_owned();
+                HOST.with(|host| {
+                    let mut host = host.borrow_mut();
+                    let runtime = host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
+                    Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::PasteHtmlObjects { target, html })))
+                })
+            },
+            HostRequest::WorkerPasteFragment { worker, target } => HOST.with(|host| {
+                let mut host = host.borrow_mut();
+                let runtime = host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
+                Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::PasteFragment { target, bytes: data.to_vec() })))
             }),
             HostRequest::WorkerInsertPicture { worker, target } => HOST.with(|host| {
                 let mut host = host.borrow_mut();
@@ -817,6 +844,15 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             }
             NativeRuntimeOutput::ImeEditContext(context) => {
                 json!({"ok":true,"kind":"imeEditContext","context":context})
+            }
+            NativeRuntimeOutput::ClipboardFragment {
+                target,
+                payload,
+                bytes,
+            } => {
+                let byte_length = bytes.len();
+                let buffer = retain_buffer(host, bytes.into_vec())?;
+                json!({"ok":true,"kind":"clipboardFragment","target":target,"payload":payload,"buffer":buffer,"byteLength":byte_length})
             }
             NativeRuntimeOutput::Clipboard { payload, outcome } => {
                 json!({"ok":true,"kind":"clipboard","payload":payload,"outcome":outcome})
@@ -1120,11 +1156,15 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["pdfImportLayouts"] = json!(rhwp_core::native_host::pdf_import_layouts());
         capabilities["maxPatchDimension"] = rhwp_core::native_host::MAX_PATCH_DIMENSION.into();
         capabilities["maxPatchPixels"] = rhwp_core::native_host::MAX_PATCH_PIXELS.into();
+        capabilities["richClipboardFragments"] = true.into();
+        capabilities["maxClipboardFragmentBytes"] = MAX_FRAGMENT_BYTES.into();
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
         capabilities["storyTextEditing"] = true.into();
         capabilities["documentQuery"] = true.into();
+        capabilities["htmlObjectPaste"] = true.into();
+        capabilities["maxHtmlObjectBytes"] = MAX_HTML_OBJECT_BYTES.into();
         capabilities["workerClearCaches"] = true.into();
         capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
         capabilities["workerSearchTextPage"] = true.into();

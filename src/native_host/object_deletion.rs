@@ -58,26 +58,30 @@ fn paragraphs_deletable(paragraphs: &[Paragraph]) -> bool {
     paragraphs
         .iter()
         .flat_map(|paragraph| &paragraph.controls)
-        .all(|control| match control {
-            Control::Table(table) => can_delete_table(table),
-            Control::Picture(picture) => can_delete_picture(picture),
-            Control::Shape(shape) => shape_deletable(shape),
-            Control::Equation(equation) => {
-                !equation.common.locked && caption_deletable(equation.caption.as_ref())
-            }
-            Control::Form(form) => !form.common.locked,
-            Control::Header(header) => paragraphs_deletable(&header.paragraphs),
-            Control::Footer(footer) => paragraphs_deletable(&footer.paragraphs),
-            Control::Footnote(note) => paragraphs_deletable(&note.paragraphs),
-            Control::Endnote(note) => paragraphs_deletable(&note.paragraphs),
-            Control::HiddenComment(comment) => paragraphs_deletable(&comment.paragraphs),
-            Control::Field(field) => paragraphs_deletable(&field.memo_paragraphs),
-            Control::SectionDef(section) => section
-                .master_pages
-                .iter()
-                .all(|page| paragraphs_deletable(&page.paragraphs)),
-            _ => true,
-        })
+        .all(can_delete_control)
+}
+
+pub(super) fn can_delete_control(control: &Control) -> bool {
+    match control {
+        Control::Table(table) => can_delete_table(table),
+        Control::Picture(picture) => can_delete_picture(picture),
+        Control::Shape(shape) => shape_deletable(shape),
+        Control::Equation(equation) => {
+            !equation.common.locked && caption_deletable(equation.caption.as_ref())
+        }
+        Control::Form(form) => !form.common.locked,
+        Control::Header(header) => paragraphs_deletable(&header.paragraphs),
+        Control::Footer(footer) => paragraphs_deletable(&footer.paragraphs),
+        Control::Footnote(note) => paragraphs_deletable(&note.paragraphs),
+        Control::Endnote(note) => paragraphs_deletable(&note.paragraphs),
+        Control::HiddenComment(comment) => paragraphs_deletable(&comment.paragraphs),
+        Control::Field(field) => paragraphs_deletable(&field.memo_paragraphs),
+        Control::SectionDef(section) => section
+            .master_pages
+            .iter()
+            .all(|page| paragraphs_deletable(&page.paragraphs)),
+        _ => true,
+    }
 }
 
 /// Whether deleting text around this inline object may remove it as well.

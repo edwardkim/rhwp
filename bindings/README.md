@@ -244,8 +244,8 @@ core/renderer를 스레드 사이로 이동하지 않는다. 요청과 읽지 �
 
 호스트 JSON 요청은 workerCreate{config}, workerSubmit{worker,command},
 workerOpen{worker,replace,password,pdfLayout}, workerPoll{worker}, workerCancel{worker,requestId},
-workerClose{worker}, workerStatus{worker}, workerRelease{worker}다. workerOpen만 별도 binary data
-span으로 문서 바이트를 받는다. worker handle은 생성한 OS 스레드의 소유다.
+workerClose{worker}, workerStatus{worker}, workerRelease{worker}다. 문서 열기, 그림 삽입,
+조각과 HTML 붙여넣기는 별도 binary data span을 받는다. worker handle은 생성한 OS 스레드의 소유다.
 workerOpen의 `pdfLayout`은 선택 항목이며 capability `pdfImportLayouts`가 나열한
 `"fidelity"`(위치를 지킨 본문 글상자) 또는 `"editable"`(인식한 본문을 문단으로)을 받는다. 생략하면
 이전처럼 형식을 자동 판별한다. 지정하면 입력이 PDF인지 확인하고(`%PDF-` 서명, 아니면
@@ -283,10 +283,11 @@ Home/End는 현재 문단 경계, selectAll은 현재 본문 구역이다. 좌�
 IME 조합 중 일반 명령은 commit/cancel을 먼저 요구한다. vertical 응답의 preferredX를 다음
 vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 
-셀 안에서 `splitParagraph`는 한 문단에 속한 선택을 지운 뒤 그 자리를 나누고 새 문단의
-시작에 커서를 둔다. `joinPreviousParagraph`는 커서가 속한 문단을 같은 셀의 바로 앞 문단과
+셀 안에서 `splitParagraph`는 선택한 글을 지운 뒤 그 자리를 나누고 새 문단의 시작에
+커서를 둔다. `joinPreviousParagraph`는 커서가 속한 문단을 같은 셀의 바로 앞 문단과
 합친 뒤 접합점에 커서를 둔다. 셀의 첫 문단에서 합치기를 요청하면 현재 선택을 반환한다.
-편집 대상은 보호되지 않은 셀 안에 있으며, 컨트롤이나 필드 경계가 없는 문단이어야 한다.
+편집 대상은 보호되지 않은 셀 안에 있어야 한다. 문단에 든 개체와 필드는 나누거나 합친 뒤에도
+제자리에 남으며, 다른 문단에서 시작한 필드의 끝이 있는 문단은 거절한다.
 
 `tableCellNavigation` capability를 지원하면 Tab과 Shift+Tab을 각각
 `{command:"navigateTableCell",direction:"next"}`와
@@ -352,10 +353,30 @@ worker 조회는 `target`, 동기 세션 조회는 `expectedRevision`을 받으�
 
 본문은 section 안의 텍스트를 지원하며 출력 payload와 입력은 1 MiB, 한 번의 붙여넣기는 256 문단으로 제한합니다. CRLF/CR을 LF로 정규화하며 하나의 undo로 복원합니다. HTML은 기존 core importer/exporter를 사용하고 object/control/table의 미지원 결과는 rollback합니다. HTML parser의 peak RSS까지 제한하는 계약은 아닙니다. 빈 문단을 HTML exporter가 생략하는 선택은 정확한 plain text와 `html:null`을 반환합니다.
 
-capabilities의 `tableCellTextClipboard`가 `true`면 표 셀은 중첩 경로를 포함해 같은 셀의 한 문단에서 텍스트를 복사하거나 잘라낼 수 있으며 `html:null`을 반환합니다. `pasteText`는 한 줄을 지원합니다. 셀에서 여러 문단이나 HTML을 붙여넣으면 `unsupported`를 반환합니다. 보호된 셀의 텍스트는 읽을 수 있으며 잘라내기와 붙여넣기는 편집 권한을 확인합니다.
+capabilities의 `tableCellTextClipboard`가 `true`면 표 셀은 중첩 경로를 포함해 같은 셀의 한 문단에서 텍스트를 복사하거나 잘라낼 수 있으며 `html:null`을 반환합니다. `pasteText`에 여러 줄을 주면 줄마다 셀 문단이 됩니다. 셀에서 `pasteHtml`은 `unsupported`를 반환하며, 표나 그림이 든 HTML은 `workerPasteHtml`로 붙여넣습니다. 보호된 셀의 텍스트는 읽을 수 있으며 잘라내기와 붙여넣기는 편집 권한을 확인합니다.
 
-한 문단 안의 텍스트 편집은 그 문단에 있는 개체와 책갈피를 지킵니다. 여러 문단에 걸친 범위의 편집·clipboard는 대상 문단에 floating object나 필드/책갈피 등 semantic control이 있으면 명시적으로 거절합니다(구조용 SectionDef/ColumnDef는 예외). 문단 합치기에도 같은 guard를 적용하며 선택 조회와 동일 텍스트 no-op는 보존합니다. HTML은 lexical preflight로 객체 태그를 거절하고 주석을 제거한 뒤 기존 importer에 전달합니다. 일반 HTML sanitizer나 객체/필드 복사 기능은 아닙니다.
+한 문단 안의 텍스트 편집은 그 문단에 있는 개체와 책갈피를 지킵니다. 여러 문단에 걸친 범위를 지우거나 바꾸면 그 안의 표·그림·책갈피도 함께 지우고, 실행 취소 한 번으로 되돌립니다. 잠긴 개체가 있거나 필드의 한쪽 끝만 걸친 범위는 `unsupported`입니다. 일반 텍스트 복사와 잘라내기는 개체를 담지 못하므로 그런 범위를 거절합니다. 개체까지 옮기려면 조각 복사를 사용합니다. HTML은 lexical preflight로 객체 태그를 거절하고 주석을 제거한 뒤 기존 importer에 전달합니다. 일반 HTML sanitizer나 객체/필드 복사 기능은 아닙니다.
 
+
+### 문서 사이의 클립보드
+
+`richClipboardFragments`가 있는 worker에서 다음 순서로 본문, 표 셀, 그림을 옮긴다.
+
+1. `copyFragment {target,source}`를 제출한다. 본문이나 한 셀 안의 범위는
+   `{"kind":"text","selection":...}`, 표 전체는 `{"kind":"table","position":...}`,
+   그림은 `{"kind":"picture","address":...}`로 지정한다. 표의 position은 내부 셀을 가리킨다.
+2. `kind:"clipboardFragment"` 완료의 `buffer`에서 `byteLength`만큼 복사하고
+   버퍼를 해제한다. 이 HWPX 조각에는 선택한 문단·표·그림과 참조하는 서식·이미지가
+   들어 있다. Windows 등록 형식은 `application/vnd.rhwp.fragment.v1+hwpx`다.
+   `payload.plainText`와 선택적인 `payload.html`도 표준 클립보드 형식으로 제공할 수 있다.
+3. 잘라내기는 OS 클립보드 게시가 성공한 후 원래의 `target`과 `source`로
+   `removeFragment`를 제출한다. 붙여넣기는 호스트 요청
+   `workerPasteFragment {worker,target}`에 별도 바이너리 입력으로 조각을 전달한다.
+   한 번의 붙여넣기가 실행 취소 한 건이며, 입력 크기 상한은 `maxClipboardFragmentBytes`다.
+
+`htmlObjectPaste`가 있으면 표와 그림이 든 HTML을 호스트 요청 `workerPasteHtml {worker,target}`의
+바이너리 입력으로 붙여넣는다. 표는 문서의 표가 되고, `data:` 주소로 담긴 그림만 가져온다.
+네트워크나 파일 주소는 읽지 않는다. 상한은 `maxHtmlObjectBytes`다.
 
 ### Native 파일 저장·복구 예제 (P62)
 

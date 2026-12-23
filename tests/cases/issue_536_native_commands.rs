@@ -393,7 +393,7 @@ fn native_commands_select_all_is_limited_to_the_current_body_section() {
 }
 
 #[test]
-fn native_commands_navigate_adjacent_inline_paragraph_and_refuse_unsafe_join() {
+fn native_commands_navigate_adjacent_inline_paragraph_and_join_it_whole() {
     let mut core = core(&["가", "나"]);
     let mut document = core.document().clone();
     document.sections[0].paragraphs[1]
@@ -405,14 +405,19 @@ fn native_commands_navigate_adjacent_inline_paragraph_and_refuse_unsafe_join() {
     core.set_document(document);
     let mut editor =
         NativeEditor::new(NativeDocumentSession::from_core(core), caret(0, 1)).unwrap();
-    editor.replace_selection(0, "x").unwrap();
-    editor.undo(1).unwrap();
-    let revision = editor.session().revision();
     let before = format!("{:?}", editor.session().document().document());
-    assert!(matches!(
-        editor.execute_command(revision, Command::DeleteForward {}),
-        Err(NativeHostError::Unsupported(_))
-    ));
+    let overlaps = |editor: &NativeEditor| {
+        editor.session().document().document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| &paragraph.controls)
+            .filter(|control| matches!(control, Control::CharOverlap(_)))
+            .count()
+    };
+    run(&mut editor, Command::DeleteForward {});
+    assert_eq!((texts(&editor), overlaps(&editor)), (vec!["가나"], 1));
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
     assert_eq!(editor.selection(), &caret(0, 1));
     run(
         &mut editor,
@@ -428,24 +433,20 @@ fn native_commands_navigate_adjacent_inline_paragraph_and_refuse_unsafe_join() {
     };
     let all = selected(position(0, 0), end);
     assert_eq!(editor.selection(), &all);
-    assert!(matches!(
-        editor.replace_selection(revision, ""),
-        Err(NativeHostError::Unsupported(_))
-    ));
+    let revision = editor.session().revision();
+    editor.replace_selection(revision, "").unwrap();
+    assert_eq!((texts(&editor), overlaps(&editor)), (vec![""], 0));
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
     assert_eq!(editor.selection(), &all);
     assert_eq!(
         format!("{:?}", editor.session().document().document()),
         before
     );
-    assert_eq!(editor.session().revision(), revision);
-    assert!(editor.can_redo());
-    assert!(!editor.can_undo());
-    editor.redo(revision).unwrap();
-    assert_eq!(texts(&editor), ["가x", "나"]);
 }
 
 #[test]
-fn native_commands_floating_middle_object_rejects_all_body_mutations() {
+fn native_commands_floating_middle_object_leaves_with_the_range_and_returns_on_undo() {
     let mut core = core(&["A", "B", "C"]);
     let mut document = core.document().clone();
     let mut table = Table::default();
@@ -456,69 +457,62 @@ fn native_commands_floating_middle_object_rejects_all_body_mutations() {
     core.set_document(document);
     let mut editor =
         NativeEditor::new(NativeDocumentSession::from_core(core), caret(0, 0)).unwrap();
-    editor.replace_selection(0, "x").unwrap();
-    editor.undo(1).unwrap();
-    let revision = editor.session().revision();
     let range = selected(position(0, 1), position(2, 0));
     select(&mut editor, range.clone());
     let before = format!("{:?}", editor.session().document().document());
-    for command in [
-        Command::DeleteForward {},
-        Command::DeleteBackward {},
-        Command::SplitParagraph {},
-    ] {
-        assert!(matches!(
-            editor.execute_command(revision, command),
-            Err(NativeHostError::Unsupported(_))
-        ));
+    let tables = |editor: &NativeEditor| {
+        editor.session().document().document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| &paragraph.controls)
+            .filter(|control| matches!(control, Control::Table(_)))
+            .count()
+    };
+    let restored = |editor: &mut NativeEditor| {
+        let revision = editor.session().revision();
+        editor.undo(revision).unwrap();
         assert_eq!(
             format!("{:?}", editor.session().document().document()),
             before
         );
         assert_eq!(editor.selection(), &range);
-        assert_eq!(editor.session().revision(), revision);
-        assert!(editor.can_redo());
-        assert!(!editor.can_undo());
+    };
+    for (command, expected) in [
+        (Command::DeleteForward {}, &["AC"][..]),
+        (Command::DeleteBackward {}, &["AC"]),
+        (Command::SplitParagraph {}, &["A", "C"]),
+    ] {
+        run(&mut editor, command);
+        assert_eq!((texts(&editor), tables(&editor)), (expected.to_vec(), 0));
+        restored(&mut editor);
     }
-    assert!(matches!(
-        editor.replace_selection(revision, "x"),
-        Err(NativeHostError::Unsupported(_))
-    ));
-    assert_eq!(
-        format!("{:?}", editor.session().document().document()),
-        before
-    );
-    assert_eq!(editor.selection(), &range);
-    assert_eq!(editor.session().revision(), revision);
-    assert!(editor.can_redo());
-    assert!(!editor.can_undo());
+    let revision = editor.session().revision();
+    editor.replace_selection(revision, "x").unwrap();
+    assert_eq!((texts(&editor), tables(&editor)), (vec!["AxC"], 0));
+    restored(&mut editor);
 
+    let revision = editor.session().revision();
     let id = editor
         .begin_composition(revision)
         .unwrap()
         .composition_id
         .unwrap();
-    assert!(matches!(
-        editor.update_composition(revision, id, "가"),
-        Err(NativeHostError::Unsupported(_))
-    ));
+    let revision = editor
+        .update_composition(revision, id, "가")
+        .unwrap()
+        .revision;
+    assert_eq!((texts(&editor), tables(&editor)), (vec!["A가C"], 0));
+    editor.cancel_composition(revision, id).unwrap();
     assert_eq!(
         format!("{:?}", editor.session().document().document()),
         before
     );
     assert_eq!(editor.selection(), &range);
-    assert_eq!(editor.session().revision(), revision);
-    assert_eq!(editor.composition_id(), Some(id));
-    // History actions are unavailable while preedit owns the transaction.
-    assert!(!editor.can_redo());
-    assert!(!editor.can_undo());
-    editor.cancel_composition(revision, id).unwrap();
-    assert!(editor.can_redo());
     assert!(!editor.can_undo());
 }
 
 #[test]
-fn native_commands_join_checks_previous_paragraph_outside_collapsed_selection() {
+fn native_commands_join_keeps_the_object_of_the_previous_paragraph() {
     let mut core = core(&["A", "B"]);
     let mut document = core.document().clone();
     let mut table = Table::default();
@@ -530,26 +524,22 @@ fn native_commands_join_checks_previous_paragraph_outside_collapsed_selection() 
     let range = caret(1, 0);
     let mut editor =
         NativeEditor::new(NativeDocumentSession::from_core(core), range.clone()).unwrap();
-    editor.replace_selection(0, "x").unwrap();
-    editor.undo(1).unwrap();
-    let revision = editor.session().revision();
     let before = format!("{:?}", editor.session().document().document());
     for command in [
         Command::JoinPreviousParagraph {},
         Command::DeleteBackward {},
     ] {
-        assert!(matches!(
-            editor.execute_command(revision, command),
-            Err(NativeHostError::Unsupported(_))
-        ));
+        run(&mut editor, command);
+        assert_eq!(texts(&editor), ["AB"]);
+        let joined = &editor.session().document().document().sections[0].paragraphs[0];
+        assert!(matches!(joined.controls.last(), Some(Control::Table(_))));
+        let revision = editor.session().revision();
+        editor.undo(revision).unwrap();
         assert_eq!(
             format!("{:?}", editor.session().document().document()),
             before
         );
         assert_eq!(editor.selection(), &range);
-        assert_eq!(editor.session().revision(), revision);
-        assert!(editor.can_redo());
-        assert!(!editor.can_undo());
     }
 }
 
