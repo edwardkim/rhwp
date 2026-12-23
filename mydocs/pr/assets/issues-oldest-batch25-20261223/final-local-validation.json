@@ -1,0 +1,307 @@
+{
+  "base": "8bdfc50544ec5075b29e0affcd67a0e0a1e5e755",
+  "code_sha": "9db4c74005d24fede29b315097a22b8e37b6d9d3",
+  "gates": {
+    "full-nextest": 0,
+    "native-skia-lib": 0,
+    "native-skia-all": 0,
+    "clippy-native": 0,
+    "clippy-wasm": 0,
+    "workspace-build": 0,
+    "clippy-workspace": 0,
+    "doc-tests": 0,
+    "fmt": 0,
+    "suite-check": 0
+  },
+  "nextest_summary": "Summary [ 373.741s] 15911 tests run: 15911 passed (2 slow), 43 skipped",
+  "font_isolation": {
+    "private_font_access": "denied",
+    "fontconfig_private": 0,
+    "coretext_private": 0,
+    "preflight": "1 PASS"
+  },
+  "native_skia_lib": [
+    {
+      "passed": 3855,
+      "failed": 0,
+      "ignored": 11
+    },
+    {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 165,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "native_skia_modules": {
+    "cli_exit_codes_native": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_1144_native": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_2225_missing_picture_placeholder": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "render_p37_direct_pdf_export": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 51,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_7950_pdf_paint": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_2083_hide_fill_page_background": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_2292_chart_png_clip": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_2293_chart_png_text": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_7820_sixel_contract": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_8150_kitty_contract": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_4961_font_decision_trace": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_7902_original_frame_and_content": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_8160_hwp2022_paragraph_relations": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "native_fractional_glyph_origin": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "skia_native_glyph_replay": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_8153_opaque_mixed_axis_image_sampling": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_8153_print_glyph_geometry": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_8153_symbol_fallback": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "issue_536_native_region_cache": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 48,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "skia_region_plan": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "skia_host_surface": {
+      "exit": 0,
+      "tests": [
+        {
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    }
+  },
+  "doc_tests": [
+    {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 3
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "fresh_wasm": {
+    "build": "host release --no-opt",
+    "success": true,
+    "artifact_manifest": {
+      "success": true,
+      "source_sha": "9db4c74005",
+      "profile": "release (--no-opt)",
+      "artifacts": {
+        "rhwp.js": {
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+          "bytes": 699881
+        },
+        "rhwp_bg.wasm.d.ts": {
+          "sha256": "180e94a89d39e59bf7084ef21d7dece6572b40c89869b57ea242a1ee3f94bdb7",
+          "bytes": 96584
+        },
+        "rhwp_bg.wasm": {
+          "sha256": "9dc355b324bd0af8ea5655774ea13b9b68850ed606b5d9867a38893fb1f0514b",
+          "bytes": 35507668
+        },
+        "rhwp.d.ts": {
+          "sha256": "850b42f4bf78de6b069ab287f984b138010ab1a72b3c892b04c62c9694994ec1",
+          "bytes": 285834
+        }
+      }
+    }
+  },
+  "protected_reuse": "24 documents, 5264 prior pages; loaded-model scan 189 HWPX textboxes, 0 eligible"
+}
