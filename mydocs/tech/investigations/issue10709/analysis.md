@@ -27,3 +27,5 @@
 검증 Native 실행 파일 SHA-256 `fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0`, 호스트 fresh WASM `b2220d86571929ef92ffb44a8f827a12bd0e6aa4ffa7c810ca815f5bd0db5740`. WASM에는 Native 실제 선택 프로그램 31개를 원본 파일·face index로 역추적하고 실제 부가 style을 포함한 47개 기존 파일을 공급했다. 동일 패밀리 전체판과 소형판 중복 공급으로 생긴 등록 제한을 해소했다.
 
 최소 글꼴 전체 회귀에서 원본의 모아 찍기 선언 때문에 새 논리 쪽 기준의 검증 등록 누락을 검출했다. 원본·독립 한컴 Print PDF·Native 및 fresh WASM 전 81쪽 TSV의 SHA-256을 `tests/fixtures/oracle_page_count_verified_references.json`에 등록했다. 같은 전체 회귀 실행 파일과 격리 환경에서 partition 6을 재실행해 70/70개의 쪽수가 일치했다. 제품 구현과 시각 산출물에는 변경이 없다.
+
+새 81쪽 원본의 29쪽에는 본문 영역보다 약 6.61px 높은 표 하단이 기존 렌더러와 후보 모두 똑같이 나타난다. 독립 한컴 Print의 마지막 가로선은 775.192pt(96dpi 환산 1033.589px)이며 후보의 표 하단 1034.653px와 1.064px 차이다. 해당 쪽은 기존 Native, 최종 Native 및 fresh WASM 모두 raw 100.00%다. 실제 인쇄가 보존하는 신규 표본의 기존 하단 경계 1건만 `body_overflow_baseline.tsv`에 등록한다. [실측 좌표와 비교](../../../pr/assets/issues-oldest-batch26-20261224/10709-10710/page29-bottom-print-proof.json).

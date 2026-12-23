@@ -362,3 +362,5 @@ issue8329/meal-table-anonymous.hwpx	1
 # 한컴 2024 Print·Native·fresh WASM의 아래 괘선은 모두 y=1042~1043px, raw 99.85%/99.80%.
 # 근거: mydocs/pr/assets/issues-oldest-batch13-20261221/intake/pr10579-body-overflow-baseline.json.
 policy-research-review/1371000-201100058-evaluation-result.hwp	1
+# #10709 신규 원본 29쪽 표 하단은 기존과 후보 모두 1034.653px, 본문 하단 1028.04px다. 독립 한컴 2020 Print의 하단 괘선도 1033.589px에 인쇄되며 양쪽 raw 100.00%. 의도된 상한 1건의 근거: mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/page29-bottom-print-proof.json.
+issue10709/urban-ecosystem-guidelines.hwpx	1
