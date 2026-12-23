@@ -431,6 +431,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub source_font_is_ttf: bool,
     /// 한글과 영문 슬롯이 서로 다른 원본 프로그램을 명시한 글자 모양이다.
+    /// 한글 슬롯에 휴먼명조 원본 프로그램을 확정한 문서는 제외한다.
     #[serde(skip)]
     pub source_latin_slot_differs: bool,
     #[serde(skip)]

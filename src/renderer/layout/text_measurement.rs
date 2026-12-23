@@ -1055,12 +1055,17 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
-            source_latin_slot_differs: cs
-                .original_glyph_metric_face_for_lang(1)
-                .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
-                != cs
-                    .original_glyph_metric_face_for_lang(0)
-                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
+            // 한글 슬롯에 휴먼명조 원본 프로그램을 확정한 글자 모양은 대체 인쇄가 아니므로
+            // 이름이 달라도 영문 슬롯의 원본 전진을 유지한다. 한양신명조의 HFT 메트릭
+            // 이름은 선언만으로도 붙으므로 원본 프로그램을 확정한 근거로 쓰지 않는다.
+            source_latin_slot_differs: cs.metric_face_for_lang(0)
+                != Some(crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE)
+                && cs
+                    .original_glyph_metric_face_for_lang(1)
+                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
+                    != cs
+                        .original_glyph_metric_face_for_lang(0)
+                        .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
             fallback_heavy_face: cs
                 .fallback_heavy_faces
                 .get(lang_index)
