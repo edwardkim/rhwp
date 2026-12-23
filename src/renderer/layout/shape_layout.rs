@@ -3419,6 +3419,8 @@ impl LayoutEngine {
                                     if let Some(svg_bytes) =
                                         crate::renderer::image_resolver::convert_ole_wmf_to_svg(
                                             wmf_bytes,
+                                            f64::from(render_w),
+                                            f64::from(render_h),
                                         )
                                     {
                                         use base64::Engine;
@@ -3586,6 +3588,8 @@ impl LayoutEngine {
                                         if let Some(svg_bytes) =
                                             crate::renderer::image_resolver::convert_ole_wmf_to_svg(
                                                 raw,
+                                                f64::from(render_w),
+                                                f64::from(render_h),
                                             )
                                         {
                                             use base64::Engine;

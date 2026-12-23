@@ -25958,6 +25958,41 @@ content_cell_y + pad_top + match cell.vertical_align {
         Some(hwpunit_to_px(table.common.height as i32, self.dpi))
     }
 
+    /// A captioned saved single-cell frame can finish with an empty stored
+    /// line. The line remains part of the centered content even though it has
+    /// no glyphs. Use its actual saved bottom, excluding inter-page advance.
+    pub(super) fn saved_captioned_opening_alignment_height(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if table.caption.as_ref()?.direction != crate::model::shape::CaptionDirection::Top {
+            return None;
+        }
+        let physical =
+            self.saved_single_cell_opening_frame_height(table, row, start_cut, end_cut, styles)?;
+        let cell = table.cells.first()?;
+        let units = self.cell_units(cell, table, styles);
+        let closing = units.get(end_cut.first()?.checked_sub(1)?)?;
+        let para = cell.paragraphs.get(closing.para_idx)?;
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        if !para.text.is_empty() || !para.controls.is_empty() || !closing.empty_spacer {
+            return None;
+        }
+        let origin = cell.paragraphs.first()?.line_segs.first()?.vertical_pos;
+        if origin != 0 {
+            return None;
+        }
+        let content = hwpunit_to_px(line.vertical_pos.checked_add(line.line_height)?, self.dpi);
+        let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
+        (content + top + bottom <= physical).then_some(content)
+    }
+
     /// 단일 셀 각주 큐를 예약하기 전에 정확한 원본 컷을 찾는다.
     /// 이후 스캐너와 실제 배치도 같은 유효성 검사를 소비한다.
     pub(crate) fn saved_single_cell_opening_frame_cut(

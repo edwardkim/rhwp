@@ -371,3 +371,195 @@ fn hwpx_saved_leading_empty_lines_and_heading_share_the_new_page() {
     assert!(blank[0].0 + blank[0].1 <= host[0].0);
     assert!(host[0].0 + host[0].1 <= title[0].0);
 }
+
+#[test]
+fn issue_10709_surviving_paragraph_mark_owns_joined_format() {
+    use rhwp::model::style::Alignment;
+
+    // Independently printed with Hancom 2020, including a Hancom HWP resave.
+    // Both prints have identical text bounds. Cases include a hidden prefix,
+    // visible prefix, an empty final paragraph, and two consecutive joins.
+    let expected = [
+        ("Tracking format control", Alignment::Left),
+        ("Visible center format", Alignment::Center),
+        ("Visible left and right suffix.", Alignment::Right),
+        ("Visible right format", Alignment::Right),
+        ("Visible left with empty end", Alignment::Right),
+        (
+            "Visible right with center end visible center segment",
+            Alignment::Center,
+        ),
+        (
+            "Visible center middle visible right final",
+            Alignment::Right,
+        ),
+        ("Final visible line", Alignment::Left),
+    ];
+    for name in ["tracked-format.hwpx", "tracked-format-2020.hwp"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/issue10709_tracked_paragraph_format")
+            .join(name);
+        let data = std::fs::read(path).expect("tracked format fixture");
+        let document = rhwp::parser::parse_document(&data).expect("tracked format document");
+        let actual: Vec<_> = document
+            .sections
+            .iter()
+            .flat_map(|section| &section.paragraphs)
+            .filter(|paragraph| !paragraph.text.trim().is_empty())
+            .map(|paragraph| {
+                let format = &document.doc_info.para_shapes[usize::from(paragraph.para_shape_id)];
+                (paragraph.text.trim(), format.alignment)
+            })
+            .collect();
+        assert_eq!(actual, expected, "{name}");
+        let core = rhwp::document_core::DocumentCore::from_bytes(&data).expect("open fixture");
+        assert_eq!(core.page_count(), 2, "explicit page boundary in {name}");
+    }
+}
+
+#[test]
+fn issue_10709_10710_urban_guidelines_preserve_saved_page_geometry() {
+    use base64::Engine;
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn walk<'a>(node: &'a RenderNode, nodes: &mut Vec<&'a RenderNode>) {
+        nodes.push(node);
+        for child in &node.children {
+            walk(child, nodes);
+        }
+    }
+    fn line_text(node: &RenderNode) -> String {
+        node.children
+            .iter()
+            .filter_map(|child| match &child.node_type {
+                RenderNodeType::TextRun(run) => Some(run.text.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    let input = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue10709/urban-ecosystem-guidelines.hwpx");
+    let core =
+        rhwp::document_core::DocumentCore::from_bytes(&std::fs::read(input).unwrap()).unwrap();
+    assert_eq!(core.page_count(), 81);
+
+    // Hancom 2020 keeps a 10pt blank after the heading when the previous
+    // 12pt paragraph mark has been deleted. The following text starts at
+    // the same 96dpi position as the independent print.
+    let page = core.build_page_render_tree(6).unwrap();
+    let mut nodes = Vec::new();
+    walk(&page.root, &mut nodes);
+    let lines: Vec<_> = nodes
+        .iter()
+        .filter(|n| matches!(n.node_type, RenderNodeType::TextLine(_)))
+        .collect();
+    let heading = lines
+        .iter()
+        .position(|n| line_text(n).contains("제5장 도시생태현황도 평가위원회"))
+        .expect("heading");
+    let blank = lines[heading + 1];
+    assert!(line_text(blank).is_empty());
+    assert!((blank.bbox.height - 10.0 * 96.0 / 72.0).abs() <= 0.01);
+    let following = lines[heading + 2];
+    assert!(line_text(following).starts_with("제14조(설치)"));
+    assert!((following.bbox.y - blank.bbox.y - 21.3333333).abs() <= 0.1);
+
+    // A top-aligned row whose stored baseline is zero has two pictures of
+    // different heights. Hancom Print starts both at the owning line top.
+    let page = core.build_page_render_tree(42).unwrap();
+    let mut nodes = Vec::new();
+    walk(&page.root, &mut nodes);
+    let row = nodes
+        .iter()
+        .find(|n| {
+            matches!(n.node_type, RenderNodeType::TextLine(_))
+                && n.children
+                    .iter()
+                    .filter(|c| matches!(c.node_type, RenderNodeType::Image(_)))
+                    .count()
+                    == 2
+                && (n.bbox.height - 79.36).abs() < 1.0
+        })
+        .expect("two top-aligned pictures");
+    for picture in row
+        .children
+        .iter()
+        .filter(|c| matches!(c.node_type, RenderNodeType::Image(_)))
+    {
+        assert!((picture.bbox.y - row.bbox.y).abs() <= 0.1);
+    }
+
+    // The captioned one-cell table stores the first box and the whole cell
+    // separately. The closing fragment retains the difference, including
+    // its centered blank band rather than only the occupied text height.
+    let page = core.build_page_render_tree(63).unwrap();
+    let mut nodes = Vec::new();
+    walk(&page.root, &mut nodes);
+    let table = nodes
+        .iter()
+        .find(|n| {
+            matches!(n.node_type, RenderNodeType::Table(_))
+                && (n.bbox.width - 601.6666667).abs() < 1.0
+        })
+        .expect("closing fragment");
+    assert!((table.bbox.height - f64::from(81568 - 43799) / 75.0).abs() <= 1.0);
+    let first = nodes
+        .iter()
+        .find(|n| {
+            matches!(n.node_type, RenderNodeType::TextLine(_))
+                && line_text(n).contains("하천 식생대 관련")
+        })
+        .expect("first continuation line");
+    assert!((first.bbox.y - table.bbox.y - 11.0).abs() <= 1.0);
+
+    for page_index in [24, 27] {
+        let page = core.build_page_render_tree(page_index).unwrap();
+        let mut nodes = Vec::new();
+        walk(&page.root, &mut nodes);
+        let mut verified = false;
+        for node in nodes {
+            let RenderNodeType::RawSvg(raw) = &node.node_type else {
+                continue;
+            };
+            let Some(encoded) = raw
+                .svg
+                .split("data:image/svg+xml;base64,")
+                .nth(1)
+                .and_then(|s| s.split('"').next())
+            else {
+                continue;
+            };
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(encoded)
+                .unwrap();
+            let text = std::str::from_utf8(&bytes).unwrap();
+            let svg = roxmltree::Document::parse(text).unwrap();
+            let Some(view_box) = svg.root_element().attribute("viewBox") else {
+                continue;
+            };
+            let extent: Vec<f64> = view_box
+                .split_ascii_whitespace()
+                .filter_map(|v| v.parse().ok())
+                .collect();
+            if extent.len() != 4
+                || extent[2] < 30000.0
+                || node.bbox.width <= 0.0
+                || node.bbox.height <= 0.0
+            {
+                continue;
+            }
+            // The source's 1-unit pens in a ~32k-unit WMF window used to
+            // shrink to hundredths of one output pixel in the OLE frame.
+            let minimum = (extent[2] / node.bbox.width).max(extent[3] / node.bbox.height);
+            let widths: Vec<f64> = svg
+                .descendants()
+                .filter_map(|n| n.attribute("stroke-width")?.parse().ok())
+                .collect();
+            assert!(!widths.is_empty());
+            assert!(widths.iter().all(|width| *width + 0.01 >= minimum));
+            verified = true;
+        }
+        assert!(verified, "WMF preview on page {}", page_index + 1);
+    }
+}

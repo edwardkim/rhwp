@@ -2648,7 +2648,15 @@ impl LayoutEngine {
                     .then_some(content)
                 })
                 .flatten();
-            let centered_content_height = if let Some(height) = block_suffix_content_height
+            let captioned_opening_content = (!is_continuation && !is_block_split)
+                .then(|| {
+                    self.saved_captioned_opening_alignment_height(
+                        table, cell_row, start_cut, end_cut, styles,
+                    )
+                })
+                .flatten();
+            let centered_content_height = if let Some(height) = captioned_opening_content
+                .or(block_suffix_content_height)
                 .or(slack_opening_content)
                 .or(displaced_cut_content)
             {

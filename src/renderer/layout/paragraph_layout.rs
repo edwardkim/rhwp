@@ -7740,14 +7740,51 @@ impl LayoutEngine {
             } else {
                 stored_bl
             };
-            let object_baseline = ensure_min_baseline(
-                crate::renderer::corrected_line_baseline_for_source(
-                    stored_bl,
+            // A stored top-aligned picture-only row has a genuine zero
+            // baseline. The text minimum must not shift its pictures down.
+            let stored_top_picture_row = !source_metrics_reflowed
+                && runs_all_whitespace
+                && para_style.is_some_and(|style| style.vertical_alignment == 1)
+                && para.is_some_and(|p| {
+                    let Some(seg) = p.line_segs.get(line_idx) else {
+                        return false;
+                    };
+                    if crate::renderer::composer::line_metrics_regenerated(p, line_idx)
+                        || seg.baseline_distance != 0
+                        || seg.line_height <= 0
+                        || seg.line_height != seg.text_height
+                        || line_tac_offsets_for_width.is_empty()
+                    {
+                        return false;
+                    }
+                    let mut tallest = 0i64;
+                    for (_, _, ci) in &line_tac_offsets_for_width {
+                        let Some(Control::Picture(pic)) = p.controls.get(*ci) else {
+                            return false;
+                        };
+                        if pic.caption.is_some() || !pic.common.treat_as_char {
+                            return false;
+                        }
+                        tallest = tallest.max(
+                            i64::from(pic.common.height)
+                                + i64::from(pic.common.margin.top)
+                                + i64::from(pic.common.margin.bottom),
+                        );
+                    }
+                    tallest == i64::from(seg.line_height)
+                });
+            let object_baseline = if stored_top_picture_row {
+                0.0
+            } else {
+                ensure_min_baseline(
+                    crate::renderer::corrected_line_baseline_for_source(
+                        stored_bl,
+                        max_fs,
+                        source_metrics_reflowed,
+                    ),
                     max_fs,
-                    source_metrics_reflowed,
-                ),
-                max_fs,
-            );
+                )
+            };
             let (line_height, baseline) = if text_before_picture_line {
                 let font_lh = max_fs.max(1.0);
                 let font_bl = max_fs * 0.85;

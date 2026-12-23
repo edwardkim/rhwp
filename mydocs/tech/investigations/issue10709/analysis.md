@@ -1,0 +1,27 @@
+# #10709 변경 추적 문단 형식 및 저장 조판 보존
+
+[이슈 #10709](https://github.com/edwardkim/rhwp/issues/10709)의 실제 81쪽 서울특별시 도시생태현황도 운영지침 HWPX를 확인했다. 원본은 `samples/issue10709/urban-ecosystem-guidelines.hwpx`이며, 같은 원본을 Windows 데스크톱 한컴 2020 11.0.0.9172의 Hancom PDF로 인쇄한 81쪽을 `pdf/issue10709/urban-ecosystem-guidelines-hwpx-2020.pdf`에 보존했다. 96 DPI, 2022 조판 세대, raw 실루엣 2px 이웃으로 비교했다.
+
+삭제된 문단 끝 표식으로 여러 문단이 이어질 때 살아 있는 마지막 문단의 문단 모양이 최종 문단 형식을 결정한다. 기존 HWP5 ViewText 및 HWPX 변경 추적 처리에서는 첫 가시 문단 모양이 남거나 삭제된 문단의 빈 run이 다음 문단에 남았다. 7쪽의 10pt 빈 문단에 이전 12pt run이 적용되어 다음 본문 위치가 밀렸다. 살아 있는 마지막 문단 형식을 적용하고 삭제된 경계에 남은 빈 run만 제거한다. 첫 문단의 구조와 보존해야 할 원문 run은 유지한다.
+
+별도로 63~64쪽의 캡션이 붙은 1×1 표는 원본에 첫 물리 프레임 43799 HU, 전체 셀 81568 HU를 갖고 있다. 분할 시 저장된 프레임과 남은 셀의 가운데 정렬 공간을 사용해야 한다. 43쪽의 두 그림은 저장된 기준선 0에서 시작하며, 글자 없는 그림 전용 줄은 원래 위쪽 정렬을 유지해야 한다. 두 경우에 원본의 물리 저장 근거가 있는 경계를 복원했다.
+
+## 실측 검증
+
+| 쪽 | 체리픽 직후 Native | 보정 Native | 보정 WASM |
+| ---: | ---: | ---: | ---: |
+| 2 | 92.85% | 100.00% | 100.00% |
+| 4 | 42.85% | 100.00% | 100.00% |
+| 5 | 93.00% | 100.00% | 100.00% |
+| 7 | 32.64% | 100.00% | 100.00% |
+| 8 | 85.13% | 100.00% | 100.00% |
+| 10 | 76.35% | 100.00% | 100.00% |
+| 43 | 95.47% | 99.97% | 99.97% |
+| 63 | 81.11% | 100.00% | 100.00% |
+| 64 | 56.09% | 100.00% | 100.00% |
+
+#10710의 OLE WMF 펜 폭 수정과 같은 최종 후보를 사용했다. 81쪽 모두 Native 및 fresh WASM 최저 99.74%이며, 표시값 100.00%는 각각 69쪽과 68쪽이다. 기준 Native보다 떨어진 쪽은 없었다. [Native 전후 TSV](../../../pr/assets/issues-oldest-batch26-20261224/10709-10710/native-before/silhouette.tsv) · [Native 후보 TSV](../../../pr/assets/issues-oldest-batch26-20261224/10709-10710/native-after/silhouette.tsv) · [WASM 후보 TSV](../../../pr/assets/issues-oldest-batch26-20261224/10709-10710/wasm-after/silhouette.tsv).
+
+실제 한컴 2020에서 독립적으로 변환한 HWP·HWPX 2쪽 합성 입력을 추가했다. PDF는 `pdf/issue10709/tracked-format-hwp-2020.pdf`와 `tracked-format-hwpx-2020.pdf`다. 이전 Native 22.25%, 15.47%였던 두 쪽이 양 형식 모두 Native 및 fresh WASM 100.00%로 일치한다. `tests/cases/issue_5169_prefer_viewtext.rs`의 새 회귀에서 살아 있는 문단 모양, 81쪽 수, 7쪽 빈 문단 높이·다음 줄 위치, 두 그림 원점 및 64쪽 프레임 높이를 검사한다. 해당 모듈 및 OLE 집중 회귀 11건 전부 통과했다.
+
+검증 Native 실행 파일 SHA-256 `fe55cc5a9b85a0858cc72724278b31881dc06dcaf1a4bbd7f61dbac30c9262b0`, 호스트 fresh WASM `b2220d86571929ef92ffb44a8f827a12bd0e6aa4ffa7c810ca815f5bd0db5740`. WASM에는 Native 실제 선택 프로그램 31개를 원본 파일·face index로 역추적하고 실제 부가 style을 포함한 47개 기존 파일을 공급했다. 동일 패밀리 전체판과 소형판 중복 공급으로 생긴 등록 제한을 해소했다.

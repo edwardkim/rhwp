@@ -301,8 +301,8 @@ fn hidden_units(
     Ok(hidden)
 }
 
-/// Carry a hidden terminator and wholly hidden content separately. A deleted
-/// paragraph can still supply the paragraph format when its end joins the next.
+/// Carry a hidden terminator and wholly hidden content separately. The
+/// surviving paragraph mark supplies the final format across deleted boundaries.
 fn project_paragraph(
     mut node: Node,
     visibility: &Visibility,
@@ -484,7 +484,19 @@ fn merge_paragraphs(first: &mut Node, mut next: Node) -> Result<(), BodyTextErro
         .children
         .iter()
         .any(|child| child.record.tag_id == tags::HWPTAG_CTRL_HEADER);
-    if !next_is_terminator {
+    let next_format = next
+        .record
+        .data
+        .get(8..11)
+        .ok_or_else(|| invalid("short joined paragraph header"))?;
+    let first_format = first
+        .record
+        .data
+        .get_mut(8..11)
+        .ok_or_else(|| invalid("short joined paragraph header"))?;
+    let format_changed = first_format != next_format;
+    first_format.copy_from_slice(next_format);
+    if !next_is_terminator || format_changed {
         first
             .children
             .retain(|c| c.record.tag_id != tags::HWPTAG_PARA_LINE_SEG);
@@ -536,6 +548,18 @@ fn merge_paragraphs(first: &mut Node, mut next: Node) -> Result<(), BodyTextErro
                     .iter_mut()
                     .find(|c| c.record.tag_id == tags::HWPTAG_PARA_CHAR_SHAPE)
                 {
+                    // The previous terminator can leave a character-shape entry
+                    // at the join offset. The next visible run supersedes it.
+                    if let Some(start) = word(&child.record.data, 0) {
+                        if let Some(index) = target
+                            .record
+                            .data
+                            .chunks_exact(8)
+                            .position(|shape| word(shape, 0).unwrap() >= start)
+                        {
+                            target.record.data.truncate(index * 8);
+                        }
+                    }
                     target.record.data.extend(child.record.data);
                     continue;
                 }
@@ -605,8 +629,8 @@ fn project_nodes(nodes: Vec<Node>, visibility: &Visibility) -> Result<Vec<Node>,
         {
             merge_paragraphs(output.last_mut().unwrap(), node)?;
         } else if fully_hidden {
-            // No visible line is emitted. Retain the first paragraph's format
-            // until a visible sibling supplies content across the deleted CR.
+            // No visible line is emitted. Retain the first paragraph's identity
+            // and boundary until a sibling supplies a surviving paragraph mark.
             if pending.is_none() {
                 pending = Some(node);
             }
