@@ -865,6 +865,24 @@ impl MeasuredParagraph {
     }
 }
 
+/// 문단의 줄 내용이 표뿐인가. 단 정의는 흐름을 설정할 뿐 자기 글줄을 만들지 않으므로 세지 않는다
+/// (`reflow_block_table_host_occupied_height`·`control_is_line_content_marker`와 같은 규칙).
+///
+/// 결재문서 36457113 1쪽: 칸 첫머리의 단 정의 뒤에 글자처럼 취급 표가 선다. 한/글 2020이 저장한
+/// 다음 문단 vpos와 표 선언 높이는 모두 표 한 줄 높이다. 단 정의를 줄 내용으로 세면 9pt·160% 글줄
+/// (1440 HU)이 한 번 더 쌓여 쪽의 마지막 줄이 다음 쪽으로 넘어간다.
+fn hosts_only_tables(p: &Paragraph) -> bool {
+    let mut has_table = false;
+    p.controls.iter().all(|control| match control {
+        Control::Table(_) => {
+            has_table = true;
+            true
+        }
+        Control::ColumnDef(_) => true,
+        _ => false,
+    }) && has_table
+}
+
 /// [#7418] 저장 줄 없는 빈 문단이 **TAC 표만** 품을 때 그 줄 뒤의 줄간격(px).
 ///
 /// TAC 표는 host 줄 안에 서서 줄 높이가 곧 표 상자다(`#2169` 가 host 몫을 0 으로 두고 표를
@@ -955,11 +973,10 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
     if p.text
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
-        || p.controls.is_empty()
-        || !p
-            .controls
+        || !hosts_only_tables(p)
+        || p.controls
             .iter()
-            .all(|c| matches!(c, Control::Table(t) if t.common.treat_as_char))
+            .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char))
     {
         return None;
     }
@@ -4844,10 +4861,7 @@ let body_height=match nested_body_heights
                                         }
                                     }
                                 } else if crate::renderer::para_has_no_stored_line_segs(p)
-                                    && !p.controls.is_empty()
-                                    && p.controls
-                                        .iter()
-                                        .all(|c| matches!(c, Control::Table(_)))
+                                    && hosts_only_tables(p)
                                 {
                                     // [#2169] TAC 중첩 표 anchor 빈 문단 몫 = 0
                                     // (anchor 사다리: row = nested+pad 정확).
@@ -6053,10 +6067,7 @@ let body_height=match nested_body_heights
                                         }
                                     }
                                 } else if crate::renderer::para_has_no_stored_line_segs(p)
-                                    && !p.controls.is_empty()
-                                    && p.controls
-                                        .iter()
-                                        .all(|c| matches!(c, Control::Table(_)))
+                                    && hosts_only_tables(p)
                                 {
                                     // [#2169] TAC 중첩 표 anchor 빈 문단 몫 = 0
                                     // (anchor 사다리: row = nested+pad 정확).
