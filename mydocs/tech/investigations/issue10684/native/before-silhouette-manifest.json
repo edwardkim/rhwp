@@ -1,0 +1,61 @@
+{
+  "key": "png-pair",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1
+  ],
+  "completed_pages": [
+    1
+  ],
+  "missing_pages": [],
+  "tsv": "output/pr-review/oldest-batch21-20261224/cases/10684/native-before/multiline-inline-box/multiline-inline-box/scores/silhouette.tsv",
+  "tsv_sha256": "986aa4a9aa46e23f709eef89c5e53b0e00e43fc9563689ef64fa5d446bd5a87c",
+  "dpi": null,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "output/pr-review/oldest-batch21-20261224/cases/10684/native-before/multiline-inline-box/multiline-inline-box/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "456ec85eec5d04bee7266c7720e904ae75e7a8c4989feaa359f6b471b2525592",
+      "pdf_png": "output/pr-review/oldest-batch21-20261224/cases/10684/native-before/multiline-inline-box/multiline-inline-box/pdf_png/pdf-001.png",
+      "pdf_sha256": "c27ef8f8a0e7efcc9a8f3126bdcd9944704da140bfec48fe8e6ec0f41b853c47"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 36.25965,
+      "silhouette_raw_unmatched_pixels": 6687,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 10491,
+      "tolerant_content_match_percent": 36.25965
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 36.25965
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": null,
+    "page_count_mismatch": false
+  }
+}

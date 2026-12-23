@@ -7466,6 +7466,11 @@ impl DocumentCore {
             {
                 for (index, paragraph) in source_paragraphs.iter().enumerate() {
                     let mut projected = crate::renderer::layout::normalized_single_line_inline_textbox_host_with_storage(paragraph, &self.styles, self.dpi, storage)?;
+                    if projected.is_none() && profile.hwpx_stored_layout() {
+                        projected = crate::renderer::layout::normalized_multiline_inline_textbox_host_with_storage(
+                            paragraph, &self.styles, self.dpi, profile.stored_geometry_policy(), storage,
+                        )?;
+                    }
                     if projected.is_none() {
                         projected = crate::renderer::composer::inline_box_rows::normalized_host_with_table_height_with_storage(paragraph, &self.styles, |table, ci| {
                             let measured = crate::renderer::height_measurer::HeightMeasurer::new(self.dpi)
