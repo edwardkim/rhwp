@@ -70,6 +70,8 @@ struct Composition {
     overwrites: bool,
     original_text: String,
     original_contains_inline: bool,
+    /// The edited paragraph alone is enough to undo the committed text.
+    text_only: bool,
     preview_text: Option<String>,
     changed: bool,
 }
@@ -171,6 +173,10 @@ impl NativeEditor {
 
     pub fn session(&self) -> &NativeDocumentSession {
         &self.session
+    }
+
+    pub(super) fn session_mut(&mut self) -> &mut NativeDocumentSession {
+        &mut self.session
     }
 
     /// Keep history and selection while replacing fonts; finish IME first.
@@ -349,18 +355,28 @@ impl NativeEditor {
         }
         // A committed mutation clears all search data. Only the single-leaf
         // text operation can prove that other structural addresses survived.
-        let cached = self.session.take_search_for_replacement(start, end);
+        // Formulas in the same table rewrite other cells, which neither the
+        // paragraph history nor the kept search index covers.
+        let formulas = Self::formula_table(&self.session.core, start).is_some();
+        let cached = if formulas {
+            None
+        } else {
+            self.session.take_search_for_replacement(start, end)
+        };
         let outcome = if joins_cell_paragraphs {
             self.edit_explicit_ranges_transaction(expected_revision, |core| {
                 Self::apply_replacement(core, selection, text)?;
+                Self::recalculate_formulas(core, &selection_after.focus)?;
                 Ok(selection_after)
             })
         } else {
             Self::check_editable_text_span(&self.session.core, &self.selection)?;
             // Removing an object changes the control list, which text history does not keep.
-            self.commit_edit_transaction((!has_inline).then_some(selection), |core| {
+            let plain = !has_inline && !formulas;
+            self.commit_edit_transaction(plain.then_some(selection), |core| {
                 let page = Self::apply_replacement(core, selection, text)?;
-                Ok((selection_after, page))
+                let changed = Self::recalculate_formulas(core, &selection_after.focus)?;
+                Ok((selection_after, page.filter(|_| !changed)))
             })
         }?;
         if let Some(index) = cached {
@@ -517,7 +533,9 @@ impl NativeEditor {
         let original_text = self.selected_text(&range);
         let original_contains_inline = Self::selection_has_objects(&self.session.core, &range)?;
         ime_edit::check_text_bound(&original_text)?;
-        let before = self.checkpoint((!original_contains_inline).then_some(&range));
+        let text_only = !original_contains_inline
+            && Self::formula_table(&self.session.core, range.ordered().0).is_none();
+        let before = self.checkpoint(text_only.then_some(&range));
         self.composition = Some(Composition {
             id: self.next_composition_id,
             before,
@@ -526,6 +544,7 @@ impl NativeEditor {
             overwrites,
             original_text,
             original_contains_inline,
+            text_only,
             preview_text: None,
             changed: false,
         });
@@ -559,6 +578,11 @@ impl NativeEditor {
                 .clone()
                 .filter(|_| composition.changed);
             self.replace_preview(&before, &selection_before, current, changed.then_some(text))?;
+            if changed
+                && Self::recalculate_formulas(&mut self.session.core, &selection_after.focus)?
+            {
+                self.session.did_mutate()?;
+            }
         }
         self.selection = selection_after;
         let composition = self.composition.as_mut().expect("validated composition");
@@ -593,10 +617,10 @@ impl NativeEditor {
                 before,
                 after,
                 after_revision: self.session.revision(),
-                text_section: if composition.original_contains_inline {
-                    None
-                } else {
+                text_section: if composition.text_only {
                     Self::body_text_section(&composition.replacement_range)
+                } else {
+                    None
                 },
                 selection_before: composition.selection_before,
                 selection_after: self.selection.clone(),

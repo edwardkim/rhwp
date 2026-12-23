@@ -359,6 +359,7 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 | `sectionEditing` | `editSection`: `setSection`, `setNoteShape` | `sectionSettings`, `noteShape` |
 | `styleEditing` | `editStyle`: `create`, `update`, `delete`, `defineNumbering`, `defineBullet`, `applyList`, `restartNumbering`, `changeLevel`, `copyFormat`, `pasteFormat` | `styles`, `styleShape`, `listDefinitions` |
 | `tableGridEditing` | `editTableGrid`: `insertRowAbove`, `insertRowBelow`, `insertColumnLeft`, `insertColumnRight`, `deleteRow`, `deleteColumn`, `merge`, `split`, `unmerge` | `tableCellSelection`(worker 요청) |
+| `tableTools` | `editTableTools`: `split`, `joinNext`, `equalizeWidths`, `equalizeHeights`, `copyTransposed`, `pasteTransposed`, `transpose`, `setFormula`, `removeFormula`, `blockFormula`, `recalculate`, `numberFormat` | `cellFormula`, `formulaPreview` |
 
 - `memos`의 `parent`는 댓글이 달린 메모다. `anchor`와 `anchorEnd`는 메모를 단 글의 처음과 끝이다.
 - `setSection`과 `setNoteShape`는 바꿀 값만 받고, `section`을 빼면 문서 전체에 적용한다.
@@ -367,6 +368,9 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
   보호, 제목 셀 표시는 옮기지 않는다. 커서만 있으면 문단 모양만 입힌다.
 - `editTableGrid`는 `selection`과 `all`, `cells`로 직사각형 셀 범위를 받는다. 줄과 칸은 `focus` 셀을 기준으로
   넣고 지우며, 안쪽 표도 고친다. 잠긴 표와 보호 셀이 있는 표는 바꾸지 않는다.
+- `editTableTools`는 `selection`과 `all`, `cells`로 셀을 고른다. `copyTransposed`는 문서를 바꾸지 않는다.
+  계산식과 행·열 바꾸기는 본문에 놓인 표에서만 쓸 수 있다. 계산식이 든 표의 셀을 고치면 결과도 같은 편집으로
+  다시 계산한다.
 
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을

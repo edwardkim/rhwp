@@ -271,12 +271,14 @@ impl NativeEditor {
         Self::check_editable_text_span(&self.session.core, &self.selection)?;
         // Every range in a batch is expressed in this one paragraph.
         let target = planned[0].0.clone();
-        self.commit_edit_transaction(Some(&target), |core| {
+        let formulas = Self::formula_table(&self.session.core, &target.anchor).is_some();
+        self.commit_edit_transaction((!formulas).then_some(&target), |core| {
             // Each range refers to the original context. Apply from right to
             // left so earlier scalar offsets remain valid.
             for (range, text) in planned.into_iter().rev() {
                 Self::apply_replacement(core, &range, text)?;
             }
+            Self::recalculate_formulas(core, &selection.focus)?;
             Ok((selection, None))
         })
     }
@@ -331,6 +333,9 @@ impl NativeEditor {
                 current,
                 changed.then_some(preview.as_str()),
             )?;
+            if changed && Self::recalculate_formulas(&mut self.session.core, &selected.focus)? {
+                self.session.did_mutate()?;
+            }
         }
         self.selection = selected;
         let composition = self
@@ -427,7 +432,9 @@ impl NativeEditor {
         let slots =
             usize::from(mutation) + usize::from(history_changed) + usize::from(preview.is_some());
         let old_before = self.composition.as_ref().map(|value| value.before.clone());
-        let target = (!self.has_external_snapshots && breaks.is_none()).then_some(&committed.range);
+        let formulas = Self::formula_table(&self.session.core, &committed.range.anchor).is_some();
+        let target = (!self.has_external_snapshots && breaks.is_none() && !formulas)
+            .then_some(&committed.range);
         let undo_selection = self
             .composition
             .as_ref()
@@ -446,6 +453,9 @@ impl NativeEditor {
                 } else if committed.changed {
                     Self::apply_replacement(core, &committed.range, &replacement.text)?;
                 }
+                if !restore_baseline && (breaks.is_some() || committed.changed) {
+                    Self::recalculate_formulas(core, &committed_selection.focus)?;
+                }
                 let after = history_changed.then(|| retain_checkpoint(core, allocated, target));
                 let preview_before = preview.as_ref().map(|next| {
                     if let Some(Checkpoint::Text(point)) = &after {
@@ -458,6 +468,7 @@ impl NativeEditor {
                 if let Some(preview) = &preview {
                     if preview.changed {
                         Self::apply_replacement(core, &preview.range, &preview.text)?;
+                        Self::recalculate_formulas(core, &preview.selection.focus)?;
                     }
                     if breaks.is_some() {
                         check_structured_window(core, &preview.selection, Some(preview))?;
@@ -500,6 +511,7 @@ impl NativeEditor {
                 overwrites: false,
                 original_text: preview.original,
                 original_contains_inline: false,
+                text_only: !formulas,
                 preview_text: Some(preview.text),
                 changed: preview.changed,
             });
