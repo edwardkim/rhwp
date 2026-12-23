@@ -187,9 +187,10 @@ CI 성공으로 대체하지 않는다. 후퇴·필수 증거 부족이 남으�
   (`scripts/`·`pkg/`·`rhwp-studio/`가 함께 있는 디렉터리)**에서
   `CARGO_TARGET_DIR="${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" scripts/wasm-pack-locked.sh --target web --out-dir pkg`를
   실행한다. `rhwp-studio/` 안에서 실행하면 wrapper 경로와 출력 `pkg/`가 모두 달라져 실패하거나
-  개발 서버가 이전 bundle을 읽는다. 이 wrapper가 루트 기본 `pkg/` web package를 만든 뒤 `rhwp.js`와 `rhwp_bg.wasm`을
-  `rhwp-studio/public/`에도 자동 동기화한다. SHA-256 일치와 브라우저 새로고침 뒤 실제
-  동작을 확인한다. target 산출물만 만든 상태는 Studio 반영 검증이 아니다.
+  개발 서버가 이전 bundle을 읽는다. Vite의 기본 `@wasm`은 저장소 루트 `pkg/`를
+  직접 읽는다. `public/`을 직접 제공하는 배포 경로는 빌드 뒤 `scripts/sync_studio_wasm.py`로
+  명시적으로 동기화한다. 브라우저 새로고침 뒤 실제 수신 WASM의 SHA-256을 빌드 산출물과
+  대조하고 동작을 확인한다. target 산출물만 만든 상태는 Studio 반영 검증이 아니다.
 
 ## 수정 전에 확정할 것
 
