@@ -13,11 +13,6 @@ impl NativeEditor {
         selection: NativeTextSelection,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let (start, end) = selection.ordered();
-        if start.leaf_paragraph() != end.leaf_paragraph() {
-            return Err(NativeHostError::Unsupported(
-                "splitting a cell paragraph requires a selection within that paragraph".into(),
-            ));
-        }
         check_structural_cell_paragraph(self.session().document(), start)?;
         let path = legacy_cell_path(&start.cell_path);
         let mut after = start.clone();
@@ -26,15 +21,17 @@ impl NativeEditor {
             NativeHostError::LimitExceeded("cell paragraph address range exhausted".into())
         })?;
         after.scalar_offset = 0;
+        after.inline_affinity = 0;
         self.edit_transaction(revision, |core| {
             if start != end {
                 Self::apply_replacement(core, &selection, "")?;
             }
+            let offset = core.native_layout_offset(start)?;
             core.split_paragraph_in_cell_by_path(
                 start.section as usize,
                 start.paragraph as usize,
                 &path,
-                start.scalar_offset as usize,
+                offset,
                 None,
             )?;
             Ok(NativeTextSelection {
@@ -111,19 +108,12 @@ pub(crate) fn check_structural_cell_paragraph<'a>(
     core: &'a DocumentCore,
     position: &NativeTextPosition,
 ) -> Result<&'a Paragraph, NativeHostError> {
+    // Splits and joins keep objects and fields on their own side, as in the body.
+    // Only a field that began in another paragraph has no side to stay on.
     let paragraph = core.native_editable_text_paragraph(position)?;
-    // Header, footer and note paragraphs split and join like body paragraphs:
-    // page numbers, pictures and the note number stay on their own side.
-    if core.native_is_story_text(position) {
-        return Ok(paragraph);
-    }
-    if !paragraph.controls.is_empty()
-        || !paragraph.field_ranges.is_empty()
-        || !paragraph.orphan_field_ends.is_empty()
-    {
+    if !paragraph.orphan_field_ends.is_empty() {
         return Err(NativeHostError::Unsupported(
-            "cell paragraph commands require text without semantic controls or field boundaries"
-                .into(),
+            "cell paragraph commands cannot move the end of a field from another paragraph".into(),
         ));
     }
     Ok(paragraph)

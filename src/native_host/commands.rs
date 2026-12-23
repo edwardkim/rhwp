@@ -1166,9 +1166,6 @@ impl NativeEditor {
             focus: next.clone(),
         };
         Self::validate_selection(self.session().document(), &span)?;
-        // The current caret alone does not cover the adjacent paragraph whose
-        // text and controls this join would move.
-        Self::check_body_text_span(self.session().document(), &span)?;
         self.edit_transaction(revision, |core| {
             core.merge_paragraph_native(next.section as usize, paragraph as usize)?;
             Ok(NativeTextSelection {

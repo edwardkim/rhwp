@@ -1,5 +1,8 @@
 //! 내부 클립보드 + HTML 내보내기 관련 native 메서드
 
+#[cfg(not(target_arch = "wasm32"))]
+mod native_fragment;
+
 use super::super::helpers::{
     clipboard_color_to_css, clipboard_escape_html, detect_clipboard_image_mime,
     logical_paragraph_length, logical_to_text_offset, utf16_pos_to_char_idx,
@@ -886,6 +889,20 @@ impl DocumentCore {
         cell_path: &[(usize, usize, usize)],
         control_idx: usize,
     ) -> Result<String, HwpError> {
+        let data = self.copy_control_data(section_idx, para_idx, cell_path, control_idx)?;
+        let result =
+            super::super::helpers::json_ok_with(&format!("\"text\":\"{}\"", data.plain_text));
+        self.set_control_clipboard(data);
+        Ok(result)
+    }
+
+    pub(crate) fn copy_control_data(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        cell_path: &[(usize, usize, usize)],
+        control_idx: usize,
+    ) -> Result<ClipboardData, HwpError> {
         let copied_table_text_reflowed = cell_path.is_empty()
             && self.table_text_reflowed_path_exists(section_idx, para_idx, control_idx);
         // [Task #1161] cell_path 가 비면 본문, 아니면 셀/글상자 안 문단.
@@ -902,11 +919,11 @@ impl DocumentCore {
             Control::Shape(_) => "[도형]".to_string(),
             _ => "[컨트롤]".to_string(),
         };
-        self.set_control_clipboard(clip_para, plain_text.clone(), copied_table_text_reflowed);
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"text\":\"{}\"",
-            plain_text
-        )))
+        Ok(ClipboardData {
+            paragraphs: vec![clip_para],
+            plain_text,
+            copied_table_text_reflowed,
+        })
     }
 
     /// Copy selected cells from a top-level or nested table into the normal clipboard.
@@ -952,7 +969,11 @@ impl DocumentCore {
             Self::control_clip_paragraph(para, control_idx, Control::Table(Box::new(table)));
         let copied_table_text_reflowed = owner_path.is_empty()
             && self.table_text_reflowed_path_exists(section_idx, para_idx, control_idx);
-        self.set_control_clipboard(clip_para, plain_text, copied_table_text_reflowed);
+        self.set_control_clipboard(ClipboardData {
+            paragraphs: vec![clip_para],
+            plain_text,
+            copied_table_text_reflowed,
+        });
         Ok("{\"ok\":true}".to_string())
     }
 
@@ -1024,18 +1045,9 @@ impl DocumentCore {
         }
     }
 
-    fn set_control_clipboard(
-        &mut self,
-        clip_para: Paragraph,
-        plain_text: String,
-        copied_table_text_reflowed: bool,
-    ) {
-        self.clipboard = Some(ClipboardData {
-            paragraphs: vec![clip_para],
-            plain_text,
-            copied_table_text_reflowed,
-        });
-        // [Task #1161] 새 컨트롤 복사 → cascade 리셋(다음 첫 붙여넣기부터 누적 시작).
+    fn set_control_clipboard(&mut self, data: ClipboardData) {
+        self.clipboard = Some(data);
+        // [Task #1161] 새 컨트롤을 복사하면 첫 붙여넣기부터 간격을 다시 누적한다.
         self.paste_cascade_count = 0;
     }
 

@@ -911,7 +911,7 @@ fn issue_536_native_editor_cross_paragraph_replacement_is_one_action() {
 }
 
 #[test]
-fn issue_536_native_editor_semantic_middle_paragraph_rejects_replacement_and_preedit() {
+fn issue_536_native_editor_semantic_middle_paragraph_is_replaced_whole_and_restored() {
     let mut table = Table::default();
     table.common.treat_as_char = false;
     for control in [
@@ -926,48 +926,51 @@ fn issue_536_native_editor_semantic_middle_paragraph_rejects_replacement_and_pre
         core.set_document(document);
         let mut editor =
             NativeEditor::new(NativeDocumentSession::from_core(core), selection(0, 0)).unwrap();
-        editor.replace_selection(0, "x").unwrap();
-        editor.undo(revision(&editor)).unwrap();
-        let live_revision = revision(&editor);
         let range = NativeTextSelection {
             anchor: position(2, 0),
             focus: position(0, 1),
         };
-        editor.set_selection(live_revision, range.clone()).unwrap();
+        editor
+            .set_selection(revision(&editor), range.clone())
+            .unwrap();
         let before = format!("{:?}", editor.session().document().document());
-        for replacement in ["", "가😀"] {
-            assert!(matches!(
-                editor.replace_selection(live_revision, replacement),
-                Err(NativeHostError::Unsupported(_))
-            ));
+        let body = |editor: &NativeEditor| {
+            let paragraphs = &editor.session().document().document().sections[0].paragraphs;
+            let markers = paragraphs
+                .iter()
+                .flat_map(|paragraph| &paragraph.controls)
+                .filter(|control| matches!(control, Control::Table(_) | Control::Bookmark(_)))
+                .count();
+            let texts: Vec<_> = paragraphs.iter().map(|p| p.text.clone()).collect();
+            (texts, markers)
+        };
+        for (replacement, expected) in [("", "AC"), ("가😀", "A가😀C")] {
+            editor
+                .replace_selection(revision(&editor), replacement)
+                .unwrap();
+            assert_eq!(body(&editor), (vec![expected.to_string()], 0));
+            editor.undo(revision(&editor)).unwrap();
             assert_eq!(
                 format!("{:?}", editor.session().document().document()),
                 before
             );
             assert_eq!(editor.selection(), &range);
-            assert_eq!(revision(&editor), live_revision);
-            assert!(editor.can_redo());
-            assert!(!editor.can_undo());
         }
         let id = editor
-            .begin_composition(live_revision)
+            .begin_composition(revision(&editor))
             .unwrap()
             .composition_id
             .unwrap();
-        assert!(matches!(
-            editor.update_composition(live_revision, id, "가"),
-            Err(NativeHostError::Unsupported(_))
-        ));
+        editor
+            .update_composition(revision(&editor), id, "가")
+            .unwrap();
+        assert_eq!(body(&editor), (vec!["A가C".to_string()], 0));
+        editor.cancel_composition(revision(&editor), id).unwrap();
         assert_eq!(
             format!("{:?}", editor.session().document().document()),
             before
         );
         assert_eq!(editor.selection(), &range);
-        assert_eq!(revision(&editor), live_revision);
-        assert_eq!(editor.composition_id(), Some(id));
-        editor.cancel_composition(live_revision, id).unwrap();
-        assert!(editor.can_redo());
-        assert!(!editor.can_undo());
     }
 }
 

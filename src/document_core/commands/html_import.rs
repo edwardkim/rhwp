@@ -738,10 +738,25 @@ impl DocumentCore {
         self.parse_html_to_paragraphs_at_depth(html, 0, container_width)
     }
 
+    /// 다른 문단에 이어 붙일 문단을 만든다. 새 글자 모양과 그림 데이터는 이 문서에 바로 더한다.
+    pub(crate) fn import_pasted_html(
+        &mut self,
+        html: &str,
+        container_width: u32,
+    ) -> Vec<Paragraph> {
+        let pictures = self.document.bin_data_content.len();
+        let paragraphs = self.parse_html_to_paragraphs(html, container_width);
+        if self.document.bin_data_content.len() != pictures {
+            self.bump_bin_data_epoch();
+        }
+        self.rebuild_resolved_styles();
+        paragraphs
+    }
+
     /// 크기 상한은 **태그 트리 복잡도**를 막으려는 것이므로 `data:` URI 로 실린
     /// 그림 바이트는 빼고 잰다. 안 그러면 그림이 있는 문서는 상한을 넘겨 평문으로 폴백해
     /// 표·문단·그림이 통째로 사라진다(한글 붙여넣기 실사용 신고 2026-09-03, 602KB 중 242KB 가 그림).
-    fn html_markup_len(html: &str) -> usize {
+    pub(crate) fn html_markup_len(html: &str) -> usize {
         let mut payload = 0usize;
         let mut rest = html;
         while let Some(idx) = rest.find("data:") {

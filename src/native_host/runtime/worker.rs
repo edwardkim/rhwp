@@ -449,6 +449,33 @@ fn execute(
                 .apply_ime_edit(target.revision, &expected, edit)
                 .map(O::Edited)
         }
+        C::CopyFragment { target, source } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            if let DocumentOwner::Editor(editor) = &doc.owner {
+                editor.check_edit_ready(target.revision)?;
+            }
+            let (payload, bytes) = doc.session().copy_fragment(target.revision, &source)?;
+            Ok(O::ClipboardFragment {
+                target,
+                payload: compact_clipboard_payload(payload),
+                bytes: bytes.into_boxed_slice(),
+            })
+        }
+        C::RemoveFragment { target, source } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            doc.editor()?
+                .remove_fragment(target.revision, source)
+                .map(O::Edited)
+        }
+        C::PasteFragment { target, bytes } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            doc.editor()?
+                .paste_fragment(target.revision, &bytes)
+                .map(O::Edited)
+        }
         C::CopySelection { target } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -479,6 +506,13 @@ fn execute(
             doc.check(target)?;
             doc.editor()?
                 .paste_html(target.revision, &html)
+                .map(O::Edited)
+        }
+        C::PasteHtmlObjects { target, html } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            doc.editor()?
+                .paste_html_objects(target.revision, &html)
                 .map(O::Edited)
         }
         C::PageSize { target, page } => {
@@ -1128,6 +1162,10 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 .text
                 .capacity()
                 .saturating_add(context.context.selected_text.capacity()),
+            Ok(NativeRuntimeOutput::ClipboardFragment { bytes, payload, .. }) => bytes
+                .len()
+                .saturating_add(payload.plain_text.capacity())
+                .saturating_add(payload.html.as_ref().map_or(0, String::capacity)),
             Ok(NativeRuntimeOutput::Frame { frame, .. }) => frame.pixels.bytes.capacity(),
             Ok(NativeRuntimeOutput::PageSizes { sizes, .. }) => {
                 std::mem::size_of_val(sizes.as_ref())

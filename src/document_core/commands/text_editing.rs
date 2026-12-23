@@ -1919,8 +1919,11 @@ impl DocumentCore {
             )));
         }
         let new_chars_count = text.chars().count();
-        if (logical_boundary.is_none() && (delete_count > 8 || new_chars_count > 8))
-            || text.chars().any(|ch| matches!(ch, '\r' | '\n' | '\t'))
+        // 논리 경계 편집은 문단을 다시 짜므로 길이와 탭·줄 바꿈을 가리지 않는다.
+        if logical_boundary.is_none()
+            && (delete_count > 8
+                || new_chars_count > 8
+                || text.chars().any(|ch| matches!(ch, '\r' | '\n' | '\t')))
         {
             return Err(HwpError::RenderError(
                 "local 본문 편집은 줄바꿈·탭 없는 최대 8자만 지원합니다".to_string(),
