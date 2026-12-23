@@ -98,5 +98,27 @@
     "native_and_wasm_public_pages": 16,
     "native_and_wasm_private_pages": 16,
     "declines": 0
+  },
+  "premaintainer_wasm_sha256": "9ca9174e0c0b52c76f240110095150a4141b98219940b4e148c6434f40f5890a",
+  "premaintainer_wasm": {
+    "source": "ed61c502335672571bce2fab5b25fe995e518fd0",
+    "build_host": "ubuntu-ted",
+    "profile": "release",
+    "no_opt": true,
+    "same_mac_comparison": {
+      "public_pages": 8,
+      "private_pages": 8,
+      "source_head_png_equal_pages": 16,
+      "candidate_improved_pages": 2,
+      "declines": 0
+    }
+  },
+  "code_ci": {
+    "head": "02eab59a8f98473f41c8864f0e1dc3e1d1b778de",
+    "counts": {
+      "SUCCESS": 34,
+      "SKIPPED": 7
+    },
+    "policy_status": "https://github.com/edwardkim/rhwp/actions/runs/51457566939"
   }
 }

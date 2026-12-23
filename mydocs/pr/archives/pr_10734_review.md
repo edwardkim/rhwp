@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능 — #10680·#10681·#10686 해결 범위의 로컬 검증 완료.** 통합 PR의 최종 head CI 및 병합 판정은 이후 확인한다.
+**메인터너 보정 후 수용 가능 — #10680·#10681·#10686 해결 범위의 로컬 검증 완료.** 통합 PR #10743의 code head `02eab59a8f98473f41c8864f0e1dc3e1d1b778de` CI가 통과했다. trailing head 검사 및 병합 조건을 확인한다.
 
 ## 접수 및 검토
 
@@ -44,7 +44,7 @@
 | approval-plan-flow | 25.37% | 98.05% | 25.45% | 98.04% |
 | approval-column-def-table | 76.92% | 100.00% | 76.02% | 100.00% |
 
-원 PR 제출 WASM 1·2·3·5·6쪽의 표시값과 이 Mac에서의 측정 차이를 확인했다. 원 PR의 실제 최종 소스 `c86c48c655b7b2b0272887d4a85394b851166e9e`에서 새 release no-opt WASM을 빌드했다(SHA-256 `8991e6515518766fa38985eddfee9dd255a6ea3c45564990ff31d28e17116734`). 같은 Mac·동일 글꼴 파일·독립 Print·출력 방법으로 비교하면 두 문서 전 8쪽 중 7쪽의 PNG 및 render tree SHA-256이 후보와 각각 완전히 일치한다. 이중선 보정 대상 4쪽만 99.69% → 99.93%로 상승한다. 실제 비공개 원본도 같은 환경에서 8쪽 중 7쪽 PNG가 일치하고 보정 4쪽은 99.71% → 99.93%로 상승했다. 원 PR 환경에서 기록한 값과 현재 Mac의 표시값 차이는 통합 변경에서 발생한 출력 후퇴가 아니다.
+원 PR 제출 WASM 1·2·3·5·6쪽의 표시값과 이 Mac에서의 측정 차이를 확인했다. 원 PR의 실제 최종 소스 `c86c48c655b7b2b0272887d4a85394b851166e9e`에서 새 release no-opt WASM을 빌드했다(SHA-256 `8991e6515518766fa38985eddfee9dd255a6ea3c45564990ff31d28e17116734`). 같은 Mac·동일 글꼴 파일·독립 Print·출력 방법으로 비교하면 두 문서 전 8쪽 중 7쪽의 PNG 및 render tree SHA-256이 후보와 각각 완전히 일치한다. 이중선 보정 대상 4쪽만 99.69% → 99.93%로 상승한다. 실제 비공개 원본도 같은 환경에서 8쪽 중 7쪽 PNG가 일치하고 보정 4쪽은 99.71% → 99.93%로 상승했다. 현재 Mac에서 원 PR head의 해당 쪽 출력이 통합 후보에 동일하게 보존되었으며, 시각 점수 차이는 두 검증 환경에서 발생했다.
 
 [원 PR 제출값·정확한 devel·원 PR head·후보 전체 쪽별 실측과 해시](../assets/issues-oldest-batch28-20261224/10734/all-page-comparison.json) · [devel CI WASM 출처](../assets/issues-oldest-batch28-20261224/10734/devel-ci-wasm-identity.json).
 
@@ -58,3 +58,18 @@
 - [최종 로컬 검증](../assets/issues-oldest-batch28-20261224/local-validation.json).
 
 원 PR 제출 TSV의 CRLF는 원본 파일 바이트를 유지한다. `git -c core.whitespace=cr-at-eol diff --check upstream/devel..HEAD`로 나머지 공백 오류를 확인한다.
+
+
+Ubuntu에서 최신 devel 위에 원 PR을 체리픽한 보정 전 `ed61c502335672571bce2fab5b25fe995e518fd0`의 release no-opt WASM(SHA-256 `9ca9174e0c0b52c76f240110095150a4141b98219940b4e148c6434f40f5890a`)도 생성했다. 동일 Mac 조건의 공개·비공개 전쪽 결과는 원 PR 최종 head 재실행과 일치하며 최종 후보에서는 4쪽만 개선된다. [원 PR·최종 전쪽 대조](../assets/issues-oldest-batch28-20261224/10734/all-page-comparison.json).
+
+## 통합 CI
+
+[통합 #10743](https://github.com/edwardkim/rhwp/pull/10743)의 code head `02eab59a8f98473f41c8864f0e1dc3e1d1b778de` 관련 [CI](https://github.com/edwardkim/rhwp/actions/runs/51452548202) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/51452548146) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/51452548208) · [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/51452548253) · [Proptest](https://github.com/edwardkim/rhwp/actions/runs/51452548197) · [Print receipt](https://github.com/edwardkim/rhwp/actions/runs/51452548125) · [정책 판정](https://github.com/edwardkim/rhwp/actions/runs/51457566939) 검사 완료. 성공 34개, skip 7개, neutral 0개, 실패 0개. [정확한 head 결과](../assets/issues-oldest-batch28-20261224/code-ci.json).
+
+## Merge 후 contributor PR comment 계획
+
+- 원 PR의 실제 최종 head `c86c48c655b7b2b0272887d4a85394b851166e9e`, 최종 판정 **메인터너 보정 후 수용 가능**, 통합 #10743의 실제 병합 SHA를 확인하고 정식 Comment 리뷰를 게시한다.
+- 원 기여가 고친 #10680·#10681의 표 배치와 단 정의 경계에 감사드리고, 원 PR에서 별도로 제보한 #10686 이중선 약 82px 단절의 보정 필요성 및 실제 회귀 실패/성공을 설명한다.
+- 같은 Mac 환경의 원 PR head와 통합 후보에서 공개 8쪽 중 7쪽 PNG·render tree 해시가 일치하고 4쪽만 99.69% → 99.93%로 상승한 근거를 연결한다. 보호문서 5,264쪽 하락 0쪽과 실제 원본 두 건 전쪽 98% 이상, 전체 회귀 및 통합 CI 결과를 기록한다.
+- 공개 견본 6쪽·2쪽의 각각 Native/fresh WASM 전쪽 TSV 및 각 쪽 review·overlay를 실제 병합 SHA의 raw URL로 제공한다. 4쪽 이중선 보정 전후와 2쪽 단 정의 경계의 대표 이미지도 표시한다. 비공개 원본은 집계만 연결한다. [공식 Visual Sweep 안내](../../manual/verification/visual_sweep_guide.md#github-merge-comment).
+- raw 이미지 응답 형식과 SHA-256을 devel 파일과 대조하고 댓글 API에서 본문을 확인한 뒤 남은 리뷰 요청이 없는지 확인하여 원 PR을 종료한다.
