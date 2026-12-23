@@ -91,8 +91,8 @@ export class CellBorderBgDialog extends ModalDialog {
     { type: 1, width: 0, color: '#000000' },
     { type: 1, width: 0, color: '#000000' },
   ];
-  /** 고른 칸 사이의 선: [세로선, 가로선]. null이면 바꾸지 않는다. */
-  private innerBorderEdits: (BorderLineInfo | null)[] = [null, null];
+  /** 고른 칸 사이의 선: [왼쪽, 오른쪽, 위, 아래]. null이면 해당 변을 바꾸지 않는다. */
+  private innerBorderEdits: (BorderLineInfo | null)[] = [null, null, null, null];
   private borderInsideButton!: HTMLButtonElement;
   private borderApplyImmediateCheck!: HTMLInputElement;
   private borderScopeRadios!: HTMLInputElement[];
@@ -373,7 +373,7 @@ export class CellBorderBgDialog extends ModalDialog {
     };
   }
 
-  /** 고른 칸마다 그 변을 바꾼다. 왼쪽·오른쪽은 안쪽 세로선, 위·아래는 안쪽 가로선에도 닿는다. */
+  /** 고른 칸마다 그 변을 바꾼다. 범위의 안쪽에서도 같은 방향의 변만 바꾼다. */
   private applyBorderDir(dirIdx: number): void {
     const val = this.selectedBorderLine();
     if (dirIdx === 4) {
@@ -383,7 +383,7 @@ export class CellBorderBgDialog extends ModalDialog {
     } else {
       this.borderPaintSides[dirIdx] = true;
       this.borderEdits[dirIdx] = val;
-      this.innerBorderEdits[dirIdx < 2 ? 0 : 1] = val;
+      this.innerBorderEdits[dirIdx] = val;
     }
   }
 
@@ -418,7 +418,7 @@ export class CellBorderBgDialog extends ModalDialog {
     ];
     const lines = isOuter.map((outer, side) => outer
       ? (this.borderPaintSides[side] ? this.borderEdits[side] : null)
-      : this.innerBorderEdits[side < 2 ? 0 : 1]);
+      : this.innerBorderEdits[side]);
     return {
       borderLeft: lines[0] ?? undefined,
       borderRight: lines[1] ?? undefined,
@@ -480,7 +480,9 @@ export class CellBorderBgDialog extends ModalDialog {
     };
 
     if (!this.borderInsideButton.disabled) {
-      const [innerVertical, innerHorizontal] = this.innerBorderEdits;
+      const [innerLeft, innerRight, innerTop, innerBottom] = this.innerBorderEdits;
+      const innerVertical = innerLeft ?? innerRight;
+      const innerHorizontal = innerTop ?? innerBottom;
       if (innerVertical) drawLine(60, 2, 60, 98, innerVertical);
       if (innerHorizontal) drawLine(2, 50, 118, 50, innerHorizontal);
     }

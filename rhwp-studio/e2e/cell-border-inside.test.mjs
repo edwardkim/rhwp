@@ -103,4 +103,30 @@ runTest('셀 테두리 [안쪽]·[바깥쪽]은 서로 다른 선을 바꾼다',
   await page.click('.tcp-border-bg-dialog .dialog-btn-primary');
   await page.waitForSelector('.tcp-border-bg-dialog', { hidden: true });
   assert.deepEqual(await borderTypes(page, table), expected(3, 3, 1, DASH));
+
+  // 방향 단추는 고른 모든 칸의 해당 변만 변경해야 한다.
+  await createNewDocument(page);
+  const directionalTable = await makeTable(page, false);
+  const originalBorders = await borderTypes(page, directionalTable);
+  await selectBlock(page, 1, 1);
+  await page.evaluate(() => {
+    const wasm = window.__wasm;
+    const original = wasm.setCellProperties;
+    window.__directionalPatches = [];
+    wasm.setCellProperties = function (...args) {
+      window.__directionalPatches.push([args[3], args[4].borderPaintSides]);
+      return original.apply(this, args);
+    };
+  });
+  await draw(page, DOT, '.tcp-border-bg-dialog .tcp-dir-left');
+  const patches = await page.evaluate(() => window.__directionalPatches);
+  assert.deepEqual(patches.sort((a, b) => a[0] - b[0]),
+    [0, 1, 3, 4].map(index => [index, [true, false, false, false]]),
+    '왼쪽 단추는 각 칸의 왼쪽 변만 명시적으로 변경한다');
+  // 코어는 공유 변의 반대편도 동기화하므로 왼쪽 열의 오른쪽 선도 바뀐다.
+  const expectedBorders = originalBorders.map((borders, index) => {
+    if (Math.floor(index / 3) >= 2 || index % 3 >= 2) return borders;
+    return [DOT, index % 3 === 0 ? DOT : borders[1], ...borders.slice(2)];
+  });
+  assert.deepEqual(await borderTypes(page, directionalTable), expectedBorders, '공유 변의 동기화는 유지한다');
 });
