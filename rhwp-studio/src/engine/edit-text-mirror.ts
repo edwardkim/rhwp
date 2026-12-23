@@ -13,9 +13,10 @@ export const EDIT_TEXT_MIRROR_LIMIT = 4096;
 type InputElement = Pick<HTMLTextAreaElement,
   'value' | 'selectionStart' | 'selectionEnd' | 'selectionDirection' | 'setSelectionRange'>;
 
-function clip(text: string, start: number, end: number): [string, number, number] {
+/** 선택이 창보다 길면 움직이는 쪽인 `focus` 둘레를 남긴다. */
+function clip(text: string, start: number, end: number, focus: number): [string, number, number] {
   if (text.length <= EDIT_TEXT_MIRROR_LIMIT) return [text, start, end];
-  let from = Math.max(0, Math.min(start - EDIT_TEXT_MIRROR_LIMIT / 2, text.length - EDIT_TEXT_MIRROR_LIMIT));
+  let from = Math.max(0, Math.min(focus - EDIT_TEXT_MIRROR_LIMIT / 2, text.length - EDIT_TEXT_MIRROR_LIMIT));
   let to = Math.min(text.length, from + EDIT_TEXT_MIRROR_LIMIT);
   const splitsPair = (at: number) => at > 0 && at < text.length
     && /[\uDC00-\uDFFF]/.test(text[at]) && /[\uD800-\uDBFF]/.test(text[at - 1]);
@@ -82,7 +83,7 @@ export class EditTextMirror {
     const anchor = scalarToUtf16(context.text, Math.min(context.anchor, length));
     const focus = scalarToUtf16(context.text, Math.min(context.focus, length));
     // 입력 요소의 값은 CR을 LF로 바꾼다. 길이가 같으므로 위치는 그대로다.
-    const [text, start, end] = clip(context.text.replace(/\r/g, '\n'), Math.min(anchor, focus), Math.max(anchor, focus));
+    const [text, start, end] = clip(context.text.replace(/\r/g, '\n'), Math.min(anchor, focus), Math.max(anchor, focus), focus);
     const direction = anchor === focus ? 'none' : anchor < focus ? 'forward' : 'backward';
     const { input } = this;
     if (input.value !== text) input.value = text;

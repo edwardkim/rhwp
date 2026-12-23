@@ -94,6 +94,19 @@ test('긴 문단은 서로게이트 쌍을 자르지 않고 캐럿 둘레만 비
   }
 });
 
+test('창보다 긴 선택은 움직이는 끝을 따라간다', () => {
+  const { input, mirror } = setup();
+  const text = Array.from({ length: 10_000 }, (_, at) => String.fromCharCode(0xAC00 + at)).join('');
+  for (const [anchor, focus] of [[0, 4_505], [0, 4_506], [9_000, 3_000], [9_000, 2_999]]) {
+    mirror.show({ text, anchor, focus });
+    const backward = focus < anchor;
+    const at = backward ? input.selectionStart : input.selectionEnd;
+    assert.equal(input.value[at], text[focus], `${anchor}~${focus}`);
+    assert.equal(input.selectionDirection, backward ? 'backward' : 'forward');
+    assert.ok(input.selectionEnd > input.selectionStart);
+  }
+});
+
 test('여러 문단에 걸친 선택은 줄바꿈으로 잇고 방향을 지킨다', () => {
   const texts = ['첫😀', '둘째', '셋째 문단'];
   const read = (index: number) => texts[index];
