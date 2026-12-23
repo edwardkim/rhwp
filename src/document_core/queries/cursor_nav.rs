@@ -111,6 +111,16 @@ fn table_step_paragraphs(
         })
 }
 
+/// 셀 65534인 도형 마디는 그 도형의 캡션이다(가변 경로 해석기와 같은 꼴).
+fn shape_caption_step(
+    shape: &crate::model::shape::ShapeObject,
+    step: usize,
+) -> Result<&[Paragraph], HwpError> {
+    DocumentCore::shape_caption_ref(shape)
+        .map(|caption| caption.paragraphs.as_slice())
+        .ok_or_else(|| HwpError::RenderError(format!("경로[{}]: 도형에 캡션이 없습니다", step)))
+}
+
 /// 글자겹침과 확장 필드는 화면 글자 수와 무관하게 모델의 캐럿 한 칸을 차지한다.
 ///
 /// `compute_char_positions(run.text)`는 raw marker의 가상 글리프 폭을 반환하므로,
@@ -153,6 +163,13 @@ fn control_only_caret_utf16_to_char_idx(para: &Paragraph, caret_utf16: u32) -> u
 pub(crate) struct LineCursorHit {
     pub offset: usize,
     pub rect: Option<(u32, f64, f64, f64)>,
+}
+
+impl LineCursorHit {
+    /// 화면 자리를 재지 않은 글자 자리.
+    pub(crate) fn at(offset: usize) -> Self {
+        Self { offset, rect: None }
+    }
 }
 
 /// 셀 선택 rect 조회에 사용할 host page 계획.
@@ -1105,6 +1122,19 @@ impl DocumentCore {
                         ))
                     })?
                 }
+                // 셀 65534는 그 도형의 캡션이다(가변 경로 해석기와 같은 꼴).
+                Some(Control::Shape(shape))
+                    if cell_idx == crate::document_core::TABLE_CAPTION_CELL_SENTINEL =>
+                {
+                    shape_caption_step(shape, i)?
+                        .get(cell_para_idx)
+                        .ok_or_else(|| {
+                            HwpError::RenderError(format!(
+                                "경로[{}]: 도형 캡션문단 {} 범위 초과",
+                                i, cell_para_idx
+                            ))
+                        })?
+                }
                 Some(Control::Shape(shape)) => {
                     let text_box = super::super::helpers::get_textbox_at(shape, cell_idx)
                         .ok_or_else(|| {
@@ -1220,6 +1250,18 @@ impl DocumentCore {
                             i, cell_para_idx
                         ))
                     })?,
+                Some(Control::Shape(shape))
+                    if cell_idx == crate::document_core::TABLE_CAPTION_CELL_SENTINEL =>
+                {
+                    shape_caption_step(shape, i)?
+                        .get(cell_para_idx)
+                        .ok_or_else(|| {
+                            HwpError::RenderError(format!(
+                                "경로[{}]: 도형 캡션문단 {} 범위 초과",
+                                i, cell_para_idx
+                            ))
+                        })?
+                }
                 Some(Control::Shape(shape)) => {
                     let text_box = super::super::helpers::get_textbox_at(shape, cell_idx)
                         .ok_or_else(|| {
@@ -1273,6 +1315,11 @@ impl DocumentCore {
         match para.controls.get(last.0) {
             Some(Control::Table(table)) => {
                 Ok(table_step_paragraphs(table, path.len() - 1, last.1)?.len())
+            }
+            Some(Control::Shape(shape))
+                if last.1 == crate::document_core::TABLE_CAPTION_CELL_SENTINEL =>
+            {
+                Ok(shape_caption_step(shape, path.len() - 1)?.len())
             }
             Some(Control::Shape(shape)) => {
                 let text_box = super::super::helpers::get_textbox_at(shape, last.1)

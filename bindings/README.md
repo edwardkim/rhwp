@@ -141,8 +141,9 @@ cellPath의 `{control, cell, paragraph}` 항목은 바깥 문단에서 안쪽 �
 반환한다. `moveVertical{position,direction:"up"|"down",preferredX}`는 다음 위치와 preferredX를
 반환한다. 화면 위치는 P52 원점/scale 식으로 먼저 페이지 좌표로 변환한다. 유효한 위치만 있고
 실제 caret geometry가 없으면 null이며, 임의의 (0,0) 사각형을 만들어내지 않는다.
-본문·중첩 표 셀·글상자·머리말·꼬리말·각주·미주를 조회하며 caption과 서로 다른 container를
-가로지르는 선택은 명시적으로 unsupported 오류를 반환한다.
+본문·중첩 표 셀·글상자·캡션·머리말·꼬리말·각주·미주를 조회하며, 서로 다른 container를 가로지르는
+선택은 명시적으로 unsupported 오류를 반환한다. 캡션 글의 `cellPath`에서 표와 도형 캡션의 셀 번호는
+65534, 그림 캡션의 셀 번호는 0이다.
 
 ## 본문 편집, IME와 undo (P55)
 
