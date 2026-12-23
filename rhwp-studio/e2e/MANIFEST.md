@@ -84,6 +84,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `issue-7989-7990-cell-selection-enter-format.test.mjs` | 상시 | active | #7989 F5/Shift 셀 범위 확장, #7990 Enter 후 글자모양 보존 | 새 문서·합성 표 | 수동 | 실제 키 입력과 HWP/HWPX 저장·재열기 |
 | `cell-block-delete-keys.test.mjs` | 상시 | active | 셀 블록 지우기 키 — Backspace/Delete 내용 지우기와 Cmd+Backspace/Cmd+E 구조 삭제 확인·Undo | — | npm e2e:cell-block-delete-keys | 합성 keydown, run-with-vite.mjs 경유 |
 | `cell-block-shape-shortcuts.test.mjs` | 상시 | active | F5 셀 블록에서 Ctrl+B·Alt+L·Alt+T가 블록을 둔 채 고른 칸 모두에 적용, 되돌리기 | 새 빈 문서 | 수동 | 실제 키와 대화상자 조작 |
+| `cell-border-inside.test.mjs` | 상시 | active | 셀 테두리/배경 창의 [안쪽]·[바깥쪽]이 고른 범위의 안쪽 선과 둘레를 따로 바꾸는지, 표 안의 표·되돌리기 포함 | 새 문서 | 수동 | — |
 | `cell-block-equalize-issue9767.test.mjs` | 상시 | active | #9767 본문·중첩 표 실제 F5 H/W 조작과 Undo 복원 | 새 빈 문서 | 수동 | 실제 키·Chromium |
 | `cell-plain-text-paste-issue6638.test.mjs` | 상시 | active | #6638 셀 평문 붙여넣기 빈 문단·끝 개행·커서·undo/redo 보존 | — | npm e2e:issue-6638 | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `plain-text-paste-over-selection-undo.test.mjs` | 상시 | active | 고른 글 위에 서식 없는 글을 붙인 뒤 되돌리기 한 번에 고른 글까지 복원(본문·표 칸) | 새 빈 문서 | 수동 | 합성 paste 이벤트, OS 클립보드 미사용 |

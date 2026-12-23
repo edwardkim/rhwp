@@ -52,10 +52,10 @@ function setup(file: string, name: string, patternType: number | undefined, fill
     tableCtx: { sec: 0, ppi: 0, ci: 0 }, cellIdx: 0, cellProps: { ...props }, tableProps: { ...props },
     mode: 'table', bgTarget: 'cell', borderTarget: 'cell', applyMode: 'each', selectionRange: null,
     services: undefined, activeTabId: 'border', borderEdits: Array.from({ length: 4 }, () => ({ type: 1, width: 0, color: '#000000' })),
-    borderPaintSides: [true, false, false, false], borderScopeRadios: [], bgScopeRadios: [], diagScopeRadios: [],
+    borderPaintSides: [true, false, false, false], innerBorderEdits: [null, null], borderScopeRadios: [], bgScopeRadios: [], diagScopeRadios: [],
     cellVAlignBtns: [], cellTextDirBtns: [], captionPosBtns: [],
     cellPaddingInputs: fields(), tablePaddingInputs: fields(), marginOuterInputs: fields(),
-    buildScopeSection: () => new Element(), updateBorderPreview: noop, normalizeDiagonalExclusive: noop,
+    buildScopeSection: () => new Element(), updateBorderPreview: noop, updateInsideAvailability: noop, normalizeDiagonalExclusive: noop,
     updateDiagonalButtons: noop, updateDiagonalPreview: noop, getSelectedWrap: () => 'TopAndBottom',
     eventBus: { emit: noop },
     wasm: {
