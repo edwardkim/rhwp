@@ -30,7 +30,7 @@ use crate::model::path::{path_from_flat, DocumentPath, PathSegment};
 use crate::model::shape::ShapeObject;
 use crate::renderer::canvas::CanvasRenderer;
 use crate::renderer::composer::{
-    compose_paragraph, compose_section, reflow_line_segs, restamp_indentation, ComposedParagraph,
+    compose_paragraph, compose_section, reflow_line_segs, ComposedParagraph,
 };
 use crate::renderer::height_measurer::{HeightMeasurer, MeasuredSection, MeasuredTable};
 use crate::renderer::html::HtmlRenderer;
@@ -9806,21 +9806,7 @@ impl HwpDocument {
     /// 반환값: JSON 배열 [{ id, name, englishName, type, paraShapeId, charShapeId }, ...]
     #[wasm_bindgen(js_name = getStyleList)]
     pub fn get_style_list(&self) -> String {
-        let styles = &self.core.document.doc_info.styles;
-        let mut items = Vec::new();
-        for (i, s) in styles.iter().enumerate() {
-            items.push(format!(
-                "{{\"id\":{},\"name\":\"{}\",\"englishName\":\"{}\",\"type\":{},\"nextStyleId\":{},\"paraShapeId\":{},\"charShapeId\":{}}}",
-                i,
-                json_escape(&s.local_name),
-                json_escape(&s.english_name),
-                s.style_type,
-                s.next_style_id,
-                s.para_shape_id,
-                s.char_shape_id
-            ));
-        }
-        format!("[{}]", items.join(","))
+        self.core.get_style_list_native()
     }
 
     /// 특정 스타일의 CharShape/ParaShape 속성을 상세 조회한다.
@@ -9828,62 +9814,7 @@ impl HwpDocument {
     /// 반환값: JSON { charProps: {...}, paraProps: {...} }
     #[wasm_bindgen(js_name = getStyleDetail)]
     pub fn get_style_detail(&self, style_id: u32) -> String {
-        let styles = &self.core.document.doc_info.styles;
-        let style = match styles.get(style_id as usize) {
-            Some(s) => s,
-            None => return "{}".to_string(),
-        };
-        let char_json = self
-            .core
-            .build_char_properties_json_by_id(style.char_shape_id);
-
-        // 스타일의 기본 ParaShape에 번호 정보가 없으면,
-        // 이 스타일을 사용하는 실제 문단의 ParaShape에서 조회
-        let effective_psid =
-            self.find_effective_para_shape_for_style(style_id, style.para_shape_id);
-        let para_json = self.core.build_para_properties_json(effective_psid, 0);
-        format!(
-            "{{\"charProps\":{},\"paraProps\":{}}}",
-            char_json, para_json
-        )
-    }
-
-    /// 스타일의 실효 ParaShape ID를 찾는다.
-    /// 스타일 정의의 ParaShape에 번호 정보가 없으면, 이 스타일을 사용하는 문단에서 조회한다.
-    fn find_effective_para_shape_for_style(&self, style_id: u32, base_psid: u16) -> u16 {
-        use crate::model::style::HeadType;
-        // 기본 ParaShape에 이미 번호 정보가 있으면 그대로 사용
-        if let Some(ps) = self
-            .core
-            .document
-            .doc_info
-            .para_shapes
-            .get(base_psid as usize)
-        {
-            if ps.head_type != HeadType::None {
-                return base_psid;
-            }
-        }
-        // 이 스타일을 사용하는 첫 번째 문단의 para_shape_id에서 번호 정보 탐색
-        let sid = style_id as u8;
-        for section in &self.core.document.sections {
-            for para in &section.paragraphs {
-                if para.style_id == sid {
-                    if let Some(ps) = self
-                        .core
-                        .document
-                        .doc_info
-                        .para_shapes
-                        .get(para.para_shape_id as usize)
-                    {
-                        if ps.head_type != HeadType::None {
-                            return para.para_shape_id;
-                        }
-                    }
-                }
-            }
-        }
-        base_psid
+        self.core.get_style_detail_native(style_id)
     }
 
     /// 스타일의 메타 정보(이름/영문이름/nextStyleId)를 수정한다.
@@ -9891,29 +9822,7 @@ impl HwpDocument {
     /// json: {"name":"...", "englishName":"...", "nextStyleId":0}
     #[wasm_bindgen(js_name = updateStyle)]
     pub fn update_style(&mut self, style_id: u32, json: &str) -> bool {
-        use crate::document_core::helpers::json_i32;
-        let styles = &mut self.core.document.doc_info.styles;
-        let style = match styles.get_mut(style_id as usize) {
-            Some(s) => s,
-            None => return false,
-        };
-        // 이름 파싱
-        if let Some(name) = crate::document_core::helpers::json_str(json, "name") {
-            style.local_name = name;
-        }
-        if let Some(en) = crate::document_core::helpers::json_str(json, "englishName") {
-            style.english_name = en;
-        }
-        if let Some(v) = crate::document_core::helpers::json_u8(json, "nextStyleId") {
-            style.next_style_id = v;
-        }
-        // raw_data 무효화 (수정됨)
-        style.raw_data = None;
-        // DocInfo 스트림 무효화. serialize_doc_info 는 raw_stream_dirty 가 false 이면
-        // 원본 스트림을 그대로 반환하고(레코드 raw_data 는 그 이전에 단락됨), 이름/nextStyleId
-        // 변경이 .hwp 저장에서 유실된다. 형제 update_style_shapes 는 이미 이 플래그를 세운다.
-        self.core.document.doc_info.raw_stream_dirty = true;
-        true
+        self.core.update_style_native(style_id, json)
     }
 
     /// 스타일의 CharShape/ParaShape를 수정한다.
@@ -9926,173 +9835,8 @@ impl HwpDocument {
         char_mods_json: &str,
         para_mods_json: &str,
     ) -> bool {
-        use crate::document_core::helpers::{
-            build_tab_def_from_json, json_has_border_keys, json_has_tab_keys,
-            parse_char_shape_mods, parse_json_i16_array, parse_para_shape_mods,
-        };
-
-        let styles = &self.core.document.doc_info.styles;
-        let style = match styles.get(style_id as usize) {
-            Some(s) => s.clone(),
-            None => return false,
-        };
-        let old_csid = style.char_shape_id as u32;
-        let old_psid = style.para_shape_id;
-        let style_type = style.style_type;
-
-        // CharShape 수정
-        if !char_mods_json.is_empty() && char_mods_json != "{}" {
-            let mut char_mods = parse_char_shape_mods(char_mods_json);
-            // 테두리/배경은 글자 모양 적용 경로처럼 BorderFill 을 찾거나 만들어 단다.
-            if json_has_border_keys(char_mods_json) {
-                char_mods.border_fill_id =
-                    Some(self.core.create_border_fill_from_json(char_mods_json));
-            }
-            if let Some(cs) = self
-                .core
-                .document
-                .doc_info
-                .char_shapes
-                .get(style.char_shape_id as usize)
-            {
-                let new_cs = char_mods.apply_to(cs);
-                // 새 CharShape를 추가하고 스타일에 연결
-                self.core.document.doc_info.char_shapes.push(new_cs);
-                let new_id = (self.core.document.doc_info.char_shapes.len() - 1) as u16;
-                self.core.document.doc_info.styles[style_id as usize].char_shape_id = new_id;
-            }
-        }
-
-        // ParaShape 수정
-        if !para_mods_json.is_empty() && para_mods_json != "{}" {
-            let mut para_mods = parse_para_shape_mods(para_mods_json);
-            // 탭 정의와 테두리/배경은 문단 모양 적용 경로처럼 찾거나 만들어 달고, 테두리 간격도
-            // 넣는다. 탭은 스타일의 지금 탭 정의에서 바뀐 항목만 덮어쓴다.
-            if json_has_tab_keys(para_mods_json) {
-                let doc_info = &self.core.document.doc_info;
-                let base_tab_def_id = doc_info
-                    .para_shapes
-                    .get(old_psid as usize)
-                    .map_or(0, |ps| ps.tab_def_id);
-                let tab_def =
-                    build_tab_def_from_json(para_mods_json, base_tab_def_id, &doc_info.tab_defs);
-                para_mods.tab_def_id = Some(self.core.document.find_or_create_tab_def(tab_def));
-            }
-            if json_has_border_keys(para_mods_json) {
-                para_mods.border_fill_id =
-                    Some(self.core.create_border_fill_from_json(para_mods_json));
-            }
-            if let Some(spacing) = parse_json_i16_array(para_mods_json, "borderSpacing", 4) {
-                para_mods.border_spacing = Some([spacing[0], spacing[1], spacing[2], spacing[3]]);
-            }
-            if let Some(ps) = self
-                .core
-                .document
-                .doc_info
-                .para_shapes
-                .get(style.para_shape_id as usize)
-            {
-                let new_ps = para_mods.apply_to(ps);
-                self.core.document.doc_info.para_shapes.push(new_ps);
-                let new_id = (self.core.document.doc_info.para_shapes.len() - 1) as u16;
-                self.core.document.doc_info.styles[style_id as usize].para_shape_id = new_id;
-            }
-        }
-
-        // raw_data 무효화
-        self.core.document.doc_info.styles[style_id as usize].raw_data = None;
-        self.core.document.doc_info.raw_stream_dirty = true;
-
-        let sid = style_id as u8;
-        let mut body_targets = Vec::new();
-        let mut cell_targets = Vec::new();
-        for (sec_idx, section) in self.core.document.sections.iter().enumerate() {
-            for (para_idx, para) in section.paragraphs.iter().enumerate() {
-                if para.style_id == sid {
-                    body_targets.push((sec_idx, para_idx));
-                }
-                for (control_idx, ctrl) in para.controls.iter().enumerate() {
-                    if let Control::Table(table) = ctrl {
-                        for (cell_idx, cell) in table.cells.iter().enumerate() {
-                            for (cell_para_idx, cpara) in cell.paragraphs.iter().enumerate() {
-                                if cpara.style_id == sid {
-                                    cell_targets.push((
-                                        sec_idx,
-                                        para_idx,
-                                        control_idx,
-                                        cell_idx,
-                                        cell_para_idx,
-                                    ));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── 스타일 변경을 해당 스타일을 사용하는 모든 문단에 전파 ──
-        let updated_style = self.core.document.doc_info.styles[style_id as usize].clone();
-        let new_csid = updated_style.char_shape_id as u32;
-        let new_psid = updated_style.para_shape_id;
-        // [#7490] 셀 문단은 저장 줄 기록을 두고 재조판하므로 bit 20 도 새 들여쓰기로 단다.
-        // 본문 문단은 저장 원점을 유지하고 뒤 문단의 세로 위치까지 다시 잇는다.
-        let (old_indent, new_indent) = self.core.para_shape_indents(old_psid, new_psid);
-
-        for (sec_idx, para_idx) in body_targets {
-            if let Some(para) = self
-                .core
-                .document
-                .sections
-                .get_mut(sec_idx)
-                .and_then(|s| s.paragraphs.get_mut(para_idx))
-            {
-                if style_type == 0 && para.para_shape_id == old_psid {
-                    para.para_shape_id = new_psid;
-                    restamp_indentation(&mut para.line_segs, old_indent, new_indent);
-                }
-                para.replace_style_char_shape_preserving_overrides(old_csid, new_csid);
-            }
-            self.core.reflow_body_paragraph(sec_idx, para_idx);
-            if let Some(section) = self.core.document.sections.get_mut(sec_idx) {
-                section.raw_stream = None;
-            }
-        }
-
-        for (sec_idx, para_idx, control_idx, cell_idx, cell_para_idx) in cell_targets {
-            if let Ok(cpara) = self.core.get_cell_paragraph_mut(
-                sec_idx,
-                para_idx,
-                control_idx,
-                cell_idx,
-                cell_para_idx,
-            ) {
-                if style_type == 0 && cpara.para_shape_id == old_psid {
-                    cpara.para_shape_id = new_psid;
-                    restamp_indentation(&mut cpara.line_segs, old_indent, new_indent);
-                }
-                cpara.replace_style_char_shape_preserving_overrides(old_csid, new_csid);
-            }
-            self.core.reflow_cell_paragraph(
-                sec_idx,
-                para_idx,
-                control_idx,
-                cell_idx,
-                cell_para_idx,
-            );
-            self.core
-                .mark_cell_control_dirty(sec_idx, para_idx, control_idx);
-            if let Some(section) = self.core.document.sections.get_mut(sec_idx) {
-                section.raw_stream = None;
-            }
-        }
-
-        // 스타일 캐시 무효화 + 전체 리빌드
-        let num_sections = self.core.document.sections.len();
-        for sec_idx in 0..num_sections {
-            self.core.rebuild_section(sec_idx);
-        }
-        true
+        self.core
+            .update_style_shapes_native(style_id, char_mods_json, para_mods_json)
     }
 
     /// 새 스타일을 생성한다.
@@ -10105,60 +9849,7 @@ impl HwpDocument {
     /// 저장하므로 256개를 채운 목록 가운데에 끼우면 -1이다.
     #[wasm_bindgen(js_name = createStyle)]
     pub fn create_style(&mut self, json: &str) -> i32 {
-        use crate::document_core::helpers::{json_i32, json_str, json_u16, json_u8};
-        use crate::model::style::Style;
-
-        let count = self.core.document.doc_info.styles.len();
-        let index = match json_i32(json, "index") {
-            None => count,
-            Some(index) => match usize::try_from(index) {
-                Ok(index) if index <= count => index,
-                _ => return -1,
-            },
-        };
-        // 문단은 스타일 번호를 1바이트로 저장한다. 256개를 채운 목록 가운데에 끼우면 마지막 스타일이
-        // 가리킬 수 없는 256번으로 밀리므로 끼우지 않는다. 끝에 붙이기는 예전처럼 막지 않는다.
-        if index < count && count > usize::from(u8::MAX) {
-            return -1;
-        }
-        let name = json_str(json, "name").unwrap_or_default();
-        let english_name = json_str(json, "englishName").unwrap_or_default();
-        let style_type = json_u8(json, "type").unwrap_or(0);
-        let next_style_id = json_u8(json, "nextStyleId").unwrap_or(0);
-
-        // 한컴 스타일 추가 흐름은 현재 문단의 모양을 기본값으로 삼는다.
-        // 호출자가 base ID를 넘기지 않으면 기존 호환성을 위해 바탕글을 사용한다.
-        let base_style = self.core.document.doc_info.styles.first();
-        let (fallback_char_shape_id, fallback_para_shape_id) = match base_style {
-            Some(s) => (s.char_shape_id, s.para_shape_id),
-            None => (0, 0),
-        };
-        let char_shape_id = json_u16(json, "baseCharShapeId")
-            .filter(|id| (*id as usize) < self.core.document.doc_info.char_shapes.len())
-            .unwrap_or(fallback_char_shape_id);
-        let para_shape_id = json_u16(json, "baseParaShapeId")
-            .filter(|id| (*id as usize) < self.core.document.doc_info.para_shapes.len())
-            .unwrap_or(fallback_para_shape_id);
-
-        let new_style = Style {
-            raw_data: None,
-            local_name: name,
-            english_name,
-            style_type,
-            next_style_id,
-            lang_id: 1042, // 한국어 default (HWP5 spec 표 47)
-            para_shape_id,
-            char_shape_id,
-            lock_form: false,
-        };
-        if index < count {
-            self.remap_style_ids(|id| if id >= index as u16 { id + 1 } else { id });
-        }
-        self.core.document.doc_info.styles.insert(index, new_style);
-        self.core.document.doc_info.raw_stream_dirty = true;
-        // 스타일 캐시 갱신
-        self.core.rebuild_resolved_styles();
-        index as i32
+        self.core.create_style_native(json)
     }
 
     /// 스타일을 삭제한다.
@@ -10167,108 +9858,7 @@ impl HwpDocument {
     /// 삭제된 스타일을 사용 중인 문단은 바탕글(ID 0)로 변경된다.
     #[wasm_bindgen(js_name = deleteStyle)]
     pub fn delete_style(&mut self, style_id: u32) -> bool {
-        if style_id == 0 {
-            return false; // 바탕글은 삭제 불가
-        }
-        let styles = &self.core.document.doc_info.styles;
-        if style_id as usize >= styles.len() {
-            return false;
-        }
-        let sid = style_id as u16;
-        self.remap_style_ids(|id| {
-            if id == sid {
-                0
-            } else if id > sid {
-                id - 1
-            } else {
-                id
-            }
-        });
-        // 스타일 삭제 (인덱스 기반이므로 뒤의 ID가 변경됨에 주의)
-        self.core.document.doc_info.styles.remove(style_id as usize);
-        // 스타일 캐시 갱신
-        self.core.rebuild_resolved_styles();
-        true
-    }
-
-    /// 스타일 번호를 가리키는 모든 참조를 `remap`으로 바꾼다. 스타일 목록 자체는 바꾸지 않는다.
-    ///
-    /// 문단(본문·표·글상자·머리말·주석·메모·바탕쪽·복사해 둔 문단), 덧말, 다른 스타일의 다음 스타일,
-    /// 그리고 원본 레코드로 다시 쓰는 바탕쪽·구역 끝 목록(확장 바탕쪽·메모)의 문단 머리를 함께 고친다.
-    fn remap_style_ids(&mut self, remap: impl Fn(u16) -> u16) {
-        use crate::model::identity::walk::{walk, Node};
-
-        let remap_records = |records: &mut [crate::model::document::RawRecord]| {
-            // 저장된 바탕쪽은 원본 레코드를 다시 쓴다. 문단 머리의 스타일 번호(PARA_HEADER 10번째
-            // 바이트)도 옮겨야 저장본이 모델과 같다.
-            for record in records {
-                if record.tag_id == crate::parser::tags::HWPTAG_PARA_HEADER {
-                    if let Some(id) = record.data.get_mut(10) {
-                        *id = remap(u16::from(*id)) as u8;
-                    }
-                }
-            }
-        };
-        let remap_paragraphs = |paragraphs: &mut [Paragraph]| {
-            walk(paragraphs, |node| {
-                match node {
-                    Node::Paragraph(para) => para.style_id = remap(u16::from(para.style_id)) as u8,
-                    Node::Control(Control::Ruby(ruby)) => {
-                        ruby.style_id_ref = remap(ruby.style_id_ref);
-                    }
-                    Node::Control(Control::SectionDef(section_def)) => {
-                        remap_records(&mut section_def.extra_child_records);
-                    }
-                    _ => {}
-                }
-                Ok(())
-            })
-            .expect("style reference traversal is infallible");
-        };
-        // 구역 끝 목록은 원본 레코드와 모델 투영이 같을 때만 저장한다. 둘을 함께 고쳤으면 다시 봉인한다.
-        let tail_sealed =
-            crate::model::section_tail::validate_preservation(&self.core.document).is_ok();
-        // 표·글상자·머리말·주석도 같은 스타일 풀을 참조한다. 모양과 원문은 바꾸지 않는다.
-        for section in &mut self.core.document.sections {
-            remap_paragraphs(&mut section.paragraphs);
-            remap_records(&mut section.section_def.extra_child_records);
-            for master in &mut section.section_def.master_pages {
-                remap_paragraphs(&mut master.paragraphs);
-            }
-            if let Some(tail) = &mut section.trailing_lists {
-                remap_records(&mut tail.records);
-            }
-            // 본문 원본 스트림을 다시 쓰지 않게 해 문단 스타일 번호 변경이 HWP 저장에 남게 한다.
-            section.raw_stream = None;
-        }
-        if tail_sealed {
-            self.core.document.seal_section_tail_provenance();
-        }
-        // 복사해 둔 문단도 같은 스타일 표를 가리킨다. 붙이면 옮기지 않은 번호의 다른 스타일이 된다.
-        if let Some(clipboard) = &mut self.core.clipboard {
-            remap_paragraphs(&mut clipboard.paragraphs);
-        }
-        for transpose in [
-            &mut self.core.table_transpose_clipboard,
-            &mut self.core.aside_table_transpose_clipboard,
-        ]
-        .into_iter()
-        .flatten()
-        {
-            for paragraphs in transpose.data.cells.iter_mut().flatten() {
-                remap_paragraphs(paragraphs);
-            }
-        }
-        for s in &mut self.core.document.doc_info.styles {
-            let next = remap(u16::from(s.next_style_id)) as u8;
-            if next != s.next_style_id {
-                s.next_style_id = next;
-                // 원본 레코드 봉인이 없는 기본 문서에서도 이전 연결을 다시 쓰지 않는다.
-                s.raw_data = None;
-            }
-        }
-        // 스타일 목록과 문단 스타일 번호가 함께 바뀌므로 DocInfo 원본 스트림도 다시 쓴다.
-        self.core.document.doc_info.raw_stream_dirty = true;
+        self.core.delete_style_native(style_id)
     }
 
     /// 문서에 정의된 문단 번호(Numbering) 목록을 조회한다.
@@ -10277,22 +9867,7 @@ impl HwpDocument {
     /// id는 1-based (ParaShape.numbering_id와 동일)
     #[wasm_bindgen(js_name = getNumberingList)]
     pub fn get_numbering_list(&self) -> String {
-        let numberings = &self.core.document.doc_info.numberings;
-        let mut items = Vec::new();
-        for (i, n) in numberings.iter().enumerate() {
-            let formats: Vec<String> = n
-                .level_formats
-                .iter()
-                .map(|f| format!("\"{}\"", json_escape(f)))
-                .collect();
-            items.push(format!(
-                "{{\"id\":{},\"levelFormats\":[{}],\"startNumber\":{}}}",
-                i + 1,
-                formats.join(","),
-                n.start_number
-            ));
-        }
-        format!("[{}]", items.join(","))
+        self.core.get_numbering_list_native()
     }
 
     /// 문서에 정의된 글머리표(Bullet) 목록을 조회한다.
@@ -10301,19 +9876,7 @@ impl HwpDocument {
     /// id는 1-based (ParaShape.numbering_id와 동일)
     #[wasm_bindgen(js_name = getBulletList)]
     pub fn get_bullet_list(&self) -> String {
-        let bullets = &self.core.document.doc_info.bullets;
-        let mut items = Vec::new();
-        for (i, b) in bullets.iter().enumerate() {
-            let mapped = crate::renderer::layout::map_pua_bullet_char(b.bullet_char);
-            let raw_code = b.bullet_char as u32;
-            items.push(format!(
-                "{{\"id\":{},\"char\":\"{}\",\"rawCode\":{}}}",
-                i + 1,
-                json_escape(&mapped.to_string()),
-                raw_code
-            ));
-        }
-        format!("[{}]", items.join(","))
+        self.core.get_bullet_list_native()
     }
 
     /// 문서에 기본 문단 번호 정의가 없으면 생성한다.
@@ -10321,66 +9884,7 @@ impl HwpDocument {
     /// 반환값: Numbering ID (1-based)
     #[wasm_bindgen(js_name = ensureDefaultNumbering)]
     pub fn ensure_default_numbering(&mut self) -> u16 {
-        let numberings = &self.core.document.doc_info.numberings;
-        if !numberings.is_empty() {
-            return 1; // 이미 있으면 첫 번째 반환
-        }
-        // 기본 7수준 번호 형식 생성 (한컴 기본 패턴)
-        use crate::model::style::{Numbering, NumberingHead};
-        let mut n = Numbering::default();
-        // 1. 가) (1) (가) ① ㄱ) a) — 8~10수준은 비워 둔다.
-        let texts = ["^1.", "^2)", "^3)", "^4)", "^5)", "^6)", "^7)"];
-        for (format, text) in n.level_formats.iter_mut().zip(texts) {
-            *format = text.to_string();
-        }
-        n.start_number = 1;
-        n.level_start_numbers = [1; crate::model::style::NUMBERING_LEVELS];
-        // 수준별 번호 형식 코드 설정
-        // [#7418] 한/글 기본 머리 모양은 자동 내어쓰기(속성 bit3)다 — 둘째 줄부터 본문 시작에 맞춘다.
-        n.heads[0] = NumberingHead {
-            number_format: 0,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // 1,2,3
-        n.heads[1] = NumberingHead {
-            number_format: 8,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // 가,나,다
-        n.heads[2] = NumberingHead {
-            number_format: 0,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // 1,2,3
-        n.heads[3] = NumberingHead {
-            number_format: 8,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // 가,나,다
-        n.heads[4] = NumberingHead {
-            number_format: 1,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // ①②③
-        n.heads[5] = NumberingHead {
-            number_format: 10,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // ㄱ,ㄴ,ㄷ
-        n.heads[6] = NumberingHead {
-            number_format: 5,
-            attr: 1 << 3,
-            ..Default::default()
-        }; // a,b,c
-
-        // 합성 기본 목록은 문서의 0번 모양을 참조하지 않고 본문을 따른다.
-        for head in &mut n.heads {
-            head.char_shape_id = u32::MAX;
-        }
-        self.core.document.doc_info.numberings.push(n);
-        // 새 번호 정의는 DocInfo 원본 스트림에 없어 HWP 저장이 모델에서 다시 쓰게 한다.
-        self.core.document.doc_info.raw_stream_dirty = true;
-        1
+        self.core.ensure_default_numbering_native()
     }
 
     /// JSON으로 지정된 번호 형식으로 Numbering 정의를 생성한다.
@@ -10389,65 +9893,7 @@ impl HwpDocument {
     /// 반환값: Numbering ID (1-based)
     #[wasm_bindgen(js_name = createNumbering)]
     pub fn create_numbering(&mut self, json: &str) -> u16 {
-        use crate::document_core::helpers::json_u16;
-        use crate::model::style::{Numbering, NumberingHead};
-
-        let mut n = Numbering::default();
-
-        // levelFormats 배열 파싱
-        if let Some(arr_start) = json.find("\"levelFormats\"") {
-            let rest = &json[arr_start..];
-            if let Some(bracket_start) = rest.find('[') {
-                if let Some(bracket_end) = rest[bracket_start..].find(']') {
-                    let arr_str = &rest[bracket_start + 1..bracket_start + bracket_end];
-                    let mut level = 0;
-                    for part in arr_str.split(',') {
-                        if level >= crate::model::style::NUMBERING_LEVELS {
-                            break;
-                        }
-                        let trimmed = part.trim().trim_matches('"');
-                        if !trimmed.is_empty() {
-                            n.level_formats[level] = trimmed.to_string();
-                            level += 1;
-                        }
-                    }
-                }
-            }
-        }
-
-        // numberFormats 배열 파싱
-        if let Some(arr_start) = json.find("\"numberFormats\"") {
-            let rest = &json[arr_start..];
-            if let Some(bracket_start) = rest.find('[') {
-                if let Some(bracket_end) = rest[bracket_start..].find(']') {
-                    let arr_str = &rest[bracket_start + 1..bracket_start + bracket_end];
-                    let mut level = 0;
-                    for part in arr_str.split(',') {
-                        if level >= crate::model::style::NUMBERING_LEVELS {
-                            break;
-                        }
-                        if let Ok(code) = part.trim().parse::<u8>() {
-                            n.heads[level] = NumberingHead {
-                                number_format: code,
-                                attr: 1 << 3, // 자동 내어쓰기 (한/글 기본 머리 모양)
-                                ..Default::default()
-                            };
-                            level += 1;
-                        }
-                    }
-                }
-            }
-        }
-
-        n.start_number = json_u16(json, "startNumber").unwrap_or(1);
-        n.level_start_numbers = [n.start_number as u32; crate::model::style::NUMBERING_LEVELS];
-        for head in &mut n.heads {
-            head.char_shape_id = u32::MAX;
-        }
-        self.core.document.doc_info.numberings.push(n);
-        // 새 번호 정의는 DocInfo 원본 스트림에 없어 HWP 저장이 모델에서 다시 쓰게 한다.
-        self.core.document.doc_info.raw_stream_dirty = true;
-        self.core.document.doc_info.numberings.len() as u16
+        self.core.create_numbering_native(json)
     }
 
     /// 문단 번호 정의의 한 수준에 번호 글자 모양을 단다(한/글 '문단 번호 사용자 정의 모양'의 글자 모양 지정).
@@ -10510,26 +9956,9 @@ impl HwpDocument {
     /// 반환값: Bullet ID (1-based)
     #[wasm_bindgen(js_name = ensureDefaultBullet)]
     pub fn ensure_default_bullet(&mut self, bullet_char_str: &str) -> u16 {
-        let bullet_ch = bullet_char_str.chars().next().unwrap_or('●');
-        // 이미 해당 문자의 Bullet이 있는지 검색
-        let bullets = &self.core.document.doc_info.bullets;
-        for (i, b) in bullets.iter().enumerate() {
-            let mapped = crate::renderer::layout::map_pua_bullet_char(b.bullet_char);
-            if mapped == bullet_ch {
-                return (i + 1) as u16;
-            }
-        }
-        // 없으면 새로 생성
-        use crate::model::style::Bullet;
-        let b = Bullet {
-            bullet_char: bullet_ch,
-            attr: 1 << 3, // 자동 내어쓰기 (한/글 기본 머리 모양)
-            text_distance: 50,
-            char_shape_id: u32::MAX,
-            ..Default::default()
-        };
-        self.core.document.doc_info.bullets.push(b);
-        self.core.document.doc_info.bullets.len() as u16
+        self.core
+            .ensure_default_bullet_native(bullet_char_str.chars().next().unwrap_or('●'))
+            .unwrap_or(0)
     }
 
     /// 특정 문단의 스타일을 조회한다.
