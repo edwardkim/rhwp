@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
+import 'package:rhwp_native_reference/src/native_page_semantics.dart';
 
 import 'native_document_view_test.dart' show pumpUntil;
 import 'native_multipage_view_test.dart' show PagedTransport, advance;
@@ -165,6 +166,19 @@ void main() {
       isFalse,
     );
     expect(transport.reads.map((r) => r['page']).toSet(), {0});
+    await close(tester, document);
+  });
+
+  testWidgets('the text layer leaves touches to the editor below it', (
+    tester,
+  ) async {
+    final (_, document, _) = await show(tester, editable: true);
+    final layer = find.byType(NativePageSemantics);
+    final hits = tester.hitTestOnBinding(tester.getCenter(layer));
+    final painted = tester.renderObject(
+      find.descendant(of: layer, matching: find.byType(CustomPaint)),
+    );
+    expect(hits.path.map((entry) => entry.target), isNot(contains(painted)));
     await close(tester, document);
   });
 
