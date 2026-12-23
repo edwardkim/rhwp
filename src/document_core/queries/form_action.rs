@@ -10,7 +10,7 @@ fn invalid() -> HwpError {
     HwpError::InvalidField("FORM_ACTION_INVALID: invalid or excessive form action".into())
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FormAddress {
     pub section: usize,

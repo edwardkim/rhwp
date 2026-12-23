@@ -1129,6 +1129,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
         capabilities["accessibilityPageTextRanges"] = true.into();
+        capabilities["formControls"] = true.into();
         capabilities["accessibilitySemantics"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();

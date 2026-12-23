@@ -60,7 +60,8 @@ pub struct NativeAccessibilityRequest {
     /// Include structural grid coordinates for paragraphs inside table cells.
     pub include_cell_layout: bool,
     /// Page snapshots only. Adds outline/list metadata to nodes and returns
-    /// headers, notes, text boxes, captions, pictures and equations in `regions`.
+    /// headers, notes, text boxes, captions, pictures, equations and form controls
+    /// in `regions`.
     pub include_semantics: bool,
     pub max_nodes: usize,
     pub max_text_bytes: usize,

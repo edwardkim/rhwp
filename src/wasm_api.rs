@@ -1783,7 +1783,7 @@ impl HwpDocument {
     ///
     /// Native의 쪽별 접근성 조회와 같은 `page_text_ranges`를 쓴다. `start`·`end`는 문단 기준
     /// 유니코드 스칼라 주소다. `nextNodeOffset`이 있으면 그 값을 `node_offset`으로 넘겨 이어 읽는다.
-    /// 한도를 생략하면 최댓값을 쓴다. 머리말·각주·글상자·캡션·그림·수식은 처음 응답의 `regions`에
+    /// 한도를 생략하면 최댓값을 쓴다. 머리말·각주·글상자·캡션·그림·수식·양식은 처음 응답의 `regions`에
     /// 읽는 순서로 온다.
     #[wasm_bindgen(js_name = getPageTextRanges)]
     pub fn get_page_text_ranges(

@@ -633,6 +633,12 @@ impl NativeRuntimeCommand {
                     },
                 ..
             } => Some(script.capacity()),
+            Self::ExecuteCommand {
+                command: NativeEditCommand::SetFormControl { form, change },
+                ..
+            } => form
+                .retained_bytes()
+                .checked_add(change.text.as_ref().map_or(0, String::capacity)),
             Self::Replace { text, .. }
             | Self::UpdateComposition { text, .. }
             | Self::PasteText { text, .. } => Some(text.capacity()),

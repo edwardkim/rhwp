@@ -210,14 +210,7 @@ impl DocumentCore {
 
                 // ComboBox: 스크립트에서 InsertString 항목 추출
                 let items_json = if f.form_type == FormType::ComboBox {
-                    let items = f
-                        .properties
-                        .get("_rhwp_items")
-                        .filter(|value| value.len() <= 65536)
-                        .and_then(|value| serde_json::from_str::<Vec<String>>(value).ok())
-                        .unwrap_or_else(|| {
-                            extract_combobox_items_from_script(&self.document, &f.name)
-                        });
+                    let items = form_items(&self.document, f);
                     if items.is_empty() {
                         "[]".to_string()
                     } else {
@@ -250,6 +243,32 @@ impl DocumentCore {
             _ => Ok(r#"{"ok":false,"error":"not a form object"}"#.to_string()),
         }
     }
+}
+
+/// 목록 상자에서 고를 수 있는 항목.
+///
+/// 단추 동작이 만든 목록, 스크립트의 InsertString, 파일에 저장된 목록 순으로 본다.
+pub(super) fn form_items(
+    document: &crate::model::document::Document,
+    form: &crate::model::control::FormObject,
+) -> Vec<String> {
+    if let Some(items) = form
+        .properties
+        .get("_rhwp_items")
+        .filter(|value| value.len() <= 65536)
+        .and_then(|value| serde_json::from_str::<Vec<String>>(value).ok())
+    {
+        return items;
+    }
+    let items = extract_combobox_items_from_script(document, &form.name);
+    if !items.is_empty() {
+        return items;
+    }
+    (0..512)
+        .map_while(|index| form.properties.get(&format!("listItem{index}")))
+        .filter(|item| !item.is_empty())
+        .cloned()
+        .collect()
 }
 
 /// form value/text/caption 적용 헬퍼

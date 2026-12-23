@@ -368,13 +368,20 @@ session의 `accessibility` 요청은 `request:{}`를 기본으로 본문·표 �
 `accessibilitySemantics:true`인 호스트는 쪽 조회에 `includeSemantics:true`를 함께 받습니다. 기본값은 `false`이고 문서·`range` 조회에는 영향이 없습니다. 켜면 다음이 달라집니다.
 
 - 개요 문단은 `headingLevel`, 번호·글머리표 문단은 `listLevel`을 1부터 센 값으로 담고, 그 쪽에 그린 번호나 글머리표는 `marker`에 담습니다. `text`와 scalar 주소는 그대로입니다.
-- 본문 노드에 담기지 않는 내용은 `regions`에 읽는 순서로 옵니다. `kind`는 `masterPage`·`header`·`footer`·`footnotes`·`endnotes`·`noteReference`·`textBox`·`caption`·`table`·`picture`·`equation`·`drawing`·`object`입니다. 이 가운데 전달한 내용은 `limitations`에 남기지 않습니다.
+- 본문 노드에 담기지 않는 내용은 `regions`에 읽는 순서로 옵니다. `kind`는 `masterPage`·`header`·`footer`·`footnotes`·`endnotes`·`noteReference`·`textBox`·`caption`·`table`·`picture`·`equation`·`drawing`·`object`·`form`입니다. 이 가운데 전달한 내용은 `limitations`에 남기지 않습니다.
 - `nodeIndex`는 그 영역보다 먼저 읽는 노드 수입니다. 노드를 차례로 읽다가 `nodeIndex`가 다음 노드의 순번 이하인 영역을 먼저 읽으면 됩니다. 나누어 읽어도 첫 응답에만 오며 순번은 쪽 처음부터 셉니다.
 - `anchor`는 개체를 소유한 문단의 글 위치와 컨트롤 순번입니다. `inline`이 참이면 글줄 안의 그 위치에 놓인 개체입니다. 캡션은 자기 개체와 같은 `anchor`를 갖습니다. 쪽 자체에 속한 영역에는 `anchor`가 없습니다.
 - `label`은 작성자가 쓴 설명, 수식 스크립트, 화면의 각주 번호입니다. 한글이 자동으로 채운 “그림입니다.”나 원본 파일 이름은 설명으로 보지 않습니다. 설명이 없는 그림도 `label` 없이 전달하지만 설명이 없는 선과 도형은 전달하지 않습니다.
 - `items`의 글은 화면에 그린 그대로이므로 쪽 번호가 채워져 있으며, 편집 위치로는 쓸 수 없습니다.
 
-한 쪽의 영역은 1,000개, 글은 1 MiB로 제한하고 넘으면 `traversalLimit`을 보고합니다. 양식 개체의 의미는 아직 `limitations`로만 알립니다.
+한 쪽의 영역은 1,000개, 글은 1 MiB로 제한하고 넘으면 `traversalLimit`을 보고합니다.
+
+`formControls:true`인 호스트는 양식 개체를 `kind:"form"` 영역으로 전달하고 값을 바꿀 수 있습니다.
+
+- `form`은 종류 `type`(`pushButton`·`checkBox`·`radioButton`·`comboBox`·`edit`), `enabled`·`readOnly`·`password`·`multiLine`, 선택 상태 `value`(0·1, 선택 상자의 중간 상태는 2), 글 `text`, 목록 `items`를 담습니다. 이름은 `label`에 있습니다. 암호 입력란의 `text`는 화면에 보이는 가린 글입니다.
+- 값은 worker의 `executeCommand`에 `{"command":"setFormControl","form":{"position":…,"control":…},"change":{"value":1}}`로 바꿉니다. `form`에는 영역 `anchor`의 `position`과 `control`을 그대로 넣고, `change`에는 `value`와 `text` 가운데 하나만 넣습니다. 한 번에 되돌릴 수 있는 편집 하나로 기록됩니다.
+- 사용할 수 없거나 읽기 전용인 개체, 직접 입력을 허용하지 않는 목록 상자에서 목록에 없는 글, 한도 64 KiB를 넘는 글은 거절합니다. 라디오 단추를 고르면 같은 문단의 같은 묶음만 해제합니다. 단추의 스크립트는 실행하지 않습니다.
+- 머리말·글상자 안의 양식은 바꿀 주소가 없어 글만 읽고 `otherControlSemantics`를 남깁니다.
 
 
 ### Native Qt 창 예제 (P63)

@@ -14,12 +14,13 @@ use crate::document_core::helpers::get_textbox_from_shape;
 use crate::document_core::native_interaction::{
     NativeCellPathEntry, NativeInteractionBounds, NativeTextPosition, NATIVE_CELL_PATH_MAX_DEPTH,
 };
+use crate::document_core::queries::form_control::FormControlState;
 use crate::document_core::{DocumentCore, TABLE_CAPTION_CELL_SENTINEL};
 use crate::model::{control::Control, paragraph::Paragraph, shape::CommonObjAttr};
 use crate::renderer::layout::{CellContext, CellPathEntry};
 use crate::renderer::render_tree::{
-    doc_path_for_node, BoundingBox, FieldMarkerType, NodeId, RenderNode, RenderNodeType,
-    TextRunNode,
+    doc_path_for_node, BoundingBox, FieldMarkerType, FormObjectNode, NodeId, RenderNode,
+    RenderNodeType, TextRunNode,
 };
 use serde::Serialize;
 
@@ -50,6 +51,8 @@ pub enum PageTextRegionKind {
     Drawing,
     /// 차트·OLE 개체.
     Object,
+    /// 양식 개체. 상태와 값은 `form`에 있다.
+    Form,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -97,6 +100,9 @@ pub struct PageTextRegion {
     /// 문서에 저장된 설명문이나 화면의 번호.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// 양식 개체의 종류·상태·값. `anchor`가 값을 바꿀 때 쓰는 주소다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub form: Option<FormControlState>,
     pub items: Vec<PageTextRegionItem>,
     pub page_bounds: Vec<NativeInteractionBounds>,
 }
@@ -320,8 +326,8 @@ impl<'a> Regions<'a> {
                 }
                 false
             }
-            Node::FormObject(_) => {
-                self.limit(PageTextLimitation::OtherControlSemantics);
+            Node::FormObject(form) => {
+                self.form(node, clip, form);
                 true
             }
             _ => false,
@@ -658,6 +664,67 @@ impl<'a> Regions<'a> {
         self.push(kind, "object", anchor, label, node, clip);
     }
 
+    fn form(&mut self, node: &RenderNode, clip: BoundingBox, form: &FormObjectNode) {
+        let own = |found: &Control| {
+            matches!(found, Control::Form(own)
+                if own.form_type == form.form_type && own.name == form.name)
+        };
+        // 셀 안 개체의 문단 순번은 가장 안쪽 셀 기준이다.
+        let position = match self.cells.last() {
+            Some((_, cell)) => {
+                let mut position = cell.clone();
+                if let (Some(last), Ok(paragraph)) = (
+                    position.cell_path.last_mut(),
+                    u32::try_from(form.para_index),
+                ) {
+                    last.paragraph = paragraph;
+                }
+                Some(position)
+            }
+            None => address(form.section_index, form.para_index, &[]),
+        };
+        let direct = position.filter(|position| {
+            resolve(self.core, position)
+                .and_then(|found| found.paragraph.controls.get(form.control_index))
+                .is_some_and(own)
+        });
+        let found = match direct {
+            Some(position) => {
+                self.used_controls
+                    .insert((super::address_key(&position), form.control_index));
+                Some((position, form.control_index))
+            }
+            None => self.next_in_cell(&own),
+        };
+        let anchor = found.and_then(|(position, control)| self.anchor(&position, control));
+        let state = anchor.as_ref().and_then(|anchor| {
+            match resolve(self.core, &anchor.position)?
+                .paragraph
+                .controls
+                .get(anchor.control as usize)?
+            {
+                Control::Form(form) => Some(FormControlState::new(self.core.document(), form)),
+                _ => None,
+            }
+        });
+        let (Some(anchor), Some(state)) = (anchor, state) else {
+            self.limit(PageTextLimitation::OtherControlSemantics);
+            return;
+        };
+        self.text_bytes += state.text_bytes();
+        if self.text_bytes > MAX_PAGE_TEXT_BYTES {
+            self.limit(PageTextLimitation::TraversalLimit);
+            return;
+        }
+        let label = self.label(&anchor);
+        self.push(PageTextRegionKind::Form, "form", anchor, label, node, clip);
+        if let Some(region) = self.items.last_mut() {
+            if region.kind == PageTextRegionKind::Form && region.form.is_none() {
+                region.form = Some(state);
+            }
+        }
+    }
+
     /// 설명이 있을 때만 전달한다. 선과 장식 도형은 읽을 내용이 아니다.
     fn described(
         &mut self,
@@ -726,6 +793,7 @@ impl<'a> Regions<'a> {
             node_index: 0,
             anchor,
             label,
+            form: None,
             items,
             page_bounds: bounds.into_iter().collect(),
         });
@@ -785,6 +853,15 @@ impl<'a> Regions<'a> {
             Control::Picture(picture) => &picture.common,
             Control::Shape(shape) => shape.common(),
             Control::Equation(equation) => &equation.common,
+            Control::Form(form) => {
+                return description(&form.common).or_else(|| {
+                    [&form.caption, &form.name]
+                        .into_iter()
+                        .map(|name| name.trim())
+                        .find(|name| !name.is_empty())
+                        .map(str::to_owned)
+                })
+            }
             _ => return None,
         };
         description(common)
@@ -894,6 +971,17 @@ impl<'a> Regions<'a> {
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         let script = format!(" {} ", readable_script(&equation.script));
                         self.text_bytes += flat.inline(&script, line, bounds);
+                    }
+                }
+                RenderNodeType::FormObject(form) => {
+                    // 머리말·글상자의 양식은 글만 읽는다. 조작할 주소가 없음을 알린다.
+                    self.limit(PageTextLimitation::OtherControlSemantics);
+                    if let Some(bounds) = clip_box(node.bbox, clip) {
+                        let text = [form.caption.trim(), form.display_or_text().trim()]
+                            .into_iter()
+                            .find(|text| !text.is_empty())
+                            .unwrap_or_default();
+                        self.text_bytes += flat.inline(&format!(" {text} "), line, bounds);
                     }
                 }
                 RenderNodeType::Image(image)

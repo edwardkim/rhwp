@@ -32,6 +32,7 @@ pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
 use super::editor::{NativeEditOutcome, NativeEditor};
+use super::form_control::{NativeFormControlAddress, NativeFormControlChange};
 use super::page_setup::NativePageSetupSettings;
 use super::picture_object::NativePictureObjectAddress;
 use super::table_object::{NativeTableObjectAddress, NativeTableObjectPropertyChanges};
@@ -246,6 +247,12 @@ pub enum NativeEditCommand {
         equation: NativeObjectAddress,
         properties: NativeEquationPatch,
     },
+    /// Check, choose, or fill a form control as a user would. The address is the
+    /// anchor of a `form` region in an accessibility page snapshot.
+    SetFormControl {
+        form: NativeFormControlAddress,
+        change: NativeFormControlChange,
+    },
     DeletePictureObject {
         picture: NativePictureObjectAddress,
     },
@@ -425,6 +432,9 @@ impl NativeEditor {
                 equation,
                 properties,
             } => self.update_equation_object(expected_revision, equation, properties)?,
+            NativeEditCommand::SetFormControl { form, change } => {
+                self.set_form_control(expected_revision, &form, &change)?
+            }
             NativeEditCommand::DeletePictureObject { picture } => {
                 self.delete_picture_object(expected_revision, picture)?
             }

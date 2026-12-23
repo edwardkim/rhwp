@@ -1185,6 +1185,7 @@ fn nearest_kind(ctrl: &Control) -> Option<&'static str> {
         Control::Picture(_) => Some("picture"),
         Control::Shape(_) => Some("shape"),
         Control::Equation(_) => Some("equation"),
+        Control::Form(_) => Some("form"),
         Control::Field(_) => Some("field"),
         Control::Bookmark(_) => Some("bookmark"),
         _ => None,

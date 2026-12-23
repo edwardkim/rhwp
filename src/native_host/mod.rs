@@ -9,6 +9,7 @@ pub mod commands;
 pub mod editable_object;
 pub mod editor;
 pub mod fonts;
+pub mod form_control;
 #[cfg(all(feature = "native-skia-d3d", target_os = "windows"))]
 pub mod gpu_d3d;
 #[cfg(all(
