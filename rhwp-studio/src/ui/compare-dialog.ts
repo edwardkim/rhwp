@@ -6,7 +6,7 @@ import type { CompareSessionStore } from '@/compare/session';
 import type { CompareOptions, DiffItem, DiffKind } from '@/compare/types';
 import { CompareResultWindow } from './compare-result-window';
 
-import { t as i18nText } from '../i18n/index.ts';
+import { t as i18nText, bindLocaleText } from '../i18n/index.ts';
 const DEFAULT_KINDS: DiffKind[] = ['text', 'table', 'shape', 'image', 'chart'];
 const DEFAULT_COMPARE_OPTS: CompareOptions = {
   caseSensitive: true,
@@ -47,6 +47,20 @@ export class CompareDialog {
   private caseSensitiveCheck!: HTMLInputElement;
   private resultMetaEl!: HTMLSpanElement;
   private resultListEl!: HTMLUListElement;
+  private displayedDiffs: DiffItem[] = [];
+  private readonly onLocaleChange = () => {
+    if (this.displayedDiffs.length) {
+      const scrollTop = this.resultListEl.scrollTop;
+      const activeId = this.resultListEl.querySelector<HTMLElement>('.active')?.dataset.diffId;
+      this.renderDiffList(this.displayedDiffs);
+      if (activeId) {
+        for (const row of this.resultListEl.querySelectorAll<HTMLElement>('[data-diff-id]')) {
+          if (row.dataset.diffId === activeId) row.classList.add('active');
+        }
+      }
+      this.resultListEl.scrollTop = scrollTop;
+    }
+  };
 
   private leftFile: CompareFile | null = null;
   private rightFile: CompareFile | null = null;
@@ -66,10 +80,13 @@ export class CompareDialog {
     this._open = true;
     this.build();
     document.body.appendChild(this.wrap);
+    document.addEventListener('rhwp-locale-changed', this.onLocaleChange);
   }
 
   hide(): void {
     this._open = false;
+    document.removeEventListener('rhwp-locale-changed', this.onLocaleChange);
+    this.displayedDiffs = [];
     this.wrap?.remove();
   }
 
@@ -80,7 +97,7 @@ export class CompareDialog {
     const title = document.createElement('div');
     title.className = 'compare-dialog-title';
     title.innerHTML = '<span></span>';
-    title.querySelector('span')!.textContent = i18nText('dialog.compare.windowTitle');
+    bindLocaleText(title.querySelector('span')!, () => i18nText('dialog.compare.windowTitle'));
     const close = document.createElement('button');
     close.className = 'dialog-close';
     close.textContent = '\u00D7';
@@ -93,21 +110,20 @@ export class CompareDialog {
 
     const hint = document.createElement('p');
     hint.className = 'history-hint';
-    hint.textContent =
-      i18nText('dialog.compare.hint.text');
+    bindLocaleText(hint, () => i18nText('dialog.compare.hint.text'));
     body.appendChild(hint);
 
     const leftRow = document.createElement('div');
     leftRow.className = 'compare-row';
     const leftLabel = document.createElement('span');
     leftLabel.className = 'compare-label';
-    leftLabel.textContent = i18nText('dialog.compare.leftLabel.text');
+    bindLocaleText(leftLabel, () => i18nText('dialog.compare.leftLabel.text'));
     const leftBtn = document.createElement('button');
     leftBtn.className = 'dialog-btn';
-    leftBtn.textContent = i18nText('dialog.compare.leftBtn.text');
+    bindLocaleText(leftBtn, () => i18nText('dialog.compare.leftBtn.text'));
     this.leftFileNameEl = document.createElement('span');
     this.leftFileNameEl.className = 'compare-file';
-    this.leftFileNameEl.textContent = i18nText('dialog.compare.leftFileNameEl.text');
+    bindLocaleText(this.leftFileNameEl, () => i18nText('dialog.compare.leftFileNameEl.text'));
     leftBtn.addEventListener('click', () => void this.pickFile('left'));
     leftRow.append(leftLabel, leftBtn, this.leftFileNameEl);
     body.appendChild(leftRow);
@@ -116,13 +132,13 @@ export class CompareDialog {
     rightRow.className = 'compare-row';
     const rightLabel = document.createElement('span');
     rightLabel.className = 'compare-label';
-    rightLabel.textContent = i18nText('dialog.compare.rightLabel.text');
+    bindLocaleText(rightLabel, () => i18nText('dialog.compare.rightLabel.text'));
     const rightBtn = document.createElement('button');
     rightBtn.className = 'dialog-btn';
-    rightBtn.textContent = i18nText('dialog.compare.rightBtn.text');
+    bindLocaleText(rightBtn, () => i18nText('dialog.compare.rightBtn.text'));
     this.rightFileNameEl = document.createElement('span');
     this.rightFileNameEl.className = 'compare-file';
-    this.rightFileNameEl.textContent = i18nText('dialog.compare.rightFileNameEl.text');
+    bindLocaleText(this.rightFileNameEl, () => i18nText('dialog.compare.rightFileNameEl.text'));
     rightBtn.addEventListener('click', () => void this.pickFile('right'));
     rightRow.append(rightLabel, rightBtn, this.rightFileNameEl);
     body.appendChild(rightRow);
@@ -138,7 +154,7 @@ export class CompareDialog {
     this.caseSensitiveCheck.id = 'doc-compare-case-sensitive';
     this.caseSensitiveCheck.checked = DEFAULT_COMPARE_OPTS.caseSensitive;
     const caseSpan = document.createElement('span');
-    caseSpan.textContent = i18nText('dialog.compare.caseSpan.text');
+    bindLocaleText(caseSpan, () => i18nText('dialog.compare.caseSpan.text'));
     caseLabel.append(this.caseSensitiveCheck, caseSpan);
     optRow.appendChild(caseLabel);
     optWrap.appendChild(optRow);
@@ -148,11 +164,11 @@ export class CompareDialog {
     actions.className = 'compare-actions';
     this.runBtn = document.createElement('button');
     this.runBtn.className = 'dialog-btn';
-    this.runBtn.textContent = i18nText('dialog.compare.runBtn.text');
+    bindLocaleText(this.runBtn, () => i18nText('dialog.compare.runBtn.text'));
     this.runBtn.addEventListener('click', () => void this.onRunCompare());
     this.openTwoPaneBtn = document.createElement('button');
     this.openTwoPaneBtn.className = 'dialog-btn';
-    this.openTwoPaneBtn.textContent = i18nText('dialog.compare.openTwoPaneBtn.text');
+    bindLocaleText(this.openTwoPaneBtn, () => i18nText('dialog.compare.openTwoPaneBtn.text'));
     this.openTwoPaneBtn.disabled = true;
     this.openTwoPaneBtn.addEventListener('click', () => this.openResultWindow());
     actions.append(this.runBtn, this.openTwoPaneBtn);
@@ -163,11 +179,11 @@ export class CompareDialog {
 
     const resultTitle = document.createElement('div');
     resultTitle.className = 'compare-kinds-title';
-    resultTitle.textContent = i18nText('dialog.compare.resultTitle.text');
+    bindLocaleText(resultTitle, () => i18nText('dialog.compare.resultTitle.text'));
 
     this.resultMetaEl = document.createElement('span');
     this.resultMetaEl.className = 'compare-result-meta';
-    this.resultMetaEl.textContent = i18nText('dialog.compare.resultMetaEl.text');
+    bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text'));
     this.resultListEl = document.createElement('ul');
     this.resultListEl.className = 'compare-result-list';
 
@@ -208,7 +224,7 @@ export class CompareDialog {
     if (!selected) return;
     const name = selected.name.toLowerCase();
     if (!name.endsWith('.hwp') && !name.endsWith('.hwpx')) {
-      this.resultMetaEl.textContent = i18nText('dialog.compare.resultMetaEl.text.xf8be59');
+      bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text.xf8be59'));
       return;
     }
     const bytes = new Uint8Array(await selected.arrayBuffer());
@@ -225,7 +241,7 @@ export class CompareDialog {
   private async onRunCompare(): Promise<void> {
     if (this.running) return;
     if (!this.leftFile || !this.rightFile) {
-      this.resultMetaEl.textContent = i18nText('dialog.compare.resultMetaEl.text.x619641');
+      bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text.x619641'));
       return;
     }
 
@@ -243,8 +259,8 @@ export class CompareDialog {
     this.running = true;
     this.runBtn.disabled = true;
     this.openTwoPaneBtn.disabled = true;
-    this.runBtn.textContent = i18nText('dialog.compare.runBtn.text.xba14a1');
-    this.resultMetaEl.textContent = i18nText('dialog.compare.resultMetaEl.text.x642b28');
+    bindLocaleText(this.runBtn, () => i18nText('dialog.compare.runBtn.text.xba14a1'));
+    bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text.x642b28'));
     this.resultListEl.replaceChildren();
 
     try {
@@ -260,10 +276,8 @@ export class CompareDialog {
       this.compareSessionStore.set(session);
       this.services.eventBus.emit('compare:mode-changed', true);
 
-      const mode =
-        session.textCompareStrategyUsed === 'identity' ? i18nText('dialog.compare.onRunCompare.text.x9cae02') : i18nText('dialog.compare.onRunCompare.text.x09d3e7');
-      this.resultMetaEl.textContent =
-        i18nText('dialog.compare.resultMetaEl.text.x13744b', { p1: session.diffItems.length, p2: mode, p3: this.leftFile.fileName, p4: this.rightFile.fileName });
+      const modeKey = session.textCompareStrategyUsed === 'identity' ? 'dialog.compare.onRunCompare.text.x9cae02' : 'dialog.compare.onRunCompare.text.x09d3e7';
+      bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text.x13744b', { p1: session.diffItems.length, p2: i18nText(modeKey), p3: session.left.name, p4: session.right.name }));
       this.renderDiffList(session.diffItems);
       this.openTwoPaneBtn.disabled = session.diffItems.length === 0;
       if (session.diffItems.length > 0) {
@@ -271,18 +285,18 @@ export class CompareDialog {
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      this.resultMetaEl.textContent = i18nText('dialog.compare.resultMetaEl.text.xb10c5b', { p1: msg });
+      bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text.xb10c5b', { p1: msg }));
     } finally {
       this.running = false;
       this.runBtn.disabled = false;
-      this.runBtn.textContent = i18nText('dialog.compare.runBtn.text');
+      bindLocaleText(this.runBtn, () => i18nText('dialog.compare.runBtn.text'));
     }
   }
 
   private openResultWindow(): void {
     const sess = this.compareSessionStore.get();
     if (!sess || sess.diffItems.length === 0) {
-      this.resultMetaEl.textContent = i18nText('dialog.compare.resultMetaEl.text.xcc13f6');
+      bindLocaleText(this.resultMetaEl, () => i18nText('dialog.compare.resultMetaEl.text.xcc13f6'));
       return;
     }
     const idx = Math.max(0, sess.currentDiffIndex);
@@ -319,6 +333,7 @@ export class CompareDialog {
   }
 
   private renderDiffList(items: DiffItem[]): void {
+    this.displayedDiffs = items;
     this.resultListEl.replaceChildren();
     for (const [idx, item] of items.entries()) {
       const li = document.createElement('li');

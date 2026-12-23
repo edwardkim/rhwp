@@ -7,7 +7,7 @@ test('파일명과 설치형 표시 모드 전환에 맞춰 제목을 갱신한�
   const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const media = new EventTarget() as EventTarget & { matches: boolean };
   media.matches = false;
-  const pageDocument = { title: 'rhwp-studio' };
+  const pageDocument = Object.assign(new EventTarget(), { title: 'rhwp-studio' });
   let loaded = false;
   const bridge = {
     fileName: 'document.hwp',

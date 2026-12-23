@@ -391,6 +391,7 @@ if (sidePanels) {
   const close = sidePanelRoot?.querySelector('.spl-close');
   close?.setAttribute('data-i18n-title', 'ui.sidePanel.close');
   close?.setAttribute('data-i18n-aria-label', 'ui.sidePanel.close');
+  document.addEventListener('rhwp-locale-changed', () => sidePanels.refreshLocale());
 }
 
 const plugins = new PluginHostRegistry({
@@ -1243,8 +1244,12 @@ function setupZoomControls(): void {
   const zoomRange = document.getElementById('sb-zoom-range') as HTMLInputElement;
   const platform = detectPlatformKind();
 
-  zoomIn.title = zoomPercentShortcutTitle('zoomIn', 'Ctrl++', platform);
-  zoomOut.title = zoomPercentShortcutTitle('zoomOut', 'Ctrl+-', platform);
+  const refreshZoomTitles = () => {
+    zoomIn.title = zoomPercentShortcutTitle('zoomIn', 'Ctrl++', platform);
+    zoomOut.title = zoomPercentShortcutTitle('zoomOut', 'Ctrl+-', platform);
+  };
+  refreshZoomTitles();
+  document.addEventListener('rhwp-locale-changed', refreshZoomTitles);
   zoomIn.addEventListener('click', () => {
     dispatcher.dispatch('view:zoom-in');
   });
@@ -2212,7 +2217,7 @@ async function createNewDocument(): Promise<void> {
         { discardPreviousDraft: true },
       );
       // 빈 문서는 사용자 파일의 원본 글꼴이 없으므로 확인창 없이 바로 편집한다.
-      await initializeDocument(docInfo, () => t('ui.sbMessage.newDocPages', { p1: docInfo.pageCount }), signal, {
+      await initializeDocument(docInfo, () => t('ui.sbMessage.filePages', { p1: wasm.fileName, p2: docInfo.pageCount }), signal, {
         suppressLocalFontPrompt: true,
       });
       retireViewportSession();

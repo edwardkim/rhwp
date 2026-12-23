@@ -17,8 +17,8 @@ export interface LocalFontsModalOptions {
 
 const STATUS_LABEL: Record<DocumentFontStatusItem['status'], string> = {
   get available() { return t('dialog.localFontsModal.label'); },
-  'needs-local-check': t('dialog.localFontsModal.label.x65a9e1'),
-  'web-substitute': t('dialog.localFontsModal.label.x5e6b16'),
+  get 'needs-local-check'() { return t('dialog.localFontsModal.label.x65a9e1'); },
+  get 'web-substitute'() { return t('dialog.localFontsModal.label.x5e6b16'); },
   get missing() { return t('dialog.localFontsModal.label.x2caa28'); },
 };
 

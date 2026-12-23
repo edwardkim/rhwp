@@ -106,6 +106,7 @@
     "e2e:undo-delete-fragment-bytes": "node e2e/undo-delete-fragment-bytes.test.mjs --mode=headless",
     "e2e:undo-depth": "node e2e/run-with-vite.mjs -- node e2e/undo-depth-issue5769.test.mjs --mode=headless",
     "e2e:i18n-language": "node e2e/run-with-vite.mjs -- node e2e/i18n-language-issue5852.test.mjs --mode=headless",
+    "e2e:i18n-live-locale-audit": "node e2e/run-with-vite.mjs -- node e2e/i18n-live-locale-audit.test.mjs --mode=headless",
     "e2e:issue-10689": "node e2e/run-with-vite.mjs -- node e2e/viewport-invalid-font-issue10689.test.mjs --mode=headless",
     "e2e:responsive": "node e2e/run-with-vite.mjs -- node e2e/responsive.test.mjs --mode=headless",
     "e2e:issue-6053": "node e2e/run-with-vite.mjs -- node e2e/chart-data-structure-issue6053.test.mjs --mode=headless",
