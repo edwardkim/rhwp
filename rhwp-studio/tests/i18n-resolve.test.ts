@@ -14,14 +14,14 @@ test('질의 문자열이 없으면 저장된 사용자 선택을 쓴다', () =>
   assert.equal(resolveLocale({ search: '', stored: 'en', navigator: 'ko-KR' }), 'en');
 });
 
-test('브라우저 설정은 기본으로 따르지 않는다 — 고른 적 없는데 화면이 바뀌면 안 된다', () => {
-  assert.equal(resolveLocale({ search: null, stored: null, navigator: 'en-GB' }), 'ko');
+test('저장된 선택이 없으면 브라우저 설정을 따른다', () => {
+  assert.equal(resolveLocale({ search: null, stored: null, navigator: 'en-GB' }), 'en');
 });
 
-test('preferBrowserLanguage 를 켜면 그때 브라우저 설정을 쓴다', () => {
+test('preferBrowserLanguage 를 명시적으로 끄면 한국어 기본값을 사용한다', () => {
   assert.equal(
-    resolveLocale({ search: null, stored: null, navigator: 'en-GB', preferBrowserLanguage: true }),
-    'en',
+    resolveLocale({ search: null, stored: null, navigator: 'en-GB', preferBrowserLanguage: false }),
+    'ko',
   );
 });
 

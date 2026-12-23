@@ -132,8 +132,8 @@ export class PageSetupDialog extends ModalDialog {
     const orientRow = document.createElement('div');
     orientRow.className = 'dialog-icon-radio-group';
     this.landscapeRadios = [
-      this.iconRadio('orient', '세로', 'false', ORIENT_ICONS.portrait, orientRow),
-      this.iconRadio('orient', '가로', 'true', ORIENT_ICONS.landscape, orientRow),
+      this.iconRadio('orient', i18nText('ui.page.setup.dialog.x4f2a033d8'), 'false', ORIENT_ICONS.portrait, orientRow),
+      this.iconRadio('orient', i18nText('ui.page.setup.dialog.x330edc6a0'), 'true', ORIENT_ICONS.landscape, orientRow),
     ];
     for (const r of this.landscapeRadios) {
       r.addEventListener('change', () => this.onOrientChange());
@@ -145,9 +145,9 @@ export class PageSetupDialog extends ModalDialog {
     const bindRow = document.createElement('div');
     bindRow.className = 'dialog-icon-radio-group';
     this.bindingRadios = [
-      this.iconRadio('binding', '한쪽', '0', BINDING_ICONS.single, bindRow),
-      this.iconRadio('binding', '맞쪽', '1', BINDING_ICONS.duplex, bindRow),
-      this.iconRadio('binding', '위로', '2', BINDING_ICONS.top, bindRow),
+      this.iconRadio('binding', i18nText('ui.page.setup.dialog.xcd3b6ffdb'), '0', BINDING_ICONS.single, bindRow),
+      this.iconRadio('binding', i18nText('ui.page.setup.dialog.x967fa49d3'), '1', BINDING_ICONS.duplex, bindRow),
+      this.iconRadio('binding', i18nText('ui.page.setup.dialog.x08f78639f'), '2', BINDING_ICONS.top, bindRow),
     ];
     bindSection.appendChild(bindRow);
 
@@ -162,13 +162,13 @@ export class PageSetupDialog extends ModalDialog {
 
     this.marginInputs = {} as Record<string, HTMLInputElement>;
     const fields: [string, string][] = [
-      ['marginTop', '위쪽'],
-      ['marginBottom', '아래쪽'],
-      ['marginLeft', '왼쪽'],
-      ['marginRight', '오른쪽'],
-      ['marginHeader', '머리말'],
-      ['marginFooter', '꼬리말'],
-      ['marginGutter', '제본'],
+      ['marginTop', i18nText('ui.page.setup.dialog.x5eb5531cd')],
+      ['marginBottom', i18nText('ui.page.setup.dialog.x0ab5e2c21')],
+      ['marginLeft', i18nText('ui.page.setup.dialog.x2df94c844')],
+      ['marginRight', i18nText('ui.page.setup.dialog.x16f66ac24')],
+      ['marginHeader', i18nText('ui.page.setup.dialog.x2b4ce2cef')],
+      ['marginFooter', i18nText('ui.page.setup.dialog.xe2be354e0')],
+      ['marginGutter', i18nText('ui.page.setup.dialog.x87517671f')],
     ];
 
     // 2열 배치: grid 직접 자식으로 배치 (label, input, unit × 2)

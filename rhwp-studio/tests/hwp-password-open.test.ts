@@ -1,3 +1,4 @@
+import { assertShowsText } from './support/i18n-text.ts';
 import test from 'node:test';
 import { codeOnly } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
@@ -53,7 +54,7 @@ test('암호 입력은 단일 시도에만 쓰고, 취소와 오입력은 영속
   assert.doesNotMatch(passwordPath, /return\s+wasm\.loadDocumentWithPassword/, '암호 open 반환값을 metadata로 전달하지 않는다');
   assert.match(passwordPath, /password = '';/, '시도 뒤 지역 암호 참조를 비운다');
   assert.doesNotMatch(passwordPath, /localStorage|sessionStorage|addRecentDoc|autosave|documentDigest|console\./, '암호값을 영속/로그 경로로 보내지 않는다');
-  assert.match(passwordPath, /암호가 일치하지 않거나 문서가 손상되었습니다\. 다시 입력하세요\./, '오입력/암호문 손상은 재입력 상태로 설명한다');
+  assertShowsText(passwordPath, '암호가 일치하지 않거나 문서가 손상되었습니다. 다시 입력하세요.', '오입력/암호문 손상은 재입력 상태로 설명한다');
 });
 
 test('#6731 암호 open command와 DocumentInfo query는 반환값 경계로 분리된다', () => {

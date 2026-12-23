@@ -366,7 +366,7 @@ export class BookmarkDialog {
   private doRename(): void {
     if (this.selectedIdx < 0 || this.selectedIdx >= this.bookmarks.length) return;
     const bm = this.bookmarks[this.selectedIdx];
-    const newName = prompt('새 책갈피 이름:', bm.name);
+    const newName = prompt(t('ui.bookmark.dialog.xdd6c7da59'), bm.name);
     if (!newName || newName.trim() === '' || newName === bm.name) return;
     if (newName.trim().length > MAX_BOOKMARK_NAME_LEN) {
       alert(t('dialog.bookmark.doRename.message', { p1: MAX_BOOKMARK_NAME_LEN }));

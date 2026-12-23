@@ -26,7 +26,6 @@
   justify-content: center;
   width: 24px;
   height: 22px;
-  margin-left: auto;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -296,4 +295,19 @@
 }
 @media (pointer: coarse) {
   .md-memo-sub > summary { min-height: 36px; }
+}
+
+.menu-language {
+  margin-left: auto;
+  flex: 0 0 26px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.menu-language:hover, .menu-language:focus-visible {
+  border-color: var(--accent-hover);
+  background: var(--ui-accent-bg);
 }

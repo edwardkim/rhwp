@@ -19,6 +19,16 @@
   padding: 4px 0;
 }
 
+.opt-language-row {
+  flex-wrap: wrap;
+}
+
+.opt-language-select {
+  width: 210px;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .opt-count-input {
   width: 48px;
   text-align: center;

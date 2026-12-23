@@ -15,4 +15,12 @@ export const toolCommands: CommandDef[] = [
       dlg.show();
     },
   },
+  {
+    id: 'tool:display-language',
+    opensDialog: true,
+    label: t('dialog.options.displayLanguage'),
+    execute(services) {
+      new OptionsDialog(services.eventBus, () => services.wasm.pageCount ? services.wasm.getDocumentFontCandidates() : [], 'general').show();
+    },
+  },
 ];

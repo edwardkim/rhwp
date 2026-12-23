@@ -56,13 +56,13 @@ export class ViewportDocumentView {
 
   constructor(private readonly options: ViewOptions) {
     this.element.className = 'viewport-document-view';
-    this.element.setAttribute('aria-label', '문서 페이지');
+    this.element.setAttribute('aria-label', t('ui.viewport.document.view.xf9ecc5e7a'));
     this.caret.className = 'viewport-document-caret';
     this.caret.hidden = true;
     this.preedit.className = 'viewport-document-preedit';
     this.preedit.hidden = true;
     this.input.className = 'viewport-document-input';
-    this.input.setAttribute('aria-label', '문서 편집 입력');
+    this.input.setAttribute('aria-label', t('ui.viewport.document.view.x61548ad8a'));
     this.input.spellcheck = false;
     this.sentinel.className = 'viewport-document-sentinel';
     this.element.append(this.input, this.sentinel);

@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 import { ModalDialog } from '@/ui/dialog';
 import type { AutosaveDraft } from './autosave-store.ts';
 import { describeDraft } from './recovery-format.ts';
@@ -12,7 +13,7 @@ class AutosaveRecoveryDialog extends ModalDialog {
   private selectedDraftId: string;
 
   constructor(private readonly drafts: AutosaveDraft[]) {
-    super('문서 복구', 520);
+    super(uiText('ui.recovery.ui.x994e6c025'), 520);
     this.selectedDraftId = drafts[0]?.id ?? '';
   }
 
@@ -24,13 +25,13 @@ class AutosaveRecoveryDialog extends ModalDialog {
 
     const lead = document.createElement('p');
     lead.style.margin = '0 0 12px';
-    lead.textContent = '저장되지 않은 문서 복구본이 있습니다. 복구할 문서를 선택하세요.';
+    lead.textContent = uiText('ui.recovery.ui.xb65f03613');
     body.appendChild(lead);
 
     const note = document.createElement('p');
     note.style.margin = '0 0 14px';
     note.style.color = 'var(--text-muted, #8b95a1)';
-    note.textContent = '복구해도 원본 파일을 자동으로 덮어쓰지 않습니다. 저장하려면 복구 후 직접 저장하세요.';
+    note.textContent = uiText('ui.recovery.ui.x62593054a');
     body.appendChild(note);
 
     const list = document.createElement('div');
@@ -111,14 +112,14 @@ class AutosaveRecoveryDialog extends ModalDialog {
       const restoreBtn = this.dialog.querySelector('.dialog-btn-primary') as HTMLButtonElement | null;
       const cancelBtn = footer?.querySelector('.dialog-btn:not(.dialog-btn-primary)') as HTMLButtonElement | null;
 
-      if (restoreBtn) restoreBtn.textContent = '복구';
-      if (cancelBtn) cancelBtn.textContent = '나중에';
+      if (restoreBtn) restoreBtn.textContent = uiText('ui.recovery.ui.x278e35347');
+      if (cancelBtn) cancelBtn.textContent = uiText('ui.recovery.ui.x0fcd145c8');
 
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'dialog-btn';
-      deleteBtn.textContent = '삭제';
-      deleteBtn.title = '복구 후보를 모두 삭제합니다.';
+      deleteBtn.textContent = uiText('ui.recovery.ui.xfc81e222b');
+      deleteBtn.title = uiText('ui.recovery.ui.x505c526a4');
       deleteBtn.addEventListener('click', () => {
         this.resolve({ action: 'delete-all' });
         super.hide();
