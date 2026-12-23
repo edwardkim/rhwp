@@ -27904,6 +27904,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                     || hwp5_page_scale_cross_para_reset
                     || shared_empty_frame
                     || (current_frame_cut
+                        && u.hard_break_before
+                        && self.stored_nested_restart_closed_by_successor(cell, table, j, styles))
+                    || (current_frame_cut
                         && u.page_frame_reset_before
                         && self.stored_shared_cell_frame(table, cell, j, styles));
                 // [#7870] 저장 되감김이 relaxed 규칙으로 흡수되는지 볼 때도 아래 용량 컷과
@@ -31978,6 +31981,17 @@ content_cell_y + pad_top + match cell.vertical_align {
             return Some(0.0);
         }
         let selected = &units[start..end];
+        // 뒤 호스트 문단의 저장 원점이 확인한 이어받은 조각은 그 물리 높이로 닫힌다.
+        // 앞 줄에 이어 붙을 때의 줄 전진을 새 쪽 첫 줄에 다시 예약하지 않는다.
+        if end == run_end {
+            if let Some(height) = self.stored_nested_restart_height(cell, units, start, styles) {
+                return Some(
+                    height
+                        - self.nested_continuation_header_height(cell, units, start, styles)
+                        - selected.iter().map(|unit| unit.height).sum::<f64>(),
+                );
+            }
+        }
         // 호스트의 저장 글줄은 자식 표 안에서 선택한 행 컷의 물리 여백을
         // 대신하지 않는다. 실제 자식 커서와 앞뒤 띠를 함께 보존한 부분 투영은
         // 아래의 공통 자식 프레임 질의로 예약한다. 스칼라 저장 띠는 기존대로 둔다.
