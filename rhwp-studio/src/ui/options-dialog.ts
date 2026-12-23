@@ -20,8 +20,10 @@ import {
 import type { EventBus } from '@/core/event-bus';
 import type { PdfImportLayout } from '@/core/pdf-import-layout';
 
-import { t as i18nText } from '../i18n/index.ts';
+import { t as i18nText, readLocalePreference, setPreferredLocale, type LocalePreference } from '../i18n/index.ts';
+import { showToast } from './toast';
 export class OptionsDialog extends ModalDialog {
+  private localeSelect!: HTMLSelectElement;
   private showRecentCheck!: HTMLInputElement;
   private recentCountInput!: HTMLInputElement;
   private recoveryEnabledCheck!: HTMLInputElement;
@@ -33,7 +35,7 @@ export class OptionsDialog extends ModalDialog {
   private pdfPrintGuidanceCheck!: HTMLInputElement;
   private pdfImportEditableRadio!: HTMLInputElement;
 
-  constructor(private readonly eventBus?: EventBus, private readonly documentFontCandidates?: () => string[]) {
+  constructor(private readonly eventBus?: EventBus, private readonly documentFontCandidates?: () => string[], private readonly initialTab: 'font' | 'general' = 'font') {
     super(i18nText('dialog.options.title'), 480);
   }
 
@@ -45,8 +47,14 @@ export class OptionsDialog extends ModalDialog {
     const tabs = document.createElement('div');
     tabs.className = 'dialog-tabs';
 
+    const generalTab = document.createElement('button');
+    generalTab.className = 'dialog-tab' + (this.initialTab === 'general' ? ' active' : '');
+    generalTab.textContent = i18nText('dialog.options.generalTab');
+    generalTab.dataset.tab = 'general';
+    tabs.appendChild(generalTab);
+
     const fontTab = document.createElement('button');
-    fontTab.className = 'dialog-tab active';
+    fontTab.className = 'dialog-tab' + (this.initialTab === 'font' ? ' active' : '');
     fontTab.textContent = i18nText('dialog.options.fontTab.text');
     fontTab.dataset.tab = 'font';
     tabs.appendChild(fontTab);
@@ -59,9 +67,14 @@ export class OptionsDialog extends ModalDialog {
 
     body.appendChild(tabs);
 
+    const generalPanel = this.createGeneralPanel();
+    generalPanel.className = 'dialog-tab-panel opt-tab-panel' + (this.initialTab === 'general' ? ' active' : '');
+    generalPanel.dataset.tab = 'general';
+    body.appendChild(generalPanel);
+
     // 글꼴 탭 패널
     const fontPanel = this.createFontPanel();
-    fontPanel.className = 'dialog-tab-panel opt-tab-panel active';
+    fontPanel.className = 'dialog-tab-panel opt-tab-panel' + (this.initialTab === 'font' ? ' active' : '');
     fontPanel.dataset.tab = 'font';
     body.appendChild(fontPanel);
 
@@ -83,6 +96,38 @@ export class OptionsDialog extends ModalDialog {
     });
 
     return body;
+  }
+
+  private createGeneralPanel(): HTMLElement {
+    const panel = document.createElement('div');
+    const section = document.createElement('div');
+    section.className = 'dialog-section';
+    const label = document.createElement('label');
+    label.htmlFor = 'opt-display-language';
+    label.textContent = i18nText('dialog.options.displayLanguage');
+    this.localeSelect = document.createElement('select');
+    this.localeSelect.id = label.htmlFor;
+    this.localeSelect.className = 'dialog-input';
+    for (const [value, text] of [
+      ['auto', i18nText('dialog.options.languageAuto')],
+      ['ko', '한국어'],
+      ['en', 'English'],
+    ]) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = text;
+      this.localeSelect.appendChild(option);
+    }
+    this.localeSelect.value = readLocalePreference();
+    const row = document.createElement('div');
+    row.className = 'dialog-row opt-row';
+    row.append(label, this.localeSelect);
+    const hint = document.createElement('p');
+    hint.className = 'opt-desc';
+    hint.textContent = i18nText('dialog.options.languageHint');
+    section.append(row, hint);
+    panel.appendChild(section);
+    return panel;
   }
 
   private createFontPanel(): HTMLElement {
@@ -407,6 +452,13 @@ export class OptionsDialog extends ModalDialog {
   }
 
   protected onConfirm(): void {
+    const preference = this.localeSelect.value as LocalePreference;
+    if (preference !== readLocalePreference()) {
+      const result = setPreferredLocale(preference);
+      if (result.appliesOnNextLaunch) {
+        showToast({ message: i18nText('dialog.options.languageSaved') });
+      }
+    }
     const count = Math.min(5, Math.max(1, parseInt(this.recentCountInput.value) || 3));
     userSettings.updateFontSettings({
       showRecentFonts: this.showRecentCheck.checked,
@@ -458,7 +510,7 @@ function clampInteger(value: string, fallback: number, min: number, max: number)
 
 function formatLocalFontStatus(state: LocalFontState): string {
   if (state.lastError) {
-    return `저장소 접근 실패: ${state.lastError}`;
+    return i18nText('ui.options.dialog.x4b7ec50ad', { p1: String(state.lastError) });
   }
   if (!state.stored) {
     if (state.method === 'font-presence-probe') {
@@ -473,12 +525,12 @@ function formatLocalFontStatus(state: LocalFontState): string {
   const detectedAt = formatDetectedAt(state.detectedAt);
   const dateSuffix = detectedAt ? ` · ${detectedAt}` : '';
   if (state.source === 'font-presence-probe') {
-    return `문서별 확인 결과 저장됨: 사용 가능 ${state.count}개 face / 확인한 글꼴 ${state.checkedFamilies.length}개${dateSuffix}`;
+    return i18nText('ui.options.dialog.xc0c44ae4f', { p1: String(state.count), p2: String(state.checkedFamilies.length), p3: String(dateSuffix) });
   }
   if (state.checkedFamilies.length > 0) {
-    return `로컬 글꼴 결과 저장됨: 사용 가능 ${state.count}개 face / 문서 후보 ${state.checkedFamilies.length}개 / 열거 누락 확인 ${state.probedFamilies.length}개${dateSuffix}`;
+    return i18nText('ui.options.dialog.xd80002cfc', { p1: String(state.count), p2: String(state.checkedFamilies.length), p3: String(state.probedFamilies.length), p4: String(dateSuffix) });
   }
-  return `로컬 글꼴 열거 결과 저장됨: ${state.count}개 face · 문서별 누락 후보는 문서를 열 때 추가 확인${dateSuffix}`;
+  return i18nText('ui.options.dialog.xdeb7c6434', { p1: String(state.count), p2: String(dateSuffix) });
 }
 
 function formatDetectedAt(value: string | null): string {
@@ -496,7 +548,7 @@ function describeLocalFontDetectionError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? '');
   const normalized = `${name} ${message}`.toLowerCase();
   if (name === 'NotAllowedError' || normalized.includes('permission') || normalized.includes('denied')) {
-    return '로컬 글꼴 접근 권한이 허용되지 않았습니다. 브라우저 권한 설정에서 허용한 뒤 다시 시도해 주세요.';
+    return i18nText('ui.options.dialog.x45d8fbfb2');
   }
-  return '글꼴 감지에 실패했습니다. 웹 대체 글꼴로 계속 사용할 수 있습니다.';
+  return i18nText('ui.options.dialog.x9027dd1f9');
 }

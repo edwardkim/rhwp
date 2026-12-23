@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 import type { DiffItem } from './types';
 
 /** 미리보기에 쓰이는 문자열이 “변경 내용 없음”으로 간주되는지 */
@@ -27,13 +28,13 @@ export function formatParagraphLocationForSide(item: DiffItem, side: 'left' | 'r
 
   const sectionPage = side === 'left' ? item.leftSectionPage : item.rightSectionPage;
   if (sectionPage !== undefined && sectionPage > 0) {
-    return `제 ${sec + 1}구역, ${sectionPage}쪽`;
+    return uiText('ui.diff.location.label.x290f1247f', { p1: String(sec + 1), p2: String(sectionPage) });
   }
 
   const anchor = side === 'left' ? item.leftAnchor : item.rightAnchor;
-  if (anchor) return `제 ${sec + 1}구역, ${anchor.pageIndex + 1}쪽`;
+  if (anchor) return uiText('ui.diff.location.label.x290f1247f', { p1: String(sec + 1), p2: String(anchor.pageIndex + 1) });
 
-  return `제 ${sec + 1}구역`;
+  return uiText('ui.diff.location.label.x29302f97c', { p1: String(sec + 1) });
 }
 
 /** 비교 결과 목록·요약 줄 (좌/우 각각 채워지면 둘 다 표시) */
@@ -41,6 +42,6 @@ export function formatDiffLocationCombined(item: DiffItem): string | null {
   const L = formatParagraphLocationForSide(item, 'left');
   const R = formatParagraphLocationForSide(item, 'right');
   if (!L && !R) return null;
-  if (L && R) return `좌 ${L}, 우 ${R}`;
+  if (L && R) return uiText('ui.diff.location.label.xd2260a632', { p1: String(L), p2: String(R) });
   return L ?? R;
 }

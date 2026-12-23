@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 /**
  * 최근 문서 재열기 결과 규칙 (#2285 / PR #2286 리뷰 회귀 고정).
  *
@@ -38,7 +39,7 @@ export async function openRecentEntry(
   // 메타-only 항목: 라이브 핸들이 없어 자동 재열기 불가 → 파일 다시 선택 유도.
   if (!entry.handle) {
     deps.toast(
-      `"${entry.fileName}"은(는) 핸들 없이 열려 자동 재열기가 불가합니다. 파일을 다시 선택하세요.`,
+      uiText('ui.recent.open.xa1ef02735', { p1: String(entry.fileName) }),
       4000,
     );
     deps.requestReopen?.();
@@ -53,7 +54,7 @@ export async function openRecentEntry(
     granted = false;
   }
   if (!granted) {
-    deps.toast(`"${entry.fileName}" 접근 권한이 거부되어 열 수 없습니다.`, 3000);
+    deps.toast(uiText('ui.recent.open.xf2efc820d', { p1: String(entry.fileName) }), 3000);
     return 'permission-denied';
   }
 
@@ -70,7 +71,7 @@ export async function openRecentEntry(
       console.warn('[file:open-recent] 파일 접근 실패:', err);
     }
     await deps.remove(entry.id);
-    deps.toast(`"${entry.fileName}" 파일을 찾을 수 없어 목록에서 제거했습니다.`, 3500);
+    deps.toast(uiText('ui.recent.open.xc3dcf1a71', { p1: String(entry.fileName) }), 3500);
     return 'removed';
   }
 }

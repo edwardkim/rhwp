@@ -16,6 +16,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 |------|------|------|------|------|------|------|
 | `ai-panel.test.mjs` | 상시 | active | AI 대화·문서 도구·명령 확인·스트리밍 및 오류 복구 | 합성 문서 | npm e2e:ai-panel | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `ai-providers.test.mjs` | 상시 | active | OpenAI·Gemini 연결·모델·전송 동의·도구 왕복·오류·문서 바이트 보존 | 합성 문서 | npm e2e:ai-providers | SSE 응답 가로채기, 실제 키·외부 API 미사용 |
+| `i18n-language-issue5852.test.mjs` | 상시 | active | #5852 브라우저 언어·저장된 선택·URL 우선순위 및 한·영 동일 문서 저장 바이트 | leading-space-box.hwpx | 수동 | 격리 Chrome 프로필, 새로고침 전 문서 보존 |
 | `ai-settings.test.mjs` | 상시 | active | AI 모델·키 설정·동의·암호화 저장·잠금·삭제 | 빈 문서 | npm e2e:ai-settings | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `standard-rapid-korean.test.mjs` | 상시 | active | #10041 일반 편집기에서 열 음절의 연속 조합 중 글자·캐럿 표시, 마지막 문단의 선택·복사 | 2025 행정업무운영 편람(최종).hwpx | 수동 | 383쪽 중 물리 2쪽, Chrome 합성 프레임과 단계별 화면 비교 |
 | `standard-next-page-issue10041.test.mjs` | 상시 | active | #10041 일반 편집기에서 쪽 경계의 입력과 Backspace 뒤 본문과 캐럿 갱신 | agri_vocational_education_report.hwp | 수동 | 물리 22·23쪽을 함께 표시하고 본문·캔버스·캐럿 대조, `--ime`으로 한글 조합 검사 |

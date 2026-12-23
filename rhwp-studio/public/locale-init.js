@@ -5,8 +5,7 @@
 // 적용하는 순간 글자가 바뀌며 폭이 뛴다. theme-init.js 가 테마에 대해 하는 일과 같은 이유로,
 // 같은 방식(동기 외부 스크립트, 확장 CSP 때문에 인라인 불가)으로 lang 만 먼저 찍는다.
 //
-// 결정 순서는 resolve.ts 와 같아야 한다: ?lang= → localStorage('rhwp-locale') → ko.
-// 브라우저 언어는 여기서도 보지 않는다(resolve.ts 의 이유 참고).
+// 결정 순서는 resolve.ts 와 같다: ?lang= → localStorage('rhwp-locale') → 브라우저 → ko.
 (() => {
   const supported = ['ko', 'en'];
   const normalize = (value) => {
@@ -26,6 +25,9 @@
     } catch {
       locale = null;
     }
+  }
+  if (!locale) {
+    locale = normalize(typeof navigator === 'undefined' ? null : navigator.language);
   }
   document.documentElement.lang = locale || 'ko';
 })();

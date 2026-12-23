@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 // 문서 전체 HTML 조립과 HTML / Word(.doc) 내보내기 페이로드 생성.
 //
 // 엔진의 `exportSelectionHtml` 은 섹션 단위 선택 범위를 클립보드용
@@ -36,7 +37,7 @@ export const HTML_EXPORT_DETAILS: Record<
   { extension: string; mimeType: string; label: string }
 > = {
   html: { extension: 'html', mimeType: 'text/html;charset=utf-8', label: 'HTML' },
-  doc: { extension: 'doc', mimeType: 'application/msword', label: 'Word 문서(.doc)' },
+  doc: { extension: 'doc', mimeType: 'application/msword', label: uiText('ui.export.html.x4dfbb0acf') },
 };
 
 /**

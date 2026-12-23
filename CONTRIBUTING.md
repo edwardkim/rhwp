@@ -763,6 +763,10 @@ Rust·production source·package·설정·E2E를 함께 바꿨다면 이 분기�
 
 #### Studio package·브라우저 검증
 
+신규 메뉴·툴바·명령·대화상자·상태 및 오류 메시지의 표시 문자열은 한국어와 영어 카탈로그에
+동일 PR로 추가하고 두 언어의 실제 화면과 명령 동작을 검증하세요.
+[i18n 지침](rhwp-studio/src/i18n/README.md#신규-메뉴ui-추가-시-필수-검토)을 따릅니다.
+
 그 외 Studio source·package·브라우저 변경은 같은 선택 루트에서 진행합니다. 저장소의
 `rust-toolchain.toml`에 지정된 Rust toolchain·WASM target과 `wasm-pack`을 추가로 준비하세요.
 

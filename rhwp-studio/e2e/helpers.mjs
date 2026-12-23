@@ -215,7 +215,9 @@ export async function loadApp(page, search = '') {
 }
 
 async function loadAppUnchecked(page, search) {
-  await page.goto(`${VITE_URL}${search}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  const url = new URL(`${VITE_URL}${search}`);
+  if (!url.searchParams.has('lang')) url.searchParams.set('lang', 'ko');
+  await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   const appReady = page.waitForFunction(() => !!window.__wasm && !!window.__canvasView, {
     timeout: 60000,
   });

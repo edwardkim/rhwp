@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 /** input-handler picture/shape methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -199,7 +200,7 @@ export function promptAssignPictureImage(this: any, ref: PictureObjectRef): void
       const msg = err instanceof Error ? err.message : String(err);
       console.warn('[promptAssignPictureImage] 그림 지정 실패:', err);
       showToast({
-        message: `그림을 지정할 수 없습니다.\n${msg}`,
+        message: t('message.assignPictureFailed', { detail: msg }),
         durationMs: 6000,
       });
     } finally {

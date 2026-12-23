@@ -830,10 +830,11 @@ export class Toolbar {
     if (fontSets.length === 0) return;
 
     // 기존 optgroup 제거 (재호출 대비)
-    this.fontName.querySelectorAll('optgroup[label="대표 글꼴"]').forEach(g => g.remove());
+    this.fontName.querySelectorAll('optgroup[data-font-set-group]').forEach(g => g.remove());
 
     const group = document.createElement('optgroup');
-    group.label = '대표 글꼴';
+    group.dataset.fontSetGroup = '';
+    group.label = t('ui.toolbar.xae6b05b8c');
 
     for (const fs of fontSets) {
       const opt = document.createElement('option');

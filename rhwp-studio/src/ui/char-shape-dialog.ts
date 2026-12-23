@@ -346,7 +346,7 @@ export class CharShapeDialog {
 
     // 웹폰트 optgroup
     const webGroup = document.createElement('optgroup');
-    webGroup.label = '웹 글꼴';
+    webGroup.label = i18nText('ui.char.shape.dialog.x84020a33c');
     buildFontList().forEach(f => {
       const opt = document.createElement('option');
       opt.value = f;
@@ -359,7 +359,7 @@ export class CharShapeDialog {
     const localFonts = getLocalFonts().sort(compareFontNames);
     if (localFonts.length > 0) {
       const localGroup = document.createElement('optgroup');
-      localGroup.label = '로컬 글꼴';
+      localGroup.label = i18nText('ui.char.shape.dialog.x9275828c4');
       localFonts.forEach(f => {
         const opt = document.createElement('option');
         opt.value = f;
@@ -599,7 +599,7 @@ export class CharShapeDialog {
     this.outlineTypeSelect = document.createElement('select');
     this.outlineTypeSelect.className = 'dialog-select';
     this.outlineTypeSelect.style.width = '80px';
-    ['없음', '실선', '점선', '굵은 선', '파선', '일점쇄선', '이점쇄선'].forEach((lbl, i) => {
+    [i18nText('ui.char.shape.dialog.xd58fa73ad'), i18nText('ui.char.shape.dialog.x38b4975ef'), i18nText('ui.char.shape.dialog.x563243ca4'), i18nText('ui.char.shape.dialog.x4dd4d1bd1'), i18nText('ui.char.shape.dialog.x6ceb9caf3'), i18nText('ui.char.shape.dialog.xbd8d958d1'), i18nText('ui.char.shape.dialog.xbd46a5799')].forEach((lbl, i) => {
       const o = document.createElement('option');
       o.value = String(i); o.textContent = lbl;
       this.outlineTypeSelect.appendChild(o);

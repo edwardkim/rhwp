@@ -1,3 +1,4 @@
+import { t as uiText, getLocale } from '../i18n/index.ts';
 import type { AutosaveDraft } from './autosave-store.ts';
 
 function baseNameWithoutKnownExtension(fileName: string): string {
@@ -19,12 +20,12 @@ export function recoveryFileName(fileName: string): string {
 }
 
 export function formatDraftSavedAt(timestamp: number): string {
-  if (!Number.isFinite(timestamp) || timestamp <= 0) return '저장 시각 알 수 없음';
-  return new Date(timestamp).toLocaleString('ko-KR');
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return uiText('ui.recovery.format.xd3400b105');
+  return new Date(timestamp).toLocaleString(getLocale() === 'ko' ? 'ko-KR' : 'en-US');
 }
 
 export function formatDraftSize(byteLength: number): string {
-  if (!Number.isFinite(byteLength) || byteLength < 0) return '크기 알 수 없음';
+  if (!Number.isFinite(byteLength) || byteLength < 0) return uiText('ui.recovery.format.xd5659e331');
   if (byteLength < 1024) return `${byteLength} B`;
   const kb = byteLength / 1024;
   if (kb < 1024) return `${kb.toFixed(1)} KB`;
@@ -33,6 +34,6 @@ export function formatDraftSize(byteLength: number): string {
 
 export function describeDraft(draft: AutosaveDraft): string {
   const format = draft.sourceFormat.toUpperCase();
-  const suffix = ['hwpx', 'hml'].includes(draft.sourceFormat.toLowerCase()) ? ' → HWP 복구본' : '';
-  return `${draft.protection ? '암호화된 복구본 · ' : ''}${formatDraftSavedAt(draft.savedAt)} · ${formatDraftSize(draft.byteLength)} · ${format}${suffix}`;
+  const suffix = ['hwpx', 'hml'].includes(draft.sourceFormat.toLowerCase()) ? uiText('ui.recovery.format.x156a109a6') : '';
+  return `${draft.protection ? uiText('ui.recovery.format.x164177afb') : ''}${formatDraftSavedAt(draft.savedAt)} · ${formatDraftSize(draft.byteLength)} · ${format}${suffix}`;
 }

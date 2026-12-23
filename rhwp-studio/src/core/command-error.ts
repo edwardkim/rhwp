@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 /** Studio 편집 오류 계약. 문자열·번들 위치로 복구 여부를 추측하지 않는다. */
 export const COMMAND_ERROR_CAPABILITY = 'command-error-v1' as const;
 export type RollbackOutcome = 'restored' | 'failed' | 'unknown' | 'rejected';
@@ -16,7 +17,7 @@ export interface CommandErrorV1 {
 export class StudioCommandError extends Error {
   readonly report: Promise<CommandErrorV1>;
   constructor(cause: unknown, report: Promise<CommandErrorV1>) {
-    super('Studio 편집 명령을 완료하지 못했습니다.', { cause });
+    super(uiText('ui.command.error.xd7a73667f'), { cause });
     this.name = 'StudioCommandError';
     this.report = report;
   }

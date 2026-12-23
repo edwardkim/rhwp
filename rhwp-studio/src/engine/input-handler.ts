@@ -1,3 +1,4 @@
+import { t as uiText } from '../i18n/index.ts';
 import { executeFormButton, applyFormActionPlan } from './input-handler-form-action';
 import { assertFormActionsEnabled } from '../core/form-action-policy.ts';
 import type { FormActionPlan } from '../../../rhwp-shared/forms/action-runtime';
@@ -663,7 +664,7 @@ export class InputHandler {
       div.setAttribute('autocapitalize', 'off');
       div.setAttribute('spellcheck', 'false');
       div.setAttribute('inputmode', 'text');
-      div.setAttribute('aria-label', '문서 편집 입력');
+      div.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
       inputHost.appendChild(div);
       // textarea 인터페이스 호환을 위한 프록시
       Object.defineProperty(div, 'value', {
@@ -679,7 +680,7 @@ export class InputHandler {
       this.textarea.setAttribute('autocorrect', 'off');
       this.textarea.setAttribute('autocapitalize', 'off');
       this.textarea.setAttribute('spellcheck', 'false');
-      this.textarea.setAttribute('aria-label', '문서 편집 입력');
+      this.textarea.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
       inputHost.appendChild(this.textarea);
     }
 

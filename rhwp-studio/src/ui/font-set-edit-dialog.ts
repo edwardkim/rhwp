@@ -77,7 +77,7 @@ export class FontSetEditDialog extends ModalDialog {
 
       // 웹폰트 optgroup
       const webGroup = document.createElement('optgroup');
-      webGroup.label = '웹 글꼴';
+      webGroup.label = t('ui.font.set.edit.dialog.x84020a33c');
       for (const fontName of webFonts) {
         const opt = document.createElement('option');
         opt.value = fontName;
@@ -89,7 +89,7 @@ export class FontSetEditDialog extends ModalDialog {
       // 로컬 글꼴 optgroup (감지된 경우에만)
       if (localFonts.length > 0) {
         const localGroup = document.createElement('optgroup');
-        localGroup.label = '로컬 글꼴';
+        localGroup.label = t('ui.font.set.edit.dialog.x9275828c4');
         for (const fontName of localFonts) {
           const opt = document.createElement('option');
           opt.value = fontName;
