@@ -19,6 +19,7 @@ fn request(query: &str) -> NativeSearchRequest {
     NativeSearchRequest {
         query: query.into(),
         case_sensitive: false,
+        include_stories: false,
         max_matches: MAX_SEARCH_MATCHES,
         range: None,
     }

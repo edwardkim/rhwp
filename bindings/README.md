@@ -336,6 +336,9 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 열면 안 되는 주소에서는 `null`이다. 책갈피의 `place`와 `control`은 목록이 준 값을 그대로 돌려준다.
 `fillFields`는 누름틀 여러 개를 실행 취소 한 건으로 채운다.
 
+`storySearch`가 있으면 검색 `request`의 `includeStories:true`로 머리말·꼬리말, 각주·미주와 글상자까지
+찾고 바꾼다. 생략하면 전처럼 본문과 표 셀만 본다. 구조로 읽는 `accessibility` 요청도 같은 값을 받는다.
+
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을
 받는다. OS API가 UTF-16을 쓰면 adapter에서 변환하고 surrogate 중간으로 커서를 만들지 않는다.

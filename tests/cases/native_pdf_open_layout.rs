@@ -137,6 +137,7 @@ fn search(
     let request = NativeSearchRequest {
         query: query.into(),
         case_sensitive: true,
+        include_stories: false,
         max_matches: 64,
         range: None,
     };
