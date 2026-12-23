@@ -2586,6 +2586,21 @@ impl DocumentCore {
 
         let group_obj = ShapeObject::Group(group);
 
+        // 글자처럼 취급하던 개체가 빠지거나 묶음으로 바뀐 문단은 줄 높이가 달라진다.
+        // 뒤 문단부터 다시 구성해야 앞 문단이 옮길 저장 흐름의 끝을 그대로 쓴다.
+        let mut inline_flow: Vec<(usize, Option<i32>)> = Vec::new();
+        for &(pi, ci) in &sorted_targets {
+            let para = &self.document.sections[section_idx].paragraphs[pi];
+            let inline = match &para.controls[ci] {
+                Control::Shape(shape) => shape.common().treat_as_char,
+                Control::Picture(picture) => picture.common.treat_as_char,
+                _ => false,
+            };
+            if inline && inline_flow.last().is_none_or(|&(last, _)| last != pi) {
+                inline_flow.push((pi, crate::renderer::composer::paragraph_flow_end(para)));
+            }
+        }
+
         // 첫 대상의 8유닛 슬롯은 그룹이 그대로 사용한다. 다른 대상만 뒤에서
         // 제거하면 앵커 좌표와 남은 컨트롤 인덱스가 그 자리를 유지한다.
         for &(pi, ci) in &sorted_targets {
@@ -2618,6 +2633,9 @@ impl DocumentCore {
             insert_pi,
             |index| (index != insert_ci).then_some(index),
         );
+        for (pi, stored_end_before) in inline_flow {
+            self.reflow_body_inline_object_change(section_idx, pi, stored_end_before);
+        }
 
         // 7) 리플로우 + 페이지네이션
         self.document.sections[section_idx].raw_stream = None;
@@ -2689,6 +2707,7 @@ impl DocumentCore {
                 ))
             }
         };
+        let stored_end_before = crate::renderer::composer::paragraph_flow_end(para);
         // GroupShape를 꺼냄
         let group_ctrl = para.controls.remove(control_idx);
         if control_idx < para.ctrl_data_records.len() {
@@ -2708,6 +2727,7 @@ impl DocumentCore {
 
         // 묶음 상자 (기준·정렬 좌표계의 오프셋과 크기)
         let gc = &group_shape.common;
+        let inline = gc.treat_as_char;
         let group_x = gc.horizontal_offset as i32;
         let group_y = gc.vertical_offset as i32;
         let (group_w, group_h) = (gc.width as f64, gc.height as f64);
@@ -2831,6 +2851,10 @@ impl DocumentCore {
             para_idx,
             |index| Some(remap(index)),
         );
+        // 글자처럼 취급하던 묶음을 풀면 자식들이 줄에 놓이므로 줄 나눔과 높이를 다시 구성한다.
+        if inline {
+            self.reflow_body_inline_object_change(section_idx, para_idx, stored_end_before);
+        }
 
         // 리플로우 + 페이지네이션
         self.document.sections[section_idx].raw_stream = None;
