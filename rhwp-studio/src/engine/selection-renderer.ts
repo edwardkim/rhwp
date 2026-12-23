@@ -1,5 +1,6 @@
 import type { SelectionRect } from '@/core/types';
 import { VirtualScroll } from '@/view/virtual-scroll';
+import { pageSpanCovers, type PageSpan } from './visible-selection-range';
 
 /** 선택 영역을 파란색 반투명 사각형으로 렌더링한다 */
 export class SelectionRenderer {
@@ -7,6 +8,7 @@ export class SelectionRenderer {
   private highlights: HTMLDivElement[] = [];
   private activeCount = 0;
   private lastSignature = '';
+  private partialSpan: PageSpan | null = null;
 
   constructor(
     private container: HTMLElement,
@@ -21,20 +23,31 @@ export class SelectionRenderer {
     }
   }
 
-  /** 선택 사각형을 렌더링한다 */
-  render(rects: SelectionRect[], zoom: number): void {
+  /** 선택의 일부 쪽만 계산해 그렸으면 그 쪽 범위. 전체를 그렸거나 지웠으면 null. */
+  get paintedSpan(): PageSpan | null {
+    return this.partialSpan;
+  }
+
+  /**
+   * 선택 사각형을 렌더링한다
+   * @param span 긴 선택에서 일부 쪽만 계산했을 때, rects 가 빠짐없이 담은 쪽 범위. 그 밖의 쪽은 그리지 않는다.
+   */
+  render(rects: SelectionRect[], zoom: number, span: PageSpan | null = null): void {
     this.ensureAttached();
 
     const scrollContent = this.container.querySelector('#scroll-content');
-    if (!scrollContent || rects.length === 0) {
+    const painted = span ? rects.filter(rect => pageSpanCovers(span, [rect.pageIndex])) : rects;
+    if (!scrollContent || painted.length === 0) {
       this.clear();
+      this.partialSpan = span;
       return;
     }
+    this.partialSpan = span;
 
     const contentWidth = scrollContent?.clientWidth ?? 0;
     const layouts: string[] = [];
 
-    for (const rect of rects) {
+    for (const rect of painted) {
       const pageOffset = this.virtualScroll.getPageOffset(rect.pageIndex);
       const pageLeft = this.virtualScroll.getPageLeftResolved(rect.pageIndex, contentWidth);
       layouts.push([
@@ -68,6 +81,7 @@ export class SelectionRenderer {
 
   /** 모든 하이라이트를 제거한다 */
   clear(): void {
+    this.partialSpan = null;
     if (this.activeCount === 0 && this.lastSignature === '') return;
     for (let i = 0; i < this.activeCount; i++) {
       this.highlights[i].style.display = 'none';

@@ -1,4 +1,7 @@
-/** #8103: 복원된 선택을 확정된 쪽 배치에 투영한다. */
+/**
+ * #8103: 복원된 선택을 확정된 쪽 배치에 투영한다.
+ * 긴 선택의 음영은 보이는 쪽 주변만 그리므로, 그린 쪽 범위의 음영 전부와 보이는 쪽의 누락 여부를 검사한다.
+ */
 import { runTest, loadApp, createNewDocument, assert, screenshot, setTestCase as setReporterTestCase } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -70,10 +73,14 @@ async function state(page) {
     const container = document.getElementById('scroll-container');
     const selection = ih.cursor.getSelection();
     const ordered = ih.cursor.getSelectionOrdered();
-    const rects = ordered ? window.__wasm.getSelectionRects(
+    const span = ih.selectionRenderer.paintedSpan ?? { from: 0, to: Infinity };
+    const rects = (ordered ? window.__wasm.getSelectionRects(
       ordered.start.sectionIndex, ordered.start.paragraphIndex, ordered.start.charOffset,
       ordered.end.paragraphIndex, ordered.end.charOffset,
-    ) : [];
+    ) : []).filter(r => r.pageIndex >= span.from && r.pageIndex <= span.to);
+    const { width, height } = ih.viewportManager.getViewportSize();
+    const visible = ih.virtualScroll.getVisiblePages(
+      ih.viewportManager.getScrollY(), height, ih.viewportManager.getScrollX(), width);
     const highlights = [...content.querySelectorAll('.selection-highlight')]
       .filter(el => el.style.display !== 'none')
       .map(el => ['left', 'top', 'width', 'height'].map(k => parseFloat(el.style[k])));
@@ -91,7 +98,7 @@ async function state(page) {
         ih.virtualScroll.getPageOffset(caretRect.pageIndex) + caretRect.y * zoom],
     } : null;
     return {
-      selection, highlights, projected, caret, owners: rects.map(r => r.pageIndex),
+      selection, highlights, projected, caret, owners: rects.map(r => r.pageIndex), visible,
       pages: window.__wasm.pageCount, virtualPages: ih.virtualScroll.pageCount,
       paragraphs: window.__wasm.getParagraphCount(0),
       texts: Array.from({ length: window.__wasm.getParagraphCount(0) }, (_, p) =>
@@ -106,11 +113,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const near = (a, b) => a.length === b.length && a.every((r, i) =>
   r.every((v, j) => Math.abs(v - b[i][j]) < 0.02));
 
+const visibleHighlights = (s) => s.highlights.filter((_, i) => s.visible.includes(s.owners[i]));
+
 function checkProjection(s, label) {
   assert(s.pages === s.virtualPages, `${label}: 엔진과 VirtualScroll 쪽 수 일치`);
   assert(near(s.highlights, s.projected), `${label}: 모든 음영이 확정 쪽 원점에 투영`);
   assert(s.caret && near([s.caret.actual], [s.caret.projected]), `${label}: focus 캐럿도 확정 쪽 원점에 투영`);
-  for (const owner of [0, Math.floor(s.pages / 2), s.pages - 1]) {
+  assert(s.visible.length > 0, `${label}: 보이는 쪽 확인`);
+  for (const owner of s.visible) {
     const indexes = s.owners.flatMap((p, i) => p === owner ? [i] : []);
     assert(indexes.length > 0 && indexes.every(i => s.highlights[i]
       && near([s.highlights[i]], [s.projected[i]])), `${label}: 쪽 ${owner + 1} 선택 좌표`);
@@ -229,7 +239,7 @@ await runTest(`선택 삭제 Undo의 확정 layout·스크롤·줌·stale fencin
     const scrolled = await state(page);
     await key(page, 'a', modifier);
     const fresh = await state(page);
-    assert(near(scrolled.highlights, fresh.highlights), '같은 확정 layout의 새 선택 대조군과 전체 좌표 일치');
+    assert(near(visibleHighlights(scrolled), visibleHighlights(fresh)), '같은 확정 layout의 새 선택 대조군과 보이는 쪽 좌표 일치');
     assert(same(scrolled.scroll, fresh.scroll), '재투영은 스크롤을 이동하지 않음');
 
     // Redo는 선택을 해제하고 삭제하며, 다시 Undo하면 원래 선택을 되살린다.
@@ -327,9 +337,15 @@ await runTest(`선택 삭제 Undo의 확정 layout·스크롤·줌·stale fencin
     const probe = { samples: 0, coherent: true, preserved: true, maxDelta: 0 };
     const off = window.__eventBus.on('zoom-changed', () => {
       const selection = ih.cursor.getSelectionOrdered();
+      const span = ih.selectionRenderer.paintedSpan ?? { from: 0, to: Infinity };
       const rects = window.__wasm.getSelectionRects(selection.start.sectionIndex,
         selection.start.paragraphIndex, selection.start.charOffset,
-        selection.end.paragraphIndex, selection.end.charOffset);
+        selection.end.paragraphIndex, selection.end.charOffset)
+        .filter(r => r.pageIndex >= span.from && r.pageIndex <= span.to);
+      const { width, height } = ih.viewportManager.getViewportSize();
+      const visible = ih.virtualScroll.getVisiblePages(
+        ih.viewportManager.getScrollY(), height, ih.viewportManager.getScrollX(), width);
+      probe.coherent &&= visible.length > 0 && visible.every(page => page >= span.from && page <= span.to);
       const content = document.getElementById('scroll-content');
       const zoom = ih.viewportManager.getZoom();
       const highlights = [...content.querySelectorAll('.selection-highlight')].filter(el => el.style.display !== 'none');

@@ -1,0 +1,57 @@
+use rhwp::model::{control::Control, paragraph::Paragraph, shape::ShapeObject};
+use rhwp::parser::parse_document;
+fn visit_shape(shape: &ShapeObject, total: &mut usize, eligible: &mut usize) {
+    if let Some(drawing) = shape.drawing() {
+        if let Some(tb) = &drawing.text_box {
+            *total += 1;
+            if tb.list_attr & 7 == 0 && tb.paragraphs.iter().all(|para| para.line_segs.is_empty() && para.controls.is_empty()) {
+                *eligible += 1;
+            }
+            visit(&tb.paragraphs,total,eligible);
+        }
+        if let Some(c) = &drawing.caption {
+            visit(&c.paragraphs,total,eligible);
+        }
+    }
+    if let ShapeObject::Group(group) = shape {
+        for child in &group.children { visit_shape(child,total,eligible); }
+        if let Some(c)=&group.caption {visit(&c.paragraphs,total,eligible);}
+    }
+}
+fn visit(paras: &[Paragraph],total:&mut usize,eligible:&mut usize) {
+    for p in paras {
+        for c in &p.controls {
+            match c {
+                Control::Shape(s)=>visit_shape(s,total,eligible),
+                Control::Table(t)=>{
+                    for cell in &t.cells {visit(&cell.paragraphs,total,eligible);}
+                    if let Some(c)=&t.caption {visit(&c.paragraphs,total,eligible);}
+                },
+                Control::Picture(i)=>{if let Some(c)=&i.caption {visit(&c.paragraphs,total,eligible);}},
+                Control::Equation(e)=>{if let Some(c)=&e.caption {visit(&c.paragraphs,total,eligible);}},
+                Control::Header(h)=>visit(&h.paragraphs,total,eligible),
+                Control::Footer(h)=>visit(&h.paragraphs,total,eligible),
+                Control::Footnote(n)=>visit(&n.paragraphs,total,eligible),
+                Control::Endnote(n)=>visit(&n.paragraphs,total,eligible),
+                Control::HiddenComment(n)=>visit(&n.paragraphs,total,eligible),
+                _=>{}
+            }
+        }
+    }
+}
+fn main(){
+    for file in std::env::args().skip(1) {
+        let bytes=std::fs::read(&file).unwrap();
+        let parsed=parse_document(&bytes).unwrap();
+        let core=parsed.layout_profile().hwpx_stored_layout().then(|| rhwp::DocumentCore::from_bytes(&bytes).unwrap());
+        let doc=core.as_ref().map(|loaded| loaded.document()).unwrap_or(&parsed);
+        let mut total=0;let mut eligible=0;
+        if doc.layout_profile().hwpx_stored_layout(){
+            for s in &doc.sections {
+                visit(&s.paragraphs,&mut total,&mut eligible);
+                for m in &s.section_def.master_pages {visit(&m.paragraphs,&mut total,&mut eligible);}
+            }
+        }
+        println!("{}\t{:?}\t{}\t{}\t{}",file,doc.provenance.format,doc.layout_profile().hwpx_stored_layout(),total,eligible);
+    }
+}

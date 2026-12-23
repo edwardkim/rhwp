@@ -14,6 +14,7 @@ import { CaretRenderer } from './caret-renderer';
 import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-start-affinity';
 import { FieldMarkerRenderer } from './field-marker-renderer';
 import { SelectionRenderer } from './selection-renderer';
+import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
 import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot, FormValueTarget } from './command';
@@ -767,7 +768,10 @@ export class InputHandler {
     // HF 선택은 같은 정의를 쓰는 visible page마다 투영한다. ViewportManager가 scroll
     // 이벤트를 rAF당 한 번으로 합치므로 여기서는 추가 프레임을 중첩하지 않는다.
     eventBus.on('viewport-scroll', () => {
-      if (this.cursor.getHeaderFooterSelectionOrdered()) this.updateSelection();
+      const span = this.selectionRenderer.paintedSpan;
+      if (this.cursor.getHeaderFooterSelectionOrdered()
+        // 일부 쪽만 그린 긴 본문 선택은 보이는 쪽이 그 범위를 벗어날 때만 다시 계산한다.
+        || (span && !pageSpanCovers(span, this.getVisiblePages()))) this.updateSelection();
     });
     eventBus.on('viewport-resize', () => {
       // CanvasView가 같은 이벤트에서 VirtualScroll을 먼저 확정한 다음 그 좌표를 읽는다.
@@ -4479,19 +4483,20 @@ export class InputHandler {
     }
   }
 
+  /** 지금 화면에 걸친 쪽 */
+  private getVisiblePages(): number[] {
+    const { width, height } = this.viewportManager.getViewportSize();
+    return this.virtualScroll.getVisiblePages(
+      this.viewportManager.getScrollY(), height, this.viewportManager.getScrollX(), width);
+  }
+
   /** 선택 영역 하이라이트를 갱신한다 */
   private updateSelection(): void {
     const hfSel = this.cursor.getHeaderFooterSelectionOrdered();
     if (hfSel) {
       const { start, end } = hfSel;
       const zoom = this.viewportManager.getZoom();
-      const { width, height } = this.viewportManager.getViewportSize();
-      const pages = this.virtualScroll.getVisiblePages(
-        this.viewportManager.getScrollY(),
-        height,
-        this.viewportManager.getScrollX(),
-        width,
-      );
+      const pages = this.getVisiblePages();
       try {
         const rects = pages.flatMap((pageNum) => this.wasm.getSelectionRectsInHeaderFooter(
           start.sectionIdx,
@@ -4575,15 +4580,27 @@ export class InputHandler {
           );
         }
       } else if (!startInCell && !endInCell) {
-        // 본문 선택
+        // 본문 선택 — 긴 선택은 보이는 쪽 주변만 계산한다. 나머지는 스크롤할 때 다시 계산한다.
+        const visible = visibleSelectionRange(start, end, this.getVisiblePages(), this.wasm.pageCount, page => {
+          const at = this.wasm.getPositionOfPage(page);
+          return at.ok && at.sec !== undefined && at.para !== undefined
+            ? { sectionIndex: at.sec, paragraphIndex: at.para } : null;
+        }, paragraph => this.firstPageOfParagraph(start.sectionIndex, paragraph));
+        if (!visible.range) {
+          this.selectionRenderer.render([], zoom, visible.pages);
+          return;
+        }
+        const { start: from, end: to } = visible.range;
         rects = this.wasm.getSelectionRects(
-          start.sectionIndex,
-          start.paragraphIndex, start.charOffset,
-          end.paragraphIndex, end.charOffset,
+          from.sectionIndex,
+          from.paragraphIndex, from.charOffset,
+          to.paragraphIndex, to.charOffset,
         );
         // getSelectionRects 는 텍스트 run만 뒤집어 선택 범위 안의 표가 통째로 빠진다.
         // 한컴은 범위에 든 표를 뒤집으므로 표 bbox의 페이지별 합집합을 얹는다.
-        rects = rects.concat(this.bodyTableRectsInRange(start, end));
+        rects = rects.concat(this.bodyTableRectsInRange(from, to, visible.pages));
+        this.selectionRenderer.render(rects, zoom, visible.pages);
+        return;
       } else {
         // 셀↔본문 또는 셀↔다른 셀 혼합 선택: 렌더링 생략
         this.selectionRenderer.clear();
@@ -4634,10 +4651,13 @@ export class InputHandler {
    * 본문 선택 범위 [start, end)에 앵커 문자가 든 최외곽 표의 페이지별 합집합 rect.
    * 텍스트 선택 하이라이트(getSelectionRects)가 표를 건너뛰는 빈 곳을 메운다.
    * 셀 안 표(list !== 0)는 겉 표 rect에 이미 포함되므로 제외한다.
+   * 표는 그 문단이 놓인 쪽부터 찾는다. 첫 쪽부터 찾으면 표마다 앞의 모든 쪽 트리를 만든다.
+   * @param span 일부 쪽만 그릴 때 그 쪽 범위. 범위 밖의 쪽은 조회하지 않는다.
    */
   private bodyTableRectsInRange(
-    start: DocumentPosition,
-    end: DocumentPosition,
+    start: BodySelectionPoint,
+    end: BodySelectionPoint,
+    span: PageSpan | null,
   ): { pageIndex: number; x: number; y: number; width: number; height: number }[] {
     const tables = this.bodyTableAnchors();
     if (!tables.length) return [];
@@ -4653,9 +4673,14 @@ export class InputHandler {
       const rects: { pageIndex: number; x: number; y: number; width: number; height: number }[] = [];
       for (const t of tables) {
         if (!inRange(t)) continue;
+        const firstPage = this.firstPageOfParagraph(t.sec, t.para);
+        if (firstPage === null) continue;
+        const cells = span
+          ? this.tableCellBboxesInSpan(t, Math.max(firstPage, span.from - 1), span.to)
+          : this.wasm.getTableCellBboxes(t.sec, t.para, t.ci, firstPage);
         // 표마다 따로 합친다 — 한 쪽의 여러 표를 한 rect로 합치면 사이 여백까지 뒤집힌다.
         const byPage = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
-        for (const b of this.wasm.getTableCellBboxes(t.sec, t.para, t.ci)) {
+        for (const b of cells) {
           const u = byPage.get(b.pageIndex)
             ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
           u.x0 = Math.min(u.x0, b.x); u.y0 = Math.min(u.y0, b.y);
@@ -4669,6 +4694,29 @@ export class InputHandler {
       return rects;
     } catch {
       return [];
+    }
+  }
+
+  /**
+   * 표가 이어지는 쪽만 모은다. 번호가 같은 다른 표의 안쪽 표가 뒤 쪽에 있을 수 있으므로,
+   * 앞에서 시작한 표가 끝났는지 알 수 있게 그릴 범위의 한 쪽 앞부터 조회한다.
+   */
+  private tableCellBboxesInSpan(table: { sec: number; para: number; ci: number }, from: number, to: number): CellBbox[] {
+    const cells: CellBbox[] = [];
+    for (let page = from; page <= to; page++) {
+      const found = this.wasm.getTableCellBboxesAtPage(table.sec, table.para, table.ci, page);
+      if (found.length === 0 && cells.length > 0) break;
+      cells.push(...found);
+    }
+    return cells;
+  }
+
+  /** 본문 문단이 처음 놓인 쪽. 어느 쪽에도 놓이지 않았으면(엔진이 오류로 알린다) null. */
+  private firstPageOfParagraph(section: number, paragraph: number): number | null {
+    try {
+      return this.wasm.getPageOfPosition(section, paragraph).page ?? null;
+    } catch {
+      return null;
     }
   }
 

@@ -1,0 +1,68 @@
+{
+  "base": "8bdfc50544ec5075b29e0affcd67a0e0a1e5e755",
+  "candidate_renderer": {
+    "source_sha256": "34970725985adf2b99086a66841f8d40f8a65d32dda513129c798432c5eddaad",
+    "native_binary_sha256": "d92255f928bae4f58b53fc41acb4717a9190e1467a02d01d2f084f2ead6752bd",
+    "wasm_sha256": "9dc355b324bd0af8ea5655774ea13b9b68850ed606b5d9867a38893fb1f0514b"
+  },
+  "font": {
+    "filename": "HANBatang.ttf",
+    "family": "HCR Batang",
+    "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+  },
+  "dpi": 96,
+  "compat": 2022,
+  "cases": [
+    {
+      "job_id": "771ce857-a754-4d9b-bc0f-46b1b97c83ff",
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "logical_page_count": 1,
+      "input": "samples/issue10678/leading-space-box.hwpx",
+      "input_sha256": "8aa5dd15b163821d7fd41a9b918c7ad781fa5f6134c811ffff0da587b59c8ff2",
+      "pdf": "pdf/issue10678/leading-space-box-2020.pdf",
+      "pdf_sha256": "7c98ec14c6aca8d3acf443ed287f0daffd922acc8d312ed90f73ead23eda8ea8",
+      "base_native_raw": 95.68,
+      "candidate_native_raw": 100.0,
+      "base_wasm_raw": 95.68,
+      "candidate_wasm_raw": 100.0
+    },
+    {
+      "job_id": "198ada95-e2f5-43c1-bfea-e881c74746d9",
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "logical_page_count": 1,
+      "input": "samples/issue10678/textbox-single-line-boundaries.hwpx",
+      "input_sha256": "6cd292c7b90379a75702a8cef81ade3e172d31ad3db5765c465a190ad0c23a09",
+      "pdf": "pdf/issue10678/textbox-single-line-boundaries-2020.pdf",
+      "pdf_sha256": "419f6a64f1918a0d8a2eca7023e3c137c5710ad36daa9a9222e1cb8268bd5a17",
+      "base_native_raw": 95.29,
+      "candidate_native_raw": 100.0,
+      "base_wasm_raw": 95.3,
+      "candidate_wasm_raw": 100.0
+    },
+    {
+      "job_id": "44602618-1ed4-46d6-93f5-ae82136016fc",
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "logical_page_count": 1,
+      "input": "samples/issue10678/grouped-leading-space-box.hwpx",
+      "input_sha256": "cdbeba4a79d88bc2fd924c94f82743499728cf519d59028a15427b8873134836",
+      "pdf": "pdf/issue10678/grouped-leading-space-box-2020.pdf",
+      "pdf_sha256": "f589491889f7e968e64f1dedc256e79760ff359f981b2a473f0e3b316888f434",
+      "base_native_raw": 96.91,
+      "candidate_native_raw": 100.0,
+      "base_wasm_raw": 96.92,
+      "candidate_wasm_raw": 100.0
+    }
+  ]
+}
