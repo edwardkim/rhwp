@@ -77,3 +77,28 @@ fn merging_only_empty_cells_keeps_one_paragraph() {
 
     assert_eq!(merged_texts(&doc, at), vec![""]);
 }
+
+#[test]
+fn merging_keeps_a_field_in_the_first_cell() {
+    let (mut doc, at) = document_with_row(2);
+    doc.insert_click_here_field_at_in_cell(0, at.0, at.1, 0, 0, 0, false, "이름", "", "name", true)
+        .expect("첫 칸 누름틀");
+    type_in(&mut doc, at, 1, "가가");
+    doc.merge_table_cells_native(0, at.0, at.1, 0, 0, 0, 1)
+        .expect("칸 합치기");
+    let check = |doc: &HwpDocument| {
+        let cell = table_of(doc, at).cell_at(0, 0).expect("합친 칸");
+        assert_eq!(cell.paragraphs.len(), 2);
+        assert!(matches!(
+            cell.paragraphs[0].controls.as_slice(),
+            [Control::Field(_)]
+        ));
+        assert_eq!(cell.paragraphs[0].field_ranges.len(), 1);
+        assert_eq!(cell.paragraphs[1].text, "가가");
+    };
+    check(&doc);
+    let hwp = doc.export_hwp_native().expect("HWP 저장");
+    check(&HwpDocument::from_bytes(&hwp).expect("HWP 재열기"));
+    let hwpx = doc.export_hwpx_native().expect("HWPX 저장");
+    check(&HwpDocument::from_bytes(&hwpx).expect("HWPX 재열기"));
+}
