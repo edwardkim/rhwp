@@ -312,3 +312,39 @@ test('조판은 한 단위씩 진행하고 한 단위가 예산을 넘기면 뒤
   owner.advanceSlice(19, () => elapsed);
   assert.deepEqual(budgets, [1, 1, 1]);
 });
+
+test('부분 조판은 거부된 글꼴만 제외하고 정상 face를 등록하며 취소와 기타 오류를 전파한다', async t => {
+  const { installViewportFontFace, ViewportDocumentFonts } = await import('../src/core/viewport-document-fonts.ts');
+  const controller = new AbortController();
+  const added: string[] = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'FontFace');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'FontFace', original);
+    else Reflect.deleteProperty(globalThis, 'FontFace');
+  });
+  t.mock.method(console, 'warn', () => {});
+  Object.defineProperty(globalThis, 'FontFace', { configurable: true, value: class {
+    readonly family: string;
+    constructor(family: string) { this.family = family; }
+    async load() {
+      if (this.family === 'invalid') throw new DOMException('Invalid font data in ArrayBuffer.', 'SyntaxError');
+      if (this.family === 'aborted') {
+        controller.abort(new DOMException('cancelled', 'AbortError'));
+        throw new DOMException('Invalid font data in ArrayBuffer.', 'SyntaxError');
+      }
+      if (this.family === 'unexpected') throw new TypeError('unexpected failure');
+      return this;
+    }
+  } });
+  const fontSet = { add: (face: FontFace) => { added.push(face.family); return fontSet; } } as FontFaceSet;
+  const bytes = new ArrayBuffer(1);
+  const fonts = new ViewportDocumentFonts(async () => ['invalid', 'valid'].map(family => ({ family, bytes })),
+    (font, signal) => installViewportFontFace(font, fontSet, signal));
+  const source = { getViewportPageFontFamilies: () => JSON.stringify({ requiredFontFamilies: ['invalid', 'valid'], requiredFontFamiliesComplete: true }) };
+  await fonts.prepare(source, 0, 1);
+  await fonts.prepare(source, 0, 1);
+  assert.deepEqual(added, ['valid']);
+  await assert.rejects(installViewportFontFace({ family: 'aborted', bytes }, fontSet, controller.signal), { name: 'AbortError' });
+  await assert.rejects(installViewportFontFace({ family: 'unexpected', bytes }, fontSet), TypeError);
+  assert.deepEqual(added, ['valid']);
+});
