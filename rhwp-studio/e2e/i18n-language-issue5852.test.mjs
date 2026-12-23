@@ -1,5 +1,5 @@
 /** Browser language, explicit preference, URL override and actual localized dialogs. */
-import { runTest, assert, loadHwpFile } from './helpers.mjs';
+import { runTest, assert, loadHwpFile, screenshot } from './helpers.mjs';
 
 const base = process.env.VITE_URL || 'http://localhost:7700';
 
@@ -24,6 +24,7 @@ runTest('표시 언어 설정과 한국어·영어 문서 보존', async ({ page
   const selectLanguage = async value => {
     await page.click('.menu-language');
     await page.waitForSelector('#opt-display-language');
+    if (value === 'ko') await screenshot(page, 'issue5852-language-en');
     await page.select('#opt-display-language', value);
     await page.click('.dialog-wrap .dialog-btn-primary');
     await page.waitForFunction(() => !document.querySelector('#opt-display-language'));
@@ -43,6 +44,10 @@ runTest('표시 언어 설정과 한국어·영어 문서 보존', async ({ page
   assert(await lang() === 'ko', '다음 실행은 저장된 한국어 선택을 따른다');
   await loadHwpFile(page, 'issue10678/leading-space-box.hwpx');
   const korean = await snapshot();
+  await page.click('.menu-language');
+  await page.waitForSelector('#opt-display-language', { visible: true });
+  await screenshot(page, 'issue5852-language-ko');
+  await page.keyboard.press('Escape');
   assert(korean.pages === english.pages, '동일 원본의 한국어와 영어 쪽수가 일치한다');
   assert(JSON.stringify(korean.hwp) === JSON.stringify(english.hwp), '동일 원본의 한국어와 영어 HWP 저장 바이트가 일치한다');
 
@@ -56,6 +61,7 @@ runTest('표시 언어 설정과 한국어·영어 문서 보존', async ({ page
   await page.evaluate(() => window.rhwpStudio.automation.execute('insert:hyperlink', {}, { allowDialog: true }));
   await page.waitForSelector('#hyperlink-web-tab', { visible: true });
   assert(await page.$eval('#hyperlink-web-tab', e => e.textContent) === 'Link target', '하이퍼링크 연결 대상 라벨이 영어로 표시된다');
+  await screenshot(page, 'issue5852-hyperlink-en');
   await page.keyboard.press('Escape');
   await page.evaluate(async () => {
     const { showPdfImportDialog } = await import('/src/ui/pdf-import-dialog.ts');
@@ -66,5 +72,6 @@ runTest('표시 언어 설정과 한국어·영어 문서 보존', async ({ page
   await page.waitForSelector('.dialog-pdf-import', { visible: true });
   await page.click('.dialog-pdf-import-advanced > summary');
   assert(await page.$eval('.dialog-pdf-import', e => !/[가-힣]/.test(e.innerText)), 'PDF import and advanced settings are displayed in English');
+  await screenshot(page, 'issue5852-pdf-import-en');
   await page.keyboard.press('Escape');
 }, { skipLoadApp: true, isolatedContext: true });
