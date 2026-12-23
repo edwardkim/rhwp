@@ -594,6 +594,12 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
       margin: 4px 0;
       background: var(--vscode-menu-separatorBackground, rgba(255,255,255,0.2));
     }
+    /* 쪽은 문서의 색을 지키는 그림이다. 강제 색상에서도 그 위의 표시를 그대로 둔다. */
+    @media (forced-colors: active) {
+      .page-wrapper { forced-color-adjust: none; }
+      .outline-highlight { border-width: 3px 0; border-color: #000; box-shadow: 0 0 0 2px #fff; }
+      #nav-resizer:focus-visible { outline: 2px solid Highlight; }
+    }
   </style>
 </head>
 <body>
