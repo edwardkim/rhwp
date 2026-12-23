@@ -168,7 +168,7 @@ impl DocumentCore {
         | (1 << 20)
         | (0x07 << 21)
         | (0x03 << 24)
-        | (1 << 26)
+        | crate::model::shape::ObjectNumberingType::HWP5_ATTR_MASK
         | (1 << 28);
     pub(crate) fn sync_common_obj_attr_known_bits(c: &mut crate::model::shape::CommonObjAttr) {
         // [#4400] pack_common_attr_bits 는 serializer 소유로 이동했다.

@@ -25,6 +25,7 @@ fn caption_fixture(text: &str) -> Caption {
     Caption {
         direction: CaptionDirection::Top,
         vert_align: CaptionVertAlign::Center,
+        line_wrap: 0,
         width: 4321,
         spacing: 850,
         max_width: 30000,
