@@ -256,10 +256,13 @@ pub enum NativeEditCommand {
     DeletePictureObject {
         picture: NativePictureObjectAddress,
     },
+    /// Change the size and alternative text of a picture as one undo step.
+    /// An omitted or null field is kept; an empty description removes it.
     ResizePictureObject {
         picture: NativePictureObjectAddress,
         width: Option<u32>,
         height: Option<u32>,
+        description: Option<String>,
     },
     /// Join the focus paragraph into its predecessor. Requires a collapsed
     /// selection and places the caret at the join. Backspace/Delete instead
@@ -442,7 +445,14 @@ impl NativeEditor {
                 picture,
                 width,
                 height,
-            } => self.resize_picture_object(expected_revision, picture, width, height)?,
+                description,
+            } => self.resize_picture_object(
+                expected_revision,
+                picture,
+                width,
+                height,
+                description.as_deref(),
+            )?,
             NativeEditCommand::JoinPreviousParagraph {} => {
                 if self.selection().anchor != self.selection().focus {
                     return Err(NativeHostError::InvalidArgument(

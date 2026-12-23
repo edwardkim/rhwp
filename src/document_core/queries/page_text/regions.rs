@@ -906,7 +906,7 @@ impl<'a> Regions<'a> {
             Control::Shape(shape) => shape.common(),
             Control::Equation(equation) => &equation.common,
             Control::Form(form) => {
-                return description(&form.common).or_else(|| {
+                return author_description(&form.common).or_else(|| {
                     [&form.caption, &form.name]
                         .into_iter()
                         .map(|name| name.trim())
@@ -916,7 +916,7 @@ impl<'a> Regions<'a> {
             }
             _ => return None,
         };
-        description(common)
+        author_description(common)
     }
 
     /// 머리말·꼬리말, 글상자나 셀 안에 든 그림의 설명.
@@ -949,7 +949,7 @@ impl<'a> Regions<'a> {
             paragraph = paragraphs.get(step.cell_para_index)?;
         }
         match paragraph.controls.get(image.control_index?)? {
-            Control::Picture(picture) => description(&picture.common),
+            Control::Picture(picture) => author_description(&picture.common),
             _ => None,
         }
     }
@@ -1279,7 +1279,12 @@ fn native_bounds(bounds: BoundingBox) -> NativeInteractionBounds {
 }
 
 /// 작성자가 쓴 설명만 남긴다. 한글은 개체를 만들 때 종류와 원본 파일 정보를 설명으로 채운다.
-fn description(common: &CommonObjAttr) -> Option<String> {
+pub(crate) fn author_description(common: &CommonObjAttr) -> Option<String> {
+    author_text(&common.description)
+}
+
+/// 저장된 설명에서 작성자가 쓴 부분.
+pub(crate) fn author_text(description: &str) -> Option<String> {
     const GENERATED: [&str; 14] = [
         "그림입니다.",
         "수식입니다.",
@@ -1305,11 +1310,11 @@ fn description(common: &CommonObjAttr) -> Option<String> {
         "사진 찍은 날짜",
         "개체 형식은",
     ];
-    if common.description.len() > 4096 {
+    if description.len() > 16_384 {
         return None;
     }
     let mut lines = Vec::new();
-    for line in common.description.split(['\r', '\n']) {
+    for line in description.split(['\r', '\n']) {
         let line = line.trim();
         if METADATA.iter().any(|name| line.starts_with(name)) {
             // 파일 정보 뒤에는 카메라 이름 같은 자동 항목만 이어진다.
@@ -1320,7 +1325,7 @@ fn description(common: &CommonObjAttr) -> Option<String> {
         }
         if !line.is_empty()
             && !GENERATED.contains(&line)
-            && !line.starts_with("This is ")
+            && !is_generated_english(line)
             && line != "OLE 개체입니다."
         {
             lines.push(line);
@@ -1332,6 +1337,15 @@ fn description(common: &CommonObjAttr) -> Option<String> {
         .filter(|character| !character.is_control())
         .collect();
     (!text.is_empty()).then_some(text)
+}
+
+/// 영문판이 채우는 `This is Picture.` 꼴. 작성자가 쓴 문장은 낱말이 더 이어진다.
+fn is_generated_english(line: &str) -> bool {
+    let mut words = line.split_whitespace();
+    words.next() == Some("This")
+        && words.next() == Some("is")
+        && words.next().is_some_and(|kind| kind.ends_with('.'))
+        && words.next().is_none()
 }
 
 /// 원본 파일의 경로는 설명이 아니고, 작성자 컴퓨터의 폴더 이름을 드러낼 수 있다.

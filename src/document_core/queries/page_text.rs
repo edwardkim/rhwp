@@ -14,6 +14,7 @@ mod regions;
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) use pdf_tags::PdfStructureBuilder;
+pub(crate) use regions::{author_description, author_text};
 pub use regions::{
     PageTextAnchor, PageTextRegion, PageTextRegionItem, PageTextRegionItemKind, PageTextRegionKind,
     PageTextStructure, MAX_PAGE_TEXT_REGIONS,

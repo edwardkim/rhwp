@@ -1159,6 +1159,10 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
+        capabilities["pictureObjectDescription"] = true.into();
+        capabilities["maxPictureDescriptionUtf16"] =
+            rhwp_core::document_core::queries::object_description::MAX_OBJECT_DESCRIPTION_CHARS
+                .into();
         Ok(capabilities)
     })
 }

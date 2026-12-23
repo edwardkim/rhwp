@@ -58,6 +58,12 @@ target 및 font generation을 현재 값과 비교한다. Worker는 출력 파�
 `livePdfExport`가 활성화된 `native-skia` 빌드에서 실행할 수 있다. 상한은 capabilities의
 `maxLivePdfPages`와 `maxLivePdfBytes`로 조회한다.
 
+### 그림 설명
+
+`pictureObjectDescription`이 참이면 `pictureObject`의 `properties.description`이 작성자가 쓴 그림 설명을 주고,
+`resizePictureObject`에 `description`을 넣어 크기와 함께 한 번에 바꿀 수 있다. 빈 글은 설명을 지우며, 길이 상한은
+`maxPictureDescriptionUtf16`이다. 바꿀 수 있는지는 `canDescribe`로 확인한다.
+
 ## 지속 문서 세션 (P51)
 
 Rust의 `native_host::NativeDocumentSession`은 `DocumentCore`와 Skia renderer를 소유한다.

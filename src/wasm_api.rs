@@ -53,6 +53,7 @@ mod form_action;
 mod host_font_environment;
 mod hyperlink;
 mod layout_generation;
+mod object_description;
 #[cfg(all(feature = "pdf-import", target_arch = "wasm32"))]
 mod pdf_import;
 #[cfg(all(feature = "pdf-import", target_arch = "wasm32"))]

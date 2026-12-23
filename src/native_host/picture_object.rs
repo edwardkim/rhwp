@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::document_core::native_interaction::{NativeInteractionBounds, NativeTextPosition};
+use crate::document_core::queries::object_description::DescribedObjectAddress;
+use crate::document_core::queries::page_text::author_description;
 use crate::model::{
     control::Control,
     image::Picture,
@@ -77,6 +79,9 @@ pub struct NativePictureObjectProperties {
     pub treat_as_char: bool,
     pub size_protect: bool,
     pub locked: bool,
+    /// Author-written alternative text. Generated type names and file details are left out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -87,6 +92,7 @@ pub struct NativePictureObject {
     pub properties: NativePictureObjectProperties,
     pub can_delete: bool,
     pub can_resize: bool,
+    pub can_describe: bool,
 }
 
 /// Original embedded file bytes, with no scaling, preview transcoding or recompression.
@@ -278,16 +284,21 @@ fn find_picture(
             original_height: picture.shape_attr.original_height,
             treat_as_char: picture.common.treat_as_char,
             size_protect: picture.common.size_protect,
-            locked: picture.common.locked || picture.lock,
+            locked: is_locked(picture),
+            description: author_description(&picture.common),
         },
         can_delete: can_delete_picture(picture),
         can_resize: can_resize(picture),
+        can_describe: !is_locked(picture),
     })
 }
 
+fn is_locked(picture: &Picture) -> bool {
+    picture.common.locked || picture.lock
+}
+
 fn can_resize(picture: &Picture) -> bool {
-    !picture.common.locked
-        && !picture.lock
+    !is_locked(picture)
         && !picture.common.size_protect
         && picture.common.width_criterion == SizeCriterion::Absolute
         && picture.common.height_criterion == SizeCriterion::Absolute
@@ -397,11 +408,20 @@ impl NativeEditor {
         address: NativePictureObjectAddress,
         width: Option<u32>,
         height: Option<u32>,
+        description: Option<&str>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let picture = address.resolve(self.session().document()).ok_or_else(|| {
             NativeHostError::InvalidArgument("picture address is outside the document".into())
         })?;
-        if !can_resize(picture) {
+        if description.is_some() && is_locked(picture) {
+            return Err(NativeHostError::Unsupported(
+                "a locked picture cannot be described".into(),
+            ));
+        }
+        let width = width.filter(|v| *v != picture.common.width);
+        let height = height.filter(|v| *v != picture.common.height);
+        let resizes = width.is_some() || height.is_some();
+        if (resizes || description.is_none()) && !can_resize(picture) {
             return Err(NativeHostError::Unsupported(
                 "picture resizing requires an unprotected picture with absolute dimensions".into(),
             ));
@@ -415,16 +435,31 @@ impl NativeEditor {
                 "picture dimensions must be 1..={MAX_PICTURE_SIZE} HWPUNIT"
             )));
         }
-        let width = width.filter(|v| *v != picture.common.width);
-        let height = height.filter(|v| *v != picture.common.height);
-        if width.is_none() && height.is_none() {
+        let described = description.filter(|text| {
+            author_description(&picture.common)
+                .as_deref()
+                .unwrap_or_default()
+                != text.trim()
+        });
+        if !resizes && described.is_none() {
             return Ok(self.outcome(false, false));
         }
         let (section, paragraph, control) = address.indices();
         let selection = self.selection().clone();
         let properties = json!({"width": width, "height": height}).to_string();
         self.edit_explicit_ranges_transaction(revision, |core| {
-            core.set_picture_properties_native(section, paragraph, control, &properties)?;
+            if resizes {
+                core.set_picture_properties_native(section, paragraph, control, &properties)?;
+            }
+            if let Some(text) = described {
+                let address = DescribedObjectAddress {
+                    section,
+                    para: paragraph,
+                    control,
+                    cell_path: Vec::new(),
+                };
+                core.set_object_description_native(&address, text)?;
+            }
             Ok(selection)
         })
     }
