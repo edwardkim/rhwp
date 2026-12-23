@@ -419,8 +419,7 @@ const catalog = {
   "dialog.options.generalTab": "일반",
   "dialog.options.displayLanguage": "표시 언어",
   "dialog.options.languageAuto": "브라우저 언어 따르기",
-  "dialog.options.languageHint": "언어 변경은 다음 실행부터 적용됩니다. 링크에서 지정한 언어는 우선 적용됩니다.",
-  "dialog.options.languageSaved": "표시 언어를 저장했습니다. 다음 실행부터 적용됩니다.",
+  "dialog.options.languageHint": "확인을 누르면 표시 언어가 즉시 변경됩니다. 링크에서 지정한 언어는 처음 열 때 우선 적용됩니다.",
 
   "dialog.localFontList.button": "로컬 글꼴 목록",
   "dialog.localFontList.title": "로컬 글꼴 목록",
@@ -433,6 +432,7 @@ const catalog = {
   "dialog.localFontList.postscript": "PostScript 이름",
   "dialog.localFontList.presenceOnly": "존재만 확인",
   "editor.crossSectionSelectionUnsupported": "구역을 걸친 선택 편집은 아직 지원하지 않습니다. 구역별로 선택해 편집하세요.",
+  "editor.pasteWithShortcut": "브라우저가 클립보드 읽기를 막았습니다. Ctrl+V로 붙이세요.",
   "dialog.fill.keepGradient": "기존 그라데이션 유지",
   "dialog.fill.keepImage": "기존 그림 배경 유지",
   "dialog.fill.keepExisting": "기존 채우기 유지",

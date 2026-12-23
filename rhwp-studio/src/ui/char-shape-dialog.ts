@@ -35,7 +35,7 @@ import { enableDialogDrag } from './dialog-drag';
 import { populateFillSelection, updateFillControls } from './fill-selection';
 
 import { t as i18nText } from '../i18n/index.ts';
-const LANG_NAMES = [i18nText('dialog.charShape.label'), i18nText('dialog.charShape.label.x885288'), i18nText('dialog.charShape.label.x8a6f8c'), i18nText('dialog.charShape.label.xd19d19'), i18nText('dialog.charShape.label.xfeeb82'), i18nText('dialog.charShape.label.x6a36a4'), i18nText('dialog.charShape.label.x35b98e'), i18nText('dialog.charShape.label.x2f0255')];
+const languageNames = () => [i18nText('dialog.charShape.label'), i18nText('dialog.charShape.label.x885288'), i18nText('dialog.charShape.label.x8a6f8c'), i18nText('dialog.charShape.label.xd19d19'), i18nText('dialog.charShape.label.xfeeb82'), i18nText('dialog.charShape.label.x6a36a4'), i18nText('dialog.charShape.label.x35b98e'), i18nText('dialog.charShape.label.x2f0255')];
 
 /** 웹폰트 + 로컬 글꼴을 합친 목록 (정렬됨) */
 function buildFontList(): string[] {
@@ -52,14 +52,14 @@ function changedLineShape(select: HTMLSelectElement, original = 0): number | und
 
 /** 속성 아이콘 정의: HWP 원본의 가 문자 변형 */
 const ATTR_ICONS: { id: string; title: string }[] = [
-  { id: 'bold',          title: i18nText('dialog.charShape.buildFontList.tooltip') },
-  { id: 'italic',        title: i18nText('dialog.charShape.buildFontList.tooltip.x6b5191') },
-  { id: 'underline',     title: i18nText('dialog.charShape.buildFontList.tooltip.xf93e72') },
-  { id: 'strikethrough', title: i18nText('dialog.charShape.buildFontList.tooltip.x7a227b') },
-  { id: 'outline',       title: i18nText('dialog.charShape.buildFontList.tooltip.x5d725b') },
-  { id: 'shadow',        title: i18nText('dialog.charShape.buildFontList.tooltip.x020ab1') },
-  { id: 'superscript',   title: i18nText('dialog.charShape.buildFontList.tooltip.x29b381') },
-  { id: 'subscript',     title: i18nText('dialog.charShape.buildFontList.tooltip.x6f4624') },
+  { id: 'bold',          get title() { return i18nText('dialog.charShape.buildFontList.tooltip'); } },
+  { id: 'italic',        get title() { return i18nText('dialog.charShape.buildFontList.tooltip.x6b5191'); } },
+  { id: 'underline',     get title() { return i18nText('dialog.charShape.buildFontList.tooltip.xf93e72'); } },
+  { id: 'strikethrough', get title() { return i18nText('dialog.charShape.buildFontList.tooltip.x7a227b'); } },
+  { id: 'outline',       get title() { return i18nText('dialog.charShape.buildFontList.tooltip.x5d725b'); } },
+  { id: 'shadow',        get title() { return i18nText('dialog.charShape.buildFontList.tooltip.x020ab1'); } },
+  { id: 'superscript',   get title() { return i18nText('dialog.charShape.buildFontList.tooltip.x29b381'); } },
+  { id: 'subscript',     get title() { return i18nText('dialog.charShape.buildFontList.tooltip.x6f4624'); } },
 ];
 
 function createAttrIconContent(id: string): HTMLSpanElement {
@@ -312,7 +312,7 @@ export class CharShapeDialog {
     this.langSelect = document.createElement('select');
     this.langSelect.className = 'dialog-select';
     this.langSelect.style.width = '72px';
-    LANG_NAMES.forEach((name, i) => {
+    languageNames().forEach((name, i) => {
       const opt = document.createElement('option');
       opt.value = String(i);
       opt.textContent = name;

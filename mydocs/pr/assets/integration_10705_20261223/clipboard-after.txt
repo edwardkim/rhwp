@@ -1,0 +1,8 @@
+Port 7700 is in use, trying another one...
+  ➜  Local:   http://127.0.0.1:7701/
+=== E2E: 도구 상자 오려두기·복사하기·붙이기 단추와 메뉴 붙이기 ===
+
+  [browser] headless Chrome 실행
+9:44:31 PM [vite] (client) [console.warn] [InputHandler] 클립보드 읽기 실패: NotAllowedError: Failed to execute 'read' on 'Clipboard': Read permission denied.
+
+📋 HTML 보고서: ../output/e2e/toolbar-clipboard-buttons-report.html

@@ -419,8 +419,7 @@ const catalog = {
   "dialog.options.generalTab": "General",
   "dialog.options.displayLanguage": "Display language",
   "dialog.options.languageAuto": "Follow browser language",
-  "dialog.options.languageHint": "Language changes apply on the next launch. The language specified in a link takes precedence.",
-  "dialog.options.languageSaved": "Display language saved. It applies on the next launch.",
+  "dialog.options.languageHint": "Confirm to change the display language immediately. A language specified in a link takes precedence when first opening the editor.",
 
   "dialog.localFontList.button": "Local font list",
   "dialog.localFontList.title": "Local font list",
@@ -433,6 +432,7 @@ const catalog = {
   "dialog.localFontList.postscript": "PostScript name",
   "dialog.localFontList.presenceOnly": "Presence only",
   "editor.crossSectionSelectionUnsupported": "Editing a selection across sections is not supported yet. Select and edit one section at a time.",
+  "editor.pasteWithShortcut": "The browser blocked clipboard access. Press Ctrl+V to paste.",
   "dialog.fill.keepGradient": "Keep existing gradient",
   "dialog.fill.keepImage": "Keep existing image fill",
   "dialog.fill.keepExisting": "Keep existing fill",

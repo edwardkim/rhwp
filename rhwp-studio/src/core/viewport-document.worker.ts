@@ -2,7 +2,7 @@ import { runReportedExport } from './export-content-loss';
 import init, { HwpDocument } from '@wasm/rhwp.js';
 import { ViewportFontPreparation } from './viewport-font-preparation';
 import { ViewportDocumentImages, type ViewportImagePlacement } from './viewport-document-images';
-import { ViewportDocumentFonts } from './viewport-document-fonts';
+import { installViewportFontFace, ViewportDocumentFonts } from './viewport-document-fonts';
 import { ViewportDocumentOwner, type ViewportWasmDocument } from './viewport-document-owner';
 import type { ViewportCommand, ViewportRequest, ViewportResponse, ViewportResult, ViewportFont, ViewportFontReply, ViewportImageReply, ViewportPaintAck } from './viewport-document-protocol';
 
@@ -103,11 +103,7 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
       if (command.supplyFonts) {
         fonts = new ViewportDocumentFonts(
           async (names, signal) => preparation.prepare(await requestFonts(names), signal),
-          async ({ family, bytes }, signal) => {
-            const face = await new FontFace(family, bytes).load();
-            signal?.throwIfAborted();
-            scope.fonts.add(face);
-          },
+          (font, signal) => installViewportFontFace(font, scope.fonts, signal),
         );
       }
       if (command.rendering !== 'svg') {

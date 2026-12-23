@@ -20,9 +20,9 @@ import {
 import type { EventBus } from '@/core/event-bus';
 import type { PdfImportLayout } from '@/core/pdf-import-layout';
 
-import { t as i18nText, readLocalePreference, setPreferredLocale, type LocalePreference } from '../i18n/index.ts';
-import { showToast } from './toast';
+import { t as i18nText, getDisplayLocalePreference, setPreferredLocale, type LocalePreference } from '../i18n/index.ts';
 export class OptionsDialog extends ModalDialog {
+  private initialLocalePreference: LocalePreference = 'auto';
   private localeSelect!: HTMLSelectElement;
   private showRecentCheck!: HTMLInputElement;
   private recentCountInput!: HTMLInputElement;
@@ -118,7 +118,8 @@ export class OptionsDialog extends ModalDialog {
       option.textContent = text;
       this.localeSelect.appendChild(option);
     }
-    this.localeSelect.value = readLocalePreference();
+    this.initialLocalePreference = getDisplayLocalePreference();
+    this.localeSelect.value = this.initialLocalePreference;
     const row = document.createElement('div');
     row.className = 'dialog-row opt-row opt-language-row';
     row.append(label, this.localeSelect);
@@ -453,11 +454,8 @@ export class OptionsDialog extends ModalDialog {
 
   protected onConfirm(): void {
     const preference = this.localeSelect.value as LocalePreference;
-    if (preference !== readLocalePreference()) {
-      const result = setPreferredLocale(preference);
-      if (result.appliesOnNextLaunch) {
-        showToast({ message: i18nText('dialog.options.languageSaved') });
-      }
+    if (preference !== this.initialLocalePreference) {
+      setPreferredLocale(preference);
     }
     const count = Math.min(5, Math.max(1, parseInt(this.recentCountInput.value) || 3));
     userSettings.updateFontSettings({
