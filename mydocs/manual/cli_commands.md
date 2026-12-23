@@ -403,6 +403,11 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   `stage`는 사전 검사·디코딩·재생 등을 구분한다. `suggestedBackend`가 있으면 해당 백엔드로 다시 요청할 수 있다.
 - `--raster-dpi <DPI>` — `direct` backend fallback raster DPI(기본값: 144). `direct` backend
   에서만 사용할 수 있다.
+- `--tagged` — `direct` backend에서 구조 태그와 읽기 순서를 함께 내보낸다. 제목·문단·목록·표(병합·중첩
+  포함)·각주·글상자·캡션·양식·링크와 설명이 있는 그림·수식을 태그로 쓰고, 머리말·꼬리말·장식은 읽지
+  않게 표시한다. 설명이 없는 그림은 태그 없이 남기고 개수를 stderr에 알린다. PDF/UA 적합성을 보증하지 않는다.
+- `--lang <언어>` — `direct` backend 문서 언어(BCP 47, 예: `ko-KR`). 생략하면 `--tagged`이고 한글이 있을 때만
+  `ko-KR`로 적는다.
 - `--fallback-serif <family>` — PDF serif generic fallback family
 - `--fallback-sans <family>` — PDF sans-serif generic fallback family
 - `--fallback-mono <family>` — PDF monospace generic fallback family

@@ -42,7 +42,7 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
     let mut direct_pdf_options = rhwp::renderer::pdf::DirectPdfExportOptions::default();
     let mut render_profile: Option<rhwp::paint::RenderProfile> = None;
     let mut compatibility_only_options = Vec::new();
-    let mut direct_raster_dpi_was_set = false;
+    let mut direct_only_options = Vec::new();
     // [#3596] --json: 산출물 매니페스트를 stdout 순수 JSON 으로. 렌더 동작 무변경.
     let mut preflight = false;
     let mut font_observation = None;
@@ -162,7 +162,7 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
                         return Err(EXIT_USAGE);
                     }
                     direct_pdf_options.raster_dpi = raster_dpi;
-                    direct_raster_dpi_was_set = true;
+                    direct_only_options.push("--raster-dpi");
                     i += 2;
                 } else {
                     eprintln!("오류: --raster-dpi 뒤에 DPI 값이 필요합니다.");
@@ -179,8 +179,22 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
                     return Err(EXIT_USAGE);
                 }
                 direct_pdf_options.raster_dpi = raster_dpi;
-                direct_raster_dpi_was_set = true;
+                direct_only_options.push("--raster-dpi");
                 i += 1;
+            }
+            "--tagged" => {
+                direct_pdf_options.tagged_content = true;
+                direct_only_options.push("--tagged");
+                i += 1;
+            }
+            "--lang" => {
+                let Some(language) = args.get(i + 1).filter(|value| is_language_tag(value)) else {
+                    eprintln!("오류: --lang 뒤에 ko-KR 같은 언어 태그가 필요합니다.");
+                    return Err(EXIT_USAGE);
+                };
+                direct_pdf_options.language = Some(language.clone());
+                direct_only_options.push("--lang");
+                i += 2;
             }
             "--font-path" => {
                 if i + 1 < args.len() {
@@ -313,9 +327,10 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
         );
         return Err(EXIT_USAGE);
     }
-    if pdf_backend == rhwp::renderer::pdf::PdfBackend::CompatibilitySvg && direct_raster_dpi_was_set
+    if let (rhwp::renderer::pdf::PdfBackend::CompatibilitySvg, Some(option)) =
+        (pdf_backend, direct_only_options.first())
     {
-        eprintln!("오류: --raster-dpi는 direct PDF backend에서만 사용할 수 있습니다.");
+        eprintln!("오류: {option}는 direct PDF backend에서만 사용할 수 있습니다.");
         return Err(EXIT_USAGE);
     }
 
@@ -743,6 +758,18 @@ fn report_direct_preflight(
     }
 }
 
+/// BCP 47의 모양만 확인한다. 등록된 언어인지는 보지 않는다.
+#[cfg(not(target_arch = "wasm32"))]
+fn is_language_tag(value: &str) -> bool {
+    value.len() <= 35
+        && value.split('-').enumerate().all(|(index, part)| {
+            (if index == 0 { 2..=8 } else { 1..=8 }).contains(&part.len())
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphabetic() || (index > 0 && c.is_ascii_digit()))
+        })
+}
+
 fn print_export_pdf_usage() {
     eprintln!("사용법: rhwp export-pdf <파일.hwp|파일.hwpx|파일.hml> [옵션]");
     eprintln!("  -o, --output <파일>       출력 PDF 파일");
@@ -754,6 +781,8 @@ fn print_export_pdf_usage() {
         "      --profile <프로필>   layer 출력 프로필 (screen|print|high-quality|fast-preview)"
     );
     eprintln!("      --raster-dpi <DPI>    direct backend fallback raster DPI (기본값: 144)");
+    eprintln!("      --tagged              direct backend에 구조 태그와 읽기 순서 포함");
+    eprintln!("      --lang <언어>         direct backend 문서 언어 (예: ko-KR)");
     eprintln!("      --font-environment <json>  명시적 조판/출력 폰트 환경");
     eprintln!("      --compat 2022|2024    목표 한글 조판 세대 (기본: 2022 — 2018·2020 포함)");
     eprintln!("      --font-path <경로>   폰트 파일 탐색 경로 (여러 번 지정 가능)");
