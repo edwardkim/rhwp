@@ -66,4 +66,20 @@ runTest('도구 상자 오려두기·복사하기·붙이기 단추와 메뉴 �
   await page.keyboard.press('End');
   await page.click(button('icon-paste'));
   await waitForBody(page, 'inin');
+
+  // 권한 대화상자가 떠 있는 동안 다른 문서를 열면 이전 요청을 새 문서에 적용하지 않는다.
+  await page.evaluate(() => {
+    navigator.clipboard.read = () => new Promise(resolve => {
+      window.finishDelayedClipboard = () => resolve([{
+        types: ['text/plain'],
+        getType: async () => new Blob(['stale text'], { type: 'text/plain' }),
+      }]);
+    });
+  });
+  await page.click(button('icon-paste'));
+  await page.waitForFunction(() => typeof window.finishDelayedClipboard === 'function');
+  await createNewDocument(page);
+  await page.evaluate(() => window.finishDelayedClipboard());
+  await new Promise(resolve => setTimeout(resolve, 150));
+  nodeAssert.deepEqual(await bodyText(page), [''], '이전 문서의 늦은 붙이기는 새 문서에 적용되지 않는다');
 });

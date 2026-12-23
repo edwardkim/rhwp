@@ -6208,6 +6208,7 @@ export class InputHandler {
    * 읽기 권한이 없으면 편집기 안에서 복사한 내용을 붙이고, 그것도 없으면 Ctrl+V를 안내한다.
    */
   private async pasteFromClipboardApi(): Promise<void> {
+    const generation = this.wasm.documentGeneration;
     const data = new DataTransfer();
     let readable = false;
     try {
@@ -6225,7 +6226,8 @@ export class InputHandler {
     } catch (error) {
       console.warn('[InputHandler] 클립보드 읽기 실패:', error);
     }
-    if (!this.active) return;
+    // 클립보드 권한 응답을 기다리는 사이 문서가 바뀔 수 있다.
+    if (!this.active || this.isFormMode() || this.wasm.documentGeneration !== generation) return;
     this.focusTextarea();
     if (data.items.length > 0) {
       this.textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
