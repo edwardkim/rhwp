@@ -211,7 +211,22 @@ pub(crate) fn stored_plain_closed_cell_ink_height(
         && table.cells.len() == 1
         && cell.height < table.common.height
         && padded_end == i64::from(table.common.height);
-    ((padded_end - i64::from(cell.height)).abs() <= 1 || closes_table)
+    // #10522 146쪽: 행 분할 병합 칸의 마지막 빈 문단도 저장된 한 줄이다.
+    // 선언 셀 높이가 짧아도 앞줄 전진과 빈 줄 원점이 정확히 이어지면 실제
+    // 끝과 여백까지 수용한다. 중간 공백이나 임의의 행 확장은 여기에 들지 않는다.
+    let closes_terminal_empty_line = cell.row_span > 1
+        && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+        && padded_end > i64::from(cell.height)
+        && cell.paragraphs.split_last().is_some_and(|(last, preceding)| {
+            last.text.is_empty()
+                && matches!(last.line_segs.as_slice(), [line] if preceding.last()
+                    .and_then(|paragraph| paragraph.line_segs.last())
+                    .is_some_and(|previous| previous.vertical_pos
+                        .checked_add(previous.line_height)
+                        .and_then(|end| end.checked_add(previous.line_spacing))
+                        == Some(line.vertical_pos)))
+        });
+    ((padded_end - i64::from(cell.height)).abs() <= 1 || closes_table || closes_terminal_empty_line)
         .then_some(ink_end)
         .or_else(|| stored_padded_line::closed_content_height_hu(cell, padding))
 }

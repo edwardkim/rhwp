@@ -165,6 +165,18 @@ pub(crate) fn ink(
         ));
     }
     if source == '•' && has_original_hft_bullet(style) {
+        if style.legacy_batang_bullet() {
+            // #10522 108쪽 독립 한컴 2020 Print의 Haansoft Batang CID 634.
+            // 1024 UPEM, advance 474, bbox (41,178)..(424,558).
+            let size = style.script_font_size(style.effective_font_size());
+            return Some((
+                InkShape::Ellipse,
+                size * (232.5 / 1024.0),
+                -size * (368.0 / 1024.0),
+                size * (191.5 / 1024.0),
+                size * (190.0 / 1024.0),
+            ));
+        }
         // 한컴 2020 Print의 화학제품 표시 기준 91쪽 Type3 T11/T18은
         // 같은 1em 원형 잉크를 쓰며, 굵게만 0.02em 외곽선을 더한다.
         // 원점·장평은 문서에서 가져오고 전진폭은 기존 조판 결정에 맡긴다.

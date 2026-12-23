@@ -742,6 +742,26 @@ pub(crate) fn faux_bold_stroke_width(style: &TextStyle, font_size: f64) -> Optio
 }
 
 impl TextStyle {
+    /// 구형 원본이 한컴바탕 대체를 명시한 보통체 한양신명조 글머리표.
+    /// 조판 전진과 모든 출력 backend의 잉크가 같은 공급 계약을 소비한다.
+    pub(crate) fn legacy_batang_bullet(&self) -> bool {
+        self.legacy_hft_symbol_point
+            && self.source_font_is_hft
+            && !self.source_hwp3_hft_bold
+            && !self.natural_program_metrics
+            && !self.bold
+            && !self.italic
+            && self.ratio == 1.0
+            && self.letter_spacing == 0.0
+            && self.hangul_declares_batang_substitute
+            && !self.glyph_fallback_advance_explicit
+            && !self.latin_slot_gulim_supply
+            && self
+                .original_glyph_metric_family
+                .as_deref()
+                .is_some_and(|face| face == "한양신명조")
+    }
+
     /// 원본의 0 크기를 보존한다. 해소되지 않은 기본 스타일에만 기존 폴백을 쓴다.
     pub(crate) fn effective_font_size(&self) -> f64 {
         if let Some(size) = self.print_ink_font_size {

@@ -722,7 +722,27 @@ fn from_ladder(
     let next_vpos = stored_line(next)?;
     let spacing_before_hu = px_to_hwpunit(spacing_before, dpi) as i64;
     let offset = signed_hwpunit(table.common.vertical_offset);
-    let positioned_offset = if offset >= 0 {
+    // #10522 223쪽: 저장 쪽 첫 빈 호스트의 바깥 상자는 후속 줄에서 정확히
+    // 닫힌다. 이월 전 문단의 양수 오프셋을 새 쪽에서 다시 소비하지 않는다.
+    let opening_offset_consumed = !reflowed
+        && offset > 0
+        && origin == 0.0
+        && host_vpos == 0
+        && spacing_before_hu == 0
+        && is_para_topbottom_float(&table.common)
+        && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+        && table.caption.is_none()
+        && para.text.is_empty()
+        && matches!(para.controls.as_slice(), [Control::Table(_)])
+        && matches!(para.line_segs.as_slice(), [line] if line.segment_width == 0)
+        && px_to_hwpunit(measured_table_height, dpi) as i64 == i64::from(table.common.height)
+        && i64::from(next_vpos)
+            == i64::from(table.common.height)
+                + i64::from(table.outer_margin_top)
+                + i64::from(table.outer_margin_bottom);
+    let positioned_offset = if opening_offset_consumed {
+        0
+    } else if offset >= 0 {
         offset
     } else if !reflowed
         && px_to_hwpunit(measured_table_height, dpi) as i64 == i64::from(table.common.height)

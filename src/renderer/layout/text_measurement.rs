@@ -2590,13 +2590,7 @@ fn measure_scalar_advance<'a>(
                     // #10522의 2010 저장본 108쪽. 원본 한글 슬롯에 명시된
                     // 한컴바탕 대체가 한양신명조에 없는 글머리표를 공급한다.
                     // 독립 Print의 전진은 HBATANG의 474/1024em이다.
-                    || (style.legacy_hft_symbol_point
-                        && !style.bold
-                        && style.ratio == 1.0
-                        && style.letter_spacing == 0.0
-                        && style.hangul_declares_batang_substitute
-                        && !style.glyph_fallback_advance_explicit
-                        && chars[i] == '\u{2022}'))
+                    || (style.legacy_batang_bullet() && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
                     && (supplied_batang
