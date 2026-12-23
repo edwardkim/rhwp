@@ -1252,6 +1252,14 @@ fn category_positive_sum(chart: &OoxmlChart, ci: usize) -> f64 {
 
 // ---------------- Line (단일 축) ----------------
 
+// #10687 한컴에서 막대를 꺾은선으로 바꾸면 도표의 표식은 켜져도
+// 개별 계열은 symbol=none이다. 그래프의 점과 범례에 같은 규칙을 적용한다.
+fn show_line_markers(chart: &OoxmlChart, series: &OoxmlSeries) -> bool {
+    chart.chart_type == OoxmlChartType::Line
+        && chart.line_markers
+        && series.marker_symbol != SeriesMarker::None
+}
+
 fn render_line(
     svg: &mut String,
     chart: &OoxmlChart,
@@ -1338,7 +1346,7 @@ fn render_line(
             color,
             series_line_px(ser)
         ));
-        if chart.line_markers {
+        if show_line_markers(chart, ser) {
             for &(mx, my) in &points {
                 if !mx.is_finite() || !my.is_finite() {
                     continue;
@@ -2690,9 +2698,7 @@ fn swatch_kind(chart: &OoxmlChart, s: &OoxmlSeries, i: usize) -> SwatchKind {
     match s.series_type {
         // 순수 라인 차트 + plot 레벨 표식 → 선+글리프. 콤보의 라인 계열은
         // render_combo가 마커를 그리지 않으므로 선만 (현행 유지).
-        OoxmlChartType::Line if chart.chart_type == OoxmlChartType::Line && chart.line_markers => {
-            SwatchKind::LineGlyph(i)
-        }
+        OoxmlChartType::Line if show_line_markers(chart, s) => SwatchKind::LineGlyph(i),
         OoxmlChartType::Line => SwatchKind::LineOnly,
         OoxmlChartType::Scatter => {
             let (line, _, marker) = chart.scatter_style.flags();

@@ -1,0 +1,9 @@
+document	backend	removed_points	removed_keys	changed_regions	diff_pixels	outside_pixels
+col-line_hwp	native	12	3	15	508	0
+col-line_hwp	wasm	12	3	15	542	0
+col-line_hwpx	native	12	3	15	508	0
+col-line_hwpx	wasm	12	3	15	542	0
+bar-line_hwp	native	12	3	15	508	0
+bar-line_hwp	wasm	12	3	15	542	0
+bar-line_hwpx	native	12	3	15	508	0
+bar-line_hwpx	wasm	12	3	15	542	0

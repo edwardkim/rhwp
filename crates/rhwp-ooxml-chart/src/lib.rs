@@ -227,7 +227,7 @@ impl Default for View3D {
     }
 }
 
-/// 계열 내부 `<c:marker>` 상태 — stock 종가 마커 판별용. plot 레벨
+/// 계열 내부 `<c:marker>` 상태 — 주식형 종가와 꺾은선의 표식 판정에 사용한다. plot 레벨
 /// `<c:marker val>`(`line_markers`)과 별개. (C2a #2277)
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum SeriesMarker {
@@ -460,7 +460,7 @@ pub struct OoxmlSeries {
     pub data_label_separator: Option<String>,
     /// 점별 `c:dLbls/c:dLbl` — 해당 점에서 계열 설정을 대신한다.
     pub data_label_points: Vec<DataLabelPoint>,
-    /// 계열 내부 `<c:marker>` 상태 — stock 종가 마커 판별용. (C2a #2277)
+    /// 계열 내부 `<c:marker>` 상태 — 주식형 종가와 꺾은선의 표식 판정에 사용한다. (C2a #2277)
     pub marker_symbol: SeriesMarker,
     /// 계열 레벨 `<c:explosion val>` (%) — 쪼개진원형: 전 슬라이스를 중심각
     /// 방향으로 반지름×값/100 만큼 이동(코퍼스 25). dPt 단위 explosion은

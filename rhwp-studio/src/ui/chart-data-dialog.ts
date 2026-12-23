@@ -25,9 +25,11 @@ import {
   cellInputIssue,
   hasAnyEdit,
   needsStructure,
+  sameChartContents,
   unsafeTextIssue,
   type ChartContainerRefJson,
   type ChartDataResult,
+  type ConvertibleChartType,
   type ChartInvalidEntry,
   type ChartRefJson,
 } from '@/core/chart-data-target';
@@ -84,6 +86,8 @@ export class ChartDataDialog extends ModalDialog {
   private data: ChartDataResult | null = null;
   /** 편집의 단일 진실. DOM 은 이것의 투영일 뿐이다. */
   private model: GridModel | null = null;
+  private targetType?: ConvertibleChartType;
+  private typeLabel?: HTMLLabelElement;
   private gridWrap!: HTMLDivElement;
   private errorEl!: HTMLDivElement;
   private menu = new LocalContextMenu();
@@ -104,8 +108,11 @@ export class ChartDataDialog extends ModalDialog {
     if (!data.ok || !data.series || data.series.length === 0) return false;
     this.chart = chart;
     this.data = data;
+    this.targetType = data.convertibleType;
     this.model = gridFromChartData(data);
     this.show();
+    this.renderTypeSelector();
+    this.hideError();
     this.renderGrid();
     return true;
   }
@@ -129,6 +136,33 @@ export class ChartDataDialog extends ModalDialog {
     body.appendChild(note);
 
     return body;
+  }
+
+  /** ModalDialog가 본문을 재사용하므로 열 때마다 선택한 차트에 맞춰 갱신한다. */
+  private renderTypeSelector(): void {
+    this.typeLabel?.remove();
+    this.typeLabel = undefined;
+    // 지원 여부는 축과 두 저장 표현을 검사하는 코어가 결정한다.
+    if (this.targetType) {
+      const label = document.createElement('label');
+      label.className = 'chart-data-type';
+      label.textContent = t('dialog.chartData.type');
+      const select = document.createElement('select');
+      const options: [ConvertibleChartType, string][] = [
+        ['column', t('dialog.chartData.column')],
+        ['bar', t('dialog.chartData.bar')],
+        ['line', t('dialog.chartData.line')],
+      ];
+      for (const [type, name] of options) select.add(new Option(name, type));
+      select.value = this.targetType;
+      select.addEventListener('change', () => {
+        this.targetType = options[select.selectedIndex]?.[0];
+        this.hideError();
+      });
+      label.appendChild(select);
+      this.gridWrap.before(label);
+      this.typeLabel = label;
+    }
   }
 
   /** 모델을 갈아 끼우고 그리드를 다시 그린다 — 모델이 진실이라 입력값이 살아남는다. */
@@ -405,15 +439,25 @@ export class ChartDataDialog extends ModalDialog {
     }
 
     // 무변경이면 쓰기도 undo 기록도 없이 닫는다.
-    if (!hasAnyEdit(data, values, labels, names)) return;
+    const targetType = this.targetType;
+    if (!hasAnyEdit(data, values, labels, names, targetType)) return;
+
+    // 순번만 바뀌면 주소로 다시 찾되, 열어 둔 동안 값이나 종류가 바뀌면 덮어쓰지 않는다.
+    const unchanged = (ref: ChartRefJson): boolean =>
+      sameChartContents(data, this.wasm.getChartDataByIndex(ref.index));
+    const live = this.wasm.listCharts().find((c) => sameChartAddress(c, chart));
+    if (!live || !unchanged(live)) {
+      this.showError(t('dialog.chartData.showError.label.xc15233'));
+      return false;
+    }
 
     // 코어 B1 검증의 네 거부가 설 페이로드일 때만 구조 의도를 켠다 — 항상 켜면 그리드
     // 조립 버그가 거부 대신 조용한 계열 절단이 된다.
     const structure = needsStructure(data, values, labels, names);
-    const edits = buildChartEdits(data, values, labels, structure ? { structure, names } : undefined);
+    const edits = buildChartEdits(data, values, labels, { structure, names, targetType });
 
     // 코어 검증기가 단일 진실 — dryRun 거부면 닫지 않고 사유를 보여준다.
-    const probe = this.wasm.setChartDataByIndex(chart.index, { ...edits, dryRun: true });
+    const probe = this.wasm.setChartDataByIndex(live.index, { ...edits, dryRun: true });
     if (!probe.ok) {
       this.showInvalid(probe.invalid);
       return false;
@@ -422,7 +466,7 @@ export class ChartDataDialog extends ModalDialog {
 
     const ih = this.services?.getInputHandler();
     if (!ih) {
-      const res = this.wasm.setChartDataByIndex(chart.index, edits);
+      const res = this.wasm.setChartDataByIndex(live.index, edits);
       if (!res.ok) {
         this.showInvalid(res.invalid);
         return false;
@@ -444,7 +488,7 @@ export class ChartDataDialog extends ModalDialog {
       operation: () => {
         // 다이얼로그가 열린 사이 문서가 바뀌었을 수 있다 — 주소로 다시 찾는다.
         const found = this.wasm.listCharts().find((c) => sameChartAddress(c, chart));
-        if (!found) return null;
+        if (!found || !unchanged(found)) return null;
         const res = this.wasm.setChartDataByIndex(found.index, edits);
         if (!res.ok) {
           result.outcome = 'refused';
