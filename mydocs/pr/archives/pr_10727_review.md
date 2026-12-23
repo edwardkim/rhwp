@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**머지 보류 — 공통 Rust 검증 진행 중.** 개별 주장과 편집 경계의 로컬 검증이 완료됐다. 전체 회귀·lint 성공 뒤 최종 판정을 `승인`로 갱신한다.
+**승인.** 개별 주장과 관련 편집 경계의 로컬 필수 검증을 완료했다. 전체 nextest 15,941건과 fmt·Native/WASM Clippy·workspace build/Clippy 및 suite/tier 검사 모두 통과했다. 통합 code head의 CI와 trailing head 검사 성공 후 병합한다.
 
 ## 접수 및 검토
 
@@ -27,7 +27,7 @@
 
 ![fresh WASM 실제 출력](../assets/issues-oldest-batch27-20261224/10722/merge-empty-primary-hwp/wasm/candidate/review_001.png)
 
-공통 frontend unit 3,061건 통과·2건 skip, SDK 40건 및 binding 7건 통과, 타입 검사 및 fresh WASM 공급 Studio 빌드 통과. [공통 근거](../assets/issues-oldest-batch27-20261224/README.md). 원 PR 최종 head에 대한 원격 CI 기록과 통합 후보 검증을 구분하며 통합 PR의 정확한 code head·CI는 채번 및 실행 후 기록한다.
+공통 frontend unit 3,061건 통과·2건 skip, SDK 40건 및 binding 7건 통과, 타입 검사 및 fresh WASM 공급 Studio 빌드 통과. [공통 근거](../assets/issues-oldest-batch27-20261224/README.md) · [최종 로컬 검증](../assets/issues-oldest-batch27-20261224/local-validation.json). 원 PR 최종 head에 대한 원격 CI 기록과 통합 후보 검증을 구분하며 통합 PR의 정확한 code head·CI는 채번 및 실행 후 기록한다.
 
 ## Merge 후 contributor PR comment 계획
 

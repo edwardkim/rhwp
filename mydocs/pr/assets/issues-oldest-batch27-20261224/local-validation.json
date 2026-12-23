@@ -1,0 +1,163 @@
+{
+  "base": "d480ff322e371b579ef9feec6a57df2887f316d5",
+  "tested_source": "5cdb896fdd85544c712d00372b253df9647da08c",
+  "original_prs": [
+    {
+      "number": 10719,
+      "author": "kunner",
+      "original_head": "3699c1ae114c57e63f4fe03b435d445b406ceb37",
+      "cherry_pick": "5135c227e16a16a6a482ccb70ddfccc13a15d931",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 20,
+        "SKIPPED": 20,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "승인"
+    },
+    {
+      "number": 10721,
+      "author": "kunner",
+      "original_head": "4d83f395ab394449883adac29afb9a43a38926ab",
+      "cherry_pick": "7a542643999498134cd42eab2a350fecc241fd46",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 20,
+        "SKIPPED": 20,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "승인"
+    },
+    {
+      "number": 10727,
+      "author": "anthem82",
+      "original_head": "f9066b38bc3accce695d51754b6cbd9bc24e5cf6",
+      "cherry_pick": "118a5a43b526beee7ca72015f3c907c89186f0f0",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 31,
+        "SKIPPED": 8,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "승인"
+    },
+    {
+      "number": 10728,
+      "author": "anthem82",
+      "original_head": "68b0698b9a868cf1e719c76c53752dee9c0888dc",
+      "cherry_pick": "69cb2028784be3e27dbf59cfb9d5a7d1416cb66f",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 28,
+        "SKIPPED": 9,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "메인터너 보정 후 수용 가능"
+    },
+    {
+      "number": 10729,
+      "author": "anthem82",
+      "original_head": "cf8846c131f1a0ab5234297a32616d5986939849",
+      "cherry_pick": "cf86e83e6ffd9756f01c282e1b075e939da5f8ae",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 19,
+        "SKIPPED": 20,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "승인"
+    },
+    {
+      "number": 10730,
+      "author": "anthem82",
+      "original_head": "4585cee0311270c21ed7d62f5b3b111c24038ff0",
+      "cherry_pick": "15b05e23978c35e4ba48e817712d911aebfd0c03",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 19,
+        "SKIPPED": 20,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "승인"
+    },
+    {
+      "number": 10731,
+      "author": "anthem82",
+      "original_head": "bed492153b765f14368ddd454eb680377850a12c",
+      "cherry_pick": "fb3632deba81e1fc9248b469d174fa75a9fbc1ea",
+      "reviewer": "jangster77",
+      "original_ci": {
+        "SUCCESS": 19,
+        "SKIPPED": 20,
+        "NEUTRAL": 1
+      },
+      "merge_simulation": "clean",
+      "verdict": "메인터너 보정 후 수용 가능"
+    }
+  ],
+  "native_sha256": "0965a7df9d85c6a1c21c979121d1980766bcb6d6d0b5602a12fd124daf4d8ac7",
+  "fresh_wasm_sha256": "6aa4ebea3a862997fc0be8ee00dc5d149e61251aa8eb529223e6d62b1fd29ffa",
+  "wasm_build": "host release no-opt",
+  "nextest": {
+    "passed": 15941,
+    "failed": 0,
+    "skipped": 43,
+    "slow": 2,
+    "execution_seconds": 346.594,
+    "log": "output/pr-review/oldest-batch27-20261224/logs/full-nextest.log"
+  },
+  "focused": {
+    "empty_primary": 4,
+    "corner_borders": 5,
+    "issue7515": 2
+  },
+  "minimal_font_isolated": {
+    "system_fonts": 232,
+    "user_fonts": 0,
+    "preflight": "1/1 pass"
+  },
+  "frontend": {
+    "unit_pass": 3061,
+    "unit_skipped": 2,
+    "editor_sdk_pass": 40,
+    "binding_contract_pass": 7,
+    "tsc": "pass",
+    "fresh_wasm_studio_build": "pass",
+    "e2e": 11,
+    "e2e_manifest": "pass"
+  },
+  "visual": {
+    "candidate_pages_native": 8,
+    "candidate_pages_wasm": 8,
+    "min_raw_percent": 100.0,
+    "below_98": 0,
+    "raw_unmatched_pixels": 0,
+    "candidate_native_wasm_saved_files_equal": 8,
+    "print_engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "static_protected_previous_pr": 10733,
+    "static_protected_pages_reuse": 5264
+  },
+  "maintainer_commits": [
+    "5f815aeb5e",
+    "d38da6b7ac",
+    "5cdb896fdd"
+  ],
+  "gates": {
+    "cargo_fmt": "pass",
+    "clippy_native": "pass",
+    "clippy_wasm": "pass",
+    "workspace_build": "pass",
+    "workspace_all_targets_clippy": "pass",
+    "suite_manifest": "pass",
+    "tier_check": "pass",
+    "diff_check": "pass"
+  },
+  "driver_exit": 0
+}

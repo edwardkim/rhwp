@@ -25,3 +25,7 @@
 정본 보호 문서의 읽기·조판·렌더러·폰트 공급 코드는 변경하지 않았다. 변경된 Rust 호출 경로는 `Table::merge_cells`와 이를 호출하는 편집 명령으로 한정된다. 저장된 원본을 여는 정본 보호 문서는 직전 통합 #10733의 [5,264쪽 검증 기록](../issues-oldest-batch26-20261224/protected-validation.json)을 활용하고, 새 표 편집 결과 8개 문서의 두 경로 전쪽 검증을 수행했다. 제품 코드와 정본 공급 조건은 해당 범위에서 유지된다.
 
 외부 HTML 붙여넣기는 추가로 [HWP/HWPX 각 2회 저장·재열기](browser/paste-save-repeat.txt)에서 본문 색상 및 어두운/밝은 셀의 문자를 실제 비교했다. 4가지 문자·색 조합 모두 동일하게 유지됐다.
+
+## 최종 로컬 검증
+
+nextest 15,941/15,941 통과(43 skip), Native/WASM Clippy와 workspace build·all-targets Clippy, suite·tier, fmt 검사 통과. [검증 결과 및 소스·빌드 식별자](local-validation.json).
