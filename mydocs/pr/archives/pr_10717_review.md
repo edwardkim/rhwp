@@ -24,6 +24,8 @@
 
 같은 최신 `devel`과 원 PR 최종 head의 병합 tree를 별도로 Native Skia로 빌드해 17쪽 전부 재생했다. 원 PR의 Native 및 CI 최적화 WASM과 통합 후보의 Native 및 호스트 release no-opt WASM 각각 17/17쪽에서 표시값·PNG·render tree SHA-256이 모두 일치했다. [원 PR Native 전쪽 비교](../assets/issues-oldest-batch26-20261224/10717/original-merge-native-page-comparison.json) · [원 PR WASM 전쪽 비교](../assets/issues-oldest-batch26-20261224/10717/original-merge-wasm-page-comparison.json).
 
+마지막 #7587 저장 프레임 보정 후 새로 생성한 최종 호스트 release no-opt WASM `194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241`로도 17쪽을 다시 출력했다. 원 PR의 CI standard WASM과 17/17쪽 raw 표시값 및 PNG SHA-256이 모두 같았다. [최종 패키지 전쪽 대조](../assets/issues-oldest-batch26-20261224/10717/v4-release-page-comparison.json).
+
 ![최종 Native 5쪽](../assets/issues-oldest-batch26-20261224/10717/native/review/review_005.png)
 
 ![최종 fresh WASM 5쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/review/review_005.png)

@@ -1,0 +1,125 @@
+{
+  "v4_release_wasm_sha256": "194d24558ac32aebe223340257c922a8bc91c39f7199e96ec53dae91d5843241",
+  "previous_package": "wasm-original-ci-same-fonts",
+  "pages": [
+    {
+      "page": 1,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "e295371b5012c8ea0162eb764caee8e1d988a090c1540ceeb494070bcdef1120",
+      "final_png_sha256": "e295371b5012c8ea0162eb764caee8e1d988a090c1540ceeb494070bcdef1120"
+    },
+    {
+      "page": 2,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "2cdd6dffa83461e536d4c4e70924191bdd67238fb0005c044fa04ac061d7e4bd",
+      "final_png_sha256": "2cdd6dffa83461e536d4c4e70924191bdd67238fb0005c044fa04ac061d7e4bd"
+    },
+    {
+      "page": 3,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "22c6cc10f8a8bad602cfcf83da3311bfe47a93a69d8ec0a94b21df236e257a8b",
+      "final_png_sha256": "22c6cc10f8a8bad602cfcf83da3311bfe47a93a69d8ec0a94b21df236e257a8b"
+    },
+    {
+      "page": 4,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "64cf7767155759ee46e16304232be908c52416ef1402facbecf3c0c31cfbed1e",
+      "final_png_sha256": "64cf7767155759ee46e16304232be908c52416ef1402facbecf3c0c31cfbed1e"
+    },
+    {
+      "page": 5,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "ffe016a01f0a3e74589867525e4e2ac000650208ec6b8f0005b9b1e385a301aa",
+      "final_png_sha256": "ffe016a01f0a3e74589867525e4e2ac000650208ec6b8f0005b9b1e385a301aa"
+    },
+    {
+      "page": 6,
+      "previous": "99.77",
+      "final": "99.77",
+      "previous_png_sha256": "ea4daf7038d6f8febe429bd6bf3cb53bbed03be9d6f49054987b8c6484cda915",
+      "final_png_sha256": "ea4daf7038d6f8febe429bd6bf3cb53bbed03be9d6f49054987b8c6484cda915"
+    },
+    {
+      "page": 7,
+      "previous": "99.09",
+      "final": "99.09",
+      "previous_png_sha256": "8185fa66f0c6f1e6010a040245f67a906212c25bfc342e5febbf1e15a6d5c30c",
+      "final_png_sha256": "8185fa66f0c6f1e6010a040245f67a906212c25bfc342e5febbf1e15a6d5c30c"
+    },
+    {
+      "page": 8,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "b3620a320da8c3ccf1a93b5c15f02cd7b134c0e7fec07170742daa9640d16311",
+      "final_png_sha256": "b3620a320da8c3ccf1a93b5c15f02cd7b134c0e7fec07170742daa9640d16311"
+    },
+    {
+      "page": 9,
+      "previous": "99.87",
+      "final": "99.87",
+      "previous_png_sha256": "449d3d4aaf1a805d2bd432929f99ab93273420db9f35efbca67b7fb9c1defa31",
+      "final_png_sha256": "449d3d4aaf1a805d2bd432929f99ab93273420db9f35efbca67b7fb9c1defa31"
+    },
+    {
+      "page": 10,
+      "previous": "99.60",
+      "final": "99.60",
+      "previous_png_sha256": "d5183981fdad8e3d45f62eebd4159e6b06e42b4c2d79e8b4dd1369d032818e12",
+      "final_png_sha256": "d5183981fdad8e3d45f62eebd4159e6b06e42b4c2d79e8b4dd1369d032818e12"
+    },
+    {
+      "page": 11,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "117a5d74956d8247bfcea0132edae18a6d0a1b8c2852177bc2de756832fb3dfe",
+      "final_png_sha256": "117a5d74956d8247bfcea0132edae18a6d0a1b8c2852177bc2de756832fb3dfe"
+    },
+    {
+      "page": 12,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "7e2f52802c9b6911c47d89c8ec78c03689bf29b47f12f5403ee4817b07ae6990",
+      "final_png_sha256": "7e2f52802c9b6911c47d89c8ec78c03689bf29b47f12f5403ee4817b07ae6990"
+    },
+    {
+      "page": 13,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "8f7b9449e8cfd464f3c60a1d7404ee6deaa63902e61207ccd4fbe3bc24c6ee35",
+      "final_png_sha256": "8f7b9449e8cfd464f3c60a1d7404ee6deaa63902e61207ccd4fbe3bc24c6ee35"
+    },
+    {
+      "page": 14,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "d6e343fde6043d662692ea8a429b11efc924e792f472606c18a3ae610989c1a1",
+      "final_png_sha256": "d6e343fde6043d662692ea8a429b11efc924e792f472606c18a3ae610989c1a1"
+    },
+    {
+      "page": 15,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "ecde92a3fc15a4f1b5d58dd6f7ed1ef1dde9b3c263333f023e5db3da219609ff",
+      "final_png_sha256": "ecde92a3fc15a4f1b5d58dd6f7ed1ef1dde9b3c263333f023e5db3da219609ff"
+    },
+    {
+      "page": 16,
+      "previous": "100.00",
+      "final": "100.00",
+      "previous_png_sha256": "9b59f95d371cd3ebbf97b9442636501275f7b698df321e91479df24ab9c022aa",
+      "final_png_sha256": "9b59f95d371cd3ebbf97b9442636501275f7b698df321e91479df24ab9c022aa"
+    },
+    {
+      "page": 17,
+      "previous": "99.84",
+      "final": "99.84",
+      "previous_png_sha256": "49d01d8414795585ffd61934105dcb50e1d699b99cf1e1d0c165e5a39724ba7f",
+      "final_png_sha256": "49d01d8414795585ffd61934105dcb50e1d699b99cf1e1d0c165e5a39724ba7f"
+    }
+  ]
+}
