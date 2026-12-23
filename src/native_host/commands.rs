@@ -421,6 +421,10 @@ pub enum NativeEditCommand {
     EditReference {
         action: super::reference_edit::NativeReferenceAction,
     },
+    /// Memos on body and cell text, their replies and the memo box shape.
+    EditMemo {
+        action: super::memo_edit::NativeMemoAction,
+    },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
         properties: NativeTableObjectPropertyChanges,
@@ -641,6 +645,7 @@ impl NativeEditor {
             NativeEditCommand::EditReference { action } => {
                 self.edit_reference(expected_revision, action)?
             }
+            NativeEditCommand::EditMemo { action } => self.edit_memo(expected_revision, action)?,
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?
             }
