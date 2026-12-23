@@ -424,6 +424,16 @@ pub enum NativeEditCommand {
     EditSection {
         action: super::section_edit::NativeSectionAction,
     },
+    /// Insert, delete, merge and split cells. A structure edit needs a
+    /// rectangle: the two endpoints, the whole table or a listed block.
+    EditTableGrid {
+        selection: NativeTextSelection,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+        action: super::table_grid::NativeTableGridAction,
+    },
     /// Styles, numbering and bullet definitions, and copied formats.
     EditStyle {
         action: super::style_edit::NativeStyleAction,
@@ -666,6 +676,12 @@ impl NativeEditor {
             NativeEditCommand::EditSection { action } => {
                 self.edit_section(expected_revision, action)?
             }
+            NativeEditCommand::EditTableGrid {
+                selection,
+                all,
+                cells,
+                action,
+            } => self.edit_table_grid(expected_revision, selection, all, action, &cells)?,
             NativeEditCommand::EditStyle { action } => {
                 self.edit_style(expected_revision, action)?
             }
