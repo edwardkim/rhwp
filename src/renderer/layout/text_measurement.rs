@@ -1133,6 +1133,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                     css_primary_face(cs.font_family_for_lang(1)),
                     "Gulim" | "굴림"
                 ),
+            hangul_declares_batang_substitute: cs.hangul_declares_batang_substitute,
             // [#7391] 폭만 선언 face 의 표로 되돌린다. 표시 글꼴(`font_family`)은 그대로다.
             metric_font_family: cs
                 .metric_face_for_lang(lang_index)
@@ -2585,7 +2586,11 @@ fn measure_scalar_advance<'a>(
                         && style.bold
                         && style.ratio == 1.0
                         && style.letter_spacing < 0.0
-                        && chars[i] == '\u{2022}'))
+                        && chars[i] == '\u{2022}')
+                    // #10522의 2010 저장본 108쪽. 원본 한글 슬롯에 명시된
+                    // 한컴바탕 대체가 한양신명조에 없는 글머리표를 공급한다.
+                    // 독립 Print의 전진은 HBATANG의 474/1024em이다.
+                    || (style.legacy_batang_bullet() && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
                     && (supplied_batang
@@ -2704,7 +2709,29 @@ fn measure_scalar_advance<'a>(
                         .map(|width| f64::from(width) / f64::from(supplier.metric.em_size))
                 })
         };
+        // #10522 시설오염 보고서 192·222쪽 한컴 2020 Print. 기호 슬롯 한양중고딕
+        // ⌜·⌟는 대체 글리프 잉크와 별도로 각각 한 글자 칸(장평·자간 적용 전)을
+        // 점유한다. 반각 추정은 저장된 법령 인용 줄을 바꾼다.
+        let stored_corner_quote = (source_hft
+            && !style.hangul2024_layout
+            && !style.natural_program_metrics
+            && matches!(chars[i], '\u{231c}' | '\u{231f}')
+            && original_glyph_face.is_some_and(|face| face == "한양중고딕"))
+        .then_some(1.0);
+        // #10522 133쪽 한컴바탕으로 공급된 한컴 인용부호 두 칸은 11.04pt의
+        // 원점 간격과 같은 전각이다. 원본 줄 보존 시에도 반각 추정으로 축소하지 않는다.
+        let stored_batang_quote = (style.hangul_declares_batang_substitute
+            && !style.hangul2024_layout
+            && !style.natural_program_metrics
+            && matches!(chars[i], '\u{f0850}' | '\u{f0851}')
+            && matches!(
+                css_primary_face(&style.font_family),
+                "한컴바탕" | "Haansoft Batang"
+            ))
+        .then_some(1.0);
         let original_glyph_em = implicit_symbol_em
+            .or(stored_corner_quote)
+            .or(stored_batang_quote)
             .or(saved_symbol_point_em)
             .or(saved_round_marker_em)
             .or(hangul2024_square_em)

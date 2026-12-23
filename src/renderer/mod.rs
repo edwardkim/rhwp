@@ -598,6 +598,9 @@ pub struct TextStyle {
     /// 기호 슬롯 HFT 에 없는 글머리표를 한컴이 그 굴림으로 그리는 환경을 구분한다.
     #[serde(skip_serializing)]
     pub latin_slot_gulim_supply: bool,
+    /// 한글 슬롯에 문서가 명시한 한컴바탕 대체 프로그램의 소유 여부.
+    #[serde(skip_serializing)]
+    pub hangul_declares_batang_substitute: bool,
     /// [#7391] 폭을 잴 때만 `font_family` 대신 쓸 face 이름.
     ///
     /// legacy-latin 폴백은 표시할 글꼴이 없는 환경을 위해 라틴 face 를 한글 face 로
@@ -680,7 +683,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub ascii_punct_latin: Option<Box<LatinSlotMetrics>>,
 }
-crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, source_latin_slot_differs, fallback_heavy_face, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, replay_hangul_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
+crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, source_latin_slot_differs, fallback_heavy_face, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, replay_hangul_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, hangul_declares_batang_substitute, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
 
 /// [#7418] 영문 슬롯의 기본 메트릭 — [`TextStyle::ascii_punct_latin`] 참조.
 #[derive(Debug, Clone, PartialEq)]
@@ -739,6 +742,26 @@ pub(crate) fn faux_bold_stroke_width(style: &TextStyle, font_size: f64) -> Optio
 }
 
 impl TextStyle {
+    /// 구형 원본이 한컴바탕 대체를 명시한 보통체 한양신명조 글머리표.
+    /// 조판 전진과 모든 출력 backend의 잉크가 같은 공급 계약을 소비한다.
+    pub(crate) fn legacy_batang_bullet(&self) -> bool {
+        self.legacy_hft_symbol_point
+            && self.source_font_is_hft
+            && !self.source_hwp3_hft_bold
+            && !self.natural_program_metrics
+            && !self.bold
+            && !self.italic
+            && self.ratio == 1.0
+            && self.letter_spacing == 0.0
+            && self.hangul_declares_batang_substitute
+            && !self.glyph_fallback_advance_explicit
+            && !self.latin_slot_gulim_supply
+            && self
+                .original_glyph_metric_family
+                .as_deref()
+                .is_some_and(|face| face == "한양신명조")
+    }
+
     /// 원본의 0 크기를 보존한다. 해소되지 않은 기본 스타일에만 기존 폴백을 쓴다.
     pub(crate) fn effective_font_size(&self) -> f64 {
         if let Some(size) = self.print_ink_font_size {
@@ -965,6 +988,7 @@ impl Default for TextStyle {
             native_otf_metrics: None,
             glyph_fallback_advance_explicit: false,
             latin_slot_gulim_supply: false,
+            hangul_declares_batang_substitute: false,
             metric_font_family: None,
             original_glyph_metric_family: None,
             font_space_em: None,

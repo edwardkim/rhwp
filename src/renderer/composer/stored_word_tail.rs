@@ -587,6 +587,14 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
             {
                 return None;
             }
+            let note_positions = if footnote_host {
+                crate::storage::optional(
+                    para.control_utf16_positions_with_storage(storage),
+                    failure,
+                )?
+            } else {
+                Vec::new()
+            };
             // 새 줄과 저장 줄이 같은 원문 위치에서 다시 시작하면 앞줄의 글꼴
             // 대체는 그 뒤의 채움에 영향을 주지 않는다. 두 공통 경계 사이에서만
             // 글자의 이월·회수를 함께 반영하고 나머지는 저장 공백 폭까지 보존한다.
@@ -596,7 +604,27 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 if end < rows.len() && rows[end].text_start != para.line_seg_text_start(end) {
                     continue;
                 }
+                // #10522 181쪽의 `다.244)`는 한/글 Print의 같은 줄에 속한다.
+                // 글꼴 대체가 문장 끝만 앞줄로 끌어 오고 각주 제어를 새 줄의
+                // 첫 위치에 남겼다면 그 채움은 저장된 참조의 소속을 보존하지 못한다.
+                let detaches_note = !note_positions.is_empty()
+                    && (start + 1..end).any(|row| {
+                        let boundary = rows[row].text_start;
+                        boundary != para.line_seg_text_start(row)
+                            && !para
+                                .line_segs
+                                .iter()
+                                .enumerate()
+                                .any(|(index, _)| para.line_seg_text_start(index) == boundary)
+                            && para.controls.iter().zip(&note_positions).any(
+                                |(control, position)| {
+                                    matches!(control, crate::model::control::Control::Footnote(_))
+                                        && *position == boundary
+                                },
+                            )
+                    });
                 let project = end > start + 1
+                    && !detaches_note
                     && has_scoped_natural_lines(&composed.lines[start..end], styles);
                 changed |= project;
                 for i in start..end {

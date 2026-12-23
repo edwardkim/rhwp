@@ -22,12 +22,21 @@ pub(super) fn render_legacy_column_fragment(
     bin_data_id: u32,
     dpi: f64,
 ) -> String {
-    if let Some(body) =
+    let rendered = if presentation.automatic_axes {
+        super::legacy_auto_column_renderer::render(chart, presentation, bounds[2], bounds[3], dpi)
+    } else {
         super::legacy_column_renderer::render(chart, presentation, bounds[2], bounds[3], dpi)
-    {
+    };
+    if let Some(body) = rendered {
         return format!("<g class=\"hwp-ole-chart hwp-ole-chart-rust-svg\" data-rhwp-ole-chart-renderer=\"rust-svg\" data-rhwp-ole-chart-schema=\"{}\" data-rhwp-ole-chart-version=\"{}\" data-rhwp-bin-data-id=\"{}\" transform=\"translate({:.2} {:.2})\">{body}</g>", OLE_CHART_IR_SCHEMA, OLE_CHART_IR_VERSION, bin_data_id, bounds[0], bounds[1]);
     }
-    render_fragment(chart, Some(presentation), bounds, bin_data_id, dpi)
+    render_fragment(
+        chart,
+        (!presentation.automatic_axes).then_some(presentation),
+        bounds,
+        bin_data_id,
+        dpi,
+    )
 }
 
 pub(super) fn render_fragment(

@@ -24,7 +24,7 @@ pub(super) struct Series {
     pub index: usize,
     pub selectors: Vec<i16>,
     pub legend: Option<Text>,
-    pub point_label: Option<Rc<PointLabel>>,
+    pub point_labels: Vec<Option<Rc<PointLabel>>>,
 }
 
 /// 저장 글꼴 크기는 포인트 단위이며 차트의 캐시 사각형 크기와 구별한다.
@@ -40,6 +40,7 @@ pub(super) struct Font {
 #[derive(Clone, Debug)]
 pub(super) struct Text {
     pub value: String,
+    pub numeric_value: Option<f64>,
     pub font: Font,
     pub metrics: TextMetrics,
 }
@@ -47,7 +48,7 @@ pub(super) struct Text {
 #[derive(Clone, Debug)]
 pub(super) struct PointLabel {
     pub text: Text,
-    pub position: u16,
+    pub position: Option<u16>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -65,6 +66,8 @@ pub(super) struct Presentation {
     pub extent: [f64; 4],
     pub plot: [f64; 4],
     pub title: Option<Text>,
+    pub footnote: Option<Text>,
+    pub footnote_section: Option<Section>,
     pub legend_font: Option<Font>,
     pub label_fonts: [Option<Font>; 4],
     /// 계열 막대 사이와 범주 사이의 간격을 막대 너비에 대한 비율로 저장한다.
@@ -182,6 +185,7 @@ enum Node {
     Fill(i16, u32),
     Plot(Box<StoredPlot>),
     String(String),
+    Number(f64),
     Font(Font),
     Text(Text),
     Title(Option<Text>, Section),
@@ -389,8 +393,14 @@ impl<'a> Reader<'a> {
                 return Ok(Node::String(text));
             }
             "VtDouble" => {
-                self.skip(10)?;
+                let bytes = self.bytes(10)?;
+                let value = f64::from_le_bytes(bytes[..8].try_into().map_err(|_| ())?);
                 self.base("VtValue")?;
+                return Ok(if value.is_finite() {
+                    Node::Number(value)
+                } else {
+                    Node::Empty
+                });
             }
             "VtValue" => {
                 self.base("VtObject")?;
@@ -496,6 +506,7 @@ impl<'a> Reader<'a> {
                 self.base("VtObject")?;
                 return Ok(Node::Text(Text {
                     value,
+                    numeric_value: None,
                     font: font.clone(),
                     metrics: TextMetrics {
                         margin,
@@ -580,7 +591,13 @@ impl<'a> Reader<'a> {
                     (Node::Text(text), Node::PointLabelPosition(position)) => {
                         Some(Rc::new(PointLabel {
                             text: text.clone(),
-                            position: *position,
+                            position: Some(*position),
+                        }))
+                    }
+                    (Node::Text(text), Node::Empty) if text.metrics.cache_valid => {
+                        Some(Rc::new(PointLabel {
+                            text: text.clone(),
+                            position: None,
                         }))
                     }
                     _ => None,
@@ -605,12 +622,26 @@ impl<'a> Reader<'a> {
                 self.object()?;
             }
             "VtValueBlock" => {
-                self.object()?;
-                self.object()?;
+                let first = self.object()?;
+                let second = self.object()?;
                 self.skip(2)?;
-                self.object()?;
+                let third = self.object()?;
                 self.skip(3)?;
-                return self.base("VtTextBlock");
+                let mut text = self.base("VtTextBlock")?;
+                if let Node::Text(text) = &mut text {
+                    let mut numbers =
+                        [first, second, third]
+                            .into_iter()
+                            .filter_map(|node| match node.as_ref() {
+                                Node::Number(number) => Some(*number),
+                                _ => None,
+                            });
+                    let number = numbers.next();
+                    if numbers.next().is_none() {
+                        text.numeric_value = number;
+                    }
+                }
+                return Ok(text);
             }
             "VtAxisScaleBlock" => {
                 self.object()?;
@@ -778,12 +809,15 @@ impl<'a> Reader<'a> {
         }
         self.object()?;
         let points = self.object()?;
-        let point_label = match points.as_ref() {
-            Node::Array(items) if items.len() == 1 => match items[0].as_ref() {
-                Node::SeriesPoint(label) => label.clone(),
-                _ => None,
-            },
-            _ => None,
+        let point_labels = match points.as_ref() {
+            Node::Array(items) => items
+                .iter()
+                .map(|item| match item.as_ref() {
+                    Node::SeriesPoint(label) => label.clone(),
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
         };
         // Guides, outline pen, point options, label offsets and the v2 name.
         self.skip(12 + 22 + 16 + 16)?;
@@ -830,7 +864,7 @@ impl<'a> Reader<'a> {
             index,
             selectors,
             legend,
-            point_label,
+            point_labels,
         }))
     }
 }
@@ -865,7 +899,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
         Node::Empty => None,
         _ => return Err(()),
     };
-    reader.object()?;
+    let footnote = reader.object()?;
     let legend = reader.object()?;
     let plot = reader.object()?;
     let series = reader.object()?;
@@ -897,6 +931,10 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
         Node::Title(text, section) => (text.clone(), Some(section.clone())),
         Node::Empty => (None, None),
         _ => return Err(()),
+    };
+    let (footnote, footnote_section) = match footnote.as_ref() {
+        Node::Title(text, section) => (text.clone(), Some(section.clone())),
+        _ => (None, None),
     };
     let (legend_font, legend_section) = match legend.as_ref() {
         Node::Legend(font, section) => (font.clone(), Some(section.clone())),
@@ -956,6 +994,15 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
                 divisions: 10,
             }; 2]
         }
+        // 자동 2D 막대 차트에는 수동 축 범위 대신 마지막 눈금의 텍스트 캐시가 있다.
+        1 if axes[1].is_none() && !styles.iter().any(|series| series.secondary) => {
+            automatic_axes = true;
+            [Axis {
+                min: 0.0,
+                max: 1.0,
+                divisions: 1,
+            }; 2]
+        }
         // 혼합 차트의 자동 눈금은 자료에서 다시 계산한다. 축 자리만 채워 둔다.
         9 if axes[1].is_none()
             && (axes[2].is_none() || !styles.iter().any(|series| series.secondary)) =>
@@ -985,6 +1032,8 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
         extent,
         plot: plot_section.rect,
         title,
+        footnote,
+        footnote_section,
         legend_font,
         label_fonts: label_fonts.clone(),
         bar_gap: gaps[0],

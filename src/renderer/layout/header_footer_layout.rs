@@ -18,15 +18,26 @@ impl LayoutEngine {
         area: &LayoutRect,
         bin_data_content: &[BinDataContent],
     ) -> f64 {
-        fn image_box(node: &RenderNode, para: usize, control: usize) -> Option<BoundingBox> {
+        fn image_box(
+            node: &RenderNode,
+            para: usize,
+            control: usize,
+            context: &CellContext,
+        ) -> Option<BoundingBox> {
             if let RenderNodeType::Image(ref img) = node.node_type {
-                if img.para_index == Some(para) && img.control_index == Some(control) {
+                if img.control_index == Some(control)
+                    && (img.para_index == Some(para)
+                        || img
+                            .cell_context
+                            .as_ref()
+                            .is_some_and(|owner| owner == context))
+                {
                     return Some(node.bbox);
                 }
             }
             node.children
                 .iter()
-                .find_map(|child| image_box(child, para, control))
+                .find_map(|child| image_box(child, para, control, context))
         }
         let mut bottom = f64::MIN;
         for (ci, ctrl) in para.controls.iter().enumerate() {
@@ -44,7 +55,7 @@ impl LayoutEngine {
             let Some(image) = area_node.children[first_node..]
                 .iter()
                 .filter(|node| matches!(node.node_type, RenderNodeType::TextLine(_)))
-                .find_map(|node| image_box(node, emitted_para, ci))
+                .find_map(|node| image_box(node, emitted_para, ci, parent_context))
             else {
                 continue;
             };

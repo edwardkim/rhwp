@@ -3022,6 +3022,48 @@ impl TypesetEngine {
                 }
             });
         commit_fragment(st, caption_extra + partial_height, false, None);
+        // #10522 시설오염 보고서 192·196·199쪽. 셀 분할 저장본의 선언 높이가
+        // 첫 조각의 실제 물리 상자에서 닫히고 모든 각주가 통째로 하단 영역에
+        // 들어가는 경우 그 첫 조각이 각주 영역을 소유한다. 끝 조각에서 다시 등록하지 않는다.
+        if !queue_table_footnotes
+            && !is_continuation
+            && cursor_row == 0
+            && end_row < row_count
+            && st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && st.col_count == 1
+            && caption_is_top
+            && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            && table.layout_page_break() == crate::model::table::TablePageBreak::CellBreak
+            && (partial_height - hwpunit_to_px(table.common.height as i32, self.dpi)).abs() <= 0.5
+            && !table_footnotes.is_empty()
+            && table_footnotes
+                .iter()
+                .all(|note| note.fragment_split.is_none())
+            && st.current_height
+                + st.projected_footnote_height(
+                    table_footnotes.iter().map(|note| note.content_height).sum(),
+                    table_footnotes.len(),
+                )
+                <= st.base_available_height() + 0.5
+        {
+            crate::renderer::typeset::notes::register_unqueued_table_cells(
+                st,
+                table,
+                para_idx,
+                ctrl_idx,
+                |st, footnote, source| {
+                    self.register_unqueued_table_footnote(
+                        st,
+                        footnote,
+                        source,
+                        input.source.paragraphs_all,
+                        styles,
+                    );
+                },
+            );
+            st.mark_fragment_footnotes_queued((para_idx, ctrl_idx));
+        }
         // 부모 프레임만 현재 쪽에 남은 경우, 독립 자식의 이월은 뒤 본문까지
         // 소유하지 않는다. 수용한 소스 컷의 사실로 기존 후속 선배치를 공유한다.
         if !row_cursor_is_nested
