@@ -5,6 +5,13 @@ use super::drop_noto_sans_kr_extralight;
 /// CSS generic fallback 반환 (serif 또는 sans-serif)
 /// 기존 본문 후보 뒤의 그림 문자 face도 Native·Canvas·SVG가 같은 순서로 소비한다.
 ///
+/// 그림 문자 face는 generic 뒤에 둔다. 이 face들의 cmap에는 숫자·`#`·`*`·`©`·`®`·`™`도
+/// 있어서, generic보다 앞에 두면 본문 후보가 모두 없는 환경에서 숫자를 그림 문자 face가
+/// 그린다. `Noto Color Emoji`의 숫자는 전진폭이 약 1.25em이라 본문 폭에 맞추면 찌그러진다.
+/// generic에 없는 문자는 브라우저가 목록의 다음 face에서 계속 찾는다. generic으로 고른 글꼴에
+/// `😀` 같은 이모지의 단색 글리프가 있으면(DejaVu Sans 등) 브라우저는 그것을 먼저 쓴다.
+/// Native는 그림 표시가 기본인 문자만 그림 문자 face를 먼저 본다.
+///
 /// 폰트 이름에 명조/바탕/궁서 등 세리프 계열 키워드가 포함되면 "serif",
 /// 그 외에는 "sans-serif"를 반환한다.
 pub fn generic_fallback(font_family: &str) -> &'static str {
@@ -12,7 +19,7 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
     // 실제 요청 face/설치 별칭은 호출자의 체인 앞에 유지한다. 부재할 때만
     // 기존 한컴 돋움 밀도 측정에 근거한 가벼운 대체 face를 우선한다.
     if matches!(font_family, "돋움" | "Dotum" | "굴림" | "Gulim") {
-        return "'Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',sans-serif";
+        return "'Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',sans-serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     // 일반 고딕은 플랫폼 face 다음에 같은 계열의 함초롬돋움을 둔다.
     // 원 face의 일부 문자가 없을 때 범용 Noto보다 먼저 그 문자를 공급한다.
@@ -46,14 +53,14 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
         // 굵게 렌더됨. 한컴 돋움 획 두께(페이지 밀도 0.265)에 근접한
         // 'Noto Sans KR ExtraLight'(rsvg 페이지 밀도 0.277)를 무거운 Noto 직전에 삽입 —
         // 시스템 고딕 렌더는 무영향, Noto 폴백만 가볍게 교체.
-        return "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',sans-serif";
+        return "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',sans-serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     // 고정폭 키워드
     let lower = font_family.to_ascii_lowercase();
     if (font_family.contains("KoPub돋움체") || lower.contains("kopub dotum"))
         && (font_family.contains("Light") || lower.contains("light"))
     {
-        return "'Noto Sans KR ExtraLight','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',sans-serif";
+        return "'Noto Sans KR ExtraLight','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',sans-serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     // BatangChe is fixed-width serif. Its stored glyph advances are replayed
     // independently of the paint fallback; choosing a sans coding face here
@@ -62,7 +69,7 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
         || lower.contains("batangche")
         || lower.contains("kopub batang")
     {
-        return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',serif";
+        return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     if font_family.contains("굴림체")
         || lower.contains("gulimche")
@@ -71,7 +78,7 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
         || lower.contains("mono")
     {
         // Monospace: Windows → 오픈소스 → generic
-        return "'GulimChe','굴림체','D2Coding','Noto Sans Mono','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',monospace";
+        return "'GulimChe','굴림체','D2Coding','Noto Sans Mono',monospace,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     // 세리프 키워드 (한글)
     if font_family.contains("바탕") || font_family.contains("명조") || font_family.contains("궁서")
@@ -81,7 +88,7 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
         // AppleMyungjo 보다 앞에 두어야 macOS Chrome 에서 CJK 글리프 bold 매칭 성공.
         // 'RHWP Old Hangul' (Task #528): @font-face unicode-range 가 옛한글
         // 영역 (U+1100-11FF, U+A960-A97F, U+D7B0-D7FF) 만 매칭하므로 일반 한글에 영향 없음.
-        return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',serif";
+        return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     // 세리프 키워드 (영문) — "serif" 포함하되 "sans" 부분 문자열을 가진 폰트명 전체 제외
     if lower.contains("times")
@@ -94,7 +101,7 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
         || lower.contains("gungsuh")
         || (lower.contains("serif") && !lower.contains("sans"))
     {
-        return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',serif";
+        return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";
     }
     // 일반 고딕: 플랫폼 face → 같은 계열 함초롬 → 범용 Noto → 확장 대역.
     // 'RHWP Old Hangul' (Task #528): unicode-range 옛한글 자모 영역 한정
@@ -103,7 +110,30 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
     // 'Noto Sans CJK KR' (#9104): 리눅스 fonts-noto-cjk는 같은 Noto 한글을 이 family
     // 이름으로만 등록한다. 명조의 'Noto Serif CJK KR'과 같은 자리에 둔다. 빠지면
     // 웹폰트를 받지 못한 Native PNG에서 고딕 한글이 그려지지 않는다.
-    "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul','Segoe UI Emoji','Noto Emoji','Noto Color Emoji',sans-serif"
+    "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','HCR Dotum','함초롬돋움','Noto Sans KR ExtraLight','Noto Sans KR','Noto Sans CJK KR','Pretendard','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',sans-serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'"
+}
+
+fn is_generic_family(family: &str) -> bool {
+    matches!(family, "serif" | "sans-serif" | "monospace")
+}
+
+/// 원 face가 없을 때 명조 계열로 대체하는지 판정한다.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn falls_back_to_serif(font_family: &str) -> bool {
+    generic_fallback(font_family)
+        .split(',')
+        .find(|family| is_generic_family(family))
+        == Some("serif")
+}
+
+/// 공통 목록에서 generic 뒤에 두는 그림 문자 family다.
+#[cfg(feature = "native-skia")]
+pub(crate) fn pictograph_fallback_families() -> impl Iterator<Item = &'static str> {
+    generic_fallback("")
+        .split(',')
+        .skip_while(|family| !is_generic_family(family))
+        .skip(1)
+        .map(|family| family.trim_matches('\''))
 }
 
 /// `generic_fallback` 에 굵기 힌트를 얹는다. bold 는 ExtraLight 를 제거한다 (#3772).

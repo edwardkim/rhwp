@@ -157,7 +157,20 @@ impl TextFontCoverage {
         for family in svgtypes::parse_font_families(families).ok()? {
             let svgtypes::FontFamily::Named(family) = family else {
                 // 플랫폼 generic의 실제 선택은 이 세션의 등록 정보만으로 확정할 수 없다.
-                return None;
+                // 그림 표시가 기본인 문자만 generic 뒤에 둔 그림 문자 family에서 계속 찾는다.
+                // 이모지를 잇는 ZWJ와 표시 선택자는 앞뒤 문자를 따른다.
+                if !text.chars().all(|ch| {
+                    ch.is_whitespace()
+                        || matches!(ch, '\u{200d}' | '\u{fe0f}')
+                        || super::text_glyph_visibility::has_default_emoji_presentation(ch)
+                }) {
+                    return None;
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    predecessors_known = false;
+                }
+                continue;
             };
             let family = family.to_lowercase();
             if self.0.unknown.contains(&family) {

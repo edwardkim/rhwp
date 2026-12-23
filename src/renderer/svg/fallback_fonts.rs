@@ -24,7 +24,7 @@ pub(super) fn append_missing_serif_font_css(
     }
     let mut missing = HashSet::new();
     for (family, chars) in renderer.font_codepoints() {
-        if !crate::renderer::generic_fallback(family).ends_with(",serif") {
+        if !crate::renderer::font_fallback::falls_back_to_serif(family) {
             continue;
         }
         // 주 글꼴의 cmap를 실제로 읽을 수 없는 경우에는 누락을 추측하지 않는다.

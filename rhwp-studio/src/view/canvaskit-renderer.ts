@@ -3,7 +3,7 @@ import { oleChartImage } from './canvaskit/ole-chart.ts';
 import { replayComposedCharOverlap } from './canvaskit-char-overlap';
 import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts';
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
-import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
+import { emojiFallbackStart, ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
 import { TEXT_SYMBOL_FONT_FAMILY } from '../core/text-symbol-font.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
 import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
@@ -229,6 +229,8 @@ interface CanvasKitLocalTypeface {
   fontFamily: string | null;
   record?: LocalFontRecord;
   bytesDigest?: string;
+  /** generic 자리에 넣은 기본 글꼴이다. 대체 보고에서 문서 후보와 구분한다. */
+  genericDefault?: boolean;
 }
 
 // Native and Canvas2D also preserve the ink of an uncovered printable sign.
@@ -3630,7 +3632,7 @@ export class CanvasKitLayerRenderer {
               fallbackFonts.push(fallbackFont);
               candidateFonts.push(fallbackFont);
               candidateManagers.push(candidate.fontManager);
-              candidateFontSources.push('missingGlyphFamily');
+              candidateFontSources.push(candidate.genericDefault ? 'missingGlyphDefault' : 'missingGlyphFamily');
               candidateFontFamilies.push(candidate.fontFamily ?? 'CanvasKit family fallback');
               candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
               if (!hasUnmappedGlyph()) break;
@@ -3638,7 +3640,8 @@ export class CanvasKitLayerRenderer {
           }
           if (primaryGlyphIds.some(glyphId => glyphId === 0)
             && this.defaultTypeface !== null
-            && typeface !== this.defaultTypeface) {
+            && typeface !== this.defaultTypeface
+            && !candidateFontSources.includes('missingGlyphDefault')) {
             const defaultFont = this.makeFont(this.defaultTypeface, fontSize);
             adjustFont(defaultFont, null);
             fallbackFonts.push(defaultFont);
@@ -5008,12 +5011,21 @@ export class CanvasKitLayerRenderer {
     if (!primary) return [];
     const candidates = [primary];
     const seen = new Set<Typeface | null>([primary.typeface]);
-    for (const family of ordinaryTextFontFamilies(fontFamily ?? '')) {
-      for (const candidate of [...this.preparedLocalTypefaces(family, style), this.findPreparedTypeface(family, style)]) {
-        if (!candidate?.typeface || seen.has(candidate.typeface)) continue;
-        seen.add(candidate.typeface);
-        candidates.push(candidate);
+    const append = (candidate: CanvasKitLocalTypeface | null) => {
+      if (!candidate?.typeface || seen.has(candidate.typeface)) return;
+      seen.add(candidate.typeface);
+      candidates.push(candidate);
+    };
+    const families = ordinaryTextFontFamilies(fontFamily ?? '');
+    const emojiStart = emojiFallbackStart(families);
+    for (const [index, family] of families.entries()) {
+      // CanvasKit에는 CSS generic이 없다. 그 자리의 기본 글꼴을 이모지 후보보다 먼저 본다.
+      if (index === emojiStart) {
+        append({ typeface: this.defaultTypeface, fontManager: this.defaultFontManager,
+          fontFamily: this.defaultFontFamily, genericDefault: true });
       }
+      for (const candidate of this.preparedLocalTypefaces(family, style)) append(candidate);
+      append(this.findPreparedTypeface(family, style));
     }
     return candidates;
   }
