@@ -18,8 +18,10 @@ pub(super) fn from_box(table: Table, baseline_1800dpi: u16) -> Equation {
     } else {
         0
     };
+    let mut common = table.common;
+    common.numbering_type = crate::model::shape::ObjectNumberingType::Equation;
     Equation {
-        common: table.common,
+        common,
         script: script.trim().to_owned(),
         // HWP3의 별도 수식 기본 크기. 본문 글꼴 크기와 독립이며 한컴 Print/저장본과 대조했다.
         font_size: 1200,

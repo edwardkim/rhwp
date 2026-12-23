@@ -492,6 +492,8 @@ pub(crate) fn parse_caption(records: &[Record]) -> Caption {
         2 => CaptionVertAlign::Bottom,
         _ => CaptionVertAlign::Top,
     };
+    // list_attr bit 19~20: 줄바꿈 방식. 셀 LIST_HEADER 와 같은 자리다(#4898).
+    caption.line_wrap = ((_list_attr >> 19) & 0x03) as u8;
 
     // 캡션 폭 (세로 방향일 때 사용)
     caption.width = r.read_u32().unwrap_or(0);

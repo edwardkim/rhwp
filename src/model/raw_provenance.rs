@@ -340,6 +340,7 @@ pub fn ole_payload_digest(ole: &crate::model::shape::OleShape) -> [u8; 32] {
     // 바꾼 편집에서 봉인이 맞아 옛 레코드가 그대로 쓰였다.
     let border = &ole.drawing.border_line;
     record_digest(&(
+        ole.hwp5_property(),
         ole.extent_x,
         ole.extent_y,
         ole.bin_data_id,

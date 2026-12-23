@@ -162,6 +162,7 @@ fn caption(owner: &'static str, vert_align: CaptionVertAlign) -> Caption {
     Caption {
         direction,
         vert_align,
+        line_wrap: 0,
         width,
         spacing,
         max_width,

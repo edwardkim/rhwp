@@ -246,6 +246,14 @@ pub enum IrDifference {
         path: String,
         detail: String,
     },
+    /// 수식 번호 범주(`numberingType`)·OLE 종류와 기준선처럼 화면에는 드러나지 않지만
+    /// 저장에서 고정값으로 바뀌던 개체 속성의 불일치.
+    ObjectStoredAttribute {
+        section: usize,
+        paragraph: usize,
+        path: String,
+        detail: String,
+    },
 }
 
 impl std::fmt::Display for IrDifference {
@@ -411,6 +419,16 @@ impl std::fmt::Display for IrDifference {
             } => write!(
                 f,
                 "section[{}] paragraph[{}]{} flowWithText: {}",
+                section, paragraph, path, detail
+            ),
+            ObjectStoredAttribute {
+                section,
+                paragraph,
+                path,
+                detail,
+            } => write!(
+                f,
+                "section[{}] paragraph[{}]{} {}",
                 section, paragraph, path, detail
             ),
         }
@@ -1089,6 +1107,12 @@ fn diff_table_caption(
             a.include_margin, b.include_margin
         ));
     }
+    if a.line_wrap != b.line_wrap {
+        parts.push(format!(
+            "lineWrap: expected={} actual={}",
+            a.line_wrap, b.line_wrap
+        ));
+    }
     if a.width != b.width {
         parts.push(format!("width: expected={} actual={}", a.width, b.width));
     }
@@ -1721,6 +1745,17 @@ fn diff_paragraph_char_shapes(
                         detail,
                     });
                 }
+                if ea.common.numbering_type != eb.common.numbering_type {
+                    diff.push(IrDifference::ObjectStoredAttribute {
+                        section,
+                        paragraph,
+                        path: format!("{path}/ctrl[{ci}]eq"),
+                        detail: format!(
+                            "numberingType: expected={:?} actual={:?}",
+                            ea.common.numbering_type, eb.common.numbering_type
+                        ),
+                    });
+                }
                 // [#1655] 수식 flowWithText 보존 게이트.
                 if let Some(detail) = diff_flow_with_text(&ea.common, &eb.common) {
                     diff.push(IrDifference::ObjectFlowWithText {
@@ -1837,6 +1872,29 @@ fn diff_shape_char_shapes(
             path: path.to_string(),
             detail,
         });
+    }
+    if let (ShapeObject::Ole(oa), ShapeObject::Ole(ob)) = (sa, sb) {
+        let stored = |ole: &crate::model::shape::OleShape| {
+            (
+                ole.object_type,
+                ole.eq_baseline,
+                ole.has_moniker,
+                ole.drawing_aspect,
+            )
+        };
+        // 차트는 `hp:chart` 로 저장되어 OLE 속성을 싣지 않는다.
+        if oa.chart_id_ref.is_none() && stored(oa) != stored(ob) {
+            diff.push(IrDifference::ObjectStoredAttribute {
+                section,
+                paragraph,
+                path: path.to_string(),
+                detail: format!(
+                    "objectType/eqBaseLine/hasMoniker/drawAspect: expected={:?} actual={:?}",
+                    stored(oa),
+                    stored(ob)
+                ),
+            });
+        }
     }
     if let (ShapeObject::Group(ga), ShapeObject::Group(gb)) = (sa, sb) {
         for (k, (c1, c2)) in ga.children.iter().zip(gb.children.iter()).enumerate() {

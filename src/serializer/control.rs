@@ -1226,13 +1226,13 @@ fn write_caption_list<W: std::io::Write>(
     // LIST_HEADER 공통 (8바이트: n_para + list_attr + width_ref)
     let n_paragraphs = caption.paragraphs.len() as u16;
     w.write_u16(n_paragraphs)?;
-    // list_attr: bit 21~22 = 세로 정렬 (Left/Right 캡션용)
+    // list_attr: bit 19~20 = 줄바꿈 방식, bit 21~22 = 세로 정렬 (Left/Right 캡션용)
     let vert_align_bits: u32 = match caption.vert_align {
         CaptionVertAlign::Top => 0,
         CaptionVertAlign::Center => 1,
         CaptionVertAlign::Bottom => 2,
     };
-    let list_attr: u32 = vert_align_bits << 21;
+    let list_attr: u32 = (u32::from(caption.line_wrap) & 0x03) << 19 | vert_align_bits << 21;
     w.write_u32(list_attr)?;
     w.write_u16(0)?; // width_ref
 
@@ -2586,11 +2586,8 @@ fn serialize_ole_data(ole: &OleShape) -> Vec<u8> {
 
     // [#9893] 파서(`parse_ole_shape`)가 읽는 26바이트 배치로 쓴다: 속성, extent,
     // BinData ID(UINT16), 테두리 색·두께·속성. 종전엔 BinData ID 를 UINT32 로 써
-    // 테두리 자리가 0 이 됐다. 속성 값은 읽은 레코드의 것을 이어 쓴다.
-    let property = ole
-        .raw_tag_data
-        .first_chunk::<4>()
-        .map_or(1, |bytes| u32::from_le_bytes(*bytes));
+    // 테두리 자리가 0 이 됐다. 속성은 개체 종류·기준선 등 모델 필드에서 만든다.
+    let property = ole.hwp5_property();
     let border = &ole.drawing.border_line;
     let mut w = ByteWriter::new();
     w.write_u32(property).unwrap();

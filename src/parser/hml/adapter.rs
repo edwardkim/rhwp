@@ -223,7 +223,7 @@ fn into_header_footer(
 }
 
 fn into_equation(source: HmlEquation) -> Control {
-    let common = source.implicit_float.unwrap_or_else(|| {
+    let mut common = source.implicit_float.unwrap_or_else(|| {
         let (width, height) =
             crate::renderer::equation::intrinsic_size_hwp(&source.script, source.font_size);
         CommonObjAttr {
@@ -234,6 +234,7 @@ fn into_equation(source: HmlEquation) -> Control {
             ..Default::default()
         }
     });
+    common.numbering_type = crate::model::shape::ObjectNumberingType::Equation;
     Control::Equation(Box::new(Equation {
         common,
         script: source.script,
