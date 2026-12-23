@@ -1018,6 +1018,12 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                     cs.strike_color,
                 )
             };
+        // 본문 슬롯과 구두점을 재는 영문 슬롯이 각자 선언한 글꼴로 같은 조건을 판정한다.
+        let hanyang_fallback_ink = |lang: usize| {
+            cs.hanyang_fallback_ink.get(lang).copied().unwrap_or(false)
+                && !styles.hangul2024_layout
+                && !styles.has_exact_font_source(char_style_id, lang)
+        };
         Ok(TextStyle {
             print_ink_font_size: None,
             script_metrics: styles.script_metrics,
@@ -1093,6 +1099,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             source_verified_hft_bold_tracking: cs.verified_hft_bold_tracking_for_lang(lang_index),
             source_hwp3_hft_bold: (styles.hwp3_variant || styles.source_hwp3_native)
                 && cs.source_hft_for_lang(lang_index),
+            hanyang_fallback_ink: hanyang_fallback_ink(lang_index),
             hangul2024_layout: styles.hangul2024_layout,
             legacy_hft_symbol_point: styles.legacy_hft_symbol_point && lang_index == 5,
             preserve_hwp2007_hft_round_marker: styles.preserve_hwp2007_hft_round_marker
@@ -1276,6 +1283,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                             .flatten(),
                         source_verified_hft_bold_tracking: cs
                             .verified_hft_bold_tracking_for_lang(1),
+                        hanyang_fallback_ink: hanyang_fallback_ink(1),
                         letter_spacing: cs.letter_spacing_for_lang(1),
                         ratio: cs.ratio_for_lang(1),
                     }))
@@ -2271,6 +2279,8 @@ fn measure_scalar_advance<'a>(
         .is_ascii_punctuation()
         .then_some(style.ascii_punct_latin.as_deref())
         .flatten();
+    let hanyang_fallback_ink =
+        crate::renderer::legacy_font_advances::uses_hanyang_fallback_ink(style, latin, c);
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
     // 한컴 Print는 휴먼명조·HCI Poppy·한양중고딕 HFT 위첨자의 자간에
@@ -2845,9 +2855,10 @@ fn measure_scalar_advance<'a>(
                         })
                         .flatten()
                         .or_else(|| {
+                            // 합성 굵기의 작은따옴표도 원본 정체의 폭을 유지한다.
                             font_metrics_data::declared_original_glyph_advance_em(
                                 face,
-                                style.bold,
+                                style.bold && !hanyang_fallback_ink,
                                 style.italic,
                                 original_character,
                             )
@@ -3519,6 +3530,7 @@ fn measure_scalar_advance<'a>(
             });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
+        && !hanyang_fallback_ink
         && !hanyang_gulim_ascii_ink
         && !hanyang_cff_companion_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(

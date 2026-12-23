@@ -136,16 +136,22 @@ pub(crate) fn terminal_underline_positions(
 /// - 한양신명조: 한컴 2024 Print(`pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf`
 ///   415쪽)가 작은따옴표를 그린 전체 임베드 프로그램의 `glyf` 경계는 1,024단위에서
 ///   여는 글자 108, 닫는 글자 97이고 원점은 원본 0.23em 칸에 놓인다(#10081).
-///   큰따옴표는 독립 기준이 없어 대상이 아니다.
+///   큰따옴표는 독립 기준이 없어 대상이 아니다. 한컴 2020의 HWPX 인쇄
+///   (`nics-young-farmers-2026-hwpx-2020.pdf` 3쪽)는 굵은 작은따옴표도 같은 경계의 굴림
+///   글리프에 획만 더해 원점을 옮기지 않고, 0.23em 칸에 원본 자간만 적용한다.
 pub(crate) fn hft_quote_ink_offset(
     style: &TextStyle,
     cluster: &str,
     measure: impl FnOnce(f64) -> Option<(f64, f64)>,
 ) -> Option<f64> {
-    if !style.source_font_is_hft || style.bold || style.italic || style.natural_program_metrics {
+    if !style.source_font_is_hft || style.italic || style.natural_program_metrics {
         return None;
     }
     let character = cluster.chars().next()?;
+    // 굵은 글자는 측정이 보통 굵기의 원본 칸을 준 경우에만 같은 베어링을 쓴다.
+    if style.bold && !legacy_font_advances::uses_hanyang_fallback_ink(style, None, character) {
+        return None;
+    }
     let (size, _) = style.script_draw_metrics(style.effective_font_size(), 0.0);
     let em = size * style.ratio_draw_params(1.0).1;
     let (bearing_em, cell_em) = if style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)")

@@ -47,6 +47,8 @@ pub struct ResolvedCharStyle {
     pub font_families_print_text_device_frame: Vec<bool>,
     /// 폭 표와 별도로 원 TTF 프로그램을 인증한 슬롯이 따르는 현재 인쇄 DC 좌표.
     pub font_families_source_dc_frame: [bool; LANG_COUNT],
+    /// 한양신명조 원본 프로그램을 제공하지 않는 HWPX의 합성 굵기 후보 슬롯.
+    pub(crate) hanyang_fallback_ink: [bool; LANG_COUNT],
     /// 세션이 명시적으로 선택한 프로그램의 자연 윤곽 폭을 보존한다.
     pub font_families_preserve_glyph_ink: Vec<bool>,
     /// 언어 슬롯별 명시적인 자연 전진 선택. paint의 윤곽 보존과 구분한다.
@@ -184,6 +186,7 @@ impl Default for ResolvedCharStyle {
             font_families_hft_print_frame: Vec::new(),
             font_families_print_text_device_frame: Vec::new(),
             font_families_source_dc_frame: [false; LANG_COUNT],
+            hanyang_fallback_ink: [false; LANG_COUNT],
             font_families_preserve_glyph_ink: Vec::new(),
             font_families_natural_program_metrics: Vec::new(),
             selected_natural_hangul_truetype: false,
@@ -869,7 +872,7 @@ impl Drop for SectionTabScope {
     }
 }
 
-crate::storage::clone_fields!(ResolvedCharStyle, {text_paint, font_family, font_families, hangul_declares_batang_substitute, font_families_metric_trusted, font_families_glyph_fallback_advance_explicit, font_families_hft_hangul, font_families_source_hft, font_families_hft_symbol_program, font_families_source_hft_substitute, batang_substitutes, font_families_source_ttf, fallback_heavy_faces, font_families_primary_program, font_families_verified_hft_bold_tracking, font_families_hft_print_frame, font_families_print_text_device_frame, font_families_source_dc_frame, font_families_preserve_glyph_ink, font_families_natural_program_metrics, selected_natural_hangul_truetype, legacy_bold_candidate, replay_hangul_bold, latin_decimal_halfwidth, font_families_hft_fullwidth_dot, ascii_punct_latin_slot, explicit_latin_slot, font_families_metric_face, font_families_original_glyph_metric_face, font_space_em, font_size, font_sizes, font_positions, bold, italic, text_color, underline, underline_color, strike_color, strikethrough, letter_spacing, letter_spacings, ratio, ratios, border_fill_id, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, kerning, shade_color, size_out_of_range});
+crate::storage::clone_fields!(ResolvedCharStyle, {text_paint, font_family, font_families, hangul_declares_batang_substitute, font_families_metric_trusted, font_families_glyph_fallback_advance_explicit, font_families_hft_hangul, font_families_source_hft, font_families_hft_symbol_program, font_families_source_hft_substitute, batang_substitutes, font_families_source_ttf, fallback_heavy_faces, font_families_primary_program, font_families_verified_hft_bold_tracking, font_families_hft_print_frame, font_families_print_text_device_frame, font_families_source_dc_frame, hanyang_fallback_ink, font_families_preserve_glyph_ink, font_families_natural_program_metrics, selected_natural_hangul_truetype, legacy_bold_candidate, replay_hangul_bold, latin_decimal_halfwidth, font_families_hft_fullwidth_dot, ascii_punct_latin_slot, explicit_latin_slot, font_families_metric_face, font_families_original_glyph_metric_face, font_space_em, font_size, font_sizes, font_positions, bold, italic, text_color, underline, underline_color, strike_color, strikethrough, letter_spacing, letter_spacings, ratio, ratios, border_fill_id, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, kerning, shade_color, size_out_of_range});
 
 crate::storage::clone_fields!(ResolvedParaStyle, {alignment, vertical_alignment, line_spacing, line_spacing_type, margin_left, margin_right, indent, spacing_before, spacing_after, head_type, para_level, numbering_id, checked_bullet, border_fill_id, border_spacing, border_connect, border_ignore_margin, default_tab_width, tab_stops, auto_tab_left, auto_tab_right, condense_min_space, english_break_unit, korean_break_unit, widow_orphan, keep_with_next, keep_lines, page_break_before, line_wrap_squeeze, auto_space_kr_en, auto_space_kr_num});
 
