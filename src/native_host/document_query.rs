@@ -21,9 +21,14 @@ pub const MAX_DOCUMENT_QUERY_BYTES: usize = 2 * 1024 * 1024;
 )]
 pub enum NativeDocumentQuery {
     /// 그 쪽에 적용되는 머리말(꼬리말)의 구역·적용 쪽과 영역.
-    HeaderFooter { page: u32, is_header: bool },
+    HeaderFooter {
+        page: u32,
+        is_header: bool,
+    },
     /// 그 쪽에서 감추는 것.
-    PageHide { page: u32 },
+    PageHide {
+        page: u32,
+    },
     /// 앞이나 뒤에서 머리말(꼬리말)을 그린 가장 가까운 쪽.
     HeaderFooterNeighbor {
         page: u32,
@@ -31,15 +36,26 @@ pub enum NativeDocumentQuery {
         forward: bool,
     },
     /// 그 자리에 붙은 주석 번호.
-    NoteAt { position: NativeTextPosition },
+    NoteAt {
+        position: NativeTextPosition,
+    },
     /// 그 자리의 링크.
-    LinkAt { position: NativeTextPosition },
+    LinkAt {
+        position: NativeTextPosition,
+    },
     /// 문서의 모든 책갈피.
     Bookmarks {},
     /// 그 자리의 누름틀.
-    FieldAt { position: NativeTextPosition },
+    FieldAt {
+        position: NativeTextPosition,
+    },
     /// 문서의 모든 누름틀과 채운 값.
     Fields {},
+    /// 문서의 모든 메모.
+    Memos {},
+    MemoShape {
+        section: u32,
+    },
 }
 
 impl NativeDocumentSession {
@@ -66,6 +82,8 @@ impl NativeDocumentSession {
             Query::Bookmarks {} => json!({ "bookmarks": self.bookmarks(revision)? }),
             Query::FieldAt { position } => json!({ "field": self.field_at(revision, &position)? }),
             Query::Fields {} => json!({ "fields": self.fields(revision)? }),
+            Query::Memos {} => json!({ "memos": self.memos(revision)? }),
+            Query::MemoShape { section } => encode(&self.memo_shape(revision, section)?)?,
         };
         let result = value.to_string();
         if result.len() > MAX_DOCUMENT_QUERY_BYTES {

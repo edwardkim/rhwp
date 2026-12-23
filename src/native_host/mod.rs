@@ -37,6 +37,7 @@ pub(crate) mod gpu_tiles;
 pub mod header_footer;
 #[cfg(feature = "native-skia")]
 mod live_pdf;
+pub mod memo_edit;
 mod object_deletion;
 pub mod page_setup;
 pub mod paragraph_style;

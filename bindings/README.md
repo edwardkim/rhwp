@@ -344,6 +344,15 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 화살표가 생긴다. 글상자를 넣은 뒤의 선택은 그 글상자 안이다. `inlineEquation`이 있으면 `insertEquation`의
 `inline:true`로 수식을 커서가 있는 문장 안에 넣는다. 생략하면 전처럼 수식만 든 문단을 만든다.
 
+아래 명령은 `action.kind`로 할 일을 고른다. 모두 실행 취소 한 건이며, 달라지는 것이 없으면 문서와 실행
+취소 기록을 그대로 둔다.
+
+| 기능 표시 | 명령과 `action.kind` | 읽기(`documentQuery`) |
+| --- | --- | --- |
+| `memoEditing` | `editMemo`: `insert`, `setText`, `reply`, `remove`, `setShape` | `memos`, `memoShape` |
+
+- `memos`의 `parent`는 댓글이 달린 메모다. `anchor`와 `anchorEnd`는 메모를 단 글의 처음과 끝이다.
+
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을
 받는다. OS API가 UTF-16을 쓰면 adapter에서 변환하고 surrogate 중간으로 커서를 만들지 않는다.
