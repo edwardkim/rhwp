@@ -2,11 +2,13 @@
 # -*- coding: utf-8 -*-
 """한컴 판정 원장(MANIFEST.json)을 제3자가 재계산한다 — #5447 B2 스파이크.
 
-`samples/issue5447/MANIFEST.json` 은 "어떤 파일을 한컴 2022 에 넣어 어떤 PDF 를 돌려받았고,
+`samples/issue5447/MANIFEST.json` 은 "어떤 파일을 한컴에 넣어 어떤 PDF 를 돌려받았고,
 그 그림이 대조군과 어떻게 달랐는가"를 파일별 SHA-256 으로 적어 둔 원장이다. 이 스크립트는
 그 원장을 **다시 계산해서** 맞는지 본다. 보고서를 믿지 않아도 되게 만드는 것이 목적이다.
 
     python tools/hancom_chart_judgment_verify.py
+    python tools/hancom_chart_judgment_verify.py --edition 2022
+    python tools/hancom_chart_judgment_verify.py --manifest samples/issue5652/MANIFEST.json --editor
     python tools/hancom_chart_judgment_verify.py --rasterizer pdftoppm
     python tools/hancom_chart_judgment_verify.py --rasterizer none   # 해시만, 렌더 없이
 
@@ -90,12 +92,12 @@ def sha256_file(path: Path) -> str:
 
 def raster_pymupdf(pdf: Path, dpi: int) -> tuple[str, int, int, int]:
     try:
-        import fitz  # PyMuPDF
+        import pymupdf
     except ImportError as exc:  # pragma: no cover - 환경 안내
         raise SystemExit(f"PyMuPDF 가 필요하다: pip install pymupdf ({exc})") from exc
-    doc = fitz.open(pdf)
+    doc = pymupdf.open(pdf)
     try:
-        pix = doc[0].get_pixmap(dpi=dpi, colorspace=fitz.csRGB, alpha=False)
+        pix = doc[0].get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
         return hashlib.sha256(pix.samples).hexdigest(), pix.width, pix.height, doc.page_count
     finally:
         doc.close()
@@ -105,16 +107,17 @@ def raster_pdftoppm(pdf: Path, dpi: int) -> tuple[str, int, int, int]:
     exe = shutil.which("pdftoppm")
     if not exe:
         raise SystemExit(f"pdftoppm 을 찾지 못했다 (poppler-utils).\n{DOCKER_HINT}")
+    # 한 쪽짜리 표본에서 -l 1을 지정하면 뜻하지 않은 두 번째 쪽이 가려진다.
     with tempfile.TemporaryDirectory() as tmp:
         prefix = Path(tmp) / "page"
         subprocess.run(
-            [exe, "-r", str(dpi), "-f", "1", "-l", "1", str(pdf), str(prefix)],
+            [exe, "-r", str(dpi), str(pdf), str(prefix)],
             check=True,
             capture_output=True,
         )
         produced = sorted(Path(tmp).glob("page*.ppm"))
         if len(produced) != 1:
-            raise SystemExit(f"{pdf.name}: pdftoppm 산출이 1개가 아니다 ({len(produced)})")
+            raise ValueError(f"{pdf.name}: pdftoppm 산출이 1개가 아니다 ({len(produced)})")
         data = produced[0].read_bytes()
     # PPM 헤더: P6\n{w} {h}\n255\n
     header = data.split(b"\n", 3)
@@ -126,6 +129,39 @@ RASTERIZERS = {
     "pymupdf": ("pymupdf_144dpi_rgb_sha256", raster_pymupdf),
     "pdftoppm": ("pdftoppm_144dpi_ppm_sha256", raster_pdftoppm),
 }
+
+
+def select_edition(manifest: dict, edition: str) -> dict:
+    """원본과 판정은 공유하고 PDF 경로·파일 해시·화면 해시를 한 묶음으로 선택한다."""
+    counts = manifest["counts"]
+    entries = manifest["entries"]
+    if len(entries) != counts["files"] or len({e["name"] for e in entries}) != len(entries):
+        raise ValueError("원장의 파일 수가 다르거나 중복된 이름이 있다")
+    for role in ("control", "variant", "conversion"):
+        if sum(e["role"] == role for e in entries) != counts[role + "s"]:
+            raise ValueError(f"{role} 파일 수가 원장과 다르다")
+    result = dict(manifest)
+    if edition == "2022":
+        historical = manifest["archive_2022"]
+        for key in ("hancom", "raster", "raster_secondary"):
+            result[key] = historical[key]
+    selected = []
+    for entry in entries:
+        source = entry["archive_2022"] if edition == "2022" else entry
+        # 보관본에서 한 필드가 빠져도 현행 값으로 메우지 않는다.
+        fields = {k: source[k] for k in ("hancom_pdf_path", "hancom_pdf_sha256", "raster")}
+        if manifest["issue"] in (5447, 5652):
+            name = entry["name"]
+            stem, ext = name.rsplit(".", 1)
+            folder = f"issue{manifest['issue']}"
+            years = ("2022",) if edition == "2022" else ("2020", "2024")
+            paths = {f"pdf/{folder}/{stem}-{ext}-{year}.pdf" for year in years}
+            if (nfc(entry["original_path"]) != f"samples/{folder}/{name}"
+                    or nfc(fields["hancom_pdf_path"]) not in paths):
+                raise ValueError(f"{name}: {edition} 인쇄본과 원본의 경로가 맞지 않는다")
+        selected.append({**entry, **fields})
+    result["entries"] = selected
+    return result
 
 
 def verify_files(entries: list[dict], root: Path, report: Report) -> None:
@@ -294,6 +330,12 @@ def main() -> int:
         default="pymupdf",
         help="래스터 재계산에 쓸 도구. none 이면 파일 SHA-256 과 원장 내부 정합만 본다",
     )
+    parser.add_argument("--edition", choices=["current", "2022"], default="current",
+                        help="현행 인쇄본 또는 한컴 2022 보관본")
+    parser.add_argument("--editor", action="store_true",
+                        help="#5652의 한컴 2020 편집창 판독과 차트 캐시 대조 (olefile 필요)")
+    parser.add_argument("--studio-dir", type=Path,
+                        help="편집기 실측에 쓴 saved/ 및 resaved/ 문서도 직접 대조한다")
     parser.add_argument("--dpi", type=int, default=144)
     parser.add_argument("--quiet", action="store_true", help="표를 찍지 않는다")
     args = parser.parse_args()
@@ -303,6 +345,14 @@ def main() -> int:
     if not manifest_path.is_file():
         print(f"원장을 찾지 못했다: {manifest_path}", file=sys.stderr)
         return 2
+    try:
+        return run(args, repo_root, manifest_path)
+    except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as exc:
+        print(f"검증 실패 — 원장과 증거를 확인하세요 ({exc})", file=sys.stderr)
+        return 1
+
+
+def run(args: argparse.Namespace, repo_root: Path, manifest_path: Path) -> int:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     for entry in manifest["entries"]:
@@ -314,6 +364,7 @@ def main() -> int:
             if key in inv:
                 inv[key] = nfc(inv[key])
 
+    manifest = select_edition(manifest, args.edition)
     entries = manifest["entries"]
     report = Report()
 
@@ -322,6 +373,15 @@ def main() -> int:
         return 1
 
     verify_files(entries, repo_root, report)
+    if args.editor or args.studio_dir:
+        if __package__:
+            from .hancom_chart_editor_verify import verify_editor
+        else:
+            from hancom_chart_editor_verify import verify_editor
+
+        engine, studio = verify_editor(manifest, repo_root, args.studio_dir)
+        mode = "저장·재저장 파일 포함" if args.studio_dir else "관측 기록"
+        print(f"편집기 대조 — 엔진 {engine}건, Studio {studio}건 ({mode})")
     computed: dict[str, str] = {}
     if args.rasterizer != "none":
         if args.dpi != manifest["raster"]["dpi"]:
@@ -332,7 +392,7 @@ def main() -> int:
 
     if not args.quiet:
         print(f"# {manifest['title']}")
-        print(f"  원장    : {manifest_path.relative_to(repo_root)}")
+        print(f"  원장    : {manifest_path}")
         print(f"  한컴    : {manifest['hancom']['version']} ({manifest['hancom']['converted_on']})")
         print(f"  래스터  : {args.rasterizer} @ {args.dpi}dpi")
         print()
@@ -350,7 +410,7 @@ def main() -> int:
         for failure in report.failures:
             print(f"  - {failure}", file=sys.stderr)
         return 1
-    print(f"통과 — 검사 {report.checks}건 전건 일치 ({len(entries)} 파일)")
+    print(f"통과 — {args.edition} / {args.rasterizer}, 검사 {report.checks}건 전건 일치 ({len(entries)} 파일)")
     return 0
 
 

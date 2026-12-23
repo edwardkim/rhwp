@@ -1,19 +1,19 @@
 {
   "schema": "rhwp/hancom-judgment-manifest@1",
-  "title": "#5652 B2 엔진 — 한컴 2022 판정 원장 (엔진 산출 구조 변종)",
+  "title": "#5652 B2 엔진 — 한컴 판정 원장 (엔진 산출 구조 변종)",
   "issue": 5652,
   "pr": null,
   "question": "set_chart_data(structure:true) 가 만든 행·열·라벨 구조 편집 산출을 한컴 2022 가 정상 개봉·렌더하는가(12변종 × 2포맷 + 변환본)",
   "hancom": {
-    "version": "한글 2022",
-    "converted_on": "2026-08-23",
-    "converted_by": "작업지시자"
+    "version": "현행 -2020.pdf (PDF Creator: Hwp 2022 0.0.0.0)",
+    "converted_on": "2026-08-30",
+    "producer": "Hancom PDF 1.3.0.550"
   },
   "generator": {
     "test": "tests/issue_4100_chart_data_edit.rs::generate_b2_engine_judgment_bundle",
     "command": "cargo test --profile release-test --test issue_4100_chart_data_edit generate_b2_engine_judgment_bundle -- --ignored --nocapture",
     "devel_base": "87a8d3dca",
-    "note": "생성기는 gitignored output/issue_5652_b2_engine_judgment/ 에 쓴다. 이 원장이 가리키는 samples/issue5652/ 사본이 한컴이 실제로 판정한 권위 자산이다. 경계 2종(원형 계열추가·주식형 계열삭제)은 엔진 가드가 거부하므로 없다."
+    "note": "생성기는 gitignored output/issue_5652_b2_engine_judgment/ 에 쓴다. 이 원장이 가리키는 samples/issue5652/ 사본이 한컴이 실제로 판정한 권위 자산이다. 경계 2종(원형 계열추가·주식형 계열삭제)은 이 표본 제작 당시 제외했다. 현재 허용 범위는 #6037에서 변경됐다."
   },
   "raster": {
     "tool": "PyMuPDF",
@@ -26,10 +26,10 @@
   },
   "raster_secondary": {
     "tool": "poppler pdftoppm",
-    "args": "-r 144 -f 1 -l 1 (PPM)",
+    "args": "-r 144 (PPM)",
     "status": "기록됨",
-    "version": "pdftoppm version 26.06.0",
-    "note": "절대 해시는 렌더러마다 다르므로 도구를 섞어 비교하지 않는다. 도구를 넘어 성립해야 하는 계약은 invariants 다."
+    "version": "pdftoppm version 24.02.0",
+    "note": "현행 PDF의 단일 쪽 전체를 대조한다. 한컴 2022 인쇄본의 도구 버전과 해시는 archive_2022에 보존했다."
   },
   "counts": {
     "files": 32,
@@ -56,14 +56,30 @@
       "hancom_pdf_path": "pdf/issue5652/3차원묶은세로막대형-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "60184689ee995017d7d9e32e7d0a3a01d2f3ec7db550885ef809f2f3daa03c18",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "4fc2959ddad53f143b185320fcd5e3276faab9f3984244f949f1a6dcc93b5cfb",
-        "pdftoppm_144dpi_ppm_sha256": "af4190dae8139eb5a9dc9a8baa8f459866bbca1a171fe4f72cd2194e5fc5536a",
+        "pymupdf_144dpi_rgb_sha256": "25cf19aa2dfae19ff9f72b3ddeb2559a40a4aa47ca48706891d2a921c365bd1f",
+        "pdftoppm_144dpi_ppm_sha256": "26a87bbcf675a44f3f96209460ca5ca36bb7ba9cbdb03f4ace6da9a95e2084e0",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "standard.png",
+        "chart_sha256": "b824ec1fc80e84825fd9d207451d4147d262ea8b7307acb0bf2b699ce6726a6e"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/3차원묶은세로막대형-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "1f1b430f1a4b5840d4e2822f8a817fe21ae14ce4ba92c47b617a36ce240ad5d6",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "4fc2959ddad53f143b185320fcd5e3276faab9f3984244f949f1a6dcc93b5cfb",
+          "pdftoppm_144dpi_ppm_sha256": "af4190dae8139eb5a9dc9a8baa8f459866bbca1a171fe4f72cd2194e5fc5536a",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "3차원묶은세로막대형-행추가.hwp",
@@ -79,14 +95,39 @@
       "hancom_pdf_path": "pdf/issue5652/3차원묶은세로막대형-행추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "9bf8fd84ef622480f4f48a92b5050b769a5c3f09f8d4a9c263d947fe68edf095",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "5dbf8955b5e28140fbc0439214d4a94fd6390fc1fadbf562989dd165d3c56b08",
-        "pdftoppm_144dpi_ppm_sha256": "f55b62b1ee006add11da302e5abde7b05ea9b8a93176800cd23ed4638bcf1092",
+        "pymupdf_144dpi_rgb_sha256": "ad08c13de45d9523a0e3df02185266a5bb2b91f6bf4fd8d0534d56781ad99e21",
+        "pdftoppm_144dpi_ppm_sha256": "4d8f48ad6c5a95b4e94e2c5033800c89227c2458ca9c325efe7fb8fdd72eebb6",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "4cfd9aa4f094d54040a9f3b001cb3a18e96d305806dd99aa4298df1045d1ab98",
+        "studio": {
+          "source": "samples/chart/세로막대형/3차원묶은세로막대형.hwp",
+          "source_sha256": "af933cbe7a3c4d8f2985052d1a1706eae4b14fd3bb56dda3c3cdfc24eabc9c91",
+          "screen": "row-added-unfocused.png",
+          "saved_sha256": "b19e8f4bc2a17f068a91fcad77c15667cf360bf48724e9171581083a3cc955c1",
+          "chart_sha256": "4cfd9aa4f094d54040a9f3b001cb3a18e96d305806dd99aa4298df1045d1ab98",
+          "resaved_sha256": "b19e8f4bc2a17f068a91fcad77c15667cf360bf48724e9171581083a3cc955c1",
+          "resaved_chart_sha256": "4cfd9aa4f094d54040a9f3b001cb3a18e96d305806dd99aa4298df1045d1ab98"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/3차원묶은세로막대형-행추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "8d9ee4c20c39bd7d2eec2ff10b4cf8cff30adcdb42b67e2e117ee9d2665afb56",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "5dbf8955b5e28140fbc0439214d4a94fd6390fc1fadbf562989dd165d3c56b08",
+          "pdftoppm_144dpi_ppm_sha256": "f55b62b1ee006add11da302e5abde7b05ea9b8a93176800cd23ed4638bcf1092",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "3차원묶은세로막대형-행추가.hwpx",
@@ -102,14 +143,39 @@
       "hancom_pdf_path": "pdf/issue5652/3차원묶은세로막대형-행추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "894e7b2af18cb6cf4072080f13ddce95483b6967a93b556a2623fdd008d796ff",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "5dbf8955b5e28140fbc0439214d4a94fd6390fc1fadbf562989dd165d3c56b08",
-        "pdftoppm_144dpi_ppm_sha256": "f55b62b1ee006add11da302e5abde7b05ea9b8a93176800cd23ed4638bcf1092",
+        "pymupdf_144dpi_rgb_sha256": "ad08c13de45d9523a0e3df02185266a5bb2b91f6bf4fd8d0534d56781ad99e21",
+        "pdftoppm_144dpi_ppm_sha256": "4d8f48ad6c5a95b4e94e2c5033800c89227c2458ca9c325efe7fb8fdd72eebb6",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added-unfocused.png",
+        "chart_sha256": "4cfd9aa4f094d54040a9f3b001cb3a18e96d305806dd99aa4298df1045d1ab98",
+        "studio": {
+          "source": "samples/chart/세로막대형/3차원묶은세로막대형.hwpx",
+          "source_sha256": "da853932f2828edca0166758a6cf4f3cb475bf4b770392a238a8ff94cfb34576",
+          "screen": "row-added.png",
+          "saved_sha256": "7bf457c489bdb8719ec0c0385d6ecaae315b75d98c46bd5171df72d015ba19e0",
+          "chart_sha256": "4cfd9aa4f094d54040a9f3b001cb3a18e96d305806dd99aa4298df1045d1ab98",
+          "resaved_sha256": "7bf457c489bdb8719ec0c0385d6ecaae315b75d98c46bd5171df72d015ba19e0",
+          "resaved_chart_sha256": "4cfd9aa4f094d54040a9f3b001cb3a18e96d305806dd99aa4298df1045d1ab98"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/3차원묶은세로막대형-행추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "d38561bc005d65e3e19096b624b730b2c5006d505d48d01a3a2865a05c56d77a",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "5dbf8955b5e28140fbc0439214d4a94fd6390fc1fadbf562989dd165d3c56b08",
+          "pdftoppm_144dpi_ppm_sha256": "f55b62b1ee006add11da302e5abde7b05ea9b8a93176800cd23ed4638bcf1092",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "가로막대형_하나만있을떄_단일시리즈제목-대조군.hwpx",
@@ -125,14 +191,30 @@
       "hancom_pdf_path": "pdf/issue5652/가로막대형_하나만있을떄_단일시리즈제목-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "861045fca1924ca59d19bc4711f564f7ee31b9790b7f6fafe6329b6d19f2c65e",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "93be73e51dcd75467745d7d61136ce7bdb015c62492cf4bb5f50c6d83f085278",
-        "pdftoppm_144dpi_ppm_sha256": "8b639f36ffc150f21ebce12c32392a3e9aaf7736e84cf9de2882e5153d08b20d",
+        "pymupdf_144dpi_rgb_sha256": "eb049e55eeb616e3413e347d772204b0af9542fa115c608a59f43579b8b0fbcf",
+        "pdftoppm_144dpi_ppm_sha256": "f92cfb711e5fbb5c1b5fea023073fd540b386b4017f837b5121412d0c21086f0",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 1,
+        "series": 1,
+        "screen": "single.png",
+        "chart_sha256": "5db39ec9869e25f5a0572b1d0fdf2816d32c0f15d978f1badd511b0903bcd684"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/가로막대형_하나만있을떄_단일시리즈제목-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "47eb7f2b2ded7466b79009c2464e0b09dfb0f0b9dcdfbe1690d35c99bc401f34",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "93be73e51dcd75467745d7d61136ce7bdb015c62492cf4bb5f50c6d83f085278",
+          "pdftoppm_144dpi_ppm_sha256": "8b639f36ffc150f21ebce12c32392a3e9aaf7736e84cf9de2882e5153d08b20d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "가로막대형_하나만있을떄_단일시리즈제목-점추가.hwp",
@@ -148,14 +230,39 @@
       "hancom_pdf_path": "pdf/issue5652/가로막대형_하나만있을떄_단일시리즈제목-점추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "3b6624baf74e6587440635f6d059d6c2748c96536cc51c72f9a88b492327fe03",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "6b1f5c83190d8572dc25de4fb0157ebc524343160801aae226a0dfc15b729918",
-        "pdftoppm_144dpi_ppm_sha256": "f2faea678da9275865f3045895695316d1faaca07e9f5728911806960802442d",
+        "pymupdf_144dpi_rgb_sha256": "e9ea6d9deb331da6fc3bc97f515c186a86572de465c44a324e51cfafab052a10",
+        "pdftoppm_144dpi_ppm_sha256": "68f9de6e6b43a9c6a0831662e568ab1547ea867aac2c1e241c3422e774849bd1",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 2,
+        "series": 1,
+        "screen": "single-added.png",
+        "chart_sha256": "bfc30fa72d1d3b13cc1902c5b40a07efde0df11031fae337336363ea5f30bf44",
+        "studio": {
+          "source": "samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwp",
+          "source_sha256": "7495cc5e7272a374c914ccde9147aef049a058ebdc898d9c98e913cd52e08594",
+          "screen": "single-added.png",
+          "saved_sha256": "5989c62e7b95c3b9ddc4feae1961b7082fa4728947cabc56984c9b5add247ae2",
+          "chart_sha256": "bfc30fa72d1d3b13cc1902c5b40a07efde0df11031fae337336363ea5f30bf44",
+          "resaved_sha256": "5989c62e7b95c3b9ddc4feae1961b7082fa4728947cabc56984c9b5add247ae2",
+          "resaved_chart_sha256": "bfc30fa72d1d3b13cc1902c5b40a07efde0df11031fae337336363ea5f30bf44"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/가로막대형_하나만있을떄_단일시리즈제목-점추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "10fba3328d186b16777a80dcf69dc35e9faae1b2faf3e14439709e1d7dbabc29",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "6b1f5c83190d8572dc25de4fb0157ebc524343160801aae226a0dfc15b729918",
+          "pdftoppm_144dpi_ppm_sha256": "f2faea678da9275865f3045895695316d1faaca07e9f5728911806960802442d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "가로막대형_하나만있을떄_단일시리즈제목-점추가.hwpx",
@@ -171,14 +278,39 @@
       "hancom_pdf_path": "pdf/issue5652/가로막대형_하나만있을떄_단일시리즈제목-점추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "370aa6b5113ef19389ffbba002625e91428381e68b89ac6e5274a3a2d7c187e3",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "6b1f5c83190d8572dc25de4fb0157ebc524343160801aae226a0dfc15b729918",
-        "pdftoppm_144dpi_ppm_sha256": "f2faea678da9275865f3045895695316d1faaca07e9f5728911806960802442d",
+        "pymupdf_144dpi_rgb_sha256": "e9ea6d9deb331da6fc3bc97f515c186a86572de465c44a324e51cfafab052a10",
+        "pdftoppm_144dpi_ppm_sha256": "68f9de6e6b43a9c6a0831662e568ab1547ea867aac2c1e241c3422e774849bd1",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 2,
+        "series": 1,
+        "screen": "single-added.png",
+        "chart_sha256": "bfc30fa72d1d3b13cc1902c5b40a07efde0df11031fae337336363ea5f30bf44",
+        "studio": {
+          "source": "samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwpx",
+          "source_sha256": "42b1cd0ed7bd069bb224ef2634e248d849fa80005f4f1ae53f09ae042a38ca1f",
+          "screen": "single-added-selected.png",
+          "saved_sha256": "91a3494189846c12b827652292cd5bcf201032f3e4e0274ee52f704d3a961791",
+          "chart_sha256": "bfc30fa72d1d3b13cc1902c5b40a07efde0df11031fae337336363ea5f30bf44",
+          "resaved_sha256": "91a3494189846c12b827652292cd5bcf201032f3e4e0274ee52f704d3a961791",
+          "resaved_chart_sha256": "bfc30fa72d1d3b13cc1902c5b40a07efde0df11031fae337336363ea5f30bf44"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/가로막대형_하나만있을떄_단일시리즈제목-점추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "6c706088581cc5c5a02012e562ae438ce9c37fdc42d96c07dd22dc8e69dc815a",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "6b1f5c83190d8572dc25de4fb0157ebc524343160801aae226a0dfc15b729918",
+          "pdftoppm_144dpi_ppm_sha256": "f2faea678da9275865f3045895695316d1faaca07e9f5728911806960802442d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "누적세로막대형-계열삭제.hwp",
@@ -194,14 +326,39 @@
       "hancom_pdf_path": "pdf/issue5652/누적세로막대형-계열삭제-hwp-2020.pdf",
       "hancom_pdf_sha256": "a96bb7f136d71dda5b1397eb620ae72a4e07bf7572f7ce018b65fd004d7d6efd",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "35b9ecddf10c6c3c2c62f23543427eda772e24996d2712dee3ffc2bd9e707740",
-        "pdftoppm_144dpi_ppm_sha256": "a13f5e51f9d646e9b30b64f0c02a19975de61273866d33eb4976fc156443cd9d",
+        "pymupdf_144dpi_rgb_sha256": "94a63dfadc7544d31007ad12c0754b44475e43fc5843cbf1e96348667b4002c3",
+        "pdftoppm_144dpi_ppm_sha256": "29dd97e4be9a18d23f38bf0945ff73bfbe6df5eef3fdaba05b91074256efcdd1",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 2,
+        "screen": "series-removed.png",
+        "chart_sha256": "a9935e4cd0c0e5a321f6c8b803aca5d8ad674c6f7394a96c60be63ab61f96f2a",
+        "studio": {
+          "source": "samples/chart/세로막대형/누적세로막대형.hwp",
+          "source_sha256": "a826795533ec96d15269c60e28b450a140fea1437ba3cd529f36b3c299fde918",
+          "screen": "series-removed.png",
+          "saved_sha256": "4d33a05d164d17ea4f5fb583472a8a4b7dccb02cacb5cf6f3e81bfce7feb776c",
+          "chart_sha256": "a9935e4cd0c0e5a321f6c8b803aca5d8ad674c6f7394a96c60be63ab61f96f2a",
+          "resaved_sha256": "4d33a05d164d17ea4f5fb583472a8a4b7dccb02cacb5cf6f3e81bfce7feb776c",
+          "resaved_chart_sha256": "a9935e4cd0c0e5a321f6c8b803aca5d8ad674c6f7394a96c60be63ab61f96f2a"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/누적세로막대형-계열삭제-hwp-2022.pdf",
+        "hancom_pdf_sha256": "68f2e36a8f304d3257d8d23fe0599b50b26bd72d0cf8395624a256f4ac34d3fa",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "35b9ecddf10c6c3c2c62f23543427eda772e24996d2712dee3ffc2bd9e707740",
+          "pdftoppm_144dpi_ppm_sha256": "a13f5e51f9d646e9b30b64f0c02a19975de61273866d33eb4976fc156443cd9d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "누적세로막대형-계열삭제.hwpx",
@@ -217,14 +374,39 @@
       "hancom_pdf_path": "pdf/issue5652/누적세로막대형-계열삭제-hwpx-2020.pdf",
       "hancom_pdf_sha256": "484e37fa7c944d4a20bc9438e9ad916bed724dbcd2051c0b62919c833fa7e890",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "35b9ecddf10c6c3c2c62f23543427eda772e24996d2712dee3ffc2bd9e707740",
-        "pdftoppm_144dpi_ppm_sha256": "a13f5e51f9d646e9b30b64f0c02a19975de61273866d33eb4976fc156443cd9d",
+        "pymupdf_144dpi_rgb_sha256": "94a63dfadc7544d31007ad12c0754b44475e43fc5843cbf1e96348667b4002c3",
+        "pdftoppm_144dpi_ppm_sha256": "29dd97e4be9a18d23f38bf0945ff73bfbe6df5eef3fdaba05b91074256efcdd1",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 2,
+        "screen": "series-removed.png",
+        "chart_sha256": "a9935e4cd0c0e5a321f6c8b803aca5d8ad674c6f7394a96c60be63ab61f96f2a",
+        "studio": {
+          "source": "samples/chart/세로막대형/누적세로막대형.hwpx",
+          "source_sha256": "854653694de15c5c3a553918d511a7725872f3f2d1e7e0f1053e9e9060249343",
+          "screen": "series-removed.png",
+          "saved_sha256": "f2956dedcc730d0532873029c5be7df36e4bc4785d152d5fd9cc9876f0ba81f2",
+          "chart_sha256": "a9935e4cd0c0e5a321f6c8b803aca5d8ad674c6f7394a96c60be63ab61f96f2a",
+          "resaved_sha256": "f2956dedcc730d0532873029c5be7df36e4bc4785d152d5fd9cc9876f0ba81f2",
+          "resaved_chart_sha256": "a9935e4cd0c0e5a321f6c8b803aca5d8ad674c6f7394a96c60be63ab61f96f2a"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/누적세로막대형-계열삭제-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "baa7a38f1ed6db42e22a435e922597d50b5b573968add96163b79b7bb059ede2",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "35b9ecddf10c6c3c2c62f23543427eda772e24996d2712dee3ffc2bd9e707740",
+          "pdftoppm_144dpi_ppm_sha256": "a13f5e51f9d646e9b30b64f0c02a19975de61273866d33eb4976fc156443cd9d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "누적세로막대형-대조군.hwpx",
@@ -240,14 +422,30 @@
       "hancom_pdf_path": "pdf/issue5652/누적세로막대형-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "43a3c9d02376aebdfdb72636fa52d38fc5b95f4ac7abca4efdc2e34c908b3670",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "3d86d69bab2084a56f6847135f7fc9e80bdaa6ae16d8dc4693f56489e0e70a3e",
-        "pdftoppm_144dpi_ppm_sha256": "d415c78d6593601c27bfc7afd6688a33e51ec77c05c36315ce6c9a938f039109",
+        "pymupdf_144dpi_rgb_sha256": "aba74e17697e77274a1a7b7d52ea0a92c246098ebf12b325ab3f733517ba391c",
+        "pdftoppm_144dpi_ppm_sha256": "3080aaa307ddc81701510f03e56a5e8dcccd001ece0b1e2b06e244ffae9775c3",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "standard.png",
+        "chart_sha256": "a8522433b0d7a1a121c0fe1815206277e7e9a99a6800f6b3219a469d6edd7f1e"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/누적세로막대형-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "631a6f4aa7c67a1149944a83451ac0b5e284be97bef424d67d7fb41ab4cc9ae6",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "3d86d69bab2084a56f6847135f7fc9e80bdaa6ae16d8dc4693f56489e0e70a3e",
+          "pdftoppm_144dpi_ppm_sha256": "d415c78d6593601c27bfc7afd6688a33e51ec77c05c36315ce6c9a938f039109",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은가로막대형-대조군.hwpx",
@@ -263,14 +461,30 @@
       "hancom_pdf_path": "pdf/issue5652/묶은가로막대형-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "a2caac905bc6408720776a2cfa7e392d8656f953bbaecdd60164966b12e40525",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "61459c8875215b9116281bdba3822da105b81f9c80c339a1a1368132b37db917",
-        "pdftoppm_144dpi_ppm_sha256": "456b1362087430d973fcf6392efcbbf49cf80f7fdc8ed8c546606932a1381f82",
+        "pymupdf_144dpi_rgb_sha256": "41fbad5b69f2cbd2bf3698b078e7f5f11827b493dea795603e6edaf5bcac9776",
+        "pdftoppm_144dpi_ppm_sha256": "20e669f71d12f4445b738707f17975512e6fa6530d1ac4763b2baa3fb6d250e3",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "standard.png",
+        "chart_sha256": "1ce0b9318ae568c20c94f36ba5f6a4676688750d9eb2c31c470afc2c4af4d519"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은가로막대형-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "d16b7fea2dc18f5614f290b8565ae478c76a16d86bb0ee974295a7544591b065",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "61459c8875215b9116281bdba3822da105b81f9c80c339a1a1368132b37db917",
+          "pdftoppm_144dpi_ppm_sha256": "456b1362087430d973fcf6392efcbbf49cf80f7fdc8ed8c546606932a1381f82",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은가로막대형-행추가.hwp",
@@ -286,14 +500,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은가로막대형-행추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "879ad19f62d9977f5620d5622e0cbb97a06ed6b4edec1773663983898d0eef3a",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "32742978836f97522eb49f8480825792fdb343524df3d6b820403986c97c3968",
-        "pdftoppm_144dpi_ppm_sha256": "9358a1b1f7e3696cc7645748f896bd669afa30a498101b41fbdbc4df6a14d02d",
+        "pymupdf_144dpi_rgb_sha256": "742c5028f4dc7c5c0932096c853d77e88e1d77245c88d2985bf59254f01f111a",
+        "pdftoppm_144dpi_ppm_sha256": "d1d9f61c5da5b9c0fbdf0827aaa4efa29b1cb5bc35a3a2bdebec5db9fcabe757",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "b2662fb624b9342cd9795353dd23b54bd1a8e47c212a2fc29533dc845020dd22",
+        "studio": {
+          "source": "samples/chart/가로막대형/묶은가로막대형.hwp",
+          "source_sha256": "d0ac60efe64e4d83ddba9ed9ce590a4f4043a4f6e93a0f939f120e5df1c78c78",
+          "screen": "row-added.png",
+          "saved_sha256": "550ef07d2bb8f3f047c3ce34da1ad4c4a5d9f36b108394aa29eb17da4f5f09ef",
+          "chart_sha256": "b2662fb624b9342cd9795353dd23b54bd1a8e47c212a2fc29533dc845020dd22",
+          "resaved_sha256": "550ef07d2bb8f3f047c3ce34da1ad4c4a5d9f36b108394aa29eb17da4f5f09ef",
+          "resaved_chart_sha256": "b2662fb624b9342cd9795353dd23b54bd1a8e47c212a2fc29533dc845020dd22"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은가로막대형-행추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "a21040c6686ca8eda12c20ee81253f44176ba7e17d0246fae522f461aa7713f6",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "32742978836f97522eb49f8480825792fdb343524df3d6b820403986c97c3968",
+          "pdftoppm_144dpi_ppm_sha256": "9358a1b1f7e3696cc7645748f896bd669afa30a498101b41fbdbc4df6a14d02d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은가로막대형-행추가.hwpx",
@@ -309,14 +548,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은가로막대형-행추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "58d26260528ea04ed01434d0c15983a56cdb0251e237bb8f74e56333d3a4b0b7",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "32742978836f97522eb49f8480825792fdb343524df3d6b820403986c97c3968",
-        "pdftoppm_144dpi_ppm_sha256": "9358a1b1f7e3696cc7645748f896bd669afa30a498101b41fbdbc4df6a14d02d",
+        "pymupdf_144dpi_rgb_sha256": "742c5028f4dc7c5c0932096c853d77e88e1d77245c88d2985bf59254f01f111a",
+        "pdftoppm_144dpi_ppm_sha256": "d1d9f61c5da5b9c0fbdf0827aaa4efa29b1cb5bc35a3a2bdebec5db9fcabe757",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "b2662fb624b9342cd9795353dd23b54bd1a8e47c212a2fc29533dc845020dd22",
+        "studio": {
+          "source": "samples/chart/가로막대형/묶은가로막대형.hwpx",
+          "source_sha256": "65d3dd40d116d0c4c95c4d842fc56a640ac83325e6b0c6b329a6d70eda309302",
+          "screen": "row-added.png",
+          "saved_sha256": "b6ea75e0e431ec9fd0fa38dfec8408b916fe2aa9189cef0707ff34a0e64c9ebe",
+          "chart_sha256": "b2662fb624b9342cd9795353dd23b54bd1a8e47c212a2fc29533dc845020dd22",
+          "resaved_sha256": "b6ea75e0e431ec9fd0fa38dfec8408b916fe2aa9189cef0707ff34a0e64c9ebe",
+          "resaved_chart_sha256": "b2662fb624b9342cd9795353dd23b54bd1a8e47c212a2fc29533dc845020dd22"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은가로막대형-행추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "176d1d79a640ccbbcf635347223bc1bbde81214989db03f2555659567d3adfc4",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "32742978836f97522eb49f8480825792fdb343524df3d6b820403986c97c3968",
+          "pdftoppm_144dpi_ppm_sha256": "9358a1b1f7e3696cc7645748f896bd669afa30a498101b41fbdbc4df6a14d02d",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-계열명변경.hwp",
@@ -332,14 +596,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열명변경-hwp-2020.pdf",
       "hancom_pdf_sha256": "84cf6e87a3e8fc7eba2e5672b46561244a680ad982034a14678a6cd0de43ddd3",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "6d1e0409bf9462e1c1a5bc3d549f9a52d7b63f7b6e206288cb6964f04ec0f4cd",
-        "pdftoppm_144dpi_ppm_sha256": "638ba5f794bfb4936166c1bc1c8b8ee039e9968bc89a4711bee070ef50585388",
+        "pymupdf_144dpi_rgb_sha256": "11463c4b130212fae7ce867c86c47d42b55751bf7547008298800868fd840246",
+        "pdftoppm_144dpi_ppm_sha256": "7b1d224aba971dc314e07bdfb35a05fc7c3b65da539a4b208bacf3c0f5e1fd11",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "series-renamed.png",
+        "chart_sha256": "9568c68597ba1208e8c6a696fb008fc59db96fc2cca8ed708550d4ae14059417",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwp",
+          "source_sha256": "12e8b4034cb236cc2fc20b777f90628825111e2ee8d8ec81e97f3fa60987d644",
+          "screen": "series-renamed.png",
+          "saved_sha256": "b0ea454b5df62a13bcc479f90f8d37c98b2321b9b319bffebb9f67538efc695e",
+          "chart_sha256": "9568c68597ba1208e8c6a696fb008fc59db96fc2cca8ed708550d4ae14059417",
+          "resaved_sha256": "b0ea454b5df62a13bcc479f90f8d37c98b2321b9b319bffebb9f67538efc695e",
+          "resaved_chart_sha256": "9568c68597ba1208e8c6a696fb008fc59db96fc2cca8ed708550d4ae14059417"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열명변경-hwp-2022.pdf",
+        "hancom_pdf_sha256": "b80e1b383eea8b3edb3141511540a06ed62ff531520c103c67320ed96aefec0d",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "6d1e0409bf9462e1c1a5bc3d549f9a52d7b63f7b6e206288cb6964f04ec0f4cd",
+          "pdftoppm_144dpi_ppm_sha256": "638ba5f794bfb4936166c1bc1c8b8ee039e9968bc89a4711bee070ef50585388",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-계열명변경.hwpx",
@@ -355,14 +644,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열명변경-hwpx-2020.pdf",
       "hancom_pdf_sha256": "fa5e926807bb8348d262274a22f11b7c440a49a89a381a3ddcff6353ec56ff88",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "6d1e0409bf9462e1c1a5bc3d549f9a52d7b63f7b6e206288cb6964f04ec0f4cd",
-        "pdftoppm_144dpi_ppm_sha256": "638ba5f794bfb4936166c1bc1c8b8ee039e9968bc89a4711bee070ef50585388",
+        "pymupdf_144dpi_rgb_sha256": "11463c4b130212fae7ce867c86c47d42b55751bf7547008298800868fd840246",
+        "pdftoppm_144dpi_ppm_sha256": "7b1d224aba971dc314e07bdfb35a05fc7c3b65da539a4b208bacf3c0f5e1fd11",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "series-renamed.png",
+        "chart_sha256": "9568c68597ba1208e8c6a696fb008fc59db96fc2cca8ed708550d4ae14059417",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "series-renamed.png",
+          "saved_sha256": "f5ddaf3b3af78c2129a77c3fec7937ac2f58434fe547a62f3bd067c6838fab97",
+          "chart_sha256": "9568c68597ba1208e8c6a696fb008fc59db96fc2cca8ed708550d4ae14059417",
+          "resaved_sha256": "f5ddaf3b3af78c2129a77c3fec7937ac2f58434fe547a62f3bd067c6838fab97",
+          "resaved_chart_sha256": "9568c68597ba1208e8c6a696fb008fc59db96fc2cca8ed708550d4ae14059417"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열명변경-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "1b313d493c5cd0e3dbb935f03536571328a17468ff50d2a61a8122e8d96e5f02",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "6d1e0409bf9462e1c1a5bc3d549f9a52d7b63f7b6e206288cb6964f04ec0f4cd",
+          "pdftoppm_144dpi_ppm_sha256": "638ba5f794bfb4936166c1bc1c8b8ee039e9968bc89a4711bee070ef50585388",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-계열삭제.hwp",
@@ -378,14 +692,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열삭제-hwp-2020.pdf",
       "hancom_pdf_sha256": "556d5af5501ca68a954dbda4521e6544010136d2f7051d50ddc9916fdba52182",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "fe289457ee30d874c4a8ef327b2a188a09c0b94f5f7571c44f2555d00b1021f2",
-        "pdftoppm_144dpi_ppm_sha256": "bcd3507a4f052dbadf8ed09a0a349e7887cca6fd09bde66834c8f925c7a309c1",
+        "pymupdf_144dpi_rgb_sha256": "4ea684d14cd9291778adae4adecce6b6711c4ec1c25b8528754f40d22f6c698d",
+        "pdftoppm_144dpi_ppm_sha256": "a90fe76555551a2aa27b783ffa838cb94a817baa68550a9da3b66a92a004e066",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 2,
+        "screen": "series-removed.png",
+        "chart_sha256": "0abbd1add51c5e92123d6df4aa026969e74c18c51c0f214a4aab307f67b1c602",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwp",
+          "source_sha256": "12e8b4034cb236cc2fc20b777f90628825111e2ee8d8ec81e97f3fa60987d644",
+          "screen": "series-removed.png",
+          "saved_sha256": "ebdddacc73a01464dc00f6c8098833d3b7425ff4ed0d06cc9044ad5b7e80f667",
+          "chart_sha256": "0abbd1add51c5e92123d6df4aa026969e74c18c51c0f214a4aab307f67b1c602",
+          "resaved_sha256": "ebdddacc73a01464dc00f6c8098833d3b7425ff4ed0d06cc9044ad5b7e80f667",
+          "resaved_chart_sha256": "0abbd1add51c5e92123d6df4aa026969e74c18c51c0f214a4aab307f67b1c602"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열삭제-hwp-2022.pdf",
+        "hancom_pdf_sha256": "caebe6f2ab9c0b88c7f77be314aa07f85e25487db27acffba7cc4fd76e0a2261",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "fe289457ee30d874c4a8ef327b2a188a09c0b94f5f7571c44f2555d00b1021f2",
+          "pdftoppm_144dpi_ppm_sha256": "bcd3507a4f052dbadf8ed09a0a349e7887cca6fd09bde66834c8f925c7a309c1",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-계열삭제.hwpx",
@@ -401,14 +740,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열삭제-hwpx-2020.pdf",
       "hancom_pdf_sha256": "fad12f6b1e17f4210cd74eac6a32a9a5822918e9d1dc3fd66fe14ff75ecc2735",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "fe289457ee30d874c4a8ef327b2a188a09c0b94f5f7571c44f2555d00b1021f2",
-        "pdftoppm_144dpi_ppm_sha256": "bcd3507a4f052dbadf8ed09a0a349e7887cca6fd09bde66834c8f925c7a309c1",
+        "pymupdf_144dpi_rgb_sha256": "4ea684d14cd9291778adae4adecce6b6711c4ec1c25b8528754f40d22f6c698d",
+        "pdftoppm_144dpi_ppm_sha256": "a90fe76555551a2aa27b783ffa838cb94a817baa68550a9da3b66a92a004e066",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 2,
+        "screen": "series-removed.png",
+        "chart_sha256": "0abbd1add51c5e92123d6df4aa026969e74c18c51c0f214a4aab307f67b1c602",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "series-removed-selected.png",
+          "saved_sha256": "d8d35b07cf12e07b2fc7571acc9abe6f1bc253222eb9c65aa8529667dcbce59b",
+          "chart_sha256": "0abbd1add51c5e92123d6df4aa026969e74c18c51c0f214a4aab307f67b1c602",
+          "resaved_sha256": "d8d35b07cf12e07b2fc7571acc9abe6f1bc253222eb9c65aa8529667dcbce59b",
+          "resaved_chart_sha256": "0abbd1add51c5e92123d6df4aa026969e74c18c51c0f214a4aab307f67b1c602"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열삭제-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "ec10ddce4a2ae68d4f5285b37f69625ac63a0a835c75e817ed0e27d248c84a94",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "fe289457ee30d874c4a8ef327b2a188a09c0b94f5f7571c44f2555d00b1021f2",
+          "pdftoppm_144dpi_ppm_sha256": "bcd3507a4f052dbadf8ed09a0a349e7887cca6fd09bde66834c8f925c7a309c1",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-계열추가.hwp",
@@ -424,14 +788,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "fd2482da18fe801655f6e7a8fc7137e923440f4148ec7ace827dedea4fd1a4c3",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "c6e0b229d186e279fce5757f0ba3c479477bc6e9c33f42b0c56818f0c7c4f79b",
-        "pdftoppm_144dpi_ppm_sha256": "eb201e18a4f1a534cf01c2518205a35a6cca5a9584690586aec66a737ff5fb94",
+        "pymupdf_144dpi_rgb_sha256": "7f0993d44270edc7e1248eea8c512e63ef0ecdebc6bd64931b2011c4f0268a72",
+        "pdftoppm_144dpi_ppm_sha256": "15a56343120f1a9c9caa5472451ad974e30b276090360f21c6e831dc5a20d005",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 4,
+        "screen": "series-added.png",
+        "chart_sha256": "47a230127765fd0d3925ff89ce71528c9ae1ade98060db8f543eb7654fb0da99",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwp",
+          "source_sha256": "12e8b4034cb236cc2fc20b777f90628825111e2ee8d8ec81e97f3fa60987d644",
+          "screen": "series-added.png",
+          "saved_sha256": "fa469adb99b594405d91df0cb4d42fe9105be2d15a529f34ba51e39a836b6a29",
+          "chart_sha256": "47a230127765fd0d3925ff89ce71528c9ae1ade98060db8f543eb7654fb0da99",
+          "resaved_sha256": "fa469adb99b594405d91df0cb4d42fe9105be2d15a529f34ba51e39a836b6a29",
+          "resaved_chart_sha256": "47a230127765fd0d3925ff89ce71528c9ae1ade98060db8f543eb7654fb0da99"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "ab7b8e2606c5c6d7b40f017b427b7b77fb178c2318f2e02306a035cac4f24b72",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "c6e0b229d186e279fce5757f0ba3c479477bc6e9c33f42b0c56818f0c7c4f79b",
+          "pdftoppm_144dpi_ppm_sha256": "eb201e18a4f1a534cf01c2518205a35a6cca5a9584690586aec66a737ff5fb94",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-계열추가.hwpx",
@@ -447,14 +836,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "1881c2f097c323a1c789aef8b033c907914a500fd76b2fd926c2ef8d9328cc3e",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "c6e0b229d186e279fce5757f0ba3c479477bc6e9c33f42b0c56818f0c7c4f79b",
-        "pdftoppm_144dpi_ppm_sha256": "eb201e18a4f1a534cf01c2518205a35a6cca5a9584690586aec66a737ff5fb94",
+        "pymupdf_144dpi_rgb_sha256": "7f0993d44270edc7e1248eea8c512e63ef0ecdebc6bd64931b2011c4f0268a72",
+        "pdftoppm_144dpi_ppm_sha256": "15a56343120f1a9c9caa5472451ad974e30b276090360f21c6e831dc5a20d005",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 4,
+        "screen": "series-added.png",
+        "chart_sha256": "47a230127765fd0d3925ff89ce71528c9ae1ade98060db8f543eb7654fb0da99",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "series-added.png",
+          "saved_sha256": "908bd2c57c4460dbe8f2491e115e989025b9c4a95fd37093d76a986504121902",
+          "chart_sha256": "47a230127765fd0d3925ff89ce71528c9ae1ade98060db8f543eb7654fb0da99",
+          "resaved_sha256": "908bd2c57c4460dbe8f2491e115e989025b9c4a95fd37093d76a986504121902",
+          "resaved_chart_sha256": "47a230127765fd0d3925ff89ce71528c9ae1ade98060db8f543eb7654fb0da99"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-계열추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "ac200504aea23eeb7923817cc0e241654fc63c841863c02b63503e5650829e4b",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "c6e0b229d186e279fce5757f0ba3c479477bc6e9c33f42b0c56818f0c7c4f79b",
+          "pdftoppm_144dpi_ppm_sha256": "eb201e18a4f1a534cf01c2518205a35a6cca5a9584690586aec66a737ff5fb94",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-대조군.hwpx",
@@ -470,14 +884,30 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "8a5bf3c85347b4969304d8651106f3b69c86aa1ecbc880815942916240cf1419",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "78834a582ce0a39f758ec7e763b2b07af72d0be798210f3e340be0e2e6ac5e9a",
-        "pdftoppm_144dpi_ppm_sha256": "846e7bb1374926a1f3835553f4ee997f4117e110e58ad4d482c4c5241c8c181a",
+        "pymupdf_144dpi_rgb_sha256": "561c8d28c11be794fac6a0d737974c4a595a291da9c6d818f67cfe102a34a03f",
+        "pdftoppm_144dpi_ppm_sha256": "65af3e561e0f096ad32e81e45972f6004fa1e805e66b3f98bb4dc3facf3b2d5c",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "standard.png",
+        "chart_sha256": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "21d8399e94694ed9d13134e09e5a370359cb848051e817eb2ae6210d59ab072e",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "78834a582ce0a39f758ec7e763b2b07af72d0be798210f3e340be0e2e6ac5e9a",
+          "pdftoppm_144dpi_ppm_sha256": "846e7bb1374926a1f3835553f4ee997f4117e110e58ad4d482c4c5241c8c181a",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-라벨변경.hwp",
@@ -493,14 +923,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-라벨변경-hwp-2020.pdf",
       "hancom_pdf_sha256": "a4cda29ab4d50a93c1e735f8797c747187bf6f34281660a5a27c8ea8713f8de5",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "0c13d905898e528d0859d9d475478f326845f92d4ab1074b55125e8d01a2bf7a",
-        "pdftoppm_144dpi_ppm_sha256": "2838421c5c530763c817627bae05238112faf3e103ed73b90aa5ee36ffc2aad6",
+        "pymupdf_144dpi_rgb_sha256": "5e3422e8c3aae3c9835706f508a602211158fc1fb36e3f25440e9433a35fd0e4",
+        "pdftoppm_144dpi_ppm_sha256": "1bb7e6e18caf6ce26f23ce69c0130703e9d49f656e0013a398ccc0a20f279e59",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "category-renamed.png",
+        "chart_sha256": "71e46ddc9cbdc8322bb63ef60027d0d8476b0fd89abb48fe6e908bdab013844c",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwp",
+          "source_sha256": "12e8b4034cb236cc2fc20b777f90628825111e2ee8d8ec81e97f3fa60987d644",
+          "screen": "category-renamed.png",
+          "saved_sha256": "4d4e1d4905bb0a0e2b8c5d99250c6165869e5da4242a295fd1aef9f57bd05ac2",
+          "chart_sha256": "71e46ddc9cbdc8322bb63ef60027d0d8476b0fd89abb48fe6e908bdab013844c",
+          "resaved_sha256": "4d4e1d4905bb0a0e2b8c5d99250c6165869e5da4242a295fd1aef9f57bd05ac2",
+          "resaved_chart_sha256": "71e46ddc9cbdc8322bb63ef60027d0d8476b0fd89abb48fe6e908bdab013844c"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-라벨변경-hwp-2022.pdf",
+        "hancom_pdf_sha256": "f1eabfc585e886968d2d8b429036fa227436d3ef1064c0a61ad4eb9ab801ded0",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "0c13d905898e528d0859d9d475478f326845f92d4ab1074b55125e8d01a2bf7a",
+          "pdftoppm_144dpi_ppm_sha256": "2838421c5c530763c817627bae05238112faf3e103ed73b90aa5ee36ffc2aad6",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-라벨변경.hwpx",
@@ -516,14 +971,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-라벨변경-hwpx-2020.pdf",
       "hancom_pdf_sha256": "78a723d32c9fa94687eb6ad9c1abfc150c8bc65d102cd1198b26e0fc21992c9d",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "0c13d905898e528d0859d9d475478f326845f92d4ab1074b55125e8d01a2bf7a",
-        "pdftoppm_144dpi_ppm_sha256": "2838421c5c530763c817627bae05238112faf3e103ed73b90aa5ee36ffc2aad6",
+        "pymupdf_144dpi_rgb_sha256": "5e3422e8c3aae3c9835706f508a602211158fc1fb36e3f25440e9433a35fd0e4",
+        "pdftoppm_144dpi_ppm_sha256": "1bb7e6e18caf6ce26f23ce69c0130703e9d49f656e0013a398ccc0a20f279e59",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "category-renamed.png",
+        "chart_sha256": "71e46ddc9cbdc8322bb63ef60027d0d8476b0fd89abb48fe6e908bdab013844c",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "category-renamed.png",
+          "saved_sha256": "a27a62308ebb81661ac56550658bae2ab6643e326cb0f4b89407f2665747d7bd",
+          "chart_sha256": "71e46ddc9cbdc8322bb63ef60027d0d8476b0fd89abb48fe6e908bdab013844c",
+          "resaved_sha256": "a27a62308ebb81661ac56550658bae2ab6643e326cb0f4b89407f2665747d7bd",
+          "resaved_chart_sha256": "71e46ddc9cbdc8322bb63ef60027d0d8476b0fd89abb48fe6e908bdab013844c"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-라벨변경-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "90ed0225654a1578602294363e7dc1eab199d3994cd294e87d3c35e064cd43d5",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "0c13d905898e528d0859d9d475478f326845f92d4ab1074b55125e8d01a2bf7a",
+          "pdftoppm_144dpi_ppm_sha256": "2838421c5c530763c817627bae05238112faf3e103ed73b90aa5ee36ffc2aad6",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-행삭제.hwp",
@@ -539,14 +1019,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행삭제-hwp-2020.pdf",
       "hancom_pdf_sha256": "874c03134ede6bc0d3bfce807fc7a60fb76800cec01bfd9c237b0a6debe3c537",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "9e567b7d8ea01a49715ee0dc5e49d73ea361d08c47e7f7448dbebc9468fd360e",
-        "pdftoppm_144dpi_ppm_sha256": "0a6c40a14d1edf1e4e54b82462cbe5196e17847f92c8595aa1787146170d34d1",
+        "pymupdf_144dpi_rgb_sha256": "62fa56729d5151f38f231e2cc94db1d8a2bbd54471c51b28affefddd891d3a9d",
+        "pdftoppm_144dpi_ppm_sha256": "9a2afdce542e706b9eaeb1c757d9ff8017d782d79cfcd60bb27aceeceff2115b",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 3,
+        "series": 3,
+        "screen": "row-removed.png",
+        "chart_sha256": "5af8ee35b6440749c207996302eaad776a41dac63605b77ef0b66f8056af95fa",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwp",
+          "source_sha256": "12e8b4034cb236cc2fc20b777f90628825111e2ee8d8ec81e97f3fa60987d644",
+          "screen": "row-removed.png",
+          "saved_sha256": "cf0d901857eba45adaac1ca9baeb7df56664711018dd2978eceeae18b01f198b",
+          "chart_sha256": "5af8ee35b6440749c207996302eaad776a41dac63605b77ef0b66f8056af95fa",
+          "resaved_sha256": "cf0d901857eba45adaac1ca9baeb7df56664711018dd2978eceeae18b01f198b",
+          "resaved_chart_sha256": "5af8ee35b6440749c207996302eaad776a41dac63605b77ef0b66f8056af95fa"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행삭제-hwp-2022.pdf",
+        "hancom_pdf_sha256": "3b0bd8ebffc6f078eb3c7226ef088efe0b079fab3632a41daa13bcea92be621d",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "9e567b7d8ea01a49715ee0dc5e49d73ea361d08c47e7f7448dbebc9468fd360e",
+          "pdftoppm_144dpi_ppm_sha256": "0a6c40a14d1edf1e4e54b82462cbe5196e17847f92c8595aa1787146170d34d1",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-행삭제.hwpx",
@@ -562,14 +1067,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행삭제-hwpx-2020.pdf",
       "hancom_pdf_sha256": "fc525f796db123d8df82615c01545d760788e43a8a0f9b3c5e6f998f5c235ad5",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "9e567b7d8ea01a49715ee0dc5e49d73ea361d08c47e7f7448dbebc9468fd360e",
-        "pdftoppm_144dpi_ppm_sha256": "0a6c40a14d1edf1e4e54b82462cbe5196e17847f92c8595aa1787146170d34d1",
+        "pymupdf_144dpi_rgb_sha256": "62fa56729d5151f38f231e2cc94db1d8a2bbd54471c51b28affefddd891d3a9d",
+        "pdftoppm_144dpi_ppm_sha256": "9a2afdce542e706b9eaeb1c757d9ff8017d782d79cfcd60bb27aceeceff2115b",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 3,
+        "series": 3,
+        "screen": "row-removed.png",
+        "chart_sha256": "5af8ee35b6440749c207996302eaad776a41dac63605b77ef0b66f8056af95fa",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "row-removed.png",
+          "saved_sha256": "029ee548c6e97fbb590ba71f48d2b134f7a0aca8d34a923938b4623647b78df5",
+          "chart_sha256": "5af8ee35b6440749c207996302eaad776a41dac63605b77ef0b66f8056af95fa",
+          "resaved_sha256": "029ee548c6e97fbb590ba71f48d2b134f7a0aca8d34a923938b4623647b78df5",
+          "resaved_chart_sha256": "5af8ee35b6440749c207996302eaad776a41dac63605b77ef0b66f8056af95fa"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행삭제-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "2ce233d9420360338d9f3ddb55281d0bb68aea73b45397f2d8b9839d32dffab7",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "9e567b7d8ea01a49715ee0dc5e49d73ea361d08c47e7f7448dbebc9468fd360e",
+          "pdftoppm_144dpi_ppm_sha256": "0a6c40a14d1edf1e4e54b82462cbe5196e17847f92c8595aa1787146170d34d1",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-행추가-HWPX에서변환.hwp",
@@ -585,14 +1115,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행추가-HWPX에서변환-hwp-2020.pdf",
       "hancom_pdf_sha256": "50cd6ceef35efd57931aaf2720d673222f03cb6286a8330db9ca0e8301e7b934",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "80e80e35a13dd25e202a080e86c5748c4f0e417c60933b8d588030b679131801",
-        "pdftoppm_144dpi_ppm_sha256": "af8236e85a654a49e508c8b65120d8e5aef8179979ff310801c469b70ec62e8f",
+        "pymupdf_144dpi_rgb_sha256": "728e95be3b6152ca830f754b80055cdf494fa5c7160b7856112e90bf2f69df6e",
+        "pdftoppm_144dpi_ppm_sha256": "f15bc20d499606d53d6624c439f9476fbf82dd44b8b3d3b7a34f1b72cb0bfd74",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "row-added.png",
+          "saved_sha256": "720df115752c8a547859f290a173f4e8a20501997724d673f17e1c74009ffafa",
+          "chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a",
+          "resaved_sha256": "f1f11dfa3a5686e0fdbcc131114f7a134e0f5f10dca45f9d0274741a3b8788f4",
+          "resaved_chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행추가-HWPX에서변환-hwp-2022.pdf",
+        "hancom_pdf_sha256": "b7da918e8441b2f0d3d58b5d28595240e0c247be03fd35fefe45f452876a5e22",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "80e80e35a13dd25e202a080e86c5748c4f0e417c60933b8d588030b679131801",
+          "pdftoppm_144dpi_ppm_sha256": "af8236e85a654a49e508c8b65120d8e5aef8179979ff310801c469b70ec62e8f",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-행추가.hwp",
@@ -608,14 +1163,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "027e8fe0fbacf1fda2c24d504d5ae408627830dc0ae5fe030b11b1bf7abc1091",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "80e80e35a13dd25e202a080e86c5748c4f0e417c60933b8d588030b679131801",
-        "pdftoppm_144dpi_ppm_sha256": "af8236e85a654a49e508c8b65120d8e5aef8179979ff310801c469b70ec62e8f",
+        "pymupdf_144dpi_rgb_sha256": "728e95be3b6152ca830f754b80055cdf494fa5c7160b7856112e90bf2f69df6e",
+        "pdftoppm_144dpi_ppm_sha256": "f15bc20d499606d53d6624c439f9476fbf82dd44b8b3d3b7a34f1b72cb0bfd74",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwp",
+          "source_sha256": "12e8b4034cb236cc2fc20b777f90628825111e2ee8d8ec81e97f3fa60987d644",
+          "screen": "row-added.png",
+          "saved_sha256": "4d312c778baf4dc705b957ee1b1ceb4ff9ab5f75229c0f81984d57745dabed9c",
+          "chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a",
+          "resaved_sha256": "4d312c778baf4dc705b957ee1b1ceb4ff9ab5f75229c0f81984d57745dabed9c",
+          "resaved_chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "7e91e7d8d36156f74fcb2f03c854b4a48a2508ea2a058bf8e64c4f835df60583",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "80e80e35a13dd25e202a080e86c5748c4f0e417c60933b8d588030b679131801",
+          "pdftoppm_144dpi_ppm_sha256": "af8236e85a654a49e508c8b65120d8e5aef8179979ff310801c469b70ec62e8f",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "묶은세로막대형-행추가.hwpx",
@@ -631,14 +1211,39 @@
       "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "03343060ca56f664731f09710862f834ffe907f6d1f7996bb4be9dd1c55959c2",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "80e80e35a13dd25e202a080e86c5748c4f0e417c60933b8d588030b679131801",
-        "pdftoppm_144dpi_ppm_sha256": "af8236e85a654a49e508c8b65120d8e5aef8179979ff310801c469b70ec62e8f",
+        "pymupdf_144dpi_rgb_sha256": "728e95be3b6152ca830f754b80055cdf494fa5c7160b7856112e90bf2f69df6e",
+        "pdftoppm_144dpi_ppm_sha256": "f15bc20d499606d53d6624c439f9476fbf82dd44b8b3d3b7a34f1b72cb0bfd74",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a",
+        "studio": {
+          "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+          "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+          "screen": "row-added.png",
+          "saved_sha256": "8fafbccf22049732a95e119f90cbd4d889af0eda71a05291152a26bd6ed057f9",
+          "chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a",
+          "resaved_sha256": "8fafbccf22049732a95e119f90cbd4d889af0eda71a05291152a26bd6ed057f9",
+          "resaved_chart_sha256": "2ca2f005439b5c1267ec6470e71a3ac0cac9bcc7f83ddd8e4154ac7d6309715a"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/묶은세로막대형-행추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "148900f117325dba05e3176f03532efae27717075fbbc754bee61f7a2362974c",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "80e80e35a13dd25e202a080e86c5748c4f0e417c60933b8d588030b679131801",
+          "pdftoppm_144dpi_ppm_sha256": "af8236e85a654a49e508c8b65120d8e5aef8179979ff310801c469b70ec62e8f",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "직선및표식이있는분산형-대조군.hwpx",
@@ -654,14 +1259,30 @@
       "hancom_pdf_path": "pdf/issue5652/직선및표식이있는분산형-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "628f7b8531cde5def2df4dc04e34c378f2271d18daf733a5d035809e0e432cd6",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "4a0cffb3f023a4d6bc5e008148cd6d466e9da0ce34f1826ba608e6498a824d02",
-        "pdftoppm_144dpi_ppm_sha256": "fcaf5a41f507ed1ef0233a0129455917aa79df95981f94aced75cd15ace982ae",
+        "pymupdf_144dpi_rgb_sha256": "72109fee7fd5ca2d248f3bd48da47c0c5066b4a36f69907b6b4cf0e227efe53b",
+        "pdftoppm_144dpi_ppm_sha256": "ab03bfb2e79342077c003c02a196d461bee52192c15bd7a3eb59326ed887aab7",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 3,
+        "series": 2,
+        "screen": "scatter.png",
+        "chart_sha256": "1b026f3f93fe6892bbe13ac141c92d94aa48b0b1c9485137c7374f4c9717d3b9"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/직선및표식이있는분산형-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "d272bbd57ea9f25a2fd7bda9679058a141689f239c87249052c6b67170b58f50",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "4a0cffb3f023a4d6bc5e008148cd6d466e9da0ce34f1826ba608e6498a824d02",
+          "pdftoppm_144dpi_ppm_sha256": "fcaf5a41f507ed1ef0233a0129455917aa79df95981f94aced75cd15ace982ae",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "직선및표식이있는분산형-점추가.hwp",
@@ -677,14 +1298,39 @@
       "hancom_pdf_path": "pdf/issue5652/직선및표식이있는분산형-점추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "d440a42f2385dd06652c626dc89165dd29f6a33c2988c90672a028690e8fd89e",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "05c9660175ffb34c91c8e87cc8b1752b81504d0fc31c7eb91725b8ccae06395f",
-        "pdftoppm_144dpi_ppm_sha256": "d1fe4dbcd404e97b3d29d2d0658d8c4244cf23fb498fa0dc2aec9ff1bc88561c",
+        "pymupdf_144dpi_rgb_sha256": "60d1483192d4d8ae8d922e659e5f8e94468f37c3b9f1d887a2f80be9c76d8b81",
+        "pdftoppm_144dpi_ppm_sha256": "7c08e030bbb0f3cebc62a5e07bcf2a15e59784a239b2de1bbdcfac2dbc924dfa",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 2,
+        "screen": "scatter-added.png",
+        "chart_sha256": "c52ce2f973a4e327f51bf9388f44b59c69cae009f7cb43f3176e24751dd9fdc2",
+        "studio": {
+          "source": "samples/chart/분산형/직선및표식이있는분산형.hwp",
+          "source_sha256": "76d8f7051436058a82005647e9bb1d2094617bdc6d7f5641f41b772a81dd686f",
+          "screen": "scatter-added.png",
+          "saved_sha256": "b6807721638d85b5fbccd9c4b33ecab648a660a4545cf1c942fe60b711852f7d",
+          "chart_sha256": "c52ce2f973a4e327f51bf9388f44b59c69cae009f7cb43f3176e24751dd9fdc2",
+          "resaved_sha256": "b6807721638d85b5fbccd9c4b33ecab648a660a4545cf1c942fe60b711852f7d",
+          "resaved_chart_sha256": "c52ce2f973a4e327f51bf9388f44b59c69cae009f7cb43f3176e24751dd9fdc2"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/직선및표식이있는분산형-점추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "bca0a0c1726ba378ae92caf968975956c533ac55a5788adb468b499e4e5eec68",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "05c9660175ffb34c91c8e87cc8b1752b81504d0fc31c7eb91725b8ccae06395f",
+          "pdftoppm_144dpi_ppm_sha256": "d1fe4dbcd404e97b3d29d2d0658d8c4244cf23fb498fa0dc2aec9ff1bc88561c",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "직선및표식이있는분산형-점추가.hwpx",
@@ -700,14 +1346,39 @@
       "hancom_pdf_path": "pdf/issue5652/직선및표식이있는분산형-점추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "56fc8e010a65deb2a421914afcdea5fcdf0513b9e55f27c6627f428ad75aaaee",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "05c9660175ffb34c91c8e87cc8b1752b81504d0fc31c7eb91725b8ccae06395f",
-        "pdftoppm_144dpi_ppm_sha256": "d1fe4dbcd404e97b3d29d2d0658d8c4244cf23fb498fa0dc2aec9ff1bc88561c",
+        "pymupdf_144dpi_rgb_sha256": "60d1483192d4d8ae8d922e659e5f8e94468f37c3b9f1d887a2f80be9c76d8b81",
+        "pdftoppm_144dpi_ppm_sha256": "7c08e030bbb0f3cebc62a5e07bcf2a15e59784a239b2de1bbdcfac2dbc924dfa",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 2,
+        "screen": "scatter-added.png",
+        "chart_sha256": "c52ce2f973a4e327f51bf9388f44b59c69cae009f7cb43f3176e24751dd9fdc2",
+        "studio": {
+          "source": "samples/chart/분산형/직선및표식이있는분산형.hwpx",
+          "source_sha256": "af9bb9baae5438aec5091dab4dc99731d270ae7079289e24a425e5d9be9315d7",
+          "screen": "scatter-added.png",
+          "saved_sha256": "48cb33f4b1dbb720003c62eca61136af92c76d039822cf39e303a074dd76222a",
+          "chart_sha256": "c52ce2f973a4e327f51bf9388f44b59c69cae009f7cb43f3176e24751dd9fdc2",
+          "resaved_sha256": "48cb33f4b1dbb720003c62eca61136af92c76d039822cf39e303a074dd76222a",
+          "resaved_chart_sha256": "c52ce2f973a4e327f51bf9388f44b59c69cae009f7cb43f3176e24751dd9fdc2"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/직선및표식이있는분산형-점추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "92a56ab2b05eb01f8f1fdc24e964bcf4a76d1044c933921e73b0fd9b591467c8",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "05c9660175ffb34c91c8e87cc8b1752b81504d0fc31c7eb91725b8ccae06395f",
+          "pdftoppm_144dpi_ppm_sha256": "d1fe4dbcd404e97b3d29d2d0658d8c4244cf23fb498fa0dc2aec9ff1bc88561c",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "표식이있는꺽은선형-대조군.hwpx",
@@ -723,14 +1394,30 @@
       "hancom_pdf_path": "pdf/issue5652/표식이있는꺽은선형-대조군-hwpx-2020.pdf",
       "hancom_pdf_sha256": "82610d8a88d75e22a4f1aa04124e3664371692011fce541814c6fcc228c3c939",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "48863989c20f42c2189bbb8066629b9360d0c302e51fb722b1ae6247f41830d8",
-        "pdftoppm_144dpi_ppm_sha256": "f28189c0a32a771ccd6047427c0c708a163cfee60dd6748f598a26ebbc8c8928",
+        "pymupdf_144dpi_rgb_sha256": "eb7fc9bb89d66a7e810288b2ef631a8e87848d85a9a89d89e63ab410616a0d62",
+        "pdftoppm_144dpi_ppm_sha256": "12b5623fcffe1d2d406d8a4b71643198e4361c3b579d36fb313f36d793bc755f",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "대조군",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 4,
+        "series": 3,
+        "screen": "standard.png",
+        "chart_sha256": "3a75496b811e9451bc55e8f04f48eb63657d4ba1f10b18774352fa6fa1245835"
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/표식이있는꺽은선형-대조군-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "aceb11c31d8e7cb7b70b8674677a2d919857ebc4ccd5d8c076260f16a95c4707",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "48863989c20f42c2189bbb8066629b9360d0c302e51fb722b1ae6247f41830d8",
+          "pdftoppm_144dpi_ppm_sha256": "f28189c0a32a771ccd6047427c0c708a163cfee60dd6748f598a26ebbc8c8928",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "표식이있는꺽은선형-행추가.hwp",
@@ -746,14 +1433,39 @@
       "hancom_pdf_path": "pdf/issue5652/표식이있는꺽은선형-행추가-hwp-2020.pdf",
       "hancom_pdf_sha256": "93e5a6521f4f3773a8667806beef3b81a4b71d8471a64ca3e2788d6c3d1217a1",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "051e4911575e082fb167cfc7a98c0ac1defe09a859d2a6af6a853c00413c37bd",
-        "pdftoppm_144dpi_ppm_sha256": "8fbdfd74c389aef8d1e16f7c3ada1e2c815aee41e393c5799a31617a45cd3800",
+        "pymupdf_144dpi_rgb_sha256": "8de8ec6c17ad32966bb7e2952cda030a2097d95ad9ac971183b5d155c96c8977",
+        "pdftoppm_144dpi_ppm_sha256": "c452ba0a1d26c5be480b31b84401727b812e8547f790f2e239d2513648c18ec7",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "7d609aff6167c0b8b386d68b712065e15033ba43e4e1248b3237d66beb217d41",
+        "studio": {
+          "source": "samples/chart/라인/표식이있는꺽은선형.hwp",
+          "source_sha256": "89c799605d954a586cc49b933b794682bb50f31ad0c2a7aa2d912534aed10bca",
+          "screen": "row-added.png",
+          "saved_sha256": "23d9caba153a164f6652e6a98c0357c73f556caafca99a1ea3726c7403dc9685",
+          "chart_sha256": "7d609aff6167c0b8b386d68b712065e15033ba43e4e1248b3237d66beb217d41",
+          "resaved_sha256": "23d9caba153a164f6652e6a98c0357c73f556caafca99a1ea3726c7403dc9685",
+          "resaved_chart_sha256": "7d609aff6167c0b8b386d68b712065e15033ba43e4e1248b3237d66beb217d41"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/표식이있는꺽은선형-행추가-hwp-2022.pdf",
+        "hancom_pdf_sha256": "ccbb7043150adc7bb63ae16be3645c182970265f59f2ba01d1727ef558a8be46",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "051e4911575e082fb167cfc7a98c0ac1defe09a859d2a6af6a853c00413c37bd",
+          "pdftoppm_144dpi_ppm_sha256": "8fbdfd74c389aef8d1e16f7c3ada1e2c815aee41e393c5799a31617a45cd3800",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     },
     {
       "name": "표식이있는꺽은선형-행추가.hwpx",
@@ -769,14 +1481,39 @@
       "hancom_pdf_path": "pdf/issue5652/표식이있는꺽은선형-행추가-hwpx-2020.pdf",
       "hancom_pdf_sha256": "82b9a9659159a832c909f3a7d4899819e81b511e611da49ea4274a90da11d7c4",
       "raster": {
-        "pymupdf_144dpi_rgb_sha256": "051e4911575e082fb167cfc7a98c0ac1defe09a859d2a6af6a853c00413c37bd",
-        "pdftoppm_144dpi_ppm_sha256": "8fbdfd74c389aef8d1e16f7c3ada1e2c815aee41e393c5799a31617a45cd3800",
+        "pymupdf_144dpi_rgb_sha256": "8de8ec6c17ad32966bb7e2952cda030a2097d95ad9ac971183b5d155c96c8977",
+        "pdftoppm_144dpi_ppm_sha256": "c452ba0a1d26c5be480b31b84401727b812e8547f790f2e239d2513648c18ec7",
         "width": 1190,
         "height": 1682,
         "pages": 1
       },
       "verdict": "반영",
-      "editor_observation": null
+      "editor_observation": {
+        "rows": 5,
+        "series": 3,
+        "screen": "row-added.png",
+        "chart_sha256": "182c8a300322291e9726ad944d06bffbd8404d00f8e07c602b23c5470d7d0815",
+        "studio": {
+          "source": "samples/chart/라인/표식이있는꺽은선형.hwpx",
+          "source_sha256": "5dd9374ca338953fd73f89de1cfc3e4e2864be2419e12beddfc232727df68662",
+          "screen": "row-added.png",
+          "saved_sha256": "c21ad467ef5b5b62188ac55d967cf27cc11054eea837a5242bc4b221b61f2a6b",
+          "chart_sha256": "182c8a300322291e9726ad944d06bffbd8404d00f8e07c602b23c5470d7d0815",
+          "resaved_sha256": "c21ad467ef5b5b62188ac55d967cf27cc11054eea837a5242bc4b221b61f2a6b",
+          "resaved_chart_sha256": "182c8a300322291e9726ad944d06bffbd8404d00f8e07c602b23c5470d7d0815"
+        }
+      },
+      "archive_2022": {
+        "hancom_pdf_path": "pdf/issue5652/표식이있는꺽은선형-행추가-hwpx-2022.pdf",
+        "hancom_pdf_sha256": "ba4fecdc1636aa83200fb18d929bb16fdaa78904d9cd3dbf2bc9ef8335d897f4",
+        "raster": {
+          "pymupdf_144dpi_rgb_sha256": "051e4911575e082fb167cfc7a98c0ac1defe09a859d2a6af6a853c00413c37bd",
+          "pdftoppm_144dpi_ppm_sha256": "8fbdfd74c389aef8d1e16f7c3ada1e2c815aee41e393c5799a31617a45cd3800",
+          "width": 1190,
+          "height": 1682,
+          "pages": 1
+        }
+      }
     }
   ],
   "invariants": [
@@ -876,7 +1613,7 @@
     }
   ],
   "cross_reference_issue5447": {
-    "note": "#5447 이 판정한 같은 이름의 변종과 한컴 렌더(PyMuPDF 144dpi)가 같은가. 10변종은 차트 XML 이 #5447 산출과 바이트 동일(문서 포장만 현재 CFB 라이터로 다름)이고, 계열삭제 2종은 위치 기반 설계라 바이트가 다르다.",
+    "note": "같은 이름의 #5447 표본과 현행 PDF의 화면을 비교한 결과다. #6053 재생성 후 엔진 표본 32건의 차트 XML이 대응 실험본과 같다.",
     "entries": [
       {
         "name": "3차원묶은세로막대형-행추가.hwp",
@@ -1029,5 +1766,32 @@
         "this_verdict": "반영"
       }
     ]
+  },
+  "archive_2022": {
+    "hancom": {
+      "version": "한글 2022",
+      "converted_on": "2026-08-23",
+      "converted_by": "작업지시자"
+    },
+    "raster": {
+      "tool": "PyMuPDF",
+      "version": "PyMuPDF 1.28.2",
+      "dpi": 144,
+      "page": 1,
+      "colorspace": "RGB",
+      "alpha": false,
+      "hash": "SHA-256 of pixmap.samples (raw RGB bytes)"
+    },
+    "raster_secondary": {
+      "tool": "poppler pdftoppm",
+      "args": "-r 144 -f 1 -l 1 (PPM)",
+      "status": "기록됨",
+      "version": "pdftoppm version 26.06.0",
+      "note": "절대 해시는 렌더러마다 다르므로 도구를 섞어 비교하지 않는다. 도구를 넘어 성립해야 하는 계약은 invariants 다."
+    }
+  },
+  "editor_evidence": {
+    "path": "mydocs/working/assets/issue5447/screens.json",
+    "sha256": "1e571f5291e15f6d578273251575a94a59dc5fbb6f8a167cbd4896a620813573"
   }
 }
