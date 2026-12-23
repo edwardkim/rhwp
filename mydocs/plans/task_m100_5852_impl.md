@@ -24,3 +24,16 @@
 로컬 개발 서버는 Vite의 `@wasm` 별칭이 가리키는 기존 `pkg/rhwp_bg.wasm`을 사용했다. 최종 브라우저 검증 시 SHA-256은 `5ca03c080565448acb375f2f5f06b5f3b5e30f9ff169187ac954afece6b4b311`이다. Rust 소스 수정은 없으며 새 WASM 빌드, Firefox, Windows 및 Linux의 브라우저 검증, 모든 UI 동작의 수동 전수 검사는 이 로컬 기록의 범위에 포함되지 않는다.
 
 실행 로그는 `output/pr-review/issue5852-audit-20261223/`의 `unit-final.log`, `tsc-unit-final.log`, `build-final.log`, `language-e2e.log`, `responsive-locales.log`에 있다. 브라우저 보고서는 `output/e2e/i18n-language-issue5852-report.html` 및 `output/e2e/responsive-locales-report.html`이다.
+
+## PR 제출 검증 (2026-12-23)
+
+PR 준비 과정에서 전용 Cargo target `target/issue5852-pr-review`로 fresh dev WASM을 생성했다.
+빌드 당시 코드 기준 `a2bc4be49806e01bfcf355fcbfd6d131f2411a9c`이며 이후 WASM 입력에는 변경이 없다.
+최종 Studio 코드 `b2ec750cb70d3681c435ab263f55f63cb699eb69`까지 한·영 언어 선택 항목의 폭 보정을 포함했다.
+
+- `CARGO_TARGET_DIR=target/issue5852-pr-review scripts/wasm-pack-locked.sh --target web --out-dir pkg --dev` 통과 (1분 52초). `pkg/rhwp_bg.wasm`의 SHA-256은 `8eba2dc3d014c964d0dd63372f1882876a269234e6a30fe80709efa3d19d6a5c`이고, Vite의 실제 WASM HTTP 응답과 일치한다. Chrome 네트워크 로그에서 `pkg/rhwp.js` 및 `pkg/rhwp_bg.wasm` 응답과 WASM 초기화 성공을 확인했다.
+- TypeScript·Studio 전체 테스트 3,050 통과·2 건너뜀·0 실패·production bundle·WASM bindings 및 editor embed 7건 통과.
+- Chrome `npm run e2e:i18n-language` 15건, 한·영 반응형 1,584건, 공통 대화상자 viewport 66개 조합 통과. 병렬 Vite 기동 중 초기화 제한에 걸린 검사는 단일 준비된 Vite 서버에서 순차 실행하여 성공했다. 언어 선택 폭 미달은 화면을 확인해 수정하고 최종 E2E에서 한국어와 영어 모두 전체 옵션명이 표시됨을 확인했다.
+- 최신 devel 기준 후보 병합 시뮬레이션 통과. 본인 열린 PR 0건.
+- 증적: [영어 환경 설정](../pr/assets/issue_5852/language-en.png), [한국어 환경 설정](../pr/assets/issue_5852/language-ko.png), [영어 하이퍼링크](../pr/assets/issue_5852/hyperlink-en.png), [영어 PDF 가져오기](../pr/assets/issue_5852/pdf-import-en.png).
+- 로그: `output/pr-review/issue5852-audit-20261223/wasm-pr-build.log`, `pr-unit-final.log`, `pr-tsc-final.log`, `pr-production-final.log`, `pr-language-final.log`, `pr-responsive-final.log`, `pr-dialog-viewport-final.log`, `pr-bindings.log` 및 `dev-wasm-browser-diagnosis.log`.
