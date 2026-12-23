@@ -1,0 +1,41 @@
+{
+  "key": "seo-pic-crop-01",
+  "backend": "native",
+  "input": {
+    "path": "samples/pic-crop-01.hwp",
+    "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "bytes": 131072
+  },
+  "pdf": {
+    "path": "pdf/pic-crop-01-2022.pdf",
+    "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "bytes": 19211
+  },
+  "identity": {
+    "input_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "reference_pdf_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "compat": "2022",
+    "dpi": 96,
+    "profile": "print",
+    "metric": "silhouette_raw_match_percent",
+    "radius_px": 2
+  },
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "review_code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "font_program_count": 1,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_set": "3014401338c0270b",
+  "font_environment": null,
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "raster_backend": "native-skia",
+  "git_head_at_measurement": "b9f6c125e0727fd5d7926438187f2825897fa513",
+  "native_binary_sha256": "ff7cfea8f4a1c6d214f526952aadfb70ae31913efb2f37b16cba1d4a4d52ab2c",
+  "build_note": "보정 소스 빌드 직후 b9f6c125e0 커밋. 같은 고정 Native 실행 파일로 전쪽 검증."
+}
