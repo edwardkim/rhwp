@@ -1,0 +1,23 @@
+[
+  {
+    "id": "regional-bullets-source-host",
+    "title": "지역의 미래를 위한 교육혁신, 지역 내 양질의 교육생태계 조성 추진",
+    "publisher": "교육부",
+    "published": "2026-06-10",
+    "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=106407&lev=0&m=020402&s=moe",
+    "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=5316089caf9340f6fa7422f5bb225ab0",
+    "license": "KOGL Type 1",
+    "license_url": "https://www.kogl.or.kr/info/licenseType1.do",
+    "excerpt": {
+      "source": "moe-regional-education-brief-2026",
+      "excerpt": "regional-bullets-source-host",
+      "start": 77,
+      "end": 80,
+      "page": 8,
+      "sha256": "e3c774a09805a0501c6a44b60ec81e2cbab8455ae31e72ff4672394cdf0c0917",
+      "keep_section_host_style": true,
+      "transform": "구역 설정을 옮길 때 첫 문단의 글자 모양을 유지했습니다."
+    },
+    "original_sha256": "b0d5e6038940c6a2ba86f9c9ddccab7f43506b43bbb903e69864ab0dce944582"
+  }
+]
