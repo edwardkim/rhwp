@@ -115,6 +115,12 @@ class NativePreparedSave {
   bool get requiresLossAcceptance => (report['count']! as int) > 0;
 }
 
+/// Copied content. [payload] holds the plain text and HTML for other apps.
+typedef NativeClipboardFragment = ({
+  Uint8List bytes,
+  Map<String, Object?> payload,
+});
+
 typedef NativeOriginalPicture = ({
   Uint8List bytes,
   String extension,
@@ -137,6 +143,7 @@ class _Operation {
     this.releaseSnapshot,
     this.pdf,
     this.originalPicture,
+    this.fragment,
   });
   final Map<String, Object?>? Function() build;
   final Uint8List? data;
@@ -153,6 +160,7 @@ class _Operation {
   final Future<void> Function(int)? releaseSnapshot;
   final (NativeDocumentInfo, int, int, int)? pdf;
   final NativeDocumentInfo? originalPicture;
+  final NativeDocumentInfo? fragment;
   Map<String, Object?>? presentationStamp;
   bool refreshing = false;
   Map<String, Object?>? result;
@@ -366,13 +374,89 @@ class NativeDocument {
         '지원하는 PNG/JPEG 용량을 확인해 주세요.',
       );
     }
+    return _insertBytes(
+      'workerInsertPicture',
+      bytes,
+      expected,
+      '그림을 넣을 위치가 바뀌었습니다.',
+    ).then((_) {});
+  }
+
+  /// Copies text, one table or one picture with the styles and images it uses,
+  /// for [pasteFragment]. [source] is `{'kind': 'text', 'selection': …}`,
+  /// `{'kind': 'table', 'position': …}` or `{'kind': 'picture', 'address': …}`.
+  Future<NativeClipboardFragment> copyFragment(
+    Map<String, Object?> source,
+    NativeDocumentInfo expected,
+  ) {
+    if (transport.capabilities['richClipboardFragments'] != true) {
+      throw const NativeCallException('unsupported', '문서 조각을 복사할 수 없습니다.');
+    }
+    _checkReplacement(expected);
+    final encoded = jsonEncode(source);
+    _checkAdmission(encoded.length);
+    return _enqueue(
+      _Operation(
+        () {
+          _checkReplacement(expected);
+          return {
+            'op': 'copyFragment',
+            'target': expected.target,
+            'source': jsonDecode(encoded),
+          };
+        },
+        inputBytes: encoded.length,
+        fragment: expected,
+      ),
+    ).then((value) => value! as NativeClipboardFragment);
+  }
+
+  /// Pastes bytes from [copyFragment] over the captured selection, as one undo.
+  Future<Map<String, Object?>> pasteFragment(
+    Uint8List bytes,
+    NativeDocumentInfo expected,
+  ) => _pasteBytes(
+    'workerPasteFragment',
+    'maxClipboardFragmentBytes',
+    bytes,
+    expected,
+  );
+
+  /// Pastes UTF-8 HTML with its tables and embedded (`data:`) pictures.
+  Future<Map<String, Object?>> pasteHtmlObjects(
+    Uint8List html,
+    NativeDocumentInfo expected,
+  ) => _pasteBytes('workerPasteHtml', 'maxHtmlObjectBytes', html, expected);
+
+  Future<Map<String, Object?>> _pasteBytes(
+    String operation,
+    String limit,
+    Uint8List bytes,
+    NativeDocumentInfo expected,
+  ) {
+    final max = transport.capabilities[limit];
+    if (max is! int ||
+        bytes.isEmpty ||
+        bytes.length > math.min(max, maxReferenceBytes)) {
+      throw const NativeCallException('pasteLimit', '붙여넣을 내용의 크기를 확인해 주세요.');
+    }
+    return _insertBytes(operation, bytes, expected, '붙여넣을 위치가 바뀌었습니다.');
+  }
+
+  /// Sends a private copy of [bytes] to the selection captured in [expected].
+  Future<Map<String, Object?>> _insertBytes(
+    String operation,
+    Uint8List bytes,
+    NativeDocumentInfo expected,
+    String moved,
+  ) {
     final selection = jsonEncode(expected.selection);
     void checkCaret() {
       _checkReplacement(expected);
       final current = _requireInfo();
       if (current.compositionId != null ||
           jsonEncode(current.selection) != selection) {
-        throw const NativeCallException('staleSelection', '그림을 넣을 위치가 바뀌었습니다.');
+        throw NativeCallException('staleSelection', moved);
       }
     }
 
@@ -382,13 +466,13 @@ class NativeDocument {
       _Operation(
         () {
           checkCaret();
-          return {'op': 'workerInsertPicture', 'target': expected.target};
+          return {'op': operation, 'target': expected.target};
         },
         data: Uint8List.fromList(bytes),
         refreshAfter: true,
       ),
       invalidate: true,
-    ).then((_) {});
+    ).then((result) => Map<String, Object?>.from(result! as Map));
   }
 
   /// Serialize the current FIFO revision once; the bytes and report stay paired
@@ -651,6 +735,8 @@ class NativeDocument {
       'pictureObject',
       'pictureObjectAt',
       'editableObjectAt',
+      'documentQuery',
+      'textShape',
     };
     const mutations = {
       'beginEdit',
@@ -658,6 +744,7 @@ class NativeDocument {
       'executeCommand',
       'applyImeEdit',
       'cutSelection',
+      'removeFragment',
       'pasteText',
       'pasteHtml',
       'replace',
@@ -696,26 +783,20 @@ class NativeDocument {
         operation != 'beginEdit' &&
         operation != 'setSelection' &&
         (operation != 'executeCommand' ||
-            const {
-              'deleteBackward',
-              'deleteForward',
-              'splitParagraph',
-              'joinPreviousParagraph',
-              'formatCharacters',
-              'setParagraphAlignment',
-              'applyParagraphStyle',
-              'setPageSetup',
-              'createTable',
-              'insertEquation',
-              'insertShape',
-              'setTableObjectProperties',
-              'formatTableCells',
-              'resizePictureObject',
-              'deletePictureObject',
-              'deleteTableObject',
-              'updateShapeObject',
-              'updateEquationObject',
-              'resizeTableObject',
+            !const {
+              'moveLeft',
+              'moveRight',
+              'moveUp',
+              'moveDown',
+              'home',
+              'end',
+              'moveWordLeft',
+              'moveWordRight',
+              'moveDocumentStart',
+              'moveDocumentEnd',
+              'navigateTableCell',
+              'selectAll',
+              'selectTextUnit',
             }.contains(
               (owned['command'] is Map
                   ? (owned['command']! as Map)['command']
@@ -1266,6 +1347,41 @@ class NativeDocument {
           bytes: bytes.asUnmodifiableView(),
           extension: extension,
           mimeType: mime,
+        ));
+      } catch (error, stack) {
+        if (!copying && buffer is int) await transport.releaseBuffer(buffer);
+        _finish(operation, null, error, stack);
+      }
+      return;
+    }
+    final fragment = operation.fragment;
+    if (fragment != null) {
+      final target = result['target'];
+      final length = result['byteLength'];
+      final payload = result['payload'];
+      var copying = false;
+      try {
+        if (result['kind'] != 'clipboardFragment' ||
+            target is! Map ||
+            target['documentId'] != fragment.documentId ||
+            target['revision'] != fragment.revision ||
+            buffer is! int ||
+            buffer < 1 ||
+            length is! int ||
+            length < 1 ||
+            length > maxReferenceBytes ||
+            payload is! Map) {
+          throw const FormatException('복사한 조각의 응답이 올바르지 않습니다.');
+        }
+        copying = true;
+        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
+        if (_disposed) throw const NativeDisposedException();
+        if (bytes.length != length) {
+          throw const FormatException('복사한 조각을 완전히 읽을 수 없습니다.');
+        }
+        _finish(operation, (
+          bytes: bytes.asUnmodifiableView(),
+          payload: Map<String, Object?>.unmodifiable(payload),
         ));
       } catch (error, stack) {
         if (!copying && buffer is int) await transport.releaseBuffer(buffer);

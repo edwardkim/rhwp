@@ -122,6 +122,10 @@ Native는 각 편집 직전에 revision, 글꼴 세대, 선택과 조합을 포�
 완료를 확인한다. 본문 접근성 스냅샷은 caret이 갱신된 뒤 입력이 잠시 멈추면 한 번 갱신한다.
 
 키 이동·grapheme 삭제·문단 분리·undo/redo·plain-text clipboard는 Native 명령을 사용한다.
+표·그림·머리말·스타일처럼 화면이 따로 없는 편집은 `NativeDocument.request('executeCommand', …)`로 보내고,
+창에 채울 값은 `documentQuery`와 `textShape`로 읽는다. 명령과 조회의 목록은
+[바인딩 안내](../README.md)에 있다. 표와 그림이 든 글은 `copyFragment`와 `pasteFragment`로 옮기고, 다른 앱에서
+복사한 HTML은 `pasteHtmlObjects`로 넣는다. 시스템 클립보드에서 HTML을 읽는 일은 앱이 맡는다.
 AltGr를 Ctrl 단축키로 취급하지 않는다. 드래그 hit-test는 하나만 진행하고 다음 위치를 합친다.
 본문 편집 위치가 없는 개체·글상자를 누르면 원래 선택과 IME를 유지한다. 좌표는 그림 속성처럼
 개체를 처리하는 앱 기능에 전달한다. 텍스트를 누르거나 유효한 범위를 드래그하면 Native 선택을 갱신한다.
