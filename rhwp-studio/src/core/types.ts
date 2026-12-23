@@ -2090,3 +2090,21 @@ export interface CharShapeRun {
   endOffset: number;
   charShapeId: number;
 }
+
+/** 본문 문단에서 [컨트롤, 셀·글상자, 문단]을 따라 내려가는 개체 주소. 머리말·각주 안도 가리킨다. */
+export interface DescribedObjectAddress {
+  section: number;
+  para: number;
+  control: number;
+  cellPath: [number, number, number][];
+}
+
+/** 설명을 적을 수 있는 개체 (`getDescribedObjects`). */
+export interface DescribedObject {
+  address: DescribedObjectAddress;
+  kind: 'picture' | 'chart' | 'ole' | 'group';
+  /** 개체가 딸린 문단이 시작하는 쪽(0부터). */
+  page: number;
+  /** 작성자가 쓴 설명. 프로그램이 채운 글은 오지 않는다. */
+  description?: string;
+}

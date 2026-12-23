@@ -72,6 +72,7 @@
     "e2e:page-text-accessibility": "node e2e/run-with-vite.mjs -- node e2e/page-text-accessibility.test.mjs --mode=headless",
     "e2e:viewport-accessibility": "node e2e/run-with-vite.mjs -- node e2e/viewport-document-accessibility.test.mjs --mode=headless",
     "e2e:form-keyboard": "node e2e/run-with-vite.mjs -- node e2e/form-keyboard.test.mjs --mode=headless",
+    "e2e:object-description": "node e2e/run-with-vite.mjs -- node e2e/object-description.test.mjs --mode=headless",
     "e2e:high-contrast": "node e2e/run-with-vite.mjs -- node e2e/high-contrast.test.mjs --mode=headless",
     "e2e:vscode-page-text": "node e2e/vscode-page-text-accessibility.test.mjs --mode=headless",
     "e2e:ime-navigation": "node e2e/run-with-vite.mjs -- node e2e/ime-navigation.test.mjs --mode=headless",

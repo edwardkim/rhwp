@@ -29,6 +29,7 @@ import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSetting
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
 import { readWholePageText, type PageText } from './page-text';
 import type { FormControlChange, FormControlDelta, FormControlEntry, FormControlTarget } from '../engine/form-controls.ts';
+import type { DescribedObject, DescribedObjectAddress } from './types';
 import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
 import { LayerResourceStore } from './layer-resource-store';
 import { readScreenPageChanges, type ScreenPageChanges } from './screen-page-changes';
@@ -4936,6 +4937,29 @@ export class WasmBridge {
   applyFormControlValues(values: { address: FormAddress; change: FormControlChange }[]): void {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     this.doc.applyFormControlValues(JSON.stringify(values));
+  }
+
+  /** 설명을 적을 수 있는 그림·차트·OLE·묶음 그림을 문서 순서로 준다. */
+  getDescribedObjects(): DescribedObject[] {
+    if (!this.doc) return [];
+    return JSON.parse(this.doc.getDescribedObjects());
+  }
+
+  /** 개체의 설명을 바꾼다. 읽을 수 없는 설명이면 던진다. */
+  setObjectDescription(address: DescribedObjectAddress, text: string): boolean {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.setObjectDescription(JSON.stringify(address), text);
+  }
+
+  /** 브라우저가 그릴 수 있는 그림. 차트처럼 미리 볼 수 없으면 null이다. */
+  getObjectPreview(address: DescribedObjectAddress): Blob | null {
+    const preview = this.doc?.getObjectPreview(JSON.stringify(address));
+    if (!preview) return null;
+    try {
+      return new Blob([preview.takeBytes() as Uint8Array<ArrayBuffer>], { type: preview.mime });
+    } finally {
+      preview.free();
+    }
   }
 
   /** 양식 개체 상세 정보를 반환한다. */

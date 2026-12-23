@@ -34,6 +34,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `composition-overlay-keeps-glyph.test.mjs` | 상시 | active | 한글 조합 표시가 문서 글자의 크기·글꼴·자리를 유지하는지 화면 화소로 대조 | 새 문서 | 수동 | CDP IME 조합 사용 |
 | `continuous-highlighter.test.mjs` | 상시 | active | 연속 형광펜 모드: 블록 없이 색 선택 시 진입·드래그마다 칠·undo 단계·Esc/버튼 재클릭 종료·블록 있으면 즉시 적용·같은 색 다시 칠하면 지움(넓은 블록은 전체 칠함, 다른 색은 덮어씀, 본문·셀 안 선택) | 새 문서 | npm e2e:continuous-highlighter | dev server 필요 — run-with-vite.mjs 경유 |
 | `form-keyboard.test.mjs` | 상시 | active | 양식 개체의 F11·Tab 이동, 키보드 조작, 실행 취소, 접근성 트리 역할과 누르기, 셀 안 개체 (#10643) | form-01.hwp, hwpx/form-002.hwpx | npm e2e:form-keyboard |  |
+| `object-description.test.mjs` | 상시 | active | 설명 없는 그림 모아 보기, 미리보기, 초점 순환, 일괄 적용과 거절, 실행 취소, 접근성 자료 (#10643) | kps-ai.hwp, form-01.hwp | npm e2e:object-description |  |
 | `high-contrast.test.mjs` | 상시 | active | 강제 색상(어두움·밝음)의 커서·선택·메뉴·포커스 대비 (#10643) | form-01.hwp, 합성 새 문서 | npm e2e:high-contrast | 브라우저 에뮬레이션; 실제 Windows 대비 테마는 별도 |
 | `vscode-page-text-accessibility.test.mjs` | 상시 | active | VS Code 읽기 전용 뷰어 본문의 접근성 트리·CSP·확대·스크롤·초점 복귀 (#10643) | issue5599_oracle/3191107_leave_request_form.hwpx, nested_tac_table_wrap.hwp | npm e2e:vscode-page-text | rhwp-vscode를 먼저 compile; VS Code 프로세스는 별도 |
 | `web-font-deadline.test.mjs` | 상시 | active | #8614 정상·실패·무응답 초기화와 문서 열기·늦은 완료·후속 편집 | 합성 문서·번들 테스트 글꼴·네트워크 응답 주입 | npm e2e:web-font-deadline | 자체 Vite·Chrome, output 아래 프로필 |
