@@ -2,7 +2,7 @@
 
 Issue: #5447
 
-2026-12-24 · [이슈](https://github.com/edwardkim/rhwp/issues/5447) · [계획](../plans/task_m100_5447_editor_impl.md) · [원장 분석](../working/task_m100_5447_editor_stage1.md) · [편집창과 데이터](../working/task_m100_5447_editor_stage2.md)
+2026-12-24 · [이슈](https://github.com/edwardkim/rhwp/issues/5447) · [선행 실험 보고서](archives/task_m100_5447_report.md) · [계획](../plans/task_m100_5447_editor_impl.md) · [원장 분석](../working/task_m100_5447_editor_stage1.md) · [편집창과 데이터](../working/task_m100_5447_editor_stage2.md)
 
 ## 판정
 
