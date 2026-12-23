@@ -126,6 +126,95 @@ impl LayoutEngine {
         (crate::renderer::px_to_hwpunit(height, self.dpi) == line.vertical_pos).then_some(height)
     }
 
+    /// 자식 칸의 저장 되감김이 실제 쪽 경계인지 뒤 호스트 줄의 저장 좌표로 확인한다.
+    pub(super) fn stored_nested_restart_closed_by_successor(
+        &self,
+        cell: &Cell,
+        table: &Table,
+        index: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        !self
+            .render_normalization
+            .borrow()
+            .table_text_reflowed(table)
+            && self
+                .stored_nested_restart_height(
+                    cell,
+                    &self.cell_units(cell, table, styles),
+                    index,
+                    styles,
+                )
+                .is_some()
+    }
+
+    /// 저장 되감김에서 새 쪽을 연 자식 조각이 뒤 호스트 문단 앞까지 차지하는 높이.
+    ///
+    /// 한/글은 쪽을 넘긴 호스트 문단의 좌표를 새 쪽 조각의 위끝부터 다시 센다. 되감긴
+    /// 줄부터 남은 자식 조각의 물리 높이와 자식의 바깥여백이 바로 뒤 문단의 저장 원점과
+    /// 같으면, 그 줄이 새 쪽의 첫 줄이었다는 원본 기록이다. 쪽 안의 로컬 되감김은 뒤
+    /// 문단이 같은 쪽 좌표를 이어 쓰므로 여기에 걸리지 않는다. 쪽 컷, 부모 행의 예약,
+    /// 뒤 문단의 배치가 이 높이를 함께 쓴다.
+    pub(super) fn stored_nested_restart_height(
+        &self,
+        cell: &Cell,
+        units: &[CellUnit],
+        index: usize,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let previous = units.get(index.checked_sub(1)?)?;
+        let unit = units.get(index)?;
+        let row = unit.nested_row?;
+        let fragment = unit.nested_table_fragment.as_ref()?;
+        let profile = self.profile.get();
+        if !unit.page_frame_reset_before
+            || previous.para_idx != unit.para_idx
+            || fragment.start_cut.iter().all(|&start| start == 0)
+            || profile.session_edited()
+            || !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+            || cell.dirty_flag
+        {
+            return None;
+        }
+        let host = cell.paragraphs.get(unit.para_idx)?;
+        let successor = cell.paragraphs.get(unit.para_idx + 1)?;
+        let [Control::Table(child)] = host.controls.as_slice() else {
+            return None;
+        };
+        let host_line = host.line_segs.first()?;
+        let line = successor.line_segs.first()?;
+        if child.caption.is_some()
+            || child.common.treat_as_char
+            || child.cells.iter().any(|cell| cell.dirty_flag)
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+            || [host, successor].into_iter().any(|paragraph| {
+                paragraph.stored_text_partition_is_dirty() || paragraph.cell_format_vpos_dirty
+            })
+            || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || line.line_height <= 0
+            || line.vertical_pos >= host_line.vertical_pos
+        {
+            return None;
+        }
+        let remaining = NestedTableCut {
+            start_row: row,
+            end_row: usize::from(child.row_count),
+            start_cut: fragment.start_cut.clone(),
+            end_cut: Vec::new(),
+            is_block_split: false,
+            start_cut_is_block: false,
+        };
+        let height = self.nested_cut_physical_height(child, &remaining, styles)
+            + crate::renderer::hwpunit_to_px(
+                i32::from(child.outer_margin_top) + i32::from(child.outer_margin_bottom),
+                self.dpi,
+            );
+        (crate::renderer::px_to_hwpunit(height, self.dpi) == line.vertical_pos).then_some(height)
+    }
+
     /// 단일 자식 유닛의 시작 컷을 원본 글줄까지 추적한다.
     /// 블록 컷의 인덱스를 셀 유닛으로 해석하거나 로컬 문단 원점을 쪽 경계로 올리지 않는다.
     pub(super) fn stored_nested_source_unit_frame_break(
