@@ -48,3 +48,11 @@
 
 - [시설오염 Native 29쪽 review](final/facility/native/review-029.png) · [WASM 80쪽 review](final/facility/wasm/review-080.png) · [WASM 192쪽 review](final/facility/wasm/review-192.png)
 - [규제 Native 207쪽 review](final/restriction/native/review-207.png) · [WASM 203쪽 review](final/restriction/wasm/review-203.png) · [WASM 133쪽 review](final/restriction/wasm/review-133.png)
+
+## 정본 보호문서 전쪽 대조
+
+정본 공급 매니페스트의 24종, Native 2,632쪽·fresh WASM 2,632쪽에서 기준 TSV와 후보의 같은 문서·출력 경로·페이지를 대조했다. 표시 raw 기준값 5,264개 모두 일치하며 상승·하락·누락은 0건이다. 새 점수 때문에 기존 보호 기준을 갱신할 필요가 없다.
+
+sample10은 실제 연결 그림 `oracle.gif`, `rdb02.gif`, `s1.jpg`의 해시와 양 경로에서 1쪽 그림 표시를 직접 확인했다. 두 경로의 전쪽 최저 99.57%이고 기존 보호값을 유지했다.
+
+[전쪽 정본·후보 대조 TSV](final/protected.tsv) · [공급·결과 해시](final/protected-validation.json).
