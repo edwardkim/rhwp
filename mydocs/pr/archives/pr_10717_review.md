@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**승인.** 원 PR의 추가 커밋까지 전부 적용하고 주장 경계의 두 쪽을 확인했다. 실제 독립 한컴 PDF의 사용 프로그램에 맞게 검증 글꼴 공급을 정합했다. 제품 코드 보정은 필요하지 않다. 통합 전체 로컬 검사를 통과했으며 통합 PR의 CI를 확인한 뒤 병합한다.
+**승인.** 원 PR의 추가 커밋까지 전부 적용하고 주장 경계의 두 쪽을 확인했다. 실제 독립 한컴 PDF의 사용 프로그램에 맞게 검증 글꼴 공급을 정합했다. 제품 코드 보정은 필요하지 않다. 통합 전체 로컬 검사 및 통합 PR #10733의 code head CI가 모두 통과했다.
 
 ## 접수 및 검토
 
@@ -31,3 +31,7 @@
 ![최종 Native 5쪽](../assets/issues-oldest-batch26-20261224/10717/native/review/review_005.png)
 
 ![최종 fresh WASM 5쪽](../assets/issues-oldest-batch26-20261224/10717/wasm/review/review_005.png)
+
+## 통합 CI
+
+[통합 PR #10733](https://github.com/edwardkim/rhwp/pull/10733)의 code head `d9e205f51894bda3e7cf3be678cd206d32665bfc` [CI](https://github.com/edwardkim/rhwp/actions/runs/51415409150), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/51415408788), [최종 정책 판정](https://github.com/edwardkim/rhwp/actions/runs/51422526039)을 포함한 검사 34개가 성공했다. 7개는 정책상 skip이었다. trailing head 판정 후 병합 및 원 PR 종료를 수행한다.

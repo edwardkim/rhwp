@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**승인.** 원 PR 수정의 실제 생성·편집·저장 경로를 재현했다. 메인터너 제품 코드 보정은 필요하지 않다. 통합 전체 로컬 검사를 통과했으며 통합 PR의 CI를 확인한 뒤 병합한다.
+**승인.** 원 PR 수정의 실제 생성·편집·저장 경로를 재현했다. 메인터너 제품 코드 보정은 필요하지 않다. 통합 전체 로컬 검사 및 통합 PR #10733의 code head CI가 모두 통과했다.
 
 ## 접수 및 검토
 
@@ -18,3 +18,7 @@
 최종 WASM에서 같은 두 API를 다시 실행한 HWP와 HWPX의 바이트 및 반환 JSON은 앞선 독립 인쇄 때와 동일하다. API별 HWP 파일과 HWPX 파일은 각각 동일하므로 실제 4개 인쇄 중 고유한 두 형식의 대조를 다시 실행했다. `samples/issue7216/inserted-table-60.hwp` 및 `.hwpx`, `pdf/issue7216/inserted-table-60-hwp-2024.pdf` 및 `-hwpx-2024.pdf`. 최종 Native·fresh WASM 두 형식 각 2쪽 모두 **100.00%**였다.
 
 ![HWPX WASM 2쪽](../assets/issues-oldest-batch26-20261224/10713/wasm/createTable-hwpx/review/review_002.png)
+
+## 통합 CI
+
+[통합 PR #10733](https://github.com/edwardkim/rhwp/pull/10733)의 code head `d9e205f51894bda3e7cf3be678cd206d32665bfc` [CI](https://github.com/edwardkim/rhwp/actions/runs/51415409150), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/51415408788), [최종 정책 판정](https://github.com/edwardkim/rhwp/actions/runs/51422526039)을 포함한 검사 34개가 성공했다. 7개는 정책상 skip이었다. trailing head 판정 후 병합 및 원 PR 종료를 수행한다.
