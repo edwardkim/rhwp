@@ -1,0 +1,25 @@
+{
+  "status": "success",
+  "job_id": "0b185085-0228-4d67-b7bb-665ede474752",
+  "output_path": "pdf/issue10663/fire-safety-rule-ria-79566-hwp-2020.pdf",
+  "output_filename": "fire-safety-rule-ria-79566-2020.pdf",
+  "size": 392547,
+  "sha256": "5b56f6ab8418bcd0327da13547d8c2baf7166731b1d0f0d6d3695af3d9642f5f",
+  "server": {
+    "status": "success",
+    "job_id": "0b185085-0228-4d67-b7bb-665ede474752",
+    "output_filename": "fire-safety-rule-ria-79566-2020.pdf",
+    "target": "pdf",
+    "engine": "2020",
+    "size": 392547,
+    "sha256": "5b56f6ab8418bcd0327da13547d8c2baf7166731b1d0f0d6d3695af3d9642f5f",
+    "page_count": 17,
+    "mime_type": "application/pdf",
+    "backend": "hancom-com-print",
+    "hancom_version": "11.0.0.1623",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_printer": "Hancom PDF",
+    "pdf_page_count": 17
+  }
+}
