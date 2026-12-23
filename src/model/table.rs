@@ -2530,7 +2530,13 @@ impl Table {
 
         // 비주 셀을 제거하며 (한컴 오피스와 동일하게 셀을 실제로 제거) 그 문단을 통째로
         // 옮긴다. 컨트롤·필드 범위와 빈 문단도 그대로 간다. 빈 셀(컨트롤 없는 빈 문단
-        // 하나)만 보탤 내용이 없어 건너뛴다.
+        // 하나)만 보탤 내용이 없어 건너뛴다. 뒤 칸에 내용이 있으면 빈 주 셀도 같다.
+        let is_empty_cell = |cell: &Cell| {
+            matches!(
+                cell.paragraphs.as_slice(),
+                [para] if para.text.is_empty() && para.controls.is_empty()
+            )
+        };
         let mut extra_paragraphs: Vec<Paragraph> = Vec::new();
         self.cells.retain_mut(|cell| {
             if cell.col == start_col && cell.row == start_row {
@@ -2543,11 +2549,7 @@ impl Table {
             if !in_range {
                 return true; // 범위 밖 셀 유지
             }
-            let empty_cell = matches!(
-                cell.paragraphs.as_slice(),
-                [para] if para.text.is_empty() && para.controls.is_empty()
-            );
-            if !empty_cell {
+            if !is_empty_cell(cell) {
                 extra_paragraphs.append(&mut cell.paragraphs);
             }
             false
@@ -2574,6 +2576,9 @@ impl Table {
         primary.height = new_height;
 
         // 옮긴 문단 추가
+        if !extra_paragraphs.is_empty() && is_empty_cell(primary) {
+            primary.paragraphs.clear();
+        }
         for para in extra_paragraphs {
             primary.paragraphs.push(para);
         }
