@@ -8799,6 +8799,23 @@ impl ParagraphFloatPlacement {
         self
     }
 
+    /// [#10692] 쪽 맨 위를 다른 개체와 나눠 쓰는 자리. 개체를 `top` 만큼 내리고, 뒤 글은 이미 예약된
+    /// 높이 `reserved` 보다 위에서 시작하지 않는다.
+    pub(crate) fn on_shared_page_top(self, top: f64, reserved: f64) -> Self {
+        let flow = match self.flow {
+            ParagraphFloatFlow::StoredPicture { next_flow_y } => {
+                ParagraphFloatFlow::StoredPicture {
+                    next_flow_y: (next_flow_y + top).max(reserved),
+                }
+            }
+            flow => flow,
+        };
+        Self {
+            flow,
+            ..self.with_cell_host_line_origin(top)
+        }
+    }
+
     /// An independently accepted float anchor also owns its horizontal
     /// column reference. Unauthenticated stored offsets keep the normal
     /// cell-flow alignment contract.

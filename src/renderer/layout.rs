@@ -12567,13 +12567,31 @@ impl LayoutEngine {
                         spacing_after,
                     )
                 });
+                // [#10692] 저장 그림의 끝은 앞 값을 덮는다. 한 문단의 그림이 둘 이상이면 맵 순회 순서에
+                // 따라 뒤 글의 자리가 실행마다 달라지므로, 가장 아래 끝을 먼저 한 번만 적용한다.
+                if let Some(end) = col_content
+                    .paragraph_float_placements
+                    .iter()
+                    .filter(|(&(owner, _), placement)| {
+                        owner == item_para
+                            && matches!(
+                                placement.flow,
+                                super::float_placement::ParagraphFloatFlow::StoredPicture { .. }
+                                    | super::float_placement::ParagraphFloatFlow::StoredPictureGroup { .. }
+                            )
+                    })
+                    .map(|(_, placement)| {
+                        placement.paragraph_end(new_y - col_area.y, spacing_after)
+                    })
+                    .reduce(f64::max)
+                {
+                    new_y = col_area.y + end;
+                }
                 for (&(owner, _), placement) in &col_content.paragraph_float_placements {
                     if owner == item_para
                         && matches!(
                             placement.flow,
-                            super::float_placement::ParagraphFloatFlow::StoredPicture { .. }
-                                | super::float_placement::ParagraphFloatFlow::StoredPictureGroup { .. }
-                                | super::float_placement::ParagraphFloatFlow::InlineHostPicture { .. }
+                            super::float_placement::ParagraphFloatFlow::InlineHostPicture { .. }
                                 | super::float_placement::ParagraphFloatFlow::ComputedEmptyHost { .. }
                         )
                     {

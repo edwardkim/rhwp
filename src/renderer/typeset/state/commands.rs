@@ -1,5 +1,6 @@
 //! 확정한 항목·흐름·소유권 표시의 적용. fit 조건을 다시 계산하지 않는다.
 use super::TypesetState;
+use crate::model::control::Control;
 use crate::renderer::typeset::{
     DeferredSquarePictureControl, EndnoteRef, HeaderFooterApply, HeaderFooterRef, PageItem,
     PaginationResult, Paragraph, VisibleFloatExclusion,
@@ -194,6 +195,127 @@ impl TypesetState {
     ) {
         self.data.deferred_next_page_square_pictures.push(picture);
     }
+    /// [#10692] 본문 아래 끝을 넘어 다음 쪽 맨 위로 가는 개체의 자리를, 먼저 이월한 개체와 함께 정한다.
+    ///
+    /// `overflow_para_object_next_page_placement` 는 개체 하나만 보고 다음 쪽 맨 위를 정한다. 한/글은
+    /// 두 자리차지 개체가 모두 겹침을 허용하지 않고 가로로 겹치면 뒤 개체를 먼저 이월한 개체 아래에
+    /// 놓고, 남은 높이에 들지 않으면 그다음 쪽 맨 위로 보낸다. 한쪽이라도 겹침을 허용하거나 가로로
+    /// 떨어진 개체는 같은 위 끝에 둔다. 쌓지 않는 개체는 맨 위에 두되, 먼저 놓인 자리차지 개체가 민
+    /// 글의 시작을 되돌리지 않는다. 저장 줄이 자리를 증명한 이월은 이 경로를 지나지 않는다. 쪽 번호
+    /// `None` 은 바로 다음 쪽이다.
+    pub(in crate::renderer::typeset) fn place_with_deferred_frames(
+        &self,
+        paragraphs: &[Paragraph],
+        (para_index, control_index): (usize, usize),
+        placement: crate::renderer::float_placement::ParagraphFloatPlacement,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        dpi: f64,
+    ) -> (
+        crate::renderer::float_placement::ParagraphFloatPlacement,
+        Option<usize>,
+    ) {
+        let next_page = self.data.pages.len() + 1;
+        let frames = &self.data.deferred_next_page_stored_frames;
+        let page_of = |frame: &crate::renderer::typeset::DeferredStoredFrameControl| {
+            frame.target_page.unwrap_or(next_page)
+        };
+        let allows_overlap = |para: usize, control: usize| match paragraphs
+            .get(para)
+            .and_then(|para| para.controls.get(control))
+        {
+            Some(Control::Picture(picture)) => picture.common.allow_overlap,
+            Some(Control::Shape(shape)) => shape.common().allow_overlap,
+            Some(Control::Table(table)) => table.common.allow_overlap,
+            _ => true,
+        };
+        let (mut page, mut top) = (next_page, 0.0);
+        if !allows_overlap(para_index, control_index) && placement.occupied_bottom > 0.0 {
+            let range = |para: usize, control: usize| {
+                self.float_outer_horizontal_range(paragraphs.get(para)?, control, styles, dpi)
+            };
+            let own = range(para_index, control_index);
+            page = frames
+                .iter()
+                .filter(|frame| frame.placement.occupied_bottom > 0.0)
+                .map(page_of)
+                .fold(next_page, usize::max);
+            top = frames
+                .iter()
+                .filter(|frame| page_of(frame) == page)
+                .filter(|frame| !allows_overlap(frame.para_index, frame.control_index))
+                .filter(|frame| {
+                    own.zip(range(frame.para_index, frame.control_index))
+                        .is_none_or(|(own, other)| {
+                            crate::renderer::float_placement::ranges_overlap(
+                                own.0, own.1, other.0, other.1,
+                            )
+                        })
+                })
+                .map(|frame| frame.placement.occupied_bottom)
+                .fold(0.0, f64::max);
+            if top > 0.0 && top + placement.occupied_bottom > self.base_available_height() + 0.5 {
+                page += 1;
+                top = 0.0;
+            }
+        }
+        let reserved = frames
+            .iter()
+            .filter(|frame| page_of(frame) == page)
+            .map(|frame| frame.placement.occupied_bottom)
+            .fold(0.0, f64::max);
+        (
+            placement.on_shared_page_top(top, reserved),
+            (page > next_page).then_some(page),
+        )
+    }
+
+    /// 떠 있는 개체가 바깥 여백까지 차지하는 가로 구간(쪽 좌표, px).
+    fn float_outer_horizontal_range(
+        &self,
+        para: &Paragraph,
+        control_index: usize,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        dpi: f64,
+    ) -> Option<(f64, f64)> {
+        use crate::renderer::float_placement::{
+            horizontal_range, signed_hwpunit, FloatPlacementContext,
+        };
+        let (common, left, right) = match para.controls.get(control_index)? {
+            Control::Picture(picture) => (
+                &picture.common,
+                picture.common.margin.left,
+                picture.common.margin.right,
+            ),
+            Control::Shape(shape) => {
+                let common = shape.common();
+                (common, common.margin.left, common.margin.right)
+            }
+            Control::Table(table) => (
+                &table.common,
+                table.outer_margin_left,
+                table.outer_margin_right,
+            ),
+            _ => return None,
+        };
+        let px = |hu: i32| crate::renderer::hwpunit_to_px(hu, dpi);
+        let (host_left, host_right) =
+            styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or((0.0, 0.0), |style| {
+                    (
+                        style.margin_left + style.indent.max(0.0),
+                        style.margin_right,
+                    )
+                });
+        let context = FloatPlacementContext::new(self.inline_flow_column())
+            .with_body_area(self.data.layout.body_area)
+            .with_paper_width(self.data.layout.page_width)
+            .with_host_margins(host_left, host_right);
+        let (start, end) = horizontal_range(common, px(signed_hwpunit(common.width)), context, dpi);
+        Some((start - px(i32::from(left)), end + px(i32::from(right))))
+    }
+
     /// 저장 프레임의 다음 쪽 소유를 현재 호스트 흐름과 분리해 보관한다.
     pub(in crate::renderer::typeset) fn defer_stored_frame(
         &mut self,
