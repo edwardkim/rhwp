@@ -460,7 +460,7 @@ export interface ParaProperties {
 export interface BorderLineInfo {
   /** 선 종류 (0=없음, 1=실선, 2=파선, 3=점선, ...) */
   type: number;
-  /** 선 굵기 (0-6) */
+  /** 선 굵기 번호 (0-15: 0.1mm-5.0mm) */
   width: number;
   /** 선 색상 (#rrggbb) */
   color: string;
