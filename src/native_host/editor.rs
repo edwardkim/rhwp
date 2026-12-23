@@ -66,6 +66,8 @@ struct Composition {
     /// The replaced span can differ from the user's undo/cancel selection when
     /// an atomic IME event supplies an explicit surrounding-text range.
     replacement_range: NativeTextSelection,
+    /// The span came from overwrite typing, not from the user's selection.
+    overwrites: bool,
     original_text: String,
     original_contains_inline: bool,
     preview_text: Option<String>,
@@ -450,6 +452,23 @@ impl NativeEditor {
         &mut self,
         expected_revision: u64,
     ) -> Result<NativeEditOutcome, NativeHostError> {
+        self.start_composition(expected_revision, false)
+    }
+
+    /// Compose over the character after the caret, as overwrite typing does.
+    /// Cancelling, or committing no text, leaves that character in place.
+    pub fn begin_overwrite_composition(
+        &mut self,
+        expected_revision: u64,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        self.start_composition(expected_revision, true)
+    }
+
+    fn start_composition(
+        &mut self,
+        expected_revision: u64,
+        overwrite: bool,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
         self.session.check_revision(expected_revision)?;
         self.require_no_composition()?;
         Self::validate_selection(&self.session.core, &self.selection)?;
@@ -465,7 +484,12 @@ impl NativeEditor {
         let next_id = self.next_composition_id.checked_add(1).ok_or_else(|| {
             NativeHostError::LimitExceeded("composition identifiers exhausted".into())
         })?;
-        let range = self.selection.clone();
+        let range = if overwrite {
+            self.overwritten_range(1)?
+        } else {
+            self.selection.clone()
+        };
+        let overwrites = range != self.selection;
         let original_text = self.selected_text(&range);
         let original_contains_inline = Self::selection_has_objects(&self.session.core, &range)?;
         ime_edit::check_text_bound(&original_text)?;
@@ -475,6 +499,7 @@ impl NativeEditor {
             before,
             selection_before: self.selection.clone(),
             replacement_range: range,
+            overwrites,
             original_text,
             original_contains_inline,
             preview_text: None,
@@ -527,6 +552,9 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.session.check_revision(expected_revision)?;
         let composition = self.require_composition(composition_id)?;
+        if composition.overwrites && composition.preview_text.as_deref() == Some("") {
+            return self.cancel_composition(expected_revision, composition_id);
+        }
         let changed = composition.changed;
         let before = composition.before.clone();
         let after = if changed {

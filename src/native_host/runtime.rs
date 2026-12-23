@@ -455,6 +455,10 @@ pub enum NativeRuntimeCommand {
     BeginComposition {
         target: NativeRuntimeTarget,
     },
+    /// Compose over the character after a collapsed caret.
+    BeginOverwriteComposition {
+        target: NativeRuntimeTarget,
+    },
     UpdateComposition {
         target: NativeRuntimeTarget,
         composition_id: u64,

@@ -35,6 +35,7 @@ use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetupSettings;
 use super::picture_object::NativePictureObjectAddress;
 use super::table_object::{NativeTableObjectAddress, NativeTableObjectPropertyChanges};
+use super::typing_edit::NativeTextControl;
 use super::NativeHostError;
 
 #[path = "cell_paragraph_commands.rs"]
@@ -214,6 +215,41 @@ pub enum NativeEditCommand {
         extend_selection: bool,
         preferred_x: Option<f64>,
     },
+    /// Move to the previous or next word boundary, crossing paragraph edges.
+    MoveWordLeft {
+        #[serde(default)]
+        extend_selection: bool,
+    },
+    MoveWordRight {
+        #[serde(default)]
+        extend_selection: bool,
+    },
+    /// Move to the start or end of the document. A header, footer or note is a text
+    /// of its own. Extending stays inside the section or cell of the selection.
+    MoveDocumentStart {
+        #[serde(default)]
+        extend_selection: bool,
+    },
+    MoveDocumentEnd {
+        #[serde(default)]
+        extend_selection: bool,
+    },
+    /// Delete the selection, or up to the previous or next word boundary.
+    DeleteWordBackward {},
+    DeleteWordForward {},
+    /// Insert a tab, a line break inside the paragraph, or a special space.
+    InsertTextControl {
+        control: NativeTextControl,
+    },
+    /// Replace as many characters after the caret as the text holds. Stops at
+    /// the paragraph end, tabs, objects and field edges, then inserts the rest.
+    OverwriteText {
+        text: String,
+    },
+    /// Hang the caret's paragraph so later lines start at the caret column.
+    SetHangingIndent {},
+    /// Move to the next cell. In the last cell, add a row below and enter it.
+    AdvanceTableCell {},
     /// Move within the innermost table without changing the document.
     NavigateTableCell {
         direction: NativeTableCellDirection,
@@ -406,6 +442,36 @@ impl NativeEditor {
                 preferred_x = Some(movement.preferred_x);
                 self.move_focus(expected_revision, movement.position, extend_selection)?
             }
+            NativeEditCommand::MoveWordLeft { extend_selection } => {
+                let target = self.word_target(true, extend_selection)?;
+                self.move_focus(expected_revision, target, extend_selection)?
+            }
+            NativeEditCommand::MoveWordRight { extend_selection } => {
+                let target = self.word_target(false, extend_selection)?;
+                self.move_focus(expected_revision, target, extend_selection)?
+            }
+            NativeEditCommand::MoveDocumentStart { extend_selection } => {
+                let target = self.document_edge(false, extend_selection)?;
+                self.move_focus(expected_revision, target, extend_selection)?
+            }
+            NativeEditCommand::MoveDocumentEnd { extend_selection } => {
+                let target = self.document_edge(true, extend_selection)?;
+                self.move_focus(expected_revision, target, extend_selection)?
+            }
+            NativeEditCommand::DeleteWordBackward {} => {
+                self.delete_word(expected_revision, true)?
+            }
+            NativeEditCommand::DeleteWordForward {} => {
+                self.delete_word(expected_revision, false)?
+            }
+            NativeEditCommand::InsertTextControl { control } => {
+                self.insert_text_control(expected_revision, control)?
+            }
+            NativeEditCommand::OverwriteText { text } => {
+                self.overwrite_text(expected_revision, &text)?
+            }
+            NativeEditCommand::SetHangingIndent {} => self.set_hanging_indent(expected_revision)?,
+            NativeEditCommand::AdvanceTableCell {} => self.advance_table_cell(expected_revision)?,
             NativeEditCommand::NavigateTableCell { direction } => {
                 let selection = self.table_cell_selection(direction)?;
                 self.set_selection(expected_revision, selection)?
@@ -750,6 +816,28 @@ impl NativeEditor {
         self.apply_format(revision, None, &properties.to_string())
     }
 
+    /// 첫 줄은 그대로 두고 둘째 줄부터 캐럿 자리에서 시작하게 한다.
+    fn set_hanging_indent(&mut self, revision: u64) -> Result<NativeEditOutcome, NativeHostError> {
+        let paragraph = self.formatting_paragraph()?;
+        let core = self.session().document();
+        let caret = &self.selection().focus;
+        let mut start = caret.clone();
+        start.scalar_offset = core.native_story_text_start(&start);
+        start.inline_affinity = 0;
+        let distance = core.native_caret_rect(caret)?.x - core.native_caret_rect(&start)?.x;
+        // 문단 길이는 맨 아래 비트가 단위 표지라서 HWPUNIT의 두 배로 적는다.
+        let indent = -(distance.max(0.0) * 75.0).round() as i32 * 2;
+        let shapes = &core.document().doc_info.para_shapes;
+        if shapes
+            .get(paragraph.para_shape_id as usize)
+            .is_some_and(|shape| shape.indent == indent)
+        {
+            return Ok(self.outcome(false, false));
+        }
+        let properties = serde_json::json!({ "indent": indent });
+        self.apply_format(revision, None, &properties.to_string())
+    }
+
     fn apply_format(
         &mut self,
         revision: u64,
@@ -891,7 +979,7 @@ impl NativeEditor {
         self.set_selection(revision, NativeTextSelection { anchor, focus })
     }
 
-    fn horizontal_target(
+    pub(super) fn horizontal_target(
         &self,
         backward: bool,
         extend: bool,
@@ -945,7 +1033,7 @@ impl NativeEditor {
         Ok(target)
     }
 
-    fn delete_grapheme(
+    pub(super) fn delete_grapheme(
         &mut self,
         revision: u64,
         backward: bool,
@@ -1191,7 +1279,7 @@ fn split_at_position(
     Ok(())
 }
 
-fn scalar_len(text: &str) -> Result<u32, NativeHostError> {
+pub(super) fn scalar_len(text: &str) -> Result<u32, NativeHostError> {
     u32::try_from(text.chars().count()).map_err(|_| {
         NativeHostError::LimitExceeded("paragraph exceeds the scalar address range".into())
     })

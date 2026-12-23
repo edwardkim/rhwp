@@ -497,6 +497,7 @@ impl NativeEditor {
                 before: preview_before.expect("new composition baseline"),
                 selection_before: committed_selection,
                 replacement_range: preview.range,
+                overwrites: false,
                 original_text: preview.original,
                 original_contains_inline: false,
                 preview_text: Some(preview.text),

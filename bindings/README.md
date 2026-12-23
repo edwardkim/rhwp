@@ -305,6 +305,15 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 문장 사이의 공백은 바로 앞 문장에 속한다. 결과는 앞에서 뒤로 향하는 선택이며 문서 revision,
 저장 상태, 실행 취소와 다시 실행 기록을 그대로 유지한다.
 
+글자판 명령은 capability로 나뉜다. `wordEditing`은 `moveWordLeft`·`moveWordRight`(`extendSelection`)와
+`deleteWordBackward`·`deleteWordForward`, `documentEdgeMovement`는 문서의 처음과 끝으로 가는
+`moveDocumentStart`·`moveDocumentEnd`(`extendSelection`), `insertTextControls`는 `{command:"insertTextControl",control}`에
+`tab`·`lineBreak`·`nonBreakingSpace`·`fixedWidthSpace`를 받는다. `tabKeyCommands`는 커서 자리에
+내어쓰기를 맞추는 `setHangingIndent`와, 다음 칸으로 가되 마지막 칸이면 줄을 더하는
+`advanceTableCell`을 뜻한다. `overwriteTyping`이면 `{command:"overwriteText",text}`로 다음 글자들을
+덮어쓰고, 조합 입력은 `beginComposition` 대신 `beginOverwriteComposition`으로 시작한다. 조합을
+취소하면 덮으려던 글자가 그대로 남는다.
+
 `storyTextEditing`이 있으면 `editStory` 명령으로 머리말·꼬리말·각주·미주를 열어 본문과 같은 편집
 명령으로 고친다. 이 글의 위치도 `cellPath`로 가리킨다. `leave`는 주석에서는 그 번호 뒤로, 머리말·
 꼬리말에서는 들어오기 전 본문 선택으로 돌아간다. 머리말은 여러 쪽에 그려지므로 `caretRect`와
