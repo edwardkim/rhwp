@@ -45,6 +45,8 @@ pub mod page_extract;
 mod table_formula;
 // 구역 나누기·합치기 — 한/글 [쪽-구역 나누기]와 구역 경계 지우기.
 mod section_ops;
+// 스타일·문단 번호·글머리표 목록을 읽고 고치는 호출.
+mod style_ops;
 mod table_ops;
 // 표 안의 표·글상자 안의 표를 셀 경로로 고치는 호출(…ByPath).
 mod table_path_ops;
