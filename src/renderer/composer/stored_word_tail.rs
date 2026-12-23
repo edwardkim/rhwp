@@ -588,7 +588,10 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 return None;
             }
             let note_positions = if footnote_host {
-                crate::storage::optional(para.control_utf16_positions_with_storage(storage), failure)?
+                crate::storage::optional(
+                    para.control_utf16_positions_with_storage(storage),
+                    failure,
+                )?
             } else {
                 Vec::new()
             };
@@ -604,17 +607,22 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 // #10522 181쪽의 `다.244)`는 한/글 Print의 같은 줄에 속한다.
                 // 글꼴 대체가 문장 끝만 앞줄로 끌어 오고 각주 제어를 새 줄의
                 // 첫 위치에 남겼다면 그 채움은 저장된 참조의 소속을 보존하지 못한다.
-                let detaches_note = !note_positions.is_empty() && (start + 1..end).any(|row| {
-                    let boundary = rows[row].text_start;
-                    boundary != para.line_seg_text_start(row)
-                        && !para.line_segs.iter().enumerate().any(|(index, _)| {
-                            para.line_seg_text_start(index) == boundary
-                        })
-                        && para.controls.iter().zip(&note_positions).any(|(control, position)| {
-                            matches!(control, crate::model::control::Control::Footnote(_))
-                                && *position == boundary
-                        })
-                });
+                let detaches_note = !note_positions.is_empty()
+                    && (start + 1..end).any(|row| {
+                        let boundary = rows[row].text_start;
+                        boundary != para.line_seg_text_start(row)
+                            && !para
+                                .line_segs
+                                .iter()
+                                .enumerate()
+                                .any(|(index, _)| para.line_seg_text_start(index) == boundary)
+                            && para.controls.iter().zip(&note_positions).any(
+                                |(control, position)| {
+                                    matches!(control, crate::model::control::Control::Footnote(_))
+                                        && *position == boundary
+                                },
+                            )
+                    });
                 let project = end > start + 1
                     && !detaches_note
                     && has_scoped_natural_lines(&composed.lines[start..end], styles);

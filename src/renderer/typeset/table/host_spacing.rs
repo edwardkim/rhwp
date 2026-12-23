@@ -359,6 +359,17 @@ pub(super) fn resolve(
             ctrl_idx,
             next_para,
         )
+        .or_else(|| {
+            crate::renderer::float_placement::stored_empty_rowbreak_host_before_unstored_text(
+                profile().hwp5_stored_pagination_layout() && !profile().session_edited(),
+                para,
+                table,
+                prev_para,
+                next_para,
+                styles,
+                dpi,
+            )
+        })
         .map(|line_advance| hwpunit_to_px(line_advance, dpi))
         .unwrap_or(0.0)
     };

@@ -7718,6 +7718,31 @@ impl TypesetEngine {
         if start_line >= end_line {
             return false;
         }
+        // #10522 29쪽: 끝 조각 아래 첫 저장 줄은 개체와 줄바꿈만 소유하고,
+        // 다음 줄이 첫 실제 본문이다. 표 바깥 여백과 그 줄 원점이 일치하고
+        // 저장된 두 줄의 전진도 닫힐 때에만 본문 앞 빈 줄을 복원한다.
+        let stored_blank_gap = (start_line == 1
+            && st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && para.text.starts_with('\n')
+            && para.controls.len() == 1
+            && matches!(st.current_items.first(), Some(PageItem::PartialTable { para_index, .. }) if *para_index == para_idx)
+            && crate::renderer::layout::control_line_seg_index(para, ctrl_idx) == Some(0))
+            .then(|| {
+                let [first, next, ..] = para.line_segs.as_slice() else { return None; };
+                if is_synthetic_line_seg(first) || is_synthetic_line_seg(next)
+                    || first.line_height <= 0 || first.line_spacing < 0
+                    || first.vertical_pos.checked_add(first.line_height)?.checked_add(first.line_spacing)? != next.vertical_pos
+                { return None; }
+                let margin = hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+                let first_top = hwpunit_to_px(first.vertical_pos, self.dpi);
+                let next_top = hwpunit_to_px(next.vertical_pos, self.dpi);
+                let gap = next_top - st.current_height;
+                ((first_top + host_fmt.spacing_after - st.current_height).abs() <= 0.5 && gap > 0.0)
+                    .then_some((gap, next_top - first_top + margin))
+            }).flatten();
         let host_h = host_fmt.line_advances_sum(start_line..end_line);
         // 쪽 마지막 줄 뒤 줄간격은 쪽을 채우지 않는다(#6184 와 같은 fit 규약).
         let trailing_spacing = host_fmt
@@ -7726,7 +7751,11 @@ impl TypesetEngine {
             .copied()
             .unwrap_or(0.0)
             .max(0.0);
-        if st.current_height + (host_h - trailing_spacing).max(0.0) > st.available_height() {
+        if st.current_height
+            + stored_blank_gap.map_or(0.0, |(gap, _)| gap)
+            + (host_h - trailing_spacing).max(0.0)
+            > st.available_height()
+        {
             return false;
         }
         st.append_item(PageItem::PartialParagraph {
@@ -7734,7 +7763,10 @@ impl TypesetEngine {
             start_line,
             end_line,
         });
-        if start_line == 0 || stored_tail.is_some() {
+        if let Some((gap, spacing)) = stored_blank_gap {
+            st.record_float_pushed_line_spacing(para_idx, spacing);
+            st.advance_flow_by(gap);
+        } else if start_line == 0 || stored_tail.is_some() {
             let spacing = stored_tail.map_or(host_push, |_| {
                 // 되감김 줄은 저장된 끝 조각의 아래 여백 다음에 시작한다.
                 hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi)

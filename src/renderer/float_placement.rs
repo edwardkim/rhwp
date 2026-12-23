@@ -217,15 +217,18 @@ pub(crate) fn stored_plain_closed_cell_ink_height(
     let closes_terminal_empty_line = cell.row_span > 1
         && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
         && padded_end > i64::from(cell.height)
-        && cell.paragraphs.split_last().is_some_and(|(last, preceding)| {
-            last.text.is_empty()
-                && matches!(last.line_segs.as_slice(), [line] if preceding.last()
+        && cell
+            .paragraphs
+            .split_last()
+            .is_some_and(|(last, preceding)| {
+                last.text.is_empty()
+                    && matches!(last.line_segs.as_slice(), [line] if preceding.last()
                     .and_then(|paragraph| paragraph.line_segs.last())
                     .is_some_and(|previous| previous.vertical_pos
                         .checked_add(previous.line_height)
                         .and_then(|end| end.checked_add(previous.line_spacing))
                         == Some(line.vertical_pos)))
-        });
+            });
     ((padded_end - i64::from(cell.height)).abs() <= 1 || closes_table || closes_terminal_empty_line)
         .then_some(ink_end)
         .or_else(|| stored_padded_line::closed_content_height_hu(cell, padding))
@@ -12610,6 +12613,87 @@ pub(crate) fn original_hwpx_infront_para_flow_paginates(
         && matches!(table.common.horz_rel_to, HorzRelTo::Para)
         && table.row_count >= 40
         && table.col_count >= 6
+}
+
+/// 표의 바깥 상자 아래에 저장된 빈 호스트 줄. 다음 번호 문단의 줄 기록이 없어도
+/// 앞 문단의 마지막 줄과 표/캡션의 실제 저장 높이로 그 원점을 증명할 수 있다.
+/// #10522 시설오염 보고서 80쪽: 8000 + 400 + 11213 + 1850 + 282 = 21745HU.
+pub(crate) fn stored_empty_rowbreak_host_before_unstored_text(
+    native_stored_layout: bool,
+    para: &Paragraph,
+    table: &Table,
+    previous: Option<&Paragraph>,
+    next: Option<&Paragraph>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let previous = previous?;
+    let next = next?;
+    let [host] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let before = previous.line_segs.last()?;
+    if !native_stored_layout
+        || !para.text.is_empty()
+        || !matches!(para.controls.as_slice(), [Control::Table(_)])
+        || !is_para_topbottom_float(&table.common)
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || table.common.vertical_offset != 0
+        || !table
+            .caption
+            .as_ref()
+            .is_some_and(|caption| caption.direction == crate::model::shape::CaptionDirection::Top)
+        || !next.line_segs.is_empty()
+        || !crate::renderer::layout::para_has_non_whitespace_text(next)
+        || !previous.controls.is_empty()
+        || [para, previous, next]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+        || [host, before].iter().any(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.line_height <= 0
+                || line.line_spacing < 0
+        })
+        || host.segment_width <= 0
+    {
+        return None;
+    }
+    let previous_after = crate::renderer::px_to_hwpunit(
+        styles
+            .para_styles
+            .get(previous.para_shape_id as usize)?
+            .spacing_after,
+        dpi,
+    );
+    let frame_end = i64::from(before.vertical_pos)
+        + i64::from(before.line_height)
+        + i64::from(before.line_spacing)
+        + i64::from(previous_after)
+        + i64::from(table.common.height)
+        + stored_empty_host_frame::stored_vertical_caption_hu(table)?
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    if frame_end != i64::from(host.vertical_pos) {
+        return None;
+    }
+    // 종료 경로는 호스트의 뒤 간격과 다음 문단의 앞 간격을 이미 소비한다.
+    // 저장 빈 줄의 독립 몫만 추가해 다음 번호 문단과 뒤 표 위치를 보존한다.
+    let host_after = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_after;
+    let next_before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)?
+        .spacing_before;
+    let advance = host
+        .line_height
+        .checked_add(host.line_spacing)?
+        .checked_sub(crate::renderer::px_to_hwpunit(
+            host_after + next_before,
+            dpi,
+        ))?;
+    (advance > 0).then_some(advance)
 }
 
 /// Stored host-line evidence for the narrow native-HWP RowBreak flow contract (#2439).

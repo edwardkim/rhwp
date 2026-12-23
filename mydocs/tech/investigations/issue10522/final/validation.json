@@ -1,0 +1,310 @@
+[
+  {
+    "document": "restriction",
+    "backend": "native",
+    "pages": 227,
+    "base_minimum": 51.05,
+    "candidate_minimum": 98.5,
+    "base_below_98": 11,
+    "candidate_below_98": 0,
+    "rose": 67,
+    "fell": 0,
+    "runs": [
+      {
+        "label": "base",
+        "tsv_sha256": "c1d2005fd4a27a27bc3a1c886360a345bdf7580a8c82ff46a3e8991454313601",
+        "silhouette_manifest_sha256": "6364a10850ffdad69cd5fb4ee8710975015a51094aa827f93400e6716e5ffe62",
+        "run_manifest_sha256": "9f139ed39d955b6cde7de8222778a9ff3b4864ebc65f377356a9b2562bc4105a",
+        "source": {
+          "path": "samples/issue10520/1312000-201400067_restriction_overseas_study.hwp",
+          "sha256": "da5452eb9324822ac79257e0129a44a50708bff2861e9f4d761dd7027149be36"
+        },
+        "pdf": {
+          "path": "pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf",
+          "sha256": "df1261367d082305164c83fb87d4eb29b7f15e9853bb786ef453b5f603cc5d72"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "sha256": "649e1f1dfc8303276d14efcca28d163db2e786b1e775099139376e73a1121329"
+        },
+        "wasm": null,
+        "font_supply_sha256": "90d23b008465e0184ce05f9cf0562206ecc00828a5376eda8c41c4281ff1b039",
+        "font_count": 1064,
+        "font_source": "automatic_local_and_web",
+        "layout_generation": "2022"
+      },
+      {
+        "label": "candidate",
+        "tsv_sha256": "c3f616f604d3721abc1651ff15a295f1d7215bcc0fe19130a564575ab617c953",
+        "silhouette_manifest_sha256": "924dd5b0bb8d6349fe5ddba20bf373840220cbff48ece6905cf8f37f746e6c33",
+        "run_manifest_sha256": "369bcc6ca08c171f71157951415c32b0845b9c43adea716c4720092669d4855c",
+        "source": {
+          "path": "samples/issue10520/1312000-201400067_restriction_overseas_study.hwp",
+          "sha256": "da5452eb9324822ac79257e0129a44a50708bff2861e9f4d761dd7027149be36"
+        },
+        "pdf": {
+          "path": "pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf",
+          "sha256": "df1261367d082305164c83fb87d4eb29b7f15e9853bb786ef453b5f603cc5d72"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "sha256": "b49f64feef96e26eb860419f7876e1ba980129d8a832b40299dd7de532799b88"
+        },
+        "wasm": null,
+        "font_supply_sha256": "90d23b008465e0184ce05f9cf0562206ecc00828a5376eda8c41c4281ff1b039",
+        "font_count": 1064,
+        "font_source": "automatic_local_and_web",
+        "layout_generation": "2022"
+      }
+    ]
+  },
+  {
+    "document": "restriction",
+    "backend": "wasm",
+    "pages": 227,
+    "base_minimum": 51.75,
+    "candidate_minimum": 98.51,
+    "base_below_98": 11,
+    "candidate_below_98": 0,
+    "rose": 66,
+    "fell": 0,
+    "runs": [
+      {
+        "label": "base",
+        "tsv_sha256": "6d7acb5dd7475e9e06c3e8c4c71738b3e311f4975e3285e2f67b1b4423c22c6e",
+        "silhouette_manifest_sha256": "a28ebbd42bd4aee325df278aa04f26b0cb9b9565471704e8d9503bf97c94df1a",
+        "run_manifest_sha256": "0d6299c185e2b4482e3a0c6290ce8e574dd0c7310b5161cfc96ff63a8882748c",
+        "source": {
+          "path": "samples/issue10520/1312000-201400067_restriction_overseas_study.hwp",
+          "sha256": "da5452eb9324822ac79257e0129a44a50708bff2861e9f4d761dd7027149be36"
+        },
+        "pdf": {
+          "path": "pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf",
+          "sha256": "df1261367d082305164c83fb87d4eb29b7f15e9853bb786ef453b5f603cc5d72"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "sha256": "649e1f1dfc8303276d14efcca28d163db2e786b1e775099139376e73a1121329"
+        },
+        "wasm": {
+          "files": [
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/base/pkg/rhwp.js",
+              "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+            },
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/base/pkg/rhwp_bg.wasm",
+              "sha256": "a41f5aeef9cc96c039bfa3f8767a335d822c809affaad573e53f848d7c86f016"
+            }
+          ],
+          "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+          "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+          "comparison_profile": "print",
+          "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+          "render_tree": "WASM getPageRenderTree"
+        },
+        "font_supply_sha256": "f9e257673d1c533b781032bccef8db16e28fa10af7f2c08f8063132bb16f00d1",
+        "font_count": 35,
+        "font_source": "explicit",
+        "layout_generation": "2022"
+      },
+      {
+        "label": "candidate",
+        "tsv_sha256": "6e5c37459a6265922403c8160186b8ef0f8dc46d5bde539fbfe04947947f2daa",
+        "silhouette_manifest_sha256": "b9125821cc98fc48890a2475f7136a7960a949ccaeca05e894ccbb0cdd9678b5",
+        "run_manifest_sha256": "e8ef829c76ecb070e2b51b929bf093390a59acefa3f29de76981737f07de132c",
+        "source": {
+          "path": "samples/issue10520/1312000-201400067_restriction_overseas_study.hwp",
+          "sha256": "da5452eb9324822ac79257e0129a44a50708bff2861e9f4d761dd7027149be36"
+        },
+        "pdf": {
+          "path": "pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf",
+          "sha256": "df1261367d082305164c83fb87d4eb29b7f15e9853bb786ef453b5f603cc5d72"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "sha256": "b49f64feef96e26eb860419f7876e1ba980129d8a832b40299dd7de532799b88"
+        },
+        "wasm": {
+          "files": [
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/pkg/rhwp.js",
+              "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+            },
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/pkg/rhwp_bg.wasm",
+              "sha256": "eeab5cf2ef3e3a9e552146ef0b3d2ad35cfeeb2101edb364a99340c6262d4312"
+            }
+          ],
+          "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+          "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+          "comparison_profile": "print",
+          "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+          "render_tree": "WASM getPageRenderTree"
+        },
+        "font_supply_sha256": "f9e257673d1c533b781032bccef8db16e28fa10af7f2c08f8063132bb16f00d1",
+        "font_count": 35,
+        "font_source": "explicit",
+        "layout_generation": "2022"
+      }
+    ]
+  },
+  {
+    "document": "facility",
+    "backend": "native",
+    "pages": 241,
+    "base_minimum": 54.42,
+    "candidate_minimum": 99.39,
+    "base_below_98": 15,
+    "candidate_below_98": 0,
+    "rose": 29,
+    "fell": 0,
+    "runs": [
+      {
+        "label": "base",
+        "tsv_sha256": "81327d60b0d669c7efa4df98cb164c2eec44ca0e0486ba3fe420c8a26823d5fd",
+        "silhouette_manifest_sha256": "7b21705be96a47cc3447ce7a449748f3c155dd0673d175f5280d8307f0962e57",
+        "run_manifest_sha256": "3412e7f0b0c95e45599a2c9fab67c7d2b0073e28b11845565ff998001fa749f2",
+        "source": {
+          "path": "samples/issue8891/1480000-201900510_facility_pollution_study.hwp",
+          "sha256": "f7abda24a89981aea3c84db305fca7938f36ff6b1476e65dedd4328f9410a1b4"
+        },
+        "pdf": {
+          "path": "pdf/issue8891/1480000-201900510_facility_pollution_study-2020.pdf",
+          "sha256": "dd3c1f8fd8dabbd87bc59fd622d561696a37c590bbcf48ee7f9a4c2a69c1d0f7"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "sha256": "649e1f1dfc8303276d14efcca28d163db2e786b1e775099139376e73a1121329"
+        },
+        "wasm": null,
+        "font_supply_sha256": "e42f79aa0b7a611c05ba35425d13f0fb87a540bdcaf80f4c1157e01d63ab5c6a",
+        "font_count": 1060,
+        "font_source": "automatic_local_and_web",
+        "layout_generation": "2022"
+      },
+      {
+        "label": "candidate",
+        "tsv_sha256": "6fecd3e57cbde738c607f33efa725db7934b7cf4db52577660822ae3af69fe9c",
+        "silhouette_manifest_sha256": "1fd4d16a0cef71091e46e7ac4ab68ff992001208098329c06055cbd87fa531cd",
+        "run_manifest_sha256": "345789295e8892fe7a3bcfb24356ac988894313b42c2cb755b0ff73e5aba6a05",
+        "source": {
+          "path": "samples/issue8891/1480000-201900510_facility_pollution_study.hwp",
+          "sha256": "f7abda24a89981aea3c84db305fca7938f36ff6b1476e65dedd4328f9410a1b4"
+        },
+        "pdf": {
+          "path": "pdf/issue8891/1480000-201900510_facility_pollution_study-2020.pdf",
+          "sha256": "dd3c1f8fd8dabbd87bc59fd622d561696a37c590bbcf48ee7f9a4c2a69c1d0f7"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "sha256": "b49f64feef96e26eb860419f7876e1ba980129d8a832b40299dd7de532799b88"
+        },
+        "wasm": null,
+        "font_supply_sha256": "e42f79aa0b7a611c05ba35425d13f0fb87a540bdcaf80f4c1157e01d63ab5c6a",
+        "font_count": 1060,
+        "font_source": "automatic_local_and_web",
+        "layout_generation": "2022"
+      }
+    ]
+  },
+  {
+    "document": "facility",
+    "backend": "wasm",
+    "pages": 241,
+    "base_minimum": 54.47,
+    "candidate_minimum": 99.34,
+    "base_below_98": 15,
+    "candidate_below_98": 0,
+    "rose": 29,
+    "fell": 0,
+    "runs": [
+      {
+        "label": "base",
+        "tsv_sha256": "6223d6ecfa98d69a8a0f20364546e266b74c1ca89e683f6958c7ef19421a7407",
+        "silhouette_manifest_sha256": "9c52e8a1e66fc65742a8bbe216b768f80ccf81be3980c072e274004f53edcbce",
+        "run_manifest_sha256": "084ed1e2a7496c46754ca42691f82f477410207c9e16ab8b4da614e163f9f96a",
+        "source": {
+          "path": "samples/issue8891/1480000-201900510_facility_pollution_study.hwp",
+          "sha256": "f7abda24a89981aea3c84db305fca7938f36ff6b1476e65dedd4328f9410a1b4"
+        },
+        "pdf": {
+          "path": "pdf/issue8891/1480000-201900510_facility_pollution_study-2020.pdf",
+          "sha256": "dd3c1f8fd8dabbd87bc59fd622d561696a37c590bbcf48ee7f9a4c2a69c1d0f7"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/base/rhwp",
+          "sha256": "649e1f1dfc8303276d14efcca28d163db2e786b1e775099139376e73a1121329"
+        },
+        "wasm": {
+          "files": [
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/base/pkg/rhwp.js",
+              "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+            },
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/base/pkg/rhwp_bg.wasm",
+              "sha256": "a41f5aeef9cc96c039bfa3f8767a335d822c809affaad573e53f848d7c86f016"
+            }
+          ],
+          "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+          "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+          "comparison_profile": "print",
+          "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+          "render_tree": "WASM getPageRenderTree"
+        },
+        "font_supply_sha256": "f9e257673d1c533b781032bccef8db16e28fa10af7f2c08f8063132bb16f00d1",
+        "font_count": 35,
+        "font_source": "explicit",
+        "layout_generation": "2022"
+      },
+      {
+        "label": "candidate",
+        "tsv_sha256": "48b1e96fa5bbbd466554e5b51e79429457a149c9505aeb22b5cd4d2a2f09e657",
+        "silhouette_manifest_sha256": "fbc8c1de50c830f48379833af9845687300d822afb2e5a9d22d1fb17fc8517e1",
+        "run_manifest_sha256": "08c3474288aa4327ff2c9ab17dc6b3f7305fc7dbac6124cf00c94c88f6cec499",
+        "source": {
+          "path": "samples/issue8891/1480000-201900510_facility_pollution_study.hwp",
+          "sha256": "f7abda24a89981aea3c84db305fca7938f36ff6b1476e65dedd4328f9410a1b4"
+        },
+        "pdf": {
+          "path": "pdf/issue8891/1480000-201900510_facility_pollution_study-2020.pdf",
+          "sha256": "dd3c1f8fd8dabbd87bc59fd622d561696a37c590bbcf48ee7f9a4c2a69c1d0f7"
+        },
+        "binary": {
+          "configured": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "path": "output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/rhwp",
+          "sha256": "b49f64feef96e26eb860419f7876e1ba980129d8a832b40299dd7de532799b88"
+        },
+        "wasm": {
+          "files": [
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/pkg/rhwp.js",
+              "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+            },
+            {
+              "path": "/Users/tsjang/rhwp/output/pr-review/issues-oldest-batch24-20261223/facility-fix-v2/candidate/pkg/rhwp_bg.wasm",
+              "sha256": "eeab5cf2ef3e3a9e552146ef0b3d2ad35cfeeb2101edb364a99340c6262d4312"
+            }
+          ],
+          "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+          "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+          "comparison_profile": "print",
+          "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+          "render_tree": "WASM getPageRenderTree"
+        },
+        "font_supply_sha256": "f9e257673d1c533b781032bccef8db16e28fa10af7f2c08f8063132bb16f00d1",
+        "font_count": 35,
+        "font_source": "explicit",
+        "layout_generation": "2022"
+      }
+    ]
+  }
+]
