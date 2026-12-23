@@ -357,9 +357,13 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 | --- | --- | --- |
 | `memoEditing` | `editMemo`: `insert`, `setText`, `reply`, `remove`, `setShape` | `memos`, `memoShape` |
 | `sectionEditing` | `editSection`: `setSection`, `setNoteShape` | `sectionSettings`, `noteShape` |
+| `styleEditing` | `editStyle`: `create`, `update`, `delete`, `defineNumbering`, `defineBullet`, `applyList`, `restartNumbering`, `changeLevel`, `copyFormat`, `pasteFormat` | `styles`, `styleShape`, `listDefinitions` |
 
 - `memos`의 `parent`는 댓글이 달린 메모다. `anchor`와 `anchorEnd`는 메모를 단 글의 처음과 끝이다.
 - `setSection`과 `setNoteShape`는 바꿀 값만 받고, `section`을 빼면 문서 전체에 적용한다.
+- `copyFormat {position}`은 모양을 편집 세션에 기억하고 문서를 바꾸지 않는다. `pasteFormat`은
+  `cellBlock:true`이고 셀에서 복사했으면 셀의 여백·선·배경만, 그 밖에는 글자·문단 모양을 입힌다. 셀 이름과
+  보호, 제목 셀 표시는 옮기지 않는다. 커서만 있으면 문단 모양만 입힌다.
 
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을

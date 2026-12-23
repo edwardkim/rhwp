@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::document_core::native_interaction::{legacy_cell_path, NativeTextSelection};
+use crate::document_core::native_interaction::{
+    legacy_cell_path, NativeTextPosition, NativeTextSelection,
+};
 use crate::model::{
     control::Control,
     table::{Cell, Table},
@@ -546,7 +548,43 @@ struct PhysicalPatch {
 }
 
 impl NativeEditor {
-    pub(super) fn format_table_cells(
+    /// 그 셀의 여백·정렬·선·채우기를 다른 셀에 그대로 입힐 수 있는 꼴로 읽는다. 셀 이름과
+    /// 보호처럼 모양이 아닌 속성은 뺀다. 표의 셀이 아니면 없다.
+    pub(in crate::native_host) fn copied_cell_shape(
+        &self,
+        position: &NativeTextPosition,
+    ) -> Result<Option<Properties>, NativeHostError> {
+        let core = self.session().document();
+        if position.cell_path.is_empty() || resolve_table(core, position).is_err() {
+            return Ok(None);
+        }
+        let selection = NativeTextSelection {
+            anchor: position.clone(),
+            focus: position.clone(),
+        };
+        let block = CellBlock::resolve_cells(core, &selection, false, &[])?;
+        let mut values = block.properties(core, cell_index(position)?)?;
+        super::text_shape::drop_invisible(&mut values);
+        if ["diagonalSlash", "diagonalBackSlash"]
+            .iter()
+            .all(|key| values.get(*key).and_then(Value::as_u64).unwrap_or(0) == 0)
+        {
+            for key in ["diagonalLine", "diagonalWidth", "diagonalColor"] {
+                values.remove(key);
+            }
+        }
+        values.retain(|key, value| {
+            let shape = match key.as_str() {
+                "applyInnerMargin" | "verticalAlign" | "textDirection" => true,
+                key => !is_geometry(key) || key.starts_with("padding"),
+            };
+            let mut one = Properties::from_iter([(key.clone(), value.clone())]);
+            shape && validate_patch(&mut one, NativeCellBorderScope::Each).is_ok()
+        });
+        Ok(Some(values))
+    }
+
+    pub(in crate::native_host) fn format_table_cells(
         &mut self,
         revision: u64,
         selection: NativeTextSelection,

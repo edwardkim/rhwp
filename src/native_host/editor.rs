@@ -82,6 +82,9 @@ struct Composition {
 pub struct NativeEditor {
     session: NativeDocumentSession,
     selection: NativeTextSelection,
+    /// The shape remembered by copying a format. It belongs to the editor, not
+    /// to the document, so undo leaves it alone.
+    pub(super) copied_format: Option<super::style_edit::CopiedFormat>,
     /// The body selection to return to when leaving a header or footer.
     pub(super) story_return: Option<NativeTextSelection>,
     undo: VecDeque<HistoryEntry>,
@@ -156,6 +159,7 @@ impl NativeEditor {
             history_byte_budget: DEFAULT_HISTORY_BYTES,
             session,
             selection,
+            copied_format: None,
             story_return: None,
             undo: VecDeque::new(),
             redo: Vec::new(),
@@ -405,6 +409,26 @@ impl NativeEditor {
         let result = self.commit_edit_transaction(None, |core| Ok((edit(core)?, None)));
         if result.is_err() {
             self.session.core.event_log.truncate(event_count);
+        }
+        result
+    }
+
+    /// Like the transaction above, but an edit that reports no change (`None`)
+    /// leaves the revision and the undo history alone.
+    pub(super) fn edit_if_changed(
+        &mut self,
+        expected_revision: u64,
+        edit: impl FnOnce(&mut DocumentCore) -> Result<Option<NativeTextSelection>, NativeHostError>,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        let mut unchanged = false;
+        let result = self.edit_explicit_ranges_transaction(expected_revision, |core| {
+            edit(core)?.ok_or_else(|| {
+                unchanged = true;
+                NativeHostError::InvalidArgument("nothing changed".into())
+            })
+        });
+        if unchanged {
+            return Ok(self.outcome(false, false));
         }
         result
     }
