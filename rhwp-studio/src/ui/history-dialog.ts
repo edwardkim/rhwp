@@ -33,7 +33,7 @@ import type { CompareOptions, DiffItem, DiffKind } from '@/compare/types';
 import { clearHistory, deleteHistorySnapshot, getHistoryPayload, listHistoryMeta, saveHistoryIrSnapshot } from '@/history/idb-store';
 import type { DocHistoryEntryMeta } from '@/history/types';
 
-import { t, getLocale } from '../i18n/index.ts';
+import { t, getLocale, bindLocaleText } from '../i18n/index.ts';
 const DEFAULT_KINDS: DiffKind[] = ['text', 'table', 'shape', 'image', 'chart', 'paragraphMeta'];
 
 const HISTORY_COMPARE_OPTS: CompareOptions = {
@@ -58,6 +58,21 @@ export class HistoryDialog {
   private listEl!: HTMLUListElement;
   private resultMetaEl!: HTMLSpanElement;
   private resultListEl!: HTMLUListElement;
+  private displayedDiffs: DiffItem[] = [];
+  private readonly onLocaleChange = () => {
+    if (this.displayedDiffs.length) {
+      const scrollTop = this.resultListEl.scrollTop;
+      const activeId = this.resultListEl.querySelector<HTMLElement>('.active')?.dataset.diffId;
+      this.renderDiffList(this.displayedDiffs);
+      if (activeId) {
+        for (const row of this.resultListEl.querySelectorAll<HTMLElement>('[data-diff-id]')) {
+          if (row.dataset.diffId === activeId) row.classList.add('active');
+        }
+      }
+      this.resultListEl.scrollTop = scrollTop;
+    }
+    void this.refreshList();
+  };
   private selectedId: string | null = null;
   private entries: DocHistoryEntryMeta[] = [];
 
@@ -75,11 +90,14 @@ export class HistoryDialog {
     this._open = true;
     this.build();
     document.body.appendChild(this.wrap);
+    document.addEventListener('rhwp-locale-changed', this.onLocaleChange);
     void this.refreshList();
   }
 
   hide(): void {
     this._open = false;
+    document.removeEventListener('rhwp-locale-changed', this.onLocaleChange);
+    this.displayedDiffs = [];
     this.wrap?.remove();
   }
 
@@ -90,7 +108,7 @@ export class HistoryDialog {
     const title = document.createElement('div');
     title.className = 'compare-dialog-title';
     title.innerHTML = '<span></span>';
-    title.querySelector('span')!.textContent = t('dialog.history.windowTitle');
+    bindLocaleText(title.querySelector('span')!, () => t('dialog.history.windowTitle'));
     const close = document.createElement('button');
     close.className = 'dialog-close';
     close.textContent = '\u00D7';
@@ -103,32 +121,32 @@ export class HistoryDialog {
 
     const hint = document.createElement('p');
     hint.className = 'history-hint';
-    hint.textContent =
-      t('dialog.history.hint.text');
+    bindLocaleText(hint, () => t('dialog.history.hint.text'));
     body.appendChild(hint);
 
     const saveRow = document.createElement('div');
     saveRow.className = 'compare-row';
     const lab = document.createElement('label');
     lab.className = 'compare-label';
-    lab.textContent = t('dialog.history.lab.text');
+    bindLocaleText(lab, () => t('dialog.history.lab.text'));
     lab.htmlFor = 'history-snap-label';
     this.labelInput = document.createElement('input');
     this.labelInput.id = 'history-snap-label';
     this.labelInput.type = 'text';
     this.labelInput.className = 'history-label-input';
     this.labelInput.placeholder = t('dialog.history.labelInput.placeholder');
+    this.labelInput.setAttribute('data-i18n-placeholder', "dialog.history.labelInput.placeholder");
     this.labelInput.value = '';
     const saveBtn = document.createElement('button');
     saveBtn.className = 'dialog-btn';
-    saveBtn.textContent = t('dialog.history.saveBtn.text');
+    bindLocaleText(saveBtn, () => t('dialog.history.saveBtn.text'));
     saveBtn.addEventListener('click', () => void this.onSaveSnapshot());
     saveRow.append(lab, this.labelInput, saveBtn);
     body.appendChild(saveRow);
 
     const listTitle = document.createElement('div');
     listTitle.className = 'compare-kinds-title';
-    listTitle.textContent = t('dialog.history.listTitle.text');
+    bindLocaleText(listTitle, () => t('dialog.history.listTitle.text'));
     body.appendChild(listTitle);
     this.listEl = document.createElement('ul');
     this.listEl.className = 'history-list';
@@ -138,26 +156,26 @@ export class HistoryDialog {
     actions.className = 'compare-actions';
     const delBtn = document.createElement('button');
     delBtn.className = 'dialog-btn';
-    delBtn.textContent = t('dialog.history.delBtn.text');
+    bindLocaleText(delBtn, () => t('dialog.history.delBtn.text'));
     delBtn.addEventListener('click', () => void this.onDeleteSelected());
     const clrBtn = document.createElement('button');
     clrBtn.className = 'dialog-btn';
-    clrBtn.textContent = t('dialog.history.clrBtn.text');
+    bindLocaleText(clrBtn, () => t('dialog.history.clrBtn.text'));
     clrBtn.addEventListener('click', () => void this.onClearAll());
     const cmpBtn = document.createElement('button');
     cmpBtn.className = 'dialog-btn';
-    cmpBtn.textContent = t('dialog.history.cmpBtn.text');
+    bindLocaleText(cmpBtn, () => t('dialog.history.cmpBtn.text'));
     cmpBtn.addEventListener('click', () => void this.onCompareWithCurrent());
     actions.append(delBtn, clrBtn, cmpBtn);
     body.appendChild(actions);
 
     const resTitle = document.createElement('div');
     resTitle.className = 'compare-kinds-title';
-    resTitle.textContent = t('dialog.history.resTitle.text');
+    bindLocaleText(resTitle, () => t('dialog.history.resTitle.text'));
     body.appendChild(resTitle);
     this.resultMetaEl = document.createElement('span');
     this.resultMetaEl.className = 'compare-result-meta';
-    this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text');
+    bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text'));
     this.resultListEl = document.createElement('ul');
     this.resultListEl.className = 'compare-result-list';
     body.appendChild(this.resultMetaEl);
@@ -195,22 +213,22 @@ export class HistoryDialog {
       await saveHistoryIrSnapshot(label, wasm.fileName, snap);
       this.labelInput.value = '';
       await this.refreshList();
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xf2c8ca');
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xf2c8ca'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xa25915', { p1: msg });
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xa25915', { p1: msg }));
     }
   }
 
   private async onDeleteSelected(): Promise<void> {
     if (!this.selectedId) {
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.x907c5c');
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.x907c5c'));
       return;
     }
     await deleteHistorySnapshot(this.selectedId);
     this.selectedId = null;
     await this.refreshList();
-    this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xcb9669');
+    bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xcb9669'));
     this.resultListEl.replaceChildren();
   }
 
@@ -219,25 +237,25 @@ export class HistoryDialog {
     await clearHistory();
     this.selectedId = null;
     await this.refreshList();
-    this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xfa846c');
+    bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xfa846c'));
     this.resultListEl.replaceChildren();
   }
 
   private async onCompareWithCurrent(): Promise<void> {
     const { wasm } = this.services;
     if (!this.selectedId) {
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.x63539d');
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.x63539d'));
       return;
     }
     const payload = await getHistoryPayload(this.selectedId);
     if (!payload) {
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xe65823');
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xe65823'));
       return;
     }
     const meta = this.entries.find((x) => x.id === this.selectedId);
     const leftName = meta?.label ?? t('dialog.history.onCompareWithCurrent.text');
     const rightName = wasm.fileName || t('dialog.history.onCompareWithCurrent.text.xa1da18');
-    this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xba14a1');
+    bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xba14a1'));
     this.resultListEl.replaceChildren();
     try {
       let session;
@@ -249,16 +267,15 @@ export class HistoryDialog {
         try {
           cur = wasm.exportHwp();
         } catch {
-          this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.x3aca78');
+          bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.x3aca78'));
           return;
         }
         session = await compareDocuments(payload.bytes, leftName, cur, rightName, HISTORY_COMPARE_OPTS);
       }
       console.log('[rhwp:history] 최종 Diff 배열', session.diffItems);
       this.compareSessionStore.set(session);
-      const mode =
-        session.textCompareStrategyUsed === 'identity' ? t('dialog.history.onCompareWithCurrent.text.x9cae02') : t('dialog.history.onCompareWithCurrent.text.x09d3e7');
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.x13744b', { p1: session.diffItems.length, p2: mode, p3: leftName, p4: rightName });
+      const modeKey = session.textCompareStrategyUsed === 'identity' ? 'dialog.history.onCompareWithCurrent.text.x9cae02' : 'dialog.history.onCompareWithCurrent.text.x09d3e7';
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.x13744b', { p1: session.diffItems.length, p2: t(modeKey), p3: leftName, p4: rightName }));
       this.renderDiffList(session.diffItems);
       this.services.eventBus.emit('compare:mode-changed', true);
       if (session.diffItems.length > 0) {
@@ -266,11 +283,12 @@ export class HistoryDialog {
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      this.resultMetaEl.textContent = t('dialog.history.resultMetaEl.text.xb10c5b', { p1: msg });
+      bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.xb10c5b', { p1: msg }));
     }
   }
 
   private renderDiffList(items: DiffItem[]): void {
+    this.displayedDiffs = items;
     this.resultListEl.replaceChildren();
     for (const [idx, item] of items.entries()) {
       const li = document.createElement('li');

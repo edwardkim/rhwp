@@ -203,6 +203,8 @@ function failClosedPathReason(filename) {
   }
   if (
     filename === 'scripts/frontend-canvas-gates.mjs'
+    || filename === 'scripts/ci_render_build_cache.py'
+    || filename === 'scripts/tests/test_ci_render_build_cache.py'
     || filename === 'scripts/ci-impact-classifier.cjs'
     || filename === 'scripts/tests/test_ci_impact_workflow.py'
     || filename === 'scripts/tests/ci-impact-classifier.test.cjs'

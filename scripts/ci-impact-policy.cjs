@@ -104,6 +104,8 @@ const RENDER_DIFF_PULL_REQUEST_PATHS = [
   'ttfs/**',
   'scripts/renderer_baseline.py',
   'scripts/measure_render_diff_wasm.py',
+  'scripts/ci_render_build_cache.py',
+  'scripts/tests/test_ci_render_build_cache.py',
   'scripts/wasm-pack-locked.sh',
   'scripts/renderer_baseline_manifest.json',
   'scripts/ci-impact-classifier.cjs',

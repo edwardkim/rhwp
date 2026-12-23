@@ -310,8 +310,8 @@ async function promptSaveAsOptions(
 
   if (protectedDoc && format === 'hml') {
     const confirmed = await showConfirm(
-      '보호 해제',
-      'HML 형식은 문서 암호를 지원하지 않습니다. 암호 없이 저장하면 보호가 해제됩니다. 계속할까요?',
+      t('command.file.removeProtectionTitle'),
+      t('command.file.removeProtectionConfirm'),
     );
     if (!confirmed) return null;
     return { fileName: selection.fileName, password: null };
@@ -523,7 +523,7 @@ export async function confirmSaveBeforeReplacingDocument(
     fileName: services.wasm.fileName,
     canSave: allowLocalSave, // full: HWPX 직접 저장 활성화로 모든 출처 저장 가능
     ...(allowLocalSave ? {} : {
-      saveUnavailableReason: '저장은 호스트 애플리케이션이 담당합니다.',
+      saveUnavailableReason: t('command.file.hostSaveUnavailable'),
     }),
   });
 
@@ -824,7 +824,7 @@ async function runPrintPreview(services: CommandServices): Promise<void> {
 export const fileCommands: CommandDef[] = [
   {
     id: 'file:new-doc',
-    label: t('command.file.newDoc.label'),
+    get label() { return t('command.file.newDoc.label'); },
     icon: 'icon-new-doc',
     shortcutLabel: 'Alt+N',
     canExecute: () => true,
@@ -834,7 +834,7 @@ export const fileCommands: CommandDef[] = [
   },
   {
     id: 'file:open',
-    label: t('command.file.open.label'),
+    get label() { return t('command.file.open.label'); },
     execute: openFileViaPicker,
   },
   {
@@ -843,7 +843,7 @@ export const fileCommands: CommandDef[] = [
     // 파일 이동/삭제(getFile 실패)는 항목 제거 + 안내. 결과 규칙은
     // recent-open.ts(openRecentEntry) — 테스트 가능한 순수 로직으로 분리.
     id: 'file:open-recent',
-    label: t('command.file.openRecent.registryLabel'),
+    get label() { return t('command.file.openRecent.registryLabel'); },
     async execute(services, params) {
       const id = typeof params?.id === 'string' ? params.id : undefined;
       if (!id) return;
@@ -868,7 +868,7 @@ export const fileCommands: CommandDef[] = [
   {
     // 최근 문서 목록 전체 삭제.
     id: 'file:clear-recent',
-    label: t('command.file.clearRecent.registryLabel'),
+    get label() { return t('command.file.clearRecent.registryLabel'); },
     async execute() {
       if (!confirm(t('command.file.execute.message.xb74439'))) return;
       await clearRecentDocs();
@@ -877,7 +877,7 @@ export const fileCommands: CommandDef[] = [
   },
   {
     id: 'file:save',
-    label: t('command.file.save.label'),
+    get label() { return t('command.file.save.label'); },
     icon: 'icon-save',
     shortcutLabel: 'Ctrl+S',
     canExecute: (ctx) => ctx.hasDocument,
@@ -889,7 +889,7 @@ export const fileCommands: CommandDef[] = [
     // [Task #833] 다른 이름으로 저장 — currentFileHandle 무시 + 항상 picker.
     // 출처 포맷 유지(HWPX→HWPX, HWP→HWP).
     id: 'file:save-as',
-    label: t('command.file.saveAs.registryLabel'),
+    get label() { return t('command.file.saveAs.registryLabel'); },
     shortcutLabel: 'Ctrl+Shift+S',
     canExecute: (ctx) => ctx.hasDocument,
     async execute(services) {
@@ -900,7 +900,7 @@ export const fileCommands: CommandDef[] = [
   {
     // [#1613] HWP 형식으로 저장 — 출처 무관 HWP 출력.
     id: 'file:save-as-hwp',
-    label: t('command.file.saveAsHwp.registryLabel'),
+    get label() { return t('command.file.saveAsHwp.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     async execute(services) {
       await saveAsFormat(services, 'hwp');
@@ -909,7 +909,7 @@ export const fileCommands: CommandDef[] = [
   {
     // [#1613] HWPX 형식으로 저장 — 출처 무관 HWPX 출력.
     id: 'file:save-as-hwpx',
-    label: t('command.file.saveAsHwpx.registryLabel'),
+    get label() { return t('command.file.saveAsHwpx.registryLabel'); },
     canExecute: (ctx) => ctx.hasDocument,
     async execute(services) {
       await saveAsFormat(services, 'hwpx');
@@ -918,7 +918,7 @@ export const fileCommands: CommandDef[] = [
   {
     id: 'file:page-setup',
     opensDialog: true,
-    label: t('command.file.pageSetup.label'),
+    get label() { return t('command.file.pageSetup.label'); },
     icon: 'icon-page-setup',
     shortcutLabel: 'F7',
     canExecute: (ctx) => ctx.hasDocument,
@@ -929,7 +929,7 @@ export const fileCommands: CommandDef[] = [
   },
   {
     id: 'file:print-to-pdf',
-    label: t('command.file.printToPdf.label'),
+    get label() { return t('command.file.printToPdf.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     async execute(services) {
       await runPdfPrint(services);
@@ -938,7 +938,7 @@ export const fileCommands: CommandDef[] = [
   {
     // 문서 전체를 selection HTML 조립 기반의 단일 HTML 파일로 내보낸다.
     id: 'file:export-html',
-    label: t('command.file.exportHtml.label'),
+    get label() { return t('command.file.exportHtml.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       exportHtmlBasedFile(services, 'html');
@@ -947,7 +947,7 @@ export const fileCommands: CommandDef[] = [
   {
     // Word 가 여는 HTML 기반 .doc 문서로 내보낸다 (OOXML 아님).
     id: 'file:export-doc',
-    label: t('command.file.exportDoc.label'),
+    get label() { return t('command.file.exportDoc.label'); },
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       exportHtmlBasedFile(services, 'doc');
@@ -955,7 +955,7 @@ export const fileCommands: CommandDef[] = [
   },
   {
     id: 'file:print',
-    label: t('command.file.print.label'),
+    get label() { return t('command.file.print.label'); },
     icon: 'icon-print',
     shortcutLabel: 'Ctrl+P',
     canExecute: (ctx) => ctx.hasDocument,
@@ -966,7 +966,7 @@ export const fileCommands: CommandDef[] = [
   {
     id: 'file:about',
     opensDialog: true,
-    label: t('command.file.about.label'),
+    get label() { return t('command.file.about.label'); },
     icon: 'icon-help',
     execute() {
       new AboutDialog().show();

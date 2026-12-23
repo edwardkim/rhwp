@@ -474,6 +474,7 @@ export class WasmBridge {
   }
   private initialized = false;
   private _fileName = 'document.hwp';
+  private _isNewDocument = false;
   private _currentFileHandle: FileSystemFileHandleLike | null = null;
   /** 현재 backing copy의 보호 의도만 보관한다. 암호 문자열은 보관하지 않는다. */
   private _recoveryCipher: RecoveryCipher | null = null;
@@ -607,6 +608,7 @@ export class WasmBridge {
     const previousDoc = this.doc;
     this.doc = nextDoc;
     this._fileName = nextFileName;
+    this._isNewDocument = false;
     this._currentFileHandle = null;
     const previousCipher = this._recoveryCipher;
     this._recoveryCipher = null;
@@ -749,7 +751,8 @@ export class WasmBridge {
     }
     const info: DocumentInfo = JSON.parse(this.doc.createBlankDocument());
     this.ensureParagraphStableIds();
-    this._fileName = '새 문서.hwp';
+    this._fileName = t('ui.document.defaultFileName');
+    this._isNewDocument = true;
     this._currentFileHandle = null;
     this.setRecoveryCipher(null);
     this._pdfImport = null;
@@ -770,7 +773,7 @@ export class WasmBridge {
   }
 
   get fileName(): string {
-    return this._fileName;
+    return this._isNewDocument ? t('ui.document.defaultFileName') : this._fileName;
   }
 
   get documentDigest(): string | null {
@@ -799,6 +802,7 @@ export class WasmBridge {
   set fileName(name: string) {
     this.doc?.setFileName(name);
     this._fileName = name;
+    this._isNewDocument = false;
     this.onFileNameChanged?.(name);
   }
 
@@ -831,7 +835,7 @@ export class WasmBridge {
 
 
   get isNewDocument(): boolean {
-    return this._fileName === '새 문서.hwp';
+    return this._isNewDocument;
   }
 
   /**
@@ -1624,7 +1628,7 @@ export class WasmBridge {
       + ':' + digits(Math.abs(offset) % 60);
     // 로드 경로와 편집기의 문서명은 유지하고 인쇄 바닥글에는 파일명만 넘긴다.
     const leaf = this.fileName.split(/[/\\]/).pop()?.replace(/\p{Cc}/gu, '') ?? '';
-    const fileName = leaf.trim() ? Array.from(leaf).slice(0, 255).join('') : '문서.hwp';
+    const fileName = leaf.trim() ? Array.from(leaf).slice(0, 255).join('') : `${t('ui.document.defaultBaseName')}.hwp`;
     doc.setPrintJobContext(JSON.stringify({ fileName, printedAt: local + zone }));
     try {
       return operation();

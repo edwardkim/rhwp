@@ -7,6 +7,7 @@
  * 3. 이미 그린 범위 안의 스크롤은 다시 조회하지 않고, 해제한 선택은 스크롤해도 되살아나지 않는다
  * 4. 표가 다음 쪽으로 밀려 뒤 문단이 앞 쪽을 먼저 채운 문서에서도 음영이 빠지지 않는다
  * 5. 표 상자는 그 표가 놓인 쪽에서만 찾는다 (종전에는 표마다 첫 쪽부터 찾아, 번호가 같은 다른 표를 앞 쪽에 칠하기도 했다)
+ *    바깥 표가 덮는 안쪽 표는 겹쳐 칠하지 않는다
  * 6. 선택 자체는 그대로다 — 복사·지우기·실행 취소는 화면 밖을 포함한 선택 전체에 적용된다
  */
 
@@ -255,7 +256,7 @@ runTest('긴 본문 선택의 음영 계산 범위', async ({ page }) => {
       const painted = [...content.querySelectorAll('.selection-highlight')].filter(el => el.style.display !== 'none')
         .map(el => ['left', 'top', 'width', 'height'].map(k => parseFloat(el.style[k])));
       const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1);
-      const boxes = [];
+      const found = [];
       for (let para = 0; para < wasm.getParagraphCount(0); para++) {
         for (const pageIndex of visible) {
           if (pageIndex < wasm.getPageOfPosition(0, para).page) continue;
@@ -263,21 +264,28 @@ runTest('긴 본문 선택의 음영 계산 범위', async ({ page }) => {
           if (cells.length === 0) continue;
           const x = Math.min(...cells.map(c => c.x));
           const y = Math.min(...cells.map(c => c.y));
-          boxes.push([ih.virtualScroll.getPageLeftResolved(pageIndex, content.clientWidth) + x * zoom,
+          found.push([ih.virtualScroll.getPageLeftResolved(pageIndex, content.clientWidth) + x * zoom,
             ih.virtualScroll.getPageOffset(pageIndex) + y * zoom,
             (Math.max(...cells.map(c => c.x + c.w)) - x) * zoom, (Math.max(...cells.map(c => c.y + c.h)) - y) * zoom]);
         }
       }
+      // 번호로만 찾으므로 앞 표의 번호로 다음 쪽의 안쪽 표가 걸린다. 바깥 표가 덮는 상자는 따로 센다.
+      const inside = (a, b) => a !== b && a[0] >= b[0] && a[1] >= b[1]
+        && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3];
+      const covered = found.filter(b => found.some(o => inside(b, o)));
+      const boxes = found.filter(b => !covered.includes(b));
       // 1쪽 안쪽 표의 상자 — 문단 5 의 표를 첫 쪽부터 찾으면 나오는 자리
       const inner = JSON.parse(wasm.doc.getTableCellBboxesAtPage(0, 5, 0, 0)).map(c => [
         ih.virtualScroll.getPageLeftResolved(0, content.clientWidth) + c.x * zoom,
         ih.virtualScroll.getPageOffset(0) + c.y * zoom, c.w * zoom, c.h * zoom]);
       return { asked, visible, boxes: boxes.length, missing: boxes.filter(b => !painted.some(p => near(p, b))).length,
+        covered: covered.length, doubled: painted.filter(p => covered.some(b => near(p, b))).length,
         inner: inner.length, wrong: painted.filter(p => inner.some(b => near(p, b))).length };
     });
     assert(s.missing === 0 && (target === 0 || s.boxes > 0), `표 상자 ${target + 1}쪽: 놓인 쪽에 칠함 — ${JSON.stringify(s)}`);
     assert(s.asked.length > 0 && s.asked.every(([para, from]) => from !== null && from >= (para === 5 ? 8 : 0)),
       `표 상자 ${target + 1}쪽: 표가 놓인 쪽부터 찾음`);
+    assert((target === 0 || s.covered > 0) && s.doubled === 0, `표 상자 ${target + 1}쪽: 바깥 표가 덮는 안쪽 표를 겹쳐 칠하지 않음`);
     assert(s.inner > 0 && s.wrong === 0, `표 상자 ${target + 1}쪽: 번호가 같은 안쪽 표를 칠하지 않음`);
   }
 });

@@ -20,26 +20,26 @@ interface ShapeGroup {
 
 const GROUPS: ShapeGroup[] = [
   {
-    title: t('dialog.shapePicker.tooltip'),
+    get title() { return t('dialog.shapePicker.tooltip'); },
     columns: 5,
     items: [
-      { type: 'line',      label: t('dialog.shapePicker.label'),   icon: '╲' },
-      { type: 'rectangle', label: t('dialog.shapePicker.label.x397378'), icon: '▭' },
-      { type: 'ellipse',   label: t('dialog.shapePicker.label.x1d636c'),   icon: '⬭' },
-      { type: 'polygon',   label: t('dialog.shapePicker.label.x496f50'), icon: '△' },
-      { type: 'arc',       label: t('dialog.shapePicker.label.x86220f'),     icon: '⌒' },
+      { type: 'line',      get label() { return t('dialog.shapePicker.label'); },   icon: '╲' },
+      { type: 'rectangle', get label() { return t('dialog.shapePicker.label.x397378'); }, icon: '▭' },
+      { type: 'ellipse',   get label() { return t('dialog.shapePicker.label.x1d636c'); },   icon: '⬭' },
+      { type: 'polygon',   get label() { return t('dialog.shapePicker.label.x496f50'); }, icon: '△' },
+      { type: 'arc',       get label() { return t('dialog.shapePicker.label.x86220f'); },     icon: '⌒' },
     ],
   },
   {
-    title: t('dialog.shapePicker.tooltip.x7e90bf'),
+    get title() { return t('dialog.shapePicker.tooltip.x7e90bf'); },
     columns: 3,
     items: [
-      { type: 'connector-straight',       label: t('dialog.shapePicker.label'),         icon: '─' },
-      { type: 'connector-straight-arrow', label: t('dialog.shapePicker.label.xf3879e'), icon: '→' },
-      { type: 'connector-stroke',         label: t('dialog.shapePicker.label.x9d1e71'),         icon: '⌐' },
-      { type: 'connector-stroke-arrow',   label: t('dialog.shapePicker.label.x558836'), icon: '⮎' },
-      { type: 'connector-arc',            label: t('dialog.shapePicker.label.xd79077'),         icon: '∼' },
-      { type: 'connector-arc-arrow',      label: t('dialog.shapePicker.label.x75a223'), icon: '↝' },
+      { type: 'connector-straight',       get label() { return t('dialog.shapePicker.label'); },         icon: '─' },
+      { type: 'connector-straight-arrow', get label() { return t('dialog.shapePicker.label.xf3879e'); }, icon: '→' },
+      { type: 'connector-stroke',         get label() { return t('dialog.shapePicker.label.x9d1e71'); },         icon: '⌐' },
+      { type: 'connector-stroke-arrow',   get label() { return t('dialog.shapePicker.label.x558836'); }, icon: '⮎' },
+      { type: 'connector-arc',            get label() { return t('dialog.shapePicker.label.xd79077'); },         icon: '∼' },
+      { type: 'connector-arc-arrow',      get label() { return t('dialog.shapePicker.label.x75a223'); }, icon: '↝' },
     ],
   },
 ];

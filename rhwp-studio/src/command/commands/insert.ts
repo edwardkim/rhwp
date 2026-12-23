@@ -27,12 +27,12 @@ import { SetObjectPropsCommand, SetZOrderCommand, type RefreshPolicy } from '@/e
 import { getObjectProps, setObjectProps, type ObjectPropsRef } from '@/engine/object-props';
 import { detectPlatformKind } from '@/engine/navigation-keymap';
 
-import { t } from '../../i18n/index.ts';
+import { t, getLocale } from '../../i18n/index.ts';
 /** 스텁 커맨드 생성 헬퍼 */
-function stub(id: string, label: string, icon?: string, shortcut?: string): CommandDef {
+function stub(id: string, labelKey: string, icon?: string, shortcut?: string): CommandDef {
   return {
     id,
-    label,
+    get label() { return t(labelKey); },
     icon,
     shortcutLabel: shortcut,
     canExecute: () => false,
@@ -112,7 +112,7 @@ function insertNote(
 export const insertCommands: CommandDef[] = [
   {
     id: 'insert:shape',
-    label: t('command.insert.shape.label'),
+    get label() { return t('command.insert.shape.label'); },
     icon: 'icon-shape',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -128,7 +128,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:image',
-    label: t('command.insert.image.label'),
+    get label() { return t('command.insert.image.label'); },
     icon: 'icon-image',
     shortcutLabel: 'Ctrl+M,I',
     canExecute: (ctx) => ctx.hasDocument,
@@ -155,7 +155,7 @@ export const insertCommands: CommandDef[] = [
               }
               resolve();
             };
-            img.onerror = () => reject(new Error('브라우저가 이 이미지 파일을 읽지 못했습니다.'));
+            img.onerror = () => reject(new Error(t('ui.image.unreadable')));
             img.src = objectUrl;
           });
           ih.enterImagePlacementMode(data, ext, img.naturalWidth, img.naturalHeight, file.name);
@@ -179,7 +179,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:textbox',
-    label: t('command.insert.textbox.label'),
+    get label() { return t('command.insert.textbox.label'); },
     icon: 'icon-textbox',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -191,7 +191,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:equation',
     opensDialog: true,
-    label: t('command.insert.equation.label'),
+    get label() { return t('command.insert.equation.label'); },
     shortcutLabel: 'Ctrl+M,M',
     canExecute: (ctx) => ctx.hasDocument && !ctx.inTable,
     execute(services) {
@@ -217,14 +217,16 @@ export const insertCommands: CommandDef[] = [
         },
       });
       if (!result) return;
-      equationEditorDialog ??= new EquationEditorDialog(services.wasm, services.eventBus, services);
+      if (!equationEditorDialog || equationEditorDialog.locale !== getLocale()) {
+        equationEditorDialog = new EquationEditorDialog(services.wasm, services.eventBus, services);
+      }
       equationEditorDialog.open(pos.sectionIndex, result.paraIdx, result.controlIdx);
     },
   },
   {
     id: 'insert:field',
     opensDialog: true,
-    label: t('command.insert.field.label'),
+    get label() { return t('command.insert.field.label'); },
     shortcutLabel: 'Ctrl+K,E',
     canExecute: (ctx) => ctx.hasDocument && !ctx.isFormMode,
     // 이름·안내문·메모 등을 매개변수로 받으면 대화상자 없이 캐럿 위치에 바로 넣는다.
@@ -277,21 +279,21 @@ export const insertCommands: CommandDef[] = [
       fieldInsertDialog.show();
     },
   },
-  stub('insert:caption-top', t('command.insert.captionTop.registryLabel')),
-  stub('insert:caption-lt', t('command.insert.captionLt.registryLabel')),
-  stub('insert:caption-lm', t('command.insert.captionLm.registryLabel')),
-  stub('insert:caption-lb', t('command.insert.captionLb.registryLabel')),
-  stub('insert:caption-rt', t('command.insert.captionRt.registryLabel')),
-  stub('insert:caption-rm', t('command.insert.captionRm.registryLabel')),
-  stub('insert:caption-rb', t('command.insert.captionRb.registryLabel')),
-  stub('insert:caption-bottom', t('command.insert.captionBottom.registryLabel')),
-  stub('insert:caption-none', t('command.insert.captionNone.label')),
-  stub('insert:para-band', t('command.insert.paraBand.label')),
+  stub('insert:caption-top', 'command.insert.captionTop.registryLabel'),
+  stub('insert:caption-lt', 'command.insert.captionLt.registryLabel'),
+  stub('insert:caption-lm', 'command.insert.captionLm.registryLabel'),
+  stub('insert:caption-lb', 'command.insert.captionLb.registryLabel'),
+  stub('insert:caption-rt', 'command.insert.captionRt.registryLabel'),
+  stub('insert:caption-rm', 'command.insert.captionRm.registryLabel'),
+  stub('insert:caption-rb', 'command.insert.captionRb.registryLabel'),
+  stub('insert:caption-bottom', 'command.insert.captionBottom.registryLabel'),
+  stub('insert:caption-none', 'command.insert.captionNone.label'),
+  stub('insert:para-band', 'command.insert.paraBand.label'),
   memoCommand,
   memoInsertCommand,
   {
     id: 'insert:footnote',
-    label: t('command.insert.footnote.label'),
+    get label() { return t('command.insert.footnote.label'); },
     icon: 'icon-footnote',
     canExecute: (ctx) =>
       ctx.hasDocument && ctx.isEditable
@@ -303,7 +305,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:endnote',
-    label: t('command.insert.endnote.label'),
+    get label() { return t('command.insert.endnote.label'); },
     icon: 'icon-endnote',
     shortcutLabel: 'Ctrl+M,E',
     canExecute: (ctx) =>
@@ -316,7 +318,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:note-close',
-    label: t('command.insert.noteClose.registryLabel'),
+    get label() { return t('command.insert.noteClose.registryLabel'); },
     icon: 'icon-delete',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -333,7 +335,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:endnote-shape',
     opensDialog: true,
-    label: t('command.insert.endnoteShape.label'),
+    get label() { return t('command.insert.endnoteShape.label'); },
     icon: 'icon-endnote',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -346,7 +348,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:symbols',
     opensDialog: true,
-    label: t('command.insert.symbols.label'),
+    get label() { return t('command.insert.symbols.label'); },
     icon: 'icon-symbols',
     shortcutLabel: 'Ctrl+F10',
     canExecute: (ctx) => ctx.hasDocument,
@@ -359,7 +361,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:fixed-width-space',
-    label: t('command.insert.fixedWidthSpace.label'),
+    get label() { return t('command.insert.fixedWidthSpace.label'); },
     // Windows/Linux 브라우저는 Alt+Space가 OS 창 메뉴에 가로채이므로 한컴독스 웹 표준 Ctrl+Space 표기
     get shortcutLabel() {
       return detectPlatformKind() === 'mac' ? 'Alt+Space' : 'Ctrl+Space';
@@ -379,7 +381,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:non-breaking-space',
-    label: t('command.insert.nonBreakingSpace.label'),
+    get label() { return t('command.insert.nonBreakingSpace.label'); },
     shortcutLabel: 'Ctrl+Alt+Space',
     canExecute: (ctx) =>
       ctx.hasDocument && ctx.isEditable
@@ -399,7 +401,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:bookmark',
     opensDialog: true,
-    label: t('command.insert.bookmark.label'),
+    get label() { return t('command.insert.bookmark.label'); },
     shortcutLabel: 'Ctrl+K,B',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
@@ -412,7 +414,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:picture-props',
     opensDialog: true,
-    label: t('command.insert.pictureProps.label'),
+    get label() { return t('command.insert.pictureProps.label'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -420,13 +422,13 @@ export const insertCommands: CommandDef[] = [
       const ref = ih.getSelectedPictureRef();
       if (!ref) return;
       if (ref.type === 'equation') {
-        if (!equationPropsDialog) {
+        if (!equationPropsDialog || equationPropsDialog.locale !== getLocale()) {
           equationPropsDialog = new EquationPropertiesDialog(services.wasm, services.eventBus, services);
         }
         equationPropsDialog.open(ref.sec, ref.ppi, ref.ci, ref.cellIdx, ref.cellParaIdx, ref.noteRef);
         return;
       }
-      if (!picturePropsDialog) {
+      if (!picturePropsDialog || picturePropsDialog.locale !== getLocale()) {
         picturePropsDialog = new PicturePropsDialog(services.wasm, services.eventBus, services);
       }
       // [Task #825] 머리말/꼬리말 그림은 ref.headerFooter 동반 — dialog 에 전달.
@@ -459,7 +461,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:chart-data-edit',
     opensDialog: true,
-    label: t('command.insert.chartDataEdit.registryLabel'),
+    get label() { return t('command.insert.chartDataEdit.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -477,7 +479,7 @@ export const insertCommands: CommandDef[] = [
         return;
       }
       if (!matched) return;
-      if (!chartDataDialog) {
+      if (!chartDataDialog || chartDataDialog.locale !== getLocale()) {
         chartDataDialog = new ChartDataDialog(services.wasm, services.eventBus, services);
       }
       // 닫힘 후 편집기 포커스 복구 — 없으면 이어지는 Ctrl+Z 가 문서에 닿지 않는다
@@ -491,7 +493,7 @@ export const insertCommands: CommandDef[] = [
   {
     id: 'insert:equation-edit',
     opensDialog: true,
-    label: t('command.insert.equationEdit.registryLabel'),
+    get label() { return t('command.insert.equationEdit.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -511,7 +513,7 @@ export const insertCommands: CommandDef[] = [
         ih.selectPictureObject(oleRef.sec, promoted.paraIdx, promoted.controlIdx, 'equation');
         ref = { ...oleRef, ppi: promoted.paraIdx, ci: promoted.controlIdx, type: 'equation' };
       }
-      if (!equationEditorDialog) {
+      if (!equationEditorDialog || equationEditorDialog.locale !== getLocale()) {
         equationEditorDialog = new EquationEditorDialog(services.wasm, services.eventBus, services);
       }
       equationEditorDialog.open(ref.sec, ref.ppi, ref.ci, ref.cellIdx, ref.cellParaIdx, ref.noteRef);
@@ -519,7 +521,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:caption-toggle',
-    label: t('command.insert.captionToggle.registryLabel'),
+    get label() { return t('command.insert.captionToggle.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -565,7 +567,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:arrange-front',
-    label: t('command.insert.arrangeFront.registryLabel'),
+    get label() { return t('command.insert.arrangeFront.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -577,7 +579,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:arrange-forward',
-    label: t('command.insert.arrangeForward.registryLabel'),
+    get label() { return t('command.insert.arrangeForward.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -589,7 +591,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:arrange-backward',
-    label: t('command.insert.arrangeBackward.registryLabel'),
+    get label() { return t('command.insert.arrangeBackward.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -601,7 +603,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:arrange-back',
-    label: t('command.insert.arrangeBack.registryLabel'),
+    get label() { return t('command.insert.arrangeBack.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -613,7 +615,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:picture-delete',
-    label: t('command.insert.pictureDelete.label'),
+    get label() { return t('command.insert.pictureDelete.label'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -644,7 +646,7 @@ export const insertCommands: CommandDef[] = [
   // ─── 개체 묶기/풀기 ──────────────────────────────
   {
     id: 'insert:group-shapes',
-    label: t('command.insert.groupShapes.registryLabel'),
+    get label() { return t('command.insert.groupShapes.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -666,7 +668,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:ungroup-shapes',
-    label: t('command.insert.ungroupShapes.registryLabel'),
+    get label() { return t('command.insert.ungroupShapes.registryLabel'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
@@ -684,7 +686,7 @@ export const insertCommands: CommandDef[] = [
   // ─── 회전/대칭 ──────────────────────────────────
   {
     id: 'insert:rotate-cw',
-    label: t('command.insert.rotateCw.label'),
+    get label() { return t('command.insert.rotateCw.label'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       applyRotationDelta(services, 90);
@@ -692,7 +694,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:rotate-ccw',
-    label: t('command.insert.rotateCcw.label'),
+    get label() { return t('command.insert.rotateCcw.label'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       applyRotationDelta(services, -90);
@@ -700,7 +702,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:flip-horz',
-    label: t('command.insert.flipHorz.label'),
+    get label() { return t('command.insert.flipHorz.label'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       toggleFlip(services, 'horzFlip');
@@ -708,7 +710,7 @@ export const insertCommands: CommandDef[] = [
   },
   {
     id: 'insert:flip-vert',
-    label: t('command.insert.flipVert.label'),
+    get label() { return t('command.insert.flipVert.label'); },
     canExecute: (ctx) => ctx.inPictureObjectSelection,
     execute(services) {
       toggleFlip(services, 'vertFlip');

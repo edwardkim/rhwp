@@ -83,7 +83,11 @@ export function formatMessage(template: string, params?: MessageParams): string 
  * 그 상태는 도구(check-parity)가 잡는다.
  */
 export function t(key: string, params?: MessageParams): string {
-  const primary = catalogs.get(currentLocale)?.[key];
+  return translateForLocale(currentLocale, key, params);
+}
+
+export function translateForLocale(locale: Locale, key: string, params?: MessageParams): string {
+  const primary = catalogs.get(locale)?.[key];
   if (primary !== undefined) return formatMessage(primary, params);
 
   const original = catalogs.get(DEFAULT_LOCALE)?.[key];

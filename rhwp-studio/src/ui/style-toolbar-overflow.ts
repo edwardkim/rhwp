@@ -39,7 +39,8 @@ export class StyleToolbarOverflowController {
   private readonly trigger: HTMLButtonElement;
   private readonly triggerIcon: HTMLElement;
   private readonly panel: HTMLElement;
-  private readonly mediaQuery: MediaQueryList;
+  private mediaQuery: MediaQueryList;
+  private readonly matchMedia: (query: string) => MediaQueryList;
   private readonly paragraphButtons: HTMLButtonElement[];
   private readonly stateObserver: MutationObserver;
   private open = false;
@@ -99,6 +100,16 @@ export class StyleToolbarOverflowController {
     this.syncLayoutMode();
   };
 
+  private readonly onLocaleChange = (): void => {
+    this.mediaQuery.removeEventListener('change', this.onMediaChange);
+    this.mediaQuery = this.matchMedia(getLocale() === 'en'
+      ? STYLE_TOOLBAR_EN_OVERFLOW_QUERY
+      : STYLE_TOOLBAR_OVERFLOW_QUERY);
+    this.mediaQuery.addEventListener('change', this.onMediaChange);
+    this.syncLayoutMode();
+    this.syncIndicator();
+  };
+
   constructor(
     container: HTMLElement,
     host: HTMLElement,
@@ -112,7 +123,8 @@ export class StyleToolbarOverflowController {
     this.trigger = trigger;
     this.triggerIcon = triggerIcon;
     this.panel = panel;
-    this.mediaQuery = matchMedia(getLocale() === 'en'
+    this.matchMedia = matchMedia;
+    this.mediaQuery = this.matchMedia(getLocale() === 'en'
       ? STYLE_TOOLBAR_EN_OVERFLOW_QUERY
       : STYLE_TOOLBAR_OVERFLOW_QUERY);
     this.paragraphButtons = Array.from(
@@ -126,6 +138,7 @@ export class StyleToolbarOverflowController {
     panel.addEventListener('pointerdown', this.onPanelPointerDown);
     panel.addEventListener('click', this.onPanelClick);
     document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
+    document.addEventListener('rhwp-locale-changed', this.onLocaleChange);
     window.addEventListener('keydown', this.onWindowKeyDown, true);
     this.mediaQuery.addEventListener('change', this.onMediaChange);
     this.stateObserver.observe(panel, {
@@ -195,6 +208,7 @@ export class StyleToolbarOverflowController {
     this.panel.removeEventListener('pointerdown', this.onPanelPointerDown);
     this.panel.removeEventListener('click', this.onPanelClick);
     document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
+    document.removeEventListener('rhwp-locale-changed', this.onLocaleChange);
     window.removeEventListener('keydown', this.onWindowKeyDown, true);
     this.mediaQuery.removeEventListener('change', this.onMediaChange);
     this.stateObserver.disconnect();
