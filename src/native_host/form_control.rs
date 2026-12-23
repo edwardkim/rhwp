@@ -2,12 +2,18 @@
 use serde::{Deserialize, Serialize};
 
 use super::editor::{NativeEditOutcome, NativeEditor};
-use super::NativeHostError;
-use crate::document_core::native_interaction::{NativeCellPathEntry, NativeTextPosition};
+use super::{NativeDocumentSession, NativeHostError};
+use crate::document_core::native_interaction::{
+    NativeCellPathEntry, NativeTextPosition, NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
+};
 use crate::document_core::queries::form_action::FormAddress;
 pub use crate::document_core::queries::form_control::{
     FormControlChange as NativeFormControlChange, FormControlState as NativeFormControlState,
 };
+use crate::model::{control::Control, paragraph::Paragraph};
+
+/// Paragraphs tried before giving up on a place to start editing.
+const MAX_START_PARAGRAPHS: usize = 10_000;
 
 /// The paragraph that owns the control and its index there. `scalarOffset` is
 /// accepted as delivered in the region anchor and otherwise ignored.
@@ -44,6 +50,82 @@ impl From<&NativeFormControlAddress> for FormAddress {
                 .collect(),
         }
     }
+}
+
+/// Where editing can start when a form control is changed before any caret was
+/// placed. A caret is not supported next to an inline control, so the paragraph
+/// of the control itself usually cannot hold it: take the first paragraph of the
+/// document that can.
+pub fn form_edit_selection(
+    session: &NativeDocumentSession,
+    form: &NativeFormControlAddress,
+) -> Result<NativeTextSelection, NativeHostError> {
+    let core = session.document();
+    let caret = |position: &NativeTextPosition| {
+        let selection = NativeTextSelection {
+            anchor: position.clone(),
+            focus: position.clone(),
+        };
+        NativeEditor::validate_selection(core, &selection)
+            .is_ok()
+            .then_some(selection)
+    };
+    if let Some(selection) = caret(&form.position) {
+        return Ok(selection);
+    }
+    let mut remaining = MAX_START_PARAGRAPHS;
+    for (section, content) in core.document().sections.iter().enumerate() {
+        for (paragraph, own) in content.paragraphs.iter().enumerate() {
+            let mut position = NativeTextPosition {
+                section: section as u32,
+                paragraph: paragraph as u32,
+                scalar_offset: 0,
+                cell_path: Vec::new(),
+            };
+            if let Some(selection) = first_caret(own, &mut position, &mut remaining, &caret) {
+                return Ok(selection);
+            }
+            if remaining == 0 {
+                break;
+            }
+        }
+    }
+    Err(NativeHostError::Unsupported(
+        "no paragraph can hold the caret needed to edit a form control".into(),
+    ))
+}
+
+fn first_caret(
+    paragraph: &Paragraph,
+    position: &mut NativeTextPosition,
+    remaining: &mut usize,
+    caret: &impl Fn(&NativeTextPosition) -> Option<NativeTextSelection>,
+) -> Option<NativeTextSelection> {
+    *remaining = remaining.checked_sub(1)?;
+    if let Some(selection) = caret(position) {
+        return Some(selection);
+    }
+    if position.cell_path.len() >= NATIVE_CELL_PATH_MAX_DEPTH {
+        return None;
+    }
+    for (control, own) in paragraph.controls.iter().enumerate() {
+        let Control::Table(table) = own else { continue };
+        for (cell, own) in table.cells.iter().enumerate() {
+            for (index, own) in own.paragraphs.iter().enumerate() {
+                position.cell_path.push(NativeCellPathEntry {
+                    control: control as u32,
+                    cell: cell as u32,
+                    paragraph: index as u32,
+                });
+                let found = first_caret(own, position, remaining, caret);
+                position.cell_path.pop();
+                if found.is_some() {
+                    return found;
+                }
+            }
+        }
+    }
+    None
 }
 
 impl NativeEditor {

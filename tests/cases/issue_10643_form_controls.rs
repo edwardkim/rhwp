@@ -13,6 +13,10 @@ use rhwp::model::document::Document;
 use rhwp::native_host::commands::NativeEditCommand;
 use rhwp::native_host::editor::NativeEditor;
 use rhwp::native_host::form_control::NativeFormControlAddress;
+use rhwp::native_host::runtime::{
+    NativeRuntime, NativeRuntimeCommand as Command, NativeRuntimeConfig,
+    NativeRuntimeOutput as Output,
+};
 use rhwp::native_host::NativeDocumentSession;
 use rhwp::DocumentCore;
 
@@ -292,4 +296,49 @@ fn issue_10643_choosing_a_radio_button_clears_its_group_in_one_edit() {
     assert_eq!(radios(editor.session()), [0, 1, 1]);
     editor.redo(undone.revision).unwrap();
     assert_eq!(radios(editor.session()), [1, 0, 1]);
+}
+
+/// 이 문서는 첫 문단부터 글줄에 양식 개체가 있어 캐럿을 놓을 수 없다.
+#[test]
+fn issue_10643_a_form_change_can_be_the_first_edit_of_a_viewer() {
+    let mut runtime = NativeRuntime::spawn(NativeRuntimeConfig::default()).unwrap();
+    let mut run = |command| {
+        runtime.try_submit(command).unwrap();
+        runtime
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .unwrap()
+            .expect("worker completion")
+            .result
+    };
+    let Output::Info(info) = run(Command::Open {
+        bytes: std::fs::read(BASIC).unwrap(),
+        password: None,
+        replace: None,
+    })
+    .unwrap() else {
+        panic!("expected document info");
+    };
+    assert!(!info.editing);
+    let core = open(BASIC);
+    let page = read(&core, 0);
+    let form = address(forms(&page)[1]);
+    let Output::CommandExecuted(outcome) = run(Command::ExecuteCommand {
+        target: info.target(),
+        command: NativeEditCommand::SetFormControl {
+            form,
+            change: number(0),
+        },
+    })
+    .unwrap() else {
+        panic!("expected a command outcome");
+    };
+    assert!(outcome.outcome.document_changed);
+    let target = rhwp::native_host::runtime::NativeRuntimeTarget {
+        revision: outcome.outcome.revision,
+        ..info.target()
+    };
+    let Output::Edited(undone) = run(Command::Undo { target }).unwrap() else {
+        panic!("expected an edit outcome");
+    };
+    assert!(undone.document_changed);
 }

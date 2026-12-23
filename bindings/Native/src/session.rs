@@ -12,12 +12,13 @@ use rhwp_core::document_core::native_interaction::{
 };
 use rhwp_core::native_host::accessibility::NativeAccessibilityRequest;
 use rhwp_core::native_host::commands::{
-    MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
+    NativeEditCommand, MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
     MAX_EQUATION_FONT_SIZE, MAX_EQUATION_SCRIPT_BYTES, MAX_SHAPE_SIZE, MIN_EQUATION_FONT_SIZE,
     MIN_SHAPE_SIZE,
 };
 use rhwp_core::native_host::editor::ime_edit::{NativeImeEdit, NativeImeEditContext};
 use rhwp_core::native_host::editor::{NativeCompositionFocusLoss, NativeEditOutcome, NativeEditor};
+use rhwp_core::native_host::form_control::form_edit_selection;
 use rhwp_core::native_host::picture_object::{
     NativePictureObjectAddress, NativePictureOriginal, MAX_PICTURE_BYTES, MAX_PICTURE_SIZE,
 };
@@ -1232,6 +1233,13 @@ pub unsafe extern "C" fn rhwp_session_request(
             }
             if let Request::BeginEdit { selection, expected_revision } = request {
                 return host.begin_edit(handle, expected_revision, selection);
+            }
+            // A form control is changed without a caret, so it may be the first edit.
+            if let Request::ExecuteCommand { command: NativeEditCommand::SetFormControl { form, .. }, expected_revision } = &request {
+                if let Some(ManagedSession::View(session)) = host.sessions.get(&handle) {
+                    let selection = form_edit_selection(session, form)?;
+                    host.begin_edit(handle, *expected_revision, selection)?;
+                }
             }
             let record = host.sessions.get_mut(&handle).ok_or_else(invalid_handle)?;
             let session = record.session();
