@@ -8209,23 +8209,16 @@ impl LayoutEngine {
         let composed_paras: Vec<_> = paragraphs
             .iter()
             .map(|p| {
-                let mut comp = crate::renderer::composer::compose_paragraph_in_context(p, styles);
                 // [Task #671] line_segs 비어 있는 셀 paragraph 의 단일 ComposedLine
                 // 압축 결과를 셀 가용 너비에 맞춰 다중 ComposedLine 으로 재분할.
-                // 측정/렌더링 일관성 보장 (table_layout.rs:1226 의 렌더링 경로와 동일).
-                crate::renderer::composer::recompose_cell_lines_with_nested_tables(
-                    &mut comp,
+                // 줄 유닛·배치와 같은 줄 구성을 쓴다.
+                self.compose_cell_unit_paragraph(
                     p,
+                    0,
+                    line_wrap_squeeze,
                     cell_inner_width_px,
                     styles,
-                    self.dpi,
-                    self.profile.get().stored_geometry_policy(),
-                    self.profile.get().native_hwp5_layout(),
-                    &self.single_line_overflow_cache,
-                    line_wrap_squeeze,
-                    |nested| self.nested_table_body_height(nested, styles),
-                );
-                comp
+                )
             })
             .collect();
         let line_based_height = self.calc_composed_paras_content_height(
@@ -8346,20 +8339,13 @@ impl LayoutEngine {
         let composed_paras: Vec<_> = paragraphs
             .iter()
             .map(|p| {
-                let mut comp = crate::renderer::composer::compose_paragraph_in_context(p, styles);
-                crate::renderer::composer::recompose_cell_lines_with_nested_tables(
-                    &mut comp,
+                self.compose_cell_unit_paragraph(
                     p,
+                    0,
+                    cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
                     inner_width,
                     styles,
-                    self.dpi,
-                    self.profile.get().stored_geometry_policy(),
-                    self.profile.get().native_hwp5_layout(),
-                    &self.single_line_overflow_cache,
-                    cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
-                    |nested| self.nested_table_body_height(nested, styles),
-                );
-                comp
+                )
             })
             .collect();
         let heights: Vec<f64> = self
@@ -18846,8 +18832,37 @@ impl LayoutEngine {
         })
     }
 
-    /// 셀 컷·각주 소유·온전한 배치와 지연 조각 배치가 같은 줄 구성을 사용한다.
+    /// 행 높이 측정·셀 컷·각주 소유·온전한 배치와 지연 조각 배치가 같은 줄 구성을
+    /// 사용한다. 표를 빌린 범위에서는 같은 문단을 같은 조건으로 한 번만 구성한다.
     pub(super) fn compose_cell_unit_paragraph(
+        &self,
+        p: &Paragraph,
+        text_direction: u8,
+        line_wrap_squeeze: bool,
+        inner_width: f64,
+        styles: &ResolvedStyleSet,
+    ) -> ComposedParagraph {
+        let context = super::table_row_heights::CellParagraphContext {
+            profile: self.profile.get(),
+            section_tab: styles.section_tab_key(),
+            inner_width: inner_width.to_bits(),
+            text_direction,
+            line_wrap_squeeze,
+        };
+        self.table_row_heights
+            .compose_paragraph(p, styles, context, || {
+                crate::diagnostics::perf_counters::record_cell_paragraph_composition();
+                self.compose_cell_unit_paragraph_uncached(
+                    p,
+                    text_direction,
+                    line_wrap_squeeze,
+                    inner_width,
+                    styles,
+                )
+            })
+    }
+
+    fn compose_cell_unit_paragraph_uncached(
         &self,
         p: &Paragraph,
         text_direction: u8,

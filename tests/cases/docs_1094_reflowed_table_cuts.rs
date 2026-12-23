@@ -1,14 +1,17 @@
 //! 관계형·고정형 검사. 문서 이슈 #1094 중첩 표의 셀 안에서 쪽을 넘기는 문구의 순서와 소속.
-//! 주석 갱신 2026-12-18 20:10 KST.
-//! 직전 변경 95e22bb207239163399e99de426ee3bcc6f6d5fb (2026-12-17 02:02:55 KST).
+//! 주석 갱신 2026-12-23 19:10 KST.
+//! 직전 변경 1423b68e13af415aff292f8f8424175ffb91c325 (2026-12-18 22:37:13 KST).
 //! 2026-12-16 측정, 2026-12-18 재측정 동일. 한컴 2020 Print PDF와 96 DPI, 경계 보정 전 2px 실루엣 일치율.
 //! Native / fresh WASM 순서. 출처와 전쪽 TSV는 pdf/docs1094/README.md 참조.
 //! 73498.hwp 전체 56쪽 최저 99.12 / 99.15%. 32·37·38쪽 각 100.00 / 100.00%,
 //! 33쪽 99.90 / 99.90%. 82846.hwpx 전체 20쪽 최저 98.80 / 98.80%.
 //! 4쪽 98.80 / 98.80%, 5·8쪽 각 100.00 / 100.00%, 9쪽 99.21 / 99.14%,
 //! 10쪽 99.84 / 99.84%, 11쪽 99.93 / 99.93%.
+//! 2026-12-23 칸 문단 줄 구성의 재사용 전후 두 문서의 전쪽 SVG가 바이트까지 같아 위 측정값을 유지한다.
 
-use rhwp::diagnostics::perf_counters::thread_table_row_height_solves;
+use rhwp::diagnostics::perf_counters::{
+    thread_cell_paragraph_compositions, thread_table_row_height_solves,
+};
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::{
     font_environment::FontEnvironment,
@@ -167,4 +170,39 @@ fn a_nested_table_is_not_solved_again_for_every_cut_candidate() {
             "{file} 표 {tables}개의 행 높이를 {solves}회 풀었다"
         );
     }
+}
+
+fn count_cell_paragraphs(paragraphs: &[rhwp::model::paragraph::Paragraph]) -> usize {
+    paragraphs
+        .iter()
+        .flat_map(|para| &para.controls)
+        .map(|control| match control {
+            rhwp::model::control::Control::Table(table) => table
+                .cells
+                .iter()
+                .map(|cell| cell.paragraphs.len() + count_cell_paragraphs(&cell.paragraphs))
+                .sum(),
+            _ => 0,
+        })
+        .sum()
+}
+
+// 위와 같은 두 범위에서 칸 문단의 줄을 한 번씩 구성한다. 행 높이 측정과 줄 유닛이
+// 따로 구성하던 때는 8,282회로 이 상한(5,696회)을 넘었다.
+#[test]
+fn a_cell_paragraph_is_not_composed_again_for_every_cut_candidate() {
+    let before = thread_cell_paragraph_compositions();
+    let doc = open("82846.hwpx", 20);
+    let composed = thread_cell_paragraph_compositions() - before;
+    let paragraphs: usize = doc
+        .document()
+        .sections
+        .iter()
+        .map(|section| count_cell_paragraphs(&section.paragraphs))
+        .sum();
+    assert!(paragraphs > 0);
+    assert!(
+        composed <= 4 * paragraphs as u64,
+        "칸 문단 {paragraphs}개의 줄을 {composed}회 구성했다"
+    );
 }
