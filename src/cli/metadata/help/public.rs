@@ -246,6 +246,8 @@ pub(super) fn print() {
     );
     println!("      --raster-dpi <DPI>      direct backend fallback raster DPI (기본값: 144)");
     println!("      --tagged                direct backend에 구조 태그와 읽기 순서 포함");
+    println!("      --pdf-ua                태그를 붙이고 PDF/UA-1로 표시 (조건이 빠지면 실패)");
+    println!("      --title <제목>          direct backend 문서 제목");
     println!("      --lang <언어>           direct backend 문서 언어 (예: ko-KR)");
     println!("      --compat 2022|2024      목표 한글 조판 세대 (기본: 2022 — 2018·2020 포함)");
     println!("      --font-path <경로>      폰트 파일 탐색 경로 (여러 번 지정 가능)");

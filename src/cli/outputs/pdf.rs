@@ -187,6 +187,20 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
                 direct_only_options.push("--tagged");
                 i += 1;
             }
+            "--pdf-ua" => {
+                direct_pdf_options.pdf_ua = true;
+                direct_only_options.push("--pdf-ua");
+                i += 1;
+            }
+            "--title" => {
+                let Some(title) = args.get(i + 1).filter(|value| !value.trim().is_empty()) else {
+                    eprintln!("오류: --title 뒤에 문서 제목이 필요합니다.");
+                    return Err(EXIT_USAGE);
+                };
+                direct_pdf_options.title = Some(title.clone());
+                direct_only_options.push("--title");
+                i += 2;
+            }
             "--lang" => {
                 let Some(language) = args.get(i + 1).filter(|value| is_language_tag(value)) else {
                     eprintln!("오류: --lang 뒤에 ko-KR 같은 언어 태그가 필요합니다.");
@@ -782,6 +796,8 @@ fn print_export_pdf_usage() {
     );
     eprintln!("      --raster-dpi <DPI>    direct backend fallback raster DPI (기본값: 144)");
     eprintln!("      --tagged              direct backend에 구조 태그와 읽기 순서 포함");
+    eprintln!("      --pdf-ua              태그를 붙이고 PDF/UA-1로 표시 (조건이 빠지면 실패)");
+    eprintln!("      --title <제목>        direct backend 문서 제목");
     eprintln!("      --lang <언어>         direct backend 문서 언어 (예: ko-KR)");
     eprintln!("      --font-environment <json>  명시적 조판/출력 폰트 환경");
     eprintln!("      --compat 2022|2024    목표 한글 조판 세대 (기본: 2022 — 2018·2020 포함)");

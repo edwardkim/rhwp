@@ -147,7 +147,7 @@ impl NativeDocumentSession {
             trees.push(Arc::clone(tree));
         }
 
-        let structure = tags.map(|tags| tags.finish(&outline, &destinations).0);
+        let structure = tags.map(|tags| tags.finish(&outline, &destinations));
         if structure
             .as_ref()
             .is_some_and(|structure| structure.estimated_bytes() > remaining_payload)

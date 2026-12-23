@@ -603,3 +603,148 @@ fn issue_10643_a_link_wraps_its_own_text_and_annotation() {
         .iter()
         .any(|p| p.children.iter().any(|child| child.role == "Link")));
 }
+
+fn text_of(object: &Object) -> String {
+    let bytes = object.as_string().expect("글자열");
+    let utf16: Vec<u16> = bytes
+        .strip_prefix(&[0xFE, 0xFF])
+        .expect("UTF-16")
+        .chunks(2)
+        .map(|unit| u16::from_be_bytes([unit[0], unit[1]]))
+        .collect();
+    String::from_utf16(&utf16).unwrap()
+}
+
+/// 제목, 메타데이터와 링크 설명은 Skia가 쓰지 않아 파일 끝에 덧붙인다. 앞서 쓴 내용은 그대로여야 한다.
+#[test]
+fn issue_10643_metadata_and_link_descriptions_are_appended() {
+    let bytes = std::fs::read("samples/basic/Textmail.hwp").unwrap();
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let mut options = DirectPdfExportOptions::default();
+    options.tagged_content = true;
+    options.title = Some("제목 <&> 1".into());
+    let output = core
+        .render_document_pdf_direct_native_with_options(&options)
+        .unwrap();
+    assert_eq!(
+        output,
+        core.render_document_pdf_direct_native_with_options(&options)
+            .unwrap(),
+        "같은 입력은 같은 파일"
+    );
+    let raw = String::from_utf8_lossy(&output);
+    assert_eq!(raw.matches("%%EOF").count(), 2);
+    assert!(!raw.contains("pdfuaid:part>"));
+
+    let pdf = Pdf::export(&core, &options);
+    let catalog = pdf.document.catalog().unwrap();
+    let viewer = pdf.get(&catalog, "ViewerPreferences").unwrap();
+    assert!(matches!(
+        viewer.as_dict().unwrap()["DisplayDocTitle"],
+        Object::Boolean(true)
+    ));
+    let metadata = pdf.get(&catalog, "Metadata").unwrap();
+    let xmp = String::from_utf8(metadata.decode_stream_data().unwrap()).unwrap();
+    assert!(xmp.contains("<rdf:li xml:lang=\"x-default\">제목 &lt;&amp;&gt; 1</rdf:li>"));
+
+    let pages = pdf.get(&catalog, "Pages").unwrap();
+    let mut described = Vec::new();
+    for page in pdf.list(pdf.get(&pages, "Kids").unwrap()) {
+        let page = pdf.document.resolve_object(&page).unwrap();
+        let links = pdf.get(&page, "Annots").map(|links| pdf.list(links));
+        for link in links.into_iter().flatten() {
+            let link = pdf.document.resolve_object(&link).unwrap();
+            assert!(link.as_dict().unwrap().contains_key("StructParent"));
+            described.push(text_of(&pdf.get(&link, "Contents").unwrap()));
+        }
+    }
+    assert_eq!(described, ["www.hancom.co.kr"]);
+
+    let plain = core.render_document_pdf_direct_native().unwrap();
+    let plain = String::from_utf8_lossy(&plain);
+    assert_eq!(plain.matches("%%EOF").count(), 1);
+    assert!(!plain.contains("/Metadata"));
+}
+
+/// 펼친 투명 래퍼 속 표도 빈 칸의 자리를 지킨다.
+#[test]
+fn issue_10643_an_unwrapped_table_keeps_its_empty_cells() {
+    fn check(node: &Node) {
+        if node.role == "Table" {
+            let widths: HashSet<_> = node.children.iter().map(|row| row.children.len()).collect();
+            assert_eq!(widths.len(), 1, "{}", node.shape());
+        }
+        node.children.iter().for_each(check);
+    }
+    let bytes =
+        std::fs::read("samples/issue9216/regulatory-impact-nested-row-restart.hwp").unwrap();
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let root = Pdf::tagged(&core).root();
+    let table = root
+        .find("Table")
+        .into_iter()
+        .find(|table| {
+            table.children.len() == 2
+                && table.children[0]
+                    .children
+                    .first()
+                    .is_some_and(|cell| cell.shape().contains("이해관계자명"))
+        })
+        .expect("2행 3열 표");
+    check(table);
+    assert_eq!(table.children[1].children.len(), 3);
+}
+
+/// PDF/UA라고 적는 것은 조건을 모두 채운 문서뿐이다.
+#[test]
+fn issue_10643_pdf_ua_is_refused_with_every_reason() {
+    let mut options = DirectPdfExportOptions::default();
+    options.pdf_ua = true;
+    let export = |core: &DocumentCore, options: &_| {
+        core.render_document_pdf_direct_native_with_options(options)
+    };
+
+    let core = blank("plain text");
+    let error = export(&core, &options).unwrap_err().to_string();
+    assert!(error.contains("제목이 없습니다"), "{error}");
+    assert!(error.contains("언어를 알 수 없습니다"), "{error}");
+    options.title = Some("Title".into());
+    options.language = Some("en-US".into());
+    let error = export(
+        &DocumentCore::from_bytes(&std::fs::read("samples/hwpx/blank_hwpx.hwpx").unwrap()).unwrap(),
+        &options,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains("읽을 내용이 없습니다"), "{error}");
+    // 어느 글꼴에도 없는 글자는 빈 상자로 그려져 글로 읽을 수 없다.
+    let mut boxed = blank("text");
+    boxed
+        .insert_equation_native(0, 0, 0, "a \u{10FFFD} b", 1000, 0)
+        .unwrap();
+    let error = export(&boxed, &options).unwrap_err().to_string();
+    assert!(error.contains("글리프가 있습니다(1쪽)"), "{error}");
+    let output = export(&core, &options).unwrap();
+    let raw = String::from_utf8_lossy(&output);
+    assert!(raw.contains("<pdfuaid:part>1</pdfuaid:part>") && raw.contains("/StructTreeRoot"));
+
+    options.pdf_a_metadata = true;
+    let error = export(&core, &options).unwrap_err().to_string();
+    assert!(error.contains("PDF/A"), "{error}");
+    options.pdf_a_metadata = false;
+
+    // 설명을 적으면 거절한 이유가 사라진다.
+    let bytes = std::fs::read("samples/basic/Textmail.hwp").unwrap();
+    let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+    let error = export(&core, &options).unwrap_err().to_string();
+    assert!(
+        error.contains("설명이 없는") && error.contains("1쪽"),
+        "{error}"
+    );
+    let objects = core.described_objects_native().unwrap();
+    for object in objects.iter().filter(|object| object.description.is_none()) {
+        core.set_object_description_native(&object.address, "편지지 그림")
+            .unwrap();
+    }
+    export(&core, &options).unwrap();
+}

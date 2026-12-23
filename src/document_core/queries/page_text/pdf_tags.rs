@@ -22,7 +22,7 @@ use crate::renderer::hyperlinks::{
     exported_destinations, missing_destination, PdfLink, PdfNamedDestination,
 };
 use crate::renderer::pdf_outline::structure::{
-    artifact, element_id, PdfAttribute, PdfElement, PdfPageTags, PdfStructure,
+    artifact, element_id, PdfAttribute, PdfElement, PdfPageTags, PdfStructure, PdfTagOmissions,
 };
 use crate::renderer::pdf_outline::{select_outline, PdfOutlineEntry};
 use crate::renderer::render_tree::{BoundingBox, NodeId, RenderNode, RenderNodeType};
@@ -30,15 +30,6 @@ use crate::renderer::render_tree::{BoundingBox, NodeId, RenderNode, RenderNodeTy
 const DOCUMENT: usize = 0;
 /// `H7` 이상은 PDF 표준 요소가 아니다.
 const MAX_HEADING_DEPTH: usize = 6;
-
-/// 태그를 붙이지 못한 내용의 수.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct PdfTagOmissions {
-    /// 설명이 없는 그림·수식·개체.
-    pub(crate) undescribed: usize,
-    /// 노드가 너무 많아 끝까지 읽지 못한 쪽.
-    pub(crate) limited_pages: usize,
-}
 
 struct List {
     level: u8,
@@ -50,6 +41,7 @@ struct TaggedInk {
     node: NodeId,
     element: usize,
     bounds: BoundingBox,
+    text: String,
 }
 
 pub(crate) struct PdfStructureBuilder<'a> {
@@ -153,7 +145,7 @@ impl<'a> PdfStructureBuilder<'a> {
         mut self,
         outline: &[PdfOutlineEntry],
         destinations: &[Vec<PdfNamedDestination>],
-    ) -> (PdfStructure, PdfTagOmissions) {
+    ) -> PdfStructure {
         // 여러 번 고른 쪽의 제목은 처음 한 번만 제목이다.
         let mut headings = HashMap::new();
         for (key, element) in self.headings.drain(..) {
@@ -191,18 +183,30 @@ impl<'a> PdfStructureBuilder<'a> {
             for (id, link) in page.links.iter().zip(links) {
                 if let (Some(id), Some(_)) = (id, missing_destination(link, &names)) {
                     self.elements[*id as usize - 1].role = "Span";
+                } else if let Some(id) = id {
+                    // 글이 없는 링크는 갈 곳을 알린다.
+                    let contents = &mut self.elements[*id as usize - 1].contents;
+                    let text = contents.take().unwrap_or_default();
+                    let text = text.trim();
+                    let target = link.uri.strip_prefix('#').unwrap_or(&link.uri);
+                    *contents = Some(if text.is_empty() { target } else { text }.to_owned());
                 }
             }
         }
-        (
-            PdfStructure {
-                headings: !selected.is_empty(),
-                elements: self.elements,
-                pages: self.pages,
-                language: self.korean.then_some("ko-KR"),
-            },
-            self.omissions,
-        )
+        let title = self
+            .core
+            .document_summary()
+            .title
+            .filter(|title| !title.trim().is_empty())
+            .or_else(|| selected.first().map(|(_, (entry, _))| entry.title.clone()));
+        PdfStructure {
+            headings: !selected.is_empty(),
+            elements: self.elements,
+            pages: self.pages,
+            language: self.korean.then_some("ko-KR"),
+            title,
+            omissions: self.omissions,
+        }
     }
 
     fn create(&mut self, role: &'static str) -> usize {
@@ -224,6 +228,10 @@ impl<'a> PdfStructureBuilder<'a> {
     /// 설명이 없는 개체는 도형으로 그렸어도 꾸밈이라고 하지 않는다.
     fn omit(&mut self, ink: &[NodeId], nodes: &mut HashMap<NodeId, i32>) {
         self.omissions.undescribed += 1;
+        let page = self.last_page.unwrap_or(0).saturating_add(1);
+        if !self.omissions.undescribed_pages.contains(&page) {
+            self.omissions.undescribed_pages.push(page);
+        }
         nodes.extend(ink.iter().map(|node| (*node, 0)));
     }
 
@@ -435,7 +443,11 @@ impl<'a> PdfStructureBuilder<'a> {
             if !ink.blank {
                 self.drawn[target] = true;
                 if let Some(bounds) = ink.bounds {
+                    let (start, stop) = ink.span.unwrap_or_default();
+                    let text = resolved.paragraph.text.chars();
+                    let text = text.skip(start).take(stop.saturating_sub(start));
                     inks.push(TaggedInk {
+                        text: text.collect(),
                         node: ink.node,
                         element: target,
                         bounds,
@@ -699,6 +711,10 @@ impl<'a> PdfStructureBuilder<'a> {
             last = Some((parent, element));
             for ink in inside.iter().filter(|ink| ink.element == parent) {
                 self.mark(nodes, ink.node, element);
+                self.elements[element]
+                    .contents
+                    .get_or_insert_default()
+                    .push_str(&ink.text);
             }
             found.push(Some(element_id(element)));
         }

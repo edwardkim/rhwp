@@ -74,12 +74,19 @@ pub struct DirectPdfExportOptions {
     /// headers, footers and decoration become artifacts. Undescribed pictures
     /// stay unmarked. Raw layer trees without a document yield only supported
     /// paragraphs and rectangular tables, or headings when they have an outline.
-    /// This is not a claim of PDF/UA conformance.
+    /// The document title, XMP metadata and link descriptions accompany them.
+    /// This is not a claim of PDF/UA conformance; see `pdf_ua`.
     pub tagged_content: bool,
+    /// Tag the content and identify the file as PDF/UA-1. The export fails and
+    /// lists every reason when a title, a language, a description or a place in
+    /// the reading order is missing. Whether the order and the descriptions
+    /// make sense still needs a person. Cannot be combined with `pdf_a_metadata`.
+    pub pdf_ua: bool,
     /// BCP 47 language of the text. When omitted, a tagged document that
     /// contains Hangul is `ko-KR`, and any other document has no language.
     pub language: Option<String>,
-    /// Optional document metadata.
+    /// Optional document metadata. Tagged output falls back to the title in the
+    /// document properties, then to the first heading.
     pub title: Option<String>,
     pub author: Option<String>,
     pub subject: Option<String>,
@@ -103,6 +110,7 @@ impl Default for DirectPdfExportOptions {
             raster_dpi: 144.0,
             vector_svg: false,
             tagged_content: false,
+            pdf_ua: false,
             language: None,
             title: None,
             author: None,
@@ -112,6 +120,13 @@ impl Default for DirectPdfExportOptions {
             modified_at: None,
             pdf_a_metadata: false,
         }
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+impl DirectPdfExportOptions {
+    pub(crate) fn wants_tags(&self) -> bool {
+        self.tagged_content || self.pdf_ua
     }
 }
 
@@ -3576,11 +3591,29 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
         Some(structure) => (Some(structure.root()), structure.tags(), structure.headings),
         None => {
             let (root, tags) =
-                super::pdf_outline::skia_outline(outline, layer_trees, options.tagged_content);
+                super::pdf_outline::skia_outline(outline, layer_trees, options.wants_tags());
             let headings = root.is_some() && !outline.is_empty();
             (root, tags, headings)
         }
     };
+    if options.pdf_ua {
+        let obstacles = super::pdf_accessibility::obstacles(
+            options,
+            structure,
+            &outline_tags,
+            layer_trees,
+            source_pages,
+        );
+        if !obstacles.is_empty() {
+            return Err(DirectPdfFailure::new(
+                DirectPdfFailureStage::Preflight,
+                super::pdf_accessibility::refused(&obstacles),
+            ));
+        }
+    }
+    let title = super::pdf_accessibility::title(options, structure);
+    const CREATOR: &str = "rhwp";
+    const PRODUCER: &str = "rhwp PageLayerTree direct PDF (Skia)";
     let outline_mode = if headings {
         skia_safe::pdf::Outline::StructureElementHeaders
     } else {
@@ -3589,21 +3622,19 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
     let metadata = skia_safe::pdf::Metadata {
         outline: outline_mode,
         structure_element_tree_root: outline_root,
-        title: options.title.clone().unwrap_or_default(),
+        title: title.unwrap_or_default().to_owned(),
         author: options.author.clone().unwrap_or_default(),
         subject: options.subject.clone().unwrap_or_default(),
         keywords: options.keywords.clone().unwrap_or_default(),
         creation,
         modified,
         pdf_a: options.pdf_a_metadata,
-        creator: "rhwp".to_string(),
-        producer: "rhwp PageLayerTree direct PDF (Skia)".to_string(),
+        creator: CREATOR.to_string(),
+        producer: PRODUCER.to_string(),
         raster_dpi: Some(options.raster_dpi),
-        lang: options
-            .language
-            .clone()
-            .or_else(|| structure?.language.map(str::to_owned))
-            .unwrap_or_default(),
+        lang: super::pdf_accessibility::language(options, structure)
+            .unwrap_or_default()
+            .to_owned(),
         ..Default::default()
     };
     let (page_destinations, destination_names) =
@@ -3611,11 +3642,14 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
     let renderer = create_renderer()
         .for_pdf()
         .with_pdf_vector_svg(options.vector_svg);
+    let mut output =
+        super::pdf_accessibility::AccessiblePdf::new(output, structure.is_some(), options.pdf_ua);
+    let mut link_texts = Vec::new();
     {
         if !keep_going(0) {
             return Ok(None);
         }
-        let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
+        let mut document = skia_safe::pdf::new_document(&mut output, Some(&metadata));
         for (page_index, ((tree, &(width, height)), links)) in layer_trees
             .iter()
             .zip(page_sizes.iter())
@@ -3674,9 +3708,11 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
                 &destination_names,
                 page_index,
             ) {
-                if let Some(id) = page_tags.and_then(|tags| *tags.links.get(at)?) {
+                let element = page_tags.and_then(|tags| *tags.links.get(at)?);
+                if let Some(id) = element {
                     skia_safe::pdf::set_node_id(canvas, id);
                 }
+                link_texts.push(element.and_then(|id| structure?.contents(id)));
                 let r = link.rect;
                 let rect = skia_safe::Rect::from_xywh(
                     r.x as f32,
@@ -3712,6 +3748,11 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
         }
         document.close();
     }
+    output
+        .finish(&link_texts, source_pages, || {
+            super::pdf_accessibility::metadata(options, title, CREATOR, PRODUCER)
+        })
+        .map_err(|error| DirectPdfFailure::new(DirectPdfFailureStage::Output, error))?;
     Ok(Some(()))
 }
 

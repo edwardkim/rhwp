@@ -2513,7 +2513,7 @@ impl DocumentCore {
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         let mut tags = options
-            .tagged_content
+            .wants_tags()
             .then(|| super::page_text::PdfStructureBuilder::new(self, profile));
         for (index, &page_num) in page_nums.iter().enumerate() {
             let prepare_error = |error| page_error(index, page_num, error);
@@ -2530,7 +2530,12 @@ impl DocumentCore {
         }
         let outline = self.pdf_outline_for_pages(page_nums);
         let structure = tags.map(|tags| {
-            let (structure, omitted) = tags.finish(&outline, &destinations);
+            let structure = tags.finish(&outline, &destinations);
+            let omitted = &structure.omissions;
+            if options.pdf_ua {
+                // 빠진 것이 있으면 기록기가 이유를 모아 거절한다.
+                return structure;
+            }
             if omitted.undescribed > 0 {
                 eprintln!(
                     "경고: 설명이 없는 그림·수식 등 {}개에는 PDF 태그를 붙이지 못했습니다.",

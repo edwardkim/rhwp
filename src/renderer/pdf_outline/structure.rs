@@ -30,6 +30,8 @@ pub(crate) enum PdfAttribute {
 pub(crate) struct PdfElement {
     pub(crate) role: &'static str,
     pub(crate) alt: Option<String>,
+    /// 링크가 무엇인지 알리는 글. 링크 주석에 쓴다.
+    pub(crate) contents: Option<String>,
     pub(crate) attributes: Vec<PdfAttribute>,
     pub(crate) children: Vec<usize>,
 }
@@ -44,6 +46,17 @@ pub(crate) struct PdfPageTags {
     pub(crate) links: Vec<Option<i32>>,
 }
 
+/// 태그를 붙이지 못한 내용.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct PdfTagOmissions {
+    /// 설명이 없는 그림·수식·개체의 수.
+    pub(crate) undescribed: usize,
+    /// 그런 개체가 있는 원본 쪽 번호(1부터).
+    pub(crate) undescribed_pages: Vec<u32>,
+    /// 노드가 너무 많아 끝까지 읽지 못한 쪽의 수.
+    pub(crate) limited_pages: usize,
+}
+
 /// 요소 `index`의 ID는 `index + 1`이다. 0번은 문서 전체다.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct PdfStructure {
@@ -51,6 +64,8 @@ pub(crate) struct PdfStructure {
     pub(crate) pages: Vec<PdfPageTags>,
     pub(crate) headings: bool,
     pub(crate) language: Option<&'static str>,
+    pub(crate) title: Option<String>,
+    pub(crate) omissions: PdfTagOmissions,
 }
 
 pub(crate) fn element_id(index: usize) -> i32 {
@@ -104,6 +119,7 @@ impl PdfStructure {
             .map(|element| {
                 size_of::<PdfElement>()
                     + element.alt.as_ref().map_or(0, String::capacity)
+                    + element.contents.as_ref().map_or(0, String::capacity)
                     + element.children.capacity() * size_of::<usize>()
                     + element.attributes.capacity() * size_of::<PdfAttribute>()
             })
@@ -118,6 +134,12 @@ impl PdfStructure {
             })
             .sum();
         elements + pages
+    }
+
+    /// 링크 요소 `id`의 주석에 쓸 글.
+    pub(crate) fn contents(&self, id: i32) -> Option<&str> {
+        let index = usize::try_from(id).ok()?.checked_sub(1)?;
+        self.elements.get(index)?.contents.as_deref()
     }
 
     pub(crate) fn tags(&self) -> Vec<PdfHeadingTags> {

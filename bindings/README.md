@@ -46,7 +46,8 @@ Print profile로 출력한다. `target`과 `fontGeneration`을 전달하고 `fir
 요청을 받으면 이 크기를 worker의 `maxPendingBytes`에서 예약하며, 완료를 poll하면 예약을
 반납한다. 활성 IME 조합이 있으면 `unsupported`를 반환한다.
 `sessionCapabilities`의 `taggedPdf`가 참이면 `tagged: true`로 구조 태그와 읽기 순서를 함께 담을 수 있다
-(기본값 `false`). `exportPdfBackground`도 같은 필드를 받는다. PDF/UA 적합성을 보증하지는 않는다.
+(기본값 `false`). 문서 제목, XMP 메타데이터, 링크 설명도 함께 적는다. `exportPdfBackground`도 같은 필드를 받는다.
+PDF/UA 적합성을 보증하지는 않는다.
 
 성공 완료의 `kind`는 `exportedPdf`이며 `target`, `fontGeneration`, `firstPage`,
 `pageCount`, `buffer`, `byteLength`를 포함한다. 호스트는 `sessionBufferCopy/Release`로
