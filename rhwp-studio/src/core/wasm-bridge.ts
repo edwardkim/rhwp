@@ -28,6 +28,8 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSettings, EndnoteShapeSettings, NoteEditInfo, CursorRect, HitTestResult, BodyFootnoteMarkerHit, FootnoteAtCursorResult, DeleteFootnoteResult, LineInfo, TableDimensions, CellInfo, CellBbox, CellProperties, TableProperties, DocumentPosition, MoveVerticalResult, SelectionRect, CharProperties, ParaProperties, CellPathEntry, CellPathLike, NavContextEntry, FieldInfoResult, BookmarkInfo, OutlineEntry, ControlPlace, NearestControl, LayerRenderProfile, PageLayerTree, CanvasKitDocumentPreflight } from './types';
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
 import { readWholePageText, type PageText } from './page-text';
+import type { FormControlChange, FormControlDelta, FormControlEntry, FormControlTarget } from '../engine/form-controls.ts';
+import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
 import { LayerResourceStore } from './layer-resource-store';
 import { readScreenPageChanges, type ScreenPageChanges } from './screen-page-changes';
 import { ScreenQueryCache } from './screen-query-cache';
@@ -4898,6 +4900,42 @@ export class WasmBridge {
   applyFormActionUpdates(updates: import('../../../rhwp-shared/forms/action-runtime').FormActionPlan['updates']): void {
     if (!this.doc) throw new Error('FORM_ACTION_NO_DOCUMENT');
     (this.doc as HwpDocument & { applyFormActionUpdates(json: string): void }).applyFormActionUpdates(JSON.stringify(updates));
+  }
+
+  /** 문서의 양식 개체를 읽는 순서로 준다. */
+  getFormControls(): FormControlEntry[] {
+    if (!this.doc) return [];
+    return JSON.parse(this.doc.getFormControls());
+  }
+
+  /** 한 쪽에 그린 양식 개체와 자리. */
+  getPageFormControls(page: number): FormControlTarget[] {
+    if (!this.doc || page < 0 || page >= this.pageCount) return [];
+    // 영역은 첫 응답에 모두 오므로 본문은 한 문단만 받는다.
+    const { regions = [] } = JSON.parse(this.doc.getPageTextRanges(page, 0, 1)) as PageText;
+    return regions.flatMap(region => {
+      const { anchor, form, label = '', pageBounds: [bounds] } = region;
+      if (!anchor || !form || !bounds) return [];
+      const { section, paragraph, cellPath } = anchor.position;
+      return [{
+        page, bounds, label, state: form,
+        address: {
+          section, para: paragraph, control: anchor.control,
+          cellPath: cellPath.map(step => [step.control, step.cell, step.paragraph]),
+        },
+      }];
+    });
+  }
+
+  /** 양식 값을 바꾸고 함께 바뀐 개체의 앞뒤 값을 준다. 바꿀 수 없는 개체면 던진다. */
+  setFormControl(address: FormAddress, change: FormControlChange): FormControlDelta[] {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.setFormControl(JSON.stringify(address), JSON.stringify(change)));
+  }
+
+  applyFormControlValues(values: { address: FormAddress; change: FormControlChange }[]): void {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    this.doc.applyFormControlValues(JSON.stringify(values));
   }
 
   /** 양식 개체 상세 정보를 반환한다. */

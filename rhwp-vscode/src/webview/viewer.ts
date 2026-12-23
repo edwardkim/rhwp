@@ -168,6 +168,7 @@ const REGION_NAMES: Record<PageTextRegionKind, string> = {
   equation: "수식",
   drawing: "그리기 개체",
   object: "개체",
+  form: "양식 개체",
 };
 
 /** 캔버스에 그린 쪽의 글을 Studio와 같은 DOM으로 보조 기술에 전달한다. */
@@ -191,7 +192,7 @@ const pageText = new PageTextAccessibility({
   pageLabel: (page) => `${pageInfos.length}쪽 중 ${page + 1}쪽`,
   regionName: (kind) => REGION_NAMES[kind],
   limitationNote: (limitations) => limitations.some((value) => !value.startsWith("geometry"))
-    ? "이 쪽에는 양식 개체처럼 아직 읽어 드리지 못하는 내용이 더 있습니다."
+    ? "이 쪽에는 아직 읽어 드리지 못하는 내용이 더 있습니다."
     : "",
   onError: (error, page) => console.warn(`HWP 접근성 글 조회 실패 (page=${page}):`, error),
 });

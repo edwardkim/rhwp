@@ -936,7 +936,7 @@ export interface ControlPlace {
 
 /** findNearestControlAt 결과. 필드면 fieldId·start·end(그 문단의 글자 범위)가 있다. */
 export interface NearestControl {
-  type: 'none' | 'table' | 'picture' | 'shape' | 'equation' | 'field' | 'bookmark';
+  type: 'none' | 'table' | 'picture' | 'shape' | 'equation' | 'form' | 'field' | 'bookmark';
   sec: number;
   para: number;
   ci: number;

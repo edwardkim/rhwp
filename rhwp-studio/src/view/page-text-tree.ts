@@ -33,7 +33,7 @@ export interface PageTextRegionBlock {
 
 export type PageTextBlock = PageTextParagraph | PageTextTable | PageTextRegionBlock;
 
-const INLINE_KINDS = new Set<PageTextRegion['kind']>(['noteReference', 'equation', 'picture', 'drawing', 'object']);
+const INLINE_KINDS = new Set<PageTextRegion['kind']>(['noteReference', 'equation', 'picture', 'drawing', 'object', 'form']);
 
 function addressKey({ section, paragraph, cellPath }: PageTextPosition): string {
   return cellPath.reduce((key, entry) => `${key}:t${entry.control}:c${entry.cell}:p${entry.paragraph}`,

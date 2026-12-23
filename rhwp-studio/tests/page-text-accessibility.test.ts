@@ -111,6 +111,7 @@ class FakeElement {
   get textContent(): string { return this.own + this.children.map(child => child.textContent).join(''); }
   set textContent(value: string) { this.own = value; this.children = []; }
   id = '';
+  removeAttribute(name: string): void { this.attributes.delete(name); }
   setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
   getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }
   append(...items: (FakeElement | string)[]): void {
@@ -391,4 +392,38 @@ test('개요 문단은 제목으로, 이어지는 번호 문단은 한 목록으
   text.invalidate();
   flush();
   assert.notEqual(root.children[0].children[0], heading, '수준이 바뀌면 요소를 새로 만든다');
+});
+
+test('양식 개체는 역할·상태·값을 갖고 값이 바뀌어도 요소를 유지한다', t => {
+  let value = 0;
+  const form = (type: 'checkBox' | 'edit', at: number, extra: object): PageTextRegion => ({
+    kind: 'form', key: `object:${at}`, nodeIndex: 0, items: [], pageBounds: [], label: type === 'edit' ? '이름' : '동의',
+    anchor: {
+      position: { section: 0, paragraph: 0, scalarOffset: at, cellPath: [] }, control: at, inline: true, cellLayouts: [],
+    },
+    form: { type, enabled: true, readOnly: false, password: false, multiLine: false, ...extra },
+  } as PageTextRegion);
+  const { text, root, flush } = layer(t, () => page([node('가나', 0)], {
+    regions: [form('checkBox', 0, { value }), form('edit', 1, { text: '홍' })],
+  }));
+  text.show([0]);
+  flush();
+  const find = (role: string) => {
+    const stack = [root];
+    for (const item of stack) {
+      if (item.attributes.get('role') === role) return item;
+      stack.push(...item.children);
+    }
+    throw new Error(role);
+  };
+  const box = find('checkbox');
+  assert.equal(box.attributes.get('aria-label'), '동의');
+  assert.equal(box.attributes.get('aria-checked'), 'false');
+  assert.equal(box.attributes.get('aria-disabled'), 'true', '조작할 수 없는 뷰어');
+  assert.equal(find('textbox').textContent, '홍');
+  assert.equal(find('textbox').attributes.get('aria-readonly'), 'true');
+  value = 1;
+  text.invalidate();
+  flush();
+  assert.equal(find('checkbox').attributes.get('aria-checked'), 'true');
 });

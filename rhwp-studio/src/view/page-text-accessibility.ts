@@ -2,6 +2,7 @@ import {
   scalarToUtf16,
   type PageText,
   type PageTextBounds,
+  type PageTextFormState,
   type PageTextRegion,
   type PageTextRegionKind,
 } from '../core/page-text.ts';
@@ -28,6 +29,8 @@ export interface PageTextAccessibilityOptions {
   pageLabel: (page: number) => string;
   /** 설명이 없는 개체와 영역을 부를 이름. */
   regionName: (kind: PageTextRegionKind) => string;
+  /** 양식 개체를 눌렀다. 없으면 상태만 읽어 준다. */
+  onForm?: (region: PageTextRegion, page: number) => void;
   /** 읽지 못한 내용이 있을 때 쪽 끝에 둘 안내. 없으면 빈 문자열. */
   limitationNote: (limitations: readonly string[]) => string;
   /** 짧은 유휴 시간에 한 번 실행한다. 반환한 함수는 예약을 취소한다. */
@@ -76,7 +79,11 @@ function unionBounds(bounds: readonly PageTextBounds[]): PageTextBounds | null {
 }
 
 /** 안에 읽을 글이 없고 이름으로만 전달하는 개체. */
-const LEAF_KINDS = new Set<PageTextRegionKind>(['noteReference', 'picture', 'equation', 'drawing', 'object']);
+const LEAF_KINDS = new Set<PageTextRegionKind>(['noteReference', 'picture', 'equation', 'drawing', 'object', 'form']);
+
+const FORM_ROLES: Record<PageTextFormState['type'], string> = {
+  pushButton: 'button', checkBox: 'checkbox', radioButton: 'radio', comboBox: 'combobox', edit: 'textbox',
+};
 
 function setAttribute(element: HTMLElement, name: string, value: string): void {
   if (element.getAttribute(name) !== value) element.setAttribute(name, value);
@@ -352,6 +359,7 @@ export class PageTextAccessibility {
     const element = leaf ? this.create(region.key, 'div', entry) : document.createElement('div');
     entry.elements.set(region.key, element);
     element.setAttribute('role', leaf ? 'img' : 'group');
+    if (region.form) this.renderForm(element, region, entry);
     if (!leaf) element.append(...this.renderItems(region, entry));
     if (!caption) return element;
     const figure = document.createElement('div');
@@ -383,7 +391,7 @@ export class PageTextAccessibility {
       if (block.kind === 'paragraph') {
         const element = entry.elements.get(block.node.key);
         if (!element) continue;
-        this.fillParagraph(element, block);
+        this.fillParagraph(element, block, entry);
         moveTo(element, block.node.pageBounds);
       } else if (block.kind === 'region') {
         this.fillRegion(block.region, entry);
@@ -400,7 +408,7 @@ export class PageTextAccessibility {
     }
   }
 
-  private fillParagraph(element: HTMLElement, { node, inlines }: PageTextParagraph): void {
+  private fillParagraph(element: HTMLElement, { node, inlines }: PageTextParagraph, entry: PageEntry): void {
     const prefix = node.marker ? `${node.marker} ` : '';
     if (inlines.length === 0) {
       const text = prefix + node.text;
@@ -408,7 +416,7 @@ export class PageTextAccessibility {
       return;
     }
     const content = JSON.stringify([prefix, node.start.scalarOffset, node.text,
-      inlines.map(({ key, label, anchor }) => [key, label, anchor!.position.scalarOffset])]);
+      inlines.map(({ key, label, form, anchor }) => [key, label, form, anchor!.position.scalarOffset])]);
     // 같은 내용이면 읽던 자리를 지키도록 자식도 다시 만들지 않는다.
     if (this.contents.get(element) === content) return;
     this.contents.set(element, content);
@@ -416,14 +424,14 @@ export class PageTextAccessibility {
     let from = 0;
     for (const region of inlines) {
       const to = Math.max(from, scalarToUtf16(node.text, region.anchor!.position.scalarOffset - node.start.scalarOffset));
-      children.push(node.text.slice(from, to), this.renderInline(region));
+      children.push(node.text.slice(from, to), this.renderInline(region, entry));
       from = to;
     }
     children.push(node.text.slice(from));
     element.replaceChildren(...children.filter(child => child !== ''));
   }
 
-  private renderInline(region: PageTextRegion): HTMLElement {
+  private renderInline(region: PageTextRegion, entry: PageEntry): HTMLElement {
     if (region.kind === 'noteReference') {
       const reference = document.createElement('sup');
       reference.textContent = region.label ?? this.options.regionName(region.kind);
@@ -431,11 +439,44 @@ export class PageTextAccessibility {
     }
     const element = document.createElement('span');
     element.setAttribute('role', 'img');
+    if (region.form) this.renderForm(element, region, entry);
     this.name(element, region);
     return element;
   }
 
+  private renderForm(element: HTMLElement, region: PageTextRegion, entry: PageEntry): void {
+    const { form } = region;
+    if (!form) return;
+    element.setAttribute('role', FORM_ROLES[form.type]);
+    const { onForm } = this.options;
+    if (!onForm) return;
+    // 이 층은 포인터를 받지 않는다. 보조 기술이 누른 것만 온다.
+    element.addEventListener('click', event => {
+      event.stopPropagation();
+      onForm(region, Number(entry.element.dataset.pageText));
+    });
+  }
+
+  private describeForm(element: HTMLElement, form: PageTextFormState): void {
+    const { type, value, text = '', enabled, readOnly, multiLine } = form;
+    const states: Record<string, string | null> = {
+      'aria-disabled': enabled && (this.options.onForm || type === 'edit') ? null : 'true',
+      'aria-checked': type === 'checkBox' || type === 'radioButton'
+        ? (value === 2 ? 'mixed' : String(value === 1)) : null,
+      'aria-readonly': type === 'edit' && (readOnly || !this.options.onForm) ? 'true' : null,
+      'aria-multiline': multiLine ? 'true' : null,
+      'aria-haspopup': type === 'comboBox' ? 'listbox' : null,
+      'aria-expanded': type === 'comboBox' ? 'false' : null,
+    };
+    for (const [name, state] of Object.entries(states)) {
+      if (state === null) element.removeAttribute(name);
+      else setAttribute(element, name, state);
+    }
+    if ((type === 'edit' || type === 'comboBox') && element.textContent !== text) element.textContent = text;
+  }
+
   private name(element: HTMLElement, region: PageTextRegion): void {
+    if (region.form) this.describeForm(element, region.form);
     const name = this.options.regionName(region.kind);
     setAttribute(element, 'aria-label', region.label || name);
     if (region.kind === 'equation' && region.label) setAttribute(element, 'aria-roledescription', name);

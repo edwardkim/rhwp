@@ -62,7 +62,21 @@ export interface PageTextNode {
 export type PageTextRegionKind =
   | 'masterPage' | 'header' | 'footer' | 'footnotes' | 'endnotes'
   | 'noteReference' | 'textBox' | 'caption' | 'table'
-  | 'picture' | 'equation' | 'drawing' | 'object';
+  | 'picture' | 'equation' | 'drawing' | 'object' | 'form';
+
+/** 양식 개체의 상태와 값. 암호 입력 상자는 가린 글만 온다. */
+export interface PageTextFormState {
+  type: 'pushButton' | 'checkBox' | 'comboBox' | 'radioButton' | 'edit';
+  /** 선택 상자·라디오 단추. 0 해제, 1 선택, 2 중간. */
+  value?: number;
+  /** 목록 상자·입력 상자에 보이는 글. */
+  text?: string;
+  enabled: boolean;
+  readOnly: boolean;
+  password: boolean;
+  multiLine: boolean;
+  items?: string[];
+}
 
 /** 영역이나 개체를 소유한 문단. `position.scalarOffset`은 개체가 놓인 글 위치다. */
 export interface PageTextAnchor {
@@ -83,6 +97,8 @@ export interface PageTextRegion {
   anchor?: PageTextAnchor;
   /** 작성자가 쓴 설명, 수식 스크립트, 각주 번호. */
   label?: string;
+  /** `kind`가 `form`일 때만 있다. */
+  form?: PageTextFormState;
   items: { kind: 'paragraph' | 'picture'; text: string; pageBounds: PageTextBounds[] }[];
   pageBounds: PageTextBounds[];
 }

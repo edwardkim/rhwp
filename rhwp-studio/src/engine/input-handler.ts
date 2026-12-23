@@ -21,7 +21,7 @@ import { dropCoveredRects } from './covered-rects';
 import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
-import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot, FormValueTarget } from './command';
+import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot } from './command';
 import { excludedCellKey, paraFormatTargetsForCellBlock, positionInParentCell, readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
@@ -34,6 +34,7 @@ import type {
   ParaProperties,
   CursorRect,
   CellProperties,
+  ControlPlace,
   FormObjectHitResult,
   LayerNode,
   LayerTextRunOp,
@@ -69,7 +70,9 @@ import { CaretLayoutReveal } from './caret-layout-reveal';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { CellBlockLetterImeGuard } from '@/command/contextual-shortcut';
 import { ImeNavigationGuard } from './ime-navigation-guard';
-import { atOtherSelectedField, fieldInfoAt, selectedFieldAt, type F11Field } from './control-place';
+import { atOtherSelectedField, fieldInfoAt, positionOfPlace, selectedFieldAt, type F11Field } from './control-place';
+import { FormControlFocus, sameFormAddress, type FormControlTarget } from './form-controls.ts';
+import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_SCROLL_EDGE_PX = 48;
@@ -566,7 +569,7 @@ export class InputHandler {
   } | null = null;
 
   // 양식 개체 오버레이
-  private formOverlay: HTMLElement | null = null;
+  private readonly forms = this.createFormControls();
 
   // [Task #394] 셀 진입 자동 ON 로직 비활성화 — checkTransparentBordersTransition 와 동시 주석 처리.
   // 되돌리려면 아래 3 개 변수 + 호출 지점 + 메서드 본체의 주석을 동시에 해제.
@@ -753,6 +756,16 @@ export class InputHandler {
     container.addEventListener('contextmenu', this.onContextMenuBound);
     container.addEventListener('mousemove', this.onMouseMoveBound);
     this.pointerHover = _mouse.watchPointerHover(this);
+    this.eventBus.on('form-control-activate', payload => {
+      const { address, page } = payload as { address: FormAddress; page: number };
+      const entry = this.wasm.getFormControls().find(control => sameFormAddress(control.address, address));
+      if (entry && !this.focusFormControl(entry.address, entry.charOffset, true)) {
+        console.warn(`[InputHandler] ${page + 1}쪽 양식 개체를 찾지 못함`);
+      }
+    });
+    for (const name of ['zoom-level-display', 'document-changed', 'viewport-resize'] as const) {
+      this.eventBus.on(name, () => this.forms.refresh());
+    }
     this.textarea.addEventListener('keydown', this.onKeyDownBound);
     // Capture keyup even when a replayed Tab/Escape moves focus away from the textarea.
     document.addEventListener('keyup', this.onKeyUpBound, true);
@@ -834,6 +847,7 @@ export class InputHandler {
     // `main.ts loadBytes()` 가 문서를 갈아치운 직후 이 이벤트를 낸다.
     eventBus.on('document-swapped', () => {
       this.clearTableResizeRuntimeCache();
+      this.forms.cancel();
     });
 
     // 형광펜 색 선택: 블록이 있으면 즉시 칠하고, 없으면 연속 형광펜 모드로 진입한다.
@@ -5269,12 +5283,23 @@ export class InputHandler {
     return sel.start.charOffset >= start && sel.end.charOffset <= end;
   }
 
-  moveToAdjacentFormField(delta: number): boolean {
-    if (this.editMode !== 'form') return false;
+  /**
+   * 다음·이전 누름틀이나 양식 개체로 옮긴다. 본문에서 시작하면 양식 모드에서만 움직이고,
+   * 양식 개체(`from`)에서 시작하면 일반 편집에서도 양식 개체 사이를 움직인다.
+   */
+  moveToAdjacentFormField(delta: number, from?: FormAddress): boolean {
+    if (this.editMode !== 'form' && !from) return false;
     const currentInfo = this.getFormFieldInfoAt(this.cursor.getPosition());
     const currentFieldId = currentInfo?.fieldId;
     const currentKey = this.formFieldSortKey(this.cursor.getPosition());
-    const fields = this.wasm.getFieldList()
+    const controls = this.wasm.getFormControls()
+      .filter(control => (control.enabled && control.tabStop) || (from && sameFormAddress(control.address, from)))
+      .map(control => {
+        const { section, para, cellPath } = control.address;
+        const pos = positionOfPlace({ section, para, cellPath: cellPath as ControlPlace['cellPath'] }, control.charOffset);
+        return { control, field: null, pos, key: [...this.formFieldSortKey(pos), control.address.control] };
+      });
+    const fields = (this.editMode === 'form' ? this.wasm.getFieldList() : [])
       .filter((field: any) =>
         field.fieldType === 'clickhere'
         && field.editableInForm === true
@@ -5284,18 +5309,26 @@ export class InputHandler {
         return pos ? { field, pos, key: this.formFieldSortKey(pos) } : null;
       })
       .filter(Boolean)
+      .concat(controls as any[])
       .sort((a: any, b: any) => this.compareFormFieldKeys(a.key, b.key));
 
     if (fields.length === 0) return false;
 
     const forward = delta >= 0;
-    const withoutCurrent = fields.filter((entry: any) => entry.field.fieldId !== currentFieldId);
+    const isCurrent = (entry: any) => from
+      ? Boolean(entry.control) && sameFormAddress(entry.control.address, from)
+      : Boolean(entry.field) && entry.field.fieldId === currentFieldId;
+    const start = fields.find(isCurrent)?.key ?? currentKey;
+    const withoutCurrent = fields.filter((entry: any) => !isCurrent(entry));
+    if (from && withoutCurrent.length === 0) return false;
     const candidates = withoutCurrent.length > 0 ? withoutCurrent : fields;
     const target = forward
-      ? candidates.find((entry: any) => this.compareFormFieldKeys(entry.key, currentKey) > 0) ?? candidates[0]
-      : [...candidates].reverse().find((entry: any) => this.compareFormFieldKeys(entry.key, currentKey) < 0) ?? candidates[candidates.length - 1];
+      ? candidates.find((entry: any) => this.compareFormFieldKeys(entry.key, start) > 0) ?? candidates[0]
+      : [...candidates].reverse().find((entry: any) => this.compareFormFieldKeys(entry.key, start) < 0) ?? candidates[candidates.length - 1];
 
     if (!target) return false;
+    const { control } = target as any;
+    if (control) return this.focusFormControl(control.address, control.charOffset);
     this.cursor.clearSelection();
     this.cursor.moveTo(target.pos);
     this.cursor.resetPreferredX();
@@ -6924,92 +6957,92 @@ export class InputHandler {
     this.applyParaFormat(props as Record<string, unknown>);
   }
 
-  /**
-   * [Task #2374] 이미 적용된 양식 값 변경을 역연산 커맨드로 기록한다(no-op 제외).
-   * 미기록 시 이후 스냅샷 undo 가 값 변경 이전 문서를 복원해 양식 값을 무언 파괴한다
-   * (#2337 계급). 양식 모드에서는 snapshot 이 게이트에서 드롭되므로 record 가 유일한
-   * 기록 경로다. before==after(이미 선택된 라디오 재클릭 등)는 유령 엔트리 방지를 위해
-   * 기록하지 않는다.
-   */
-  private recordFormValueChanges(targets: FormValueTarget[]): void {
-    const changed = targets.filter((t) => t.beforeJson !== t.afterJson);
-    if (changed.length === 0) return;
-    this.executeOperation({
-      kind: 'record',
-      command: new SetFormValueCommand(changed, this.cursor.getPosition()),
+  /** 양식 개체 클릭 처리. 셀 안 개체도 쪽의 글 조회가 준 전체 주소로 다룬다. */
+  handleFormObjectClick(formHit: FormObjectHitResult, pageIdx: number, _zoom: number): void {
+    if (!formHit.found || !formHit.bbox) return;
+    const { bbox } = formHit;
+    const x = bbox.x + bbox.w / 2, y = bbox.y + bbox.h / 2;
+    const target = this.wasm.getPageFormControls(pageIdx).find(({ bounds }) =>
+      x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height);
+    if (formHit.formType === 'PushButton') {
+      // 글상자 안의 단추처럼 쪽의 글 조회에 없는 단추도 누를 수 있다.
+      if (target?.state.enabled !== false) this.pressFormButton(formHit, pageIdx);
+      return;
+    }
+    if (!target) return;
+    if (target.state.type === 'edit' || target.state.type === 'comboBox') {
+      // 누른 뒤에 본문으로 가는 포커스보다 늦게 연다.
+      requestAnimationFrame(() => this.forms.activate(target));
+    } else {
+      this.forms.activate(target);
+    }
+  }
+
+  private pressFormButton(hit: FormObjectHitResult, pageIdx: number): void {
+    void executeFormButton({ owner: this, wasm: this.wasm, eventBus: this.eventBus,
+      executePlan: plan => this.executeFormActionPlan(plan) }, hit, pageIdx)
+      .catch(error => showToast({ message: String(error) }));
+  }
+
+  private createFormControls(): FormControlFocus {
+    return new FormControlFocus({
+      change: (address, change) => {
+        const deltas = this.wasm.setFormControl(address, change);
+        if (deltas.length === 0) return;
+        this.executeOperation({
+          kind: 'record',
+          command: new SetFormValueCommand(deltas, this.cursor.getPosition()),
+        });
+        this.afterEdit();
+      },
+      press: ({ address, page, bounds, label }) => {
+        const [step] = address.cellPath;
+        const hit = this.wasm.getFormObjectAt(page, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+        if (hit.found && (!step || hit.inCell)) this.pressFormButton(hit, page);
+        else console.warn('[InputHandler] 단추를 찾지 못함:', label);
+      },
+      reread: target => this.findFormControl(target.address, target.page),
+      place: ({ page, bounds }) => {
+        const zoom = this.viewportManager.getZoom();
+        const contentWidth = this.container.querySelector('#scroll-content')?.clientWidth ?? 0;
+        return {
+          left: this.virtualScroll.getPageLeftResolved(page, contentWidth) + bounds.x * zoom,
+          top: this.virtualScroll.getPageOffset(page) + bounds.y * zoom,
+          width: bounds.width * zoom,
+          height: bounds.height * zoom,
+        };
+      },
+      mount: element => (this.container.querySelector('#scroll-content') ?? this.container).append(element),
+      move: (from, delta) => this.moveToAdjacentFormField(delta, from),
+      focusBody: () => this.focusTextarea(),
+      forwardKey: event => this.textarea.dispatchEvent(new KeyboardEvent('keydown', event)),
+      onError: error => showToast({ message: error instanceof Error ? error.message : String(error) }),
     });
   }
 
-  /**
-   * 셀 내부 컨트롤 locator (뮤테이션 분기와 record 대상이 같은 조건을 공유).
-   *
-   * 셀 안 양식 개체는 hit 결과의 para 가 "표를 담은 최상위 문단" 이고 ci 는 "셀 문단 안의
-   * 컨트롤 인덱스" 다(form_query.rs get_form_object_at_native). 따라서 flat
-   * setFormValue(sec, para, ci) 로 쓰면 표 컨트롤 슬롯을 가리켜 항상 실패한다
-   * (set_form_value_native 의 `not a form object`). 셀 안이면 반드시 이 locator 로
-   * setFormValueInCell 을 쓰고, 기록에도 inCell 을 실어야 undo 가 같은 슬롯을 되돌린다.
-   */
-  private formInCellLoc(formHit: FormObjectHitResult):
-    { tablePara: number; tableCi: number; cellIdx: number; cellPara: number } | undefined {
-    return (formHit.inCell && formHit.tablePara !== undefined && formHit.tableCi !== undefined
-        && formHit.cellIdx !== undefined && formHit.cellPara !== undefined)
-      ? { tablePara: formHit.tablePara, tableCi: formHit.tableCi, cellIdx: formHit.cellIdx, cellPara: formHit.cellPara }
-      : undefined;
+  /** 문단이 놓인 쪽과 바로 앞뒤 쪽에서 개체를 찾는다. */
+  private findFormControl(address: FormAddress, page: number): FormControlTarget | null {
+    for (const at of [page, page + 1, page - 1]) {
+      const found = this.wasm.getPageFormControls(at).find(target => sameFormAddress(target.address, address));
+      if (found) return found;
+    }
+    return null;
   }
 
-  /** 양식 개체 클릭 처리 */
-  handleFormObjectClick(formHit: FormObjectHitResult, pageIdx: number, _zoom: number): void {
-    if (!formHit.found || formHit.sec === undefined || formHit.para === undefined || formHit.ci === undefined) return;
-
-    const { sec, para, ci, formType } = formHit;
-
-    const inCellLoc = this.formInCellLoc(formHit);
-
-    // 셀 내부 폼 값 설정 헬퍼
-    const setFormVal = (valueJson: string) => {
-      if (inCellLoc) {
-        this.wasm.setFormValueInCell(sec, inCellLoc.tablePara, inCellLoc.tableCi,
-          inCellLoc.cellIdx, inCellLoc.cellPara, ci, valueJson);
-      } else {
-        this.wasm.setFormValue(sec, para, ci, valueJson);
-      }
-    };
-
-    switch (formType) {
-      case 'CheckBox': {
-        // 체크박스 토글: value 0↔1
-        const oldValue = formHit.value ?? 0;
-        const newValue = oldValue === 0 ? 1 : 0;
-        const afterJson = JSON.stringify({ value: newValue });
-        setFormVal(afterJson);
-        this.recordFormValueChanges([{
-          sec, para, ci, inCell: inCellLoc,
-          beforeJson: JSON.stringify({ value: oldValue }),
-          afterJson,
-        }]);
-        this.afterEdit();
-        break;
-      }
-      case 'RadioButton': {
-        // 라디오 버튼: 같은 그룹 내 다른 라디오 버튼 해제 후 선택
-        this.handleRadioButtonClick(sec, para, ci);
-        break;
-      }
-      case 'PushButton': {
-        void executeFormButton({ owner: this, wasm: this.wasm, eventBus: this.eventBus,
-          executePlan: plan => this.executeFormActionPlan(plan) }, formHit, pageIdx)
-          .catch(error => showToast({ message: String(error) }));
-        break;
-      }
-      case 'ComboBox': {
-        this.showComboBoxOverlay(sec, para, ci, formHit, pageIdx);
-        break;
-      }
-      case 'Edit': {
-        this.showEditOverlay(sec, para, ci, formHit, pageIdx);
-        break;
-      }
-    }
+  /** 캐럿을 양식 개체 자리로 옮기고 키보드 포커스를 준다. */
+  focusFormControl(address: FormAddress, charOffset: number, activate = false): boolean {
+    this.cursor.clearSelection();
+    this.cursor.moveTo(positionOfPlace({
+      section: address.section, para: address.para, cellPath: address.cellPath as ControlPlace['cellPath'],
+    }, charOffset));
+    this.cursor.resetPreferredX();
+    this.active = true;
+    this.updateCaret();
+    const target = this.findFormControl(address, this.cursor.getRect()?.pageIndex ?? 0);
+    if (!target) return false;
+    this.forms.focus(target);
+    if (activate) this.forms.activate();
+    return true;
   }
 
   executeFormActionPlan(plan: FormActionPlan): void {
@@ -7034,205 +7067,5 @@ export class InputHandler {
       if (command.name === 'Print') this.dispatcher?.dispatch('file:print');
       else if (command.name === 'FileSave') this.dispatcher?.dispatch('file:save');
     }
-  }
-
-  /** 라디오 버튼 클릭: 같은 그룹 내 다른 라디오 버튼 해제 */
-  private handleRadioButtonClick(sec: number, para: number, ci: number): void {
-    // 현재 클릭된 라디오 버튼의 그룹 이름 조회
-    const info = this.wasm.getFormObjectInfo(sec, para, ci);
-    if (!info.ok) return;
-
-    const groupName = info.properties?.['GroupName'] ?? '';
-    // [Task #2374] 그룹 해제+선택은 다중 쓰기 — 이전 값을 캡처해 1 엔트리로 원자 기록
-    // (개별 기록 시 undo 가 해제만 복원하는 반쪽 상태를 만든다).
-    const changes: FormValueTarget[] = [];
-
-    // 같은 문단 내 다른 라디오 버튼 찾아서 해제
-    // (HWP 양식에서 라디오 버튼은 보통 같은 문단에 배치됨)
-    const section = sec;
-    // 동일 문단의 모든 컨트롤을 순회하여 같은 그룹의 라디오 버튼 해제
-    for (let i = 0; i < 50; i++) { // 최대 50개 컨트롤 검사
-      if (i === ci) continue;
-      const otherInfo = this.wasm.getFormObjectInfo(section, para, i);
-      if (!otherInfo.ok || otherInfo.formType !== 'RadioButton') continue;
-      const otherGroup = otherInfo.properties?.['GroupName'] ?? '';
-      if (otherGroup === groupName && otherInfo.value !== 0) {
-        this.wasm.setFormValue(section, para, i, JSON.stringify({ value: 0 }));
-        changes.push({
-          sec: section, para, ci: i,
-          beforeJson: JSON.stringify({ value: otherInfo.value }),
-          afterJson: JSON.stringify({ value: 0 }),
-        });
-      }
-    }
-
-    // 클릭된 라디오 버튼 선택
-    this.wasm.setFormValue(sec, para, ci, JSON.stringify({ value: 1 }));
-    changes.push({
-      sec, para, ci,
-      beforeJson: JSON.stringify({ value: info.value ?? 0 }),
-      afterJson: JSON.stringify({ value: 1 }),
-    });
-    this.recordFormValueChanges(changes);
-    this.afterEdit();
-  }
-
-  /** 양식 개체 bbox를 scroll-content 내 절대 좌표로 변환 */
-  private formBboxToOverlayRect(bbox: { x: number; y: number; w: number; h: number }, pageIdx: number): { left: number; top: number; width: number; height: number } {
-    const zoom = this.viewportManager.getZoom();
-    const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const scrollContent = this.container.querySelector('#scroll-content');
-    const contentWidth = scrollContent?.clientWidth ?? 0;
-    const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, contentWidth);
-
-    return {
-      left: pageLeft + bbox.x * zoom,
-      top: pageOffset + bbox.y * zoom,
-      width: bbox.w * zoom,
-      height: bbox.h * zoom,
-    };
-  }
-
-  /** 기존 양식 오버레이 제거 */
-  private removeFormOverlay(): void {
-    if (this.formOverlay) {
-      try { this.formOverlay.remove(); } catch { /* 이미 제거됨 */ }
-      this.formOverlay = null;
-    }
-  }
-
-  /** ComboBox 드롭다운 오버레이 */
-  private showComboBoxOverlay(sec: number, para: number, ci: number, formHit: FormObjectHitResult, pageIdx: number): void {
-    this.removeFormOverlay();
-    if (!formHit.bbox) return;
-
-    const info = this.wasm.getFormObjectInfo(sec, para, ci);
-    if (!info.ok) return;
-
-    // 항목 목록: 스크립트 InsertString 추출 결과 (WASM에서 제공)
-    const items: string[] = info.items ?? [];
-    const currentText = formHit.text ?? '';
-
-    if (items.length === 0) {
-      // 항목 없으면 Edit 오버레이로 대체
-      this.showEditOverlay(sec, para, ci, formHit, pageIdx);
-      return;
-    }
-
-    const rect = this.formBboxToOverlayRect(formHit.bbox, pageIdx);
-    const fontSize = Math.max(rect.height * 0.6, 10);
-    const itemHeight = fontSize * 1.6;
-
-    // 컨테이너 (콤보박스 위치에 드롭다운 리스트 표시)
-    const dropdown = document.createElement('div');
-    dropdown.className = 'form-combo-dropdown';
-    dropdown.style.left = `${rect.left}px`;
-    dropdown.style.top = `${rect.top + rect.height}px`;
-    dropdown.style.width = `${rect.width}px`;
-
-    for (const item of items) {
-      const row = document.createElement('div');
-      row.className = 'form-combo-item' + (item === currentText ? ' selected' : '');
-      row.textContent = item;
-      row.style.fontSize = `${fontSize}px`;
-      row.style.lineHeight = `${itemHeight}px`;
-      row.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        this.wasm.setFormValue(sec, para, ci, JSON.stringify({ text: item }));
-        // [Task #2374] 콤보 선택 기록(동일 항목 재선택은 no-op 제외).
-        this.recordFormValueChanges([{
-          sec, para, ci,
-          beforeJson: JSON.stringify({ text: currentText }),
-          afterJson: JSON.stringify({ text: item }),
-        }]);
-        this.removeFormOverlay();
-        this.afterEdit();
-      });
-      dropdown.appendChild(row);
-    }
-
-    // 외부 클릭 시 닫기
-    const onDocClick = (e: MouseEvent) => {
-      if (!dropdown.contains(e.target as Node)) {
-        this.removeFormOverlay();
-        document.removeEventListener('mousedown', onDocClick, true);
-      }
-    };
-    // 다음 프레임에 등록 (현재 클릭 이벤트 무시)
-    requestAnimationFrame(() => {
-      document.addEventListener('mousedown', onDocClick, true);
-    });
-
-    const scrollContent = this.container.querySelector('#scroll-content');
-    (scrollContent ?? this.container).appendChild(dropdown);
-    this.formOverlay = dropdown;
-  }
-
-  /** Edit 입력 오버레이 */
-  private showEditOverlay(sec: number, para: number, ci: number, formHit: FormObjectHitResult, pageIdx: number): void {
-    this.removeFormOverlay();
-    if (!formHit.bbox) return;
-
-    const rect = this.formBboxToOverlayRect(formHit.bbox, pageIdx);
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = formHit.text ?? '';
-    input.className = 'form-edit-input';
-    input.style.left = `${rect.left}px`;
-    input.style.top = `${rect.top}px`;
-    input.style.width = `${rect.width}px`;
-    input.style.height = `${rect.height}px`;
-    input.style.fontSize = `${rect.height * 0.6}px`;
-
-    // Enter 커밋의 오버레이 제거가 blur 커밋을 재유발해도 이중 적용·이중 기록되지 않게 1회 가드.
-    let committed = false;
-    const commit = () => {
-      if (committed) return;
-      committed = true;
-      // 셀 안 Edit 필드는 flat setFormValue 로 쓰면 표 컨트롤 슬롯을 가리켜 조용히 실패한다
-      // (CheckBox 분기와 동일 조건 — formInCellLoc 참고). 기록에도 inCell 을 실어야 undo 가
-      // 같은 슬롯을 되돌린다(SetFormValueCommand.apply 가 inCell 로 분기).
-      const inCellLoc = this.formInCellLoc(formHit);
-      const afterJson = JSON.stringify({ text: input.value });
-      if (inCellLoc) {
-        this.wasm.setFormValueInCell(sec, inCellLoc.tablePara, inCellLoc.tableCi,
-          inCellLoc.cellIdx, inCellLoc.cellPara, ci, afterJson);
-      } else {
-        this.wasm.setFormValue(sec, para, ci, afterJson);
-      }
-      // [Task #2374] 편집 필드 커밋 기록(동일 텍스트는 no-op 제외).
-      this.recordFormValueChanges([{
-        sec, para, ci, inCell: inCellLoc,
-        beforeJson: JSON.stringify({ text: formHit.text ?? '' }),
-        afterJson,
-      }]);
-      this.removeFormOverlay();
-      this.afterEdit();
-    };
-
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        commit();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        // 취소는 blur가 뒤따라도 값을 적용하거나 히스토리를 기록하지 않아야 한다.
-        committed = true;
-        this.removeFormOverlay();
-      }
-    });
-    input.addEventListener('blur', () => {
-      commit();
-    });
-
-    const scrollContent = this.container.querySelector('#scroll-content');
-    (scrollContent ?? this.container).appendChild(input);
-    this.formOverlay = input;
-
-    requestAnimationFrame(() => {
-      input.focus();
-      input.select();
-    });
   }
 }

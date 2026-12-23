@@ -2782,6 +2782,9 @@ export function handleF11(this: any): void {
       this.cursor.enterTableObjectSelectionDirect(result.sec, result.para, result.ci);
       this.updateCaret();
       this.renderTableObjectSelection();
+    } else if (result.type === 'form') {
+      const { section, para, cellPath } = result.place ?? { section: result.sec, para: result.para, cellPath: [] };
+      this.focusFormControl({ section, para, control: result.ci, cellPath }, result.charPos ?? 0);
     } else if (result.type === 'shape' || result.type === 'picture' || result.type === 'equation') {
       // 개체 문단도 커서 위치 오류 가능 → try/catch
       try { this.cursor.moveTo({ sectionIndex: result.sec, paragraphIndex: result.para, charOffset: 0 }); } catch {}
@@ -2903,6 +2906,8 @@ export function handleShiftF11(this: any): void {
       this.cursor.enterTableObjectSelectionDirect(result.sec, result.para, result.ci);
       this.updateCaret();
       this.renderTableObjectSelection();
+    } else if (result.type === 'form') {
+      this.focusFormControl({ section: result.sec, para: result.para, control: result.ci, cellPath: [] }, result.charPos ?? 0);
     } else if (result.type === 'shape' || result.type === 'picture' || result.type === 'equation') {
       try { this.cursor.moveTo({ sectionIndex: result.sec, paragraphIndex: result.para, charOffset: 0 }); } catch {}
       let ctrlType: string = result.type === 'picture' ? 'image'
