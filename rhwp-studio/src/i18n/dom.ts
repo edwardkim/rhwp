@@ -5,7 +5,7 @@
  * 한국어가 정상으로 보여야 하기 때문이다(무회귀의 일부).
  */
 
-import { getEffectiveLocale, originalText, t } from './core.ts';
+import { getEffectiveLocale, getLocale, originalText, t, translateForLocale, type Locale, type MessageParams } from './core.ts';
 
 /** 텍스트 내용을 바꾸는 속성. */
 const TEXT_ATTR = 'data-i18n';
@@ -14,7 +14,7 @@ const TEXT_ATTR = 'data-i18n';
 const LINES_ATTR = 'data-i18n-lines';
 
 /** 속성값을 바꾸는 속성 목록: `data-i18n-title` → `title`. */
-const ATTR_TARGETS = ['title', 'placeholder', 'aria-label', 'value'] as const;
+const ATTR_TARGETS = ['title', 'placeholder', 'aria-label', 'value', 'label'] as const;
 
 const SELECTOR = [TEXT_ATTR, LINES_ATTR, ...ATTR_TARGETS.map((name) => `${TEXT_ATTR}-${name}`)]
   .map((name) => `[${name}]`)
@@ -27,24 +27,31 @@ const SELECTOR = [TEXT_ATTR, LINES_ATTR, ...ATTR_TARGETS.map((name) => `${TEXT_A
  * (상태 표시줄의 `구역: 2 / 3`, `수정` 모드 등) 그 글자는 초기 문구가 아니므로 건드리지 않는다.
  * 원문을 번역한 초기 문구로 덮으면 실제 상태와 다른 표시가 남는다(이슈 #5852 검토 ①).
  */
-export function applyI18nToDom(root: ParentNode = document): void {
+export function applyI18nToDom(root: ParentNode = document, previousLocale = getLocale()): void {
   for (const el of root.querySelectorAll<HTMLElement>(SELECTOR)) {
-    applyI18nToElement(el);
+    applyI18nToElement(el, previousLocale);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-bound]')) {
+    const binding = textBindings.get(el);
+    if (binding && el.textContent === binding.value) {
+      binding.value = binding.render();
+      if (el.textContent !== binding.value) el.textContent = binding.value;
+    }
   }
   syncDocumentLang();
 }
 
 /** 요소 하나를 갱신한다. 동적으로 만든 요소에 쓴다. */
-export function applyI18nToElement(el: HTMLElement): void {
+export function applyI18nToElement(el: HTMLElement, previousLocale = getLocale()): void {
   const textKey = el.getAttribute(TEXT_ATTR);
-  if (textKey && showsOriginal(ownText(el), textKey)) setOwnText(el, t(textKey));
+  if (textKey && el.getAttribute('data-i18n-bound') === null && showsOriginal(ownText(el), textKey, previousLocale)) setOwnText(el, t(textKey));
 
   const linesKey = el.getAttribute(LINES_ATTR);
-  if (linesKey && showsOriginal(el.textContent, linesKey)) setLines(el, t(linesKey));
+  if (linesKey && showsOriginal(el.textContent, linesKey, previousLocale)) setLines(el, t(linesKey));
 
   for (const name of ATTR_TARGETS) {
     const key = el.getAttribute(`${TEXT_ATTR}-${name}`);
-    if (key && showsOriginal(el.getAttribute(name), key)) el.setAttribute(name, t(key));
+    if (key && showsOriginal(el.getAttribute(name), key, previousLocale)) el.setAttribute(name, t(key));
   }
 }
 
@@ -57,12 +64,12 @@ function squash(value: string): string {
  * 요소가 지금 원문을 보이는가. 비어 있거나, 원문이거나, 이미 현재 로케일 값이면 참이다.
  * 원문을 모르는 키(카탈로그에 없음)는 예전처럼 바꾼다 — 결과는 키 폴백이라 도구가 잡는다.
  */
-function showsOriginal(current: string | null, key: string): boolean {
+function showsOriginal(current: string | null, key: string, previousLocale: Locale): boolean {
   if (current === null || squash(current) === '') return true;
   const original = originalText(key);
   if (original === undefined) return true;
   const shown = squash(current);
-  return shown === squash(original) || shown === squash(t(key));
+  return shown === squash(original) || shown === squash(t(key)) || shown === squash(translateForLocale(previousLocale, key));
 }
 
 /** 요소가 **직접** 가진 텍스트(자식 요소 안의 글자는 뺀다). */
@@ -113,4 +120,26 @@ function setLines(el: HTMLElement, value: string): void {
 export function syncDocumentLang(): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = getEffectiveLocale();
+}
+
+// Preserve the current state and parameters of a dynamically rendered UI label.
+const textBindings = new WeakMap<HTMLElement, { render: () => string; value: string }>();
+
+export function bindLocaleText(el: HTMLElement, render: () => string): void {
+  const value = render();
+  textBindings.set(el, { render, value });
+  el.setAttribute('data-i18n-bound', '');
+  if (el.textContent !== value) el.textContent = value;
+}
+
+export function localizeText(el: HTMLElement, key: string, params?: MessageParams): void {
+  bindLocaleText(el, () => t(key, params));
+}
+
+/** 현재 표시의 재렌더링 방법을 보존한다. 임시 상태 메시지 복구에 사용한다. */
+export function captureLocaleText(el: HTMLElement): () => string {
+  const binding = textBindings.get(el);
+  if (binding && el.textContent === binding.value) return binding.render;
+  const value = el.textContent ?? '';
+  return () => value;
 }

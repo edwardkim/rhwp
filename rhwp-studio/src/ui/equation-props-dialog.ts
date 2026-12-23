@@ -12,9 +12,9 @@ type TabId = 'basic' | 'margin' | 'equation';
 const TAB_IDS: TabId[] = ['basic', 'margin', 'equation'];
 
 const TAB_LABELS: Record<TabId, string> = {
-  basic: t('dialog.equationProps.tab.basic'),
-  margin: t('dialog.equationProps.tab.margin'),
-  equation: t('dialog.equationProps.tab.equation'),
+  get basic() { return t('dialog.equationProps.tab.basic'); },
+  get margin() { return t('dialog.equationProps.tab.margin'); },
+  get equation() { return t('dialog.equationProps.tab.equation'); },
 };
 
 function hwpunitToMm(hu: number): number {

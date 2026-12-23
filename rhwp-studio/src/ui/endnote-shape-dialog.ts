@@ -21,16 +21,16 @@ type LineWidthChoice = {
 };
 
 const LINE_TYPE_CHOICES: LineTypeChoice[] = [
-  { value: '1', label: t('dialog.endnoteShape.label'), css: 'solid' },
-  { value: '2', label: t('dialog.endnoteShape.label.x83e6b8'), css: 'dashed', dash: '9 4' },
-  { value: '3', label: t('dialog.endnoteShape.label.x982113'), css: 'dotted', dash: '1 4' },
-  { value: '4', label: t('dialog.endnoteShape.label.x81fce4'), css: 'dashed', dash: '9 4 2 4' },
-  { value: '5', label: t('dialog.endnoteShape.label.x1b3dd1'), css: 'dashed', dash: '9 4 2 4 2 4' },
-  { value: '6', label: t('dialog.endnoteShape.label.x951654'), css: 'dashed', dash: '14 5' },
-  { value: '8', label: t('dialog.endnoteShape.label.x1f88fa'), css: 'double' },
-  { value: '9', label: t('dialog.endnoteShape.label.x932051'), css: 'double' },
-  { value: '10', label: t('dialog.endnoteShape.label.xe24f87'), css: 'double' },
-  { value: '11', label: t('dialog.endnoteShape.label.xd07f40'), css: 'double' },
+  { value: '1', get label() { return t('dialog.endnoteShape.label'); }, css: 'solid' },
+  { value: '2', get label() { return t('dialog.endnoteShape.label.x83e6b8'); }, css: 'dashed', dash: '9 4' },
+  { value: '3', get label() { return t('dialog.endnoteShape.label.x982113'); }, css: 'dotted', dash: '1 4' },
+  { value: '4', get label() { return t('dialog.endnoteShape.label.x81fce4'); }, css: 'dashed', dash: '9 4 2 4' },
+  { value: '5', get label() { return t('dialog.endnoteShape.label.x1b3dd1'); }, css: 'dashed', dash: '9 4 2 4 2 4' },
+  { value: '6', get label() { return t('dialog.endnoteShape.label.x951654'); }, css: 'dashed', dash: '14 5' },
+  { value: '8', get label() { return t('dialog.endnoteShape.label.x1f88fa'); }, css: 'double' },
+  { value: '9', get label() { return t('dialog.endnoteShape.label.x932051'); }, css: 'double' },
+  { value: '10', get label() { return t('dialog.endnoteShape.label.xe24f87'); }, css: 'double' },
+  { value: '11', get label() { return t('dialog.endnoteShape.label.xd07f40'); }, css: 'double' },
 ];
 
 const LINE_WIDTH_CHOICES: LineWidthChoice[] = [

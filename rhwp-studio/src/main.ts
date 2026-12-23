@@ -124,7 +124,7 @@ import { subscribeFieldChanges } from '@/embed/field-events';
 import type { EmbedRendererRuntimeRequestV1 } from '@/embed/rpc-router';
 import { enrichFontDecisionTrace } from '@/core/font-decision-trace';
 import { DocumentAgentController } from '@/document-agent/controller';
-import { initI18n, t } from '@/i18n/index.ts';
+import { initI18n, t, bindLocaleText, localizeText, captureLocaleText } from '@/i18n/index.ts';
 import { SidePanelController, createDomSidePanelView } from '@/view/side-panel-host';
 import { navigateToSearchHit } from '@/ui/find-dialog';
 import { DesktopHost, getDesktopTransport, isDesktopFormat, type DesktopState } from '@/desktop/desktop-host';
@@ -313,7 +313,7 @@ function setEditMode(mode: EditorEditMode): void {
   document.querySelectorAll('[data-cmd="view:form-mode"]').forEach(el => {
     el.classList.toggle('active', mode === 'form');
   });
-  sbMessage().textContent = mode === 'form' ? t('ui.sbMessage.formMode') : t('ui.sbMessage.editMode');
+  localizeText(sbMessage(), mode === 'form' ? 'ui.sbMessage.formMode' : 'ui.sbMessage.editMode');
   eventBus.emit('edit-mode-changed', mode);
   eventBus.emit('command-state-changed');
 }
@@ -328,7 +328,7 @@ const commandServices: CommandServices = {
   getViewportManager: () => canvasView?.getViewportManager() ?? null,
   gotoPage: (globalPage) => canvasView?.gotoPage(globalPage) ?? false,
   refreshDocumentStatus: () => {
-    sbMessage().textContent = t('ui.sbMessage.filePages', { p1: wasm.fileName, p2: wasm.pageCount });
+    localizeText(sbMessage(), 'ui.sbMessage.filePages', { p1: wasm.fileName, p2: wasm.pageCount });
   },
   setEditMode,
 };
@@ -387,6 +387,11 @@ const sidePanels = chromeMode !== 'embed' && sidePanelRoot
     () => document.getElementById('scroll-container')?.focus(),
   ))
   : undefined;
+if (sidePanels) {
+  const close = sidePanelRoot?.querySelector('.spl-close');
+  close?.setAttribute('data-i18n-title', 'ui.sidePanel.close');
+  close?.setAttribute('data-i18n-aria-label', 'ui.sidePanel.close');
+}
 
 const plugins = new PluginHostRegistry({
   wasm,
@@ -490,7 +495,7 @@ const sbPage = () => document.getElementById('sb-page')!;
 const sbSection = () => document.getElementById('sb-section')!;
 const sbZoomVal = () => document.getElementById('sb-zoom-val')!;
 let autosaveStatusRestoreTimer: ReturnType<typeof setTimeout> | null = null;
-let autosavePreviousMessage: string | null = null;
+let autosavePreviousMessage: (() => string) | null = null;
 
 function autosaveScheduleFromUserSettings(): AutosaveScheduleSettings {
   const settings = userSettings.getAutosaveSettings();
@@ -512,29 +517,29 @@ function handleAutosaveStatus(status: AutosaveStatus): void {
 
   if (status.state === 'saving') {
     if (autosavePreviousMessage === null) {
-      autosavePreviousMessage = message.textContent ?? '';
+      autosavePreviousMessage = captureLocaleText(message);
     }
-    message.textContent = t('ui.main.xa33c920f2');
+    localizeText(message, 'ui.main.xa33c920f2');
     return;
   }
 
   const restoreTarget = autosavePreviousMessage
-    ?? (status.state === 'blocked' ? message.textContent ?? '' : null);
+    ?? (status.state === 'blocked' ? captureLocaleText(message) : null);
   autosavePreviousMessage = null;
-  let nextMessage: string;
+  let nextMessage: () => string;
   if (status.state === 'saved') {
-    nextMessage = t(status.encrypted ? 'status.autosave.encryptedComplete' : 'status.autosave.complete', { size: formatBytes(status.byteLength) });
+    nextMessage = () => t(status.encrypted ? 'status.autosave.encryptedComplete' : 'status.autosave.complete', { size: formatBytes(status.byteLength) });
   } else if (status.state === 'blocked') {
     // 실패가 아니라 의도된 차단이므로 구분해서 알린다 (#5992).
-    nextMessage = t('ui.main.x81a73a9e7');
+    nextMessage = () => t('ui.main.x81a73a9e7');
   } else {
-    nextMessage = t('ui.main.x31fac26fa');
+    nextMessage = () => t('ui.main.x31fac26fa');
   }
-  message.textContent = nextMessage;
-  if (restoreTarget !== null && restoreTarget !== nextMessage) {
+  bindLocaleText(message, nextMessage);
+  if (restoreTarget !== null && restoreTarget() !== nextMessage()) {
     autosaveStatusRestoreTimer = setTimeout(() => {
-      if (message.textContent === nextMessage) {
-        message.textContent = restoreTarget;
+      if (message.textContent === nextMessage()) {
+        bindLocaleText(message, restoreTarget);
       }
       autosaveStatusRestoreTimer = null;
     }, status.state === 'saved' ? 1_600 : 4_000);
@@ -1316,13 +1321,13 @@ function setupEventListeners(): void {
       } catch { /* 무시 */ }
     }
     // 현재 쪽은 문서가 매기는 쪽번호를 쓴다 — 한글과 같은 규칙이다 (#5749).
-    sbPage().textContent = formatPageIndicator({
+    bindLocaleText(sbPage(), () => formatPageIndicator({
       pageIndex: pageIdx,
       totalPages: _total as number,
       documentPageNumber: pageInfo?.pageNumber,
-    });
+    }));
     if (pageInfo) {
-      sbSection().textContent = t('ui.sbSection.text', { p1: pageInfo.sectionIndex + 1, p2: totalSections });
+      localizeText(sbSection(), 'ui.sbSection.text', { p1: pageInfo.sectionIndex + 1, p2: totalSections });
     }
   });
 
@@ -1344,16 +1349,15 @@ function setupEventListeners(): void {
 
   // 삽입/수정 모드 토글
   eventBus.on('insert-mode-changed', (insertMode) => {
-    document.getElementById('sb-mode')!.textContent = (insertMode as boolean) ? t('ui.sbMode.label') : t('ui.sbMode.label.overwrite');
+    localizeText(document.getElementById('sb-mode')!, (insertMode as boolean) ? 'ui.sbMode.label' : 'ui.sbMode.label.overwrite');
   });
 
   eventBus.on('cell-selection-phase-changed', (nextPhase) => {
     const selectionStatus = document.getElementById('sb-cell-selection')!;
     const phase = nextPhase as CellSelectionPhase | null;
     selectionStatus.hidden = phase === null;
-    const nextLabel = phase === null ? '' : cellSelectionPhaseLabel(phase);
     // zoom·방향키로 동일 단계를 다시 그릴 때 live region을 반복 발화하지 않는다.
-    if (selectionStatus.textContent !== nextLabel) selectionStatus.textContent = nextLabel;
+    bindLocaleText(selectionStatus, () => phase === null ? '' : cellSelectionPhaseLabel(phase));
   });
 
   eventBus.on('document-mutated', (reason) => {
@@ -1586,11 +1590,12 @@ function applySavedTextMarkSettings(): void {
 
 async function initializeDocument(
   docInfo: DocumentInfo,
-  displayName: string,
+  renderDisplayName: () => string,
   signal: AbortSignal,
   options: { suppressDialogs?: boolean; suppressLocalFontPrompt?: boolean; preserveStatus?: boolean } = {},
 ): Promise<void> {
   const msg = options.preserveStatus ? null : sbMessage();
+  const displayName = renderDisplayName();
   try {
     signal.throwIfAborted();
     // 이미 승인된 snapshot을 권한 prompt 없이 준비한 뒤 프로그램을 선택한다.
@@ -1624,7 +1629,7 @@ async function initializeDocument(
     console.log('[initDoc] 2. 폰트 로딩 완료');
     await updateLoadProgress(75, t('ui.main.xb8d867bb3'), signal, msg);
     totalSections = docInfo.sectionCount ?? 1;
-    sbSection().textContent = t('ui.sbSection.text', { p1: 1, p2: totalSections });
+    localizeText(sbSection(), 'ui.sbSection.text', { p1: 1, p2: totalSections });
     applySavedTextMarkSettings();
     console.log('[initDoc] 3. inputHandler deactivate');
     inputHandler?.deactivate();
@@ -1670,7 +1675,7 @@ async function initializeDocument(
     signal.throwIfAborted();
     inputHandler?.activateWithCaretPosition();
     // 최종 단계 뒤에는 비동기 작업이 없으므로 100% progress paint를 기다리지 않는다.
-    if (msg) msg.textContent = displayName;
+    if (msg) bindLocaleText(msg, renderDisplayName);
     pendingInitialization = null;
     console.log('[initDoc] 9. 완료');
 
@@ -1830,7 +1835,7 @@ function restoreViewAfterFailedOpen(): void {
     pendingInitialization = { generation: interrupted.generation, signal };
     // 같은 문서의 툴바·캐럿까지 복원한다. 실패한 열기의 오류 메시지는 유지한다.
     void withBusyCursor(document.documentElement, () => initializeDocument(
-      wasm.getDocumentInfo(), wasm.fileName, signal, { suppressDialogs: true, preserveStatus: true },
+      wasm.getDocumentInfo(), () => wasm.fileName, signal, { suppressDialogs: true, preserveStatus: true },
     )).catch(error => {
       if (!signal.aborted) console.warn('[main] 중단된 문서 초기화 복구 실패:', error);
     });
@@ -2017,7 +2022,7 @@ async function loadBytes(
       );
       await updateLoadProgress(50, t('ui.main.x5df34be97'), signal);
       const elapsed = performance.now() - startTime;
-      await initializeDocument(docInfo, t('ui.sbMessage.filePagesTimed', { p1: fileName, p2: docInfo.pageCount, p3: elapsed.toFixed(1) }), signal, {
+      await initializeDocument(docInfo, () => t('ui.sbMessage.filePagesTimed', { p1: fileName, p2: docInfo.pageCount, p3: elapsed.toFixed(1) }), signal, {
         suppressDialogs: options.suppressDialogs,
       });
       retireViewportSession();
@@ -2207,7 +2212,7 @@ async function createNewDocument(): Promise<void> {
         { discardPreviousDraft: true },
       );
       // 빈 문서는 사용자 파일의 원본 글꼴이 없으므로 확인창 없이 바로 편집한다.
-      await initializeDocument(docInfo, t('ui.sbMessage.newDocPages', { p1: docInfo.pageCount }), signal, {
+      await initializeDocument(docInfo, () => t('ui.sbMessage.newDocPages', { p1: docInfo.pageCount }), signal, {
         suppressLocalFontPrompt: true,
       });
       retireViewportSession();

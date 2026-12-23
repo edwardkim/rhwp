@@ -1,0 +1,63 @@
+{
+  "base": "0f41af15295350b520873118683104e20767fc95",
+  "product_head": "a3546bf91ee58cf6ef2d6618824279a67af5e294",
+  "prs": [
+    {
+      "pr": 10695,
+      "issue": 10694,
+      "author": "holelung",
+      "original_head": "c36035b92ae1fb40cacf57afc3e0f890ae948a99",
+      "cherry_pick": "b407b5bcc45634378e1d915fa44e0eaf4169916b",
+      "order": 1,
+      "reviewer": "jangster77",
+      "conflict": false,
+      "test": "long-selection-visible-pages"
+    },
+    {
+      "pr": 10700,
+      "issue": 10696,
+      "author": "anthem82",
+      "original_head": "2107a071789ed62b3c349df0ce0353f64e06a35a",
+      "cherry_pick": "64121346ab883c7723caf9d10788200f50f226cc",
+      "order": 2,
+      "reviewer": "jangster77",
+      "conflict": false,
+      "test": "toolbar-clipboard-buttons"
+    },
+    {
+      "pr": 10701,
+      "issue": 10697,
+      "author": "anthem82",
+      "original_head": "0e26a5c1e171a56ddcd16930e44a907ea31193dd",
+      "cherry_pick": "2e0b3b6abc06d358a1191113625b8118151a6b4f",
+      "order": 3,
+      "reviewer": "jangster77",
+      "conflict": false,
+      "test": "plain-text-paste-over-selection-undo"
+    },
+    {
+      "pr": 10702,
+      "issue": 10698,
+      "author": "anthem82",
+      "original_head": "ce5e62953a00ca5a9cdb79bdcc5896a92251fd63",
+      "cherry_pick": "ed2b84ad13b61e6abf96aa11f32dd99b36ebbde8",
+      "order": 4,
+      "reviewer": "jangster77",
+      "conflict": false,
+      "test": "page-border-keeps-background"
+    },
+    {
+      "pr": 10703,
+      "issue": 10699,
+      "author": "anthem82",
+      "original_head": "a9f32b9844c37db9b6632d11b53e3c69410c3adb",
+      "cherry_pick": "cbff356650ac9563475cfca41ea155573da51667",
+      "order": 5,
+      "reviewer": "jangster77",
+      "conflict": false,
+      "test": "cell-block-shape-shortcuts"
+    }
+  ],
+  "maintainer_fix": "9957abfe0722e2e88566ade8c67aeabfc0c1035a",
+  "locale_change": "a3546bf91ee58cf6ef2d6618824279a67af5e294"
+}

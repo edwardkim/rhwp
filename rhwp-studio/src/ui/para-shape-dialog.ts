@@ -40,19 +40,19 @@ import { tabUnitsToPt } from '@/core/tab-units';
 import { t as i18nText } from '../i18n/index.ts';
 /** 정렬 아이콘 (SVG 아이콘 — 서식바와 동일) */
 const ALIGN_OPTIONS: { value: string; label: string; cssClass: string }[] = [
-  { value: 'justify',    label: i18nText('dialog.paraShape.label'),   cssClass: 'sb-al-justify' },
-  { value: 'left',       label: i18nText('dialog.paraShape.label.x76c4c8'),   cssClass: 'sb-al-left' },
-  { value: 'right',      label: i18nText('dialog.paraShape.label.x90ce12'),  cssClass: 'sb-al-right' },
-  { value: 'center',     label: i18nText('dialog.paraShape.label.xd11292'),  cssClass: 'sb-al-center' },
-  { value: 'distribute', label: i18nText('dialog.paraShape.label.x3ea503'),   cssClass: 'sb-al-distribute' },
-  { value: 'split',      label: i18nText('dialog.paraShape.label.x0ef550'),   cssClass: 'sb-al-split' },
+  { value: 'justify',    get label() { return i18nText('dialog.paraShape.label'); },   cssClass: 'sb-al-justify' },
+  { value: 'left',       get label() { return i18nText('dialog.paraShape.label.x76c4c8'); },   cssClass: 'sb-al-left' },
+  { value: 'right',      get label() { return i18nText('dialog.paraShape.label.x90ce12'); },  cssClass: 'sb-al-right' },
+  { value: 'center',     get label() { return i18nText('dialog.paraShape.label.xd11292'); },  cssClass: 'sb-al-center' },
+  { value: 'distribute', get label() { return i18nText('dialog.paraShape.label.x3ea503'); },   cssClass: 'sb-al-distribute' },
+  { value: 'split',      get label() { return i18nText('dialog.paraShape.label.x0ef550'); },   cssClass: 'sb-al-split' },
 ];
 
 const LINE_SPACING_TYPES: { value: string; label: string }[] = [
-  { value: 'Percent',   label: i18nText('dialog.paraShape.label.x48248d') },
-  { value: 'Fixed',     label: i18nText('dialog.paraShape.label.xa82cae') },
-  { value: 'SpaceOnly', label: i18nText('dialog.paraShape.label.x84b71a') },
-  { value: 'Minimum',   label: i18nText('dialog.paraShape.label.x153b4a') },
+  { value: 'Percent',   get label() { return i18nText('dialog.paraShape.label.x48248d'); } },
+  { value: 'Fixed',     get label() { return i18nText('dialog.paraShape.label.xa82cae'); } },
+  { value: 'SpaceOnly', get label() { return i18nText('dialog.paraShape.label.x84b71a'); } },
+  { value: 'Minimum',   get label() { return i18nText('dialog.paraShape.label.x153b4a'); } },
 ];
 
 // ─── 단위 변환 ─────────────────────────────────

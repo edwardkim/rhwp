@@ -55,12 +55,12 @@ interface NumberingPreset {
 
 const PRESETS: NumberingPreset[] = [
   {
-    label: i18nText('dialog.numbering.label'),
+    get label() { return i18nText('dialog.numbering.label'); },
     levelFormats: ['', '', '', '', '', '', ''],
     numberFormats: [0, 0, 0, 0, 0, 0, 0],
   },
   {
-    label: i18nText('dialog.numbering.label.x1edd7d'),
+    get label() { return i18nText('dialog.numbering.label.x1edd7d'); },
     levelFormats: ['^1.', '^2.', '^3)', '^4)', '(^5)', '(^6)', '^7'],
     numberFormats: [NUM_FMT.DIGIT, NUM_FMT.HANGUL_MIXED, NUM_FMT.DIGIT, NUM_FMT.HANGUL_MIXED, NUM_FMT.DIGIT, NUM_FMT.HANGUL_MIXED, NUM_FMT.CIRCLE_DIGIT],
   },
@@ -75,17 +75,17 @@ const PRESETS: NumberingPreset[] = [
     numberFormats: [NUM_FMT.ROMAN_UPPER, NUM_FMT.ALPHA_UPPER, NUM_FMT.DIGIT, NUM_FMT.ALPHA_LOWER, NUM_FMT.DIGIT, NUM_FMT.ALPHA_LOWER, NUM_FMT.CIRCLE_DIGIT],
   },
   {
-    label: i18nText('dialog.numbering.label.x02f8f9'),
+    get label() { return i18nText('dialog.numbering.label.x02f8f9'); },
     levelFormats: ['제^1장', '제^2절', '^3.', '^4.', '^5)', '^6)', '(^7)'],
     numberFormats: [NUM_FMT.DIGIT, NUM_FMT.DIGIT, NUM_FMT.DIGIT, NUM_FMT.HANGUL_MIXED, NUM_FMT.DIGIT, NUM_FMT.HANGUL_MIXED, NUM_FMT.DIGIT],
   },
   {
-    label: i18nText('dialog.numbering.label.x78f889'),
+    get label() { return i18nText('dialog.numbering.label.x78f889'); },
     levelFormats: ['^1', '^2', '^3', '^4', '^5', '^6', '^7'],
     numberFormats: [NUM_FMT.HANJA, NUM_FMT.HANJA, NUM_FMT.HANJA, NUM_FMT.HANJA, NUM_FMT.HANJA, NUM_FMT.HANJA, NUM_FMT.HANJA],
   },
   {
-    label: i18nText('dialog.numbering.label.x8452bc'),
+    get label() { return i18nText('dialog.numbering.label.x8452bc'); },
     levelFormats: ['^1', '^2', '^3', '^4', '^5', '^6', '^7'],
     numberFormats: [NUM_FMT.CIRCLE_DIGIT, NUM_FMT.CIRCLE_DIGIT, NUM_FMT.CIRCLE_DIGIT, NUM_FMT.CIRCLE_DIGIT, NUM_FMT.CIRCLE_DIGIT, NUM_FMT.CIRCLE_DIGIT, NUM_FMT.CIRCLE_DIGIT],
   },
