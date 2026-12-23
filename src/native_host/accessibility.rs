@@ -58,6 +58,9 @@ pub struct NativeAccessibilityRequest {
     pub geometry: bool,
     /// Include structural grid coordinates for paragraphs inside table cells.
     pub include_cell_layout: bool,
+    /// Follow headers, footers, notes and text boxes from their body anchors.
+    /// Only structural walks support it; a page request reports them as omitted.
+    pub include_stories: bool,
     pub max_nodes: usize,
     pub max_text_bytes: usize,
     /// Zero requests body paragraphs only; skipped table subtrees are reported.
@@ -74,6 +77,7 @@ impl Default for NativeAccessibilityRequest {
             node_offset: 0,
             geometry: false,
             include_cell_layout: false,
+            include_stories: false,
             max_nodes: MAX_ACCESSIBILITY_NODES,
             max_text_bytes: MAX_ACCESSIBILITY_TEXT_BYTES,
             max_depth: MAX_ACCESSIBILITY_DEPTH,
@@ -398,13 +402,34 @@ impl SnapshotWalk<'_> {
                         }
                     }
                 }
+                _ if self.request.include_stories
+                    && start.cell_path.len() < self.request.max_depth
+                    && story_texts(control).next().is_some() =>
+                {
+                    for (cell, paragraphs) in story_texts(control) {
+                        for (paragraph_index, paragraph) in paragraphs.iter().enumerate() {
+                            let mut child = start.clone();
+                            child.cell_path.push(NativeCellPathEntry {
+                                control: address_index(control_index)?,
+                                cell: address_index(cell)?,
+                                paragraph: address_index(paragraph_index)?,
+                            });
+                            self.paragraph(paragraph, child, None)?;
+                        }
+                    }
+                }
                 Control::Header(header) => self.header_footer(&header.paragraphs),
                 Control::Footer(footer) => self.header_footer(&footer.paragraphs),
                 Control::Footnote(_) | Control::Endnote(_) => {
                     self.note(NativeAccessibilityLimitation::Notes)
                 }
+                Control::Shape(shape)
+                    if self.request.include_stories && shape.textbox_shape_count() == 0 => {}
                 Control::Shape(_) => self.note(NativeAccessibilityLimitation::ShapesAndTextBoxes),
                 Control::SectionDef(_) | Control::ColumnDef(_) => {}
+                // A numbering, field or hiding mark holds no text of its own.
+                _ if self.request.include_stories
+                    && !matches!(control, Control::HiddenComment(_) | Control::Unknown(_)) => {}
                 _ => self.note(NativeAccessibilityLimitation::OtherControlSemantics),
             }
         }
@@ -699,6 +724,35 @@ fn selection_container_range(
     } else {
         Some((b, a, b_paragraph, a_paragraph))
     }
+}
+
+/// The paragraphs a control draws apart from its anchor, with their cell path index.
+fn story_texts(control: &Control) -> impl Iterator<Item = (usize, &[Paragraph])> {
+    let shapes = match control {
+        Control::Shape(shape) => shape.textbox_shape_count(),
+        _ => 0,
+    };
+    let story = match control {
+        Control::Header(_) | Control::Footer(_) => control.header_footer_paragraphs(),
+        Control::Footnote(note) => Some(&note.paragraphs),
+        Control::Endnote(note) => Some(&note.paragraphs),
+        _ => None,
+    };
+    let text_boxes = (0..shapes).filter_map(move |index| {
+        let Control::Shape(shape) = control else {
+            return None;
+        };
+        let text = shape
+            .textbox_shape_at(index)?
+            .drawing()?
+            .text_box
+            .as_ref()?;
+        Some((index, &text.paragraphs[..]))
+    });
+    story
+        .map(|paragraphs| (0, &paragraphs[..]))
+        .into_iter()
+        .chain(text_boxes)
 }
 
 fn address_index(index: usize) -> Result<u32, NativeHostError> {

@@ -1,4 +1,5 @@
-//! Revision-stamped search over the selectable body and table-cell text.
+//! Revision-stamped search over the selectable body and table-cell text, and
+//! on request over headers, footers, notes and text boxes too.
 
 use std::mem::size_of;
 
@@ -29,6 +30,9 @@ pub struct NativeSearchRequest {
     pub query: String,
     #[serde(default)]
     pub case_sensitive: bool,
+    /// Also search headers, footers, footnotes, endnotes and text boxes.
+    #[serde(default)]
+    pub include_stories: bool,
     pub max_matches: usize,
     pub range: Option<NativeAccessibilityRange>,
 }
@@ -106,6 +110,7 @@ impl NativeSearchResult {
 pub(super) struct SearchIndex {
     revision: u64,
     range: Option<NativeAccessibilityRange>,
+    include_stories: bool,
     paragraphs: Box<[(NativeTextPosition, String)]>,
     truncated: bool,
     omitted_content: bool,
@@ -115,10 +120,12 @@ impl SearchIndex {
     fn build(
         session: &NativeDocumentSession,
         range: Option<NativeAccessibilityRange>,
+        include_stories: bool,
     ) -> Result<Self, NativeHostError> {
         let snapshot = session.accessibility_snapshot(
             &NativeAccessibilityRequest {
                 range,
+                include_stories,
                 max_text_bytes: MAX_SEARCH_TEXT_BYTES,
                 ..Default::default()
             },
@@ -127,6 +134,7 @@ impl SearchIndex {
         Ok(Self {
             revision: snapshot.revision,
             range,
+            include_stories,
             // A byte-limited prefix cannot establish matches for a paragraph.
             paragraphs: snapshot
                 .nodes
@@ -137,10 +145,12 @@ impl SearchIndex {
             truncated: snapshot.truncated,
             omitted_content: snapshot.limitations.iter().any(|limit| {
                 use NativeAccessibilityLimitation::*;
-                !matches!(
-                    limit,
-                    NodeLimit | TextLimit | DepthLimit | TraversalLimit | GeometryLimit
-                )
+                match limit {
+                    NodeLimit | TextLimit | DepthLimit | TraversalLimit | GeometryLimit => false,
+                    // Inline objects are visited, or hold no text, in a full search.
+                    InlineObjects => !include_stories,
+                    _ => true,
+                }
             }),
         })
     }
@@ -232,11 +242,16 @@ impl NativeDocumentSession {
         offset: usize,
     ) -> Result<NativeSearchResult, NativeHostError> {
         let mut cache = self.search_index.borrow_mut();
-        if cache
-            .as_ref()
-            .is_none_or(|index| index.revision != self.revision() || index.range != request.range)
-        {
-            *cache = Some(SearchIndex::build(self, request.range)?);
+        if cache.as_ref().is_none_or(|index| {
+            index.revision != self.revision()
+                || index.range != request.range
+                || index.include_stories != request.include_stories
+        }) {
+            *cache = Some(SearchIndex::build(
+                self,
+                request.range,
+                request.include_stories,
+            )?);
             self.search_index_builds
                 .set(self.search_index_builds().saturating_add(1));
         }
@@ -270,12 +285,19 @@ impl NativeDocumentSession {
             }
             let spans = &spans[skip..];
             skip = 0;
-            let editable = NativeEditor::check_editable_text_span(core, &start).is_ok();
+            // A note starts with its number, which is not editable text.
+            let paragraph_editable = core
+                .native_story(position)
+                .is_none()
+                .then(|| NativeEditor::check_editable_text_span(core, &start).is_ok());
             for &(offset, length) in spans.iter().take(remaining) {
                 let mut selection = start.clone();
                 // Snapshot paragraph text is bounded well below u32::MAX.
                 selection.anchor.scalar_offset = offset as u32;
                 selection.focus.scalar_offset = (offset + length) as u32;
+                let editable = paragraph_editable.unwrap_or_else(|| {
+                    NativeEditor::check_editable_text_span(core, &selection).is_ok()
+                });
                 result.matches.push(NativeSearchMatch {
                     selection,
                     editable,
@@ -316,7 +338,11 @@ fn can_batch_replacements(
     }
     let first = &selections[0].anchor;
     if !first.cell_path.is_empty() {
-        return selections.iter().all(|s| !s.anchor.cell_path.is_empty());
+        return selections.iter().all(|s| {
+            !s.anchor.cell_path.is_empty()
+                && core.native_story(&s.anchor).is_none()
+                && !core.native_is_shape_text(&s.anchor)
+        });
     }
     let section = &core.document().sections[first.section as usize];
     text.chars().count() <= 8
@@ -338,7 +364,7 @@ fn can_batch_replacements(
 impl NativeEditor {
     /// Replace all editable matches in the complete Native search scope, using
     /// one reversible mutation. Protected and semantic-control matches retain
-    /// their original text. Headers and other omitted content are never edited.
+    /// their original text. Omitted content is never edited.
     pub fn replace_all_matches(
         &mut self,
         revision: u64,
