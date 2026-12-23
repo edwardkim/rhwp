@@ -4021,11 +4021,34 @@ fn header_footer_anchor_font_sizes<S: Storage>(
 }
 
 /// 재조판에 쓰는 실제 흐름 크기에 일반 여백과 그림자가 차지하는 몫을 포함한다.
+///
+/// 위·아래 캡션과 그 간격도 줄 높이에 든다. 한컴이 저장한 줄이 그렇다
+/// (`samples/3-10월_교육_통합_2022.hwp`: 도형 8070 + 간격 141 + 캡션 700 = 줄 8911,
+/// `samples/hwpx/aift.hwpx`: 26907 + 850 + 1200 = 28957). 그리는 쪽(`tac_object_box_height_px`)과
+/// 글자처럼 취급 그림(`inline_picture_occupied_size_hu`)도 같은 상자를 쓴다.
 pub(super) fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32, i32) {
+    use crate::model::shape::CaptionDirection;
     let [left, right, top, bottom] = super::inline_shape_outsets_hu(shape);
+    let caption = super::shape_caption_for_layout(shape).filter(|caption| {
+        !caption.paragraphs.is_empty()
+            && matches!(
+                caption.direction,
+                CaptionDirection::Top | CaptionDirection::Bottom
+            )
+    });
+    let caption_height = caption.as_ref().map_or(0, |cap| {
+        let dpi = crate::renderer::DEFAULT_DPI;
+        i32::from(cap.spacing).saturating_add(crate::renderer::px_to_hwpunit(
+            super::caption_height_px(&caption, dpi),
+            dpi,
+        ))
+    });
     (
         shape.flow_width_hu().saturating_add(left + right),
-        shape.flow_height_hu().saturating_add(top + bottom),
+        shape
+            .flow_height_hu()
+            .saturating_add(top + bottom)
+            .saturating_add(caption_height),
     )
 }
 
