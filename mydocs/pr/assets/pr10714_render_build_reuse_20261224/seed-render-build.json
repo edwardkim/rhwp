@@ -1,0 +1,91 @@
+{
+  "source_sha": "0d63fd44d16d7977f59ab03b18a85774f50af4d9",
+  "source_dirty": false,
+  "profile": "release",
+  "build_configuration": {
+    "profile": "release",
+    "build_mode": "standard",
+    "cdylib_only": "0",
+    "crate_types": "rlib+cdylib",
+    "lto_policy": "manifest",
+    "cache_variant": "release-rlib-cdylib-lto-manifest"
+  },
+  "command": [
+    "sh",
+    "scripts/wasm-pack-locked.sh",
+    "--target",
+    "web",
+    "--release"
+  ],
+  "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+  "wasm_pack": "wasm-pack 0.15.2",
+  "cargo_cache_hit": "false",
+  "cargo_cache_matched_key": "Linux-ubuntu-24.04-render-diff-cargo-v2-release-rlib-cdylib-lto-manifest-c3b3989e3990170234a5eb7722c7c29d54a69152c46b67cf7b609e411c25bde5",
+  "cargo_lock_sha256": "9b470c261a810fdd48c83b555c0ed9ee1904d220ee68540d39a23cfa0774e6d1",
+  "cargo_manifest_sha256": "96e1df83df821b6fdd7f07ae049088756b5760164ad2fdd575891cb219d741d2",
+  "wrapper_sha256": "d9209190ffd03676810679b6f40374241c4165c6ec5b85d08869a96afc9732c4",
+  "runner": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "logical_cpus": 4,
+    "image": "ubuntu24",
+    "image_version": "20261129.29.1",
+    "cpu_model": "AMD EPYC 9V45 96-Core Processor"
+  },
+  "cargo_target_dir": "target",
+  "cargo_build_jobs": "default",
+  "timing_method": "log receipt boundaries; includes setup/finalization, not isolated process timings",
+  "success": true,
+  "wall_seconds": 771.615,
+  "returncode": 0,
+  "events_seconds": {
+    "cargo_start": 0.4770506979999709,
+    "bindgen_start": 696.2072311430001,
+    "opt_start": 703.757527353,
+    "package_done": 771.6084747159999
+  },
+  "phase_seconds_approx": {
+    "preparation": 0.477,
+    "cargo": 695.73,
+    "bindgen_setup_and_run": 7.55,
+    "wasm_opt_and_finalize": 67.851,
+    "after_package": 0.007
+  },
+  "tool_commands": {
+    "wasm-bindgen": [
+      "/home/runner/.cache/.wasm-pack/wasm-bindgen-834c8396d913406b/wasm-bindgen",
+      "/home/runner/work/rhwp/rhwp/target/wasm32-unknown-unknown/release/rhwp.wasm",
+      "--out-dir",
+      "/home/runner/work/rhwp/rhwp/pkg",
+      "--typescript",
+      "--target",
+      "web"
+    ],
+    "wasm-opt": [
+      "/home/runner/.cache/.wasm-pack/wasm-opt-4d93b973f3f89834/bin/wasm-opt",
+      "/home/runner/work/rhwp/rhwp/pkg/rhwp_bg.wasm",
+      "-o",
+      "/home/runner/work/rhwp/rhwp/pkg/rhwp_bg.wasm-opt.wasm",
+      "-O"
+    ]
+  },
+  "tools": {
+    "wasm-bindgen": {
+      "version": "wasm-bindgen 0.2.127",
+      "sha256": "f36dbe1938e78a79ce34d0ab3700907555161e293954f6f35bf6785a2f0cf916"
+    },
+    "wasm-opt": {
+      "version": "wasm-opt version 130 (version_130)",
+      "sha256": "052fe3ae03ba9c566f9d0273cc94d943258bc20a92a0d25f148b55c1caf43558"
+    }
+  },
+  "artifacts": {
+    "rhwp.js": {
+      "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "bytes": 699881
+    },
+    "rhwp_bg.wasm": {
+      "sha256": "8b855ff812a5e5beeed87853ff43a3e3df176761724c73057de8fb5e00215c21",
+      "bytes": 30629847
+    }
+  }
+}
