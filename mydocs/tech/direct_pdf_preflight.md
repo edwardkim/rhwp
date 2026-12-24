@@ -72,6 +72,10 @@ for issue in &report.issues {
 | `max_issues` | 256 | 1~4096 | 저장하는 거부 사유 수 |
 | `max_work_items` | 100000 | 1~1000000 | 방문한 페이지·layer·op 수의 합 |
 
+`rhwp export-pdf --backend direct --preflight`는 `max_work_items`를 최댓값인 1000000으로
+지정한다. 거부 사유 없이 작업 상한에 도달하면 지원하지 않는 문서(종료 코드 1)와 구분해
+종료 코드 5를 반환한다.
+
 실효값은 `report.limits`, 실제 방문 수는 `work_items_checked`로 확인한다.
 결과 수가 정확히 상한이고 이후 오류가 없으면 `truncated`는 `false`다. 추가 오류를
 발견했는데 저장하지 못하면 `limit_reached == Some(Issues)`가 된다. 다음 방문이 작업

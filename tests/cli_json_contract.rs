@@ -861,7 +861,7 @@ fn exit_code_dictionary_covers_every_verify_surface() {
     let args = ["capabilities"];
     let output = run(&args);
     let v = parse_stdout_json(&args, &output);
-    for code in ["0", "1", "2", "3", "4"] {
+    for code in ["0", "1", "2", "3", "4", "5"] {
         let entry = v["exitCodes"][code]
             .as_str()
             .unwrap_or_else(|| panic!("exitCodes.{code} 설명 필요: {v}"));
