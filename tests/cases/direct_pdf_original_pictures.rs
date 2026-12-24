@@ -238,6 +238,15 @@ fn close(left: [u8; 3], right: [u8; 3]) -> bool {
     left.iter().zip(right).all(|(a, b)| a.abs_diff(b) <= 24)
 }
 
+/// JPEG의 SOI 뒤에 EXIF 방향 6(시계 방향 90도)을 넣는다.
+fn rotated_by_exif(mut data: Vec<u8>) -> Vec<u8> {
+    let mut exif =
+        b"\xff\xe1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
+    exif.extend_from_slice(&[0, 6, 0, 0, 0, 0, 0, 0]);
+    data.splice(2..2, exif);
+    data
+}
+
 /// 창의 네 경계가 화소 경계에 놓이도록 가운데 절반을 자른다.
 fn cropped_to_middle(data: Vec<u8>) -> ImageNode {
     let mut image = picture(data);
@@ -520,6 +529,76 @@ fn colour_filters_are_stored_once_for_every_placement() {
 }
 
 #[test]
+fn cropped_pictures_stored_as_pixels_keep_only_the_window_once() {
+    // JFIF 표시를 Adobe 변환 0으로 바꾸면 같은 성분을 RGB로 읽는다. Skia는 이런 JPEG의 압축 바이트를
+    // 싣지 않으므로 전체를 놓고 클립하면 가려진 화소까지 무손실로 남는다.
+    let mut rgb = jpeg(600, 400);
+    assert_eq!(&rgb[2..11], b"\xff\xe0\x00\x10JFIF\0");
+    rgb.splice(2..20, *b"\xff\xee\x00\x0eAdobe\x00\x64\0\0\0\0\0");
+    for (name, data) in [("RGB JPEG", rgb), ("PNG", png(600, 400))] {
+        // 같은 창을 다른 자리에 놓은 두 쪽. 원본 300×200을 180×120 px에 놓는다.
+        let pages = [10.0, 30.0].map(|y| {
+            page(
+                BoundingBox::new(10.0, y, 180.0, 120.0),
+                cropped_to_middle(data.clone()),
+            )
+        });
+        let pdf = export(&pages);
+        let stored = only_picture(&pdf);
+        assert!(!stored.is_jpeg(), "{name}");
+        assert_eq!(stored.size(), (300, 200), "{name}: 보이는 화소만 싣는다");
+        // 창의 왼쪽 위와 오른쪽 아래에서 무늬 칸의 안쪽을 비교한다.
+        for (x, y) in [(22, 20), (177, 119)] {
+            let shown = shown_pixel(&pdf, x as f64 + 0.5, y as f64 + 0.5);
+            let expected = raster_pixel(&pages[0], x, y);
+            assert!(
+                close(shown, expected),
+                "{name} ({x}, {y}): {shown:?} {expected:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
+    // 네 사분면의 색이 다른 정사각형 그림에서 왼쪽 위 사분면의 안쪽만 보인다. 방향을 적용하면 다른
+    // 색이 온다. 래스터 쪽은 두 배 넘게 줄일 때와 아닐 때 방향을 다르게 읽으므로 둘 다 비교한다.
+    let pixels = RgbImage::from_fn(480, 480, |x, y| {
+        Rgb(match (x < 240, y < 240) {
+            (true, true) => [220, 30, 30],
+            (false, true) => [30, 200, 30],
+            (true, false) => [30, 60, 220],
+            (false, false) => [230, 220, 40],
+        })
+    });
+    let mut data = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 95)
+        .encode_image(&pixels)
+        .unwrap();
+    let mut image = picture(rotated_by_exif(data));
+    image.original_size_hu = Some((6000, 6000));
+    image.crop = Some((500, 500, 2500, 2500));
+    for size in [60.0, 120.0] {
+        let tree = page(BoundingBox::new(20.0, 20.0, size, size), image.clone());
+        let pdf = export(std::slice::from_ref(&tree));
+        let stored = only_picture(&pdf);
+        // 압축 바이트를 그대로 싣거나, 화소로 싣는다면 보이는 창만 싣는다.
+        assert!(
+            stored.is_jpeg() || stored.size() == (160, 160),
+            "{size}: {}",
+            stored.dictionary
+        );
+        let center = 20.0 + size / 2.0;
+        let expected = raster_pixel(&tree, center as usize, center as usize);
+        assert!(
+            close(shown_pixel(&pdf, center, center), expected),
+            "{size}: {:?} {expected:?}",
+            shown_pixel(&pdf, center, center)
+        );
+    }
+}
+
+#[test]
 fn repeated_large_jpeg_is_stored_once() {
     // 디코드한 화소(3000×2900×4)가 기본 그림 캐시 32MiB보다 커도 압축 원본은 보관한다.
     // 보관하지 못하면 쪽마다 다시 디코드해 확인하고 같은 바이트를 쪽 수만큼 싣는다.
@@ -617,6 +696,7 @@ fn pictures_whose_pixels_change_are_not_stored_as_the_original_jpeg() {
 #[test]
 fn jpeg_orientation_agrees_with_the_raster_page() {
     // EXIF 방향의 해석은 그림 디코드가 정한다. PDF가 래스터 쪽과 다른 방향을 싣지 않는지만 본다.
+    // 두 축을 모두 줄이는 작은 배치에서는 래스터 쪽이 저장된 화소를 그대로 줄인다.
     let mut data = Vec::new();
     let pixels = RgbImage::from_fn(240, 120, |x, _| {
         Rgb(if x < 60 { [220, 30, 30] } else { [30, 60, 220] })
@@ -624,30 +704,21 @@ fn jpeg_orientation_agrees_with_the_raster_page() {
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 95)
         .encode_image(&pixels)
         .unwrap();
-    let mut exif =
-        b"\xff\xe1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
-    exif.extend_from_slice(&[0, 6, 0, 0, 0, 0, 0, 0]);
-    data.splice(2..2, exif);
-    let tree = page(BoundingBox::new(20.0, 20.0, 120.0, 120.0), picture(data));
-    let raster = SkiaLayerRenderer::new()
-        .render_pixels_with_options(&tree, RasterRenderOptions::default())
-        .unwrap();
-    let at = |x: usize, y: usize| raster.bytes[y * raster.stride + x * 4];
-
-    let pdf = export(&[tree]);
-    let stored = only_picture(&pdf);
-    let (width, height) = stored.size();
-    let pixels = if stored.is_jpeg() {
-        image::load_from_memory(stored.data)
-            .unwrap()
-            .into_rgb8()
-            .into_raw()
-    } else {
-        stored.inflated()
-    };
-    for (corner, x, y) in [("오른쪽 위", width - 1, 0), ("왼쪽 아래", 0, height - 1)] {
-        let red = pixels[((y * width + x) * 3) as usize] > 128;
-        let expected = at(if x == 0 { 24 } else { 135 }, if y == 0 { 24 } else { 135 }) > 128;
-        assert_eq!(red, expected, "{corner}");
+    let data = rotated_by_exif(data);
+    for size in [120.0, 60.0] {
+        let tree = page(
+            BoundingBox::new(20.0, 20.0, size, size),
+            picture(data.clone()),
+        );
+        let pdf = export(std::slice::from_ref(&tree));
+        let (near, far) = (24, 15 + size as usize);
+        for (corner, x, y) in [("오른쪽 위", far, near), ("왼쪽 아래", near, far)] {
+            let expected = raster_pixel(&tree, x, y);
+            let shown = shown_pixel(&pdf, x as f64 + 0.5, y as f64 + 0.5);
+            assert!(
+                close(shown, expected),
+                "{size} {corner}: {shown:?} {expected:?}"
+            );
+        }
     }
 }
