@@ -1,8 +1,14 @@
 //! 관계형. 문서 #1275의 HWPX unknownch(짝 없는 서로게이트)의 코드 단위와 문단 안 위치를 검사한다.
-//! 주석 갱신 2026-12-24T20:37:34+09:00.
+//! 주석 갱신 2026-12-24T23:05:05+09:00.
 //! 원본 XML에는 unknownchar 56194(0xDB82)가 3079289에 1개, 3079287에 2개 있다.
 //! 한글 2020 인쇄본(pdf/docs1275)은 세 자리 모두 네모(□)를 그린다. 화면 좌표는 고정하지 않는다.
+//! 측정 2026-12-24, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
+//! 3079289: 전체 1쪽, 1쪽 Native 100.00 / fresh WASM 100.00, 전쪽 최저 100.00 / 100.00.
+//! 3079287: 전체 2쪽, 1쪽 100.00 / 100.00, 2쪽 100.00 / 100.00, 전쪽 최저 100.00 / 100.00.
+//! 증거: mydocs/pr/assets/issue_1275_unknown_character/
 
+use rhwp::model::control::Control;
+use rhwp::model::paragraph::Paragraph;
 use rhwp::parser::hwpx::{parse_hwpx, section::parse_hwpx_section};
 use rhwp::serializer::hwpx::serialize_hwpx;
 use rhwp::DocumentCore;
@@ -113,6 +119,28 @@ fn hwp5_conversion_and_ordinary_squares_stay_literal() {
     );
 }
 
+/// 표 칸 안 문단 가운데 unknownch 하나로 끝나는 문단 수. 칸 밖에서 나오면 실패한다.
+fn closing_squares(paragraphs: &[Paragraph], in_cell: bool) -> usize {
+    let mut count = 0;
+    for p in paragraphs {
+        if !p.unpaired_surrogates.is_empty() {
+            let last = p.text.chars().count() - 1;
+            assert!(in_cell, "{:?}", p.text);
+            assert!(p.text.ends_with('□'), "{:?}", p.text);
+            assert_eq!(p.unpaired_surrogates, [(last, 0xdb82)]);
+            count += 1;
+        }
+        for control in &p.controls {
+            if let Control::Table(table) = control {
+                for cell in &table.cells {
+                    count += closing_squares(&cell.paragraphs, true);
+                }
+            }
+        }
+    }
+    count
+}
+
 #[test]
 fn original_unknown_characters_survive_two_saves() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/docs1275");
@@ -121,12 +149,8 @@ fn original_unknown_characters_survive_two_saves() {
         assert_eq!(units(&bytes), vec![0xdb82; count], "{name}");
         let mut doc = parse_hwpx(&bytes).unwrap();
         for pass in 1..=2 {
-            // 반복 기호 뒤에 한글이 그리는 네모가 문단의 마지막 글자로 남는다.
-            let ends = doc.sections[0]
-                .paragraphs
-                .iter()
-                .filter(|p| !p.unpaired_surrogates.is_empty() && p.text.ends_with('□'))
-                .count();
+            // 원본의 세 글자는 모두 표 칸 안에서 반복 기호 뒤 문단 마지막 글자다.
+            let ends = closing_squares(&doc.sections[0].paragraphs, false);
             assert_eq!(ends, count, "{name} {pass}");
             let saved = serialize_hwpx(&doc).unwrap();
             assert_eq!(units(&saved), vec![0xdb82; count], "{name} {pass}");
