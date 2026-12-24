@@ -2,7 +2,7 @@
 kind: reference
 status: active
 canonical: mydocs/tech/direct_pdf_preflight.md
-last_verified: 2026-11-06
+last_verified: 2026-12-23
 ---
 
 # Direct PDF의 정적 사전검사 계약
@@ -112,11 +112,42 @@ surface는 엄격한 디코드와 별도로 기존 효과 폴백을 유지한다
 `DirectPdfExportOptions.vector_svg`의 기본값은 `false`다. `true`이면
 정적 SVG 그림과 RawSvg 조각을 #10350의 벡터 기록기로 먼저 처리한다.
 지원 범위 밖의 노드가 있으면 SVG 전체를 래스터로 처리한다.
-RawSvg 조각은 `raster_dpi / 96`을 사용한다. 배치 그림은 PDF 캔버스의
+RawSvg 조각은 `raster_dpi / 96`을 사용한다. 배치한 SVG 그림은 PDF 캔버스의
 변환을 반영한다. 장치 격자에 맞출 수 있으면 그 픽셀 창을 쓰고, 그 밖의
 경우에는 최대 확대율을 1~4배로 제한해 목적지 크기에 적용한다.
 두 방식이 모두 실패하면 내보내기 오류를 반환한다. 이 옵션은 사전 검사
 한도나 쪽 크기, 글꼴 선택을 바꾸지 않는다.
+
+## 배치 그림의 원본 표본
+
+`raster_dpi`는 PDF 캔버스가 벡터로 기록하지 못하는 효과와 RawSvg 조각의 해상도다.
+배치한 그림은 여기에 해당하지 않으므로 그 격자로 다시 표본화하지 않고 원본 화소를
+싣는다. 화면과 프린터에 맞춘 표본화는 PDF 뷰어가 맡는다. 한컴 Print PDF도 전송한
+JPEG와 비트맵을 원래 화소 수로 싣는다. `pdf/hwpx/math-001.pdf`의 그림은 852ppi,
+`pdf/hwpx/hy-001.pdf`의 그림은 100·150·838ppi의 JPEG다.
+
+| 입력 | PDF에 싣는 데이터 |
+| --- | --- |
+| 색조·효과가 없는 3성분 JPEG | 원본 압축 바이트(`DCTDecode`) |
+| 자른 3성분 JPEG | 원본 압축 바이트 전체. 그림 틀로 클립한다. |
+| PNG와 무손실로 변환하는 그림 | 원본 화소. 자른 그림은 창에 걸치는 화소만 싣는다. |
+| 색조·회색조 필터, 4성분 JPEG, EXIF 방향이 있는 JPEG | 디코드한 원본 해상도의 화소 |
+| 회색 JPEG | 회색조 PNG 정규화를 거친 원본 해상도의 화소 |
+| 흑백·Pattern8x8 | 원본 격자에서 이진화한 화소 |
+| 바둑판식 채우기, 메타파일, SVG 폴백 | 종전 경로 |
+
+- 같은 그림은 쪽과 위치가 달라도 한 번만 싣는다. 원본 바이트로 싣는 JPEG는 자르기
+  창이 달라도 같다. 인쇄용 JPEG에 붙인 배치 프레임은 장치 표본화에만 쓰므로 떼고,
+  기록 중에는 화소를 펼친 결과를 보관하지 않으므로 그림 캐시는 압축 크기로 셈한다.
+- 자른 JPEG의 가려진 부분은 파일에 남는다. 인쇄 전송용으로 다시 압축하지 않은
+  JPEG는 메타데이터도 남는다. 내용을 지워야 하면 문서에서 그림을 먼저 고친다.
+- 사진이 많은 문서는 작아지고, 144ppi보다 촘촘한 스캔 선화와 PNG가 많은 문서는
+  커진다. `samples/` 문서 401건의 앞 30쪽을 내보내면 합계는 115.1MB에서 103.4MB로
+  줄지만 29건은 10% 넘게 커진다. 가장 많이 커지는 `samples/exam-kor-2p.hwp`는
+  0.32MB에서 1.45MB가 된다.
+
+원본 바이트·화소 수·클립은 `tests/cases/direct_pdf_original_pictures.rs`가 합성 그림과
+한컴 출력 두 건으로 보호한다.
 
 ## Type 4 사각형 그라디언트
 
@@ -242,7 +273,7 @@ python3 scripts/visual_sweep_direct_pdf.py --rhwp-bin "$RHWP_BIN" \
 
 - `export.json`에 CLI 응답과 글꼴 정보를 남긴다. 원본과 출력의 쪽 수,
   쪽 순서, 내보내기 완료 여부를 확인한 뒤 전쪽을 비교한다.
-- `direct_pdf.json`은 실행 명령과 해시, 호환 세대, PDF 안의 래스터 해상도
+- `direct_pdf.json`은 실행 명령과 해시, 호환 세대, 효과·RawSvg의 래스터 해상도
   144dpi, 양쪽 PDF를 읽은 PDFium의 신원과 비교 해상도 96dpi를 기록한다.
 - `silhouette.tsv`의 `silhouette_raw_match_percent`와 `direct.txt`를
   같은 입력·글꼴·세대·도구로 생성한 기준판과 비교한다. 쪽 번호는 1부터 센다.

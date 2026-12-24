@@ -134,23 +134,31 @@ impl PrintRasterFrame {
         let mut segment = vec![0xff, 0xef];
         segment.extend_from_slice(&((payload.len() + 2) as u16).to_be_bytes());
         segment.extend_from_slice(&payload);
-        let offset = if super::image_resolver::png_sampling::print_jpeg_transfer(bytes) {
+        let offset = Self::segment_offset(bytes);
+        bytes.splice(offset..offset, segment);
+    }
+
+    fn segment_offset(bytes: &[u8]) -> usize {
+        if super::image_resolver::png_sampling::print_jpeg_transfer(bytes) {
             16
         } else {
             2
-        };
-        bytes.splice(offset..offset, segment);
+        }
+    }
+
+    /// 배치 프레임만 뗀 JPEG. 프레임이 없으면 `None`이다.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    pub(crate) fn detach(bytes: &[u8]) -> Option<Vec<u8>> {
+        Self::read(bytes)?;
+        let offset = Self::segment_offset(bytes);
+        Some([&bytes[..offset], &bytes[offset + 77..]].concat())
     }
 
     pub(crate) fn read(bytes: &[u8]) -> Option<Self> {
         if !bytes.starts_with(&[0xff, 0xd8]) {
             return None;
         }
-        let offset = if super::image_resolver::png_sampling::print_jpeg_transfer(bytes) {
-            16
-        } else {
-            2
-        };
+        let offset = Self::segment_offset(bytes);
         let segment = bytes.get(offset..offset + 77)?;
         if segment[..4] != [0xff, 0xef, 0, 75] || &segment[4..9] != b"rhPF\x01" {
             return None;

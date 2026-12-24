@@ -412,6 +412,13 @@ pub(super) fn draw_image_bytes(
     if crop.is_some_and(|(l, t, r, b)| r <= l || b <= t) {
         return true;
     }
+    // 인쇄 그림의 배치 프레임은 장치 표본화에만 쓴다. 원본을 싣는 PDF에서는 떼어야 위치가
+    // 다른 같은 그림을 한 번만 디코드하고 한 번만 싣는다.
+    let unframed = sampling
+        .direct_pdf
+        .then(|| super::super::print_raster::PrintRasterFrame::detach(bytes))
+        .flatten();
+    let bytes = unframed.as_deref().unwrap_or(bytes);
     let is_valid_destination_rect = |x: f32, y: f32, width: f32, height: f32| {
         x.is_finite()
             && y.is_finite()
@@ -737,6 +744,7 @@ pub(super) fn draw_image_bytes(
     if sampling.direct_pdf && effect == ImageEffect::Pattern8x8 && !binary_preprocessed {
         return false;
     }
+    let direct_pdf = sampling.direct_pdf;
     let (filter_effect, sampling) = if binary_preprocessed {
         (ImageEffect::RealPic, ImageSampling::nearest())
     } else {
@@ -819,6 +827,20 @@ pub(super) fn draw_image_bytes(
     });
 
     let draw_image_rect = |src: Option<Rect>, dst: Rect| {
+        // 색조·이진 효과는 위에서 원본 화소에 이미 적용했다. 아래의 장치 격자 준비는
+        // 래스터 출력의 계약이며, PDF에 쓰면 모든 그림이 raster_dpi로 흐려진다.
+        if direct_pdf {
+            super::pdf_image::draw(
+                canvas,
+                &image,
+                encoded.as_bytes(),
+                src,
+                dst,
+                sampling.options(),
+                &paint,
+            );
+            return;
+        }
         if sampling.mipmap_mode == MipmapMode::Linear && src.is_none() && !binary_preprocessed {
             if let Some(frame) = super::super::print_raster::PrintRasterFrame::read(bytes) {
                 if super::anisotropic_image::draw_print_frame(canvas, &image, frame, &paint) {

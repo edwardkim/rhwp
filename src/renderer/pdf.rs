@@ -63,6 +63,7 @@ pub struct DirectPdfExportOptions {
     /// Font directories loaded into the native Skia font manager.
     pub font_paths: Vec<std::path::PathBuf>,
     /// Raster resolution for effects that the PDF canvas cannot record as vectors.
+    /// Placed pictures keep their original samples and are not resampled to it.
     pub raster_dpi: f32,
     /// Try vector paths for the checked static SVG subset. Fallbacks retain
     /// strict resource checks and use raster_dpi for fragments or the

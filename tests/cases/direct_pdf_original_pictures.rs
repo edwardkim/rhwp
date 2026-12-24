@@ -1,0 +1,365 @@
+//! 관계형. Direct PDF는 배치한 그림의 원본 표본을 그대로 싣고 `raster_dpi`로 다시 표본화하지 않는다.
+//!
+//! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
+//! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교하고, 화소가
+//! 바뀌어야 하는 색조·효과·4성분 JPEG는 계속 화소로 저장하는지 확인한다.
+//! 실물 문서의 배치 좌표나 한컴 시각 일치율은 고정하지 않는다.
+#![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+
+use std::{
+    collections::BTreeSet,
+    io::{Cursor, Read},
+};
+
+use image::{Rgb, RgbImage, Rgba, RgbaImage};
+use rhwp::{
+    model::image::ImageEffect,
+    paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile},
+    renderer::{
+        layer_renderer::RasterRenderOptions,
+        pdf::layer_trees_to_pdf,
+        render_tree::{BoundingBox, ImageNode},
+        skia::SkiaLayerRenderer,
+    },
+};
+
+/// 회색 JPEG 정규화에 걸리지 않는 색상 경사.
+fn color(x: u32, y: u32, width: u32, height: u32) -> [u8; 3] {
+    [
+        (x * 255 / width) as u8,
+        (y * 255 / height) as u8,
+        if (x / 7 + y / 5) % 2 == 0 { 40 } else { 200 },
+    ]
+}
+
+fn jpeg(width: u32, height: u32) -> Vec<u8> {
+    let pixels = RgbImage::from_fn(width, height, |x, y| Rgb(color(x, y, width, height)));
+    let mut bytes = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 85)
+        .encode_image(&pixels)
+        .unwrap();
+    bytes
+}
+
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let pixels = RgbaImage::from_fn(width, height, |x, y| {
+        let [r, g, b] = color(x, y, width, height);
+        Rgba([r, g, b, 255])
+    });
+    let mut bytes = Cursor::new(Vec::new());
+    pixels
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .unwrap();
+    bytes.into_inner()
+}
+
+fn page(bounds: BoundingBox, image: ImageNode) -> PageLayerTree {
+    PageLayerTree::with_profile(
+        200.0,
+        200.0,
+        LayerNode::leaf(
+            BoundingBox::new(0.0, 0.0, 200.0, 200.0),
+            None,
+            vec![PaintOp::image(bounds, image, None)],
+        ),
+        RenderProfile::Print,
+    )
+}
+
+fn picture(data: Vec<u8>) -> ImageNode {
+    ImageNode::new(1, Some(data))
+}
+
+struct Stream<'a> {
+    dictionary: String,
+    data: &'a [u8],
+}
+
+impl Stream<'_> {
+    fn number(&self, key: &str) -> Option<u32> {
+        let (_, rest) = self.dictionary.split_once(&format!("{key} "))?;
+        rest.split(|c: char| !c.is_ascii_digit())
+            .next()?
+            .parse()
+            .ok()
+    }
+
+    fn size(&self) -> (u32, u32) {
+        (
+            self.number("/Width").unwrap(),
+            self.number("/Height").unwrap(),
+        )
+    }
+
+    fn is_jpeg(&self) -> bool {
+        self.dictionary.contains("/DCTDecode")
+    }
+
+    fn inflated(&self) -> Vec<u8> {
+        if !self.dictionary.contains("/FlateDecode") {
+            return self.data.to_vec();
+        }
+        let mut output = Vec::new();
+        flate2::read::ZlibDecoder::new(self.data)
+            .read_to_end(&mut output)
+            .unwrap();
+        output
+    }
+}
+
+fn find(bytes: &[u8], pattern: &[u8]) -> Option<usize> {
+    bytes.windows(pattern.len()).position(|w| w == pattern)
+}
+
+/// 이 테스트가 만든 PDF의 스트림을 사전의 길이만큼 순서대로 읽는다.
+fn streams(pdf: &[u8]) -> Vec<Stream<'_>> {
+    let mut output = Vec::new();
+    let mut rest = pdf;
+    while let Some(start) = find(rest, b" 0 obj\n") {
+        let object = &rest[start + 7..];
+        let end = find(object, b"endobj").unwrap();
+        rest = &object[end + 6..];
+        let Some(header) = find(object, b">> stream\n").filter(|&header| header < end) else {
+            continue;
+        };
+        let mut stream = Stream {
+            dictionary: String::from_utf8_lossy(&object[..header]).into_owned(),
+            data: &[],
+        };
+        let length = stream.number("/Length").unwrap() as usize;
+        let data = &object[header + 10..];
+        stream.data = &data[..length];
+        // 압축 바이트 안의 우연한 "endobj"는 건너뛴다.
+        rest = &data[length..];
+        output.push(stream);
+    }
+    output
+}
+
+fn export(pages: &[PageLayerTree]) -> Vec<u8> {
+    layer_trees_to_pdf(pages).unwrap()
+}
+
+fn is_picture(stream: &Stream) -> bool {
+    stream.dictionary.contains("/Subtype /Image") && !stream.dictionary.contains("/DeviceGray")
+}
+
+/// PDF에 실린 유일한 그림.
+fn only_picture(pdf: &[u8]) -> Stream<'_> {
+    let mut pictures: Vec<_> = streams(pdf).into_iter().filter(is_picture).collect();
+    assert_eq!(pictures.len(), 1, "그림 하나를 한 번만 싣는다");
+    pictures.remove(0)
+}
+
+/// 쪽 내용 스트림의 클립 사각형(px). Skia는 `x y w h re`와 `W n`을 이어 쓰며,
+/// 좌표 단위는 기본 `raster_dpi` 144의 장치 화소다.
+fn clips(pdf: &[u8]) -> Vec<[f64; 4]> {
+    let content = streams(pdf)
+        .into_iter()
+        .filter(|stream| !stream.dictionary.contains("/Subtype"))
+        .map(|stream| String::from_utf8_lossy(&stream.inflated()).into_owned())
+        .collect::<String>();
+    let words: Vec<_> = content.split_whitespace().collect();
+    words
+        .windows(6)
+        .filter(|w| w[4] == "re" && w[5].starts_with('W'))
+        .map(|w| std::array::from_fn(|i| w[i].parse::<f64>().unwrap() * 96.0 / 144.0))
+        .collect()
+}
+
+#[test]
+fn placed_jpegs_keep_their_compressed_bytes_at_low_and_high_resolution() {
+    // 배치 크기 기준 96ppi와 800ppi. 종전에는 800ppi 그림을 144ppi로 줄여 무손실로 저장했다.
+    for (source, size) in [((150, 90), (150.0, 90.0)), ((1200, 720), (144.0, 86.4))] {
+        let data = jpeg(source.0, source.1);
+        let bounds = BoundingBox::new(20.3, 30.7, size.0, size.1);
+        let pdf = export(&[page(bounds, picture(data.clone()))]);
+        let stored = only_picture(&pdf);
+        assert_eq!(stored.size(), source);
+        assert!(stored.is_jpeg(), "{}", stored.dictionary);
+        assert!(stored.data == data, "원본 JPEG 바이트");
+    }
+}
+
+/// 배치 그림의 화소 수. 한컴과 Skia의 PDF 모두 `/Width N`과 `/Height N`을 이어 쓴다.
+/// 두 문서의 그림은 불투명하다. 마스크가 있는 그림은 글꼴의 비트맵 글리프이므로 제외한다.
+fn picture_sizes(pdf: &[u8]) -> BTreeSet<(u32, u32)> {
+    let text = String::from_utf8_lossy(pdf);
+    text.split("/Subtype /Image\n")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(">>"))
+        .filter(|(dictionary, _)| {
+            !dictionary.contains("/SMask") && !dictionary.contains("/DeviceGray")
+        })
+        .map(|(dictionary, _)| {
+            let number = |key| {
+                let (_, rest) = dictionary.split_once(key).unwrap();
+                rest.split_whitespace().next().unwrap().parse().unwrap()
+            };
+            (number("/Width "), number("/Height "))
+        })
+        .collect()
+}
+
+fn read(path: &str) -> Vec<u8> {
+    std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap()
+}
+
+#[test]
+fn documents_store_the_same_picture_sizes_as_the_hancom_print() {
+    for name in ["math-001", "hy-001"] {
+        let core =
+            rhwp::DocumentCore::from_bytes(&read(&format!("samples/hwpx/{name}.hwpx"))).unwrap();
+        let pages: Vec<_> = (0..core.page_count()).collect();
+        let pdf = core.render_pages_pdf_direct_native(&pages).unwrap();
+        let print = picture_sizes(&read(&format!("pdf/hwpx/{name}.pdf")));
+        assert!(!print.is_empty(), "{name}: 한컴 Print의 그림");
+        assert_eq!(picture_sizes(&pdf), print, "{name}");
+    }
+}
+
+#[test]
+fn same_picture_at_different_places_is_stored_once() {
+    // 8쪽과 9쪽은 `image1.jpg`(52×85) 하나를 서로 다른 자리에 일곱 번씩 놓는다.
+    // 인쇄 배치 프레임이 그림 바이트에 남으면 자리마다 다른 그림으로 취급한다.
+    let core = rhwp::DocumentCore::from_bytes(&read("samples/hwpx_sample2.hwpx")).unwrap();
+    let pdf = core.render_pages_pdf_direct_native(&[7, 8]).unwrap();
+    let copies = streams(&pdf)
+        .iter()
+        .filter(|stream| is_picture(stream) && stream.size() == (52, 85))
+        .count();
+    assert_eq!(copies, 1);
+}
+
+#[test]
+fn repeated_large_jpeg_is_stored_once() {
+    // 디코드한 화소(3000×2900×4)가 기본 그림 캐시 32MiB보다 커도 압축 원본은 보관한다.
+    // 보관하지 못하면 쪽마다 다시 디코드해 확인하고 같은 바이트를 쪽 수만큼 싣는다.
+    let data = jpeg(3000, 2900);
+    let bounds = BoundingBox::new(0.0, 0.0, 200.0, 193.0);
+    let pages: Vec<_> = (0..3)
+        .map(|_| page(bounds, picture(data.clone())))
+        .collect();
+    let pdf = export(&pages);
+    assert!(only_picture(&pdf).data == data);
+}
+
+#[test]
+fn cropped_jpeg_keeps_its_bytes_inside_the_frame() {
+    let data = jpeg(600, 400);
+    let mut image = picture(data.clone());
+    // 원본 6000×4000 HU 가운데 창. 창의 네 경계가 모두 화소 중간에 놓인다.
+    image.original_size_hu = Some((6000, 4000));
+    image.crop = Some((1505, 1005, 4495, 2995));
+    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+    let pdf = export(&[page(bounds, image)]);
+    let stored = only_picture(&pdf);
+    assert_eq!(stored.size(), (600, 400));
+    assert!(stored.data == data);
+    assert!(
+        clips(&pdf).contains(&[40.0, 60.0, 90.0, 60.0]),
+        "가려진 부분은 그림 틀로 클립한다: {:?}",
+        clips(&pdf)
+    );
+}
+
+#[test]
+fn high_resolution_png_keeps_every_sample() {
+    let bounds = BoundingBox::new(12.4, 8.6, 90.0, 60.0);
+    let pdf = export(&[page(bounds, picture(png(900, 600)))]);
+    let stored = only_picture(&pdf);
+    assert_eq!(stored.size(), (900, 600));
+    let expected: Vec<u8> = (0..600)
+        .flat_map(|y| (0..900).flat_map(move |x| color(x, y, 900, 600)))
+        .collect();
+    assert!(stored.inflated() == expected, "원본 화소");
+
+    let mut image = picture(png(900, 600));
+    image.original_size_hu = Some((9000, 6000));
+    image.crop = Some((1005, 2005, 3995, 3995));
+    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+    let pdf = export(&[page(bounds, image)]);
+    // 자른 비트맵은 창에 걸친 화소만 싣고, 경계의 반쪽 화소는 틀에서 자른다.
+    assert_eq!(only_picture(&pdf).size(), (300, 200));
+    assert!(clips(&pdf).contains(&[40.0, 60.0, 90.0, 60.0]));
+}
+
+#[test]
+fn pictures_whose_pixels_change_are_not_stored_as_the_original_jpeg() {
+    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+    let cropped = |mut image: ImageNode| {
+        image.original_size_hu = Some((6000, 4000));
+        image.crop = Some((1500, 1000, 4500, 3000));
+        image
+    };
+
+    let mut toned = picture(jpeg(600, 400));
+    toned.brightness = 20;
+    let mut gray = picture(jpeg(600, 400));
+    gray.effect = ImageEffect::GrayScale;
+    // PDF 뷰어마다 해석이 갈리는 4성분 JPEG는 RGB 화소로 저장한다.
+    let mut cmyk = Vec::new();
+    jpeg_encoder::Encoder::new(&mut cmyk, 85)
+        .encode(
+            &[30, 90, 160, 10].repeat(600 * 400),
+            600,
+            400,
+            jpeg_encoder::ColorType::Cmyk,
+        )
+        .unwrap();
+    for (name, image) in [("밝기", toned), ("회색조", gray), ("4성분", picture(cmyk))] {
+        let pdf = export(&[page(bounds, image.clone())]);
+        let stored = only_picture(&pdf);
+        assert_eq!(stored.size(), (600, 400), "{name}: 원본 화소 수");
+        assert!(!stored.is_jpeg(), "{name}");
+        let pixels = stored.inflated();
+        assert_eq!(pixels.len(), 600 * 400 * 3, "{name}: RGB");
+        if name == "회색조" {
+            assert!(pixels
+                .chunks_exact(3)
+                .all(|p| p[0].abs_diff(p[1]) <= 1 && p[1].abs_diff(p[2]) <= 1));
+        }
+
+        // 압축 바이트를 그대로 싣지 못하면 가려진 화소까지 무손실로 싣지 않는다.
+        let pdf = export(&[page(bounds, cropped(image))]);
+        assert_eq!(only_picture(&pdf).size(), (300, 200), "{name}: 자른 창");
+    }
+}
+
+#[test]
+fn jpeg_orientation_agrees_with_the_raster_page() {
+    // EXIF 방향의 해석은 그림 디코드가 정한다. PDF가 래스터 쪽과 다른 방향을 싣지 않는지만 본다.
+    let mut data = Vec::new();
+    let pixels = RgbImage::from_fn(240, 120, |x, _| {
+        Rgb(if x < 60 { [220, 30, 30] } else { [30, 60, 220] })
+    });
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 95)
+        .encode_image(&pixels)
+        .unwrap();
+    let mut exif =
+        b"\xff\xe1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
+    exif.extend_from_slice(&[0, 6, 0, 0, 0, 0, 0, 0]);
+    data.splice(2..2, exif);
+    let tree = page(BoundingBox::new(20.0, 20.0, 120.0, 120.0), picture(data));
+    let raster = SkiaLayerRenderer::new()
+        .render_pixels_with_options(&tree, RasterRenderOptions::default())
+        .unwrap();
+    let at = |x: usize, y: usize| raster.bytes[y * raster.stride + x * 4];
+
+    let pdf = export(&[tree]);
+    let stored = only_picture(&pdf);
+    let (width, height) = stored.size();
+    let pixels = if stored.is_jpeg() {
+        image::load_from_memory(stored.data)
+            .unwrap()
+            .into_rgb8()
+            .into_raw()
+    } else {
+        stored.inflated()
+    };
+    for (corner, x, y) in [("오른쪽 위", width - 1, 0), ("왼쪽 아래", 0, height - 1)] {
+        let red = pixels[((y * width + x) * 3) as usize] > 128;
+        let expected = at(if x == 0 { 24 } else { 135 }, if y == 0 { 24 } else { 135 }) > 128;
+        assert_eq!(red, expected, "{corner}");
+    }
+}
