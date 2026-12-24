@@ -273,7 +273,7 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/engine/input-handler-form-action.ts': 2,
   'src/engine/input-handler-connector.ts': 1,
   'src/engine/input-handler-keyboard.ts': 23, // +1 [#9146]: 중첩 표 마지막 칸 Tab 줄 추가 insertTableRowByPath (기존 insertTableRow executeOperation snapshot 내부, 평면과 배타) / +1 [#10505]: 머리말·꼬리말 Tab 의 탭 문자 insertTextInHeaderFooter (강제 줄바꿈과 같은 직접 호출 뒤 executeOperation record — undo 기록됨)
-  'src/engine/input-handler-mouse.ts': 4, // +1 [#10403]: 표 손잡이 끌기 확정이 scaleTableByPath 를 executeOperation snapshot 안에서 호출(변화 없으면 null 로 기록 안 함)
+  'src/engine/input-handler-mouse.ts': 5, // #10403 크기 조절 및 #10426 moveInlineControl은 각각 executeOperation의 snapshot에서 한 번 호출한다.
   'src/engine/input-handler-picture.ts': 13, // #7375 셀 도형 삭제 + #8557 그림 재배치: 각각 기존 snapshot 안의 독립 호출 1개를 유지
   'src/engine/input-handler-table.ts': 11, // +1 [#7189]: 중첩 표 확정이 resizeTableCellsByPath 로 갈라진다 (같은 executeOperation snapshot 안, 평면 호출과 배타) / -2: 한컴 3모드 셀 크기 조절의 직접 WASM 호출을 executeOperation snapshot 경로로 이관 (undo 기록됨) / +2 [#7442]: applyKeyboardResize·resizeTableProportional 도 중첩 ctx 에서 resizeTableCellsByPath 로 갈라진다 (같은 snapshot 안, 평면 호출과 배타) / +1 [#10130]: 독립 TAC 표 놓기 완료 시 moveStandaloneTable을 한 번의 executeOperation snapshot으로 실행
   'src/engine/input-handler-hyperlink-delete.ts': 3, // #6963: removeHyperlink + 본문/셀 deleteText는 모두 deleteHyperlink snapshot 안에서 실행. 실제 WASM runner가 원자 복구·undo/redo를 검증한다.
