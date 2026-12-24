@@ -1,0 +1,24 @@
+coords {"start":[489.15625,287],"to":[562.0062499999999,465.25],"ref":{"pageIndex":0,"x":117.2,"y":136,"width":197.3,"height":68},"dest":{"pageIndex":0,"x":288.7,"y":308.6,"height":13.3,"cellBounds":{"x":281.9,"y":290,"w":202.6,"h":49.1},"cellOverflowed":false}}
+escape [ 11052, true, null ]
+started {
+  source: {
+    owner: { kind: 'body', sectionIndex: 0, paragraphIndex: 0, cellPath: [] },
+    controlIndex: 2
+  },
+  startX: 489,
+  startY: 287,
+  moved: false,
+  table: true
+}
+drag {
+  source: {
+    owner: { kind: 'body', sectionIndex: 0, paragraphIndex: 0, cellPath: [] },
+    controlIndex: 2
+  },
+  startX: 489,
+  startY: 287,
+  moved: true,
+  table: true
+}
+result [ 14916, true, 'snapshot:moveInlineControl' ]
+undo [ 11052, false, null ]

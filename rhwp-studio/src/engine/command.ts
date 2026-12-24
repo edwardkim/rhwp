@@ -23,6 +23,8 @@ export interface EditCommand {
   failureRecovery?(): RollbackOutcome;
   readonly type: string;
   readonly timestamp: number;
+  /** 실행(redo 포함) 바로 전에 Undo 이력의 맨 위 명령을 받는다. */
+  setPrevious?(previous: EditCommand | null): void;
   /** 명령 실행 — 실행 후 커서 위치 반환 */
   execute(wasm: WasmBridge): DocumentPosition;
   /** 역실행 — 실행 전 커서 위치 반환 */
@@ -613,6 +615,46 @@ export function captureTextFragment(wasm: WasmBridge, pos: DocumentPosition): nu
   return wasm.captureDeleteRange(target.section, target.para, target.para);
 }
 
+/**
+ * 본문에 글자를 넣기 전에, 되돌릴 때 쓸 저장된 줄 배치를 남겨야 하는가.
+ *
+ * 글자를 넣으면 문단과 뒤 문단의 줄 배치를 새로 계산하므로, 넣은 글자를 지우기만 해서는 파일에
+ * 저장돼 있던 배치가 돌아오지 않는다. 직전 명령이 같은 문단의 글자 편집이면 지금 배치도 이미
+ * 계산한 값이라 남길 것이 없다.
+ */
+export function needsStoredLayout(pos: DocumentPosition, previous: EditCommand | null): boolean {
+  if (isCell(pos)) return false;
+  return !((previous instanceof InsertTextCommand || previous instanceof DeleteTextCommand)
+    && previous.editsBodyParagraph(pos));
+}
+
+/** 저장된 줄 배치를 문단 조각으로 남긴다. 되돌리기를 도울 뿐이므로 남기지 못해도 입력은 계속한다. */
+export function captureStoredLayout(wasm: WasmBridge, pos: DocumentPosition): number | null {
+  try {
+    return captureTextFragment(wasm, pos);
+  } catch {
+    return null;
+  }
+}
+
+/** 문단 조각을 되돌려도 되는지 가리는 문단의 겉모습(문단 수·개체 수·넣은 글자를 뺀 글자 수). 읽지 못하면 null. */
+function bodyParagraphShape(wasm: WasmBridge, pos: DocumentPosition, inserted: string): string | null {
+  try {
+    return [
+      wasm.getParagraphCount(pos.sectionIndex),
+      wasm.getControlTextPositions(pos.sectionIndex, pos.paragraphIndex).length,
+      wasm.getParagraphLength(pos.sectionIndex, pos.paragraphIndex) - charCount(inserted),
+    ].join();
+  } catch {
+    return null;
+  }
+}
+
+function isSameBodyParagraph(a: DocumentPosition, b: DocumentPosition): boolean {
+  return !isCell(a) && !isCell(b)
+    && a.sectionIndex === b.sectionIndex && a.paragraphIndex === b.paragraphIndex;
+}
+
 /** undo/구조 명령의 full-refresh 복원은 flat cell에서도 immediate pagination을 사용한다. */
 function doInsertTextImmediate(wasm: WasmBridge, pos: DocumentPosition, text: string): void {
   if (isNestedCell(pos)) {
@@ -729,11 +771,37 @@ export class InsertTextCommand implements EditCommand {
     this.steps = [[this.text, replacedText]];
   }
 
+  private keepStoredLayout = false;
+  /** 줄 배치 때문에만 남긴 조각이면 입력 직후 문단의 겉모습. 다른 이유로 남긴 조각에는 없다. */
+  private layoutShape: string | null = null;
   /** [#7489 · #10395] 조각 재캡처 실패 시 소비된 fragmentId 대신 원문 상태를 보존하는 폴백 스냅샷. */
   private fallbackSnapshotId: number | null = null;
 
   getCharFormat(): Partial<CharProperties> | undefined {
     return this.charFormat;
+  }
+
+  editsBodyParagraph(pos: DocumentPosition): boolean {
+    return isSameBodyParagraph(this.position, pos);
+  }
+
+  setPrevious(previous: EditCommand | null): void {
+    this.keepStoredLayout = needsStoredLayout(this.position, previous);
+  }
+
+  /**
+   * 방금 넣은 글자의 조각이 줄 배치만을 위한 것임을 표시한다. 머리말 더블 클릭 생성처럼 이력에 남지 않는
+   * 편집이 뒤에 끼면 문단을 통째로 되돌리는 조각이 그 편집까지 지우므로, 되돌릴 때 이 겉모습과 대조한다.
+   */
+  markLayoutFragment(wasm: WasmBridge): void {
+    this.layoutShape = bodyParagraphShape(wasm, this.position, this.text);
+    if (this.layoutShape === null) this.discard(wasm);
+  }
+
+  private dropStaleLayoutFragment(wasm: WasmBridge): void {
+    const before = this.layoutShape;
+    this.layoutShape = null;
+    if (before !== null && bodyParagraphShape(wasm, this.position, this.text) !== before) this.discard(wasm);
   }
 
   execute(wasm: WasmBridge): DocumentPosition {
@@ -765,7 +833,9 @@ export class InsertTextCommand implements EditCommand {
         throw error;
       }
     } else if (this.bodyLogical) {
-      const fragmentId = this.charFormat ? captureTextFragment(wasm, this.position) : null;
+      let fragmentId: number | null = null;
+      if (this.charFormat) fragmentId = captureTextFragment(wasm, this.position);
+      else if (this.keepStoredLayout) fragmentId = captureStoredLayout(wasm, this.position);
       if (fragmentId !== null) this.fragmentIds = [fragmentId];
       try {
         wasm.insertTextLogical(this.position.sectionIndex, this.position.paragraphIndex, this.position.charOffset, this.text);
@@ -778,14 +848,28 @@ export class InsertTextCommand implements EditCommand {
         this.discard(wasm);
         throw error;
       }
+      if (fragmentId !== null && !this.charFormat) this.markLayoutFragment(wasm);
       this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
     } else {
-      this.lastMutationEffects = insertTextWithMutationEffects(wasm, this.position, this.text);
+      const fragmentId = this.keepStoredLayout ? captureStoredLayout(wasm, this.position) : null;
+      if (fragmentId !== null) this.fragmentIds = [fragmentId];
+      try {
+        this.lastMutationEffects = insertTextWithMutationEffects(wasm, this.position, this.text);
+        if (fragmentId !== null) this.markLayoutFragment(wasm);
+      } catch (error) {
+        this.discard(wasm);
+        throw error;
+      }
     }
     // 코어 오프셋은 Unicode scalar 다 — UTF-16 길이로 옮기면 😀 뒤 캐럿이 한 글자 더 간다.
     const after = { ...this.position, charOffset: this.position.charOffset + charCount(this.text) };
     if (this.charFormat && !this.bodyLogical && after.charOffset > this.position.charOffset) {
-      applyCharShapeModsToRange(wasm, this.position, this.position.charOffset, after.charOffset, this.charFormat);
+      try {
+        applyCharShapeModsToRange(wasm, this.position, this.position.charOffset, after.charOffset, this.charFormat);
+      } catch (error) {
+        this.discard(wasm);
+        throw error;
+      }
       // The format change can reflow text beyond the page certified by the insertion.
       if (this.lastMutationEffects.affectedPageIndex !== undefined) {
         this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
@@ -806,6 +890,7 @@ export class InsertTextCommand implements EditCommand {
 
   undo(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
+    this.dropStaleLayoutFragment(wasm);
     const [fragmentId, ...mergedIds] = this.fragmentIds;
     if (fragmentId !== undefined) {
       wasm.restoreDeleteFragment(fragmentId);
@@ -1038,12 +1123,14 @@ export class InsertTextCommand implements EditCommand {
     // [#7489] 조각 없이 끼워 넣은 글자 뒤에 덮어쓴 글자는 묶지 않는다 — 앞 명령의 조각이
     // 병합 전체를 되돌릴 기준이다. 덮어쓴 글자는 입력 순서대로 캐럿 뒤에 이어져 있었다.
     if (this.fragmentIds.length === 0 && other.fragmentIds.length > 0) return null;
+    if (!this.replacedText && other.replacedText) return null;
     const merged = new InsertTextCommand(
       this.position, this.text + other.text, this.timestamp, this.charFormat,
       this.replacedText + other.replacedText, [...this.fragmentIds, ...other.fragmentIds],
       this.bodyLogical,
     );
     merged.steps = [...this.steps, ...other.steps];
+    merged.layoutShape = this.layoutShape;
     return merged;
   }
 }
@@ -1069,6 +1156,10 @@ export class DeleteTextCommand implements EditCommand {
   ) {
     this.deletedText = deletedText ?? '';
     this.timestamp = timestamp ?? Date.now();
+  }
+
+  editsBodyParagraph(pos: DocumentPosition): boolean {
+    return isSameBodyParagraph(this.position, pos);
   }
 
   execute(wasm: WasmBridge): DocumentPosition {

@@ -123,3 +123,5 @@ issue9817/unmunsan_ch5.hwp	2
 issue8733/original.hwp	7
 issue8733/original.hwpx	13
 issue8733/relative-width.hwpx	2
+# #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
+issue8114/8114-new.hwp	1

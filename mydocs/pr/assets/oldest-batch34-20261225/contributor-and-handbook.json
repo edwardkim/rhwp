@@ -1,0 +1,112 @@
+{
+  "official_sha": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+  "contributor": [
+    {
+      "doc": "seo-re-03-latin",
+      "backend": "native",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/52ee61fe7201e36b-native_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "seo-re-03-latin",
+      "backend": "wasm",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/52ee61fe7201e36b-wasm_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "angle-narrow",
+      "backend": "native",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/59f6ab1155623bda-native_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "angle-narrow",
+      "backend": "wasm",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/59f6ab1155623bda-wasm_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "seo-pic-crop-01",
+      "backend": "native",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/cdacd874b6e6ac66-native_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "seo-pic-crop-01",
+      "backend": "wasm",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/cdacd874b6e6ac66-wasm_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "seo-shape-group-02",
+      "backend": "native",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/d03a9dde3d5dc7ac-native_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    },
+    {
+      "doc": "seo-shape-group-02",
+      "backend": "wasm",
+      "source": "mydocs/pr/assets/issue_10774/contributor-gate/d03a9dde3d5dc7ac-wasm_silhouette.tsv",
+      "matches": 1,
+      "submitted": {
+        "1": "100.00"
+      },
+      "candidate": {
+        "1": "100.00"
+      }
+    }
+  ],
+  "handbook_pages": 383,
+  "handbook_native": [
+    "#10775",
+    "#10776",
+    "#10778"
+  ],
+  "declines": 0,
+  "handbook_10778_page_258": [
+    99.99,
+    100.0
+  ]
+}

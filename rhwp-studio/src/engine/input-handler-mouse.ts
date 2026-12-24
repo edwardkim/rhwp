@@ -9,6 +9,8 @@ import { t } from '../i18n/index.ts';
 import type { ContextMenuItem } from '@/ui/context-menu';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
 import * as _connector from './input-handler-connector';
+import { inlineSource, inlinePosition, insideSource, previewInlineDrop } from './inline-control-drag';
+import type { WasmBridge } from '@/core/wasm-bridge';
 import { MoveConnectorMidpointCommand, MoveLineEndpointCommand, SetZOrderCommand } from './command';
 import { computeLineEndpointRecord } from './object-drag-record';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
@@ -599,6 +601,7 @@ export function onClick(this: any, e: MouseEvent): void {
           // 금지 표시 손잡이(nw·n·ne·w·sw)는 한/글처럼 표 안쪽을 누른 것과 같은 옮기기 끌기 — 손잡이가 표 상자
           // 밖으로 반쯤 나가 있어도 선택을 풀지 않는다.
           const onLockedHandle = isTableLockedHandle(handleDir);
+          const nested = (ref.cellPath?.length ?? 0) > 1;
           let enterCellHit: any = null;
           if (!handleDir) {
             const hit = this.wasm.hitTest(pi, px, py);
@@ -606,7 +609,9 @@ export function onClick(this: any, e: MouseEvent): void {
                 hit.sectionIndex === ref.sec &&
                 hit.parentParaIndex === ref.ppi &&
                 hit.controlIndex === ref.ci &&
-                !this.isTableBorderClick(pi, px, py, hit.sectionIndex, hit.parentParaIndex, hit.controlIndex)) {
+                !(nested
+                  ? this.isNestedTableBorderClick(pi, px, py, ref.sec, ref.ppi, ref.cellPath)
+                  : this.isTableBorderClick(pi, px, py, hit.sectionIndex, hit.parentParaIndex, hit.controlIndex))) {
               enterCellHit = hit;
             }
           }
@@ -615,6 +620,13 @@ export function onClick(this: any, e: MouseEvent): void {
               (px >= bbox.x && px <= bbox.x + bbox.width &&
                 py >= bbox.y && py <= bbox.y + bbox.height)) {
             clickedInsideSelectedTable = true;
+            const props = nested
+              ? this.wasm.getTablePropertiesByPath(ref.sec, ref.ppi, ref.cellPath)
+              : this.wasm.getTableProperties?.(ref.sec, ref.ppi, ref.ci);
+            if (props?.treatAsChar && !enterCellHit) {
+              startInlineDrag.call(this, e, ref, true);
+              return;
+            }
             e.preventDefault();
             this.isMoveDragging = true;
             this.moveDragState = {
@@ -879,6 +891,10 @@ export function onClick(this: any, e: MouseEvent): void {
                 const props = this.getObjectProperties(ref);
                 const editGroupText = ref.type === 'group'
                   && isGroupTextHit(this, ref, this.wasm.hitTest(pi, px, py), px, py);
+                if (ref.type === 'image' && props.treatAsChar && !ref.headerFooter && !ref.noteRef) {
+                  startInlineDrag.call(this, e, ref, false);
+                  return;
+                }
                 if (!props.treatAsChar && !editGroupText) {
                   e.preventDefault();
                   this.isPictureMoveDragging = true;
@@ -1869,7 +1885,89 @@ export function watchPointerHover(self: any) {
   return { schedule, cancelPending, reset, dispose };
 }
 
+function startInlineDrag(this: any, e: MouseEvent, ref: any, table: boolean): void {
+  e.preventDefault();
+  this.active = true;
+  this.inlineDrag = { source: inlineSource(ref, table), startX: e.clientX, startY: e.clientY, moved: false, table };
+  this.container.style.cursor = 'move';
+  document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
+  this.textarea.focus();
+}
+
+function updateInlineDrag(this: any, e: MouseEvent) {
+  const state = this.inlineDrag;
+  if (!state.moved && Math.hypot(e.clientX - state.startX, e.clientY - state.startY) < 3) return null;
+  state.moved = true;
+  const sc = this.container.querySelector('#scroll-content');
+  if (!sc) return null;
+  const bounds = sc.getBoundingClientRect();
+  const cx = e.clientX - bounds.left;
+  const cy = e.clientY - bounds.top;
+  const page = this.virtualScroll.getPageAtPoint(cx, cy);
+  const zoom = this.viewportManager.getZoom();
+  const x = (cx - this.virtualScroll.getPageLeftResolved(page, sc.clientWidth)) / zoom;
+  const y = (cy - this.virtualScroll.getPageOffset(page)) / zoom;
+  this.caret.hide();
+  if (x < 0 || y < 0 || x > this.virtualScroll.getPageWidth(page) || y > this.virtualScroll.getPageHeight(page)) return null;
+  try {
+    const target = previewInlineDrop(this.wasm, this.wasm.hitTest(page, x, y));
+    if (!target || target.rect.pageIndex !== page) return null;
+    this.caret.show(target.rect, zoom);
+    return target.destination;
+  } catch {
+    return null;
+  }
+}
+
+export function cancelInlineDrag(this: any): void {
+  this.inlineDrag = null;
+  this.caret.hide();
+  this.container.style.cursor = '';
+  document.removeEventListener('mouseup', this.onMouseUpBound);
+}
+
+function finishInlineDrag(this: any, e: MouseEvent): void {
+  const state = this.inlineDrag;
+  const target = updateInlineDrag.call(this, e);
+  cancelInlineDrag.call(this);
+  if (!target || insideSource(state.source, target)) return;
+  let moved: import('./inline-control-drag').InlineMove | undefined;
+  this.executeOperation({ kind: 'snapshot', operationType: 'moveInlineControl', operation: (wasm: WasmBridge) => {
+    const result = wasm.moveInlineControl(state.source, target);
+    if (!result.changed) return null;
+    if (state.table) {
+      this.cursor.exitTableObjectSelection();
+      this.tableObjectRenderer?.clear();
+      this.eventBus.emit('table-object-selection-changed', false);
+    } else {
+      this.exitPictureObjectSelectionIfNeeded();
+    }
+    moved = result;
+    return inlinePosition(result);
+  }});
+  if (!moved) return;
+  const { owner, controlIndex } = moved.address;
+  const { sectionIndex: sec, paragraphIndex: ppi } = owner;
+  const path = inlinePosition(moved).cellPath ?? [];
+  if (state.table) {
+    const cellPath = path.length
+      ? [...path, { controlIndex, cellIndex: 0, cellParaIndex: 0 }]
+      : undefined;
+    selectTableObject.call(this, { sec, ppi, ci: path[0]?.controlIndex ?? controlIndex, cellPath });
+  } else {
+    const cell = path.at(-1);
+    selectPointerObjectFromHit.call(this, {
+      sec, ppi, ci: controlIndex, type: 'image', cellPath: path.length ? path : undefined,
+      outerTableControlIdx: path[0]?.controlIndex, cellIdx: cell?.cellIndex, cellParaIdx: cell?.cellParaIndex,
+    });
+  }
+}
+
 export function onMouseMove(this: any, e: MouseEvent): void {
+  if (this.inlineDrag) {
+    updateInlineDrag.call(this, e);
+    return;
+  }
   if (this.connectorMidpointDrag) {
     if (!this.dragRafId) {
       this.dragRafId = requestAnimationFrame(() => {
@@ -2297,6 +2395,10 @@ export function onMouseUp(this: any, e: MouseEvent): void {
 }
 
 function finishMouseUp(this: any, _e: MouseEvent): void {
+  if (this.inlineDrag) {
+    finishInlineDrag.call(this, _e);
+    return;
+  }
   const midpoint = this.connectorMidpointDrag;
   if (midpoint) {
     if (this.dragRafId) {

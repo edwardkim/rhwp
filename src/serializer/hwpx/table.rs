@@ -159,6 +159,9 @@ where
         end_tag_with_storage(w, "hp:tr", storage)?;
     }
 
+    if let Some(prop) = &table.hwpx_label {
+        super::property::write(w, prop, storage)?;
+    }
     end_tag_with_storage(w, "hp:tbl", storage)?;
     Ok(())
 }

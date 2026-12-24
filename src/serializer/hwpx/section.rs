@@ -766,6 +766,7 @@ where
     // [#1984] 각주/미주 모양(구분선 여백·주석간격)을 IR 값으로 치환 — 미치환 시 각주 zone
     // 높이가 기본값으로 고정돼 각주 있는 페이지의 표 분할·페이지 수가 갈린다.
     out = replace_footnote_shape_with_storage(&out, &section.section_def, storage)?;
+    out = insert_section_properties(out, &section.section_def, storage)?;
 
     // 바탕쪽(masterPage) — secPr 의 masterPageCnt 치환 + secPr 내부 끝에 idRef 참조 삽입.
     // 누락 시 라운드트립에서 바탕쪽 전체(그 안의 그림/표/문단 노드 포함)가 소실된다.
@@ -991,6 +992,36 @@ pub(super) fn first_run_char_shape_id(p: &Paragraph) -> u32 {
     p.char_shapes.first().map(|r| r.char_shape_id).unwrap_or(0)
 }
 
+/// 첫 구역과 뒤에 추가되는 구역 모두 같은 템플릿 위치에 선택 속성을 넣는다.
+fn insert_section_properties<S: crate::storage::Storage>(
+    mut xml: String,
+    sd: &SectionDef,
+    storage: &S,
+) -> Result<String, SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    for (marker, prop) in [
+        ("<hp:grid ", &sd.hwpx_parameter_set),
+        ("</hp:secPr>", &sd.hwpx_presentation),
+    ] {
+        if let Some(prop) = prop {
+            let data = writer_to_string_with_storage(
+                |w| super::property::write(w, prop, storage),
+                storage,
+            )?;
+            xml = xml_replacen(
+                xml,
+                marker,
+                &xml_value(storage, format_args!("{data}{marker}"))?,
+                1,
+                storage,
+            )?;
+        }
+    }
+    Ok(xml)
+}
+
 /// [#4056] 후속 구역(SectionDef)을 HWPX `<hp:secPr>` run 으로 방출한다.
 ///
 /// HWP5 는 한 BodyText 섹션에 구역(secd)을 여럿 담을 수 있다(issue-505: 수식 4개가
@@ -1032,6 +1063,7 @@ where
     secpr = replace_visibility_with_storage(&secpr, sd, storage)?;
     secpr = replace_secpr_scalars_with_storage(&secpr, sd, storage)?;
     secpr = replace_footnote_shape_with_storage(&secpr, sd, storage)?;
+    secpr = insert_section_properties(secpr, sd, storage)?;
     xml_value(
         storage,
         format_args!(r#"<hp:run charPrIDRef="{}">{}</hp:run>"#, first_cs, secpr),
@@ -1429,10 +1461,12 @@ pub(crate) struct InlineCursor<'a> {
     pub nb_space_as_element: bool,
     /// 리터럴 문자는 고정폭 빈칸 요소와 구분하여 원래 표기로 저장한다.
     pub literal_figure_spaces: &'a [usize],
+    /// HWPX 원본에서 unknownch로 기록한 표시 문자의 스칼라 위치와 코드 단위.
+    pub unknown_chars: &'a [(usize, u16)],
     /// 개별 문자 출처를 확인한 문단은 문단 단위 신호보다 이 위치를 우선한다.
     pub nb_space_control_indices: Option<&'a [usize]>,
     /// 개체로 방출해 텍스트 커서에서 소비하지 않은 모델 자리표 수.
-    pub nb_space_skipped_source_scalars: usize,
+    pub skipped_source_scalars: usize,
 }
 
 impl InlineCursor<'_> {
@@ -1666,12 +1700,33 @@ where
                     .push_str(&mut t_xml, "<hp:lineBreak/>")
                     .map_err(xml_error)?;
             }
+            crate::parser::body_text::UNPAIRED_SURROGATE_CHAR => {
+                let source_index = cursor.char_idx - 1 + cursor.skipped_source_scalars;
+                if let Ok(i) = cursor
+                    .unknown_chars
+                    .binary_search_by_key(&source_index, |&(index, _)| index)
+                {
+                    flush_buf_with_storage(&mut t_xml, &mut buf, storage)?;
+                    let unit = cursor.unknown_chars[i].1;
+                    storage
+                        .push_str(
+                            &mut t_xml,
+                            &xml_value(
+                                storage,
+                                format_args!(r#"<hp:unknownch unknownchar="{unit}"/>"#),
+                            )?,
+                        )
+                        .map_err(xml_error)?;
+                } else {
+                    storage.push_char(&mut buf, c).map_err(xml_error)?;
+                }
+            }
             // HWP 코드 31과 fwSpace 요소는 기존 요소 표기를 유지한다(#4675).
             // 실제 리터럴 U+2007은 다른 문자 폭 계약이므로 요소로 바꾸지 않는다.
             '\u{2007}' => {
                 if cursor
                     .literal_figure_spaces
-                    .contains(&(cursor.char_idx - 1 + cursor.nb_space_skipped_source_scalars))
+                    .contains(&(cursor.char_idx - 1 + cursor.skipped_source_scalars))
                 {
                     storage.push_char(&mut buf, c).map_err(xml_error)?;
                 } else {
@@ -1693,9 +1748,7 @@ where
                     cursor.nb_space_as_element,
                     |indices| {
                         indices
-                            .binary_search(
-                                &(cursor.char_idx - 1 + cursor.nb_space_skipped_source_scalars),
-                            )
+                            .binary_search(&(cursor.char_idx - 1 + cursor.skipped_source_scalars))
                             .is_ok()
                     },
                 ) =>
@@ -2451,8 +2504,7 @@ where
                     let slot = occupies_hwpx_slot_axis(c);
                     // [#4388] Unknown 은 슬롯이 아니므로 이 실제 배제 지점에서 직접
                     // 경고한다. HWP3 Hyperlink은 occupies_hwpx_slot_axis가 HWPX field로
-                    // 승격해 보존한다. HiddenComment 등 다른 non-slot 컨트롤은 이 헬퍼가
-                    // 내부적으로 무시한다.
+                    // 승격해 보존한다. 숨은 설명도 제어 위치를 차지한다.
                     if !slot {
                         warn_if_unrepresentable_in_hwpx(c);
                     }
@@ -2525,6 +2577,11 @@ where
         // [#5174] 같은 계약 — 출처가 제어·요소 표기였던 문단만 `<hp:nbSpace/>` 로 되돌린다.
         nb_space_as_element: para.control_mask & (1u32 << 0x001E) != 0,
         literal_figure_spaces: &para.literal_figure_spaces,
+        unknown_chars: if ctx.restore_unknown_chars {
+            &para.unpaired_surrogates
+        } else {
+            &[]
+        },
         nb_space_control_indices: para.nb_space_control_indices.as_deref(),
         ..Default::default()
     };
@@ -2904,7 +2961,7 @@ where
             )?;
             slot_idx += 1;
             expected_utf16_pos = expected_utf16_pos.saturating_add(8);
-            cursor.nb_space_skipped_source_scalars += 1;
+            cursor.skipped_source_scalars += 1;
             continue;
         }
 
@@ -2983,7 +3040,7 @@ where
             )?;
             slot_idx += 1;
             expected_utf16_pos = expected_utf16_pos.saturating_add(8);
-            cursor.nb_space_skipped_source_scalars += 1;
+            cursor.skipped_source_scalars += 1;
             continue;
         }
 
@@ -3790,15 +3847,9 @@ where
         //     966행 근처 주석)만 소비하고 XML 은 별도 경로(`<hp:secPr>` 섹션 템플릿)가
         //     방출한다 — 여기서 다시 방출하면 중복이 된다. warn 헬퍼도 이 변형은
         //     무시한다.
-        //   - `HiddenComment`: 이제 위 `render_hidden_comment` arm 이 방출한다.
-        //     종전 주석은 "폭이 0이라 이 함수에 거의 도달하지 않는다"고 봤지만 그건
-        //     **HWPX 파서 기준**이었다. HWP5 에서 `tcmt` 는 8유닛 확장 컨트롤이라
-        //     h2x 경로에서는 정상적으로 슬롯에 들어와 여기 도달한다 — 실측(08361
-        //     문단 0.0: `cc=33, text_len=0, controls=4` = 4×8+1)이 이를 보인다.
-        //     방출 arm 이 없던 탓에 10k 스윕에서 숨은 설명이 통째로 사라졌고
-        //     (`tcmt` CTRL_DIFF 13경로), 내용이 본문의 대부분인 문서는 96.9% 를
-        //     잃었다(06397). x2x 축(HWPX 파서가 위치 마커를 push 하지 않아 폭 0)은
-        //     여전히 별도 작업이 필요하다.
+        //   - `HiddenComment`는 HWP5와 HWPX의 바깥 문단에서 8유닛을 차지하고
+        //     위 숨은 설명 분기가 별도 문단 목록을 쓴다. HWP3는 원래 이 자리가
+        //     없어서 제어 위치가 맞지 않을 때도 설명을 보존한다(#4776).
         c => {
             if let Some(xml) = preserved_object_xml(c) {
                 storage.push_str(out, xml).map_err(xml_error)?;

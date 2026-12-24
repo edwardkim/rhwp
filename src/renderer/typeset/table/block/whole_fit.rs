@@ -980,7 +980,7 @@ impl TypesetEngine {
         .filter(|(source_top, source_bottom)| {
             *source_top < st.current_height && *source_bottom <= available
         });
-        // 다행 RowBreak 표는 common.height가 첫 fragment만 뜻할 수도 있다. cell
+        // RowBreak 표는 common.height가 첫 fragment만 뜻할 수도 있다. cell
         // 내부 reset 없이 다음 host가 새 물리 page를 명시할 때만, object frame을
         // 현 page 전체를 소유한 frame으로 쓴다.
         // 전체 저장 프레임은 컨테이너가 아니라 원본 조판 계보의 계약이다.
@@ -992,7 +992,6 @@ impl TypesetEngine {
                 table.layout_page_break(),
                 crate::model::table::TablePageBreak::RowBreak
             )
-            && table.row_count > 1
             && para.controls.len() == 1
             && !para_has_visible_text(para)
             && ft.table_footnotes.is_empty()

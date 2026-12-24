@@ -1,0 +1,28 @@
+{
+  "note": "rhwp 값은 수정 전(d1cbb40cfc)과 후보가 같다. 인쇄본 값은 288 DPI 래스터에서 잰 96 DPI px다.",
+  "issue10738/approval-heading-before-table.hwpx": {
+    "page": 1,
+    "pdf": "pdf/issue10738/approval-heading-before-table-2020.pdf",
+    "pdf_sha256": "820b0823b95c042b44f0f7c0f2b3ac85e4d6cdcad7050e42901755eb99f8bd10",
+    "body_bottom_px": 1026.51,
+    "rhwp_table_bottom_px": 1055.88,
+    "over_bottom_px": 29.37,
+    "last_ink_print_px": 1039.8,
+    "last_ink_rhwp_px": 1038.9,
+    "reason": "표에 바깥 괘선이 없어 마지막 행 글자의 아래끝을 대조했다. 한/글도 본문 바닥 아래에 인쇄한다."
+  },
+  "issue10739/press-single-row-rowbreak.hwpx": {
+    "page": 6,
+    "page_before_fix": 8,
+    "pdf": "pdf/issue10739/press-single-row-rowbreak-2020.pdf",
+    "pdf_sha256": "c825c1a8dd5d60658a7494b6178b127430ee38fa19d5c8997c1b1daf978b8e75",
+    "body_bottom_px": 1028.04,
+    "rhwp_table_bottom_px": 1064.59,
+    "over_bottom_px": 36.55,
+    "bottom_rule_print_px": [
+      1063.0,
+      1063.33
+    ],
+    "reason": "한/글도 표 아래 괘선을 본문 바닥 아래에 긋는다."
+  }
+}

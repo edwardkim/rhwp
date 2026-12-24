@@ -8202,6 +8202,7 @@ pub(crate) fn stored_picture_next_page_placement(
 pub(crate) fn overflow_para_object_next_page_placement(
     control: &Control,
     host_flow_y: f64,
+    has_following_table: bool,
     available_height: f64,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
@@ -8243,7 +8244,14 @@ pub(crate) fn overflow_para_object_next_page_placement(
     // [#9528] 본문보다 높은 개체도 같다. 한/글 2020·2024 는 다음 쪽 본문 맨 위에 그리고 아래 끝은
     // 본문 밖으로 넘긴다(156398201 pi=24 258mm 포스터, 본문 252mm). 이미 본문 맨 위에서
     // 시작하는 개체는 다음 쪽으로 옮겨도 같은 자리라 옮기지 않는다.
-    if host_flow_y + offset <= 0.5 {
+    // #8114. 첫 빈 문단의 그림이 가용 높이보다 크고 다음 문단이 표이면
+    // 그 표는 첫 쪽에 남고 그림만 다음 쪽으로 이동한다. 단독 그림은 #9528을 따른다.
+    if host_flow_y + offset <= 0.5
+        && !(has_following_table
+            && matches!(control, Control::Picture(_))
+            && common.text_wrap == TextWrap::TopAndBottom
+            && height > available_height + 0.5)
+    {
         return None;
     }
     let next_flow_y = if common.text_wrap == TextWrap::TopAndBottom {
@@ -10823,7 +10831,46 @@ pub(crate) fn nested_table_takes_no_flow(
     (nested_table_is_overlay(table) || nested_table_is_page_overlay(table))
         && (crate::renderer::para_has_no_stored_line_segs(host)
             || (cell.paragraphs.len() == 1 && single_stored_overlay_anchor(host))
-            || stored_overlay_host_flow_line(host, cell.paragraphs.get(para_idx + 1)).is_some())
+            || stored_overlay_host_flow_line(host, cell.paragraphs.get(para_idx + 1)).is_some()
+            || stored_inline_table_line_excludes_overlay(host, cell.paragraphs.get(para_idx + 1)))
+}
+
+/// 글자처럼 취급 표 하나와 글 앞/뒤 표가 같은 빈 문단에 있고, 저장 줄 하나가 글자처럼 취급
+/// 표의 바깥 상자와 같으며 다음 문단이 그 줄 끝에서 시작하는가. 이때 글 앞/뒤 표는 줄 높이에
+/// 들어 있지 않다(10416119 별지 13호: 이름 표와 그 위의 직인 표가 모두 4895HU, 저장 줄 5175HU).
+fn stored_inline_table_line_excludes_overlay(
+    host: &Paragraph,
+    successor: Option<&Paragraph>,
+) -> bool {
+    let (Some(line), Some(next)) = (
+        stored_empty_flow_line(host),
+        successor.and_then(|next| {
+            stored_empty_flow_line(next)
+                .filter(|_| next.column_type == crate::model::paragraph::ColumnBreakType::None)
+        }),
+    ) else {
+        return false;
+    };
+    let mut inline = None;
+    for control in &host.controls {
+        match control {
+            Control::Table(table) if table.common.treat_as_char && inline.is_none() => {
+                inline = Some(table);
+            }
+            Control::Table(table)
+                if nested_table_is_overlay(table) || nested_table_is_page_overlay(table) => {}
+            _ => return false,
+        }
+    }
+    let Some(inline) = inline.filter(|table| table.caption.is_none()) else {
+        return false;
+    };
+    let outer = i64::from(inline.common.height)
+        + i64::from(inline.outer_margin_top)
+        + i64::from(inline.outer_margin_bottom);
+    i64::from(line.line_height) == outer
+        && i64::from(line.vertical_pos) + i64::from(line.line_height) + i64::from(line.line_spacing)
+            == i64::from(next.vertical_pos)
 }
 
 pub(crate) fn cell_contains_detached_paragraph_table(cell: &crate::model::table::Cell) -> bool {

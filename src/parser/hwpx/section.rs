@@ -842,6 +842,7 @@ fn parse_paragraph_body(
     let mut text_parts: Vec<String> = Vec::new();
     // 각 요소의 조각·스칼라 위치를 실제 모델 문자 위치로 투영할 때 사용한다.
     let mut nb_space_parts: Vec<(usize, usize)> = Vec::new();
+    let mut surrogate_parts = Vec::new();
     let mut current_char_shape_id: u32 = 0;
     let mut char_shape_changes: Vec<(u32, u32)> = Vec::new(); // (utf16_pos, char_shape_id)
                                                               // 템플릿 첫 run 의 secPr/colPr 뒤에는 같은 charPrIDRef 의 텍스트 run 이 한 번 더
@@ -921,6 +922,12 @@ fn parse_paragraph_body(
                             para.control_mask |= 1u32 << 0x001F;
                         }
                         let part_base = text_parts.len();
+                        surrogate_parts.extend(
+                            content
+                                .surrogate_parts
+                                .into_iter()
+                                .map(|(part, byte, unit)| (part_base + part, byte, unit)),
+                        );
                         nb_space_parts.extend(
                             content
                                 .nb_space_parts
@@ -1263,6 +1270,7 @@ fn parse_paragraph_body(
     let mut nb_space_control_indices = Vec::new();
     let mut utf16_pos: u32 = 0;
 
+    let mut surrogate_parts = surrogate_parts.into_iter().peekable();
     for (part_index, part) in text_parts.iter().enumerate() {
         match part.as_str() {
             "\u{0002}" | "\u{0003}" | "\u{0004}" => {
@@ -1298,7 +1306,14 @@ fn parse_paragraph_body(
                 utf16_pos += 8;
             }
             _ => {
-                for (index, c) in part.chars().enumerate() {
+                for (index, (byte, c)) in part.char_indices().enumerate() {
+                    if c == crate::parser::body_text::UNPAIRED_SURROGATE_CHAR {
+                        if let Some((_, _, unit)) = surrogate_parts
+                            .next_if(|&(owner, offset, _)| (owner, offset) == (part_index, byte))
+                        {
+                            para.unpaired_surrogates.push((char_offsets.len(), unit));
+                        }
+                    }
                     if nb_space_parts.contains(&(part_index, index)) {
                         nb_space_control_indices.push(char_offsets.len());
                     }
@@ -1437,6 +1452,20 @@ fn parse_sec_pr_children(
                 let ename = e.name();
                 let local = local_name(ename.as_ref());
                 match local {
+                    b"parameterset" => {
+                        sec_def.hwpx_parameter_set = Some(Box::new(super::property::read(
+                            "hp:parameterset",
+                            e,
+                            reader,
+                        )?))
+                    }
+                    b"presentation" => {
+                        sec_def.hwpx_presentation = Some(Box::new(super::property::read(
+                            "hp:presentation",
+                            e,
+                            reader,
+                        )?))
+                    }
                     b"pagePr" => parse_page_pr(e, &mut sec_def.page_def),
                     b"margin" => parse_page_margin(e, &mut sec_def.page_def),
                     b"grid" => parse_grid(e, sec_def),
@@ -1469,6 +1498,14 @@ fn parse_sec_pr_children(
                 let ename = e.name();
                 let local = local_name(ename.as_ref());
                 match local {
+                    b"parameterset" => {
+                        sec_def.hwpx_parameter_set =
+                            Some(Box::new(super::property::empty("hp:parameterset", e)))
+                    }
+                    b"presentation" => {
+                        sec_def.hwpx_presentation =
+                            Some(Box::new(super::property::empty("hp:presentation", e)))
+                    }
                     b"pagePr" => parse_page_pr(e, &mut sec_def.page_def),
                     b"margin" => parse_page_margin(e, &mut sec_def.page_def),
                     b"grid" => parse_grid(e, sec_def),
@@ -2304,6 +2341,8 @@ struct ParsedTextContent {
     fixed_space_element: bool,
     literal_figure_spaces: Vec<usize>,
     nb_space_parts: Vec<(usize, usize)>,
+    /// 텍스트 조각 번호, 조각 안의 바이트 위치, 원본 UTF-16 코드 단위.
+    surrogate_parts: Vec<(usize, usize, u16)>,
 }
 
 fn visible_text_part_len(parts: &[String]) -> usize {
@@ -2346,13 +2385,34 @@ fn read_text_content_with_tabs(reader: &mut Reader<&[u8]>) -> Result<ParsedTextC
     let mut tab_ext_buf: Vec<[u16; 7]> = Vec::new();
     let mut saw_nb_space_element = false;
     let mut nb_space_parts = Vec::new();
+    let mut surrogate_parts = Vec::new();
     let mut saw_hyphen_element = false;
     let mut saw_fixed_space_element = false;
     let mut literal_figure_spaces = Vec::new();
     let mut buf = Vec::new();
 
     loop {
-        match reader.read_event_into(&mut buf) {
+        let event = reader.read_event_into(&mut buf);
+        let is_start = matches!(event, Ok(Event::Start(_)));
+        match event {
+            Ok(Event::Empty(ref ce) | Event::Start(ref ce))
+                if local_name(ce.name().as_ref()) == b"unknownch" =>
+            {
+                // XML에 직접 쓸 수 없는 단독 서로게이트 한 유닛. 앞뒤의 실제 □와 구분한다.
+                if let Some(unit) = ce
+                    .attributes()
+                    .flatten()
+                    .find(|a| a.key.as_ref().as_bytes() == b"unknownchar")
+                    .and_then(|a| attr_str(&a).parse::<u16>().ok())
+                    .filter(|unit| (0xD800..=0xDFFF).contains(unit))
+                {
+                    surrogate_parts.push((parts.len(), text.len(), unit));
+                    text.push(crate::parser::body_text::UNPAIRED_SURROGATE_CHAR);
+                }
+                if is_start {
+                    skip_element(reader, b"unknownch")?;
+                }
+            }
             Ok(Event::Text(ref t)) => {
                 append_literal_text(&mut text, &parts, &mut literal_figure_spaces, t.as_ref());
             }
@@ -2477,6 +2537,7 @@ fn read_text_content_with_tabs(reader: &mut Reader<&[u8]>) -> Result<ParsedTextC
         fixed_space_element: saw_fixed_space_element,
         literal_figure_spaces,
         nb_space_parts,
+        surrogate_parts,
     })
 }
 
@@ -2602,6 +2663,10 @@ fn parse_table(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"label" => {
+                        table.hwpx_label =
+                            Some(Box::new(super::property::read("hp:label", ce, reader)?))
+                    }
                     b"tr" => {
                         physical_rows += 1;
                         inside_row = true;
@@ -2623,6 +2688,9 @@ fn parse_table(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"label" => {
+                        table.hwpx_label = Some(Box::new(super::property::empty("hp:label", ce)))
+                    }
                     b"tr" => physical_rows += 1,
                     b"tc" => all_cells_inside_rows = false,
                     b"sz" => {
@@ -3327,11 +3395,13 @@ fn parse_picture(
     let mut padding = crate::model::Padding::default();
     let mut border_x = [0i32; 4];
     let mut border_y = [0i32; 4];
+    let mut zero_img_rect = false;
     let mut border_line: Option<ShapeBorderLine> = None;
     let mut img_dim: (u32, u32) = (0, 0); // [#1389] hp:imgDim 원본 crop 좌표계의 기준 크기
     let mut href: Option<String> = None;
     let mut picture_instance_id = 0;
     let mut effects = PictureEffects::default();
+    let mut parameter_set = None;
     let mut reverse = false;
     let mut lock = false;
 
@@ -3410,7 +3480,7 @@ fn parse_picture(
         let self_closing = matches!(&event, Ok(Event::Empty(_)));
         match event {
             Ok(Event::Start(ref ce)) if local_name(ce.name().as_ref()) == b"imgRect" => {
-                parse_picture_img_rect(reader, &mut border_x, &mut border_y)?;
+                zero_img_rect = parse_picture_img_rect(reader, &mut border_x, &mut border_y)?;
             }
             Ok(Event::Start(ref ce)) if local_name(ce.name().as_ref()) == b"shapeComment" => {
                 common.description = read_dutmal_text(reader, b"shapeComment")?;
@@ -3426,6 +3496,13 @@ fn parse_picture(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"parameterset" => {
+                        parameter_set = Some(Box::new(if self_closing {
+                            super::property::empty("hp:parameterset", ce)
+                        } else {
+                            super::property::read("hp:parameterset", ce, reader)?
+                        }));
+                    }
                     b"lineShape" => {
                         // A picture outline shares the drawing line contract.
                         // A zero width still has a style; absence and NONE do
@@ -3720,6 +3797,7 @@ fn parse_picture(
     pic.padding = padding;
     pic.border_x = border_x;
     pic.border_y = border_y;
+    pic.hwpx_zero_img_rect = zero_img_rect;
     if let Some(border) = border_line {
         pic.border_color = border.color;
         pic.border_width = border.width;
@@ -3727,6 +3805,7 @@ fn parse_picture(
     }
     pic.instance_id = picture_instance_id;
     pic.effects = effects;
+    pic.hwpx_parameter_set = parameter_set;
     pic.caption = caption;
     pic.img_dim = img_dim;
     pic.reverse = reverse;
@@ -3741,6 +3820,19 @@ fn parse_picture_effects(reader: &mut Reader<&[u8]>) -> Result<PictureEffects, H
 
     loop {
         match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(ref e)) if local_name(e.name().as_ref()) == b"glow" => {
+                effects.glow = Some(Box::new(super::property::read("hp:glow", e, reader)?));
+            }
+            Ok(Event::Empty(ref e)) if local_name(e.name().as_ref()) == b"glow" => {
+                effects.glow = Some(Box::new(super::property::empty("hp:glow", e)));
+            }
+            Ok(Event::Start(ref e)) if local_name(e.name().as_ref()) == b"reflection" => {
+                effects.reflection =
+                    Some(Box::new(super::property::read("hp:reflection", e, reader)?));
+            }
+            Ok(Event::Empty(ref e)) if local_name(e.name().as_ref()) == b"reflection" => {
+                effects.reflection = Some(Box::new(super::property::empty("hp:reflection", e)));
+            }
             Ok(Event::Start(ref e)) if local_name(e.name().as_ref()) == b"shadow" => {
                 effects.shadow = Some(parse_picture_shadow(e, reader)?);
             }
@@ -4284,8 +4376,8 @@ fn parse_picture_img_rect(
     reader: &mut Reader<&[u8]>,
     border_x: &mut [i32; 4],
     border_y: &mut [i32; 4],
-) -> Result<(), HwpxError> {
-    let mut pts = [(0i32, 0i32); 4];
+) -> Result<bool, HwpxError> {
+    let mut pts = [(None, None); 4];
     let mut buf = Vec::new();
 
     loop {
@@ -4301,8 +4393,8 @@ fn parse_picture_img_rect(
                 if let Some(index) = index {
                     for attr in ce.attributes().flatten() {
                         match attr.key.as_ref().as_bytes() {
-                            b"x" => pts[index].0 = parse_i32(&attr),
-                            b"y" => pts[index].1 = parse_i32(&attr),
+                            b"x" => pts[index].0 = attr_str(&attr).parse::<i32>().ok(),
+                            b"y" => pts[index].1 = attr_str(&attr).parse::<i32>().ok(),
                             _ => {}
                         }
                     }
@@ -4322,10 +4414,12 @@ fn parse_picture_img_rect(
 
     // HWP SHAPE_PICTURE 레코드는 HWPX 꼭짓점을 x/y 배열이 아니라 4개 스칼라씩
     // 앞뒤로 나누어 저장한다. 한컴 변환 정답지와 같은 순서로 materialize한다.
+    let explicit_zero = pts == [(Some(0), Some(0)); 4];
+    let pts = pts.map(|(x, y)| (x.unwrap_or_default(), y.unwrap_or_default()));
     *border_x = [pts[0].0, pts[0].1, pts[1].0, pts[1].1];
     *border_y = [pts[2].0, pts[2].1, pts[3].0, pts[3].1];
 
-    Ok(())
+    Ok(explicit_zero)
 }
 
 /// `<hp:renderingInfo>` 파싱.
@@ -5498,6 +5592,9 @@ fn parse_ctrl(
                     b"hiddenComment" => {
                         let ctrl = parse_ctrl_hidden_comment(reader)?;
                         controls.push(ctrl);
+                        // 숨은 설명의 본문은 subList에만 있다. 바깥 문단에는
+                        // tcmt의 8유닛 자리만 두어 저장할 때의 제어 순서를 보존한다.
+                        text_parts.push("\u{0002}".to_string());
                     }
                     // 찾아보기 표식 — 책갈피와 같이 8 유닛 자리를 차지한다. 한컴 산출물
                     // 실측(06926 section3 문단 347): 텍스트 342자에 표식 3개인데 lineseg
@@ -6589,7 +6686,7 @@ fn open_param_frame<'a>(
 /// 극단적으로 깊게 중첩할 수 있다. 트리 빌더는 반복 스택이라 네이티브 스택은
 /// 당장 안 넘지만, 만든 `Parameter::List` 트리는 이후 render/Drop 이 재귀한다.
 /// 실문서는 두세 단계를 넘지 않는다. 8 도 넉넉하고, 여기서는 그 위에 여유를 둔다.
-const MAX_LIST_PARAM_DEPTH: usize = 32;
+pub(super) const MAX_LIST_PARAM_DEPTH: usize = 32;
 
 /// 새 `listParam` 을 열기 직전 — 이미 열린 List 프레임(루트 + 조상 listParam)이
 /// 상한에 있으면 파싱 오류. 조용히 자르지 않는다(#4436).

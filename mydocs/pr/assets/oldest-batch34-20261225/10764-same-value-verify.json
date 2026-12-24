@@ -1,0 +1,67 @@
+[
+  {
+    "file": "2636521.hwpx",
+    "base": {
+      "diffCount": 0,
+      "identical": true
+    },
+    "candidate": {
+      "diffCount": 0,
+      "identical": true
+    },
+    "same_output": true,
+    "second": 0
+  },
+  {
+    "file": "3066565.hwpx",
+    "base": {
+      "diffCount": 0,
+      "identical": true
+    },
+    "candidate": {
+      "diffCount": 0,
+      "identical": true
+    },
+    "same_output": true,
+    "second": 0
+  },
+  {
+    "file": "3066801.hwpx",
+    "base": {
+      "diffCount": 1,
+      "identical": false
+    },
+    "candidate": {
+      "diffCount": 1,
+      "identical": false
+    },
+    "same_output": true,
+    "second": 0
+  },
+  {
+    "file": "3066803.hwpx",
+    "base": {
+      "diffCount": 1,
+      "identical": false
+    },
+    "candidate": {
+      "diffCount": 1,
+      "identical": false
+    },
+    "same_output": true,
+    "second": 0
+  },
+  {
+    "file": "3066821.hwpx",
+    "base": {
+      "diffCount": 1,
+      "identical": false
+    },
+    "candidate": {
+      "diffCount": 1,
+      "identical": false
+    },
+    "same_output": true,
+    "second": 0
+  }
+]

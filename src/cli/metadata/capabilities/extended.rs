@@ -71,6 +71,7 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
                     "--json",
                     "--compat",
                     "--preflight",
+                    "--font-observation",
                 ],
                 &[
                     "schemaVersion",
@@ -83,6 +84,12 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
                     "renderedCount",
                 ],
             );
+            command["fontObservation"] = serde_json::json!({
+                "backend": "svg",
+                "requiresJson": true,
+                "modes": ["prepare", "final"],
+                "recordFields": ["schemaVersion", "source", "format", "backend", "output", "fontObservation"],
+            });
             command["preflight"] = serde_json::json!({
                 "backend": "direct",
                 "requiresFeature": "native-skia",

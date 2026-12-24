@@ -13,6 +13,9 @@ pub(crate) fn external_picture_basename(path: &str) -> &str {
 /// 그림 개체 (HWPTAG_SHAPE_COMPONENT_PICTURE)
 #[derive(Debug, Default, Clone, serde::Serialize)]
 pub struct Picture {
+    /// 그림 자체의 hp:parameterset. 필드 명령과 별도로 저장한다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hwpx_parameter_set: Option<Box<crate::model::hwpx_property::HwpxProperty>>,
     /// 개체 공통 속성
     pub common: CommonObjAttr,
     /// Integrity seal for a proven PDF stroke fragment, restored by the bounded sidecar.
@@ -32,6 +35,9 @@ pub struct Picture {
     pub border_x: [i32; 4],
     /// 그림 꼭짓점의 뒤 네 INT32: [pt2.x, pt2.y, pt3.x, pt3.y].
     pub border_y: [i32; 4],
+    /// HWPX의 네 꼭짓점에 x, y가 모두 0으로 명시됐다. 좌표가 없는 경우와 구별한다.
+    #[serde(skip)]
+    pub hwpx_zero_img_rect: bool,
     /// 자르기 정보
     pub crop: CropInfo,
     /// 안쪽 여백
@@ -218,6 +224,12 @@ pub struct ImageAttr {
 /// HWPX 그림 효과 (`hp:effects`).
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct PictureEffects {
+    /// hp:glow의 색상과 변환 계수.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub glow: Option<Box<crate::model::hwpx_property::HwpxProperty>>,
+    /// hp:reflection의 기울기·배율·투명도와 위치 범위.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reflection: Option<Box<crate::model::hwpx_property::HwpxProperty>>,
     pub shadow: Option<PictureShadow>,
     /// HWP5 표 111 / HWPX hp:softEdge의 반경(HWPUNIT).
     /// 이미지 크기·crop과 별개인 그림 효과이며 원본 좌표에 더하지 않는다.

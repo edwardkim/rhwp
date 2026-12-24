@@ -1,4 +1,5 @@
 import { isBodyControl } from './picture-hit-policy';
+import { cancelInlineDrag } from './input-handler-mouse';
 /** input-handler keyboard methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -982,6 +983,11 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
 
   // 조합 종료까지 기다리면 그 사이의 mouseup이 그림 이동을 확정한다.
   const imeEscape = (e.isComposing || e.keyCode === 229) && e.code === 'Escape';
+  if (this.inlineDrag && (e.key === 'Escape' || imeEscape)) {
+    e.preventDefault();
+    cancelInlineDrag.call(this);
+    return;
+  }
   if (this.isPictureMoveDragging && (e.key === 'Escape' || imeEscape)) {
     e.preventDefault();
     this.cancelPictureMoveDrag();

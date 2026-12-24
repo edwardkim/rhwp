@@ -682,6 +682,13 @@ impl DocumentCore {
             &self.styles,
             self.dpi,
         );
+        self.recalculate_cell_paragraph_vpos_by_path(
+            address.section,
+            address.root,
+            &address.path,
+            child,
+            Some(child),
+        );
     }
 
     /// 복제본에서 모든 주소·슬롯 변경을 검증한 뒤 원본 개체를 옮긴다.
@@ -794,26 +801,71 @@ impl DocumentCore {
                 step.0 += 1;
             }
         }
-        // 복제본과 같은 입력을 다시 적용해 살아 있는 Box 식별자와 조판 캐시를 보존한다.
-        let source_para = paragraph_mut(
-            &mut self.document.sections[source_address.section],
-            &source_address,
-            false,
-        )
-        .expect("검증한 원본 주소");
-        let (slot, _) = remove_slot(source_para, source.control_index).expect("검증한 원본 슬롯");
-        let destination_para = paragraph_mut(
-            &mut self.document.sections[destination_address.section],
-            &destination_address,
-            false,
-        )
-        .expect("검증한 대상 주소");
-        insert_slot(destination_para, raw, ci, slot).expect("검증한 대상 슬롯");
-        for address in [&source_reflow_address, &destination_address] {
-            self.document.sections[address.section].raw_stream = None;
-            self.reflow_inline_control_owner(address);
+        // 원래 저장된 줄 끝을 기준으로 실제 쪽 나눔과 개체 이동에 따른
+        // 높이 차이를 구분한다. 한 구역의 두 편집 지점 중 앞쪽부터 갱신한다.
+        let mut flow_starts = Vec::with_capacity(sections.len());
+        for (section, _) in &sections {
+            let root = [&source_address, &destination_address]
+                .into_iter()
+                .filter(|address| address.section == *section)
+                .map(|address| address.root)
+                .min()
+                .expect("이동에 참여한 구역");
+            let paragraph = &self.document.sections[*section].paragraphs[root];
+            let end = crate::renderer::composer::paragraph_flow_end(paragraph);
+            flow_starts.push((*section, root, end));
         }
-        for (section_index, _) in sections {
+        // #10426. 대상 칸의 내용 높이 변화가 바깥 표와 그 뒤 문단에도
+        // 반영돼야 한다. 본문 이동과 개체를 공유하는 표는 한 번만 측정한다.
+        let receiving_cell = !destination_address.path.is_empty()
+            && (source_address.section != destination_address.section
+                || source_address.root != destination_address.root
+                || source_address.path.first().map(|s| s.0)
+                    != destination_address.path.first().map(|s| s.0));
+        let apply = |core: &mut Self| {
+            // 복제본과 같은 입력을 다시 적용해 살아 있는 Box 식별자와 조판 캐시를 보존한다.
+            let source_para = paragraph_mut(
+                &mut core.document.sections[source_address.section],
+                &source_address,
+                false,
+            )
+            .expect("검증한 원본 주소");
+            let (slot, _) =
+                remove_slot(source_para, source.control_index).expect("검증한 원본 슬롯");
+            let destination_para = paragraph_mut(
+                &mut core.document.sections[destination_address.section],
+                &destination_address,
+                false,
+            )
+            .expect("검증한 대상 주소");
+            insert_slot(destination_para, raw, ci, slot).expect("검증한 대상 슬롯");
+            for address in [&source_reflow_address, &destination_address] {
+                core.document.sections[address.section].raw_stream = None;
+                core.reflow_inline_control_owner(address);
+            }
+            Ok(())
+        };
+        if receiving_cell {
+            self.with_path_heights(
+                destination_address.section,
+                destination_address.root,
+                &destination_address.path,
+                apply,
+            )?;
+        } else {
+            apply(self)?;
+        }
+        let hwp3 = self.document.layout_profile().hwp3_layout();
+        for (section_index, root, old_end) in flow_starts {
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut self.document.sections[section_index].paragraphs,
+                root,
+                None,
+                old_end,
+                &self.styles,
+                self.dpi,
+                hwp3,
+            );
             self.recompose_section(section_index);
         }
         self.active_field = None;

@@ -48,6 +48,9 @@ std::thread_local! {
 /// 표 개체 (HWPTAG_TABLE)
 #[derive(Debug, Default, Clone, serde::Serialize)]
 pub struct Table {
+    /// 표의 라벨 인쇄용 용지와 상자 규격(hp:label).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hwpx_label: Option<Box<crate::model::hwpx_property::HwpxProperty>>,
     /// 속성 비트 플래그
     pub attr: u32,
     /// 행 수

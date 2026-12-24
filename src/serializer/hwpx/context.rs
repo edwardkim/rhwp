@@ -156,6 +156,8 @@ pub struct SerializeContext {
     /// `render_runs`의 호출 스코프에서만 사용하며, 중첩 문단 종료 시 부모 상태를 복원한다.
     pub(crate) para_page_num_pos_emitted: Option<bool>,
     pub(super) native_hwpx_source: bool,
+    /// 입력이 실제 HWPX면 저장된 unknownch의 코드 단위를 다시 쓴다.
+    pub(super) restore_unknown_chars: bool,
     /// 문서 전역 문단 ID 카운터 — `<hp:p id="...">` 에 발급한다.
     para_id_counter: u32,
     /// HWP3 전용 Hyperlink control을 HWPX `fieldBegin`으로 승격할 때 쓰는 ID.
@@ -221,6 +223,7 @@ impl Default for SerializeContext {
             chart_entries: Vec::new(),
             para_page_num_pos_emitted: Some(false),
             native_hwpx_source: false,
+            restore_unknown_chars: false,
             para_id_counter: 0,
             generated_hyperlink_id: u32::MAX,
             sub_list_depth: 0,
@@ -258,6 +261,8 @@ impl SerializeContext {
     {
         let mut ctx = Self {
             legacy_body_symbols: doc.uses_legacy_body_symbols(),
+            restore_unknown_chars: doc.provenance.format
+                == crate::model::provenance::SourceFormat::Hwpx,
             ..Self::default()
         };
         ctx.char_shape_ids.reservation = reservation.clone();

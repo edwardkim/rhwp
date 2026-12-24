@@ -3102,6 +3102,150 @@ pub(crate) fn tac_object_stack_line_metrics_with_storage<S: crate::storage::Stor
     Ok((!lines.is_empty()).then_some(lines))
 }
 
+/// [#10774] 저장 줄 없는 칸의 빈 문단에 글자처럼 취급(TAC) 그림·도형만 있을 때의 문단 흐름 높이(px).
+///
+/// 한/글 출력(`samples/issue10774/nested_tac_picture_followed_by_text.hwpx`)에서 줄간격이 100%를
+/// 넘는 문단의 줄바꿈된 TAC 그림 줄 사이와 후속 문단 앞에는 각각 `leading`이 들어가고,
+/// 칸의 마지막 문단 마지막 줄에서만 한/글 셀 규약대로 꼬리 `leading`을 생략한다.
+/// 줄간격 100%(`leading = 0`)인 `#10114` 표본에서는 종전 줄 높이 합과 동일하다.
+/// 표가 함께 있는 문단은 중첩 표 회계가 소유하므로 제외한다.
+pub(crate) fn tac_object_stack_cell_para_height_px(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    available_width_px: Option<f64>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+    is_last_para: bool,
+) -> Option<f64> {
+    match tac_object_stack_cell_para_height_px_with_storage(
+        para,
+        dpi,
+        available_width_px,
+        styles,
+        para_style,
+        is_last_para,
+        &crate::storage::Unbounded,
+    ) {
+        Ok(value) => value,
+        Err(never) => match never {},
+    }
+}
+
+/// 저장 줄 없는 TAC 그림·도형 전용 합성 줄 경로에 진입할 수 있는 문단인지.
+///
+/// 글자처럼 취급 그림·도형과 폭을 점유하지 않는 메타데이터(책갈피·단·구역·쪽번호·머리말/꼬리말)만
+/// 허용한다. 중첩 표(`Table`)·수식(`Equation`)·양식 개체(`FormObject`) 등 별도 폭·높이 회계가
+/// 필요한 컨트롤이 섞여 있으면 기존 경로를 유지한다.
+pub(crate) fn para_allows_unstored_tac_object_stack(
+    para: &crate::model::paragraph::Paragraph,
+) -> bool {
+    use crate::model::control::Control;
+    para.controls.iter().all(|c| match c {
+        Control::Picture(p) => p.common.treat_as_char,
+        Control::Shape(s) => s.common().treat_as_char,
+        Control::Bookmark(_)
+        | Control::ColumnDef(_)
+        | Control::SectionDef(_)
+        | Control::PageNumberPos(_)
+        | Control::NewNumber(_)
+        | Control::IndexMark(_)
+        | Control::PageNumCtrl(_)
+        | Control::PageHide(_)
+        | Control::HiddenComment(_)
+        | Control::Header(_)
+        | Control::Footer(_) => true,
+        _ => false,
+    })
+}
+
+/// [#7079/#10774] 저장 줄 없는 TAC 개체 문단의 폴백 `(line_height, line_spacing)` 쌍.
+///
+/// 양수/0 leading에서는 기존처럼 `(sum(lh), sum(ls))`를 반환하고,
+/// sub-100% 음수 leading에서는 줄 전진 하한 0과 잉크 하단 보호를 적용해
+/// 측정(`tac_object_stack_cell_para_height_px`)과 후속 문단 원점이 일치하게 한다.
+pub(crate) fn tac_object_stack_paragraph_fallback_metrics(metrics: &[(f64, f64)]) -> (f64, f64) {
+    if metrics.iter().all(|&(_, ls)| ls >= 0.0) {
+        let height: f64 = metrics.iter().map(|(h, _)| *h).sum();
+        let leading: f64 = metrics.iter().map(|(_, s)| *s).sum();
+        return (height, leading);
+    }
+    let mut flow_advance = 0.0f64;
+    let mut max_ink_bottom = 0.0f64;
+    for &(lh, ls) in metrics {
+        let row_top = flow_advance;
+        max_ink_bottom = max_ink_bottom.max(row_top + lh);
+        flow_advance += (lh + ls).max(0.0);
+    }
+    (max_ink_bottom, (flow_advance - max_ink_bottom).max(0.0))
+}
+
+pub(crate) fn tac_object_stack_cell_para_height_px_with_storage<S: crate::storage::Storage>(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    available_width_px: Option<f64>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+    is_last_para: bool,
+    storage: &S,
+) -> Result<Option<f64>, S::Error> {
+    if para
+        .controls
+        .iter()
+        .any(|c| matches!(c, crate::model::control::Control::Table(_)))
+    {
+        return Ok(None);
+    }
+    let avail = available_width_px.map(|width| {
+        let margin_l = para_style.map_or(0.0, |s| s.margin_left);
+        let margin_r = para_style.map_or(0.0, |s| s.margin_right);
+        (width - margin_l - margin_r).max(0.0)
+    });
+    let Some(metrics) =
+        tac_object_stack_line_metrics_with_storage(para, dpi, avail, styles, para_style, storage)?
+    else {
+        return Ok(None);
+    };
+    let last_idx = metrics.len().saturating_sub(1);
+    let mut flow_advance = 0.0f64;
+    let mut max_ink_bottom = 0.0f64;
+    for (i, &(lh, ls)) in metrics.iter().enumerate() {
+        let row_top = flow_advance;
+        max_ink_bottom = max_ink_bottom.max(row_top + lh);
+        let advance = if is_last_para && i == last_idx {
+            lh
+        } else {
+            (lh + ls).max(0.0)
+        };
+        flow_advance += advance;
+    }
+    Ok(Some(flow_advance.max(max_ink_bottom)))
+}
+
+/// [#10114/#10774] 저장 줄 없는 TAC 개체 합성 줄별 시작 y(문단 원점 기준, px).
+///
+/// 앞 줄들의 `lh + ls`를 누적하되, sub-100% 음수 leading이 개체 높이보다 커도
+/// 다음 줄 원점이 앞 줄 위로 역전되지 않도록 줄 전진 하한을 0으로 유지한다.
+pub(crate) fn tac_object_stack_row_tops(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    available_width_px: Option<f64>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+) -> Vec<f64> {
+    tac_object_stack_line_metrics(para, dpi, available_width_px, styles, para_style).map_or_else(
+        Vec::new,
+        |rows| {
+            rows.iter()
+                .scan(0.0, |top, &(h, ls)| {
+                    let start = *top;
+                    *top += (h + ls).max(0.0);
+                    Some(start)
+                })
+                .collect()
+        },
+    )
+}
+
 /// 저장 줄 없는 TAC 개체 줄 구성의 한 개체 자리.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TacObjectStackSlot {
@@ -3132,13 +3276,17 @@ pub(crate) fn for_each_tac_object_stack_slot(
     let mut row = 0usize;
     let mut line_w = 0.0f64;
     for (control, c) in para.controls.iter().enumerate() {
-        let common = match c {
-            Control::Picture(pic) if pic.common.treat_as_char => &pic.common,
-            Control::Shape(s) if s.common().treat_as_char => s.common(),
+        let (width_hu, height_hu) = match c {
+            Control::Picture(pic) if pic.common.treat_as_char => {
+                crate::renderer::composer::inline_picture_occupied_size_hu(pic)
+            }
+            Control::Shape(s) if s.common().treat_as_char => {
+                crate::renderer::composer::inline_shape_occupied_size_hu(s)
+            }
             _ => continue,
         };
-        let width = hwpunit_to_px(common.width as i32, dpi);
-        let height = hwpunit_to_px(common.height as i32, dpi);
+        let width = hwpunit_to_px(width_hu, dpi);
+        let height = hwpunit_to_px(height_hu, dpi);
         if height <= 0.5 {
             continue;
         }

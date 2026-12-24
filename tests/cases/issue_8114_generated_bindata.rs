@@ -117,3 +117,72 @@ fn synthesized_bin_data_and_table_rows_use_typed_fields() {
         reopened.bin_data_content[0].data.load()
     );
 }
+
+// #8114. 제보 코드처럼 내장 이미지의 픽셀 수와 공통 크기만 설정한 경우.
+#[test]
+fn generated_picture_and_single_cell_table_receive_missing_geometry() {
+    let mut document =
+        parse_document(include_bytes!("../../samples/hwpx/blank_hwpx.hwpx")).unwrap();
+    document.bin_data_content.push(BinDataContent {
+        id: 1,
+        data: IMAGE.to_vec().into(),
+        extension: "png".into(),
+    });
+    document.doc_info.bin_data_list.push(BinData {
+        storage_id: 1,
+        data_type: BinDataType::Embedding,
+        extension: Some("png".into()),
+        ..Default::default()
+    });
+    let mut generated = Picture {
+        common: picture(189.0, 267.0, 50).common,
+        img_dim: (827, 1169),
+        ..Default::default()
+    };
+    generated.common.treat_as_char = false;
+    generated.image_attr.bin_data_id = 1;
+    document.sections[0].paragraphs[0]
+        .controls
+        .push(Control::Picture(Box::new(generated)));
+    let cell = Cell {
+        row_span: 1,
+        col_span: 1,
+        width: (180.0 * MM) as u32,
+        height: (30.0 * MM) as u32,
+        paragraphs: vec![Paragraph::default()],
+        ..Default::default()
+    };
+    let table = Table {
+        row_count: 1,
+        col_count: 1,
+        row_sizes: vec![1],
+        cells: vec![cell],
+        cell_grid: vec![Some(0)],
+        ..Default::default()
+    };
+    document.sections[0].paragraphs.push(Paragraph {
+        controls: vec![Control::Table(Box::new(table))],
+        ..Default::default()
+    });
+    let serialized = serialize_document(&document).unwrap();
+    let reopened = parse_document(&serialized).unwrap();
+    let paragraphs = &reopened.sections[0].paragraphs;
+    let picture = paragraphs[0]
+        .controls
+        .iter()
+        .find_map(|c| match c {
+            Control::Picture(pic) => Some(pic),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(picture.img_dim, (827 * 75, 1169 * 75));
+    assert_eq!(picture.shape_attr.original_width, picture.common.width);
+    assert_eq!(picture.shape_attr.original_height, picture.common.height);
+    assert_eq!(picture.crop.right, 827 * 75);
+    assert_eq!(picture.crop.bottom, 1169 * 75);
+    let Control::Table(table) = &paragraphs[1].controls[0] else {
+        panic!("expected table")
+    };
+    assert_eq!(table.common.width, table.cells[0].width);
+    assert_eq!(table.common.height, table.cells[0].height);
+}

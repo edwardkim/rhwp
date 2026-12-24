@@ -387,7 +387,7 @@ pub(crate) const MAX_HWP5_SECTION_DEPTH: u32 = 64;
 /// 있다. Rust `char` 도 XML 도 그 값을 담지 못한다 — 한글은 HWPX 로 저장할 때 그 자리를
 /// `□` 로 적는다(engine 2020 정본 실측). 종전에는 파서가 통째로 버려 h2x 에서 글자가
 /// 사라졌다.
-const UNPAIRED_SURROGATE_CHAR: char = '\u{25A1}';
+pub(crate) const UNPAIRED_SURROGATE_CHAR: char = '\u{25A1}';
 
 thread_local! {
     static HWP5_SECTION_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };

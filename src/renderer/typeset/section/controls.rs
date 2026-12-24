@@ -443,6 +443,11 @@ impl TypesetEngine {
                                     crate::renderer::float_placement::overflow_para_object_next_page_placement(
                                         ctrl,
                                         host_top,
+                    para.text.is_empty()
+                                            && para.controls.iter().all(|c| matches!(c, Control::ColumnDef(_) | Control::SectionDef(_) | Control::Picture(_)))
+                                            && paragraphs.get(para_idx + 1).is_some_and(|next| {
+                                                next.text.is_empty() && matches!(next.controls.as_slice(), [Control::Table(_)])
+                                            }),
                                         st.available_height(),
                                         self.dpi,
                                     )

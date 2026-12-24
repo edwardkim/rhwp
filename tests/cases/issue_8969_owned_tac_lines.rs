@@ -122,3 +122,60 @@ fn consecutive_owned_line_tables_keep_outer_margins_and_spacing() {
     assert_ladder(&core, 1, (2, 2, 1), (2, 3, 2));
     assert_ladder(&core, 1, (2, 2, 1), (5, 0, 0));
 }
+
+// #10762. 앞 표가 소유한 음수 간격과 뒤 문단의 저장 원점을 확인한다.
+// 한컴 2020 기준 PDF는 pdf/issue10762/에 있으며 두 견본의 1쪽은
+// Native·fresh WASM 모두 96dpi raw 100.00%다.
+fn negative_spacing_document(name: &str) -> DocumentCore {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue10762")
+        .join(name);
+    let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    assert_eq!(doc.page_count(), 1);
+    doc
+}
+
+#[test]
+fn negative_table_spacing_preserves_the_following_origin() {
+    let doc = negative_spacing_document("negative-table-spacing.hwpx");
+    let paragraphs = &doc.document().sections[0].paragraphs;
+    let line = &paragraphs[0].line_segs[1];
+    assert!(line.line_spacing < 0);
+    assert_eq!(
+        paragraphs[1].line_segs[0].vertical_pos,
+        line.vertical_pos + line.line_height + line.line_spacing
+    );
+    assert_ladder(&doc, 0, (0, 3, 1), (1, 0, 0));
+}
+
+fn text_top(node: &RenderNode, text: &str) -> Option<f64> {
+    if matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.starts_with(text)) {
+        return Some(node.bbox.y);
+    }
+    node.children.iter().find_map(|child| text_top(child, text))
+}
+
+#[test]
+fn negative_table_and_page_number_tail_preserve_the_following_text() {
+    let doc = negative_spacing_document("negative-table-tail.hwpx");
+    let paragraphs = &doc.document().sections[0].paragraphs;
+    let [table, tail] = paragraphs[1].line_segs.as_slice() else {
+        panic!("표 줄과 쪽 번호 줄이 있어야 한다");
+    };
+    assert!(table.line_spacing < 0 && tail.line_spacing < 0);
+    assert_eq!(
+        tail.vertical_pos,
+        table.vertical_pos + table.line_height + table.line_spacing
+    );
+    assert_eq!(
+        paragraphs[2].line_segs[0].vertical_pos,
+        tail.vertical_pos + tail.line_height + tail.line_spacing + 1000
+    );
+    let page = doc.build_page_render_tree(0).unwrap();
+    let table_y = find_table(&page.root, 1, 0).unwrap();
+    let label = text_top(&page.root, "2").expect("두 번째 문단의 표 안 글자");
+    assert!(label > table_y);
+    let following = text_top(&page.root, "후속 문단").unwrap();
+    // 한컴 2020 인쇄본에서 두 글자 상자의 위끝 차이는 96.35pt다.
+    assert!((following - label - 96.35 * DPI / 72.0).abs() <= 1.0);
+}

@@ -420,6 +420,7 @@ export class InputHandler {
   } | null = null;
 
   // 표 이동 드래그 상태
+  private inlineDrag: import('./inline-control-drag').InlineDrag | null = null;
   private isMoveDragging = false;
   private moveDragState: {
     tableRef: { sec: number; ppi: number; ci: number };

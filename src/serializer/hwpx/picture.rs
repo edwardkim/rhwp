@@ -164,6 +164,9 @@ where
     // 설명 (#1392) — caption 직후 (aift 실물 공존 9건 전수 caption→shapeComment 순서)
     super::shape::write_shape_comment_with_storage(w, &pic.common, storage)?;
 
+    if let Some(prop) = &pic.hwpx_parameter_set {
+        super::property::write(w, prop, storage)?;
+    }
     end_tag_with_storage(w, "hp:pic", storage)?;
     Ok(())
 }
@@ -294,10 +297,10 @@ where
     // [#1389] 꼭짓점은 border_x/border_y (IR 보존). 파서(parse_picture_img_rect)는
     // HWP5 SHAPE_PICTURE 스칼라 레이아웃으로 저장한다:
     //   border_x = [pt0.x, pt0.y, pt1.x, pt1.y], border_y = [pt2.x, pt2.y, pt3.x, pt3.y]
-    // 따라서 역매핑하여 pt0~pt3 을 복원한다. 모두 0(미적재)이면 common 합성 폴백.
+    // 따라서 역매핑하여 pt0~pt3 을 복원한다. 좌표가 미적재된 경우에만 공통 크기로 합성한다.
     let bx = &p.border_x;
     let by = &p.border_y;
-    if bx.iter().all(|&v| v == 0) && by.iter().all(|&v| v == 0) {
+    if !p.hwpx_zero_img_rect && bx.iter().all(|&v| v == 0) && by.iter().all(|&v| v == 0) {
         let w_str = xml_value(storage, p.common.width)?;
         let h_str = xml_value(storage, p.common.height)?;
         start_tag_with_storage(w, "hp:imgRect", storage)?;
@@ -492,6 +495,9 @@ where
     if let Some(shadow) = &pic.effects.shadow {
         write_shadow_with_storage(w, shadow, storage)?;
     }
+    if let Some(prop) = &pic.effects.glow {
+        super::property::write(w, prop, storage)?;
+    }
     if let Some(radius) = pic
         .effects
         .soft_edge_radius
@@ -499,6 +505,9 @@ where
     {
         let radius = xml_value(storage, radius)?;
         empty_tag_with_storage(w, "hp:softEdge", &[("radius", radius.as_str())], storage)?;
+    }
+    if let Some(prop) = &pic.effects.reflection {
+        super::property::write(w, prop, storage)?;
     }
     end_tag_with_storage(w, "hp:effects", storage)?;
     Ok(())
@@ -1179,6 +1188,8 @@ mod tests {
         let mut ctx = SerializeContext::collect_from_document(&doc);
         let mut pic = make_picture(1);
         pic.effects = PictureEffects {
+            glow: None,
+            reflection: None,
             soft_edge_radius: None,
             shadow: Some(PictureShadow {
                 style: Some("OUTSIDE".to_string()),

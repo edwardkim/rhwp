@@ -18939,32 +18939,36 @@ impl LayoutEngine {
                 // 이미 확정할 때의 계약이다 — 앞 줄의 도형 때문에 이 표 줄의 줄간격을
                 // 버리면 뒤 본문이 그만큼 당겨진다(30269 p12: 도형 두 개는 줄 0, 소제목
                 // 표는 줄 1 → ls 1352HU 누락, 조판은 이미 같은 간격을 수용).
-                // 음수 줄간격 표 줄은 아래 '문단 advance 리셋' 분기가 별도 계약을 가지므로
-                // 이 사영의 대상이 아니다(aaaaaa p21: 글앞 도형 + ls -1100 표 줄 반례).
+                // 음수 간격은 별도로 저장 원점의 연속성을 확인한다.
+                // 글앞 도형 뒤 표는 제외한다(aaaaaa p21, ls -1100).
                 // 앞 개체는 글자처럼 취급되어 자기 저장 줄 안에서만 흐름을 소비해야 한다.
                 // 비-TAC 개체는 스스로 흐름을 밀 수 있어 test_521 계약을 그대로 따른다
                 // (젠더폭력 보고서 p111: 자리차지 그림 + 2줄 뒤 TAC 표 반례).
-                let visible_before_tac_on_earlier_lines =
-                    control_line_seg_index(para, control_index).is_some_and(|owner| {
+                let all_visible_on_earlier_lines = control_line_seg_index(para, control_index)
+                    .is_some_and(|owner| {
+                        para.controls[..control_index.min(para.controls.len())]
+                            .iter()
+                            .enumerate()
+                            .all(|(index, control)| {
+                                let treat_as_char = match control {
+                                    Control::Table(table) => table.common.treat_as_char,
+                                    Control::Picture(picture) => picture.common.treat_as_char,
+                                    Control::Shape(shape) => shape.common().treat_as_char,
+                                    _ => return true,
+                                };
+                                treat_as_char
+                                    && control_line_seg_index(para, index)
+                                        .is_some_and(|line| line < owner)
+                            })
+                    });
+
+                let visible_before_tac_on_earlier_lines = all_visible_on_earlier_lines
+                    && control_line_seg_index(para, control_index).is_some_and(|owner| {
                         owner > 0
                             && para
                                 .line_segs
                                 .get(owner)
                                 .is_some_and(|seg| seg.line_spacing > 0)
-                            && para.controls[..control_index.min(para.controls.len())]
-                                .iter()
-                                .enumerate()
-                                .all(|(index, control)| {
-                                    let treat_as_char = match control {
-                                        Control::Table(table) => table.common.treat_as_char,
-                                        Control::Picture(picture) => picture.common.treat_as_char,
-                                        Control::Shape(shape) => shape.common().treat_as_char,
-                                        _ => return true,
-                                    };
-                                    treat_as_char
-                                        && control_line_seg_index(para, index)
-                                            .is_some_and(|line| line < owner)
-                                })
                     });
                 // [#10233] 저장 사다리가 머리 자리차지 표 상자를 host 첫 줄 위에서 닫았고
                 // (`stored_inline_host_line_top_below_float`) 이 표 줄이 그 뒤 줄이면, 앞 표는
@@ -18978,6 +18982,32 @@ impl LayoutEngine {
                         paragraphs.get(para_index + 1),
                     )
                     .is_some();
+                // #10762. 음수 간격도 표가 독립 저장 줄을 소유하고 뒤 문단까지
+                // 저장 원점이 정확히 이어지면 같은 줄 상자에서 한 번만 전진한다.
+                // 앞 자리차지 표의 하단이 첫 저장 줄 원점인 경우도 앞 표는
+                // 이 줄의 소유자가 아니다. 실제 줄 상자의 닫힘을 따로 확인한다.
+                let float_before_signed_line = self.profile.get().hwpx_stored_layout()
+                    && para.line_segs.len() == 1
+                    && para.line_segs[0].line_spacing < 0
+                    && crate::renderer::float_placement::stored_inline_host_line_top_below_float(
+                        para,
+                        paragraphs.get(para_index + 1),
+                    )
+                    .is_some_and(|height| height > 0);
+                let signed_line = if self.profile.get().hwpx_stored_layout()
+                    && all_segs_stored
+                    && (all_visible_on_earlier_lines || float_before_signed_line)
+                    && !para.cell_format_vpos_dirty
+                    && !para.controls[..control_index]
+                        .iter()
+                        .any(|control| matches!(control, Control::Equation(_) | Control::Form(_)))
+                {
+                    paragraphs.get(para_index + 1).and_then(|next| {
+                        closed_negative_tac_line(para, control_index, next, styles, self.dpi)
+                    })
+                } else {
+                    None
+                };
                 let projected_seg = if (self.profile.get().hwp5_stored_pagination_layout()
                     || (self.profile.get().hwpx_stored_layout() && all_segs_stored))
                     && (only_invisible_before_tac
@@ -18998,7 +19028,9 @@ impl LayoutEngine {
                 } else {
                     None
                 };
-                let host_seg = projected_seg
+                let host_seg = signed_line
+                    .map(|(owner, _)| &para.line_segs[owner])
+                    .or(projected_seg)
                     .or_else(|| para.line_segs.get(control_index))
                     .or_else(|| {
                         if only_invisible_before_tac {
@@ -19143,8 +19175,11 @@ impl LayoutEngine {
                                 }
                                 _ => para_y_for_table,
                             };
-                            let line_top = if spacing_before > 0.0
-                                && (drawn_line_top - para_y_for_table - spacing_before).abs() <= 0.5
+                            let line_top = if signed_line
+                                .is_some_and(|(owner, _)| owner > 0 || float_before_signed_line)
+                                || (spacing_before > 0.0
+                                    && (drawn_line_top - para_y_for_table - spacing_before).abs()
+                                        <= 0.5)
                             {
                                 drawn_line_top
                             } else {
@@ -19154,6 +19189,9 @@ impl LayoutEngine {
                         } else {
                             tac_table_y_before + advance
                         };
+                        if let Some((_, tail)) = signed_line {
+                            y_offset += hwpunit_to_px(tail, self.dpi);
+                        }
                     }
                 } else if crate::renderer::para_has_no_stored_line_segs(para) {
                     // [#5788] 저장 lineseg 가 없는(기계생성) 문서는 앵커 줄의 trailing
@@ -20975,6 +21013,53 @@ impl LayoutEngine {
     }
 }
 
+// #10762. 표의 저장 줄과 제어 전용 꼬리 줄이 후속 문단까지 이어지는
+// 경우만 허용한다. 같은 줄의 다른 개체, 재조판 줄과 새 쪽은 제외한다.
+fn closed_negative_tac_line(
+    para: &Paragraph,
+    control_index: usize,
+    next: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<(usize, i32)> {
+    let (owner, seg) = crate::renderer::composer::stored_owned_tac_line(para, control_index)?;
+    let first = next.line_segs.first()?;
+    if seg.line_spacing >= 0
+        || seg.line_height.checked_add(seg.line_spacing)? <= 0
+        || next.stored_text_partition_is_dirty()
+        || next.cell_format_vpos_dirty
+        || first.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || !para.line_segs[..=owner].windows(2).all(|pair| {
+            i64::from(pair[0].vertical_pos)
+                + i64::from(pair[0].line_height)
+                + i64::from(pair[0].line_spacing)
+                == i64::from(pair[1].vertical_pos)
+        })
+    {
+        return None;
+    }
+    let tail = if owner + 1 == para.line_segs.len() {
+        0
+    } else {
+        crate::renderer::tac_host_control_only_tail_hu(para, owner)?
+    };
+    let after = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_after;
+    let before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)?
+        .spacing_before;
+    let end = i64::from(seg.vertical_pos)
+        + i64::from(seg.line_height)
+        + i64::from(seg.line_spacing)
+        + i64::from(tail)
+        + i64::from(crate::renderer::px_to_hwpunit(after + before, dpi));
+    (end == i64::from(first.vertical_pos)).then_some((owner, tail))
+}
+
+/// 안에 있고, `#1195` 로 보정된 leading 축이 그대로 유효하다.
 /// TAC 표 앞의 선행 텍스트(주로 공백) 폭을 계산한다.
 ///
 /// `composed.lines[0]` 의 runs 중 target TAC 이전 문자 범위의 폭을 합산.
@@ -20995,7 +21080,6 @@ impl LayoutEngine {
 /// | 복학원서 pi=16 | 99 | 198 | 표가 `ls[0]` **안** → 종전 leading |
 ///
 /// 복학원서는 한컴이 표 폭만큼 필러(U+F081C)를 채워 줄바꿈시킨 형상이라 표가 첫 줄
-/// 안에 있고, `#1195` 로 보정된 leading 축이 그대로 유효하다.
 fn stored_ladder_gives_tac_table_its_own_line(para: &Paragraph, control_index: usize) -> bool {
     let Some(&ctrl_pos) = para.control_text_positions().get(control_index) else {
         return false;

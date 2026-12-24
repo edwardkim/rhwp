@@ -1,0 +1,20 @@
+[
+  {
+    "key": "8114",
+    "mode": "native",
+    "scores": {
+      "1": "100.00",
+      "2": "100.00"
+    },
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+  },
+  {
+    "key": "8114",
+    "mode": "wasm",
+    "scores": {
+      "1": "100.00",
+      "2": "100.00"
+    },
+    "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+  }
+]

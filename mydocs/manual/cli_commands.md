@@ -348,6 +348,16 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   SVG 변환은 `status`에 `embeddingEnabled`, `pathsRequested`, `pathsFallback`,
   `skippedSubsetError`를 기록한다. 특히 `pathsFallback` 쪽의 글자는 윤곽선으로 출력된다.
   Direct 변환에서 기록한 쪽의 상태는 `rendered`다.
+- `--font-observation prepare|final --json` (#6757)은 SVG 호환 PDF의 실제 글리프와 조판 폭을
+  연결한다. `prepare`는 PDF를 만들지 않으며 `-o`를 받지 않는다. `final`은 PDF를 저장하고
+  `fontObservation.pdfSha256`에 실제 산출물 해시를 기록한다. 두 모드의 `fontObservation`은
+  `schemaVersion: 1`, `stage`, `backend`, `pages`를 포함한다. `pages[].pageIndex`는 0부터
+  시작한다. 각 `records[]` 항목의 `source`와 `layoutMetric`은 원문 위치와 폭 근거이며
+  `paint.programSha256`, `faceIndex`, `glyphId`는 실제 usvg 글꼴 프로그램, face와 원래 글리프다.
+  글자당 하나의 글리프를 확인할 수 있는 쪽만 지원한다. 한 쪽에서 4096자를 초과하거나
+  추적 누락, 공백 생략, 다대일 결합, 글꼴 바이트 누락, 대체 재시도 또는 쪽 누락이 있으면
+  관측 없이 실패한다. Direct PDF와 윤곽선 전용 내보내기는 사용할 수 없다.
+  예시 명령은 `rhwp export-pdf input.hwpx --font-observation final --json -o result.pdf`다.
 - `--backend direct --preflight`는 선택한 쪽의 정적 지원 범위를 검사한다. `--json`을
   함께 주면 `issues`에 원본 쪽 번호, 노드·연산 위치와 사유가 담긴다. 검사를 모두
   통과하면 종료 코드 0, 문제가 있거나 검사 한도에 도달하면 1이다. 이 모드에서는
@@ -1260,6 +1270,10 @@ rhwp armor 편람.hwp --json | jq '{clean, signalCount, nonce: .safety.nonce}'
   - `ambiguous` — 순번 없이 준 이름이 **여러 곳에 해당**할 때 `{name, matched, total}` 로 보고한다.
     이 신호가 없으면 소비자가 "14개 중 1개만 채운 문서"를 완성본으로 오판한다.
   - `output`/`outputFormat` 은 실제 저장했을 때만 실린다(`--dry-run` 이면 없음).
+- 같은 범위를 감싸는 누름틀이나 `이름`과 `이름[0]`에 서로 다른 값을 요청하면 마지막 입력이
+  앞의 값을 바꿀 수 있다. 채운 뒤 각 이름과 순번의 값이 그대로 남았는지 확인한다. 값이 충돌하면
+  해당 키를 알리고 출력 파일을 쓰지 않는다. `--dry-run`도 메모리에서 같은 검사를 한다.
+  `batch fill`은 충돌한 행에 오류를 기록하고 다음 행을 계속 처리한다.
 - **실패 시 원본 불변**: 필드 설정이 하나라도 실패하면 출력 파일을 쓰지 않고 종료 코드 1.
 - 종료 코드는 §종료 코드 계약 (없는 파일·직렬화/쓰기 실패 1 · 인자/JSON 오류 2)
 
@@ -1602,6 +1616,12 @@ rhwp edit insert-image 신청서_filled.hwp --image samples/images/moogung.jpg \
 ```
 
 ### `edit insert-picture <파일> --image <그림> [--section N --para N | --table N --row N --col N [--cell-para N]] [--offset N] [--width N] [--height N] [--x N] [--y N] [-o <출력>] [--dry-run] [--verify] [--json]`
+
+`insert-image`와 `insert-picture`는 모두 `--wrap front|behind|square|top-bottom|tight|through`로
+글 앞으로, 글 뒤로, 어울림, 자리 차지, 밀착, 관통을 선택한다. `--treat-as-char`는 글자처럼
+취급을 켠다. 두 옵션은 독립적이며 생략하면 삽입 방식의 기본 배치를 쓴다.
+MCP에서는 각각 `wrap`, `treatAsChar`로 전달한다.
+
 문단 좌표에 **본문 그림**을 끼운다. `insert-image` 는 도장·서명용 쪽 좌표(용지 기준 floating)
 축이고, 이 명령은 `search` 와 같은 구역·문단·문자 오프셋에 코어 `insert_picture_native` 만
 배선한다. 새 편집 로직은 없다. 그림 바이트는 파일 그대로 넘긴다.
@@ -1618,7 +1638,7 @@ rhwp edit insert-image 신청서_filled.hwp --image samples/images/moogung.jpg \
   `section`·`paragraph`·`ctrl` 을 `set-picture`·`delete-picture` 에 그대로 넘긴다. `--dry-run`
   이면 그림을 넣지 않으므로 `ctrl` 은 `null` 이다. 표 칸에 넣으면 `section`·`paragraph` 는 표를
   담은 본문 문단이고, `table`·`row`·`col`·`cellPara` 와 칸 문단 안 번호 `cellCtrl` 을 싣는다. 이때
-  `ctrl` 은 `null` 이다(본문 문단 기준 번호가 아니므로 `set-picture` 에 넘기지 않는다).
+  `ctrl` 은 `null`이다. 칸 속성 변경은 같은 칸 주소와 `cellCtrl`을 `--ctrl`로 전달한다.
 
 ```bash
 rhwp edit insert-picture 공문.hwp --image assets/logo/logo-16.png \
@@ -1648,10 +1668,11 @@ rhwp edit replace-image 신청서.hwp --table 0 --row 1 --col 0 --ctrl 0 --image
 
 MCP의 `hwp_replace_image`와 Rust의 `assign_picture_image_native`도 같은 그림 교체 경로를 사용한다.
 
-### `edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]`
-본문 그림 속성을 바꾼다. 코어 `set_picture_properties_native`. `--section`/`--para`/`--ctrl`/
-`--props` 필수. 인덱스는 문서를 스캔해 Picture 컨트롤을 고르거나 `insert-picture --json` 결과의
-`section`·`paragraph`·`ctrl` 을 쓴다. `--props` 예:
+### `edit set-picture <파일> (--section N --para N | --table N --row N --col N [--cell-para N]) --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]`
+본문 또는 표 칸 그림 속성을 바꾼다. `--ctrl`과 `--props`는 필수다. 본문은 `--section`과
+`--para`를, 칸은 `--table`·`--row`·`--col`과 선택적인 `--cell-para`(기본 0)를 쓴다.
+두 주소는 함께 쓸 수 없다. 번호는 0부터 시작한다. 칸 안에서는 `--ctrl`에 `cellCtrl`을 쓴다.
+`--props` 예:
 `{"brightness":50}`, `{"treatAsChar":true}`, `{"textWrap":"TopAndBottom","horzAlign":"Center"}`.
 
 `--props` 는 JSON 객체여야 하고, 아래 키와 값만 받는다. 모르는 키나 허용하지 않는 값이 하나라도

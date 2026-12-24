@@ -935,7 +935,24 @@ fn try_serialize_table<S: crate::storage::Storage>(
     let ctrl_data: &[u8] = if !table.raw_ctrl_data.is_empty() && raw_permitted {
         &table.raw_ctrl_data
     } else {
-        composed_common = storage.binary(&ControlPayload::Common(&table.common))?;
+        // #8114. 새 단일 칸 표에서만 비어 있는 공통 크기를 셀 크기로 채운다.
+        let mut common = std::borrow::Cow::Borrowed(&table.common);
+        if let [cell] = table.cells.as_slice() {
+            if table.row_count == 1
+                && table.col_count == 1
+                && table.common.attr == 0
+                && table.common.width == 0
+                && table.common.height == 0
+                && table.raw_ctrl_data.is_empty()
+                && cell.width > 0
+                && cell.height > 0
+            {
+                let generated = common.to_mut();
+                generated.width = cell.width;
+                generated.height = cell.height;
+            }
+        }
+        composed_common = storage.binary(&ControlPayload::Common(&common))?;
         &composed_common
     };
     // [일곱 번째 계약] 개체 공통 속성 attr **bit 29 = 캡션 존재 플래그**. 한글 2022 는
@@ -1596,6 +1613,48 @@ fn serialize_picture_control(
     }
 }
 
+// #8114. 기본 모델에 크기와 내장 이미지 픽셀 수만 채워 만든 그림에는
+// 프레임이 없다. 명시적으로 저장된 좌표와 자르기, 변환 행렬은 그대로 둔다.
+fn embedded_picture_frame(pic: &Picture) -> Option<Picture> {
+    let shape = &pic.shape_attr;
+    let (width, height) = pic.img_dim;
+    let frame = &pic.common;
+    if pic.image_attr.bin_data_id == 0
+        || pic.image_attr.external_path.is_some()
+        || frame.attr != 0
+        || frame.width == 0
+        || frame.height == 0
+        || frame.width > i32::MAX as u32
+        || frame.height > i32::MAX as u32
+        || width == 0
+        || height == 0
+        || width > i32::MAX as u32 / 75
+        || height > i32::MAX as u32 / 75
+        || shape.local_file_version != 0
+        || shape.original_width != 0
+        || shape.original_height != 0
+        || shape.current_width != 0
+        || shape.current_height != 0
+        || !shape.raw_rendering.is_empty()
+        || !pic.raw_picture_extra.is_empty()
+        || pic.hwpx_zero_img_rect
+        || pic.border_x != [0; 4]
+        || pic.border_y != [0; 4]
+        || [pic.crop.left, pic.crop.top, pic.crop.right, pic.crop.bottom] != [0; 4]
+    {
+        return None;
+    }
+    let geometry =
+        Picture::from_embedded_image(frame.clone(), pic.image_attr.bin_data_id, width, height);
+    let mut saved = pic.clone();
+    saved.shape_attr = geometry.shape_attr;
+    saved.border_x = geometry.border_x;
+    saved.border_y = geometry.border_y;
+    saved.crop = geometry.crop;
+    saved.img_dim = geometry.img_dim;
+    Some(saved)
+}
+
 fn try_serialize_picture_control<S: crate::storage::Storage>(
     pic: &Picture,
     level: u16,
@@ -1603,6 +1662,8 @@ fn try_serialize_picture_control<S: crate::storage::Storage>(
     records: &mut Vec<Record>,
     storage: &S,
 ) -> Result<(), S::Error> {
+    let generated = embedded_picture_frame(pic);
+    let pic = generated.as_ref().unwrap_or(pic);
     let drop_cap = pic.common.drop_cap_style.hwp5_ctrl_data();
     let (header_data, component_data) = shape_ctrl_data(
         &pic.common,

@@ -217,6 +217,13 @@ pub enum IrDifference {
         path: String,
         detail: String,
     },
+    /// HWPX의 선택 속성이 없어지거나 내용과 소유 경로가 달라졌다.
+    /// 매개변수에는 본문이나 링크가 들어갈 수 있어 경로와 요소 이름만 알린다.
+    HwpxProperty {
+        section: usize,
+        path: String,
+        element: &'static str,
+    },
     /// 그림 크기 요소(curSz/imgRect/imgDim) 불일치 — 그림 크기 보존 게이트 (#1389).
     ///
     /// `path` 는 `…pic`. `detail` 은 불일치 필드별 "field: expected=.. actual=.."
@@ -267,6 +274,13 @@ impl std::fmt::Display for IrDifference {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use IrDifference::*;
         match self {
+            HwpxProperty {
+                section,
+                path,
+                element,
+            } => {
+                write!(f, "section[{section}]{path} hp:{element} differs")
+            }
             SectionCount { expected, actual } => {
                 write!(f, "section count: expected={} actual={}", expected, actual)
             }
@@ -624,10 +638,17 @@ pub fn strip_hwp3_to_hwpx_noise(
 /// 기하를 뜻하지 않으며, HWPX `hp:imgDim`의 원본 이미지 메타와도 동등 비교할 수 없다.
 /// 실제 물리 크기·자르기 차이가 함께 있으면 `detail`에 세미콜론으로 남으므로 절대 걷지
 /// 않는다. HWP3/HML 등 다른 출처에는 적용하지 않는다.
+///
+/// [`IrDifference::HwpxProperty`]도 뺀다. 이것은 비교 불능이 아니라 **아직 고치지 않은 손실**이다.
+/// 한글 2024는 라벨·프레젠테이션·그림 매개변수를 `CTRL_DATA`에, 광선·반사를 그림 레코드의
+/// 효과 정보에 쓰지만 rhwp의 HWP 저장은 아직 쓰지 않는다. HWPX 저장 검증을 넓히면서 HWP 변환의
+/// 판정까지 바꾸지 않도록 종전 판정을 유지한다. HWP 저장을 지원하면 이 예외를 지운다.
 pub fn strip_hwpx_to_hwp_noise(diff: IrDiff) -> IrDiff {
     let mut diff = strip_cross_format_noise(diff);
-    diff.differences
-        .retain(|difference| !is_hwpx_to_hwp_incomparable(difference));
+    diff.differences.retain(|difference| {
+        !is_hwpx_to_hwp_incomparable(difference)
+            && !matches!(difference, IrDifference::HwpxProperty { .. })
+    });
     diff
 }
 
@@ -1008,6 +1029,22 @@ pub fn diff_documents(a: &Document, b: &Document) -> IrDiff {
             diff.push(IrDifference::SectionVisibility { section: i, detail });
         }
 
+        let (sa, sb) = (&a.sections[i].section_def, &b.sections[i].section_def);
+        for (element, changed) in [
+            (
+                "parameterset",
+                sa.hwpx_parameter_set != sb.hwpx_parameter_set,
+            ),
+            ("presentation", sa.hwpx_presentation != sb.hwpx_presentation),
+        ] {
+            if changed {
+                diff.push(IrDifference::HwpxProperty {
+                    section: i,
+                    path: "/secPr".into(),
+                    element,
+                });
+            }
+        }
         // 문단별 char_shapes 시퀀스 비교 (#1378) — run 분할 보존 게이트.
         // 본문 + 셀(Table)·글상자(Shape/TextBox)·각주/미주 내부 문단 재귀 (3단계 확장).
         let pp = ap.min(bp);
@@ -1656,6 +1693,13 @@ fn diff_paragraph_char_shapes(
     for (ci, (ctrl_a, ctrl_b)) in pa.controls.iter().zip(pb.controls.iter()).enumerate() {
         match (ctrl_a, ctrl_b) {
             (Control::Table(ta), Control::Table(tb)) => {
+                if ta.hwpx_label != tb.hwpx_label {
+                    diff.push(IrDifference::HwpxProperty {
+                        section,
+                        path: format!("/p[{paragraph}]{path}/ctrl[{ci}]tbl"),
+                        element: "label",
+                    });
+                }
                 // 표 page_break 비교 (#1393) — 방출은 PR #1405 정정, 게이트 회귀 봉인.
                 if ta.page_break != tb.page_break {
                     diff.push(IrDifference::TablePageBreak {
@@ -1710,6 +1754,13 @@ fn diff_paragraph_char_shapes(
             }
             // 그림 캡션 비교 (#1403) — 존재/속성/문단 수 + 내부 문단 재귀.
             (Control::Picture(pia), Control::Picture(pib)) => {
+                diff_picture_properties(
+                    diff,
+                    section,
+                    || format!("/p[{paragraph}]{path}/ctrl[{ci}]pic"),
+                    pia,
+                    pib,
+                );
                 // 그림 크기 요소 비교 (#1389) — curSz/imgRect/imgDim IR 보존 게이트.
                 if let Some(detail) = diff_picture_size(pia, pib) {
                     diff.push(IrDifference::PictureSize {
@@ -1888,6 +1939,28 @@ fn diff_paragraph_char_shapes(
     }
 }
 
+fn diff_picture_properties(
+    diff: &mut IrDiff,
+    section: usize,
+    path: impl Fn() -> String,
+    a: &crate::model::image::Picture,
+    b: &crate::model::image::Picture,
+) {
+    for (element, changed) in [
+        ("glow", a.effects.glow != b.effects.glow),
+        ("reflection", a.effects.reflection != b.effects.reflection),
+        ("parameterset", a.hwpx_parameter_set != b.hwpx_parameter_set),
+    ] {
+        if changed {
+            diff.push(IrDifference::HwpxProperty {
+                section,
+                path: path(),
+                element,
+            });
+        }
+    }
+}
+
 /// 도형 내부 글상자(TextBox) 문단 재귀 비교 — Group 은 자식 도형까지 재귀.
 fn diff_shape_char_shapes(
     diff: &mut IrDiff,
@@ -1898,6 +1971,9 @@ fn diff_shape_char_shapes(
     sb: &crate::model::shape::ShapeObject,
 ) {
     use crate::model::shape::ShapeObject;
+    if let (ShapeObject::Picture(a), ShapeObject::Picture(b)) = (sa, sb) {
+        diff_picture_properties(diff, section, || format!("/p[{paragraph}]{path}"), a, b);
+    }
     if let (Some(ta), Some(tb)) = (shape_text_box(sa), shape_text_box(sb)) {
         for (k, (qa, qb)) in ta.paragraphs.iter().zip(tb.paragraphs.iter()).enumerate() {
             let p = format!("{path}.tb.p[{k}]");

@@ -1,0 +1,376 @@
+[
+  {
+    "issue": 10737,
+    "source": "36395236",
+    "backend": "native",
+    "original_sha256": "fc79021ac9d2265706b18366ba8fbeede167f1bada605c5484a8ae45f05a6156",
+    "pdf_sha256": "33b8bbc75757624d367bf1752995ea08d70da8338fddc3108e0a985657972661",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "5"
+    },
+    "before": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "100.00",
+      "4": "100.00",
+      "5": "100.00"
+    },
+    "after": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "100.00",
+      "4": "100.00",
+      "5": "100.00"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "before_tsv_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50",
+    "candidate_tsv_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50"
+  },
+  {
+    "issue": 10737,
+    "source": "36395236",
+    "backend": "wasm",
+    "original_sha256": "fc79021ac9d2265706b18366ba8fbeede167f1bada605c5484a8ae45f05a6156",
+    "pdf_sha256": "33b8bbc75757624d367bf1752995ea08d70da8338fddc3108e0a985657972661",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "5"
+    },
+    "before": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "100.00",
+      "4": "100.00",
+      "5": "100.00"
+    },
+    "after": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "100.00",
+      "4": "100.00",
+      "5": "100.00"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "before_tsv_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50",
+    "candidate_tsv_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50"
+  },
+  {
+    "issue": 10738,
+    "source": "36425171",
+    "backend": "native",
+    "original_sha256": "9cdb3b4685d701bb0447f7ba63b6b202fe15026699eb85ff41880836211463a3",
+    "pdf_sha256": "fa46b2d93475d28273d662f9abda0e5b47d0f1af351e51d334d9ba909dd59b9d",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "4"
+    },
+    "before": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "99.95",
+      "4": "99.96"
+    },
+    "after": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "99.95",
+      "4": "99.96"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "before_tsv_sha256": "b6a93a50cf089b2db09fbe2df4b50119b07e49bded1a664cd9afc5b80ff89dfd",
+    "candidate_tsv_sha256": "b6a93a50cf089b2db09fbe2df4b50119b07e49bded1a664cd9afc5b80ff89dfd"
+  },
+  {
+    "issue": 10738,
+    "source": "36425171",
+    "backend": "wasm",
+    "original_sha256": "9cdb3b4685d701bb0447f7ba63b6b202fe15026699eb85ff41880836211463a3",
+    "pdf_sha256": "fa46b2d93475d28273d662f9abda0e5b47d0f1af351e51d334d9ba909dd59b9d",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "4"
+    },
+    "before": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "99.90",
+      "4": "99.98"
+    },
+    "after": {
+      "1": "100.00",
+      "2": "100.00",
+      "3": "99.90",
+      "4": "99.98"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "before_tsv_sha256": "0ce4f7936702f4cf8ed892db435015d79ade095e62fc1e7a3cbcecdc6e046fb6",
+    "candidate_tsv_sha256": "0ce4f7936702f4cf8ed892db435015d79ade095e62fc1e7a3cbcecdc6e046fb6"
+  },
+  {
+    "issue": 10739,
+    "source": "156673578",
+    "backend": "native",
+    "original_sha256": "ea19b5a8aebfc28fc0cc2039d7d901fbe82c2e417100b6ac2451c67c3829c93b",
+    "pdf_sha256": "380ce934ddeba64ca5a8cabc96386c2e2833404040ffa0936fe7baf54b0d564d",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "6"
+    },
+    "before": {
+      "1": "99.59",
+      "2": "100.00",
+      "3": "99.95",
+      "4": "99.99",
+      "5": "75.00",
+      "6": "99.80"
+    },
+    "after": {
+      "1": "99.59",
+      "2": "100.00",
+      "3": "99.95",
+      "4": "99.99",
+      "5": "99.75",
+      "6": "99.98"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "before_tsv_sha256": "fe803cfb8174f79b8c59706939c420e2eee8a1ce477561035cb5e6ced199d949",
+    "candidate_tsv_sha256": "afd5ec3383cef5056df574a9abb55c3eda24d8c15854636eb3e22db01e732392"
+  },
+  {
+    "issue": 10739,
+    "source": "156673578",
+    "backend": "wasm",
+    "original_sha256": "ea19b5a8aebfc28fc0cc2039d7d901fbe82c2e417100b6ac2451c67c3829c93b",
+    "pdf_sha256": "380ce934ddeba64ca5a8cabc96386c2e2833404040ffa0936fe7baf54b0d564d",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "6"
+    },
+    "before": {
+      "1": "99.64",
+      "2": "100.00",
+      "3": "99.94",
+      "4": "99.98",
+      "5": "75.04",
+      "6": "99.80"
+    },
+    "after": {
+      "1": "99.64",
+      "2": "100.00",
+      "3": "99.94",
+      "4": "99.98",
+      "5": "99.74",
+      "6": "99.98"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "before_tsv_sha256": "5a4e66e261178371e54f294ac50d77e0d9023f45d37eac93316ec14b42e56b06",
+    "candidate_tsv_sha256": "80bce58cbf6386beac49ca9131b0363db3ca424469b6ae2a5f49f2a30390c0ce"
+  },
+  {
+    "issue": 10740,
+    "source": "156579477",
+    "backend": "native",
+    "original_sha256": "a423a985921b487596d9904fba68e92ebcb750ce0c832bae9df06b26f596e8df",
+    "pdf_sha256": "8803f75cff1abe49421fabba71e901970b9cb7a5c0cac5bbb5cc1cd2e7d98dcb",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "9"
+    },
+    "before": {
+      "1": "99.12",
+      "2": "99.89",
+      "3": "99.88",
+      "4": "100.00",
+      "5": "100.00",
+      "6": "100.00",
+      "7": "100.00",
+      "8": "100.00",
+      "9": "100.00"
+    },
+    "after": {
+      "1": "99.12",
+      "2": "99.89",
+      "3": "99.88",
+      "4": "100.00",
+      "5": "100.00",
+      "6": "100.00",
+      "7": "100.00",
+      "8": "100.00",
+      "9": "100.00"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "before_tsv_sha256": "fadcd37cf5726d2a5511776838a44bafefad1448012419d6e9a435176b76ab8d",
+    "candidate_tsv_sha256": "fadcd37cf5726d2a5511776838a44bafefad1448012419d6e9a435176b76ab8d"
+  },
+  {
+    "issue": 10740,
+    "source": "156579477",
+    "backend": "wasm",
+    "original_sha256": "a423a985921b487596d9904fba68e92ebcb750ce0c832bae9df06b26f596e8df",
+    "pdf_sha256": "8803f75cff1abe49421fabba71e901970b9cb7a5c0cac5bbb5cc1cd2e7d98dcb",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "9"
+    },
+    "before": {
+      "1": "99.14",
+      "2": "99.89",
+      "3": "99.89",
+      "4": "100.00",
+      "5": "100.00",
+      "6": "100.00",
+      "7": "100.00",
+      "8": "100.00",
+      "9": "100.00"
+    },
+    "after": {
+      "1": "99.14",
+      "2": "99.89",
+      "3": "99.89",
+      "4": "100.00",
+      "5": "100.00",
+      "6": "100.00",
+      "7": "100.00",
+      "8": "100.00",
+      "9": "100.00"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "before_tsv_sha256": "b3d912db2201e1367861502fee9508215d32dc6cd3ca9618f57146700ab037d9",
+    "candidate_tsv_sha256": "b3d912db2201e1367861502fee9508215d32dc6cd3ca9618f57146700ab037d9"
+  },
+  {
+    "issue": 10739,
+    "source": "10739-device-edge",
+    "backend": "native",
+    "original_sha256": "ff64777957bf6e290340e23951ab10da94a9015942c111c8ad767f2cb842defb",
+    "pdf_sha256": "174d14239f55538feec01e9fac6a45356e6fd4f112364feebcd01201acf85ff5",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "6"
+    },
+    "before": {
+      "1": "99.44",
+      "2": "100.00",
+      "3": "99.97",
+      "4": "100.00",
+      "5": "92.03",
+      "6": "100.00"
+    },
+    "after": {
+      "1": "99.44",
+      "2": "100.00",
+      "3": "99.97",
+      "4": "100.00",
+      "5": "100.00",
+      "6": "100.00"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4,
+      6
+    ],
+    "before_tsv_sha256": "8dfac1cddaed6fd808bbbe7f83ab5138e7b860ba9763fc2a3a6958561574df82",
+    "candidate_tsv_sha256": "0124edd7a8629ee4551921860e30f0d9ce00837a188f0b3765d2076bed179083"
+  },
+  {
+    "issue": 10739,
+    "source": "10739-device-edge",
+    "backend": "wasm",
+    "original_sha256": "ff64777957bf6e290340e23951ab10da94a9015942c111c8ad767f2cb842defb",
+    "pdf_sha256": "174d14239f55538feec01e9fac6a45356e6fd4f112364feebcd01201acf85ff5",
+    "pdf": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "6"
+    },
+    "before": {
+      "1": "99.39",
+      "2": "100.00",
+      "3": "99.97",
+      "4": "100.00",
+      "5": "92.04",
+      "6": "100.00"
+    },
+    "after": {
+      "1": "99.39",
+      "2": "100.00",
+      "3": "99.97",
+      "4": "100.00",
+      "5": "100.00",
+      "6": "100.00"
+    },
+    "unchanged": [
+      1,
+      2,
+      3,
+      4,
+      6
+    ],
+    "before_tsv_sha256": "68e563c548aa9d151c8cbc7678acab6b5df8d224a22f6d39b04ff1706aa44b28",
+    "candidate_tsv_sha256": "3143e959088a01c4533664bb82d6223ea83878792da75194bfbd7111b903741c"
+  }
+]

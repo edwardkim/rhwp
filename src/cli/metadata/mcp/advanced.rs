@@ -156,27 +156,45 @@ pub(super) fn extend(tools: &mut Vec<serde_json::Value>) {
         ),
         tool_with_optional_args(
             "hwp_set_picture",
-            "본문 그림 속성을 JSON 으로 바꾼다. section/para/ctrl 은 0 기준이며 hwp_insert_picture 결과의 section/paragraph/ctrl 을 그대로 쓸 수 있다. 코어 set_picture_properties_native 배선. 받는 키: width·height(HWPUNIT), treatAsChar, textWrap(Square|Tight|Through|TopAndBottom|BehindText|InFrontOfText), vertRelTo(Paper|Page|Para), horzRelTo(Paper|Page|Column|Para), vertAlign(Top|Center|Bottom), horzAlign(Left|Center|Right), vertOffset·horzOffset, restrictInPage, allowOverlap, sizeProtect, brightness, contrast, transparency, effect(RealPic|GrayScale|BlackWhite|Pattern8x8), rotationAngle, horzFlip, vertFlip, cropLeft·cropTop·cropRight·cropBottom, paddingLeft·paddingTop·paddingRight·paddingBottom, outerMarginLeft·outerMarginTop·outerMarginRight·outerMarginBottom, borderColor, borderWidth, description, hasCaption, captionDirection(Left|Right|Top|Bottom)·captionVertAlign(Top|Center|Bottom)·captionWidth·captionSpacing·captionIncludeMargin(hasCaption:true 와 함께). 모르는 키나 허용하지 않는 값이 하나라도 있으면 문서를 쓰지 않고 인자 오류로 끝난다. 중복 키는 거부하며 Unicode escape로 쓴 키·값도 JSON 의미대로 적용한다.",
+            "본문 또는 표 칸 그림 속성을 JSON으로 바꾼다. 본문은 section/paragraph/ctrl, 칸은 table/row/col과 선택적인 cellPara 및 ctrl을 쓴다. 칸의 ctrl은 삽입 결과 cellCtrl이다. 모든 번호는 0부터 시작한다. 받는 키: width·height(HWPUNIT), treatAsChar, textWrap(Square|Tight|Through|TopAndBottom|BehindText|InFrontOfText), vertRelTo(Paper|Page|Para), horzRelTo(Paper|Page|Column|Para), vertAlign(Top|Center|Bottom), horzAlign(Left|Center|Right), vertOffset·horzOffset, restrictInPage, allowOverlap, sizeProtect, brightness, contrast, transparency, effect(RealPic|GrayScale|BlackWhite|Pattern8x8), rotationAngle, horzFlip, vertFlip, cropLeft·cropTop·cropRight·cropBottom, paddingLeft·paddingTop·paddingRight·paddingBottom, outerMarginLeft·outerMarginTop·outerMarginRight·outerMarginBottom, borderColor, borderWidth, description, hasCaption, captionDirection(Left|Right|Top|Bottom)·captionVertAlign(Top|Center|Bottom)·captionWidth·captionSpacing·captionIncludeMargin(hasCaption:true 와 함께). 모르는 키나 허용하지 않는 값이 하나라도 있으면 문서를 쓰지 않고 인자 오류로 끝난다. 중복 키는 거부하며 Unicode escape로 쓴 키·값도 JSON 의미대로 적용한다.",
             serde_json::json!({
                 "type": "object",
                 "properties": {
                     "path": { "type": "string" },
                     "section": { "type": "integer", "minimum": 0 },
                     "paragraph": { "type": "integer", "minimum": 0 },
+                    "table": { "type": "integer", "minimum": 0 },
+                    "row": { "type": "integer", "minimum": 0 },
+                    "col": { "type": "integer", "minimum": 0 },
+                    "cellPara": { "type": "integer", "minimum": 0 },
                     "ctrl": { "type": "integer", "minimum": 0 },
                     "props": { "type": "string", "description": "그림 속성 JSON 객체 (예: {\"textWrap\":\"TopAndBottom\",\"horzAlign\":\"Center\"}). 받는 키와 값은 도구 설명 참조" },
                     "output": { "type": "string" },
                     "dryRun": { "type": "boolean" }
                 },
-                "required": ["path", "section", "paragraph", "ctrl", "props"],
+                "required": ["path", "ctrl", "props"],
+                "oneOf": [
+                    { "required": ["section", "paragraph"], "not": { "anyOf": [
+                        {"required": ["table"]}, {"required": ["row"]}, {"required": ["col"]}, {"required": ["cellPara"]}
+                    ] } },
+                    { "required": ["table", "row", "col"], "not": { "anyOf": [
+                        {"required": ["section"]}, {"required": ["paragraph"]}
+                    ] } }
+                ],
             }),
             "edit",
-            serde_json::json!(["edit", "set-picture", "{path}", "--section", "{section}", "--para", "{paragraph}", "--ctrl", "{ctrl}", "--props", "{props}", "--json"]),
+            serde_json::json!(["edit", "set-picture", "{path}", "--ctrl", "{ctrl}", "--props", "{props}", "--json"]),
             serde_json::json!([
+                { "when": "section", "args": ["--section", "{section}"] },
+                { "when": "paragraph", "args": ["--para", "{paragraph}"] },
+                { "when": "table", "args": ["--table", "{table}"] },
+                { "when": "row", "args": ["--row", "{row}"] },
+                { "when": "col", "args": ["--col", "{col}"] },
+                { "when": "cellPara", "args": ["--cell-para", "{cellPara}"] },
                 { "when": "output", "args": ["-o", "{output}"] },
                 { "when": "dryRun", "args": ["--dry-run"] }
             ]),
-            &["schemaVersion", "source", "section", "paragraph", "ctrl", "dryRun", "changedPages", "output", "outputFormat", "verify"],
+            &["schemaVersion", "source", "section", "paragraph", "ctrl", "table", "row", "col", "cellPara", "cellCtrl", "dryRun", "changedPages", "output", "outputFormat", "verify"],
         ),
         tool_with_optional_args(
             "hwp_move_picture",

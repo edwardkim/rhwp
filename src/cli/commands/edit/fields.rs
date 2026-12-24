@@ -172,6 +172,44 @@ pub(super) fn edit_fill_fields(args: &[String]) -> i32 {
     EXIT_OK
 }
 
+/// ID가 같아도 서로 다른 누름틀일 수 있다. 쓰기와 같은 이름·순번으로 읽어
+/// 함께 설정한 요청이 마지막까지 유지되는지 판단한다.
+struct FillRequest<'a> {
+    key: &'a str,
+    name: &'a str,
+    occurrence: usize,
+    value: String,
+    /// 이 요청을 쓴 직후 읽은 값. 빈칸 제어 문자처럼 저장 표현이 요청과 다른 값이 있어
+    /// 요청 문자열 대신 이 값을 기준으로 다른 요청의 덮어쓰기를 판단한다.
+    written: Option<String>,
+    observed: Option<String>,
+    changed_by: &'a str,
+}
+
+fn observe_filled_fields<'a>(
+    doc: &rhwp::DocumentCore,
+    requests: &mut [FillRequest<'a>],
+    key: &'a str,
+) {
+    let fields = doc.collect_all_fields();
+    let mut values = std::collections::HashMap::<&str, Vec<&str>>::new();
+    for field in &fields {
+        if let Some(name) = field.field.field_name() {
+            values.entry(name).or_default().push(&field.value);
+        }
+    }
+    for request in requests {
+        let observed = values
+            .get(request.name)
+            .and_then(|items| items.get(request.occurrence))
+            .copied();
+        if observed != request.observed.as_deref() {
+            request.observed = observed.map(str::to_owned);
+            request.changed_by = key;
+        }
+    }
+}
+
 /// [#3719 §6-6] `edit fill-fields`(단건)와 `batch fill`(메일머지)이 공유하는 채움 결과.
 pub(crate) struct FillOutcome {
     /// `edit fill-fields --json` 봉투 그대로. 배치 레코드는 여기에 `row` 만 더한다 —
@@ -230,7 +268,7 @@ pub(crate) fn fill_fields_core(
     }
     let mut changed_paras: Vec<(usize, usize)> = Vec::new();
 
-    let mut filled: Vec<serde_json::Value> = Vec::new();
+    let mut requests = Vec::new();
     let mut not_found: Vec<String> = Vec::new();
     // 이름만 준 키가 여러 곳에 해당하면 그 사실을 보고한다 — 침묵하면 소비자가
     // 불완전한 산출물을 완성본으로 판단한다.
@@ -274,22 +312,44 @@ pub(crate) fn fill_fields_core(
             }));
         }
 
-        if dry_run {
-            // 파일을 건드리지 않고 무엇이 바뀔지만 기록한다.
-            filled.push(
-                serde_json::json!({ "name": name, "occurrence": occurrence, "value": value_str }),
-            );
-            continue;
-        }
-        // 실패 시 원본 불변 — 출력 파일을 쓰지 않고 즉시 끝낸다.
+        // 건별 성공 뒤에 다른 필드가 값을 덮어쓸 수 있다. dry-run도 같은 임시
+        // 문서에서 확인하고, 출력 파일은 모든 요청의 최종 값이 맞을 때만 쓴다.
         doc.set_field_value_by_name_at(name, occurrence, &value_str)
             .map_err(|e| format!("필드 '{}' 설정 실패 - {}", key, e))?;
         if let Some(loc) = name_locs.get(name).and_then(|l| l.get(occurrence)) {
             changed_paras.push(*loc);
         }
-        filled.push(
-            serde_json::json!({ "name": name, "occurrence": occurrence, "value": value_str }),
-        );
+        requests.push(FillRequest {
+            key,
+            name,
+            occurrence,
+            value: value_str,
+            written: None,
+            observed: None,
+            changed_by: key,
+        });
+        observe_filled_fields(&doc, &mut requests, key);
+        if let Some(request) = requests.last_mut() {
+            request.written.clone_from(&request.observed);
+        }
+    }
+
+    // 중간에 값이 바뀌더라도 최종 요청을 모두 만족하면 성공이다. 오류에 입력값을 싣지 않는다.
+    let mut filled = Vec::with_capacity(requests.len());
+    for request in requests {
+        if request.written.is_none() || request.observed != request.written {
+            return Err(if request.key == request.changed_by {
+                format!("필드 {:?}에 채운 값을 확인할 수 없습니다", request.key)
+            } else {
+                format!(
+                    "두 필드 {:?}, {:?}의 값을 함께 유지할 수 없습니다",
+                    request.key, request.changed_by
+                )
+            });
+        }
+        filled.push(serde_json::json!({
+            "name": request.name, "occurrence": request.occurrence, "value": request.value,
+        }));
     }
 
     // [#3383] 입력 형식을 보존한다 — 기본 확장자도 산출 형식을 따른다.

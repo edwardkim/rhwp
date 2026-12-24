@@ -1,0 +1,426 @@
+{
+  "base": "9d2e46f571a807911d75e774b0126846f0c8a79e",
+  "head": "6888b3b690323e97ba19863559e0ceeaf8261431",
+  "builds": {
+    "native": "93a753110a27b6e2ab56b57c8db9fd6bf25d3054",
+    "wasm": "9322c434de4a5297831b5b70ced9b86f660acd34",
+    "native_sha": "ddca57d7eb00ab1797f8848b27f0ae72291df045988e58c3e1a699e69c1cf96d",
+    "wasm_sha": "8b9382f50a95a73addf366431ae4a48b2c18cf27cc8e93cba26b49ee0c5da58f",
+    "rows": [
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "approval-heading-before-table",
+        "pages": 4
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "3079287",
+        "pages": 2
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "3079289",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "approval-page-break-tail",
+        "pages": 5
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "3066565",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "press-single-row-rowbreak",
+        "pages": 6
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "county-tax-forms",
+        "pages": 19
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "aligned-inline-table",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "press-line-break-before-shape",
+        "pages": 9
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "tail-inline-table",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "native",
+        "doc": "nested_tac_picture_followed_by_text",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "wasm",
+        "doc": "3066565",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "wasm",
+        "doc": "aligned-inline-table",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "wasm",
+        "doc": "tail-inline-table",
+        "pages": 1
+      },
+      {
+        "group": "claims",
+        "backend": "wasm",
+        "doc": "nested_tac_picture_followed_by_text",
+        "pages": 1
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "approval-heading-before-table",
+        "pages": 4
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "3079287",
+        "pages": 2
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "3079289",
+        "pages": 1
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "approval-page-break-tail",
+        "pages": 5
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "press-single-row-rowbreak",
+        "pages": 6
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "county-tax-forms",
+        "pages": 19
+      },
+      {
+        "group": "claims-explicit",
+        "backend": "wasm",
+        "doc": "press-line-break-before-shape",
+        "pages": 9
+      },
+      {
+        "group": "10426",
+        "backend": "native",
+        "doc": "C_in_to_after",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "native",
+        "doc": "F_pic_tac_out",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "native",
+        "doc": "H_pic_tac_in",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "native",
+        "doc": "E_body_to_cell",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "native",
+        "doc": "C_in_to_cell23",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "native",
+        "doc": "C_in_to_before",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "wasm",
+        "doc": "C_in_to_after",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "wasm",
+        "doc": "F_pic_tac_out",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "wasm",
+        "doc": "H_pic_tac_in",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "wasm",
+        "doc": "E_body_to_cell",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "wasm",
+        "doc": "C_in_to_cell23",
+        "pages": 1
+      },
+      {
+        "group": "10426",
+        "backend": "wasm",
+        "doc": "C_in_to_before",
+        "pages": 1
+      },
+      {
+        "group": "10762",
+        "backend": "native",
+        "doc": "10762-156788739",
+        "pages": 6
+      },
+      {
+        "group": "10762",
+        "backend": "native",
+        "doc": "10762-156786465",
+        "pages": 3
+      },
+      {
+        "group": "10762",
+        "backend": "native",
+        "doc": "10762-156788442",
+        "pages": 2
+      },
+      {
+        "group": "10762",
+        "backend": "wasm",
+        "doc": "10762-156788739",
+        "pages": 6
+      },
+      {
+        "group": "10762",
+        "backend": "wasm",
+        "doc": "10762-156786465",
+        "pages": 3
+      },
+      {
+        "group": "10762",
+        "backend": "wasm",
+        "doc": "10762-156788442",
+        "pages": 2
+      },
+      {
+        "group": "extra",
+        "backend": "native",
+        "doc": "8114",
+        "pages": 2
+      },
+      {
+        "group": "extra",
+        "backend": "native",
+        "doc": "10759",
+        "pages": 1
+      },
+      {
+        "group": "extra",
+        "backend": "wasm",
+        "doc": "8114",
+        "pages": 2
+      },
+      {
+        "group": "extra",
+        "backend": "wasm",
+        "doc": "10759",
+        "pages": 1
+      }
+    ],
+    "final": {
+      "native": {
+        "code": "f078eea72b5d128d9300d1e62356bc8b4391bfb1",
+        "sha256": "55505d3adcd2c7082c10f2ad4b427d739a9964960e99b612f4a5843a245636e0"
+      },
+      "wasm": {
+        "code": "f078eea72b5d128d9300d1e62356bc8b4391bfb1",
+        "sha256": "d49a9347ad9a61dfc8f077d6b6bbd94e5f95da69ac213681506270dc559eddb6"
+      }
+    }
+  },
+  "ci_local": {
+    "rust_format": "ok",
+    "clippy": [
+      "native",
+      "wasm32-unknown-unknown",
+      "workspace --all-targets"
+    ],
+    "workspace_build": "ok",
+    "documentation": {
+      "passed": 8,
+      "ignored": 3
+    },
+    "nextest": {
+      "total": 16057,
+      "initial_pass": 16055,
+      "skipped": 43,
+      "failed": [
+        "off_canvas_baseline::off_canvas_does_not_grow_partition_13",
+        "body_overflow_baseline::body_overflow_does_not_grow_partition_15"
+      ],
+      "recheck": {
+        "passed": 2,
+        "oracle_partitions": 16,
+        "failed": 0
+      },
+      "final": {
+        "total": 16058,
+        "passed": 16058,
+        "skipped": 43,
+        "failed": 0
+      }
+    },
+    "new_sample_count": 60,
+    "security": "ok",
+    "clipping": {
+      "checked": 0,
+      "missing": 92
+    },
+    "native_skia": "",
+    "studio": {
+      "unit": 3069,
+      "skipped": 2,
+      "undo_browser": 60,
+      "drag_browser": "ok",
+      "en_ko_session": "ok",
+      "vite": "ok",
+      "tsc": "ok"
+    },
+    "verification_environment": {
+      "os": "macOS arm64",
+      "font_isolation": "sandbox-exec, Fontconfig, CoreText",
+      "target": "target/pr-review",
+      "wasm_build": "scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt",
+      "nextest": "cargo nextest run --locked --cargo-profile release-test --tests --test-threads 6 --no-fail-fast",
+      "native_skia": "cargo test --locked --profile release-test --features native-skia --lib; scripts/run-rust-test.mjs --cargo-test <module> -- --profile release-test --features native-skia",
+      "native_skia_recheck": "regenerated suite; previously zero-match modules rerun",
+      "skia_module_results": {
+        "cli_exit_codes_native": 3,
+        "issue_1144_native": 1,
+        "issue_2225_missing_picture_placeholder": 2,
+        "render_p37_direct_pdf_export": 51,
+        "issue_7950_pdf_paint": 4,
+        "issue_2083_hide_fill_page_background": 1,
+        "issue_2292_chart_png_clip": 1,
+        "issue_2293_chart_png_text": 2,
+        "issue_7820_sixel_contract": 7,
+        "issue_8150_kitty_contract": 8,
+        "issue_4961_font_decision_trace": 12,
+        "issue_7902_original_frame_and_content": 7,
+        "issue_8160_hwp2022_paragraph_relations": 4,
+        "native_fractional_glyph_origin": 7,
+        "skia_native_glyph_replay": 26,
+        "issue_8153_opaque_mixed_axis_image_sampling": 2,
+        "issue_8153_print_glyph_geometry": 9,
+        "issue_8153_symbol_fallback": 2,
+        "issue_536_native_region_cache": 48,
+        "skia_region_plan": 10,
+        "skia_host_surface": 13
+      }
+    },
+    "skia_lib_all": [
+      "test result: ok. 3855 passed; 0 failed; 11 ignored; 0 measured; 0 filtered out; finished in 9.10s",
+      "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "focused_print_bands": 3,
+    "skia_test_summaries": [
+      "test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 3809 filtered out; finished in 0.52s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.00s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+      "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.38s",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 435 filtered out; finished in 1.35s",
+      "test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 397 filtered out; finished in 4.59s",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 399 filtered out; finished in 3.65s",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 436 filtered out; finished in 0.15s",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 449 filtered out; finished in 0.11s",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.58s",
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 1.01s",
+      "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 426 filtered out; finished in 0.94s",
+      "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 439 filtered out; finished in 0.46s",
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 444 filtered out; finished in 4.28s",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 435 filtered out; finished in 0.51s",
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 425 filtered out; finished in 0.25s",
+      "test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 427 filtered out; finished in 0.92s",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 1.18s",
+      "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 430 filtered out; finished in 0.15s",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 443 filtered out; finished in 0.13s",
+      "test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 394 filtered out; finished in 1.14s",
+      "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 396 filtered out; finished in 0.04s",
+      "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 422 filtered out; finished in 0.14s"
+    ],
+    "focused": {
+      "issue_10765_tail_inline_table_starts_its_row": 6,
+      "issue_10768_aligned_inline_table_rows": 6,
+      "issue_10737_table_page_boundaries": 8,
+      "issue_10774_nested_cell_tac_picture_height": 2,
+      "issue_7793_empty_guide_flow": 3,
+      "issue_9005_hidden_guide_cell_rows": 1,
+      "issue_8969_owned_tac_lines": 5,
+      "issue_8114_generated_bindata": 2,
+      "issue_9663_section_opening_edit": 2,
+      "issue_9020_picture_shape_cli": 10,
+      "issue_10298_cropped_bmp_print_bands": 3
+    }
+  },
+  "wasm": {
+    "min": 98.82,
+    "pages": 2632,
+    "docs": 24,
+    "lower": 0
+  },
+  "native": {
+    "min": 98.81,
+    "pages": 2632,
+    "docs": 24,
+    "lower": 0
+  }
+}

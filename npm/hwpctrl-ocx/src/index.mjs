@@ -3218,6 +3218,8 @@ export class HwpCtrl {
       siblings.find((c) => c.row === row && c.col === col) ?? null;
 
     if (action.kind === 'tableBlockExtend') {
+      // #8992: 일반 확장은 이미 선택한 칸이 있어야 한다. ExtendAbs는 새 블록을 시작할 수 있다.
+      if (!action.abs && !this.#tableBlock) return false;
       const alreadyExtending = this.#selectionMode === SELECTION_TABLE_EXTEND;
       this.#selectionMode = SELECTION_TABLE_EXTEND;
       this.#selection = null;
@@ -3280,7 +3282,7 @@ export class HwpCtrl {
     this.#selAnchor = null;
     // 블록이 덮은 격자 범위는 여기서만 안다 — 오라클도 `GetSelectedPos` 로는 안 보여 준다.
     // `TableMergeCell` 이 이 값을 쓴다.
-    this.#tableBlock = { from: first, to: last };
+    this.#tableBlock = { from: first, to: last, span: action.span };
     this.#cursor = { list: last.listId, para: 0, pos: 0 };
     return true;
   }
@@ -3360,6 +3362,8 @@ export class HwpCtrl {
    * 표가 바뀌면 리스트 번호가 통째로 다시 매겨지므로 **모델을 버리고 다시 읽는다**.
    */
   #runTableEdit(actionID, action) {
+    // #8992: 줄 블록은 한 칸에서 실행하는 줄 삭제와 다르다.
+    if (actionID === 'TableSubtractRow' && this.#tableBlock?.span === 'row') return false;
     const here = this.#cellOf(this.#cursor.list);
     if (!here) return false;
     const table = {

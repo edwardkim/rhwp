@@ -464,6 +464,7 @@ export class CanvasKitLayerRenderer {
   private readonly failedTextBlobKeys = new Set<string>();
   private readonly typefaceIds = new WeakMap<Typeface, number>();
   private readonly fontTypefaceIds = new WeakMap<Font, number>();
+  private readonly syntheticBoldFonts = new WeakSet<Font>();
   private nextTypefaceId = 1;
   private readonly fallbackFamilyCache = new Map<string, CanvasKitLocalTypeface | null>();
   private readonly treeFingerprints = new WeakMap<PageLayerTree, Set<string>>();
@@ -3480,8 +3481,14 @@ export class CanvasKitLayerRenderer {
             setScaleX?: (scale: number) => void;
           };
           const physical = selected?.record ? localFontFaceStyle(selected.record) : null;
-          adjustable.setEmbolden?.(selected?.syntheticStyle?.bold
-            ?? (style.bold === true && (selected?.hostFace?.weight ?? physical?.weight ?? 400) < 600));
+          const syntheticBold = selected?.syntheticStyle?.bold
+            ?? (style.bold === true && (selected?.hostFace?.weight ?? physical?.weight ?? 400) < 600);
+          // #10759: Skia의 mask 굵기와 한글의 외곽선을 겹쳐 적용하지 않는다.
+          if (syntheticBold && !style.textPaint && !outlineType && !style.emboss && !style.engrave) {
+            this.syntheticBoldFonts.add(target);
+          } else {
+            adjustable.setEmbolden?.(syntheticBold);
+          }
           const physicalItalic = selected?.hostFace
             ? ['italic', 'oblique'].includes(selected.hostFace.slant ?? '') : physical?.italic === true;
           adjustable.setSkewX?.((selected?.syntheticStyle?.italic ?? (style.italic === true && !physicalItalic)) ? syntheticItalicSkew(style) : 0);
@@ -4899,7 +4906,24 @@ export class CanvasKitLayerRenderer {
       clusterLengthUtf16: range?.length ?? text?.length ?? null, reason: 'textBlobConstructionFailed', fallback };
   }
 
+  private drawTextStroke(font: Font, paint: SkPaint, draw: (stroke: SkPaint) => void): void {
+    if (!this.syntheticBoldFonts.has(font)) return;
+    const stroke = paint.copy();
+    try {
+      stroke.setStyle(this.canvasKit.PaintStyle.Stroke);
+      stroke.setStrokeWidth(font.getSize() * 0.02);
+      draw(stroke);
+    } finally {
+      stroke.delete();
+    }
+  }
+
   private drawCachedText(canvas: SkCanvas, text: string, x: number, y: number, paint: SkPaint, font: Font): void {
+    this.drawTextFill(canvas, text, x, y, paint, font);
+    this.drawTextStroke(font, paint, stroke => this.drawTextFill(canvas, text, x, y, stroke, font));
+  }
+
+  private drawTextFill(canvas: SkCanvas, text: string, x: number, y: number, paint: SkPaint, font: Font): void {
     const fontKey = this.textBlobFontKey(font);
     if (!fontKey || !this.canvasKit.TextBlob || typeof canvas.drawTextBlob !== 'function') {
       canvas.drawText(text, x, y, paint, font);
@@ -4925,6 +4949,16 @@ export class CanvasKitLayerRenderer {
   }
 
   private drawCachedGlyphs(canvas: SkCanvas, glyphs: Uint16Array, positions: Float32Array, x: number, y: number, font: Font, paint: SkPaint,
+    range?: { start: number; length: number }): void {
+    // Keep fractional glyph origins from the layout. Slight hinting aligns
+    // horizontal strokes while preserving their spacing along the baseline.
+    font.setSubpixel(true);
+    font.setHinting(this.canvasKit.FontHinting.Slight);
+    this.drawGlyphFill(canvas, glyphs, positions, x, y, font, paint, range);
+    this.drawTextStroke(font, paint, stroke => this.drawGlyphFill(canvas, glyphs, positions, x, y, font, stroke, range));
+  }
+
+  private drawGlyphFill(canvas: SkCanvas, glyphs: Uint16Array, positions: Float32Array, x: number, y: number, font: Font, paint: SkPaint,
     range?: { start: number; length: number }): void {
     // Keep fractional glyph origins from the layout. Slight hinting aligns
     // horizontal strokes while preserving their spacing along the baseline.

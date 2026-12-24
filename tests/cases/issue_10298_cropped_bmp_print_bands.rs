@@ -73,3 +73,153 @@ fn clipped_bmp_keeps_full_width_and_transmits_two_consecutive_jpeg_bands() {
         .unwrap();
     assert!(find_print_clip(&screen.root).is_none());
 }
+
+fn collect_jpeg_bands(node: &LayerNode, output: &mut Vec<(u32, u32)>) {
+    match &node.kind {
+        LayerNodeKind::Group { children, .. } => {
+            for child in children {
+                collect_jpeg_bands(child, output);
+            }
+        }
+        LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+            collect_jpeg_bands(child, output);
+        }
+        LayerNodeKind::Leaf { ops } => {
+            for op in ops {
+                if let PaintOp::Image {
+                    resolved: Some(payload),
+                    ..
+                } = op
+                {
+                    if payload.kind == ResolvedImageKind::OutputDeviceWindow
+                        && payload.mime == "image/jpeg"
+                    {
+                        output.push(
+                            image::ImageReader::new(Cursor::new(&payload.data))
+                                .with_guessed_format()
+                                .unwrap()
+                                .into_dimensions()
+                                .unwrap(),
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+// #10762. 투명 여백이 있는 PNG를 합성하고 안쪽의 불투명 창만 전송한다.
+// 그림 바깥의 투명도와 인쇄할 창 안의 투명도를 따로 검사한다.
+#[test]
+fn cropped_png_uses_only_the_opaque_window_for_print_bands() {
+    for transparent_inside in [false, true] {
+        let pixels = image::RgbaImage::from_fn(1300, 1200, |x, y| {
+            let inside = (100..1200).contains(&x) && (50..1150).contains(&y);
+            let alpha = if inside && !(transparent_inside && x == 200 && y == 200) {
+                255
+            } else {
+                0
+            };
+            image::Rgba([x as u8, y as u8, (x + y) as u8, alpha])
+        });
+        let mut png = Cursor::new(Vec::new());
+        pixels.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let mut doc = DocumentCore::new_empty();
+        doc.create_blank_document_native().unwrap();
+        let inserted: serde_json::Value = serde_json::from_str(
+            &doc.insert_picture_native(
+                0,
+                0,
+                0,
+                &[],
+                png.get_ref(),
+                30000,
+                30000,
+                1300,
+                1200,
+                "png",
+                "",
+                None,
+                None,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        doc.set_picture_properties_native(
+            0,
+            0,
+            inserted["controlIdx"].as_u64().unwrap() as usize,
+            r#"{"cropLeft":7500,"cropTop":3750,"cropRight":7500,"cropBottom":3750}"#,
+        )
+        .unwrap();
+        let mut doc = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+        doc.set_hangul2024_compat(true);
+        let print = doc
+            .build_page_layer_tree_with_profile(0, RenderProfile::Print)
+            .unwrap();
+        let mut bands = Vec::new();
+        collect_jpeg_bands(&print.root, &mut bands);
+        if transparent_inside {
+            assert!(bands.is_empty());
+        } else {
+            assert_eq!(bands, [(1100, 550), (1100, 550)]);
+        }
+        let screen = doc
+            .build_page_layer_tree_with_profile(0, RenderProfile::Screen)
+            .unwrap();
+        assert!(find_print_clip(&screen.root).is_none());
+    }
+}
+
+// #10739. 공개 문서의 이미지 한 개만 합성 격자로 교체한 견본이다.
+// 한컴 2020 인쇄의 5쪽에는 같은 폭의 네 띠가 있다. 앞 세 띠와 마지막
+// 띠의 색 수가 다르므로 양자화 표도 다르다. 화면의 원래 BMP는 유지한다.
+// pdf/issue10739/10739-device-edge-2020.pdf 기준 96dpi raw, Native와 fresh WASM 모두 5쪽 100%.
+#[test]
+fn cropped_bmp_limits_the_transmitted_columns_and_uses_each_bands_palette() {
+    let doc = DocumentCore::from_bytes(include_bytes!(
+        "../fixtures/issue10739/10739-device-edge.hwpx"
+    ))
+    .unwrap();
+    assert_eq!(doc.page_count(), 6);
+    let print = doc
+        .build_page_layer_tree_with_profile(4, RenderProfile::Print)
+        .unwrap();
+    let (clip, ops) = find_print_clip(&print.root).expect("5쪽의 BMP 클립");
+    let mut bands = Vec::new();
+    collect_jpeg_bands(&print.root, &mut bands);
+    assert_eq!(bands, [(3295, 229), (3295, 229), (3295, 229), (3295, 228)]);
+    assert_eq!(ops.len(), bands.len());
+    let mut previous_end: Option<f64> = None;
+    for (index, op) in ops.iter().enumerate() {
+        let PaintOp::Image {
+            bbox,
+            resolved: Some(payload),
+            ..
+        } = op
+        else {
+            panic!("인쇄용 JPEG 띠가 필요하다")
+        };
+        assert!(bbox.x < clip.x && bbox.x + bbox.width > clip.x + clip.width);
+        if let Some(end) = previous_end {
+            assert!((bbox.y - end).abs() < 0.001);
+        }
+        previous_end = Some(bbox.y + bbox.height);
+        let bytes = &payload.data;
+        let marker = bytes
+            .windows(2)
+            .position(|win| win == [0xff, 0xdb])
+            .unwrap();
+        let table = &bytes[marker + 5..marker + 9];
+        let expected = if index == 3 {
+            [16, 11, 12, 14]
+        } else {
+            [9, 6, 6, 8]
+        };
+        assert_eq!(table, expected, "띠 {index}의 양자화 표");
+    }
+    let screen = doc
+        .build_page_layer_tree_with_profile(4, RenderProfile::Screen)
+        .unwrap();
+    assert!(find_print_clip(&screen.root).is_none());
+}

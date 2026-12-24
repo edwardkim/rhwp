@@ -1,0 +1,162 @@
+[
+  {
+    "input": "2636521.hwpx",
+    "mode": "equal",
+    "build": "base",
+    "exit": 0,
+    "fields": 10,
+    "exists": false
+  },
+  {
+    "input": "2636521.hwpx",
+    "mode": "equal",
+    "build": "check14",
+    "exit": 0,
+    "fields": 10,
+    "exists": false
+  },
+  {
+    "input": "2636521.hwpx",
+    "mode": "different",
+    "build": "base",
+    "exit": 0,
+    "fields": 10,
+    "exists": false
+  },
+  {
+    "input": "2636521.hwpx",
+    "mode": "different",
+    "build": "check14",
+    "exit": 1,
+    "fields": 10,
+    "exists": false
+  },
+  {
+    "input": "3066565.hwpx",
+    "mode": "equal",
+    "build": "base",
+    "exit": 0,
+    "fields": 12,
+    "exists": false
+  },
+  {
+    "input": "3066565.hwpx",
+    "mode": "equal",
+    "build": "check14",
+    "exit": 0,
+    "fields": 12,
+    "exists": false
+  },
+  {
+    "input": "3066565.hwpx",
+    "mode": "different",
+    "build": "base",
+    "exit": 0,
+    "fields": 12,
+    "exists": false
+  },
+  {
+    "input": "3066565.hwpx",
+    "mode": "different",
+    "build": "check14",
+    "exit": 1,
+    "fields": 12,
+    "exists": false
+  },
+  {
+    "input": "3066801.hwpx",
+    "mode": "equal",
+    "build": "base",
+    "exit": 0,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066801.hwpx",
+    "mode": "equal",
+    "build": "check14",
+    "exit": 0,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066801.hwpx",
+    "mode": "different",
+    "build": "base",
+    "exit": 0,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066801.hwpx",
+    "mode": "different",
+    "build": "check14",
+    "exit": 1,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066803.hwpx",
+    "mode": "equal",
+    "build": "base",
+    "exit": 0,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066803.hwpx",
+    "mode": "equal",
+    "build": "check14",
+    "exit": 0,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066803.hwpx",
+    "mode": "different",
+    "build": "base",
+    "exit": 0,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066803.hwpx",
+    "mode": "different",
+    "build": "check14",
+    "exit": 1,
+    "fields": 9,
+    "exists": false
+  },
+  {
+    "input": "3066821.hwpx",
+    "mode": "equal",
+    "build": "base",
+    "exit": 0,
+    "fields": 13,
+    "exists": false
+  },
+  {
+    "input": "3066821.hwpx",
+    "mode": "equal",
+    "build": "check14",
+    "exit": 0,
+    "fields": 13,
+    "exists": false
+  },
+  {
+    "input": "3066821.hwpx",
+    "mode": "different",
+    "build": "base",
+    "exit": 0,
+    "fields": 13,
+    "exists": false
+  },
+  {
+    "input": "3066821.hwpx",
+    "mode": "different",
+    "build": "check14",
+    "exit": 1,
+    "fields": 13,
+    "exists": false
+  }
+]

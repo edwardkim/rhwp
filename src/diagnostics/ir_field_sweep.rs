@@ -648,8 +648,8 @@ fn sweep_paragraph(base: &str, a: &Paragraph, b: &Paragraph, out: &mut Divergenc
         text,
         char_offsets,
         literal_figure_spaces,
-        // HWPX 는 짝 없는 서로게이트를 담지 못해 `□` 로 적는다. 두 형식에서 출처가
-        // 정당하게 다르므로 비교하지 않는다. 글자 자체는 text 가 비교한다.
+        // HWPX 자체의 unknownch는 원래 코드를 담지만, HWP5에서 변환한 □는
+        // 한글도 리터럴로 쓴다(#6873). 형식 간 비교에서는 표시 문자를 text로 비교한다.
         unpaired_surrogates: _,
         nb_space_control_indices,
         char_shapes,
@@ -953,6 +953,7 @@ fn sweep_caption_paragraphs(
 /// 표 — `..` 없는 철저 구조 분해. 필드가 추가되면 컴파일이 깨진다.
 fn sweep_table(base: &str, a: &Table, b: &Table, out: &mut DivergenceCollector) {
     let Table {
+        hwpx_label,
         attr,
         row_count,
         col_count,
@@ -984,6 +985,7 @@ fn sweep_table(base: &str, a: &Table, b: &Table, out: &mut DivergenceCollector) 
         };
     }
     f!(attr);
+    f!(hwpx_label);
     f!(row_count);
     f!(col_count);
     f!(cell_spacing);

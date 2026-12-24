@@ -2806,6 +2806,9 @@ const catalog = {
   "ui.image.unreadable": "브라우저가 이 이미지 파일을 읽지 못했습니다.",
   "ui.image.noParagraph": "그림을 넣을 문단을 찾지 못했습니다.",
   "ui.image.noSize": "이미지 크기를 확인할 수 없습니다.",
+  "law.checking": "로그인 세션을 확인하고 있습니다.",
+  "law.unavailable": "로그인 세션을 확인하지 못했습니다.",
+  "law.retry": "다시 시도",
 } as const;
 
 export default catalog;

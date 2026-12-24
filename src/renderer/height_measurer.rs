@@ -4905,6 +4905,18 @@ let body_height=match nested_body_heights
                                             None => fs,
                                         }
                                     }
+                                } else if let Some(tac_h) =
+                                    crate::renderer::tac_object_stack_cell_para_height_px_with_storage(
+                                        p,
+                                        self.dpi,
+                                        Some(cell_inner_width),
+                                        styles,
+                                        para_style,
+                                        is_last_para,
+                                        storage,
+                                    )?
+                                {
+                                    tac_h
                                 } else {
                                     hwpunit_to_px(400, self.dpi)
                                 };
@@ -6111,6 +6123,18 @@ let body_height=match nested_body_heights
                                             None => fs,
                                         }
                                     }
+                                } else if let Some(tac_h) =
+                                    crate::renderer::tac_object_stack_cell_para_height_px_with_storage(
+                                        p,
+                                        self.dpi,
+                                        Some(cell_inner_width),
+                                        styles,
+                                        para_style,
+                                        is_last_para,
+                                        storage,
+                                    )?
+                                {
+                                    tac_h
                                 } else {
                                     hwpunit_to_px(400, self.dpi)
                                 };
@@ -6599,7 +6623,11 @@ let body_height=match nested_body_heights
                 .zip(floors.iter())
                 .map(|(h, f)| (h - f).max(0.0))
                 .sum();
-            if total_slack >= deficit && total_slack > 0.0 {
+            // 하한 합과 선언이 원본 HWPUNIT 로 같으면(줄 끝 5300 + 안 여백 282 = 선언 5582)
+            // px 환산 오차만 남는다. 1 HWPUNIT 미만의 부족은 여유 부족이 아니다.
+            let unit_px = self.dpi / 7200.0;
+            if total_slack > 0.0 && deficit - total_slack < unit_px {
+                let deficit = deficit.min(total_slack);
                 for (h, f) in row_heights.iter_mut().zip(floors.iter()) {
                     let slack = (*h - f).max(0.0);
                     *h -= deficit * slack / total_slack;
@@ -6921,7 +6949,17 @@ let body_height=match nested_body_heights
                         // LINE_SEG의 line_height에 이미 중첩 표 높이가 반영되어 있으므로
                         // 별도 추가 줄로 넣으면 이중 계산됨
                         if comp.lines.is_empty() {
-                            storage.push(&mut line_heights, spacing_before + hwpunit_to_px(400, self.dpi) + spacing_after)?;
+                            let h = crate::renderer::tac_object_stack_cell_para_height_px_with_storage(
+                                p,
+                                self.dpi,
+                                Some(inner_width),
+                                styles,
+                                para_style,
+                                is_last_para,
+                                storage,
+                            )?
+                            .unwrap_or_else(|| hwpunit_to_px(400, self.dpi));
+                            storage.push(&mut line_heights, spacing_before + h + spacing_after)?;
                             storage.push(&mut para_line_counts, 1)?;
                         } else {
                             let cell_ls_val = para_style.map(|s| s.line_spacing).unwrap_or(160.0);

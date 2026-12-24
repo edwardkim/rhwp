@@ -1,0 +1,98 @@
+[
+  {
+    "path": "mydocs/pr/assets/issue_10737/base/approval-heading-before-table_silhouette.tsv",
+    "original_sha256": "6fa60e2479226e9c4c7c19bf8503d002a34396343b794d7cf3c30f46cb326a3b",
+    "normalized_sha256": "ee5197c5f410d2ee1f17cfa433398421ca46bd3ee727723e1a3e71ab1192fcb0",
+    "rows": 4
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/base/approval-page-break-tail_silhouette.tsv",
+    "original_sha256": "cf8c54bd61f98501bea15807d2f732f23bdcf5374ec75472f2fa099249ea9bf6",
+    "normalized_sha256": "e394c79ab4cc1d045f3c6e5815a00745ad910872338a88444267cf165b1e8119",
+    "rows": 5
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/base/county-tax-forms_silhouette.tsv",
+    "original_sha256": "81d698c023b7323aae802846e0e06a14f77f5a37ad77dcafd86dea57ef2e7d16",
+    "normalized_sha256": "27115e9ab9822ef583221240bb0003e635bc19e71af8a275eb51bea6407fddfb",
+    "rows": 19
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/base/press-line-break-before-shape_silhouette.tsv",
+    "original_sha256": "8ef07a05a379a6edf81bfe155e6da77a27b3bb3d0188b6ba51dea60a9338c5cd",
+    "normalized_sha256": "eebcc9d0222d36d03d27a28c1243ab45dcdc3d17b5c995addf79a6d7b5c0073f",
+    "rows": 9
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/base/press-single-row-rowbreak_silhouette.tsv",
+    "original_sha256": "fd0e41c18a191145166461b9cfb7b7a3f6faeb1dea304df32324fbf36b3b5146",
+    "normalized_sha256": "ed3121d3446677fff5d8f35f3e1478d2cb68c9f9ce651b051c81bd13c78c0d90",
+    "rows": 6
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/native/approval-heading-before-table_silhouette.tsv",
+    "original_sha256": "dfb2ebe1fe9a5a56a5110a55b4fdfcde32f95f9e8044f9fd30dcfca19ea583c4",
+    "normalized_sha256": "a5d2cd4a4af1d0be4ebecf2f63fad55de56474ca2f17111bd5592531c5ada13e",
+    "rows": 4
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/native/approval-page-break-tail_silhouette.tsv",
+    "original_sha256": "9102f25a52528435005217eb5bcc07104d51f4a5d37a956deac3ad26ec6d9eb7",
+    "normalized_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50",
+    "rows": 5
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/native/county-tax-forms_silhouette.tsv",
+    "original_sha256": "452e886519cfac0bfebcf276396feb25c1f3be4245ff9d810e8e161bb22f090b",
+    "normalized_sha256": "db1b0b42b49e6a62fb7dafefebf13b5a02242db47c8b20438b5a900d116f1e64",
+    "rows": 19
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/native/handbook-8153_silhouette.tsv",
+    "original_sha256": "280777dbf3a6e56df074f3924abf14042b7badea426ec412d050c4a55e08f6d7",
+    "normalized_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "rows": 383
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/native/press-line-break-before-shape_silhouette.tsv",
+    "original_sha256": "d264b87b905d398bd26056e0be2354f216dcb8b22199b5528d01f63b83027325",
+    "normalized_sha256": "f84c81990814d82ae419bc91755d94c42c7d24b29d12afa6b22c667bfa00436f",
+    "rows": 9
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/native/press-single-row-rowbreak_silhouette.tsv",
+    "original_sha256": "c5e51ba0efefb3a25a68e9aae25a0bf380153e8cdd17657135c1885d136e8543",
+    "normalized_sha256": "5324b024b74e6d6f1b33d26d4c80577396e9047de358d09efd3b2a154d59ad01",
+    "rows": 6
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/wasm/approval-heading-before-table_silhouette.tsv",
+    "original_sha256": "9985c9a8c69fe86b353680f6510e5d25c524f9e8d37a3110d05d6d826634514d",
+    "normalized_sha256": "5ce06f6550223d92a4d33c62654b8d9343f1974a4444831fab636aecc252b805",
+    "rows": 4
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/wasm/approval-page-break-tail_silhouette.tsv",
+    "original_sha256": "9102f25a52528435005217eb5bcc07104d51f4a5d37a956deac3ad26ec6d9eb7",
+    "normalized_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50",
+    "rows": 5
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/wasm/county-tax-forms_silhouette.tsv",
+    "original_sha256": "7043c7f44324fa5f9fca8d2495e7c18aacdfbba1ff807788b92449196eabf2bb",
+    "normalized_sha256": "11c91debe80aae50abcb6e821f48333821c1831f8d1a7cdd0758f2a4e74e443e",
+    "rows": 19
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/wasm/press-line-break-before-shape_silhouette.tsv",
+    "original_sha256": "5a484704a5073e78b0fa898e81a6ea69bca7db82da5b22185bb2330daeff7b8f",
+    "normalized_sha256": "b846a1674968786520f9480a6c18576bb87da28d78d8ccac2cf1f88204ea5f97",
+    "rows": 9
+  },
+  {
+    "path": "mydocs/pr/assets/issue_10737/wasm/press-single-row-rowbreak_silhouette.tsv",
+    "original_sha256": "680e60c8560d42c347fc530e2c642f3ac4e8dfb26c89ccdaa4dcf3bfa2d35c4d",
+    "normalized_sha256": "129d878597a12b24b4f00a67971f21a7ba9b72ecd09bca5facb685b31ad1509c",
+    "rows": 6
+  }
+]

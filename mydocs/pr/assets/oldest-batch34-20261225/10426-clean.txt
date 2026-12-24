@@ -1,0 +1,7 @@
+E_body_to_cell {"changed":true,"address":{"owner":{"kind":"body","sectionIndex":0,"paragraphIndex":2,"cellPath":[[0,3,0]]},"controlIndex":0},"charOffset":0} 1 false
+C_in_to_cell23 {"changed":true,"address":{"owner":{"kind":"body","sectionIndex":0,"paragraphIndex":1,"cellPath":[[0,5,0]]},"controlIndex":0},"charOffset":0} 1 false
+F_pic_tac_out {"changed":true,"address":{"owner":{"kind":"body","sectionIndex":0,"paragraphIndex":1,"cellPath":[]},"controlIndex":0},"charOffset":0} 1 false
+H_pic_tac_in {"changed":true,"address":{"owner":{"kind":"body","sectionIndex":0,"paragraphIndex":1,"cellPath":[[0,0,0]]},"controlIndex":0},"charOffset":0} 1 false
+C_out_into_self 렌더링 오류: 개체를 자기 내부로 옮길 수 없습니다
+C_in_to_before {"changed":true,"address":{"owner":{"kind":"body","sectionIndex":0,"paragraphIndex":0,"cellPath":[]},"controlIndex":2},"charOffset":3} 1 false
+C_in_to_after {"changed":true,"address":{"owner":{"kind":"body","sectionIndex":0,"paragraphIndex":2,"cellPath":[]},"controlIndex":0},"charOffset":3} 1 false

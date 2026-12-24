@@ -377,6 +377,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // CID 글꼴로 출력한다. U+2027도 화학 원본의 독립2020 Print에서 같은
         // 공급자와 178/1024em 전진을 확인했다. 다른 weight/style은 추정하지 않는다.
         ("Batang", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
+        // 같은 batang.ttc 의 Gungsuh face 에도 U+2024 가 없다. 취임사(docs#219) 5~7쪽의
+        // 독립 한컴 Print 는 궁서 사이의 `․`만 Haansoft Batang CID 글꼴로 그린다.
+        ("Gungsuh", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         // 같은 Batang 프로그램에는 U+220E(증명 끝 네모)도 없다. HACCP 시설 컨설팅 보고서
         // 14쪽 한컴 2020 Print 는 바탕 사이의 `∎`만 Haansoft Batang CID 글꼴로 그리고
         // 11pt 에서 11.03pt(1024/1024em) 전진한다(뒤 공백 0.5em, 다음 낱말 원점 일치).
