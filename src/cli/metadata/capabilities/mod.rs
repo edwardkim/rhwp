@@ -307,7 +307,7 @@ const EDIT_SUBCOMMANDS: [(&str, &str); 115] = [
     ),
     (
         "insert-image",
-        "도장·서명 그림 삽입 — --image/--page/--x/--y (HWPUNIT)",
+        "도장·서명 그림 삽입 — --image/--page/--x/--y (HWPUNIT), --wrap/--treat-as-char",
     ),
     (
         "group-shapes",
@@ -321,7 +321,7 @@ const EDIT_SUBCOMMANDS: [(&str, &str); 115] = [
     ),
     (
         "insert-picture",
-        "본문·표 칸 그림 삽입 — --image/--section/--para/--offset 또는 --table/--row/--col",
+        "본문·표 칸 그림 삽입 — --image/--section/--para/--offset 또는 --table/--row/--col, --wrap/--treat-as-char",
     ),
     (
         "replace-image",
@@ -330,7 +330,7 @@ const EDIT_SUBCOMMANDS: [(&str, &str); 115] = [
     ("delete-picture", "본문 그림 삭제 — --section/--para/--ctrl"),
     (
         "set-picture",
-        "본문 그림 속성 — --section/--para/--ctrl/--props",
+        "본문·표 칸 그림 속성 — --section/--para 또는 --table/--row/--col, --ctrl/--props",
     ),
     (
         "move-picture",

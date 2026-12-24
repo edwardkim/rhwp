@@ -78,7 +78,71 @@ fn insert_image_page_anchor(
     None
 }
 
+#[derive(Default)]
+struct PicturePlacement {
+    wrap: Option<&'static str>,
+    treat_as_char: bool,
+}
+
+impl PicturePlacement {
+    fn parse_wrap(&mut self, value: Option<&String>) -> Result<(), i32> {
+        self.wrap = Some(match value.map(String::as_str) {
+            Some("front") => "InFrontOfText",
+            Some("behind") => "BehindText",
+            Some("square") => "Square",
+            Some("top-bottom") => "TopAndBottom",
+            Some("tight") => "Tight",
+            Some("through") => "Through",
+            _ => {
+                eprintln!("오류: --wrap 값은 front, behind, square, top-bottom, tight, through 중 하나여야 합니다.");
+                return Err(EXIT_USAGE);
+            }
+        });
+        Ok(())
+    }
+
+    fn props(&self) -> Option<String> {
+        let mut props = serde_json::Map::new();
+        if let Some(wrap) = self.wrap {
+            props.insert("textWrap".into(), wrap.into());
+        }
+        if self.treat_as_char {
+            props.insert("treatAsChar".into(), true.into());
+        }
+        (!props.is_empty()).then(|| serde_json::Value::Object(props).to_string())
+    }
+}
+
+fn set_picture_props(
+    doc: &mut rhwp::wasm_api::HwpDocument,
+    section: usize,
+    para: usize,
+    path: &[(usize, usize, usize)],
+    ctrl: usize,
+    props: &str,
+) -> Result<(), i32> {
+    let result = if path.is_empty() {
+        doc.set_picture_properties_native(section, para, ctrl, props)
+    } else {
+        let path = path.iter().map(|&(control, cell, para)| {
+            serde_json::json!({"controlIdx": control, "cellIdx": cell, "cellParaIdx": para})
+        }).collect::<Vec<_>>();
+        doc.set_cell_picture_properties_by_path_native(
+            section,
+            para,
+            &serde_json::json!(path).to_string(),
+            ctrl,
+            props,
+        )
+    };
+    result.map(|_| ()).map_err(|e| {
+        eprintln!("오류: 그림 속성 설정 실패 - {e}");
+        EXIT_RUNTIME
+    })
+}
+
 struct InsertImageArgs<'a> {
+    placement: PicturePlacement,
     file_path: &'a str,
     image_path: &'a str,
     page: u32,
@@ -95,13 +159,14 @@ struct InsertImageArgs<'a> {
 }
 
 fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> {
-    const USAGE: &str = "사용법: rhwp edit insert-image <파일> --image <그림> [--page N --x N --y N | --at-text TEXT [--occurrence N]] [--width N --height N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit insert-image <파일> --image <그림> [--page N --x N --y N | --at-text TEXT [--occurrence N]] [--width N --height N] [--wrap MODE] [--treat-as-char] [-o <출력>] [--dry-run] [--verify] [--json]";
 
     let mut file_path = None;
     let mut image_path = None;
     let mut page = 0;
     let mut at_text = None;
     let mut occurrence = None;
+    let mut placement = PicturePlacement::default();
     let mut explicit_coordinates = false;
     let mut x_hu = 0;
     let mut y_hu = 0;
@@ -180,6 +245,11 @@ fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> 
                     }
                 }
             }
+            "--wrap" => {
+                i += 1;
+                placement.parse_wrap(args.get(i))?;
+            }
+            "--treat-as-char" => placement.treat_as_char = true,
             "--dry-run" => dry_run = true,
             "--json" => json = true,
             "--verify" => verify = true,
@@ -213,6 +283,7 @@ fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> 
         return Err(EXIT_USAGE);
     }
     Ok(InsertImageArgs {
+        placement,
         file_path,
         image_path,
         page,
@@ -242,6 +313,7 @@ fn parse_insert_image_args(args: &[String]) -> Result<InsertImageArgs<'_>, i32> 
 /// 찍히거나 아예 안 보인다. A4 세로는 59528 × 84188 HWPUNIT.
 pub(super) fn edit_insert_image(args: &[String]) -> i32 {
     let InsertImageArgs {
+        placement,
         file_path,
         image_path,
         page: mut page_arg,
@@ -480,6 +552,15 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
             .ok()
             .and_then(|v| v["controlIdx"].as_u64())
             .map(|v| v as usize);
+        if let Some(props) = placement.props() {
+            let Some(ctrl) = ctrl_idx else {
+                eprintln!("오류: 삽입한 그림의 컨트롤 번호가 없습니다.");
+                return EXIT_RUNTIME;
+            };
+            if let Err(code) = set_picture_props(&mut doc, sec, para, &[], ctrl, &props) {
+                return code;
+            }
+        }
         if let Some(rhwp::model::control::Control::Picture(picture)) =
             ctrl_idx.and_then(|ctrl_idx| {
                 doc.document()
@@ -619,12 +700,13 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
 /// `edit insert-picture` — 문단 좌표에 본문 그림을 끼운다. 코어 `insert_picture_native`.
 /// `insert-image`(도장·서명, 쪽 좌표) 와 다르다.
 pub(super) fn edit_insert_picture(args: &[String]) -> i32 {
-    const USAGE: &str = "사용법: rhwp edit insert-picture <파일> --image <그림> [--section N --para N | --table N --row N --col N [--cell-para N]] [--offset N] [--width N] [--height N] [--x N] [--y N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit insert-picture <파일> --image <그림> [--section N --para N | --table N --row N --col N [--cell-para N]] [--offset N] [--width N] [--height N] [--x N] [--y N] [--wrap MODE] [--treat-as-char] [-o <출력>] [--dry-run] [--verify] [--json]";
     let mut file_path: Option<&str> = None;
     let mut image_path: Option<&str> = None;
     let mut section: usize = 0;
     let mut para: usize = 0;
     let mut body_target_given = false;
+    let mut placement = PicturePlacement::default();
     let mut cell_args = CellTargetArgs::default();
     let mut offset: usize = 0;
     let mut x_hu: u32 = 0;
@@ -731,6 +813,13 @@ pub(super) fn edit_insert_picture(args: &[String]) -> i32 {
                     }
                 }
             }
+            "--wrap" => {
+                i += 1;
+                if let Err(code) = placement.parse_wrap(args.get(i)) {
+                    return code;
+                }
+            }
+            "--treat-as-char" => placement.treat_as_char = true,
             "--dry-run" => dry_run = true,
             "--json" => json_mode = true,
             "--verify" => verify_mode = true,
@@ -905,6 +994,16 @@ pub(super) fn edit_insert_picture(args: &[String]) -> i32 {
             .ok()
             .and_then(|v| v["controlIdx"].as_u64())
             .map(|v| v as usize);
+        if let Some(props) = placement.props() {
+            let Some(ctrl) = ctrl_idx else {
+                eprintln!("오류: 삽입한 그림의 컨트롤 번호가 없습니다.");
+                return EXIT_RUNTIME;
+            };
+            if let Err(code) = set_picture_props(&mut doc, section, para, &cell_path, ctrl, &props)
+            {
+                return code;
+            }
+        }
         if let Some(rhwp::model::control::Control::Picture(picture)) =
             ctrl_idx.and_then(|ctrl_idx| {
                 paragraph_at(doc.document(), section, para, &cell_path)
@@ -1210,11 +1309,12 @@ pub(super) fn edit_delete_picture(args: &[String]) -> i32 {
 
 /// `edit set-picture` — 본문 그림 속성. 코어 `set_picture_properties_native`.
 pub(super) fn edit_set_picture(args: &[String]) -> i32 {
-    const USAGE: &str = "사용법: rhwp edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit set-picture <파일> (--section N --para N | --table N --row N --col N [--cell-para N]) --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]";
     let mut file_path: Option<&str> = None;
     let mut section: Option<usize> = None;
     let mut para: Option<usize> = None;
     let mut ctrl: Option<usize> = None;
+    let mut cell_args = CellTargetArgs::default();
     let mut props: Option<String> = None;
     let mut out_path: Option<String> = None;
     let mut dry_run = false;
@@ -1240,6 +1340,12 @@ pub(super) fn edit_set_picture(args: &[String]) -> i32 {
                         eprintln!("오류: {name} 뒤에 0 이상의 정수가 필요합니다: {v}");
                         return EXIT_USAGE;
                     }
+                }
+            }
+            "--table" | "--row" | "--col" | "--cell-para" => {
+                i += 1;
+                if let Err(code) = cell_args.parse(&args[i - 1], args.get(i)) {
+                    return code;
                 }
             }
             "--props" => {
@@ -1278,9 +1384,7 @@ pub(super) fn edit_set_picture(args: &[String]) -> i32 {
         }
         i += 1;
     }
-    let (Some(file_path), Some(section), Some(para), Some(ctrl), Some(props)) =
-        (file_path, section, para, ctrl, props)
-    else {
+    let (Some(file_path), Some(ctrl), Some(props)) = (file_path, ctrl, props) else {
         eprintln!("{USAGE}");
         return EXIT_USAGE;
     };
@@ -1302,12 +1406,39 @@ pub(super) fn edit_set_picture(args: &[String]) -> i32 {
         Ok(d) => d,
         Err(e) => return e.report(),
     };
+    let (section, para, cell_path) =
+        match cell_args.resolve(&doc, section.is_some() || para.is_some()) {
+            Ok(Some(target)) => target,
+            Ok(None) => match (section, para) {
+                (Some(section), Some(para)) => (section, para, Vec::new()),
+                _ => {
+                    eprintln!("{USAGE}");
+                    return EXIT_USAGE;
+                }
+            },
+            Err(code) => return code,
+        };
+    if !matches!(
+        paragraph_at(doc.document(), section, para, &cell_path).and_then(|p| p.controls.get(ctrl)),
+        Some(rhwp::model::control::Control::Picture(_))
+    ) {
+        eprintln!("오류: 지정한 컨트롤이 그림이 아닙니다.");
+        return EXIT_RUNTIME;
+    }
     if !dry_run {
-        if let Err(e) = doc.set_picture_properties_native(section, para, ctrl, &props) {
-            eprintln!("오류: 그림 속성 설정 실패 - {e}");
-            return EXIT_RUNTIME;
+        if let Err(code) = set_picture_props(&mut doc, section, para, &cell_path, ctrl, &props) {
+            return code;
         }
     }
+    let address = if cell_path.is_empty() {
+        serde_json::json!({ "section": section, "paragraph": para, "ctrl": ctrl })
+    } else {
+        serde_json::json!({
+            "section": section, "paragraph": para, "ctrl": null,
+            "table": cell_args.table, "row": cell_args.row, "col": cell_args.col,
+            "cellPara": cell_args.cell_para, "cellCtrl": ctrl,
+        })
+    };
     finish_edit_write(
         &mut doc,
         &bytes,
@@ -1317,7 +1448,7 @@ pub(super) fn edit_set_picture(args: &[String]) -> i32 {
         dry_run,
         json_mode,
         verify_mode,
-        serde_json::json!({ "section": section, "paragraph": para, "ctrl": ctrl }),
+        address,
         &[(section, para)],
         &format!("그림 속성 변경 예정: {file_path} 구역 {section} 문단 {para} 컨트롤 {ctrl}"),
         &format!("그림 속성 변경 완료: {file_path}"),

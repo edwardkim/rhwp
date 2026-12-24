@@ -1606,6 +1606,12 @@ rhwp edit insert-image 신청서_filled.hwp --image samples/images/moogung.jpg \
 ```
 
 ### `edit insert-picture <파일> --image <그림> [--section N --para N | --table N --row N --col N [--cell-para N]] [--offset N] [--width N] [--height N] [--x N] [--y N] [-o <출력>] [--dry-run] [--verify] [--json]`
+
+`insert-image`와 `insert-picture`는 모두 `--wrap front|behind|square|top-bottom|tight|through`로
+글 앞으로, 글 뒤로, 어울림, 자리 차지, 밀착, 관통을 선택한다. `--treat-as-char`는 글자처럼
+취급을 켠다. 두 옵션은 독립적이며 생략하면 삽입 방식의 기본 배치를 쓴다.
+MCP에서는 각각 `wrap`, `treatAsChar`로 전달한다.
+
 문단 좌표에 **본문 그림**을 끼운다. `insert-image` 는 도장·서명용 쪽 좌표(용지 기준 floating)
 축이고, 이 명령은 `search` 와 같은 구역·문단·문자 오프셋에 코어 `insert_picture_native` 만
 배선한다. 새 편집 로직은 없다. 그림 바이트는 파일 그대로 넘긴다.
@@ -1622,7 +1628,7 @@ rhwp edit insert-image 신청서_filled.hwp --image samples/images/moogung.jpg \
   `section`·`paragraph`·`ctrl` 을 `set-picture`·`delete-picture` 에 그대로 넘긴다. `--dry-run`
   이면 그림을 넣지 않으므로 `ctrl` 은 `null` 이다. 표 칸에 넣으면 `section`·`paragraph` 는 표를
   담은 본문 문단이고, `table`·`row`·`col`·`cellPara` 와 칸 문단 안 번호 `cellCtrl` 을 싣는다. 이때
-  `ctrl` 은 `null` 이다(본문 문단 기준 번호가 아니므로 `set-picture` 에 넘기지 않는다).
+  `ctrl` 은 `null`이다. 칸 속성 변경은 같은 칸 주소와 `cellCtrl`을 `--ctrl`로 전달한다.
 
 ```bash
 rhwp edit insert-picture 공문.hwp --image assets/logo/logo-16.png \
@@ -1652,10 +1658,11 @@ rhwp edit replace-image 신청서.hwp --table 0 --row 1 --col 0 --ctrl 0 --image
 
 MCP의 `hwp_replace_image`와 Rust의 `assign_picture_image_native`도 같은 그림 교체 경로를 사용한다.
 
-### `edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]`
-본문 그림 속성을 바꾼다. 코어 `set_picture_properties_native`. `--section`/`--para`/`--ctrl`/
-`--props` 필수. 인덱스는 문서를 스캔해 Picture 컨트롤을 고르거나 `insert-picture --json` 결과의
-`section`·`paragraph`·`ctrl` 을 쓴다. `--props` 예:
+### `edit set-picture <파일> (--section N --para N | --table N --row N --col N [--cell-para N]) --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]`
+본문 또는 표 칸 그림 속성을 바꾼다. `--ctrl`과 `--props`는 필수다. 본문은 `--section`과
+`--para`를, 칸은 `--table`·`--row`·`--col`과 선택적인 `--cell-para`(기본 0)를 쓴다.
+두 주소는 함께 쓸 수 없다. 번호는 0부터 시작한다. 칸 안에서는 `--ctrl`에 `cellCtrl`을 쓴다.
+`--props` 예:
 `{"brightness":50}`, `{"treatAsChar":true}`, `{"textWrap":"TopAndBottom","horzAlign":"Center"}`.
 
 `--props` 는 JSON 객체여야 하고, 아래 키와 값만 받는다. 모르는 키나 허용하지 않는 값이 하나라도

@@ -556,6 +556,7 @@ pub(super) fn print() {
     println!("      --dry-run/--json          형제 edit 과 같음");
     println!();
     println!("  edit insert-image <파일> --image <그림> [옵션]");
+    println!("      --wrap front|behind|square|top-bottom|tight|through, --treat-as-char");
     println!("      --at-text TEXT            같은 줄의 표시 문자열 중심에 글 앞으로 배치 (page/x/y와 배타적)");
     println!("      --occurrence N            중복 문자열 후보를 0부터 선택");
     println!("      도장·서명 그림을 쪽 좌표에 붙인다 (용지 기준 떠 있는 그림)");
@@ -574,6 +575,7 @@ pub(super) fn print() {
     println!("      (--json 결과의 section/paragraph/ctrl 이 넣은 그림의 자리다)");
     println!();
     println!("  edit insert-picture <파일> --image <그림> [옵션]");
+    println!("      --wrap front|behind|square|top-bottom|tight|through, --treat-as-char");
     println!("      문단 좌표에 본문 그림을 끼운다 (insert-image 도장·서명과 다름)");
     println!();
     println!("      --image <경로>            png·jpg·jpeg·bmp·tif·tiff (그 밖은 인자 오류)");
@@ -599,10 +601,12 @@ pub(super) fn print() {
     println!("      그림 틀·앵커·크기·테두리·캡션을 유지하고 이미지를 교체한다.");
     println!("      --section N --para N 또는 --table N --row N --col N [--cell-para N]");
     println!("      [-o <출력>] [--dry-run] [--verify] [--json]");
-    println!("  edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [옵션]");
-    println!("      본문 그림 속성을 바꾼다");
+    println!("  edit set-picture <파일> (--section N --para N | --table N --row N --col N [--cell-para N]) --ctrl N --props <JSON> [옵션]");
+    println!("      본문 또는 표 칸 그림 속성을 바꾼다");
     println!();
-    println!("      --section/--para/--ctrl   구역·문단·컨트롤 인덱스 (0부터, 필수)");
+    println!(
+        "      --ctrl N                 본문 또는 칸 문단의 그림 번호 (0부터, 칸은 cellCtrl 사용)"
+    );
     println!("      중복 키는 거부하며 Unicode escape로 쓴 키·값도 JSON 의미대로 적용한다");
     println!("      --props <JSON>            그림 속성 JSON 객체 (필수). 주요 키:");
     println!("        treatAsChar               true/false (글자처럼 취급)");
