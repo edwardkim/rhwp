@@ -6,6 +6,19 @@ use crate::model::control::Control;
 use crate::model::paragraph::Paragraph;
 use crate::model::shape::common_obj_offsets;
 
+/// 배경에 칠이나 무늬, 그림이 있는지. 단색의 상위 바이트가 0 이 아니면 투명이다.
+fn border_fill_paints(border_fill: &crate::model::style::BorderFill) -> bool {
+    use crate::model::style::FillType;
+    match border_fill.fill.fill_type {
+        FillType::None => false,
+        FillType::Solid => border_fill
+            .fill
+            .solid
+            .is_some_and(|solid| solid.hatch().is_some() || solid.background_color >> 24 == 0),
+        FillType::Image | FillType::Gradient => true,
+    }
+}
+
 impl DocumentCore {
     /// `container_width` 는 표가 놓일 폭(HWPUNIT)이다. 폭을 적지 않은 열은 이 폭을 나눠 갖는다.
     pub(crate) fn parse_table_html(
@@ -611,13 +624,23 @@ impl DocumentCore {
 
         // 표 전체 기본 BorderFill: 정상 파일에서 모든 표가 border_fill_id=3 사용
         // border_fill_id는 1-based (DocInfo.border_fills 인덱스 + 1)
-        let table_border_fill_id = if self.document.doc_info.border_fills.len() >= 3 {
+        let mut table_border_fill_id = if self.document.doc_info.border_fills.len() >= 3 {
             3u16
         } else if !self.document.doc_info.border_fills.is_empty() {
             1u16
         } else {
             0u16
         };
+        // 새 문서에서는 방금 만든 첫 칸의 BorderFill 이 3번이 된다. 칠이 있는 것을 표에 쓰면
+        // 그 색이 표 전체로 번지므로 테두리와 배경이 없는 BorderFill 을 대신 쓴다.
+        let painted = usize::from(table_border_fill_id)
+            .checked_sub(1)
+            .and_then(|index| self.document.doc_info.border_fills.get(index))
+            .is_some_and(border_fill_paints);
+        if painted {
+            table_border_fill_id =
+                self.create_border_fill_from_css(&[0.0; 4], &[0; 4], &[0; 4], None);
+        }
 
         // raw_table_record_attr: 정상 파일 패턴 기반 (DIFF-5 수정)
         // bit 1: 셀 분리 금지 (항상 설정), bit 2: repeat_header
