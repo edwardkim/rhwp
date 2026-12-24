@@ -7368,6 +7368,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
 
     if !split_stale_cell_reflow
         && (supports_inline_picture_frame_controls(para)
+            || super::inline_frame_admission::supports_inline_shape_frame_controls(para)
             || supports_inline_form_frame_controls(para))
     {
         // An edit invalidates the old text/control partition together. Project

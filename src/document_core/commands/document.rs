@@ -1086,7 +1086,12 @@ impl DocumentCore {
                     && current_single_column
                     && !stored_for_other_width
                     && cell_grid.is_none()
-                    && (crate::renderer::composer::reflow_overfull_terminal_inline_shape(
+                    && (crate::renderer::composer::reflow_overfull_leading_inline_shape(
+                        para,
+                        &paragraph_box,
+                        styles,
+                        dpi,
+                    ) || crate::renderer::composer::reflow_overfull_terminal_inline_shape(
                         para,
                         &paragraph_box,
                         styles,
