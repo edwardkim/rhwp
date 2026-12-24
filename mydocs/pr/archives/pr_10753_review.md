@@ -4,6 +4,8 @@
 
 **메인터너 보정 후 수용 가능 — HWPX 개체 저장과 공개 필드 호환성의 로컬 검증 완료.**
 
+[통합 PR #10761](pr_10761_review.md)의 [코드 CI](../assets/issues-oldest-batch32-20261224/code-ci.json)가 통과했다.
+
 ## 접수와 메인터너 보정
 
 [원 PR #10753](https://github.com/edwardkim/rhwp/pull/10753), planet6897, 대상 `devel`. 원 head

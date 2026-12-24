@@ -4,6 +4,8 @@
 
 **승인**
 
+[통합 PR #10761](pr_10761_review.md)의 [코드 CI](../assets/issues-oldest-batch32-20261224/code-ci.json)가 통과했다.
+
 ## 접수와 변경
 
 [원 PR #10756](https://github.com/edwardkim/rhwp/pull/10756) · 저자 johndoekim · 대상 `devel`.
