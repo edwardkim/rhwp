@@ -348,12 +348,10 @@ pub(crate) fn font_glyph_source_fallback(
     baseline: f64,
     source_covers: &dyn Fn(&str, char) -> bool,
 ) -> Option<FontGlyphFallback> {
-    let first = font_family
+    let mut names = font_family
         .split(',')
-        .next()?
-        .trim()
-        .trim_matches(['\'', '"']);
-    let family = source_family(first)?;
+        .map(|name| name.trim().trim_matches(['\'', '"']));
+    let family = source_family(names.next()?)?;
     let mut glyphs = text.chars();
     let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
         return None;
@@ -365,13 +363,14 @@ pub(crate) fn font_glyph_source_fallback(
         });
     }
     if let Some((semantic, intrinsic_italic)) = semantic_fallback_glyph(family, glyph) {
-        return (!source_covers(family, glyph)).then_some(FontGlyphFallback::Semantic(
-            SourceGlyphFallback {
-                family,
-                semantic,
-                intrinsic_italic,
-            },
-        ));
+        let public = !(0xe000..=0xf8ff).contains(&u32::from(glyph));
+        let supplied = source_covers(family, glyph)
+            || public && names.any(|name| name != "serif" && source_covers(name, glyph));
+        return (!supplied).then_some(FontGlyphFallback::Semantic(SourceGlyphFallback {
+            family,
+            semantic,
+            intrinsic_italic,
+        }));
     }
     if family != FONT_FAMILY
         || !super::relation_arrow_outline::is_piece(glyph)

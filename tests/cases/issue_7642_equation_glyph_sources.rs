@@ -1,31 +1,70 @@
-//! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리는지 공개 글꼴만으로 검사한다.
-//! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돌고, 기대 그림은 같은 글꼴의 독립 Skia paint다.
-//! 실물 페이지 좌표에 의존하지 않는다.
+//! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
+//! 주석 갱신: 2026-12-24T10:58:37+09:00; 직전 파일 커밋: 2026-12-24T00:15:55+00:00 (8d197c8920a9de9e606b0013af6c53f20d18b84a).
+//! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
+//! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap으로 만든다.
+//! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
+//!   ② 빼기 기호는 현대·구형 수식 모두 U+2212로 그리고, 원 face가 있으면 원 글리프 그대로다.
+//!   ③ SVG 경유와 직접 PDF가 모두 그린 문자 U+2212를 추출하고 수식 원문은 '-'로 남는다.
+//! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
+//! 비교할 쪽이 없어 raw 일치율을 적지 않으며, 다른 문서의 수치를 이 검사의 측정값으로 옮기지 않는다.
+//! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돈다. 표준 폴더의 글꼴이 전제를 깨면 건너뛰지 않고 실패한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 /// 원 수식 글꼴의 빼기 기호.
 const SOURCE_MINUS: &str = "\u{e046}";
+/// 구형 수식의 원 face. 빼기 기호를 '-'에 둔다.
+const LEGACY: &str = "RHWP Hancom Legacy Equation";
+/// '-'는 있고 U+2212는 없는 글꼴.
+const ASCII: &[u8] = include_bytes!("../fixtures/fonts/RHWPEquationCJKRegular.ttf");
+
+/// 수식 하나뿐인 문서의 원문을 바꾼다. `legacy`는 버전 문자열이 빈 구형 수식이다.
+fn equation_document(script: &str, legacy: bool) -> rhwp::DocumentCore {
+    use rhwp::model::control::Control;
+    let mut core =
+        rhwp::DocumentCore::from_bytes(include_bytes!("../../samples/equation-lim.hwp")).unwrap();
+    let mut document = core.document().clone();
+    let mut equations = 0;
+    for paragraph in &mut document.sections[0].paragraphs {
+        for control in &mut paragraph.controls {
+            if let Control::Equation(equation) = control {
+                equation.script = script.into();
+                if legacy {
+                    equation.version_info.clear();
+                    equation.font_name = "HYhwpEQ".into();
+                }
+                equations += 1;
+            }
+        }
+    }
+    assert_eq!(equations, 1);
+    core.set_document(document);
+    core
+}
+
+/// 인쇄 SVG에서 한 글자만 든 `<text>`의 수.
+fn svg_texts(core: &rhwp::DocumentCore, text: &str) -> usize {
+    let svg = core
+        .render_page_svg_layer_with_profile_native(0, rhwp::paint::RenderProfile::Print)
+        .unwrap();
+    svg.matches(&format!(">{text}</text>")).count()
+}
 
 #[test]
 fn svg_minus_without_the_source_glyph_is_a_minus_sign() {
     use rhwp::model::control::Control;
-    use rhwp::{paint::RenderProfile, DocumentCore};
     let mut core =
-        DocumentCore::from_bytes(include_bytes!("../../samples/equation-lim.hwp")).unwrap();
-    let texts = |core: &DocumentCore, text: &str| {
-        let svg = core
-            .render_page_svg_layer_with_profile_native(0, RenderProfile::Print)
-            .unwrap();
-        svg.matches(&format!(">{text}</text>")).count()
-    };
+        rhwp::DocumentCore::from_bytes(include_bytes!("../../samples/equation-lim.hwp")).unwrap();
     // 수정 전에는 문장용 하이픈(U+002D)을 썼다.
-    assert_eq!((texts(&core, "−"), texts(&core, "-")), (1, 0));
+    assert_eq!((svg_texts(&core, "−"), svg_texts(&core, "-")), (1, 0));
     // 원 글꼴에 글리프가 있으면 원 코드를 그대로 쓴다.
     let source = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
     assert!(core
         .register_text_font_glyph_coverage_native("HYhwpEQ", source, 0)
         .unwrap());
-    assert_eq!((texts(&core, "−"), texts(&core, SOURCE_MINUS)), (0, 1));
+    assert_eq!(
+        (svg_texts(&core, "−"), svg_texts(&core, SOURCE_MINUS)),
+        (0, 1)
+    );
     // 표시만 바꾼다. 검색·복사가 읽는 수식 원문은 그대로다.
     let paragraphs = &core.document().sections[0].paragraphs;
     let script = paragraphs.iter().flat_map(|p| &p.controls).find_map(|c| {
@@ -38,10 +77,34 @@ fn svg_minus_without_the_source_glyph_is_a_minus_sign() {
     assert!(script.contains('-') && !script.contains('−'), "{script}");
 }
 
+#[test]
+fn svg_legacy_minus_without_the_source_glyph_is_a_minus_sign() {
+    const OTHER: &[u8] = include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
+    let minuses = |core: &rhwp::DocumentCore| (svg_texts(core, "−"), svg_texts(core, "-"));
+    // 글리프 런과, 괄호가 감싼 분수의 낱 글리프 상자.
+    for script in ["x-1", "LEFT ( {12-3} over {4} RIGHT )"] {
+        let mut core = equation_document(script, true);
+        assert_eq!(minuses(&core), (1, 0), "{script}: 원 face 없음");
+        core.register_text_font_glyph_coverage_native(LEGACY, OTHER, 0)
+            .unwrap();
+        assert_eq!(minuses(&core), (1, 0), "{script}: 원 face에 '-' 없음");
+        core.clear_text_font_family_native(LEGACY);
+        core.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
+            .unwrap();
+        assert_eq!(minuses(&core), (0, 1), "{script}: 원 face의 '-'");
+    }
+    // 굵은 기호는 원 face가 있어도 공개 글꼴로 그린다.
+    let mut core = equation_document("bold {x-1}", true);
+    assert_eq!(minuses(&core), (1, 0));
+    core.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
+        .unwrap();
+    assert_eq!(minuses(&core), (1, 0));
+}
+
 // Fontconfig의 설치 글꼴을 바꿔 끼울 수 있는 Linux에서만 결과가 정해진다.
 #[cfg(all(feature = "native-skia", target_os = "linux"))]
 mod native {
-    use super::SOURCE_MINUS;
+    use super::{ASCII, LEGACY, SOURCE_MINUS};
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
     use rhwp::renderer::equation::hancom_glyphs::GlyphRun;
     use rhwp::renderer::equation::layout::{LayoutBox, LayoutKind};
@@ -59,6 +122,8 @@ mod native {
         include_bytes!("../fixtures/fonts/source-sans-3/SourceSans3-3.052-Bold.otf");
     const MATH: &[u8] = include_bytes!("../../assets/fonts/NotoSansMath-Regular.woff2");
     const SIZE: f64 = 32.0;
+    /// 어느 컴퓨터에도 없는 이름. 이 이름만 적은 상자는 표준 폴더의 글꼴을 찾지 않는다.
+    const PRIVATE: &str = "RHWP 7642 Test Equation";
     /// 본문과 같은 합성 기울기.
     const ITALIC_SKEW: f32 = -0.333;
     const CHILD: &str = "RHWP_7642_EQUATION_GLYPH_CHILD";
@@ -126,22 +191,50 @@ mod native {
         face.unichar_to_glyph(ch as i32) != 0
     }
 
-    /// 원 수식 글꼴은 없고 수식 글꼴 목록의 첫 이름에 Source Sans 3만 공급한 화면.
+    /// 준 글꼴만 공급하고 각 이름을 글꼴에 이은 화면. 원 수식 글꼴은 따로 잇지 않으면 없다.
+    fn renderer(families: &[(&str, &[u8])]) -> SkiaLayerRenderer {
+        let mut fonts: Vec<_> = families.iter().map(|(_, bytes)| bytes.to_vec()).collect();
+        fonts.dedup();
+        families.iter().fold(
+            SkiaLayerRenderer::new().try_with_font_data(&fonts).unwrap(),
+            |renderer, (requested, bytes)| {
+                renderer
+                    .with_font_family_alias(requested, &face(bytes).family_name())
+                    .unwrap()
+            },
+        )
+    }
+
+    /// 수식 글꼴 목록의 첫 이름에 Source Sans 3만 공급한 화면.
     fn sans_renderer() -> SkiaLayerRenderer {
-        SkiaLayerRenderer::new()
-            .try_with_font_data(&[SANS.to_vec(), SANS_BOLD.to_vec()])
-            .unwrap()
-            .with_font_family_alias("Latin Modern Math", &face(SANS).family_name())
-            .unwrap()
+        renderer(&[
+            ("Latin Modern Math", SANS),
+            (PRIVATE, SANS),
+            (PRIVATE, SANS_BOLD),
+        ])
     }
 
     fn text(text: &str) -> LayoutKind {
         LayoutKind::Text(text.into())
     }
 
+    /// 글꼴 목록을 직접 적은 낱 글리프 상자.
+    fn boxed(text: &str, font_family: &'static str) -> LayoutKind {
+        LayoutKind::FontGlyph {
+            text: text.into(),
+            font_family,
+            outline: None,
+            paint: None,
+        }
+    }
+
     fn run(glyphs: &str) -> LayoutKind {
+        run_in("HyhwpEQ", glyphs)
+    }
+
+    fn run_in(font_family: &'static str, glyphs: &str) -> LayoutKind {
         LayoutKind::HancomGlyphs(GlyphRun {
-            font_family: "HyhwpEQ",
+            font_family,
             glyphs: glyphs.into(),
             positions: (0..glyphs.chars().count())
                 .map(|i| i as f64 * 20.0)
@@ -178,22 +271,32 @@ mod native {
             .collect()
     }
 
-    /// 목록에 적힌 글꼴은 Fontconfig 설정과 무관하게 `/usr/share/fonts`에서도 찾는다.
-    /// 거기에 수학 글꼴이나 Times가 있는 컴퓨터에서는 "없는 글꼴"이라는 전제가 서지 않는다.
-    fn listed_fonts_are_missing() -> bool {
+    /// 요청한 이름의 글꼴은 Fontconfig 설정과 무관하게 `/usr/share/fonts`에서도 찾는다. 검사 문자는 알려진 그
+    /// 글꼴들에 없는 것으로 골랐다. 그래도 가진 글꼴이 있으면 결과가 달라지므로 건너뛰지 않고 이유와 함께 실패한다.
+    fn assert_not_installed<T: AsRef<str>>(families: &[T], ch: char) {
         let mut installed = usvg::fontdb::Database::new();
         for directory in rhwp::renderer::font_paths::system_font_dirs() {
             installed.load_fonts_dir(directory);
         }
-        let listed = svg_families();
-        let missing = !installed
-            .faces()
-            .flat_map(|face| &face.families)
-            .any(|(name, _)| listed.contains(name));
-        if !missing {
-            println!("수식 글꼴이 표준 폴더에 있음 — 건너뜀");
+        for info in installed.faces() {
+            let Some((name, _)) = info.families.iter().find(|(name, _)| {
+                families
+                    .iter()
+                    .any(|family| family.as_ref().eq_ignore_ascii_case(name))
+            }) else {
+                continue;
+            };
+            let covered = installed.with_face_data(info.id, |bytes, index| {
+                FontMgr::default()
+                    .new_from_data(Data::new_copy(bytes), index)
+                    .is_some_and(|face| has(&face, ch))
+            });
+            assert_ne!(
+                covered,
+                Some(true),
+                "이 검사는 표준 글꼴 폴더의 {name}에 {ch:?}가 없는 환경을 전제로 한다"
+            );
         }
-        missing
     }
 
     fn page(kind: LayoutKind, profile: RenderProfile) -> PageLayerTree {
@@ -262,9 +365,6 @@ mod native {
     #[test]
     fn math_italic_variables_without_any_glyph_are_plain_letters_in_italics() {
         with_installed(None, || {
-            if !listed_fonts_are_missing() {
-                return;
-            }
             let renderer = sans_renderer();
             let (regular, bold) = (face(SANS), face(SANS_BOLD));
             for (variable, letter, face) in [
@@ -278,7 +378,8 @@ mod native {
             ] {
                 assert!(!has(face, variable));
                 for profile in [RenderProfile::Screen, RenderProfile::Print] {
-                    let actual = paint(&renderer, text(&variable.to_string()), profile);
+                    // 수식 글꼴 목록에는 이 문자를 가진 글꼴(STIX Two 등)이 설치돼 있을 수 있다.
+                    let actual = paint(&renderer, boxed(&variable.to_string(), PRIVATE), profile);
                     // 수정 전에는 첫 글꼴의 빈 글리프 상자가 나왔다.
                     assert!(
                         actual == reference(&positioned(face, true), letter),
@@ -291,26 +392,28 @@ mod native {
 
     #[test]
     fn missing_equation_characters_use_the_installed_font_that_has_them() {
-        // 설치 글꼴의 이름은 수식 글꼴 목록에 없다. 문자를 가진 글꼴을 플랫폼에 물어야만 찾는다.
+        // 설치한 Noto Sans Math는 수식 글꼴 목록에 없다. 문자를 가진 글꼴을 플랫폼에 물어야만 찾는다.
+        // 아랍 수학 문자는 목록의 글꼴에 없고 Noto Sans Math에는 있다.
+        const MISSING: char = '\u{1ee00}';
         let math = wuff::decompress_woff2(MATH).unwrap();
         with_installed(Some(&math), || {
-            if !listed_fonts_are_missing() {
-                return;
-            }
+            assert_not_installed(&svg_families(), MISSING);
+            assert_not_installed(&["HyhwpEQ"], MISSING);
             let renderer = sans_renderer();
             let math = face(&math);
-            for profile in [RenderProfile::Screen, RenderProfile::Print] {
-                assert!(!has(&face(SANS), '𝜋') && !has(&face(SANS), '⫽'));
-                assert!(
-                    paint(&renderer, text("𝜋"), profile)
-                        == reference(&positioned(&math, false), '𝜋'),
-                    "보통 수식 글자 ({profile:?})"
-                );
-                assert!(
-                    paint(&renderer, run("⫽"), profile)
-                        == reference(&positioned(&math, false), '⫽'),
-                    "글리프 런 ({profile:?})"
-                );
+            assert!(!has(&face(SANS), MISSING) && !has(&face(SANS), '𝜋'));
+            for (kind, ch) in [
+                (text(&MISSING.to_string()), MISSING),
+                (run(&MISSING.to_string()), MISSING),
+                (boxed("𝜋", PRIVATE), '𝜋'),
+            ] {
+                for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                    assert!(
+                        paint(&renderer, kind.clone(), profile)
+                            == reference(&positioned(&math, false), ch),
+                        "{kind:?} ({profile:?})"
+                    );
+                }
             }
         });
     }
@@ -326,14 +429,9 @@ mod native {
         const SOURCE: &[u8] =
             include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
         with_installed(None, || {
+            assert_not_installed(&["HyhwpEQ"], '\u{e046}');
             let missing = sans_renderer();
-            let supplied = SkiaLayerRenderer::new()
-                .try_with_font_data(&[SOURCE.to_vec(), SANS.to_vec()])
-                .unwrap()
-                .with_font_family_alias("HyhwpEQ", &face(SOURCE).family_name())
-                .unwrap()
-                .with_font_family_alias("Latin Modern Math", &face(SANS).family_name())
-                .unwrap();
+            let supplied = renderer(&[("HyhwpEQ", SOURCE), ("Latin Modern Math", SANS)]);
             let sans = positioned(&face(SANS), false);
             for profile in [RenderProfile::Screen, RenderProfile::Print] {
                 let minus = paint(&missing, run(SOURCE_MINUS), profile);
@@ -350,39 +448,94 @@ mod native {
     }
 
     #[test]
-    fn minus_is_a_hyphen_when_no_font_has_the_minus_sign() {
-        const ASCII: &[u8] = include_bytes!("../fixtures/fonts/RHWPEquationCJKRegular.ttf");
+    fn legacy_minus_is_the_minus_sign_only_without_the_source_face() {
+        // 구형 분수 괄호 안의 줄이 쓰는 목록.
+        const LIST: &str = "RHWP Hancom Legacy Equation, RHWP Legacy Equation, HyhwpEQ, serif";
         with_installed(None, || {
-            if !listed_fonts_are_missing() {
-                return;
+            assert_not_installed(&[LEGACY, "RHWP Legacy Equation", "HyhwpEQ"], '-');
+            let missing = sans_renderer();
+            let supplied = renderer(&[(LEGACY, ASCII), ("Latin Modern Math", SANS)]);
+            // 목록의 다음 글꼴이 '-'를 가지면 낱 글리프 상자는 그 글꼴로 그린다.
+            let next = renderer(&[("HyhwpEQ", ASCII), ("Latin Modern Math", SANS)]);
+            let minus = reference(&positioned(&face(SANS), false), '−');
+            let source = reference(&positioned(&face(ASCII), false), '-');
+            for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                let paint = |renderer, kind| paint(renderer, kind, profile);
+                assert!(paint(&missing, run_in(LEGACY, "-")) == minus, "{profile:?}");
+                assert!(paint(&missing, boxed("-", LIST)) == minus, "{profile:?}");
+                assert!(
+                    paint(&supplied, run_in(LEGACY, "-")) == source,
+                    "{profile:?}"
+                );
+                assert!(paint(&supplied, boxed("-", LIST)) == source, "{profile:?}");
+                assert!(paint(&next, boxed("-", LIST)) == source, "{profile:?}");
             }
+        });
+    }
+
+    #[test]
+    fn minus_is_a_hyphen_when_no_font_has_the_minus_sign() {
+        with_installed(None, || {
             let ascii = face(ASCII);
             assert!(!has(&ascii, '−'));
-            let renderer = SkiaLayerRenderer::new()
-                .try_with_font_data(&[ASCII.to_vec()])
-                .unwrap()
-                .with_font_family_alias("Latin Modern Math", &ascii.family_name())
-                .unwrap();
-            let actual = paint(&renderer, run(SOURCE_MINUS), RenderProfile::Print);
+            // 수식 글꼴 목록에는 빼기 기호를 가진 글꼴(Times New Roman 등)이 설치돼 있을 수 있다.
+            let renderer = renderer(&[(PRIVATE, ASCII)]);
+            let actual = paint(&renderer, boxed("−", PRIVATE), RenderProfile::Print);
             assert!(actual == reference(&positioned(&ascii, false), '-'));
         });
     }
 
-    /// 표시 글리프를 바꿔도 검색·복사하는 글자는 수식 원문과 같아야 한다.
+    /// 검색·복사하는 글자는 두 PDF 경로에서 모두 그린 문자다. 직접 PDF가 '-'로 바꿔 적었을 때는 분수나 첨자가
+    /// 뒤따르는 빼기 기호를 PDFium이 줄 끝 하이픈으로 보고 지웠다.
     #[cfg(feature = "pdf-import")]
     #[test]
-    fn pdf_minus_is_extracted_as_the_source_hyphen() {
-        use rhwp::renderer::pdf::{layer_trees_to_pdf_with_options, DirectPdfExportOptions};
+    fn pdf_minus_is_extracted_as_the_drawn_minus_sign() {
+        use rhwp::renderer::pdf::PdfExportOptions;
         let math = wuff::decompress_woff2(MATH).unwrap();
         with_installed(Some(&math), || {
-            // 원 글꼴 코드의 x-1.
-            let page = page(run("\u{e0fc}\u{e046}\u{e034}"), RenderProfile::Print);
-            let pdf = layer_trees_to_pdf_with_options(&[page], &DirectPdfExportOptions::default())
-                .unwrap();
-            let document =
-                pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
-            let text = document.extract_text(0).unwrap();
-            assert_eq!(text.split_whitespace().collect::<String>(), "x-1");
+            assert_not_installed(&["HyhwpEQ"], '\u{e046}');
+            assert_not_installed(&[LEGACY], '-');
+            // 자식 프로세스의 HOME은 글꼴을 설치한 임시 폴더다.
+            let fonts = std::path::PathBuf::from(std::env::var_os("HOME").unwrap()).join("fonts");
+            let options = PdfExportOptions {
+                font_paths: vec![fonts],
+                ..Default::default()
+            };
+            for (place, script, expected) in [
+                ("한 기준선", "x-1", 1),
+                ("분수 바로 앞", "-{2 sqrt {5}} over {5}", 1),
+                ("윗첨자 안", "x^{-1}", 1),
+                (
+                    "윗첨자가 붙은 항 앞과 윗첨자 끝의 분수 앞",
+                    "3-x^{2-{1} over {2}}",
+                    2,
+                ),
+            ] {
+                for legacy in [false, true] {
+                    let core = super::equation_document(script, legacy);
+                    for (path, pdf) in [
+                        ("직접", core.render_page_pdf_direct_native(0)),
+                        (
+                            "SVG 경유",
+                            core.render_pages_pdf_native_with_options(&[0], &options),
+                        ),
+                    ] {
+                        let text = pdf_oxide::PdfDocument::from_bytes_with_limits(
+                            pdf.unwrap(),
+                            Default::default(),
+                        )
+                        .unwrap()
+                        .extract_text(0)
+                        .unwrap();
+                        let count = |ch| text.matches(ch).count();
+                        assert_eq!(
+                            (count('−'), count('-'), count('\u{fffe}')),
+                            (expected, 0, 0),
+                            "{place}, 구형 {legacy}, {path} PDF: {text:?}"
+                        );
+                    }
+                }
+            }
         });
     }
 
@@ -390,34 +543,24 @@ mod native {
     fn native_equations_follow_the_svg_font_order_and_its_serif() {
         const CODE: &[u8] =
             include_bytes!("../fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf");
+        // 두 fixture에 모양이 다르게 있고 목록의 글꼴에는 없는 문자. 설치된 Times 등이 끼어들지 않는다.
+        const PROBE: char = '🤖';
         with_installed(None, || {
-            if !listed_fonts_are_missing() {
-                return;
-            }
-            let supply = |families: &[(&str, &[u8])]| {
-                families.iter().fold(
-                    SkiaLayerRenderer::new()
-                        .try_with_font_data(&[SANS.to_vec(), CODE.to_vec()])
-                        .unwrap(),
-                    |renderer, (requested, bytes)| {
-                        renderer
-                            .with_font_family_alias(requested, &face(bytes).family_name())
-                            .unwrap()
-                    },
-                )
-            };
             let mut families = svg_families();
-            let expected = supply(&[(&families[0], SANS)]);
+            assert_not_installed(&families, PROBE);
+            let probe = || text(&PROBE.to_string());
+            let first = renderer(&[(&families[0], SANS)]);
             assert_eq!(families.pop().as_deref(), Some("serif"));
             // generic serif는 실제 명조 이름으로 찾는다. 설치된 산세리프를 앞세우지 않는다.
             families.extend(["Liberation Serif", "DejaVu Sans"].map(str::to_owned));
             for profile in [RenderProfile::Screen, RenderProfile::Print] {
-                let expected = paint(&expected, text("x"), profile);
+                let expected = paint(&first, probe(), profile);
+                assert!(expected == reference(&positioned(&face(SANS), false), PROBE));
                 let wrong: Vec<_> = families
                     .windows(2)
                     .filter(|pair| {
-                        let renderer = supply(&[(&pair[0], SANS), (&pair[1], CODE)]);
-                        paint(&renderer, text("x"), profile) != expected
+                        let renderer = renderer(&[(&pair[0], SANS), (&pair[1], CODE)]);
+                        paint(&renderer, probe(), profile) != expected
                     })
                     .collect();
                 assert!(

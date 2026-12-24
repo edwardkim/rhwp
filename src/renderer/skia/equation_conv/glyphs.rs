@@ -324,20 +324,9 @@ pub(super) fn draw_hancom_glyphs(
         // No measure_str or accumulated fallback advances: these are the
         // producer's original origins, baseline and per-character shear.
         let origin = ((x + offset) as f32, baseline_y as f32);
-        if fonts.pdf_fonts.is_some() && draw_character == '−' {
-            // 표시는 긴 빼기 기호로 하고, 검색·복사하는 PDF 글자는 원문의 '-'로 남긴다.
-            canvas.draw_glyphs_utf8(
-                &[font.unichar_to_glyph(draw_character as i32)],
-                &[skia_safe::Point::default()],
-                &[0],
-                "-",
-                origin,
-                &font,
-                &paint,
-            );
-        } else {
-            canvas.draw_str(draw_character.to_string(), origin, &font, &paint);
-        }
+        // PDF에서도 그린 문자를 그대로 추출한다. 빼기 기호의 글자를 '-'로 바꿔 적으면 기준선이 다른 글자가
+        // 뒤따를 때(분수·첨자) PDFium이 줄 끝 하이픈으로 보고 지운다.
+        canvas.draw_str(draw_character.to_string(), origin, &font, &paint);
     }
 }
 
