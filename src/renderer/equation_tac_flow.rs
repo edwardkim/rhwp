@@ -329,6 +329,12 @@ pub(crate) fn equation_only_tac_line_assignment_with_storage<S: crate::storage::
         }));
     }
 
+    if let Some(owners) =
+        stored_empty_stream_line_owners_with_storage(para, n_lines, tac_offsets_px, storage)?
+    {
+        return Ok(owners);
+    }
+
     let mut assignments = storage.filled(tac_offsets_px.len(), 0usize)?;
     let mut tac_idx = 0usize;
     let mut line_start = 0usize;
@@ -378,6 +384,43 @@ pub(crate) fn equation_only_tac_line_assignment_with_storage<S: crate::storage::
     }
 
     Ok(assignments)
+}
+
+/// 글자 없는 문단은 모든 줄의 `char_start` 가 같아 글자 위치로는 줄 소속을 가를 수 없다.
+/// 원시 컨트롤 스트림이 완전하고 저장 줄 시작이 서로 다르면 UTF-16 축이 소속을 증명한다.
+/// 하나라도 증명되지 않으면 `None` 을 돌려 글자 위치에 의한 종전 판정을 유지한다.
+fn stored_empty_stream_line_owners_with_storage<S: crate::storage::Storage>(
+    para: &Paragraph,
+    n_lines: usize,
+    tac_offsets_px: &[(usize, f64, usize)],
+    storage: &S,
+) -> Result<Option<Vec<usize>>, S::Error> {
+    use crate::model::paragraph::LineSeg;
+    if para.line_segs.len() != n_lines
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || (1..n_lines).any(|li| para.line_seg_text_start(li - 1) >= para.line_seg_text_start(li))
+        || tac_offsets_px
+            .iter()
+            .any(|(_, _, control)| para.empty_control_stream_position(*control).is_none())
+    {
+        return Ok(None);
+    }
+    let mut owners = storage.vec(tac_offsets_px.len())?;
+    for (_, _, control) in tac_offsets_px {
+        let Some(owner) = crate::renderer::composer::control_slot_line_index_with_storage(
+            para, *control, storage,
+        )?
+        else {
+            return Ok(None);
+        };
+        storage.push(&mut owners, owner)?;
+    }
+    Ok(Some(owners))
 }
 
 fn composed_line_char_end(composed: &ComposedParagraph, line_idx: usize) -> usize {
