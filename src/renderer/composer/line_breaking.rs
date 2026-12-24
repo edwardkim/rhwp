@@ -4645,6 +4645,66 @@ pub(super) fn supports_inline_form_frame_controls(para: &Paragraph) -> bool {
         })
 }
 
+/// 줄 처음에 놓인 글자처럼 취급 도형과 바로 뒤 글자의 폭 합이 줄 폭을 넘는지 본다.
+fn leading_inline_shape_overflows_with_next_char(
+    para: &Paragraph,
+    inline_controls: &[FlowInlineControl],
+    text_chars: &[char],
+    line_breaks: &[LineBreakResult],
+    available_width_px: f64,
+    indent_px: f64,
+    reflow_is_first_line: bool,
+    styles: &ResolvedStyleSet,
+    space_metric: SpaceMetric,
+) -> bool {
+    if !para
+        .controls
+        .iter()
+        .any(|control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char))
+    {
+        return false;
+    }
+    let scope = ParagraphMetricScope::new(text_chars, styles)
+        .with_space_metric(space_metric)
+        .with_source_scalars(SourceScalars::of(para));
+    line_breaks.iter().enumerate().any(|(line_idx, line)| {
+        // 줄 끝 공백은 줄을 넘기지 않는다.
+        let Some(next) = text_chars
+            .get(line.start_idx)
+            .filter(|character| !character.is_whitespace())
+        else {
+            return false;
+        };
+        let object_width: i32 = inline_controls
+            .iter()
+            .filter(|control| control.char_position == line.start_idx)
+            .map(|control| control.width_hwp)
+            .sum();
+        if object_width <= 0 {
+            return false;
+        }
+        let is_first_line = reflow_is_first_line && line_idx == 0;
+        let indent = if is_first_line {
+            indent_px.max(0.0)
+        } else {
+            (-indent_px).max(0.0)
+        };
+        let available = to_hwp((available_width_px - indent).max(1.0));
+        let next_width = to_hwp(measure_token_width(
+            &scope,
+            &next.to_string(),
+            line.start_idx,
+            &para.char_offsets,
+            &para.char_shapes,
+            styles,
+            0,
+            &[],
+        ));
+        object_width.saturating_add(next_width)
+            > available.saturating_add(line_break_tolerance_hwp(available))
+    })
+}
+
 /// 글자 앞에 놓인 개체 가운데 원시 스트림에서 줄 내용 제어 문자가 앞선 개체.
 ///
 /// [#8773] 필드 시작(누름틀 등)은 폭이 없어도 줄 안의 제어 문자다. 그 뒤에 남은 폭에
@@ -7888,6 +7948,51 @@ fn try_reflow_line_segs_impl<S: Storage>(
             None,
             storage,
         )?;
+    }
+    // 위 채움은 도형의 폭을 뒤 글자 토큰에 얹는다. 줄 처음의 도형이 줄을 거의 다 차지하면
+    // 그 토큰을 도형과 글자 사이에서 나눌 수 없어 글자 하나가 여백 밖에 남는다. 도형을 별도
+    // 토큰으로 두는 프레임 채움(저장 줄이 없는 도형 문단과 같은 채움)으로 다시 나눈다.
+    if !split_stale_cell_reflow
+        && leading_inline_shape_overflows_with_next_char(
+            para,
+            &inline_controls,
+            &text_chars,
+            &line_breaks,
+            available_width_px,
+            indent_px,
+            reflow_is_first_line,
+            styles,
+            reflow_space_metric,
+        )
+    {
+        let mut input = storage.clone_record(para)?;
+        input.line_segs.clear();
+        let mut frame = paragraph_box.frame(orig.as_ref().map_or(0, |line| line.vertical_pos));
+        if super::inline_frame_admission::supports_uncached_inline_shape_host(&input) {
+            if let Some(mut lines) = try_layout_paragraph_in_frame_impl(
+                &input,
+                &mut frame,
+                styles,
+                dpi,
+                true,
+                FrameStart::Scalar(0),
+                FramePurpose::Body,
+                storage,
+            )? {
+                // 원래 줄이 저장되던 줄이면 새 줄도 저장되는 줄이다. 채움이 붙인 구현 표시를
+                // 두면 HWPX에서 줄이 빠진다.
+                if has_valid_orig && orig.is_some() {
+                    for line in &mut lines {
+                        line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                    }
+                }
+                para.replace_line_segs_with_space_metrics(
+                    lines,
+                    frame.try_project_space_metrics_since(0, storage)?,
+                );
+                return Ok(false);
+            }
+        }
     }
     // TAC 표의 호스트를 편집하면 이전 줄 경계는 더 이상 권위가 없다.
     // 표 앞의 실제 텍스트와 표가 남은 폭에 함께 들어가는지 판정하고, 실패하면
