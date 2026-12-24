@@ -308,3 +308,37 @@ test('external Studio caret and text selection sync without resetting a script c
   assert.equal(host.stats.transactions, 0);
   doc.free();
 });
+
+test('표 블록의 종류에 따라 확장과 줄 삭제를 구분한다 (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  const doc = new wasm.HwpDocument(sampleBytes());
+  try {
+    const ctrl = createHwpCtrl({ wasm, doc });
+    const cell = JSON.parse(doc.getCursorModel()).lists.find(c => c.row === 0 && c.col === 0);
+    ctrl.SetPos(cell.listId, 0, 0);
+    const run = action => {
+      let result;
+      ctrl.Run(action, (_sender, ok) => { result = ok; });
+      return result;
+    };
+    const initial = ctrl.GetPos();
+    const original = doc.exportHwpx();
+    assert.equal(run('TableCellBlockExtend'), false);
+    assert.deepEqual(ctrl.GetPos(), initial);
+    assert.equal(ctrl.getStudioCellBlock(), null);
+    assert.equal(run('TableCellBlockExtendAbs'), true);
+    ctrl.SetPos(cell.listId, 0, 0);
+    assert.equal(run('TableCellBlock'), true);
+    assert.equal(run('TableCellBlockExtend'), true);
+    ctrl.SetPos(cell.listId, 0, 0);
+    assert.equal(run('TableCellBlockRow'), true);
+    const selected = ctrl.getStudioCellBlock();
+    assert.equal(run('TableSubtractRow'), false);
+    assert.deepEqual(ctrl.getStudioCellBlock(), selected);
+    assert.deepEqual(doc.exportHwpx(), original);
+  } finally {
+    doc.free();
+  }
+});
