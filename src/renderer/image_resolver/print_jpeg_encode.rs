@@ -282,7 +282,7 @@ pub(crate) fn print_jpeg_bands(
         data,
         width,
         height,
-        quality,
+        mut quality,
         transfer,
         source_window,
         ..
@@ -365,8 +365,13 @@ pub(crate) fn print_jpeg_bands(
         rgb
     } else {
         let decoded = decode_image_with_format_limited(data, format)?.into_rgba8();
-        if opaque_palette(&decoded)?.len() < 32 {
+        let colors = opaque_palette(&decoded)?;
+        if colors.len() < 32 {
             return None;
+        }
+        // 한 장으로 보낼 때와 같은 원본 팔레트 품질을 분할 전에 한 번 적용한다.
+        if transfer == PrintJpegTransfer::PaletteQuality {
+            quality = super::print_codec::quality_for_palette(quality, colors.len());
         }
         image::DynamicImage::ImageRgba8(decoded).into_rgb8()
     };
