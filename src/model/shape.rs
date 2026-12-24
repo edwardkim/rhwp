@@ -1155,6 +1155,29 @@ pub struct GroupShape {
     pub children: Vec<ShapeObject>,
     /// 캡션
     pub caption: Option<Caption>,
+    /// HWPX로 다시 저장할 때 `children` 사이의 제자리에 쓸 원문 개체. 원본 순서대로 놓인다.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub preserved_children: Vec<PreservedGroupChild>,
+}
+
+impl GroupShape {
+    /// 이 묶음이나 안쪽 묶음에 원문으로만 보관한 자식이 있는지 여부.
+    pub fn has_preserved_children(&self) -> bool {
+        !self.preserved_children.is_empty()
+            || self
+                .children
+                .iter()
+                .any(|c| matches!(c, ShapeObject::Group(g) if g.has_preserved_children()))
+    }
+}
+
+/// 그리지는 못하지만 원문을 보관하는 묶음 자식(`hp:textart`, `hp:unknownObj`).
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct PreservedGroupChild {
+    /// 원문 앞에 놓인 `children`의 개수.
+    pub after_children: usize,
+    /// 요소 전체의 원문.
+    pub xml: String,
 }
 
 /// 캡션 정보

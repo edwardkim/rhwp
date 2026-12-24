@@ -1,6 +1,7 @@
 //! 도형 생성/속성/그룹 native 명령 (object_ops 분할, #1904).
 
 pub(super) mod group_geometry;
+mod preserved_child;
 
 use super::MIN_SHAPE_SIZE;
 use crate::document_core::helpers::get_textbox_from_shape;
@@ -2332,26 +2333,29 @@ impl DocumentCore {
     /// 회전을 렌더링 행렬에 합성한다. 묶음을 묶으면 손자 행렬(최상위 묶음 좌표계)도 함께 민다.
     fn place_group_child(child: &mut ShapeObject, x: i32, y: i32) {
         if let ShapeObject::Group(g) = child {
-            fn shift(children: &mut [ShapeObject], x: f64, y: f64) {
-                for c in children {
-                    let sa = c.shape_attr_mut();
-                    sa.group_level += 1;
-                    let lin = [
-                        sa.render_sx,
-                        sa.render_b,
-                        0.0,
-                        sa.render_c,
-                        sa.render_sy,
-                        0.0,
-                    ];
-                    let t = (sa.render_tx + x, sa.render_ty + y);
-                    DocumentCore::store_group_rendering(sa, t, lin, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+            fn shift_rendering(sa: &mut crate::model::shape::ShapeComponentAttr, x: f64, y: f64) {
+                sa.group_level += 1;
+                let lin = [
+                    sa.render_sx,
+                    sa.render_b,
+                    0.0,
+                    sa.render_c,
+                    sa.render_sy,
+                    0.0,
+                ];
+                let t = (sa.render_tx + x, sa.render_ty + y);
+                DocumentCore::store_group_rendering(sa, t, lin, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+            }
+            fn shift(group: &mut crate::model::shape::GroupShape, x: f64, y: f64) {
+                preserved_child::nest(group, |sa| shift_rendering(sa, x, y));
+                for c in &mut group.children {
+                    shift_rendering(c.shape_attr_mut(), x, y);
                     if let ShapeObject::Group(g) = c {
-                        shift(&mut g.children, x, y);
+                        shift(g, x, y);
                     }
                 }
             }
-            shift(&mut g.children, x as f64, y as f64);
+            shift(g, x as f64, y as f64);
         }
         let placement = group_geometry::placement(child, x as f64, y as f64);
         let sa = child.shape_attr_mut();
@@ -2550,6 +2554,7 @@ impl DocumentCore {
             },
             children,
             caption: None,
+            preserved_children: Vec::new(),
         };
 
         let group_obj = ShapeObject::Group(group);
@@ -2636,6 +2641,14 @@ impl DocumentCore {
         // GroupShape 추출
         match &para.controls[control_idx] {
             Control::Shape(s) => match s.as_ref() {
+                // 글맵시처럼 원문으로만 보관한 자식은 단독 개체로 옮길 수 없다. 풀면 사라지므로
+                // 문서를 고치기 전에 거절한다.
+                ShapeObject::Group(g) if g.has_preserved_children() => {
+                    return Err(HwpError::RenderError(
+                        "글맵시처럼 아직 편집할 수 없는 개체가 든 묶음은 풀 수 없습니다"
+                            .to_string(),
+                    ))
+                }
                 ShapeObject::Group(_) => {}
                 _ => {
                     return Err(HwpError::RenderError(
@@ -3702,6 +3715,7 @@ mod resize_clamp_tests {
                 shape_attr: child_a.shape_attr().clone(),
                 children: vec![child_a, child_b],
                 caption: None,
+                preserved_children: Vec::new(),
             };
             group_ctrl_idx = ctrl_indices[1];
             para.controls.insert(

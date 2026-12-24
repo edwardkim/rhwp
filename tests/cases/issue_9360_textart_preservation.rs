@@ -10,7 +10,7 @@ fn text_art(bytes: &[u8]) -> Vec<String> {
         .iter()
         .flat_map(|paragraph| &paragraph.controls)
         .filter_map(|control| match control {
-            Control::Unknown(unknown) => unknown.text_art_xml.clone(),
+            Control::Unknown(unknown) => unknown.object_xml.clone(),
             _ => None,
         })
         .collect()

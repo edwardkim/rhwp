@@ -688,7 +688,7 @@ fn test_roundtrip_group_picture_child() {
             ..Default::default()
         },
         children: vec![ShapeObject::Picture(Box::new(pic))],
-        caption: None,
+        ..Default::default()
     };
 
     let para = Paragraph {

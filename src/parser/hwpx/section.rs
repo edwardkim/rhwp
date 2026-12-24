@@ -691,13 +691,13 @@ impl Drop for SectionLinesegScope {
     }
 }
 
-/// Keep an unsupported art object on its original paragraph slot, without
-/// interpreting its style or applying untrusted markup as a drawing command.
-fn parse_text_art(
+/// Keep an unsupported object (`hp:textart`, `hp:unknownObj`) as its original element,
+/// without interpreting its style or applying untrusted markup as a drawing command.
+fn read_preserved_object(
     start: &quick_xml::events::BytesStart<'_>,
     reader: &mut Reader<&[u8]>,
     self_closing: bool,
-) -> Result<Control, HwpxError> {
+) -> Result<String, HwpxError> {
     let name = start.name().as_ref().to_owned();
     let mut tag = start.to_owned();
     let namespace_key = name
@@ -733,7 +733,9 @@ fn parse_text_art(
                 Event::Start(_) => depth += 1,
                 Event::End(_) => depth -= 1,
                 Event::Eof | Event::DocType(_) | Event::Decl(_) => {
-                    return Err(HwpxError::XmlError("invalid textart subtree".to_owned()))
+                    return Err(HwpxError::XmlError(
+                        "invalid preserved object subtree".to_owned(),
+                    ))
                 }
                 _ => {}
             }
@@ -742,11 +744,18 @@ fn parse_text_art(
                 .map_err(|error| HwpxError::XmlError(error.to_string()))?;
         }
     }
-    let xml = String::from_utf8(writer.into_inner())
-        .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+    String::from_utf8(writer.into_inner()).map_err(|error| HwpxError::XmlError(error.to_string()))
+}
+
+/// Keep a preserved object on its original paragraph slot.
+fn parse_preserved_object(
+    start: &quick_xml::events::BytesStart<'_>,
+    reader: &mut Reader<&[u8]>,
+    self_closing: bool,
+) -> Result<Control, HwpxError> {
     Ok(Control::Unknown(crate::model::control::UnknownControl {
         ctrl_id: 0,
-        text_art_xml: Some(xml),
+        object_xml: Some(read_preserved_object(start, reader, self_closing)?),
     }))
 }
 
@@ -938,8 +947,8 @@ fn parse_paragraph_body(
                         push_object_slot_placeholder(&mut text_parts);
                         para.controls.push(Control::Table(Box::new(table)));
                     }
-                    b"textart" => {
-                        let control = parse_text_art(ce, reader, false)?;
+                    b"textart" | b"unknownObj" => {
+                        let control = parse_preserved_object(ce, reader, false)?;
                         push_object_slot_placeholder(&mut text_parts);
                         para.controls.push(control);
                     }
@@ -1116,8 +1125,8 @@ fn parse_paragraph_body(
                         char_shape_changes.push((utf16_pos, current_char_shape_id));
                     }
                     // 줄바꿈은 hp:t의 인라인 요소로만 처리한다.
-                    b"textart" => {
-                        let control = parse_text_art(ce, reader, true)?;
+                    b"textart" | b"unknownObj" => {
+                        let control = parse_preserved_object(ce, reader, true)?;
                         push_object_slot_placeholder(&mut text_parts);
                         para.controls.push(control);
                     }
@@ -4337,7 +4346,7 @@ fn parse_picture_img_rect(
 ///
 /// 행렬 [a, b, tx, c, d, ty] → (x',y') = (a*x+b*y+tx, c*x+d*y+ty)
 /// 합성 순서: HWP 바이너리와 동일하게 trans × rot × sca
-fn parse_rendering_info(
+pub(crate) fn parse_rendering_info(
     reader: &mut Reader<&[u8]>,
     shape_attr: &mut ShapeComponentAttr,
 ) -> Result<(), HwpxError> {
@@ -5326,6 +5335,7 @@ fn parse_container_body(
     let mut shape_attr = ShapeComponentAttr::default();
     let mut has_pos = false;
     let mut children = Vec::new();
+    let mut preserved_children = Vec::new();
 
     parse_object_element_attrs(e, &mut common, &mut shape_attr);
 
@@ -5382,6 +5392,12 @@ fn parse_container_body(
                             children.push(*shape);
                         }
                     }
+                    b"textart" | b"unknownObj" => {
+                        preserved_children.push(crate::model::shape::PreservedGroupChild {
+                            after_children: children.len(),
+                            xml: read_preserved_object(ce, reader, self_closing)?,
+                        });
+                    }
                     b"ole" => {
                         // 그룹 멤버 OLE도 최상위 OLE와 같은 파서로 적재한다. 이 arm이 없으면
                         // groupLevel을 읽기 전에 요소 전체가 무시되어 저장 왕복에서 소실된다.
@@ -5417,6 +5433,7 @@ fn parse_container_body(
         shape_attr,
         children,
         caption,
+        preserved_children,
     };
 
     Ok(Control::Shape(Box::new(ShapeObject::Group(group))))
