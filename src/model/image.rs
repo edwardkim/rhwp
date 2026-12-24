@@ -35,6 +35,9 @@ pub struct Picture {
     pub border_x: [i32; 4],
     /// 그림 꼭짓점의 뒤 네 INT32: [pt2.x, pt2.y, pt3.x, pt3.y].
     pub border_y: [i32; 4],
+    /// HWPX의 네 꼭짓점에 x, y가 모두 0으로 명시됐다. 좌표가 없는 경우와 구별한다.
+    #[serde(skip)]
+    pub hwpx_zero_img_rect: bool,
     /// 자르기 정보
     pub crop: CropInfo,
     /// 안쪽 여백

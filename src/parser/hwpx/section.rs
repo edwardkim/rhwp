@@ -3356,6 +3356,7 @@ fn parse_picture(
     let mut padding = crate::model::Padding::default();
     let mut border_x = [0i32; 4];
     let mut border_y = [0i32; 4];
+    let mut zero_img_rect = false;
     let mut border_line: Option<ShapeBorderLine> = None;
     let mut img_dim: (u32, u32) = (0, 0); // [#1389] hp:imgDim 원본 crop 좌표계의 기준 크기
     let mut href: Option<String> = None;
@@ -3440,7 +3441,7 @@ fn parse_picture(
         let self_closing = matches!(&event, Ok(Event::Empty(_)));
         match event {
             Ok(Event::Start(ref ce)) if local_name(ce.name().as_ref()) == b"imgRect" => {
-                parse_picture_img_rect(reader, &mut border_x, &mut border_y)?;
+                zero_img_rect = parse_picture_img_rect(reader, &mut border_x, &mut border_y)?;
             }
             Ok(Event::Start(ref ce)) if local_name(ce.name().as_ref()) == b"shapeComment" => {
                 common.description = read_dutmal_text(reader, b"shapeComment")?;
@@ -3757,6 +3758,7 @@ fn parse_picture(
     pic.padding = padding;
     pic.border_x = border_x;
     pic.border_y = border_y;
+    pic.hwpx_zero_img_rect = zero_img_rect;
     if let Some(border) = border_line {
         pic.border_color = border.color;
         pic.border_width = border.width;
@@ -4335,8 +4337,8 @@ fn parse_picture_img_rect(
     reader: &mut Reader<&[u8]>,
     border_x: &mut [i32; 4],
     border_y: &mut [i32; 4],
-) -> Result<(), HwpxError> {
-    let mut pts = [(0i32, 0i32); 4];
+) -> Result<bool, HwpxError> {
+    let mut pts = [(None, None); 4];
     let mut buf = Vec::new();
 
     loop {
@@ -4352,8 +4354,8 @@ fn parse_picture_img_rect(
                 if let Some(index) = index {
                     for attr in ce.attributes().flatten() {
                         match attr.key.as_ref().as_bytes() {
-                            b"x" => pts[index].0 = parse_i32(&attr),
-                            b"y" => pts[index].1 = parse_i32(&attr),
+                            b"x" => pts[index].0 = attr_str(&attr).parse::<i32>().ok(),
+                            b"y" => pts[index].1 = attr_str(&attr).parse::<i32>().ok(),
                             _ => {}
                         }
                     }
@@ -4373,10 +4375,12 @@ fn parse_picture_img_rect(
 
     // HWP SHAPE_PICTURE 레코드는 HWPX 꼭짓점을 x/y 배열이 아니라 4개 스칼라씩
     // 앞뒤로 나누어 저장한다. 한컴 변환 정답지와 같은 순서로 materialize한다.
+    let explicit_zero = pts == [(Some(0), Some(0)); 4];
+    let pts = pts.map(|(x, y)| (x.unwrap_or_default(), y.unwrap_or_default()));
     *border_x = [pts[0].0, pts[0].1, pts[1].0, pts[1].1];
     *border_y = [pts[2].0, pts[2].1, pts[3].0, pts[3].1];
 
-    Ok(())
+    Ok(explicit_zero)
 }
 
 /// `<hp:renderingInfo>` 파싱.

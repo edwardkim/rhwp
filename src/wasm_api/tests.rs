@@ -16187,6 +16187,7 @@ fn test_save_picture() {
     let picture = crate::model::image::Picture {
         common: ref_pic.common.clone(),
         border_paint_fingerprint: None,
+        hwpx_zero_img_rect: false,
         shape_attr: ref_pic.shape_attr.clone(),
         border_color: ref_pic.border_color,
         border_width: ref_pic.border_width,
@@ -17384,6 +17385,7 @@ fn test_save_pic_in_table() {
     let picture = crate::model::image::Picture {
         common: ref_pic.common.clone(),
         border_paint_fingerprint: None,
+        hwpx_zero_img_rect: false,
         shape_attr: ref_pic.shape_attr.clone(),
         border_color: ref_pic.border_color,
         border_width: ref_pic.border_width,
