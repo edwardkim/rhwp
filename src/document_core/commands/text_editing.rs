@@ -1696,6 +1696,11 @@ pub(crate) struct LocalBodyTextEdit {
 fn plain_body_page_reset(para: &Paragraph) -> Option<Option<u16>> {
     match para.controls.as_slice() {
         [] => Some(None),
+        [Control::SectionDef(_), Control::ColumnDef(_), Control::Header(_), Control::Endnote(_), Control::Equation(eq)]
+            if eq.common.treat_as_char =>
+        {
+            Some(None)
+        }
         [Control::NewNumber(number)]
             if number.number_type == crate::model::control::AutoNumberType::Page =>
         {
@@ -1726,7 +1731,17 @@ impl BodyEditPage {
         let profile = core.effective_layout_profile();
         // 원본 raw_stream은 텍스트만 바꿔도 무효화된다. 줄과 후속 원점이
         // 그대로라는 증거가 있으면 첫 편집의 세션 표시만으로 다른 쪽을 다시 나누지 않는다.
-        (self.profile.with_session_edited(profile.session_edited()) == profile
+        // 구역 첫 줄의 미주·수식은 HWP 첫 편집 때 원본 보존 정책이 바뀌어
+        // 먼 쪽의 저장 경계까지 달라질 수 있다. 정책이 달라지면 재조판한다.
+        let profile_unchanged = if matches!(
+            paragraphs[para_idx].controls.first(),
+            Some(Control::SectionDef(_))
+        ) {
+            self.profile == profile
+        } else {
+            self.profile.with_session_edited(profile.session_edited()) == profile
+        };
+        (profile_unchanged
             && plain_body_page_reset(&paragraphs[para_idx]) == Some(self.page_number_reset)
             && paragraphs[para_idx].line_segs.as_slice() == std::slice::from_ref(&self.row)
             && self.following.is_none_or(|(next, y)| {
@@ -1952,6 +1967,24 @@ impl DocumentCore {
         let rendered_paragraphs = self.section_render_paragraphs(section_idx);
         let rendered = rendered_paragraphs.get(para_idx)?;
         let page_number_reset = plain_body_page_reset(para)?;
+        // #9663, #10385. 구역 첫 줄의 미주와 수식은 본문 문자 위치만 달라질 수 있다.
+        // 이 경우에도 기존 쪽 소유, 줄 전체와 다음 문단의 원점을 함께 확인한다.
+        let section_opening = matches!(para.controls.first(), Some(Control::SectionDef(_)));
+        if section_opening
+            && (para_idx != 0
+                || para.column_type != ColumnBreakType::Section
+                || delete_count != 0
+                || char_offset == 0
+                || char_offset >= para.text.chars().count()
+                || text.chars().any(|ch| !ch.is_alphanumeric())
+                || para
+                    .control_text_positions()
+                    .iter()
+                    .skip(3)
+                    .any(|&pos| pos < char_offset))
+        {
+            return None;
+        }
         let edit_end = char_offset.checked_add(delete_count)?;
         if page_number_reset.is_some()
             && para
@@ -1969,7 +2002,7 @@ impl DocumentCore {
             || self
                 .effective_layout_profile()
                 .legacy_hwp3_stored_geometry()
-            || para.column_type != ColumnBreakType::None
+            || (!section_opening && para.column_type != ColumnBreakType::None)
             || para.line_segs.len() != 1
             || para.stored_text_partition_is_dirty()
             || !para.title_marks.is_empty()
@@ -1977,11 +2010,12 @@ impl DocumentCore {
             || para.layout_only_fill_lines != 0
             || para.hwpx_axis_shift != 0
             || (delete_count == 0 && text.is_empty())
-            || !para
-                .text
-                .chars()
-                .take(char_offset)
-                .any(|ch| !ch.is_whitespace())
+            || (!section_opening
+                && !para
+                    .text
+                    .chars()
+                    .take(char_offset)
+                    .any(|ch| !ch.is_whitespace()))
             || char_offset.checked_add(delete_count)? > para.char_offsets.len()
             || text.chars().any(char::is_control)
             || rendered.line_segs != para.line_segs
@@ -2018,7 +2052,16 @@ impl DocumentCore {
         };
         let layout = column.zone_layout.as_ref().unwrap_or(&content.layout);
         let pagination = &self.pagination[section_idx];
-        if owners.next().is_some()
+        let has_other_owners = if section_opening {
+            // 수식은 같은 단의 별도 Shape 항목이다. 다른 쪽이나 단에 걸친 소유자는 제외한다.
+            let equation = para.controls.len() - 1;
+            !matches!(owners.next(), Some((shape_column, PageItem::Shape { control_index, .. }))
+                if std::ptr::eq(column, shape_column) && *control_index == equation)
+                || owners.next().is_some()
+        } else {
+            owners.next().is_some()
+        };
+        if has_other_owners
             || column.endnote_flow
             || column.computed_paragraphs.contains_key(&para_idx)
             || column.host_compositions.contains_key(&para_idx)
@@ -2031,13 +2074,14 @@ impl DocumentCore {
                 .wrap_around_paras
                 .iter()
                 .any(|wrapped| wrapped.para_index == para_idx)
-            || !crate::renderer::typeset::TypesetEngine::plain_text_edit_keeps_heading_geometry(
-                rendered_paragraphs,
-                para_idx,
-                &column.items,
-                layout.body_area.height,
-                self.dpi,
-            )
+            || (!section_opening
+                && !crate::renderer::typeset::TypesetEngine::plain_text_edit_keeps_heading_geometry(
+                    rendered_paragraphs,
+                    para_idx,
+                    &column.items,
+                    layout.body_area.height,
+                    self.dpi,
+                ))
         {
             return None;
         }
