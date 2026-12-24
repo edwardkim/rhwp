@@ -1,0 +1,320 @@
+{
+  "samples/issue10691/float-table-after-text-control.hwpx": {
+    "sha256": "b985d0868f3c59490e3abcec99c5608b5a053335d64eb7fc312382ba646b4de3",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-table-after-text-control-2024.pdf": {
+    "sha256": "b564c0f17a607039a6fa0b8227b80e5d63a73d000de42dc25d60d9347c470be7",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10691/float-table-crosses-band-first-allows-overlap.hwpx": {
+    "sha256": "1bb512bf1ac0ad3186d1a1f984a8afe3c8c366d0056d0fb139f792b893483a17",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-table-crosses-band-first-allows-overlap-2024.pdf": {
+    "sha256": "52533b4edf76be9e9150f1bf1cd9b441d987711a3bc83d58f4fdd5c53a473dba",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10691/float-table-crosses-band-negative-offset.hwpx": {
+    "sha256": "68453663086c17a827a347d8177b5f362227bb2f4cdedb0c1c00493802c719fb",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-table-crosses-band-negative-offset-2024.pdf": {
+    "sha256": "56f59dc2df655ed681fe98c4b28767861398d919727e7283ddc43d0f532f2289",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10691/float-table-crosses-band-next-page.hwpx": {
+    "sha256": "1f464d0a1b9177d743ea30d1468e0c2164e25c72453ad39054493e05f6e1512d",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-table-crosses-band-next-page-2024.pdf": {
+    "sha256": "1fd4ffd2e6f4980451294bf5e6206e221138a54597aeb595e8dbce8264f77a3d",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10691/float-table-crosses-band-not-restricted.hwpx": {
+    "sha256": "842520b565caaec41108bc8d14ef3a0b1d4dd11c5d92d72733538fa068bf9e0c",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-table-crosses-band-not-restricted-2024.pdf": {
+    "sha256": "21377959440e495ec41ab9639e485e9a51d7665f0626817a1d9886748623f227",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10691/float-table-crosses-band-zero-offset.hwpx": {
+    "sha256": "eb2f1b6d71fbcfdabcf7442518dbcd4b6e1459329dc550691fc9b2f10a61e138",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-table-crosses-band-zero-offset-2024.pdf": {
+    "sha256": "b78a490c25bbcee4ebe0719680143c62dda2e409cb153e836f890e74c885a042",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10691/float-tables-side-by-side.hwpx": {
+    "sha256": "dc192dd737d8e86978829bdaee1985715e2098346ade2df78d7cb581f9634969",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10691/float-tables-side-by-side-2024.pdf": {
+    "sha256": "87429e0d358c3b8c6872855ca00da480e78615c383b1fd97d606349f21746433",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-picture-one-control.hwpx": {
+    "sha256": "d4c70c807f716f092eab4a4e5adcd157bf0c59ed15ee511d2b644c8d73f16b80",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-picture-one-control-2024.pdf": {
+    "sha256": "8d45d45356b2f5ee52099f28c1dcc9413042c8af854d6b1c904ab600634fb632",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-allow-overlap.hwpx": {
+    "sha256": "0bc41ff4ac1828b40be0d1b56424e9778de93cb56fe127538d779a2e8801d856",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-allow-overlap-2024.pdf": {
+    "sha256": "3b82a88b4b33022f4a763c48d48feb5440d8cfa87bb97b6f3c46c58813b26433",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-first-allows-overlap.hwpx": {
+    "sha256": "d14f29397a0cbe9785acc31f1d873aa73562cbe0bd088e34e233bdc52c14259b",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-first-allows-overlap-2024.pdf": {
+    "sha256": "50e0c097813ec8f927c031325e4aafa609ac2e5b08f056ca41eaafb3614ebcb4",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-same-paragraph.hwpx": {
+    "sha256": "e5cf995358151f271b632d9b7c68bb305bd8f3ec278b89a81414eb8510b26306",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-same-paragraph-2024.pdf": {
+    "sha256": "abbf6cdf2ce1293306fd0966046e0cd9b11fc3c637e8d3ffeca1674b822c6140",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-side-by-side.hwpx": {
+    "sha256": "3c3da053f238bbef995bd32293ab761dbdc397b1823b6e94ff460eb9f6459d4b",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-side-by-side-2024.pdf": {
+    "sha256": "b2b36a8ea397532e46a40d96275f1ce78575dac5fdaef98bd81b3a9392a4487c",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-sum-over-page.hwpx": {
+    "sha256": "e896682f7b09d235fa05765d1a437483ed93053bc27cd604cda3091bb2b63a5d",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-sum-over-page-2024.pdf": {
+    "sha256": "26bb6d0437fb64506e67f34e2450cfd527d51ca157840cd75fddeef2f4acfc82",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-three.hwpx": {
+    "sha256": "38ad5d9c565f0039d15b6a53b01ddd3a6e50f8822c85d95827421ce556336652",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-three-2024.pdf": {
+    "sha256": "8d36213d60b55f15dc39a2c67e900f1b02b1788c29236e3d7463404cb89af5ba",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10692/deferred-pictures-two.hwpx": {
+    "sha256": "3ca5c7df97136a80435fbc922ce8513f195bcc5bf23683b2549a2ce52daefa6a",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10692/deferred-pictures-two-2024.pdf": {
+    "sha256": "918872c3f5bbd4ac5840943852f45254ff36fd87f7703c3de83eac6e6f871203",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10693/no-square-wrap-next-page-table-control.hwpx": {
+    "sha256": "26375ed22d125f133a2a95ab3872d4103e800f47abf87fce6931d2bb93d56913",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10693/no-square-wrap-next-page-table-control-2024.pdf": {
+    "sha256": "48680feedc8c9d9a93fcf9ed48dd0fdc928a357e06358e4daf4948933b05ccf4",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10693/square-wrap-then-next-page-short-table.hwpx": {
+    "sha256": "48f501d7e55a102a56613f26df891c7a34020ee2239cfab54b45cf30107e48dd",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10693/square-wrap-then-next-page-short-table-2024.pdf": {
+    "sha256": "d2e8a01c4d0e4d35a418d7b6568d3b9ce75dde4dba34d9739478575ee30b51a0",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/issue10693/square-wrap-then-next-page-table.hwpx": {
+    "sha256": "0bd5b00ab803dd8aab55ad623fcb0c6b22a37b7fe68854ed5e273339cfa130c1",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/issue10693/square-wrap-then-next-page-table-2024.pdf": {
+    "sha256": "d0effba94aba22fce8f9f5b33fd0865196ce215a6516afd9ee92e38628565618",
+    "roles": [
+      "한컴 2024 Print"
+    ]
+  },
+  "samples/docs1289/20804791.hwpx": {
+    "sha256": "e42c03acd39b403eaa8c877585a65e84587b733f1ca4927b44be246a773ca7f9",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/docs1289/20804791-2020.pdf": {
+    "sha256": "f0eb93560877421c04ab69e80402ace87ef620ea2aa38a7218d26fe8e9ecbdff",
+    "roles": [
+      "한컴 Print"
+    ]
+  },
+  "samples/docs1289/20804793.hwpx": {
+    "sha256": "5bfc19647ca823fe69b6b5b288127cce07c35a9fc45570122d389ddcb5d2de2f",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/docs1289/20804793-2020.pdf": {
+    "sha256": "f5b9d5a361e0b8e2fb8437441dc8bde65b902fce2f1de1e93278d9d24cf11c39",
+    "roles": [
+      "한컴 Print"
+    ]
+  },
+  "samples/docs1290/22012403.hwpx": {
+    "sha256": "6a0a0155557d8cb1a9a6bf34da58a74057137bf68682436167d90c616897313e",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/docs1290/22012403-2020.pdf": {
+    "sha256": "8f7f3619c8c013e8ef016995222f84dc6681aec9deb9de600babb5b5c0bd5d67",
+    "roles": [
+      "한컴 Print"
+    ]
+  },
+  "pdf/docs1290/22012403-2024.pdf": {
+    "sha256": "5b2b5ea330b6fadc69324f5295f4b7b8d58dc30c1f5fb1cb400996a6aeb2e5e2",
+    "roles": [
+      "한컴 Print"
+    ]
+  },
+  "samples/docs1290/22012513.hwpx": {
+    "sha256": "8f902b47168cc49c5d5c2daf660b9a6ce86448e6fbe107c50065071184ec1448",
+    "roles": [
+      "원본"
+    ]
+  },
+  "pdf/docs1290/22012513-2020.pdf": {
+    "sha256": "c0e39c9922bf69b6e180ce9a44f7914f0d183a107aa29e9f578fee4392dbb0ef",
+    "roles": [
+      "한컴 Print"
+    ]
+  },
+  "pdf/docs1290/22012513-2024.pdf": {
+    "sha256": "04193f526b58f9b82c77cbb1016ba6666fa0cbc6da2e9c05cc0e8e8ba0b65cb6",
+    "roles": [
+      "한컴 Print"
+    ]
+  },
+  "samples/docs1277/2509855.hwpx": {
+    "sha256": "c7593a1320076566eae59032c46031d6e3492dafe861aeae658c57e8c9d78124",
+    "roles": [
+      "기존 파일"
+    ]
+  },
+  "samples/issue6035/cgmp_evaluation_table.hwpx": {
+    "sha256": "0f03119d6ac3e19f74fc9fcec5315ac6ed436bab5abffd0804e9cf3350dd747a",
+    "roles": [
+      "기존 파일"
+    ]
+  },
+  "pdf/docs1277/2509855-2024.pdf": {
+    "sha256": "ff644b9d5ced7f8720ae0f5aa2402e1fe9a8316cc3af022ab28c809c418207da",
+    "roles": [
+      "기존 파일"
+    ]
+  },
+  "pdf/docs1277/cgmp_evaluation_table-2024.pdf": {
+    "sha256": "b7289d334c3e89d59fedbba9be9a336171979408aa6fdd46c3279ff26073be34",
+    "roles": [
+      "기존 파일"
+    ]
+  },
+  "samples/docs1277/2804245.hwpx": {
+    "sha256": "8f5a0d038a2a616c0a48110bc8630ee9f10eb3762e7059268334403a43b9d56d",
+    "roles": [
+      "국가법령정보센터 공개 재현 원본"
+    ]
+  },
+  "pdf/docs1277/2804245-2020.pdf": {
+    "sha256": "7e42d13fb462aa21b7887b50d4385327b7cf2c2119ab32181aef597b3897eacc",
+    "roles": [
+      "한컴 2020 Print 기준 PDF"
+    ]
+  },
+  "pdf/docs1277/2804245-2024.pdf": {
+    "sha256": "ef9c71272dba6c9f72bd73ca429fb8907abbb274937cdbd63d3501bab5dbc535",
+    "roles": [
+      "한컴 2024 Print 기준 PDF"
+    ]
+  }
+}

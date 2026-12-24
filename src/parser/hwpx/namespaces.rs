@@ -17,7 +17,7 @@ use crate::serializer::hwpx::header::SAVED_NAMESPACES;
 
 /// 원문 그대로 보관하는 요소의 이름. 저장본 루트에 없는 네임스페이스는 여기에 선언을 붙인다.
 /// 번호·글머리표와 `head`는 자식들을 이름과 상관없이 보관한다.
-const RAW_ELEMENTS: [&str; 3] = ["memoProperties", "parameters", "textart"];
+const RAW_ELEMENTS: [&str; 4] = ["memoProperties", "parameters", "textart", "unknownObj"];
 const RAW_PARENTS: [&str; 2] = ["numbering", "bullet"];
 
 /// `xsi:type`처럼 값에 이름을 적는 속성의 네임스페이스.

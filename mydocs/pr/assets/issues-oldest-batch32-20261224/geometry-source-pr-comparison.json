@@ -1,0 +1,308 @@
+{
+  "10755": {
+    "native": [
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-table-after-text-control_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-table-after-text-control-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-table-crosses-band-first-allows-overlap_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-table-crosses-band-first-allows-overlap-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-table-crosses-band-negative-offset_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-table-crosses-band-negative-offset-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-table-crosses-band-next-page_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-table-crosses-band-next-page-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-table-crosses-band-not-restricted_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-table-crosses-band-not-restricted-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-table-crosses-band-zero-offset_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-table-crosses-band-zero-offset-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/native/float-tables-side-by-side_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/native/float-tables-side-by-side-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      }
+    ],
+    "wasm": [
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-table-after-text-control_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-table-after-text-control-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-table-crosses-band-first-allows-overlap_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-table-crosses-band-first-allows-overlap-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-table-crosses-band-negative-offset_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-table-crosses-band-negative-offset-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-table-crosses-band-next-page_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-table-crosses-band-next-page-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-table-crosses-band-not-restricted_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-table-crosses-band-not-restricted-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-table-crosses-band-zero-offset_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-table-crosses-band-zero-offset-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10691/tsv/head/wasm/float-tables-side-by-side_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10691/wasm/float-tables-side-by-side-silhouette.tsv",
+        "pages": 1,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      }
+    ]
+  },
+  "10756": {
+    "native": [
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-picture-one-control_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-picture-one-control-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-allow-overlap_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-allow-overlap-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-first-allows-overlap_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-first-allows-overlap-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-same-paragraph_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-same-paragraph-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-side-by-side_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-side-by-side-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-sum-over-page_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-sum-over-page-silhouette.tsv",
+        "pages": 3,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-three_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-three-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/native/deferred-pictures-two_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/native/deferred-pictures-two-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      }
+    ],
+    "wasm": [
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-picture-one-control_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-picture-one-control-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-allow-overlap_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-allow-overlap-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-first-allows-overlap_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-first-allows-overlap-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-same-paragraph_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-same-paragraph-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-side-by-side_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-side-by-side-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-sum-over-page_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-sum-over-page-silhouette.tsv",
+        "pages": 3,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-three_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-three-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10692/tsv/head/wasm/deferred-pictures-two_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10692/wasm/deferred-pictures-two-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      }
+    ]
+  },
+  "10757": {
+    "native": [
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10693/tsv/head/native/no-square-wrap-next-page-table-control_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10693/native/no-square-wrap-next-page-table-control-silhouette.tsv",
+        "pages": 3,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10693/tsv/head/native/square-wrap-then-next-page-short-table_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10693/native/square-wrap-then-next-page-short-table-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 98.31,
+        "candidate_minimum": 98.31,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10693/tsv/head/native/square-wrap-then-next-page-table_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10693/native/square-wrap-then-next-page-table-silhouette.tsv",
+        "pages": 3,
+        "original_minimum": 98.31,
+        "candidate_minimum": 98.31,
+        "lower_than_original": []
+      }
+    ],
+    "wasm": [
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10693/tsv/head/wasm/no-square-wrap-next-page-table-control_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10693/wasm/no-square-wrap-next-page-table-control-silhouette.tsv",
+        "pages": 3,
+        "original_minimum": 100.0,
+        "candidate_minimum": 100.0,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10693/tsv/head/wasm/square-wrap-then-next-page-short-table_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10693/wasm/square-wrap-then-next-page-short-table-silhouette.tsv",
+        "pages": 2,
+        "original_minimum": 98.55,
+        "candidate_minimum": 98.55,
+        "lower_than_original": []
+      },
+      {
+        "source_tsv": "mydocs/pr/assets/issue_10693/tsv/head/wasm/square-wrap-then-next-page-table_silhouette.tsv",
+        "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch32-20261224/issue10693/wasm/square-wrap-then-next-page-table-silhouette.tsv",
+        "pages": 3,
+        "original_minimum": 98.55,
+        "candidate_minimum": 98.55,
+        "lower_than_original": []
+      }
+    ]
+  }
+}

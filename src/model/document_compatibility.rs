@@ -1,6 +1,6 @@
 //! HWP 5 표 55·56과 HWPX `compatibleDocument` 사이의 문서 호환 설정.
 
-use super::document::{DocInfo, RawRecord};
+use super::document::{DocInfo, Document, RawRecord};
 use crate::parser::tags::{HWPTAG_COMPATIBLE_DOCUMENT, HWPTAG_LAYOUT_COMPATIBILITY};
 use sha2::{Digest, Sha256};
 
@@ -150,6 +150,78 @@ impl DocumentCompatibility {
         HWPX_LAYOUT_FLAGS
             .iter()
             .filter_map(move |&(group, mask, name)| (self.flags[group] & mask != 0).then_some(name))
+    }
+
+    pub(crate) fn set_xml_flag(&mut self, name: &[u8]) -> Option<()> {
+        let &(group, mask, _) = HWPX_LAYOUT_FLAGS
+            .iter()
+            .find(|(_, _, xml)| xml.as_bytes().strip_prefix(b"hh:") == Some(name))?;
+        self.flags[group] |= mask;
+        Some(())
+    }
+
+    pub(crate) const HWP_STREAM: &str = "/RhwpLayoutFlags";
+
+    // 표 55와 표 56의 원본 24바이트를 함께 기록한다. 둘 중 하나라도 바뀐 문서,
+    // 잘렸거나 중복된 레코드에서는 종전 HWPX의 값을 복원하지 않는다.
+    fn record_key(info: &DocInfo) -> Option<[u8; 24]> {
+        let mut records = info.extra_records.iter().filter(|r| {
+            matches!(
+                r.tag_id,
+                HWPTAG_COMPATIBLE_DOCUMENT | HWPTAG_LAYOUT_COMPATIBILITY
+            )
+        });
+        let target = records.next()?;
+        let flags = records.next()?;
+        if records.next().is_some()
+            || target.tag_id != HWPTAG_COMPATIBLE_DOCUMENT
+            || flags.tag_id != HWPTAG_LAYOUT_COMPATIBILITY
+            || target.data.len() != 4
+            || flags.data.len() != 20
+        {
+            return None;
+        }
+        let mut key = [0; 24];
+        key[..4].copy_from_slice(&target.data);
+        key[4..].copy_from_slice(&flags.data);
+        Some(key)
+    }
+
+    /// 한컴은 HWP로 변환할 때 대상 프로그램의 기본 조판을 사용한다. HWP와
+    /// 공개 XML의 설정이 다른 경우에만 XML에 명시된 비트들을 별도로 보존한다.
+    pub(crate) fn xml_stream(self, info: &DocInfo) -> Option<[u8; 48]> {
+        let active = Self::from_records(info);
+        if active.target != self.target || active.xml_layout_flags().eq(self.xml_layout_flags()) {
+            return None;
+        }
+        let mut data = [0; 48];
+        data[..4].copy_from_slice(b"RXL1");
+        data[4..28].copy_from_slice(&Self::record_key(info)?);
+        for (dst, flag) in data[28..].chunks_exact_mut(4).zip(self.flags) {
+            dst.copy_from_slice(&flag.to_le_bytes());
+        }
+        Some(data)
+    }
+
+    /// 직렬화 전용이다. HWP에서 적용할 실제 조판 설정은 from_records가 결정한다.
+    pub(crate) fn for_hwpx_header(doc: &Document) -> Self {
+        let mut active = Self::from_records(&doc.doc_info);
+        let Some((_, bytes)) = doc
+            .extra_streams
+            .iter()
+            .find(|(path, _)| path == Self::HWP_STREAM)
+        else {
+            return active;
+        };
+        if bytes.len() == 48
+            && &bytes[..4] == b"RXL1"
+            && Self::record_key(&doc.doc_info).is_some_and(|key| key == bytes[4..28])
+        {
+            for (flag, raw) in active.flags.iter_mut().zip(bytes[28..].chunks_exact(4)) {
+                *flag = u32::from_le_bytes(raw.try_into().expect("four-byte chunk"));
+            }
+        }
+        active
     }
 
     pub(crate) const HWPX_ENTRY: &str = "META-INF/rhwp-layout-compatibility";

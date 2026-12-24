@@ -1,0 +1,48 @@
+[
+  {
+    "backend": "native",
+    "captures": [
+      {
+        "page": 28,
+        "raw": 100.0,
+        "rendered_sha256": "482af72c6ffbf80d97bf6617fb3025bf426a3fbf31989e275d6d776280d35c41",
+        "reference_raster_sha256": "7521822930df492e2844e0094ce20c50574d332d9598e034bee83df3bacaf8ed"
+      },
+      {
+        "page": 43,
+        "raw": 99.97051,
+        "rendered_sha256": "8b68311fe8bd5394665122bd0f94f72a329e4fe2a79fbbc4b42681d055d27369",
+        "reference_raster_sha256": "7e9864e648ca2c1ca9aa21c95692e61da32d2e4f8db96a2b8081f7b67f6d3a0c"
+      },
+      {
+        "page": 45,
+        "raw": 100.0,
+        "rendered_sha256": "01645399dcfd9a10d740874a76c061d33dbe8c9839932d4c3d3ef0cae58aaf19",
+        "reference_raster_sha256": "727e349953043f5fcfb6ce2272741db0d800f3686f9e62e42f75190f34975030"
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "captures": [
+      {
+        "page": 28,
+        "raw": 100.0,
+        "rendered_sha256": "7550e3f8764cf125a6e065b8eceb8d10308fa18ca7aa80850583d82a6561dfc3",
+        "reference_raster_sha256": "7521822930df492e2844e0094ce20c50574d332d9598e034bee83df3bacaf8ed"
+      },
+      {
+        "page": 43,
+        "raw": 99.97049,
+        "rendered_sha256": "70bfcd83fbc6f76c1308de93e7aadd8838cea06647e211dc5cfab2992203d907",
+        "reference_raster_sha256": "7e9864e648ca2c1ca9aa21c95692e61da32d2e4f8db96a2b8081f7b67f6d3a0c"
+      },
+      {
+        "page": 45,
+        "raw": 100.0,
+        "rendered_sha256": "9cb6a5341d8d3278efa798190dc5c4fde4c1708cefbf53416a2ba6f70bbfdf24",
+        "reference_raster_sha256": "727e349953043f5fcfb6ce2272741db0d800f3686f9e62e42f75190f34975030"
+      }
+    ]
+  }
+]

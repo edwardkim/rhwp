@@ -3319,10 +3319,10 @@ fn emits_hwpx_slot_xml(control: &Control) -> bool {
     // `Hyperlink` 는 devel 이 방출 arm 을 갖췄으므로(`render_control_slot`) 여기서
     // 빼면 안 된다 — 빼면 HWP3 변환본의 축이 근거 없이 무너진 것으로 판정돼
     // 저장 lineseg 가 통째로 억제된다(#3739 암호 변환본 계약 파손).
-    !matches!(control, Control::Unknown(_)) || retained_text_art_xml(control).is_some()
+    !matches!(control, Control::Unknown(_)) || preserved_object_xml(control).is_some()
 }
 
-fn retained_text_art_xml(control: &Control) -> Option<&str> {
+fn preserved_object_xml(control: &Control) -> Option<&str> {
     match control {
         Control::Unknown(unknown) => unknown.text_art_xml.as_deref(),
         _ => None,
@@ -3330,7 +3330,7 @@ fn retained_text_art_xml(control: &Control) -> Option<&str> {
 }
 
 pub(crate) fn is_hwpx_inline_slot(control: &Control) -> bool {
-    retained_text_art_xml(control).is_some()
+    preserved_object_xml(control).is_some()
         || matches!(
             control,
             Control::Table(_)
@@ -3800,7 +3800,7 @@ where
         //     잃었다(06397). x2x 축(HWPX 파서가 위치 마커를 push 하지 않아 폭 0)은
         //     여전히 별도 작업이 필요하다.
         c => {
-            if let Some(xml) = retained_text_art_xml(c) {
+            if let Some(xml) = preserved_object_xml(c) {
                 storage.push_str(out, xml).map_err(xml_error)?;
             } else {
                 warn_if_unrepresentable_in_hwpx(c);
@@ -4549,10 +4549,17 @@ where
                 String::new()
             }
         };
-        for child in &g.children {
+        let mut preserved = g.preserved_children.iter().peekable();
+        for (index, child) in g.children.iter().enumerate() {
+            while let Some(object) = preserved.next_if(|p| p.after_children <= index) {
+                storage.push_str(&mut xml, &object.xml).map_err(xml_error)?;
+            }
             storage
                 .push_str(&mut xml, &render_shape_with_storage(child, ctx, storage)?)
                 .map_err(xml_error)?;
+        }
+        for object in preserved {
+            storage.push_str(&mut xml, &object.xml).map_err(xml_error)?;
         }
         // 캡션 (#1403) 은 자식 도형 뒤에 방출 — 한컴 실물(aift.hwpx) 순서
         // 설명(#1392)은 캡션 직후 (write_container_close 내부)

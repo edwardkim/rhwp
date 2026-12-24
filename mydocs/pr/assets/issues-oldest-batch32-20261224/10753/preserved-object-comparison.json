@@ -1,0 +1,56 @@
+[
+  {
+    "input": "samples/docs1277/2509855.hwpx",
+    "original": {
+      "textart": 10,
+      "unknownObj": 0,
+      "group_original_widths": [
+        "12756",
+        "12756",
+        "12756",
+        "12756",
+        "12756"
+      ]
+    },
+    "base": {
+      "textart": 0,
+      "unknownObj": 0,
+      "group_original_widths": [
+        "14173",
+        "14173",
+        "14173",
+        "14173",
+        "14173"
+      ]
+    },
+    "candidate": {
+      "textart": 10,
+      "unknownObj": 0,
+      "group_original_widths": [
+        "12756",
+        "12756",
+        "12756",
+        "12756",
+        "12756"
+      ]
+    }
+  },
+  {
+    "input": "samples/issue6035/cgmp_evaluation_table.hwpx",
+    "original": {
+      "textart": 0,
+      "unknownObj": 4,
+      "group_original_widths": []
+    },
+    "base": {
+      "textart": 0,
+      "unknownObj": 0,
+      "group_original_widths": []
+    },
+    "candidate": {
+      "textart": 0,
+      "unknownObj": 4,
+      "group_original_widths": []
+    }
+  }
+]

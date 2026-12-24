@@ -243,13 +243,16 @@ pub(super) fn finish_group_edit(
     }
     // 한컴 저장본처럼 묶음 자신의 크기 행렬은 current/original 배율이 된다(원본 행렬은 위에서 비웠다).
     scale_rendering(sa, kx, ky);
-    scale_descendants(&mut group.children, kx, ky);
+    scale_descendants(group, kx, ky);
 }
 
 /// 자손의 렌더링 행렬 앞에 묶음 로컬 원점 기준 배율을 곱한다. 한컴 12.30은 크기를 current에도
 /// 반영하고(버림) 회전 중심을 그 가운데로 옮긴다.
-fn scale_descendants(children: &mut [ShapeObject], kx: f64, ky: f64) {
-    for child in children {
+fn scale_descendants(group: &mut crate::model::shape::GroupShape, kx: f64, ky: f64) {
+    super::preserved_child::scale(&mut group.preserved_children, (kx, ky), |sa| {
+        scale_rendering(sa, kx, ky)
+    });
+    for child in &mut group.children {
         let sa = child.shape_attr_mut();
         scale_rendering(sa, kx, ky);
         sa.current_width = (sa.current_width as f64 * kx) as u32;
@@ -257,7 +260,7 @@ fn scale_descendants(children: &mut [ShapeObject], kx: f64, ky: f64) {
         sa.rotation_center.x = (sa.current_width / 2) as i32;
         sa.rotation_center.y = (sa.current_height / 2) as i32;
         if let ShapeObject::Group(group) = child {
-            scale_descendants(&mut group.children, kx, ky);
+            scale_descendants(group, kx, ky);
         }
     }
 }

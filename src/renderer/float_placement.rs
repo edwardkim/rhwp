@@ -8799,6 +8799,23 @@ impl ParagraphFloatPlacement {
         self
     }
 
+    /// [#10692] 쪽 맨 위를 다른 개체와 나눠 쓰는 자리. 개체를 `top` 만큼 내리고, 뒤 글은 이미 예약된
+    /// 높이 `reserved` 보다 위에서 시작하지 않는다.
+    pub(crate) fn on_shared_page_top(self, top: f64, reserved: f64) -> Self {
+        let flow = match self.flow {
+            ParagraphFloatFlow::StoredPicture { next_flow_y } => {
+                ParagraphFloatFlow::StoredPicture {
+                    next_flow_y: (next_flow_y + top).max(reserved),
+                }
+            }
+            flow => flow,
+        };
+        Self {
+            flow,
+            ..self.with_cell_host_line_origin(top)
+        }
+    }
+
     /// An independently accepted float anchor also owns its horizontal
     /// column reference. Unauthenticated stored offsets keep the normal
     /// cell-flow alignment contract.
@@ -11794,6 +11811,36 @@ pub(crate) fn coanchored_float_overlaps_preceding_horizontally(
             previous.common.horz_rel_to != current.common.horz_rel_to
                 || (range.start < other.end && other.start < range.end)
         })
+}
+
+/// [#10691] 다른 문단의 자리차지 표가 남긴 띠를 이 표의 상자가 위에서 가로지르는가.
+///
+/// 위 끝이 띠보다 위에 있어도 아래 끝이 띠 안으로 들어가면 두 표는 겹친다. 한/글은 두 표가 모두
+/// 겹침을 허용하지 않고 이 표가 쪽 영역 안으로 제한될 때만 이 표를 띠 아래로 보낸다. 한쪽이라도
+/// 겹침을 허용하거나 이 표의 제한이 꺼져 있으면 앵커 자리에 겹쳐 그린다(띠 주인의 제한은 상관없다).
+/// 가로로 떨어진 표는 같은 자리를 다투지 않으므로 나란히 둔다 — 가로 기준이 다르면 비교할 수
+/// 없으므로 겹친다고 본다. 조판과 그리기가 같은 판정을 쓴다.
+pub(crate) fn float_table_crosses_band(
+    table: &Table,
+    band_owner: &Table,
+    table_top: f64,
+    table_height: f64,
+    band_top: f64,
+) -> bool {
+    if table.common.allow_overlap
+        || band_owner.common.allow_overlap
+        || !table.common.flow_with_text
+        || table_top >= band_top
+        || table_top + table_height <= band_top + 0.5
+    {
+        return false;
+    }
+    let (range, other) = (
+        float_horizontal_range_hu(table),
+        float_horizontal_range_hu(band_owner),
+    );
+    table.common.horz_rel_to != band_owner.common.horz_rel_to
+        || (range.start < other.end && other.start < range.end)
 }
 
 /// 표의 가로 점유 구간(HU) — 가로 기준 원점에서 바깥 여백을 포함한 [왼쪽, 오른쪽).

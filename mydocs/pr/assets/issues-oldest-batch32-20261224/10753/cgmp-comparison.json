@@ -1,0 +1,102 @@
+{
+  "input_sha256": "0f03119d6ac3e19f74fc9fcec5315ac6ed436bab5abffd0804e9cf3350dd747a",
+  "reference_sha256": "b7289d334c3e89d59fedbba9be9a336171979408aa6fdd46c3279ff26073be34",
+  "font_programs": [
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "H2GTRM.TTF",
+      "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+    },
+    {
+      "filename": "H2MJSM.TTF",
+      "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+    },
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "HMKMG_MAC.TTF",
+      "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+    },
+    {
+      "filename": "HMKMOLD_MAC.TTF",
+      "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+    },
+    {
+      "filename": "SPJGT.otf",
+      "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+    },
+    {
+      "filename": "SPMJ.otf",
+      "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90"
+    },
+    {
+      "filename": "HCHGSMJ.otf",
+      "sha256": "a7f3809e4573fc6815c06c23a56d8bc7521d70528a7e1904de3e337e521196bf"
+    },
+    {
+      "filename": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "filename": "HMEPOB.otf",
+      "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+    },
+    {
+      "filename": "HMEHL.otf",
+      "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+    },
+    {
+      "filename": "HMEHLB.otf",
+      "sha256": "a03a95fc3dfdc1e519019a734f058d20d4f9c8774d7c05da30b9055d597c5d3e"
+    },
+    {
+      "filename": "ENGS.otf",
+      "sha256": "ea450837fd4484b8cbd5b7dc4fe4faaedd17622e7b01b7d9267f27a945bbe5ff"
+    },
+    {
+      "filename": "YJHGINI.otf",
+      "sha256": "0181d6f038a8ee2941c27f00e0223f563107802157d57cb006787a924f3b5f27"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 48,
+      "minimum": 99.97,
+      "worst_page": 43,
+      "png_identical_to_devel": 48,
+      "changed_pages": [],
+      "below_98": [],
+      "below_author": []
+    },
+    "wasm": {
+      "pages": 48,
+      "minimum": 99.97,
+      "worst_page": 43,
+      "png_identical_to_devel": 48,
+      "changed_pages": [],
+      "below_98": [],
+      "below_author": []
+    }
+  }
+}

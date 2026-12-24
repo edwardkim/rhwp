@@ -1,0 +1,1060 @@
+{
+  "native": [
+    {
+      "input": "samples/issue10691/float-table-after-text-control.hwpx",
+      "input_sha256": "b985d0868f3c59490e3abcec99c5608b5a053335d64eb7fc312382ba646b4de3",
+      "pdf": "pdf/issue10691/float-table-after-text-control-2024.pdf",
+      "pdf_sha256": "b564c0f17a607039a6fa0b8227b80e5d63a73d000de42dc25d60d9347c470be7",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-first-allows-overlap.hwpx",
+      "input_sha256": "1bb512bf1ac0ad3186d1a1f984a8afe3c8c366d0056d0fb139f792b893483a17",
+      "pdf": "pdf/issue10691/float-table-crosses-band-first-allows-overlap-2024.pdf",
+      "pdf_sha256": "52533b4edf76be9e9150f1bf1cd9b441d987711a3bc83d58f4fdd5c53a473dba",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-negative-offset.hwpx",
+      "input_sha256": "68453663086c17a827a347d8177b5f362227bb2f4cdedb0c1c00493802c719fb",
+      "pdf": "pdf/issue10691/float-table-crosses-band-negative-offset-2024.pdf",
+      "pdf_sha256": "56f59dc2df655ed681fe98c4b28767861398d919727e7283ddc43d0f532f2289",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw": 100.0,
+          "rendered_sha256": "dd1a9fdf5f7f4d0cb4f851d78a4b91d9da62106214512107850264eb2020da55",
+          "reference_raster_sha256": "d6a402be961a2c0d578d80d706bc764a9c58a5e9a7858fad7380f1a1575f367b"
+        }
+      ],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-next-page.hwpx",
+      "input_sha256": "1f464d0a1b9177d743ea30d1468e0c2164e25c72453ad39054493e05f6e1512d",
+      "pdf": "pdf/issue10691/float-table-crosses-band-next-page-2024.pdf",
+      "pdf_sha256": "1fd4ffd2e6f4980451294bf5e6206e221138a54597aeb595e8dbce8264f77a3d",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 2,
+          "raw": 100.0,
+          "rendered_sha256": "41220aac6685e70340aa9db01ab5e1412db0ce9b2cc1b402827165ad7ba5dd66",
+          "reference_raster_sha256": "a814361c7590d3ff577bccca2e94a2e7754958bd13b10c6a953bf39e7dccb939"
+        }
+      ],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-not-restricted.hwpx",
+      "input_sha256": "842520b565caaec41108bc8d14ef3a0b1d4dd11c5d92d72733538fa068bf9e0c",
+      "pdf": "pdf/issue10691/float-table-crosses-band-not-restricted-2024.pdf",
+      "pdf_sha256": "21377959440e495ec41ab9639e485e9a51d7665f0626817a1d9886748623f227",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-zero-offset.hwpx",
+      "input_sha256": "eb2f1b6d71fbcfdabcf7442518dbcd4b6e1459329dc550691fc9b2f10a61e138",
+      "pdf": "pdf/issue10691/float-table-crosses-band-zero-offset-2024.pdf",
+      "pdf_sha256": "b78a490c25bbcee4ebe0719680143c62dda2e409cb153e836f890e74c885a042",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-tables-side-by-side.hwpx",
+      "input_sha256": "dc192dd737d8e86978829bdaee1985715e2098346ade2df78d7cb581f9634969",
+      "pdf": "pdf/issue10691/float-tables-side-by-side-2024.pdf",
+      "pdf_sha256": "87429e0d358c3b8c6872855ca00da480e78615c383b1fd97d606349f21746433",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10692/deferred-picture-one-control.hwpx",
+      "input_sha256": "d4c70c807f716f092eab4a4e5adcd157bf0c59ed15ee511d2b644c8d73f16b80",
+      "pdf": "pdf/issue10692/deferred-picture-one-control-2024.pdf",
+      "pdf_sha256": "8d45d45356b2f5ee52099f28c1dcc9413042c8af854d6b1c904ab600634fb632",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-allow-overlap.hwpx",
+      "input_sha256": "0bc41ff4ac1828b40be0d1b56424e9778de93cb56fe127538d779a2e8801d856",
+      "pdf": "pdf/issue10692/deferred-pictures-allow-overlap-2024.pdf",
+      "pdf_sha256": "3b82a88b4b33022f4a763c48d48feb5440d8cfa87bb97b6f3c46c58813b26433",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-first-allows-overlap.hwpx",
+      "input_sha256": "d14f29397a0cbe9785acc31f1d873aa73562cbe0bd088e34e233bdc52c14259b",
+      "pdf": "pdf/issue10692/deferred-pictures-first-allows-overlap-2024.pdf",
+      "pdf_sha256": "50e0c097813ec8f927c031325e4aafa609ac2e5b08f056ca41eaafb3614ebcb4",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-same-paragraph.hwpx",
+      "input_sha256": "e5cf995358151f271b632d9b7c68bb305bd8f3ec278b89a81414eb8510b26306",
+      "pdf": "pdf/issue10692/deferred-pictures-same-paragraph-2024.pdf",
+      "pdf_sha256": "abbf6cdf2ce1293306fd0966046e0cd9b11fc3c637e8d3ffeca1674b822c6140",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-side-by-side.hwpx",
+      "input_sha256": "3c3da053f238bbef995bd32293ab761dbdc397b1823b6e94ff460eb9f6459d4b",
+      "pdf": "pdf/issue10692/deferred-pictures-side-by-side-2024.pdf",
+      "pdf_sha256": "b2b36a8ea397532e46a40d96275f1ce78575dac5fdaef98bd81b3a9392a4487c",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-sum-over-page.hwpx",
+      "input_sha256": "e896682f7b09d235fa05765d1a437483ed93053bc27cd604cda3091bb2b63a5d",
+      "pdf": "pdf/issue10692/deferred-pictures-sum-over-page-2024.pdf",
+      "pdf_sha256": "26bb6d0437fb64506e67f34e2450cfd527d51ca157840cd75fddeef2f4acfc82",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 3
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 3,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 3,
+          "raw": 100.0,
+          "rendered_sha256": "1cd4cb6bc60acb3b987f6cabdeb2a21434c86d506f8254f8cad0e2dc837e9ee0",
+          "reference_raster_sha256": "4a0f6ba618ff905c6c609b675211173abb1ca88e1759f213b3d81b715e34330b"
+        }
+      ],
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-three.hwpx",
+      "input_sha256": "38ad5d9c565f0039d15b6a53b01ddd3a6e50f8822c85d95827421ce556336652",
+      "pdf": "pdf/issue10692/deferred-pictures-three-2024.pdf",
+      "pdf_sha256": "8d36213d60b55f15dc39a2c67e900f1b02b1788c29236e3d7463404cb89af5ba",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-two.hwpx",
+      "input_sha256": "3ca5c7df97136a80435fbc922ce8513f195bcc5bf23683b2549a2ce52daefa6a",
+      "pdf": "pdf/issue10692/deferred-pictures-two-2024.pdf",
+      "pdf_sha256": "918872c3f5bbd4ac5840943852f45254ff36fd87f7703c3de83eac6e6f871203",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 2,
+          "raw": 100.0,
+          "rendered_sha256": "198227a8f397113f9a5b8f8290c6851d73df633c68bb1b29861aeda5a350f5c4",
+          "reference_raster_sha256": "ac319d0a8eb449443f6003ee5536e68b6b601d27cd0425537887c99de64c53e1"
+        }
+      ],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10693/no-square-wrap-next-page-table-control.hwpx",
+      "input_sha256": "26375ed22d125f133a2a95ab3872d4103e800f47abf87fce6931d2bb93d56913",
+      "pdf": "pdf/issue10693/no-square-wrap-next-page-table-control-2024.pdf",
+      "pdf_sha256": "48680feedc8c9d9a93fcf9ed48dd0fdc928a357e06358e4daf4948933b05ccf4",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 3
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 3,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-short-table.hwpx",
+      "input_sha256": "48f501d7e55a102a56613f26df891c7a34020ee2239cfab54b45cf30107e48dd",
+      "pdf": "pdf/issue10693/square-wrap-then-next-page-short-table-2024.pdf",
+      "pdf_sha256": "d2e8a01c4d0e4d35a418d7b6568d3b9ce75dde4dba34d9739478575ee30b51a0",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "98.31",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "947055a97e90d6adf10f7932393d400a9f1b43af5f7f2e2e77834ed48088fd1a"
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-table.hwpx",
+      "input_sha256": "0bd5b00ab803dd8aab55ad623fcb0c6b22a37b7fe68854ed5e273339cfa130c1",
+      "pdf": "pdf/issue10693/square-wrap-then-next-page-table-2024.pdf",
+      "pdf_sha256": "d0effba94aba22fce8f9f5b33fd0865196ce215a6516afd9ee92e38628565618",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 3
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "98.31",
+      "pages": 3,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw": 98.31325,
+          "rendered_sha256": "9c28649afec2233ae7cc7b98dba96452f7f2180777749edd84ef96427e1389cf",
+          "reference_raster_sha256": "fd768b1be76c629231327b60534e302bbb007fb4a872c23e3d2d7022ca76ac16"
+        },
+        {
+          "page": 2,
+          "raw": 100.0,
+          "rendered_sha256": "774b7aa77c13fa804b5bd0137b2423d8b16c9ddef06f35573c1ac551acb8eebe",
+          "reference_raster_sha256": "f3c347eccf43f2d0dc3e683eaf9ac07c3328fdc5d8b79e97e4c7626278468dfd"
+        }
+      ],
+      "tsv_sha256": "06b0ae089e60f1142c37c71930d0b1714788215cdd4b674dea7880cf85e38b97"
+    }
+  ],
+  "wasm": [
+    {
+      "input": "samples/issue10691/float-table-after-text-control.hwpx",
+      "input_sha256": "b985d0868f3c59490e3abcec99c5608b5a053335d64eb7fc312382ba646b4de3",
+      "pdf": "pdf/issue10691/float-table-after-text-control-2024.pdf",
+      "pdf_sha256": "b564c0f17a607039a6fa0b8227b80e5d63a73d000de42dc25d60d9347c470be7",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-first-allows-overlap.hwpx",
+      "input_sha256": "1bb512bf1ac0ad3186d1a1f984a8afe3c8c366d0056d0fb139f792b893483a17",
+      "pdf": "pdf/issue10691/float-table-crosses-band-first-allows-overlap-2024.pdf",
+      "pdf_sha256": "52533b4edf76be9e9150f1bf1cd9b441d987711a3bc83d58f4fdd5c53a473dba",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-negative-offset.hwpx",
+      "input_sha256": "68453663086c17a827a347d8177b5f362227bb2f4cdedb0c1c00493802c719fb",
+      "pdf": "pdf/issue10691/float-table-crosses-band-negative-offset-2024.pdf",
+      "pdf_sha256": "56f59dc2df655ed681fe98c4b28767861398d919727e7283ddc43d0f532f2289",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw": 100.0,
+          "rendered_sha256": "a069a2e30916933e990577ddcb4b65b41ca74f265b18166da8e93cf4387be02d",
+          "reference_raster_sha256": "d6a402be961a2c0d578d80d706bc764a9c58a5e9a7858fad7380f1a1575f367b"
+        }
+      ],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-next-page.hwpx",
+      "input_sha256": "1f464d0a1b9177d743ea30d1468e0c2164e25c72453ad39054493e05f6e1512d",
+      "pdf": "pdf/issue10691/float-table-crosses-band-next-page-2024.pdf",
+      "pdf_sha256": "1fd4ffd2e6f4980451294bf5e6206e221138a54597aeb595e8dbce8264f77a3d",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 2,
+          "raw": 100.0,
+          "rendered_sha256": "eef7937378c6bd8c993467df8466bcda91865a5751535e7f8a6ed9052ba072fc",
+          "reference_raster_sha256": "a814361c7590d3ff577bccca2e94a2e7754958bd13b10c6a953bf39e7dccb939"
+        }
+      ],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-not-restricted.hwpx",
+      "input_sha256": "842520b565caaec41108bc8d14ef3a0b1d4dd11c5d92d72733538fa068bf9e0c",
+      "pdf": "pdf/issue10691/float-table-crosses-band-not-restricted-2024.pdf",
+      "pdf_sha256": "21377959440e495ec41ab9639e485e9a51d7665f0626817a1d9886748623f227",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-zero-offset.hwpx",
+      "input_sha256": "eb2f1b6d71fbcfdabcf7442518dbcd4b6e1459329dc550691fc9b2f10a61e138",
+      "pdf": "pdf/issue10691/float-table-crosses-band-zero-offset-2024.pdf",
+      "pdf_sha256": "b78a490c25bbcee4ebe0719680143c62dda2e409cb153e836f890e74c885a042",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10691/float-tables-side-by-side.hwpx",
+      "input_sha256": "dc192dd737d8e86978829bdaee1985715e2098346ade2df78d7cb581f9634969",
+      "pdf": "pdf/issue10691/float-tables-side-by-side-2024.pdf",
+      "pdf_sha256": "87429e0d358c3b8c6872855ca00da480e78615c383b1fd97d606349f21746433",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 1
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 1,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "input": "samples/issue10692/deferred-picture-one-control.hwpx",
+      "input_sha256": "d4c70c807f716f092eab4a4e5adcd157bf0c59ed15ee511d2b644c8d73f16b80",
+      "pdf": "pdf/issue10692/deferred-picture-one-control-2024.pdf",
+      "pdf_sha256": "8d45d45356b2f5ee52099f28c1dcc9413042c8af854d6b1c904ab600634fb632",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-allow-overlap.hwpx",
+      "input_sha256": "0bc41ff4ac1828b40be0d1b56424e9778de93cb56fe127538d779a2e8801d856",
+      "pdf": "pdf/issue10692/deferred-pictures-allow-overlap-2024.pdf",
+      "pdf_sha256": "3b82a88b4b33022f4a763c48d48feb5440d8cfa87bb97b6f3c46c58813b26433",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-first-allows-overlap.hwpx",
+      "input_sha256": "d14f29397a0cbe9785acc31f1d873aa73562cbe0bd088e34e233bdc52c14259b",
+      "pdf": "pdf/issue10692/deferred-pictures-first-allows-overlap-2024.pdf",
+      "pdf_sha256": "50e0c097813ec8f927c031325e4aafa609ac2e5b08f056ca41eaafb3614ebcb4",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-same-paragraph.hwpx",
+      "input_sha256": "e5cf995358151f271b632d9b7c68bb305bd8f3ec278b89a81414eb8510b26306",
+      "pdf": "pdf/issue10692/deferred-pictures-same-paragraph-2024.pdf",
+      "pdf_sha256": "abbf6cdf2ce1293306fd0966046e0cd9b11fc3c637e8d3ffeca1674b822c6140",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-side-by-side.hwpx",
+      "input_sha256": "3c3da053f238bbef995bd32293ab761dbdc397b1823b6e94ff460eb9f6459d4b",
+      "pdf": "pdf/issue10692/deferred-pictures-side-by-side-2024.pdf",
+      "pdf_sha256": "b2b36a8ea397532e46a40d96275f1ce78575dac5fdaef98bd81b3a9392a4487c",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-sum-over-page.hwpx",
+      "input_sha256": "e896682f7b09d235fa05765d1a437483ed93053bc27cd604cda3091bb2b63a5d",
+      "pdf": "pdf/issue10692/deferred-pictures-sum-over-page-2024.pdf",
+      "pdf_sha256": "26bb6d0437fb64506e67f34e2450cfd527d51ca157840cd75fddeef2f4acfc82",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 3
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 3,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 3,
+          "raw": 100.0,
+          "rendered_sha256": "6e4f6911cabeb829175ee95c8028336f0a2b0a6593b272941e7bce208d87ebf1",
+          "reference_raster_sha256": "4a0f6ba618ff905c6c609b675211173abb1ca88e1759f213b3d81b715e34330b"
+        }
+      ],
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-three.hwpx",
+      "input_sha256": "38ad5d9c565f0039d15b6a53b01ddd3a6e50f8822c85d95827421ce556336652",
+      "pdf": "pdf/issue10692/deferred-pictures-three-2024.pdf",
+      "pdf_sha256": "8d36213d60b55f15dc39a2c67e900f1b02b1788c29236e3d7463404cb89af5ba",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-two.hwpx",
+      "input_sha256": "3ca5c7df97136a80435fbc922ce8513f195bcc5bf23683b2549a2ce52daefa6a",
+      "pdf": "pdf/issue10692/deferred-pictures-two-2024.pdf",
+      "pdf_sha256": "918872c3f5bbd4ac5840943852f45254ff36fd87f7703c3de83eac6e6f871203",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 2,
+          "raw": 100.0,
+          "rendered_sha256": "9e0cf63923456ebcd067cc338d66c1eda536cd9c1e41712234231fcb9786d8f0",
+          "reference_raster_sha256": "ac319d0a8eb449443f6003ee5536e68b6b601d27cd0425537887c99de64c53e1"
+        }
+      ],
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+    },
+    {
+      "input": "samples/issue10693/no-square-wrap-next-page-table-control.hwpx",
+      "input_sha256": "26375ed22d125f133a2a95ab3872d4103e800f47abf87fce6931d2bb93d56913",
+      "pdf": "pdf/issue10693/no-square-wrap-next-page-table-control-2024.pdf",
+      "pdf_sha256": "48680feedc8c9d9a93fcf9ed48dd0fdc928a357e06358e4daf4948933b05ccf4",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 3
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "100.00",
+      "pages": 3,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-short-table.hwpx",
+      "input_sha256": "48f501d7e55a102a56613f26df891c7a34020ee2239cfab54b45cf30107e48dd",
+      "pdf": "pdf/issue10693/square-wrap-then-next-page-short-table-2024.pdf",
+      "pdf_sha256": "d2e8a01c4d0e4d35a418d7b6568d3b9ce75dde4dba34d9739478575ee30b51a0",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 2
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "98.55",
+      "pages": 2,
+      "below_98": [],
+      "representative_pages": [],
+      "tsv_sha256": "0c54c8b489b93e3ad41dbf53f1f78294d5ffe5c298c70fdebf626e9377f49a36"
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-table.hwpx",
+      "input_sha256": "0bd5b00ab803dd8aab55ad623fcb0c6b22a37b7fe68854ed5e273339cfa130c1",
+      "pdf": "pdf/issue10693/square-wrap-then-next-page-table-2024.pdf",
+      "pdf_sha256": "d0effba94aba22fce8f9f5b33fd0865196ce215a6516afd9ee92e38628565618",
+      "print": {
+        "engine": "2024",
+        "hancom_version": "13.0.0.4225",
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "input_preprocess": "none",
+        "page_count": null,
+        "output_page_count": null,
+        "pdf_page_count": 3
+      },
+      "pdfinfo": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "3",
+        "Page size": "595 x 841 pts (A4)"
+      },
+      "minimum": "98.55",
+      "pages": 3,
+      "below_98": [],
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw": 98.55195,
+          "rendered_sha256": "a8b9f4899e58fbbcf8538f7b0bdfdc776304ea102c1d6e67b0a626d023bd1bdc",
+          "reference_raster_sha256": "fd768b1be76c629231327b60534e302bbb007fb4a872c23e3d2d7022ca76ac16"
+        },
+        {
+          "page": 2,
+          "raw": 100.0,
+          "rendered_sha256": "b100886317be56563c8a7d18bdb9f8e45f53cd64e6d56adddbe92f860837ee3e",
+          "reference_raster_sha256": "f3c347eccf43f2d0dc3e683eaf9ac07c3328fdc5d8b79e97e4c7626278468dfd"
+        }
+      ],
+      "tsv_sha256": "f6023699e8b2d3af8c7c6d97f9ad395fda68ac7a6bbc552b14c1f40c5cc14707"
+    }
+  ]
+}

@@ -1,0 +1,428 @@
+{
+  "native": [
+    {
+      "input": "samples/issue10691/float-table-after-text-control.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-first-allows-overlap.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-negative-offset.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          53.63,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-next-page.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 2,
+      "new_pages": [
+        2
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          71.21,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-not-restricted.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-zero-offset.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          53.63,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10691/float-tables-side-by-side.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-picture-one-control.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-allow-overlap.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-two.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          53.2,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-table.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 3,
+      "new_pages": [
+        3
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          96.58,
+          98.31
+        ],
+        [
+          2,
+          1.39,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-first-allows-overlap.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-same-paragraph.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          53.17,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-side-by-side.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-sum-over-page.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 3,
+      "new_pages": [
+        3
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          99.67,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-three.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          37.67,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10693/no-square-wrap-next-page-table-control.hwpx",
+      "devel_pages": 3,
+      "candidate_pages": 3,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-short-table.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 2,
+      "new_pages": [
+        2
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          95.19,
+          98.31
+        ]
+      ]
+    }
+  ],
+  "wasm": [
+    {
+      "input": "samples/issue10691/float-table-after-text-control.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-first-allows-overlap.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-negative-offset.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          53.62,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-next-page.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 2,
+      "new_pages": [
+        2
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          71.22,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-not-restricted.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10691/float-table-crosses-band-zero-offset.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          53.62,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10691/float-tables-side-by-side.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 1,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-picture-one-control.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-allow-overlap.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-first-allows-overlap.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-same-paragraph.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          52.78,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-side-by-side.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-sum-over-page.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 3,
+      "new_pages": [
+        3
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          99.67,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-three.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          37.67,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10692/deferred-pictures-two.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 2,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": [
+        [
+          2,
+          53.18,
+          100.0
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10693/no-square-wrap-next-page-table-control.hwpx",
+      "devel_pages": 3,
+      "candidate_pages": 3,
+      "new_pages": [],
+      "missing_pages": [],
+      "deltas": []
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-short-table.hwpx",
+      "devel_pages": 1,
+      "candidate_pages": 2,
+      "new_pages": [
+        2
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          95.46,
+          98.55
+        ]
+      ]
+    },
+    {
+      "input": "samples/issue10693/square-wrap-then-next-page-table.hwpx",
+      "devel_pages": 2,
+      "candidate_pages": 3,
+      "new_pages": [
+        3
+      ],
+      "missing_pages": [],
+      "deltas": [
+        [
+          1,
+          96.83,
+          98.55
+        ],
+        [
+          2,
+          1.4,
+          100.0
+        ]
+      ]
+    }
+  ]
+}

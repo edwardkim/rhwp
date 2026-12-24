@@ -275,7 +275,16 @@ impl TypesetEngine {
             composed_all,
             ..
         } = input;
-        if super::deferred_float::try_defer(st, input, self.dpi) {
+        // [#10691] 다른 표의 띠를 위에서 가로지르는 표는 띠 아래에서 시작한다. 이월과 예산이 같은
+        // 자리를 쓴다.
+        let below_crossed_band = st.crossed_table_band_bottom(
+            para_idx,
+            table,
+            hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), self.dpi).max(0.0),
+            ft.effective_height,
+            paragraphs_all,
+        );
+        if super::deferred_float::try_defer(st, input, below_crossed_band, self.dpi) {
             return None;
         }
         // 원본 개체의 다음 쪽 상자와 본문 재시작은 같은 계획을 소비한다.
@@ -471,10 +480,13 @@ impl TypesetEngine {
             }
         }
         // [#6764] 다른 문단이 남긴 자리차지 밴드를 표 높이로 먼저 짚는다 — 예산은
-        // 밴드 아래에서 시작한다. HWPX 는 문단 프로브가 이미 같은 일을 하므로 제외.
+        // 밴드 아래에서 시작한다. HWPX 는 문단 프로브가 이미 같은 일을 하므로 제외. 다만 그 프로브는
+        // 표 문단을 높이 0 으로 짚어, 위에서 가로지르는 표의 밴드를 놓친다(#10691).
         let flow_before_float_band = st.current_height;
         if !st.profile.hwpx_stored_layout() {
             st.apply_float_band_before_block_table(para_idx, ft.effective_height);
+        } else if let Some(band_bottom) = below_crossed_band {
+            st.align_flow_to(band_bottom);
         }
         let float_band_clearance = st.current_height - flow_before_float_band;
         // 표 내 각주를 고려한 가용 높이 계산 (Paginator engine.rs:583-586 동일)

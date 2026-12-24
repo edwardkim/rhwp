@@ -1,0 +1,384 @@
+[
+  {
+    "author_pdf": "pdf/issue10691/float-table-after-text-control-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-table-after-text-control-2024.pdf",
+    "author_pdf_sha256": "477012b69287c83d9aaa140457b8a7d7a450d6a6dfe620485fadbd8e760bbc43",
+    "official_pdf_sha256": "b564c0f17a607039a6fa0b8227b80e5d63a73d000de42dc25d60d9347c470be7",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10691/float-table-crosses-band-first-allows-overlap-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-table-crosses-band-first-allows-overlap-2024.pdf",
+    "author_pdf_sha256": "ccafedbc2fb3b0307565b59bfbd6f2d1f9ef215d81de00670cf7fb036c5512c0",
+    "official_pdf_sha256": "52533b4edf76be9e9150f1bf1cd9b441d987711a3bc83d58f4fdd5c53a473dba",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10691/float-table-crosses-band-negative-offset-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-table-crosses-band-negative-offset-2024.pdf",
+    "author_pdf_sha256": "589cba6ba87fc16cc0d0fbe72736f9262ff07eb638d4570104a01e6b85705b9d",
+    "official_pdf_sha256": "56f59dc2df655ed681fe98c4b28767861398d919727e7283ddc43d0f532f2289",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10691/float-table-crosses-band-next-page-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-table-crosses-band-next-page-2024.pdf",
+    "author_pdf_sha256": "fde770ca044b27e3f0b03b533541b12f7f66555d9f03a6f123ee7be5a9ae84cb",
+    "official_pdf_sha256": "1fd4ffd2e6f4980451294bf5e6206e221138a54597aeb595e8dbce8264f77a3d",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10691/float-table-crosses-band-not-restricted-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-table-crosses-band-not-restricted-2024.pdf",
+    "author_pdf_sha256": "d18b47104b2ceaf5b4c81ae4b9cff3603aa4b9b94d8fba66a6fc259ec0e85a6c",
+    "official_pdf_sha256": "21377959440e495ec41ab9639e485e9a51d7665f0626817a1d9886748623f227",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10691/float-table-crosses-band-zero-offset-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-table-crosses-band-zero-offset-2024.pdf",
+    "author_pdf_sha256": "55667d395bf6bc69fe004976b5a5c5bdff3bc7ae566c15027edad82e678bfece",
+    "official_pdf_sha256": "b78a490c25bbcee4ebe0719680143c62dda2e409cb153e836f890e74c885a042",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10691/float-tables-side-by-side-2022.pdf",
+    "official_pdf": "pdf/issue10691/float-tables-side-by-side-2024.pdf",
+    "author_pdf_sha256": "0a06774774504433a91679c34d788c7b8f197606454cf10c8c11e4604e5e08f2",
+    "official_pdf_sha256": "87429e0d358c3b8c6872855ca00da480e78615c383b1fd97d606349f21746433",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-picture-one-control-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-picture-one-control-2024.pdf",
+    "author_pdf_sha256": "e53638b0e9b5ac937cf65add025a76f41e0739264e4acd35f2018cd2d11bce6e",
+    "official_pdf_sha256": "8d45d45356b2f5ee52099f28c1dcc9413042c8af854d6b1c904ab600634fb632",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-allow-overlap-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-allow-overlap-2024.pdf",
+    "author_pdf_sha256": "bf32848963f371a388e5d408845ff509faca3c36b116fb92c6ce84188da30285",
+    "official_pdf_sha256": "3b82a88b4b33022f4a763c48d48feb5440d8cfa87bb97b6f3c46c58813b26433",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-first-allows-overlap-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-first-allows-overlap-2024.pdf",
+    "author_pdf_sha256": "f02405ddcfe259b61b0f350aadec5a56b07e3e346acfad294d78d9e6bf01ddfb",
+    "official_pdf_sha256": "50e0c097813ec8f927c031325e4aafa609ac2e5b08f056ca41eaafb3614ebcb4",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-same-paragraph-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-same-paragraph-2024.pdf",
+    "author_pdf_sha256": "a3c02b069ae43a26d3ec68738f15b9ae56339e34062c3674152085e15976d6f1",
+    "official_pdf_sha256": "abbf6cdf2ce1293306fd0966046e0cd9b11fc3c637e8d3ffeca1674b822c6140",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-side-by-side-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-side-by-side-2024.pdf",
+    "author_pdf_sha256": "4b15059c68165f0b5a834d63477ab2bbcf255447e7b414e09a2eeab27d257aa6",
+    "official_pdf_sha256": "b2b36a8ea397532e46a40d96275f1ce78575dac5fdaef98bd81b3a9392a4487c",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-sum-over-page-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-sum-over-page-2024.pdf",
+    "author_pdf_sha256": "0f57ef37a5554be92f73bda6cfa29fa0621b533854ea5173e75887ec54468892",
+    "official_pdf_sha256": "26bb6d0437fb64506e67f34e2450cfd527d51ca157840cd75fddeef2f4acfc82",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 3,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-three-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-three-2024.pdf",
+    "author_pdf_sha256": "57ca10f5aebd8023b74dc7fa3a1b37d6a368dd9623959a1ac8a7f2c84f83afc8",
+    "official_pdf_sha256": "8d36213d60b55f15dc39a2c67e900f1b02b1788c29236e3d7463404cb89af5ba",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10692/deferred-pictures-two-2022.pdf",
+    "official_pdf": "pdf/issue10692/deferred-pictures-two-2024.pdf",
+    "author_pdf_sha256": "92b96e8dff719f838d2a627aaa4f68293f32b1c9b1016e55182dd74767e692ec",
+    "official_pdf_sha256": "918872c3f5bbd4ac5840943852f45254ff36fd87f7703c3de83eac6e6f871203",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10693/no-square-wrap-next-page-table-control-2022.pdf",
+    "official_pdf": "pdf/issue10693/no-square-wrap-next-page-table-control-2024.pdf",
+    "author_pdf_sha256": "475fc61c387c0787d11cc04b592f8820af85ccdb8220fc58a38bd56113897fbf",
+    "official_pdf_sha256": "48680feedc8c9d9a93fcf9ed48dd0fdc928a357e06358e4daf4948933b05ccf4",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 3,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10693/square-wrap-then-next-page-short-table-2022.pdf",
+    "official_pdf": "pdf/issue10693/square-wrap-then-next-page-short-table-2024.pdf",
+    "author_pdf_sha256": "1906eeeb27a16e193cdeca4d6627352d68ed14cb05c124f6d68dc350cbe2d02f",
+    "official_pdf_sha256": "d2e8a01c4d0e4d35a418d7b6568d3b9ce75dde4dba34d9739478575ee30b51a0",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": false,
+        "diff_bbox": [
+          118,
+          446,
+          664,
+          448
+        ],
+        "same_raw_silhouette_mask": true,
+        "raw_silhouette_mask_diff": 0,
+        "rgb_changed_pixels": 1092
+      }
+    ]
+  },
+  {
+    "author_pdf": "pdf/issue10693/square-wrap-then-next-page-table-2022.pdf",
+    "official_pdf": "pdf/issue10693/square-wrap-then-next-page-table-2024.pdf",
+    "author_pdf_sha256": "81e468748d1d2da34f2101cb5f1b7fc70e345c3d1cf5585187b6dd47ecd802f7",
+    "official_pdf_sha256": "d0effba94aba22fce8f9f5b33fd0865196ce215a6516afd9ee92e38628565618",
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      },
+      {
+        "page": 3,
+        "same_size": true,
+        "same_pixels": true,
+        "diff_bbox": null,
+        "same_raw_silhouette_mask": true
+      }
+    ]
+  }
+]

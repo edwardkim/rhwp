@@ -1,0 +1,17 @@
+{
+  "2020": {
+    "native": {
+      "page": 1,
+      "raw": 99.91702,
+      "rendered_sha256": "80193e4d28a474fc70a50bb7cd01da5c93c750cb0f8c56055be86816cbe38b21",
+      "reference_raster_sha256": "b18ab4ce436e7e5d18c685e7d8590dc05e9ddce5f7b5b2c339f62f34c15560de"
+    },
+    "wasm": {
+      "page": 1,
+      "raw": 99.92613,
+      "rendered_sha256": "680eec93babb432cb8c6a3c2024749456d06b4ae756333e87b8503fa2960894c",
+      "reference_raster_sha256": "b18ab4ce436e7e5d18c685e7d8590dc05e9ddce5f7b5b2c339f62f34c15560de"
+    }
+  },
+  "2024": {}
+}

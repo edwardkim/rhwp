@@ -1107,7 +1107,7 @@ pub struct FormObject {
 pub struct UnknownControl {
     /// 컨트롤 ID
     pub ctrl_id: u32,
-    /// 같은 HWPX 포맷으로 재저장할 때 보존할 hp:textart 요소.
+    /// HWPX 재저장용 개체 원문(`hp:textart`, `hp:unknownObj`). 공개 필드명은 기존 API와 같다.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_art_xml: Option<String>,
 }

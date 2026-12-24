@@ -1,0 +1,54 @@
+{
+  "emptyPageCount": 0,
+  "hasSignal": true,
+  "mode": "single",
+  "offCanvasCount": 1,
+  "overflowCount": 0,
+  "overflowTolerancePx": 1.0,
+  "overlapCount": 0,
+  "overlapTolerancePx": 2.0,
+  "pageCount": 5,
+  "pageFilter": null,
+  "pages": [
+    {
+      "emptyPage": false,
+      "offCanvas": [
+        {
+          "bbox": {
+            "h": 1140.4666666666665,
+            "w": 639.7733333333333,
+            "x": 72.29333333333335,
+            "y": -96.50666666666665
+          },
+          "boundary": {
+            "h": 1122.5066666666667,
+            "w": 793.7066666666667,
+            "x": 0.0,
+            "y": 0.0
+          },
+          "maxOver": 96.50666666666665,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 0.0,
+          "overTop": 96.50666666666665,
+          "path": "Page/Body/Column0/Table0"
+        }
+      ],
+      "overflow": [],
+      "overlap": [],
+      "page": 2,
+      "storedLineEscape": [],
+      "textOverlap": []
+    }
+  ],
+  "schemaVersion": "1.0",
+  "source": "samples/docs1289/20804793.hwpx",
+  "storedLineEscapeCount": 0,
+  "storedLineTolerancePx": 0.5,
+  "strict": false,
+  "textOverlapCount": 0,
+  "types": null,
+  "untrustedContent": false,
+  "untrustedFields": []
+}

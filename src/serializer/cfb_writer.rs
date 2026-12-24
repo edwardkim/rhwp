@@ -13,6 +13,7 @@ use std::io::Write;
 use crate::model::bin_data::BinDataContent;
 use crate::model::bin_data::{BinData, BinDataType, MAX_BIN_DATA_BYTES};
 use crate::model::document::{Document, Preview};
+use crate::model::document_compatibility::DocumentCompatibility;
 use crate::password_crypto::{encrypt_hwp5_stream, HWP5_ENCRYPT_VERSION};
 
 use super::body_text::serialize_section_for_version;
@@ -408,6 +409,20 @@ where
     let mut extra_streams = storage
         .clone_record(&doc.extra_streams)
         .map_err(storage_error)?;
+    if let Some(tail) = doc.doc_info.hwpx_head_tail.as_deref() {
+        extra_streams.retain(|(path, _)| path != DocumentCompatibility::HWP_STREAM);
+        if let Some(bytes) = crate::parser::hwpx::header::explicit_layout(tail)
+            .and_then(|layout| layout.xml_stream(&doc.doc_info))
+        {
+            let path = storage
+                .string(DocumentCompatibility::HWP_STREAM)
+                .map_err(storage_error)?;
+            let data = storage.copy_slice(&bytes).map_err(storage_error)?;
+            storage
+                .push(&mut extra_streams, (path, data))
+                .map_err(storage_error)?;
+        }
+    }
     // [#8374] Scripts 는 이 파일의 압축 비트를 따른다 — 원본과 형태가 다르면 맞춘다.
     for (path, bytes) in &mut extra_streams {
         if path.trim_start_matches('/') == "Scripts/DefaultJScript" {

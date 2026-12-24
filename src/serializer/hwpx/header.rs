@@ -148,9 +148,10 @@ where
                 .map_err(|e| SerializeError::XmlError(format!("head tail splice: {e}")))?;
         }
         None => {
+            write_forbidden_words(&mut w, &doc.doc_info, storage)?;
             write_compatible_document(
                 &mut w,
-                DocumentCompatibility::from_records(&doc.doc_info),
+                DocumentCompatibility::for_hwpx_header(doc),
                 storage,
             )?;
             write_doc_option(&mut w, LinkInheritance::from_document(doc), storage)?;
@@ -1640,6 +1641,55 @@ where
         ],
         storage,
     )
+}
+
+/// 레코드를 끝까지 확인한 뒤에만 XML을 연다. 네 길이가 모두 0이면 한컴처럼 생략한다.
+fn forbidden_words(data: &[u8]) -> Option<[&[u8]; 4]> {
+    let (lengths, mut payload) = data.split_at_checked(16)?;
+    if payload.is_empty() {
+        return None;
+    }
+    let mut words: [&[u8]; 4] = [&[]; 4];
+    for (dst, size) in words.iter_mut().zip(lengths.chunks_exact(4)) {
+        let units = u32::from_le_bytes(size.try_into().ok()?) as usize;
+        let (word, rest) = payload.split_at_checked(units.checked_mul(2)?)?;
+        *dst = if word.is_empty() { &[b' ', 0] } else { word };
+        payload = rest;
+    }
+    payload.is_empty().then_some(words)
+}
+
+fn write_forbidden_words<W: Write, S: crate::storage::Storage>(
+    w: &mut Writer<W>,
+    info: &DocInfo,
+    storage: &S,
+) -> Result<(), SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+
+    let Some(words) = info
+        .extra_records
+        .iter()
+        .find(|r| r.tag_id == tags::HWPTAG_FORBIDDEN_CHAR && r.level == 1)
+        .and_then(|r| forbidden_words(&r.data))
+    else {
+        return Ok(());
+    };
+    start_tag_attrs(w, "hh:forbiddenWordList", &[("itemCnt", "4")], storage)?;
+    for word in words {
+        start_tag(w, "hh:forbiddenWord", storage)?;
+        // 한컴 HWPX의 Base64 한 줄은 72자(입력 54바이트)다.
+        for (row, bytes) in word.chunks(54).enumerate() {
+            if row != 0 {
+                text(w, "\n", storage)?;
+            }
+            text(w, &STANDARD.encode(bytes), storage)?;
+        }
+        end_tag(w, "hh:forbiddenWord", storage)?;
+    }
+    end_tag(w, "hh:forbiddenWordList", storage)
 }
 
 // =====================================================================

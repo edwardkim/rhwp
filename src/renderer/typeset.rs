@@ -309,6 +309,8 @@ struct VisibleFloatExclusion {
     /// 이 밴드를 만든 host 문단. 같은 문단의 co-anchored float 은 밴드를 서로
     /// 넘겨 짚으면 안 되므로(`#1510`) 소유자를 함께 싣는다.
     para_index: usize,
+    /// 이 밴드를 만든 자리차지 표의 컨트롤 번호. 그림·도형 밴드와 쪽·종이 기준 밴드는 None.
+    table_index: Option<usize>,
     /// visible host 문단의 자리차지 float 표가 후속 본문을 피하게 만드는 y 구간.
     top: f64,
     bottom: f64,
@@ -6473,6 +6475,7 @@ impl TypesetEngine {
                 if table_bottom > table_top + 0.5 {
                     st.add_visible_float_exclusion(VisibleFloatExclusion {
                         para_index: para_idx,
+                        table_index: Some(ctrl_idx),
                         top: resolved.map_or(table_top, |p| p.exclusion_top(table, self.dpi)),
                         bottom: table_bottom,
                     });
@@ -6520,6 +6523,7 @@ impl TypesetEngine {
             {
                 st.add_visible_float_exclusion(VisibleFloatExclusion {
                     para_index: para_idx,
+                    table_index: Some(ctrl_idx),
                     top: outer_box_top,
                     bottom: placement.occupied_bottom,
                 });
