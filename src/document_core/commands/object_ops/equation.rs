@@ -106,6 +106,7 @@ impl DocumentCore {
             1000
         };
         common.ctrl_id = CTRL_EQUATION;
+        common.numbering_type = crate::model::shape::ObjectNumberingType::Equation;
         if common.description.is_empty() {
             common.description = "레거시 OLE 수식에서 변환한 수식입니다.".to_string();
         }

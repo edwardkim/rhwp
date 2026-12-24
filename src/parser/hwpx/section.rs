@@ -2985,15 +2985,28 @@ fn parse_caption_sub_list_attrs(
     use crate::model::shape::CaptionVertAlign;
 
     for attr in e.attributes().flatten() {
-        if attr.key.as_ref().as_bytes() == b"vertAlign" {
-            caption.vert_align = match attr_str(&attr).as_str() {
-                "CENTER" => CaptionVertAlign::Center,
-                "BOTTOM" => CaptionVertAlign::Bottom,
-                // 누락·미지·미래 lexical 값은 모델 기본값을 쓴다. 다른 HWPX subList
-                // enum 파서가 알 수 없는 값을 기본값으로 관용 처리하는 정책과 같다.
-                _ => CaptionVertAlign::Top,
-            };
+        match attr.key.as_ref().as_bytes() {
+            b"vertAlign" => {
+                caption.vert_align = match attr_str(&attr).as_str() {
+                    "CENTER" => CaptionVertAlign::Center,
+                    "BOTTOM" => CaptionVertAlign::Bottom,
+                    // 누락·미지·미래 lexical 값은 모델 기본값을 쓴다. 다른 HWPX subList
+                    // enum 파서가 알 수 없는 값을 기본값으로 관용 처리하는 정책과 같다.
+                    _ => CaptionVertAlign::Top,
+                };
+            }
+            b"lineWrap" => caption.line_wrap = sub_list_line_wrap(&attr),
+            _ => {}
         }
+    }
+}
+
+/// `hp:subList@lineWrap` → LIST_HEADER bit 19~20 값. 셀과 캡션이 함께 쓴다(#4898).
+fn sub_list_line_wrap(attr: &quick_xml::events::attributes::Attribute) -> u8 {
+    match attr_str(attr).as_str() {
+        "SQUEEZE" => 1,
+        "KEEP" => 2,
+        _ => 0,
     }
 }
 
@@ -3180,13 +3193,7 @@ fn parse_table_cell(
                                 // [#4898] 줄바꿈 방식. 종전엔 읽지 않아 HWP5 저장에서 항상
                                 // BREAK(0)이 됐고, SQUEEZE 셀은 한글이 줄을 다시 나눠
                                 // 셀·표 높이가 달라졌다(코퍼스 표본에 SQUEEZE 3,019회).
-                                b"lineWrap" => {
-                                    cell.line_wrap = match attr_str(&attr).as_str() {
-                                        "SQUEEZE" => 1,
-                                        "KEEP" => 2,
-                                        _ => 0,
-                                    };
-                                }
+                                b"lineWrap" => cell.line_wrap = sub_list_line_wrap(&attr),
                                 _ => {}
                             }
                         }
@@ -7847,11 +7854,14 @@ fn parse_hp_ole_element(
 ) -> Result<Option<Control>, HwpxError> {
     use crate::model::shape::OleShape;
 
-    use crate::model::shape::OleDrawingAspect;
+    use crate::model::shape::{OleDrawingAspect, OleObjectType};
 
     let mut common = CommonObjAttr::default();
     let mut bin_id: u32 = 0;
     let mut draw_aspect = OleDrawingAspect::default();
+    let mut object_type = OleObjectType::default();
+    let mut has_moniker = false;
+    let mut eq_baseline: u8 = 0;
     // [#4669] `id` 는 `instid` 와 별개 값이다(한컴 원산 실측). 종전에는 id arm 이
     // 없어(차트는 #3546 에서 받음) 재방출 id 가 "0" 또는 instid 로 되쓰였다.
     // `id`는 선택 속성이고 0도 유효하다. 따라서 값 0을 "속성 없음"과 합치면
@@ -7883,6 +7893,25 @@ fn parse_hp_ole_element(
                     "DOCPRINT" => OleDrawingAspect::DocPrint,
                     _ => OleDrawingAspect::Content,
                 };
+            }
+            // 개체 종류·모니커·수식 기준선. 종전엔 읽지 않아 저장마다 UNKNOWN·0 이 됐다.
+            b"objectType" => {
+                object_type = match attr_str(&attr).as_str() {
+                    "EMBEDDED" => OleObjectType::Embedded,
+                    "LINK" => OleObjectType::Link,
+                    "STATIC" => OleObjectType::Static,
+                    "EQUATION" => OleObjectType::Equation,
+                    _ => OleObjectType::Unknown,
+                };
+            }
+            b"hasMoniker" => has_moniker = parse_bool(&attr),
+            // HWP5 자리가 7비트라 그 범위의 값만 받는다.
+            b"eqBaseLine" => {
+                eq_baseline = attr_str(&attr)
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|&value| value <= 0x7F)
+                    .unwrap_or(0);
             }
             b"zOrder" => common.z_order = parse_i32(&attr),
             b"textWrap" => {
@@ -7957,6 +7986,9 @@ fn parse_hp_ole_element(
     ole.hwpx_ole_id = id_attr;
     ole.bin_data_id = bin_id;
     ole.drawing_aspect = draw_aspect;
+    ole.object_type = object_type;
+    ole.has_moniker = has_moniker;
+    ole.eq_baseline = eq_baseline;
     // <hc:extent> 가 있으면 원본 개체 크기를 보존한다(없으면 종전 기본값 7200).
     let (ext_x, ext_y) = extent.unwrap_or((7200, 7200));
     ole.extent_x = if ext_x > 0 { ext_x } else { 7200 };

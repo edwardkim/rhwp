@@ -1,0 +1,146 @@
+[
+  {
+    "name": "156717043.hwpx",
+    "path": "samples/docs1273/156717043.hwpx",
+    "sha256": "dff78e50fcd2078cc0ea4480cf57df52b05c4c66a0663386c0ff2bf45ad2db2a",
+    "bytes": 390392,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "21209039.hwpx",
+    "path": "samples/docs1273/21209039.hwpx",
+    "sha256": "c4baa14dd457f8fafb9be749d097558906ff55c4bf7019cac898d893b9fda561",
+    "bytes": 163271,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "2721717.hwpx",
+    "path": "samples/docs1273/2721717.hwpx",
+    "sha256": "f7274fedd8b9f58b9bc2bfd667958596b91df1f6b76339de58ab75993c3d635c",
+    "bytes": 18782,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "3121597.hwpx",
+    "path": "samples/docs1273/3121597.hwpx",
+    "sha256": "9b4bbf39a2850d20ef6c1c9160bde0d1a4808709c3103ec8b954fb8411c55262",
+    "bytes": 24672,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "picture-caption-squeeze.hwpx",
+    "path": "samples/docs1273/picture-caption-squeeze.hwpx",
+    "sha256": "c7994f4550594c5366b69fdcf3dcd99836524c028c28ce5fdc0aa4dbffb1f74e",
+    "bytes": 20092,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "156717043-han.hwp",
+    "path": "samples/docs1273/156717043-han.hwp",
+    "sha256": "0849ed61dd6f6662815d85a64beae9a8210c31f486f738e9a2010a99c8fdcd50",
+    "bytes": 387072,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "21209039-han.hwp",
+    "path": "samples/docs1273/21209039-han.hwp",
+    "sha256": "dd5f5924de77ef398142aaa11ebf5865fe294f588337eef9782accaed985328d",
+    "bytes": 147968,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "2721717-han.hwp",
+    "path": "samples/docs1273/2721717-han.hwp",
+    "sha256": "26c6f71bbf8b328757c3e5835000e876055ecc7fe08719f424b401e9604d9435",
+    "bytes": 55808,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "3121597-han.hwp",
+    "path": "samples/docs1273/3121597-han.hwp",
+    "sha256": "e71da6082f32bcaba3066325e57d19ae8e3c43e88a825f434bfdc6eaf7699cbb",
+    "bytes": 69632,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "picture-caption-squeeze-han.hwp",
+    "path": "samples/docs1273/picture-caption-squeeze-han.hwp",
+    "sha256": "00f9785b6f430a34ebd1764e8b0661e3b4aa459bc68e5f08f538897b90701659",
+    "bytes": 37376,
+    "commit": "43db8a07129d642124f816370a68c15348a54586",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "2595979.hwpx",
+    "path": "samples/pr10736/2595979.hwpx",
+    "sha256": "52e964056948797c50c2dcd2653e197c45c945dbaf764831dd229152816e81dc",
+    "bytes": 35447,
+    "commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "3068005.hwpx",
+    "path": "samples/pr10736/3068005.hwpx",
+    "sha256": "39d4aaf277a517f6c8a8450935542c33ad2533be5fe3617097fc7e8fd56b86d5",
+    "bytes": 1436558,
+    "commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "3248143.hwpx",
+    "path": "samples/pr10736/3248143.hwpx",
+    "sha256": "f3f186fbf25d0b4d13714e1aa926305ab95ae6c50e574621681f12384547fded",
+    "bytes": 979330,
+    "commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "2595979-han.hwp",
+    "path": "samples/pr10736/2595979-han.hwp",
+    "sha256": "8ee80f685f251bc3feab8ea7127d579e1520ac326604120c82befa48642c2fab",
+    "bytes": 72704,
+    "commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "3068005-han.hwp",
+    "path": "samples/pr10736/3068005-han.hwp",
+    "sha256": "8e41a49072245e5218dace8f1b5e15778efb2c9ba64db0c6907c97d972678fa6",
+    "bytes": 1588224,
+    "commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "3248143-han.hwp",
+    "path": "samples/pr10736/3248143-han.hwp",
+    "sha256": "3af5a02f435c0af34a11efd75b995015e95e923d3ba4c88acec57c8347600ca1",
+    "bytes": 1105408,
+    "commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+    "role": "한컴 저장 독립 대조본"
+  },
+  {
+    "name": "exambank_math_equations_min.hml",
+    "path": "samples/hml/exambank_math_equations_min.hml",
+    "sha256": "b51be49cde780d39b92f42cfd1cbd58474900c46c12c4df971f79bd511c7045a",
+    "bytes": 4088,
+    "commit": "529941aae9791d251fa1174749f765d03d08a43c",
+    "role": "독립 공개 원본/재현 입력"
+  },
+  {
+    "name": "hwp3-sample16.hwp",
+    "path": "samples/hwp3-sample16.hwp",
+    "sha256": "559fd94860cf836d5800436d56055c23a73e59eedef3da273a5ba365e6ed9e16",
+    "bytes": 2949937,
+    "commit": "dcf64b4da051ea7b0bf164cf20e1935faa0250ae",
+    "role": "독립 공개 원본/재현 입력"
+  }
+]

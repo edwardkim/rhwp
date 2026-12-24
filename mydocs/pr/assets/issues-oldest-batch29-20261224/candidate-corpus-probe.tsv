@@ -1,0 +1,20 @@
+layout	samples/pr10736/2595979-han.hwp	0	0
+layout	samples/pr10736/2595979.hwpx	0	0
+ir	hwpx	samples/pr10736/2595979.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	1552
+ir	hwpx	samples/pr10736/2595979.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	373
+ir	hwpx	samples/pr10736/2595979.hwpx	sections[].paragraphs[].raw_header_extra[]	39
+layout	samples/pr10736/3068005-han.hwp	0	3
+layout	samples/pr10736/3068005.hwpx	0	3
+ir	hwpx	samples/pr10736/3068005.hwpx	sections[].paragraphs[].controls[].border_x[]	6
+ir	hwpx	samples/pr10736/3068005.hwpx	sections[].paragraphs[].controls[].border_y[]	18
+ir	hwpx	samples/pr10736/3068005.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	65
+ir	hwpx	samples/pr10736/3068005.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	34
+ir	hwpx	samples/pr10736/3068005.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	5621
+ir	hwpx	samples/pr10736/3068005.hwpx	sections[].paragraphs[].raw_header_extra[]	3837
+layout	samples/pr10736/3248143-han.hwp	0	0
+layout	samples/pr10736/3248143.hwpx	0	1
+ir	hwpx	samples/pr10736/3248143.hwpx	sections[].paragraphs[].controls[].border_x[]	40
+ir	hwpx	samples/pr10736/3248143.hwpx	sections[].paragraphs[].controls[].border_y[]	120
+ir	hwpx	samples/pr10736/3248143.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	20
+ir	hwpx	samples/pr10736/3248143.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	738
+ir	hwpx	samples/pr10736/3248143.hwpx	sections[].paragraphs[].raw_header_extra[]	1754

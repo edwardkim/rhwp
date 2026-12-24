@@ -30,8 +30,8 @@ use quick_xml::Writer;
 
 use crate::model::shape::{
     CommonObjAttr, DrawingObjAttr, HorzAlign, HorzRelTo, LineShape, ObjectNumberingType,
-    OleDrawingAspect, OleShape, RectangleShape, ShapeComponentAttr, SizeCriterion, TextBox,
-    TextFlow, TextWrap, VertAlign, VertRelTo,
+    OleDrawingAspect, OleObjectType, OleShape, RectangleShape, ShapeComponentAttr, SizeCriterion,
+    TextBox, TextFlow, TextWrap, VertAlign, VertRelTo,
 };
 use crate::model::style::{Fill, FillType, ImageFillMode, ShapeBorderLine, SolidFill};
 use crate::model::ColorRef;
@@ -481,6 +481,15 @@ where
         OleDrawingAspect::DocPrint => "DOCPRINT",
         OleDrawingAspect::Content => "CONTENT",
     };
+    // 개체 종류·수식 기준선은 원본 값을 보존한다(종전 "UNKNOWN"·"0" 하드코딩 제거).
+    let object_type = match ole.object_type {
+        OleObjectType::Unknown => "UNKNOWN",
+        OleObjectType::Embedded => "EMBEDDED",
+        OleObjectType::Link => "LINK",
+        OleObjectType::Static => "STATIC",
+        OleObjectType::Equation => "EQUATION",
+    };
+    let eq_baseline = xml_value(storage, ole.eq_baseline)?;
     // [#2931] 개체 잠금(lock) — IR(common.locked)을 보존(종전 "0" 하드코딩 제거).
     let lock = if c.locked { "1" } else { "0" };
     // [#5716] groupLevel — 컨테이너와 동형. IR(drawing.shape_attr.group_level)을
@@ -502,11 +511,11 @@ where
             ("href", ole.drawing.shape_attr.href.as_deref().unwrap_or("")),
             ("groupLevel", &group_level),
             ("instid", &instid_str),
-            ("objectType", "UNKNOWN"),
+            ("objectType", object_type),
             ("binaryItemIDRef", &bidref),
-            ("hasMoniker", "0"),
+            ("hasMoniker", bool01(ole.has_moniker)),
             ("drawAspect", draw_aspect),
-            ("eqBaseLine", "0"),
+            ("eqBaseLine", &eq_baseline),
         ],
         storage,
     )?;

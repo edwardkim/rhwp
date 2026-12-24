@@ -358,7 +358,7 @@ pub(crate) fn parse_ole_shape(
     ole.raw_tag_data = tag_data.to_vec();
 
     let mut r = ByteReader::new(tag_data);
-    let _property = r.read_u32().unwrap_or(0);
+    let property = r.read_u32().unwrap_or(0);
     ole.extent_x = r.read_i32().unwrap_or(0);
     ole.extent_y = r.read_i32().unwrap_or(0);
     if tag_data.len() >= 26 {
@@ -372,9 +372,10 @@ pub(crate) fn parse_ole_shape(
     } else {
         ole.bin_data_id = r.read_u32().unwrap_or(0);
     }
-    // 뒤에 flags/aspect 필드가 있을 수 있으나 스펙 불확실 — 기본값 유지
+    // 뒤에 flags 필드가 있을 수 있으나 스펙 불확실 — 기본값 유지
     ole.flags = 0;
-    ole.drawing_aspect = OleDrawingAspect::Content;
+    // 표 119: 표시 방식·모니커·기준선·개체 종류. HWPX 저장이 `hp:ole` 속성으로 되쓴다.
+    ole.apply_hwp5_property(property);
     ole
 }
 

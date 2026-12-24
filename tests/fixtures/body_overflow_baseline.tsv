@@ -364,3 +364,8 @@ issue8329/meal-table-anonymous.hwpx	1
 policy-research-review/1371000-201100058-evaluation-result.hwp	1
 # #10709 신규 원본 29쪽 표 하단은 기존과 후보 모두 1034.653px, 본문 하단 1028.04px다. 독립 한컴 2020 Print의 하단 괘선도 1033.589px에 인쇄되며 양쪽 raw 100.00%. 의도된 상한 1건의 근거: mydocs/pr/assets/issues-oldest-batch26-20261224/10709-10710/page29-bottom-print-proof.json.
 issue10709/urban-ecosystem-guidelines.hwpx	1
+# #10736 원 PR의 공식 저장 속성 검증 입력 3종. 기존 devel과 후보의 SVG 전쪽·layout-anomaly 좌표 및 공차 2px body probe 일치.
+# 신규 표본의 기존 검출값만 등록. 근거: mydocs/pr/assets/issues-oldest-batch29-20261224/new-sample-ratchet-comparison.json.
+pr10736/3068005-han.hwp	3
+pr10736/3068005.hwpx	3
+pr10736/3248143.hwpx	1
