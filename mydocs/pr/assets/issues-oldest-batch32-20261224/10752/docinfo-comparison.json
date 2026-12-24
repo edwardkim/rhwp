@@ -1,0 +1,486 @@
+[
+  {
+    "input": "samples/docs1289/20804791.hwpx",
+    "source": {
+      "forbidden": [
+        "IAA=",
+        "IAA=",
+        "IQAlACkALAAuADoAOwA+AD8AXQBeAGAAfQB+ALAAtwAZIB0gJCAlICYgMCAxIDIgMyA0IDUg\nNiA3IAMhCSEBMAIwAzAFMAkwCzANMA8wETAVMBcwGTAbMEEwQzBFMEcwSTBjMIMwhTCHMI4w\nmzCcMJ0wnjChMKMwpTCnMKkwwzDjMOUw5zDuMPUw9jD7MPww/TD+MILbVdwB/wX/Cf8M/w7/\nGv8b/x7/H/89/z7/QP9d/17/Y/9l/w==",
+        "JAAoADwAWwBcAHsAogCjAKQApQCnAPIJ8wk/DhggHCCgIKEgoiCjIKQgpSCmIKcgqCCpIKog\nqyCsIAgwCjAMMA4wEDAUMBYwGDAaMILbVNwE/wj/HP87/zz/W/9i/+D/4f/l/+b/"
+      ],
+      "layout_flags": []
+    },
+    "base": {
+      "export": {
+        "forbidden": [],
+        "layout_flags": []
+      },
+      "preserved": false,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tags_sizes": {
+          "94": [
+            16
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": false
+      }
+    },
+    "candidate": {
+      "export": {
+        "forbidden": [
+          "IAA=",
+          "IAA=",
+          "IQAlACkALAAuADoAOwA+AD8AXQBeAGAAfQB+ALAAtwAZIB0gJCAlICYgMCAxIDIgMyA0IDUg\nNiA3IAMhCSEBMAIwAzAFMAkwCzANMA8wETAVMBcwGTAbMEEwQzBFMEcwSTBjMIMwhTCHMI4w\nmzCcMJ0wnjChMKMwpTCnMKkwwzDjMOUw5zDuMPUw9jD7MPww/TD+MILbVdwB/wX/Cf8M/w7/\nGv8b/x7/H/89/z7/QP9d/17/Y/9l/w==",
+          "JAAoADwAWwBcAHsAogCjAKQApQCnAPIJ8wk/DhggHCCgIKEgoiCjIKQgpSCmIKcgqCCpIKog\nqyCsIAgwCjAMMA4wEDAUMBYwGDAaMILbVNwE/wj/HP87/zz/W/9i/+D/4f/l/+b/"
+        ],
+        "layout_flags": []
+      },
+      "preserved": true,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          92,
+          51
+        ],
+        "tags_sizes": {
+          "94": [
+            302
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": false
+      }
+    }
+  },
+  {
+    "input": "samples/docs1289/20804793.hwpx",
+    "source": {
+      "forbidden": [
+        "IAA=",
+        "IAA=",
+        "IQAlACkALAAuADoAOwA+AD8AXQBeAGAAfQB+ALAAtwAZIB0gJCAlICYgMCAxIDIgMyA0IDUg\nNiA3IAMhCSEBMAIwAzAFMAkwCzANMA8wETAVMBcwGTAbMEEwQzBFMEcwSTBjMIMwhTCHMI4w\nmzCcMJ0wnjChMKMwpTCnMKkwwzDjMOUw5zDuMPUw9jD7MPww/TD+MILbVdwB/wX/Cf8M/w7/\nGv8b/x7/H/89/z7/QP9d/17/Y/9l/w==",
+        "JAAoADwAWwBcAHsAogCjAKQApQCnAPIJ8wk/DhggHCCgIKEgoiCjIKQgpSCmIKcgqCCpIKog\nqyCsIAgwCjAMMA4wEDAUMBYwGDAaMILbVNwE/wj/HP87/zz/W/9i/+D/4f/l/+b/"
+      ],
+      "layout_flags": []
+    },
+    "base": {
+      "export": {
+        "forbidden": [],
+        "layout_flags": []
+      },
+      "preserved": false,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tags_sizes": {
+          "94": [
+            16
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": false
+      }
+    },
+    "candidate": {
+      "export": {
+        "forbidden": [
+          "IAA=",
+          "IAA=",
+          "IQAlACkALAAuADoAOwA+AD8AXQBeAGAAfQB+ALAAtwAZIB0gJCAlICYgMCAxIDIgMyA0IDUg\nNiA3IAMhCSEBMAIwAzAFMAkwCzANMA8wETAVMBcwGTAbMEEwQzBFMEcwSTBjMIMwhTCHMI4w\nmzCcMJ0wnjChMKMwpTCnMKkwwzDjMOUw5zDuMPUw9jD7MPww/TD+MILbVdwB/wX/Cf8M/w7/\nGv8b/x7/H/89/z7/QP9d/17/Y/9l/w==",
+          "JAAoADwAWwBcAHsAogCjAKQApQCnAPIJ8wk/DhggHCCgIKEgoiCjIKQgpSCmIKcgqCCpIKog\nqyCsIAgwCjAMMA4wEDAUMBYwGDAaMILbVNwE/wj/HP87/zz/W/9i/+D/4f/l/+b/"
+        ],
+        "layout_flags": []
+      },
+      "preserved": true,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          92,
+          51
+        ],
+        "tags_sizes": {
+          "94": [
+            302
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": false
+      }
+    }
+  },
+  {
+    "input": "samples/docs1290/22012403.hwpx",
+    "source": {
+      "forbidden": [],
+      "layout_flags": [
+        "adjustBaselineInFixedLinespacing",
+        "adjustBaselineOfObjectToBottom",
+        "adjustLineheightToFont",
+        "adjustMarginFromAdjustLineheight",
+        "adjustParaBorderOffsetWithBorder",
+        "adjustParaBorderfillToSpacing",
+        "adjustVertPosOfLine",
+        "applyCharSpacingToCharGrid",
+        "applyExtendHeaderFooterEachSection",
+        "applyFontWeightToBold",
+        "applyMinColumnWidthTo1mm",
+        "applyNextspacingOfLastPara",
+        "applyParaBorderToOutside",
+        "applyPrevspacingBeneathObject",
+        "applyTabPosBasedOnSegment",
+        "baseCharUnitOfIndentOnFirstChar",
+        "baseCharUnitOnEAsian",
+        "baseLineSpacingOnLineGrid",
+        "breakTabOverLine",
+        "connectParaBorderfillOfEqualBorder",
+        "doNotAdjustEmptyAnchorLine",
+        "doNotAdjustWordInJustify",
+        "doNotAlignLastForbidden",
+        "doNotAlignWhitespaceOnRight",
+        "doNotApplyGridInHeaderFooter",
+        "doNotApplyLinegridAtNoLinespacing",
+        "doNotFormattingAtBeneathAnchor",
+        "doNotHoldAnchorOfTable",
+        "extendLineheightToOffset",
+        "extendLineheightToParaBorderOffset",
+        "extendVertLimitToPageMargins",
+        "overlapBothAllowOverlap",
+        "treatQuotationAsLatin",
+        "useInnerUnderline",
+        "useLowercaseStrikeout"
+      ]
+    },
+    "base": {
+      "export": {
+        "forbidden": [],
+        "layout_flags": [
+          "adjustBaselineInFixedLinespacing",
+          "adjustBaselineOfObjectToBottom",
+          "adjustLineheightToFont",
+          "adjustMarginFromAdjustLineheight",
+          "adjustObjectHorizontally",
+          "adjustParaBorderOffsetWithBorder",
+          "adjustParaBorderfillToSpacing",
+          "adjustSpaceKerningMinus50",
+          "adjustVertPosOfLine",
+          "applyCharSpacingToCharGrid",
+          "applyExtendHeaderFooterEachSection",
+          "applyFontWeightToBold",
+          "applyMinColumnWidthTo1mm",
+          "applyNextspacingOfLastPara",
+          "applyParaBorderToOutside",
+          "applyPrevspacingBeneathObject",
+          "baseCharUnitOfIndentOnFirstChar",
+          "baseCharUnitOnEAsian",
+          "baseLineSpacingOnLineGrid",
+          "breakTabOverLine",
+          "connectParaBorderfillOfEqualBorder",
+          "doNotAdjustEmptyAnchorLine",
+          "doNotAdjustGroupingCtrlCodePos",
+          "doNotAdjustWordInJustify",
+          "doNotAlignLastForbidden",
+          "doNotAlignWhitespaceOnRight",
+          "doNotApplyGridInHeaderFooter",
+          "doNotApplyLinegridAtNoLinespacing",
+          "doNotFormattingAtBeneathAnchor",
+          "doNotHoldAnchorOfTable",
+          "extendLineheightToOffset",
+          "extendLineheightToParaBorderOffset",
+          "extendVertLimitToPageMargins",
+          "overlapBothAllowOverlap",
+          "treatQuotationAsLatin",
+          "useInnerUnderline",
+          "useLowercaseStrikeout"
+        ]
+      },
+      "preserved": false,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tags_sizes": {
+          "94": [
+            16
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": false
+      }
+    },
+    "candidate": {
+      "export": {
+        "forbidden": [],
+        "layout_flags": [
+          "adjustBaselineInFixedLinespacing",
+          "adjustBaselineOfObjectToBottom",
+          "adjustLineheightToFont",
+          "adjustMarginFromAdjustLineheight",
+          "adjustParaBorderOffsetWithBorder",
+          "adjustParaBorderfillToSpacing",
+          "adjustVertPosOfLine",
+          "applyCharSpacingToCharGrid",
+          "applyExtendHeaderFooterEachSection",
+          "applyFontWeightToBold",
+          "applyMinColumnWidthTo1mm",
+          "applyNextspacingOfLastPara",
+          "applyParaBorderToOutside",
+          "applyPrevspacingBeneathObject",
+          "applyTabPosBasedOnSegment",
+          "baseCharUnitOfIndentOnFirstChar",
+          "baseCharUnitOnEAsian",
+          "baseLineSpacingOnLineGrid",
+          "breakTabOverLine",
+          "connectParaBorderfillOfEqualBorder",
+          "doNotAdjustEmptyAnchorLine",
+          "doNotAdjustWordInJustify",
+          "doNotAlignLastForbidden",
+          "doNotAlignWhitespaceOnRight",
+          "doNotApplyGridInHeaderFooter",
+          "doNotApplyLinegridAtNoLinespacing",
+          "doNotFormattingAtBeneathAnchor",
+          "doNotHoldAnchorOfTable",
+          "extendLineheightToOffset",
+          "extendLineheightToParaBorderOffset",
+          "extendVertLimitToPageMargins",
+          "overlapBothAllowOverlap",
+          "treatQuotationAsLatin",
+          "useInnerUnderline",
+          "useLowercaseStrikeout"
+        ]
+      },
+      "preserved": true,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tags_sizes": {
+          "94": [
+            16
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": true
+      }
+    }
+  },
+  {
+    "input": "samples/docs1290/22012513.hwpx",
+    "source": {
+      "forbidden": [],
+      "layout_flags": [
+        "adjustBaselineInFixedLinespacing",
+        "adjustBaselineOfObjectToBottom",
+        "adjustLineheightToFont",
+        "adjustMarginFromAdjustLineheight",
+        "adjustParaBorderOffsetWithBorder",
+        "adjustParaBorderfillToSpacing",
+        "adjustVertPosOfLine",
+        "applyCharSpacingToCharGrid",
+        "applyExtendHeaderFooterEachSection",
+        "applyFontWeightToBold",
+        "applyMinColumnWidthTo1mm",
+        "applyNextspacingOfLastPara",
+        "applyParaBorderToOutside",
+        "applyPrevspacingBeneathObject",
+        "applyTabPosBasedOnSegment",
+        "baseCharUnitOfIndentOnFirstChar",
+        "baseCharUnitOnEAsian",
+        "baseLineSpacingOnLineGrid",
+        "breakTabOverLine",
+        "connectParaBorderfillOfEqualBorder",
+        "doNotAdjustEmptyAnchorLine",
+        "doNotAdjustWordInJustify",
+        "doNotAlignLastForbidden",
+        "doNotAlignWhitespaceOnRight",
+        "doNotApplyGridInHeaderFooter",
+        "doNotApplyLinegridAtNoLinespacing",
+        "doNotFormattingAtBeneathAnchor",
+        "doNotHoldAnchorOfTable",
+        "extendLineheightToOffset",
+        "extendLineheightToParaBorderOffset",
+        "extendVertLimitToPageMargins",
+        "overlapBothAllowOverlap",
+        "treatQuotationAsLatin",
+        "useInnerUnderline",
+        "useLowercaseStrikeout"
+      ]
+    },
+    "base": {
+      "export": {
+        "forbidden": [],
+        "layout_flags": [
+          "adjustBaselineInFixedLinespacing",
+          "adjustBaselineOfObjectToBottom",
+          "adjustLineheightToFont",
+          "adjustMarginFromAdjustLineheight",
+          "adjustObjectHorizontally",
+          "adjustParaBorderOffsetWithBorder",
+          "adjustParaBorderfillToSpacing",
+          "adjustSpaceKerningMinus50",
+          "adjustVertPosOfLine",
+          "applyCharSpacingToCharGrid",
+          "applyExtendHeaderFooterEachSection",
+          "applyFontWeightToBold",
+          "applyMinColumnWidthTo1mm",
+          "applyNextspacingOfLastPara",
+          "applyParaBorderToOutside",
+          "applyPrevspacingBeneathObject",
+          "baseCharUnitOfIndentOnFirstChar",
+          "baseCharUnitOnEAsian",
+          "baseLineSpacingOnLineGrid",
+          "breakTabOverLine",
+          "connectParaBorderfillOfEqualBorder",
+          "doNotAdjustEmptyAnchorLine",
+          "doNotAdjustGroupingCtrlCodePos",
+          "doNotAdjustWordInJustify",
+          "doNotAlignLastForbidden",
+          "doNotAlignWhitespaceOnRight",
+          "doNotApplyGridInHeaderFooter",
+          "doNotApplyLinegridAtNoLinespacing",
+          "doNotFormattingAtBeneathAnchor",
+          "doNotHoldAnchorOfTable",
+          "extendLineheightToOffset",
+          "extendLineheightToParaBorderOffset",
+          "extendVertLimitToPageMargins",
+          "overlapBothAllowOverlap",
+          "treatQuotationAsLatin",
+          "useInnerUnderline",
+          "useLowercaseStrikeout"
+        ]
+      },
+      "preserved": false,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tags_sizes": {
+          "94": [
+            16
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": false
+      }
+    },
+    "candidate": {
+      "export": {
+        "forbidden": [],
+        "layout_flags": [
+          "adjustBaselineInFixedLinespacing",
+          "adjustBaselineOfObjectToBottom",
+          "adjustLineheightToFont",
+          "adjustMarginFromAdjustLineheight",
+          "adjustParaBorderOffsetWithBorder",
+          "adjustParaBorderfillToSpacing",
+          "adjustVertPosOfLine",
+          "applyCharSpacingToCharGrid",
+          "applyExtendHeaderFooterEachSection",
+          "applyFontWeightToBold",
+          "applyMinColumnWidthTo1mm",
+          "applyNextspacingOfLastPara",
+          "applyParaBorderToOutside",
+          "applyPrevspacingBeneathObject",
+          "applyTabPosBasedOnSegment",
+          "baseCharUnitOfIndentOnFirstChar",
+          "baseCharUnitOnEAsian",
+          "baseLineSpacingOnLineGrid",
+          "breakTabOverLine",
+          "connectParaBorderfillOfEqualBorder",
+          "doNotAdjustEmptyAnchorLine",
+          "doNotAdjustWordInJustify",
+          "doNotAlignLastForbidden",
+          "doNotAlignWhitespaceOnRight",
+          "doNotApplyGridInHeaderFooter",
+          "doNotApplyLinegridAtNoLinespacing",
+          "doNotFormattingAtBeneathAnchor",
+          "doNotHoldAnchorOfTable",
+          "extendLineheightToOffset",
+          "extendLineheightToParaBorderOffset",
+          "extendVertLimitToPageMargins",
+          "overlapBothAllowOverlap",
+          "treatQuotationAsLatin",
+          "useInnerUnderline",
+          "useLowercaseStrikeout"
+        ]
+      },
+      "preserved": true,
+      "docinfo": {
+        "word_lengths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tags_sizes": {
+          "94": [
+            16
+          ],
+          "30": [
+            4
+          ],
+          "31": [
+            20
+          ]
+        },
+        "preservation_stream_present": true
+      }
+    }
+  }
+]

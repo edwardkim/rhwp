@@ -1,0 +1,188 @@
+{
+  "dpi": 96,
+  "comparisons": [
+    {
+      "original": "hancom-extra-print/docs1289/20804791-2020.pdf",
+      "resaved": "hancom-extra-print/candidate/20804791-2020.pdf",
+      "pdf_sha256": [
+        "f0eb93560877421c04ab69e80402ace87ef620ea2aa38a7218d26fe8e9ecbdff",
+        "1f62b1353aeca543c0ec73efe69ceca48fcc19aaa388920359f82575e7581813"
+      ],
+      "page_counts": [
+        7,
+        7
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 2,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 3,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 4,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 5,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 6,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 7,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "original": "hancom-extra-print/docs1289/20804793-2020.pdf",
+      "resaved": "hancom-extra-print/candidate/20804793-2020.pdf",
+      "pdf_sha256": [
+        "f5b9d5a361e0b8e2fb8437441dc8bde65b902fce2f1de1e93278d9d24cf11c39",
+        "2a9fa123ae3451fbcbed06014920dace24d736e068780391a6fe5d1bbb11eccb"
+      ],
+      "page_counts": [
+        5,
+        5
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 2,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 3,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 4,
+          "same_size": true,
+          "same_pixels": true
+        },
+        {
+          "page": 5,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "original": "hancom-extra-print/docs1290/22012403-2020.pdf",
+      "resaved": "hancom-extra-print/candidate/22012403-2020.pdf",
+      "pdf_sha256": [
+        "8f7f3619c8c013e8ef016995222f84dc6681aec9deb9de600babb5b5c0bd5d67",
+        "826f5537fdbe3bce323315895e788da7b2c93e6f326eea5b4bab1168748ea57f"
+      ],
+      "page_counts": [
+        1,
+        1
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "original": "hancom-extra-print/docs1290/22012513-2020.pdf",
+      "resaved": "hancom-extra-print/candidate/22012513-2020.pdf",
+      "pdf_sha256": [
+        "c0e39c9922bf69b6e180ce9a44f7914f0d183a107aa29e9f578fee4392dbb0ef",
+        "f2ba753fce8f3d0ff00d989b5a5d6648d3dcfe8c808f23d8d4e82a0fb09d2a33"
+      ],
+      "page_counts": [
+        1,
+        1
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "original": "hancom2024-print/docs1290/22012403-2024.pdf",
+      "resaved": "hancom-extra-print/candidate/22012403-2024.pdf",
+      "pdf_sha256": [
+        "5b2b5ea330b6fadc69324f5295f4b7b8d58dc30c1f5fb1cb400996a6aeb2e5e2",
+        "9ca012357d7a3c39cde43ddb2615a711820f4f33e3bbf9ad3711b873c34e392c"
+      ],
+      "page_counts": [
+        1,
+        1
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "original": "hancom2024-print/docs1290/22012513-2024.pdf",
+      "resaved": "hancom-extra-print/candidate/22012513-2024.pdf",
+      "pdf_sha256": [
+        "04193f526b58f9b82c77cbb1016ba6666fa0cbc6da2e9c05cc0e8e8ba0b65cb6",
+        "62a7791e442e505304c981cbf587c7898d6e9d715b01e053176b02dfd2893f08"
+      ],
+      "page_counts": [
+        1,
+        1
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "original": "hancom-extra-print/docs1277/2509855-2024.pdf",
+      "resaved": "hancom-extra-print/candidate/2509855-second-2024.pdf",
+      "pdf_sha256": [
+        "31c59bfaa3ccc739e3700137da687a8c3d44b36a6011dde48b2250c5fde9874e",
+        "78d99221d17e47aecad1bddf6a19200f98df30b89afba361cc50da8895baf98f"
+      ],
+      "page_counts": [
+        1,
+        1
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "same_size": true,
+          "same_pixels": true
+        }
+      ]
+    }
+  ]
+}
