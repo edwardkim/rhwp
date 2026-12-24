@@ -195,7 +195,9 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
                         if (0xe000..=0xf8ff).contains(&(code as u32)) {
                             let intrinsic_italic = matches!(role, Role::Variable { italic: true })
                                 && character.is_ascii_lowercase();
-                            map.insert(code, (character, intrinsic_italic));
+                            // 수식의 빼기 기호는 문장용 하이픈보다 길다. 원 face의 글리프 대신 그릴 때도 같다.
+                            let display = if character == '-' { '−' } else { character };
+                            map.insert(code, (display, intrinsic_italic));
                         }
                     }
                 }
