@@ -1,0 +1,157 @@
+{
+  "storage": {
+    "native": [
+      {
+        "name": "2509855",
+        "identical_contents_xml": true,
+        "binary_identical": true
+      },
+      {
+        "name": "cgmp_evaluation_table",
+        "identical_contents_xml": true,
+        "binary_identical": true
+      },
+      {
+        "name": "2804245",
+        "identical_contents_xml": true,
+        "binary_identical": true
+      }
+    ],
+    "wasm": [
+      {
+        "name": "20804791.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "20804793.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "22012403.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "22012513.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "2509855-regrouped.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "2509855-resized.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "2509855-second.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      },
+      {
+        "name": "2804245-second.hwpx",
+        "preserved_unknown": 4
+      },
+      {
+        "name": "cgmp_evaluation_table-second.hwpx",
+        "contents_xml_identical": true,
+        "binary_identical": true
+      }
+    ]
+  },
+  "replicated_visual_pngs": [
+    {
+      "input": "float-table-crosses-band-next-page",
+      "page": 2,
+      "backend": "native",
+      "same_png": true,
+      "sha256": "41220aac6685e70340aa9db01ab5e1412db0ce9b2cc1b402827165ad7ba5dd66"
+    },
+    {
+      "input": "float-table-crosses-band-next-page",
+      "page": 2,
+      "backend": "wasm",
+      "same_png": true,
+      "sha256": "eef7937378c6bd8c993467df8466bcda91865a5751535e7f8a6ed9052ba072fc"
+    },
+    {
+      "input": "deferred-pictures-two",
+      "page": 2,
+      "backend": "native",
+      "same_png": true,
+      "sha256": "198227a8f397113f9a5b8f8290c6851d73df633c68bb1b29861aeda5a350f5c4"
+    },
+    {
+      "input": "deferred-pictures-two",
+      "page": 2,
+      "backend": "wasm",
+      "same_png": true,
+      "sha256": "9e0cf63923456ebcd067cc338d66c1eda536cd9c1e41712234231fcb9786d8f0"
+    },
+    {
+      "input": "square-wrap-then-next-page-table",
+      "page": 1,
+      "backend": "native",
+      "same_png": true,
+      "sha256": "9c28649afec2233ae7cc7b98dba96452f7f2180777749edd84ef96427e1389cf"
+    },
+    {
+      "input": "square-wrap-then-next-page-table",
+      "page": 1,
+      "backend": "wasm",
+      "same_png": true,
+      "sha256": "a8b9f4899e58fbbcf8538f7b0bdfdc776304ea102c1d6e67b0a626d023bd1bdc"
+    },
+    {
+      "input": "square-wrap-then-next-page-table",
+      "page": 2,
+      "backend": "native",
+      "same_png": true,
+      "sha256": "774b7aa77c13fa804b5bd0137b2423d8b16c9ddef06f35573c1ac551acb8eebe"
+    },
+    {
+      "input": "square-wrap-then-next-page-table",
+      "page": 2,
+      "backend": "wasm",
+      "same_png": true,
+      "sha256": "b100886317be56563c8a7d18bdb9f8e45f53cd64e6d56adddbe92f860837ee3e"
+    },
+    {
+      "input": "cgmp",
+      "page": 28,
+      "backend": "native",
+      "same_png": true,
+      "sha256": "482af72c6ffbf80d97bf6617fb3025bf426a3fbf31989e275d6d776280d35c41"
+    },
+    {
+      "input": "cgmp",
+      "page": 28,
+      "backend": "wasm",
+      "same_png": true,
+      "sha256": "7550e3f8764cf125a6e065b8eceb8d10308fa18ca7aa80850583d82a6561dfc3"
+    },
+    {
+      "input": "cgmp",
+      "page": 45,
+      "backend": "native",
+      "same_png": true,
+      "sha256": "01645399dcfd9a10d740874a76c061d33dbe8c9839932d4c3d3ef0cae58aaf19"
+    },
+    {
+      "input": "cgmp",
+      "page": 45,
+      "backend": "wasm",
+      "same_png": true,
+      "sha256": "9cb6a5341d8d3278efa798190dc5c4fde4c1708cefbf53416a2ba6f70bbfdf24"
+    }
+  ],
+  "binaries": {
+    "native": "e661593f851afa0b94d8315f026d34c6841534aa393850a718e2161372c82c8c",
+    "wasm": "6b17249b1f6a6d841508f1e39ba973df80a0833d2b71f0d2d346f14c80892e9a"
+  }
+}

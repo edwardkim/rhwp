@@ -1,0 +1,50 @@
+{
+  "code_head": "f7c39be4319f46ec2c76424fc01a798d20486415",
+  "base": "6e915519ba90b9b71b569db692c106176d2fd1ca",
+  "nextest": {
+    "passed": 15995,
+    "failed": 0,
+    "skipped": 43,
+    "summary": "Summary [ 518.124s] 15995 tests run: 15995 passed (1 slow), 43 skipped"
+  },
+  "exit_codes": {
+    "suite-prepare": 0,
+    "fmt": 0,
+    "suite-policy": 0,
+    "unit-tier-policy": 0,
+    "full-nextest": 0,
+    "default-cli-restore": 0,
+    "clippy-native": 0,
+    "clippy-wasm": 0,
+    "workspace-build": 0,
+    "clippy-workspace": 0,
+    "native-skia": 0,
+    "native-skia-coverage": 0
+  },
+  "native_skia": {
+    "passed": 277,
+    "modules": 21
+  },
+  "minimal_fonts": {
+    "fontconfig_visible": 5,
+    "coretext_enabled": 232,
+    "isolated_probe_passed": true
+  },
+  "new_official_sample_passed": true,
+  "binaries": {
+    "native": "e661593f851afa0b94d8315f026d34c6841534aa393850a718e2161372c82c8c",
+    "wasm": "6b17249b1f6a6d841508f1e39ba973df80a0833d2b71f0d2d346f14c80892e9a",
+    "default_cli": "6cbff63edfb69c5d14fce01073d1e69b49e5866fe8bc6b2d146da82edbc46933"
+  },
+  "runtime_reproduced_pages": 12,
+  "protected_render_head": "8bb5c6cc5db13bba6b4cbb6a847846943d71073e",
+  "protected_reuse": "Renderer and pagination sources did not change in the final compatibility commit. Final CLI and WASM matched the storage payloads and twelve representative PNGs.",
+  "previous_release_edit_save_cases": 10,
+  "first_run_cli_feature_mismatch": {
+    "tests_affected": 3,
+    "reason": "Default suite read the Native Skia CLI after its shared target path was overwritten.",
+    "focused_default_cli_passed": 3,
+    "provenance_test_native_skia_cli_exit": 101,
+    "reran_entire_default_suite": true
+  }
+}

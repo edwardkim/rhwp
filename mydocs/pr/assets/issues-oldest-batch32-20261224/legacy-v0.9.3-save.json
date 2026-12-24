@@ -1,0 +1,265 @@
+{
+  "previous_release": "v0.9.3",
+  "release_tag_commit": "d29161a121",
+  "archive_verified_sha256": "74604840d56a14f817e10f1728c8cf6f61ca4b418e07e3fedd967e9b0bfb046f",
+  "release_cli_sha256": "ff3e3b224e897a8f1833c8345bbb16b5b77bead89e996558ddebf235157a3a8f",
+  "candidate_cli_sha256": "e661593f851afa0b94d8315f026d34c6841534aa393850a718e2161372c82c8c",
+  "cases": [
+    {
+      "input": "samples/docs1289/20804791.hwpx",
+      "initial_file": "legacy-hwpx",
+      "initial_sha256": "ac6a7d20f2449fffb6155a1f05d162c1b706454391f217cb5997fffe4931d68f",
+      "preserved": {
+        "forbidden_lengths": [
+          4,
+          4,
+          251,
+          137
+        ],
+        "flags": [],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1289/20804791.hwpx",
+      "initial_file": "legacy-hwp",
+      "initial_sha256": "7ca877fd9a30782b254f23e46d0ac204de7950104edbf268e5418f28f9656e49",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1289/20804791.hwpx",
+      "initial_file": "source-hwpx",
+      "initial_sha256": "e42c03acd39b403eaa8c877585a65e84587b733f1ca4927b44be246a773ca7f9",
+      "preserved": {
+        "forbidden_lengths": [
+          4,
+          4,
+          251,
+          137
+        ],
+        "flags": [],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1290/22012403.hwpx",
+      "initial_file": "legacy-hwpx",
+      "initial_sha256": "c26348a788572f89110b0d11b43d846c9cb0c1056c267ad858d873693e6def21",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustBaselineInFixedLinespacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustBaselineOfObjectToBottom",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustLineheightToFont",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustMarginFromAdjustLineheight",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustParaBorderOffsetWithBorder",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustParaBorderfillToSpacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustVertPosOfLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyCharSpacingToCharGrid",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyExtendHeaderFooterEachSection",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyFontWeightToBold",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyMinColumnWidthTo1mm",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyNextspacingOfLastPara",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyParaBorderToOutside",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyPrevspacingBeneathObject",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyTabPosBasedOnSegment",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseCharUnitOfIndentOnFirstChar",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseCharUnitOnEAsian",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseLineSpacingOnLineGrid",
+          "{http://www.hancom.co.kr/hwpml/2011/head}breakTabOverLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}connectParaBorderfillOfEqualBorder",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustEmptyAnchorLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustWordInJustify",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAlignLastForbidden",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAlignWhitespaceOnRight",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotApplyGridInHeaderFooter",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotApplyLinegridAtNoLinespacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotFormattingAtBeneathAnchor",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotHoldAnchorOfTable",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendLineheightToOffset",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendLineheightToParaBorderOffset",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendVertLimitToPageMargins",
+          "{http://www.hancom.co.kr/hwpml/2011/head}overlapBothAllowOverlap",
+          "{http://www.hancom.co.kr/hwpml/2011/head}treatQuotationAsLatin",
+          "{http://www.hancom.co.kr/hwpml/2011/head}useInnerUnderline",
+          "{http://www.hancom.co.kr/hwpml/2011/head}useLowercaseStrikeout"
+        ],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1290/22012403.hwpx",
+      "initial_file": "legacy-hwp",
+      "initial_sha256": "d15789add40b98e2a3c67d3027fd54285f27a8730ffc675ff4f53fe13abbd819",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustBaselineInFixedLinespacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustBaselineOfObjectToBottom",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustLineheightToFont",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustMarginFromAdjustLineheight",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustObjectHorizontally",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustParaBorderOffsetWithBorder",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustParaBorderfillToSpacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustSpaceKerningMinus50",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustVertPosOfLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyCharSpacingToCharGrid",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyExtendHeaderFooterEachSection",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyFontWeightToBold",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyMinColumnWidthTo1mm",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyNextspacingOfLastPara",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyParaBorderToOutside",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyPrevspacingBeneathObject",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseCharUnitOfIndentOnFirstChar",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseCharUnitOnEAsian",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseLineSpacingOnLineGrid",
+          "{http://www.hancom.co.kr/hwpml/2011/head}breakTabOverLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}connectParaBorderfillOfEqualBorder",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustEmptyAnchorLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustGroupingCtrlCodePos",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustWordInJustify",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAlignLastForbidden",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAlignWhitespaceOnRight",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotApplyGridInHeaderFooter",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotApplyLinegridAtNoLinespacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotFormattingAtBeneathAnchor",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotHoldAnchorOfTable",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendLineheightToOffset",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendLineheightToParaBorderOffset",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendVertLimitToPageMargins",
+          "{http://www.hancom.co.kr/hwpml/2011/head}overlapBothAllowOverlap",
+          "{http://www.hancom.co.kr/hwpml/2011/head}treatQuotationAsLatin",
+          "{http://www.hancom.co.kr/hwpml/2011/head}useInnerUnderline",
+          "{http://www.hancom.co.kr/hwpml/2011/head}useLowercaseStrikeout"
+        ],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1290/22012403.hwpx",
+      "initial_file": "source-hwpx",
+      "initial_sha256": "6a0a0155557d8cb1a9a6bf34da58a74057137bf68682436167d90c616897313e",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustBaselineInFixedLinespacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustBaselineOfObjectToBottom",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustLineheightToFont",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustMarginFromAdjustLineheight",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustParaBorderOffsetWithBorder",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustParaBorderfillToSpacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}adjustVertPosOfLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyCharSpacingToCharGrid",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyExtendHeaderFooterEachSection",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyFontWeightToBold",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyMinColumnWidthTo1mm",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyNextspacingOfLastPara",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyParaBorderToOutside",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyPrevspacingBeneathObject",
+          "{http://www.hancom.co.kr/hwpml/2011/head}applyTabPosBasedOnSegment",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseCharUnitOfIndentOnFirstChar",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseCharUnitOnEAsian",
+          "{http://www.hancom.co.kr/hwpml/2011/head}baseLineSpacingOnLineGrid",
+          "{http://www.hancom.co.kr/hwpml/2011/head}breakTabOverLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}connectParaBorderfillOfEqualBorder",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustEmptyAnchorLine",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAdjustWordInJustify",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAlignLastForbidden",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotAlignWhitespaceOnRight",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotApplyGridInHeaderFooter",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotApplyLinegridAtNoLinespacing",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotFormattingAtBeneathAnchor",
+          "{http://www.hancom.co.kr/hwpml/2011/head}doNotHoldAnchorOfTable",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendLineheightToOffset",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendLineheightToParaBorderOffset",
+          "{http://www.hancom.co.kr/hwpml/2011/head}extendVertLimitToPageMargins",
+          "{http://www.hancom.co.kr/hwpml/2011/head}overlapBothAllowOverlap",
+          "{http://www.hancom.co.kr/hwpml/2011/head}treatQuotationAsLatin",
+          "{http://www.hancom.co.kr/hwpml/2011/head}useInnerUnderline",
+          "{http://www.hancom.co.kr/hwpml/2011/head}useLowercaseStrikeout"
+        ],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1277/2509855.hwpx",
+      "initial_file": "legacy-hwpx",
+      "initial_sha256": "73e37cd9a00e5f7caa0f18159ebcc6e3d5756170f543bf0d6431662c52949901",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1277/2509855.hwpx",
+      "initial_file": "source-hwpx",
+      "initial_sha256": "c7593a1320076566eae59032c46031d6e3492dafe861aeae658c57e8c9d78124",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [],
+        "objects": [
+          "5c42d5d073fd8fe50dad313a299377532d0b163f22c6c7a4f6e08c504203c85b",
+          "e86ef344ae8f5e389eaba27bb09e4b658881f49050eb138991f3756bf4aa100c",
+          "0171861748450bd487ef925031cf4ab2bdba766414feda5ae3163939489ba0c9",
+          "d1417dfe0bd2bf157c68d38ba18653b24c734ccba15a9a3dd6d580315f99d686",
+          "c6a55d78346e7f2ec6bea7ea9eaf194b91b15ea810ef39f449063ee558c17746",
+          "ec1e7edc7d70bcded72b00778a9de18c8b8af6f29ef547d987da4de972f9638d",
+          "3ac9e32d087fd0be608dcf42e2da2b285462490bd45c6d2da45af6f1aed4fc0d",
+          "8a136f47b19c598600d53de5089c24d718206a59df318487644c8327fa3e3072",
+          "13b91de70e98edeef1784ed74b0c3c001e57a0ff26d7562243cfeeda852da915",
+          "ec5514a41e3b71f900dc0f20c955630da3500ba95b0dee7f97b4300bed584701"
+        ]
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1277/2804245.hwpx",
+      "initial_file": "legacy-hwpx",
+      "initial_sha256": "3c3efad17bf3559cd9b41cb4ce0815ca77bc6621b8484ab39aca40295edc43a9",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [],
+        "objects": []
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    },
+    {
+      "input": "samples/docs1277/2804245.hwpx",
+      "initial_file": "source-hwpx",
+      "initial_sha256": "8f5a0d038a2a616c0a48110bc8630ee9f10eb3762e7059268334403a43b9d56d",
+      "preserved": {
+        "forbidden_lengths": [],
+        "flags": [],
+        "objects": [
+          "6a617fed4eaa923585582f56be4c4d16f1aa089757659fbf86ba200c1c14deb0",
+          "e6dbd7a0fcc28caccfbad58a12c29209bca0c475717f5c8c5be472e40bb3c5eb",
+          "51e46996e6275f0a7fe8e6a8767ad80fb1c126564aefe8ec49170bb3ceab46d1",
+          "335e7f6027be356a6076151ed9fbd29c4099238ccf02ba8ce64c3db1efca1b33"
+        ]
+      },
+      "edited_text_survived": true,
+      "reopened_twice": true
+    }
+  ]
+}
