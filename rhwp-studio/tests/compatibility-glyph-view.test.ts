@@ -64,3 +64,40 @@ test('CanvasKit은 같은 표시 문자로 바뀐 이웃 기호도 원문 순서
   assert.deepEqual(paths.map(p => [p.center, p.corner]), [[true, false], [true, true]]);
   assert.ok(paths[0].left < paths[1].left);
 });
+
+test('합성 굵기는 같은 글리프에 0.02em 외곽선만 추가한다 (#10759)', async t => {
+  const vite = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } });
+  t.after(() => vite.close());
+  const { CanvasKitLayerRenderer } = await vite.ssrLoadModule('/src/view/canvaskit-renderer.ts');
+  const directory = dirname(createRequire(import.meta.url).resolve('canvaskit-wasm'));
+  const kit = await CanvasKitInit({ locateFile: name => join(directory, name) });
+  const bytes = readFileSync(new URL('../../assets/fonts/D2Coding-Regular.woff2', import.meta.url));
+  const face = kit.Typeface.MakeFreeTypeFaceFromData(Uint8Array.from(bytes).buffer);
+  assert.ok(face);
+  const view = new CanvasKitLayerRenderer(kit, 'default', 'software', face, null);
+  t.after(() => view.dispose());
+  const surface = kit.MakeSurface(160, 80);
+  assert.ok(surface);
+  t.after(() => surface.dispose());
+  const canvas = surface.getCanvas();
+  const draws: Array<{ x: number; y: number; width: number }> = [];
+  const draw = canvas.drawTextBlob.bind(canvas);
+  t.mock.method(canvas, 'drawTextBlob', (blob, x, y, paint) => {
+    draws.push({ x, y, width: paint.getStrokeWidth() });
+    draw(blob, x, y, paint);
+  });
+  for (const bold of [false, true, false]) {
+    draws.length = 0;
+    view.renderTextRun(canvas, {
+      type: 'textRun', text: '가나다', bbox: { x: 0, y: 0, width: 120, height: 50 },
+      baseline: 40, positions: [0, 40, 80, 120], style: { fontSize: 40, bold, color: '#000000' },
+    });
+    assert.equal(draws.length, bold ? 2 : 1);
+    if (bold) {
+      assert.deepEqual([draws[0].x, draws[0].y], [draws[1].x, draws[1].y]);
+      assert.ok(Math.abs(draws[1].width - 0.8) < 0.001);
+    }
+    assert.deepEqual([...view.unsupportedOps], []);
+  }
+});
