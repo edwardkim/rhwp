@@ -2,7 +2,9 @@
 //! 검사만의 Fontconfig 목록을 쓰는 자식 프로세스에서 실행하므로 호스트에 설치된 글꼴에 기대지 않는다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 
-use rhwp::diagnostics::perf_counters::thread_skia_font_source_copies;
+use rhwp::diagnostics::perf_counters::{
+    thread_skia_font_source_copies, thread_skia_postscript_name_reads,
+};
 use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
 use rhwp::renderer::render_tree::{BoundingBox, TextRunNode};
 use rhwp::renderer::skia::{with_copied_font_programs, SkiaLayerRenderer};
@@ -112,7 +114,9 @@ fn an_installed_family_draws_the_same_pixels_from_a_mapping_or_a_copy() {
 
 #[cfg(target_os = "linux")]
 mod fontconfig {
-    use super::{draw, draw_with_copies};
+    use super::{draw, draw_with_copies, page, thread_skia_postscript_name_reads};
+    use rhwp::renderer::skia::SkiaLayerRenderer;
+    use std::collections::BTreeMap;
     use std::path::{Path, PathBuf};
 
     const CHILD: &str = "RHWP_SYSTEM_FONT_MAPPING_CHILD";
@@ -120,6 +124,7 @@ mod fontconfig {
         include_bytes!("../fixtures/native_font_family_names/family-contract.ttf");
     const COLLECTION: &[u8] = include_bytes!("../fixtures/fonts/RHWPNativeContainer.ttc");
     const HOST: &[u8] = include_bytes!("../fixtures/fonts/RHWPHostFixture-Regular.ttf");
+    const ITALIC: &[u8] = include_bytes!("../fixtures/fonts/RHWPHostFixture-Italic.ttf");
     const KERNING: &[u8] = include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
     const VARIABLE: &[u8] =
         include_bytes!("../../ttfs/redistributable/happiness-sans/HappinessSansVF.ttf");
@@ -157,7 +162,8 @@ mod fontconfig {
     }
 
     /// 현재 검사를 `fonts`만 설치된 자식 프로세스에서 다시 실행한다. 자식이면 `check`를 부른다.
-    /// Fontconfig는 `listed` 폴더만 열거하고, 표준 사용자 글꼴 폴더는 `data/fonts`다.
+    /// Fontconfig는 두 `listed` 폴더만 열거하고, 표준 사용자 글꼴 폴더는 `data/fonts`다.
+    /// 이름이 `regrouped`로 시작하는 파일은 설정이 다른 family로 묶는다.
     fn isolated(fonts: &[(&str, &[u8], usize)], check: fn()) {
         if std::env::var_os(CHILD).is_some() {
             return check();
@@ -169,13 +175,13 @@ mod fontconfig {
             write(&path, bytes, *length);
         }
         let config = directory.0.join("fonts.conf");
-        // 두 규칙은 배포판의 90-synthetic.conf와 같은 가상 굵기·기울임이다.
+        // 앞의 두 규칙은 배포판의 90-synthetic.conf와 같은 가상 굵기·기울임이다.
         std::fs::write(
             &config,
             format!(
                 r#"<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-<fontconfig><dir>{}</dir><cachedir>{}</cachedir>
+<fontconfig><dir>{0}/listed</dir><dir>{0}/data/fonts/listed</dir><cachedir>{0}/cache</cachedir>
 <match target="font"><test name="slant"><const>roman</const></test>
 <test target="pattern" name="slant" compare="not_eq"><const>roman</const></test>
 <edit name="matrix" mode="assign"><times><name>matrix</name><matrix><double>1</double>
@@ -185,9 +191,11 @@ mod fontconfig {
 <test target="pattern" name="weight" compare="more_eq"><const>bold</const></test>
 <edit name="embolden" mode="assign"><bool>true</bool></edit>
 <edit name="weight" mode="assign"><const>bold</const></edit></match>
+<match target="scan"><test name="family"><string>RHWP Kerning Boundary</string></test>
+<test name="file" compare="contains"><string>/regrouped</string></test>
+<edit name="family" mode="assign"><string>RHWP Host Fixture</string></edit></match>
 </fontconfig>"#,
-                directory.0.join("listed").display(),
-                directory.0.join("cache").display()
+                directory.0.display()
             ),
         )
         .unwrap();
@@ -291,5 +299,206 @@ mod fontconfig {
                 }
             },
         );
+    }
+
+    /// 글꼴 관리자가 열거하는 모든 face를 열어 만든 name ID 6의 원본 목록.
+    fn every_postscript_name() -> (BTreeMap<String, Vec<u8>>, usize) {
+        let manager = skia_safe::FontMgr::default();
+        let (mut names, mut faces) = (BTreeMap::new(), 0);
+        for family in 0..manager.count_families() {
+            let mut styles = manager.new_style_set(family);
+            for style in 0..styles.count() {
+                let face = styles.new_typeface(style).unwrap();
+                faces += 1;
+                names
+                    .entry(face.post_script_name().unwrap())
+                    .or_insert_with(|| face.to_font_bytes().unwrap().0);
+            }
+        }
+        (names, faces)
+    }
+
+    #[test]
+    fn a_postscript_name_opens_only_the_family_that_declares_it() {
+        isolated(
+            &[
+                ("data/fonts/listed/contract.ttf", CONTRACT, 0),
+                ("data/fonts/listed/collection.ttc", COLLECTION, 0),
+                ("data/fonts/listed/kerning.ttf", KERNING, 0),
+            ],
+            || {
+                let (names, faces) = every_postscript_name();
+                assert_eq!(names.len(), 4, "{:?}", names.keys());
+                let renderer = SkiaLayerRenderer::new();
+                let start = thread_skia_postscript_name_reads();
+                for (name, program) in &names {
+                    let before = thread_skia_postscript_name_reads();
+                    let system = page(&renderer, name, false, false);
+                    let opened = thread_skia_postscript_name_reads() - before;
+                    assert!(opened < faces as u64, "{name}: {opened}");
+                    let supplied = draw(&[(name, false, false)], std::slice::from_ref(program));
+                    assert!(system == supplied.0[0], "{name}");
+                }
+                // 이름을 모두 찾아도 설치된 face보다 많이 열지 않고, 다른 모양으로 다시 찾으면 열지 않는다.
+                let opened = thread_skia_postscript_name_reads();
+                assert!(0 < opened - start && opened - start <= faces as u64);
+                for name in names.keys() {
+                    page(&renderer, name, true, true);
+                }
+                assert_eq!(thread_skia_postscript_name_reads(), opened);
+                // 설치하지 않은 글꼴 이름은 흔하다. 이름을 찾으려고 설치된 face를 열지 않는다.
+                let before = thread_skia_postscript_name_reads();
+                for missing in ["RHWP-NoSuchFace", "RHWP-NoSuchFace-Bold"] {
+                    page(&renderer, missing, false, false);
+                }
+                assert_eq!(thread_skia_postscript_name_reads(), before);
+            },
+        );
+    }
+
+    #[test]
+    fn a_postscript_name_unknown_to_the_font_folders_is_still_found() {
+        isolated(
+            &[
+                // 표준 폴더에 있는 family의 다른 face와 따로 떨어진 family다.
+                ("data/fonts/listed/host.ttf", HOST, 0),
+                ("listed/italic.ttf", ITALIC, 0),
+                ("listed/collection.ttc", COLLECTION, 0),
+                ("data/fonts/listed/variable.ttf", VARIABLE, 0),
+                // Fontconfig가 파일의 family와 다른 family로 묶는다. DirectWrite의 WWS와 같다.
+                ("data/fonts/listed/regrouped.ttf", KERNING, 0),
+            ],
+            || {
+                let (names, _) = every_postscript_name();
+                let renderer = SkiaLayerRenderer::new();
+                for name in [
+                    "RHWPHostFixture-Regular",
+                    "RHWPHostFixture-Italic",
+                    "RHWPNativeContainerProbeControl-Control",
+                    "RHWPNativeContainerProbe-TTC",
+                    "RHWP-Kerning-Boundary",
+                ] {
+                    let system = page(&renderer, name, false, false);
+                    let program = std::slice::from_ref(&names[name]);
+                    assert!(
+                        system == draw(&[(name, false, false)], program).0[0],
+                        "{name}"
+                    );
+                }
+                // 파일의 name ID 6은 HappinessSansVF 하나다. 글꼴 관리자는 fvar의 인스턴스에 축 값을
+                // 붙인 이름을 준다. 없는 이름은 기본 글꼴로 그리므로 찾은 결과와 구별된다.
+                let instance = names
+                    .keys()
+                    .find(|name| name.starts_with("HappinessSansVF_"))
+                    .expect("글꼴 관리자가 열거한 가변 인스턴스");
+                assert_finds_another_face(&renderer, instance, "RHWPNoSuchFace_900wght");
+            },
+        );
+    }
+
+    /// 두 이름의 차이는 설치 여부뿐이다. `name`은 face를 열어 찾고 기본 글꼴과 다르게 그린다.
+    fn assert_finds_another_face(renderer: &SkiaLayerRenderer, name: &str, missing: &str) {
+        let fallback = page(renderer, missing, false, false);
+        let before = thread_skia_postscript_name_reads();
+        assert!(page(renderer, name, false, false) != fallback, "{name}");
+        assert!(thread_skia_postscript_name_reads() > before, "{name}");
+    }
+
+    #[test]
+    fn a_name_the_database_drops_is_still_found() {
+        // fontdb는 앞에 있는 Macintosh 이름만 남기고 FreeType은 Windows 이름을 쓴다.
+        let two_names = with_name(KERNING, (1, 0, 0), 6, b"RHWPOther-Regular");
+        // family와 다른 이름을 인스턴스의 접두사로 선언한 가변 글꼴이다.
+        let prefix: Vec<u8> = "Prefixed".bytes().flat_map(|byte| [0, byte]).collect();
+        let prefixed = with_name(VARIABLE, (3, 1, 0x409), 25, &prefix);
+        isolated(
+            &[
+                ("data/fonts/listed/two-names.ttf", &two_names, 0),
+                ("data/fonts/listed/prefixed.ttf", &prefixed, 0),
+                ("data/fonts/listed/host.ttf", HOST, 0),
+            ],
+            || {
+                let (names, _) = every_postscript_name();
+                let renderer = SkiaLayerRenderer::new();
+                assert!(names.contains_key("RHWP-Kerning-Boundary"));
+                assert_finds_another_face(&renderer, "RHWP-Kerning-Boundary", "RHWP-NoSuchFace");
+                let instance = names
+                    .keys()
+                    .find(|name| name.starts_with("Prefixed_"))
+                    .expect("선언한 접두사를 쓰는 가변 인스턴스");
+                assert_finds_another_face(&renderer, instance, "NoSuchFace_900wght");
+            },
+        );
+    }
+
+    #[test]
+    fn a_regrouped_face_scans_the_installed_faces_once() {
+        isolated(
+            &[
+                ("data/fonts/listed/regrouped.ttf", KERNING, 0),
+                ("data/fonts/listed/host.ttf", HOST, 0),
+                ("data/fonts/listed/collection.ttc", COLLECTION, 0),
+            ],
+            || {
+                let (_, faces) = every_postscript_name();
+                let renderer = SkiaLayerRenderer::new();
+                let before = thread_skia_postscript_name_reads();
+                for (bold, italic) in [(false, false), (true, false), (false, true), (true, true)] {
+                    page(&renderer, "RHWP-Kerning-Boundary", bold, italic);
+                }
+                assert_eq!(
+                    thread_skia_postscript_name_reads() - before,
+                    faces as u64,
+                    "굵기와 기울임이 달라도 전체 목록은 한 번만 연다"
+                );
+            },
+        );
+    }
+
+    /// 플랫폼의 이름 하나를 바꾸거나 더한 글꼴. 바꾼 레코드가 이름 표의 맨 앞에 온다.
+    /// 새 표는 파일 끝에 두고 표 목록만 고친다.
+    fn with_name(
+        font: &[u8],
+        (platform, encoding, language): (u16, u16, u16),
+        id: u16,
+        value: &[u8],
+    ) -> Vec<u8> {
+        let half = |at: usize| u16::from_be_bytes([font[at], font[at + 1]]) as usize;
+        let word = |at: usize| half(at) << 16 | half(at + 2);
+        let entry = (0..half(4))
+            .map(|table| 12 + 16 * table)
+            .find(|&entry| &font[entry..entry + 4] == b"name")
+            .unwrap();
+        let (start, length) = (word(entry + 8), word(entry + 12));
+        let (count, strings) = (half(start + 2), half(start + 4));
+        let kept: Vec<&[u8]> = font[start + 6..start + 6 + 12 * count]
+            .chunks_exact(12)
+            .filter(|record| {
+                record[..2] != platform.to_be_bytes() || record[6..8] != id.to_be_bytes()
+            })
+            .collect();
+        let mut table = font[start..start + 2].to_vec();
+        for field in [
+            kept.len() as u16 + 1,
+            6 + 12 * (kept.len() as u16 + 1),
+            platform,
+            encoding,
+            language,
+            id,
+            value.len() as u16,
+            (length - strings) as u16,
+        ] {
+            table.extend(field.to_be_bytes());
+        }
+        table.extend(kept.concat());
+        table.extend(&font[start + strings..start + length]);
+        table.extend(value);
+        let mut result = font.to_vec();
+        result.resize(font.len().next_multiple_of(4), 0);
+        let moved = result.len() as u32;
+        result[entry + 8..entry + 12].copy_from_slice(&moved.to_be_bytes());
+        result[entry + 12..entry + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
+        result.extend(table);
+        result
     }
 }

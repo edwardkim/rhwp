@@ -23,6 +23,8 @@ thread_local! {
     static THREAD_SKIA_FAMILY_ENUMERATIONS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FONT_SOURCE_COPIES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_POSTSCRIPT_NAME_READS: Cell<u64> = const { Cell::new(0) };
     static THREAD_PAGE_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_LAYER_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_LAYER_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
@@ -109,6 +111,17 @@ pub fn thread_skia_font_source_copies() -> u64 {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_font_source_copy() {
     THREAD_SKIA_FONT_SOURCE_COPIES.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 호출 스레드에서 PostScript 이름을 찾으려고 연 시스템 face 수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_postscript_name_reads() -> u64 {
+    THREAD_SKIA_POSTSCRIPT_NAME_READS.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_postscript_name_read() {
+    THREAD_SKIA_POSTSCRIPT_NAME_READS.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 /// 호출 스레드에서 기본 서체 관리자의 시스템 family 목록을 열거한 횟수.

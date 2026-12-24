@@ -237,11 +237,20 @@ pub fn bundled_font_dirs() -> Vec<PathBuf> {
 /// 기존 face·스타일·우선순위는 그대로 두고 같은 source/index를 가리키는
 /// 이름 뷰만 추가한다. Full Name(ID 4)·PostScript(ID 6)는 가족으로 승격하지 않는다.
 pub(crate) fn retain_fontdb_family_aliases(database: &mut usvg::fontdb::Database) {
+    retain_fontdb_family_aliases_with(database, |_, _| {});
+}
+
+/// 같은 순회에서 연 face를 `inspect`에도 보여 파일을 한 번만 읽는다.
+pub(crate) fn retain_fontdb_family_aliases_with(
+    database: &mut usvg::fontdb::Database,
+    mut inspect: impl FnMut(&usvg::fontdb::FaceInfo, &ttf_parser::Face<'_>),
+) {
     let aliases: Vec<_> = database
         .faces()
         .filter_map(|info| {
             let families = database.with_face_data(info.id, |bytes, index| {
                 let face = ttf_parser::Face::parse(bytes, index).ok()?;
+                inspect(info, &face);
                 let mut families = Vec::new();
                 for record in face.names() {
                     if !matches!(

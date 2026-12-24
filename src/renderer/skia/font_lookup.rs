@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use skia_safe::{FontMgr, FontStyle, Typeface};
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
@@ -15,7 +15,8 @@ use crate::renderer::{
 pub(super) struct SystemFontFamilies {
     names: Arc<HashSet<String>>,
     preferred_truetype: RefCell<HashMap<FontLookupKey, Option<Typeface>>>,
-    postscript_faces: Arc<OnceLock<HashMap<String, Typeface>>>,
+    /// name ID 6을 찾으려고 연 face. 글꼴 관리자의 family 자리마다 한 번만 연다.
+    postscript_faces: Arc<Mutex<HashMap<usize, Vec<(String, Typeface)>>>>,
 }
 
 impl SystemFontFamilies {
@@ -84,24 +85,77 @@ impl SystemFontFamilies {
             return None;
         }
         // family와 다른 식별자다. FULL_NAME이나 추측한 접미사를 색인하지 않는다.
-        self.postscript_faces
-            .get_or_init(|| {
-                let mut faces = HashMap::new();
-                for family in 0..font_mgr.count_families() {
-                    let mut styles = font_mgr.new_style_set(family);
-                    for style in 0..styles.count() {
-                        if let Some(face) = styles.new_typeface(style) {
-                            if let Some(name) = face.post_script_name() {
-                                faces.entry(name).or_insert(face);
-                            }
-                        }
-                    }
-                }
-                faces
+        // 스타일 목록과 face를 여는 비용이 크다. 설치 파일의 이름은 데이터베이스가 이미
+        // 읽었으므로 그 이름을 가진 family와 데이터베이스가 모르는 family만 연다.
+        with_system_programs(|programs| {
+            let known = programs.families(|_| true);
+            let declaring = programs.families_declaring(requested);
+            self.face_named(font_mgr, requested, |family| {
+                declaring.contains(family) || !known.contains(family)
             })
-            .get(requested)
-            .cloned()
+            .or_else(|| {
+                // 가변 글꼴의 이름 붙은 인스턴스와 표준 글꼴 폴더 밖의 같은 family 파일은
+                // 데이터베이스에 없다. 이름이 그 접두사나 family로 시작하는 family만 연다.
+                let prefixing = programs.families_prefixing(requested);
+                self.face_named(font_mgr, requested, |family| prefixing.contains(family))
+            })
+            .or_else(|| {
+                // 설치된 이름인데 여기까지 왔다면 글꼴 관리자가 파일과 다른 family로 묶은
+                // face이므로(DirectWrite의 WWS family) 모두 연다.
+                if declaring.is_empty() {
+                    return None;
+                }
+                self.face_named(font_mgr, requested, |_| true)
+            })
+        })
     }
+
+    /// 같은 이름을 여러 family가 가지면 글꼴 관리자가 먼저 열거하는 face를 고른다.
+    fn face_named(
+        &self,
+        font_mgr: &FontMgr,
+        requested: &str,
+        selected: impl Fn(&str) -> bool,
+    ) -> Option<Typeface> {
+        let mut opened = self
+            .postscript_faces
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        (0..font_mgr.count_families())
+            .filter(|family| selected(&font_mgr.family_name(*family)))
+            .find_map(|family| {
+                opened
+                    .entry(family)
+                    .or_insert_with(|| named_faces(font_mgr, family))
+                    .iter()
+                    .find(|(name, _)| name == requested)
+                    .map(|(_, face)| face.clone())
+            })
+    }
+}
+
+fn named_faces(font_mgr: &FontMgr, family: usize) -> Vec<(String, Typeface)> {
+    let mut styles = font_mgr.new_style_set(family);
+    (0..styles.count())
+        .filter_map(|style| {
+            let face = styles.new_typeface(style)?;
+            crate::diagnostics::perf_counters::record_skia_postscript_name_read();
+            Some((face.post_script_name()?, face))
+        })
+        .collect()
+}
+
+/// `HappinessSansVF_900wght`는 family `Happiness Sans VF`의 영문자·숫자로 시작한다.
+fn starts_with_family(postscript_name: &str, family: &str) -> bool {
+    let mut name = postscript_name.bytes().filter(u8::is_ascii_alphanumeric);
+    family.is_ascii()
+        && family
+            .bytes()
+            .filter(u8::is_ascii_alphanumeric)
+            .all(|byte| {
+                name.next()
+                    .is_some_and(|other| other.eq_ignore_ascii_case(&byte))
+            })
 }
 
 pub(super) fn font_style_for_text(style: &crate::renderer::TextStyle) -> FontStyle {
@@ -656,22 +710,91 @@ fn recover_installed_system_typeface(
     family: &str,
     style: FontStyle,
 ) -> Option<Typeface> {
-    SYSTEM_PROGRAM_DATABASE.with(|database| {
-        let mut database = database.borrow_mut();
-        let database = database.get_or_insert_with(load_system_program_database);
-        query_database_typeface(database, font_mgr, family, style)
+    with_system_programs(|programs| {
+        query_database_typeface(&programs.database, font_mgr, family, style)
     })
 }
 
-fn load_system_program_database() -> usvg::fontdb::Database {
-    let mut database = usvg::fontdb::Database::new();
-    for directory in crate::renderer::font_paths::system_font_dirs() {
-        if directory.exists() {
-            database.load_fonts_dir(directory);
+/// 설치 파일의 이름 목록. fontdb는 face마다 ID 6 레코드 하나만 남기므로 같은 파일의
+/// 다른 이름은 fontdb가 남긴 이름과 짝지어 따로 둔다.
+#[derive(Default)]
+struct SystemPrograms {
+    database: usvg::fontdb::Database,
+    /// 플랫폼별로 다르게 적힌 ID 6의 나머지 이름.
+    other_postscript_names: Vec<(String, String)>,
+    /// 가변 글꼴 인스턴스의 PostScript 이름이 시작하는 접두사(ID 25).
+    variation_prefixes: Vec<(String, String)>,
+}
+
+impl SystemPrograms {
+    fn load() -> Self {
+        let mut database = usvg::fontdb::Database::new();
+        for directory in crate::renderer::font_paths::system_font_dirs() {
+            if directory.exists() {
+                database.load_fonts_dir(directory);
+            }
+        }
+        let (mut other_postscript_names, mut variation_prefixes) = (Vec::new(), Vec::new());
+        crate::renderer::font_paths::retain_fontdb_family_aliases_with(
+            &mut database,
+            |info, face| {
+                for record in face.names() {
+                    let names = match record.name_id {
+                        ttf_parser::name_id::POST_SCRIPT_NAME => &mut other_postscript_names,
+                        ttf_parser::name_id::VARIATIONS_POST_SCRIPT_NAME_PREFIX => {
+                            &mut variation_prefixes
+                        }
+                        _ => continue,
+                    };
+                    if let Some(name) = record.to_string().filter(|name| !name.is_empty()) {
+                        names.push((name, info.post_script_name.clone()));
+                    }
+                }
+            },
+        );
+        other_postscript_names.retain(|(other, kept)| other != kept);
+        Self {
+            database,
+            other_postscript_names,
+            variation_prefixes,
         }
     }
-    crate::renderer::font_paths::retain_fontdb_family_aliases(&mut database);
-    database
+
+    fn families(&self, selected: impl Fn(&usvg::fontdb::FaceInfo) -> bool) -> HashSet<&str> {
+        self.database
+            .faces()
+            .filter(|info| selected(info))
+            .flat_map(|info| info.families.iter().map(|(name, _)| name.as_str()))
+            .collect()
+    }
+
+    fn families_declaring(&self, name: &str) -> HashSet<&str> {
+        self.families(|info| {
+            info.post_script_name == name
+                || self
+                    .other_postscript_names
+                    .iter()
+                    .any(|(other, kept)| other == name && *kept == info.post_script_name)
+        })
+    }
+
+    fn families_prefixing(&self, name: &str) -> HashSet<&str> {
+        self.families(|info| {
+            info.families
+                .iter()
+                .any(|(family, _)| starts_with_family(name, family))
+                || self.variation_prefixes.iter().any(|(prefix, kept)| {
+                    name.starts_with(prefix.as_str()) && *kept == info.post_script_name
+                })
+        })
+    }
+}
+
+fn with_system_programs<T>(read: impl FnOnce(&SystemPrograms) -> T) -> T {
+    SYSTEM_PROGRAMS.with(|programs| {
+        let mut programs = programs.borrow_mut();
+        read(programs.get_or_insert_with(SystemPrograms::load))
+    })
 }
 
 /// custom·bundled·설치 프로그램 복구가 같은 CSS 스타일 선택을 사용한다.
@@ -770,8 +893,7 @@ thread_local! {
         RefCell::new(HashMap::new());
     static PLACEHOLDER_TYPEFACE_CACHE: RefCell<HashMap<u32, bool>> =
         RefCell::new(HashMap::new());
-    static SYSTEM_PROGRAM_DATABASE: RefCell<Option<usvg::fontdb::Database>> =
-        const { RefCell::new(None) };
+    static SYSTEM_PROGRAMS: RefCell<Option<SystemPrograms>> = const { RefCell::new(None) };
     static SYSTEM_PROGRAM_ORDER: RefCell<HashMap<u32, u8>> =
         RefCell::new(HashMap::new());
     static SYSTEM_TYPEFACE_CACHE: RefCell<HashMap<FontLookupKey, Option<Typeface>>> =
@@ -818,9 +940,7 @@ fn typeface_program_order(face: &Typeface) -> u8 {
             // installed program may restore that information; family names and
             // file extensions are insufficient.
             let installed = face.post_script_name().and_then(|name| {
-                SYSTEM_PROGRAM_DATABASE.with(|database| {
-                    let mut database = database.borrow_mut();
-                    let database = database.get_or_insert_with(load_system_program_database);
+                with_system_programs(|SystemPrograms { database, .. }| {
                     database
                         .faces()
                         .filter(|info| info.post_script_name == name)
@@ -1030,7 +1150,7 @@ mod tests {
                 .all(|key| key.family.len() <= MAX_CACHED_FAMILY_BYTES));
         });
         // 사양상 ID 6일 수 없는 요청은 실제 시스템 색인을 시작하지 않는다.
-        assert!(system_families.postscript_faces.get().is_none());
+        assert!(system_families.postscript_faces.lock().unwrap().is_empty());
 
         // macOS의 LastResort는 비영(非零) gid를 반환하지만 문자의 실제
         // 글리프가 아니다. 네이티브 글꼴 공급에서 이를 coverage로 세지 않는다.
@@ -1112,18 +1232,21 @@ mod tests {
         Arc::make_mut(&mut enumerated.names).insert(source.family_name());
         assert!(!has_system_family(&enumerated, localized));
 
-        struct RestoreDatabase(Option<usvg::fontdb::Database>);
+        struct RestoreDatabase(Option<SystemPrograms>);
         impl Drop for RestoreDatabase {
             fn drop(&mut self) {
-                SYSTEM_PROGRAM_DATABASE.with(|database| {
-                    *database.borrow_mut() = self.0.take();
+                SYSTEM_PROGRAMS.with(|programs| {
+                    *programs.borrow_mut() = self.0.take();
                 });
                 SYSTEM_TYPEFACE_CACHE.with(|cache| cache.borrow_mut().clear());
             }
         }
-        let _restore = RestoreDatabase(
-            SYSTEM_PROGRAM_DATABASE.with(|slot| slot.borrow_mut().replace(database)),
-        );
+        let _restore = RestoreDatabase(SYSTEM_PROGRAMS.with(|slot| {
+            slot.borrow_mut().replace(SystemPrograms {
+                database,
+                ..Default::default()
+            })
+        }));
         let recovered =
             match_system_family_style(&font_mgr, &enumerated, localized, FontStyle::normal())
                 .expect("OS의 대표 이름 목록에 없어도 설치 파일의 실제 family는 조회한다");
