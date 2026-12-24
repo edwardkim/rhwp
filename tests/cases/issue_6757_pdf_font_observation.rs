@@ -77,7 +77,8 @@ fn compatibility_font_observation_is_bound_to_the_written_pdf() {
         assert!(!dir.join("invalid.pdf").exists());
     }
     doc.insert_text_native(0, 0, 0, &"가".repeat(4097)).unwrap();
-    doc.apply_char_format_native(0, 0, 0, 4101, r#"{"fontSize":100}"#).unwrap();
+    doc.apply_char_format_native(0, 0, 0, 4101, r#"{"fontSize":100}"#)
+        .unwrap();
     fs::write(&source, doc.export_hwpx_native().unwrap()).unwrap();
     let result = run(&["--font-observation", "final", "-o", "invalid.pdf"]);
     assert!(!result.status.success());
