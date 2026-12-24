@@ -2236,6 +2236,62 @@ impl DocumentCore {
         .map(|export| export.bytes)
     }
 
+    /// #6757. 준비 관측에는 PDF가 없고, 완료 관측은 반환한 PDF의 SHA-256에 결속된다.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn observe_pdf_fonts_native(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::PdfExportOptions,
+        prepare: bool,
+    ) -> Result<(Option<Vec<u8>>, serde_json::Value), HwpError> {
+        use crate::renderer::pdf::{self, font_observation::Observer};
+        if page_nums.is_empty() || !options.embed_text {
+            return Err(HwpError::RenderError(
+                "글꼴 관측에는 호환 PDF의 텍스트 임베딩이 필요합니다.".into(),
+            ));
+        }
+        let traces = page_nums
+            .iter()
+            .map(|&page| self.pdf_layout_trace(page, profile))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut observer = Observer::new(traces);
+        let mut svgs = Vec::with_capacity(page_nums.len());
+        let mut links = Vec::with_capacity(page_nums.len());
+        let mut destinations = Vec::with_capacity(page_nums.len());
+        for &page in page_nums {
+            let tree = self.build_page_layer_tree_shared_with_profile(page, profile)?;
+            svgs.push(self.render_layer_tree_svg(&tree)?);
+            if !prepare {
+                links.push(self.pdf_links_in_layer_tree(&tree)?);
+                destinations.push(self.bookmarks_in_layer_tree(&tree)?);
+            }
+        }
+        let bytes = if prepare {
+            observer
+                .prepare(&svgs, options)
+                .map_err(HwpError::RenderError)?;
+            None
+        } else {
+            let export = pdf::svgs_to_pdf_annotations_impl(
+                &svgs,
+                &links,
+                options,
+                pdf::svg2pdf_to_chunk,
+                &destinations,
+                &self.pdf_outline_for_pages(page_nums),
+                None,
+                Some(&mut observer),
+            )
+            .map_err(HwpError::RenderError)?;
+            Some(export.bytes)
+        };
+        let result = observer
+            .finish(bytes.as_deref())
+            .map_err(HwpError::RenderError)?;
+        Ok((bytes, result))
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     fn render_pages_pdf_native_with_fontdb(
         &self,

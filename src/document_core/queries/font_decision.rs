@@ -633,6 +633,26 @@ fn transform_steps(
 }
 
 impl DocumentCore {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn pdf_layout_trace(
+        &self,
+        page: u32,
+        profile: crate::paint::RenderProfile,
+    ) -> Result<serde_json::Value, HwpError> {
+        let raw = self.with_profile_page_tree(page, profile, |tree| {
+            self.get_font_decision_trace_from_tree(
+                page,
+                TraceLimits {
+                    max_characters: MAX_CHARACTERS,
+                },
+                None,
+                "pdfCompatibilityObservation",
+                tree,
+            )
+        })?;
+        serde_json::from_str(&raw).map_err(|e| HwpError::RenderError(e.to_string()))
+    }
+
     pub fn get_font_decision_trace_native(
         &self,
         page_num: u32,

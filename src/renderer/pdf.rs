@@ -2605,6 +2605,7 @@ where
         &[],
         &[],
         None,
+        None,
     )
 }
 
@@ -2633,8 +2634,17 @@ where
         bool,
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
-    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[], &[], None)
-        .map(|export| export.bytes)
+    svgs_to_pdf_annotations_impl(
+        svg_pages,
+        links,
+        export_options,
+        to_chunk,
+        &[],
+        &[],
+        None,
+        None,
+    )
+    .map(|export| export.bytes)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2676,11 +2686,69 @@ pub(crate) fn svgs_to_pdf_with_document_navigation(
         destinations,
         outline,
         reusable_fontdb,
+        None,
     )
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn svgs_to_pdf_annotations_impl<F>(
+fn compatibility_options(
+    export_options: &PdfExportOptions,
+    reusable_fontdb: Option<&std::sync::Arc<usvg::fontdb::Database>>,
+) -> usvg::Options<'static> {
+    let fontdb = reusable_fontdb
+        .cloned()
+        .unwrap_or_else(|| std::sync::Arc::new(create_fontdb(export_options)));
+    usvg::Options {
+        font_resolver: compatibility_pdf_font_resolver(&fontdb, &export_options.fallback_serif),
+        fontdb,
+        image_href_resolver: pdf_image_href_resolver(),
+        ..Default::default()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn compatibility_tree(
+    svg: &str,
+    export_options: &PdfExportOptions,
+    options: &usvg::Options<'_>,
+    page_index: usize,
+    observing: bool,
+) -> Result<usvg::Tree, String> {
+    let svg_with_fallback = apply_pdf_font_options(svg, export_options);
+    let (svg_with_bold, bold_report) =
+        prepare_svg_with_synthetic_bold(&svg_with_fallback, options)?;
+    if observing && bold_report.unsupported_texts > 0 {
+        return Err("합성 굵기 적용을 확인할 수 없습니다.".into());
+    }
+    if bold_report.unsupported_texts > 0 {
+        eprintln!(
+            "경고: PDF {}페이지의 굵게 text {}개는 혼합 글꼴/복잡한 paint로 합성하지 못했습니다.",
+            page_index + 1,
+            bold_report.unsupported_texts
+        );
+    }
+    let (tree, italic_report) = parse_svg_with_synthetic_italic(&svg_with_bold, options)
+        .map_err(|e| format!("SVG 파싱 실패: {}", e))?;
+    if observing && italic_report.unsupported_texts > 0 {
+        return Err("합성 기울임 적용을 확인할 수 없습니다.".into());
+    }
+    if italic_report.unsupported_texts > 0 {
+        eprintln!(
+            "경고: PDF {}페이지의 기울임 text {}개는 혼합 글꼴/복잡한 배치로 합성하지 못했습니다.",
+            page_index + 1,
+            italic_report.unsupported_texts,
+        );
+    }
+
+    Ok(tree)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "pdf_font_observation.rs"]
+pub(crate) mod font_observation;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn svgs_to_pdf_annotations_impl<F>(
     svg_pages: &[String],
     links: &[Vec<super::hyperlinks::PdfLink>],
     export_options: &PdfExportOptions,
@@ -2688,6 +2756,7 @@ fn svgs_to_pdf_annotations_impl<F>(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     outline: &[PdfOutlineEntry],
     reusable_fontdb: Option<&std::sync::Arc<usvg::fontdb::Database>>,
+    mut observer: Option<&mut font_observation::Observer>,
 ) -> Result<SvgPdfExport, String>
 where
     F: FnMut(
@@ -2704,15 +2773,7 @@ where
     use pdf_writer::{Finish, Pdf, Ref};
     use std::collections::HashMap;
 
-    let fontdb = reusable_fontdb
-        .cloned()
-        .unwrap_or_else(|| std::sync::Arc::new(create_fontdb(export_options)));
-    let options = usvg::Options {
-        font_resolver: compatibility_pdf_font_resolver(&fontdb, &export_options.fallback_serif),
-        fontdb,
-        image_href_resolver: pdf_image_href_resolver(),
-        ..Default::default()
-    };
+    let options = compatibility_options(export_options, reusable_fontdb);
 
     let mut alloc = Ref::new(1);
     let catalog_ref = alloc.bump();
@@ -2731,20 +2792,15 @@ where
     let mut page_reports = Vec::with_capacity(svg_pages.len());
 
     for (page_index, svg) in svg_pages.iter().enumerate() {
-        let svg_with_fallback = apply_pdf_font_options(svg, export_options);
-        let (svg_with_bold, bold_report) =
-            prepare_svg_with_synthetic_bold(&svg_with_fallback, &options)?;
-        if bold_report.unsupported_texts > 0 {
-            eprintln!("경고: PDF {}페이지의 굵게 text {}개는 혼합 글꼴/복잡한 paint로 합성하지 못했습니다.", page_index + 1, bold_report.unsupported_texts);
-        }
-        let (tree, italic_report) = parse_svg_with_synthetic_italic(&svg_with_bold, &options)
-            .map_err(|e| format!("SVG 파싱 실패: {}", e))?;
-        if italic_report.unsupported_texts > 0 {
-            eprintln!(
-                "경고: PDF {}페이지의 기울임 text {}개는 혼합 글꼴/복잡한 배치로 합성하지 못했습니다.",
-                page_index + 1,
-                italic_report.unsupported_texts,
-            );
+        let tree = compatibility_tree(
+            svg,
+            export_options,
+            &options,
+            page_index,
+            observer.is_some(),
+        )?;
+        if let Some(observer) = observer.as_deref_mut() {
+            observer.record(page_index, &tree)?;
         }
 
         // [Task #2264] 텍스트 임베드(폰트 서브셋)가 PDF 변환 메모리의 지배항이다.
@@ -2756,6 +2812,9 @@ where
             status,
         }) = convert_page_chunk(&tree, export_options.embed_text, page_index, &mut to_chunk)?
         else {
+            if observer.is_some() {
+                return Err("글꼴 관측 중 페이지가 누락됐습니다.".into());
+            }
             page_reports.push(SvgPdfPageReport {
                 request_index: page_index,
                 output_index: None,
@@ -2773,6 +2832,9 @@ where
         let w = tree.size().width() * dpi_ratio;
         let h = tree.size().height() * dpi_ratio;
 
+        if observer.is_some() && status != SvgPdfPageStatus::EmbeddingEnabled {
+            return Err("글꼴 관측 중 PDF 글꼴 임베딩이 변경됐습니다.".into());
+        }
         page_datas.push(PageData {
             chunk,
             svg_ref,

@@ -28,6 +28,7 @@ struct PdfExportArgs<'a> {
     hangul2024_compat: bool,
     json_mode: bool,
     preflight: bool,
+    font_observation: Option<bool>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -44,12 +45,25 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
     let mut direct_raster_dpi_was_set = false;
     // [#3596] --json: 산출물 매니페스트를 stdout 순수 JSON 으로. 렌더 동작 무변경.
     let mut preflight = false;
+    let mut font_observation = None;
     let mut json_mode = false;
     let mut hangul2024_compat = false;
 
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "--font-observation" => {
+                compatibility_only_options.push("--font-observation");
+                font_observation = match args.get(i + 1).map(String::as_str) {
+                    Some("prepare") => Some(true),
+                    Some("final") => Some(false),
+                    _ => {
+                        eprintln!("오류: --font-observation 값은 prepare 또는 final입니다.");
+                        return Err(EXIT_USAGE);
+                    }
+                };
+                i += 2;
+            }
             "--preflight" => {
                 preflight = true;
                 i += 1;
@@ -305,6 +319,15 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
         return Err(EXIT_USAGE);
     }
 
+    if font_observation.is_some()
+        && (!json_mode
+            || !pdf_options.embed_text
+            || (font_observation == Some(true) && !output_file.is_empty()))
+    {
+        eprintln!("오류: 글꼴 관측에는 --json과 텍스트 임베딩이 필요하며 prepare는 출력 파일을 받지 않습니다.");
+        return Err(EXIT_USAGE);
+    }
+
     // 기본 출력 파일명
     if preflight
         && (pdf_backend != rhwp::renderer::pdf::PdfBackend::DirectLayer || !output_file.is_empty())
@@ -333,6 +356,7 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
         hangul2024_compat,
         json_mode,
         preflight,
+        font_observation,
     })
 }
 
@@ -368,6 +392,7 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             hangul2024_compat,
             json_mode,
             preflight,
+            font_observation,
         } = match parse_export_pdf_args(args) {
             Ok(options) => options,
             Err(code) => return code,
@@ -449,6 +474,45 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
                 eprintln!("오류: direct PDF preflight에는 native-skia 빌드가 필요합니다.");
                 return EXIT_RUNTIME;
             }
+        }
+
+        if let Some(prepare) = font_observation {
+            let profile = render_profile.unwrap_or(rhwp::paint::RenderProfile::Print);
+            let (bytes, observation) =
+                match doc.observe_pdf_fonts_native(&pages, profile, &pdf_options, prepare) {
+                    Ok(result) => result,
+                    Err(e) => {
+                        eprintln!("오류: PDF 글꼴 관측 실패 - {e}");
+                        return EXIT_RUNTIME;
+                    }
+                };
+            if let Some(bytes) = bytes {
+                if let Some(parent) = Path::new(&output_file).parent() {
+                    if let Err(e) = fs::create_dir_all(parent) {
+                        eprintln!("오류: 출력 디렉토리 생성 실패 - {e}");
+                        return EXIT_RUNTIME;
+                    }
+                }
+                if let Err(e) = fs::write(&output_file, bytes) {
+                    eprintln!("오류: PDF 저장 실패 - {e}");
+                    return EXIT_RUNTIME;
+                }
+            }
+            println!(
+                "{}",
+                provenance::marked(
+                    serde_json::json!({
+                        "schemaVersion": ENVELOPE_SCHEMA_VERSION,
+                        "source": file_path,
+                        "format": "pdf",
+                        "backend": "svg",
+                        "output": (!prepare).then_some(output_file),
+                        "fontObservation": observation,
+                    }),
+                    "export-pdf"
+                )
+            );
+            return 0;
         }
 
         // 출력 디렉토리 생성
