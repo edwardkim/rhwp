@@ -97,7 +97,8 @@ pub(super) fn draw_text_with_family(
 }
 
 /// 수식 글꼴에 없는 문자는 본문처럼 플랫폼의 실제 글리프를 찾는다. 수학 기울임 변수는 그것도 없으면 같은
-/// 변수의 보통 문자를 기울임체로 그린다. 사설 영역 문자와 끝내 없는 문자만 첫 글꼴의 빈 상자가 된다.
+/// 변수의 보통 문자를 기울임체로, 빼기 기호는 하이픈으로 그린다. 사설 영역 문자와 끝내 없는 문자만 첫
+/// 글꼴의 빈 상자가 된다.
 /// 돌려주는 값은 그릴 문자, face, 기울임체로 그릴지다.
 fn resolve_glyph(
     fonts: &EquationFonts<'_>,
@@ -124,6 +125,11 @@ fn resolve_glyph(
         let chain = equation_typeface_chain(fonts, &text, true, bold, None);
         if let Some(face) = find(&chain, plain, equation_font_style(&text, true, bold)) {
             return (plain, Some(face), true);
+        }
+    }
+    if character == '−' {
+        if let Some(face) = find(chain, '-', style) {
+            return ('-', Some(face), false);
         }
     }
     let first = chain.first().map(|candidate| candidate.typeface.clone());
@@ -309,12 +315,21 @@ pub(super) fn draw_hancom_glyphs(
         font.set_skew_x(-(*shear as f32) + skew);
         // No measure_str or accumulated fallback advances: these are the
         // producer's original origins, baseline and per-character shear.
-        canvas.draw_str(
-            draw_character.to_string(),
-            ((x + offset) as f32, baseline_y as f32),
-            &font,
-            &paint,
-        );
+        let origin = ((x + offset) as f32, baseline_y as f32);
+        if fonts.pdf_fonts.is_some() && draw_character == '−' {
+            // 표시는 긴 빼기 기호로 하고, 검색·복사하는 PDF 글자는 원문의 '-'로 남긴다.
+            canvas.draw_glyphs_utf8(
+                &[font.unichar_to_glyph(draw_character as i32)],
+                &[skia_safe::Point::default()],
+                &[0],
+                "-",
+                origin,
+                &font,
+                &paint,
+            );
+        } else {
+            canvas.draw_str(draw_character.to_string(), origin, &font, &paint);
+        }
     }
 }
 

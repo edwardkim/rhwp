@@ -3,9 +3,45 @@
 //! 실물 페이지 좌표에 의존하지 않는다.
 #![cfg(not(target_arch = "wasm32"))]
 
+/// 원 수식 글꼴의 빼기 기호.
+const SOURCE_MINUS: &str = "\u{e046}";
+
+#[test]
+fn svg_minus_without_the_source_glyph_is_a_minus_sign() {
+    use rhwp::model::control::Control;
+    use rhwp::{paint::RenderProfile, DocumentCore};
+    let mut core =
+        DocumentCore::from_bytes(include_bytes!("../../samples/equation-lim.hwp")).unwrap();
+    let texts = |core: &DocumentCore, text: &str| {
+        let svg = core
+            .render_page_svg_layer_with_profile_native(0, RenderProfile::Print)
+            .unwrap();
+        svg.matches(&format!(">{text}</text>")).count()
+    };
+    // 수정 전에는 문장용 하이픈(U+002D)을 썼다.
+    assert_eq!((texts(&core, "−"), texts(&core, "-")), (1, 0));
+    // 원 글꼴에 글리프가 있으면 원 코드를 그대로 쓴다.
+    let source = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
+    assert!(core
+        .register_text_font_glyph_coverage_native("HYhwpEQ", source, 0)
+        .unwrap());
+    assert_eq!((texts(&core, "−"), texts(&core, SOURCE_MINUS)), (0, 1));
+    // 표시만 바꾼다. 검색·복사가 읽는 수식 원문은 그대로다.
+    let paragraphs = &core.document().sections[0].paragraphs;
+    let script = paragraphs.iter().flat_map(|p| &p.controls).find_map(|c| {
+        let Control::Equation(equation) = c else {
+            return None;
+        };
+        Some(&equation.script)
+    });
+    let script = script.unwrap();
+    assert!(script.contains('-') && !script.contains('−'), "{script}");
+}
+
 // Fontconfig의 설치 글꼴을 바꿔 끼울 수 있는 Linux에서만 결과가 정해진다.
 #[cfg(all(feature = "native-skia", target_os = "linux"))]
 mod native {
+    use super::SOURCE_MINUS;
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
     use rhwp::renderer::equation::hancom_glyphs::GlyphRun;
     use rhwp::renderer::equation::layout::{LayoutBox, LayoutKind};
@@ -280,6 +316,58 @@ mod native {
                     "글리프 런 ({profile:?})"
                 );
             }
+        });
+    }
+
+    fn ink_width(image: &image::RgbaImage) -> u32 {
+        let columns = || image.enumerate_pixels().filter(|(_, _, p)| p[3] > 127);
+        let left = columns().map(|(x, _, _)| x).min().unwrap();
+        columns().map(|(x, _, _)| x).max().unwrap() - left + 1
+    }
+
+    #[test]
+    fn minus_is_the_minus_sign_of_the_fallback_font() {
+        const SOURCE: &[u8] =
+            include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
+        with_installed(None, || {
+            let missing = sans_renderer();
+            let supplied = SkiaLayerRenderer::new()
+                .try_with_font_data(&[SOURCE.to_vec(), SANS.to_vec()])
+                .unwrap()
+                .with_font_family_alias("HyhwpEQ", &face(SOURCE).family_name())
+                .unwrap()
+                .with_font_family_alias("Latin Modern Math", &face(SANS).family_name())
+                .unwrap();
+            let sans = positioned(&face(SANS), false);
+            for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                let minus = paint(&missing, run(SOURCE_MINUS), profile);
+                assert!(minus == reference(&sans, '−'), "{profile:?}");
+                assert!(ink_width(&minus) > ink_width(&reference(&sans, '-')));
+                // 원 글꼴에 글리프가 있으면 그대로 그린다.
+                assert!(
+                    paint(&supplied, run(SOURCE_MINUS), profile)
+                        == reference(&positioned(&face(SOURCE), false), '\u{e046}'),
+                    "{profile:?}"
+                );
+            }
+        });
+    }
+
+    /// 표시 글리프를 바꿔도 검색·복사하는 글자는 수식 원문과 같아야 한다.
+    #[cfg(feature = "pdf-import")]
+    #[test]
+    fn pdf_minus_is_extracted_as_the_source_hyphen() {
+        use rhwp::renderer::pdf::{layer_trees_to_pdf_with_options, DirectPdfExportOptions};
+        let math = wuff::decompress_woff2(MATH).unwrap();
+        with_installed(Some(&math), || {
+            // 원 글꼴 코드의 x-1.
+            let page = page(run("\u{e0fc}\u{e046}\u{e034}"), RenderProfile::Print);
+            let pdf = layer_trees_to_pdf_with_options(&[page], &DirectPdfExportOptions::default())
+                .unwrap();
+            let document =
+                pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
+            let text = document.extract_text(0).unwrap();
+            assert_eq!(text.split_whitespace().collect::<String>(), "x-1");
         });
     }
 }
