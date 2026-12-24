@@ -282,7 +282,7 @@ pub(crate) fn print_jpeg_bands(
         data,
         width,
         height,
-        mut quality,
+        quality,
         transfer,
         source_window,
         ..
@@ -369,10 +369,6 @@ pub(crate) fn print_jpeg_bands(
         if colors.len() < 32 {
             return None;
         }
-        // 한 장으로 보낼 때와 같은 원본 팔레트 품질을 분할 전에 한 번 적용한다.
-        if transfer == PrintJpegTransfer::PaletteQuality {
-            quality = super::print_codec::quality_for_palette(quality, colors.len());
-        }
         image::DynamicImage::ImageRgba8(decoded).into_rgb8()
     };
     let pixels = if first_column == 0 {
@@ -397,7 +393,17 @@ pub(crate) fn print_jpeg_bands(
         transfer_width,
         transfer_rows,
         band_rows,
-        quality,
+        |band| {
+            // 한컴은 용지 경계에서 잘라낸 뒤 실제 전송할 띠마다 원본 색 수를 센다.
+            if transfer == PrintJpegTransfer::PaletteQuality && quality > 70 {
+                super::print_codec::quality_for_palette(
+                    quality,
+                    super::print_codec::palette_len_bytes(band),
+                )
+            } else {
+                quality
+            }
+        },
         draw,
         frame,
     )
@@ -465,7 +471,15 @@ fn cropped_print_png_bands(
     }
     let quality = super::print_codec::requested_quality(bbox.width * 72.0 / dpi, width);
     let rgb = image::DynamicImage::ImageRgba8(view).into_rgb8();
-    encode_rgb_bands(rgb.as_raw(), width, height, band_rows, quality, bbox, frame)
+    encode_rgb_bands(
+        rgb.as_raw(),
+        width,
+        height,
+        band_rows,
+        |_| quality,
+        bbox,
+        frame,
+    )
 }
 
 fn encode_rgb_bands(
@@ -473,7 +487,7 @@ fn encode_rgb_bands(
     width: u32,
     transfer_rows: u32,
     band_rows: u32,
-    quality: u8,
+    quality: impl Fn(&[u8]) -> u8,
     draw: BoundingBox,
     frame: PrintRasterFrame,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
@@ -484,7 +498,7 @@ fn encode_rgb_bands(
         let first_row = u32::try_from(band).ok()?.checked_mul(band_rows)?;
         let rows = u32::try_from(pixels.len() / row_bytes).ok()?;
         let end_row = first_row.checked_add(rows)?;
-        let mut data = encode_rgb(pixels, width, rows, quality, false)?;
+        let mut data = encode_rgb(pixels, width, rows, quality(pixels), false)?;
         frame
             .vertical_band(first_row, end_row, transfer_rows)?
             .attach(&mut data);

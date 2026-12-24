@@ -248,8 +248,12 @@ fn encode(payload: &ResolvedImagePayload, quality: u8) -> Option<Vec<u8>> {
 }
 
 pub(super) fn palette_len(rgb: &image::RgbImage) -> usize {
+    palette_len_bytes(rgb.as_raw())
+}
+
+pub(super) fn palette_len_bytes(rgb: &[u8]) -> usize {
     let mut colors = HashSet::with_capacity(1025);
-    for pixel in rgb.pixels() {
+    for pixel in rgb.chunks_exact(3) {
         colors.insert([pixel[0], pixel[1], pixel[2]]);
         if colors.len() > 1024 {
             break;
