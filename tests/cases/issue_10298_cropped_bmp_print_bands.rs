@@ -170,3 +170,56 @@ fn cropped_png_uses_only_the_opaque_window_for_print_bands() {
         assert!(find_print_clip(&screen.root).is_none());
     }
 }
+
+// #10739. 공개 문서의 이미지 한 개만 합성 격자로 교체한 견본이다.
+// 한컴 2020 인쇄의 5쪽에는 같은 폭의 네 띠가 있다. 앞 세 띠와 마지막
+// 띠의 색 수가 다르므로 양자화 표도 다르다. 화면의 원래 BMP는 유지한다.
+// pdf/issue10739/10739-device-edge-2020.pdf 기준 96dpi raw, Native와 fresh WASM 모두 5쪽 100%.
+#[test]
+fn cropped_bmp_limits_the_transmitted_columns_and_uses_each_bands_palette() {
+    let doc = DocumentCore::from_bytes(include_bytes!(
+        "../fixtures/issue10739/10739-device-edge.hwpx"
+    ))
+    .unwrap();
+    assert_eq!(doc.page_count(), 6);
+    let print = doc
+        .build_page_layer_tree_with_profile(4, RenderProfile::Print)
+        .unwrap();
+    let (clip, ops) = find_print_clip(&print.root).expect("5쪽의 BMP 클립");
+    let mut bands = Vec::new();
+    collect_jpeg_bands(&print.root, &mut bands);
+    assert_eq!(bands, [(3295, 229), (3295, 229), (3295, 229), (3295, 228)]);
+    assert_eq!(ops.len(), bands.len());
+    let mut previous_end = None;
+    for (index, op) in ops.iter().enumerate() {
+        let PaintOp::Image {
+            bbox,
+            resolved: Some(payload),
+            ..
+        } = op
+        else {
+            panic!("인쇄용 JPEG 띠가 필요하다")
+        };
+        assert!(bbox.x < clip.x && bbox.x + bbox.width > clip.x + clip.width);
+        if let Some(end) = previous_end {
+            assert!((bbox.y - end).abs() < 0.001);
+        }
+        previous_end = Some(bbox.y + bbox.height);
+        let bytes = &payload.data;
+        let marker = bytes
+            .windows(2)
+            .position(|win| win == [0xff, 0xdb])
+            .unwrap();
+        let table = &bytes[marker + 5..marker + 9];
+        let expected = if index == 3 {
+            [16, 11, 12, 14]
+        } else {
+            [9, 6, 6, 8]
+        };
+        assert_eq!(table, expected, "띠 {index}의 양자화 표");
+    }
+    let screen = doc
+        .build_page_layer_tree_with_profile(4, RenderProfile::Screen)
+        .unwrap();
+    assert!(find_print_clip(&screen.root).is_none());
+}
