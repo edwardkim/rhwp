@@ -1,0 +1,119 @@
+{
+  "source_pdf_font": {
+    "basefont": "한양신명조",
+    "descendant": 134,
+    "descriptor": 130,
+    "font_file": 132,
+    "cid": 27,
+    "unicode": "U+FF5E",
+    "descriptor_fontname": "INPILL+Gulim",
+    "units_per_em": 1024,
+    "advance": 1024,
+    "left_side_bearing": 274,
+    "bbox_em": [
+      0.268,
+      0.654,
+      0.723,
+      0.794
+    ]
+  },
+  "local_ttf": {
+    "filename": "H2MJSM.TTF",
+    "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+    "family": "HYSinMyeongJo-Medium",
+    "postscript": "H2mjsM",
+    "units_per_em": 1024,
+    "advance": 1024,
+    "left_side_bearing": 274,
+    "bbox_em": [
+      0.268,
+      0.654,
+      0.723,
+      0.794
+    ]
+  },
+  "local_cff": {
+    "files": [
+      "HGSMJ.otf",
+      "SPSMJ.otf"
+    ],
+    "family": "HY Sinmyeongjo",
+    "units_per_em": 1000,
+    "advance": 1000,
+    "left_side_bearing": 169,
+    "bbox_em": [
+      0.169,
+      0.301,
+      0.848,
+      0.426
+    ]
+  },
+  "default_native_environment": {
+    "id": "declared-program-53f8ff03cc18b2a49db08c8e7ac3920fc6601063842ac1aa8840bf6997ba69b9",
+    "preserveSourceMetrics": true,
+    "selectedPrograms": {
+      "굴림": {
+        "family": "Gulim",
+        "openTypeCff": false,
+        "programId": "5156b4eb79fe5ffb616278674a649d749d25968903844089b39d181398cdb0c8",
+        "query": "굴림",
+        "trueType": true
+      },
+      "명조": {
+        "family": "Myeongjo",
+        "openTypeCff": true,
+        "programId": "8a1df1be3396704503c592c7c38e0894f087130cca0e7c6206c2966f4a1f4ef3",
+        "query": "명조",
+        "trueType": false
+      },
+      "바탕": {
+        "collectionFace": true,
+        "family": "Batang",
+        "openTypeCff": false,
+        "programId": "f82b01308c1572f9520c51b0560c03894ca4ad3683250de9486bdab11c18111a",
+        "query": "바탕",
+        "trueType": true
+      },
+      "한양신명조": {
+        "family": "HY Sinmyeongjo",
+        "openTypeCff": true,
+        "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+        "query": "한양신명조",
+        "trueType": false
+      },
+      "한컴바탕": {
+        "family": "Haansoft Batang",
+        "openTypeCff": false,
+        "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+        "query": "한컴바탕",
+        "trueType": true
+      }
+    },
+    "substitutions": {
+      "굴림": "Gulim",
+      "명조": "Myeongjo",
+      "바탕": "Batang",
+      "한양신명조": "HY Sinmyeongjo",
+      "한컴바탕": "Haansoft Batang"
+    },
+    "trueTypeFaces": [
+      "Batang",
+      "Gulim",
+      "Haansoft Batang"
+    ]
+  },
+  "source_ttf_native_environment": {
+    "id": "docs1293-hours-source-ttf",
+    "preserveSourceMetrics": true,
+    "substitutions": {
+      "한양신명조": "HYSinMyeongJo-Medium"
+    },
+    "trueTypeFaces": [
+      "HYSinMyeongJo-Medium"
+    ]
+  },
+  "source_pdf_hash": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305",
+  "raw_before_oracle": 99.95173,
+  "raw_with_source_ttf": 100.0,
+  "scope": "claim-only rendering condition, not product font alias policy; PDF font bytes used for analysis only"
+}

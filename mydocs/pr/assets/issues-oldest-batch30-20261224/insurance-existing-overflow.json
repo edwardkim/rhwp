@@ -1,0 +1,476 @@
+[
+  {
+    "input": "samples/docs1293/insurance.hwp",
+    "sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d",
+    "base": {
+      "emptyPageCount": 0,
+      "hasSignal": true,
+      "mode": "single",
+      "offCanvasCount": 0,
+      "overflowCount": 3,
+      "overflowTolerancePx": 1.0,
+      "overlapCount": 0,
+      "overlapTolerancePx": 2.0,
+      "pageCount": 3,
+      "pageFilter": null,
+      "pages": [
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 995.2799999999999,
+                "w": 641.7600000000001,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 1.080000000000041,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 1.080000000000041,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 0,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 969.04,
+                "w": 643.0,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 2.3199999999999363,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 2.3199999999999363,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 1,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 683.5999999999999,
+                "w": 971.4533333333334,
+                "x": 77.45333333333333,
+                "y": 77.45333333333333
+              },
+              "boundary": {
+                "h": 680.3466666666667,
+                "w": 971.36,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 5.133333333333212,
+              "nodeType": "Table",
+              "overBottom": 5.133333333333212,
+              "overLeft": 0.0,
+              "overRight": 1.9733333333333576,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 2,
+          "storedLineEscape": [],
+          "textOverlap": []
+        }
+      ],
+      "schemaVersion": "1.0",
+      "source": "samples/docs1293/insurance.hwp",
+      "storedLineEscapeCount": 0,
+      "storedLineTolerancePx": 0.5,
+      "strict": false,
+      "textOverlapCount": 0,
+      "types": null,
+      "untrustedContent": false,
+      "untrustedFields": []
+    },
+    "candidate": {
+      "emptyPageCount": 0,
+      "hasSignal": true,
+      "mode": "single",
+      "offCanvasCount": 0,
+      "overflowCount": 3,
+      "overflowTolerancePx": 1.0,
+      "overlapCount": 0,
+      "overlapTolerancePx": 2.0,
+      "pageCount": 3,
+      "pageFilter": null,
+      "pages": [
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 995.2799999999999,
+                "w": 641.7600000000001,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 1.080000000000041,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 1.080000000000041,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 0,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 969.04,
+                "w": 643.0,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 2.3199999999999363,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 2.3199999999999363,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 1,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 683.5999999999999,
+                "w": 971.4533333333334,
+                "x": 77.45333333333333,
+                "y": 77.45333333333333
+              },
+              "boundary": {
+                "h": 680.3466666666667,
+                "w": 971.36,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 5.133333333333212,
+              "nodeType": "Table",
+              "overBottom": 5.133333333333212,
+              "overLeft": 0.0,
+              "overRight": 1.9733333333333576,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 2,
+          "storedLineEscape": [],
+          "textOverlap": []
+        }
+      ],
+      "schemaVersion": "1.0",
+      "source": "samples/docs1293/insurance.hwp",
+      "storedLineEscapeCount": 0,
+      "storedLineTolerancePx": 0.5,
+      "strict": false,
+      "textOverlapCount": 0,
+      "types": null,
+      "untrustedContent": false,
+      "untrustedFields": []
+    },
+    "same": true
+  },
+  {
+    "input": "samples/docs1293/insurance.hwpx",
+    "sha256": "1260dbaddd59e1e3d1f910e93b4cee3e20bf3e5c51082f4dba49446460299f4d",
+    "base": {
+      "emptyPageCount": 0,
+      "hasSignal": true,
+      "mode": "single",
+      "offCanvasCount": 0,
+      "overflowCount": 3,
+      "overflowTolerancePx": 1.0,
+      "overlapCount": 0,
+      "overlapTolerancePx": 2.0,
+      "pageCount": 3,
+      "pageFilter": null,
+      "pages": [
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 995.2799999999999,
+                "w": 641.7600000000001,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 1.080000000000041,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 1.080000000000041,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 0,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 969.04,
+                "w": 643.0,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 2.3199999999999363,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 2.3199999999999363,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 1,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 683.5999999999999,
+                "w": 971.4533333333334,
+                "x": 77.45333333333333,
+                "y": 77.45333333333333
+              },
+              "boundary": {
+                "h": 680.3466666666667,
+                "w": 971.36,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 5.133333333333212,
+              "nodeType": "Table",
+              "overBottom": 5.133333333333212,
+              "overLeft": 0.0,
+              "overRight": 1.9733333333333576,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 2,
+          "storedLineEscape": [],
+          "textOverlap": []
+        }
+      ],
+      "schemaVersion": "1.0",
+      "source": "samples/docs1293/insurance.hwpx",
+      "storedLineEscapeCount": 0,
+      "storedLineTolerancePx": 0.5,
+      "strict": false,
+      "textOverlapCount": 0,
+      "types": null,
+      "untrustedContent": false,
+      "untrustedFields": []
+    },
+    "candidate": {
+      "emptyPageCount": 0,
+      "hasSignal": true,
+      "mode": "single",
+      "offCanvasCount": 0,
+      "overflowCount": 3,
+      "overflowTolerancePx": 1.0,
+      "overlapCount": 0,
+      "overlapTolerancePx": 2.0,
+      "pageCount": 3,
+      "pageFilter": null,
+      "pages": [
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 995.2799999999999,
+                "w": 641.7600000000001,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 1.080000000000041,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 1.080000000000041,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 0,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 969.04,
+                "w": 643.0,
+                "x": 77.45333333333333,
+                "y": 75.57333333333334
+              },
+              "boundary": {
+                "h": 1009.1466666666668,
+                "w": 642.5600000000001,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 2.3199999999999363,
+              "nodeType": "Table",
+              "overBottom": 0.0,
+              "overLeft": 0.0,
+              "overRight": 2.3199999999999363,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 1,
+          "storedLineEscape": [],
+          "textOverlap": []
+        },
+        {
+          "emptyPage": false,
+          "offCanvas": [],
+          "overflow": [
+            {
+              "bbox": {
+                "h": 683.5999999999999,
+                "w": 971.4533333333334,
+                "x": 77.45333333333333,
+                "y": 77.45333333333333
+              },
+              "boundary": {
+                "h": 680.3466666666667,
+                "w": 971.36,
+                "x": 75.57333333333334,
+                "y": 75.57333333333334
+              },
+              "maxOver": 5.133333333333212,
+              "nodeType": "Table",
+              "overBottom": 5.133333333333212,
+              "overLeft": 0.0,
+              "overRight": 1.9733333333333576,
+              "overTop": 0.0,
+              "path": "Page/Body/Column0/Table0"
+            }
+          ],
+          "overlap": [],
+          "page": 2,
+          "storedLineEscape": [],
+          "textOverlap": []
+        }
+      ],
+      "schemaVersion": "1.0",
+      "source": "samples/docs1293/insurance.hwpx",
+      "storedLineEscapeCount": 0,
+      "storedLineTolerancePx": 0.5,
+      "strict": false,
+      "textOverlapCount": 0,
+      "types": null,
+      "untrustedContent": false,
+      "untrustedFields": []
+    },
+    "same": true
+  }
+]

@@ -1,0 +1,222 @@
+[
+  {
+    "required": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+    "source_filename": "H2GTRE.TTF",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+    "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+    "filename": "H2GTRE.TTF",
+    "families": [
+      [
+        "HYGothic-Extra",
+        "H2gtrE"
+      ]
+    ],
+    "exact": true
+  },
+  {
+    "required": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+    "source_filename": "H2GTRM.TTF",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+    "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+    "filename": "H2GTRM.TTF",
+    "families": [
+      [
+        "HYGothic-Medium",
+        "H2gtrM"
+      ]
+    ],
+    "exact": true
+  },
+  {
+    "required": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+    "source_filename": "H2HDRM.TTF",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+    "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+    "filename": "H2HDRM-variant-2.TTF",
+    "families": [
+      [
+        "HYHeadLine-Medium",
+        "H2hdrM"
+      ]
+    ],
+    "exact": true
+  },
+  {
+    "required": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+    "source_filename": "H2MJSM.TTF",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+    "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+    "filename": "H2MJSM.TTF",
+    "families": [
+      [
+        "HYSinMyeongJo-Medium",
+        "H2mjsM"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "0dbeb7b129fcec63f8d6b7f1d3b5bb991c1d599e725286518ccc598de643f014",
+    "source_filename": "HANBatang.ttf",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+    "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+    "filename": "HANBatang.ttf",
+    "families": [
+      [
+        "HCR Batang",
+        "HCRBatang"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "38126c8212411cfc4616d2d9463da75e46ae483f1d7d7f5bb2cd681de665c9ea",
+    "source_filename": "HANDotum.ttf",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+    "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+    "filename": "HANDotum.ttf",
+    "families": [
+      [
+        "HCR Dotum",
+        "HCRDotum"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "a8270c516d1a0212c2c5953c2c577d094935c9bd7933e5c8eaca5ccb35c719c4",
+    "source_filename": "HANDotumB.ttf",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+    "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+    "filename": "HANDotumB.ttf",
+    "families": [
+      [
+        "HCR Dotum",
+        "HCRDotum-Bold"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "source_filename": "HBATANG.TTF",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+    "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "filename": "HBATANG.TTF",
+    "families": [
+      [
+        "Haansoft Batang",
+        "Haansoft Batang"
+      ]
+    ],
+    "exact": true
+  },
+  {
+    "required": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+    "source_filename": "HMKMM.TTF",
+    "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+    "filename": "HMKMM_MAC.TTF",
+    "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+    "families": [
+      [
+        "휴먼명조",
+        "Hft2ttf-HMKMM-Mac-d033df71"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8",
+    "source_filename": "batang.ttc",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+    "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+    "filename": "batang.TTC",
+    "families": [
+      [
+        "Batang",
+        "Batang"
+      ],
+      [
+        "BatangChe",
+        "BatangChe"
+      ],
+      [
+        "Gungsuh",
+        "Gungsuh"
+      ],
+      [
+        "GungsuhChe",
+        "GungsuhChe"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+    "source_filename": "gulim.ttc",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+    "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+    "filename": "gulim.ttc",
+    "families": [
+      [
+        "Gulim",
+        "Gulim"
+      ],
+      [
+        "GulimChe",
+        "GulimChe"
+      ],
+      [
+        "Dotum",
+        "Dotum"
+      ],
+      [
+        "DotumChe",
+        "DotumChe"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f",
+    "source_filename": "malgun.ttf",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+    "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+    "filename": "malgun.ttf",
+    "families": [
+      [
+        "Malgun Gothic",
+        "MalgunGothic"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082",
+    "source_filename": "malgunbd.ttf",
+    "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+    "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+    "filename": "malgunbd.ttf",
+    "families": [
+      [
+        "Malgun Gothic",
+        "MalgunGothicBold"
+      ]
+    ],
+    "exact": false
+  },
+  {
+    "required": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7",
+    "source_filename": "native.ttf",
+    "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+    "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7",
+    "filename": "NotoSerifKR-Bold.ttf",
+    "families": [
+      [
+        "Noto Serif KR ExtraLight",
+        "NotoSerifKRExtraLight-Bold"
+      ]
+    ],
+    "exact": true
+  }
+]

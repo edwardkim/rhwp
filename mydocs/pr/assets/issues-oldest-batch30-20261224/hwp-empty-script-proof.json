@@ -1,0 +1,16 @@
+[
+  {
+    "path": "samples/docs1293/hours.hwp",
+    "sha256": "362377088181443e6965a689f77aed6bf451fc29ce76fac51966e3ccc1770de5",
+    "decompressed_default_script_bytes": 20,
+    "raw_hex": "00000000000000000000000000000000ffffffff",
+    "empty_stub": true
+  },
+  {
+    "path": "samples/docs1293/insurance.hwp",
+    "sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d",
+    "decompressed_default_script_bytes": 20,
+    "raw_hex": "00000000000000000000000000000000ffffffff",
+    "empty_stub": true
+  }
+]

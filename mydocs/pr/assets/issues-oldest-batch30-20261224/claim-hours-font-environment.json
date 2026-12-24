@@ -1,0 +1,6 @@
+{
+  "id": "docs1293-hours-source-ttf",
+  "substitutions": {"한양신명조": "HYSinMyeongJo-Medium"},
+  "trueTypeFaces": ["HYSinMyeongJo-Medium"],
+  "preserveSourceMetrics": true
+}
