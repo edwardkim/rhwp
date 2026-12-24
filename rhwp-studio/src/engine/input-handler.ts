@@ -4994,6 +4994,11 @@ export class InputHandler {
     this.focusTextarea();
   }
 
+  /** 포커스가 편집기 textarea에 있는지 — 전역 단축키가 편집기 포커스를 빼앗지 않게 판단한다 */
+  isEditorFocused(): boolean {
+    return document.activeElement === this.textarea;
+  }
+
   deactivate(): void {
     this.pointerHover?.reset();
     this.cancelPendingObjectCut?.();
