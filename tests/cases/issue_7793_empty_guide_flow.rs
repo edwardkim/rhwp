@@ -146,3 +146,40 @@ fn wrapped_cell_guide_reserves_screen_row_without_printing() {
         doc = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
     }
 }
+
+// #10764에서 추가한 원본의 첫 줄에는 짧은 안내문 두 개와 긴 본문이 연속한다.
+// 안내문만 폭 안에 들어가고 뒤 본문은 용지 오른쪽을 넘던 경우를 확인한다.
+#[test]
+fn short_cell_guides_leave_room_for_the_following_sentence() {
+    let source = std::fs::read("samples/docs1285/3066565.hwpx").unwrap();
+    let mut doc = DocumentCore::from_bytes(&source).unwrap();
+    for _ in 0..2 {
+        let tree = doc.build_page_render_tree(0).unwrap();
+        let mut nodes = Vec::new();
+        collect(&tree.root, &mut nodes);
+        let guide = find_text(&nodes, "죄명");
+        let suffix = nodes
+            .iter()
+            .find(|node| {
+                matches!(&node.node_type, RenderNodeType::TextRun(run)
+                if run.text.contains("피의사건에 관하여"))
+            })
+            .expect("안내문 뒤 본문");
+        let line = nodes
+            .iter()
+            .find(|node| {
+                matches!(node.node_type, RenderNodeType::TextLine(_))
+                    && node.children.iter().any(|child| child.id == suffix.id)
+            })
+            .unwrap();
+        assert!(guide.editor_only);
+        assert!(suffix.bbox.y > guide.bbox.y);
+        assert!(suffix.bbox.x >= line.bbox.x);
+        assert!(suffix.bbox.x + suffix.bbox.width <= line.bbox.x + line.bbox.width + 0.5);
+        let print = suffix.print_bbox.expect("인쇄용 원래 위치");
+        assert_eq!(print.y, line.bbox.y);
+        assert!(print.x + print.width <= line.bbox.x + line.bbox.width + 0.5);
+        assert_eq!(doc.page_count(), 1);
+        doc = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    }
+}

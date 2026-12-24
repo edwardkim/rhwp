@@ -13328,6 +13328,30 @@ impl LayoutEngine {
                 suffix_y = last.bbox.y;
                 tree.editor_guide_lines.insert(line_node.id);
             }
+            // 안내문 자체가 한 줄에 들어가도, 이미 배치한 뒤 문장까지는
+            // 들어가지 않을 수 있다. 칸 안의 편집 표시에서만 뒤 문장을
+            // 다음 줄로 넘기고, 인쇄에는 원래 글자 상자를 유지한다.
+            if marker.node.editor_only && cell_ctx.is_some() && self.show_editor_visuals.get() {
+                let right = line_node.bbox.x + line_node.bbox.width;
+                let suffix_width = line_node
+                    .children
+                    .iter()
+                    .filter(|child| {
+                        child.bbox.x >= shift_x
+                            && (child.bbox.y - previous_y).abs() < 0.5
+                            && matches!(&child.node_type, RenderNodeType::TextRun(run) if !run.text.is_empty())
+                    })
+                    .map(|child| child.bbox.x + child.bbox.width - shift_x)
+                    .fold(0.0, f64::max);
+                if suffix_width > 0.0
+                    && suffix_width <= line_node.bbox.width
+                    && suffix_x + suffix_width > right
+                {
+                    suffix_x = line_node.bbox.x;
+                    suffix_y += line_height;
+                    tree.editor_guide_lines.insert(line_node.id);
+                }
+            }
             let delta_x = suffix_x - shift_x;
             let delta_y = suffix_y - previous_y;
             for child in &mut line_node.children {
