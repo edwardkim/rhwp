@@ -555,6 +555,16 @@ fn stored_row_started_by_table(
     .then_some(line)
 }
 
+/// 둘째 줄부터의 저장 줄이 시작하는 가로 위치. 줄의 남는 폭을 문단 정렬대로 앞에 둔다.
+fn stored_row_start_x(alignment: Alignment, left: f64, right: f64, row_width: f64) -> f64 {
+    let spare = (right - left - row_width).max(0.0);
+    match alignment {
+        Alignment::Center | Alignment::Distribute => left + spare / 2.0,
+        Alignment::Right => left + spare,
+        _ => left,
+    }
+}
+
 /// 선행 inline TAC 표의 Bottom caption이 첫 저장 줄을 소유하고, 표 뒤의 첫 visible
 /// 문자가 두 번째 저장 줄에서 시작하는 좁은 HWP5 계약인지 판정한다.
 ///
@@ -4773,17 +4783,46 @@ impl LayoutEngine {
         let first_line_left = col_area.x + margin_left + first_line_indent + first_marker;
         let first_line_width = available_width - first_line_indent - first_marker;
         let stored_line_breaks = inline_table_stored_line_breaks(para);
-        // #8480 첫 텍스트 구간 안에서 저장 줄이 나뉘면 표는 다음 줄 소속이다.
-        // 아래 글자 배치가 사용하는 나눔과 전진량으로 첫 줄만 정렬한다.
-        // 줄 끝 여백은 본문처럼 정렬 폭에서 빼고 실제 글자 전진은 유지한다.
-        let first_row_width = match (stored_line_breaks.first(), segments.first()) {
-            (Some(&(end, _)), Some(&(0, segment_end))) if end > 0 && end < segment_end => {
-                let visible_end = text_chars[..end]
-                    .iter()
-                    .rposition(|ch| !matches!(ch, ' ' | '\u{2007}'))
-                    .map_or(0, |index| index + 1);
-                text_metrics.width(0, visible_end)
+        // 저장 줄 하나의 정렬 폭: 글자, 각주 번호, 그 줄에 놓인 표. 줄 끝 공백은 본문처럼
+        // 빼되 표 앞 공백은 내용이다.
+        let stored_row_width = |metrics: &inline_table_geometry::InlineTableTextMetrics,
+                                line_index: usize,
+                                start: usize,
+                                end: usize|
+         -> f64 {
+            let mut content_end = text_chars[start..end]
+                .iter()
+                .rposition(|ch| !matches!(ch, ' ' | '\u{2007}' | '\n'))
+                .map_or(start, |last| start + last + 1);
+            let mut width = 0.0;
+            for (index, (control, _)) in inline_tables.iter().enumerate() {
+                if super::control_line_seg_index(para, *control) == Some(line_index) {
+                    let (left, right) = table_om_px[index];
+                    width += table_declared_widths[index] + left + right;
+                    if let Some(&position) = control_positions_for_lead.get(*control) {
+                        content_end = content_end.max(position.min(end));
+                    }
+                }
             }
+            for &(position, number, control) in
+                composed.map_or(&[][..], |comp| comp.footnote_positions.as_slice())
+            {
+                if (start..end).contains(&position) {
+                    width += super::note_reference::reference(
+                        para.controls.get(control),
+                        number,
+                        styles,
+                        super::note_reference::control_style_id(Some(para), control, char_style_id),
+                        control,
+                    )
+                    .width;
+                }
+            }
+            width + metrics.width(start, content_end)
+        };
+        // #8480 저장 줄이 나뉘면 첫 줄에 놓인 글자와 표만으로 첫 줄을 정렬한다.
+        let first_row_width = match stored_line_breaks.first() {
+            Some(&(end, _)) if end > 0 => stored_row_width(&text_metrics, 0, 0, end),
             _ => total_width,
         };
         let start_x = match alignment {
@@ -5380,7 +5419,30 @@ impl LayoutEngine {
                             } else {
                                 current_y += line_step;
                             }
-                            inline_x = continuation_line_start_x;
+                            // 저장 줄이면 그 줄의 글자와 표를 함께 문단 정렬에 맞춘다.
+                            let aligned_row = stored_break_seg.filter(|_| {
+                                matches!(
+                                    alignment,
+                                    Alignment::Center | Alignment::Distribute | Alignment::Right
+                                )
+                            });
+                            inline_x =
+                                aligned_row.map_or(continuation_line_start_x, |line_index| {
+                                    let row_end = stored_line_breaks
+                                        .get(next_break)
+                                        .map_or(text_chars.len(), |&(end, _)| end);
+                                    stored_row_start_x(
+                                        alignment,
+                                        continuation_line_start_x,
+                                        right_margin,
+                                        stored_row_width(
+                                            &text_metrics,
+                                            line_index,
+                                            ch_idx,
+                                            row_end,
+                                        ),
+                                    )
+                                });
                             line_run_x = inline_x;
                         }
 
@@ -5599,35 +5661,21 @@ impl LayoutEngine {
                         marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_line_index));
                     let left = line_start_x + line_indent + marker;
                     let width = (available_width - line_indent - marker).max(0.0);
-                    let mut footprint = table_declared_widths[table_idx] + om_left + om_right;
-                    if stored_row_start.is_some() {
-                        // 같은 줄에 이어지는 표와 글자도 정렬 폭에 넣는다.
-                        for next in table_idx + 1..inline_tables.len() {
-                            if super::control_line_seg_index(para, inline_tables[next].0)
-                                == stored_row_start
-                            {
-                                let (left, right) = table_om_px[next];
-                                footprint += table_declared_widths[next] + left + right;
-                            }
-                        }
-                        if shares_row_with_text {
-                            let row_end = stored_line_breaks
-                                .get(next_break)
-                                .map_or(text_chars.len(), |&(end, _)| end);
-                            let visible_end = text_chars[*e..row_end]
-                                .iter()
-                                .rposition(|ch| *ch != ' ')
-                                .map_or(*e, |last| *e + last + 1);
-                            footprint += text_metrics.width(*e, visible_end);
-                        }
-                    }
-                    match alignment {
-                        Alignment::Center | Alignment::Distribute => {
-                            left + (width - footprint).max(0.0) / 2.0
-                        }
-                        Alignment::Right => left + (width - footprint).max(0.0),
-                        _ => left,
-                    }
+                    let footprint = stored_row_start.map_or(
+                        table_declared_widths[table_idx] + om_left + om_right,
+                        |line| {
+                            // 같은 줄에 이어지는 표와 글자도 정렬 폭에 넣는다.
+                            let row_end = if shares_row_with_text {
+                                stored_line_breaks
+                                    .get(next_break)
+                                    .map_or(text_chars.len(), |&(end, _)| end)
+                            } else {
+                                *e
+                            };
+                            stored_row_width(&text_metrics, line, *e, row_end)
+                        },
+                    );
+                    stored_row_start_x(alignment, left, left + width, footprint)
                 } else {
                     inline_x
                 };
