@@ -535,6 +535,26 @@ fn should_wrap_middle_anchored_table(
         && occupied_width + table_footprint > line_width + 0.5
 }
 
+/// 둘째 줄부터의 저장 줄 가운데 이 표가 첫 요소인 줄의 번호.
+///
+/// 표 바로 앞 글자의 위치와 표 자신의 슬롯 위치를 저장 줄 시작과 견준다. 글자 번호만으로는
+/// 「앞 줄 끝의 표」와 「새 줄을 여는 표」가 같은 자리로 보인다.
+fn stored_row_started_by_table(
+    para: &Paragraph,
+    inline_tables: &[(usize, &crate::model::table::Table)],
+    table_idx: usize,
+) -> Option<usize> {
+    let control = inline_tables.get(table_idx)?.0;
+    let line = super::control_line_seg_index(para, control).filter(|line| *line > 0)?;
+    let position = *para.control_text_positions().get(control)?;
+    let previous_char = *para.char_offsets.get(position.checked_sub(1)?)?;
+    (previous_char < para.line_seg_text_start(line)
+        && !inline_tables[..table_idx]
+            .iter()
+            .any(|(earlier, _)| super::control_line_seg_index(para, *earlier) == Some(line)))
+    .then_some(line)
+}
+
 /// 선행 inline TAC 표의 Bottom caption이 첫 저장 줄을 소유하고, 표 뒤의 첫 visible
 /// 문자가 두 번째 저장 줄에서 시작하는 좁은 HWP5 계약인지 판정한다.
 ///
@@ -5464,6 +5484,10 @@ impl LayoutEngine {
                 //   정본 869.6).
                 let stored_outer_top =
                     self.inline_table_stored_owned_top(para, tbl, *ctrl_idx, tbl_h, (y, current_y));
+                // 표 위치를 저장 줄에서 얻었으면 가로 위치도 그 줄에서 얻는다. 표가 그 줄의
+                // 첫 요소일 때 앞 줄 글자 끝의 펜을 이으면 표가 용지 밖으로 나간다.
+                let stored_row_start = stored_outer_top
+                    .and_then(|_| stored_row_started_by_table(para, &inline_tables, table_idx));
                 let table_wrapped = should_wrap_middle_anchored_table(
                     control_positions.get(*ctrl_idx).copied(),
                     text_chars.len(),
@@ -5475,6 +5499,22 @@ impl LayoutEngine {
                 if table_wrapped {
                     current_y += line_step;
                     inline_x = continuation_line_start_x;
+                }
+                // 표 뒤 글자가 같은 줄에 이어지면 그 줄의 나눔은 표가 이미 소비했다.
+                let shares_row_with_text = stored_row_start.is_some_and(|line_index| {
+                    stored_line_breaks
+                        .get(next_break)
+                        .is_some_and(|&(start, line)| {
+                            line == line_index && control_positions.get(*ctrl_idx) == Some(&start)
+                        })
+                });
+                if let Some(offset) = stored_row_start
+                    .and_then(|line| inline_table_stored_line_top_offset_px(para, line, self.dpi))
+                {
+                    current_y = y + offset;
+                    if shares_row_with_text {
+                        next_break += 1;
+                    }
                 }
                 let (om_left, om_right) = table_om_px[table_idx];
                 let om_bottom = hwpunit_to_px(tbl.outer_margin_bottom as i32, self.dpi);
@@ -5537,6 +5577,7 @@ impl LayoutEngine {
                             .find(|&&(char_idx, _)| char_idx == position)
                             .map(|&(_, line_index)| line_index)
                     });
+                let table_break_line = table_break_line.or(stored_row_start);
                 let table_line_index = table_break_line.unwrap_or(table_seg_index);
                 let table_pen_x = if table_line_index > 0
                     && (table_break_line.is_some()
@@ -5558,7 +5599,28 @@ impl LayoutEngine {
                         marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_line_index));
                     let left = line_start_x + line_indent + marker;
                     let width = (available_width - line_indent - marker).max(0.0);
-                    let footprint = table_declared_widths[table_idx] + om_left + om_right;
+                    let mut footprint = table_declared_widths[table_idx] + om_left + om_right;
+                    if stored_row_start.is_some() {
+                        // 같은 줄에 이어지는 표와 글자도 정렬 폭에 넣는다.
+                        for next in table_idx + 1..inline_tables.len() {
+                            if super::control_line_seg_index(para, inline_tables[next].0)
+                                == stored_row_start
+                            {
+                                let (left, right) = table_om_px[next];
+                                footprint += table_declared_widths[next] + left + right;
+                            }
+                        }
+                        if shares_row_with_text {
+                            let row_end = stored_line_breaks
+                                .get(next_break)
+                                .map_or(text_chars.len(), |&(end, _)| end);
+                            let visible_end = text_chars[*e..row_end]
+                                .iter()
+                                .rposition(|ch| *ch != ' ')
+                                .map_or(*e, |last| *e + last + 1);
+                            footprint += text_metrics.width(*e, visible_end);
+                        }
+                    }
                     match alignment {
                         Alignment::Center | Alignment::Distribute => {
                             left + (width - footprint).max(0.0) / 2.0
