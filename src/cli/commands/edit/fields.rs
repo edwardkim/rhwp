@@ -178,7 +178,10 @@ struct FillRequest<'a> {
     key: &'a str,
     name: &'a str,
     occurrence: usize,
-    expected: String,
+    value: String,
+    /// 이 요청을 쓴 직후 읽은 값. 빈칸 제어 문자처럼 저장 표현이 요청과 다른 값이 있어
+    /// 요청 문자열 대신 이 값을 기준으로 다른 요청의 덮어쓰기를 판단한다.
+    written: Option<String>,
     observed: Option<String>,
     changed_by: &'a str,
 }
@@ -320,19 +323,23 @@ pub(crate) fn fill_fields_core(
             key,
             name,
             occurrence,
-            expected: value_str,
+            value: value_str,
+            written: None,
             observed: None,
             changed_by: key,
         });
         observe_filled_fields(&doc, &mut requests, key);
+        if let Some(request) = requests.last_mut() {
+            request.written.clone_from(&request.observed);
+        }
     }
 
     // 중간에 값이 바뀌더라도 최종 요청을 모두 만족하면 성공이다. 오류에 입력값을 싣지 않는다.
     let mut filled = Vec::with_capacity(requests.len());
     for request in requests {
-        if request.observed.as_deref() != Some(request.expected.as_str()) {
+        if request.written.is_none() || request.observed != request.written {
             return Err(if request.key == request.changed_by {
-                format!("필드 {:?}의 최종 값이 요청과 다릅니다", request.key)
+                format!("필드 {:?}에 채운 값을 확인할 수 없습니다", request.key)
             } else {
                 format!(
                     "두 필드 {:?}, {:?}의 값을 함께 유지할 수 없습니다",
@@ -341,7 +348,7 @@ pub(crate) fn fill_fields_core(
             });
         }
         filled.push(serde_json::json!({
-            "name": request.name, "occurrence": request.occurrence, "value": request.expected,
+            "name": request.name, "occurrence": request.occurrence, "value": request.value,
         }));
     }
 

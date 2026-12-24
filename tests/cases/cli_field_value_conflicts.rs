@@ -142,3 +142,14 @@ fn alias_keys_and_failed_batch_rows_use_the_same_check() {
     assert_eq!(records[1]["filledCount"], 2);
     assert_eq!(fs::read_dir(form.0.join("out")).unwrap().count(), 1);
 }
+
+#[test]
+fn space_controls_stored_in_another_form_are_not_conflicts() {
+    let form = Form::new("spaces");
+    for value in ["가\u{001F}나", "가\u{001E}나", "가\n나", "가\t나", ""] {
+        let result = form.fill(json!({"inner": value, "other": "대조"}), &["--dry-run"]);
+        assert!(result.status.success(), "{value:?}: {result:?}");
+        let conflict = form.fill(json!({"inner": value, "outer": "다른 값"}), &["--dry-run"]);
+        assert_eq!(conflict.status.code(), Some(1), "{value:?}: {conflict:?}");
+    }
+}
