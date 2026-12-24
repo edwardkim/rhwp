@@ -3,6 +3,8 @@
 //! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
 //! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교하고, 화소가
 //! 바뀌어야 하는 색조·효과·4성분 JPEG는 계속 화소로 저장하는지 확인한다.
+//! 큰 그림의 띠는 인쇄 전송의 계약이다. 같은 문서의 PDF가 그림 한 장을 싣는지는 저장소 샘플로
+//! 확인한다.
 //! 실물 문서의 배치 좌표나 한컴 시각 일치율은 고정하지 않는다.
 #![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 
@@ -14,7 +16,11 @@ use std::{
 use image::{Rgb, RgbImage, Rgba, RgbaImage};
 use rhwp::{
     model::image::ImageEffect,
-    paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile},
+    native_host::runtime::{
+        NativeRuntime, NativeRuntimeCommand as Command, NativeRuntimeConfig,
+        NativeRuntimeOutput as Output, MAX_LIVE_PDF_BYTES,
+    },
+    paint::{LayerNode, LayerNodeKind, PageLayerTree, PaintOp, RenderProfile},
     renderer::{
         layer_renderer::RasterRenderOptions,
         pdf::layer_trees_to_pdf,
@@ -151,20 +157,53 @@ fn only_picture(pdf: &[u8]) -> Stream<'_> {
     pictures.remove(0)
 }
 
+/// 쪽 내용 스트림. ICC 프로파일과 글꼴 자료, 비트맵 글리프를 놓는 Type3 절차(`d0`)는 제외한다.
+fn content(pdf: &[u8]) -> String {
+    streams(pdf)
+        .into_iter()
+        .filter(|stream| !stream.dictionary.contains("/Subtype"))
+        .map(|stream| stream.inflated())
+        .filter(|data| data.is_ascii())
+        .map(|data| String::from_utf8(data).unwrap())
+        .filter(|content| content.contains(" re\n") || content.contains(" Do\n"))
+        .filter(|content| !content.contains(" d0\n"))
+        .collect()
+}
+
 /// 쪽 내용 스트림의 클립 사각형(px). Skia는 `x y w h re`와 `W n`을 이어 쓰며,
 /// 좌표 단위는 기본 `raster_dpi` 144의 장치 화소다.
 fn clips(pdf: &[u8]) -> Vec<[f64; 4]> {
-    let content = streams(pdf)
-        .into_iter()
-        .filter(|stream| !stream.dictionary.contains("/Subtype"))
-        .map(|stream| String::from_utf8_lossy(&stream.inflated()).into_owned())
-        .collect::<String>();
+    let content = content(pdf);
     let words: Vec<_> = content.split_whitespace().collect();
     words
         .windows(6)
         .filter(|w| w[4] == "re" && w[5].starts_with('W'))
         .map(|w| std::array::from_fn(|i| w[i].parse::<f64>().unwrap() * 96.0 / 144.0))
         .collect()
+}
+
+/// 쪽 내용 스트림에서 그림을 놓은 사각형(px)을 그린 순서대로 읽는다. Skia는 회전하지 않은 그림마다
+/// `w 0 0 -h x y+h cm`과 `/Xn Do`를 쓴다.
+fn placements(pdf: &[u8]) -> Vec<[f64; 4]> {
+    let content = content(pdf);
+    let words: Vec<_> = content.split_whitespace().collect();
+    let mut matrix = None;
+    let mut output = Vec::new();
+    for (at, word) in words.iter().enumerate() {
+        match *word {
+            "cm" => {
+                matrix = Some(std::array::from_fn::<f64, 6, _>(|i| {
+                    words[at - 6 + i].parse::<f64>().unwrap() * 96.0 / 144.0
+                }))
+            }
+            "Do" => {
+                let [width, _, _, height, x, bottom] = matrix.unwrap();
+                output.push([x, bottom + height, width, -height]);
+            }
+            _ => {}
+        }
+    }
+    output
 }
 
 #[test]
@@ -229,6 +268,99 @@ fn same_picture_at_different_places_is_stored_once() {
         .filter(|stream| is_picture(stream) && stream.size() == (52, 85))
         .count();
     assert_eq!(copies, 1);
+}
+
+/// 실행 중인 편집기의 PDF 내보내기. 저장하지 않은 문서를 worker가 기록한다.
+fn live_export(data: Vec<u8>, page: u32) -> Vec<u8> {
+    let mut runtime = NativeRuntime::spawn(NativeRuntimeConfig::default()).unwrap();
+    let mut complete = |command| {
+        let request = runtime.try_submit(command).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        loop {
+            if let Some(completion) = runtime.try_recv().unwrap() {
+                assert_eq!(completion.request_id, request);
+                return completion.result.unwrap();
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    };
+    let Output::Info(info) = complete(Command::Open {
+        replace: None,
+        bytes: data,
+        password: None,
+    }) else {
+        panic!("문서 정보");
+    };
+    let Output::ExportedPdf { bytes, .. } = complete(Command::ExportPdf {
+        target: info.target(),
+        font_generation: 0,
+        first_page: page,
+        page_count: 1,
+        max_output_bytes: MAX_LIVE_PDF_BYTES,
+    }) else {
+        panic!("PDF");
+    };
+    bytes.to_vec()
+}
+
+#[test]
+fn large_picture_is_drawn_as_one_object_without_inner_edges() {
+    fn images(node: &LayerNode) -> usize {
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => children.iter().map(images).sum(),
+            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+                images(child)
+            }
+            LayerNodeKind::Leaf { ops } => ops
+                .iter()
+                .filter(|op| matches!(op, PaintOp::Image { .. }))
+                .count(),
+        }
+    }
+    // 인쇄 전송은 1 Mi 화소가 넘는 그림을 나눈다. 띠를 소수 위치에 이어 놓으면 PDF 뷰어가 띠마다
+    // 가장자리를 다듬어 경계에 바탕이 비친다. 앞 문서의 원본은 JPEG, 뒤 문서의 원본은 PNG다.
+    for (path, page) in [
+        (
+            "samples/semanticist21-20261123/jpeg-exif-original-photo.hwpx",
+            0,
+        ),
+        ("samples/nars-mediation-conference/notice.hwp", 1),
+    ] {
+        let data = read(path);
+        let core = rhwp::DocumentCore::from_bytes(&data).unwrap();
+        let print = core
+            .build_page_layer_tree_shared_with_profile(page, RenderProfile::Print)
+            .unwrap();
+        let exported = core.render_pages_pdf_direct_native(&[page]).unwrap();
+        for (name, pdf) in [
+            ("문서", exported),
+            ("실행 중인 편집기", live_export(data, page)),
+        ] {
+            let placed = placements(&pdf);
+            assert!(
+                placed.len() < images(&print.root),
+                "{path} {name}: 인쇄 tree의 띠를 그대로 놓았다 {placed:?}"
+            );
+            for (at, upper) in placed.iter().enumerate() {
+                assert!(
+                    placed.iter().skip(at + 1).all(|lower| {
+                        (upper[0] - lower[0]).abs() > 0.01
+                            || (upper[2] - lower[2]).abs() > 0.01
+                            || (upper[1] + upper[3] - lower[1]).abs() > 0.01
+                    }),
+                    "{path} {name}: 이어 놓은 그림 조각 {placed:?}"
+                );
+            }
+            let stored = streams(&pdf)
+                .iter()
+                .filter(|stream| is_picture(stream))
+                .map(|stream| u64::from(stream.size().0) * u64::from(stream.size().1))
+                .max()
+                .unwrap();
+            assert!(stored > 1 << 20, "{path} {name}: 나누지 않은 화소 수");
+        }
+    }
 }
 
 #[test]

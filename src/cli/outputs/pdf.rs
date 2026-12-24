@@ -682,7 +682,7 @@ fn report_direct_preflight(
         pages.len(),
         options,
         DirectPdfPreflightLimits::default(),
-        |index| doc.build_page_layer_tree_shared_with_profile(pages[index], profile),
+        |index| doc.build_page_layer_tree_for_direct_pdf(pages[index], profile),
     ) {
         Ok(report) => report,
         Err(error) => {

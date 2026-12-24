@@ -62,6 +62,7 @@ pub struct LayerBuilder {
     metafile_catalogue: Option<std::sync::Arc<super::metafile_print::Catalogue>>,
     shape_group_depth: usize,
     print_crop_marks: bool,
+    pdf_pictures: bool,
     prior_print_alpha_order: u8,
     print_alpha_order: u8,
 }
@@ -89,6 +90,7 @@ impl LayerBuilder {
             metafile_catalogue: None,
             shape_group_depth: 0,
             print_crop_marks: false,
+            pdf_pictures: false,
             prior_print_alpha_order: 0,
             print_alpha_order: 0,
         }
@@ -187,6 +189,14 @@ impl LayerBuilder {
 
     pub(crate) fn with_print_crop_marks(mut self, enabled: bool) -> Self {
         self.print_crop_marks = enabled && self.profile == RenderProfile::Print;
+        self
+    }
+
+    /// PDF에 실을 그림은 인쇄 장치의 전송 단위로 나누지 않는다. 띠로 나눈 큰 그림은 뷰어가 띠마다
+    /// 가장자리를 다듬어 경계에 바탕이 비치므로 한 장으로 싣는다. 래스터와 인쇄 출력의 트리는
+    /// 바꾸지 않는다.
+    pub(crate) fn with_pdf_pictures(mut self, enabled: bool) -> Self {
+        self.pdf_pictures = enabled && self.profile == RenderProfile::Print;
         self
     }
 
@@ -858,6 +868,7 @@ impl LayerBuilder {
                             self.print_png_rgb555,
                             device_frame,
                             node.layer.as_ref().is_some_and(|layer| layer.master_page),
+                            self.pdf_pictures,
                         )
                     }) {
                         image_band_bounds = Some(frame);

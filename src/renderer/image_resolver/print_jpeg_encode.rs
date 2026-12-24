@@ -262,6 +262,7 @@ pub(crate) fn print_bottom_cropped_bmp(
 }
 
 /// 한컴 Print의 전송 방식에 따라 큰 비트맵을 JPEG 띠로 나눈다.
+/// `whole`이면 같은 화소를 나누지 않고 한 장으로 압축한다. 품질은 전체 색 수로 정한다.
 pub(crate) fn print_jpeg_bands(
     image: &ImageNode,
     bbox: BoundingBox,
@@ -269,6 +270,7 @@ pub(crate) fn print_jpeg_bands(
     print_png_rgb555: Option<bool>,
     frame: PrintRasterFrame,
     master_page: bool,
+    whole: bool,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     let source = image.data.as_deref()?;
     let format = match detect_image_mime_type(source) {
@@ -278,7 +280,7 @@ pub(crate) fn print_jpeg_bands(
         _ => return None,
     };
     if image.hancom2024_print_bitmap && format == image::ImageFormat::Png && image.crop.is_some() {
-        return cropped_print_png_bands(image, bbox, dpi, frame);
+        return cropped_print_png_bands(image, bbox, dpi, frame, whole);
     }
     // 한컴 2024는 큰 본문 JPEG는 띠로 보내고, 바탕쪽 JPEG는 여러 쪽에서
     // 같은 원본 한 장을 재사용한다. 잘린 PNG의 별도 처리는 위에서 마친다.
@@ -368,6 +370,7 @@ pub(crate) fn print_jpeg_bands(
     if band_rows == transfer_rows {
         return None;
     }
+    let band_rows = if whole { transfer_rows } else { band_rows };
     let rgb = if jpeg {
         let rgb = super::print_tone::decode_jpeg_fill_rgb(data)?;
         if super::print_codec::palette_len(&rgb) < 32 {
@@ -427,6 +430,7 @@ fn cropped_print_png_bands(
     bbox: BoundingBox,
     dpi: f64,
     frame: PrintRasterFrame,
+    whole: bool,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     if image.transform.has_transform() || image.fill_mode.is_some() || image.source_rect.is_some() {
         return None;
@@ -474,7 +478,11 @@ fn cropped_print_png_bands(
     if count <= 1 {
         return None;
     }
-    let band_rows = height.div_ceil(u32::try_from(count).ok()?);
+    let band_rows = if whole {
+        height
+    } else {
+        height.div_ceil(u32::try_from(count).ok()?)
+    };
     let rgba = decode_image_with_format_limited(source, image::ImageFormat::Png)?.into_rgba8();
     let view = image::imageops::crop_imm(&rgba, x, y, width, height).to_image();
     if opaque_palette(&view)?.len() < 32 || rgba.pixels().all(|pixel| pixel[3] == 255) {
