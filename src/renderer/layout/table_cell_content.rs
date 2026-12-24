@@ -1212,6 +1212,7 @@ impl LayoutEngine {
                         &composed_paras,
                         &cell.paragraphs,
                         styles,
+                        Some(inner_width),
                     ))
             } else {
                 self.calc_composed_paras_content_height(
