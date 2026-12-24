@@ -181,13 +181,56 @@ export function imagePixelSize(bytes: Uint8Array): { w: number; h: number } | nu
   return null;
 }
 
-/** RTF 에서 그림을 문서 순서대로 뽑는다. */
+/** `from` 이 들어 있는 RTF 그룹에서, 안에 겹친 그룹을 뺀 내용과 그룹이 끝나는 위치를 준다. */
+function readRtfGroup(rtf: string, from: number): { body: string; end: number } {
+  const brace = /\\[\\{}]|[{}]/g;
+  brace.lastIndex = from;
+  let body = '';
+  let depth = 0;
+  let start = from;
+  for (let m = brace.exec(rtf); m; m = brace.exec(rtf)) {
+    if (m[0] === '{') {
+      // 빈칸이 없으면 그룹 앞의 제어 단어와 뒤의 데이터가 한 단어로 붙는다.
+      if (depth++ === 0) body += `${rtf.slice(start, m.index)} `;
+    } else if (m[0] === '}') {
+      if (depth === 0) return { body: body + rtf.slice(start, m.index), end: m.index };
+      if (--depth === 0) start = brace.lastIndex;
+    }
+  }
+  return { body: depth === 0 ? body + rtf.slice(start) : body, end: rtf.length };
+}
+
+/**
+ * RTF 에서 그림을 문서 순서대로 뽑는다. HTML 의 `<img>` 와 순서로 짝지으므로 한 그림은 한 번만 센다.
+ *
+ * Word 는 같은 그림을 두 번 적는다. 글자처럼 취급하는 그림은 `\shppict` 와 `\nonshppict`, 떠 있는
+ * 그림은 `\shpinst` 와 `\shprslt` 이며, 뒤의 것은 옛 프로그램용 대체본이다. 앞에서 그림을 얻었으면
+ * 대체본은 건너뛴다. 글머리표 그림(`\listpicture`)은 HTML 본문에 `<img>` 가 없다.
+ */
 export function extractRtfPictures(rtf: string): RtfPicture[] {
   const pictures: RtfPicture[] = [];
-  const re = /\\pict([\s\S]*?)\}/g;
+  const re = /\\(?:(listpicture|shppict|nonshppict|shpinst|shprslt|pict)(?![a-zA-Z])|[\\{}])/g;
+  let beforeInline = Infinity;
+  let beforeFloating = Infinity;
   let m: RegExpExecArray | null;
   while ((m = re.exec(rtf)) !== null) {
-    const body = m[1];
+    if (m[1] !== 'pict') {
+      let skip = m[1] === 'listpicture';
+      if (m[1] === 'shppict') beforeInline = pictures.length;
+      if (m[1] === 'shpinst') beforeFloating = pictures.length;
+      if (m[1] === 'nonshppict') {
+        skip = pictures.length > beforeInline;
+        beforeInline = Infinity;
+      }
+      if (m[1] === 'shprslt') {
+        skip = pictures.length > beforeFloating;
+        beforeFloating = Infinity;
+      }
+      if (skip) re.lastIndex = readRtfGroup(rtf, re.lastIndex).end;
+      continue;
+    }
+    const { body, end } = readRtfGroup(rtf, re.lastIndex);
+    re.lastIndex = end;
     const isPng = /\\pngblip\b/.test(body);
     const isJpeg = /\\jpegblip\b/.test(body);
     const isMeta = /\\(?:wmetafile\d*|emfblip)\b/.test(body);

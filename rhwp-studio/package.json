@@ -53,6 +53,7 @@
     "e2e:undo-object-selection": "node e2e/undo-object-selection.test.mjs",
     "e2e:hwp-password-open": "node e2e/hwp-password-open.test.mjs --mode=headless",
     "e2e:paste-invisible-text-color": "node e2e/run-with-vite.mjs -- node e2e/paste-invisible-text-color.test.mjs --mode=headless",
+    "e2e:office-clipboard-objects": "node e2e/run-with-vite.mjs -- node e2e/office-clipboard-objects.test.mjs --mode=headless",
     "e2e:clipboard-priority": "node e2e/task-871-clipboard-priority.test.mjs",
     "e2e:issue-6638": "node e2e/run-with-vite.mjs -- node e2e/cell-plain-text-paste-issue6638.test.mjs --mode=headless",
     "e2e:issue-7943": "node e2e/run-with-vite.mjs -- node e2e/hwpjson-paste-in-cell-issue7943.test.mjs --mode=headless",
