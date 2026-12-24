@@ -1,5 +1,5 @@
 //! 관계형. 문서 #1291의 생략된 EQEDIT 선택 문자열과 수식 줄 소속을 검사한다.
-//! 주석 갱신 2026-12-25T02:03:50+09:00.
+//! 주석 갱신 2026-12-25T03:03:12+09:00.
 //! 원본은 HWP5에서 수식 버전·글꼴 문자열을 생략한 수식 82개를 가진 1쪽 문서다.
 //! 한글 2020 인쇄본(pdf/docs1291)은 첫 두 식을 저장 줄대로 서로 다른 줄에 그린다. 화면 좌표는 고정하지 않는다.
 //! 측정 2026-12-25, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
@@ -199,7 +199,7 @@ fn boxes(node: &RenderNode, cell: Option<[f64; 4]>, out: &mut Vec<(String, [f64;
 }
 
 #[test]
-fn original_equations_keep_omission_and_stored_rows_after_two_saves() {
+fn original_equations_keep_omission_after_two_saves() {
     let mut bytes = ORIGINAL.to_vec();
     for pass in 0..3 {
         let core = DocumentCore::from_bytes(&bytes).unwrap();
@@ -208,6 +208,15 @@ fn original_equations_keep_omission_and_stored_rows_after_two_saves() {
             (82, 82),
             "{pass}"
         );
+        bytes = core.export_hwpx_native().unwrap();
+    }
+}
+
+#[test]
+fn original_equations_stay_on_their_stored_rows_after_two_saves() {
+    let mut bytes = ORIGINAL.to_vec();
+    for pass in 0..3 {
+        let core = DocumentCore::from_bytes(&bytes).unwrap();
         let mut all = Vec::new();
         boxes(
             &core.build_page_render_tree(0).unwrap().root,
@@ -219,7 +228,7 @@ fn original_equations_keep_omission_and_stored_rows_after_two_saves() {
         let (_, upper, _) = &all[first];
         let (script, lower, cell) = &all[first + 1];
         assert!(script.starts_with("b-b_O = beta"), "{script}");
-        // 저장 줄 0과 8이 두 식을 다른 줄에 둔다. 합치면 둘째 식이 칸을 넘는다.
+        // 저장 줄 0과 8이 두 식을 다른 줄에 둔다.
         assert!(upper[3] <= lower[1] + 2.0, "{pass} {upper:?} {lower:?}");
         assert!(
             (upper[0] - lower[0]).abs() <= 2.0,
@@ -228,4 +237,17 @@ fn original_equations_keep_omission_and_stored_rows_after_two_saves() {
         assert!(lower[2] <= cell[2], "{pass} {lower:?} {cell:?}");
         bytes = core.export_hwpx_native().unwrap();
     }
+}
+
+#[test]
+fn missing_legacy_face_draws_minus_instead_of_a_public_hyphen() {
+    let core = DocumentCore::from_bytes(ORIGINAL).unwrap();
+    let svg = core.render_page_svg_native(0).unwrap();
+    // 저장소에 구형 수식 face가 없으므로, 그 face의 '-' 코드가 남으면 붙임표로 보인다.
+    let raw = svg
+        .split("<text")
+        .filter(|t| t.contains("RHWP Hancom Legacy Equation") && t.contains(">-</text>"))
+        .count();
+    assert_eq!(raw, 0);
+    assert!(svg.contains(">\u{2212}</text>"));
 }
