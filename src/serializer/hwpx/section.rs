@@ -1694,7 +1694,7 @@ where
             '\u{2007}' => {
                 if cursor
                     .literal_figure_spaces
-                    .contains(&(cursor.char_idx - 1 + cursor.nb_space_skipped_source_scalars))
+                    .contains(&(cursor.char_idx - 1 + cursor.skipped_source_scalars))
                 {
                     storage.push_char(&mut buf, c).map_err(xml_error)?;
                 } else {
