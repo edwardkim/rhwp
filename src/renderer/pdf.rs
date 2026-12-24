@@ -2229,8 +2229,7 @@ fn equation_font_chain(equation_font: &str) -> String {
         return equation_font.trim().to_string();
     }
     let first = css_family_for_attr(equation_font);
-    let default =
-        "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif";
+    let default = crate::renderer::equation::equation_font_family!();
     if first == "'Latin Modern Math'" {
         default.to_string()
     } else {

@@ -58,6 +58,16 @@ pub mod tokenizer;
 mod uncached_flow_metrics;
 mod variable_outline;
 
+/// SVG·Canvas·Native Skia가 함께 쓰는 수식 글꼴 순서.
+/// Latin Modern Math (LaTeX 설치 시) → STIX Two Text (Mac/STIX 설치 시) → STIX Two Math → Times New Roman (Windows 기본) → serif
+/// Cambria Math 는 Windows 에서 "볼드 인상" 을 유발해 제외. Pretendard 는 산세리프라 수식 부적합으로 제외. (Task #280)
+macro_rules! equation_font_family {
+    () => {
+        "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif"
+    };
+}
+pub(crate) use equation_font_family;
+
 /// 한글 수식은 수학 글꼴의 누락 글리프 대신 본문 명조 계열을 사용한다.
 pub(crate) const CJK_EQUATION_FONT_FAMILY: &str = "Haansoft Batang, 한컴바탕, Batang, 바탕, serif";
 

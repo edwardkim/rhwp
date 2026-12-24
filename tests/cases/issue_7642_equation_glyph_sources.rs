@@ -225,18 +225,12 @@ mod native {
         image::load_from_memory(&png).unwrap().to_rgba8()
     }
 
-    /// 글리프 런이 쓰는 글꼴 설정.
+    /// 수식 글자의 글꼴 설정. 전진과 윤곽을 화소에 맞추지 않는다.
     fn positioned(face: &Typeface, slanted: bool) -> Font {
-        let mut font = plain(face, slanted);
-        font.set_hinting(skia_safe::FontHinting::None);
-        font.set_subpixel(true);
-        font
-    }
-
-    /// 보통 수식 글자가 쓰는 글꼴 설정.
-    fn plain(face: &Typeface, slanted: bool) -> Font {
         let mut font = Font::new(face.clone(), SIZE as f32);
         font.set_edging(font::Edging::AntiAlias);
+        font.set_hinting(skia_safe::FontHinting::None);
+        font.set_subpixel(true);
         if slanted {
             font.set_skew_x(ITALIC_SKEW);
         }
@@ -277,6 +271,7 @@ mod native {
                 ('𝜋', 'π', &regular),
                 ('𝛼', 'α', &regular),
                 ('𝛺', 'Ω', &regular),
+                ('ℎ', 'h', &regular),
                 ('𝑥', 'x', &regular),
                 ('𝝅', 'π', &bold),
                 ('𝑨', 'A', &bold),
@@ -286,7 +281,7 @@ mod native {
                     let actual = paint(&renderer, text(&variable.to_string()), profile);
                     // 수정 전에는 첫 글꼴의 빈 글리프 상자가 나왔다.
                     assert!(
-                        actual == reference(&plain(face, true), letter),
+                        actual == reference(&positioned(face, true), letter),
                         "{variable}: {letter}의 기울임체가 아니다 ({profile:?})"
                     );
                 }
@@ -307,7 +302,8 @@ mod native {
             for profile in [RenderProfile::Screen, RenderProfile::Print] {
                 assert!(!has(&face(SANS), '𝜋') && !has(&face(SANS), '⫽'));
                 assert!(
-                    paint(&renderer, text("𝜋"), profile) == reference(&plain(&math, false), '𝜋'),
+                    paint(&renderer, text("𝜋"), profile)
+                        == reference(&positioned(&math, false), '𝜋'),
                     "보통 수식 글자 ({profile:?})"
                 );
                 assert!(
@@ -353,6 +349,25 @@ mod native {
         });
     }
 
+    #[test]
+    fn minus_is_a_hyphen_when_no_font_has_the_minus_sign() {
+        const ASCII: &[u8] = include_bytes!("../fixtures/fonts/RHWPEquationCJKRegular.ttf");
+        with_installed(None, || {
+            if !listed_fonts_are_missing() {
+                return;
+            }
+            let ascii = face(ASCII);
+            assert!(!has(&ascii, '−'));
+            let renderer = SkiaLayerRenderer::new()
+                .try_with_font_data(&[ASCII.to_vec()])
+                .unwrap()
+                .with_font_family_alias("Latin Modern Math", &ascii.family_name())
+                .unwrap();
+            let actual = paint(&renderer, run(SOURCE_MINUS), RenderProfile::Print);
+            assert!(actual == reference(&positioned(&ascii, false), '-'));
+        });
+    }
+
     /// 표시 글리프를 바꿔도 검색·복사하는 글자는 수식 원문과 같아야 한다.
     #[cfg(feature = "pdf-import")]
     #[test]
@@ -368,6 +383,63 @@ mod native {
                 pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
             let text = document.extract_text(0).unwrap();
             assert_eq!(text.split_whitespace().collect::<String>(), "x-1");
+        });
+    }
+
+    #[test]
+    fn native_equations_follow_the_svg_font_order_and_its_serif() {
+        const CODE: &[u8] =
+            include_bytes!("../fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf");
+        with_installed(None, || {
+            if !listed_fonts_are_missing() {
+                return;
+            }
+            let supply = |families: &[(&str, &[u8])]| {
+                families.iter().fold(
+                    SkiaLayerRenderer::new()
+                        .try_with_font_data(&[SANS.to_vec(), CODE.to_vec()])
+                        .unwrap(),
+                    |renderer, (requested, bytes)| {
+                        renderer
+                            .with_font_family_alias(requested, &face(bytes).family_name())
+                            .unwrap()
+                    },
+                )
+            };
+            let mut families = svg_families();
+            let expected = supply(&[(&families[0], SANS)]);
+            assert_eq!(families.pop().as_deref(), Some("serif"));
+            // generic serif는 실제 명조 이름으로 찾는다. 설치된 산세리프를 앞세우지 않는다.
+            families.extend(["Liberation Serif", "DejaVu Sans"].map(str::to_owned));
+            for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                let expected = paint(&expected, text("x"), profile);
+                let wrong: Vec<_> = families
+                    .windows(2)
+                    .filter(|pair| {
+                        let renderer = supply(&[(&pair[0], SANS), (&pair[1], CODE)]);
+                        paint(&renderer, text("x"), profile) != expected
+                    })
+                    .collect();
+                assert!(
+                    wrong.is_empty(),
+                    "앞 글꼴을 쓰지 않는다: {wrong:?} ({profile:?})"
+                );
+            }
+        });
+    }
+
+    #[test]
+    fn equation_letters_are_not_fitted_to_the_pixel_grid() {
+        with_installed(None, || {
+            let renderer = sans_renderer();
+            for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                // 원점이 1/4 화소라, 힌팅하거나 정수 화소로 옮긴 글자는 여기서 드러난다.
+                assert!(
+                    paint(&renderer, text("x"), profile)
+                        == reference(&positioned(&face(SANS), false), 'x'),
+                    "{profile:?}"
+                );
+            }
         });
     }
 }

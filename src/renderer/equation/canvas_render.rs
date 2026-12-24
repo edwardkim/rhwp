@@ -589,9 +589,8 @@ fn set_font(ctx: &CanvasRenderingContext2d, size: f64, italic: bool, bold: bool)
     ctx.set_font(&format!("{style}{weight}{size:.1}px {EQ_FONT_STACK}"));
 }
 
-/// svg_render.rs 의 EQ_FONT_FAMILY 와 동일 스택 유지. (Task #280)
-const EQ_FONT_STACK: &str =
-    "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif";
+/// SVG·Native Skia와 같은 순서. (Task #280)
+const EQ_FONT_STACK: &str = super::equation_font_family!();
 
 /// 적분 기호(∫)를 stroke path 로 렌더 (Task #1317).
 ///

@@ -397,6 +397,26 @@ font-family:
 - 한글 영역만 분리 선언하면, 영문만 있는 페이지에서는 한글 woff2를 다운로드하지 않음
 - 라틴, 한글, CJK 통합한자를 별도 @font-face로 분리하여 필요한 범위만 로드
 
+### 5.5 수식 체인
+
+SVG·Canvas·Native Skia와 PDF의 수식 대체 글꼴은 같은 순서를 쓴다. 목록은 `src/renderer/equation/mod.rs`의
+`equation_font_family!` 하나에만 적는다. 한글이 든 수식은 `CJK_EQUATION_FONT_FAMILY`의 명조를 쓴다.
+
+```css
+font-family:
+  "Latin Modern Math", "STIX Two Text", "STIX Two Math",  /* 수학 글꼴 */
+  "Times New Roman", "Times",                              /* Windows / macOS */
+  serif;
+```
+
+- Cambria Math는 굵어 보이고 산세리프는 인쇄본의 명조 변수와 달라 넣지 않는다.
+- Native Skia의 글꼴 조회는 설치된 이름만 찾으므로 generic `serif`를 Liberation Serif → Tinos → FreeSerif →
+  DejaVu Serif로 풀어 찾는다. generic 이름이나 없는 이름을 플랫폼에 그대로 묻지 않는다.
+- Native Skia는 체인에 없는 문자를 본문처럼 플랫폼 글꼴에서 찾는다. 수학 기울임 변수(U+1D70B 등)가 거기에도
+  없으면 같은 변수의 보통 글자(π)를 기울임체로 그린다. 사설 영역 문자는 다른 글꼴에서 찾지 않는다.
+- 원 수식 글꼴(HyhwpEQ)이 없을 때 그 빼기 기호는 하이픈(U+002D)이 아니라 U+2212로 그린다. 수식 원문과
+  Native PDF에서 추출하는 글자는 `-` 그대로다.
+
 ---
 
 ## 6. Canvas 2D 폰트 감지
