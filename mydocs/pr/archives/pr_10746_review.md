@@ -68,6 +68,17 @@ Native 24종 2,632쪽 및 fresh WASM 24종 2,632쪽의 공식 raw 표시값이 �
 - Visual Sweep 도구 회귀 292/292 통과. Mac host fresh WASM SHA-256 `f744331a8754050560543b949ca3dc0437c4ddb96d673539747f2c954f0f6d58`.
 - fmt, suite/tier, Native/WASM Clippy, workspace build/all-targets Clippy 결과 및 명령·로그 해시는 [로컬 검증](../assets/issues-oldest-batch30-20261224/local-validation.json)에 기록한다.
 
-## 후속 처리
+## 통합 CI
 
-통합 PR의 code head CI 및 trailing review 문서 반영 뒤 병합하고 원 PR에 직접 전쪽 증적과 승인 판정을 게시한다. 연결된 문서 이슈 #1293은 원 기여자의 별도 저장소이므로 edwardkim/rhwp의 동일 번호 이슈를 종료하지 않는다.
+통합 PR [#10751](https://github.com/edwardkim/rhwp/pull/10751). 제출 code head `d59c9a94e9ec7bd85932c76be7c427cd12a607b8`의 CI 성공 34개, skip 7개, 실패 0개, merge 상태 CLEAN. [CI](https://github.com/edwardkim/rhwp/actions/runs/51484619116) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/51484618787) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/51484618828) · [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/51484618869) · [Proptest](https://github.com/edwardkim/rhwp/actions/runs/51484618805) · [Print receipt](https://github.com/edwardkim/rhwp/actions/runs/51484618719) · [최종 정책](https://github.com/edwardkim/rhwp/actions/runs/51490597379). [검사 영수증](../assets/issues-oldest-batch30-20261224/code-ci.json). 초기 정책 Controller의 startup failure는 후속 완료 이벤트의 최종 정책 성공으로 해소됐다.
+
+## 원 PR 종료 Comment 계획
+
+원 PR head `c57f9e42ec2b188f828ac5cdc2f27c191d243711`에 대한 판정은 **승인**이다. 병합된 #10751의 merge SHA에서 아래 증적을 조회해 정식 Comment 리뷰로 전달한다.
+
+- 기록일지 HWPX 1쪽 및 보험 HWPX 1~3쪽 Native·fresh WASM 전체 raw 100.00%. 기록일지 HWPX Native 98.48 → 100.00%, WASM 98.51 → 100.00%; 보험 HWPX 두 경로 99.88 → 100.00%. 원 PR 대비 하락 0쪽.
+- [기록일지 1쪽 Native review](../assets/issues-oldest-batch30-20261224/claims/native/hours-hwpx/review_001.png) · [overlay](../assets/issues-oldest-batch30-20261224/claims/native/hours-hwpx/overlay_001.png) · [WASM review](../assets/issues-oldest-batch30-20261224/claims/wasm/hours-hwpx/review_001.png) · [overlay](../assets/issues-oldest-batch30-20261224/claims/wasm/hours-hwpx/overlay_001.png).
+- [보험 2쪽 Native review](../assets/issues-oldest-batch30-20261224/claims/native/insurance-hwpx/review_002.png) · [overlay](../assets/issues-oldest-batch30-20261224/claims/native/insurance-hwpx/overlay_002.png) · [WASM review](../assets/issues-oldest-batch30-20261224/claims/wasm/insurance-hwpx/review_002.png) · [overlay](../assets/issues-oldest-batch30-20261224/claims/wasm/insurance-hwpx/overlay_002.png).
+- [전쪽 TSV 원본](../assets/issues-oldest-batch30-20261224/claim-page-comparison.json)과 [보호문서 전체 5,264쪽](../assets/issues-oldest-batch30-20261224/protected-validation.json), 회귀 15,958건/Skia 279건 및 코드 CI 결과를 연결한다.
+
+문서-only trailing 검사와 최종 merge SHA를 확인한 뒤 원 PR을 종료한다. 연결된 문서 이슈 #1293은 원 기여자의 별도 저장소이므로 edwardkim/rhwp의 동일 번호 이슈를 종료하지 않는다.
