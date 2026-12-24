@@ -9,6 +9,17 @@ use skia_safe::{font, paint, Canvas, Color, Font, FontStyle, Paint, PathBuilder,
 
 use crate::renderer::equation::hancom_glyphs::GlyphRun;
 
+/// generic `serif`의 실제 이름. 글꼴 조회는 설치된 이름만 찾으므로 브라우저가 generic으로 얻는 명조를 직접 적는다.
+/// Times New Roman과 전진이 같은 Liberation Serif·Tinos가 먼저고, 글자 범위가 넓은 FreeSerif·DejaVu Serif가 뒤다.
+const SERIF_FAMILIES: [&str; 4] = ["Liberation Serif", "Tinos", "FreeSerif", "DejaVu Serif"];
+/// 한글 수식의 `serif`.
+const CJK_SERIF_FAMILIES: [&str; 4] = [
+    "AppleMyungjo",
+    "Noto Serif KR",
+    "Noto Serif CJK KR",
+    "Nanum Myeongjo",
+];
+
 pub(super) fn draw_text(
     canvas: &Canvas,
     fonts: &EquationFonts<'_>,
@@ -80,6 +91,9 @@ pub(super) fn draw_text_with_family(
                 .unwrap_or_default();
             face.set_size(font_size as f32);
             face.set_edging(font::Edging::AntiAlias);
+            // 전진과 윤곽을 화소에 맞추지 않는다. 수식의 자리는 힌팅하지 않은 전진으로 정해진다.
+            face.set_hinting(skia_safe::FontHinting::None);
+            face.set_subpixel(true);
             face.set_skew_x(skew);
             let (width, _) = face.measure_str(&text, Some(&paint));
             (face, text, f64::from(width))
@@ -176,22 +190,16 @@ fn equation_typeface_chain(
     });
     let mut families: Vec<String> = family
         .split(',')
-        .map(str::trim)
-        .map(str::to_owned)
+        .map(|name| name.trim().trim_matches('\'').to_owned())
         .collect();
     let postscript_requests = families.clone();
-    // Match the web equation's serif CJK fallback before general body fallbacks.
-    if has_cjk {
-        families.extend(
-            [
-                "AppleMyungjo",
-                "Noto Serif KR",
-                "Noto Serif CJK KR",
-                "Nanum Myeongjo",
-            ]
-            .map(str::to_owned),
-        );
-    }
+    // Resolve the list's trailing `serif` before general body fallbacks.
+    let serif = if has_cjk {
+        CJK_SERIF_FAMILIES
+    } else {
+        SERIF_FAMILIES
+    };
+    families.extend(serif.map(str::to_owned));
     for fallback in text_family_candidates("") {
         if !families.contains(&fallback) {
             families.push(fallback);

@@ -13,8 +13,8 @@ use crate::renderer::equation::layout::{
 };
 use crate::renderer::equation::symbols::{DecoKind, FontStyleKind};
 
-const EQ_FONT_FAMILY: &str =
-    "Latin Modern Math, STIX Two Math, Cambria Math, DejaVu Math TeX Gyre, DejaVu Sans, Times New Roman, serif";
+/// SVG·Canvas와 같은 순서. generic `serif`는 `glyphs`가 실제 명조 이름으로 푼다.
+const EQ_FONT_FAMILY: &str = crate::renderer::equation::equation_font_family!();
 
 /// Font resources supplied to body text and every recursive equation branch.
 pub(super) struct EquationFonts<'a> {

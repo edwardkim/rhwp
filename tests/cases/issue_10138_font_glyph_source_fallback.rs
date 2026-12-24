@@ -493,7 +493,7 @@ mod native {
         (origin, image)
     }
 
-    /// 글리프 런의 대체(#8337)가 쓰는 글꼴 설정.
+    /// 글리프 런의 대체(#8337)와 낱 글리프 상자가 함께 쓰는 글꼴 설정.
     fn positioned(face: &Typeface, fs: f64) -> Font {
         let mut font = Font::new(face.clone(), fs as f32);
         font.set_size(fs as f32);
@@ -501,14 +501,6 @@ mod native {
         font.set_hinting(skia_safe::FontHinting::None);
         font.set_subpixel(true);
         font.set_skew_x(0.0);
-        font
-    }
-
-    /// 낱 글리프 상자의 기존 경로가 쓰는 글꼴 설정.
-    fn plain(face: &Typeface, fs: f64) -> Font {
-        let mut font = Font::new(face.clone(), fs as f32);
-        font.set_size(fs as f32);
-        font.set_edging(font::Edging::AntiAlias);
         font
     }
 
@@ -560,14 +552,14 @@ mod native {
                 "원 face에 없는 %가 의미 문자·원점으로 대체되지 않음 ({profile:?})"
             );
             assert!(
-                fallback != reference(&plain(&faces.last_resort, fs), "\u{e042}", origin, 1.0),
+                fallback != reference(&positioned(&faces.last_resort, fs), "\u{e042}", origin, 1.0),
                 "같은 코드를 다른 뜻으로 쓰는 face의 글리프를 그림 ({profile:?})"
             );
             // 원 face가 글리프를 가지면 원 코드를 기존 경로 그대로 그린다.
             let supplied = renderer(&faces, &faces.last_resort, true);
             let (origin, original) = paint(&supplied, percent.clone(), profile);
             assert!(
-                original == reference(&plain(&faces.last_resort, fs), "\u{e042}", origin, 1.0),
+                original == reference(&positioned(&faces.last_resort, fs), "\u{e042}", origin, 1.0),
                 "원 face가 가진 글리프는 바뀌지 않아야 함 ({profile:?})"
             );
         }
@@ -631,7 +623,7 @@ mod native {
                 assert!(
                     actual
                         == reference(
-                            &plain(&faces.last_resort, fs),
+                            &positioned(&faces.last_resort, fs),
                             text,
                             origin,
                             *scale_x as f32
@@ -812,7 +804,7 @@ mod native {
                 })
                 .collect();
             assert!(
-                original == reference_all(&plain(&faces.last_resort, fs), &draws),
+                original == reference_all(&positioned(&faces.last_resort, fs), &draws),
                 "원 face가 가진 조각이 바뀜 ({profile:?})"
             );
         }
