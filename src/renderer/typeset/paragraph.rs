@@ -1415,6 +1415,7 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
                         crate::renderer::float_placement::overflow_para_object_next_page_placement(
                             control,
                             host_top,
+                            false,
                             st.available_height(),
                             dpi,
                         )
