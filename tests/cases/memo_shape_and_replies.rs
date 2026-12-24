@@ -230,3 +230,60 @@ fn reply_shares_the_anchor_and_goes_with_its_parent() {
         ]
     );
 }
+
+/// 한/글 클립보드 문서모델. 메모 모양이 셋 들어 있다.
+const CLIPBOARD: &str = include_str!("../fixtures/issue_9172/s14-controls.json");
+
+/// ID_MAPPINGS의 메모 모양 개수와 MEMO_SHAPE 레코드 수. 둘이 다르면 한/글이 빈 문서로 연다.
+fn memo_shape_counts(core: &DocumentCore) -> (usize, usize) {
+    let doc_info = &core.document().doc_info;
+    (
+        doc_info.memo_shape_count as usize,
+        memo_shape::memo_shapes(doc_info).len(),
+    )
+}
+
+#[test]
+fn pasted_hancom_clipboard_brings_memo_shape_records_with_their_count() {
+    let mut core = blank();
+    assert_eq!(memo_shape_counts(&core), (0, 0));
+    core.paste_hwp_json_native(0, 0, 0, CLIPBOARD).unwrap();
+    // 다시 붙여도 늘지 않는다.
+    core.paste_hwp_json_native(0, 0, 0, CLIPBOARD).unwrap();
+    for out in [
+        core.export_hwp_native().unwrap(),
+        core.export_hwpx_native().unwrap(),
+    ] {
+        let reopened = DocumentCore::from_bytes(&out).unwrap();
+        assert_eq!(memo_shape_counts(&reopened), (3, 3));
+    }
+}
+
+#[test]
+fn pasting_hancom_clipboard_keeps_the_memo_shapes_of_the_document() {
+    for bytes in [SHAPE_HWP, SHAPE_HWPX] {
+        let mut core = DocumentCore::from_bytes(bytes).unwrap();
+        let shapes = memo_shape::memo_shapes(&core.document().doc_info);
+        let section_shapes = [0, 1].map(|index| core.get_memo_shape_json(index).unwrap());
+        core.paste_hwp_json_native(0, 0, 0, CLIPBOARD).unwrap();
+        for out in [
+            core.export_hwp_native().unwrap(),
+            core.export_hwpx_native().unwrap(),
+        ] {
+            let reopened = DocumentCore::from_bytes(&out).unwrap();
+            assert_eq!(
+                memo_shape_counts(&reopened),
+                (shapes.len(), shapes.len()),
+                "개수와 레코드"
+            );
+            assert_eq!(
+                memo_shape::memo_shapes(&reopened.document().doc_info),
+                shapes
+            );
+            assert_eq!(
+                [0, 1].map(|index| reopened.get_memo_shape_json(index).unwrap()),
+                section_shapes
+            );
+        }
+    }
+}
