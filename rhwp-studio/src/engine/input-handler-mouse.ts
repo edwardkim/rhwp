@@ -1887,6 +1887,7 @@ export function watchPointerHover(self: any) {
 
 function startInlineDrag(this: any, e: MouseEvent, ref: any, table: boolean): void {
   e.preventDefault();
+  this.active = true;
   this.inlineDrag = { source: inlineSource(ref, table), startX: e.clientX, startY: e.clientY, moved: false, table };
   this.container.style.cursor = 'move';
   document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
