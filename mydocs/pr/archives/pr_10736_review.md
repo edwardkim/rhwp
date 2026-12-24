@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 승인 — 원 PR의 저장 속성 보존 주장을 독립 실물과 실제 저장 경로에서 확인했다.** 신규 입력 코퍼스 검사도 통과했으며 최신 통합 CI·병합 조건을 확인한다.
+**메인터너 보정 후 승인 — 원 PR의 저장 속성 보존 주장을 독립 실물과 실제 저장 경로에서 확인했다.** 신규 입력 코퍼스 검사와 통합 PR #10744의 code head CI(34 성공·7 skip)까지 통과했다. 문서-only trailing head와 병합 조건을 확인한다.
 
 ## 접수 및 변경 검토
 
@@ -41,7 +41,11 @@
 - 최소 글꼴 격리 Mac nextest 15,956건 전부 통과(43 skip), 원 PR의 환경 관련 실패 3건도 통과했다. 추가 컴파일 전용 글꼴 예외는 저장소에 있는 기존 HappinessSansVF 테스트 fixture 하나이며 개인 설치 글꼴은 접근 차단했다. [최소 환경](../assets/issues-oldest-batch29-20261224/minimal-font-focused.json).
 - fmt, Native/WASM Clippy, workspace build/all-targets Clippy, suite/tier 정책 검사를 통과했다. Mac 호스트 release no-opt fresh WASM SHA-256 `10950d88cc9078a383b2481f83fffe84b9f6aacd8e6614ee4f17761d5596c5c5`. [실행 결과·해시](../assets/issues-oldest-batch29-20261224/local-validation.json).
 - 추가 원본 커밋 후 코퍼스 래칫·보안 검사 91/91건 통과(신규 대상 16건 전달). 동일 격리 환경에서 명시적 테스트 글꼴 접근, 개인 글꼴 차단 및 `review_font_preflight.py isolated` 1건 통과.
-- 별도 Skia renderer 변경 없이 직접 Native SVG·fresh WASM 출력 일치를 확인했다. 원 PR CI와 최종 통합 CI의 Skia required check를 재확인한다.
+- 별도 Skia renderer 변경 없이 직접 Native SVG·fresh WASM 출력 일치를 확인했다. 원 PR CI와 최종 통합 code head CI의 Native Skia 검사 모두 성공했다.
+
+## 통합 CI
+
+code head `97b15e9f81ba52353a83382ad39a004eeef60cb4`의 [CI](https://github.com/edwardkim/rhwp/actions/runs/51469809841), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/51469809698), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/51469809975), [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/51469809891), [Proptest](https://github.com/edwardkim/rhwp/actions/runs/51469809955), [Print receipt](https://github.com/edwardkim/rhwp/actions/runs/51469809706), [최종 정책 판정](https://github.com/edwardkim/rhwp/actions/runs/51474063092) 모두 성공했다. 초기 Controller startup failure는 후속 완료 이벤트의 정확한 head 정책 판정으로 해소됐다. [검사 상태 기록](../assets/issues-oldest-batch29-20261224/code-ci.json).
 
 ## 후속 처리
 
