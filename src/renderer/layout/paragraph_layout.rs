@@ -10432,9 +10432,7 @@ impl LayoutEngine {
                         )
                     })
                     .map(|metrics| {
-                        let height: f64 = metrics.iter().map(|(h, _)| *h).sum();
-                        let leading: f64 = metrics.iter().map(|(_, s)| *s).sum();
-                        (height, leading)
+                        crate::renderer::tac_object_stack_paragraph_fallback_metrics(&metrics)
                     })
                 })
                 .unwrap_or((hwpunit_to_px(400, self.dpi), 0.0));

@@ -4905,6 +4905,18 @@ let body_height=match nested_body_heights
                                             None => fs,
                                         }
                                     }
+                                } else if let Some(tac_h) =
+                                    crate::renderer::tac_object_stack_cell_para_height_px_with_storage(
+                                        p,
+                                        self.dpi,
+                                        Some(cell_inner_width),
+                                        styles,
+                                        para_style,
+                                        is_last_para,
+                                        storage,
+                                    )?
+                                {
+                                    tac_h
                                 } else {
                                     hwpunit_to_px(400, self.dpi)
                                 };
@@ -6111,6 +6123,18 @@ let body_height=match nested_body_heights
                                             None => fs,
                                         }
                                     }
+                                } else if let Some(tac_h) =
+                                    crate::renderer::tac_object_stack_cell_para_height_px_with_storage(
+                                        p,
+                                        self.dpi,
+                                        Some(cell_inner_width),
+                                        styles,
+                                        para_style,
+                                        is_last_para,
+                                        storage,
+                                    )?
+                                {
+                                    tac_h
                                 } else {
                                     hwpunit_to_px(400, self.dpi)
                                 };
@@ -6921,7 +6945,17 @@ let body_height=match nested_body_heights
                         // LINE_SEG의 line_height에 이미 중첩 표 높이가 반영되어 있으므로
                         // 별도 추가 줄로 넣으면 이중 계산됨
                         if comp.lines.is_empty() {
-                            storage.push(&mut line_heights, spacing_before + hwpunit_to_px(400, self.dpi) + spacing_after)?;
+                            let h = crate::renderer::tac_object_stack_cell_para_height_px_with_storage(
+                                p,
+                                self.dpi,
+                                Some(inner_width),
+                                styles,
+                                para_style,
+                                is_last_para,
+                                storage,
+                            )?
+                            .unwrap_or_else(|| hwpunit_to_px(400, self.dpi));
+                            storage.push(&mut line_heights, spacing_before + h + spacing_after)?;
                             storage.push(&mut para_line_counts, 1)?;
                         } else {
                             let cell_ls_val = para_style.map(|s| s.line_spacing).unwrap_or(160.0);
