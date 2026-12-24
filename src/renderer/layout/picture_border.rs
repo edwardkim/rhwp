@@ -8,6 +8,7 @@ use crate::renderer::render_tree::{
     BoundingBox, NodeId, PageLayoutContext, RectangleNode, RenderNode, RenderNodeType,
     ShapeTransform,
 };
+use crate::renderer::stroke_pattern::PRINT_PEN_PIXEL;
 
 /// 저장 묶음 행렬이 이미 적용된 그림에 원본 회전·대칭을 다시 적용하지 않는다.
 struct PictureBorderFrame {
@@ -112,7 +113,13 @@ impl LayoutEngine {
         };
         let stroke_dash = match line_type {
             2 => super::super::StrokeDash::Dot,
-            3 => super::super::StrokeDash::Dash,
+            // 한컴 Print의 파선은 1/600 inch로 반올림한 pen 굵기의 3배를 긋고 1배를 띄운다.
+            // 28 HWPUNIT은 6/2, 34 HWPUNIT은 9/3이다. 반복 구간을 확정해 넘겨야
+            // 재생기가 범용 파선(6px/3px)으로 바꾸거나 굵기를 다시 곱하지 않는다.
+            3 => {
+                let pen = (border_w / PRINT_PEN_PIXEL).round().max(1.0) * PRINT_PEN_PIXEL;
+                super::super::StrokeDash::Explicit([pen * 3.0, pen, 0.0, 0.0, 0.0, 0.0])
+            }
             4 => super::super::StrokeDash::DashDot,
             5 => super::super::StrokeDash::DashDotDot,
             _ => super::super::StrokeDash::Solid,
