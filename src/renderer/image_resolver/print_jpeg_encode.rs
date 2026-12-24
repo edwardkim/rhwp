@@ -608,12 +608,16 @@ fn encode_print_jpeg_window(
 
 fn opaque_palette(decoded: &image::RgbaImage) -> Option<HashSet<[u8; 3]>> {
     let mut colors = HashSet::with_capacity(1025);
+    let mut previous = None;
     for pixel in decoded.pixels() {
         if pixel[3] != 255 {
             return None;
         }
         if colors.len() <= 1024 {
-            colors.insert([pixel[0], pixel[1], pixel[2]]);
+            let rgb = [pixel[0], pixel[1], pixel[2]];
+            if previous.replace(rgb) != Some(rgb) {
+                colors.insert(rgb);
+            }
         }
     }
     Some(colors)
