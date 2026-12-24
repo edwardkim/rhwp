@@ -2032,7 +2032,7 @@ mod direct_pdf_radial_gradient_contract {
         }
         for bounds in [
             BoundingBox::new(8.0, 8.0, 0.0, 48.0),
-            BoundingBox::new(0.0, 0.0, 0.5, 0.5),
+            BoundingBox::new(0.0, 0.0, 1e-5, 1e-5),
             BoundingBox::new(0.0, 0.0, 1e20, 1e20),
             // Nonempty f32 rectangle; its circle radius disappears against
             // the rounded center on the positive x side.
