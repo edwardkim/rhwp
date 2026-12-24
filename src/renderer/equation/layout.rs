@@ -45,6 +45,8 @@ mod symbol_advances;
 mod symbol_spacing;
 mod variable_style;
 pub(crate) use variable_style::is_styled_variable;
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use variable_style::plain_variable;
 
 pub use super::box_types::{FontGlyphPaint, LayoutBox, LayoutKind};
 pub(super) fn supports_implicit_legacy(node: &EqNode, allow_newline: bool) -> bool {
