@@ -107,6 +107,7 @@
     "metrics:frontend": "node ../scripts/frontend-metrics.mjs",
     "e2e:manifest-check": "python3 ../scripts/check_e2e_manifest.py",
     "e2e:undo-delete-fragment-bytes": "node e2e/undo-delete-fragment-bytes.test.mjs --mode=headless",
+    "e2e:undo-typing-stored-layout": "node e2e/run-with-vite.mjs -- node e2e/undo-typing-stored-layout.test.mjs --mode=headless",
     "e2e:undo-depth": "node e2e/run-with-vite.mjs -- node e2e/undo-depth-issue5769.test.mjs --mode=headless",
     "e2e:i18n-language": "node e2e/run-with-vite.mjs -- node e2e/i18n-language-issue5852.test.mjs --mode=headless",
     "e2e:i18n-live-locale-audit": "node e2e/run-with-vite.mjs -- node e2e/i18n-live-locale-audit.test.mjs --mode=headless",

@@ -23,7 +23,9 @@ import {
   replaceTextWithMutationEffects,
   canUseLocalBodyTextReplace,
   canUseDeferredCellTextReplace,
+  captureStoredLayout,
   captureTextFragment,
+  needsStoredLayout,
   cellParaIndexOf,
   IMMEDIATE_TEXT_MUTATION_EFFECTS,
   NO_TEXT_MUTATION_EFFECTS,
@@ -615,9 +617,9 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): InsertTex
   this.updateCaret();
   this.resetRawTextMutationEffects();
 
-  // [#7489] 조합이 글자 없이 끝나면(취소) 덮었던 글자를 범위·글자 모양까지 되살린다.
+  // [#7489] 조합이 글자 없이 끝나면(취소) 덮었던 글자를 범위·글자 모양·줄 배치까지 되살린다.
   // 기록할 편집은 없다.
-  if (anchor && finalLength === 0 && (covered || (bodyLogical && fragmentId !== null))) {
+  if (anchor && finalLength === 0 && (covered || fragmentId !== null)) {
     if (fragmentId !== null) {
       // 되돌리기(handleUndo)와 같은 순서로 지연 조판을 먼저 끝내고 문단을 되돌린다.
       this.flushDeferredPaginationIfNeeded('before-undo', false);
@@ -677,6 +679,7 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): InsertTex
           anchor, insertedText, undefined, this.getPendingCharShape?.(),
           covered, fragmentId === null ? [] : [fragmentId], bodyLogical,
         );
+        if (fragmentId !== null && !covered && !bodyLogical) recordedBodyCommand.markLayoutFragment(this.wasm);
         this.executeOperation({
           kind: 'record',
           command: recordedBodyCommand,
@@ -836,6 +839,12 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
       }
       this.compositionLength += charCount(this._compositionCovered);
     }
+    // 조합은 명령을 거치지 않고 문서를 바꾸므로, 저장된 줄 배치도 음절의 첫 갱신 전에 남긴다.
+    if (text && this.compositionLength === 0 && this._compositionFragment === null && !this.compositionBodyLogical
+      && !this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()
+      && needsStoredLayout(anchor, this.history?.peekUndoTop?.() ?? null)) {
+      this._compositionFragment = captureStoredLayout(this.wasm, anchor);
+    }
     // [#7489] 덮은 글자 뒤 캐럿이 누름틀 시작에 서면 그 누름틀이 활성화된다. 앵커가 누름틀 밖이면
     // replace 전마다 해제해, 지웠다 다시 넣는 조합 글자가 누름틀 안으로 끌려가지 않게 한다.
     if (this._compositionCovered && this._compositionOutsideField) this.wasm.clearActiveField();
@@ -868,10 +877,11 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
           : { ...this.cursor.getPosition() };
       this.compositionAnchor = anchor;
       this.compositionLength = 0;
-      // 거부된 replace는 이번에 덮으려던 글자도 지우지 않았다.
-      if (covering) {
-        this._compositionCovered = '';
-        if (this._compositionFragment !== null) this.wasm.discardDeleteFragment(this._compositionFragment);
+      // 거부된 replace는 이번에 덮으려던 글자도 지우지 않았다. 덮은 글자 없이 줄 배치만 담은 조각은
+      // 옮기기 전 문단의 것이라 새 앵커를 되돌릴 수 없다.
+      if (covering) this._compositionCovered = '';
+      if (!this._compositionCovered) {
+        if (this._compositionFragment != null) this.wasm.discardDeleteFragment(this._compositionFragment);
         this._compositionFragment = null;
       }
       try {

@@ -127,6 +127,8 @@ function makeWasm({ body = '', cell = '', objects = [], ranges = [], cellRanges 
   return {
     doc,
     fragments,
+    getParagraphCount: () => 1,
+    getControlTextPositions: () => doc.objects.map(() => 0),
     getParagraphLength: () => [...doc.body].length,
     getLogicalLength: () => [...doc.body].length + doc.objects.length,
     logicalToTextOffset: (_s, _p, off) => logicalPosition(off).scalar,
@@ -345,7 +347,7 @@ scenario('2. 삽입 모드는 그대로 끼워 넣는다', () => {
   const wasm = makeWasm({ body: 'abcd' });
   makeHandler(wasm, bodyPos(0), { insertMode: true }).type('XY');
   assert.equal(wasm.doc.body, 'XYabcd');
-  assert.equal(wasm.fragments.size, 0, '삽입 모드는 문단 조각을 잡지 않는다');
+  assert.equal(wasm.fragments.size, 1, '삽입 모드는 저장된 줄 배치를 되돌릴 첫 조각 하나만 잡는다');
 });
 
 scenario('3. 문단 끝에서는 덮을 글자가 없어 삽입한다', () => {

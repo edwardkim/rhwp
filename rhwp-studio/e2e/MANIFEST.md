@@ -253,6 +253,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `cross-section-selection.test.mjs` | 상시 | active | #7983 교차 구역 선택 변경 거절, 문서·선택·히스토리 보존 및 동일 구역 대조군 | hml/aligns.hml 기반 합성 2구역 | npm e2e:cross-section-selection | 구역 병합은 미지원 |
 | `undo-contracts.test.mjs` | 상시 | active | 편집 undo 계약 실동작 검증 (Task #2301), #7977 HF/FN 보조 평면 문자 입력·undo/redo, #7984 Unicode 원문 범위의 모두 바꾸기·undo/redo | — | npm e2e:undo |  |
 | `undo-delete-fragment-bytes.test.mjs` | 상시 | active | [#5769] 다문단 선택 삭제 조각 undo 저장 바이트 왕복 동일성 (Delete 키 → Ctrl+Z → exportHwp 대조) | — | npm e2e:undo-delete-fragment-bytes |  |
+| `undo-typing-stored-layout.test.mjs` | 상시 | active | 입력·한글 조합을 실행 취소·다시 실행·조합 취소한 뒤 저장된 줄 배치(쪽수)와 HWP 저장 바이트가 편집 전과 같음 | s-hwpx-02.hwpx, no-auto.hwp, extracted.hwp, tail_spacing.hwp | npm e2e:undo-typing-stored-layout | 실제 키 입력·CDP IME 조합 |
 | `undo-depth-issue5769.test.mjs` | 상시 | active | [#5769] 혼합 세션(선택 삭제+재입력 R라운드) 실효 undo 깊이 무축출 계약 — 슬롯 합 0·조각 경로 다수 라운드(≥⌈R/2⌉, 짧아진 문단은 refill 분기)·스택 전량 복원·새 문서 상태 복귀. 회귀 시 예산 축출로 ③④가 깨진다 | — | npm e2e:undo-depth | E2E_DEPTH_ROUNDS 로 스모크 |
 | `undo-object-selection.test.mjs` | 상시 | active | E2E: undo/redo 후 개체/표 선택 stale ref 해제 (Task #2303) /  / 계약: undo/r | — | npm e2e:undo-object-selection |  |
 | `unsaved-changes-guard.test.mjs` | 상시 | active | #886 저장되지 않은 변경사항 보호 모달 | — | npm e2e:unsaved-guard |  |
