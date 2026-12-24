@@ -1122,3 +1122,45 @@ samples/issue9172/footer-1-hancom-2020.hwp	1	1
 samples/issue9172/footer-1-hancom-2020.hwpx	1	1
 samples/issue9172/footer-2-hancom-2020.hwp	1	1
 samples/issue9172/footer-2-hancom-2020.hwpx	1	1
+# 검증한 과거 경로: pdf/aligned-inline-table/aligned-inline-table-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/aligned-inline-table/aligned-inline-table.hwpx	1	1
+# 검증한 과거 경로: pdf/docs1275/3079287-hwpx-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1275/3079287.hwpx	2	2
+# 검증한 과거 경로: pdf/docs1275/3079289-hwpx-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1275/3079289.hwpx	1	1
+# 검증한 과거 경로: pdf/docs1285/3066565-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1285/3066565.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10426/s26-dragout-C_in_to_after-after-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10426/s26-dragout-C_in_to_after-after.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10426/s26-dragout-C_in_to_before-after-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10426/s26-dragout-C_in_to_before-after.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10426/s26-dragout-C_in_to_cell23-after-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10426/s26-dragout-C_in_to_cell23-after.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10426/s26-dragout-E_body_to_cell-after-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10426/s26-dragout-E_body_to_cell-after.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10426/s26-dragout-F_pic_tac_out-after-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10426/s26-dragout-F_pic_tac_out-after.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10426/s26-dragout-H_pic_tac_in-after-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10426/s26-dragout-H_pic_tac_in-after.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10737/approval-page-break-tail-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10737/approval-page-break-tail.hwpx	5	5
+# 검증한 과거 경로: pdf/issue10738/approval-heading-before-table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10738/approval-heading-before-table.hwpx	4	4
+# 검증한 과거 경로: pdf/issue10739/press-single-row-rowbreak-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10739/press-single-row-rowbreak.hwpx	6	6
+# 검증한 과거 경로: pdf/issue10740/press-line-break-before-shape-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10740/press-line-break-before-shape.hwpx	9	9
+# 검증한 과거 경로: pdf/issue10741/county-tax-forms-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10741/county-tax-forms.hwp	19	19
+# 검증한 과거 경로: pdf/issue10759/10759-after-canvaskit-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10759/10759-after-canvaskit.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10762/negative-table-spacing-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10762/negative-table-spacing.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10762/negative-table-tail-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10762/negative-table-tail.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10774/nested_tac_picture_followed_by_text-hwpx-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10774/nested_tac_picture_followed_by_text.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8114/8114-new-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8114/8114-new.hwp	2	2
+# 검증한 과거 경로: pdf/tail-inline-table/tail-inline-table-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/tail-inline-table/tail-inline-table.hwpx	1	1
