@@ -7198,18 +7198,24 @@ impl LayoutEngine {
                                     );
                                 }
                                 Control::ColumnDef(definition) => {
-                                    for mut line in column_separators::master_page_lines(
-                                        mp, definition, layout, self.dpi,
+                                    for mut node in column_separators::master_page_nodes(
+                                        tree, mp, definition, layout, self.dpi,
                                     ) {
-                                        line.section_index = Some(section_index);
-                                        line.para_index = Some(pi);
-                                        line.control_index = Some(ci);
-                                        let bbox = line.ink_bbox();
-                                        target_node.children.push(RenderNode::new(
-                                            tree.next_id(),
-                                            RenderNodeType::Line(line),
-                                            bbox,
-                                        ));
+                                        match &mut node.node_type {
+                                            RenderNodeType::Line(line) => {
+                                                line.section_index = Some(section_index);
+                                                line.para_index = Some(pi);
+                                                line.control_index = Some(ci);
+                                            }
+                                            // 원형 점선은 원 경로 하나로 그린다.
+                                            RenderNodeType::Path(path) => {
+                                                path.section_index = Some(section_index);
+                                                path.para_index = Some(pi);
+                                                path.control_index = Some(ci);
+                                            }
+                                            _ => {}
+                                        }
+                                        target_node.children.push(node);
                                     }
                                 }
                                 _ => {}
@@ -8373,11 +8379,14 @@ impl LayoutEngine {
         y_start: f64,
         y_end: f64,
     ) {
-        for line in column_separators::separator_lines(zone_layout, y_start, y_end) {
-            let bbox = line.ink_bbox();
-            let node = RenderNode::new(tree.next_id(), RenderNodeType::Line(line), bbox);
-            body_node.children.push(node);
-        }
+        body_node
+            .children
+            .extend(column_separators::separator_nodes(
+                tree,
+                zone_layout,
+                y_start,
+                y_end,
+            ));
     }
 
     /// 단일 단의 콘텐츠를 레이아웃한다.
