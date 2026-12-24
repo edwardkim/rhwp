@@ -1,4 +1,11 @@
-//! 관계형 저장 회귀. MEASURE
+//! 관계형 저장 회귀. 묶음 안 글맵시(`hp:textart`)와 `hp:unknownObj`가 저장 뒤 원문과 자리를
+//! 지키고, 묶음의 크기 변경과 다시 묶기를 같은 묶음의 타원과 함께 따르는지 검사한다.
+//! 주석 갱신 2026-12-24 12:48 KST. 화면 좌표나 쪽수는 검사하지 않는다.
+//! 측정 2026-12-24, 96 DPI, 색상 경계 보정 전 2px 실루엣, 두 번 저장한 HWPX와 원본의 한글 2024
+//! Print PDF 대조. 증거는 `mydocs/pr/assets/docs1277/`에 있다.
+//! `cgmp_evaluation_table.hwpx` 전체 48쪽의 최저는 Native 99.81%, fresh WASM 99.82%다.
+//! `2509855.hwpx` 전체 1쪽은 Native 68.37%, fresh WASM 68.41%다. rhwp가 글맵시를 그리지 않아
+//! 생기는 기존 차이이므로 이 문서는 저장 내용만 검사하고 화면 회귀에 쓰지 않는다.
 use rhwp::model::control::Control;
 use rhwp::model::document::Document;
 use rhwp::model::shape::{GroupShape, ShapeObject};
