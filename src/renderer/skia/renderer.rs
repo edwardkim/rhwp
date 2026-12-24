@@ -2064,6 +2064,31 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
+                            // 쪽 채우기 영역이 본문이면 배경은 여백을 덮지 않는다. 여백은
+                            // 흰 종이이며 PDF의 쪽은 그 자체로 희다. 1px 미만의 차이는
+                            // 용지 크기의 장치 반올림이다.
+                            let (page_width, page_height) = cache_context.page_extent;
+                            if self.pdf_fonts.is_none()
+                                && (bbox.width + 1.0 < page_width
+                                    || bbox.height + 1.0 < page_height)
+                            {
+                                let paper = crate::renderer::render_tree::BoundingBox::new(
+                                    0.0,
+                                    0.0,
+                                    page_width,
+                                    page_height,
+                                );
+                                if let Some(paint) = shape_fill.paint(
+                                    &paper,
+                                    &ShapeStyle {
+                                        fill_color: Some(0x00ffffff),
+                                        ..Default::default()
+                                    },
+                                    None,
+                                ) {
+                                    canvas.draw_rect(cache_context.page_bounds, &paint);
+                                }
+                            }
                             if let Some(paint) = shape_fill.paint(
                                 bbox,
                                 &ShapeStyle {
