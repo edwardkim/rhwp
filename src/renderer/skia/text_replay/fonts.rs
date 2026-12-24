@@ -1,6 +1,7 @@
 //! 선택한 실제 face와 본문 스타일로 동일한 글자 폰트를 만든다.
 use super::super::font_lookup::{
-    font_style_for_text, resolve_typeface_for_character, supplied_family_names, TypefaceCandidate,
+    font_style_for_text, resolve_typeface_for_character, typeface_declares_family,
+    TypefaceCandidate,
 };
 use super::super::synthetic_typeface::{unemboldened_typeface, unobliqued_typeface};
 use crate::renderer::{internal_font_family_members, TextStyle};
@@ -66,12 +67,13 @@ fn system_program_face(font_mgr: &FontMgr, original: &Typeface) -> Option<System
         return found;
     }
     let prepared = (|| {
-        let (bytes, index) = original.to_font_bytes()?;
+        let (bytes, index) = super::super::font_program::reopenable_program(original)?;
         if bytes.len() > MAX_SOURCE_BYTES {
             return None;
         }
-        let index = u32::try_from(index).ok()?;
-        let mut face = super::super::font_catalog::typeface_from_data(font_mgr, &bytes, index)?;
+        // 매핑한 파일은 OS가 회수할 수 있으므로 이 캐시가 소유하는 사본만 예산에 센다.
+        let (data, retained) = bytes.into_data();
+        let mut face = super::super::font_catalog::typeface_from_snapshot(font_mgr, &data, index)?;
         let coordinates = original.variation_design_position().unwrap_or_default();
         if !coordinates.is_empty() {
             let mut arguments =
@@ -87,7 +89,7 @@ fn system_program_face(font_mgr: &FontMgr, original: &Typeface) -> Option<System
             face = face.clone_with_arguments(&arguments)?;
         }
         let static_truetype = index == 0
-            && bytes.get(..4) != Some(b"ttcf")
+            && data.as_bytes().get(..4) != Some(b"ttcf")
             && original.font_style() == face.font_style()
             && original.read_table_tags().is_some_and(|tags| {
                 tags.contains(&u32::from_be_bytes(*b"glyf"))
@@ -103,7 +105,7 @@ fn system_program_face(font_mgr: &FontMgr, original: &Typeface) -> Option<System
                 face,
                 static_truetype,
             },
-            bytes.len(),
+            retained,
         ))
     })();
     let retained = prepared.as_ref().map_or(0, |(_, bytes)| *bytes);
@@ -195,20 +197,9 @@ fn owns_intrinsic_heavy_face(typeface: &Typeface, style: &TextStyle) -> bool {
     {
         return owned;
     }
-    let primary = typeface.family_name();
     // 대체명 목록에는 fallback도 섞인다. 이름 사다리만으로 원 face라고
     // 판단하지 않고 실제 선택한 프로그램의 family 레코드를 확인한다.
-    let owned = primary.eq_ignore_ascii_case(requested)
-        || typeface
-            .to_font_bytes()
-            .and_then(|(bytes, index)| {
-                u32::try_from(index).ok().map(|index| {
-                    supplied_family_names(&bytes, index, &primary)
-                        .iter()
-                        .any(|family| family.eq_ignore_ascii_case(requested))
-                })
-            })
-            .unwrap_or(false);
+    let owned = typeface_declares_family(typeface, requested);
     if let Some(key) = key {
         OWN_HEAVY_FACES.with(|cache| remember_face_decision(&mut cache.borrow_mut(), key, owned));
     }

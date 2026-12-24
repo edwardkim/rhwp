@@ -44,6 +44,8 @@ mod tiled_region;
 
 pub use cache::{NativeSkiaCacheStats, NativeSkiaCacheUsage};
 pub use font_observation::{NativeFontFallbackRecord, NativeFontFallbackReport};
+#[doc(hidden)]
+pub use font_program::with_copied_font_programs;
 pub use prepared_page::PreparedSkiaPage;
 pub use region_plan::SkiaRegionPlan;
 pub use renderer::{

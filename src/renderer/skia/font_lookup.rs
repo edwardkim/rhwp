@@ -705,12 +705,22 @@ fn query_database_typeface(
         stretch,
         style: font_style,
     })?;
-    database
-        .with_face_data(id, |bytes, index| {
-            super::font_catalog::typeface_from_data(font_mgr, bytes, index)
-        })
-        .flatten()
-        .filter(|typeface| !is_placeholder_typeface(typeface))
+    // 설치 파일은 매핑한 채로 연다. 파일이 없는 메모리 글꼴만 사본을 소유한다.
+    let mapped = match database.face_source(id)? {
+        (usvg::fontdb::Source::File(path), index) => {
+            skia_safe::Data::from_filename(path).map(|data| (data, index))
+        }
+        _ => None,
+    };
+    match mapped {
+        Some((data, index)) => super::font_catalog::typeface_from_snapshot(font_mgr, &data, index),
+        None => database
+            .with_face_data(id, |bytes, index| {
+                super::font_catalog::typeface_from_data(font_mgr, bytes, index)
+            })
+            .flatten(),
+    }
+    .filter(|typeface| !is_placeholder_typeface(typeface))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
