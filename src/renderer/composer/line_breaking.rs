@@ -278,6 +278,14 @@ fn break_before_text_token(
     {
         return true;
     }
+    // 개체 뒤도 같은 LB20의 줄바꿈 기회다. 영문·숫자 낱말은 개체 옆에 다 들지 않으면
+    // 통째로 다음 줄로 간다(한글 2024 인쇄, 본문 폭 93% 표와 도형). 이 후보가 없으면 낱말이
+    // 글자 단위로 끊긴다. 한글 낱말은 한/글도 개체 옆에서 글자 단위로 끊으므로 넣지 않는다.
+    if previous == '\u{FFFC}'
+        && (is_latin(text_chars[start_idx]) || text_chars[start_idx].is_ascii_digit())
+    {
+        return true;
+    }
     // 수식 뒤 단위의 곱셈점도 낱말 경계다. 독립 Print의 `(kN․|m)`처럼
     // 앞쪽 단위가 물리 폭 안에 들면 공백/수식 앞까지 되감지 않는다.
     if matches!(previous, '\u{2024}' | '\u{2219}')
@@ -4764,6 +4772,66 @@ fn inline_control_requires_own_line(
     Some((position, utf16_start, height, suffix_row))
 }
 
+/// 글자처럼 취급 표가 놓인 줄의 글과 개체 폭의 합이 줄 폭을 넘는지 본다.
+fn inline_table_row_overflows(
+    para: &Paragraph,
+    occupied_controls: &[(usize, u32, i32, i32)],
+    text_chars: &[char],
+    line_breaks: &[LineBreakResult],
+    available_width_px: f64,
+    indent_px: f64,
+    styles: &ResolvedStyleSet,
+    space_metric: SpaceMetric,
+) -> bool {
+    let table_position = para
+        .controls
+        .iter()
+        .zip(para.control_text_positions())
+        .find_map(|(control, position)| {
+            matches!(control, Control::Table(table) if table.common.treat_as_char)
+                .then_some(position)
+        });
+    let Some((line_idx, line)) = table_position.and_then(|position| {
+        line_breaks
+            .iter()
+            .enumerate()
+            .find(|(_, line)| line.start_idx <= position && position < line.end_idx)
+    }) else {
+        return false;
+    };
+    // 줄 끝 공백은 줄을 넘기지 않는다.
+    let text_end = (line.start_idx..line.end_idx)
+        .rfind(|&index| !text_chars[index].is_whitespace())
+        .map_or(line.start_idx, |index| index + 1);
+    let scope = ParagraphMetricScope::new(text_chars, styles)
+        .with_space_metric(space_metric)
+        .with_source_scalars(SourceScalars::of(para));
+    let text: String = text_chars[line.start_idx..text_end].iter().collect();
+    let text_width = to_hwp(measure_token_width(
+        &scope,
+        &text,
+        line.start_idx,
+        &para.char_offsets,
+        &para.char_shapes,
+        styles,
+        0,
+        &[],
+    ));
+    let object_width: i32 = occupied_controls
+        .iter()
+        .filter(|(position, ..)| (line.start_idx..line.end_idx).contains(position))
+        .map(|(_, _, width, _)| width)
+        .sum();
+    let indent = if line_idx == 0 {
+        indent_px.max(0.0)
+    } else {
+        (-indent_px).max(0.0)
+    };
+    let available = to_hwp((available_width_px - indent).max(1.0));
+    text_width.saturating_add(object_width)
+        > available.saturating_add(line_break_tolerance_hwp(available))
+}
+
 fn char_index_to_utf16_offset(para: &Paragraph, char_index: usize) -> u32 {
     if let Some(offset) = para.char_offsets.get(char_index) {
         return *offset;
@@ -7879,6 +7947,51 @@ fn try_reflow_line_segs_impl<S: Storage>(
                 )
             })
             .flatten();
+    // 위 채움은 표 폭을 모른다(#3211). 표 옆 글이 줄을 넘으면 저장 줄이 없는 표 문단과
+    // 같은 채움(#7160)으로 다시 나눈다. 표 폭도 줄 폭에 들어가 남은 자리만큼만 담는다.
+    // 저장 줄이 없는 문단은 그릴 때 그 채움으로 다시 나누므로 여기서 고칠 것이 없다.
+    if edited_tac_table
+        && !split_stale_cell_reflow
+        && forced_inline_line.is_none()
+        && orig
+            .as_ref()
+            .is_some_and(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+        && inline_table_row_overflows(
+            para,
+            &occupied_controls,
+            &text_chars,
+            &line_breaks,
+            available_width_px,
+            table_indent_px,
+            styles,
+            reflow_space_metric,
+        )
+    {
+        let mut input = storage.clone_record(para)?;
+        input.line_segs.clear();
+        let mut frame = paragraph_box.frame(orig.as_ref().map_or(0, |line| line.vertical_pos));
+        if let Some(mut lines) = try_layout_paragraph_in_frame_impl(
+            &input,
+            &mut frame,
+            styles,
+            dpi,
+            true,
+            FrameStart::Scalar(0),
+            FramePurpose::Body,
+            storage,
+        )? {
+            // 위 채움처럼 원래 줄의 표시를 잇는다. 채움이 붙인 구현 표시를 그대로 두면
+            // 저장되던 줄이 HWPX에서 빠지고, 그릴 때 줄을 다시 나눠 기록과 어긋난다.
+            for line in &mut lines {
+                line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+            }
+            para.replace_line_segs_with_space_metrics(
+                lines,
+                frame.try_project_space_metrics_since(0, storage)?,
+            );
+            return Ok(false);
+        }
+    }
     let floating_anchors = floating_anchor_char_font_sizes_with_storage(para, styles, storage)?;
     let header_footer_anchors = header_footer_anchor_font_sizes(para, styles, storage)?;
     let preserved_prefix_len = preserved_prefix.len();
