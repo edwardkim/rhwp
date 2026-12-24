@@ -2205,6 +2205,85 @@ impl DocumentCore {
                 .any(|paragraph| paragraph.text.chars().any(|ch| !ch.is_whitespace()))
     }
 
+    /// #10788. 칸 안의 어울림 그림은 본문과 같은 배제 상자로 글줄을 나눈다.
+    /// 저장된 줄이 이미 그림 옆으로 좁아진 경우에는 그 줄의 배치를 보존한다.
+    pub(super) fn project_cell_square_picture_band(
+        paragraphs: &mut [Paragraph],
+        width: f64,
+        edited: Option<usize>,
+        styles: &ResolvedStyleSet,
+        dpi: f64,
+    ) -> bool {
+        use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
+        let mut floats = paragraphs.iter().enumerate().flat_map(|(index, para)| {
+            para.controls
+                .iter()
+                .filter(|c| control_owns_body_band(c))
+                .map(move |c| (index, c))
+        });
+        let Some((host, Control::Picture(picture))) = floats.next() else {
+            return false;
+        };
+        let common = &picture.common;
+        if floats.next().is_some()
+            || common.text_wrap != TextWrap::Square
+            || common.vert_rel_to != VertRelTo::Para
+            || !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column)
+            || picture.caption.is_some()
+            || edited.is_some_and(|index| index < host)
+            || !paragraphs[host..]
+                .iter()
+                .any(|para| !para.text.trim().is_empty())
+        {
+            return false;
+        }
+        let Some(band) = crate::renderer::composer::layout_container_picture_band(
+            paragraphs, host, width, styles, dpi, false,
+        ) else {
+            return false;
+        };
+        let range = band.paragraph_range;
+        if edited.is_some_and(|index| !range.contains(&index))
+            || !Self::picture_band_flows_text_beside(
+                &paragraphs[range.clone()],
+                &band.line_segs,
+                width,
+                styles,
+                dpi,
+            )
+        {
+            return false;
+        }
+        if edited.is_none()
+            && paragraphs[range.clone()].iter().any(|para| {
+                let frame = ParagraphBox::body_for_style(
+                    width,
+                    styles.para_styles.get(para.para_shape_id as usize),
+                    dpi,
+                )
+                .effective();
+                !crate::renderer::para_has_no_stored_line_segs(para)
+                    && para.line_segs.iter().any(|line| {
+                        crate::renderer::composer::row_is_carved_from_box(
+                            line.column_start,
+                            line.segment_width,
+                            &frame,
+                        )
+                    })
+            })
+        {
+            return false;
+        }
+        for (para, (rows, spaces)) in paragraphs[range]
+            .iter_mut()
+            .zip(band.line_segs.into_iter().zip(band.space_metrics))
+        {
+            para.publish_float_band_rows(rows, spaces);
+            para.cell_lines_edited |= edited.is_some();
+        }
+        true
+    }
+
     /// 그림 밴드가 실제로 그림 옆에 글을 흘리는가.
     ///
     /// host 빈 줄이 그림 옆(밴드 원점)에 남고, 뒤 문단의 글줄 하나 이상이 그림 옆 좁은 폭으로
@@ -2235,7 +2314,6 @@ impl DocumentCore {
             && band_paragraphs
                 .iter()
                 .zip(rows)
-                .skip(1)
                 .any(|(paragraph, paragraph_rows)| {
                     let paragraph_box = crate::renderer::composer::ParagraphBox::body_for_style(
                         width,
@@ -2335,6 +2413,15 @@ impl DocumentCore {
                             .max(0.0)
                                 * dpi
                                 / 7200.0;
+                            if admit_stored {
+                                Self::project_cell_square_picture_band(
+                                    &mut cell.paragraphs,
+                                    content_width,
+                                    None,
+                                    styles,
+                                    dpi,
+                                );
+                            }
                             Self::project_container_float_bands(
                                 &mut cell.paragraphs,
                                 content_width,

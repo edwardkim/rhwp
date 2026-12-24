@@ -1957,6 +1957,20 @@ impl DocumentCore {
                 };
 
                 if !cell_path_is_textbox {
+                    let cell_para_idx = cell_path.last().unwrap().2;
+                    self.reflow_cell_paragraph_by_path(
+                        section_idx,
+                        para_idx,
+                        cell_path,
+                        cell_para_idx,
+                    );
+                    self.recalculate_cell_paragraph_vpos_by_path(
+                        section_idx,
+                        para_idx,
+                        cell_path,
+                        cell_para_idx,
+                        None,
+                    );
                     // 셀 문단이 바뀌었으므로 최외곽 표 host 문단의 측정 revision도 무효화한다.
                     self.mark_cell_control_dirty(section_idx, para_idx, cell_path[0].0);
                 }
