@@ -1,10 +1,10 @@
 // 관계형: 승인된 로컬 글꼴의 수식 원 face 프로그램을 엔진의 글리프 포함 판정에 등록하는 소유·수명.
-// 주석 갱신: 2026-12-07T23:18:00+09:00, 같은 세대 재조회·빈 프로그램 조건 추가. mock bytes는 실제 cmap이나 시각 증거가 아니다.
+// 주석 갱신: 2026-12-24T15:50:00+09:00, 조회하는 수식 face에 구형 수식 포함. mock bytes는 실제 cmap이나 시각 증거가 아니다.
 // 엔진이 등록된 cmap으로 원 face 글리프를 고르는 계약은 scripts/tests/equation-canvas-source-fallback.browser.mjs가,
 // 실제 화면은 e2e/equation-source-font-issue9455.test.mjs가 검사한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EquationSourceFontSession } from '../src/core/equation-source-font-session.ts';
+import { EQUATION_SOURCE_FAMILIES, EquationSourceFontSession } from '../src/core/equation-source-font-session.ts';
 
 function owner() {
   const calls: string[] = [];
@@ -104,4 +104,12 @@ test('빈 프로그램은 엔진에 넘기지 않는다', async () => {
   const session = new EquationSourceFontSession({ enabled: () => true, loadBytes: programs({ HyhwpEQ: 0 }) });
   assert.equal(await session.prepare(doc, ['HyhwpEQ'], 'g1', () => true), false);
   assert.deepEqual(doc.calls, [], '엔진은 빈 프로그램을 예외로 거부한다');
+});
+
+test('설치된 현대·구형 수식 face를 모두 조회한다', async () => {
+  const doc = owner();
+  const installed = { HyhwpEQ: 12, HancomEQN: 7, 'RHWP Hancom Legacy Equation': 9 };
+  const session = new EquationSourceFontSession({ enabled: () => true, loadBytes: programs(installed) });
+  await session.prepare(doc, EQUATION_SOURCE_FAMILIES, 'g1', () => true);
+  assert.deepEqual(doc.calls, Object.entries(installed).map(([family, size]) => `register ${family} ${size} 0`));
 });

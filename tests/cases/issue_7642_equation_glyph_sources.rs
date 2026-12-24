@@ -1,10 +1,11 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신: 2026-12-24T10:58:37+09:00; 직전 파일 커밋: 2026-12-24T00:15:55+00:00 (8d197c8920a9de9e606b0013af6c53f20d18b84a).
+//! 주석 갱신: 2026-12-24T15:40:00+09:00; 직전 파일 커밋: 2026-12-24T04:46:05+00:00 (3588c1974ee0490c844f04b817ac4288716f3bce).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
-//! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap으로 만든다.
+//! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
 //!   ② 빼기 기호는 현대·구형 수식 모두 U+2212로 그리고, 원 face가 있으면 원 글리프 그대로다.
 //!   ③ SVG 경유와 직접 PDF가 모두 그린 문자 U+2212를 추출하고 수식 원문은 '-'로 남는다.
+//!   ④ SVG 경유 PDF와 글꼴을 임베드한 인쇄 SVG도 공급한 구형 face의 '-'를 그대로 쓴다.
 //! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
 //! 비교할 쪽이 없어 raw 일치율을 적지 않으며, 다른 문서의 수치를 이 검사의 측정값으로 옮기지 않는다.
 //! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돈다. 표준 폴더의 글꼴이 전제를 깨면 건너뛰지 않고 실패한다.
@@ -99,6 +100,127 @@ fn svg_legacy_minus_without_the_source_glyph_is_a_minus_sign() {
     core.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
         .unwrap();
     assert_eq!(minuses(&core), (1, 0));
+}
+
+/// 글꼴의 `name` 표만 바꿔 `family`라는 이름의 합성 글꼴을 만든다. 윤곽과 문자 표는 원래 글꼴 그대로다.
+fn renamed(font: &[u8], family: &str) -> Vec<u8> {
+    let text: Vec<u8> = family.encode_utf16().flat_map(u16::to_be_bytes).collect();
+    let postscript: Vec<u8> = family
+        .replace(' ', "")
+        .encode_utf16()
+        .flat_map(u16::to_be_bytes)
+        .collect();
+    // format 0, Windows/Unicode BMP/en-US의 family(1)·full(4)·PostScript(6) 이름.
+    let records = [(1u16, &text), (4, &text), (6, &postscript)];
+    let mut name = Vec::new();
+    for value in [0u16, records.len() as u16, 6 + 12 * records.len() as u16] {
+        name.extend(value.to_be_bytes());
+    }
+    let mut offset = 0u16;
+    for (id, value) in records {
+        for field in [3u16, 1, 0x0409, id, value.len() as u16, offset] {
+            name.extend(field.to_be_bytes());
+        }
+        offset += value.len() as u16;
+    }
+    for (_, value) in records {
+        name.extend(value);
+    }
+    let mut out = font.to_vec();
+    out.resize(out.len().next_multiple_of(4), 0);
+    let at = out.len() as u32;
+    out.extend(&name);
+    let entry = (12..)
+        .step_by(16)
+        .take(usize::from(u16::from_be_bytes([font[4], font[5]])))
+        .find(|&entry| &font[entry..entry + 4] == b"name")
+        .unwrap();
+    out[entry + 8..entry + 12].copy_from_slice(&at.to_be_bytes());
+    out[entry + 12..entry + 16].copy_from_slice(&(name.len() as u32).to_be_bytes());
+    out
+}
+
+/// 글꼴 하나만 든 임시 폴더.
+struct FontFolder(std::path::PathBuf);
+impl FontFolder {
+    fn new(name: &str, font: &[u8]) -> Self {
+        let path = std::env::temp_dir().join(format!("rhwp-7642-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&path).unwrap();
+        std::fs::write(path.join("font.ttf"), font).unwrap();
+        Self(path)
+    }
+}
+impl Drop for FontFolder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn print_svg_keeps_the_minus_of_an_embedded_legacy_face() {
+    use rhwp::renderer::svg::FontEmbedMode;
+    let core = equation_document("x-1", true);
+    let fonts = FontFolder::new("svg", &renamed(ASCII, LEGACY));
+    for profile in [
+        rhwp::paint::RenderProfile::Screen,
+        rhwp::paint::RenderProfile::Print,
+    ] {
+        let minuses = |paths: &[std::path::PathBuf]| {
+            let svg = core
+                .render_page_svg_with_fonts_and_profile(0, FontEmbedMode::Full, paths, profile)
+                .unwrap();
+            (
+                svg.matches(">−</text>").count(),
+                svg.matches(">-</text>").count(),
+            )
+        };
+        assert_eq!(minuses(&[]), (1, 0), "{profile:?}: 원 face 없음");
+        assert_eq!(minuses(&[fonts.0.clone()]), (0, 1), "{profile:?}: 원 face");
+    }
+}
+
+/// 추출한 글자로 어느 문자를 그렸는지 본다. 글꼴 폴더는 PDF 내보내기 옵션으로만 공급한다.
+#[cfg(feature = "pdf-import")]
+#[test]
+fn default_pdf_keeps_the_minus_of_a_supplied_legacy_face() {
+    use rhwp::renderer::pdf::{PdfExportContext, PdfExportOptions};
+    const OTHER: &[u8] = include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
+    const SOURCE: &[u8] = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
+    let minuses = |pdf: Vec<u8>| {
+        let text = pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default())
+            .unwrap()
+            .extract_text(0)
+            .unwrap();
+        ['−', '-', '\u{e046}'].map(|ch| text.matches(ch).count())
+    };
+    for (case, legacy, family, font, expected) in [
+        ("구형 face에 '-' 있음", true, LEGACY, ASCII, [0, 1, 0]),
+        ("구형 face에 '-' 없음", true, LEGACY, OTHER, [1, 0, 0]),
+        (
+            "현대 face에 U+E046 있음",
+            false,
+            "HyhwpEQ",
+            SOURCE,
+            [1, 0, 0],
+        ),
+    ] {
+        let core = equation_document("x-1", legacy);
+        let fonts = FontFolder::new("pdf", &renamed(font, family));
+        let options = PdfExportOptions {
+            font_paths: vec![fonts.0.clone()],
+            ..Default::default()
+        };
+        let pdf = core
+            .render_pages_pdf_native_with_options(&[0], &options)
+            .unwrap();
+        assert_eq!(minuses(pdf), expected, "{case}");
+        // 글꼴 모음을 다시 쓰는 경로도 같다.
+        let context = PdfExportContext::new(options);
+        let pdf = core
+            .render_pages_pdf_native_with_context(&[0], &context)
+            .unwrap();
+        assert_eq!(minuses(pdf), expected, "{case}, 글꼴 모음 재사용");
+    }
 }
 
 // Fontconfig의 설치 글꼴을 바꿔 끼울 수 있는 Linux에서만 결과가 정해진다.

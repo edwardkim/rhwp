@@ -1,5 +1,5 @@
 //! #6757. 호환 PDF에서 조판 기록과 실제 변환에 사용한 usvg 글리프를 연결한다.
-use super::{compatibility_options, compatibility_tree, PdfExportOptions};
+use super::{compatibility_options, compatibility_tree, PdfExportContext};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -31,9 +31,10 @@ impl Observer {
     pub(crate) fn prepare(
         &mut self,
         pages: &[String],
-        options: &PdfExportOptions,
+        context: &PdfExportContext,
     ) -> Result<(), String> {
-        let svg_options = compatibility_options(options, None);
+        let options = context.options();
+        let svg_options = compatibility_options(options, Some(context.fontdb()));
         for (index, svg) in pages.iter().enumerate() {
             let tree = compatibility_tree(svg, options, &svg_options, index, true)?;
             self.record(index, &tree)?;

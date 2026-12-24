@@ -1814,6 +1814,26 @@ fn create_fontdb(options: &PdfExportOptions) -> usvg::fontdb::Database {
     fontdb
 }
 
+/// PDF가 쓸 글꼴에 구형 수식의 원 face가 있으면 그 글리프 포함 정보를 등록한다. SVG를 만들기 전에 알아야 그 face가
+/// 가진 빼기 기호('-')를 다른 글꼴의 U+2212로 바꾸지 않는다. 현대 face의 사설 코드는 종전처럼 공급 여부와 관계없이
+/// 공개 문자로 적는다.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn register_legacy_equation_face(
+    fontdb: &usvg::fontdb::Database,
+    coverage: &mut super::pua_glyph::FontCoverage,
+) {
+    let family = super::equation::hancom_glyphs::LEGACY_FAMILY;
+    let face = fontdb.query(&usvg::fontdb::Query {
+        families: &[usvg::fontdb::Family::Name(family)],
+        ..Default::default()
+    });
+    if let Some(face) = face {
+        fontdb.with_face_data(face, |data, index| {
+            let _ = coverage.register(family, data, index);
+        });
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const PDF_FONT_SNAPSHOT_BYTES: usize = 16 * 1024 * 1024;
 
@@ -2894,6 +2914,10 @@ impl<'a> SvgPdfPages<'a> {
             pool: None,
             pending: Vec::new(),
         }
+    }
+
+    pub(crate) fn fontdb(&self) -> &usvg::fontdb::Database {
+        &self.options.fontdb
     }
 
     pub(crate) fn enable_text_workers(&mut self) {
