@@ -122,3 +122,28 @@ fn consecutive_owned_line_tables_keep_outer_margins_and_spacing() {
     assert_ladder(&core, 1, (2, 2, 1), (2, 3, 2));
     assert_ladder(&core, 1, (2, 2, 1), (5, 0, 0));
 }
+
+// #10762. 합성 문서의 표 줄 높이와 바깥 여백, 음수 간격을 포함한
+// 저장 원점의 차이를 검사한다. 두 번째 문서는 표 뒤 제어 줄까지 이어진다.
+#[test]
+fn negative_table_spacing_preserves_the_following_origin() {
+    for (name, upper, lower) in [
+        ("negative-table-spacing.hwpx", (0, 3, 1), (1, 0, 0)),
+        ("negative-table-tail.hwpx", (1, 0, 0), (2, 0, 0)),
+    ] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("samples/issue10762")
+            .join(name);
+        let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let paragraphs = &doc.document().sections[0].paragraphs;
+        let lines = &paragraphs[upper.0].line_segs[upper.2..];
+        assert!(lines[0].line_spacing < 0);
+        let end = lines.iter().fold(lines[0].vertical_pos, |y, line| {
+            assert_eq!(line.vertical_pos, y);
+            y + line.line_height + line.line_spacing
+        });
+        assert_eq!(paragraphs[lower.0].line_segs[lower.2].vertical_pos, end);
+        assert_eq!(doc.page_count(), 1);
+        assert_ladder(&doc, 0, upper, lower);
+    }
+}
