@@ -1,0 +1,161 @@
+[
+  {
+    "value": "0000.00.00.",
+    "observations": [
+      {
+        "phase": "base",
+        "verify": {
+          "diffCount": 1,
+          "identical": false
+        },
+        "fields": [
+          {
+            "field": "1362608973",
+            "value": " 0000.00.00.",
+            "style": "6",
+            "end_style": "12",
+            "color": "#000000"
+          },
+          {
+            "field": "1362608976",
+            "value": "0000.00.00. 00:00",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          }
+        ],
+        "cli_wasm_equivalent": true
+      },
+      {
+        "phase": "candidate",
+        "verify": {
+          "diffCount": 0,
+          "identical": true
+        },
+        "fields": [
+          {
+            "field": "1362608973",
+            "value": "0000.00.00.",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          },
+          {
+            "field": "1362608976",
+            "value": "0000.00.00. 00:00",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          }
+        ],
+        "cli_wasm_equivalent": true
+      }
+    ]
+  },
+  {
+    "value": "검8",
+    "observations": [
+      {
+        "phase": "base",
+        "verify": {
+          "diffCount": 1,
+          "identical": false
+        },
+        "fields": [
+          {
+            "field": "1362608973",
+            "value": " 검8",
+            "style": "6",
+            "end_style": "12",
+            "color": "#000000"
+          },
+          {
+            "field": "1362608976",
+            "value": "0000.00.00. 00:00",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          }
+        ],
+        "cli_wasm_equivalent": true
+      },
+      {
+        "phase": "candidate",
+        "verify": {
+          "diffCount": 0,
+          "identical": true
+        },
+        "fields": [
+          {
+            "field": "1362608973",
+            "value": "검8",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          },
+          {
+            "field": "1362608976",
+            "value": "0000.00.00. 00:00",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          }
+        ],
+        "cli_wasm_equivalent": true
+      }
+    ]
+  },
+  {
+    "value": "2026.12.24.",
+    "observations": [
+      {
+        "phase": "base",
+        "verify": {
+          "diffCount": 1,
+          "identical": false
+        },
+        "fields": [
+          {
+            "field": "1362608973",
+            "value": " 2026.12.24.",
+            "style": "6",
+            "end_style": "12",
+            "color": "#000000"
+          },
+          {
+            "field": "1362608976",
+            "value": "0000.00.00. 00:00",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          }
+        ],
+        "cli_wasm_equivalent": true
+      },
+      {
+        "phase": "candidate",
+        "verify": {
+          "diffCount": 0,
+          "identical": true
+        },
+        "fields": [
+          {
+            "field": "1362608973",
+            "value": "2026.12.24.",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          },
+          {
+            "field": "1362608976",
+            "value": "0000.00.00. 00:00",
+            "style": "12",
+            "end_style": "5",
+            "color": "#FF0000"
+          }
+        ],
+        "cli_wasm_equivalent": true
+      }
+    ]
+  }
+]

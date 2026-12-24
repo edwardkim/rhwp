@@ -1,0 +1,106 @@
+[
+  {
+    "pr": 10760,
+    "backend": "native",
+    "tsv_sha256": "04d5aaced6735bab5829864e58d39818e1a60046989fae5ecf994affa242236f",
+    "dpi": 96,
+    "radius_px": 2,
+    "input": {
+      "path": "samples/docs1287/3066831-filled.hwpx",
+      "sha256": "3ad91608a88217d7bb9293d35a7660a9db41b6d04e792e28272e3542abe434be"
+    },
+    "pdf": {
+      "path": "pdf/docs1287/3066831-filled-2020.pdf",
+      "sha256": "d56e11bc39119fae4ef378e1250cb6ed3bf4e632800416d724ab8c162417d36d"
+    },
+    "native_sha256": "312ea82cf7449a2adecc47b1563eb931b2adcd8f564734d9320daa1aa3ecd969",
+    "wasm_sha256": "d87fd538e22f958c00cc2e318ffe1f4d58d1780b879c40b2fce5034385b4be71",
+    "raster_backend": "native-skia",
+    "page_count": 1,
+    "flagged_pages": [],
+    "pr_review_gate": "passed",
+    "direct_review_sha256": "56e39fff0ca4169e26f0c7e9ebdf5e7eec7d499984f93c987d4109478f699ac6",
+    "overlay_sha256": "9780b5dfc23ee134563421f8caf8fc45155f2af33686073b0f153734bd728d7d",
+    "pixel_match_percent": 97.77711,
+    "visual_accuracy_proxy_percent": 38.28534,
+    "silhouette_raw_match_percent": 99.87223
+  },
+  {
+    "pr": 10760,
+    "backend": "wasm",
+    "tsv_sha256": "11775ea485d1a132e2dde732c1b209a02447f21df7747d5031c6271796ecb49f",
+    "dpi": 96,
+    "radius_px": 2,
+    "input": {
+      "path": "samples/docs1287/3066831-filled.hwpx",
+      "sha256": "3ad91608a88217d7bb9293d35a7660a9db41b6d04e792e28272e3542abe434be"
+    },
+    "pdf": {
+      "path": "pdf/docs1287/3066831-filled-2020.pdf",
+      "sha256": "d56e11bc39119fae4ef378e1250cb6ed3bf4e632800416d724ab8c162417d36d"
+    },
+    "native_sha256": "312ea82cf7449a2adecc47b1563eb931b2adcd8f564734d9320daa1aa3ecd969",
+    "wasm_sha256": "d87fd538e22f958c00cc2e318ffe1f4d58d1780b879c40b2fce5034385b4be71",
+    "raster_backend": "wasm-canvas2d",
+    "page_count": 1,
+    "flagged_pages": [],
+    "pr_review_gate": "passed",
+    "direct_review_sha256": "fdc205535397e08cc1bd9d99b1637852a7aa94e20b947d8cadea6764aa3583b3",
+    "overlay_sha256": "9d997d97862f58984c4a35e146e6c084448d0fb538a90035f66231f673c2890d",
+    "pixel_match_percent": 97.72581,
+    "visual_accuracy_proxy_percent": 39.50252,
+    "silhouette_raw_match_percent": 99.87757
+  },
+  {
+    "pr": 10763,
+    "backend": "native",
+    "tsv_sha256": "53f36338b20dbd25db2b160fe71916844ce25efc6a6ada3f5328b8f77314ae5c",
+    "dpi": 96,
+    "radius_px": 2,
+    "input": {
+      "path": "samples/inline-table-row-width/inline-table-row-width.hwpx",
+      "sha256": "64d855c517bd42f7b14a3bc9bb27fe77b03518c798bfa6d99280123b17fa92f2"
+    },
+    "pdf": {
+      "path": "pdf/inline-table-row-width/inline-table-row-width-2024.pdf",
+      "sha256": "8485e9a1b40bde5426a9f77b9fa8c9097129476742bd0ea62565fb206590a25b"
+    },
+    "native_sha256": "312ea82cf7449a2adecc47b1563eb931b2adcd8f564734d9320daa1aa3ecd969",
+    "wasm_sha256": "d87fd538e22f958c00cc2e318ffe1f4d58d1780b879c40b2fce5034385b4be71",
+    "raster_backend": "native-skia",
+    "page_count": 1,
+    "flagged_pages": [],
+    "pr_review_gate": "passed",
+    "direct_review_sha256": "6cc5763076d2f4441c20d99d574c19c5a22780d1fc37ef92bd38581e1fdeb4d5",
+    "overlay_sha256": "f03c469169b561ffdb2613c66490967edaf1b6a443ecf2e2feee66cd6ad66eca",
+    "pixel_match_percent": 96.6307,
+    "visual_accuracy_proxy_percent": 37.39624,
+    "silhouette_raw_match_percent": 98.88416
+  },
+  {
+    "pr": 10763,
+    "backend": "wasm",
+    "tsv_sha256": "53f36338b20dbd25db2b160fe71916844ce25efc6a6ada3f5328b8f77314ae5c",
+    "dpi": 96,
+    "radius_px": 2,
+    "input": {
+      "path": "samples/inline-table-row-width/inline-table-row-width.hwpx",
+      "sha256": "64d855c517bd42f7b14a3bc9bb27fe77b03518c798bfa6d99280123b17fa92f2"
+    },
+    "pdf": {
+      "path": "pdf/inline-table-row-width/inline-table-row-width-2024.pdf",
+      "sha256": "8485e9a1b40bde5426a9f77b9fa8c9097129476742bd0ea62565fb206590a25b"
+    },
+    "native_sha256": "312ea82cf7449a2adecc47b1563eb931b2adcd8f564734d9320daa1aa3ecd969",
+    "wasm_sha256": "d87fd538e22f958c00cc2e318ffe1f4d58d1780b879c40b2fce5034385b4be71",
+    "raster_backend": "wasm-canvas2d",
+    "page_count": 1,
+    "flagged_pages": [],
+    "pr_review_gate": "passed",
+    "direct_review_sha256": "63906791dfa6c853d9ab9fa6ad7fb017e03193d957f57be67dbe2f221cfdb41b",
+    "overlay_sha256": "a4780e755ef495ec304ce31e7fd9463341c5ade8cda2b7b69bcb9bd937f2500c",
+    "pixel_match_percent": 96.62947,
+    "visual_accuracy_proxy_percent": 37.37852,
+    "silhouette_raw_match_percent": 98.88217
+  }
+]

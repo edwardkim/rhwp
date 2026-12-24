@@ -1,0 +1,150 @@
+[
+  {
+    "pr": 10760,
+    "backend": "native",
+    "source_sha": "4889717f6f52cb5bb365f73de9898806382e8b33",
+    "candidate_sha": "57f210ab5e83915fae3a3f1d4dd5198eded6a355",
+    "submitted": "99.93",
+    "remeasured": "99.87",
+    "candidate": "99.87",
+    "source_png": "820fe06eebdb497a1929514b84a630ac13bffba87c2c029fb8213668c05e2eaa",
+    "candidate_png": "820fe06eebdb497a1929514b84a630ac13bffba87c2c029fb8213668c05e2eaa",
+    "source_tsv_equal": true,
+    "source_png_equal": true,
+    "pdf_pixel_sha256": "13729bccdd9fcaa0ada7ff3d1ce2a2048ac8f64495a488f54cb8a7598645da2f",
+    "fonts": [
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "HMEPO.otf",
+        "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      }
+    ],
+    "source_binary_sha256": "5003c688d861878fb24b3129d635c19d8b7ccaf3c8cd14a786808a7ca7369284"
+  },
+  {
+    "pr": 10760,
+    "backend": "wasm",
+    "source_sha": "4889717f6f52cb5bb365f73de9898806382e8b33",
+    "candidate_sha": "57f210ab5e83915fae3a3f1d4dd5198eded6a355",
+    "submitted": "100.00",
+    "remeasured": "99.88",
+    "candidate": "99.88",
+    "source_png": "13506b7564f9839ca035561bfc966806b29a697de15f8c6e0ab1cf30caf963a9",
+    "candidate_png": "13506b7564f9839ca035561bfc966806b29a697de15f8c6e0ab1cf30caf963a9",
+    "source_tsv_equal": true,
+    "source_png_equal": true,
+    "pdf_pixel_sha256": "13729bccdd9fcaa0ada7ff3d1ce2a2048ac8f64495a488f54cb8a7598645da2f",
+    "fonts": [
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "HMEPO.otf",
+        "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      }
+    ],
+    "source_binary_sha256": "0a9be82849a1695f6506a22aa442d56b53a59459f7449109eead680474fcf2fd"
+  },
+  {
+    "pr": 10763,
+    "backend": "native",
+    "source_sha": "2a1f0a57afa3193b6a17b674d6488f98ff1893b7",
+    "candidate_sha": "57f210ab5e83915fae3a3f1d4dd5198eded6a355",
+    "submitted": "98.96",
+    "remeasured": "98.88",
+    "candidate": "98.88",
+    "source_png": "29bf6a90469dfe1c6a76d9ed3ca415ff648917343948be60e6b4ae1d88aa4ed1",
+    "candidate_png": "29bf6a90469dfe1c6a76d9ed3ca415ff648917343948be60e6b4ae1d88aa4ed1",
+    "source_tsv_equal": true,
+    "source_png_equal": true,
+    "pdf_pixel_sha256": "d7037af03d4d0a34d2f7a81c370f1e8e5b95d4a9776ca239c9496ae74ab5d1b5",
+    "fonts": [
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "source_binary_sha256": "73d0ad56a6224659cf4af84e0179cebf27c462b12940068d17c7c9d0b176c88c"
+  },
+  {
+    "pr": 10763,
+    "backend": "wasm",
+    "source_sha": "2a1f0a57afa3193b6a17b674d6488f98ff1893b7",
+    "candidate_sha": "57f210ab5e83915fae3a3f1d4dd5198eded6a355",
+    "submitted": "98.99",
+    "remeasured": "98.88",
+    "candidate": "98.88",
+    "source_png": "172315b69c0e7120c1ef22bd7556ce40511adabbfdb64b40a155bdc6265f78a0",
+    "candidate_png": "172315b69c0e7120c1ef22bd7556ce40511adabbfdb64b40a155bdc6265f78a0",
+    "source_tsv_equal": true,
+    "source_png_equal": true,
+    "pdf_pixel_sha256": "d7037af03d4d0a34d2f7a81c370f1e8e5b95d4a9776ca239c9496ae74ab5d1b5",
+    "fonts": [
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "source_binary_sha256": "3a9007f2837bf87abcaa9704fbcaf4b74c4dc578bb6adf715c19aed96a29f667"
+  }
+]
