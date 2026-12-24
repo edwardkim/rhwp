@@ -4,7 +4,7 @@
 
 **승인**
 
-로컬 검증을 마쳤다. 통합 PR의 최신 CI와 병합 가능 여부는 병합 전에 확인한다.
+[통합 PR #10777](pr_10777_review.md)의 [코드 CI](../assets/issues-oldest-batch33-20261224/code-ci.json)가 통과했다. 병합 전에 후행 커밋의 검사와 원 head를 다시 확인한다.
 
 ## 접수와 적용
 
@@ -36,3 +36,7 @@
 원 제출값보다 낮은 두 경로를 같은 Mac에서 원 head와 후보로 다시 측정했다. 같은 입력·PDF·글꼴 해시·출력 경로에서 PNG와 TSV가 각각 동일했다. 제출 환경의 파일별 글꼴 선택 기록이 없어 환경 간 수치 차이를 특정 글꼴에 귀속하지 않았다. 직접 판독에서 새 배치 결함은 없었다.
 
 보호문서 48회 5,264쪽은 기준판과 후보의 TSV가 모두 동일했다. 전체 회귀 16,003건, Skia 통합 검사 220건, 새 샘플 보안 검사 6건이 통과했다.
+
+## Merge 후 contributor PR comment 계획
+
+병합 SHA와 원 head를 확인하고, inline-table-row-width.hwpx 1쪽의 Native·fresh WASM review와 overlay 및 전쪽 TSV를 첫 Comment 리뷰에 게시한다. 검토한 동작과 남은 차이는 위 결과를 따른다. 리뷰 요청 해소와 원 PR 종료를 확인한다.
