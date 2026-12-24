@@ -1696,8 +1696,8 @@ impl DocumentCore {
         self.build_page_layer_tree_with_paint_fonts(page_num, profile, None)
     }
 
-    /// Direct PDF에 기록할 layer tree. 큰 그림을 인쇄 전송용 띠로 나누지 않는다. 나머지는 같은
-    /// profile의 공유 tree와 같다.
+    /// Direct PDF에 기록할 layer tree. 큰 그림을 인쇄 전송용 띠로 나누지 않고, 투명 PNG를 600dpi
+    /// 이진 마스크로 바꾸지 않는다. 나머지는 같은 profile의 공유 tree와 같다.
     ///
     /// 인쇄 profile의 일반 tree를 PDF로 기록하면 띠 경계가 PDF 뷰어에서 밝은 선으로 보인다.
     pub fn build_page_layer_tree_for_direct_pdf(

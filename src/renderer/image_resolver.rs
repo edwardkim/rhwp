@@ -12,7 +12,7 @@ pub(crate) use print_source_codec::unsupported_picture as nonprinting_source_pic
 mod print_jpeg_encode;
 mod print_rgb555;
 mod print_tone;
-pub(crate) use print_alpha::print_alpha_payload;
+pub(crate) use print_alpha::{print_alpha_payload, print_alpha_visible_frame};
 pub(crate) use print_alpha_device::{print_transparent_png, PrintAlphaDeviceGrid};
 pub(crate) use print_crop::{
     intersect_print_bitmap_crop, publish_print_jpeg_crop, resolve_print_jpeg_window,
@@ -209,6 +209,7 @@ enum Conversion {
         quality: u8,
     },
     PrintTransparentPng,
+    PrintContinuousAlpha,
     PrintAlphaDevice {
         grid: PrintAlphaDeviceGrid,
     },

@@ -193,8 +193,8 @@ impl LayerBuilder {
     }
 
     /// PDF에 실을 그림은 인쇄 장치의 전송 단위로 나누지 않는다. 띠로 나눈 큰 그림은 뷰어가 띠마다
-    /// 가장자리를 다듬어 경계에 바탕이 비치므로 한 장으로 싣는다. 래스터와 인쇄 출력의 트리는
-    /// 바꾸지 않는다.
+    /// 가장자리를 다듬어 경계에 바탕이 비치므로 한 장으로 싣고, 투명 PNG는 배치마다 다른 600dpi
+    /// 이진 마스크 대신 원본 화소와 연속 알파를 쓴다. 래스터와 인쇄 출력의 트리는 바꾸지 않는다.
     pub(crate) fn with_pdf_pictures(mut self, enabled: bool) -> Self {
         self.pdf_pictures = enabled && self.profile == RenderProfile::Print;
         self
@@ -726,6 +726,7 @@ impl LayerBuilder {
                 if transparent_png {
                     self.print_alpha_order = self.print_alpha_order.wrapping_add(1);
                 }
+                let keeps_alpha = transparent_png && self.pdf_pictures;
                 let pixel = self
                     .metafile_device_pixel_width
                     .filter(|_| self.hancom2024_print_bitmap);
@@ -902,14 +903,16 @@ impl LayerBuilder {
                         } else {
                             None
                         };
-                        let device_alpha =
-                            (transparent_png && self.shape_group_depth == 0 && !soft_edge_prepared)
-                                .then(|| self.page_context?.alpha_device_frame(node, &image))
-                                .flatten()
-                                .and_then(|(device_frame, grid)| {
-                                    let payload = grid.payload(&image, self.print_alpha_order)?;
-                                    Some((device_frame, payload))
-                                });
+                        let device_alpha = (transparent_png
+                            && !keeps_alpha
+                            && self.shape_group_depth == 0
+                            && !soft_edge_prepared)
+                            .then(|| self.page_context?.alpha_device_frame(node, &image))
+                            .flatten()
+                            .and_then(|(device_frame, grid)| {
+                                let payload = grid.payload(&image, self.print_alpha_order)?;
+                                Some((device_frame, payload))
+                            });
                         let has_device_alpha = device_alpha.is_some();
                         let mut resolved = device_alpha
                             .map(|(device_frame, payload)| {
@@ -941,6 +944,7 @@ impl LayerBuilder {
                             .or_else(|| {
                                 if self.profile != RenderProfile::Print
                                     || self.hancom2024_print_bitmap
+                                    || keeps_alpha
                                     || self.shape_group_depth > 0
                                     || image_fill_clip.is_some()
                                     || image.source_rect.is_some()
@@ -1062,21 +1066,25 @@ impl LayerBuilder {
                             }
                         }
                         if self.profile == RenderProfile::Print && !has_device_alpha {
-                            if let Some((alpha_frame, payload)) =
-                                crate::renderer::print_raster::PrintRasterFrame::new(
-                                    self.image_page_size,
-                                    self.image_reference_origin,
-                                    node.bbox,
+                            let source = crate::renderer::print_raster::PrintRasterFrame::new(
+                                self.image_page_size,
+                                self.image_reference_origin,
+                                node.bbox,
+                                self.layout_dpi,
+                            );
+                            if keeps_alpha {
+                                image_fill_clip = image_fill_clip.or_else(|| {
+                                    crate::renderer::image_resolver::print_alpha_visible_frame(
+                                        &image, source?, frame,
+                                    )
+                                });
+                            } else if let Some((alpha_frame, payload)) = source.and_then(|source| {
+                                crate::renderer::image_resolver::print_alpha_payload(
+                                    &image,
+                                    source,
                                     self.layout_dpi,
                                 )
-                                .and_then(|source| {
-                                    crate::renderer::image_resolver::print_alpha_payload(
-                                        &image,
-                                        source,
-                                        self.layout_dpi,
-                                    )
-                                })
-                            {
+                            }) {
                                 frame = alpha_frame;
                                 resolved = Some(payload);
                             }

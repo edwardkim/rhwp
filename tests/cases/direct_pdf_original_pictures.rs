@@ -3,8 +3,8 @@
 //! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
 //! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교하고, 화소가
 //! 바뀌어야 하는 색조·효과·4성분 JPEG는 계속 화소로 저장하는지 확인한다.
-//! 큰 그림의 띠는 인쇄 전송의 계약이다. 같은 문서의 PDF가 그림 한 장을 싣는지는 저장소 샘플로
-//! 확인한다.
+//! 큰 그림의 띠와 투명 PNG의 600dpi 마스크는 인쇄 전송의 계약이다. 같은 문서의 PDF가 그것 대신
+//! 그림 한 장과 원본 알파를 싣는지는 저장소 샘플로 확인한다.
 //! 실물 문서의 배치 좌표나 한컴 시각 일치율은 고정하지 않는다.
 #![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 
@@ -206,6 +206,10 @@ fn placements(pdf: &[u8]) -> Vec<[f64; 4]> {
     output
 }
 
+fn close(left: [u8; 3], right: [u8; 3]) -> bool {
+    left.iter().zip(right).all(|(a, b)| a.abs_diff(b) <= 24)
+}
+
 #[test]
 fn placed_jpegs_keep_their_compressed_bytes_at_low_and_high_resolution() {
     // 배치 크기 기준 96ppi와 800ppi. 종전에는 800ppi 그림을 144ppi로 줄여 무손실로 저장했다.
@@ -361,6 +365,92 @@ fn large_picture_is_drawn_as_one_object_without_inner_edges() {
             assert!(stored > 1 << 20, "{path} {name}: 나누지 않은 화소 수");
         }
     }
+}
+
+#[test]
+fn soft_transparency_keeps_the_original_pixels_and_alpha_once() {
+    // 첫 쪽의 로고는 자른 투명 PNG, 다섯 쪽의 같은 자리에 있는 로고는 자르지 않은 투명 PNG다. 인쇄
+    // 전송은 뒤의 로고를 쪽마다 600dpi로 키우고 이진 마스크를 새로 만든다.
+    let core = rhwp::DocumentCore::from_bytes(&read(
+        "samples/issue9026/press_release_repeated_hidden_end.hwpx",
+    ))
+    .unwrap();
+    let logos: Vec<_> = (0..)
+        .map_while(|index| core.get_bin_data(index))
+        .filter(|data| data.starts_with(b"\x89PNG"))
+        .map(|data| image::load_from_memory(&data).unwrap().into_rgba8())
+        .filter(|pixels| pixels.pixels().any(|pixel| (1..255).contains(&pixel[3])))
+        .collect();
+    assert_eq!(logos.len(), 2, "연속 알파 PNG");
+    let pages: Vec<_> = (0..core.page_count()).collect();
+    let pdf = core.render_pages_pdf_direct_native(&pages).unwrap();
+    let streams = streams(&pdf);
+    let whole: Vec<_> = logos
+        .iter()
+        .filter(|logo| {
+            streams.iter().any(|stream| {
+                stream.dictionary.contains("/SMask") && stream.size() == logo.dimensions()
+            })
+        })
+        .collect();
+    assert_eq!(whole.len(), 1, "자르지 않은 로고의 원본 화소");
+    let (pictures, masks): (Vec<_>, Vec<_>) = streams
+        .iter()
+        .filter(|stream| {
+            stream.dictionary.contains("/Subtype /Image") && stream.size() == whole[0].dimensions()
+        })
+        .partition(|stream| is_picture(stream));
+    assert_eq!(pictures.len(), 1, "그림은 한 번만 싣는다");
+    assert_eq!(masks.len(), 1);
+    let alpha: Vec<u8> = whole[0].pixels().map(|pixel| pixel[3]).collect();
+    assert!(masks[0].inflated() == alpha, "원본 알파");
+}
+
+#[test]
+fn translucent_picture_shows_the_same_part_as_the_print_page() {
+    // 1×1 반투명 PNG를 크게 펼친 문서. 한컴 Print는 원본 픽셀 간격의 쪽 격자에서 그리기 시작해 그림 틀의
+    // 왼쪽과 위를 비운다(`pdf/issue7535/g3_0927-2024.pdf`). 원본 화소를 틀 전체에 놓으면 그만큼 커진다.
+    let core = rhwp::DocumentCore::from_bytes(&read("samples/issue7535/g3_0927.hwpx")).unwrap();
+    let print = core
+        .build_page_layer_tree_shared_with_profile(0, RenderProfile::Print)
+        .unwrap();
+    let raster = SkiaLayerRenderer::new()
+        .render_pixels_with_options(&print, RasterRenderOptions::default())
+        .unwrap();
+    let yellow = |x: usize, y: usize| {
+        let at = y * raster.stride + x * 4;
+        close(
+            raster.bytes[at..at + 3].try_into().unwrap(),
+            [255, 255, 128],
+        )
+    };
+    let (width, height) = (raster.width as usize, raster.height as usize);
+    let shown = |inside: &dyn Fn(usize) -> bool, count: usize| {
+        let first = (0..count).find(|&at| inside(at)).unwrap();
+        let last = (0..count).rfind(|&at| inside(at)).unwrap();
+        (first as f64, last as f64 + 1.0)
+    };
+    let (left, right) = shown(&|x| (0..height).any(|y| yellow(x, y)), width);
+    let (top, bottom) = shown(&|y| (0..width).any(|x| yellow(x, y)), height);
+
+    let pdf = core.render_pages_pdf_direct_native(&[0]).unwrap();
+    assert_eq!(only_picture(&pdf).size(), (1, 1));
+    let [x, y, ..] = placements(&pdf)[0];
+    assert!(left > x + 1.0 && top > y + 1.0, "틀의 왼쪽과 위는 빈다");
+    let clips = clips(&pdf);
+    assert!(
+        clips.iter().any(|&[x, y, width, height]| {
+            [
+                (x, left),
+                (y, top),
+                (x + width, right),
+                (y + height, bottom),
+            ]
+            .iter()
+            .all(|(clip, edge)| (clip - edge).abs() <= 1.0)
+        }),
+        "{clips:?} {left} {top} {right} {bottom}"
+    );
 }
 
 #[test]
