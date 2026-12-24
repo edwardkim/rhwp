@@ -1,0 +1,210 @@
+[
+  {
+    "backend": "native",
+    "key": "hours-hwp",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "405acd7debb4b34c6b6c0772914346ac6f44a7fb7582e29cd74ab02b115613fa",
+        "candidate_png_sha256": "405acd7debb4b34c6b6c0772914346ac6f44a7fb7582e29cd74ab02b115613fa",
+        "same_png": true
+      }
+    ],
+    "base_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "candidate_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+  },
+  {
+    "backend": "native",
+    "key": "hours-hwpx",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "98.48",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "fa6a93eaea30844bb7c9745c702be6ddff5d881d76487cd96e3d8c9e52b1515d",
+        "candidate_png_sha256": "405acd7debb4b34c6b6c0772914346ac6f44a7fb7582e29cd74ab02b115613fa",
+        "same_png": false
+      }
+    ],
+    "base_tsv_sha256": "05d7470b42b432f0b0b6a0906c329c7be46b82b48781b9743792d275b3759dad",
+    "candidate_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+  },
+  {
+    "backend": "native",
+    "key": "insurance-hwp",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "baf98094760bcf688a513cc0f1ec68b1e9b7915bc297c4ae8a386289d8f2356c",
+        "candidate_png_sha256": "baf98094760bcf688a513cc0f1ec68b1e9b7915bc297c4ae8a386289d8f2356c",
+        "same_png": true
+      },
+      {
+        "page": 2,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "b46218cac1299f46042a2ee5853f9b4b25216497234ae13b958c7ec76ae31a2d",
+        "candidate_png_sha256": "b46218cac1299f46042a2ee5853f9b4b25216497234ae13b958c7ec76ae31a2d",
+        "same_png": true
+      },
+      {
+        "page": 3,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "6233f917354610833a22bb18e5c021bd1b33f6820b0593f64b30dc144f6675cd",
+        "candidate_png_sha256": "6233f917354610833a22bb18e5c021bd1b33f6820b0593f64b30dc144f6675cd",
+        "same_png": true
+      }
+    ],
+    "base_tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "candidate_tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+  },
+  {
+    "backend": "native",
+    "key": "insurance-hwpx",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "baf98094760bcf688a513cc0f1ec68b1e9b7915bc297c4ae8a386289d8f2356c",
+        "candidate_png_sha256": "baf98094760bcf688a513cc0f1ec68b1e9b7915bc297c4ae8a386289d8f2356c",
+        "same_png": true
+      },
+      {
+        "page": 2,
+        "devel": "99.88",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "5374c72fb9dd536ceaffc0d21ffb93196d32ca7a82962b952d3216478e383292",
+        "candidate_png_sha256": "b46218cac1299f46042a2ee5853f9b4b25216497234ae13b958c7ec76ae31a2d",
+        "same_png": false
+      },
+      {
+        "page": 3,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "6233f917354610833a22bb18e5c021bd1b33f6820b0593f64b30dc144f6675cd",
+        "candidate_png_sha256": "6233f917354610833a22bb18e5c021bd1b33f6820b0593f64b30dc144f6675cd",
+        "same_png": true
+      }
+    ],
+    "base_tsv_sha256": "4f1d73f78fdb362b81ff5071b608e423224f9154cd814efa3259e47a8bb93b88",
+    "candidate_tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+  },
+  {
+    "backend": "wasm",
+    "key": "hours-hwp",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "cdd69c3760da421240b469390a42e974e4e7df60edaeeba52dfe4907ae8d1cea",
+        "candidate_png_sha256": "cdd69c3760da421240b469390a42e974e4e7df60edaeeba52dfe4907ae8d1cea",
+        "same_png": true
+      }
+    ],
+    "base_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "candidate_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+  },
+  {
+    "backend": "wasm",
+    "key": "hours-hwpx",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "98.51",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "f88f159dabf3ffac7f27e6544bc9e226f404e109a3aff80473e6cdee8a973765",
+        "candidate_png_sha256": "cdd69c3760da421240b469390a42e974e4e7df60edaeeba52dfe4907ae8d1cea",
+        "same_png": false
+      }
+    ],
+    "base_tsv_sha256": "ca6873fef863a6ab8d645cdac17bd80c3047609a91cba992207172395d3d1cb6",
+    "candidate_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+  },
+  {
+    "backend": "wasm",
+    "key": "insurance-hwp",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "81daa49ed183d4a39b82f6e8e90e9514524d5e177df1677e4b5974b8ce8e3647",
+        "candidate_png_sha256": "81daa49ed183d4a39b82f6e8e90e9514524d5e177df1677e4b5974b8ce8e3647",
+        "same_png": true
+      },
+      {
+        "page": 2,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "051f2252d63ea7d1edc709d7f431857711ee069d249e31b6ce85177b67ab1627",
+        "candidate_png_sha256": "051f2252d63ea7d1edc709d7f431857711ee069d249e31b6ce85177b67ab1627",
+        "same_png": true
+      },
+      {
+        "page": 3,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "a856a2b95fe35d795060ee9a3eaff73d416973bde81296a33c70b28bfa006870",
+        "candidate_png_sha256": "a856a2b95fe35d795060ee9a3eaff73d416973bde81296a33c70b28bfa006870",
+        "same_png": true
+      }
+    ],
+    "base_tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "candidate_tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+  },
+  {
+    "backend": "wasm",
+    "key": "insurance-hwpx",
+    "pages": [
+      {
+        "page": 1,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "81daa49ed183d4a39b82f6e8e90e9514524d5e177df1677e4b5974b8ce8e3647",
+        "candidate_png_sha256": "81daa49ed183d4a39b82f6e8e90e9514524d5e177df1677e4b5974b8ce8e3647",
+        "same_png": true
+      },
+      {
+        "page": 2,
+        "devel": "99.88",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "89ea938a09cb339edd49ad6121abaa529213c6c1970214dac29b6592ba8e495c",
+        "candidate_png_sha256": "051f2252d63ea7d1edc709d7f431857711ee069d249e31b6ce85177b67ab1627",
+        "same_png": false
+      },
+      {
+        "page": 3,
+        "devel": "100.00",
+        "original_pr": "100.00",
+        "candidate": "100.00",
+        "devel_png_sha256": "a856a2b95fe35d795060ee9a3eaff73d416973bde81296a33c70b28bfa006870",
+        "candidate_png_sha256": "a856a2b95fe35d795060ee9a3eaff73d416973bde81296a33c70b28bfa006870",
+        "same_png": true
+      }
+    ],
+    "base_tsv_sha256": "4f1d73f78fdb362b81ff5071b608e423224f9154cd814efa3259e47a8bb93b88",
+    "candidate_tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+  }
+]

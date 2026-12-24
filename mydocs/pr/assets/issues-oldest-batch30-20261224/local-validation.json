@@ -1,0 +1,92 @@
+{
+  "head": "a53627cd4df6f5032aef6902eb339f7225908a0b",
+  "base": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8",
+  "gates": {
+    "suite-prepare": {
+      "exit": 0,
+      "log_sha256": "78da8c7187d00267f8c3f2517239b295c8e331d33150bdc44d252da07fabb31e"
+    },
+    "fmt": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "suite-policy": {
+      "exit": 0,
+      "log_sha256": "a8868ad63214e508ef1846b682351ec7680f6484f482d00e3f2e91988c057441"
+    },
+    "unit-tier-policy": {
+      "exit": 0,
+      "log_sha256": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4"
+    },
+    "focused": {
+      "exit": 0,
+      "log_sha256": "a882431648062b26571b6d6784199d73e739fc8231f7c47ae0dea24a4a2041df"
+    },
+    "full-nextest": {
+      "exit": 0,
+      "log_sha256": "2bc5d49892fe6dee977e0f280d2f8943d2d6937f7933e3e01ecccc48d39bf763"
+    },
+    "clippy-native": {
+      "exit": 0,
+      "log_sha256": "29f75e5db156663d1514300b96ae0e39be2200c99847b7a3b49c872d88770e75"
+    },
+    "clippy-wasm": {
+      "exit": 0,
+      "log_sha256": "d8f41079d153ebeefdde541c1fd59c2b4c9e861063c89f2ab688f284d9aba917"
+    },
+    "workspace-build": {
+      "exit": 0,
+      "log_sha256": "45b9d25ce1c75d520210f4af729e81bba970ece238b447bcaa757f817779e040"
+    },
+    "clippy-workspace": {
+      "exit": 0,
+      "log_sha256": "008bf213cc8a1b1f06e3a328501c07d65b70b8326ba87591190e730de7d02e14"
+    },
+    "ubuntu-skia": {
+      "exit": 0,
+      "log_sha256": "256b60189c44ab90760e8d18bd3263ad24327b972f212f6e2fff5406e29f1330"
+    },
+    "minimal-font-preflight-final": {
+      "exit": 0,
+      "log_sha256": "cb74ccaec835f865babe0c6f0e8ae6f68e3fbecd7f82f5aedb73b55ef09f5cf2"
+    },
+    "visual-sweep-tests": {
+      "exit": 0,
+      "log_sha256": "655cc0781a4c3fef6e24612b13315ffc98e07194c39b3ee0463314e2fd2f4d85"
+    }
+  },
+  "nextest_summary": "Summary [ 600.774s] 15958 tests run: 15958 passed (3 slow), 43 skipped",
+  "native_skia_passed": 279,
+  "visual_sweep_tests_passed": 292,
+  "minimal_font": {
+    "mac_system_fonts": 232,
+    "open_fontconfig_paths": [
+      "/Users/tsjang/rhwp/ttfs/opensource/RHWPPublicBatang-Regular.ttf",
+      "/Users/tsjang/rhwp/ttfs/opensource/RHWPOldHangul-Regular.otf",
+      "/Users/tsjang/rhwp/ttfs/opensource/NotoSansSymbols2-Regular.ttf",
+      "/Users/tsjang/rhwp/ttfs/opensource/NotoSansKR-ExtraLight.ttf",
+      "/Users/tsjang/rhwp/ttfs/opensource/NotoSansKR-Regular.ttf"
+    ],
+    "explicit_repo_fixture": "HappinessSansVF.ttf",
+    "private_font_file_access_denied": true,
+    "actual_preflight_passed": 1,
+    "sandbox_profile_sha256": "cce2b379ad21de5074fd522e9b13badc541524d34860b0f729363a49d3b8634e",
+    "fontconfig_sha256": "d86f2c70413e8f6719f1828306f6bbc09ffa64589428d9dca27c18bc77de0123"
+  },
+  "native": {
+    "candidate_sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400",
+    "base_sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1",
+    "build": "cargo build --locked --profile release-test --features native-skia --bin rhwp"
+  },
+  "wasm": {
+    "candidate_sha256": "f744331a8754050560543b949ca3dc0437c4ddb96d673539747f2c954f0f6d58",
+    "build": "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_TARGET_DIR=target/pr-review scripts/wasm-pack-locked.sh --target web --out-dir output/pr-review/oldest-batch30-20261224/candidate-release-pkg --release --no-opt",
+    "mode": "Mac host alternative build"
+  },
+  "commands": {
+    "mac": "#!/bin/bash\nset -u\ncd /Users/tsjang/rhwp\nout=\"$PWD/output/pr-review/oldest-batch30-20261224\"\nexport CARGO_TARGET_DIR=\"$PWD/target/pr-review\" CARGO_BUILD_JOBS=4\nbase=adede3b2e72041c49a80a5094a4b6f90fd89b4f8\nrun(){ local name=\"$1\"; shift; printf '%s start %s\\n' \"$(date -Iseconds)\" \"$name\"; \"$@\" > \"$out/logs/$name.log\" 2>&1; local rc=$?; printf '%s\\n' \"$rc\" > \"$out/logs/$name.exit\"; printf '%s done %s %s\\n' \"$(date -Iseconds)\" \"$name\" \"$rc\"; return \"$rc\"; }\nrun suite-prepare node scripts/rust-test-suite-manifest.mjs --prepare || exit 1\nrun fmt cargo fmt --all -- --check || exit 1\nrun suite-policy node scripts/rust-test-suite-manifest.mjs --check --base-ref \"$base\" || exit 1\nrun unit-tier-policy node scripts/rust-unit-test-tiers.mjs --check --base-ref \"$base\" || exit 1\nexport RHWP_SECURITY_SWEEP_SAMPLES_JSON=\"$(python3 -c 'import glob,json;print(json.dumps(sorted(glob.glob(\"samples/docs1293/*.hwp\")+glob.glob(\"samples/docs1293/*.hwpx\"))))')\"\nunset RHWP_FONT_PATH\nsuite=$(rg -l 'docs_1293_hour_labels.rs' tests/generated/regression_suite_*.rs | head -1 | xargs basename | sed 's/\\.rs$//')\nrun focused env FONTCONFIG_FILE=\"$out/minimal-font/fontconfig.conf\" sandbox-exec -f \"$out/minimal-font/profile.sb\" cargo test --locked --profile release-test --test \"$suite\" docs_1293_hour_labels:: || exit 1\nrun full-nextest env FONTCONFIG_FILE=\"$out/minimal-font/fontconfig.conf\" sandbox-exec -f \"$out/minimal-font/profile.sb\" cargo nextest run --locked --cargo-profile release-test --target-dir \"$CARGO_TARGET_DIR\" --tests --test-threads 4 --no-fail-fast || exit 1\nrun clippy-native cargo clippy --locked --target-dir \"$CARGO_TARGET_DIR\" -- -D warnings || exit 1\nrun clippy-wasm cargo clippy --locked -p rhwp --lib --target wasm32-unknown-unknown --target-dir \"$CARGO_TARGET_DIR\" -- -D warnings || exit 1\nrun workspace-build cargo build --locked --workspace --target-dir \"$CARGO_TARGET_DIR\" || exit 1\nrun clippy-workspace cargo clippy --locked --workspace --all-targets --target-dir \"$CARGO_TARGET_DIR\" -- -D warnings || exit 1\n",
+    "ubuntu": "#!/bin/bash\nset -euo pipefail\ncd /home/tsjang/rhwp\nout=\"$PWD/output/pr-review/oldest-batch30-20261224\"\nbase=adede3b2e72041c49a80a5094a4b6f90fd89b4f8\nbranch=review/integration-20261224-batch30\n[[ $(git branch --show-current) == devel && $(git rev-parse HEAD) == \"$base\" && -z $(git status --porcelain --untracked-files=no) ]]\ngit fetch \"$out/candidate.bundle\" \"refs/heads/$branch\"\ngit switch -c \"$branch\" FETCH_HEAD\ngit rev-parse HEAD\nmkdir -p \"$out/minimal-font/cache\"\ncat > \"$out/minimal-font/fonts.conf\" <<CONF\n<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig><dir>$PWD/ttfs/opensource</dir><cachedir>$out/minimal-font/cache</cachedir></fontconfig>\nCONF\nexport CARGO_TARGET_DIR=\"$PWD/target/pr-review\" CARGO_BUILD_JOBS=4\nbwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --ro-bind /etc /etc --proc /proc --dev /dev --ro-bind /sys /sys --bind /tmp /tmp \\\n  --dir /home/tsjang --bind \"$PWD\" \"$PWD\" --bind /home/tsjang/.cargo /home/tsjang/.cargo --bind /home/tsjang/.rustup /home/tsjang/.rustup \\\n  --ro-bind /opt/node-v24.15.0-linux-x64 /opt/node-v24.15.0-linux-x64 --tmpfs /usr/share/fonts --tmpfs /usr/local/share/fonts --setenv HOME /home/tsjang \\\n  --setenv PATH /usr/local/bin:/usr/bin:/bin:/home/tsjang/.cargo/bin --setenv FONTCONFIG_FILE \"$out/minimal-font/fonts.conf\" --unsetenv RHWP_FONT_PATH --chdir \"$PWD\" bash -c '\nset -euo pipefail\nfc-list -f \"%{file}\\n\"\nnode --version\ncargo --version\nnode scripts/rust-test-suite-manifest.mjs --prepare\nnode scripts/native-skia-ci.mjs build release-test\ncargo test --locked --profile release-test --features native-skia skia --lib\ncases=$(awk \" /^      - name: Native Skia tests\\$/ { step = 1 }; step && /^[[:space:]]+release-test\\)\\$/ { profile = 1; next }; profile && /^[[:space:]]+;;\\$/ { exit }; profile && \\$1 == \\\"node\\\" && \\$2 == \\\"scripts/run-rust-test.mjs\\\" && \\$3 == \\\"--cargo-test\\\" { print \\$4 }\" .github/workflows/ci.yml)\n[ -n \"$cases\" ]\nprintf \"%s\\n\" \"$cases\" | while IFS= read -r module; do node scripts/run-rust-test.mjs --cargo-test \"$module\" -- --locked --profile release-test --features native-skia || exit \"$?\"; done\n'\n",
+    "visual_sweep": "venv/bin/python -m unittest discover -s scripts/tests -p test_visual_sweep*.py"
+  },
+  "logs": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/logs"
+}

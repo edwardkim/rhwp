@@ -1,0 +1,1578 @@
+[
+  {
+    "variant": "base",
+    "backend": "native",
+    "key": "hours-hwp",
+    "input": {
+      "path": "samples/docs1293/hours.hwp",
+      "sha256": "362377088181443e6965a689f77aed6bf451fc29ce76fac51966e3ccc1770de5"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwp-2020.pdf",
+      "sha256": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": null,
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "native",
+    "key": "hours-hwpx",
+    "input": {
+      "path": "samples/docs1293/hours.hwpx",
+      "sha256": "cfb97e3363752184e86f6724348f7448175bae24ca9b6d9210f876bafc4909e4"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwpx-2020.pdf",
+      "sha256": "311654d1a16bbc2111c38238dd81f4c33997b7372e746817348f3b38f3d7a81d"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": null,
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "native",
+    "key": "insurance-hwp",
+    "input": {
+      "path": "samples/docs1293/insurance.hwp",
+      "sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwp-2020.pdf",
+      "sha256": "6c3f8fe3f27f2f3e529a58409895083019df0606b6eca5468237d791f6f3acf8"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": null,
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "native",
+    "key": "insurance-hwpx",
+    "input": {
+      "path": "samples/docs1293/insurance.hwpx",
+      "sha256": "1260dbaddd59e1e3d1f910e93b4cee3e20bf3e5c51082f4dba49446460299f4d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwpx-2020.pdf",
+      "sha256": "ba56a1fbcc1272566a4e9e0e24e82da802eac67663bec07c23efb6d0c68aec21"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": null,
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "wasm",
+    "key": "hours-hwp",
+    "input": {
+      "path": "samples/docs1293/hours.hwp",
+      "sha256": "362377088181443e6965a689f77aed6bf451fc29ce76fac51966e3ccc1770de5"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwp-2020.pdf",
+      "sha256": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp_bg.wasm",
+          "sha256": "fe445105f5a18e1d582831682a42ebcaf8eab50ae29b0493239319497f2c28b7"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "wasm",
+    "key": "hours-hwpx",
+    "input": {
+      "path": "samples/docs1293/hours.hwpx",
+      "sha256": "cfb97e3363752184e86f6724348f7448175bae24ca9b6d9210f876bafc4909e4"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwpx-2020.pdf",
+      "sha256": "311654d1a16bbc2111c38238dd81f4c33997b7372e746817348f3b38f3d7a81d"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp_bg.wasm",
+          "sha256": "fe445105f5a18e1d582831682a42ebcaf8eab50ae29b0493239319497f2c28b7"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "wasm",
+    "key": "insurance-hwp",
+    "input": {
+      "path": "samples/docs1293/insurance.hwp",
+      "sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwp-2020.pdf",
+      "sha256": "6c3f8fe3f27f2f3e529a58409895083019df0606b6eca5468237d791f6f3acf8"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp_bg.wasm",
+          "sha256": "fe445105f5a18e1d582831682a42ebcaf8eab50ae29b0493239319497f2c28b7"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "base",
+    "backend": "wasm",
+    "key": "insurance-hwpx",
+    "input": {
+      "path": "samples/docs1293/insurance.hwpx",
+      "sha256": "1260dbaddd59e1e3d1f910e93b4cee3e20bf3e5c51082f4dba49446460299f4d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwpx-2020.pdf",
+      "sha256": "ba56a1fbcc1272566a4e9e0e24e82da802eac67663bec07c23efb6d0c68aec21"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/base-tools/rhwp",
+      "sha256": "39b0c6c7e8435ca2d281231b228ab81ce2e9d49e16e2e9d8582de9367b6b98c1"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/base-ci-wasm/pkg/rhwp_bg.wasm",
+          "sha256": "fe445105f5a18e1d582831682a42ebcaf8eab50ae29b0493239319497f2c28b7"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "adede3b2e72041c49a80a5094a4b6f90fd89b4f8"
+  },
+  {
+    "variant": "candidate",
+    "backend": "native",
+    "key": "hours-hwp",
+    "input": {
+      "path": "samples/docs1293/hours.hwp",
+      "sha256": "362377088181443e6965a689f77aed6bf451fc29ce76fac51966e3ccc1770de5"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwp-2020.pdf",
+      "sha256": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": null,
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "native",
+    "key": "hours-hwpx",
+    "input": {
+      "path": "samples/docs1293/hours.hwpx",
+      "sha256": "cfb97e3363752184e86f6724348f7448175bae24ca9b6d9210f876bafc4909e4"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwpx-2020.pdf",
+      "sha256": "311654d1a16bbc2111c38238dd81f4c33997b7372e746817348f3b38f3d7a81d"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": null,
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "native",
+    "key": "insurance-hwp",
+    "input": {
+      "path": "samples/docs1293/insurance.hwp",
+      "sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwp-2020.pdf",
+      "sha256": "6c3f8fe3f27f2f3e529a58409895083019df0606b6eca5468237d791f6f3acf8"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": null,
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "native",
+    "key": "insurance-hwpx",
+    "input": {
+      "path": "samples/docs1293/insurance.hwpx",
+      "sha256": "1260dbaddd59e1e3d1f910e93b4cee3e20bf3e5c51082f4dba49446460299f4d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwpx-2020.pdf",
+      "sha256": "ba56a1fbcc1272566a4e9e0e24e82da802eac67663bec07c23efb6d0c68aec21"
+    },
+    "raster_backend": "native-skia",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": null,
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "wasm",
+    "key": "hours-hwp",
+    "input": {
+      "path": "samples/docs1293/hours.hwp",
+      "sha256": "362377088181443e6965a689f77aed6bf451fc29ce76fac51966e3ccc1770de5"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwp-2020.pdf",
+      "sha256": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp_bg.wasm",
+          "sha256": "f744331a8754050560543b949ca3dc0437c4ddb96d673539747f2c954f0f6d58"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "wasm",
+    "key": "hours-hwpx",
+    "input": {
+      "path": "samples/docs1293/hours.hwpx",
+      "sha256": "cfb97e3363752184e86f6724348f7448175bae24ca9b6d9210f876bafc4909e4"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/hours-hwpx-2020.pdf",
+      "sha256": "311654d1a16bbc2111c38238dd81f4c33997b7372e746817348f3b38f3d7a81d"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp_bg.wasm",
+          "sha256": "f744331a8754050560543b949ca3dc0437c4ddb96d673539747f2c954f0f6d58"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-hours-font-environment.json",
+      "sha256": "c33fee579f9c24fb39d60c13de4689e5a2ac5ab0373f1023abaa8fd7be48ffcd"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "wasm",
+    "key": "insurance-hwp",
+    "input": {
+      "path": "samples/docs1293/insurance.hwp",
+      "sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwp-2020.pdf",
+      "sha256": "6c3f8fe3f27f2f3e529a58409895083019df0606b6eca5468237d791f6f3acf8"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp_bg.wasm",
+          "sha256": "f744331a8754050560543b949ca3dc0437c4ddb96d673539747f2c954f0f6d58"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  },
+  {
+    "variant": "candidate",
+    "backend": "wasm",
+    "key": "insurance-hwpx",
+    "input": {
+      "path": "samples/docs1293/insurance.hwpx",
+      "sha256": "1260dbaddd59e1e3d1f910e93b4cee3e20bf3e5c51082f4dba49446460299f4d"
+    },
+    "pdf": {
+      "path": "pdf/docs1293/insurance-hwpx-2020.pdf",
+      "sha256": "ba56a1fbcc1272566a4e9e0e24e82da802eac67663bec07c23efb6d0c68aec21"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "path": "output/pr-review/oldest-batch30-20261224/candidate-tools/rhwp",
+      "sha256": "a744dc12e7be5472ec64421f7c7e1342535eb571d70a85fdd6deccd8852eb400"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/candidate-release-pkg/rhwp_bg.wasm",
+          "sha256": "f744331a8754050560543b949ca3dc0437c4ddb96d673539747f2c954f0f6d58"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_environment": null,
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/pr-review/oldest-batch30-20261224/claim-fonts/NotoSerifKR-Bold.ttf",
+          "sha256": "d88ec0ddb32437f9df01fcd6faafed8521e1c11d27ef174d1f4c2bd39ae457d7"
+        }
+      ]
+    },
+    "pages": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "run_state": "complete",
+    "build_source": "a53627cd4df6f5032aef6902eb339f7225908a0b"
+  }
+]
