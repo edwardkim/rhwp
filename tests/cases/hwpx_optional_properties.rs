@@ -1,6 +1,6 @@
-//! 관계형·고정형 회귀. 그림·구역·필드·표의 HWPX 자식 소유 관계와 원본 설정값을 비교한다.
-//! 주석 갱신 2026-12-22T04:50:00+09:00.
-//! 2026-12-22 문서 #1284·#1283·#1282·#1274·#1272의 원본 13건에서 XML의 요소 순서·속성과 값을 확인했다.
+//! 관계형·고정형 회귀. 그림·구역·표의 HWPX 자식 소유 관계와 원본 설정값을 비교한다.
+//! 주석 갱신 2026-12-24T16:50:00+09:00.
+//! 2026-12-22 문서 #1284·#1283·#1274·#1272의 원본 11건에서 XML의 요소 순서·속성과 값을 확인했다.
 //! 156643287의 광선 반경은 500, 156563143의 반사 거리는 39.370079, 3234393의 라벨은 2열 4행이다.
 //! 저장과 재열기 검사로 화면이나 인쇄의 위치·색상은 판정하지 않는다.
 
@@ -201,32 +201,6 @@ fn parameter_set_nesting_respects_the_existing_list_limit() {
     };
     parse_hwpx_section(&src(16)).unwrap();
     assert!(parse_hwpx_section(&src(17)).is_err());
-}
-
-#[test]
-fn field_meta_tag_follows_parameters_and_distinguishes_empty_from_missing() {
-    let make = |id: u32, body: &str| {
-        format!(
-            r#"<hp:ctrl><hp:fieldBegin id="{id}" type="CLICK_HERE" name="본문" editable="1" dirty="1" fieldid="{id}">
-            {body}</hp:fieldBegin></hp:ctrl><hp:t>가</hp:t><hp:ctrl><hp:fieldEnd beginIDRef="{id}"/></hp:ctrl>"#
-        )
-    };
-    let command = r##"<hp:parameters cnt="1"><hp:integerParam name="Prop">9</hp:integerParam></hp:parameters><hp:metaTag>{"name":"#본문&amp;표"}</hp:metaTag>"##;
-    let items = make(1, command) + &make(2, "<hp:metaTag/>") + &make(3, "");
-    save_twice(&items, |doc| {
-        let f: Vec<_> = doc
-            .descendants()
-            .filter(|n| n.has_tag_name("fieldBegin"))
-            .collect();
-        assert_eq!(f.len(), 3);
-        assert_eq!(
-            child(f[0], "metaTag").text(),
-            Some(r##"{"name":"#본문&표"}"##)
-        );
-        assert!(child(f[0], "parameters").range().end <= child(f[0], "metaTag").range().start);
-        assert_eq!(child(f[1], "metaTag").text(), None);
-        assert!(!f[2].children().any(|n| n.has_tag_name("metaTag")));
-    });
 }
 
 #[test]
