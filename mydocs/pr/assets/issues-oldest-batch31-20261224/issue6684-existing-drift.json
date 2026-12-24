@@ -1,0 +1,20 @@
+{
+  "issue": 6684,
+  "source": "951ee60c8b7d9568075feb1ae3c006147c0e1f11",
+  "documented": "4/4 before any submission",
+  "actual": {
+    "score": 0,
+    "max": 40,
+    "packsScored": 1,
+    "packsUnavailable": 0,
+    "packsErrored": 0,
+    "exceptionCount": 0
+  },
+  "task_kinds": {
+    "missing-submit": 40
+  },
+  "admission": "allow",
+  "exit": 3,
+  "scorecard_sha256": "68cb744344fc82860fa3c511ed16da1008e66b82cf47db9fb6bc1d1724f970e8",
+  "isolated_submissions": true
+}

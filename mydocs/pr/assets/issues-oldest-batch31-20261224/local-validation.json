@@ -1,0 +1,154 @@
+{
+  "head": "2d92de47126d1263cc7417ae812a1540054af406",
+  "base": "951ee60c8b7d9568075feb1ae3c006147c0e1f11",
+  "exact_candidate_gates": {
+    "suite-prepare": {
+      "exit": 0,
+      "log_sha256": "921ed5fa3bb355db8c17c32800fb2328c43a5df0270681cf0c7786db18f93997",
+      "bytes": 315501
+    },
+    "fmt": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "suite-policy": {
+      "exit": 0,
+      "log_sha256": "e401ccb98a141baa3fc778fa1056c28f5eb977fcf1c685f92bf8ebd5b269f80a",
+      "bytes": 180
+    },
+    "unit-tier-policy": {
+      "exit": 0,
+      "log_sha256": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4",
+      "bytes": 118
+    },
+    "native-build": {
+      "exit": 0,
+      "log_sha256": "ec8ebbb70e8483b082c0657ffa7869b0ee24ebfe8321b93b60bd1ee21c5d4d1a",
+      "bytes": 114
+    },
+    "fresh-wasm": {
+      "exit": 0,
+      "log_sha256": "688c73f29ca3ce938a125130e8f4a1d0156644a4eb0ba6ed2e636d79ebfb1bf2",
+      "bytes": 371
+    },
+    "full-nextest": {
+      "exit": 0,
+      "log_sha256": "d04a957a2dd198b2d70a707ef9ffe677bcb0f25e572fcb98652c98335ba193b1",
+      "bytes": 2270726
+    },
+    "clippy-native": {
+      "exit": 0,
+      "log_sha256": "d78f3959367f568d447c37a07ac12fbf34308dfcc39ba82af52cc9b286d1043f",
+      "bytes": 9778
+    },
+    "clippy-wasm": {
+      "exit": 0,
+      "log_sha256": "365526b4cb033f667dd04350fa37492e28e025060618e07d037b9decd619a701",
+      "bytes": 3533
+    },
+    "workspace-build": {
+      "exit": 0,
+      "log_sha256": "2ca365ba439800e8f99931eeba3b1219100aa593100e26fa2c14167f0dca18d7",
+      "bytes": 9938
+    },
+    "clippy-workspace": {
+      "exit": 0,
+      "log_sha256": "638d8c87af6915e2572043222722075c787024eba7dd80a5dbe8b68a2f02437a",
+      "bytes": 3914
+    },
+    "native-skia": {
+      "exit": 0,
+      "log_sha256": "e275ab1a53124e1729f6698ab764aa9c76cd44fe446ac3c3fa85f331c33fc010",
+      "bytes": 45736
+    },
+    "studio-production-fresh": {
+      "exit": 0,
+      "log_sha256": "aed90b58df312915a632dfed787e969fac7163efd593e84abe362491aceed047",
+      "bytes": 5170
+    },
+    "minimal-font-preflight-final": {
+      "exit": 0,
+      "log_sha256": "21540332a98ba781ccc6f74cc72bceeef61955f10f9302e770ae78923437d0d5",
+      "bytes": 297
+    },
+    "print-receipt-index": {
+      "exit": 0,
+      "log_sha256": "fb12d0d41ebb1ae81d7cf9b2129998cb36524bdba730523df7a7fe4b151ac31f",
+      "bytes": 106
+    }
+  },
+  "retained_earlier_gates": {
+    "10747-focused-after": {
+      "exit": 0,
+      "log_sha256": "306059fd50d3345f748b1ead6ebf08f7c94616fc2f0f854d587544f0b859bbfb",
+      "bytes": 813
+    },
+    "10750-row-height-focused-final": {
+      "exit": 0,
+      "log_sha256": "fdbaf830ada40662e928819d81c9b83d01ffc8c91bb371aba340d8ef2bd158b6",
+      "bytes": 994
+    },
+    "visual-sweep-tests": {
+      "exit": 0,
+      "log_sha256": "46ad444b64cb36bd0c1a4b93818c770052d019dbeedcb43b01dc234c9cd46f68",
+      "bytes": 6465
+    },
+    "studio-unit": {
+      "exit": 0,
+      "log_sha256": "ae4d1cec67415ee702266ec45c435539eda36d050b2df2d41f0c17bfa80e8074",
+      "bytes": 337090
+    },
+    "studio-tsc": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "nextest_summary": "Summary [ 781.026s] 15969 tests run: 15969 passed (4 slow), 43 skipped",
+  "mac_native_skia_passed": 277,
+  "visual_sweep_tests_passed": 292,
+  "fresh_studio_e2e": {
+    "titles": [
+      "page-shortcut-browser-default",
+      "save-shortcut-browser-default",
+      "hangul-2022-shortcuts",
+      "command-palette",
+      "find-first-click-ime"
+    ],
+    "package_sha256": "e487d5c247c1d95fbcfbf0bf4ffc5f89e0fd960a8b29dd742aa7ccade4b9e9e8",
+    "log_sha256": "ebe7a8d7c7a1d84415e16e5cb1f1a12ed192581d0753942edac69b61ed98b188"
+  },
+  "studio_unit": {
+    "passed": 3061,
+    "skipped": 2
+  },
+  "mac_minimal_font": {
+    "system_fonts": 232,
+    "fontconfig": [
+      "NotoSansKR-ExtraLight.ttf",
+      "NotoSansKR-Regular.ttf",
+      "NotoSansSymbols2-Regular.ttf",
+      "RHWPOldHangul-Regular.otf",
+      "RHWPPublicBatang-Regular.ttf"
+    ],
+    "scope": "local sandbox-exec, private registration and paths denied",
+    "profile_sha256": "cce2b379ad21de5074fd522e9b13badc541524d34860b0f729363a49d3b8634e",
+    "fontconfig_sha256": "18fa98a1dbbfd0a5512f4bed1c5bc569f4af34bbc67118a0a97493d08ead6f3c"
+  },
+  "wasm_profile": "macOS host release/no-opt. GitHub optimized WASM is checked separately.",
+  "cross_host": "ubuntu-ted TCP/22 timed out; canonical Native Skia modules ran on this Mac",
+  "native_skia_platform_scope": {
+    "ci_modules_verified": 21,
+    "mac_total": 277,
+    "ubuntu_prior_total": 279,
+    "linux_only": [
+      "same_family_split_glyphs_survive_synthetic_slant",
+      "missing_family_is_filtered_before_system_lookup",
+      "installed_serif_supplies_missing_subset_glyphs_without_overriding_declared_programs"
+    ],
+    "mac_only": [
+      "coretext_system_cff_keeps_selected_primary_program_identity"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+   Compiling rhwp v0.9.3 (/Users/tsjang/rhwp)
+    Finished `release-test` profile [optimized] target(s) in 9m 17s
+     Running tests/generated/regression_suite_003.rs (target/pr-review/release-test/deps/regression_suite_003-0a91638fb8709aeb)
+
+running 6 tests
+test issue_10745_cell_delete_line_start::lines_before_the_edited_line_keep_their_saved_starts ... ok
+test issue_10745_cell_delete_line_start::hwpx_cell_delete_shrinks_content_height_but_keeps_declared_cell_minimum ... ok
+test issue_10745_cell_delete_line_start::hwp_cell_refills_the_line_when_a_delete_crosses_a_line_start ... ok
+test issue_10745_cell_delete_line_start::hwp_cell_pulls_up_a_word_that_a_delete_shortens ... ok
+test issue_10745_cell_delete_line_start::hwpx_cell_refills_the_line_when_a_delete_crosses_a_line_start ... ok
+test issue_10745_cell_delete_line_start::hwpx_cell_moves_the_line_starts_after_a_short_delete ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 373 filtered out; finished in 1.90s

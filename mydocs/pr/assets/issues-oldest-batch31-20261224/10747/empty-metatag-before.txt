@@ -1,0 +1,24 @@
+   Compiling rhwp v0.9.3 (/Users/tsjang/rhwp)
+    Finished `release-test` profile [optimized] target(s) in 4m 21s
+     Running tests/generated/regression_suite_016.rs (target/pr-review/release-test/deps/regression_suite_016-2cdf185c9b35218f)
+
+running 1 test
+test docs1292_field_end_order::docs1292_click_here_meta_tag_survives_edit_and_repeated_save ... FAILED
+
+failures:
+
+---- docs1292_field_end_order::docs1292_click_here_meta_tag_survives_edit_and_repeated_save stdout ----
+
+thread 'docs1292_field_end_order::docs1292_click_here_meta_tag_survives_edit_and_repeated_save' (6692215) panicked at tests/generated/../cases/docs1292_field_end_order.rs:191:13:
+assertion `left == right` failed
+  left: []
+ right: [""]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    docs1292_field_end_order::docs1292_click_here_meta_tag_survives_edit_and_repeated_save
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p rhwp --test regression_suite_016`
