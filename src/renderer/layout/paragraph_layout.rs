@@ -13305,6 +13305,20 @@ impl LayoutEngine {
                 .partial_cmp(&b.marker_x)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
+        let aligned_visible_text = comp_line.runs.iter().any(|run| !run.text.trim().is_empty());
+        let align_shift = if aligned_visible_text {
+            match styles
+                .para_styles
+                .get(para_style_id as usize)
+                .map(|style| style.alignment)
+            {
+                Some(Alignment::Center) => guide_alignment_width / 2.0,
+                Some(Alignment::Right) => guide_alignment_width,
+                _ => 0.0,
+            }
+        } else {
+            0.0
+        };
         let mut accumulated_shift = 0.0_f64;
         let mut accumulated_y = 0.0_f64;
         for marker in &mut markers {
@@ -13331,7 +13345,14 @@ impl LayoutEngine {
             // 안내문 자체가 한 줄에 들어가도, 이미 배치한 뒤 문장까지는
             // 들어가지 않을 수 있다. 칸 안의 편집 표시에서만 뒤 문장을
             // 다음 줄로 넘기고, 인쇄에는 원래 글자 상자를 유지한다.
-            if marker.node.editor_only && cell_ctx.is_some() && self.show_editor_visuals.get() {
+            // 가운데·오른쪽 정렬은 모든 안내문이 들어간 뒤 한 번에
+            // 왼쪽으로 보정한다. 중간 위치로 새 행을 예약하면 #9005처럼
+            // 짧은 항목 사이의 안내문도 원래 행 높이를 바꾼다.
+            if align_shift == 0.0
+                && marker.node.editor_only
+                && cell_ctx.is_some()
+                && self.show_editor_visuals.get()
+            {
                 let right = line_node.bbox.x + line_node.bbox.width;
                 let suffix_width = line_node
                     .children
@@ -13371,20 +13392,6 @@ impl LayoutEngine {
         }
         // Visible text and its guide form one screen-aligned line. Keep each
         // original print box while moving the combined line for alignment.
-        let aligned_visible_text = comp_line.runs.iter().any(|run| !run.text.trim().is_empty());
-        let align_shift = if aligned_visible_text {
-            match styles
-                .para_styles
-                .get(para_style_id as usize)
-                .map(|style| style.alignment)
-            {
-                Some(Alignment::Center) => guide_alignment_width / 2.0,
-                Some(Alignment::Right) => guide_alignment_width,
-                _ => 0.0,
-            }
-        } else {
-            0.0
-        };
         if align_shift > 0.0 && accumulated_y == 0.0 {
             let shift = line_node
                 .children
