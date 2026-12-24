@@ -1,0 +1,529 @@
+{
+  "commit": "6888b3b690323e97ba19863559e0ceeaf8261431",
+  "files": {
+    "samples/docs1285/3066565.hwpx": {
+      "sha256": "911c0ad05c1fe13274c636e486a9650ebb4470f091432d4a07b2a27bafd2a40b",
+      "pr": 10764
+    },
+    "pdf/docs1285/3066565-2020.pdf": {
+      "sha256": "be7f413482489e7facf9ba84e7f661f0a3e8d65e8bc6c313fcf4aa1def78b606",
+      "pr": 10764,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/docs1275/3079287.hwpx": {
+      "sha256": "fbcbf565f112f3f97e04ac2a791bcd8e94b15e9dd846d5eb84a360b380b1643e",
+      "role": "HWPX 재저장"
+    },
+    "pdf/docs1275/3079287-hwpx-2020.pdf": {
+      "sha256": "3f55416f27878f44c1f3e4a04d8febefd57af16d197b9e8857f96c3b6a8beca8",
+      "pr": 10776,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/docs1275/3079289.hwpx": {
+      "sha256": "6ac53d4cf47782167b41302070adff7815fc1d5a6010f22a07d4d6f56277d3d9",
+      "role": "HWPX 재저장"
+    },
+    "pdf/docs1275/3079289-hwpx-2020.pdf": {
+      "sha256": "373239c3b832f16c76799af2159f89b329924cef4c22993637d173298f956913",
+      "pr": 10776,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/aligned-inline-table/aligned-inline-table.hwpx": {
+      "sha256": "70787c9b602459f2d53db30335e3d54db85488dcaf013ec12d3f31d4160633d8",
+      "pr": 10769
+    },
+    "pdf/aligned-inline-table/aligned-inline-table-2024.pdf": {
+      "sha256": "93f571851047301ae8b6c666b4d260c3352b92af936273e6ccd963c9b267ff82",
+      "pr": 10769,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10738/approval-heading-before-table.hwpx": {
+      "sha256": "74e2d786ebc5f3e886b2a226ca3d322bfa70d5414eac5418b1b84ae674f94c57",
+      "pr": 10775
+    },
+    "pdf/issue10738/approval-heading-before-table-2020.pdf": {
+      "sha256": "820b0823b95c042b44f0f7c0f2b3ac85e4d6cdcad7050e42901755eb99f8bd10",
+      "pr": 10775,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "4",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10737/approval-page-break-tail.hwpx": {
+      "sha256": "f19b7e3b630f96a32a3dbed6c57cc0d61f312b7ad1f7d5bbf859a51c1483222b",
+      "pr": 10775
+    },
+    "pdf/issue10737/approval-page-break-tail-2020.pdf": {
+      "sha256": "398625dd1ebfc0761f84b96dd4ab866727baa3f5a5d9fd79b862e93f0435937e",
+      "pr": 10775,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "5",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10741/county-tax-forms.hwp": {
+      "sha256": "55559cf734851284871a7f9cd38d787d59b920af2d1d3efd93235af4f06d5531",
+      "pr": 10775
+    },
+    "pdf/issue10741/county-tax-forms-2020.pdf": {
+      "sha256": "404f1b4ce183ef4f57f8d6850a43cd2c428a4e10683305540c2f26a8b1ce2adb",
+      "pr": 10775,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "19",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10774/nested_tac_picture_followed_by_text.hwpx": {
+      "sha256": "bdb1457090fb15f2c50dec3f93a8047b5a20a6c531cdb74939bf793f0949c89d",
+      "pr": 10778
+    },
+    "pdf/issue10774/nested_tac_picture_followed_by_text-hwpx-2024.pdf": {
+      "sha256": "2fcdb71cb8e0eb7493eb8370f782a6579ded20a04bf7fa82bfcb86a8e7222992",
+      "pr": 10778,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10740/press-line-break-before-shape.hwpx": {
+      "sha256": "0adc3c6af0df737ed4d411737812279676e0d209f2864772fb04c0163320c9c3",
+      "pr": 10775
+    },
+    "pdf/issue10740/press-line-break-before-shape-2020.pdf": {
+      "sha256": "dcc7de9b689b1677db65c2b2b125d27d89819bf7580d361e0a64988d988de287",
+      "pr": 10775,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "9",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10739/press-single-row-rowbreak.hwpx": {
+      "sha256": "532142e831cc602440f28b7a5a5970950e52371720865746c20fced0b1efea3c",
+      "pr": 10775
+    },
+    "pdf/issue10739/press-single-row-rowbreak-2020.pdf": {
+      "sha256": "c825c1a8dd5d60658a7494b6178b127430ee38fa19d5c8997c1b1daf978b8e75",
+      "pr": 10775,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "6",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/tail-inline-table/tail-inline-table.hwpx": {
+      "sha256": "cb1ab46e379cca552599c7b3c6872262f5e4e3d75d3ae85c27c83ceed4095190",
+      "pr": 10766
+    },
+    "pdf/tail-inline-table/tail-inline-table-2024.pdf": {
+      "sha256": "623524bff075b93de1471e77597f3eb5e571381b4fb8918ce457bd4235feacf7",
+      "pr": 10766,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10759/10759-after-canvaskit.hwpx": {
+      "sha256": "4b7323080b19dbe8c98d7e54b3437614bfa02432d6e45ed05eecaa70051508cf",
+      "issue": 10759
+    },
+    "pdf/issue10759/10759-after-canvaskit-2024.pdf": {
+      "sha256": "29c7384ccb87f821e3479b0e78cf87088dc068c9c426febe6eb2bf5589f4d6e5",
+      "issue": 10759,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue8114/8114-new.hwp": {
+      "sha256": "b12c37a2b30f599f91a0b21cb5b1c30a6663ca5ddc8189e74de4e4773b6c5fd4",
+      "issue": 8114
+    },
+    "samples/issue8114/serializer-visible-source.hwp": {
+      "sha256": "258bef783376a21d79c3de98a5e5080c5e60ca6c745c5eb8c482e9993dbf05f9",
+      "issue": 8114
+    },
+    "pdf/issue8114/serializer-visible-source-2024.pdf": {
+      "sha256": "fb055a1a3adaeb2adca07523a3dd12644065625b7a79885dfc2f186c8522371b",
+      "issue": 8114,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue8114/8114-new-2024.pdf": {
+      "sha256": "20085d7154ae485fd080af568fed0d54331e4cff6e87417a251c8a425e25cb44",
+      "issue": 8114,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "2",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue10426/s26-dragout-F_pic_tac_out.hwpx": {
+      "sha256": "9711bc959772830d009d11c64e2535fb5c6f8ab5138a2242579a73291ec49a46",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_to_before.hwpx": {
+      "sha256": "7a7a0ec001ba4f0a7477062a29a132e07c7f2338ba7bb3e3b93722f00c3ce5f8",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-G_tbl_float_out.hwpx": {
+      "sha256": "1ef7f86405b461401deec674ba98291852da8f6228f679ebd4c748ff9f02e467",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-G_tbl_float_out-after.hwpx": {
+      "sha256": "6d1ba4f390888187a4128d9328495689885116bd9868f7d8c06618eb5a28da0a",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-H_pic_tac_in.hwpx": {
+      "sha256": "2ae39b4bc44278fef23799bd547bb17b0bf6347a68d43ef185ed6f20c9ff515b",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_nw.hwpx": {
+      "sha256": "305f0c46881e62eee8188d7bed76300f7592c23c8a4840295871797107eb0bbb",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_out_into_self.hwpx": {
+      "sha256": "788e67552d8cba9e475226ee7c309323f6d9d135dbcc383f3083ed54cedbd102",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_to_after-after.hwpx": {
+      "sha256": "a9e704e5f721e3c55f78040c51fc5bb0db6a28c6764d3093997bce7bff8c1481",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_nw-after.hwpx": {
+      "sha256": "6ba18f5204934fe82219f76d64af0b471512fe6005c7e9a6068d49e806dd7e20",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_out_into_self-after.hwpx": {
+      "sha256": "a2e5f7337988bfa92605448e6274902cd57afa51db2674945b594721597161d0",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-F_pic_float_out.hwpx": {
+      "sha256": "1215d1b36ec908506112c6107a6bb2b86042b175fd369c6fbaa337e5b9d2c775",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X3_cell_narrow_short.hwpx": {
+      "sha256": "9112c1ee01727ad679a4fe16c3592ff803a8696d5e218816791031679b52de3f",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-E_body_to_cell-after.hwpx": {
+      "sha256": "8efc14905fac866543578a76b6ca9c8899e0704c50fe015e6111e80815d438b6",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X7_body_narrow_long.hwpx": {
+      "sha256": "7b49dc034ecef63874819234c83766502591336bd1e418b87abc49b022a95b16",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-E_body_to_cell.hwpx": {
+      "sha256": "eb978fd97543363c87c5a592e8de3086c2a5ed6698f9f3f746a1a6fc0e413b05",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X6_body_wide_short.hwpx": {
+      "sha256": "a6e1f25cb2bb2357d342ffe4477f9aa456913aadb232bb1ee3f484f324333ef3",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_to_cell23.hwpx": {
+      "sha256": "28f42a1d58015742f59e80f3b7aa56eae137ac4ed40ca475fed1df1319c2cc51",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X5_cell_near_short.hwpx": {
+      "sha256": "868071885b50324ded0bb0792e01f99cc5762353f426dab5a8b83b74287b49f6",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X1_cell_wide_short.hwpx": {
+      "sha256": "d24c152bf049202024f11ab4427646dd053257353ea784d65bfdfb71a9a6bd11",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X4_cell_narrow_long.hwpx": {
+      "sha256": "c6963dec047d33d5fc4393d48164519aeb1399721c24cf5e4bfd96f2aca7ed6a",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-H_pic_tac_in-after.hwpx": {
+      "sha256": "6c9f4810d6e0c1d3c25dd8d388f4038cc48666f29ae0a980c4aad283eae2aa1e",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_to_after.hwpx": {
+      "sha256": "fe12f7d069e2791abb0dde5359c4a0d51d1071bc8d1ec3eed39340b8d7ba95fc",
+      "issue": 10426
+    },
+    "samples/issue10426/s28-linehead-X2_cell_wide_long.hwpx": {
+      "sha256": "8242b7a454ed95721dabc302de471d476bd87d9c5eea6cf0e5e05b8da19c4474",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-F_pic_float_out-after.hwpx": {
+      "sha256": "6c3a4b23d180358cf039450acc7843e6b08ab93fca4c4bf7c0475cad8a79dd94",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-F_pic_tac_out-after.hwpx": {
+      "sha256": "3998e25227ed55f48e2e1f2e4a7769bda44bd1cf6f1b90f9815c8172f278d3fe",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_to_before-after.hwpx": {
+      "sha256": "b376fb3e5b1e18875584a963592324596bf65e1c4f08eb76eaff0a54b784b78b",
+      "issue": 10426
+    },
+    "samples/issue10426/s26-dragout-C_in_to_cell23-after.hwpx": {
+      "sha256": "4da58033a3979fc160d1a93e2cdd0e2237ac7e78517393b879f0b1db81e9ebf9",
+      "issue": 10426
+    },
+    "pdf/issue10426/s26-dragout-C_in_to_cell23-after-2024.pdf": {
+      "sha256": "ed865b06970183c43e2c688aee4a3df719c0213b862ee4c1c5afb858bee32c57",
+      "issue": 10426,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue10426/s26-dragout-C_in_to_after-after-2024.pdf": {
+      "sha256": "fb6e0cdb00b149dde1a0fd061351a2e111bfd999db952a9d4f26f58207b37b32",
+      "issue": 10426,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue10426/s26-dragout-F_pic_tac_out-after-2024.pdf": {
+      "sha256": "e916172305a9b6d53ff387c609c9bfbf24f52e3b20d5ff40928c8ad3d6cf6954",
+      "issue": 10426,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue10426/s26-dragout-H_pic_tac_in-after-2024.pdf": {
+      "sha256": "a7b07ec3b2996f53f595eb866044da394cc7ba5444ff672cb7c75b0f4a6b04ab",
+      "issue": 10426,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue10426/s26-dragout-C_in_to_before-after-2024.pdf": {
+      "sha256": "6b6d6cbd19c68cb538529a392a7a9524edb29f4e22d741e32e343c18facc5f1e",
+      "issue": 10426,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue10426/s26-dragout-E_body_to_cell-after-2024.pdf": {
+      "sha256": "cf54b240f88c6832eb4d20403f629e29b2f07612e45b8f6e615e6b46cec116b7",
+      "issue": 10426,
+      "print": {
+        "Creator": "Hwp 2024 13.0.0.4225",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "tests/fixtures/issue10426/s26-dragout-H_pic_tac_in-corrected.hwpx": {
+      "sha256": "498da039adcdc9ed976b2f45391d62e05dd10fbbfed0216f957ef9685e1b3318",
+      "issue": 10426
+    },
+    "tests/fixtures/issue10426/s26-dragout-F_pic_tac_out-corrected.hwpx": {
+      "sha256": "327e05a6553356045883994bab7335fd845805c0272d00be553d70c7786be4eb",
+      "issue": 10426
+    },
+    "tests/fixtures/issue10426/s26-dragout-C_in_to_before-corrected.hwpx": {
+      "sha256": "ef14c028738f09d2e5a11c7f375d6577b30f94115373acf7660932c37f5a7472",
+      "issue": 10426
+    },
+    "tests/fixtures/issue10426/s26-dragout-E_body_to_cell-corrected.hwpx": {
+      "sha256": "6af64d457516c1da475199d9f6deac3cc68b404630c4e4c79b1cdccd2bfa57bf",
+      "issue": 10426
+    },
+    "tests/fixtures/issue10426/s26-dragout-C_in_to_cell23-corrected.hwpx": {
+      "sha256": "48f05fddb07af22343067ab0276bfb3afd2a5df850249fd8921fb8d36504e9ac",
+      "issue": 10426
+    },
+    "tests/fixtures/issue10426/s26-dragout-C_in_to_after-corrected.hwpx": {
+      "sha256": "c0b253850b0880d476b2609ada7d87ef0b7a98aa5050e18218bf783eb53613d0",
+      "issue": 10426
+    },
+    "samples/issue10762/negative-table-tail.hwpx": {
+      "sha256": "ff77e6b6a0a242e1f1e9b3d43d05f3e1cc728bd452aa684e48ea4bddd4d961cf",
+      "issue": 10762
+    },
+    "samples/issue10762/negative-table-spacing.hwpx": {
+      "sha256": "9324ae1482ca903d539fb54a4521f5e71ca558b6a566e7849b816c9da1d3bfc7",
+      "issue": 10762
+    },
+    "pdf/issue10762/negative-table-spacing-2020.pdf": {
+      "sha256": "dd18754caf9089c5c4e288bfbbff70ddb353a384da27a4b78b6de1f74047e9b5",
+      "issue": 10762,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/issue10762/negative-table-tail-2020.pdf": {
+      "sha256": "0c4867222c02d41071654372cad11283d61df97538192ac97715c6fec98c8000",
+      "issue": 10762,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/issue-986-receipt.hwp": {
+      "sha256": "38371563b4f9a53a1b7c2584eb5cd77b6cc2bb13dbf37294d0b797516b1c6715",
+      "issue": 9005
+    },
+    "pdf/issue9005/issue-986-receipt-hwp-2020.pdf": {
+      "sha256": "a7748c192e47a54b97e7f2bd10c37c94f25c4fd42b2f9484ddcecd4b7b0529ea",
+      "issue": 9005,
+      "print": {
+        "Creator": "Hwp 2020 0.0.0.0",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "841 x 595 pts (A4)",
+        "PDF version": "1.4"
+      }
+    },
+    "samples/docs1272/3146351.hwpx": {
+      "sha256": "cc11ec6bf1042c1e7f628a7910350a40d54136ae42be43a94a0497efb5e7f297",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1272/3234393.hwpx": {
+      "sha256": "29d7eefeff9af07a3eb3c365855130cc091e0089d340b00ea3320e0b48bca056",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1274/17433935.hwpx": {
+      "sha256": "e59f2a5966261c4c655f00a20d28559de76727cae52c2ebff96e41ca4e2ab6e5",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1274/18566761.hwpx": {
+      "sha256": "ad9f88d8c987f016c56301f72820a988e868d8e62f128b62d70835f14536fe44",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1278/3197903.hwpx": {
+      "sha256": "eeef11df80ea8eca2696fc4d49a9a08cc468557476f44dde643d5221d530b8a5",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1279/2775407.hwpx": {
+      "sha256": "affb50d72f244e0687bde106bda0418be9f1a71d86b58d6f471910fba3a52778",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1279/3085409.hwpx": {
+      "sha256": "1aeec64d2b7d8aba24e7417c857c3677fb7b42cc3cf46d0affd66ec0573b8f79",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1283/156558234.hwpx": {
+      "sha256": "51dd1bd30ce5b3e408191a8a0e2bd445a7b195b58ea03c8a6c5e3e9d145cf9c3",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1283/156610479.hwpx": {
+      "sha256": "bc63b21d96f6a779bc8514ee43cc87044a69a15da909cf75043770541f055b09",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1283/156712123.hwpx": {
+      "sha256": "8129c8910715ee1cc262313dc70719bacc14e9f119fbf0ebf72f8a34133c091c",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1283/156736164.hwpx": {
+      "sha256": "bd6bb5e1a1b45b4a722f775f31112b48cd46cb40cb4747d7b0de1966ac9e80eb",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1284/156563143.hwpx": {
+      "sha256": "d632fd666e256baf9d861472ff76b02f81219e757a362c2ad6afd20741ab4aac",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1284/156643287.hwpx": {
+      "sha256": "ded417d698c522ae78bab4b834e147c235f50cc774be10bedfa67b717d33f959",
+      "role": "HWPX 재저장"
+    },
+    "samples/docs1284/156656969.hwpx": {
+      "sha256": "cfdcf4f5e60e2efeafcaeba55fd2f9efe9419cb03d6080a29e610a7d5f4d67a8",
+      "role": "HWPX 재저장"
+    },
+    "tests/fixtures/issue10739/10739-device-edge.hwpx": {
+      "sha256": "ff64777957bf6e290340e23951ab10da94a9015942c111c8ad767f2cb842defb",
+      "pr": 10775
+    },
+    "pdf/issue10739/10739-device-edge-2020.pdf": {
+      "sha256": "174d14239f55538feec01e9fac6a45356e6fd4f112364feebcd01201acf85ff5",
+      "pr": 10775,
+      "print": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "6",
+        "Page size": "595 x 841 pts (A4)",
+        "PDF version": "1.4"
+      }
+    }
+  }
+}

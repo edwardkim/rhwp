@@ -1,0 +1,151 @@
+{
+  "source": {
+    "sample": "samples/issue8114/8114-new.hwp",
+    "source_sha256": "b12c37a2b30f599f91a0b21cb5b1c30a6663ca5ddc8189e74de4e4773b6c5fd4",
+    "pdf": "pdf/issue8114/8114-new-2024.pdf",
+    "pdf_sha256": "20085d7154ae485fd080af568fed0d54331e4cff6e87417a251c8a425e25cb44",
+    "pages": 2,
+    "provenance": "desktop_hancom_print",
+    "evidence": "mydocs/pr/assets/oldest-batch34-20261225/8114/analysis.md"
+  },
+  "base": "9d2e46f571a807911d75e774b0126846f0c8a79e",
+  "candidate": "93a753110a27b6e2ab56b57c8db9fd6bf25d3054",
+  "base_layout": {
+    "offCanvas": [
+      [
+        1,
+        {
+          "bbox": {
+            "h": 1009.1333333333334,
+            "w": 714.32,
+            "x": 113.38666666666667,
+            "y": 132.26666666666668
+          },
+          "boundary": {
+            "h": 1122.48,
+            "w": 793.7066666666667,
+            "x": 0.0,
+            "y": 0.0
+          },
+          "maxOver": 34.0,
+          "nodeType": "Image",
+          "overBottom": 18.920000000000073,
+          "overLeft": 0.0,
+          "overRight": 34.0,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Image0"
+        }
+      ]
+    ],
+    "bodyOverflow": [
+      [
+        1,
+        {
+          "bbox": {
+            "h": 1009.1333333333333,
+            "w": 714.32,
+            "x": 113.38666666666667,
+            "y": 132.26666666666668
+          },
+          "boundary": {
+            "h": 876.8266666666667,
+            "w": 566.9333333333334,
+            "x": 113.38666666666667,
+            "y": 132.26666666666668
+          },
+          "maxOver": 147.38666666666666,
+          "nodeType": "Image",
+          "overBottom": 132.30666666666673,
+          "overLeft": 0.0,
+          "overRight": 147.38666666666666,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Image0"
+        }
+      ]
+    ]
+  },
+  "candidate_layout": {
+    "offCanvas": [
+      [
+        2,
+        {
+          "bbox": {
+            "h": 1009.1333333333334,
+            "w": 714.32,
+            "x": 113.38666666666667,
+            "y": 132.26666666666668
+          },
+          "boundary": {
+            "h": 1122.48,
+            "w": 793.7066666666667,
+            "x": 0.0,
+            "y": 0.0
+          },
+          "maxOver": 34.0,
+          "nodeType": "Image",
+          "overBottom": 18.920000000000073,
+          "overLeft": 0.0,
+          "overRight": 34.0,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Image0"
+        }
+      ]
+    ],
+    "bodyOverflow": [
+      [
+        2,
+        {
+          "bbox": {
+            "h": 1009.1333333333333,
+            "w": 714.32,
+            "x": 113.38666666666667,
+            "y": 132.26666666666668
+          },
+          "boundary": {
+            "h": 876.8266666666667,
+            "w": 566.9333333333334,
+            "x": 113.38666666666667,
+            "y": 132.26666666666668
+          },
+          "maxOver": 147.38666666666666,
+          "nodeType": "Image",
+          "overBottom": 132.30666666666673,
+          "overLeft": 0.0,
+          "overRight": 147.38666666666666,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Image0"
+        }
+      ]
+    ]
+  },
+  "print": [
+    "2",
+    "0",
+    "image",
+    "827",
+    "1150",
+    "rgb",
+    "3",
+    "8",
+    "image",
+    "no",
+    "61",
+    "0",
+    "111",
+    "111",
+    "2792B",
+    "0.1%"
+  ],
+  "native": {
+    "pages": 2,
+    "minimum": 100,
+    "pdf_png_sha256": "2ae1bb87bb2101a5d305053b1e8aafe3201c1b554dc63a05821676c2d68b6a3a",
+    "candidate_png_sha256": "d2f710a1d0679d8939e44f2bb93f4f729e7e2ac061b118e742e82f4b2f7add00"
+  },
+  "wasm": {
+    "pages": 2,
+    "minimum": 100,
+    "pdf_png_sha256": "2ae1bb87bb2101a5d305053b1e8aafe3201c1b554dc63a05821676c2d68b6a3a",
+    "candidate_png_sha256": "dcd88d24e03a5a579c411b169d106905c97a0150300009899905101eead8dbe3"
+  }
+}

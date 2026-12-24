@@ -1,0 +1,4 @@
+503 no main or wasm 0
+503 opened http://127.0.0.1:7799/?lang=ko 1
+401 opened http://127.0.0.1:7799/?lang=ko 2
+loop no main or wasm 3

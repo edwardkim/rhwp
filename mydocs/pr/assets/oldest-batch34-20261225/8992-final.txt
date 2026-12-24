@@ -1,0 +1,8 @@
+{"act":"MovePageBegin","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":8},"result":false,"changed":false}
+{"act":"MovePageEnd","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":8},"result":false,"changed":false}
+{"act":"MovePageUp","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":8},"result":false,"changed":false}
+{"act":"MovePageDown","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":8},"result":false,"changed":false}
+{"act":"TableCellBlockExtend","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":8},"result":false,"changed":false}
+{"act":"TableCellBlockExtendAbs","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":0},"result":true,"changed":false}
+{"act":"TableResizeCellRight","before":{"list":2,"para":0,"pos":8},"after":{"list":2,"para":0,"pos":8},"result":false,"changed":false}
+{"act":"TableSubtractRow","before":{"list":3,"para":0,"pos":0},"after":{"list":3,"para":0,"pos":0},"result":false,"changed":false}
