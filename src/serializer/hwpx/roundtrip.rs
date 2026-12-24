@@ -201,6 +201,13 @@ pub enum IrDifference {
         path: String,
         detail: String,
     },
+    /// 묶음에 원문으로 보관한 자식(글맵시 등)의 소실·변경·순서 불일치.
+    GroupPreservedObject {
+        section: usize,
+        paragraph: usize,
+        path: String,
+        detail: String,
+    },
     /// 필드 parameters / MEMO 본문 불일치 — 필드 보존 게이트 (#1391).
     ///
     /// `path` 는 `…field` (parameters) 또는 `…field.memo.p[k]` (본문 재귀).
@@ -359,6 +366,16 @@ impl std::fmt::Display for IrDifference {
             } => write!(
                 f,
                 "section[{}] paragraph[{}]{} caption: {}",
+                section, paragraph, path, detail
+            ),
+            GroupPreservedObject {
+                section,
+                paragraph,
+                path,
+                detail,
+            } => write!(
+                f,
+                "section[{}] paragraph[{}]{} preserved objects: {}",
                 section, paragraph, path, detail
             ),
             ObjectComment {
@@ -1897,6 +1914,21 @@ fn diff_shape_char_shapes(
         }
     }
     if let (ShapeObject::Group(ga), ShapeObject::Group(gb)) = (sa, sb) {
+        let (pa, pb) = (&ga.preserved_children, &gb.preserved_children);
+        if pa != pb {
+            let detail = if pa.len() != pb.len() {
+                format!("count expected={} actual={}", pa.len(), pb.len())
+            } else {
+                let k = pa.iter().zip(pb).position(|(a, b)| a != b);
+                format!("changed at [{}]", k.unwrap_or_default())
+            };
+            diff.push(IrDifference::GroupPreservedObject {
+                section,
+                paragraph,
+                path: path.to_string(),
+                detail,
+            });
+        }
         for (k, (c1, c2)) in ga.children.iter().zip(gb.children.iter()).enumerate() {
             let p = format!("{path}.child[{k}]");
             diff_shape_char_shapes(diff, section, paragraph, &p, c1, c2);
