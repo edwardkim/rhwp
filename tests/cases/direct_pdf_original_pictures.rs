@@ -206,8 +206,44 @@ fn placements(pdf: &[u8]) -> Vec<[f64; 4]> {
     output
 }
 
+/// 유일한 그림이 쪽의 `(x, y)` px에 보여 주는 화소.
+fn shown_pixel(pdf: &[u8], x: f64, y: f64) -> [u8; 3] {
+    let stored = only_picture(pdf);
+    let (width, height) = stored.size();
+    let pixels = if stored.is_jpeg() {
+        image::load_from_memory(stored.data)
+            .unwrap()
+            .into_rgb8()
+            .into_raw()
+    } else {
+        stored.inflated()
+    };
+    let [left, top, w, h] = placements(pdf)[0];
+    let column = ((x - left) / w * f64::from(width)) as usize;
+    let row = ((y - top) / h * f64::from(height)) as usize;
+    let at = (row * width as usize + column) * 3;
+    pixels[at..at + 3].try_into().unwrap()
+}
+
+/// 배율 1의 인쇄 래스터 쪽이 `(x, y)` px에 그린 화소.
+fn raster_pixel(tree: &PageLayerTree, x: usize, y: usize) -> [u8; 3] {
+    let raster = SkiaLayerRenderer::new()
+        .render_pixels_with_options(tree, RasterRenderOptions::default())
+        .unwrap();
+    let at = y * raster.stride + x * 4;
+    raster.bytes[at..at + 3].try_into().unwrap()
+}
+
 fn close(left: [u8; 3], right: [u8; 3]) -> bool {
     left.iter().zip(right).all(|(a, b)| a.abs_diff(b) <= 24)
+}
+
+/// 창의 네 경계가 화소 경계에 놓이도록 가운데 절반을 자른다.
+fn cropped_to_middle(data: Vec<u8>) -> ImageNode {
+    let mut image = picture(data);
+    image.original_size_hu = Some((6000, 4000));
+    image.crop = Some((1500, 1000, 4500, 3000));
+    image
 }
 
 #[test]
@@ -451,6 +487,36 @@ fn translucent_picture_shows_the_same_part_as_the_print_page() {
         }),
         "{clips:?} {left} {top} {right} {bottom}"
     );
+}
+
+#[test]
+fn colour_filters_are_stored_once_for_every_placement() {
+    // 색 필터를 배치마다 붙이면 Skia가 배치마다 새 화소를 만들어 쪽 수만큼 싣는다.
+    for (format, data) in [("JPEG", jpeg(600, 400)), ("PNG", png(600, 400))] {
+        for effect in [ImageEffect::GrayScale, ImageEffect::BlackWhite] {
+            for (image, size) in [
+                (picture(data.clone()), (600, 400)),
+                (cropped_to_middle(data.clone()), (300, 200)),
+            ] {
+                let pages: Vec<_> = (0..3)
+                    .map(|page_index| {
+                        let mut image = image.clone();
+                        image.effect = effect;
+                        let y = 10.3 + f64::from(page_index) * 20.0;
+                        page(BoundingBox::new(20.0, y, 150.0, 100.0), image)
+                    })
+                    .collect();
+                let pdf = export(&pages);
+                assert_eq!(only_picture(&pdf).size(), size, "{format} {effect:?}");
+                // 이진화한 화소는 축소 방식에 따라 갈리므로 회색조만 래스터 쪽과 비교한다.
+                if effect == ImageEffect::GrayScale {
+                    let shown = shown_pixel(&pdf, 95.0, 60.3);
+                    let expected = raster_pixel(&pages[0], 95, 60);
+                    assert!(close(shown, expected), "{format}: {shown:?} {expected:?}");
+                }
+            }
+        }
+    }
 }
 
 #[test]

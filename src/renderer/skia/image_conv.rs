@@ -832,12 +832,14 @@ pub(super) fn draw_image_bytes(
         if direct_pdf {
             super::pdf_image::draw(
                 canvas,
+                cache,
                 &image,
-                encoded.as_bytes(),
+                &encoded,
                 src,
                 dst,
                 sampling.options(),
                 &paint,
+                &(filter_effect, brightness, contrast),
             );
             return;
         }
