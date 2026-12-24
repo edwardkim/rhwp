@@ -138,3 +138,45 @@ fn lines_before_the_edited_line_keep_their_saved_starts() {
         assert_eq!(starts(&core)[1], earlier, "HWPX {hwpx}");
     }
 }
+
+#[test]
+fn hwpx_cell_delete_shrinks_content_height_but_keeps_declared_cell_minimum() {
+    let input = include_bytes!("../../samples/issue10745/source-u1.hwpx");
+    let mut automatic = DocumentCore::from_bytes(input).unwrap();
+    let mut fixed = DocumentCore::from_bytes(input).unwrap();
+    let control = cell(&automatic).0;
+    let table = |core: &DocumentCore| {
+        let Control::Table(table) = &core.document().sections[0].paragraphs[0].controls[control]
+        else {
+            panic!("표가 없음");
+        };
+        (table.common.height, table.cells[0].height)
+    };
+    let (original_height, cell_minimum) = table(&automatic);
+    let Control::Table(fixed_table) =
+        &mut fixed.document_mut().sections[0].paragraphs[0].controls[control]
+    else {
+        panic!("표가 없음");
+    };
+    fixed_table.cells[0].height = original_height;
+    let mut fixed = DocumentCore::from_bytes(&fixed.export_hwpx_native().unwrap()).unwrap();
+    assert_eq!(table(&fixed), (original_height, original_height));
+
+    delete(&mut automatic, 11, 12);
+    delete(&mut fixed, 11, 12);
+    let edited = &cell(&automatic).1.text;
+    let filled = DocumentCore::from_bytes(&saved(edited, 1, true)).unwrap();
+    let (content_height, _) = table(&filled);
+    assert!(content_height < original_height);
+    assert_eq!(starts(&automatic), starts(&filled));
+    assert_eq!(starts(&fixed), starts(&filled));
+    for (doc, height, minimum) in [
+        (&automatic, content_height, cell_minimum),
+        (&fixed, original_height, original_height),
+    ] {
+        assert_eq!(table(doc), (height, minimum));
+        let reopened = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+        assert_eq!(table(&reopened), (height, minimum));
+        assert_eq!(starts(&reopened), starts(&filled));
+    }
+}

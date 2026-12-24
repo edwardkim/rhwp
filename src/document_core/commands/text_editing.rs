@@ -2840,6 +2840,11 @@ impl DocumentCore {
             None
         };
 
+        let table_path = (section_idx, parent_para_idx, control_idx);
+        let automatic_table_height = delete_count > 0
+            && self
+                .loaded_hwpx_cell_table_heights(table_path, cell_idx)
+                .is_some_and(|(declared, content)| declared.abs_diff(content) <= 1);
         // 셀 문단 접근 검증 및 텍스트 교체
         let cell_path = [(control_idx, cell_idx, cell_para_idx)];
         let active = active_field_control(
@@ -2931,6 +2936,13 @@ impl DocumentCore {
                 crate::model::raw_provenance::bytes_digest(cell_para_after.text.as_bytes()),
             )
         };
+        if automatic_table_height
+            && flow_advance_before
+                .zip(flow_advance_after)
+                .is_some_and(|(before, after)| after < before)
+        {
+            self.shrink_loaded_hwpx_cell_table(table_path, cell_idx);
+        }
         // 실제 줄 프레임이 같으면 표 전체의 저장 사다리를 무효화하지 않는다.
         // 이전 편집의 표식은 구역 전체의 로드 상태 복원 근거가 있을 때만 해제한다.
         if !stored_frame_unchanged
@@ -3227,6 +3239,11 @@ impl DocumentCore {
             None
         };
 
+        let table_path = (section_idx, parent_para_idx, control_idx);
+        let automatic_table_height = count > 0
+            && self
+                .loaded_hwpx_cell_table_heights(table_path, cell_idx)
+                .is_some_and(|(declared, content)| declared.abs_diff(content) <= 1);
         // 셀 문단 접근 검증 및 텍스트 삭제
         let cell_para = self.get_cell_paragraph_mut(
             section_idx,
@@ -3304,6 +3321,13 @@ impl DocumentCore {
                 crate::model::raw_provenance::bytes_digest(cell_para_after.text.as_bytes()),
             )
         };
+        if automatic_table_height
+            && flow_advance_before
+                .zip(flow_advance_after)
+                .is_some_and(|(before, after)| after < before)
+        {
+            self.shrink_loaded_hwpx_cell_table(table_path, cell_idx);
+        }
         // 실제 줄 프레임이 같으면 표 전체의 저장 사다리를 무효화하지 않는다.
         // 이전 편집이 이미 기록한 재조판 표식은 그대로 유지한다.
         if !stored_frame_unchanged
@@ -3627,6 +3651,70 @@ impl DocumentCore {
             _ => Err(HwpError::RenderError(
                 "지정된 컨트롤이 표, 글상자 또는 그림이 아닙니다".to_string(),
             )),
+        }
+    }
+
+    /// 본문과 함께 흐르는 단일 행 HWPX 표의 선언 높이와, 외곽 선언을 제외한 내용 높이.
+    /// `cellSz`에 지정된 칸 최소 높이는 측정에 남긴다.
+    fn loaded_hwpx_cell_table_heights(
+        &self,
+        path: (usize, usize, usize),
+        cell_idx: usize,
+    ) -> Option<(u32, u32)> {
+        if !self.effective_layout_profile().hwpx_container() {
+            return None;
+        }
+        let (section, paragraph, control) = path;
+        let Control::Table(table) = self
+            .document
+            .sections
+            .get(section)?
+            .paragraphs
+            .get(paragraph)?
+            .controls
+            .get(control)?
+        else {
+            return None;
+        };
+        if table.row_count != 1
+            || cell_idx >= table.cells.len()
+            || table.common.treat_as_char
+            || table.common.size_protect
+            || !table.common.flow_with_text
+            || table.common.vert_rel_to != VertRelTo::Para
+            || table.common.text_wrap != TextWrap::TopAndBottom
+            || table.caption.is_some()
+            || table.cells.iter().any(|cell| {
+                cell.row_span != 1
+                    || cell.text_direction != 0
+                    || cell
+                        .paragraphs
+                        .iter()
+                        .any(|paragraph| !paragraph.controls.is_empty())
+            })
+        {
+            return None;
+        }
+        let mut probe = table.clone();
+        probe.common.height = 0;
+        let content = self.table_content_height(&self.table_content_measurer(), &probe)
+            + i64::from(table.outer_cell_spacing_hu());
+        let content = u32::try_from(content).ok()?;
+        (content > 0).then_some((table.common.height, content))
+    }
+
+    /// 편집 전에 내용으로 설명되는 외곽 높이만 줄인다. 한 단위 역변환 오차는 무시한다.
+    fn shrink_loaded_hwpx_cell_table(&mut self, path: (usize, usize, usize), cell_idx: usize) {
+        let Some((declared, height)) = self.loaded_hwpx_cell_table_heights(path, cell_idx) else {
+            return;
+        };
+        let (section, paragraph, control) = path;
+        if height.saturating_add(1) < declared {
+            if let Control::Table(table) =
+                &mut self.document.sections[section].paragraphs[paragraph].controls[control]
+            {
+                table.sync_ctrl_height(height);
+            }
         }
     }
 

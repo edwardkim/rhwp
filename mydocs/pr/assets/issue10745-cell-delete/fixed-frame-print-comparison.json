@@ -1,0 +1,24 @@
+[
+  {
+    "break_unit": 0,
+    "fixed_frame_input": "samples/issue10745/hancom-fixed-frame-u0.hwpx",
+    "source_declared_height_hu": 9282,
+    "reference_input": "samples/issue10745/hancom-reference-u0.hwpx",
+    "reference_declared_height_hu": 7682,
+    "fixed_frame_pdf": "pdf/issue10745/hancom-fixed-frame-u0-2024.pdf",
+    "reference_pdf": "pdf/issue10745/hancom-reference-u0-2024.pdf",
+    "same_96dpi_pdfium_raster_sha256": "f8013de0197ee319e006b5bc25f4aeecb91855b10272b1bb83a1bd341dd6a629",
+    "page": 1
+  },
+  {
+    "break_unit": 1,
+    "fixed_frame_input": "samples/issue10745/hancom-fixed-frame-u1.hwpx",
+    "source_declared_height_hu": 9282,
+    "reference_input": "samples/issue10745/hancom-reference-u1.hwpx",
+    "reference_declared_height_hu": 7682,
+    "fixed_frame_pdf": "pdf/issue10745/hancom-fixed-frame-u1-2024.pdf",
+    "reference_pdf": "pdf/issue10745/hancom-reference-u1-2024.pdf",
+    "same_96dpi_pdfium_raster_sha256": "380258f49f4de516b8aed20c43f9cc9c586f40393ab459b787da9546f99d34fc",
+    "page": 1
+  }
+]
