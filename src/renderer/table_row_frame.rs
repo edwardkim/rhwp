@@ -368,7 +368,8 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
             || cell.paragraphs.iter().any(|paragraph| {
                 let line = &paragraph.line_segs[0];
                 !paragraph.controls.is_empty()
-                    || line.column_start < 0
+                    // 음수 문단 여백으로 왼쪽에 나간 줄도 칸 안 여백을 벗어나지 않으면 칸 안이다.
+                    || i64::from(line.column_start) + i64::from(padding.left) < 0
                     || i64::from(line.column_start) + i64::from(line.segment_width) > inside_width
             })
             // 빈 공간도 자식의 선언 상자가 소유한다. 내용이 상자를 채울 필요는 없다.
