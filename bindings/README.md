@@ -125,7 +125,9 @@ scratch N32와 출력 RGBA의 합계는 128 MiB 이하다. 초과하면 할당 �
 frame의 `revision`과 `fontGeneration`을 함께 보관하고 `isFrameCurrent`에 전달해 폐기 여부를 판단한다.
 폰트 변경은 문서 revision을 올리지 않고 fontGeneration을 올린다. `clearCaches`는 보관한 Skia
 리소스와 통계를 비우며 `cacheStats`는 picture/glyph/image별 사용량을 반환한다. 각 cache는
-64항목/8 MiB 한도이며 전체 process 메모리 상한은 아니다.
+64항목/8 MiB 한도이며 전체 process 메모리 상한은 아니다. image의 `approximateBytes`는 cache가
+실제로 보유한 압축 바이트이며, 미리 복호해 둔 축소 JPEG 미리보기만 픽셀 크기를 더한다. 그릴 때
+복호한 픽셀은 Skia 공용 cache가 따로 제한하므로 세지 않는다.
 
 ## 입력 위치와 좌표 (P54)
 

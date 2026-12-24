@@ -139,7 +139,8 @@ pub struct LayerRenderDiagnostics {
     pub raster_total_time_ns: u64,
     /// Approximate RGBA bytes processed for image-effect intermediates.
     pub image_effect_preprocessed_bytes: usize,
-    /// Approximate RGBA bytes retained by image-effect caches after rendering.
+    /// Approximate encoded bytes retained by image-effect caches after rendering.
+    /// 그릴 때 복호한 픽셀은 Skia 공용 캐시가 따로 제한하므로 세지 않는다.
     pub image_effect_cache_approx_bytes: usize,
     /// Approximate retained picture/resource bytes, not allocator telemetry.
     pub static_picture_cache_approx_bytes: usize,

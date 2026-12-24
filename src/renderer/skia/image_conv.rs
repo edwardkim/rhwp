@@ -689,6 +689,11 @@ pub(super) fn draw_image_bytes(
         let reduced = preview
             .filter(|_| normalized_bytes.is_none())
             .and_then(|d| super::jpeg_preview::decode(&encoded, d));
+        // 축소 미리보기만 복호한 픽셀을 직접 보유한다. from_encoded 그림은 압축
+        // 바이트만 들고 있고, 그릴 때 복호한 픽셀은 Skia 공용 캐시가 따로 제한한다.
+        let raster_bytes = reduced
+            .as_ref()
+            .map_or(0, |image| image.image_info().compute_min_byte_size());
         let Some(image) = reduced.or_else(|| Image::from_encoded(encoded.clone())) else {
             if binary_effect.is_some() {
                 cache.record_preprocessing(None);
@@ -704,10 +709,6 @@ pub(super) fn draw_image_bytes(
             }));
         }
         if let Some(key) = key {
-            let cost = (image.width().max(0) as usize)
-                .saturating_mul(image.height().max(0) as usize)
-                .saturating_mul(4)
-                .saturating_add(encoded_bytes.len());
             cache.insert(
                 key,
                 CachedImageResource::Decoded {
@@ -716,7 +717,7 @@ pub(super) fn draw_image_bytes(
                     binary_requested: binary_effect.is_some(),
                     binary_preprocessed: binary_png.is_some(),
                 },
-                cost,
+                raster_bytes.saturating_add(encoded_bytes.len()),
             );
         }
         (image, binary_png.is_some(), encoded)
