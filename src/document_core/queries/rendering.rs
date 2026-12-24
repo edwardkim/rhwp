@@ -2092,7 +2092,8 @@ impl DocumentCore {
     }
 
     fn render_layer_tree_svg(&self, layer_tree: &PageLayerTree) -> Result<String, HwpError> {
-        self.render_layer_tree_svg_with_limit(layer_tree, None, false)
+        let coverage = self.legacy_font_outlines.pua_coverage.clone();
+        self.render_layer_tree_svg_with_limit(layer_tree, coverage, None, false)
     }
 
     /// 호환 PDF의 중간 SVG. 화면과 잉크는 같고 낱말 사이 공백을 글자층에 남긴다.
@@ -2100,8 +2101,9 @@ impl DocumentCore {
     fn render_layer_tree_svg_for_pdf(
         &self,
         layer_tree: &PageLayerTree,
+        coverage: &crate::renderer::pua_glyph::FontCoverage,
     ) -> Result<String, HwpError> {
-        self.render_layer_tree_svg_with_limit(layer_tree, None, true)
+        self.render_layer_tree_svg_with_limit(layer_tree, coverage.clone(), None, true)
     }
 
     pub(crate) fn render_page_svg_bounded(
@@ -2111,19 +2113,21 @@ impl DocumentCore {
         reservation: std::sync::Arc<dyn crate::storage::Reservation>,
     ) -> Result<String, HwpError> {
         let tree = self.build_page_layer_tree_shared_with_profile(page, RenderProfile::Screen)?;
-        self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)), false)
+        let coverage = self.legacy_font_outlines.pua_coverage.clone();
+        self.render_layer_tree_svg_with_limit(&tree, coverage, Some((maximum, reservation)), false)
     }
 
     fn render_layer_tree_svg_with_limit(
         &self,
         layer_tree: &PageLayerTree,
+        coverage: crate::renderer::pua_glyph::FontCoverage,
         limit: Option<(usize, std::sync::Arc<dyn crate::storage::Reservation>)>,
         pdf_text_layer: bool,
     ) -> Result<String, HwpError> {
         let profile = layer_tree.profile;
 
         let mut renderer = SvgLayerRenderer::new();
-        renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
+        renderer.inner_mut().source_font_coverage = coverage;
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
         for (family, bytes) in &embedded_fonts {
             let svg = renderer.inner_mut();
@@ -2272,12 +2276,15 @@ impl DocumentCore {
             .map(|&page| self.pdf_layout_trace(page, profile))
             .collect::<Result<Vec<_>, _>>()?;
         let mut observer = Observer::new(traces);
+        let context = pdf::PdfExportContext::new(options.clone());
+        let mut coverage = self.legacy_font_outlines.pua_coverage.clone();
+        pdf::register_legacy_equation_face(context.fontdb(), &mut coverage);
         let mut svgs = Vec::with_capacity(page_nums.len());
         let mut links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page, profile)?;
-            svgs.push(self.render_layer_tree_svg_for_pdf(&tree)?);
+            svgs.push(self.render_layer_tree_svg_for_pdf(&tree, &coverage)?);
             if !prepare {
                 links.push(self.pdf_links_in_layer_tree(&tree)?);
                 destinations.push(self.bookmarks_in_layer_tree(&tree)?);
@@ -2285,7 +2292,7 @@ impl DocumentCore {
         }
         let bytes = if prepare {
             observer
-                .prepare(&svgs, options)
+                .prepare(&svgs, &context)
                 .map_err(HwpError::RenderError)?;
             None
         } else {
@@ -2296,7 +2303,7 @@ impl DocumentCore {
                 pdf::svg2pdf_to_chunk,
                 &destinations,
                 &self.pdf_outline_for_pages(page_nums),
-                None,
+                Some(context.fontdb()),
                 Some(&mut observer),
             )
             .map_err(HwpError::RenderError)?;
@@ -2330,6 +2337,9 @@ impl DocumentCore {
         }
 
         let mut pages = SvgPdfPages::new(page_nums.len(), options, fontdb);
+        // 중간 SVG와 PDF 변환이 같은 글꼴 모음에서 구형 수식 글리프를 고른다.
+        let mut coverage = self.legacy_font_outlines.pua_coverage.clone();
+        crate::renderer::pdf::register_legacy_equation_face(pages.fontdb(), &mut coverage);
         // Keep the working set of short or reordered selections available for reuse.
         let one_pass =
             page_nums.len() >= 64 && page_nums.windows(2).all(|pair| pair[0] + 1 == pair[1]);
@@ -2358,7 +2368,7 @@ impl DocumentCore {
             // Offer a single snapshot only once the evictions cover its cost.
             let snapshot_font =
                 before < PDF_FONT_SNAPSHOT_BYTES && released >= PDF_FONT_SNAPSHOT_BYTES;
-            let svg = self.render_layer_tree_svg_for_pdf(&tree)?;
+            let svg = self.render_layer_tree_svg_for_pdf(&tree, &coverage)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
             drop(tree);
