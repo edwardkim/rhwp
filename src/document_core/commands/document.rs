@@ -1264,7 +1264,8 @@ impl DocumentCore {
                                 {
                                     cell_para.replace_line_segs(Vec::new());
                                 }
-                                if (source_table_frames
+                                if (!profile.session_edited()
+                                    && !profile.hwp3_layout()
                                     && !cell_diagonal
                                     && cell.text_direction == 0
                                     && Self::stored_cell_picture_line_is_too_short(cell_para))
@@ -2098,8 +2099,8 @@ impl DocumentCore {
             return false;
         };
         let line = &para.line_segs[index];
+        // 편집 직전의 합성 줄도 HWP에 보존되므로 출처 대신 실제 점유 높이를 비교한다.
         line.line_height > 0
-            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
             && crate::renderer::composer::inline_picture_occupied_size_hu(picture).1
                 > line.line_height
     }
