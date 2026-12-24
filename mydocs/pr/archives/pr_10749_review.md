@@ -2,7 +2,7 @@
 
 ## 판정
 
-**메인터너 보정 후 승인.** 정확한 후보 코드의 로컬 검증을 완료했다. 통합 PR head의 CI 확인 뒤 병합한다. [전체 로컬 검증](../assets/issues-oldest-batch31-20261224/local-validation.json).
+**메인터너 보정 후 승인.** 정확한 후보 코드의 로컬 검증을 완료했다. [통합 PR #10758](pr_10758_review.md)의 [코드 CI](../assets/issues-oldest-batch31-20261224/code-ci.json)가 통과했다. [전체 로컬 검증](../assets/issues-oldest-batch31-20261224/local-validation.json).
 
 ## 원 PR과 보정
 
