@@ -190,7 +190,7 @@ fn cropped_bmp_limits_the_transmitted_columns_and_uses_each_bands_palette() {
     collect_jpeg_bands(&print.root, &mut bands);
     assert_eq!(bands, [(3295, 229), (3295, 229), (3295, 229), (3295, 228)]);
     assert_eq!(ops.len(), bands.len());
-    let mut previous_end = None;
+    let mut previous_end: Option<f64> = None;
     for (index, op) in ops.iter().enumerate() {
         let PaintOp::Image {
             bbox,
