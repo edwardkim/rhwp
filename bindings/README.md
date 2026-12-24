@@ -128,6 +128,8 @@ frame의 `revision`과 `fontGeneration`을 함께 보관하고 `isFrameCurrent`�
 64항목/8 MiB 한도이며 전체 process 메모리 상한은 아니다. image의 `approximateBytes`는 cache가
 실제로 보유한 압축 바이트이며, 미리 복호해 둔 축소 JPEG 미리보기만 픽셀 크기를 더한다. 그릴 때
 복호한 픽셀은 Skia 공용 cache가 따로 제한하므로 세지 않는다.
+세 cache와 누적 횟수는 `clearCaches`나 글꼴 변경에서만 비운다. 편집과 실행 취소는 내용이 같은
+항목을 다시 쓰므로 비우지 않는다.
 
 ## 입력 위치와 좌표 (P54)
 

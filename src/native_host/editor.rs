@@ -314,8 +314,8 @@ impl NativeEditor {
         } else {
             Self::check_editable_text_span(&self.session.core, &self.selection)?;
             self.commit_edit_transaction(Some(selection), |core| {
-                let page = Self::apply_replacement(core, selection, text)?;
-                Ok((selection_after, page))
+                Self::apply_replacement(core, selection, text)?;
+                Ok(selection_after)
             })
         }?;
         if let Some(index) = cached {
@@ -349,7 +349,7 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         Self::check_editable_text_span(&self.session.core, &self.selection)?;
-        self.commit_edit_transaction(None, |core| Ok((edit(core)?, None)))
+        self.commit_edit_transaction(None, edit)
     }
 
     /// Transact over independently validated ranges while retaining the live
@@ -361,7 +361,7 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let event_count = self.session.core.event_log.len();
-        let result = self.commit_edit_transaction(None, |core| Ok((edit(core)?, None)));
+        let result = self.commit_edit_transaction(None, edit);
         if result.is_err() {
             self.session.core.event_log.truncate(event_count);
         }
@@ -371,19 +371,17 @@ impl NativeEditor {
     fn commit_edit_transaction(
         &mut self,
         text_range: Option<&NativeTextSelection>,
-        edit: impl FnOnce(
-            &mut DocumentCore,
-        ) -> Result<(NativeTextSelection, Option<u32>), NativeHostError>,
+        edit: impl FnOnce(&mut DocumentCore) -> Result<NativeTextSelection, NativeHostError>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_mutation_capacity()?;
         self.check_snapshot_slots(2)?;
         let selection_before = self.selection.clone();
         let before = self.checkpoint(text_range);
-        let result = edit(&mut self.session.core).and_then(|(selection, page)| {
+        let result = edit(&mut self.session.core).and_then(|selection| {
             Self::validate_selection(&self.session.core, &selection)?;
-            Ok((selection, page))
+            Ok(selection)
         });
-        let (selection_after, affected_page) = match result {
+        let selection_after = match result {
             Ok(result) => result,
             Err(error) => return Err(self.rollback_and_release(before, error)),
         };
@@ -391,7 +389,7 @@ impl NativeEditor {
             Ok(after) => after,
             Err(error) => return Err(self.rollback_and_release(before, error)),
         };
-        if let Err(error) = self.session.did_mutate_with_affected_page(affected_page) {
+        if let Err(error) = self.session.did_mutate() {
             self.release_checkpoint(&after);
             return Err(self.rollback_and_release(before, error));
         }
@@ -790,7 +788,7 @@ impl NativeEditor {
         core: &mut DocumentCore,
         selection: &NativeTextSelection,
         text: &str,
-    ) -> Result<Option<u32>, NativeHostError> {
+    ) -> Result<(), NativeHostError> {
         // Also covers IME previews and command edit ranges distinct from the
         // editor's current selection. This check precedes all core mutations.
         Self::check_editable_text_span(core, selection)?;
@@ -801,7 +799,7 @@ impl NativeEditor {
         core: &mut DocumentCore,
         selection: &NativeTextSelection,
         text: &str,
-    ) -> Result<Option<u32>, NativeHostError> {
+    ) -> Result<(), NativeHostError> {
         let (start, end) = selection.ordered();
         if !start.cell_path.is_empty() {
             let path = legacy_cell_path(&start.cell_path);
@@ -809,14 +807,14 @@ impl NativeEditor {
             let paragraph = start.paragraph as usize;
             let offset = start.scalar_offset as usize;
             if start.leaf_paragraph() == end.leaf_paragraph() {
-                return Ok(core.replace_text_in_editor_cell(
+                core.replace_text_in_editor_cell(
                     section,
                     paragraph,
                     &path,
                     offset,
                     (end.scalar_offset - start.scalar_offset) as usize,
                     text,
-                )?);
+                )?;
             } else {
                 core.delete_range_in_cell_by_path(
                     section,
@@ -831,7 +829,7 @@ impl NativeEditor {
                     core.insert_text_in_cell_by_path(section, paragraph, &path, offset, text)?;
                 }
             }
-            return Ok(None);
+            return Ok(());
         }
         if start.paragraph == end.paragraph
             && end.scalar_offset - start.scalar_offset <= 8
@@ -849,15 +847,16 @@ impl NativeEditor {
             if result.document_pagination_pending {
                 core.paginate_if_needed();
             }
-            return Ok(result.affected_page_index);
+            return Ok(());
         }
         if start == end && !text.is_empty() {
-            return Ok(core.insert_text_for_editor(
+            core.insert_text_for_editor(
                 start.section as usize,
                 start.paragraph as usize,
                 start.scalar_offset as usize,
                 text,
-            )?);
+            )?;
+            return Ok(());
         }
         if start != end {
             core.delete_range_native(
@@ -877,7 +876,7 @@ impl NativeEditor {
                 text,
             )?;
         }
-        Ok(None)
+        Ok(())
     }
 
     /// Replace the current preedit span. Returning to the original text
@@ -920,7 +919,7 @@ impl NativeEditor {
         // Reject protected spans before changing or restoring anything.
         Self::check_editable_text_span(&self.session.core, &span)?;
         let result = Self::apply_checked_replacement(&mut self.session.core, &span, text)
-            .and_then(|page| self.session.did_mutate_with_affected_page(page).map(|_| ()));
+            .and_then(|_| self.session.did_mutate().map(|_| ()));
         match result {
             Ok(()) => Ok(()),
             Err(error) => Err(self.restore_composition_preview(before, range, current, error)),
@@ -942,7 +941,6 @@ impl NativeEditor {
                 .and_then(|_| match preview.as_deref() {
                     Some(text) => {
                         Self::apply_replacement(&mut self.session.core, replacement, text)
-                            .map(|_| ())
                     }
                     None => Ok(()),
                 });
