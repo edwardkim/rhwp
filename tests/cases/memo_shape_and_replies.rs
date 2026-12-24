@@ -287,3 +287,15 @@ fn pasting_hancom_clipboard_keeps_the_memo_shapes_of_the_document() {
         }
     }
 }
+
+#[test]
+fn saving_repairs_a_memo_shape_count_that_exceeds_the_records() {
+    // 예전 붙여넣기로 저장된 문서처럼 개수가 레코드보다 많은 상태. 고쳐 저장하면 레코드 수를 따른다.
+    let mut core = DocumentCore::from_bytes(SHAPE_HWP).unwrap();
+    let mut document = core.document().clone();
+    document.doc_info.memo_shape_count = 3;
+    document.doc_info.raw_stream_dirty = true;
+    core.set_document(document);
+    let reopened = DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap();
+    assert_eq!(memo_shape_counts(&reopened), (2, 2));
+}

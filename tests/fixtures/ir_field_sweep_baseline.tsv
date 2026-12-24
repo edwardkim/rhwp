@@ -7,6 +7,7 @@ hwp5rb	2010-01-06.hwp	sections[].paragraphs[].controls[].cells[].list_header_wid
 hwp5rb	2022년 국립국어원 업무계획.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	244
 hwp5rb	20250130-hongbo.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	18
 hwp5rb	20250130-hongbo_saved.hwp	doc_info.bullet_count	1
+hwp5rb	20250130-hongbo_saved.hwp	doc_info.memo_shape_count	1
 hwp5rb	20250130-hongbo_saved.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	18
 hwp5rb	20250130-hongbo_saved.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	8
 hwp5rb	20250130-hongbo_saved.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	4
@@ -53,6 +54,7 @@ hwp5rb	footnote-01.hwp	sections[].paragraphs[].controls[].cells[].list_header_wi
 hwp5rb	hcar-001.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	89
 hwp5rb	hcar-001.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].list_header_width_ref	20
 hwp5rb	honbo-save.hwp	doc_info.bullet_count	1
+hwp5rb	honbo-save.hwp	doc_info.memo_shape_count	1
 hwp5rb	honbo-save.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	18
 hwp5rb	honbo-save.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	8
 hwp5rb	honbo-save.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	4
