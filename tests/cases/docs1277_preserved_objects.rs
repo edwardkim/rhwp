@@ -103,7 +103,7 @@ fn groups(document: &Document) -> Vec<(usize, usize, &GroupShape)> {
     out
 }
 
-/// 다른 문단을 고친 뒤 두 번 저장해도 원문 개체의 내용과 자리가 같아야 한다.
+/// 다른 문단을 고친 뒤 되풀이해 저장해도 원문 개체의 내용과 자리가 같아야 한다.
 fn assert_survives_edit_and_repeated_save(name: &str, element: &str, count: usize) {
     let source = sample(name);
     let xml = section_xml(&source);
@@ -112,6 +112,8 @@ fn assert_survives_edit_and_repeated_save(name: &str, element: &str, count: usiz
     let mut doc = DocumentCore::from_bytes(&source).unwrap();
     let last = doc.document().sections[0].paragraphs.len() - 1;
     doc.insert_text_native(0, last, 0, "확인").unwrap();
+    // 편집한 문단의 줄 위치는 다시 열 때 구역 기준으로 채워지므로 연 문서끼리 비교한다.
+    doc = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
     for round in 1..=2 {
         let saved = doc.export_hwpx_native().unwrap();
         let saved_xml = section_xml(&saved);
@@ -122,6 +124,24 @@ fn assert_survives_edit_and_repeated_save(name: &str, element: &str, count: usiz
         assert!(diff.is_empty(), "{name}: {:?}", diff.differences);
         doc = reopened;
     }
+}
+
+/// 글맵시의 원래 크기가 그것을 담은 묶음의 원래 크기를 덮어쓰지 않아야 한다.
+#[test]
+fn docs1277_text_art_does_not_change_group_size() {
+    let source = sample("docs1277/2509855.hwpx");
+    let sizes = |hwpx: &[u8]| -> Vec<(f64, f64)> {
+        elements(&section_xml(hwpx), "container")
+            .iter()
+            .map(|group| {
+                let size = group.split_once("<hp:orgSz").unwrap().1;
+                (attribute(size, "width"), attribute(size, "height"))
+            })
+            .collect()
+    };
+    let doc = DocumentCore::from_bytes(&source).unwrap();
+    assert_eq!(sizes(&source).len(), 5);
+    assert_eq!(sizes(&doc.export_hwpx_native().unwrap()), sizes(&source));
 }
 
 #[test]
@@ -216,6 +236,7 @@ fn docs1277_grouping_again_moves_text_art_with_siblings() {
             .collect()
     };
     let (ellipse, text_art) = (moved("ellipse"), moved("textart"));
+    assert_eq!((ellipse.len(), text_art.len()), (4, 4));
     for ((ex, ey), (tx, ty)) in ellipse.iter().zip(&text_art) {
         assert!((ex - tx).abs() < 0.01 && (ey - ty).abs() < 0.01);
     }
