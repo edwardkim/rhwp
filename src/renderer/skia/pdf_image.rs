@@ -287,8 +287,13 @@ fn jpeg_is_rgb_coded(encoded: &[u8]) -> bool {
     .is_some()
 }
 
-/// 래스터 쪽은 크게 줄이는 JPEG를 EXIF 방향으로 돌리지 않고 저장된 화소에서 표본화한다. 같은
-/// 부분이 보이도록 그때는 방향 값만 없앤 JPEG를 쓴다. 압축 바이트도 그대로 실을 수 있다.
+/// 인쇄 profile의 래스터 쪽은 줄여 놓는 JPEG를 EXIF 방향으로 돌리지 않고 저장된 화소에서
+/// 표본화한다. 그 쪽과 같은 부분이 보이도록 그때는 방향 값만 없앤 JPEG를 쓴다. 압축 바이트도 그대로
+/// 실을 수 있다.
+///
+/// 판정은 PDF의 profile과 관계없이 인쇄 규칙(`print_reduces`)이다. 화면 profile(`screen`,
+/// `fast-preview`)의 래스터 쪽은 이런 사진도 EXIF 방향으로 돌리므로 PDF와 다르게 보인다. 자른
+/// 사진은 `high-quality`의 래스터 쪽도 돌린다.
 fn stored_order_jpeg(
     canvas: &Canvas,
     cache: &ImageResourceCache,
