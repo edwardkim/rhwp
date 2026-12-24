@@ -32,6 +32,8 @@ mod print_fill_jpeg;
 mod print_picture_resample;
 mod print_prefilter;
 pub(crate) use print_codec::{print_area_sampling, print_device_image_payload};
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use print_codec::{recompress_changed_pixels, requested_quality};
 
 use crate::model::image::ImageEffect;
 use crate::paint::{ResolvedImageKind, ResolvedImagePayload};
@@ -1334,6 +1336,15 @@ pub(crate) fn grayscale_jpeg_bytes_to_png_bytes(data: &[u8]) -> Option<Vec<u8>> 
     })
 }
 
+/// 휘도 평면만 담은 옛 Photoshop 회색 JPEG일 수 있는 표식이 있는가.
+pub(crate) fn has_photoshop_mark(data: &[u8]) -> bool {
+    data.windows(b"Adobe Photoshop".len())
+        .any(|chunk| chunk == b"Adobe Photoshop")
+        || data
+            .windows(b"Adobe_CM".len())
+            .any(|chunk| chunk == b"Adobe_CM")
+}
+
 fn grayscale_jpeg_bytes_to_png_bytes_uncached(data: &[u8]) -> Option<Vec<u8>> {
     use image::ImageFormat;
 
@@ -1365,13 +1376,7 @@ fn grayscale_jpeg_bytes_to_png_bytes_uncached(data: &[u8]) -> Option<Vec<u8>> {
         }
     }
     // 모든 픽셀이 휘도 평면 조건을 만족한 경우에만 Photoshop 표식을 찾는다.
-    let is_luma_plane_gray = possible_luma
-        && (data
-            .windows(b"Adobe Photoshop".len())
-            .any(|chunk| chunk == b"Adobe Photoshop")
-            || data
-                .windows(b"Adobe_CM".len())
-                .any(|chunk| chunk == b"Adobe_CM"));
+    let is_luma_plane_gray = possible_luma && has_photoshop_mark(data);
     if !is_gray && !is_luma_plane_gray {
         // 캔버스가 실제로 픽셀을 넘겨받을 때만 RGB 사진을 RGBA로 확장한다.
         hand_off_decoded(data, ImageFormat::Jpeg, || img.into_rgba8());

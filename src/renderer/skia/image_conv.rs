@@ -32,6 +32,7 @@ pub struct ImageSampling {
     print_page: Option<[u64; 3]>,
     strict_resource_failures: bool,
     direct_pdf: bool,
+    jpeg_source: bool,
     pdf_vector_svg: bool,
     rasterized_svg: bool,
 }
@@ -46,6 +47,7 @@ impl ImageSampling {
             print_page: None,
             strict_resource_failures: false,
             direct_pdf: false,
+            jpeg_source: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -60,6 +62,7 @@ impl ImageSampling {
             print_page: None,
             strict_resource_failures: false,
             direct_pdf: false,
+            jpeg_source: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -74,6 +77,7 @@ impl ImageSampling {
             print_page: None,
             strict_resource_failures: false,
             direct_pdf: false,
+            jpeg_source: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -102,6 +106,12 @@ impl ImageSampling {
         self.strict_resource_failures = strict;
         self.direct_pdf = strict && direct_pdf;
         self.pdf_vector_svg = self.direct_pdf && pdf_vector_svg;
+        self
+    }
+
+    /// 색조·효과나 회색 정규화로 이미 PNG가 된 그림도 JPEG 원본에서 왔는지 알려 준다. PDF만 쓴다.
+    pub(super) fn with_jpeg_source(mut self, jpeg_source: bool) -> Self {
+        self.jpeg_source = self.direct_pdf && jpeg_source;
         self
     }
 
@@ -419,6 +429,8 @@ pub(super) fn draw_image_bytes(
         .then(|| super::super::print_raster::PrintRasterFrame::detach(bytes))
         .flatten();
     let bytes = unframed.as_deref().unwrap_or(bytes);
+    let sampling = sampling
+        .with_jpeg_source(sampling.jpeg_source || super::pdf_image::is_jpeg_source(bytes, effect));
     let is_valid_destination_rect = |x: f32, y: f32, width: f32, height: f32| {
         x.is_finite()
             && y.is_finite()
@@ -638,12 +650,22 @@ pub(super) fn draw_image_bytes(
             None => rasterize_svg_document_to_png(bytes, width, height, scale),
         });
         let bytes = svg_raster.as_deref().unwrap_or(bytes);
-        let normalized_bytes = if detect_image_mime_type(bytes) == "image/jpeg" {
+        let grayscale = if detect_image_mime_type(bytes) == "image/jpeg" {
             grayscale_jpeg_bytes_to_png_bytes(bytes)
         } else {
             None
-        }
-        .or_else(|| super::image_normalize::normalize(bytes));
+        };
+        let normalized_bytes = if grayscale.is_some()
+            && sampling.direct_pdf
+            && effect == ImageEffect::RealPic
+            && tone.is_none()
+            && super::pdf_image::places_gray_jpeg(bytes)
+        {
+            // 정규화는 EXIF 방향도 버린다. 방향 값이 없으면 원본 바이트를 그대로 쓴다.
+            crate::renderer::image_resolver::upright_jpeg(bytes)
+        } else {
+            grayscale.or_else(|| super::image_normalize::normalize(bytes))
+        };
         let encoded_bytes = normalized_bytes.as_deref().unwrap_or(bytes);
         // 한컴 색조를 원본 픽셀에 먼저 확정하고 동일 캐시·배치 경로로 재생한다.
         // 재귀 입력은 보정 PNG와 중립 효과이므로 색조를 두 번 적용하지 않는다.
@@ -840,6 +862,7 @@ pub(super) fn draw_image_bytes(
                 sampling.options(),
                 &paint,
                 &(filter_effect, brightness, contrast),
+                sampling.jpeg_source,
             );
             return;
         }

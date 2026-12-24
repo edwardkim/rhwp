@@ -1,13 +1,15 @@
 //! Direct PDF: keep static admission independent from conversion. A positive
 //! result still requires successful decoding and placement on the PDF canvas.
 use crate::model::{bin_data::MAX_BIN_DATA_BYTES, image::ImageEffect, style::ImageFillMode};
+use crate::paint::ResolvedImagePayload;
 use crate::renderer::{
     image_header, image_resolver,
     render_tree::{BoundingBox, ImageNode},
+    DEFAULT_DPI,
 };
 use skia_safe::{
-    codec, images, Canvas, ColorSpace, Data, IRect, Image, Paint, PictureRecorder, Rect, RoundOut,
-    SamplingOptions,
+    codec, images, surfaces, AlphaType, Canvas, ColorSpace, ColorType, Data, IRect, Image,
+    ImageInfo, Paint, PictureRecorder, Rect, RoundOut, SamplingOptions,
 };
 
 use super::cache::{byte_key, CacheKey};
@@ -48,6 +50,37 @@ pub(crate) fn is_pcx_background(image: &crate::renderer::render_tree::PageBackgr
         && image_resolver::detect_image_mime_type(&image.data) == "image/x-pcx"
 }
 
+/// 원본 표본이 JPEG인 그림인가. 인쇄 profile이 PNG·BMP로 만든 JPEG도 이미 손실 압축을 거쳤으므로 든다.
+/// 두 색뿐인 이진 효과의 결과는 무손실로 저장하므로 제외한다.
+pub(super) fn is_jpeg_source(data: &[u8], effect: ImageEffect) -> bool {
+    !matches!(effect, ImageEffect::BlackWhite | ImageEffect::Pattern8x8)
+        && image_resolver::detect_image_mime_type(data) == "image/jpeg"
+}
+
+/// PNG로 정규화하는 회색 JPEG를 압축 바이트로 배치해도 되는가. 래스터 쪽의 정규화는 화소를 바꾸지
+/// 않으므로 PDF는 저장된 순서의 JPEG를 싣는다. 색 평면을 고쳐 읽어야 하는 옛 Photoshop 회색 JPEG,
+/// 정규화가 떼는 ICC 프로파일이 있는 JPEG, RGB·4성분 JPEG는 정규화한 화소를 쓴다.
+pub(super) fn places_gray_jpeg(data: &[u8]) -> bool {
+    image_resolver::detect_image_mime_type(data) == "image/jpeg"
+        && !image_resolver::jpeg_is_four_component(data)
+        && !jpeg_is_rgb_coded(data)
+        && !image_resolver::has_photoshop_mark(data)
+        && image_header::find_jpeg_segment(data, |marker, segment| {
+            marker == 0xe2 && segment.starts_with(b"ICC_PROFILE\0")
+        })
+        .is_none()
+}
+
+/// 회색 JPEG를 PNG로 정규화하기만 한 payload인가. PDF는 이 payload 대신 원본 JPEG를 배치한다.
+pub(super) fn is_normalized_jpeg(image: &ImageNode, payload: &ResolvedImagePayload) -> bool {
+    payload.mime == "image/png"
+        && image.data.as_deref().is_some_and(|data| {
+            places_gray_jpeg(data)
+                && image_resolver::grayscale_jpeg_bytes_to_png_bytes(data)
+                    .is_some_and(|png| png == payload.data)
+        })
+}
+
 /// 그림의 원본 표본을 그대로 기록한다. 출력 장치에 맞춘 표본화는 PDF 뷰어와 프린터가 맡으므로
 /// `raster_dpi` 격자로 미리 줄이거나 늘리지 않는다. 한컴 Print PDF도 전송한 표본을 그대로 싣는다.
 ///
@@ -55,6 +88,9 @@ pub(crate) fn is_pcx_background(image: &crate::renderer::render_tree::PageBackgr
 /// 무손실로 저장한다. 그래서 압축 바이트를 유지하는 JPEG는 창으로 클립한 뒤 전체를 배치한다.
 /// 화소로 저장되는 그림은 색 필터를 적용한 창 화소만 싣는다. 창 경계가 화소 중간이면 가장자리
 /// 화소가 밖으로 나오므로 같은 클립을 쓴다.
+///
+/// 압축 바이트를 유지하지 못하는 JPEG 원본(`jpeg_source`)의 화소는 무손실로 펼치지 않고 인쇄
+/// profile의 JPEG로 다시 압축한다. 사진을 무손실로 저장하면 원본보다 수십 배 커진다.
 pub(super) fn draw(
     canvas: &Canvas,
     cache: &ImageResourceCache,
@@ -65,6 +101,7 @@ pub(super) fn draw(
     options: SamplingOptions,
     paint: &Paint,
     filter: &impl std::fmt::Debug,
+    jpeg_source: bool,
 ) {
     let stored = stored_order_jpeg(canvas, cache, encoded, src, dst);
     let (image, encoded) = stored
@@ -72,18 +109,30 @@ pub(super) fn draw(
         .map_or((image, encoded), |(image, encoded)| (image, encoded));
     let full = IRect::from_size(image.dimensions());
     let filtered = paint.color_filter().is_some();
+    let keeps_bytes = !filtered && keeps_jpeg_bytes(encoded);
     let mut window = full;
-    if let Some(src) = src.filter(|_| filtered || !keeps_jpeg_bytes(encoded)) {
+    if let Some(src) = src.filter(|_| !keeps_bytes) {
         let covered: IRect = src.round_out();
         let Some(visible) = IRect::intersect(&covered, &full) else {
             return;
         };
         window = visible;
     }
+    let source = src.unwrap_or(Rect::from_irect(full));
+    let (sx, sy) = (dst.width() / source.width(), dst.height() / source.height());
     let mut paint = paint.clone();
-    let derived = (filtered || window != full)
-        .then(|| pixels(cache, image, encoded, window, &paint, filter))
-        .flatten();
+    let derived = (jpeg_source && !keeps_bytes)
+        .then(|| {
+            let width = f64::from(window.width() as f32 * sx) * 72.0 / DEFAULT_DPI;
+            let quality = image_resolver::requested_quality(width, window.width() as u32);
+            jpeg_pixels(cache, image, encoded, window, &paint, filter, quality)
+        })
+        .flatten()
+        .or_else(|| {
+            (filtered || window != full)
+                .then(|| pixels(cache, image, encoded, window, &paint, filter))
+                .flatten()
+        });
     let image = if let Some(derived) = &derived {
         paint.set_color_filter(None);
         derived
@@ -95,7 +144,6 @@ pub(super) fn draw(
         canvas.draw_image_rect_with_sampling_options(image, None, dst, options, &paint);
         return;
     };
-    let (sx, sy) = (dst.width() / src.width(), dst.height() / src.height());
     let placed = Rect::from_xywh(
         dst.left + (window.left as f32 - src.left) * sx,
         dst.top + (window.top as f32 - src.top) * sy,
@@ -106,6 +154,52 @@ pub(super) fn draw(
     canvas.clip_rect(dst, None, true);
     canvas.draw_image_rect_with_sampling_options(image, None, placed, options, &paint);
     canvas.restore();
+}
+
+/// 원본 화소 격자의 창에 색 필터만 적용해 그린다.
+fn draw_window(canvas: &Canvas, image: &Image, window: IRect, paint: &Paint) {
+    let mut effect = Paint::default();
+    effect.set_color_filter(paint.color_filter());
+    canvas.draw_image_with_sampling_options(
+        image,
+        (-window.left, -window.top),
+        SamplingOptions::default(),
+        Some(&effect),
+    );
+}
+
+/// 색 필터를 적용한 창 화소의 JPEG. Skia는 이 그림의 압축 바이트를 그대로 싣는다. 품질은 인쇄
+/// profile과 같이 배치 폭으로 정하므로 폭이 같은 배치는 한 그림을 쓴다. 투명하거나 색이 적어 JPEG에
+/// 맞지 않으면 `None`이고 `pixels`가 무손실로 싣는다.
+fn jpeg_pixels(
+    cache: &ImageResourceCache,
+    image: &Image,
+    encoded: &Data,
+    window: IRect,
+    paint: &Paint,
+    filter: &impl std::fmt::Debug,
+    quality: u8,
+) -> Option<Image> {
+    let edges = [window.left, window.top, window.right, window.bottom];
+    let key = byte_key(b"pdf-jpeg", encoded, &(edges, filter, quality));
+    if let Some(CachedImageResource::Decoded { image, .. }) = cache.get(key, false) {
+        return Some(image);
+    }
+    let info = ImageInfo::new(
+        window.size(),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        ColorSpace::new_srgb(),
+    );
+    let mut surface = surfaces::raster(&info, None, None)?;
+    draw_window(surface.canvas(), image, window, paint);
+    let pixels = surface.peek_pixels()?;
+    let size = (window.width() as u32, window.height() as u32);
+    let data = image_resolver::recompress_changed_pixels(pixels.bytes()?, size, quality)?;
+    let data = Data::new_copy(&data);
+    let derived = Image::from_encoded(data.clone())?;
+    retain(cache, key, &derived, &data);
+    Some(derived)
 }
 
 /// 색 필터를 적용한 창 화소의 지연 그림. Skia는 그림의 신원으로 PDF 객체를 재사용하므로, 색 필터나
@@ -124,17 +218,13 @@ fn pixels(
     if let Some(CachedImageResource::Decoded { image, .. }) = cache.get(key, false) {
         return Some(image);
     }
-    let mut effect = Paint::default();
-    effect.set_color_filter(paint.color_filter());
     let mut recorder = PictureRecorder::new();
-    recorder
-        .begin_recording(Rect::from_isize(window.size()), false)
-        .draw_image_with_sampling_options(
-            image,
-            (-window.left, -window.top),
-            SamplingOptions::default(),
-            Some(&effect),
-        );
+    draw_window(
+        recorder.begin_recording(Rect::from_isize(window.size()), false),
+        image,
+        window,
+        paint,
+    );
     let derived = images::deferred_from_picture(
         recorder.finish_recording_as_picture(None)?,
         window.size(),

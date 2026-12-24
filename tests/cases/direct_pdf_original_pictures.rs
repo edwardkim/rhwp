@@ -1,8 +1,8 @@
 //! 관계형. Direct PDF는 배치한 그림의 원본 표본을 그대로 싣고 `raster_dpi`로 다시 표본화하지 않는다.
 //!
 //! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
-//! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교하고, 화소가
-//! 바뀌어야 하는 색조·효과·4성분 JPEG는 계속 화소로 저장하는지 확인한다.
+//! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교한다. 색조·효과·
+//! 4성분처럼 화소가 바뀌는 JPEG는 바뀐 화소를 다시 압축해 한 번만 싣는지 확인한다.
 //! 큰 그림의 띠와 투명 PNG의 600dpi 마스크는 인쇄 전송의 계약이다. 같은 문서의 PDF가 그것 대신
 //! 그림 한 장과 원본 알파를 싣는지는 저장소 샘플로 확인한다.
 //! 실물 문서의 배치 좌표나 한컴 시각 일치율은 고정하지 않는다.
@@ -40,6 +40,18 @@ fn color(x: u32, y: u32, width: u32, height: u32) -> [u8; 3] {
 
 fn jpeg(width: u32, height: u32) -> Vec<u8> {
     let pixels = RgbImage::from_fn(width, height, |x, y| Rgb(color(x, y, width, height)));
+    let mut bytes = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 85)
+        .encode_image(&pixels)
+        .unwrap();
+    bytes
+}
+
+/// 휘도 한 성분만 있는 JPEG.
+fn gray_jpeg(width: u32, height: u32) -> Vec<u8> {
+    let pixels = image::GrayImage::from_fn(width, height, |x, y| {
+        image::Luma([(x * 200 / width + y * 55 / height) as u8])
+    });
     let mut bytes = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 85)
         .encode_image(&pixels)
@@ -146,8 +158,10 @@ fn export(pages: &[PageLayerTree]) -> Vec<u8> {
     layer_trees_to_pdf(pages).unwrap()
 }
 
+/// 그림 객체. 알파 마스크도 회색 그림이지만 JPEG로 압축하지 않는다.
 fn is_picture(stream: &Stream) -> bool {
-    stream.dictionary.contains("/Subtype /Image") && !stream.dictionary.contains("/DeviceGray")
+    stream.dictionary.contains("/Subtype /Image")
+        && (stream.is_jpeg() || !stream.dictionary.contains("/DeviceGray"))
 }
 
 /// PDF에 실린 유일한 그림.
@@ -238,12 +252,44 @@ fn close(left: [u8; 3], right: [u8; 3]) -> bool {
     left.iter().zip(right).all(|(a, b)| a.abs_diff(b) <= 24)
 }
 
-/// JPEG의 SOI 뒤에 EXIF 방향 6(시계 방향 90도)을 넣는다.
-fn rotated_by_exif(mut data: Vec<u8>) -> Vec<u8> {
-    let mut exif =
-        b"\xff\xe1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
-    exif.extend_from_slice(&[0, 6, 0, 0, 0, 0, 0, 0]);
-    data.splice(2..2, exif);
+/// JPEG의 SOI 뒤에 APPn 구획을 넣는다.
+fn with_segment(mut data: Vec<u8>, marker: u8, payload: &[u8]) -> Vec<u8> {
+    let length = u16::try_from(payload.len() + 2).unwrap().to_be_bytes();
+    let segment = [&[0xff, marker], &length[..], payload].concat();
+    data.splice(2..2, segment);
+    data
+}
+
+/// EXIF 방향을 넣은 JPEG. 1은 그대로, 3은 180도, 6은 시계 방향 90도다.
+fn with_exif_orientation(data: Vec<u8>, orientation: u8) -> Vec<u8> {
+    let mut exif = b"Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
+    exif.extend_from_slice(&[0, orientation, 0, 0, 0, 0, 0, 0]);
+    with_segment(data, 0xe1, &exif)
+}
+
+/// JFIF 표시를 Adobe 변환 0으로 바꿔 같은 성분을 RGB로 읽게 한 JPEG.
+fn rgb_coded(mut data: Vec<u8>) -> Vec<u8> {
+    assert_eq!(&data[2..11], b"\xff\xe0\x00\x10JFIF\0");
+    data.splice(2..20, *b"\xff\xee\x00\x0eAdobe\x00\x64\0\0\0\0\0");
+    data
+}
+
+/// 네 사분면의 색이 다른 480×480 JPEG. 방향을 잘못 읽으면 다른 색이 온다. 사진처럼 다시 압축하도록
+/// 사분면마다 옅은 경사를 둔다.
+fn quadrants(gray: bool) -> Vec<u8> {
+    let pixels = RgbImage::from_fn(480, 480, |x, y| {
+        let quadrant = usize::from(x >= 240) + usize::from(y >= 240) * 2;
+        let (dx, dy) = ((x % 240 / 10) as u8, (y % 240 / 10) as u8);
+        if gray {
+            return Rgb([[10, 70, 130, 190][quadrant] + dx / 2 + dy; 3]);
+        }
+        let [r, g, b] = [[220, 30, 30], [30, 200, 30], [30, 60, 220], [220, 210, 40]][quadrant];
+        Rgb([r + dx, g + dy, b])
+    });
+    let mut data = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 95)
+        .encode_image(&pixels)
+        .unwrap();
     data
 }
 
@@ -258,14 +304,17 @@ fn cropped_to_middle(data: Vec<u8>) -> ImageNode {
 #[test]
 fn placed_jpegs_keep_their_compressed_bytes_at_low_and_high_resolution() {
     // 배치 크기 기준 96ppi와 800ppi. 종전에는 800ppi 그림을 144ppi로 줄여 무손실로 저장했다.
+    // 래스터 쪽이 PNG로 정규화하는 회색 JPEG도 화소가 같으므로 원본 바이트를 싣는다.
     for (source, size) in [((150, 90), (150.0, 90.0)), ((1200, 720), (144.0, 86.4))] {
-        let data = jpeg(source.0, source.1);
-        let bounds = BoundingBox::new(20.3, 30.7, size.0, size.1);
-        let pdf = export(&[page(bounds, picture(data.clone()))]);
-        let stored = only_picture(&pdf);
-        assert_eq!(stored.size(), source);
-        assert!(stored.is_jpeg(), "{}", stored.dictionary);
-        assert!(stored.data == data, "원본 JPEG 바이트");
+        for data in [jpeg(source.0, source.1), gray_jpeg(source.0, source.1)] {
+            let bounds = BoundingBox::new(20.3, 30.7, size.0, size.1);
+            let tree = page(bounds, picture(data.clone()));
+            let pdf = export(std::slice::from_ref(&tree));
+            let stored = only_picture(&pdf);
+            assert_eq!(stored.size(), source);
+            assert!(stored.is_jpeg(), "{}", stored.dictionary);
+            assert!(stored.data == data, "원본 JPEG 바이트");
+        }
     }
 }
 
@@ -530,12 +579,12 @@ fn colour_filters_are_stored_once_for_every_placement() {
 
 #[test]
 fn cropped_pictures_stored_as_pixels_keep_only_the_window_once() {
-    // JFIF 표시를 Adobe 변환 0으로 바꾸면 같은 성분을 RGB로 읽는다. Skia는 이런 JPEG의 압축 바이트를
-    // 싣지 않으므로 전체를 놓고 클립하면 가려진 화소까지 무손실로 남는다.
-    let mut rgb = jpeg(600, 400);
-    assert_eq!(&rgb[2..11], b"\xff\xe0\x00\x10JFIF\0");
-    rgb.splice(2..20, *b"\xff\xee\x00\x0eAdobe\x00\x64\0\0\0\0\0");
-    for (name, data) in [("RGB JPEG", rgb), ("PNG", png(600, 400))] {
+    // Skia는 RGB로 부호화한 JPEG의 압축 바이트를 싣지 않으므로 전체를 놓고 클립하면 가려진 화소까지
+    // 무손실로 남는다.
+    for (name, data) in [
+        ("RGB JPEG", rgb_coded(jpeg(600, 400))),
+        ("PNG", png(600, 400)),
+    ] {
         // 같은 창을 다른 자리에 놓은 두 쪽. 원본 300×200을 180×120 px에 놓는다.
         let pages = [10.0, 30.0].map(|y| {
             page(
@@ -545,7 +594,7 @@ fn cropped_pictures_stored_as_pixels_keep_only_the_window_once() {
         });
         let pdf = export(&pages);
         let stored = only_picture(&pdf);
-        assert!(!stored.is_jpeg(), "{name}");
+        assert_eq!(stored.is_jpeg(), name != "PNG", "{name}");
         assert_eq!(stored.size(), (300, 200), "{name}: 보이는 화소만 싣는다");
         // 창의 왼쪽 위와 오른쪽 아래에서 무늬 칸의 안쪽을 비교한다.
         for (x, y) in [(22, 20), (177, 119)] {
@@ -561,40 +610,37 @@ fn cropped_pictures_stored_as_pixels_keep_only_the_window_once() {
 
 #[test]
 fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
-    // 네 사분면의 색이 다른 정사각형 그림에서 왼쪽 위 사분면의 안쪽만 보인다. 방향을 적용하면 다른
-    // 색이 온다. 래스터 쪽은 두 배 넘게 줄일 때와 아닐 때 방향을 다르게 읽으므로 둘 다 비교한다.
-    let pixels = RgbImage::from_fn(480, 480, |x, y| {
-        Rgb(match (x < 240, y < 240) {
-            (true, true) => [220, 30, 30],
-            (false, true) => [30, 200, 30],
-            (true, false) => [30, 60, 220],
-            (false, false) => [230, 220, 40],
-        })
-    });
-    let mut data = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 95)
-        .encode_image(&pixels)
-        .unwrap();
-    let mut image = picture(rotated_by_exif(data));
-    image.original_size_hu = Some((6000, 6000));
-    image.crop = Some((500, 500, 2500, 2500));
-    for size in [60.0, 120.0] {
-        let tree = page(BoundingBox::new(20.0, 20.0, size, size), image.clone());
-        let pdf = export(std::slice::from_ref(&tree));
-        let stored = only_picture(&pdf);
-        // 압축 바이트를 그대로 싣거나, 화소로 싣는다면 보이는 창만 싣는다.
-        assert!(
-            stored.is_jpeg() || stored.size() == (160, 160),
-            "{size}: {}",
-            stored.dictionary
-        );
-        let center = 20.0 + size / 2.0;
-        let expected = raster_pixel(&tree, center as usize, center as usize);
-        assert!(
-            close(shown_pixel(&pdf, center, center), expected),
-            "{size}: {:?} {expected:?}",
-            shown_pixel(&pdf, center, center)
-        );
+    // 왼쪽 위 사분면의 안쪽만 보인다. 래스터 쪽은 두 배 넘게 줄일 때와 아닐 때 방향을 다르게
+    // 읽으므로 둘 다 비교한다.
+    for (gray, orientation) in [(false, 3), (false, 6), (true, 3), (true, 6)] {
+        let mut image = picture(with_exif_orientation(quadrants(gray), orientation));
+        image.original_size_hu = Some((6000, 6000));
+        image.crop = Some((500, 500, 2500, 2500));
+        for size in [60.0, 120.0] {
+            let tree = page(BoundingBox::new(20.0, 20.0, size, size), image.clone());
+            let pdf = export(std::slice::from_ref(&tree));
+            let stored = only_picture(&pdf);
+            assert!(stored.is_jpeg(), "{}", stored.dictionary);
+            if gray || size == 60.0 {
+                // 가려진 부분까지 압축 바이트 전체가 파일에 남고 방향 값만 1이 된다. 회색 JPEG는
+                // 래스터 쪽이 방향을 읽지 않으므로 줄이지 않아도 저장된 순서다.
+                assert!(
+                    stored.data == with_exif_orientation(quadrants(gray), 1),
+                    "{orientation}: 저장된 순서의 압축 바이트 {}",
+                    stored.dictionary
+                );
+            } else {
+                // 방향을 적용한 화소는 보이는 창만 남는다.
+                assert_eq!(stored.size(), (160, 160), "{orientation}: 보이는 창");
+            }
+            let center = 20.0 + size / 2.0;
+            let shown = shown_pixel(&pdf, center, center);
+            let expected = raster_pixel(&tree, center as usize, center as usize);
+            assert!(
+                close(shown, expected),
+                "회색 {gray} {orientation} {size}: {shown:?} {expected:?}"
+            );
+        }
     }
 }
 
@@ -613,21 +659,22 @@ fn repeated_large_jpeg_is_stored_once() {
 
 #[test]
 fn cropped_jpeg_keeps_its_bytes_inside_the_frame() {
-    let data = jpeg(600, 400);
-    let mut image = picture(data.clone());
-    // 원본 6000×4000 HU 가운데 창. 창의 네 경계가 모두 화소 중간에 놓인다.
-    image.original_size_hu = Some((6000, 4000));
-    image.crop = Some((1505, 1005, 4495, 2995));
-    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
-    let pdf = export(&[page(bounds, image)]);
-    let stored = only_picture(&pdf);
-    assert_eq!(stored.size(), (600, 400));
-    assert!(stored.data == data);
-    assert!(
-        clips(&pdf).contains(&[40.0, 60.0, 90.0, 60.0]),
-        "가려진 부분은 그림 틀로 클립한다: {:?}",
-        clips(&pdf)
-    );
+    for data in [jpeg(600, 400), gray_jpeg(600, 400)] {
+        let mut image = picture(data.clone());
+        // 원본 6000×4000 HU 가운데 창. 창의 네 경계가 모두 화소 중간에 놓인다.
+        image.original_size_hu = Some((6000, 4000));
+        image.crop = Some((1505, 1005, 4495, 2995));
+        let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+        let pdf = export(&[page(bounds, image)]);
+        let stored = only_picture(&pdf);
+        assert_eq!(stored.size(), (600, 400));
+        assert!(stored.data == data);
+        assert!(
+            clips(&pdf).contains(&[40.0, 60.0, 90.0, 60.0]),
+            "가려진 부분은 그림 틀로 클립한다: {:?}",
+            clips(&pdf)
+        );
+    }
 }
 
 #[test]
@@ -651,45 +698,148 @@ fn high_resolution_png_keeps_every_sample() {
     assert!(clips(&pdf).contains(&[40.0, 60.0, 90.0, 60.0]));
 }
 
-#[test]
-fn pictures_whose_pixels_change_are_not_stored_as_the_original_jpeg() {
-    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
-    let cropped = |mut image: ImageNode| {
-        image.original_size_hu = Some((6000, 4000));
-        image.crop = Some((1500, 1000, 4500, 3000));
-        image
-    };
-
-    let mut toned = picture(jpeg(600, 400));
-    toned.brightness = 20;
-    let mut gray = picture(jpeg(600, 400));
-    gray.effect = ImageEffect::GrayScale;
-    // PDF 뷰어마다 해석이 갈리는 4성분 JPEG는 RGB 화소로 저장한다.
-    let mut cmyk = Vec::new();
-    jpeg_encoder::Encoder::new(&mut cmyk, 85)
-        .encode(
-            &[30, 90, 160, 10].repeat(600 * 400),
-            600,
-            400,
-            jpeg_encoder::ColorType::Cmyk,
-        )
-        .unwrap();
-    for (name, image) in [("밝기", toned), ("회색조", gray), ("4성분", picture(cmyk))] {
-        let pdf = export(&[page(bounds, image.clone())]);
-        let stored = only_picture(&pdf);
-        assert_eq!(stored.size(), (600, 400), "{name}: 원본 화소 수");
-        assert!(!stored.is_jpeg(), "{name}");
-        let pixels = stored.inflated();
-        assert_eq!(pixels.len(), 600 * 400 * 3, "{name}: RGB");
-        if name == "회색조" {
-            assert!(pixels
-                .chunks_exact(3)
-                .all(|p| p[0].abs_diff(p[1]) <= 1 && p[1].abs_diff(p[2]) <= 1));
+/// 쪽의 사각형(px)에 보이는 성분별 평균. JPEG의 양자화 잡음은 칸마다 다르므로 넓은 칸을 비교한다.
+fn mean(pixels: impl Iterator<Item = [u8; 3]>) -> [f64; 3] {
+    let mut sums = [0u64; 3];
+    let mut count = 0u64;
+    for pixel in pixels {
+        for (sum, value) in sums.iter_mut().zip(pixel) {
+            *sum += u64::from(value);
         }
+        count += 1;
+    }
+    sums.map(|sum| sum as f64 / count as f64)
+}
 
-        // 압축 바이트를 그대로 싣지 못하면 가려진 화소까지 무손실로 싣지 않는다.
-        let pdf = export(&[page(bounds, cropped(image))]);
-        assert_eq!(only_picture(&pdf).size(), (300, 200), "{name}: 자른 창");
+#[test]
+fn photographs_with_changed_pixels_are_compressed_again_and_stored_once() {
+    // 사진의 화소를 무손실로 펼치면 원본 JPEG의 수십 배가 된다. 색조·회색조·부호화 때문에 원본
+    // 바이트를 쓰지 못해도 같은 화소 수의 JPEG 하나로 싣는다. 가운데 절반을 자르면 그 창만 남는다.
+    let gray = |image: &mut ImageNode| image.effect = ImageEffect::GrayScale;
+    let bright = |image: &mut ImageNode| image.brightness = 20;
+    let same = |_: &mut ImageNode| {};
+    type Change<'a> = &'a dyn Fn(&mut ImageNode);
+    // 회색 정규화가 색을 고칠 수 있는 표식이다. 표식이 없는 회색 JPEG는 원본 바이트를 싣는다.
+    let photoshop = with_segment(gray_jpeg(300, 200), 0xed, b"Photoshop 3.0\0Adobe Photoshop");
+    let profiled = with_segment(gray_jpeg(300, 200), 0xe2, b"ICC_PROFILE\0\x01\x01");
+    let cases: [(&str, Vec<u8>, Change, bool); 8] = [
+        ("회색조", jpeg(300, 200), &gray, true),
+        ("밝기", jpeg(300, 200), &bright, false),
+        ("회색조 RGB", rgb_coded(jpeg(300, 200)), &gray, true),
+        ("RGB", rgb_coded(jpeg(300, 200)), &same, false),
+        ("회색 JPEG", gray_jpeg(300, 200), &gray, true),
+        ("회색 JPEG 밝기", gray_jpeg(300, 200), &bright, true),
+        ("Photoshop 회색", photoshop, &same, true),
+        ("ICC 회색", profiled, &same, true),
+    ];
+    for (name, data, change, is_gray) in cases {
+        for (mut image, size) in [
+            (picture(data.clone()), (300, 200)),
+            (cropped_to_middle(data.clone()), (150, 100)),
+        ] {
+            change(&mut image);
+            let pages = [20.0, 50.5, 80.3]
+                .map(|y| page(BoundingBox::new(20.0, y, 150.0, 100.0), image.clone()));
+            let pdf = export(&pages);
+            let stored = only_picture(&pdf);
+            assert!(stored.is_jpeg(), "{name}: {}", stored.dictionary);
+            assert_eq!(stored.size(), size, "{name}: 화소 수");
+            let decoded = image::load_from_memory(stored.data).unwrap();
+            assert_eq!(
+                decoded.color() == image::ColorType::L8,
+                is_gray,
+                "{name}: 회색 결과는 휘도만 싣는다"
+            );
+            assert_eq!(
+                stored.dictionary.contains("/DeviceGray"),
+                is_gray,
+                "{name}: {}",
+                stored.dictionary
+            );
+
+            // 첫 쪽의 가로세로를 5×5로 나눈 칸의 평균 색이 래스터 쪽과 4단계 안에서 같다. 경사 위에서
+            // 래스터 쪽의 축소 표본 위치가 어긋난 몫까지 든 값이다.
+            let decoded = decoded.into_rgb8();
+            let raster = SkiaLayerRenderer::new()
+                .render_pixels_with_options(&pages[0], RasterRenderOptions::default())
+                .unwrap();
+            for cell in 0..25u32 {
+                let (column, row) = (cell % 5, cell / 5);
+                let shown = mean((0..size.0 * size.1 / 25).map(|at| {
+                    let width = size.0 / 5;
+                    let (x, y) = (column * width + at % width, row * size.1 / 5 + at / width);
+                    decoded.get_pixel(x, y).0
+                }));
+                let expected = mean((0..600usize).map(|at| {
+                    let x = 20 + column as usize * 30 + at % 30;
+                    let y = 20 + row as usize * 20 + at / 30;
+                    let at = y * raster.stride + x * 4;
+                    raster.bytes[at..at + 3].try_into().unwrap()
+                }));
+                assert!(
+                    shown
+                        .iter()
+                        .zip(expected)
+                        .all(|(a, b)| (a - b).abs() <= 4.0),
+                    "{name} {size:?} ({column}, {row}): {shown:?} {expected:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn lossless_and_binary_sources_are_not_compressed_as_jpeg() {
+    // PNG 원본과 두 색뿐인 이진 효과는 무손실로 남는다.
+    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+    for (data, effect) in [
+        (png(600, 400), ImageEffect::GrayScale),
+        (jpeg(600, 400), ImageEffect::BlackWhite),
+        (png(600, 400), ImageEffect::Pattern8x8),
+    ] {
+        for mut image in [picture(data.clone()), cropped_to_middle(data.clone())] {
+            image.effect = effect;
+            let pdf = export(&[page(bounds, image)]);
+            let stored = only_picture(&pdf);
+            assert!(!stored.is_jpeg(), "{effect:?}: {}", stored.dictionary);
+        }
+    }
+}
+
+#[test]
+fn four_component_jpeg_is_stored_as_rgb() {
+    // PDF 뷰어마다 4성분 JPEG의 해석이 갈리므로 RGB로 바꾼 화소를 싣는다. 사진은 3성분 JPEG로, 색이
+    // 하나뿐인 그림은 압축 잡음 없이 무손실로 싣는다.
+    let cmyk = |pixels: Vec<u8>| {
+        let mut data = Vec::new();
+        jpeg_encoder::Encoder::new(&mut data, 85)
+            .encode(&pixels, 600, 400, jpeg_encoder::ColorType::Cmyk)
+            .unwrap();
+        data
+    };
+    let photo = (0..400)
+        .flat_map(|y| (0..600).map(move |x| color(x, y, 600, 400)))
+        .flat_map(|[r, g, b]| [r, g, b, 10])
+        .collect();
+    let flat = [30, 90, 160, 10].repeat(600 * 400);
+    let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+    for (name, data, is_photo) in [("사진", cmyk(photo), true), ("단색", cmyk(flat), false)] {
+        for (image, size) in [
+            (picture(data.clone()), (600, 400)),
+            (cropped_to_middle(data.clone()), (300, 200)),
+        ] {
+            let pdf = export(&[page(bounds, image)]);
+            let stored = only_picture(&pdf);
+            assert_eq!(stored.size(), size, "{name}");
+            assert_eq!(stored.is_jpeg(), is_photo, "{name}: {}", stored.dictionary);
+            if is_photo {
+                let decoded = image::load_from_memory(stored.data).unwrap();
+                assert_eq!(decoded.color(), image::ColorType::Rgb8, "{name}");
+            } else {
+                let length = (size.0 * size.1 * 3) as usize;
+                assert_eq!(stored.inflated().len(), length, "{name}: RGB");
+            }
+        }
     }
 }
 
@@ -704,7 +854,7 @@ fn jpeg_orientation_agrees_with_the_raster_page() {
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 95)
         .encode_image(&pixels)
         .unwrap();
-    let data = rotated_by_exif(data);
+    let data = with_exif_orientation(data, 6);
     for size in [120.0, 60.0] {
         let tree = page(
             BoundingBox::new(20.0, 20.0, size, size),
