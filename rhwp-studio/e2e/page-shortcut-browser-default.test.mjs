@@ -32,6 +32,7 @@ await runTest('Ctrl+F·P·O 는 브라우저 기본 동작으로 넘어가지 �
   await page.evaluate(() => {
     const dispatcher = window.__inputHandler.dispatcher;
     const original = dispatcher.dispatch.bind(dispatcher);
+    window.__rhwpTestPlatformKind = 'other';
     window.__calls = [];
     window.__events = [];
     window.__realDispatch = original;
@@ -153,5 +154,31 @@ await runTest('Ctrl+F·P·O 는 브라우저 기본 동작으로 넘어가지 �
       `찾기 창 ${label}: 기본 동작 차단 + ${command} 한 번 (${JSON.stringify(result)})`,
     );
     await closeFind();
+  }
+
+  // macOS Ctrl+F/P/O are native text-editing bindings in ordinary inputs. The
+  // editor keeps its existing Hancom shortcuts; Command remains the app shortcut.
+  setTestCase('macOS 입력란 기본 편집키');
+  await page.evaluate(() => { window.__rhwpTestPlatformKind = 'mac'; });
+  for (const [label, key, code, keyCode] of KEYS.slice(0, 3)) {
+    await page.evaluate(() => document.querySelector('#font-size').focus());
+    const toolbar = await press(key, code, keyCode);
+    assert(toolbar.calls.length === 0 && toolbar.prevented.length === 1 && !toolbar.prevented[0],
+      `macOS 툴바 ${label}: 입력란 기본 동작 유지 (${JSON.stringify(toolbar)})`);
+
+    await page.evaluate(() => window.__realDispatch('edit:find'));
+    await page.waitForSelector('.find-dialog input', { visible: true });
+    await page.evaluate(() => document.querySelector('.find-dialog input').focus());
+    const find = await press(key, code, keyCode);
+    assert(find.calls.length === 0 && find.prevented.length === 1 && !find.prevented[0],
+      `macOS 찾기 입력란 ${label}: 입력란 기본 동작 유지 (${JSON.stringify(find)})`);
+    await closeFind();
+  }
+  for (const [label, key, code, keyCode, command, modifiers] of KEYS.slice(9)) {
+    await page.evaluate(() => document.querySelector('#font-size').focus());
+    const result = await press(key, code, keyCode, modifiers);
+    assert(blocked(result) && result.calls.filter((id) => id === command).length === 1,
+      `macOS ${label}: Studio 명령 한 번 (${JSON.stringify(result)})`);
+    if (command === 'edit:find') await closeFind();
   }
 });
