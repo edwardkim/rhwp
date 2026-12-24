@@ -114,6 +114,8 @@ issue10019_franchise_survey.hwp	1
 issue10263/press_release_square_header_title_table.hwp	1
 docs1095/1057198.hwp	1
 docs1095/10607.hwp	1
+# 문서 #1289 장기요양기관 갱신 심사기준표 1쪽: 나뉜 표의 상자만 y=-96.51px에서 시작하고 SVG에서 y<0인 요소는 0개다. 한컴 2024 인쇄본(5쪽)과 1쪽 배치가 같고, 금칙 문자 보존 수정 전에도 같은 1건이다.
+docs1289/20804793.hwpx	1
 # #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 12쪽 글줄 2개의 줄 상자 너비가 용지 오른쪽을 4.5px 넘는다. 보이는 글자의
 # 오른쪽 끝은 한컴·Native 모두 779px(용지 816px)이고 raw 99.92% 다. 수정 전(devel 24b460ac68)과 같은 2건.
 issue9817/unmunsan_ch5.hwp	2
