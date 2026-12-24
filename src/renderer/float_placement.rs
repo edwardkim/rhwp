@@ -1947,10 +1947,37 @@ pub(crate) fn stored_inline_table_successor_advance(
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     dpi: f64,
 ) -> Option<f64> {
-    if !matches!(host.controls.as_slice(), [Control::Table(_)]) {
+    if matches!(host.controls.as_slice(), [Control::Table(_)]) {
+        return stored_tac_line_successor_advance(host, 0, next, styles, dpi);
+    }
+    // 저장 줄 하나에 나란히 놓인 표들은 그 줄을 나눠 쓴다. 줄 높이는 가장 높은 표의 바깥
+    // 상자이고, 표마다 높이를 더하지 않는다. 폭 합이 줄보다 넓으면 한 줄에 놓인 것이 아니다.
+    let [line] = host.line_segs.as_slice() else {
+        return None;
+    };
+    let mut width = 0_i64;
+    let mut tallest = None;
+    for (index, control) in host.controls.iter().enumerate() {
+        let Control::Table(table) = control else {
+            return None;
+        };
+        if !table.common.treat_as_char || table.common.height == 0 || table.caption.is_some() {
+            return None;
+        }
+        width += i64::from(table.common.width)
+            + i64::from(table.outer_margin_left)
+            + i64::from(table.outer_margin_right);
+        let outer = i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        if tallest.is_none_or(|(_, height)| outer > height) {
+            tallest = Some((index, outer));
+        }
+    }
+    if width > i64::from(line.segment_width) {
         return None;
     }
-    stored_tac_line_successor_advance(host, 0, next, styles, dpi)
+    stored_table_line_successor_advance(host, tallest?.0, next, styles, dpi)
 }
 
 /// A sole inline table may share its source slot with metadata and wrapping
@@ -1963,13 +1990,6 @@ pub(crate) fn stored_tac_line_successor_advance(
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     dpi: f64,
 ) -> Option<f64> {
-    use crate::model::paragraph::LineSeg;
-    let Control::Table(table) = host.controls.get(control_index)? else {
-        return None;
-    };
-    let [line] = host.line_segs.as_slice() else {
-        return None;
-    };
     if host.controls.iter().enumerate().any(|(index, control)| {
         index != control_index
             && match control {
@@ -1988,6 +2008,25 @@ pub(crate) fn stored_tac_line_successor_advance(
     }) {
         return None;
     }
+    stored_table_line_successor_advance(host, control_index, next, styles, dpi)
+}
+
+/// 줄 높이를 정한 표 `control_index` 와 다음 문단의 저장 위치로 그 줄의 전진량을 확인한다.
+/// 같은 줄에 다른 흐름 소유자가 없는지는 호출자가 먼저 확인한다.
+fn stored_table_line_successor_advance(
+    host: &Paragraph,
+    control_index: usize,
+    next: &Paragraph,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
+    let Control::Table(table) = host.controls.get(control_index)? else {
+        return None;
+    };
+    let [line] = host.line_segs.as_slice() else {
+        return None;
+    };
     let successor = next.line_segs.first()?;
     if !table.common.treat_as_char
         || table.common.height == 0
