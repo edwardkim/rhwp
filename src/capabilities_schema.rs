@@ -274,6 +274,22 @@ fn command_def() -> Value {
                 prim("string", "봉투 최상위 필드 이름"),
                 "`--json` 봉투가 싣는 필드 목록. 코드 생성기의 반환 타입 원천이다.",
             ),
+            "fontObservation": object(
+                json!({
+                    "backend": {"const": "svg", "description": "호환 PDF 변환 경로."},
+                    "requiresJson": {"const": true, "description": "관측 결과에는 --json이 필요하다."},
+                    "modes": array_of(
+                        json!({"type": "string", "enum": ["prepare", "final"]}),
+                        "PDF를 만들지 않는 준비 검사와 저장한 PDF에 결속하는 최종 검사.",
+                    ),
+                    "recordFields": array_of(
+                        prim("string", "관측 결과의 최상위 필드 이름"),
+                        "`--font-observation --json` 응답 필드 목록.",
+                    ),
+                }),
+                &["backend", "requiresJson", "modes", "recordFields"],
+                "`export-pdf --font-observation`의 글꼴 관측 계약.",
+            ),
             "preflight": object(
                 json!({
                     "backend": prim("string", "사전 검사에 필요한 export backend."),
