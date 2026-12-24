@@ -43,6 +43,42 @@ fn check(core: &DocumentCore, expected: usize) {
 }
 
 #[test]
+fn issue_10790_a_wide_shape_following_text_starts_its_own_line() {
+    let doc = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10790/wide-inline-shape-before.hwpx"
+    ))
+    .unwrap();
+    let controls: Value =
+        serde_json::from_str(&doc.get_page_control_layout_native(0).unwrap()).unwrap();
+    let layout: Value = serde_json::from_str(&doc.get_page_text_layout_native(0).unwrap()).unwrap();
+    let mut shapes: Vec<_> = controls["controls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["type"] == "shape")
+        .collect();
+    shapes.sort_by(|a, b| {
+        a["y"]
+            .as_f64()
+            .unwrap()
+            .total_cmp(&b["y"].as_f64().unwrap())
+    });
+    assert_eq!(shapes.len(), 4);
+    for (shape, expected) in shapes.iter().zip([0, 0, 1, 25]) {
+        let top = shape["y"].as_f64().unwrap();
+        let bottom = top + shape["h"].as_f64().unwrap();
+        let count: usize = layout["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|run| (top..bottom).contains(&run["y"].as_f64().unwrap()))
+            .map(|run| run["text"].as_str().unwrap().trim_end().chars().count())
+            .sum();
+        assert_eq!(count, expected, "{shape}");
+    }
+}
+
+#[test]
 fn a_leading_inline_shape_does_not_carry_an_overflowing_character() {
     for (width, expected) in [(41800, 0), (42300, 0), (41000, 1)] {
         let mut core = DocumentCore::new_empty();

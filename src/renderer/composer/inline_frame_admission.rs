@@ -13,10 +13,13 @@ pub(crate) fn reflow_overfull_leading_inline_shape(
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> bool {
-    let [first, second, ..] = para.line_segs.as_slice() else {
+    let [Control::Shape(shape)] = para.controls.as_slice() else {
         return false;
     };
-    let [Control::Shape(shape)] = para.controls.as_slice() else {
+    let Some(index) = super::control_slot_line_index(para, 0) else {
+        return false;
+    };
+    let [first, second, ..] = &para.line_segs[index..] else {
         return false;
     };
     let extent = paragraph_box.effective();
@@ -24,30 +27,39 @@ pub(crate) fn reflow_overfull_leading_inline_shape(
         || super::shape_caption_for_layout(shape).is_some()
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
-        || first.text_start != 0
         || first.vertical_pos < 0
         || first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || !paragraph_box.origin_is_derivable()
         || first.column_start != extent.start
         || first.segment_width != extent.end - extent.start
-        || para.control_text_positions()[0] != 0
     {
         return false;
     }
-    let Some(&text_start) = para.char_offsets.first() else {
+    let offset = para.control_text_positions()[0];
+    let Some(&text_start) = para.char_offsets.get(offset) else {
         return false;
     };
-    if para.char_offsets.get(1) != Some(&second.text_start) {
+    if first.text_start != para.control_utf16_positions()[0]
+        || para.char_offsets.get(offset + 1) != Some(&second.text_start)
+    {
         return false;
     }
     let mut input = para.clone();
     input.line_segs.clear();
-    let mut frame = paragraph_box.frame(first.vertical_pos);
+    let mut frame = paragraph_box.frame(para.line_segs[0].vertical_pos);
     let Some(rows) = line_breaking::layout_paragraph_in_frame(&input, &mut frame, styles, dpi)
     else {
         return false;
     };
-    if !matches!(rows.as_slice(), [_, next, ..] if next.text_start == text_start) {
+    let Some(next) = rows.get(index + 1) else {
+        return false;
+    };
+    if next.text_start != text_start
+        || rows[..=index]
+            .iter()
+            .zip(&para.line_segs)
+            .any(|(new, old)| new.text_start != old.text_start)
+    {
         return false;
     }
     para.replace_line_segs_with_space_metrics(rows, frame.project_space_metrics());
