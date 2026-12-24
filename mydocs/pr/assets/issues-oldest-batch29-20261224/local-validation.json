@@ -1,0 +1,76 @@
+{
+  "base": "d8a585049085767c8d79f60940f26f9c210978ee",
+  "source_head": "aee1a18a754dfc99d7a6b0f8f83cfa89c0719d2a",
+  "candidate_code": "f9175fbf91c1a5ceba49ad6b474e31876cdf19a9",
+  "full_nextest": {
+    "passes": 15956,
+    "failures": 0,
+    "skipped": 43,
+    "elapsed_test_seconds": 401.896,
+    "minimal_fonts": true,
+    "threads": 6,
+    "new_samples_tested": 10
+  },
+  "focused": {
+    "docs1273": 6,
+    "hml_serializer": 30
+  },
+  "passes": {
+    "fmt": {
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "suite-policy": {
+      "exit_code": 0,
+      "log_sha256": "be2d745ca40057d3ce4afa369b83a2d312612828429cc02861ddbd62fd056fbb"
+    },
+    "unit-tier-policy": {
+      "exit_code": 0,
+      "log_sha256": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4"
+    },
+    "full-nextest": {
+      "exit_code": 0,
+      "log_sha256": "c3678d63ae24b7c755e8068788a812556d6b7d5a4637c075e670d37195a197f5"
+    },
+    "clippy-native": {
+      "exit_code": 0,
+      "log_sha256": "febf337f875e9cf6fd88c11605422e1b1bf12c9b2a347d214a3e3f6dd1604a63"
+    },
+    "clippy-wasm": {
+      "exit_code": 0,
+      "log_sha256": "84ad24cf27edd41111dc8d6678e21811d0116557b0db359511e3a32b475bd6fe"
+    },
+    "workspace-build": {
+      "exit_code": 0,
+      "log_sha256": "8beca92ec7aac65cd292fff4bf5596be627f276a1b097fa9aa816d7627fa9665"
+    },
+    "clippy-workspace": {
+      "exit_code": 0,
+      "log_sha256": "dbbe61b550237246a2b53ea75d9084b7a6e8a17e61c3207a8813d252b5c70041"
+    },
+    "fresh-wasm": {
+      "exit_code": 0,
+      "log_sha256": "5ff859c61d507b8d036ad2672e75c7b103f4b0b89841fb38ad09e2a64e09ca80"
+    }
+  },
+  "native_candidate_sha256": "d3622da161a13f94c6fd9324ff737336affdfcb62175adf2a728652fa90ebf41",
+  "fresh_wasm_sha256": "10950d88cc9078a383b2481f83fffe84b9f6aacd8e6614ee4f17761d5596c5c5",
+  "wasm_build": "macOS host release --no-opt (not CI optimized)",
+  "native_edit_save": 64,
+  "wasm_edit_save": 64,
+  "legacy_resave": 20,
+  "additional_fixture_regression": {
+    "passed": 91,
+    "failed": 0,
+    "new_samples_tested": 16,
+    "elapsed_seconds": 111.799,
+    "baseline_rows_added": 5,
+    "log_sha256": "5ec95abf3167b15b0e2d13cbe0b7e1421f3e5c440f37f7066b7440991049ca98"
+  },
+  "minimal_font_preflight": {
+    "pass": 1,
+    "explicit_fixture_readable": true,
+    "private_font_blocked": true,
+    "log_sha256": "e9c8e8deb9caa8afdcf4f9779c6ed35968965765f70b84bbb970ae831a363354"
+  }
+}

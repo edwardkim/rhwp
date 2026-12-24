@@ -1,0 +1,27 @@
+{
+  "system_profiler_count": 232,
+  "unique_paths": 232,
+  "all_system_library": true,
+  "system_profiler_sha256": "459aeb42ea0640bb7e0dbbe86c8f05cf4a9254bec20404877e10158773d70120",
+  "fontconfig": [
+    "/Users/tsjang/rhwp/ttfs/opensource/NotoSansKR-ExtraLight.ttf",
+    "/Users/tsjang/rhwp/ttfs/opensource/NotoSansKR-Regular.ttf",
+    "/Users/tsjang/rhwp/ttfs/opensource/NotoSansSymbols2-Regular.ttf",
+    "/Users/tsjang/rhwp/ttfs/opensource/RHWPOldHangul-Regular.otf",
+    "/Users/tsjang/rhwp/ttfs/opensource/RHWPPublicBatang-Regular.ttf"
+  ],
+  "sandbox_explicit_test_fixture": "ttfs/redistributable/happiness-sans/HappinessSansVF.ttf",
+  "reason": "include_bytes! explicit test fixture, compile failed under initial blanket ttfs deny; same actual test fixture available in both base and candidate",
+  "focused": {
+    "docs1273": {
+      "pass": 6,
+      "fail": 0
+    },
+    "hml_serializer": {
+      "pass": 30,
+      "fail": 0
+    }
+  },
+  "source_head": "aee1a18a754dfc99d7a6b0f8f83cfa89c0719d2a",
+  "candidate_code": "f9175fbf91c1a5ceba49ad6b474e31876cdf19a9"
+}

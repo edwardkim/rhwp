@@ -230,3 +230,7 @@ issue10204/special_education_statistics_guide_2026.hwpx	15
 issue10235/lips_small_business_loan_notice.hwp	5
 docs1095/1057198.hwp	4
 docs1095/10607.hwp	3
+# #10736 신규 공식 원본/한컴 저장 대조본의 기존 글자 겹침 각 1건. 기준 devel과 후보의 전쪽 SVG·진단 좌표 일치.
+# 근거: mydocs/pr/assets/issues-oldest-batch29-20261224/new-sample-ratchet-comparison.json.
+pr10736/3068005-han.hwp	1
+pr10736/3068005.hwpx	1

@@ -1,0 +1,877 @@
+{
+  "base_sha": "d8a585049085767c8d79f60940f26f9c210978ee",
+  "candidate_code_sha": "f9175fbf91c1a5ceba49ad6b474e31876cdf19a9",
+  "input_commit": "b3b27b32d54cb28663e1bb54686c1d8584ab2858",
+  "same_ir_probe_bytes": true,
+  "source_probe_sha256": "2baba8737314a75b2528cde7ebb14eaaa09f4db2796903ccde307ce29a14a57e",
+  "rows": [
+    {
+      "sample": "samples/pr10736/2595979-han.hwp",
+      "sha256": "8ee80f685f251bc3feab8ea7127d579e1520ac326604120c82befa48642c2fab",
+      "base": {
+        "emptyPageCount": 0,
+        "hasSignal": false,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 0,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 2,
+        "pageFilter": null,
+        "pages": [],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/2595979-han.hwp",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "candidate": {
+        "emptyPageCount": 0,
+        "hasSignal": false,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 0,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 2,
+        "pageFilter": null,
+        "pages": [],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/2595979-han.hwp",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "identical_diagnostic": true,
+      "ratchet_counts": {
+        "overflowCellLines": 0,
+        "bodyOverflowOver2px": 0
+      }
+    },
+    {
+      "sample": "samples/pr10736/2595979.hwpx",
+      "sha256": "52e964056948797c50c2dcd2653e197c45c945dbaf764831dd229152816e81dc",
+      "base": {
+        "emptyPageCount": 0,
+        "hasSignal": false,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 0,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 2,
+        "pageFilter": null,
+        "pages": [],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/2595979.hwpx",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "candidate": {
+        "emptyPageCount": 0,
+        "hasSignal": false,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 0,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 2,
+        "pageFilter": null,
+        "pages": [],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/2595979.hwpx",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "identical_diagnostic": true,
+      "ratchet_counts": {
+        "overflowCellLines": 0,
+        "bodyOverflowOver2px": 0
+      }
+    },
+    {
+      "sample": "samples/pr10736/3068005-han.hwp",
+      "sha256": "8e41a49072245e5218dace8f1b5e15778efb2c9ba64db0c6907c97d972678fa6",
+      "base": {
+        "emptyPageCount": 0,
+        "hasSignal": true,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 4,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 104,
+        "pageFilter": null,
+        "pages": [
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 194.0,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 861.3333333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.21333333333348,
+                "nodeType": "TextLine",
+                "overBottom": 46.21333333333348,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine32"
+              },
+              {
+                "bbox": {
+                  "h": 14.666666666666666,
+                  "w": 439.6,
+                  "x": 94.48,
+                  "y": 1040.6733333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.22000000000014,
+                "nodeType": "TextLine",
+                "overBottom": 46.22000000000014,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine33"
+              }
+            ],
+            "overlap": [],
+            "page": 15,
+            "storedLineEscape": [],
+            "textOverlap": [
+              {
+                "bboxA": {
+                  "h": 14.666666666666742,
+                  "w": 184.16,
+                  "x": 254.0666666666667,
+                  "y": 1040.6733333333334
+                },
+                "bboxB": {
+                  "h": 13.333333333333258,
+                  "w": 38.0,
+                  "x": 377.85333333333335,
+                  "y": 1048.0355555555557
+                },
+                "overlapArea": 277.5688888888899,
+                "overlapH": 7.304444444444471,
+                "overlapW": 38.0,
+                "pathA": "Page/Body/Column0/TextLine33/TextRun2",
+                "pathB": "Page/Footer3/TextLine0/TextRun0",
+                "typeA": "TextRun",
+                "typeB": "TextRun"
+              }
+            ]
+          },
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 218.92,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 816.44
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 26.240000000000123,
+                "nodeType": "TextLine",
+                "overBottom": 26.240000000000123,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine22"
+              }
+            ],
+            "overlap": [],
+            "page": 41,
+            "storedLineEscape": [],
+            "textOverlap": []
+          },
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 14.666666666666666,
+                  "w": 558.08,
+                  "x": 141.14666666666668,
+                  "y": 996.4266666666666
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 1.973333333333244,
+                "nodeType": "TextLine",
+                "overBottom": 1.973333333333244,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine16"
+              }
+            ],
+            "overlap": [],
+            "page": 63,
+            "storedLineEscape": [],
+            "textOverlap": []
+          }
+        ],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3068005-han.hwp",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 1,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "candidate": {
+        "emptyPageCount": 0,
+        "hasSignal": true,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 4,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 104,
+        "pageFilter": null,
+        "pages": [
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 194.0,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 861.3333333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.21333333333348,
+                "nodeType": "TextLine",
+                "overBottom": 46.21333333333348,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine32"
+              },
+              {
+                "bbox": {
+                  "h": 14.666666666666666,
+                  "w": 439.6,
+                  "x": 94.48,
+                  "y": 1040.6733333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.22000000000014,
+                "nodeType": "TextLine",
+                "overBottom": 46.22000000000014,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine33"
+              }
+            ],
+            "overlap": [],
+            "page": 15,
+            "storedLineEscape": [],
+            "textOverlap": [
+              {
+                "bboxA": {
+                  "h": 14.666666666666742,
+                  "w": 184.16,
+                  "x": 254.0666666666667,
+                  "y": 1040.6733333333334
+                },
+                "bboxB": {
+                  "h": 13.333333333333258,
+                  "w": 38.0,
+                  "x": 377.85333333333335,
+                  "y": 1048.0355555555557
+                },
+                "overlapArea": 277.5688888888899,
+                "overlapH": 7.304444444444471,
+                "overlapW": 38.0,
+                "pathA": "Page/Body/Column0/TextLine33/TextRun2",
+                "pathB": "Page/Footer3/TextLine0/TextRun0",
+                "typeA": "TextRun",
+                "typeB": "TextRun"
+              }
+            ]
+          },
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 218.92,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 816.44
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 26.240000000000123,
+                "nodeType": "TextLine",
+                "overBottom": 26.240000000000123,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine22"
+              }
+            ],
+            "overlap": [],
+            "page": 41,
+            "storedLineEscape": [],
+            "textOverlap": []
+          },
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 14.666666666666666,
+                  "w": 558.08,
+                  "x": 141.14666666666668,
+                  "y": 996.4266666666666
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 1.973333333333244,
+                "nodeType": "TextLine",
+                "overBottom": 1.973333333333244,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine16"
+              }
+            ],
+            "overlap": [],
+            "page": 63,
+            "storedLineEscape": [],
+            "textOverlap": []
+          }
+        ],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3068005-han.hwp",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 1,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "identical_diagnostic": true,
+      "ratchet_counts": {
+        "overflowCellLines": 0,
+        "bodyOverflowOver2px": 3
+      }
+    },
+    {
+      "sample": "samples/pr10736/3068005.hwpx",
+      "sha256": "39d4aaf277a517f6c8a8450935542c33ad2533be5fe3617097fc7e8fd56b86d5",
+      "base": {
+        "emptyPageCount": 0,
+        "hasSignal": true,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 3,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 104,
+        "pageFilter": null,
+        "pages": [
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 194.0,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 861.3333333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.21333333333348,
+                "nodeType": "TextLine",
+                "overBottom": 46.21333333333348,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine32"
+              },
+              {
+                "bbox": {
+                  "h": 14.666666666666666,
+                  "w": 439.6,
+                  "x": 94.48,
+                  "y": 1040.6733333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.22000000000014,
+                "nodeType": "TextLine",
+                "overBottom": 46.22000000000014,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine33"
+              }
+            ],
+            "overlap": [],
+            "page": 15,
+            "storedLineEscape": [],
+            "textOverlap": [
+              {
+                "bboxA": {
+                  "h": 14.666666666666742,
+                  "w": 184.15999999999997,
+                  "x": 255.13333333333338,
+                  "y": 1040.6733333333334
+                },
+                "bboxB": {
+                  "h": 13.333333333333258,
+                  "w": 38.0,
+                  "x": 377.85333333333335,
+                  "y": 1048.0355555555557
+                },
+                "overlapArea": 277.5688888888899,
+                "overlapH": 7.304444444444471,
+                "overlapW": 38.0,
+                "pathA": "Page/Body/Column0/TextLine33/TextRun2",
+                "pathB": "Page/Footer3/TextLine0/TextRun0",
+                "typeA": "TextRun",
+                "typeB": "TextRun"
+              }
+            ]
+          },
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 218.92,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 816.44
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 26.240000000000123,
+                "nodeType": "TextLine",
+                "overBottom": 26.240000000000123,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine22"
+              }
+            ],
+            "overlap": [],
+            "page": 41,
+            "storedLineEscape": [],
+            "textOverlap": []
+          }
+        ],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3068005.hwpx",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 1,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "candidate": {
+        "emptyPageCount": 0,
+        "hasSignal": true,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 3,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 104,
+        "pageFilter": null,
+        "pages": [
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 194.0,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 861.3333333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.21333333333348,
+                "nodeType": "TextLine",
+                "overBottom": 46.21333333333348,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine32"
+              },
+              {
+                "bbox": {
+                  "h": 14.666666666666666,
+                  "w": 439.6,
+                  "x": 94.48,
+                  "y": 1040.6733333333334
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 46.22000000000014,
+                "nodeType": "TextLine",
+                "overBottom": 46.22000000000014,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine33"
+              }
+            ],
+            "overlap": [],
+            "page": 15,
+            "storedLineEscape": [],
+            "textOverlap": [
+              {
+                "bboxA": {
+                  "h": 14.666666666666742,
+                  "w": 184.15999999999997,
+                  "x": 255.13333333333338,
+                  "y": 1040.6733333333334
+                },
+                "bboxB": {
+                  "h": 13.333333333333258,
+                  "w": 38.0,
+                  "x": 377.85333333333335,
+                  "y": 1048.0355555555557
+                },
+                "overlapArea": 277.5688888888899,
+                "overlapH": 7.304444444444471,
+                "overlapW": 38.0,
+                "pathA": "Page/Body/Column0/TextLine33/TextRun2",
+                "pathB": "Page/Footer3/TextLine0/TextRun0",
+                "typeA": "TextRun",
+                "typeB": "TextRun"
+              }
+            ]
+          },
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 218.92,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 816.44
+                },
+                "boundary": {
+                  "h": 876.8533333333334,
+                  "w": 604.7466666666667,
+                  "x": 94.48,
+                  "y": 132.26666666666668
+                },
+                "maxOver": 26.240000000000123,
+                "nodeType": "TextLine",
+                "overBottom": 26.240000000000123,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine22"
+              }
+            ],
+            "overlap": [],
+            "page": 41,
+            "storedLineEscape": [],
+            "textOverlap": []
+          }
+        ],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3068005.hwpx",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 1,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "identical_diagnostic": true,
+      "ratchet_counts": {
+        "overflowCellLines": 0,
+        "bodyOverflowOver2px": 3
+      }
+    },
+    {
+      "sample": "samples/pr10736/3248143-han.hwp",
+      "sha256": "3af5a02f435c0af34a11efd75b995015e95e923d3ba4c88acec57c8347600ca1",
+      "base": {
+        "emptyPageCount": 0,
+        "hasSignal": false,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 0,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 37,
+        "pageFilter": null,
+        "pages": [],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3248143-han.hwp",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "candidate": {
+        "emptyPageCount": 0,
+        "hasSignal": false,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 0,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 37,
+        "pageFilter": null,
+        "pages": [],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3248143-han.hwp",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "identical_diagnostic": true,
+      "ratchet_counts": {
+        "overflowCellLines": 0,
+        "bodyOverflowOver2px": 0
+      }
+    },
+    {
+      "sample": "samples/pr10736/3248143.hwpx",
+      "sha256": "f3f186fbf25d0b4d13714e1aa926305ab95ae6c50e574621681f12384547fded",
+      "base": {
+        "emptyPageCount": 0,
+        "hasSignal": true,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 1,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 37,
+        "pageFilter": null,
+        "pages": [
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 214.77333333333334,
+                  "w": 642.5333333333334,
+                  "x": 75.58666666666667,
+                  "y": 806.7733333333334
+                },
+                "boundary": {
+                  "h": 933.5466666666667,
+                  "w": 642.5333333333334,
+                  "x": 75.58666666666667,
+                  "y": 75.57333333333334
+                },
+                "maxOver": 12.42666666666662,
+                "nodeType": "TextLine",
+                "overBottom": 12.42666666666662,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine24"
+              }
+            ],
+            "overlap": [],
+            "page": 17,
+            "storedLineEscape": [],
+            "textOverlap": []
+          }
+        ],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3248143.hwpx",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "candidate": {
+        "emptyPageCount": 0,
+        "hasSignal": true,
+        "mode": "single",
+        "offCanvasCount": 0,
+        "overflowCount": 1,
+        "overflowTolerancePx": 1.0,
+        "overlapCount": 0,
+        "overlapTolerancePx": 2.0,
+        "pageCount": 37,
+        "pageFilter": null,
+        "pages": [
+          {
+            "emptyPage": false,
+            "offCanvas": [],
+            "overflow": [
+              {
+                "bbox": {
+                  "h": 214.77333333333334,
+                  "w": 642.5333333333334,
+                  "x": 75.58666666666667,
+                  "y": 806.7733333333334
+                },
+                "boundary": {
+                  "h": 933.5466666666667,
+                  "w": 642.5333333333334,
+                  "x": 75.58666666666667,
+                  "y": 75.57333333333334
+                },
+                "maxOver": 12.42666666666662,
+                "nodeType": "TextLine",
+                "overBottom": 12.42666666666662,
+                "overLeft": 0.0,
+                "overRight": 0.0,
+                "overTop": 0.0,
+                "path": "Page/Body/Column0/TextLine24"
+              }
+            ],
+            "overlap": [],
+            "page": 17,
+            "storedLineEscape": [],
+            "textOverlap": []
+          }
+        ],
+        "schemaVersion": "1.0",
+        "source": "samples/pr10736/3248143.hwpx",
+        "storedLineEscapeCount": 0,
+        "storedLineTolerancePx": 0.5,
+        "strict": false,
+        "textOverlapCount": 0,
+        "types": null,
+        "untrustedContent": false,
+        "untrustedFields": []
+      },
+      "identical_diagnostic": true,
+      "ratchet_counts": {
+        "overflowCellLines": 0,
+        "bodyOverflowOver2px": 1
+      }
+    }
+  ]
+}

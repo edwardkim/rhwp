@@ -1,0 +1,9 @@
+{
+  "base_sha": "d8a585049085767c8d79f60940f26f9c210978ee",
+  "run_id": "51452548202",
+  "source_sha": "adaeda13bf3c658211b3665e17aa1c0a37231711",
+  "receipt_input_tree": "b01167265e3c73c3aac5191a6a4278fb2d9a6f439b11b1be681e2a8f5eda83dc",
+  "base_input_tree": "b01167265e3c73c3aac5191a6a4278fb2d9a6f439b11b1be681e2a8f5eda83dc",
+  "all_artifact_hashes_verified": true,
+  "wasm_sha256": "05e339a07f4197ff5bff2957b1cac6ed793ea18c86ffc87457aa4d8e32c2066c"
+}
