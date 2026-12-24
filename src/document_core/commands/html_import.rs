@@ -529,15 +529,17 @@ impl DocumentCore {
         html: &str,
     ) -> Result<String, HwpError> {
         let parsed = self.parse_html_for_cell(html);
-        if let Some(result) = self.try_paste_html_cell_block(
-            section_idx,
-            parent_para_idx,
-            control_idx,
-            cell_idx,
-            cell_para_idx,
-            &parsed,
-        )? {
-            return Ok(result);
+        if char_offset == 0 {
+            if let Some(result) = self.try_paste_html_cell_block(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                cell_idx,
+                cell_para_idx,
+                &parsed,
+            )? {
+                return Ok(result);
+            }
         }
         let parsed_paras = Self::normalize_html_paragraphs_for_cell_paste(parsed);
         if parsed_paras.is_empty() {
@@ -649,7 +651,9 @@ impl DocumentCore {
         }
 
         let parsed = self.parse_html_for_cell(html);
-        if let [(control, cell, paragraph)] = path {
+        if let ([(control, cell, paragraph)], CellCaret::Text(0) | CellCaret::Logical(0)) =
+            (path, caret)
+        {
             if let Some(result) = self.try_paste_html_cell_block(
                 section_idx,
                 parent_para_idx,

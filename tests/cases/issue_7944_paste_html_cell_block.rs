@@ -38,6 +38,19 @@ fn html_cells_overwrite_only_the_rectangle_inside_the_target() {
                 .unwrap();
         }
         let mut expected = values(&core, para, ctrl);
+        let mut inside = DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap();
+        inside
+            .paste_html_in_cell_native(0, para, ctrl, start, 0, 1, HTML)
+            .unwrap();
+        let inserted = values(&inside, para, ctrl);
+        assert!(
+            inserted[start].starts_with('t') && inserted[start].ends_with(&expected[start][1..])
+        );
+        for index in 0..9 {
+            if index != start {
+                assert_eq!(inserted[index], expected[index]);
+            }
+        }
         expected[start] = "A1굵게".into();
         if start == 0 {
             expected[1] = "B1노랑".into();
