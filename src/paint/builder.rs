@@ -469,6 +469,7 @@ impl LayerBuilder {
         let node = if let Some(bbox) = node
             .print_bbox
             .filter(|_| !self.profile.shows_editor_visuals())
+            .or_else(|| narrow_text_box(node, &source.children))
         {
             print_node = node.paint_header();
             print_node.bbox = bbox;
@@ -1530,6 +1531,31 @@ fn text_run_ops(
         ));
     }
     ops
+}
+
+/// 문단 좌우 여백보다 좁은 칸이나 단에서는 줄과 런에 남은 폭이 음수다. 조판이 계산한 값은
+/// 그대로 두고 레이어에는 같은 원점의 폭 0 상자를 싣는다. 재생은 글자를 상자의 원점부터 놓고
+/// 폭은 읽지 않으므로 보이는 런도 그대로 그려진다. 줄은 자식이 차지한 자리까지 감싼다.
+/// 유한하지 않은 값은 출력 검사가 거부하도록 남긴다.
+fn narrow_text_box(node: &RenderNode, children: &[RenderNode]) -> Option<BoundingBox> {
+    let bbox = node.bbox;
+    if !matches!(
+        node.node_type,
+        RenderNodeType::TextLine(_) | RenderNodeType::TextRun(_)
+    ) || (bbox.width >= 0.0 && bbox.height >= 0.0)
+        || ![bbox.x, bbox.y, bbox.width, bbox.height]
+            .into_iter()
+            .all(f64::is_finite)
+    {
+        return None;
+    }
+    let origin = BoundingBox::new(bbox.x, bbox.y, bbox.width.max(0.0), bbox.height.max(0.0));
+    Some(
+        children
+            .iter()
+            .map(|child| child.bbox)
+            .fold(origin, super::paint_bounds::union),
+    )
 }
 
 fn node_skew(node: &RenderNode) -> Option<[f64; 6]> {
