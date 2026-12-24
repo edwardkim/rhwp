@@ -1828,7 +1828,7 @@ impl DocumentCore {
             restrict_enabled_by_this_call || json_i32(props_json, "vertOffset").is_some();
         let caption_styles = self.resolve_render_styles();
         let (dpi, hwp3_layout) = (self.dpi, self.document.layout_profile().hwp3_layout());
-        let caption_changed = {
+        let (caption_changed, inline_flow_changed) = {
             let section = self.document.sections.get_mut(section_idx).ok_or_else(|| {
                 HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
             })?;
@@ -1847,6 +1847,7 @@ impl DocumentCore {
                     ))
                 }
             };
+            let inline_flow_before = Self::inline_picture_flow_size(pic);
             let had_caption = pic.caption.is_some();
             let caption_width_before = super::picture::picture_caption_text_width(pic);
             let locked = serde_json::from_str::<serde_json::Value>(props_json)
@@ -1863,7 +1864,10 @@ impl DocumentCore {
                 dpi,
                 hwp3_layout,
             );
-            caption_created || (had_caption && pic.caption.is_none())
+            (
+                caption_created || (had_caption && pic.caption.is_none()),
+                inline_flow_before != Self::inline_picture_flow_size(pic),
+            )
         };
         if caption_changed {
             crate::parser::assign_auto_numbers(&mut self.document);
@@ -1884,6 +1888,9 @@ impl DocumentCore {
             inner_control_idx,
         )?;
         section.raw_stream = None;
+        if inline_flow_changed {
+            self.reflow_cell_picture_host(section_idx, parent_para_idx, &path);
+        }
         if caption_changed {
             self.recompose_section(section_idx);
         } else {
@@ -1899,6 +1906,39 @@ impl DocumentCore {
         });
         Ok("{\"ok\":true}".to_string())
     }
+
+    /// 글자처럼 취급 그림이 줄에서 차지하는 크기. 떠 있는 그림은 줄의 내용이 아니다.
+    fn inline_picture_flow_size(picture: &crate::model::image::Picture) -> Option<(i32, i32)> {
+        picture
+            .common
+            .treat_as_char
+            .then(|| crate::renderer::composer::inline_picture_occupied_size_hu(picture))
+    }
+
+    /// 칸 안 그림이 줄에서 차지하는 자리가 바뀌면 그 문단의 줄을 다시 나누고, 뒤 문단의 위치를
+    /// 맞춘다. 본문 그림의 속성 변경(`set_picture_properties_native`)과 같은 규칙이다.
+    fn reflow_cell_picture_host(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+    ) {
+        let (Some(&(outer_control_idx, ..)), Some(&(_, _, cell_para_idx))) =
+            (path.first(), path.last())
+        else {
+            return;
+        };
+        self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, cell_para_idx);
+        self.recalculate_cell_paragraph_vpos_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            cell_para_idx,
+            None,
+        );
+        self.mark_cell_control_dirty(section_idx, parent_para_idx, outer_control_idx);
+    }
+
     /// [Task #1171 / PR #1254] 표 셀/글상자 내부 Picture 삭제 (cell_path 기반).
     pub fn delete_cell_picture_control_by_path_native(
         &mut self,
