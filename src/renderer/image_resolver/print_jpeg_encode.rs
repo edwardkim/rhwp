@@ -4,6 +4,7 @@
 //! 품질은 원본 폭에 대한 96dpi 인쇄 폭의 비율로 정해지며 Y 배율과 무관하다.
 //! 편집 원본을 바꾸지 않고 배치별 출력 payload만 만든다.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use jpeg_encoder::{ChromaSubsamplingMethod, ColorType, Encoder, SamplingFactor};
@@ -290,7 +291,7 @@ pub(crate) fn print_jpeg_bands(
             .then(|| print_jpeg_plan(image, bbox, dpi, None, true))
             .flatten()
     })?;
-    let (first_source_row, end_source_row, draw, frame) =
+    let (first_column, first_source_row, end_source_row, draw, frame) =
         if let Some([left, _, right, _]) = source_window {
             if format != image::ImageFormat::Bmp || (left == 0 && right == width) {
                 return None;
@@ -301,7 +302,7 @@ pub(crate) fn print_jpeg_bands(
                 f64::from(width),
                 f64::from(height),
             );
-            // 한컴은 좌우를 자른 24비트 BMP도 원본 너비로 전송하고 그림 프레임에서 자른다.
+            // 용지 안에서 시작하는 24비트 BMP는 원본 너비로 전송하고 그림 프레임에서 자른다.
             // #10298 독립 PDF의 두 JPEG 띠는 위아래 경계에 각각 3개 표본을 남긴다.
             let first = (y.round() as u32).saturating_sub(3);
             let end = ((y + crop_height).round() as u32)
@@ -309,23 +310,36 @@ pub(crate) fn print_jpeg_bands(
                 .min(height);
             let scale_x = bbox.width / crop_width;
             let scale_y = bbox.height / crop_height;
+            // 원본의 왼쪽이 인쇄 장치 밖이면 그 부분은 JPEG에 들어가지 않는다.
+            // 원본 폭으로 투영한 장치 좌표에서 첫 열을 정하고 오른쪽 끝은 유지한다.
+            let device = frame.values();
+            let first_column = (x - device[2] * crop_width / device[4])
+                .round()
+                .clamp(0.0, f64::from(left)) as u32;
             let draw = BoundingBox::new(
-                bbox.x - x * scale_x,
+                bbox.x - (x - f64::from(first_column)) * scale_x,
                 bbox.y + (f64::from(first) - y) * scale_y,
-                f64::from(width) * scale_x,
+                f64::from(width.checked_sub(first_column)?) * scale_x,
                 f64::from(end.checked_sub(first)?) * scale_y,
             );
-            (first, end, draw, frame.with_image_draw_rect(bbox, draw)?)
+            (
+                first_column,
+                first,
+                end,
+                draw,
+                frame.with_image_draw_rect(bbox, draw)?,
+            )
         } else if transfer == PrintJpegTransfer::Direct {
-            (0, height, bbox, frame)
+            (0, 0, height, bbox, frame)
         } else {
             return None;
         };
     // 독립 AIFT 9·19·25·37·40쪽에서 각각 316·270·493·595·432행씩 전송됐다.
     // 연구용역보고서 118쪽의 1297×922 BMP도 한컴 2020·2024에서 461행 두 띠로 나뉜다.
-    // 원본 너비를 유지하고 각 띠가 1 Mi 픽셀 이내가 될 때까지 높이를 반으로 줄인다.
+    // 전송 폭에서 각 띠가 1 Mi 픽셀 이내가 될 때까지 높이를 반으로 줄인다.
     const MAX_BAND_PIXELS: u64 = 1 << 20;
     let transfer_rows = end_source_row.checked_sub(first_source_row)?;
+    let transfer_width = width.checked_sub(first_column)?;
     let jpeg = format == image::ImageFormat::Jpeg;
     let band_rows = if jpeg {
         // #8480 원본 JPEG는 전체 픽셀로 띠 수를 먼저 구해 행을 균등 분할한다.
@@ -335,7 +349,7 @@ pub(crate) fn print_jpeg_bands(
         transfer_rows.div_ceil(u32::try_from(count).ok()?.max(1))
     } else {
         let mut rows = transfer_rows;
-        while u64::from(width) * u64::from(rows) > MAX_BAND_PIXELS {
+        while u64::from(transfer_width) * u64::from(rows) > MAX_BAND_PIXELS {
             rows = rows.div_ceil(2);
         }
         rows
@@ -356,19 +370,26 @@ pub(crate) fn print_jpeg_bands(
         }
         image::DynamicImage::ImageRgba8(decoded).into_rgb8()
     };
-    let pixels = rgb.as_raw().get(
-        usize::try_from(first_source_row)
+    let pixels = if first_column == 0 {
+        let stride = usize::try_from(width).ok()?.checked_mul(3)?;
+        let start = usize::try_from(first_source_row)
             .ok()?
-            .checked_mul(width as usize)?
-            .checked_mul(3)?
-            ..usize::try_from(end_source_row)
-                .ok()?
-                .checked_mul(width as usize)?
-                .checked_mul(3)?,
-    )?;
+            .checked_mul(stride)?;
+        let end = usize::try_from(end_source_row).ok()?.checked_mul(stride)?;
+        Cow::Borrowed(rgb.as_raw().get(start..end)?)
+    } else {
+        let window = image::imageops::crop_imm(
+            &rgb,
+            first_column,
+            first_source_row,
+            transfer_width,
+            transfer_rows,
+        );
+        Cow::Owned(window.to_image().into_raw())
+    };
     encode_rgb_bands(
-        pixels,
-        width,
+        &pixels,
+        transfer_width,
         transfer_rows,
         band_rows,
         quality,
