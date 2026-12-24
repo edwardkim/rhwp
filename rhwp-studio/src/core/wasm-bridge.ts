@@ -2688,6 +2688,14 @@ export class WasmBridge {
     return (this.doc as any)?.canMoveStandaloneTable?.(sec, parentPara, controlIdx) ?? false;
   }
 
+  moveInlineControl(
+    source: import('../engine/inline-control-drag').InlineSource,
+    destination: import('../engine/inline-control-drag').InlineDestination,
+  ): import('../engine/inline-control-drag').InlineMove {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.moveInlineControl(JSON.stringify(source), JSON.stringify(destination)));
+  }
+
   moveStandaloneTable(sec: number, parentPara: number, controlIdx: number, beforePara: number): { ok: boolean; ppi: number; ci: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse((this.doc as any).moveStandaloneTable(sec, parentPara, controlIdx, beforePara));

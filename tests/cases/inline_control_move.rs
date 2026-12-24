@@ -363,6 +363,77 @@ fn table(child: Paragraph) -> Control {
 }
 
 #[test]
+fn moving_an_inline_table_into_a_cell_updates_height_and_following_lines() {
+    let mut inner = table(paragraph("안쪽", vec![]));
+    let Control::Table(nested) = &mut inner else {
+        unreachable!()
+    };
+    nested.common.height = 6000;
+    nested.cells[0].height = 6000;
+    nested.cells[0].row_span = 1;
+    nested.cells[0].col_span = 1;
+    nested.row_sizes = vec![1];
+    nested.rebuild_grid();
+    let mut first = paragraph("", vec![(0, inner)]);
+    first.line_segs = vec![rhwp::model::paragraph::LineSeg {
+        line_height: 6000,
+        line_spacing: 600,
+        ..Default::default()
+    }];
+    let mut receiver = paragraph("", vec![(0, table(paragraph("", vec![])))]);
+    let Control::Table(outer) = &mut receiver.controls[0] else {
+        unreachable!()
+    };
+    outer.cells[0].row_span = 1;
+    outer.cells[0].col_span = 1;
+    outer.row_sizes = vec![1];
+    outer.rebuild_grid();
+    receiver.line_segs = vec![rhwp::model::paragraph::LineSeg {
+        vertical_pos: 6600,
+        line_height: 3000,
+        line_spacing: 600,
+        ..Default::default()
+    }];
+    let mut tail = paragraph("뒤 문단", vec![]);
+    tail.line_segs = vec![rhwp::model::paragraph::LineSeg {
+        vertical_pos: 10200,
+        line_height: 1000,
+        ..Default::default()
+    }];
+    let mut core = core(vec![first, receiver, tail]);
+    let dest = InlineControlOwner::Body {
+        section_index: 0,
+        paragraph_index: 1,
+        cell_path: vec![(0, 0, 0)],
+    };
+    core.move_inline_control_native(&source(body(0), 0), &caret(dest, 0))
+        .unwrap();
+    let saved = core.export_hwpx_native().unwrap();
+    let reopened = DocumentCore::from_bytes(&saved).unwrap();
+    for doc in [&core, &reopened] {
+        let paragraphs = &doc.document().sections[0].paragraphs;
+        assert!(!paragraphs[0]
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(_))));
+        let Control::Table(outer) = &paragraphs[1].controls[0] else {
+            panic!()
+        };
+        assert!(outer.common.height >= 6000, "{}", outer.common.height);
+        let Control::Table(moved) = &outer.cells[0].paragraphs[0].controls[0] else {
+            panic!()
+        };
+        assert_eq!(moved.common.height, 6000);
+        let end = |i: usize| {
+            let row = &paragraphs[i].line_segs[0];
+            row.vertical_pos + row.line_height + row.line_spacing
+        };
+        assert_eq!(paragraphs[1].line_segs[0].vertical_pos, end(0));
+        assert_eq!(paragraphs[2].line_segs[0].vertical_pos, end(1));
+    }
+}
+
+#[test]
 fn target_sibling_path_reindexes_after_source_removal_and_own_descendant_is_rejected() {
     let mut core = core(vec![paragraph(
         "",
