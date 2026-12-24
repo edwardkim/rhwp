@@ -1264,11 +1264,16 @@ impl DocumentCore {
                                 {
                                     cell_para.replace_line_segs(Vec::new());
                                 }
-                                if Self::needs_line_seg_reflow_in_scope(
-                                    cell_para,
-                                    inc,
-                                    section_sized,
-                                ) {
+                                if (source_table_frames
+                                    && !cell_diagonal
+                                    && cell.text_direction == 0
+                                    && Self::stored_cell_picture_line_is_too_short(cell_para))
+                                    || Self::needs_line_seg_reflow_in_scope(
+                                        cell_para,
+                                        inc,
+                                        section_sized,
+                                    )
+                                {
                                     // 셀 내용 상자 — 열이 없으므로 원점은 셀 왼쪽
                                     // 끝이고 기하 피치를 적용하지 않는다. 스냅하면
                                     // 표 소유자가 이미 확정한 셀 폭을 흔든다.
@@ -2078,6 +2083,25 @@ impl DocumentCore {
         include_empty: bool,
     ) -> bool {
         Self::needs_line_seg_reflow_in_scope(para, include_empty, false)
+    }
+
+    /// #10789. 그림을 인라인으로 바꾸기 전의 글줄이 HWP에 남으면 그림을 담을 높이가 없다.
+    /// 그림이 소유한 줄의 높이가 실제 점유 높이보다 작을 때만 기존 줄을 다시 채운다.
+    fn stored_cell_picture_line_is_too_short(para: &Paragraph) -> bool {
+        let [Control::Picture(picture)] = para.controls.as_slice() else {
+            return false;
+        };
+        if !picture.common.treat_as_char || picture.caption.is_some() || para.line_segs.len() < 2 {
+            return false;
+        }
+        let Some(index) = crate::renderer::composer::control_slot_line_index(para, 0) else {
+            return false;
+        };
+        let line = &para.line_segs[index];
+        line.line_height > 0
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && crate::renderer::composer::inline_picture_occupied_size_hu(picture).1
+                > line.line_height
     }
 
     /// 단일 일반 글자모양보다 큰 옛 글자 상자가 줄·텍스트 높이에 함께 남은 경우만 재구성한다.

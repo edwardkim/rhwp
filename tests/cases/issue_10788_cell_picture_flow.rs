@@ -72,6 +72,39 @@ fn check_cell(core: &DocumentCore) {
 }
 
 #[test]
+fn issue_10789_saved_inline_pictures_stay_inside_their_cells() {
+    let input = include_bytes!("../../samples/issue10789/cell-inline-picture-before.hwp");
+    let original = DocumentCore::from_bytes(input).unwrap();
+    for bytes in [
+        input.to_vec(),
+        original.export_hwp_native().unwrap(),
+        original.export_hwpx_native().unwrap(),
+    ] {
+        let doc = DocumentCore::from_bytes(&bytes).unwrap();
+        assert_eq!(doc.page_count(), 1);
+        let controls = runs(&doc, "controls");
+        let tables: Vec<_> = controls.iter().filter(|c| c["type"] == "table").collect();
+        let pictures: Vec<_> = controls.iter().filter(|c| c["type"] == "image").collect();
+        assert_eq!(tables.len(), 5);
+        assert_eq!(pictures.len(), tables.len());
+        for (table, image) in tables.iter().zip(pictures) {
+            let top = number(table, "y");
+            let end = top + number(table, "h");
+            let right = number(table, "x") + number(table, "w") / 2.0;
+            assert!(number(image, "y") >= top - 0.1, "{image}");
+            assert!(
+                number(image, "y") + number(image, "h") <= end + 0.1,
+                "{image}"
+            );
+            assert!(
+                number(image, "x") + number(image, "w") <= right + 0.1,
+                "{image}"
+            );
+        }
+    }
+}
+
+#[test]
 fn picture_in_a_text_cell_reflows_before_and_after_inline_conversion() {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
