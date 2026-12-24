@@ -1,11 +1,11 @@
 //! 수식 Skia의 실제 face 선택·텍스트 표시와 늘인 괄호 표시.
 use super::super::font_lookup::{
     declared_family_candidates, match_supplied_family, match_system_family_style,
-    select_typeface_for_character, text_family_candidates, typeface_candidates_for_families,
-    TypefaceCandidate,
+    resolve_typeface_for_character, select_typeface_for_character, text_family_candidates,
+    typeface_candidates_for_families, TypefaceCandidate,
 };
 use super::{stroke_paint, EquationFonts, EQ_FONT_FAMILY};
-use skia_safe::{font, paint, Canvas, Color, Font, FontStyle, Paint, PathBuilder};
+use skia_safe::{font, paint, Canvas, Color, Font, FontStyle, Paint, PathBuilder, Typeface};
 
 use crate::renderer::equation::hancom_glyphs::GlyphRun;
 
@@ -43,20 +43,19 @@ pub(super) fn draw_text_with_family(
         return;
     }
     let chain = equation_typeface_chain(fonts, text, italic, bold, explicit_family);
+    let style = equation_font_style(text, italic, bold);
     // Preserve shaping within consecutive characters using the same face. Use
     // these exact runs for measurement and paint, including centered symbols.
-    let mut runs: Vec<(Option<usize>, String)> = Vec::new();
+    let mut runs: Vec<(Option<Typeface>, bool, String)> = Vec::new();
     for ch in text.chars() {
-        let selected = select_typeface_for_character(&chain, ch).or_else(|| chain.first());
-        let index = selected.and_then(|candidate| {
-            chain
-                .iter()
-                .position(|entry| std::ptr::eq(entry, candidate))
-        });
-        if let Some((_, run)) = runs.last_mut().filter(|(previous, _)| *previous == index) {
+        let (ch, face, slanted) = resolve_glyph(fonts, &chain, ch, style);
+        let id = face.as_ref().map(Typeface::unique_id);
+        if let Some((_, _, run)) = runs.last_mut().filter(|(previous, previous_slanted, _)| {
+            previous.as_ref().map(Typeface::unique_id) == id && *previous_slanted == slanted
+        }) {
             run.push(ch);
         } else {
-            runs.push((index, ch.to_string()));
+            runs.push((face, slanted, ch.to_string()));
         }
     }
     let mut paint = Paint::default();
@@ -65,14 +64,15 @@ pub(super) fn draw_text_with_family(
     paint.set_color(color);
     let runs: Vec<_> = runs
         .into_iter()
-        .map(|(index, text)| {
-            let mut face = index
-                .map(|index| {
+        .map(|(typeface, slanted, text)| {
+            let skew = synthetic_skew(slanted, typeface.as_ref());
+            let mut face = typeface
+                .map(|typeface| {
                     Font::new(
                         super::super::pdf_fonts::for_output(
                             fonts.pdf_fonts,
                             fonts.font_mgr,
-                            chain[index].typeface.clone(),
+                            typeface,
                         ),
                         font_size as f32,
                     )
@@ -80,6 +80,7 @@ pub(super) fn draw_text_with_family(
                 .unwrap_or_default();
             face.set_size(font_size as f32);
             face.set_edging(font::Edging::AntiAlias);
+            face.set_skew_x(skew);
             let (width, _) = face.measure_str(&text, Some(&paint));
             (face, text, f64::from(width))
         })
@@ -95,6 +96,62 @@ pub(super) fn draw_text_with_family(
     }
 }
 
+/// 수식 글꼴에 없는 문자는 본문처럼 플랫폼의 실제 글리프를 찾는다. 수학 기울임 변수는 그것도 없으면 같은
+/// 변수의 보통 문자를 기울임체로 그린다. 사설 영역 문자와 끝내 없는 문자만 첫 글꼴의 빈 상자가 된다.
+/// 돌려주는 값은 그릴 문자, face, 기울임체로 그릴지다.
+fn resolve_glyph(
+    fonts: &EquationFonts<'_>,
+    chain: &[TypefaceCandidate],
+    character: char,
+    style: FontStyle,
+) -> (char, Option<Typeface>, bool) {
+    let find = |chain: &[TypefaceCandidate], character, style| {
+        resolve_typeface_for_character(
+            chain,
+            character,
+            fonts.font_mgr,
+            style,
+            fonts.custom_typefaces,
+            fonts.bundled_typefaces,
+        )
+        .map(|candidate| candidate.typeface.clone())
+    };
+    if let Some(face) = find(chain, character, style) {
+        return (character, Some(face), false);
+    }
+    if let Some((plain, bold)) = crate::renderer::equation::layout::plain_variable(character) {
+        let text = plain.to_string();
+        let chain = equation_typeface_chain(fonts, &text, true, bold, None);
+        if let Some(face) = find(&chain, plain, equation_font_style(&text, true, bold)) {
+            return (plain, Some(face), true);
+        }
+    }
+    let first = chain.first().map(|candidate| candidate.typeface.clone());
+    (character, first, false)
+}
+
+/// 기울임체가 필요한 글리프를 직립 face로 그릴 때만 합성 기울임을 준다.
+fn synthetic_skew(slanted: bool, face: Option<&Typeface>) -> f32 {
+    if slanted && face.is_some_and(|face| !face.is_italic()) {
+        crate::renderer::text_transform::SYNTHETIC_ITALIC_SKEW as f32
+    } else {
+        0.0
+    }
+}
+
+/// 수식의 한글은 SVG/Canvas와 같이 정체로 쓴다.
+fn equation_font_style(text: &str, italic: bool, bold: bool) -> FontStyle {
+    match (
+        bold,
+        italic && !crate::renderer::equation::text_has_cjk(text),
+    ) {
+        (true, true) => FontStyle::bold_italic(),
+        (true, false) => FontStyle::bold(),
+        (false, true) => FontStyle::italic(),
+        (false, false) => FontStyle::normal(),
+    }
+}
+
 /// Build the same character fallback ladder for measured text and positioned
 /// Hancom glyphs. Face selection is shared; positioned runs never remeasure it.
 fn equation_typeface_chain(
@@ -104,19 +161,13 @@ fn equation_typeface_chain(
     bold: bool,
     explicit_family: Option<&str>,
 ) -> Vec<TypefaceCandidate> {
-    // 수식의 한글은 SVG/Canvas와 같은 명조 대체 글꼴과 정체 스타일을 쓴다.
+    // 수식의 한글은 SVG/Canvas와 같은 명조 대체 글꼴을 쓴다.
     let has_cjk = crate::renderer::equation::text_has_cjk(text);
     let family = explicit_family.unwrap_or(if has_cjk {
         crate::renderer::equation::CJK_EQUATION_FONT_FAMILY
     } else {
         EQ_FONT_FAMILY
     });
-    let font_style = match (bold, italic && !has_cjk) {
-        (true, true) => FontStyle::bold_italic(),
-        (true, false) => FontStyle::bold(),
-        (false, true) => FontStyle::italic(),
-        (false, false) => FontStyle::normal(),
-    };
     let mut families: Vec<String> = family
         .split(',')
         .map(str::trim)
@@ -147,7 +198,7 @@ fn equation_typeface_chain(
         fonts.bundled_typefaces,
         &families,
         &postscript_requests,
-        font_style,
+        equation_font_style(text, italic, bold),
     )
 }
 
@@ -213,9 +264,9 @@ pub(super) fn draw_hancom_glyphs(
     paint.set_anti_alias(true);
     paint.set_color(color);
     for ((character, offset), shear) in run.glyphs.chars().zip(&run.positions).zip(&run.shears) {
-        let (draw_character, selected, intrinsic_italic) =
+        let (draw_character, selected, slanted) =
             if let Some(original) = select_typeface_for_character(&primary, character) {
-                (character, Some(original), false)
+                (character, Some(original.typeface.clone()), false)
             } else {
                 let (semantic, intrinsic_italic) =
                     crate::renderer::equation::hancom_glyphs::semantic_fallback_glyph(
@@ -238,20 +289,15 @@ pub(super) fn draw_hancom_glyphs(
                 let chain = fallbacks[usize::from(intrinsic_italic)].get_or_insert_with(|| {
                     equation_typeface_chain(fonts, text, intrinsic_italic, false, None)
                 });
-                (
-                    semantic,
-                    select_typeface_for_character(chain, semantic).or_else(|| chain.first()),
-                    intrinsic_italic,
-                )
+                let style = equation_font_style(text, intrinsic_italic, false);
+                let (draw_character, face, slanted) = resolve_glyph(fonts, chain, semantic, style);
+                (draw_character, face, slanted || intrinsic_italic)
             };
+        let skew = synthetic_skew(slanted, selected.as_ref());
         let mut font = selected
-            .map(|candidate| {
+            .map(|typeface| {
                 Font::new(
-                    super::super::pdf_fonts::for_output(
-                        fonts.pdf_fonts,
-                        fonts.font_mgr,
-                        candidate.typeface.clone(),
-                    ),
+                    super::super::pdf_fonts::for_output(fonts.pdf_fonts, fonts.font_mgr, typeface),
                     font_size as f32,
                 )
             })
@@ -260,13 +306,7 @@ pub(super) fn draw_hancom_glyphs(
         font.set_edging(font::Edging::AntiAlias);
         font.set_hinting(skia_safe::FontHinting::None);
         font.set_subpixel(true);
-        let intrinsic_skew =
-            if intrinsic_italic && selected.is_some_and(|face| !face.typeface.is_italic()) {
-                crate::renderer::text_transform::SYNTHETIC_ITALIC_SKEW as f32
-            } else {
-                0.0
-            };
-        font.set_skew_x(-(*shear as f32) + intrinsic_skew);
+        font.set_skew_x(-(*shear as f32) + skew);
         // No measure_str or accumulated fallback advances: these are the
         // producer's original origins, baseline and per-character shear.
         canvas.draw_str(
