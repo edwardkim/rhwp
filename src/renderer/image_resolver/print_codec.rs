@@ -246,7 +246,10 @@ pub(super) fn palette_len(rgb: &image::RgbImage) -> usize {
 }
 
 pub(super) fn palette_len_bytes(rgb: &[u8]) -> usize {
-    count_colors(rgb.chunks_exact(3).map(|pixel| [pixel[0], pixel[1], pixel[2]]))
+    count_colors(
+        rgb.chunks_exact(3)
+            .map(|pixel| [pixel[0], pixel[1], pixel[2]]),
+    )
 }
 
 fn count_colors(pixels: impl Iterator<Item = [u8; 3]>) -> usize {
