@@ -2806,6 +2806,9 @@ const catalog = {
   "ui.image.unreadable": "The browser could not read this image file.",
   "ui.image.noParagraph": "Could not find a paragraph for the image.",
   "ui.image.noSize": "Could not determine the image dimensions.",
+  "law.checking": "Checking your session…",
+  "law.unavailable": "Unable to verify your session.",
+  "law.retry": "Retry",
 } as const;
 
 export default catalog;
