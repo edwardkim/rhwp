@@ -191,14 +191,8 @@ pub(crate) fn print_device_image_payload(
             super::print_window::SourceWindow::for_image(image, header.width, header.height)?;
         let (visible, _) =
             super::print_tone::decode_transfer_pixels(source, format, Some(window.bounds))?;
-        let mut colors = HashSet::with_capacity(1025);
-        for pixel in visible.pixels() {
-            colors.insert([pixel[0], pixel[1], pixel[2]]);
-            if colors.len() > 1024 {
-                break;
-            }
-        }
-        quality_for_palette(quality, colors.len())
+        let count = count_colors(visible.pixels().map(|p| [p[0], p[1], p[2]]));
+        quality_for_palette(quality, count)
     } else {
         quality
     };
@@ -248,9 +242,17 @@ fn encode(payload: &ResolvedImagePayload, quality: u8) -> Option<Vec<u8>> {
 }
 
 pub(super) fn palette_len(rgb: &image::RgbImage) -> usize {
+    count_colors(rgb.pixels().map(|p| p.0))
+}
+
+fn count_colors(pixels: impl Iterator<Item = [u8; 3]>) -> usize {
     let mut colors = HashSet::with_capacity(1025);
-    for pixel in rgb.pixels() {
-        colors.insert([pixel[0], pixel[1], pixel[2]]);
+    let mut previous = None;
+    for rgb in pixels {
+        if previous.replace(rgb) == Some(rgb) {
+            continue;
+        }
+        colors.insert(rgb);
         if colors.len() > 1024 {
             break;
         }
