@@ -3324,7 +3324,7 @@ fn emits_hwpx_slot_xml(control: &Control) -> bool {
 
 fn preserved_object_xml(control: &Control) -> Option<&str> {
     match control {
-        Control::Unknown(unknown) => unknown.object_xml.as_deref(),
+        Control::Unknown(unknown) => unknown.text_art_xml.as_deref(),
         _ => None,
     }
 }

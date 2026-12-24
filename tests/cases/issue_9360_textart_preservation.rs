@@ -10,7 +10,14 @@ fn text_art(bytes: &[u8]) -> Vec<String> {
         .iter()
         .flat_map(|paragraph| &paragraph.controls)
         .filter_map(|control| match control {
-            Control::Unknown(unknown) => unknown.object_xml.clone(),
+            Control::Unknown(unknown) => {
+                let json = serde_json::to_value(unknown).unwrap();
+                assert_eq!(
+                    json["text_art_xml"].as_str(),
+                    unknown.text_art_xml.as_deref()
+                );
+                unknown.text_art_xml.clone()
+            }
             _ => None,
         })
         .collect()

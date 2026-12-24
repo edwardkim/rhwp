@@ -1107,9 +1107,9 @@ pub struct FormObject {
 pub struct UnknownControl {
     /// 컨트롤 ID
     pub ctrl_id: u32,
-    /// 같은 HWPX 포맷으로 재저장할 때 보존할 개체 원문(`hp:textart`, `hp:unknownObj`).
+    /// HWPX 재저장용 개체 원문(`hp:textart`, `hp:unknownObj`). 공개 필드명은 기존 API와 같다.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub object_xml: Option<String>,
+    pub text_art_xml: Option<String>,
 }
 
 /// `s` 앞에서 UTF-16 `units` 단위가 끝나는 바이트 위치. 글자 가운데서 끝나거나 모자라면 `None`.

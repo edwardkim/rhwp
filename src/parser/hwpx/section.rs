@@ -755,7 +755,7 @@ fn parse_preserved_object(
 ) -> Result<Control, HwpxError> {
     Ok(Control::Unknown(crate::model::control::UnknownControl {
         ctrl_id: 0,
-        object_xml: Some(read_preserved_object(start, reader, self_closing)?),
+        text_art_xml: Some(read_preserved_object(start, reader, self_closing)?),
     }))
 }
 
