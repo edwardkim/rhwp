@@ -7,11 +7,12 @@ use image::metadata::Orientation;
 
 /// 렌더러에 넘길 JPEG 사본의 EXIF 방향만 바로잡는다. 변환이 필요 없으면 복사하지 않는다.
 pub fn upright_jpeg(data: &[u8]) -> Option<Vec<u8>> {
-    const EXIF: &[u8] = b"Exif\0\0";
+    // 식별자 뒤의 채움 바이트는 0이 아닐 수 있다. 디코더와 같이 값은 보지 않고 건너뛴다.
+    const EXIF: &[u8] = b"Exif\0";
     let app1 = find_jpeg_segment(data, |marker, payload| {
-        marker == 0xe1 && payload.starts_with(EXIF)
+        marker == 0xe1 && payload.len() > EXIF.len() && payload.starts_with(EXIF)
     })?;
-    let tiff = app1.start + EXIF.len()..app1.end;
+    let tiff = app1.start + EXIF.len() + 1..app1.end;
     if Orientation::from_exif_chunk(&data[tiff.clone()])? == Orientation::NoTransforms {
         return None;
     }

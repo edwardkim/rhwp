@@ -1,4 +1,5 @@
 //! 관계형. Direct PDF는 배치한 그림의 원본 표본을 그대로 싣고 `raster_dpi`로 다시 표본화하지 않는다.
+//! 주석 갱신: 2026-12-24 22:35 KST (+0900). 새 파일이라 devel에 직전 커밋이 없다.
 //!
 //! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
 //! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교한다. 색조·효과·
@@ -262,7 +263,13 @@ fn with_segment(mut data: Vec<u8>, marker: u8, payload: &[u8]) -> Vec<u8> {
 
 /// EXIF 방향을 넣은 JPEG. 1은 그대로, 3은 180도, 6은 시계 방향 90도다.
 fn with_exif_orientation(data: Vec<u8>, orientation: u8) -> Vec<u8> {
+    with_padded_exif(data, orientation, 0)
+}
+
+/// 식별자 `Exif\0` 뒤의 채움 바이트까지 정한 JPEG. 디코더는 이 값을 보지 않고 방향을 읽는다.
+fn with_padded_exif(data: Vec<u8>, orientation: u8, pad: u8) -> Vec<u8> {
     let mut exif = b"Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
+    exif[5] = pad;
     exif.extend_from_slice(&[0, orientation, 0, 0, 0, 0, 0, 0]);
     with_segment(data, 0xe1, &exif)
 }
@@ -612,8 +619,15 @@ fn cropped_pictures_stored_as_pixels_keep_only_the_window_once() {
 fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
     // 왼쪽 위 사분면의 안쪽만 보인다. 래스터 쪽은 두 배 넘게 줄일 때와 아닐 때 방향을 다르게
     // 읽으므로 둘 다 비교한다.
-    for (gray, orientation) in [(false, 3), (false, 6), (true, 3), (true, 6)] {
-        let mut image = picture(with_exif_orientation(quadrants(gray), orientation));
+    for (gray, orientation, pad) in [
+        (false, 3, 0),
+        (false, 6, 0),
+        (true, 3, 0),
+        (true, 6, 0),
+        (false, 6, 0xff),
+        (true, 6, 0xff),
+    ] {
+        let mut image = picture(with_padded_exif(quadrants(gray), orientation, pad));
         image.original_size_hu = Some((6000, 6000));
         image.crop = Some((500, 500, 2500, 2500));
         for size in [60.0, 120.0] {
@@ -625,7 +639,7 @@ fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
                 // 가려진 부분까지 압축 바이트 전체가 파일에 남고 방향 값만 1이 된다. 회색 JPEG는
                 // 래스터 쪽이 방향을 읽지 않으므로 줄이지 않아도 저장된 순서다.
                 assert!(
-                    stored.data == with_exif_orientation(quadrants(gray), 1),
+                    stored.data == with_padded_exif(quadrants(gray), 1, pad),
                     "{orientation}: 저장된 순서의 압축 바이트 {}",
                     stored.dictionary
                 );
@@ -638,7 +652,70 @@ fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
             let expected = raster_pixel(&tree, center as usize, center as usize);
             assert!(
                 close(shown, expected),
-                "회색 {gray} {orientation} {size}: {shown:?} {expected:?}"
+                "회색 {gray} {orientation} {pad} {size}: {shown:?} {expected:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cut_off_gray_jpegs_are_stored_from_the_pixels_of_the_raster_page() {
+    // 회색 정규화는 끝 표시가 없거나 뒤가 잘린 JPEG도 읽는다. PDF의 원본 검사는 그 바이트를 거부하므로
+    // 원본 대신 정규화한 화소를 실어야 문서 전체의 내보내기가 실패하지 않는다.
+    let data = quadrants(true);
+    for (name, length) in [("끝 표시 없음", data.len() - 2), ("절반", data.len() / 2)] {
+        let cut = picture(data[..length].to_vec());
+        let mut cropped = cut.clone();
+        cropped.original_size_hu = Some((6000, 6000));
+        cropped.crop = Some((1500, 1500, 4500, 4500));
+        let mut rotated = cut.clone();
+        rotated.transform.rotation = 90.0;
+        for (placement, image, size) in [
+            ("전체", cut, 480),
+            ("자름", cropped, 240),
+            ("회전", rotated, 480),
+        ] {
+            let tree = page(BoundingBox::new(20.0, 20.0, 160.0, 160.0), image);
+            let pdf = export(std::slice::from_ref(&tree));
+            assert_eq!(
+                only_picture(&pdf).size(),
+                (size, size),
+                "{name} {placement}"
+            );
+            if placement == "회전" {
+                continue;
+            }
+            for (x, y) in [(60, 60), (140, 60), (60, 140), (140, 140)] {
+                let shown = shown_pixel(&pdf, x as f64 + 0.5, y as f64 + 0.5);
+                let expected = raster_pixel(&tree, x, y);
+                assert!(
+                    close(shown, expected),
+                    "{name} {placement} ({x}, {y}): {shown:?} {expected:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn gray_jpeg_keeps_its_bytes_whatever_was_placed_before_it() {
+    // 그림 캐시의 키에는 배치할 때 붙는 회색조 필터가 없다. 필터를 쓴 배치가 먼저 와도 효과가 없는
+    // 배치는 원본 바이트를 싣는다.
+    let data = gray_jpeg(600, 400);
+    for image in [picture(data.clone()), cropped_to_middle(data.clone())] {
+        let mut filtered = image.clone();
+        filtered.effect = ImageEffect::GrayScale;
+        for images in [
+            [image.clone(), filtered.clone()],
+            [filtered.clone(), image.clone()],
+        ] {
+            let bounds = BoundingBox::new(40.0, 60.0, 90.0, 60.0);
+            let pdf = export(&images.map(|image| page(bounds, image)));
+            let pictures: Vec<_> = streams(&pdf).into_iter().filter(is_picture).collect();
+            assert_eq!(pictures.len(), 2, "원본과 필터를 쓴 화소");
+            assert!(
+                pictures.iter().any(|stored| stored.data == data),
+                "효과가 없는 배치의 원본 바이트"
             );
         }
     }

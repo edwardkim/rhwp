@@ -137,7 +137,7 @@ impl ImageSampling {
 /// compressed pixels can pass that header check and later disappear at draw.
 /// Decode this image resource, not the destination surface, and accept only a
 /// complete codec success. Skia remains the format/color-profile authority.
-fn full_image_decode_succeeds(encoded: &Data) -> bool {
+pub(super) fn full_image_decode_succeeds(encoded: &Data) -> bool {
     use crate::renderer::image_header::{
         CANVASKIT_MAX_IMAGE_DIMENSION, CANVASKIT_MAX_IMAGE_PIXELS,
     };
@@ -655,17 +655,18 @@ pub(super) fn draw_image_bytes(
         } else {
             None
         };
-        let normalized_bytes = if grayscale.is_some()
+        // 캐시 키가 구분하는 조건만 본다. 회색조 필터는 배치할 때 붙으므로 여기서 가르면 먼저 놓은
+        // 배치에 따라 같은 그림의 항목이 달라진다.
+        let gray_jpeg = (grayscale.is_some()
             && sampling.direct_pdf
-            && effect == ImageEffect::RealPic
-            && tone.is_none()
-            && super::pdf_image::places_gray_jpeg(bytes)
-        {
-            // 정규화는 EXIF 방향도 버린다. 방향 값이 없으면 원본 바이트를 그대로 쓴다.
-            crate::renderer::image_resolver::upright_jpeg(bytes)
-        } else {
-            grayscale.or_else(|| super::image_normalize::normalize(bytes))
-        };
+            && binary_effect.is_none()
+            && tone.is_none())
+        .then(|| super::pdf_image::placed_gray_jpeg(bytes))
+        .flatten();
+        let verified = gray_jpeg.is_some();
+        let normalized_bytes = gray_jpeg
+            .or(grayscale)
+            .or_else(|| super::image_normalize::normalize(bytes));
         let encoded_bytes = normalized_bytes.as_deref().unwrap_or(bytes);
         // 한컴 색조를 원본 픽셀에 먼저 확정하고 동일 캐시·배치 경로로 재생한다.
         // 재귀 입력은 보정 PNG와 중립 효과이므로 색조를 두 번 적용하지 않는다.
@@ -720,7 +721,7 @@ pub(super) fn draw_image_bytes(
         let encoded = Data::new_copy(encoded_bytes);
         // Strict cache entries are inserted only after a successful full
         // decode. Their policy key cannot reuse an unvalidated CPU lazy image.
-        if sampling.strict_resource_failures && !full_image_decode_succeeds(&encoded) {
+        if sampling.strict_resource_failures && !verified && !full_image_decode_succeeds(&encoded) {
             return false;
         }
         let reduced = preview

@@ -60,7 +60,7 @@ pub(super) fn is_jpeg_source(data: &[u8], effect: ImageEffect) -> bool {
 /// PNG로 정규화하는 회색 JPEG를 압축 바이트로 배치해도 되는가. 래스터 쪽의 정규화는 화소를 바꾸지
 /// 않으므로 PDF는 저장된 순서의 JPEG를 싣는다. 색 평면을 고쳐 읽어야 하는 옛 Photoshop 회색 JPEG,
 /// 정규화가 떼는 ICC 프로파일이 있는 JPEG, RGB·4성분 JPEG는 정규화한 화소를 쓴다.
-pub(super) fn places_gray_jpeg(data: &[u8]) -> bool {
+fn places_gray_jpeg(data: &[u8]) -> bool {
     image_resolver::detect_image_mime_type(data) == "image/jpeg"
         && !image_resolver::jpeg_is_four_component(data)
         && !jpeg_is_rgb_coded(data)
@@ -69,6 +69,19 @@ pub(super) fn places_gray_jpeg(data: &[u8]) -> bool {
             marker == 0xe2 && segment.starts_with(b"ICC_PROFILE\0")
         })
         .is_none()
+}
+
+/// PNG로 정규화하는 회색 JPEG 대신 배치할 압축 바이트. 정규화는 EXIF 방향도 버리므로 방향 값을 없앤다.
+/// 정규화는 끝이 잘린 JPEG도 읽지만 PDF의 원본 검사는 거부한다. 그런 JPEG와 방향이 남는 JPEG는
+/// `None`이고 정규화한 화소를 쓴다.
+pub(super) fn placed_gray_jpeg(data: &[u8]) -> Option<Vec<u8>> {
+    if !places_gray_jpeg(data) {
+        return None;
+    }
+    let bytes = image_resolver::upright_jpeg(data).unwrap_or_else(|| data.to_vec());
+    let encoded = Data::new_copy(&bytes);
+    (keeps_jpeg_bytes(&encoded) && super::image_conv::full_image_decode_succeeds(&encoded))
+        .then_some(bytes)
 }
 
 /// 회색 JPEG를 PNG로 정규화하기만 한 payload인가. PDF는 이 payload 대신 원본 JPEG를 배치한다.
