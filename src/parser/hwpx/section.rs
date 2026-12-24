@@ -6415,6 +6415,9 @@ fn parse_ctrl_field_begin(
                     skip_element(reader, &tag)?;
                 }
             }
+            Ok(Event::Empty(ref ce)) if local_name(ce.name().as_ref()) == b"metaTag" => {
+                f.meta_tag = Some(String::new());
+            }
             Ok(Event::End(ref ee)) => {
                 let eename = ee.name();
                 if local_name(eename.as_ref()) == b"fieldBegin" {

@@ -176,9 +176,14 @@ fn docs1292_click_here_meta_tag_survives_edit_and_repeated_save() {
     let escaped = with_section(&source, |xml| {
         xml.replace("\"#본문\"}", "\"#본문&amp;붙임\"}")
     });
+    let empty = with_section(&source, |xml| {
+        xml.replace(META_TAG, "<hp:metaTag/></hp:fieldBegin>")
+    });
     for (input, expected) in [
         (source, r##"{"name":"#본문"}"##),
+        (sample("156617668.hwpx"), r##"{"name":"#본문"}"##),
         (escaped, r##"{"name":"#본문&붙임"}"##),
+        (empty, ""),
     ] {
         let mut doc = DocumentCore::from_bytes(&input).unwrap();
         doc.insert_text_native(0, 0, 0, "확인").unwrap();
