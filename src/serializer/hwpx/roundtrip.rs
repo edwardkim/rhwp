@@ -638,10 +638,17 @@ pub fn strip_hwp3_to_hwpx_noise(
 /// 기하를 뜻하지 않으며, HWPX `hp:imgDim`의 원본 이미지 메타와도 동등 비교할 수 없다.
 /// 실제 물리 크기·자르기 차이가 함께 있으면 `detail`에 세미콜론으로 남으므로 절대 걷지
 /// 않는다. HWP3/HML 등 다른 출처에는 적용하지 않는다.
+///
+/// [`IrDifference::HwpxProperty`]도 뺀다. 이것은 비교 불능이 아니라 **아직 고치지 않은 손실**이다.
+/// 한글 2024는 라벨·프레젠테이션·그림 매개변수를 `CTRL_DATA`에, 광선·반사를 그림 레코드의
+/// 효과 정보에 쓰지만 rhwp의 HWP 저장은 아직 쓰지 않는다. HWPX 저장 검증을 넓히면서 HWP 변환의
+/// 판정까지 바꾸지 않도록 종전 판정을 유지한다. HWP 저장을 지원하면 이 예외를 지운다.
 pub fn strip_hwpx_to_hwp_noise(diff: IrDiff) -> IrDiff {
     let mut diff = strip_cross_format_noise(diff);
-    diff.differences
-        .retain(|difference| !is_hwpx_to_hwp_incomparable(difference));
+    diff.differences.retain(|difference| {
+        !is_hwpx_to_hwp_incomparable(difference)
+            && !matches!(difference, IrDifference::HwpxProperty { .. })
+    });
     diff
 }
 

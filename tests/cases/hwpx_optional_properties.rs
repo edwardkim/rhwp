@@ -205,7 +205,9 @@ fn parameter_set_nesting_respects_the_existing_list_limit() {
 
 #[test]
 fn verification_reports_changed_properties_without_exposing_their_contents() {
-    use rhwp::serializer::hwpx::roundtrip::{diff_documents, IrDifference};
+    use rhwp::serializer::hwpx::roundtrip::{
+        diff_documents, strip_hwpx_to_hwp_noise, IrDifference,
+    };
     let props = r#"<hp:parameterset><hp:stringParam name="613">민감한 링크</hp:stringParam></hp:parameterset>"#;
     let src = section(&picture(1, props));
     let dst = section(&picture(1, ""));
@@ -225,4 +227,10 @@ fn verification_reports_changed_properties_without_exposing_their_contents() {
         .unwrap();
     assert!(found.to_string().contains("pic"));
     assert!(!found.to_string().contains("민감한"));
+    // HWP 저장은 아직 이 설정을 쓰지 않는다. 지원하기 전까지 변환 판정은 종전과 같다.
+    let converted = strip_hwpx_to_hwp_noise(diff);
+    assert!(!converted
+        .differences
+        .iter()
+        .any(|d| matches!(d, IrDifference::HwpxProperty { .. })));
 }
