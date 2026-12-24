@@ -1,0 +1,130 @@
+[
+  {
+    "engine": "2020",
+    "original_print": "pdf/docs1277/2804245-2020.pdf",
+    "print_receipts": [
+      {
+        "source": "samples/docs1277/2804245.hwpx",
+        "input_sha256": "8f5a0d038a2a616c0a48110bc8630ee9f10eb3762e7059268334403a43b9d56d",
+        "job_id": "818030c2-06fa-4375-b0e8-bbd6455415be",
+        "pdf_sha256": "7e42d13fb462aa21b7887b50d4385327b7cf2c2119ab32181aef597b3897eacc",
+        "pdfinfo": {
+          "Creator": "Hwp 2020 11.0.0.9172",
+          "Producer": "Hancom PDF 1.3.0.550",
+          "Pages": "2",
+          "Page size": "595 x 841 pts (A4)"
+        },
+        "print": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "input_preprocess": "none",
+          "page_count": null,
+          "output_page_count": null,
+          "pdf_page_count": 2
+        },
+        "print_verified": true
+      },
+      {
+        "source": "정확한 원본을 후보로 두 차례 HWPX 저장",
+        "input_sha256": "db64422ccc2ce7958fbcef09c0b3ddc40df953d994b2f2e421d8c57aa0167672",
+        "job_id": "156a70a0-6e4a-49c3-b347-765ca3fca785",
+        "pdf_sha256": "0f5a6d06274140c4974e510034321dc45685ab15e6352c3a73b98e4b45dcddd4",
+        "pdfinfo": {
+          "Creator": "Hwp 2020 11.0.0.9172",
+          "Producer": "Hancom PDF 1.3.0.550",
+          "Pages": "2",
+          "Page size": "595 x 841 pts (A4)"
+        },
+        "print": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "input_preprocess": "none",
+          "page_count": null,
+          "output_page_count": null,
+          "pdf_page_count": 2
+        },
+        "print_verified": true
+      }
+    ],
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true
+      }
+    ]
+  },
+  {
+    "engine": "2024",
+    "original_print": "pdf/docs1277/2804245-2024.pdf",
+    "print_receipts": [
+      {
+        "source": "samples/docs1277/2804245.hwpx",
+        "input_sha256": "8f5a0d038a2a616c0a48110bc8630ee9f10eb3762e7059268334403a43b9d56d",
+        "job_id": "f57dc627-7eb9-4328-bafa-3a70462d08dd",
+        "pdf_sha256": "ef9c71272dba6c9f72bd73ca429fb8907abbb274937cdbd63d3501bab5dbc535",
+        "pdfinfo": {
+          "Creator": "Hwp 2024 13.0.0.4225",
+          "Producer": "Hancom PDF 1.3.0.550",
+          "Pages": "2",
+          "Page size": "595 x 841 pts (A4)"
+        },
+        "print": {
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "input_preprocess": "none",
+          "page_count": null,
+          "output_page_count": null,
+          "pdf_page_count": 2
+        },
+        "print_verified": true
+      },
+      {
+        "source": "정확한 원본을 후보로 두 차례 HWPX 저장",
+        "input_sha256": "db64422ccc2ce7958fbcef09c0b3ddc40df953d994b2f2e421d8c57aa0167672",
+        "job_id": "f0051940-5b76-4dcd-b421-25b65a2dfd86",
+        "pdf_sha256": "85dd947035c26f4df7fdcc292d550e547d13a1ab4c03871ade468ab79f222194",
+        "pdfinfo": {
+          "Creator": "Hwp 2024 13.0.0.4225",
+          "Producer": "Hancom PDF 1.3.0.550",
+          "Pages": "2",
+          "Page size": "595 x 841 pts (A4)"
+        },
+        "print": {
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "input_preprocess": "none",
+          "page_count": null,
+          "output_page_count": null,
+          "pdf_page_count": 2
+        },
+        "print_verified": true
+      }
+    ],
+    "pages": [
+      {
+        "page": 1,
+        "same_size": true,
+        "same_pixels": true
+      },
+      {
+        "page": 2,
+        "same_size": true,
+        "same_pixels": true
+      }
+    ]
+  }
+]

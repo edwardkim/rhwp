@@ -298,5 +298,23 @@
     "roles": [
       "기존 파일"
     ]
+  },
+  "samples/docs1277/2804245.hwpx": {
+    "sha256": "8f5a0d038a2a616c0a48110bc8630ee9f10eb3762e7059268334403a43b9d56d",
+    "roles": [
+      "국가법령정보센터 공개 재현 원본"
+    ]
+  },
+  "pdf/docs1277/2804245-2020.pdf": {
+    "sha256": "7e42d13fb462aa21b7887b50d4385327b7cf2c2119ab32181aef597b3897eacc",
+    "roles": [
+      "한컴 2020 Print 기준 PDF"
+    ]
+  },
+  "pdf/docs1277/2804245-2024.pdf": {
+    "sha256": "ef9c71272dba6c9f72bd73ca429fb8907abbb274937cdbd63d3501bab5dbc535",
+    "roles": [
+      "한컴 2024 Print 기준 PDF"
+    ]
   }
 }

@@ -1,0 +1,94 @@
+{
+  "candidate-native": {
+    "exit": 0,
+    "tsv": [
+      {
+        "page": "1",
+        "tolerant_content_match_percent": "99.92",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.92",
+        "silhouette_boundary_reconciled_pixels": "0"
+      },
+      {
+        "page": "2",
+        "tolerant_content_match_percent": "99.96",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.96",
+        "silhouette_boundary_reconciled_pixels": "0"
+      }
+    ],
+    "png_sha256": [
+      "80193e4d28a474fc70a50bb7cd01da5c93c750cb0f8c56055be86816cbe38b21",
+      "689eb7fc1a9fe1ee142d00337207d82bfc01cd8af2113a7afd64bba298c634e3"
+    ]
+  },
+  "candidate-wasm": {
+    "exit": 0,
+    "tsv": [
+      {
+        "page": "1",
+        "tolerant_content_match_percent": "99.92",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.92",
+        "silhouette_boundary_reconciled_pixels": "0"
+      },
+      {
+        "page": "2",
+        "tolerant_content_match_percent": "99.96",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.96",
+        "silhouette_boundary_reconciled_pixels": "0"
+      }
+    ],
+    "png_sha256": [
+      "420a92e8f81628d8fe73d2d4ab647fb1eff59debf3ff15227fc84cd5d61a4d53",
+      "1bfc3628095d6f7dfdfd86892c4001b164074ef933fd6f010aa5013843a497d3"
+    ]
+  },
+  "base-native": {
+    "exit": 0,
+    "tsv": [
+      {
+        "page": "1",
+        "tolerant_content_match_percent": "99.92",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.92",
+        "silhouette_boundary_reconciled_pixels": "0"
+      },
+      {
+        "page": "2",
+        "tolerant_content_match_percent": "99.96",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.96",
+        "silhouette_boundary_reconciled_pixels": "0"
+      }
+    ],
+    "png_sha256": [
+      "80193e4d28a474fc70a50bb7cd01da5c93c750cb0f8c56055be86816cbe38b21",
+      "689eb7fc1a9fe1ee142d00337207d82bfc01cd8af2113a7afd64bba298c634e3"
+    ]
+  },
+  "base-wasm": {
+    "exit": 0,
+    "tsv": [
+      {
+        "page": "1",
+        "tolerant_content_match_percent": "99.92",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.92",
+        "silhouette_boundary_reconciled_pixels": "0"
+      },
+      {
+        "page": "2",
+        "tolerant_content_match_percent": "99.96",
+        "below_90": "0",
+        "silhouette_raw_match_percent": "99.96",
+        "silhouette_boundary_reconciled_pixels": "0"
+      }
+    ],
+    "png_sha256": [
+      "420a92e8f81628d8fe73d2d4ab647fb1eff59debf3ff15227fc84cd5d61a4d53",
+      "1bfc3628095d6f7dfdfd86892c4001b164074ef933fd6f010aa5013843a497d3"
+    ]
+  }
+}
