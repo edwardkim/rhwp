@@ -18,7 +18,7 @@ impl SvgRenderer {
         }
         for usage in crate::renderer::svg_fragment::svg_text_font_usage(svg) {
             let family = usage.family.as_str();
-            if !(family.eq_ignore_ascii_case("HyhwpEQ") || family.eq_ignore_ascii_case("HancomEQN"))
+            if crate::renderer::equation::hancom_glyphs::source_family(family).is_none()
                 || self.source_font_coverage.has_style(family, false, false)
                 || !self
                     .source_font_coverage_requests

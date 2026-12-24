@@ -1807,7 +1807,9 @@ impl WebCanvasRenderer {
             0.0,
             &eq.color_str,
             eq.font_size,
-            &|family, glyph| coverage.is_some_and(|fonts| fonts.covers(family, glyph)),
+            &|family, glyph| {
+                coverage.is_some_and(|fonts| fonts.covers_equation_glyph(family, glyph))
+            },
         );
         self.ctx.restore();
     }

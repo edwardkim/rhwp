@@ -686,15 +686,12 @@ impl EqLayout {
             }
         }
         // 수식의 빼기 기호는 문장용 하이픈과 다른 글리프다.
-        let display = if self.legacy_hft_metrics {
-            text
-        } else {
-            match text {
-                "-" => "−",
-                // 인용 문자열과 달리 수식 기호의 작은따옴표는 미분 prime이다.
-                "'" => "′",
-                _ => text,
-            }
+        let display = match text {
+            // 굵은 구형 수식의 기호도 원 face가 아니라 공개 글꼴로 그린다. 전진은 아래에서 원 기호로 정한다.
+            "-" => "−",
+            // 인용 문자열과 달리 수식 기호의 작은따옴표는 미분 prime이다.
+            "'" if !self.legacy_hft_metrics => "′",
+            _ => text,
         };
         let source_operator = (self.hancom_math_face && !self.legacy_hft_metrics)
             .then(|| source_font_symbol::operator_metrics(display, fs, self.dpi))
