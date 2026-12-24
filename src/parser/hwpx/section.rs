@@ -6364,6 +6364,25 @@ fn parse_ctrl_hidden_comment(reader: &mut Reader<&[u8]>) -> Result<Control, Hwpx
     Ok(Control::HiddenComment(Box::new(hc)))
 }
 
+/// `<hp:metaTag>` 안의 글을 닫는 태그까지 읽는다.
+fn read_meta_tag_text(reader: &mut Reader<&[u8]>) -> Result<String, HwpxError> {
+    let mut buf = Vec::new();
+    let mut text = String::new();
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Text(ref t)) => text.push_str(t.as_ref()),
+            Ok(Event::CData(ref t)) => text.push_str(t.as_ref()),
+            Ok(Event::GeneralRef(ref r)) => text.push_str(&decode_xml_general_ref(r)),
+            Ok(Event::End(ref ee)) if local_name(ee.name().as_ref()) == b"metaTag" => break,
+            Ok(Event::Eof) => break,
+            Err(e) => return Err(HwpxError::XmlError(format!("metaTag: {}", e))),
+            _ => {}
+        }
+        buf.clear();
+    }
+    Ok(text)
+}
+
 /// `<hp:ctrl>` → `<fieldBegin type="..." name="..." ...>` + `<parameters>` 자식
 fn parse_ctrl_field_begin(
     e: &quick_xml::events::BytesStart,
@@ -6389,10 +6408,15 @@ fn parse_ctrl_field_begin(
                         }
                     }
                     f.memo_paragraphs = parse_sublist_paragraphs(reader, b"subList")?;
+                } else if local == b"metaTag" {
+                    f.meta_tag = Some(read_meta_tag_text(reader)?);
                 } else {
                     let tag = local.to_vec();
                     skip_element(reader, &tag)?;
                 }
+            }
+            Ok(Event::Empty(ref ce)) if local_name(ce.name().as_ref()) == b"metaTag" => {
+                f.meta_tag = Some(String::new());
             }
             Ok(Event::End(ref ee)) => {
                 let eename = ee.name();

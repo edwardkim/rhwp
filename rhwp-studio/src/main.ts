@@ -1035,6 +1035,19 @@ const GLOBAL_VIEW_SHORTCUTS = new Set([
   'view:zoom-100',
   'view:toolbox-basic',
 ]);
+/** 놓치면 브라우저가 페이지 단위 동작(HTML 저장·파일 열기·인쇄·찾기)을 하는 키 — 앱 명령으로 보낸다. */
+const PAGE_LEVEL_SHORTCUTS = new Set(['file:save', 'file:open', 'file:print', 'edit:find']);
+
+function matchPageShortcut(e: KeyboardEvent): string | null {
+  if (!(e.ctrlKey || e.metaKey)) return null;
+  const command = matchShortcut(e, defaultShortcuts);
+  if (!command || !PAGE_LEVEL_SHORTCUTS.has(command)) return null;
+  // macOS Ctrl+F/P/O는 일반 입력란의 기본 편집키다. 본문 편집기의 한컴 호환 키와
+  // 기존 Ctrl+S 저장 계약은 유지하고, 일반 입력란에서는 Command 조합으로 앱 명령을 실행한다.
+  if (command !== 'file:save' && detectPlatformKind() === 'mac' && e.ctrlKey && !e.metaKey
+    && isTextEditingTarget(e.target) && !inputHandler?.isEditorFocused()) return null;
+  return command;
+}
 
 /**
  * 전역 단축키 핸들러 — InputHandler.active 여부와 무관하게 동작해야 하는 단축키.
@@ -1042,29 +1055,33 @@ const GLOBAL_VIEW_SHORTCUTS = new Set([
  */
 function setupGlobalShortcuts(): void {
   // Dialog·커맨드 팔레트·찾기 창(포커스가 안에 있을 때)은 전파를 끊고 입력란의 기본 키 동작은
-  // 허용하므로, 아래 bubble 단계의 저장 처리에 닿지 않는다. 화면을 덮는 Dialog·커맨드 팔레트는
-  // 저장을 실행하지 않고 브라우저의 페이지 저장만 차단한다. 찾기 창은 편집과 함께 쓰는 비모달
-  // 창이므로 여기서 문서 저장을 실행한다.
+  // 허용하므로, 아래 bubble 단계의 처리에 닿지 않는다. 화면을 덮는 Dialog·커맨드 팔레트는
+  // 명령을 실행하지 않고 브라우저의 페이지 단위 동작만 차단한다. 찾기 창은 편집과 함께 쓰는
+  // 비모달 창이므로 여기서 같은 명령(저장·열기·인쇄·찾기)을 실행한다.
   document.addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey || e.metaKey) || matchShortcut(e, defaultShortcuts) !== 'file:save') return;
+    const pageCommand = matchPageShortcut(e);
+    if (!pageCommand) return;
     if (document.querySelector('.modal-overlay, .cp-overlay')) {
       e.preventDefault();
     } else if (e.target instanceof Element && e.target.closest('.find-dialog')) {
       e.preventDefault();
-      if (!e.repeat) dispatcher.dispatch('file:save');
+      if (!e.repeat) dispatcher.dispatch(pageCommand);
     }
   }, true);
   document.addEventListener('keydown', (e) => {
-    // Ctrl+S를 놓치면 브라우저의 페이지 저장(HTML)이 열린다. 편집기 textarea가 이미 처리한 키를
-    // 빼고, 툴바 입력란을 포함해 포커스가 어디에 있든 문서 저장으로 보낸다.
-    if ((e.ctrlKey || e.metaKey) && !e.defaultPrevented
-      && matchShortcut(e, defaultShortcuts) === 'file:save') {
+    // Ctrl+S를 놓치면 브라우저의 페이지 저장(HTML)이 열린다. Ctrl+O·P·F도 파일 열기·페이지 인쇄·
+    // 브라우저 찾기로 샌다. 편집기 textarea가 이미 처리한 키를 빼고, 툴바 입력란을 포함해
+    // 포커스가 어디에 있든 같은 앱 명령으로 보낸다. 문서 미로드 상태의 Ctrl+O도 여기서 처리한다.
+    const pageCommand = !e.defaultPrevented ? matchPageShortcut(e) : null;
+    if (pageCommand) {
       e.preventDefault();
       if (e.repeat || document.querySelector('.modal-overlay')) return;
-      // 줄 간격 직접 입력·양식 칸처럼 blur 때 값을 확정하는 입력란이 있으므로, 메뉴로 저장할 때
-      // 클릭이 포커스를 가져가는 것과 같이 먼저 포커스를 빼서 값을 문서에 반영한 뒤 저장한다.
-      (document.activeElement as HTMLElement | null)?.blur?.();
-      dispatcher.dispatch('file:save');
+      // 줄 간격 직접 입력·양식 칸처럼 blur 때 값을 확정하는 입력란이 있으므로, 메뉴로 실행할 때
+      // 클릭이 포커스를 가져가는 것과 같이 먼저 포커스를 빼서 값을 문서에 반영한 뒤 실행한다.
+      // 편집기 textarea는 blur하지 않는다 — 그리기 모드처럼 textarea가 Ctrl 조합을 흘려보내는
+      // 상태에서 포커스를 잃으면 이후 Esc·Backspace가 닿지 않는다.
+      if (!inputHandler?.isEditorFocused()) (document.activeElement as HTMLElement | null)?.blur?.();
+      dispatcher.dispatch(pageCommand);
       return;
     }
     // 네이티브 입력 및 contentEditable 내부의 키는 해당 요소가 소유한다.
@@ -1126,14 +1143,6 @@ function setupGlobalShortcuts(): void {
       if (e.key === 'n' || e.key === 'N' || e.key === 'ㅜ') {
         e.preventDefault();
         dispatcher.dispatch('file:new-doc');
-        return;
-      }
-    }
-    // Ctrl/Cmd+O → 열기 (문서 미로드 상태에서도 동작)
-    if (ctrlOrMeta && !e.altKey && !e.shiftKey) {
-      if (e.key === 'o' || e.key === 'O' || e.key === 'ㅐ') {
-        e.preventDefault();
-        dispatcher.dispatch('file:open');
         return;
       }
     }

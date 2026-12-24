@@ -1,0 +1,419 @@
+{
+  "base": "951ee60c8b7d9568075feb1ae3c006147c0e1f11",
+  "tested_code": "2d92de47126d1263cc7417ae812a1540054af406",
+  "cases": [
+    {
+      "case": "u0-hwp",
+      "backend": "native",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwp/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwp/verified-input.hwp",
+        "role": "compiled candidate actual verify input",
+        "sha256": "4c275b1e2c08f08fc862b8903842d82f298f86b0d68445f49ee6a0ff4acde2b4"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u0-2024.pdf",
+        "sha256": "7c5470d3a1eeff6cd1aca6d395048cd705c24802e50a8ca31813d848a3f6286a"
+      },
+      "rhwp_png_sha256": "90955bfc576e8d153a091dece63f78504c1c05f6bee55a7af77ad02c35facff8",
+      "pdf_png_sha256": "f8013de0197ee319e006b5bc25f4aeecb91855b10272b1bb83a1bd341dd6a629",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwp/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwp/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "native-skia",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "native_binary_sha256": "76075b34b4d87bd7b3af37d669add4b2b1a2408ccfab81a720cc981c82cc063e",
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "u0-hwpx",
+      "backend": "native",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwpx/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwpx/verified-input.hwpx",
+        "role": "compiled candidate actual verify input",
+        "sha256": "5d34d8e49889e9df0123d65674fe82ac9ce716e10f7f99aea2300989df9c827c"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u0-2024.pdf",
+        "sha256": "7c5470d3a1eeff6cd1aca6d395048cd705c24802e50a8ca31813d848a3f6286a"
+      },
+      "rhwp_png_sha256": "90955bfc576e8d153a091dece63f78504c1c05f6bee55a7af77ad02c35facff8",
+      "pdf_png_sha256": "f8013de0197ee319e006b5bc25f4aeecb91855b10272b1bb83a1bd341dd6a629",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwpx/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u0-hwpx/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "native-skia",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "native_binary_sha256": "76075b34b4d87bd7b3af37d669add4b2b1a2408ccfab81a720cc981c82cc063e",
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "u1-hwp",
+      "backend": "native",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwp/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwp/verified-input.hwp",
+        "role": "compiled candidate actual verify input",
+        "sha256": "d74022ffe2a0ecc14fa1584499d9c59d6732bc78b5a6e2ac852b9f415174c8b4"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u1-2024.pdf",
+        "sha256": "213d206e07f85047169ec702f30a2390a6aa774a6b1a32b8b08f908aa7acb250"
+      },
+      "rhwp_png_sha256": "47065d38653fe4ce397e1950538795ee71f7095f4996dc2098c0ea23bdace0b2",
+      "pdf_png_sha256": "380258f49f4de516b8aed20c43f9cc9c586f40393ab459b787da9546f99d34fc",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwp/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwp/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "native-skia",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "native_binary_sha256": "76075b34b4d87bd7b3af37d669add4b2b1a2408ccfab81a720cc981c82cc063e",
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "u1-hwpx",
+      "backend": "native",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwpx/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwpx/verified-input.hwpx",
+        "role": "compiled candidate actual verify input",
+        "sha256": "41b67f32ff3a085538af01a69cbdb4ecbaf4ffc8db848a0a35818a2e8f978c36"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u1-2024.pdf",
+        "sha256": "213d206e07f85047169ec702f30a2390a6aa774a6b1a32b8b08f908aa7acb250"
+      },
+      "rhwp_png_sha256": "47065d38653fe4ce397e1950538795ee71f7095f4996dc2098c0ea23bdace0b2",
+      "pdf_png_sha256": "380258f49f4de516b8aed20c43f9cc9c586f40393ab459b787da9546f99d34fc",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwpx/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/native/u1-hwpx/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "native-skia",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "native_binary_sha256": "76075b34b4d87bd7b3af37d669add4b2b1a2408ccfab81a720cc981c82cc063e",
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "17745693",
+      "backend": "native",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/native/17745693/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/native/17745693/verified-input.hwpx",
+        "role": "compiled candidate actual verify input",
+        "sha256": "74833fef1a1e3ba75f7828baf065cf0c35e62fd9764dd85be3cd03133e454a06"
+      },
+      "reference": {
+        "path": "pdf/docs1292/17745693-2024.pdf",
+        "sha256": "580c6fb8f30d6ab04ef9dc6f3d48788a8a6cc24918325d2a0cad6fc1dbda7460"
+      },
+      "rhwp_png_sha256": "dc7e454facfd652f7ce66aef8ab162c73ed7a0e37f78581a963d274eef02bdea",
+      "pdf_png_sha256": "0d72a3da6525572adcb455d405346f004c4e3cdf03b6b9e9e88dc792e100d287",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/native/17745693/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/native/17745693/review.png",
+      "font_supply": [
+        {
+          "file": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "file": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "native-skia",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "native_binary_sha256": "76075b34b4d87bd7b3af37d669add4b2b1a2408ccfab81a720cc981c82cc063e",
+      "associated_issue_or_pr": "10747"
+    },
+    {
+      "case": "u0-hwp",
+      "backend": "wasm",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwp/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwp/verified-input.hwp",
+        "role": "compiled candidate actual verify input",
+        "sha256": "4c275b1e2c08f08fc862b8903842d82f298f86b0d68445f49ee6a0ff4acde2b4"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u0-2024.pdf",
+        "sha256": "7c5470d3a1eeff6cd1aca6d395048cd705c24802e50a8ca31813d848a3f6286a"
+      },
+      "rhwp_png_sha256": "7c546ce38abc53ce11f920f2c043a14dfa82279e7d62c247e13b60dc88691499",
+      "pdf_png_sha256": "f8013de0197ee319e006b5bc25f4aeecb91855b10272b1bb83a1bd341dd6a629",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwp/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwp/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "wasm-canvas2d",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "wasm_artifacts": [
+        {
+          "file": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "file": "rhwp_bg.wasm",
+          "sha256": "e487d5c247c1d95fbcfbf0bf4ffc5f89e0fd960a8b29dd742aa7ccade4b9e9e8"
+        }
+      ],
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "u0-hwpx",
+      "backend": "wasm",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwpx/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwpx/verified-input.hwpx",
+        "role": "compiled candidate actual verify input",
+        "sha256": "5d34d8e49889e9df0123d65674fe82ac9ce716e10f7f99aea2300989df9c827c"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u0-2024.pdf",
+        "sha256": "7c5470d3a1eeff6cd1aca6d395048cd705c24802e50a8ca31813d848a3f6286a"
+      },
+      "rhwp_png_sha256": "7c546ce38abc53ce11f920f2c043a14dfa82279e7d62c247e13b60dc88691499",
+      "pdf_png_sha256": "f8013de0197ee319e006b5bc25f4aeecb91855b10272b1bb83a1bd341dd6a629",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwpx/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u0-hwpx/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "wasm-canvas2d",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "wasm_artifacts": [
+        {
+          "file": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "file": "rhwp_bg.wasm",
+          "sha256": "e487d5c247c1d95fbcfbf0bf4ffc5f89e0fd960a8b29dd742aa7ccade4b9e9e8"
+        }
+      ],
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "u1-hwp",
+      "backend": "wasm",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwp/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwp/verified-input.hwp",
+        "role": "compiled candidate actual verify input",
+        "sha256": "d74022ffe2a0ecc14fa1584499d9c59d6732bc78b5a6e2ac852b9f415174c8b4"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u1-2024.pdf",
+        "sha256": "213d206e07f85047169ec702f30a2390a6aa774a6b1a32b8b08f908aa7acb250"
+      },
+      "rhwp_png_sha256": "07e2ba0ab02dbce307d8993e8f0db34e92ba6a293cd78d122c98c8531f0fc8b4",
+      "pdf_png_sha256": "380258f49f4de516b8aed20c43f9cc9c586f40393ab459b787da9546f99d34fc",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwp/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwp/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "wasm-canvas2d",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "wasm_artifacts": [
+        {
+          "file": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "file": "rhwp_bg.wasm",
+          "sha256": "e487d5c247c1d95fbcfbf0bf4ffc5f89e0fd960a8b29dd742aa7ccade4b9e9e8"
+        }
+      ],
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "u1-hwpx",
+      "backend": "wasm",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwpx/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwpx/verified-input.hwpx",
+        "role": "compiled candidate actual verify input",
+        "sha256": "41b67f32ff3a085538af01a69cbdb4ecbaf4ffc8db848a0a35818a2e8f978c36"
+      },
+      "reference": {
+        "path": "pdf/issue10745/hancom-reference-u1-2024.pdf",
+        "sha256": "213d206e07f85047169ec702f30a2390a6aa774a6b1a32b8b08f908aa7acb250"
+      },
+      "rhwp_png_sha256": "07e2ba0ab02dbce307d8993e8f0db34e92ba6a293cd78d122c98c8531f0fc8b4",
+      "pdf_png_sha256": "380258f49f4de516b8aed20c43f9cc9c586f40393ab459b787da9546f99d34fc",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwpx/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10745/wasm/u1-hwpx/review.png",
+      "font_supply": [
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "wasm-canvas2d",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "wasm_artifacts": [
+        {
+          "file": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "file": "rhwp_bg.wasm",
+          "sha256": "e487d5c247c1d95fbcfbf0bf4ffc5f89e0fd960a8b29dd742aa7ccade4b9e9e8"
+        }
+      ],
+      "associated_issue_or_pr": "10745"
+    },
+    {
+      "case": "17745693",
+      "backend": "wasm",
+      "page_count": 1,
+      "raw": "100.00",
+      "tsv": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/wasm/17745693/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "raster_backend": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/wasm/17745693/verified-input.hwpx",
+        "role": "compiled candidate actual verify input",
+        "sha256": "74833fef1a1e3ba75f7828baf065cf0c35e62fd9764dd85be3cd03133e454a06"
+      },
+      "reference": {
+        "path": "pdf/docs1292/17745693-2024.pdf",
+        "sha256": "580c6fb8f30d6ab04ef9dc6f3d48788a8a6cc24918325d2a0cad6fc1dbda7460"
+      },
+      "rhwp_png_sha256": "88f27311d60a2cd6560648bc3258b6a0affff349ca599d8e17a85e3928b7af7f",
+      "pdf_png_sha256": "0d72a3da6525572adcb455d405346f004c4e3cdf03b6b9e9e88dc792e100d287",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/wasm/17745693/overlay.png",
+      "review": "mydocs/pr/assets/issues-oldest-batch31-20261224/10747/wasm/17745693/review.png",
+      "font_supply": [
+        {
+          "file": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "file": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "browser_or_binary": {
+        "comparison_profile": "print",
+        "raster_backend": "wasm-canvas2d",
+        "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+        "layout_generation": "2024"
+      },
+      "wasm_artifacts": [
+        {
+          "file": "rhwp.js",
+          "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+        },
+        {
+          "file": "rhwp_bg.wasm",
+          "sha256": "e487d5c247c1d95fbcfbf0bf4ffc5f89e0fd960a8b29dd742aa7ccade4b9e9e8"
+        }
+      ],
+      "associated_issue_or_pr": "10747"
+    }
+  ]
+}

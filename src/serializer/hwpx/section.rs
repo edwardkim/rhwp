@@ -2646,6 +2646,22 @@ where
     // 연속 또는 중첩 필드의 닫는 순서가 뒤바뀐다.
     if para.text.is_empty() {
         while slot_idx < slots.len() {
+            // 다음 문단까지 이어지는 필드가 이 빈 문단에서 열리면 앞 필드를 먼저 닫는다.
+            if matches!(slots[slot_idx], Control::Field(_))
+                && !is_empty_field_begin(para, slots[slot_idx], slot_ctrl_indices[slot_idx])
+            {
+                for (i, ofe) in para.orphan_field_ends.iter().enumerate() {
+                    if ofe.char_idx == 0 && !orphan_emitted[i] {
+                        splitter.cut_before_with_storage(
+                            splitter.ir_pos(expected_utf16_pos),
+                            storage,
+                        )?;
+                        emit_orphan_field_end_with_storage(&mut splitter.content, ofe, storage)?;
+                        expected_utf16_pos = expected_utf16_pos.saturating_add(8);
+                        orphan_emitted[i] = true;
+                    }
+                }
+            }
             splitter.cut_before_with_storage(splitter.ir_pos(expected_utf16_pos), storage)?;
             markpens.flush_with_storage(
                 splitter.ir_pos(expected_utf16_pos),
@@ -2735,9 +2751,9 @@ where
             // char_offsets 가 +8 밀렸다(36380743 문단 0.10: 표가 fieldEnd 자리로 당겨짐).
             // 갭 소유자인 고아 fieldEnd 를 먼저 방출하고 while 을 재평가한다.
             //
-            // [#4902] 단, 그 갭을 다투는 슬롯이 **이 문단의 fieldBegin** 이면 양보하지
-            // 않는다. 한 자리에서 begin 과 (앞 문단 필드를 닫는) 고아 end 가 겹치면
-            // 원본 순서는 언제나 `begin → end → end` 다 — HWP5 PARA_TEXT 실측
+            // [#4902] 단, 그 갭을 다투는 슬롯이 이 문단의 **빈 누름틀** fieldBegin 이면
+            // 양보하지 않는다. 한 자리에서 빈 누름틀과 (앞 문단 필드를 닫는) 고아 end 가
+            // 겹친 원본 순서는 `begin → end → end` 다 — HWP5 PARA_TEXT 실측
             // (08368 문단: `<0x0003 %clk><0x0004><0x0004>해 도 별 목 차`).
             // 고아를 앞세우면 `<hp:fieldEnd>` 가 짝 `<hp:fieldBegin>` 보다 먼저 나가고,
             // 한글은 그 지점에서 구역 파싱을 포기해 **이후 본문을 통째로 버린다**
@@ -2747,8 +2763,13 @@ where
             // 그 fieldBegin 이 정말 이 갭(이 글자 앞)에 놓인 것일 때만이다. 뒤 글자 앞의
             // fieldBegin 이 앞 갭의 고아 end 를 앞지르면 두 문단에 걸친 필드의 짝이 뒤바뀐다
             // (블록 책갈피를 그 안에서 나눈 문단: `라마<end>바<begin>사`).
-            let field_begin_owns_gap = matches!(slots[slot_idx], Control::Field(_))
-                && control_positions.get(slot_ctrl_indices[slot_idx]) == Some(&idx);
+            //
+            // 내용이 있거나 다음 문단까지 이어지는 필드는 앞 필드가 닫힌 뒤에 열린다
+            // (회피신청서 17745693: `<end><begin>0000.00.00.<end>`). begin 을 앞세우면
+            // 고아 end 가 방금 연 필드를 닫아 값이 필드 밖으로 나간다.
+            let field_begin_owns_gap = control_positions.get(slot_ctrl_indices[slot_idx])
+                == Some(&idx)
+                && is_empty_field_begin(para, slots[slot_idx], slot_ctrl_indices[slot_idx]);
             if let Some(oi) = para
                 .orphan_field_ends
                 .iter()
@@ -3163,6 +3184,16 @@ where
         hwp5_only_slot_positions,
         collapsed_slot_positions,
     ))
+}
+
+/// 이 컨트롤이 같은 자리에서 닫히는 빈 필드의 시작인지 — 원본에 안내문이 들어 있던
+/// 누름틀(`guide_residue`)은 IR 범위가 0이어도 빈 필드가 아니다.
+fn is_empty_field_begin(para: &Paragraph, control: &Control, control_idx: usize) -> bool {
+    matches!(control, Control::Field(field) if field.guide_residue.is_none())
+        && para
+            .field_ranges
+            .iter()
+            .any(|fr| fr.control_idx == control_idx && fr.start_char_idx == fr.end_char_idx)
 }
 
 fn inferred_control_slot_count(para: &Paragraph) -> usize {
@@ -3602,7 +3633,7 @@ where
             let has_params = f.raw_parameters_xml.is_some() || generated_params.is_some();
             let has_memo = f.field_type == crate::model::control::FieldType::Memo
                 && !f.memo_paragraphs.is_empty();
-            if has_params || has_memo {
+            if has_params || has_memo || f.meta_tag.is_some() {
                 // [#1391] 자식(parameters / memo subList)이 있으면 start/end 태그.
                 storage
                     .push_str(out, &super::field::field_begin_open_tag(f))
@@ -3650,6 +3681,13 @@ where
                         storage.push_str(out, "</hp:p>").map_err(xml_error)?;
                     }
                     storage.push_str(out, "</hp:subList>").map_err(xml_error)?;
+                }
+                if let Some(meta_tag) = &f.meta_tag {
+                    storage.push_str(out, "<hp:metaTag>").map_err(xml_error)?;
+                    storage
+                        .push_str(out, &xml_escape_with_storage(meta_tag, storage)?)
+                        .map_err(xml_error)?;
+                    storage.push_str(out, "</hp:metaTag>").map_err(xml_error)?;
                 }
                 storage
                     .push_str(out, "</hp:fieldBegin>")

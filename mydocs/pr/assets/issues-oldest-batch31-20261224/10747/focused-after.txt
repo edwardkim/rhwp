@@ -1,0 +1,12 @@
+   Compiling rhwp v0.9.3 (/Users/tsjang/rhwp)
+    Finished `release-test` profile [optimized] target(s) in 4m 39s
+     Running tests/generated/regression_suite_016.rs (target/pr-review/release-test/deps/regression_suite_016-2cdf185c9b35218f)
+
+running 5 tests
+test docs1292_field_end_order::docs1292_saved_marker_order_matches_hancom ... ok
+test docs1292_field_end_order::docs1292_adjoining_fields_keep_their_own_values ... ok
+test docs1292_field_end_order::docs1292_field_values_survive_edit_and_repeated_save ... ok
+test docs1292_field_end_order::docs1292_verifier_reports_moved_field_ends_and_lost_meta_tag ... ok
+test docs1292_field_end_order::docs1292_click_here_meta_tag_survives_edit_and_repeated_save ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.16s

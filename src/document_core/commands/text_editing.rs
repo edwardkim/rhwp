@@ -967,6 +967,57 @@ fn next_picture_band_column(
     )))
 }
 
+/// 칸 문단의 글을 고친 뒤 줄을 다시 나눌 자리.
+#[derive(Clone, Copy)]
+struct CellRefill {
+    /// 이 글자가 든 줄부터 다시 나눈다. 앞줄은 저장된 그대로 둔다.
+    from: usize,
+    /// 마지막 저장 줄 안에서만 고친다. 앞줄의 경계가 옮겨 갈 까닭이 없어 저장 줄을 되살려도 된다.
+    in_last_line: bool,
+}
+
+impl CellRefill {
+    /// `char_offset`부터 `delete_count`글자를 지우거나 바꾸기 전의 문단에서 정한다.
+    ///
+    /// - 지우는 범위에 줄의 시작이 들면, 그 줄이 지운 자리에서 시작하는 것으로 남아 앞줄의 남은 폭을 채우지 않는다.
+    ///   지운 자리가 든 줄부터 다시 나눈다.
+    /// - 둘째 줄부터 줄의 첫 낱말에서 지우면, 짧아진 낱말이 앞줄에 들어갈 수 있다. 앞줄부터 다시 나눈다.
+    fn before_edit(para: &Paragraph, char_offset: usize, delete_count: usize) -> Self {
+        let offsets = &para.char_offsets;
+        let utf16 = |at: usize| offsets.get(at).copied().unwrap_or(u32::MAX);
+        let line_starts = || para.line_segs.iter().map(|line| line.text_start);
+        let start = utf16(char_offset);
+        let moved_from = |from: usize| Self {
+            from,
+            in_last_line: false,
+        };
+        if delete_count > 0 && start != u32::MAX {
+            let line = line_starts().filter(|&at| at <= start).max().unwrap_or(0);
+            let line_char = offsets.partition_point(|&at| at < line);
+            let in_first_word = para
+                .text
+                .chars()
+                .take(char_offset)
+                .skip(line_char)
+                .all(|ch| !ch.is_whitespace());
+            if line > 0 && in_first_word {
+                return moved_from(line_char.saturating_sub(1));
+            }
+            let end = utf16(char_offset.saturating_add(delete_count));
+            if line_starts().any(|at| start < at && at <= end) {
+                return moved_from(char_offset.saturating_sub(1));
+            }
+        }
+        Self {
+            from: char_offset,
+            in_last_line: para
+                .line_segs
+                .last()
+                .is_none_or(|line| line.text_start <= start),
+        }
+    }
+}
+
 impl DocumentCore {
     /// Return the completed Picture band which currently owns a body
     /// paragraph, together with the host's physical column width.
@@ -2789,6 +2840,11 @@ impl DocumentCore {
             None
         };
 
+        let table_path = (section_idx, parent_para_idx, control_idx);
+        let automatic_table_height = delete_count > 0
+            && self
+                .loaded_hwpx_cell_table_heights(table_path, cell_idx)
+                .is_some_and(|(declared, content)| declared.abs_diff(content) <= 1);
         // 셀 문단 접근 검증 및 텍스트 교체
         let cell_path = [(control_idx, cell_idx, cell_para_idx)];
         let active = active_field_control(
@@ -2816,6 +2872,7 @@ impl DocumentCore {
             );
         let units_fp_before =
             crate::renderer::layout::LayoutEngine::cell_paragraph_units_fingerprint(cell_para);
+        let refill = CellRefill::before_edit(cell_para, char_offset, delete_count);
         let deleted_count = match field_control {
             Some(control) => cell_para.replace_text_keeping_slots(
                 char_offset,
@@ -2834,13 +2891,14 @@ impl DocumentCore {
         self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
 
         // 셀 폭 기반 리플로우
-        self.reflow_cell_paragraph_after_text_edit(
+        self.reflow_cell_paragraph_with_edit(
             section_idx,
             parent_para_idx,
             control_idx,
             cell_idx,
             cell_para_idx,
-            char_offset,
+            Some(refill),
+            false,
         );
         self.recalculate_cell_paragraph_vpos_native(
             section_idx,
@@ -2878,6 +2936,13 @@ impl DocumentCore {
                 crate::model::raw_provenance::bytes_digest(cell_para_after.text.as_bytes()),
             )
         };
+        if automatic_table_height
+            && flow_advance_before
+                .zip(flow_advance_after)
+                .is_some_and(|(before, after)| after < before)
+        {
+            self.shrink_loaded_hwpx_cell_table(table_path, cell_idx);
+        }
         // 실제 줄 프레임이 같으면 표 전체의 저장 사다리를 무효화하지 않는다.
         // 이전 편집의 표식은 구역 전체의 로드 상태 복원 근거가 있을 때만 해제한다.
         if !stored_frame_unchanged
@@ -3174,6 +3239,11 @@ impl DocumentCore {
             None
         };
 
+        let table_path = (section_idx, parent_para_idx, control_idx);
+        let automatic_table_height = count > 0
+            && self
+                .loaded_hwpx_cell_table_heights(table_path, cell_idx)
+                .is_some_and(|(declared, content)| declared.abs_diff(content) <= 1);
         // 셀 문단 접근 검증 및 텍스트 삭제
         let cell_para = self.get_cell_paragraph_mut(
             section_idx,
@@ -3193,6 +3263,7 @@ impl DocumentCore {
             );
         let units_fp_before =
             crate::renderer::layout::LayoutEngine::cell_paragraph_units_fingerprint(cell_para);
+        let refill = CellRefill::before_edit(cell_para, char_offset, count);
         let deleted_count = crate::document_core::queries::memo_query::delete_text_at_keeping_memos(
             cell_para,
             char_offset,
@@ -3205,13 +3276,14 @@ impl DocumentCore {
         // End-of-text backspace의 exact caret을 넘긴다. 저장 LineSeg prefix가 유효한
         // HWP/HWPX는 이 sentinel을 보고 비어 버린 마지막 저장 줄을 제외한 앞 실제
         // 줄부터 다시 나눠 5→4 shrink를 허용하고, 유효하지 않으면 helper가 full reflow한다.
-        self.reflow_cell_paragraph_after_text_edit(
+        self.reflow_cell_paragraph_with_edit(
             section_idx,
             parent_para_idx,
             control_idx,
             cell_idx,
             cell_para_idx,
-            char_offset,
+            Some(refill),
+            false,
         );
         self.recalculate_cell_paragraph_vpos_native(
             section_idx,
@@ -3249,6 +3321,13 @@ impl DocumentCore {
                 crate::model::raw_provenance::bytes_digest(cell_para_after.text.as_bytes()),
             )
         };
+        if automatic_table_height
+            && flow_advance_before
+                .zip(flow_advance_after)
+                .is_some_and(|(before, after)| after < before)
+        {
+            self.shrink_loaded_hwpx_cell_table(table_path, cell_idx);
+        }
         // 실제 줄 프레임이 같으면 표 전체의 저장 사다리를 무효화하지 않는다.
         // 이전 편집이 이미 기록한 재조판 표식은 그대로 유지한다.
         if !stored_frame_unchanged
@@ -3575,6 +3654,70 @@ impl DocumentCore {
         }
     }
 
+    /// 본문과 함께 흐르는 단일 행 HWPX 표의 선언 높이와, 외곽 선언을 제외한 내용 높이.
+    /// `cellSz`에 지정된 칸 최소 높이는 측정에 남긴다.
+    fn loaded_hwpx_cell_table_heights(
+        &self,
+        path: (usize, usize, usize),
+        cell_idx: usize,
+    ) -> Option<(u32, u32)> {
+        if !self.effective_layout_profile().hwpx_container() {
+            return None;
+        }
+        let (section, paragraph, control) = path;
+        let Control::Table(table) = self
+            .document
+            .sections
+            .get(section)?
+            .paragraphs
+            .get(paragraph)?
+            .controls
+            .get(control)?
+        else {
+            return None;
+        };
+        if table.row_count != 1
+            || cell_idx >= table.cells.len()
+            || table.common.treat_as_char
+            || table.common.size_protect
+            || !table.common.flow_with_text
+            || table.common.vert_rel_to != VertRelTo::Para
+            || table.common.text_wrap != TextWrap::TopAndBottom
+            || table.caption.is_some()
+            || table.cells.iter().any(|cell| {
+                cell.row_span != 1
+                    || cell.text_direction != 0
+                    || cell
+                        .paragraphs
+                        .iter()
+                        .any(|paragraph| !paragraph.controls.is_empty())
+            })
+        {
+            return None;
+        }
+        let mut probe = table.clone();
+        probe.common.height = 0;
+        let content = self.table_content_height(&self.table_content_measurer(), &probe)
+            + i64::from(table.outer_cell_spacing_hu());
+        let content = u32::try_from(content).ok()?;
+        (content > 0).then_some((table.common.height, content))
+    }
+
+    /// 편집 전에 내용으로 설명되는 외곽 높이만 줄인다. 한 단위 역변환 오차는 무시한다.
+    fn shrink_loaded_hwpx_cell_table(&mut self, path: (usize, usize, usize), cell_idx: usize) {
+        let Some((declared, height)) = self.loaded_hwpx_cell_table_heights(path, cell_idx) else {
+            return;
+        };
+        let (section, paragraph, control) = path;
+        if height.saturating_add(1) < declared {
+            if let Control::Table(table) =
+                &mut self.document.sections[section].paragraphs[paragraph].controls[control]
+            {
+                table.sync_ctrl_height(height);
+            }
+        }
+    }
+
     /// 부모 컨트롤(표 또는 글상자)의 dirty를 마킹한다.
     pub(crate) fn mark_cell_control_dirty(
         &mut self,
@@ -3628,27 +3771,6 @@ impl DocumentCore {
             cell_para_idx,
             None,
             true,
-        );
-    }
-
-    /// 저장 LineSeg가 유효한 셀 텍스트 edit의 영향 줄부터만 재래핑한다.
-    fn reflow_cell_paragraph_after_text_edit(
-        &mut self,
-        section_idx: usize,
-        parent_para_idx: usize,
-        control_idx: usize,
-        cell_idx: usize,
-        cell_para_idx: usize,
-        edit_char_offset: usize,
-    ) {
-        self.reflow_cell_paragraph_with_edit(
-            section_idx,
-            parent_para_idx,
-            control_idx,
-            cell_idx,
-            cell_para_idx,
-            Some(edit_char_offset),
-            false,
         );
     }
 
@@ -3759,7 +3881,7 @@ impl DocumentCore {
         control_idx: usize,
         cell_idx: usize,
         cell_para_idx: usize,
-        edit_char_offset: Option<usize>,
+        refill: Option<CellRefill>,
         split_stale_cell_reflow: bool,
     ) {
         // 셀/글상자 폭과 패딩 읽기 (불변 참조) — path 변형과 공유하는 helper 사용.
@@ -3779,7 +3901,7 @@ impl DocumentCore {
             cell_idx,
             cell_para_idx,
             metrics,
-            edit_char_offset,
+            refill,
             split_stale_cell_reflow,
         );
     }
@@ -3792,7 +3914,7 @@ impl DocumentCore {
         cell_idx: usize,
         cell_para_idx: usize,
         metrics: CellReflowMetrics,
-        edit_char_offset: Option<usize>,
+        refill: Option<CellRefill>,
         split_stale_cell_reflow: bool,
     ) {
         use crate::renderer::hwpunit_to_px;
@@ -3843,7 +3965,7 @@ impl DocumentCore {
                         .and_then(|cell| cell.paragraphs.get_mut(cell_para_idx))
                 };
                 if let Some(cell_para) = cell_para {
-                    if let Some(edit_char_offset) = edit_char_offset {
+                    if let Some(refill) = refill {
                         // 저장 LINE_SEG와 token boundary가 맞는 HWP/HWPX 문단은 한컴의
                         // 증분 편집처럼 앞선 줄을 그대로 둔다. helper가 prefix가 유효하지
                         // 않으면 전체 reflow로 폴백하므로 source format만으로 HWPX의
@@ -3853,8 +3975,10 @@ impl DocumentCore {
                         // 실제 paragraph를 먼저 full reflow하면 flow가 그대로인 tail edit도
                         // line-start/signature가 바뀌어 focused page-tree patch가 불가능해진다
                         // (#3137). 편집된 text와 기존 LineSeg를 함께 복제해 후보만 계산한다.
+                        // 마지막 줄보다 앞을 고치면 뒤 줄의 경계가 옮겨 가므로 저장 줄을 되살리지 않는다.
                         let mut hwpx_full_reflow_candidate =
-                            matches!(self.source_format, crate::parser::FileFormat::Hwpx)
+                            (matches!(self.source_format, crate::parser::FileFormat::Hwpx)
+                                && refill.in_last_line)
                                 .then(|| cell_para.clone());
                         // 셀 내용 상자 — 열이 없으므로 미스냅 (아래 셀 경로 모두 동일).
                         let preserved_prefix =
@@ -3863,7 +3987,7 @@ impl DocumentCore {
                                 paragraph_box.clone(),
                                 &styles,
                                 self.dpi,
-                                edit_char_offset,
+                                refill.from,
                             );
                         // HWPX adapter 문서는 유효한 저장 prefix를 유지한다. 다만 suffix
                         // helper가 줄 수를 바꾸지 않고 *마지막 focused line*의 start만

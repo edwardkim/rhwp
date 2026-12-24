@@ -1,0 +1,43 @@
+{
+  "source_field_count": 17,
+  "after_two_saves_field_count": 17,
+  "date": "0000.00.00.",
+  "verified_saves": [
+    {
+      "verification": "156542924-first-verify.json",
+      "bytes": 629872,
+      "same_pages": 2,
+      "sha256": "dc4b4469fd0027c4239a354f4538347ee023744f3d63c248b6914ad04eab2849"
+    },
+    {
+      "verification": "156542924-second-verify.json",
+      "bytes": 629872,
+      "same_pages": 2,
+      "sha256": "dc4b4469fd0027c4239a354f4538347ee023744f3d63c248b6914ad04eab2849"
+    },
+    {
+      "verification": "156617668-first-verify.json",
+      "bytes": 100083,
+      "same_pages": 3,
+      "sha256": "103597d188194f6bff507661127326fd41395a3b3c2895dd5d4d097bf8c4d317"
+    },
+    {
+      "verification": "156617668-second-verify.json",
+      "bytes": 100083,
+      "same_pages": 3,
+      "sha256": "103597d188194f6bff507661127326fd41395a3b3c2895dd5d4d097bf8c4d317"
+    },
+    {
+      "verification": "17745693-first-verify.json",
+      "bytes": 14182,
+      "same_pages": 1,
+      "sha256": "74833fef1a1e3ba75f7828baf065cf0c35e62fd9764dd85be3cd03133e454a06"
+    },
+    {
+      "verification": "17745693-second-verify.json",
+      "bytes": 14182,
+      "same_pages": 1,
+      "sha256": "74833fef1a1e3ba75f7828baf065cf0c35e62fd9764dd85be3cd03133e454a06"
+    }
+  ]
+}
