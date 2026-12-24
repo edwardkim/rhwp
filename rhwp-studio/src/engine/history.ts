@@ -123,6 +123,7 @@ export class CommandHistory {
     this.lastExecutionEffects = NO_TEXT_MUTATION_EFFECTS;
     let cursorAfter: DocumentPosition;
     try {
+      command.setPrevious?.(this.peekUndoTop());
       cursorAfter = command.execute(wasm);
     } catch (error) {
       this.lastFailureRecovery = command.failureRecovery?.() ?? 'unknown';
@@ -240,6 +241,7 @@ export class CommandHistory {
     // [Task #2328] undo 와 동일 하이브리드 — 성공 시 이동, 실패 시 오염 엔트리 드롭.
     let cursorAfter: DocumentPosition;
     try {
+      command.setPrevious?.(this.peekUndoTop());
       cursorAfter = command.execute(wasm);
     } catch (e) {
       this.redoStack.pop();
