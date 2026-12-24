@@ -12,6 +12,8 @@ use crate::renderer::skia::{
     SkiaTilePlan,
 };
 
+/// 처음 보존 한도. 호스트가 `set_region_cache_limit`을 부르기 전에는 타일 요청이
+/// 보는 창에 맞춰 이 값을 늘린다.
 pub const DEFAULT_REGION_CACHE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_REGION_CACHE_BYTES: usize = 64 * 1024 * 1024;
 /// Bound metadata as well as pixel storage, including very small page rasters.
@@ -128,6 +130,8 @@ pub(super) struct NativeRegionCache {
     // At most the most recent screen picture. The pixel LRU has priority.
     picture: Option<(RegionKey, SkiaPagePicture)>,
     max_bytes: usize,
+    // 호스트가 한도를 정하기 전에만 참이다. 정한 값은 기본값과 같더라도 바꾸지 않는다.
+    follows_viewport: bool,
     stats: NativeRegionCacheStats,
 }
 
@@ -137,12 +141,34 @@ impl Default for NativeRegionCache {
             entries: VecDeque::new(),
             picture: None,
             max_bytes: DEFAULT_REGION_CACHE_BYTES,
+            follows_viewport: true,
             stats: NativeRegionCacheStats::default(),
         }
     }
 }
 
 impl NativeRegionCache {
+    /// 늘리기만 한다. 두 쪽에 걸친 창은 쪽마다 작은 요청으로 나뉘어 오므로, 작은
+    /// 요청에 맞춰 줄이면 서로 밀어낸다. `invalidate`에서 처음 값으로 돌아간다.
+    fn fit_viewport(&mut self, plan: SkiaTilePlan) {
+        if self.follows_viewport {
+            let window = plan
+                .scroll_retention_bytes()
+                .min(MAX_REGION_CACHE_BYTES as u64) as usize;
+            self.max_bytes = self.max_bytes.max(window);
+        }
+    }
+
+    /// 녹화한 쪽은 큰 JPEG을 원본으로, 직접 재생은 축소 미리보기로 그릴 수 있다.
+    /// 창 크기에 따라 그 선택이 바뀌지 않도록 자동 한도에서는 기본값을 쓴다.
+    fn recording_limit(&self) -> usize {
+        if self.follows_viewport {
+            DEFAULT_REGION_CACHE_BYTES
+        } else {
+            self.max_bytes.max(DEFAULT_REGION_CACHE_BYTES)
+        }
+    }
+
     fn read_page(
         &mut self,
         key: RegionKey,
@@ -252,6 +278,9 @@ impl NativeRegionCache {
 
     pub(super) fn invalidate(&mut self) {
         self.evict_all();
+        if self.follows_viewport {
+            self.max_bytes = DEFAULT_REGION_CACHE_BYTES;
+        }
         self.stats.invalidations = self.stats.invalidations.saturating_add(1);
     }
 
@@ -386,6 +415,9 @@ impl NativeDocumentSession {
     /// estimated page picture and 64 fixed-grid tiles, from zero (disabled) to 64 MiB. Changing the limit evicts all
     /// entries before returning. Rejected values leave the existing limit,
     /// snapshots and counters intact.
+    ///
+    /// 처음 호출 전에는 타일 요청이 보는 창에 맞춰 기본 한도를 늘린다. 받아들인
+    /// 값은 0이나 기본값과 같더라도 세션이 끝날 때까지 그대로 지킨다.
     /// The per-request 128 MiB bitmap peak remains independent of this limit.
     pub fn set_region_cache_limit(&self, max_bytes: usize) -> Result<(), NativeHostError> {
         if max_bytes > MAX_REGION_CACHE_BYTES {
@@ -398,6 +430,7 @@ impl NativeDocumentSession {
             cache.invalidate();
             cache.max_bytes = max_bytes;
         }
+        cache.follows_viewport = false;
         Ok(())
     }
 
@@ -645,6 +678,7 @@ impl NativeDocumentSession {
         // Reserve before the output, then before each new tile. Tile snapshots
         // share the same byte budget and LRU as exact full-page snapshots.
         let mut cache = self.region_cache.borrow_mut();
+        cache.fit_viewport(plan);
         cache.evict_for_allocation(plan.peak_bitmap_bytes());
         let key = RegionKey::new(self, page, scale);
         // Temporarily borrow the matching picture for the active request, even
@@ -678,10 +712,7 @@ impl NativeDocumentSession {
                             } else if plan.tile_count() > 1
                                 || cache.max_bytes > bounds.retained_bytes()
                             {
-                                picture = replay.record(
-                                    plan,
-                                    cache.max_bytes.max(DEFAULT_REGION_CACHE_BYTES),
-                                )?;
+                                picture = replay.record(plan, cache.recording_limit())?;
                                 if picture.is_some() {
                                     cache.stats.tile_tree_replays =
                                         cache.stats.tile_tree_replays.saturating_add(1);

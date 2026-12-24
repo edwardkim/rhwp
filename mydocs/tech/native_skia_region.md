@@ -133,7 +133,8 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 `NativeDocumentSession::render_region` retains up to four prepared page/scale
 snapshots in a least-recently-used (LRU) cache. The 8 MiB default and 64 MiB
 maximum limits apply to **combined page and tile** N32 storage. The four-page cap also
-bounds metadata for very small rasters. `set_region_cache_limit(bytes)` accepts
+bounds metadata for very small rasters. Until the host sets a limit, tiled
+requests can raise the default (P73). `set_region_cache_limit(bytes)` accepts
 zero to disable retention. Changing the limit evicts all entries; an invalid
 limit leaves the cache, recency order, and counters unchanged.
 
@@ -181,7 +182,14 @@ GPU acceleration, or final Hancom fidelity claim.
 
 `render_tiled_region`은 완성된 immutable N32 타일을 전체 페이지 snapshot과 같은 LRU에
 보관합니다. 기본 8 MiB·최대 64 MiB는 두 종류를 합친 한도이며,
-`set_region_cache_limit(0)`은 둘 다 끕니다. 전체 페이지는 최대 4개, 타일은 최대 64개로
+`set_region_cache_limit(0)`은 둘 다 끕니다.
+호스트가 한도를 정하지 않은 세션은 타일 요청마다 그 창의 타일과 다음에 들어올 한 행·한 열이
+함께 들어가도록 한도를 64 MiB 안에서 늘립니다. 고밀도 화면에서 보이는 타일이 8 MiB를 넘어
+스크롤할 때마다 서로 밀어내는 일을 막기 위해서입니다. 더 작은 요청으로는 줄이지 않으며
+`clear_caches`나 글꼴 변경 뒤에는 8 MiB에서 다시 시작합니다. `set_region_cache_limit`으로 정한
+값은 0이나 8 MiB라도 그대로 지킵니다. 늘어난 한도는 보존 상한일 뿐이며, 쪽 녹화를 받아들이는
+기준은 창 크기와 상관없이 8 MiB입니다.
+전체 페이지는 최대 4개, 타일은 최대 64개로
 metadata도 제한합니다. 한도 변경은 둘 다 비우고 잘못된 한도는 기존 상태를 보존합니다.
 
 키에는 쪽 내용 세대와 글꼴 세대, 쪽 번호, 배율의 정확한 비트와 고정 격자 타일 원점이 들어갑니다.

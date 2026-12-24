@@ -148,15 +148,24 @@ impl SkiaTilePlan {
         }
     }
 
+    fn grid_size(self) -> Option<(u64, u64)> {
+        let (left, top, right, bottom) = self.region.intersection()?;
+        let columns = (right - 1) / Self::TILE_SIZE - left / Self::TILE_SIZE + 1;
+        let rows = (bottom - 1) / Self::TILE_SIZE - top / Self::TILE_SIZE + 1;
+        Some((columns as u64, rows as u64))
+    }
+
     /// Number of complete tile replays required by this request.
     pub fn tile_count(self) -> u64 {
-        self.region
-            .intersection()
-            .map_or(0, |(left, top, right, bottom)| {
-                let columns = (right - 1) / Self::TILE_SIZE - left / Self::TILE_SIZE + 1;
-                let rows = (bottom - 1) / Self::TILE_SIZE - top / Self::TILE_SIZE + 1;
-                columns as u64 * rows as u64
-            })
+        self.grid_size().map_or(0, |(columns, rows)| columns * rows)
+    }
+
+    /// 이 창의 타일과 다음 스크롤에서 새로 들어올 한 행·한 열을 함께 보관하는 데
+    /// 필요한 넉넉한 바이트 수. 들어오는 타일이 보이는 타일을 밀어내지 않게 한다.
+    pub(crate) fn scroll_retention_bytes(self) -> u64 {
+        self.grid_size().map_or(0, |(columns, rows)| {
+            (columns + 1) * (rows + 1) * self.working_bytes()
+        })
     }
 }
 
