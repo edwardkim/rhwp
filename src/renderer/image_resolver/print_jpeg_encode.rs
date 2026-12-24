@@ -267,6 +267,9 @@ pub(crate) fn print_jpeg_bands(
         "image/bmp" if is_rgb_bmp(source, 24) => image::ImageFormat::Bmp,
         _ => return None,
     };
+    if image.hancom2024_print_bitmap && format == image::ImageFormat::Png && image.crop.is_some() {
+        return cropped_print_png_bands(image, bbox, dpi, frame);
+    }
     if image.hancom2024_print_bitmap
         || image.transform.has_transform()
         || image.fill_mode.is_some()
@@ -353,21 +356,105 @@ pub(crate) fn print_jpeg_bands(
         }
         image::DynamicImage::ImageRgba8(decoded).into_rgb8()
     };
+    let pixels = rgb.as_raw().get(
+        usize::try_from(first_source_row)
+            .ok()?
+            .checked_mul(width as usize)?
+            .checked_mul(3)?
+            ..usize::try_from(end_source_row)
+                .ok()?
+                .checked_mul(width as usize)?
+                .checked_mul(3)?,
+    )?;
+    encode_rgb_bands(
+        pixels,
+        width,
+        transfer_rows,
+        band_rows,
+        quality,
+        draw,
+        frame,
+    )
+}
+
+// #10762. 인쇄 창 안에서만 불투명인 큰 PNG는 그 창을 JPEG 띠로 전송한다.
+// 원본 바깥 여백의 alpha나 그림 전체 크기로 창의 색상 정책을 고르지 않는다.
+fn cropped_print_png_bands(
+    image: &ImageNode,
+    bbox: BoundingBox,
+    dpi: f64,
+    frame: PrintRasterFrame,
+) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
+    if image.transform.has_transform() || image.fill_mode.is_some() || image.source_rect.is_some() {
+        return None;
+    }
+    let source = image.data.as_deref()?;
+    if image.effect != ImageEffect::RealPic
+        || image.brightness != 0
+        || image.contrast != 0
+        || image.opacity != 1.0
+        || image.content_inset.is_some()
+        || super::png_sampling::pdf_source(source)
+        || !dpi.is_finite()
+        || dpi <= 0.0
+    {
+        return None;
+    }
+    let header =
+        super::canvaskit_encoded_image_header(source).filter(|h| h.is_within_decode_limits())?;
+    let (left, top, right, bottom) = image.crop?;
+    let (ref_w, ref_h) = super::image_crop_reference(image)?;
+    if ref_w == 0
+        || ref_h == 0
+        || left < 0
+        || top < 0
+        || right <= left
+        || bottom <= top
+        || i64::from(right) > i64::from(ref_w)
+        || i64::from(bottom) > i64::from(ref_h)
+    {
+        return None;
+    }
+    let edge = |n: i32, pixels: u32, reference: u32| {
+        (i64::from(n) * i64::from(pixels) / i64::from(reference)) as u32
+    };
+    let x = edge(left, header.width, ref_w);
+    let y = edge(top, header.height, ref_h);
+    let width = edge(right, header.width, ref_w).checked_sub(x)?;
+    let height = edge(bottom, header.height, ref_h).checked_sub(y)?;
+    if width != edge(right - left, header.width, ref_w)
+        || height != edge(bottom - top, header.height, ref_h)
+    {
+        return None;
+    }
+    let count = (u64::from(width) * u64::from(height)).div_ceil(1 << 20);
+    if count <= 1 {
+        return None;
+    }
+    let band_rows = height.div_ceil(u32::try_from(count).ok()?);
+    let rgba = decode_image_with_format_limited(source, image::ImageFormat::Png)?.into_rgba8();
+    let view = image::imageops::crop_imm(&rgba, x, y, width, height).to_image();
+    if opaque_palette(&view)?.len() < 32 || rgba.pixels().all(|pixel| pixel[3] == 255) {
+        return None;
+    }
+    let quality = super::print_codec::requested_quality(bbox.width * 72.0 / dpi, width);
+    let rgb = image::DynamicImage::ImageRgba8(view).into_rgb8();
+    encode_rgb_bands(rgb.as_raw(), width, height, band_rows, quality, bbox, frame)
+}
+
+fn encode_rgb_bands(
+    pixels: &[u8],
+    width: u32,
+    transfer_rows: u32,
+    band_rows: u32,
+    quality: u8,
+    draw: BoundingBox,
+    frame: PrintRasterFrame,
+) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     let row_bytes = usize::try_from(width).ok()?.checked_mul(3)?;
     let band_bytes = row_bytes.checked_mul(usize::try_from(band_rows).ok()?)?;
     let mut bands = Vec::new();
-    let first_byte = usize::try_from(first_source_row)
-        .ok()?
-        .checked_mul(row_bytes)?;
-    let end_byte = usize::try_from(end_source_row)
-        .ok()?
-        .checked_mul(row_bytes)?;
-    for (band, pixels) in rgb
-        .as_raw()
-        .get(first_byte..end_byte)?
-        .chunks(band_bytes)
-        .enumerate()
-    {
+    for (band, pixels) in pixels.chunks(band_bytes).enumerate() {
         let first_row = u32::try_from(band).ok()?.checked_mul(band_rows)?;
         let rows = u32::try_from(pixels.len() / row_bytes).ok()?;
         let end_row = first_row.checked_add(rows)?;
