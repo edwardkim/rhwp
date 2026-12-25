@@ -302,6 +302,66 @@ fn line_of(node: &RenderNode, text: &str) -> Option<(f64, f64)> {
     node.children.iter().find_map(|child| line_of(child, text))
 }
 
+/// 같은 워드 호환 원문에서 마지막 기호를 뺀 인쇄본과 원본의 시작점이 같다.
+/// 가운데 정렬의 기준 폭만 바뀌며 원본의 닫는 괄호와 물결표는 그대로 그린다.
+#[test]
+fn docs1290_word_center_uses_the_text_before_the_last_punctuation() {
+    fn line_extent(node: &RenderNode, suffix: &str) -> Option<(f64, f64)> {
+        if matches!(node.node_type, RenderNodeType::TextLine(_))
+            && line_text(node).trim_end().ends_with(suffix)
+        {
+            let mut runs = node.children.iter().filter(|run| {
+                matches!(&run.node_type, RenderNodeType::TextRun(text) if !text.text.is_empty())
+            });
+            let first = runs.next()?;
+            let last = runs.next_back().unwrap_or(first);
+            return Some((first.bbox.x, last.bbox.x + last.bbox.width));
+        }
+        node.children
+            .iter()
+            .find_map(|child| line_extent(child, suffix))
+    }
+
+    let input = std::fs::read("samples/docs1290/22012403.hwpx").unwrap();
+    let mut core = DocumentCore::from_bytes(&input).unwrap();
+    let mut changed = core.document().clone();
+    let paragraphs = &mut changed.sections[0].paragraphs;
+    let title = paragraphs
+        .iter_mut()
+        .find(|p| p.text.ends_with("관련)"))
+        .unwrap();
+    title.delete_text_at(title.text.chars().count() - 1, 1);
+    let table = paragraphs
+        .iter_mut()
+        .flat_map(|p| &mut p.controls)
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .unwrap();
+    for cell in &mut table.cells {
+        for p in &mut cell.paragraphs {
+            if p.text.ends_with(" ~") {
+                p.delete_text_at(p.text.chars().count() - 2, 2);
+            }
+        }
+    }
+    let mut trimmed = DocumentCore::new_empty();
+    trimmed.set_document(changed);
+    for modern in [false, true] {
+        core.set_hangul2024_compat(modern);
+        trimmed.set_hangul2024_compat(modern);
+        let original = core.build_page_render_tree(0).unwrap();
+        let plain = trimmed.build_page_render_tree(0).unwrap();
+        for (with, without) in [("관련)", "관련"), ("04 : 00 ~", "04 : 00")] {
+            let (x, right) = line_extent(&original.root, with).expect(with);
+            let (plain_x, plain_right) = line_extent(&plain.root, without).expect(without);
+            assert!((x - plain_x).abs() < 0.1, "{with}: {x} {plain_x}");
+            assert!(right > plain_right, "{with}: {right} {plain_right}");
+        }
+    }
+}
+
 /// 저장된 줄은 줄 간격 100%에서도, 워드 호환 문서에서도 저장된 상자와 기준선을 쓴다. 간격 0은
 /// 어떤 줄 높이에서도 나오므로 1561을 글자 크기 1200으로 되돌릴 근거가 아니다.
 #[test]

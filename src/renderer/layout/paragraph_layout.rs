@@ -2433,6 +2433,41 @@ impl VisibleTextLineMeasure {
             + self.automatic_width
     }
 
+    /// 워드 호환 문단의 가운데 정렬에서는 마지막 금칙 문자와 그 앞 공백을
+    /// 정렬 폭에서만 뺀다. 중간의 기호와 실제 그리는 글자의 전진폭은 그대로 둔다.
+    /// 한컴 Print에서 '04 : 00', '04 : 00~', '04 : 00 ~'의 시작점은 같다.
+    fn centered_word_width(&self, extra_char_spacing: f64) -> f64 {
+        let width = self.width(extra_char_spacing);
+        let mut runs = self.runs.iter().rev().filter(|(text, _)| !text.is_empty());
+        let Some((last, style)) = runs.next() else {
+            return width;
+        };
+        let Some(suffix) = last.chars().next_back() else {
+            return width;
+        };
+        if suffix != '~' && !crate::renderer::composer::is_line_start_forbidden(suffix) {
+            return width;
+        }
+        let measure = |text: &str, style: &TextStyle| {
+            let mut style = style.clone();
+            style.extra_char_spacing = extra_char_spacing;
+            estimate_text_width_exact(text, &style)
+        };
+        let prefix = last.trim_end_matches(suffix).trim_end_matches(' ');
+        let mut excluded = measure(&last[prefix.len()..], style);
+        if !prefix.is_empty() {
+            return width - excluded;
+        }
+        for (text, style) in runs {
+            let trimmed = text.trim_end_matches(' ');
+            excluded += measure(&text[trimmed.len()..], style);
+            if !trimmed.is_empty() {
+                return width - excluded;
+            }
+        }
+        width
+    }
+
     fn width(&self, extra_char_spacing: f64) -> f64 {
         let mut width = self.advance_width(extra_char_spacing);
         // 마지막 가시 글자 뒤에는 자간을 소비할 다음 글자가 없다.
@@ -9718,7 +9753,13 @@ impl LayoutEngine {
                         (available_width
                             - visible_line_measure.as_ref().map_or(
                                 effective_text_width - trailing_ws_width - terminal_tracking_width,
-                                |measure| measure.width(extra_char_sp),
+                                |measure| {
+                                    if styles.word_compat_target && is_last_line_of_para {
+                                        measure.centered_word_width(extra_char_sp)
+                                    } else {
+                                        measure.width(extra_char_sp)
+                                    }
+                                },
                             ))
                         .max(0.0)
                             / 2.0
