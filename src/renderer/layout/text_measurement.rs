@@ -2582,6 +2582,7 @@ fn measure_scalar_advance<'a>(
                 // 장평 90%, 자간 0%인 화학물질 보고서 91쪽의 굵은 기호는
                 // 원본 칸을 유지한다. 구형의 추가 보정은 확인된 전각 장평·음수 자간에 한정한다.
                 (style.hangul2024_layout
+                    || (chars[i] == '\u{2022}' && style.explicit_batang_symbol_supplier())
                     || (style.legacy_hft_symbol_point
                         && style.bold
                         && style.ratio == 1.0
@@ -2660,11 +2661,11 @@ fn measure_scalar_advance<'a>(
             }))
         .then(|| font_metrics_data::find_metric_decision("HCR Batang", false, false))
         .flatten();
-        // 한컴 2024 Print에서 원래 기호 글꼴을 찾지 못하면 한컴바탕의
-        // en dash 전진을 사용한다. 굵은 글자의 전진을 다시 더하지 않는다.
+        // 아동정책 보고서(2018 저장) 28쪽은 2020·2024 Print 모두 첫 굵은
+        // en dash를 한컴바탕으로 인쇄했다. 원본 프로그램이 확인된 슬롯은 보존한다.
         let dash_supplier = (c == '\u{2013}'
             && sinmyeongjo_symbol
-            && style.hangul2024_layout
+            && (style.hangul2024_layout || style.modern_hft_triangle_advance)
             && style.bold
             && !style.glyph_fallback_advance_explicit
             && !style

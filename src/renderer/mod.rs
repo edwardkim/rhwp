@@ -447,7 +447,8 @@ pub struct TextStyle {
     /// 휴먼명조의 전진에 적용할 세션의 한컴 2024 조판 여부다.
     #[serde(skip)]
     pub hangul2024_layout: bool,
-    /// 한컴 2020 이후 저장본에서 확인한 한양신명조 삼각 기호 대체 글리프의 전진폭.
+    /// 한컴 2018 이후 저장본에서 원본 프로그램이 지정되지 않은 기호 슬롯의
+    /// 한컴바탕 대체 전진 조건. 기존 삼각 기호와 굵은 en dash에 적용한다.
     #[serde(skip)]
     pub modern_hft_triangle_advance: bool,
     /// 저장 기호 슬롯의 한양신명조 U+2027에 적용하는 원본 반각 전진 계약.
@@ -742,6 +743,23 @@ pub(crate) fn faux_bold_stroke_width(style: &TextStyle, font_size: f64) -> Optio
 }
 
 impl TextStyle {
+    /// 명시한 한컴바탕 대체가 기호 전진과 잉크에 함께 적용되는 경우다.
+    pub(crate) fn explicit_batang_symbol_supplier(&self) -> bool {
+        self.glyph_fallback_advance_explicit
+            && self.source_font_is_hft
+            && !self.source_hwp3_hft_bold
+            && !self.natural_program_metrics
+            && !self.italic
+            && !self.latin_slot_gulim_supply
+            && self
+                .original_glyph_metric_family
+                .as_deref()
+                .is_some_and(|face| face == "한양신명조")
+            && self.font_family.split(',').nth(1).is_some_and(|face| {
+                face.trim().trim_matches(['\'', '"']) == "Haansoft Batang"
+            })
+    }
+
     /// 구형 원본이 한컴바탕 대체를 명시한 보통체 한양신명조 글머리표.
     /// 조판 전진과 모든 출력 backend의 잉크가 같은 공급 계약을 소비한다.
     pub(crate) fn legacy_batang_bullet(&self) -> bool {

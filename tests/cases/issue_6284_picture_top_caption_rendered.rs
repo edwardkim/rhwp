@@ -146,3 +146,30 @@ fn source_text_in_picture_paragraph_does_not_shift_the_chart() {
     assert!(json.contains("청소년정책연구원"));
     assert!((right - left).abs() <= 4.0, "차트 상단: {tops:?}");
 }
+
+#[test]
+fn bold_dash_keeps_the_same_advance_in_both_print_generations() {
+    use rhwp::{renderer::render_tree::RenderNodeType, DocumentCore};
+
+    let mut core = DocumentCore::from_bytes(&std::fs::read(sample()).unwrap()).unwrap();
+    let mut advances = Vec::new();
+    for modern in [false, true] {
+        core.set_hangul2024_compat(modern);
+        let tree = core.build_page_render_tree(27).unwrap();
+        let mut pending = vec![&tree.root];
+        while let Some(node) = pending.pop() {
+            pending.extend(&node.children);
+            if let RenderNodeType::TextRun(run) = &node.node_type {
+                if run.text == "–" && run.style.bold && run.para_index == Some(652) {
+                    advances.push(node.bbox.width / run.style.font_size);
+                }
+            }
+        }
+    }
+    // 두 인쇄본에서 첫 en dash 뒤의 본문은 반각 안에서 시작한다.
+    assert_eq!(advances.len(), 2);
+    assert!(
+        advances[0] < 0.5 && (advances[0] - advances[1]).abs() < 0.001,
+        "{advances:?}"
+    );
+}
