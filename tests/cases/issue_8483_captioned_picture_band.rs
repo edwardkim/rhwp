@@ -154,8 +154,18 @@ fn resupplied_outline_preserves_text_across_printed_pages() {
     }
     assert!(parts[0].ends_with("행정정보화의 관"));
     assert!(parts[1].starts_with("점 및 연계효과"));
-    let original = &core.document().sections[2].paragraphs[1179].text;
-    assert_eq!(parts.concat(), format!("•{original}"));
+    let paragraph = &core.document().sections[2].paragraphs[1179];
+    assert_eq!(parts.concat(), format!("•{}", paragraph.text));
+    // 재공급 후 92쪽에 '관'이 더 들어가도 원본의 세 번째 줄은 '관'에서 시작한다.
+    let stored: Vec<_> = paragraph
+        .line_segs
+        .iter()
+        .map(|line| (line.text_start, line.vertical_pos))
+        .collect();
+    assert_eq!(
+        stored,
+        [(0, 61466), (42, 63338), (85, 0), (129, 1872), (177, 3744)]
+    );
 }
 
 #[test]
