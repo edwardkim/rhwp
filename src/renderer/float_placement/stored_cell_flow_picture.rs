@@ -67,7 +67,6 @@ pub(crate) fn stored_cell_flow_picture_frame(
         let [caption_line] = caption_para.line_segs.as_slice() else {
             return None;
         };
-        let next = paragraphs.get(1)?;
         if index != 0
             || caption.direction != CaptionDirection::Top
             || caption_para.text.trim().is_empty()
@@ -76,9 +75,7 @@ pub(crate) fn stored_cell_flow_picture_frame(
             || caption_line.vertical_pos != 0
             || caption_line.line_height <= 0
             || caption_line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-            || !para.text.trim().is_empty()
             || para.controls.len() != 1
-            || host.segment_width != 0
             || host.line_height <= 0
             || common.allow_overlap
             || common.vert_align != VertAlign::Top
@@ -88,7 +85,6 @@ pub(crate) fn stored_cell_flow_picture_frame(
                 .iter()
                 .any(|p| p.column_type != ColumnBreakType::None)
             || paragraphs[1..].iter().any(|p| !p.controls.is_empty())
-            || !paragraphs[1..].iter().any(|p| !p.text.trim().is_empty())
         {
             return None;
         }
@@ -98,10 +94,18 @@ pub(crate) fn stored_cell_flow_picture_frame(
             .checked_add(i32::from(caption.spacing))?
             .checked_add(top_hu)?;
         let bottom_hu = picture_top_hu.checked_add(height_hu)?;
-        if height_hu <= 0
-            || host.vertical_pos.checked_add(host.line_height)? > picture_top_hu
-            || next.line_segs[0].vertical_pos != bottom_hu
-        {
+        // 캡션 띠가 독립 문단이 아니라 그림을 가진 자기 문단의 텍스트 줄을
+        // 아래로 밀 때도 저장 상자의 끝은 그림의 하단이다.
+        let closed_by_host = !para.text.trim().is_empty()
+            && host.segment_width > 0
+            && host.vertical_pos == bottom_hu
+            && paragraphs.len() == 1;
+        let closed_by_successor = para.text.trim().is_empty()
+            && host.segment_width == 0
+            && host.vertical_pos.checked_add(host.line_height)? <= picture_top_hu
+            && paragraphs.get(1).is_some_and(|next| next.line_segs[0].vertical_pos == bottom_hu)
+            && paragraphs[1..].iter().any(|p| !p.text.trim().is_empty());
+        if height_hu <= 0 || !(closed_by_host || closed_by_successor) {
             return None;
         }
         return Some(StoredCellFlowPictureFrame {

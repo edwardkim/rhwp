@@ -49,15 +49,14 @@ fn temp_dir() -> PathBuf {
     dir
 }
 
-/// 물리 6쪽(0-base 5)의 render tree JSON.
-fn page6_render_tree() -> String {
+fn page_render_tree(page_index: usize) -> String {
     let dir = temp_dir();
     let out = Command::new(rhwp_bin())
         .args([
             "export-render-tree",
             &sample(),
             "-p",
-            "5",
+            &page_index.to_string(),
             "-o",
             &dir.to_string_lossy(),
         ])
@@ -106,7 +105,7 @@ fn image_tops(json: &str, min_h: f64) -> Vec<f64> {
 
 #[test]
 fn top_caption_text_is_rendered() {
-    let json = page6_render_tree();
+    let json = page_render_tree(5);
     // 종전에는 이 두 캡션이 전혀 방출되지 않았다.
     assert!(
         json.contains("아동 삶의 만족도"),
@@ -120,7 +119,7 @@ fn top_caption_text_is_rendered() {
 
 #[test]
 fn picture_sits_below_its_reserved_caption_band() {
-    let json = page6_render_tree();
+    let json = page_render_tree(5);
     let mut tops = image_tops(&json, 100.0);
     tops.sort_by(|a, b| a.partial_cmp(b).unwrap());
     assert!(tops.len() >= 2, "6쪽 차트 그림을 찾지 못했다: {tops:?}");
@@ -132,4 +131,18 @@ fn picture_sits_below_its_reserved_caption_band() {
         (top - 276.2).abs() <= 6.0,
         "그림이 캡션 띠를 삼키고 위로 올라왔다: y={top:.1}px (기대 276.2px = 한글 207.13pt)"
     );
+}
+
+#[test]
+fn source_text_in_picture_paragraph_does_not_shift_the_chart() {
+    let json = page_render_tree(6);
+    let mut tops = image_tops(&json, 100.0);
+    tops.sort_by(f64::total_cmp);
+    // 7쪽 하단의 두 차트 중 오른쪽은 그림과 출처가 같은 문단이다.
+    // 한컴 2024에서 두 그림 상단의 차이는 약 2px, 보정 전에는 약 40px였다.
+    let [.., left, right] = tops.as_slice() else {
+        panic!("7쪽 하단 차트 두 개를 찾지 못했다: {tops:?}");
+    };
+    assert!(json.contains("청소년정책연구원"));
+    assert!((right - left).abs() <= 4.0, "차트 상단: {tops:?}");
 }
