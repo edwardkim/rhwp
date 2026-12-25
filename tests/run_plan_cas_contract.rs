@@ -15,19 +15,20 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::process::{Command, Output};
+use std::process::Output;
 
 use sha2::{Digest, Sha256};
+use tempfile::TempDir;
+
+mod cli_temp {
+    include!("helpers/cli_temp.rs");
+}
 
 const SAMPLE: &str = "samples/basic/issue2007_nested_cell_pagination_42065.hwp";
 const ZERO64: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
-fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
-}
-
-fn run(args: &[&str]) -> Output {
-    Command::new(rhwp_bin())
+fn run(dir: &TempDir, args: &[&str]) -> Output {
+    cli_temp::command(dir)
         .args(args)
         .output()
         .expect("rhwp 실행")
@@ -41,8 +42,8 @@ fn sample_sha256() -> String {
 
 /// 샘플 1쪽 본문에서 실제로 존재하는 2글자 조각을 찾는다 — 계획의 replace_text
 /// 선검증(매치 존재)을 통과시키기 위한 실측 기반 find 값.
-fn existing_snippet() -> String {
-    let o = run(&["export-text", SAMPLE, "-p", "0", "--json"]);
+fn existing_snippet(dir: &TempDir) -> String {
+    let o = run(dir, &["export-text", SAMPLE, "-p", "0", "--json"]);
     assert_eq!(o.status.code(), Some(0));
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     let text = env["pages"][0]["text"].as_str().expect("쪽 텍스트");
@@ -75,23 +76,27 @@ fn in_place_plan_json(input: &std::path::Path, sha: &str, find: &str, replace: &
     .to_string()
 }
 
-fn tmp(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("cas_contract_{name}.hwp"))
+fn tmp(name: &str) -> (TempDir, std::path::PathBuf) {
+    let dir = TempDir::with_prefix("rhwp-cas-contract-").unwrap();
+    let path = dir.path().join(format!("{name}.hwp"));
+    (dir, path)
 }
 
 // ── run 계획서 축 (R22) ──────────────────────────────────────────────────
 
 #[test]
 fn plan_with_wrong_sha_is_rejected_without_writing() {
-    let out = tmp("plan_wrong");
-    let _ = std::fs::remove_file(&out);
-    let find = existing_snippet();
-    let o = run(&[
-        "run",
-        "--plan-json",
-        &plan_json(Some(ZERO64), &out, &find),
-        "--json",
-    ]);
+    let (dir, out) = tmp("plan_wrong");
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "run",
+            "--plan-json",
+            &plan_json(Some(ZERO64), &out, &find),
+            "--json",
+        ],
+    );
     assert_eq!(
         o.status.code(),
         Some(3),
@@ -119,13 +124,12 @@ fn plan_with_wrong_sha_is_rejected_without_writing() {
 /// 보게 되고, 안전 계층 전체가 신뢰를 잃는다 (#3719 §6-8).
 #[test]
 fn dry_run_reaches_the_same_cas_verdict_as_execution() {
-    let out = tmp("plan_dry_same");
-    let _ = std::fs::remove_file(&out);
-    let find = existing_snippet();
+    let (dir, out) = tmp("plan_dry_same");
+    let find = existing_snippet(&dir);
     let plan = plan_json(Some(ZERO64), &out, &find);
 
-    let executed = run(&["run", "--plan-json", &plan, "--json"]);
-    let previewed = run(&["run", "--plan-json", &plan, "--dry-run", "--json"]);
+    let executed = run(&dir, &["run", "--plan-json", &plan, "--json"]);
+    let previewed = run(&dir, &["run", "--plan-json", &plan, "--dry-run", "--json"]);
 
     assert_eq!(
         previewed.status.code(),
@@ -149,13 +153,13 @@ fn dry_run_reaches_the_same_cas_verdict_as_execution() {
 /// 한 바이트라도 쓰면 즉시 드러난다.
 #[test]
 fn rejected_plan_leaves_the_input_byte_identical() {
-    let input = tmp("plan_inplace_reject");
+    let (dir, input) = tmp("plan_inplace_reject");
     std::fs::copy(SAMPLE, &input).expect("입력 복사");
     let before = std::fs::read(&input).expect("전 바이트");
-    let find = existing_snippet();
+    let find = existing_snippet(&dir);
     let plan = in_place_plan_json(&input, ZERO64, &find, "치환");
 
-    let o = run(&["run", "--plan-json", &plan, "--json"]);
+    let o = run(&dir, &["run", "--plan-json", &plan, "--json"]);
     assert_eq!(o.status.code(), Some(3));
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     assert!(
@@ -164,22 +168,23 @@ fn rejected_plan_leaves_the_input_byte_identical() {
     );
     let after = std::fs::read(&input).expect("후 바이트");
     assert_eq!(before, after, "거부는 원본을 한 바이트도 바꾸지 않는다");
-    let _ = std::fs::remove_file(&input);
 }
 
 /// 저널의 `nextCall` 은 설명문이 아니라 **그대로 실행되는 호출**이어야 한다 —
 /// 재계획 루프(R26)가 얹힐 자리가 여기다.
 #[test]
 fn next_call_hint_is_executable_and_reverifies_the_intent() {
-    let out = tmp("plan_nextcall");
-    let _ = std::fs::remove_file(&out);
-    let find = existing_snippet();
-    let o = run(&[
-        "run",
-        "--plan-json",
-        &plan_json(Some(ZERO64), &out, &find),
-        "--json",
-    ]);
+    let (dir, out) = tmp("plan_nextcall");
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "run",
+            "--plan-json",
+            &plan_json(Some(ZERO64), &out, &find),
+            "--json",
+        ],
+    );
     assert_eq!(o.status.code(), Some(3));
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     let next = &env["nextCall"];
@@ -195,7 +200,7 @@ fn next_call_hint_is_executable_and_reverifies_the_intent() {
         argv.push(arg.as_str().expect("argv 조각은 문자열").to_string());
     }
     let borrowed: Vec<&str> = argv.iter().map(String::as_str).collect();
-    let again = run(&borrowed);
+    let again = run(&dir, &borrowed);
     assert_eq!(
         again.status.code(),
         Some(0),
@@ -211,15 +216,17 @@ fn next_call_hint_is_executable_and_reverifies_the_intent() {
 /// 하위 호환 — `preconditions` 가 없는 기존 계획서는 CAS 이전과 완전히 같다.
 #[test]
 fn plan_without_preconditions_is_unaffected() {
-    let out = tmp("plan_no_pre");
-    let _ = std::fs::remove_file(&out);
-    let find = existing_snippet();
-    let o = run(&[
-        "run",
-        "--plan-json",
-        &plan_json(None, &out, &find),
-        "--json",
-    ]);
+    let (dir, out) = tmp("plan_no_pre");
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "run",
+            "--plan-json",
+            &plan_json(None, &out, &find),
+            "--json",
+        ],
+    );
     assert_eq!(
         o.status.code(),
         Some(0),
@@ -232,13 +239,12 @@ fn plan_without_preconditions_is_unaffected() {
         "대조하지 않았으면 판정 필드도 없다: {env}"
     );
     assert!(out.exists(), "정상 완주는 산출물을 쓴다");
-    let _ = std::fs::remove_file(&out);
 }
 
 /// 자기서술 등재 — 지도에 없는 필드는 에이전트에게 없는 것과 같다.
 #[test]
 fn capabilities_declares_the_cas_verdict_fields() {
-    let o = run(&["capabilities"]);
+    let o = run(&TempDir::new().unwrap(), &["capabilities"]);
     assert_eq!(o.status.code(), Some(0));
     let caps: serde_json::Value = serde_json::from_slice(&o.stdout).expect("capabilities 봉투");
     let entry = caps["commands"]
@@ -270,16 +276,18 @@ fn capabilities_declares_the_cas_verdict_fields() {
 
 #[test]
 fn plan_with_correct_sha_completes() {
-    let out = tmp("plan_ok");
-    let _ = std::fs::remove_file(&out);
+    let (dir, out) = tmp("plan_ok");
     let sha = sample_sha256();
-    let find = existing_snippet();
-    let o = run(&[
-        "run",
-        "--plan-json",
-        &plan_json(Some(&sha), &out, &find),
-        "--json",
-    ]);
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "run",
+            "--plan-json",
+            &plan_json(Some(&sha), &out, &find),
+            "--json",
+        ],
+    );
     assert_eq!(
         o.status.code(),
         Some(0),
@@ -287,19 +295,21 @@ fn plan_with_correct_sha_completes() {
         String::from_utf8_lossy(&o.stdout)
     );
     assert!(out.exists(), "정상 완주는 산출물을 쓴다");
-    let _ = std::fs::remove_file(&out);
 }
 
 #[test]
 fn plan_with_malformed_sha_is_usage_error() {
-    let out = tmp("plan_bad");
-    let find = existing_snippet();
-    let o = run(&[
-        "run",
-        "--plan-json",
-        &plan_json(Some("xyz"), &out, &find),
-        "--json",
-    ]);
+    let (dir, out) = tmp("plan_bad");
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "run",
+            "--plan-json",
+            &plan_json(Some("xyz"), &out, &find),
+            "--json",
+        ],
+    );
     assert_eq!(o.status.code(), Some(2));
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     assert!(
@@ -310,8 +320,8 @@ fn plan_with_malformed_sha_is_usage_error() {
 
 #[test]
 fn plan_with_non_string_precondition_is_usage_error() {
-    let out = tmp("plan_non_string");
-    let find = existing_snippet();
+    let (dir, out) = tmp("plan_non_string");
+    let find = existing_snippet(&dir);
     for value in [
         serde_json::Value::Null,
         serde_json::json!(42),
@@ -321,7 +331,7 @@ fn plan_with_non_string_precondition_is_usage_error() {
         let mut plan: serde_json::Value =
             serde_json::from_str(&plan_json(None, &out, &find)).expect("계획 JSON");
         plan["preconditions"] = serde_json::json!({ "inputSha256": value });
-        let o = run(&["run", "--plan-json", &plan.to_string(), "--json"]);
+        let o = run(&dir, &["run", "--plan-json", &plan.to_string(), "--json"]);
         assert_eq!(o.status.code(), Some(2), "잘못된 타입은 거절: {plan}");
         let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
         assert!(
@@ -334,12 +344,12 @@ fn plan_with_non_string_precondition_is_usage_error() {
 
 #[test]
 fn plan_with_non_object_preconditions_is_usage_error() {
-    let out = tmp("plan_non_object");
-    let find = existing_snippet();
+    let (dir, out) = tmp("plan_non_object");
+    let find = existing_snippet(&dir);
     let mut plan: serde_json::Value =
         serde_json::from_str(&plan_json(None, &out, &find)).expect("계획 JSON");
     plan["preconditions"] = serde_json::json!([]);
-    let o = run(&["run", "--plan-json", &plan.to_string(), "--json"]);
+    let o = run(&dir, &["run", "--plan-json", &plan.to_string(), "--json"]);
     assert_eq!(o.status.code(), Some(2));
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     assert!(
@@ -351,8 +361,8 @@ fn plan_with_non_object_preconditions_is_usage_error() {
 
 #[test]
 fn present_preconditions_require_exactly_input_sha256() {
-    let out = tmp("plan_missing_key");
-    let find = existing_snippet();
+    let (dir, out) = tmp("plan_missing_key");
+    let find = existing_snippet(&dir);
     for preconditions in [
         serde_json::json!({}),
         serde_json::json!({ "inputSha265": ZERO64 }),
@@ -361,7 +371,7 @@ fn present_preconditions_require_exactly_input_sha256() {
         let mut plan: serde_json::Value =
             serde_json::from_str(&plan_json(None, &out, &find)).expect("계획 JSON");
         plan["preconditions"] = preconditions;
-        let o = run(&["run", "--plan-json", &plan.to_string(), "--json"]);
+        let o = run(&dir, &["run", "--plan-json", &plan.to_string(), "--json"]);
         assert_eq!(o.status.code(), Some(2), "누락·미지 키는 거절: {plan}");
         assert!(!out.exists(), "잘못된 전제조건은 산출물을 쓰지 않는다");
     }
@@ -370,38 +380,35 @@ fn present_preconditions_require_exactly_input_sha256() {
 #[test]
 #[cfg(debug_assertions)]
 fn concurrent_in_place_plans_with_one_expected_hash_cannot_both_commit() {
-    let nonce = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("system time")
-        .as_nanos();
-    let input =
-        std::env::temp_dir().join(format!("rhwp_cas_race_{}_{nonce}.hwp", std::process::id()));
+    let (dir, input) = tmp("race");
     std::fs::copy(SAMPLE, &input).expect("경합용 입력 복사");
     let original = std::fs::read(&input).expect("경합용 입력 읽기");
     let expected = Sha256::digest(&original)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
-    let find = existing_snippet();
+    let find = existing_snippet(&dir);
     let plan_a = in_place_plan_json(&input, &expected, &find, "가");
     let plan_b = in_place_plan_json(&input, &expected, &find, "나");
-    let barrier =
-        std::env::temp_dir().join(format!("rhwp_cas_barrier_{}_{nonce}", std::process::id()));
+    let barrier = dir.path().join("barrier");
     std::fs::create_dir(&barrier).expect("CAS barrier 폴더");
 
-    let mut first = Command::new(rhwp_bin())
-        .args(["run", "--plan-json", &plan_a, "--json"])
-        .env("RHWP_INTERNAL_TEST_CAS_BARRIER", &barrier)
-        .spawn()
-        .expect("첫 CAS 실행");
-    let mut second = Command::new(rhwp_bin())
-        .args(["run", "--plan-json", &plan_b, "--json"])
-        .env("RHWP_INTERNAL_TEST_CAS_BARRIER", &barrier)
-        .spawn()
-        .expect("둘째 CAS 실행");
-    let first_status = first.wait().expect("첫 CAS 종료").code();
-    let second_status = second.wait().expect("둘째 CAS 종료").code();
-    let mut codes = [first_status, second_status];
+    // 두 writer가 같은 입력과 잠금 폴더를 사용하고, 한쪽이 실패해도
+    // 양쪽 호출이 끝난 뒤에만 폴더를 정리한다.
+    let execute = |plan: &str| {
+        cli_temp::command(&dir)
+            .args(["run", "--plan-json", plan, "--json"])
+            .env("RHWP_INTERNAL_TEST_CAS_BARRIER", &barrier)
+            .output()
+            .expect("CAS 실행")
+            .status
+            .code()
+    };
+    let mut codes = std::thread::scope(|scope| {
+        let first = scope.spawn(|| execute(&plan_a));
+        let second = execute(&plan_b);
+        [first.join().expect("첫 CAS 종료"), second]
+    });
     codes.sort();
     assert_eq!(
         codes,
@@ -422,31 +429,31 @@ fn concurrent_in_place_plans_with_one_expected_hash_cannot_both_commit() {
         Sha256::digest(original),
         "성공한 한 편집은 실제 파일을 바꿔야 한다"
     );
-    let _ = std::fs::remove_file(input);
-    let _ = std::fs::remove_dir_all(barrier);
 }
 
 // ── edit 단발 축 (R24, 기함: replace-text) ───────────────────────────────
 
 #[test]
 fn edit_with_wrong_sha_exits_3_without_writing() {
-    let out = tmp("edit_wrong");
-    let _ = std::fs::remove_file(&out);
-    let find = existing_snippet();
-    let o = run(&[
-        "edit",
-        "replace-text",
-        SAMPLE,
-        "--find",
-        &find,
-        "--replace",
-        &find,
-        "-o",
-        out.to_str().unwrap(),
-        "--expect-sha256",
-        ZERO64,
-        "--json",
-    ]);
+    let (dir, out) = tmp("edit_wrong");
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "edit",
+            "replace-text",
+            SAMPLE,
+            "--find",
+            &find,
+            "--replace",
+            &find,
+            "-o",
+            out.to_str().unwrap(),
+            "--expect-sha256",
+            ZERO64,
+            "--json",
+        ],
+    );
     assert_eq!(o.status.code(), Some(3), "검증 단언 실패 = exit 3");
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     assert_eq!(env["preconditionFailed"]["kind"], "inputSha256", "{env}");
@@ -456,24 +463,26 @@ fn edit_with_wrong_sha_exits_3_without_writing() {
 
 #[test]
 fn edit_with_correct_sha_completes() {
-    let out = tmp("edit_ok");
-    let _ = std::fs::remove_file(&out);
+    let (dir, out) = tmp("edit_ok");
     let sha = sample_sha256();
-    let find = existing_snippet();
-    let o = run(&[
-        "edit",
-        "replace-text",
-        SAMPLE,
-        "--find",
-        &find,
-        "--replace",
-        &find,
-        "-o",
-        out.to_str().unwrap(),
-        "--expect-sha256",
-        &sha,
-        "--json",
-    ]);
+    let find = existing_snippet(&dir);
+    let o = run(
+        &dir,
+        &[
+            "edit",
+            "replace-text",
+            SAMPLE,
+            "--find",
+            &find,
+            "--replace",
+            &find,
+            "-o",
+            out.to_str().unwrap(),
+            "--expect-sha256",
+            &sha,
+            "--json",
+        ],
+    );
     assert_eq!(
         o.status.code(),
         Some(0),
@@ -481,14 +490,13 @@ fn edit_with_correct_sha_completes() {
         String::from_utf8_lossy(&o.stdout)
     );
     assert!(out.exists());
-    let _ = std::fs::remove_file(&out);
 }
 
 // ── 자기서술 축 ─────────────────────────────────────────────────────────
 
 #[test]
 fn plan_schema_describes_preconditions_and_bumps_version() {
-    let o = run(&["export-plan-schema", "--json"]);
+    let o = run(&TempDir::new().unwrap(), &["export-plan-schema", "--json"]);
     assert_eq!(o.status.code(), Some(0));
     let env: serde_json::Value = serde_json::from_slice(&o.stdout).expect("봉투");
     assert_eq!(env["planSchemaVersion"], "1.4", "minor 범프: {env}");

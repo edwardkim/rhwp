@@ -1,60 +1,15 @@
 // 관계형 검사. 주석 갱신 2026-12-20T08:40:39+09:00.
 // 직전 변경 2026-12-18T11:16:07+09:00 689beab01284b9c93063e3daee9b1db12ac466c9.
 // 합성 WASM 응답과 편집 결과의 관계를 검사한다. 독립 인쇄에 대응하는 문서가 없다.
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { loadCompiledEngine } from './helpers/load-compiled-engine.ts';
 
 // Node의 strip-only TypeScript loader는 command.ts의 parameter property를 실행할 수 없다.
 // 실제 production 모듈을 임시 CommonJS로 변환해 source 복제 없이 동작을 검증한다.
-const studioRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const runtimeRoot = mkdtempSync(path.join(tmpdir(), 'rhwp-cell-flow-boundary-'));
-// npm bin 을 직접 spawn 하지 않는다: Windows 의 `.bin/tsc` 는 확장자 없는 shell 스크립트라
-// 실행되지 않고, `.cmd` 는 Node 가 shell 없는 spawn 을 막는다(CVE-2024-27980 완화). 어느
-// 쪽이든 status=null 로 죽어 테스트가 통째로 중단된다. typescript 의 JS 진입점을 현재
-// node 로 실행하면 셸 없이도 모든 OS 에서 동일하게 동작한다.
-const compiler = process.env.RHWP_STUDIO_TSC ?? process.execPath;
-const compilerArgs = process.env.RHWP_STUDIO_TSC
-  ? []
-  : [path.join(studioRoot, 'node_modules', 'typescript', 'bin', 'tsc')];
-const compilation = spawnSync(compiler, [
-  ...compilerArgs,
-  '--ignoreConfig',
-  'src/engine/command.ts',
-  'src/engine/history.ts',
-  'src/engine/input-edit-invalidation.ts',
-  '--target', 'ES2022',
-  '--module', 'commonjs',
-  '--rootDir', '..',
-  '--outDir', runtimeRoot,
-  '--listEmittedFiles',
-  '--skipLibCheck',
-  '--noCheck',
-], {
-  cwd: studioRoot,
-  encoding: 'utf8',
-});
-
-assert.equal(
-  compilation.status,
-  0,
-  `cell-flow test runtime compile failed:\n${compilation.stdout}${compilation.stderr}`,
+const [command, { CommandHistory }] = loadCompiledEngine(
+  'rhwp-cell-flow-boundary-', 'cell-flow test runtime', ['command', 'history', 'input-edit-invalidation'],
 );
-
-// Type-only imports also enter the compiler program. Shared sources must stay
-// inside the owned temporary tree rather than emit beside workspace inputs.
-for (const line of compilation.stdout.split(/\r?\n/).filter(line => line.startsWith('TSFILE: '))) {
-  const relative = path.relative(runtimeRoot, line.slice(8).trim());
-  assert.ok(relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative),
-    `test compiler escaped temporary output: ${line}`);
-}
-
-const require = createRequire(import.meta.url);
 const {
   DeleteTextCommand,
   InsertTextCommand,
@@ -67,12 +22,7 @@ const {
   replaceTextWithMutationEffects,
   canUseDeferredCellTextReplace,
   replaceCellTextWithMutationEffects,
-} = require(path.join(runtimeRoot, 'rhwp-studio', 'src', 'engine', 'command.js'));
-const { CommandHistory } = require(path.join(runtimeRoot, 'rhwp-studio', 'src', 'engine', 'history.js'));
-
-after(() => {
-  rmSync(runtimeRoot, { recursive: true, force: true });
-});
+} = command;
 
 function depth1Position(charOffset = 0) {
   return {

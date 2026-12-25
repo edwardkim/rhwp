@@ -9,6 +9,7 @@
 //! 최소 불변식만 확인한다.
 
 use std::path::{Path, PathBuf};
+#[cfg(unix)]
 use std::process::{Command, Output};
 
 use rhwp::doclang::{convert, ConvertOptions};
@@ -20,17 +21,7 @@ fn sample(rel: &str) -> PathBuf {
         .join(rel)
 }
 
-fn unique_temp_path(label: &str) -> PathBuf {
-    let nonce = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("system time")
-        .as_nanos();
-    std::env::temp_dir().join(format!(
-        "rhwp_doclang_{label}_{}_{nonce}",
-        std::process::id()
-    ))
-}
-
+#[cfg(unix)]
 fn run_export_doclang(input: &Path, output: &Path) -> Output {
     Command::new(rhwp_bin())
         .arg("export-doclang")
@@ -139,8 +130,10 @@ fn hwpx_paragraph_sample_converts() {
 #[cfg(unix)]
 #[test]
 fn export_doclang_never_overwrites_a_symlink_to_its_input() {
-    let input = unique_temp_path("cli_symlink_input").with_extension("hwp");
-    let output = unique_temp_path("cli_symlink_output").with_extension("xml");
+    let dir =
+        tempfile::TempDir::with_prefix("rhwp-doclang-").expect("create DocLang test directory");
+    let input = dir.path().join("input.hwp");
+    let output = dir.path().join("output.xml");
     let original = include_bytes!("../samples/para-001.hwp");
     std::fs::write(&input, original).expect("write HWP input");
     std::os::unix::fs::symlink(&input, &output).expect("create symlink output alias");
@@ -157,8 +150,10 @@ fn export_doclang_never_overwrites_a_symlink_to_its_input() {
 #[cfg(unix)]
 #[test]
 fn export_doclang_never_overwrites_a_hard_link_to_its_input() {
-    let input = unique_temp_path("cli_hard_link_input").with_extension("hwp");
-    let output = unique_temp_path("cli_hard_link_output").with_extension("xml");
+    let dir =
+        tempfile::TempDir::with_prefix("rhwp-doclang-").expect("create DocLang test directory");
+    let input = dir.path().join("input.hwp");
+    let output = dir.path().join("output.xml");
     let original = include_bytes!("../samples/para-001.hwp");
     std::fs::write(&input, original).expect("write HWP input");
     std::fs::hard_link(&input, &output).expect("create hard-link output alias");
@@ -174,6 +169,7 @@ fn export_doclang_never_overwrites_a_hard_link_to_its_input() {
 
 /// [#3289] 아카이브 실행 시 컴파일타임 경로는 빌드 러너 전용이므로,
 /// nextest가 런타임에 재매핑해 주입하는 CARGO_BIN_EXE_rhwp를 우선한다.
+#[cfg(unix)]
 fn rhwp_bin() -> String {
     std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
 }
