@@ -1,8 +1,9 @@
 //! 관계형·고정형 — [#9709] 1×1 RowBreak 칸의 문단 경계에서 음수 저장 줄간격의 한 걸음은
-//! 저장 쪽 되감김이 아니고, 잘려 위 정렬이 된 가운데 정렬 칸의 첫 줄은 저장 vpos 에 한 번만
-//! 놓인다. 쪽수 검사는 고정형이고, 칸 문단의 쪽 소속·칸 위끝과 첫 줄의 간격·칸 안 포함 검사는
+//! 저장 쪽 되감김이 아니고, 쪽 경계에서 잘린 가운데 정렬 칸의 첫 줄은 저장 vpos 를 한 번만
+//! 쓰고 첫 조각에 남은 높이의 절반만큼 내려간다. 쪽수 검사는 고정형이고, 칸 문단의 쪽 소속·칸 위끝과 첫 줄의 간격·칸 안 포함 검사는
 //! 관계형이다.
-//! 주석 갱신: 2026-12-02 00:25 KST (새 파일)
+//! 주석 갱신: 2026-12-02 00:25 KST (새 파일), 2026-12-25 18:00 KST (첫 줄 기대값 정정, 직전 변경
+//! 2026-12-03 21:17 KST `394e75974c`)
 //!
 //! 입력: `samples/issue9709/rowbreak_cell_negative_step.hwp` — 공개 문서 「제21대 대통령선거
 //! 경선후보자 및 그 후원회의 정치자금 회계실무 [별지서식]」(HWP 5.1.0.1, 한/글 2018 저장)에서
@@ -28,6 +29,12 @@
 //! - 수정 전 Native(base `a85b3941fb`): 4쪽(쪽수 불일치), 1쪽 33.06, 2쪽 26.85, 3쪽 5.11.
 //! - #9806 후속 보정 Native: 같은 2020 Print에서 1쪽 100.00, 2쪽 99.61, 3쪽 100.00.
 //! - #9806 후속 보정 fresh WASM: 같은 2020 Print에서 1쪽 100.00, 2쪽 99.62, 3쪽 100.00.
+//! - #10792 후보(2026-12-25, src head `17671890e6`) Native: 1쪽 100.00, 2쪽 99.61, 3쪽 100.00.
+//! - #10792 후보 fresh WASM: 1쪽 100.00, 2쪽 99.61, 3쪽 100.00.
+//!
+//! 첫 줄 기대값 정정(2026-12-25): 한/글 Print 의 첫 줄 기준선에서 rhwp 기준선을 뺀 값은 컷이 바뀌지
+//! 않은 2쪽에서 −0.16px 다. 1쪽은 여분을 나누지 않으면 +0.44px, 절반을 위에 두면 −0.16px 로 2쪽과
+//! 같다. 저장 vpos 만 더하던 종전 기대값은 이 여분 0.63px 를 빠뜨렸고 허용 오차가 0.5px 였다.
 //!
 //! 증거: `mydocs/pr/assets/issue_9709/{native,wasm,base-native}/rowbreak_cell_negative_step_silhouette.tsv`
 //! 와 같은 폴더의 review·overlay PNG.
@@ -120,11 +127,17 @@ fn centered_cell_cut_to_top_places_first_line_at_stored_vpos_once() {
         .into_iter()
         .find(|(_, vpos)| *vpos == Some(FIRST_LINE_VPOS_HU))
         .expect("칸 문단 0 의 첫 줄");
-    let expected = hu_to_px(CELL_PAD_TOP_HU + f64::from(FIRST_LINE_VPOS_HU));
+    // 첫 조각이 담은 저장 줄의 끝. 칸 안 높이에서 남는 만큼을 가운데 정렬이 위아래로 나눈다.
+    let stored_bottom = text_lines(cell)
+        .into_iter()
+        .filter_map(|(line, vpos)| Some(hu_to_px(f64::from(vpos?)) + line.height))
+        .fold(0.0_f64, f64::max);
+    let slack = (cell.bbox.height - 2.0 * hu_to_px(CELL_PAD_TOP_HU) - stored_bottom).max(0.0);
+    let expected = hu_to_px(CELL_PAD_TOP_HU + f64::from(FIRST_LINE_VPOS_HU)) + slack / 2.0;
     let actual = line.y - cell.bbox.y;
     assert!(
-        (actual - expected).abs() <= 0.5,
-        "칸 첫 줄은 칸 위끝 + 안 여백 + 저장 vpos({expected:.2}px)에 한 번만 놓인다: {actual:.2}px"
+        (actual - expected).abs() <= 0.3,
+        "칸 첫 줄은 칸 위끝 + 안 여백 + 저장 vpos + 남은 높이의 절반({expected:.2}px)에 놓인다: {actual:.2}px"
     );
     let cell_bottom = cell.bbox.y + cell.bbox.height;
     for (line, vpos) in text_lines(cell) {
