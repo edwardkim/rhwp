@@ -19376,10 +19376,18 @@ content_cell_y + pad_top + match cell.vertical_align {
                     _ => false,
                 });
             let line_count = comp.lines.len();
+            let is_row_fragment = |li| {
+                line_count == p.line_segs.len()
+                    && crate::renderer::height_measurer::stored_seg_is_row_fragment(p, li)
+            };
+            // 그림 양쪽으로 나뉜 줄은 마지막 조각에서만 세로로 전진한다.
+            // 개체와 겹치는 높이도 아래의 행 분할 단위와 같은 조각에서 한 번만 뺀다.
+            let advances_line = |li| !p.layout_float_band || !is_row_fragment(li + 1);
             let line_core_height: f64 = comp
                 .lines
                 .iter()
                 .enumerate()
+                .filter(|(li, _)| advances_line(*li))
                 .map(|(li, line)| corrected_h(line, li))
                 .sum();
             let overlapping_host_height = if picture_host_advance.is_some() {
@@ -19388,6 +19396,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                         .lines
                         .iter()
                         .enumerate()
+                        .filter(|(li, _)| advances_line(*li))
                         .map(|(li, line)| {
                             let include_spacing = !is_last_para
                                 || li + 1 < line_count
@@ -21483,10 +21492,6 @@ content_cell_y + pad_top + match cell.vertical_align {
                 unit_cum += para_h;
             } else {
                 // 저장 좌우 조각은 한 물리 줄이므로 조각 사이에서는 셀을 분할하지 않는다.
-                let is_row_fragment = |li| {
-                    line_count == p.line_segs.len()
-                        && crate::renderer::height_measurer::stored_seg_is_row_fragment(p, li)
-                };
                 for li in 0..line_count {
                     if is_row_fragment(li) {
                         continue;

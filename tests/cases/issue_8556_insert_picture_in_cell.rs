@@ -1,7 +1,9 @@
 //! 관계형·고정형 — `insert_picture_in_cell_native` 는 그림을 표 문단의 형제가 아니라 칸 문단 안에 넣고,
 //! 글 옆 칸 그림은 행 나눔에서 한 번만 센다 (#8556). 고정형은 독립 한컴 인쇄의 전체 쪽수(5)뿐이다.
 //! 주석 갱신: 2026-11-06T22:17:14+09:00 (Asia/Seoul; 메인테이너 경계 검사 추가)
-//! 직전 파일 변경: c2f05a26f38fc314c012d0655067cd664be35bd1 2026-11-04T21:48:26+09:00 (Git 시각; 아래 측정일과 구분).
+//! 직전 파일 변경: ad64d93156ee8ab9d74cc853932c9dda86ea300d 2026-11-06T22:29:34+09:00 (Git 시각은 아래 측정일과 구분).
+//! #10788 후속 검사: 기존 편집본의 그림 좌우 조각은 한 줄이고 행의 점유 높이는 한 번만 뺀다.
+//! 근거: mydocs/working/task_m100_8556_stage2.md. 원 인쇄의 쪽수와 33·34번 경계를 재사용한다.
 //! 추가 합성 검사는 실패 원자성·기본 인수·반환 소유 경로만 검사하며 새 배치를 고정하지 않는다.
 //! 앞 두 검사는 합성 문서의 소속·위치 기준·오프셋만 본다(시각 측정 해당 없음).
 //! 쪽 소속 검사: 2026-11-04 측정, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`
@@ -200,7 +202,18 @@ fn cell_picture_beside_host_text_grows_the_row_once_for_pagination() {
     .expect("칸 그림");
     let doc = rhwp::wasm_api::HwpDocument::from_bytes(&core.export_hwp_native().unwrap())
         .expect("저장본");
-    let pages = page_texts(&doc);
+    assert_picture_row_pagination(&doc);
+}
+
+#[test]
+fn stored_picture_with_text_on_both_sides_uses_one_physical_line() {
+    let bytes = include_bytes!("../../samples/issue8556/21868765_cell_picture_insert.hwp");
+    let doc = rhwp::wasm_api::HwpDocument::from_bytes(bytes).expect("그림이 들어 있는 저장본");
+    assert_picture_row_pagination(&doc);
+}
+
+fn assert_picture_row_pagination(doc: &rhwp::wasm_api::HwpDocument) {
+    let pages = page_texts(doc);
     assert_eq!(pages.len(), 5, "한컴 인쇄와 같은 5쪽");
     let page_of = |label: &str| {
         pages
