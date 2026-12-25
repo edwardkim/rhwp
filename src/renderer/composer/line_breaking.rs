@@ -7382,9 +7382,15 @@ fn try_reflow_line_segs_impl<S: Storage>(
         available_width_px
     };
 
+    let has_valid_orig = para
+        .line_segs
+        .iter()
+        .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+    let inline_shape_host =
+        super::inline_frame_admission::supports_inline_shape_frame_controls(para);
     if !split_stale_cell_reflow
         && (supports_inline_picture_frame_controls(para)
-            || super::inline_frame_admission::supports_inline_shape_frame_controls(para)
+            || inline_shape_host
             || supports_inline_form_frame_controls(para))
     {
         // An edit invalidates the old text/control partition together. Project
@@ -7394,7 +7400,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         let mut input = storage.clone_record(para)?;
         input.line_segs.clear();
         let mut frame = paragraph_box.frame(orig.as_ref().map_or(0, |line| line.vertical_pos));
-        if let Some(lines) = try_layout_paragraph_in_frame_impl(
+        if let Some(mut lines) = try_layout_paragraph_in_frame_impl(
             &input,
             &mut frame,
             styles,
@@ -7404,6 +7410,13 @@ fn try_reflow_line_segs_impl<S: Storage>(
             FramePurpose::Body,
             storage,
         )? {
+            // #10790. 새 줄의 위치는 프레임이 결정하되, 기존 저장 줄의 출처는 유지한다.
+            // 임시 입력의 줄을 비웠다는 이유로 HWPX에서 실제 편집 결과를 누락하지 않는다.
+            if inline_shape_host && orig.is_some() && has_valid_orig {
+                for line in &mut lines {
+                    line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                }
+            }
             para.replace_line_segs_with_space_metrics(
                 lines,
                 frame.try_project_space_metrics_since(0, storage)?,
@@ -7840,9 +7853,6 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // LINE_SEG가 가진 line-height와, 0에서 시작해 엄격히 증가하는 start가 모두
     // 있어야 prefix를 권위 경계로 채택한다. 범위 삭제는 삭제된 여러 줄을 같은
     // start로 접을 수 있으므로 duplicate/역행 경계는 full reflow가 안전하다.
-    let has_valid_orig = original_line_segs
-        .iter()
-        .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
     let authoritative_line_seg_prefix = has_valid_orig
         && original_line_segs
             .first()
