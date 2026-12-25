@@ -6,7 +6,7 @@
 
 ## 글꼴 선택과 PDF 기록 경로
 
-Windows에서 공고문을 내보낼 때 같은 설치 글꼴을 4,386회 다시 확인하며 20.72초를 썼다. 수정판은 글꼴 카탈로그 안에서 계열·굵기·너비·기울기가 같은 조회 결과와 조회 실패를 재사용한다. 글꼴 선택 순서와 TTC의 개별 얼굴을 보존하는지 확인했다. [Windows 계측과 구현](../../working/task_m100_9276_implementation.md) · [글꼴 조회](../../../src/renderer/skia/font_lookup.rs)
+Windows에서 공고문을 내보낼 때 같은 설치 글꼴을 4,386회 다시 확인하며 20.72초를 썼다. 수정판은 글꼴 카탈로그 안에서 계열·굵기·너비·기울기가 같은 조회 결과와 조회 실패를 재사용한다. 글꼴 선택 순서와 TTC의 개별 얼굴을 보존하는지 확인했다. [Windows 계측과 구현](../../working/archives/task_m100_9276_implementation.md) · [글꼴 조회](../../../src/renderer/skia/font_lookup.rs)
 
 일부 한양·굴림 글꼴의 유효하지 않은 GSUB 주 버전 때문에 HarfBuzz의 부분 추출이 실패해 PDF에 글꼴 전체가 들어갔다. 수정판은 이미 선택한 글리프를 PDF에 기록할 때만 해당 테이블을 제외한 정적 TrueType 프로그램을 사용한다. 글꼴별 32 MiB와 문서별 캐시 256개·64 MiB 한도를 확인했다. 공개 글꼴로 복합 문자와 한글의 윤곽 경계·전진폭·텍스트 추출을 검사했고, 부분 임베딩이 금지된 경우에는 원본 글꼴 프로그램의 전체 바이트가 보존됐다. [PDF 기록 경로](../../../src/renderer/skia/pdf_fonts.rs) · [회귀 검사](../../../tests/render_p37_direct_pdf_export.rs)
 

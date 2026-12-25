@@ -10,7 +10,7 @@
 - 검토 code head: `95e15902ccb2cf76bfecdd24391e7d17c03fffeb`.
 - 비교 base: `8fbed1a9c89798f925279e42fed6cbeba26b9c71`.
 - [이슈 #8398](https://github.com/edwardkim/rhwp/issues/8398). Open PR이며 사용자 지시로 reviewer 지정 없이 self-review한다.
-- 검토일: 2026-10-31 KST. [구현·로컬 검증 기록](../../working/task_m100_8398_completion.md).
+- 검토일: 2026-10-31 KST. [구현·로컬 검증 기록](../../working/archives/task_m100_8398_completion.md).
 
 ## 코드와 회귀 검토
 

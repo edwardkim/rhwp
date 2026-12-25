@@ -33,9 +33,9 @@ Merge SHA는 `9b01d5d1447220b3a7345703e79ad42cf3f502f4`이며 `upstream/devel` �
 | 실제 Studio Print | `PageRenderer`의 `renderProfile === 'screen'` 분기 뒤 Print는 같은 프로필의 static canvas를 사용한다. | 실제 진입점 Node before 1 PASS/3 FAIL → after 4 PASS. 실제 브라우저의 독립 Print RGB 138/171을 Canvas2D/CanvasKit에서 확인했다. 좁은 대역 검사만으로 전체 화면을 입증했다고 쓰지 않는다. |
 | 새 시험지 회귀 | `verified_exam_source_content_and_pages.rs`의52개 새 함수가 원본 SHA·수식 다중집합·본문/각주/미주 소유·순서·독립 Print 쪽 소속을 검사한다. | [52개 원본 증거](../assets/issue7642/exam_source_relations_20261019/README.md). 50개 문서는 완료 페이지의 독립 구조 경계 시작점±2px도 검사한다. eq-002 두 입력은 관계만 검사한다. 전체 글리프·선 끝점을 px로 고정한 검사가 아니다. |
 
-[최종 검증 종합](../../working/task_m100_7642_stage4178.md),
-[실제 소비 경로·보정 이력](../../working/task_m100_7642_stage3905.md),
-[CI 글꼴 의존성 보정](../../working/task_m100_7642_stage4183.md)에 구체적인 계약·명령·전후 관측을 연결했다.
+[최종 검증 종합](../../working/archives/task_m100_7642_stage4178.md),
+[실제 소비 경로·보정 이력](../../working/archives/task_m100_7642_stage3905.md),
+[CI 글꼴 의존성 보정](../../working/archives/task_m100_7642_stage4183.md)에 구체적인 계약·명령·전후 관측을 연결했다.
 52개 보존 검사가 모두 수정 전 결함을 검출한다고 주장하지 않는다. 개별 결함의 before FAIL/after PASS와
 보존 회귀를 구분한다.
 

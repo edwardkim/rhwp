@@ -15,7 +15,7 @@ collaborator self-merge와 CI 변경 후속 기록 옵션 2 경로다. 작업지
 이전 Full Renderer Sweep은 반복 CLI 재링크 때문에 60분 상한에 도달했다. 배포 Linux x86_64
 archive는 GLIBC_2.43 요구로 Ubuntu 24.04에서 실행되지 않았다. CLI feature별 executable
 재사용과 Ubuntu 24.04 runner 고정을 적용했다. 원인·선행 계약·승인·로컬 실행은
-[구현 기록](../../working/release_0_9_0_ci_runtime_corrections.md)에 연결했다.
+[구현 기록](../../working/archives/release_0_9_0_ci_runtime_corrections.md)에 연결했다.
 
 전체 브라우저 실행에서 제품 계약에 따른 글꼴 폴백을 CanvasKit 실패로만 계산하던 검사와
 portable metrics 밖의 진단 API 호출도 보정했다. 폴백은 독립 font plan·실제 선택 오류가

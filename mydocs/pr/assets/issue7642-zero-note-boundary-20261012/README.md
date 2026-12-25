@@ -7,7 +7,7 @@
 
 Stage 143의 생산 코드와 같은 바이트로 빌드했다. 보정 전 source는 `68d8bf777f`다.
 후 source·명령·입력/Print 해시·실제 exit와 미검증 범위는
-[`task_m100_7642_stage143.md`](../../../working/task_m100_7642_stage143.md)에 연결한다.
+[`task_m100_7642_stage143.md`](../../../working/archives/task_m100_7642_stage143.md)에 연결한다.
 전체 TSV·빌드 출처와 중간 JSON은 ignored output에 보존한다.
 
 - review: Native/Print/overlay 전쪽 패널.

@@ -37,7 +37,7 @@ preflight가 code candidate `393a59dc5e3991a1b90ac15589322eab53e90b8b` 성공을
 ## 보정과 직접 검증
 
 [결과보고](../../report/archives/task_m100_7449_report.md),
-[가독성·위임 판정 보정 기록](../../working/task_m100_7449_stage3.md),
+[가독성·위임 판정 보정 기록](../../working/archives/task_m100_7449_stage3.md),
 [사용 매뉴얼](../../manual/chrome_edge_extension_build_deploy.md#310-선택-실행-증적-보고서-7449)에
 명령·증적·공유 범위·미검증을 연결했다.
 
@@ -53,7 +53,7 @@ preflight가 code candidate `393a59dc5e3991a1b90ac15589322eab53e90b8b` 성공을
 - 실제 실행 시도의 동일 원본·동일 CLI로 HTML/JSON 바이트 재현을 확인했다. 위임 수동 pass/pass 뒤에도
   원본 fail / 보고서 incomplete / 후속 not-run 및 CLI exit 1을 유지했다.
 - 보정 전 PNG·모순된 pass·필수 후보 파일·CodeQL #283의 이력은
-  [이전 보정 기록](../../working/task_m100_7449_stage2.md)에 보존했다.
+  [이전 보정 기록](../../working/archives/task_m100_7449_stage2.md)에 보존했다.
 - 다른 세션에서 e32f63d2a의 계약 39 PASS와 Chrome 155 HTML 검사 1 PASS가 전달됐다.
   이는 이전 head의 참고 결과이며 본 세션의 최신 코드 직접 검증과 구분했다.
 

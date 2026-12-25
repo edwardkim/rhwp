@@ -2,8 +2,8 @@
 
 - 이슈: [#8539](https://github.com/edwardkim/rhwp/issues/8539) (#8198에서 분리)
 - 브랜치: `fix/issue-8539-rowbreak-stored-restart-cut`, 코드 커밋 `1543ae62f`, base `upstream/devel` `7d06d5c70`
-- 기록: [계획](../../plans/archives/task_m100_8539.md) · [2단계 원인](../../working/task_m100_8539_stage2.md) ·
-  [3단계 구현·코퍼스](../../working/task_m100_8539_stage3.md) · [4단계 head 검증](../../working/task_m100_8539_stage4.md)
+- 기록: [계획](../../plans/archives/task_m100_8539.md) · [2단계 원인](../../working/archives/task_m100_8539_stage2.md) ·
+  [3단계 구현·코퍼스](../../working/archives/task_m100_8539_stage3.md) · [4단계 head 검증](../../working/archives/task_m100_8539_stage4.md)
 
 ## 결과
 

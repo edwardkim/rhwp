@@ -106,7 +106,7 @@ CARGO_BUILD_JOBS=8 cargo nextest run --cargo-profile release-test \
 `output/pr-review/visual-sweep-direct-png-20261014/`의
 `final-complete-validation-result.json`, `final-full-regression.log`,
 `pr7903-final-ci-and-merge-preflight.json`에 있다. 상세 구현·과거 보완은
-[단계 기록](../../working/task_m100_7902_stage1.md)을 따른다.
+[단계 기록](../../working/archives/task_m100_7902_stage1.md)을 따른다.
 
 ## 전쪽 TSV와 직접 판독
 

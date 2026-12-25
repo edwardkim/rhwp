@@ -136,7 +136,7 @@ Rust 파일은 `state/commands.rs`이며 해당 파일의 최종 rustfmt 검사�
 
 새 기준의 `3fc713b5fee68c833a99390299e25533cd31f9e9`는
 `advance_row_cut_for_physical_band`에서 실제 높이가 초과한 뒤 저장 꼬리 흡수 없이
-다시 선택하도록 바꿨다. [#8319 단계 기록](../../../../../working/task_semanticist21_20261024_edit_frame_coordinate_space.md)의
+다시 선택하도록 바꿨다. [#8319 단계 기록](../../../../archives/task_semanticist21_20261024_edit_frame_coordinate_space.md)의
 Native172·175 절을 대조했다. 이 유효성 보정을 제거하거나, 자식 물리 예약의 감소분을
 무조건 허용하는 방식은 사용하지 않는다. 후자는 같은 기록의 3×3 자식 표에서 아직
 소비하지 않은 물리 띠를 제거했던 실패 방식이다.
@@ -192,7 +192,7 @@ SHA를 구분했다. 이는 집중 CLI 검사이며 최종 전체 Rust·Native/f
 차이 3.76px는 기존 HWP 바깥여백 확장이 추가 예약한 몫이다.
 
 선행 해결은 `29f0ff9ef`의 회귀와
-[Native109 원본 종료 인증](../../../../../working/task_semanticist21_20261022_float_host_order.md)의
+[Native109 원본 종료 인증](../../../../archives/task_semanticist21_20261022_float_host_order.md)의
 원본 호스트·자식 컷 대조다. 마지막 저장 호스트 줄이 자식 실제 종료 상자와 양쪽
 바깥여백을 이미 소유한다. `dceccce7947325cb28f02501dabc9a46b2005cb6`의 HWP
 확장 취지는 유지하고, 마지막 호스트 프레임을 인증한 컷에는 같은 위 여백을 다시

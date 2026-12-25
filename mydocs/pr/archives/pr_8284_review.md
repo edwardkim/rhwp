@@ -19,7 +19,7 @@
 
 원 PR #8241~#8261의 고정 head 21개를 번호 순서대로 `git cherry-pick -x`했다.
 원 저자·SHA·적용 순서와 리베이스 전후 적용 SHA는
-[통합 계획](../../working/review_integration_20261026_dependabot_plan.md)과
+[통합 계획](../../working/archives/review_integration_20261026_dependabot_plan.md)과
 [검증 원장](../assets/dependabot_20261026/validation.json)에 보존했다.
 별도 대표 이슈가 없어 날짜를 식별자로 썼다. 관련 이슈를 임의로 만들거나 과거 작업을 재개하지 않는다.
 

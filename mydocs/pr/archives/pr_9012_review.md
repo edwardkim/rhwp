@@ -47,7 +47,7 @@ required check·fast-pass·mergeability 확인과 일반 병합은 후속 조건
 인쇄 paint에서 편집용 표시만 제외한다. 바이트를 공급한 실제 연결 그림과 정상 내장 그림은 출력한다.
 디코딩 실패 전체로 계약을 확대하지 않는다.
 
-자세한 원 해결 PR·통합 SHA·반례는 [구현 기록](../../working/task_m100_8957_stage2.md),
+자세한 원 해결 PR·통합 SHA·반례는 [구현 기록](../../working/archives/task_m100_8957_stage2.md),
 [독립 출력](../assets/issue8957/linked-print/README.md),
 [굵기 전진의 역사 근거](../assets/issue8957/tracking/README.md)에 있다.
 

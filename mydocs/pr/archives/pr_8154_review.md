@@ -37,7 +37,7 @@ merge 전 조건은 문서-only trailing head의 실제 CI/재사용 판정, 최
 
 문서 이름/본문을 APC 제어 값에 넣지 않으며, 전송 writer는 완성된 PNG만 소비한다.
 제품 소스·계약·검사기 14개 파일과 frozen producer의 출처는
-[3단계](../../working/task_m100_8150_stage3.md) 및 [제출 증적](../assets/issue_8150_kitty/README.md)에 연결했다.
+[3단계](../../working/archives/task_m100_8150_stage3.md) 및 [제출 증적](../assets/issue_8150_kitty/README.md)에 연결했다.
 새 옵션·오류·PNG 조건은 기존 Sixel 경로의 의미와 대조했다. 기존 PNG/Sixel 코드는 변경하지 않았다.
 
 ## 조판 원칙과 검증 입력
@@ -72,7 +72,7 @@ Native CI의 실제 [job](https://github.com/edwardkim/rhwp/actions/runs/3976245
 이번 self-review에서는 [중복 로컬 전체 회귀 생략](../../manual/pr_review_workflow.md#322-녹색-github-code-head의-중복-로컬-전체-회귀-생략)에
 따라 전체 Cargo·Native·WASM 빌드를 다시 실행하지 않았다. code source·test·fixture·workflow 보정이 없다.
 PR 전 로컬 전체 11,361 PASS·45 skip, Native lib 4,041 PASS·12 ignored와 focused·lint는
-[3단계](../../working/task_m100_8150_stage3.md)의 실제 수행 기록을 재사용한다.
+[3단계](../../working/archives/task_m100_8150_stage3.md)의 실제 수행 기록을 재사용한다.
 
 ## 실사용·시각 증거와 남은 차이
 

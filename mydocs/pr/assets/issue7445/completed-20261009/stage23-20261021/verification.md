@@ -1,6 +1,6 @@
 # 보정23 최종 검증 요약
 
-[구현 보고서](../../../../../working/task_m100_7445_rebase_repair_stage23.md).
+[구현 보고서](../../../../../working/archives/task_m100_7445_rebase_repair_stage23.md).
 이 문서는 Stage23의 실제 결과를 보존한 것으로 Stage24 이후 전체 branch 통과 증거가 아니다.
 생성 run/분석/source/build JSON은 output의repair921에 원래 SHA 그대로 보존했다.
 원본 입력·PDF·최종 PNG·전체 TSV는 변경하지 않았다.

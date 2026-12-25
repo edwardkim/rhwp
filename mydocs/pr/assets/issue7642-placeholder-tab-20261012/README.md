@@ -18,4 +18,4 @@ fresh WASM과 최종 전체 검증도 미완료다. 새 회귀·골든은 아직
 review는 RHWP / Print / overlay 순이다. 파랑=RHWP만, 빨강=PDF만,
 주황=양쪽 차이, 회색=일치다. 입력/PDF 해시·명령·실제 exit·대조군 5쪽 TSV는 ignored
 `output/pr-review/issue7642/failed-inputs-20261008/stage15-current-validation/stage144-tab-preflight/receipt.json`에 보존한다.
-상세 분석은 [Stage 144](../../../working/task_m100_7642_stage144.md)에 연결한다.
+상세 분석은 [Stage 144](../../../working/archives/task_m100_7642_stage144.md)에 연결한다.

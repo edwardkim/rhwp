@@ -21,8 +21,8 @@ merge SHA는 `5ab44e8315d3f85057dd09f700a0c1a11386fcbb`다. 관리자 우회를 
 
 #9077의 frontend 수정에서도 Native/PDF를 포함한 전체 Render Diff와 별도 frontend WASM이
 실행된 문제를 다뤘다. #3790의 trusted-base 분류와 #7473/#7474의 standard release·wasm-opt·
-실제 WASM 응답 hash 계약을 유지했다. [구현과 선행 분석](../../working/task_m100_9097_stage1.md),
-[최신 기준 검증](../../working/task_m100_9097_stage2.md)을 대조했다.
+실제 WASM 응답 hash 계약을 유지했다. [구현과 선행 분석](../../working/archives/task_m100_9097_stage1.md),
+[최신 기준 검증](../../working/archives/task_m100_9097_stage2.md)을 대조했다.
 
 알려진 Studio 화면 소스와 #9077 직접 검사는 `frontend_canvas_required=true`로 package와
 브라우저 검사를 선택한다. Rust renderer·PDF·글꼴·공개 자원·빌드 설정·미분류 입력과 혼합

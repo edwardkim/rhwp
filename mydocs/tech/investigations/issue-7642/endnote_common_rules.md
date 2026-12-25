@@ -194,7 +194,7 @@ TSV·원시 JSON·실행 파일은 Git에 추가하지 않는다.
 확인했다. 문서 Symbol atom이 뒤 첨자를 남기면 orphan 오류가 입력을 중단한다.
 작성한 정상 한컴 저장·Print 진단은 연산자·문자·빈 그룹·공백·상하첨자를 묶어 확인한다.
 표시 기호의 첨자 소유를 공통 파서에서 바로잡는 구현·검증은
-[1640 기록](../../../working/task_m100_7642_stage1640.md)에 연결했다.
+[1640 기록](../../../working/archives/task_m100_7642_stage1640.md)에 연결했다.
 새 입력의 저장본·Print와 두 backend 검증이 완료되기 전에는 회귀 fixture로 추가하지 않는다.
 
 - `stage1636-endnote-owner-flow-audit.json`: 원본 소유·쪽·단·제목 수·읽기 순서의 1,380건 대조.

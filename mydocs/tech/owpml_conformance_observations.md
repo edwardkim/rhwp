@@ -210,7 +210,7 @@ last_verified: 2026-12-21
   갱신하는 것은 별도 단계다. 원본 fallback으로 모든 저장 줄 경계를 재현한 경우에만
   기존 공통 프레임이 새 줄과 후속 문단 원점을 함께 발행한다. 단위가 다르거나 줄 수가
   줄었다는 이유만으로 저장 캐시를 일괄 폐기하지 않는다.
-- **근거**: [작업 기록](../working/task_m100_7754_stage2.md),
+- **근거**: [작업 기록](../working/archives/task_m100_7754_stage2.md),
   [공식 로컬 Core 스키마](<../manual/OWPML SCHEMA/Core XML schema.xml>),
   `src/parser/hwpx/header.rs`와 `src/renderer/composer/stored_margin_context.rs`.
   이 관찰은 독립 단위·Print 계약의 입증이며, 해당 문서의 최종 전쪽 시각 통과 선언이 아니다.

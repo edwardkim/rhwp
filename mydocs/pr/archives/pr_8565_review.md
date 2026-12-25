@@ -77,7 +77,7 @@ CI의 root 패키지 아카이브와 로컬 workspace 전체 12,424 PASS를 같�
 프런트엔드와 Render Diff는 이전 실행에서 디스크 부족으로 실패했다. 두 job에 기존 Native/archive와
 같은 30GB 기준의 미사용 Android·.NET 도구 정리를 추가했고, 최종 head에서 모두 다시 성공했다.
 시각 문턱·검사 명령·권한은 유지했다. actionlint, 관련 workflow 계약 83건, 실제 shell의 모의 공간
-분기 합계 8건도 통과했다. [보정 기록](../../working/task_m100_8533_stage4.md)을 따른다.
+분기 합계 8건도 통과했다. [보정 기록](../../working/archives/task_m100_8533_stage4.md)을 따른다.
 실제 workflow 변경을 포함하므로 원 PR에 기록-only trailing commit을 넣지 않고 옵션 2로 분리했다.
 
 ## 전쪽 시각 검증과 직접 판독

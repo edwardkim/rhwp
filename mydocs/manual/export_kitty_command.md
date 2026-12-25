@@ -84,7 +84,7 @@ wezterm ssh user@host
 
 접속 후 원격 셸에서 `rhwp export-kitty document.hwp -p 0 --width 360`을 실행한다.
 WSL 경유 실패만으로 WezTerm 자체 SSH의 성공·실패를 판정하지 않는다.
-환경별 실제 관측은 [#8150 2단계 기록](../working/task_m100_8150_stage2.md)에 연결한다.
+환경별 실제 관측은 [#8150 2단계 기록](../working/archives/task_m100_8150_stage2.md)에 연결한다.
 
 이미지의 표·괘선은 보이는데 한글만 비어 있다면 **렌더링하는 원격 호스트의 글꼴**을 확인한다.
 터미널에는 PNG가 전송되므로 로컬 터미널의 한글 폰트 설정으로 원격의 누락 글자를 복원할 수 없다.

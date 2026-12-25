@@ -38,7 +38,7 @@ CI 정책 변경이므로 원 PR에 trailing commit을 추가하지 않고 옵�
 | 기존 실행·신뢰 경계를 유지한다 | workflow·runner·harness 변경과 실행 경로의 문서 rename은 full이다. 새 목록 변경 뒤 과거 성공 재사용, 다른 source·event·시각, 파일 목록 잘림과 계보 불일치를 거부한다. base bridge는 실제 트리 검증 대기를 유지한다. |
 | 두 경로와 CI 호출을 일치시킨다 | 같은 worker 판정 함수의 mirror 검사와 실제 YAML inline script 실행 검사를 기존 CI 호출 파일에 추가했다. 새로운 중복 CI 호출은 없다. |
 
-변경 전후 실행 명령·근거는 [단계 보고서](../../working/task_m100_9089_stage1_ci_tail_reuse.md),
+변경 전후 실행 명령·근거는 [단계 보고서](../../working/archives/task_m100_9089_stage1_ci_tail_reuse.md),
 최종 운영 계약은 [review-only fast-pass](../../manual/pr_review/review_only_fast_pass.md)에 있다.
 단계 보고서는 제출 전 로컬 결과의 스냅샷이며, 이후 원격 검증과 병합 결과는 아래에 기록한다.
 

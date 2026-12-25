@@ -64,7 +64,7 @@ renderer·회귀·baseline·허용치는 변경하지 않았다. 자세한 판�
 문단 자체의 미세 overflow 흡수, 각주 예약, 명시적 `hide_empty_line` 설정과 RowBreak guide 판단은 유지한다.
 문서 ID·표 크기·임의 숫자 예외와 좌표 clamp를 추가하지 않았다.
 
-실제 생산·소비 경로와 선행 진단은 [단계 기록](../../working/task_m100_7486_table_stage1.md)에 연결했다.
+실제 생산·소비 경로와 선행 진단은 [단계 기록](../../working/archives/task_m100_7486_table_stage1.md)에 연결했다.
 표 컷·rowspan·요구/예약 높이·paint는 변경하지 않는다. 일반 문단 fit 실패 → 첫 줄 이월 →
 같은 `FormattedParagraph` advance의 실제 배치 → 확정 PageContent → 최종 소유 조회를 보존하는 변경이다.
 

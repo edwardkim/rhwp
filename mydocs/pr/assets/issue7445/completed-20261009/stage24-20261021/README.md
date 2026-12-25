@@ -1,6 +1,6 @@
 # 새 개체 캡션의 번호·물리 줄 검증
 
-[구현·원 PR·검사 판정](../../../../../working/task_m100_7445_rebase_repair_stage24.md).
+[구현·원 PR·검사 판정](../../../../../working/archives/task_m100_7445_rebase_repair_stage24.md).
 [입력10개·독립 Print SHA와 job](../../../../../../tests/fixtures/issue1470_authored_caption_numbering/README.md).
 원본은 기존 Hancom2020 blank에서 공개 API로 생성했다. 모든 조건은1쪽이며,
 Native/fresh WASM 각각10/10쪽, canonical96DPI/compat2022/PDFium smooth_rgb_v1/raw2px 최저100.00000%다.

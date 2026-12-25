@@ -55,7 +55,7 @@
 ## 후속 comment와 정리
 
 최종 code/merge SHA·실제 CLI 대조·최신 CI·metadata 결과와
-[계획 및 검증 기록](../../working/task_m100_8272_duration_refresh_cli_plan.md)을 한국어 comment로 연결한다.
+[계획 및 검증 기록](../../working/archives/task_m100_8272_duration_refresh_cli_plan.md)을 한국어 comment로 연결한다.
 원 PR #8188의 이미지·raw100 증거는 [기존 검토](pr_8188_review.md)를 따른다.
 이 문서 PR이 기록 완료 산출물이므로 추가 기록 PR을 만들지 않는다. 전용 branch/worktree와
 output은 실제 자료 보존·사용 종료를 확인한 뒤 원 작업과 함께 정리한다.

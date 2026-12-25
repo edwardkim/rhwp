@@ -1,6 +1,6 @@
 # #7727·#7729·#7730·#7731·#7732 분석·검증 증적 안내
 
-상세 원인 분석은 [단계별 분석·보정 보고서](../../../working/task_m100_7727_stage1.md)에
+상세 원인 분석은 [단계별 분석·보정 보고서](../../../working/archives/task_m100_7727_stage1.md)에
 기록한다. 이 문서는 그 보고서와 커밋된 증적을 연결하는 진입점이다.
 
 ## 현재 확인한 결과
@@ -59,7 +59,7 @@ CBTA204쪽과 API·각주 문서의 기존 page/work preflight 한도는 변경�
 | 권고안 4쪽 배경 | RGB 최종값 반올림과 독립 Print의 채널 변화량 절삭 차이를 공통 보간에서 보정했다. 두 경로 모두 97.44%→99.96%. | [원인·독립 인쇄 표본](gradient-channel/cause.json), [MCP 출력 영수증](gradient-channel/gradient-band-color-print-status.json) |
 | 영어 시험지 낱말 공백 | 영문 상대 크기를 반각 공백의 기준 em에도 적용하던 경로를 분리했다. 원본 8쪽의 양쪽 최저 99.49%. | [원인·독립 인쇄 표본](half-space-origin/cause.json) |
 | 영어 시험지 밑줄 | 글자 위치 변화와 줄 기준선의 밑줄 원점을 분리했다. 원본 장식 run은 보존한다. | [독립 한컴 Print와 전후 검증](underline-baseline/cause.json) |
-| CBTA 그림 캡션·API 표·권고안 단 시작 | 소유 그림과 테두리의 동시 이동, 표 앞뒤의 중복 점유, 빈 줄과 다음 물리 프레임의 경계를 공통 소비 경로에서 보정했다. | [상세 분석 보고서의 원인별 규칙](../../../working/task_m100_7727_stage1.md#원인별-보정-규칙) |
+| CBTA 그림 캡션·API 표·권고안 단 시작 | 소유 그림과 테두리의 동시 이동, 표 앞뒤의 중복 점유, 빈 줄과 다음 물리 프레임의 경계를 공통 소비 경로에서 보정했다. | [상세 분석 보고서의 원인별 규칙](../../../working/archives/task_m100_7727_stage1.md#원인별-보정-규칙) |
 
 위 표의 앞선 단계 결과는 해당 단계 생산자의 증적이다. 현재 전체 쪽수와 Native 최저값은
 `final-1123f322/`의 TSV, 최종 fresh WASM은 `canvaskit-common-3f7e4340/`의 TSV를 따른다. `note-prefix-final/`은 앞선 제품 소스의 증적이며,
@@ -95,7 +95,7 @@ HWPX는 기존 raw numbering namespace 직렬화 문제를 분리한 canonical p
 
 임시 진단기·실행 파일·로그·MCP 대기 자료와 별도 namespace 실패 진단은 저장소의
 `output/pr-review/issues-7727-7732-20261114/`에 둔다. 확정된 분석과 제출 증적은
-이 디렉터리와 [단계별 보고서](../../../working/task_m100_7727_stage1.md)에 보존한다.
+이 디렉터리와 [단계별 보고서](../../../working/archives/task_m100_7727_stage1.md)에 보존한다.
 임시 산출물과 비공개 글꼴은 커밋하지 않는다.
 
 ### 최종 실제 Studio 소비 검증

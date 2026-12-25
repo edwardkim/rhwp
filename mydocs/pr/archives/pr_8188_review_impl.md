@@ -27,7 +27,7 @@ Issue: [#8160](https://github.com/edwardkim/rhwp/issues/8160), [#8267](https://g
 | `115f2df43` | #8267 Archive E builder/worker·집계·duration 연결과 worker 60분 제한 |
 | `678ba12d1` | root 지침 fast-pass의 trigger·preflight·trusted 정책, 합쳐진 head Node 643·Python 146·actionlint 통과 |
 
-기존 상세 구현과 원 해결 추적은 [10단계 기록](../../working/task_m100_8160_stage10.md)을 따른다. `src/paint/metafile_print/images.rs`의 배치 판정과 원 SVG 그룹 소유, `src/renderer/{skia,web_canvas}/metafile_print.rs`의 실제 소비를 함께 확인했다. HFT/글꼴 프로그램·저장 줄·탭의 측정과 배치는 공통 자료를 사용하며 Native/Canvas/CanvasKit을 서로의 대체 증거로 쓰지 않는다.
+기존 상세 구현과 원 해결 추적은 [10단계 기록](../../working/archives/task_m100_8160_stage10.md)을 따른다. `src/paint/metafile_print/images.rs`의 배치 판정과 원 SVG 그룹 소유, `src/renderer/{skia,web_canvas}/metafile_print.rs`의 실제 소비를 함께 확인했다. HFT/글꼴 프로그램·저장 줄·탭의 측정과 배치는 공통 자료를 사용하며 Native/Canvas/CanvasKit을 서로의 대체 증거로 쓰지 않는다.
 
 ## 실행 stage — 사용자 지정 옵션 2
 

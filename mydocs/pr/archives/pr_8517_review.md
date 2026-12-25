@@ -53,7 +53,7 @@
 기준으로 실제 입력 23개, [#8321](https://github.com/edwardkim/rhwp/pull/8321) 대조군
 2개, [#8341](https://github.com/edwardkim/rhwp/pull/8341) 차트 1개를 측정했다.
 Native 1,123쪽·fresh WASM 1,123쪽, 총 2,246행에서 90% 미만·누락·고정 devel 대비
-2%p 초과 하락은 모두 0이다. [대조 분석](../../working/review_8438_wmfc_chart_diagnostic.md)에
+2%p 초과 하락은 모두 0이다. [대조 분석](../../working/archives/review_8438_wmfc_chart_diagnostic.md)에
 측정 조건과 결과를 기록했다. 별도
 [#8389·#8397 Native TSV](../assets/review_8438_followup/pr8389_8397/native-final-comparison.tsv)와
 [fresh WASM TSV](../assets/review_8438_followup/pr8389_8397/wasm-final-comparison.tsv)의

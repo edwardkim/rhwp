@@ -18,7 +18,7 @@
 계약이다. 진단 대조군은 본문에서 셀로 옮긴 문단의 `invalidate_layout_inputs()`를 호출하고,
 작은 표의 셀 격자를 개체 크기에 맞추며, 중첩 표의 common/셀 격자를 부모 내용 폭에 맞춰
 같은 비율로 만든다. 텍스트·스타일·네 경계 개체와 세 단계 소유 관계는 유지한다.
-생성 코드·변경점은 [작업 기록](../../../working/task_semanticist21_20261026_regression_contracts.md)의
+생성 코드·변경점은 [작업 기록](../../../working/archives/task_semanticist21_20261026_regression_contracts.md)의
 4299/4300 및 최소 물리 폭 절에 기록했다. 이번 입력/PDF는 그 대조군의 바이트 동일 사본이다.
 원 생성 입력의 실패는 별도로 유지하며 이 대조군으로 통과를 대신하지 않는다.
 

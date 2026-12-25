@@ -32,4 +32,4 @@ fresh WASM도 진단 HWPX와 원본 HWP 각각 전체 11쪽 최저 95.76066%, �
 소스 해시와 재시작 추적은 ignored `output/pr-review/issue7642/failed-inputs-20261008/stage15-current-validation/`
 아래 `stage164-common-frame-preflight`, `stage164-picture-detail-review`,
 `stage164-multi-p2-flow.log`에 보존한다.
-[실제 생산·소비 분석](../../../working/task_m100_7642_stage164.md)을 함께 따른다.
+[실제 생산·소비 분석](../../../working/archives/task_m100_7642_stage164.md)을 함께 따른다.

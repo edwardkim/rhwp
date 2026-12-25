@@ -47,7 +47,7 @@ last_verified: 2026-10-15
 
 같은 편집본·PDF·Print·compat 2022·96dpi·글꼴의 전쪽 1쪽 비교: Native 64.91873→77.01188, Canvas2D 65.33564→75.78392(두 캡처 모두 glyph 실패), SVG 진단 67.33301→77.20043. Decimal 하락≥0.01%p 0쪽. 자동 90% gate는 통과하지 않았으며 수용 예외로 구분했다. 관련 입력·대표 이미지·원본 hash는 저장소에 포함했다. `.env.local` 및 private font/glue/log/generated suite는 제외했다.
 
-자세한 자료는 [단계 3의 호출 경로·전후 실행](../../working/task_m100_7899_stage3.md), [최종 검증](../../working/task_m100_7899_stage4.md)과 [보존한 입력·독립 Print](../../../samples/issue7899/README.md)에 연결한다.
+자세한 자료는 [단계 3의 호출 경로·전후 실행](../../working/archives/task_m100_7899_stage3.md), [최종 검증](../../working/archives/task_m100_7899_stage4.md)과 [보존한 입력·독립 Print](../../../samples/issue7899/README.md)에 연결한다.
 
 ## 정확한 제출 head의 GitHub CI
 

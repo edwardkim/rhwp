@@ -25,10 +25,10 @@ GitHub CI가 통과했습니다. #7445 전체 해결 판정은 아닙니다. KTX
 sample16 HWP5의 2024 HWP/HWPX·바이트가 같은 2010 별칭은 제외했습니다. 서로 다른
 2022 저장본과 HWP3 원본은 유지했습니다. 검증/제출 조건은 **backend당 49조건·1,772쪽**입니다.
 
-전체 구현·이력은 [Stage90](../../working/task_m100_7445_rebase_repair_stage90.md),
-[Stage93](../../working/task_m100_7445_rebase_repair_stage93.md),
-[이전 제출 source의 Stage127](../../working/task_m100_7445_rebase_repair_stage127.md),
-[현재 Stage137](../../working/task_m100_7445_rebase_repair_stage137.md)에 연결했습니다.
+전체 구현·이력은 [Stage90](../../working/archives/task_m100_7445_rebase_repair_stage90.md),
+[Stage93](../../working/archives/task_m100_7445_rebase_repair_stage93.md),
+[이전 제출 source의 Stage127](../../working/archives/task_m100_7445_rebase_repair_stage127.md),
+[현재 Stage137](../../working/archives/task_m100_7445_rebase_repair_stage137.md)에 연결했습니다.
 과거 부적합 회귀의 이관과 현재 범위에서 출력 보정 후 관계 검사로 교정한 항목을 구분했습니다.
 과거 PR 품질 래칫을 Visual Sweep에 자동 강제 연결하지 않습니다.
 
@@ -115,7 +115,7 @@ base의5조건×2backend 쪽수 차이는 그대로 기록했고 같은 수치 �
 
 ## 시각 증적과 남은 차이
 
-[현재 추가10쌍의 review/standalone overlay와 판독](../../working/task_m100_7445_rebase_repair_stage137.md#추가-직접-판독과-이슈-종료-범위),
+[현재 추가10쌍의 review/standalone overlay와 판독](../../working/archives/task_m100_7445_rebase_repair_stage137.md#추가-직접-판독과-이슈-종료-범위),
 [기존 전쪽 대표 증적](../assets/issue7445/completed-20261009/final-20261024/README.md#확대-판독과-실제-소비-경로)을 함께 확인했습니다.
 규제분석의 표/비표시 안내, 자산관리의 붙임·직인·연락처,2022저장본의 본문/복구 표,
 보도자료 마지막 행/별첨 소속을 보존했습니다. 얇은 괘선·글리프 획·미세 간격은 남습니다.

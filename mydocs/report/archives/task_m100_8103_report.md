@@ -35,7 +35,7 @@ metrics 적용과 await 뒤 renderer 적용을 함께 fence하며, 폐기된 뷰
 발행하지 않는다. 현재 선택 변경·해제는 완료 시점의 동기 조회로 반영한다.
 
 선행 계약과 실제 좌표 생산·소비 경로는
-[단계 기록](../../working/task_m100_8103_stage1.md)에 연결했다.
+[단계 기록](../../working/archives/task_m100_8103_stage1.md)에 연결했다.
 #3416의 유효 선택 복원과 #7539의 Enter reveal을 유지한다.
 #8102의 셀 경로·#594의 호스트 오류 복구·조판·저장 속성은 변경하지 않았다.
 
@@ -72,7 +72,7 @@ Linux 클라우드, Rust 1.93.1, wasm-pack 0.15.0, Node 24, 시스템 Chromium�
 
 사용자 재검토 요청에 따라 초기 제출 후보 `cebd9040`의 구현과 검증을 다시 대조했다.
 초기 98개 E2E는 기본 Canvas2D였으며, auto 경로·실제 quiet 타이머·문서 교체·연속 줌의
-검증이 부족했다. [재검토 단계 기록](../../working/task_m100_8103_stage2.md)에 사전 가설과
+검증이 부족했다. [재검토 단계 기록](../../working/archives/task_m100_8103_stage2.md)에 사전 가설과
 수정 전 증거를 남겼다. 다음 세 누락을 보정했다.
 
 - 이전 편집의 300ms quiet 타이머가 새 mutation의 metrics await 중 실행되어 최신

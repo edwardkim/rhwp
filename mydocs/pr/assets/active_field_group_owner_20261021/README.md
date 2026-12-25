@@ -28,7 +28,7 @@ Native080의 공개 API 진단에서는 묶기·풀기 뒤 같은 필드 재활�
 현재 후보의 정식 before/after 검사, 새 제품의 출력·소스 대응과 통합 전체 검증은 이어서
 기록한다. 위079/031의 저장본 시각 결과를 최신 편집 동작 실행으로 바꿔 주장하지 않는다.
 
-[공통 주소 분석·보정](../../../working/task_semanticist21_20261021_group_active_field_owner.md),
+[공통 주소 분석·보정](../../../working/archives/task_semanticist21_20261021_group_active_field_owner.md),
 [#8042 개별 리뷰](../../archives/pr_8042_review.md)를 함께 따른다. 원본 Print는 셀 누름틀의
 편집용 안내 표시나 활성 상태를 인쇄 정답으로 삼지 않는다. 형식별 저장 내용과 API 상태를
 각각 확인한다. 전체 필수 검증을 완료하기 전에는 PR 제출·승인·통합하지 않는다.

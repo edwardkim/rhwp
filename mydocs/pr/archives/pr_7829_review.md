@@ -48,13 +48,13 @@ Native N32 채널 순서를 추정하지 않으며 premultiplied alpha·stride·
 `icy_sixel =0.7.0`은 Native-only optional 의존성이다. lock의 신규 18개 package와 기존 version 무변경을 확인했다.
 암호 helper의 `Key::try_from(&key[..])`는 AsRef 추론 보정이며 암호 알고리즘은 바꾸지 않았다.
 Native Clippy가 지적한 기존 `draw_arrow_heads`는 테스트 모듈 앞으로 옮겼으며 함수 본문은 base와 동일하다.
-코드와 검증 상세는 [3단계](../../working/task_m100_7820_stage3.md), 제출/CI 보정은
-[4단계](../../working/task_m100_7820_stage4.md)에 연결한다.
+코드와 검증 상세는 [3단계](../../working/archives/task_m100_7820_stage3.md), 제출/CI 보정은
+[4단계](../../working/archives/task_m100_7820_stage4.md)에 연결한다.
 
 ## 검증 입력과 결과
 
 4개 공개 원문과 대응 독립 한컴 Print PDF는 기존 저장소 자료를 사용했다.
-입력 출처·Print 계약 및 수동 판정은 [2단계](../../working/task_m100_7820_stage2.md)에 기록했다.
+입력 출처·Print 계약 및 수동 판정은 [2단계](../../working/archives/task_m100_7820_stage2.md)에 기록했다.
 아래 8개 파일은 검토 commit의 바이트와 로컬 SHA-256이 동일하다. 개인 `21a.hwp`는 공개하지 않았다.
 
 | 저장소 경로 | SHA-256 |
@@ -97,7 +97,7 @@ Docker wrapper로 fresh WASM을 생성했고 pkg/Studio public의 JS·WASM 해�
 WASM SHA-256은 `2be5c801685a9af3b3048b103a5f1cbc367723de2df06108284831da9f1be16d`다.
 
 4문서 전체 페이지 Native TSV와 Docker fresh WASM TSV는 최종 출력으로 다시 산출했다.
-원문은 PR 본문의 접힌 절에 보존했으며 [3단계](../../working/task_m100_7820_stage3.md)에 실행 증적을 연결했다.
+원문은 PR 본문의 접힌 절에 보존했으며 [3단계](../../working/archives/task_m100_7820_stage3.md)에 실행 증적을 연결했다.
 누락·쪽수 불일치·90% 미만은 없다. `not_evaluated` 실루엣 전용 gate를 자동 승인으로 취급하지 않았다.
 
 | 문서 | 쪽수 | Native 최저 tolerant silhouette | Docker WASM 최저 |

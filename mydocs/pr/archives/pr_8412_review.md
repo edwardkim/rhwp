@@ -43,7 +43,7 @@ UI 픽셀·실제 변환 성공을 문서 조판 피델리티 수치로 승격�
 
 로컬 TypeScript, Studio 2,700 PASS·실패 0·기존 skip 2, production build, 브라우저 E2E 3종,
 manifest 181/181, 공백·문서 링크 검사를 통과했다.
-[완료 기록](../../working/task_m100_8411_completion.md)에 명령·WASM 재사용 근거와 화면을 연결했다.
+[완료 기록](../../working/archives/task_m100_8411_completion.md)에 명령·WASM 재사용 근거와 화면을 연결했다.
 이번 self-review는 동일 제품·테스트의 결과와 GitHub 실행을 대조했으며 전체 로컬 검사를 중복 실행하지 않았다.
 
 | code head의 GitHub 실행 | 실제 결과 |

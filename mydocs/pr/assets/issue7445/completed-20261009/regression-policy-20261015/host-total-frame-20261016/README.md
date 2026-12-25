@@ -1,7 +1,7 @@
 ---
 kind: evidence
 status: active
-canonical: mydocs/working/task_m100_7445_rebase_repair_stage5.md
+canonical: mydocs/working/archives/task_m100_7445_rebase_repair_stage5.md
 last_verified: 2026-10-16
 ---
 

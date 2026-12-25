@@ -162,7 +162,7 @@ CARGO_BUILD_JOBS=8 cargo nextest run \
 원문 공백을 읽는다. 이 두 주소를 같게 취급했던 기존 검사 가정이 잘못됐다.
 
 원 PR의 TAC 캐럿 수정 `efec7825d325beb5f2eff65ac921f148818367a5`와
-[주소 소비 기록](../../../../working/task_semanticist21_20261022_inline_source_axes.md)에 따라
+[주소 소비 기록](../../../../working/archives/task_semanticist21_20261022_inline_source_axes.md)에 따라
 공개 `HwpDocument.logical_to_text_offset`로 같은 원본의 scalar에 대응시킨다.
 원본 탭 여부뿐 아니라 해당 소유 조각의 전체 문자열이 같은 원문 범위와 일치하는지 추가 확인한다.
 기존 리더 개수·단일 소유·텍스트 순서/보존·쪽 번호 앞 종료와 독립 px 기대값은 유지한다.
