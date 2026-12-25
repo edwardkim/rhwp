@@ -65,15 +65,13 @@ fn run(args: &[&str]) -> Output {
         .expect("rhwp 실행 실패")
 }
 
-fn tmp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("rhwp-chart-csv-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+fn tmp_dir() -> tempfile::TempDir {
+    tempfile::TempDir::with_prefix("rhwp-chart-csv-").expect("차트 CSV 작업 폴더 생성")
 }
 
 /// 기존 HWPX의 차트 주소·CFB 골격을 재사용하되 ①/② XML을 함께 주입해 CLI 경계를
 /// 실제 파일 입출력으로 검증한다.
-fn synthetic_chart_input(name: &str, zip_xml: &[u8], nested_xml: &[u8]) -> PathBuf {
+fn synthetic_chart_input(dir: &Path, name: &str, zip_xml: &[u8], nested_xml: &[u8]) -> PathBuf {
     let source = sample(SAMPLE);
     let bytes = std::fs::read(&source).expect("기준 HWPX 읽기");
     let mut core = DocumentCore::from_bytes(&bytes).expect("기준 HWPX 파싱");
@@ -86,7 +84,7 @@ fn synthetic_chart_input(name: &str, zip_xml: &[u8], nested_xml: &[u8]) -> PathB
     core.document_mut().bin_data_content[zip_idx].data = zip_xml.to_vec().into();
     core.document_mut().bin_data_content[nested_idx].data = nested_new.into();
 
-    let out = tmp_dir().join(name);
+    let out = dir.join(name);
     std::fs::write(&out, core.export_hwpx_native().expect("합성 HWPX 저장"))
         .expect("합성 HWPX 쓰기");
     out
@@ -186,7 +184,8 @@ fn plain_stdout_is_the_csv_body() {
 #[test]
 fn bom_goes_to_the_file_not_the_envelope() {
     let file = path_str(&sample(SAMPLE));
-    let dest = tmp_dir().join("bom.csv");
+    let dir = tmp_dir();
+    let dest = dir.path().join("bom.csv");
     let dest_s = path_str(&dest);
     let out = run(&[
         "chart-to-csv",
@@ -221,9 +220,9 @@ fn missing_chart_number_is_a_runtime_error() {
 // csv-to-chart
 // ---------------------------------------------------------------------------
 
-fn seed_csv(doc: &str, name: &str) -> (String, String) {
+fn seed_csv(dir: &Path, doc: &str, name: &str) -> (String, String) {
     let file = path_str(&sample(doc));
-    let csv_path = tmp_dir().join(name);
+    let csv_path = dir.join(name);
     let csv_s = path_str(&csv_path);
     let out = run(&["chart-to-csv", &file, "--chart", "1", "-o", &csv_s]);
     assert_eq!(out.status.code(), Some(0), "기준선 CSV: {:?}", out);
@@ -233,8 +232,9 @@ fn seed_csv(doc: &str, name: &str) -> (String, String) {
 /// **무편집 왕복은 한 칸도 바꾸지 않는다** (수용 기준 2 의 CLI 층).
 #[test]
 fn round_tripping_the_exported_csv_changes_nothing() {
-    let (file, csv) = seed_csv(SAMPLE, "roundtrip.csv");
-    let dest = path_str(&tmp_dir().join("roundtrip.hwpx"));
+    let dir = tmp_dir();
+    let (file, csv) = seed_csv(dir.path(), SAMPLE, "roundtrip.csv");
+    let dest = path_str(&dir.path().join("roundtrip.hwpx"));
     let out = run(&[
         "csv-to-chart",
         &file,
@@ -257,13 +257,14 @@ fn round_tripping_the_exported_csv_changes_nothing() {
 /// 실제 편집은 **두 표현에 함께** 쓴다 — `wrote[]` 가 그것을 드러낸다.
 #[test]
 fn an_edit_reports_both_representations_in_wrote() {
-    let (file, csv) = seed_csv(SAMPLE, "edit.csv");
+    let dir = tmp_dir();
+    let (file, csv) = seed_csv(dir.path(), SAMPLE, "edit.csv");
     let body = std::fs::read_to_string(&csv).expect("CSV 읽기");
     let edited = body.replacen("4.3", "91.7", 1);
     assert_ne!(edited, body, "센티널이 원본에 없다");
     std::fs::write(&csv, &edited).expect("CSV 쓰기");
 
-    let dest = path_str(&tmp_dir().join("edited.hwpx"));
+    let dest = path_str(&dir.path().join("edited.hwpx"));
     let out = run(&[
         "csv-to-chart",
         &file,
@@ -301,20 +302,22 @@ fn an_edit_reports_both_representations_in_wrote() {
 /// 행렬이 거부되면 `chart-to-csv`/`csv-to-chart` 왕복 계약이 깨진다.
 #[test]
 fn csv_edit_keeps_an_unchanged_blank_value() {
+    let dir = tmp_dir();
     let input = synthetic_chart_input(
+        dir.path(),
         "blank-value.hwpx",
         BLANK_VALUE_CHART.as_bytes(),
         BLANK_VALUE_CHART.as_bytes(),
     );
     let input_s = path_str(&input);
-    let csv = tmp_dir().join("blank-value.csv");
+    let csv = dir.path().join("blank-value.csv");
     let csv_s = path_str(&csv);
     let export = run(&["chart-to-csv", &input_s, "--chart", "1", "-o", &csv_s]);
     assert_eq!(export.status.code(), Some(0), "{export:?}");
 
     let body = std::fs::read_to_string(&csv).expect("CSV 읽기");
     std::fs::write(&csv, body.replacen("4.3", "91.7", 1)).expect("CSV 편집");
-    let output = tmp_dir().join("blank-value-edited.hwpx");
+    let output = dir.path().join("blank-value-edited.hwpx");
     let output_s = path_str(&output);
     let imported = run(&[
         "csv-to-chart",
@@ -335,18 +338,20 @@ fn csv_edit_keeps_an_unchanged_blank_value() {
 /// `<c:tx>`가 없는 계열도 CSV의 빈 머리 칸을 다시 읽어 무편집 왕복할 수 있어야 한다.
 #[test]
 fn untitled_series_round_trips_through_csv() {
+    let dir = tmp_dir();
     let input = synthetic_chart_input(
+        dir.path(),
         "untitled.hwpx",
         UNTITLED_CHART.as_bytes(),
         UNTITLED_CHART.as_bytes(),
     );
     let input_s = path_str(&input);
-    let csv = tmp_dir().join("untitled.csv");
+    let csv = dir.path().join("untitled.csv");
     let csv_s = path_str(&csv);
     let export = run(&["chart-to-csv", &input_s, "--chart", "1", "-o", &csv_s]);
     assert_eq!(export.status.code(), Some(0), "{export:?}");
 
-    let output = tmp_dir().join("untitled-roundtrip.hwpx");
+    let output = dir.path().join("untitled-roundtrip.hwpx");
     let output_s = path_str(&output);
     let imported = run(&[
         "csv-to-chart",
@@ -372,13 +377,15 @@ fn untitled_series_round_trips_through_csv() {
 /// 내보내기와 되돌리기 모두 파일을 만들기 전에 fail-closed한다.
 #[test]
 fn nonshared_category_labels_are_refused_by_csv_commands() {
+    let dir = tmp_dir();
     let input = synthetic_chart_input(
+        dir.path(),
         "unshared-category.hwpx",
         UNSHARED_CATEGORY_CHART.as_bytes(),
         UNSHARED_CATEGORY_CHART.as_bytes(),
     );
     let input_s = path_str(&input);
-    let exported = tmp_dir().join("unshared-category.csv");
+    let exported = dir.path().join("unshared-category.csv");
     let exported_s = path_str(&exported);
     let out = run(&[
         "chart-to-csv",
@@ -392,10 +399,10 @@ fn nonshared_category_labels_are_refused_by_csv_commands() {
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(!exported.exists(), "안전하지 않은 CSV가 만들어졌다");
 
-    let csv = tmp_dir().join("unshared-category-input.csv");
+    let csv = dir.path().join("unshared-category-input.csv");
     let csv_s = path_str(&csv);
     std::fs::write(&csv, ",첫째,둘째\r\nA,10,3\r\nB,2,4\r\n").expect("CSV 쓰기");
-    let output = tmp_dir().join("unshared-category-output.hwpx");
+    let output = dir.path().join("unshared-category-output.hwpx");
     let output_s = path_str(&output);
     let out = run(&[
         "csv-to-chart",
@@ -419,12 +426,12 @@ fn nonshared_category_labels_are_refused_by_csv_commands() {
 /// `--dry-run` 은 파일을 만들지 않는다.
 #[test]
 fn dry_run_writes_no_file() {
-    let (file, csv) = seed_csv(SAMPLE, "dry.csv");
+    let dir = tmp_dir();
+    let (file, csv) = seed_csv(dir.path(), SAMPLE, "dry.csv");
     let body = std::fs::read_to_string(&csv).expect("CSV 읽기");
     std::fs::write(&csv, body.replacen("4.3", "91.7", 1)).expect("CSV 쓰기");
 
-    let dest = tmp_dir().join("dry-out.hwpx");
-    let _ = std::fs::remove_file(&dest);
+    let dest = dir.path().join("dry-out.hwpx");
     let dest_s = path_str(&dest);
     let out = run(&[
         "csv-to-chart",
@@ -450,7 +457,8 @@ fn dry_run_writes_no_file() {
 /// **조용한 절삭 금지** — CSV 가 차트와 맞지 않으면 한 칸도 쓰지 않고 exit 2.
 #[test]
 fn mismatched_csv_writes_nothing_and_exits_two() {
-    let (file, csv) = seed_csv(SAMPLE, "mismatch.csv");
+    let dir = tmp_dir();
+    let (file, csv) = seed_csv(dir.path(), SAMPLE, "mismatch.csv");
     let body = std::fs::read_to_string(&csv).expect("CSV 읽기");
 
     // 데이터 행 하나를 지운다 — 값 개수가 달라진다.
@@ -458,8 +466,7 @@ fn mismatched_csv_writes_nothing_and_exits_two() {
     records.pop();
     let short = format!("{}\r\n", records.join("\r\n"));
 
-    let dest = tmp_dir().join("mismatch.hwpx");
-    let _ = std::fs::remove_file(&dest);
+    let dest = dir.path().join("mismatch.hwpx");
     let dest_s = path_str(&dest);
     std::fs::write(&csv, short).expect("CSV 쓰기");
 
@@ -492,7 +499,8 @@ fn mismatched_csv_writes_nothing_and_exits_two() {
 /// 수치가 아닌 값도 같은 규약으로 거부된다.
 #[test]
 fn non_numeric_cell_is_refused() {
-    let (file, csv) = seed_csv(SAMPLE, "nan.csv");
+    let dir = tmp_dir();
+    let (file, csv) = seed_csv(dir.path(), SAMPLE, "nan.csv");
     let body = std::fs::read_to_string(&csv).expect("CSV 읽기");
     std::fs::write(&csv, body.replacen("4.3", "사십삼", 1)).expect("CSV 쓰기");
 
@@ -520,7 +528,8 @@ fn non_numeric_cell_is_refused() {
 /// 깨진 CSV 는 `csvParse` 로 거부된다 — 코어에 닿기 전이다.
 #[test]
 fn ragged_csv_is_refused_before_reaching_the_core() {
-    let csv_path = tmp_dir().join("ragged.csv");
+    let dir = tmp_dir();
+    let csv_path = dir.path().join("ragged.csv");
     std::fs::write(&csv_path, ",계열 1,계열 2\r\n항목 1,1,2\r\n항목 2,3\r\n").expect("CSV 쓰기");
     let file = path_str(&sample(SAMPLE));
     let csv_s = path_str(&csv_path);

@@ -10,12 +10,8 @@ fn fixture_path() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE)
 }
 
-fn unique_temp_dir(label: &str) -> std::path::PathBuf {
-    let nonce = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("system time")
-        .as_nanos();
-    std::env::temp_dir().join(format!("rhwp_hml_{label}_{}_{nonce}", std::process::id()))
+fn temp_dir() -> tempfile::TempDir {
+    tempfile::TempDir::with_prefix("rhwp_hml_").expect("create HML working directory")
 }
 
 fn run_export_hml(input: &Path, output: &Path, output_flag: &str) -> Output {
@@ -160,11 +156,12 @@ fn export_hml_flags_preserve_edit_reparse_and_raw_fragment() {
     core.insert_text_native(section_index, paragraph_index, 0, "S3_EDIT_")
         .expect("apply public edit");
     let edited = core.export_hml_native().expect("serialize edited input");
-    let input = unique_temp_dir("cli_success_input").with_extension("hml");
+    let sandbox = temp_dir();
+    let input = sandbox.path().join("success_input.hml");
     std::fs::write(&input, &edited).expect("write edited HML input");
 
     for output_flag in ["-o", "--output"] {
-        let output = unique_temp_dir("cli_success_output").with_extension("hml");
+        let output = sandbox.path().join(format!("output{output_flag}.hml"));
         let command = run_export_hml(&input, &output, output_flag);
         assert!(
             command.status.success(),
@@ -193,7 +190,8 @@ fn export_hml_flags_preserve_edit_reparse_and_raw_fragment() {
 #[test]
 fn export_hml_refusals_are_nonzero_structured_and_write_nothing() {
     let exe = rhwp_bin();
-    let non_hml_output = unique_temp_dir("cli_non_hml").with_extension("hml");
+    let sandbox = temp_dir();
+    let non_hml_output = sandbox.path().join("non_hml.hml");
     let non_hml = Command::new(exe)
         .arg("export-hml")
         .arg("samples/re-align-center-hancom.hwp")
@@ -214,8 +212,8 @@ fn export_hml_refusals_are_nonzero_structured_and_write_nothing() {
     let fixture = std::str::from_utf8(include_bytes!("../samples/hml/formatting_table.hml"))
         .expect("fixture is UTF-8");
     let lossy_bytes = fixture.replacen("Type=\"None\"", "Type=\"Dash\"", 1);
-    let lossy_input = unique_temp_dir("cli_lossy_input").with_extension("hml");
-    let lossy_output = unique_temp_dir("cli_lossy_output").with_extension("hml");
+    let lossy_input = sandbox.path().join("lossy_input.hml");
+    let lossy_output = sandbox.path().join("lossy_output.hml");
     std::fs::write(&lossy_input, lossy_bytes).expect("write lossy HML");
     let expected = DocumentCore::from_bytes(&std::fs::read(&lossy_input).unwrap())
         .expect("parse lossy HML")
@@ -237,7 +235,8 @@ fn export_hml_refusals_are_nonzero_structured_and_write_nothing() {
 
 #[test]
 fn export_hml_never_overwrites_its_input() {
-    let input = unique_temp_dir("cli_same_path").with_extension("hml");
+    let sandbox = temp_dir();
+    let input = sandbox.path().join("same_path.hml");
     let original = include_bytes!("../samples/hml/formatting_table.hml");
     std::fs::write(&input, original).expect("write HML input");
 
@@ -253,8 +252,9 @@ fn export_hml_never_overwrites_its_input() {
 #[cfg(unix)]
 #[test]
 fn export_hml_never_overwrites_a_hard_link_to_its_input() {
-    let input = unique_temp_dir("cli_hard_link_input").with_extension("hml");
-    let output = unique_temp_dir("cli_hard_link_output").with_extension("hml");
+    let sandbox = temp_dir();
+    let input = sandbox.path().join("hard_link_input.hml");
+    let output = sandbox.path().join("hard_link_output.hml");
     let original = include_bytes!("../samples/hml/formatting_table.hml");
     std::fs::write(&input, original).expect("write HML input");
     std::fs::hard_link(&input, &output).expect("create hard-link output alias");
@@ -270,10 +270,9 @@ fn export_hml_never_overwrites_a_hard_link_to_its_input() {
 
 #[test]
 fn export_hml_rejects_an_option_token_as_the_output_value() {
-    let sandbox = unique_temp_dir("cli_output_option");
-    std::fs::create_dir_all(&sandbox).expect("create isolated working directory");
+    let sandbox = temp_dir();
     let command = Command::new(rhwp_bin())
-        .current_dir(&sandbox)
+        .current_dir(sandbox.path())
         .arg("export-hml")
         .arg(fixture_path())
         .args(["-o", "--bogus"])
@@ -284,14 +283,13 @@ fn export_hml_rejects_an_option_token_as_the_output_value() {
     assert_eq!(command.status.code(), Some(2));
     assert!(stderr.contains("출력 경로가 필요합니다"), "{stderr}");
     assert!(stderr.contains("사용법:"), "{stderr}");
-    assert!(!sandbox.join("--bogus").exists());
+    assert!(!sandbox.path().join("--bogus").exists());
 }
 
 #[test]
 fn export_hml_failed_replacement_leaves_no_temporary_output() {
-    let sandbox = unique_temp_dir("cli_atomic_failure");
-    std::fs::create_dir_all(&sandbox).expect("create isolated output directory");
-    let destination = sandbox.join("destination.hml");
+    let sandbox = temp_dir();
+    let destination = sandbox.path().join("destination.hml");
     std::fs::create_dir(&destination).expect("create non-replaceable destination");
     std::fs::write(destination.join("sentinel"), b"old destination")
         .expect("seed destination sentinel");
@@ -304,7 +302,7 @@ fn export_hml_failed_replacement_leaves_no_temporary_output() {
         b"old destination"
     );
     assert_eq!(
-        std::fs::read_dir(&sandbox)
+        std::fs::read_dir(sandbox.path())
             .expect("read output directory")
             .filter_map(Result::ok)
             .count(),
@@ -316,9 +314,8 @@ fn export_hml_failed_replacement_leaves_no_temporary_output() {
 #[cfg(unix)]
 #[test]
 fn export_hml_accepts_a_near_name_max_output_basename() {
-    let sandbox = unique_temp_dir("cli_near_name_max");
-    std::fs::create_dir_all(&sandbox).expect("create output directory");
-    let output = sandbox.join(format!("{}.hml", "x".repeat(220)));
+    let sandbox = temp_dir();
+    let output = sandbox.path().join(format!("{}.hml", "x".repeat(220)));
 
     let command = run_export_hml(&fixture_path(), &output, "-o");
 
@@ -348,7 +345,8 @@ fn dump_svg_and_pdf_commands_accept_hml() {
         String::from_utf8_lossy(&dump.stderr)
     );
 
-    let svg_dir = unique_temp_dir("svg");
+    let sandbox = temp_dir();
+    let svg_dir = sandbox.path().join("svg");
     let svg = Command::new(&exe)
         .arg("export-svg")
         .arg(&fixture)
@@ -363,7 +361,7 @@ fn dump_svg_and_pdf_commands_accept_hml() {
         .count();
     assert!(svg_count > 0, "HML export-svg produced no SVG pages");
 
-    let pdf_path = unique_temp_dir("pdf").with_extension("pdf");
+    let pdf_path = sandbox.path().join("output.pdf");
     let pdf = Command::new(&exe)
         .arg("export-pdf")
         .arg(&fixture)

@@ -43,7 +43,7 @@
 //! 오른쪽 로고 우단 `550.19` → **`533.72`**(한글 `533.35`), 본문 우단 `538.59` 안.
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 /// 본문 우단 (pt) — 구역 좌우 여백 5669HU 기준.
@@ -62,35 +62,16 @@ fn sample() -> String {
         .into_owned()
 }
 
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-6465-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 /// 13쪽 render tree JSON.
 fn page13_render_tree() -> String {
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-6465-").expect("출력 폴더 생성");
     let out = Command::new(rhwp_bin())
-        .args([
-            "export-render-tree",
-            &sample(),
-            "-p",
-            "12",
-            "-o",
-            &dir.to_string_lossy(),
-        ])
+        .args(["export-render-tree", &sample(), "-p", "12", "-o"])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())

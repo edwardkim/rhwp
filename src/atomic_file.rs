@@ -67,19 +67,10 @@ fn cleanup_temp(path: &Path) {
 mod tests {
     use super::*;
 
-    fn unique_temp_dir() -> PathBuf {
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("system time")
-            .as_nanos();
-        std::env::temp_dir().join(format!("rhwp_atomic_file_{}_{nonce}", std::process::id()))
-    }
-
     #[test]
     fn pre_replace_failure_preserves_destination_and_removes_temp_file() {
-        let directory = unique_temp_dir();
-        std::fs::create_dir_all(&directory).expect("create temp directory");
-        let destination = directory.join("output.hml");
+        let directory = tempfile::tempdir().expect("create temp directory");
+        let destination = directory.path().join("output.hml");
         std::fs::write(&destination, b"old bytes").expect("seed destination");
 
         let error = write_atomically_with(&destination, b"new bytes", |_temp, _destination| {
@@ -93,7 +84,7 @@ mod tests {
             b"old bytes"
         );
         assert_eq!(
-            std::fs::read_dir(&directory)
+            std::fs::read_dir(directory.path())
                 .expect("read temp directory")
                 .filter_map(Result::ok)
                 .count(),

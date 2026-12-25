@@ -223,14 +223,8 @@ fn fill_fields_dry_run_does_not_write_when_sample_exists() {
         eprintln!("샘플 없음 — 건너뜀");
         return;
     }
-    let out = std::env::temp_dir().join(format!(
-        "rhwp-aff-dry-{}-{}.hwp",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("clock")
-            .as_nanos()
-    ));
+    let dir = tempfile::tempdir().expect("임시 출력 디렉터리 생성");
+    let out = dir.path().join("dry-run.hwp");
     let args = [
         "edit",
         "fill-fields",
@@ -267,8 +261,7 @@ fn empty_csv_is_usage_error_when_sample_exists() {
         eprintln!("샘플 없음 — 건너뜀");
         return;
     }
-    let out_dir = std::env::temp_dir().join(format!("rhwp-aff-empty-{}", std::process::id()));
-    let _ = fs::create_dir_all(&out_dir);
+    let out_dir = tempfile::tempdir().expect("임시 출력 디렉터리 생성");
     let args = [
         "batch",
         "fill",
@@ -277,7 +270,7 @@ fn empty_csv_is_usage_error_when_sample_exists() {
         "--data",
         csv.to_str().unwrap(),
         "--out-dir",
-        out_dir.to_str().unwrap(),
+        out_dir.path().to_str().unwrap(),
         "--json",
     ];
     let output = run(&args);

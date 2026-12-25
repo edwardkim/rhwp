@@ -35,7 +35,7 @@
 //! 말미 공백 트림(#6028)이 걸린 run 은 글자 단위로 걷어내야 하므로 종전 계산을 남겼다.
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 fn rhwp_bin() -> String {
@@ -49,35 +49,16 @@ fn sample() -> String {
         .into_owned()
 }
 
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-6451-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 /// 1쪽 SVG.
 fn page1_svg() -> String {
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-6451-").expect("출력 폴더 생성");
     let out = Command::new(rhwp_bin())
-        .args([
-            "export-svg",
-            &sample(),
-            "-p",
-            "0",
-            "-o",
-            &dir.to_string_lossy(),
-        ])
+        .args(["export-svg", &sample(), "-p", "0", "-o"])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())

@@ -80,34 +80,15 @@ fn contentless_ole_leaves_an_empty_slot_in_the_render_tree() {
     );
 }
 
-fn write_temp_doc(bytes: &[u8], tag: &str) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("rhwp_5882_{}_{}.hwpx", tag, std::process::id()));
-    std::fs::write(&path, bytes).expect("write temp hwpx");
-    path
-}
-
-fn export_svg(sample: &Path, tag: &str) -> String {
-    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let nth = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!(
-        "rhwp_5882_svg_{tag}_{}_{}",
-        std::process::id(),
-        nth
-    ));
-    let _ = std::fs::remove_dir_all(&out);
-    std::fs::create_dir_all(&out).expect("출력 디렉토리 생성");
+fn export_svg(sample: &Path, out: &Path) -> String {
     let rhwp = std::env::var("CARGO_BIN_EXE_rhwp")
         .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
     let done = Command::new(rhwp)
         .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")))
-        .args([
-            "export-svg",
-            sample.to_str().expect("경로"),
-            "-p",
-            "0",
-            "-o",
-            out.to_str().expect("출력 경로"),
-        ])
+        .arg("export-svg")
+        .arg(sample)
+        .args(["-p", "0", "-o"])
+        .arg(out)
         .output()
         .expect("rhwp export-svg 실행");
     assert!(
@@ -115,7 +96,7 @@ fn export_svg(sample: &Path, tag: &str) -> String {
         "export-svg 실패: {}",
         String::from_utf8_lossy(&done.stderr)
     );
-    let svg = std::fs::read_dir(&out)
+    let svg = std::fs::read_dir(out)
         .expect("출력 디렉토리")
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
@@ -126,8 +107,10 @@ fn export_svg(sample: &Path, tag: &str) -> String {
 
 #[test]
 fn contentless_ole_export_svg_has_no_placeholder_box_or_label() {
-    let doc = write_temp_doc(&broken_ole_hwpx_bytes(), "cli");
-    let svg = export_svg(&doc, "broken");
+    let dir = tempfile::TempDir::with_prefix("rhwp_5882_broken_").expect("작업 폴더 생성");
+    let doc = dir.path().join("broken.hwpx");
+    std::fs::write(&doc, broken_ole_hwpx_bytes()).expect("write temp hwpx");
+    let svg = export_svg(&doc, dir.path());
     assert!(
         !svg.contains("OLE 개체"),
         "export-svg 에 'OLE 개체' 라벨이 그려진다 — 사용자 산출물의 이물이다"
@@ -142,7 +125,8 @@ fn contentless_ole_export_svg_has_no_placeholder_box_or_label() {
 fn healthy_ole_still_renders_its_preview() {
     // 회귀 가드: 자리표시 억제가 정상 OLE 렌더를 건드리지 않는다.
     let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join(HEALTHY_SAMPLE);
-    let svg = export_svg(&sample, "healthy");
+    let dir = tempfile::TempDir::with_prefix("rhwp_5882_healthy_").expect("출력 폴더 생성");
+    let svg = export_svg(&sample, dir.path());
     assert!(
         svg.contains("data:image/svg+xml"),
         "정상 OLE 의 미리보기(SVG data URI)가 사라졌다"
