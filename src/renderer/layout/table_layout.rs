@@ -13024,8 +13024,16 @@ content_cell_y + pad_top + match cell.vertical_align {
                     })
                     .filter(|(_, _, s)| s.vertical_pos >= 0 && s.line_height > 0)
                     .map(|(p, idx, s)| {
+                        // 워드 호환 문서의 칸은 마지막 줄 간격도 내용이다. 행 높이와 같은 끝으로
+                        // 정렬한다(한컴 2020 인쇄: 줄 1691·간격 2196인 칸의 글은 위 여백에 붙는다).
+                        let trailing = if styles.word_cell_trailing_spacing {
+                            s.line_spacing
+                        } else {
+                            0
+                        };
+                        let end = s.vertical_pos.saturating_add(s.line_height);
                         (
-                            hwpunit_to_px(s.vertical_pos.saturating_add(s.line_height), self.dpi),
+                            hwpunit_to_px(end.saturating_add(trailing), self.dpi),
                             if crate::renderer::height_measurer::stored_seg_is_row_fragment(p, idx)
                             {
                                 0.0

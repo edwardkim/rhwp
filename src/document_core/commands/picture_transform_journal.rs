@@ -49,6 +49,7 @@ struct PictureBodyRow {
     line_segs: Vec<LineSeg>,
     hwp3_saved_space_corrections: Vec<(u32, i16)>,
     layout_space_metrics: Vec<(u32, SpaceMetric)>,
+    layout_lines_from_load: bool,
     layout_object_projection: bool,
     source_terminal_inline_shape_line: Option<Box<LineSeg>>,
     layout_float_band: bool,
@@ -67,6 +68,7 @@ impl PictureBodyRow {
             line_segs: para.line_segs.clone(),
             hwp3_saved_space_corrections: para.hwp3_saved_space_corrections.clone(),
             layout_space_metrics: para.layout_space_metrics.clone(),
+            layout_lines_from_load: para.layout_lines_from_load,
             layout_object_projection: para.layout_object_projection,
             source_terminal_inline_shape_line: para.source_terminal_inline_shape_line.clone(),
             layout_float_band: para.layout_float_band,
@@ -84,6 +86,7 @@ impl PictureBodyRow {
         para.line_segs = self.line_segs.clone();
         para.hwp3_saved_space_corrections = self.hwp3_saved_space_corrections.clone();
         para.layout_space_metrics = self.layout_space_metrics.clone();
+        para.layout_lines_from_load = self.layout_lines_from_load;
         para.layout_object_projection = self.layout_object_projection;
         para.source_terminal_inline_shape_line = self.source_terminal_inline_shape_line.clone();
         para.layout_float_band = self.layout_float_band;

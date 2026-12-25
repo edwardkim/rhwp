@@ -611,6 +611,16 @@ impl Cell {
     }
 }
 
+/// 재조판은 저장 태그를 보존하면서 새 줄·공백 규칙을 함께 발행할 수도 있다.
+/// 그 발행 출처를 소비해야 중첩 셀의 정상 저장 태그를 미편집으로 오인하지 않는다.
+fn paragraph_text_was_reflowed(paragraph: &Paragraph) -> bool {
+    paragraph
+        .layout_space_metrics
+        .iter()
+        .zip(&paragraph.line_segs)
+        .any(|((start, _), line)| *start == line.text_start)
+}
+
 impl Table {
     /// rhwp가 이번 세션에 다시 짠 칸 문단이 있는 표인가. 한컴이 저장한 줄을 그대로 가진 표는 그
     /// 높이(sz)가 한컴 조판값이므로 rhwp 측정으로 덮어쓰지 않는다. 본문 표는 이번 편집의 재조판
@@ -625,14 +635,19 @@ impl Table {
         self.cells
             .iter()
             .flat_map(|cell| &cell.paragraphs)
+            .any(paragraph_text_was_reflowed)
+    }
+
+    /// 문서를 연 뒤의 편집이 칸 글의 줄을 다시 나눴는가. 저장할 표 높이를 고칠지 정한다.
+    ///
+    /// 문서를 열 때 채운 줄은 화면 조판에는 새 줄이지만 편집이 아니다. 편집하지 않은 표는 원본에
+    /// 적힌 높이를 그대로 저장해야 다시 열어도 같은 쪽에 놓인다.
+    pub(crate) fn has_edited_cell_text(&self) -> bool {
+        self.cells
+            .iter()
+            .flat_map(|cell| &cell.paragraphs)
             .any(|paragraph| {
-                // 재조판은 저장 태그를 보존하면서 새 줄·공백 규칙을 함께 발행할 수도 있다.
-                // 그 발행 출처를 소비해야 중첩 셀의 정상 저장 태그를 미편집으로 오인하지 않는다.
-                paragraph
-                    .layout_space_metrics
-                    .iter()
-                    .zip(&paragraph.line_segs)
-                    .any(|((start, _), line)| *start == line.text_start)
+                !paragraph.layout_lines_from_load && paragraph_text_was_reflowed(paragraph)
             })
     }
 

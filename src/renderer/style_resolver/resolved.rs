@@ -640,6 +640,8 @@ pub struct ResolvedStyleSet {
     /// 문서의 호환 대상이 MS 워드인가(HWP5 `HWPTAG_COMPATIBLE_DOCUMENT` 값 2, HWPX
     /// `targetProgram="MS_WORD"`). 한/글 문서와 다른 흐름 규칙을 고른다.
     pub(crate) word_compat_target: bool,
+    /// MS 워드 호환 문서의 칸 높이에 저장된 마지막 줄의 줄 간격(부호 그대로)을 포함하는가.
+    pub(crate) word_cell_trailing_spacing: bool,
     pub(crate) word_spacing: super::word_compat::WordSpacing,
     /// 검증된 원본 프로그램의 줄 소유와 저장 fallback 재현 계약을 구분한다.
     /// 명시적 HWPX TTF의 동적 줄 정책도 전체 글리프·프레임 검증 뒤에만 소비한다.
@@ -870,6 +872,6 @@ crate::storage::clone_fields!(ResolvedParaStyle, {alignment, vertical_alignment,
 
 crate::storage::clone_fields!(ResolvedBorderStyle, {borders, fill_color, pattern, gradient, image_fill, diagonal_attr, break_cell_separate_line, diagonal, center_line});
 
-crate::storage::clone_fields!(ResolvedStyleSet, {section_tab_width_bits, script_metrics, hangul2024_layout, modern_hft_triangle_advance, stored_rows_before_hancom_2024, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, source_hwp3_native, legacy_body_symbols, word_compat_target, word_spacing, source_program_projection_slots, native_pua_fonts, display_only_otf_slots, inferred_ttf_requires_selection, unsubstituted_font_slots, char_overlap_size_bounds, source_char_shapes, resolved_dpi, isolated_jamo_font, page_number_char_style_id, page_number_font_is_hft, supplemental_metrics, style_char_shapes, char_styles, para_styles, border_styles, numberings, bullets, hwp3_variant, hft_ascii_halfwidth, kerning_measurement_context, horizontal_shaping_context, word_line_factors});
+crate::storage::clone_fields!(ResolvedStyleSet, {word_cell_trailing_spacing, section_tab_width_bits, script_metrics, hangul2024_layout, modern_hft_triangle_advance, stored_rows_before_hancom_2024, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, source_hwp3_native, legacy_body_symbols, word_compat_target, word_spacing, source_program_projection_slots, native_pua_fonts, display_only_otf_slots, inferred_ttf_requires_selection, unsubstituted_font_slots, char_overlap_size_bounds, source_char_shapes, resolved_dpi, isolated_jamo_font, page_number_char_style_id, page_number_font_is_hft, supplemental_metrics, style_char_shapes, char_styles, para_styles, border_styles, numberings, bullets, hwp3_variant, hft_ascii_halfwidth, kerning_measurement_context, horizontal_shaping_context, word_line_factors});
 
 crate::storage::clone_fields!(ResolvedImageFill, {bin_data_id, fill_mode, brightness, contrast, effect});

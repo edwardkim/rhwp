@@ -644,6 +644,7 @@ impl DocumentCore {
         // 로드 경로의 모델 보정 차이로 죽는다(honbo-save imgDim 실측). 이 지점
         // 이후 본문 변경은 편집 명령(raw_stream 무효화 동반) 또는 공개 모델 직접
         // 변경(봉인이 잡아야 할 대상)뿐이다.
+        grown_table_heights::mark_loaded_cell_lines(&mut doc.document);
         doc.document.seal_body_raw_provenance();
         doc.capture_loaded_source_frames_with_storage(storage)
             .map_err(storage_error)?;
@@ -2114,9 +2115,12 @@ impl DocumentCore {
         {
             return false;
         }
-        let height = i64::from(shape.layout_base_size()) * i64::from(relative) / 100;
+        // 한/글은 상대크기가 100보다 작아도 줄 높이에 기준 크기를 적는다(16pt·94% 글의 줄은 1600).
+        let base = i64::from(shape.layout_base_size());
+        let height = base.max(base * i64::from(relative) / 100);
+        let line_height = i64::from(line.line_height);
         // 정수 HWPUNIT 변환의 반올림 한 단위만 허용한다.
-        line.text_height == line.line_height && i64::from(line.line_height) > height + 1
+        line.is_em_box() && line.text_height == line.line_height && line_height > height + 1
     }
 
     /// [#4898] `section_has_sized_lineseg` 는 **이 구역의 lineseg 가 배치 권위를 갖는가**다.
