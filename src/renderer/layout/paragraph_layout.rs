@@ -2309,6 +2309,8 @@ fn right_tab_block_width_with_tac(
 struct VisibleTextLineMeasure {
     automatic_width: f64,
     inherited_decoration_tail: bool,
+    /// 말미에서 전각 공백을 실제로 걷어냈다.
+    trimmed_ideographic_tail: bool,
     runs: Vec<(String, TextStyle)>,
     char_count: usize,
 }
@@ -2355,6 +2357,7 @@ impl VisibleTextLineMeasure {
             .filter(|run| !run.inserted_control_text && run.display_text.is_none())
             .and_then(|run| styles.char_styles.get(run.char_style_id as usize));
         let mut inherited_decoration_tail = false;
+        let mut trimmed_ideographic_tail = false;
         let mut coherent_tail_style = true;
         for (run, (text, style)) in line.runs.iter().zip(&mut runs).rev() {
             let painted_border = styles
@@ -2385,7 +2388,7 @@ impl VisibleTextLineMeasure {
                 coherent_tail_style = false;
                 break;
             }
-            // 표 셀의 가운데 정렬 끝 줄에서는 전각 공백도 가시 글줄의 폭에
+            // 표 셀의 가운데·오른쪽 정렬 끝 줄에서는 전각 공백도 가시 글줄의 폭에
             // 포함하지 않는다. 밑줄이나 취소선이 그려지는 전각 공백은 남긴다.
             let trim_ideographic_space = trim_ideographic_tail
                 && style.underline == crate::renderer::UnderlineType::None
@@ -2399,6 +2402,7 @@ impl VisibleTextLineMeasure {
             inherited_decoration_tail |= end != text.len()
                 && continuing_style
                 && (style.underline != crate::renderer::UnderlineType::None || style.strikethrough);
+            trimmed_ideographic_tail |= text[end..].contains('\u{3000}');
             text.truncate(end);
             if !text.is_empty() {
                 break;
@@ -2417,6 +2421,7 @@ impl VisibleTextLineMeasure {
                 runs,
                 char_count,
                 automatic_width,
+                trimmed_ideographic_tail,
                 inherited_decoration_tail: inherited_decoration_tail && coherent_tail_style,
             })
     }
@@ -9153,9 +9158,10 @@ impl LayoutEngine {
                 && line_tac_offsets_for_width.is_empty()
                 && note_line.positions.is_empty()
             {
-                let trim_ideographic_tail = alignment == Alignment::Center
-                    && is_last_line_of_para
-                    && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
+                let trim_ideographic_tail =
+                    matches!(alignment, Alignment::Center | Alignment::Right)
+                        && is_last_line_of_para
+                        && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
                 VisibleTextLineMeasure::new(
                     comp_line,
                     styles,
@@ -9705,12 +9711,19 @@ impl LayoutEngine {
                     x_base + inline_offset + num_x_offset + align_offset
                 }
                 Alignment::Right => {
+                    // 칸 안 `0　`·`-　`처럼 전각 공백으로 끝나는 줄도 한/글은 가시 글자의
+                    // 끝을 오른쪽에 맞춘다. 그 밖의 줄은 종전 폭 계산을 그대로 쓴다.
+                    let occupied_width = visible_line_measure
+                        .as_ref()
+                        .filter(|measure| measure.trimmed_ideographic_tail)
+                        .map_or(
+                            effective_text_width - trailing_ws_width - terminal_tracking_width,
+                            |measure| measure.width(extra_char_sp),
+                        );
                     x_base
                         + inline_offset
                         + num_x_offset
-                        + (available_width
-                            - (effective_text_width - trailing_ws_width - terminal_tracking_width))
-                            .max(0.0)
+                        + (available_width - occupied_width).max(0.0)
                 }
                 _ => x_base + inline_offset + num_x_offset, // Left, Justify, Split, Distribute(분배중)
             };
