@@ -14209,12 +14209,13 @@ impl LayoutEngine {
                                         .map_or(0.0, |frame| frame.before)
                                 };
                                 let shape_bottom = para_start + sb_applied + effective_h;
-                                if shape_bottom > y_offset {
+                                {
                                     // [#6665, #7406] 저장 줄 뒤의 다음 vpos가
                                     // lh + ls 전진을 증명할 때만 도형 높이 바닥값에도
                                     // 꼬리 ls를 복원한다. HWPX OLE 차트의 캡션 다음
-                                    // 본문도 이 경로를 사용한다. 바닥값 판정에는 ls를
-                                    // 넣지 않아 순수 개체 줄의 기존 소유권은 유지한다.
+                                    // 본문도 이 경로를 사용한다. 입증하지 못한 줄의
+                                    // 바닥값 판정에는 ls를 넣지 않아 순수 개체 줄의
+                                    // 기존 소유권은 유지한다.
                                     // 프레임 높이와 줄 높이의 대소 관계는 꼬리 간격의
                                     // 유효성을 결정하지 않는다. 순수 개체 줄도 다음
                                     // 저장 문단 시작이 lh + ls를 입증하면 그 간격을
@@ -14277,7 +14278,13 @@ impl LayoutEngine {
                                         }
                                         _ => 0.0,
                                     };
-                                    y_offset = shape_bottom + trailing_ls + sa;
+                                    // 접힌 도형 전용 줄의 루프 진행은 꼬리 ls 뿐이다.
+                                    // ls 가 lh 보다 크면 그 진행이 `shape_bottom` 을 넘어
+                                    // 바닥값이 lh 를 잃는다. 입증된 꼬리 ls 를 포함한
+                                    // 끝과 비교한다(#10865: lh 1000 · ls 1500 직선 줄).
+                                    if shape_bottom + trailing_ls > y_offset {
+                                        y_offset = shape_bottom + trailing_ls + sa;
+                                    }
                                 }
                             }
                         }
