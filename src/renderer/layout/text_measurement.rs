@@ -2660,7 +2660,21 @@ fn measure_scalar_advance<'a>(
             }))
         .then(|| font_metrics_data::find_metric_decision("HCR Batang", false, false))
         .flatten();
+        // 한컴 2024 Print에서 원래 기호 글꼴을 찾지 못하면 한컴바탕의
+        // en dash 전진을 사용한다. 굵은 글자의 전진을 다시 더하지 않는다.
+        let dash_supplier = (c == '\u{2013}'
+            && sinmyeongjo_symbol
+            && style.hangul2024_layout
+            && style.bold
+            && !style.glyph_fallback_advance_explicit
+            && !style
+                .native_otf_metrics
+                .as_ref()
+                .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
+        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+        .flatten();
         let glyph_supplier = hft_bullet_fallback
+            .or(dash_supplier)
             .or(hancom2024_glyph_supplier)
             .or(kopub_circle_supplier);
         // 기호 슬롯 한양신명조의 반각 사각형 `￭`(U+FFED): 한컴 2024(와 2022) Print 는

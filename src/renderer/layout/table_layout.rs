@@ -4530,7 +4530,18 @@ impl LayoutEngine {
                         // 1×1 표를 펼쳐도 바깥 셀의 테두리는 남는다. 셀에 저장된
                         // 안 여백이 0이면 표 여백을 상속하거나 실제로 0일 수 있다.
                         // 두 경우 모두 그릴 선은 셀의 1-based 테두리 참조가 결정한다.
-                        let outer_y = y_start;
+                        let caption_height = self.calculate_caption_height(&table.caption, styles);
+                        let caption_spacing = table.caption.as_ref().map_or(0.0, |caption| {
+                            hwpunit_to_px(caption.spacing as i32, self.dpi)
+                        });
+                        let caption_band =
+                            caption_flow_extra(&table.caption, caption_height, caption_spacing);
+                        let outer_y = y_start
+                            + top_caption_flow_extra(
+                                &table.caption,
+                                caption_height,
+                                caption_spacing,
+                            );
                         let outer_border_meta = if depth == 0 {
                             cell.border_fill_id
                                 .checked_sub(1)
@@ -4609,7 +4620,7 @@ impl LayoutEngine {
                                 self.dpi,
                                 self.profile.get().hwp5_stored_pagination_layout(),
                             );
-                        let inner_y_start = y_start + wrapper_frame.child_top;
+                        let inner_y_start = outer_y + wrapper_frame.child_top;
                         // 흐름 제한이 없는 자식은 셀 여백이 아닌 부모의 확정 원점을 참조한다.
                         // 가로·세로 오프셋을 한 번 적용한 결과를 재귀 배치에도 전달한다.
                         let independent_child_origin = wrapper_frame.unrestricted().then(|| {
@@ -4625,7 +4636,12 @@ impl LayoutEngine {
                             )
                         });
                         // 글자처럼 상자는 x 를 줄 배치가 준 inline_x_override 로 받으므로 그 값도 옮긴다.
-                        let inner_inline_x = inline_x_override.map(|x| x + pad_l + om_l);
+                        let inner_inline_x =
+                            if table.common.treat_as_char && table.caption.is_some() {
+                                Some(outer_x_for_box + pad_l + om_l)
+                            } else {
+                                inline_x_override.map(|x| x + pad_l + om_l)
+                            };
                         let nested_cell_ctx = unwrapped_table_cell_ctx(
                             unwrapped_cell_ctx.as_ref().or(enclosing_cell_ctx.as_ref()),
                             table_meta,
@@ -4634,6 +4650,10 @@ impl LayoutEngine {
                         );
 
                         let first_child = col_node.children.len();
+                        let caption_context = table
+                            .caption
+                            .as_ref()
+                            .and_then(|_| enclosing_cell_ctx.clone());
                         let y_end = self.layout_table_with_wrapper_margin(
                             tree,
                             col_node,
@@ -4669,7 +4689,7 @@ impl LayoutEngine {
                         // 뒤 흐름과 아래 테두리는 자식·여백과 저장 외곽 높이 중 큰 값을
                         // 함께 소비한다(#6621).
                         let child_height = y_end - inner_y_start;
-                        let y_end = y_start + wrapper_frame.height(child_height);
+                        let y_end = outer_y + wrapper_frame.height(child_height);
                         // 펼침은 셀의 물리 경계를 지우지 않는다. 흐름에 참여하는 자식은
                         // 부모 셀의 영역을 소비하고, 제한 없는 자식은 기존 원점을 유지한다.
                         // 쪽 조각은 별도의 컷이 클리핑 영역을 소유한다.
@@ -4731,7 +4751,28 @@ impl LayoutEngine {
                                 ));
                             }
                         }
-                        return y_end;
+                        if let Some(caption) = &table.caption {
+                            let cap_y = if caption.direction == CaptionDirection::Top {
+                                y_start
+                            } else {
+                                y_end + caption_spacing
+                            };
+                            self.emit_table_caption(
+                                tree,
+                                col_node,
+                                caption,
+                                styles,
+                                col_area,
+                                outer_x_for_box,
+                                outer_w_for_box,
+                                cap_y,
+                                bin_data_content,
+                                caption_context.as_ref(),
+                                section_index,
+                                table_meta,
+                            );
+                        }
+                        return y_start + wrapper_frame.height(child_height) + caption_band;
                     }
                 }
             }
@@ -5539,31 +5580,7 @@ impl LayoutEngine {
                         (cx, cw, cy)
                     }
                 };
-                // 칸 안 표는 칸 글처럼 바깥 경로(enclosing)를 먼저 쓴다. table_meta는 그 표가 든 칸
-                // 문단 번호라, 그것만 쓰면 캡션 글이 같은 번호의 본문 표 캡션 주소를 갖는다.
-                let cap_cell_ctx = enclosing_cell_ctx
-                    .as_ref()
-                    .map(|ctx| {
-                        let mut cc = ctx.clone();
-                        if let Some(last) = cc.path.last_mut() {
-                            last.cell_index = 65534;
-                            last.cell_para_index = 0;
-                        }
-                        cc
-                    })
-                    .or_else(|| {
-                        table_meta.map(|(pi, ci)| CellContext {
-                            in_textbox: false,
-                            parent_para_index: pi,
-                            path: vec![CellPathEntry {
-                                control_index: ci,
-                                cell_index: 65534, // 캡션 식별 센티널
-                                cell_para_index: 0,
-                                text_direction: 0,
-                            }],
-                        })
-                    });
-                self.layout_caption(
+                self.emit_table_caption(
                     tree,
                     col_node,
                     caption,
@@ -5573,13 +5590,9 @@ impl LayoutEngine {
                     cap_w,
                     cap_y,
                     bin_data_content,
-                    cap_cell_ctx,
-                    CaptionOwner::new(
-                        Some(section_index),
-                        table_meta.map(|(pi, _)| pi),
-                        table_meta.map(|(_, ci)| ci),
-                        CaptionControlKind::Table,
-                    ),
+                    enclosing_cell_ctx.as_ref(),
+                    section_index,
+                    table_meta,
                 );
             }
         }
@@ -5639,6 +5652,65 @@ impl LayoutEngine {
                 + om_bottom)
                 .max(0.0)
         }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn emit_table_caption(
+        &self,
+        tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
+        caption: &Caption,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        cap_x: f64,
+        cap_w: f64,
+        cap_y: f64,
+        bin_data_content: &[BinDataContent],
+        enclosing_cell_ctx: Option<&CellContext>,
+        section_index: usize,
+        table_meta: Option<(usize, usize)>,
+    ) {
+        // 칸 안 표는 칸 글처럼 바깥 경로(enclosing)를 먼저 쓴다. table_meta는 그 표가 든 칸
+        // 문단 번호라, 그것만 쓰면 캡션 글이 같은 번호의 본문 표 캡션 주소를 갖는다.
+        let cap_cell_ctx = enclosing_cell_ctx
+            .map(|ctx| {
+                let mut cc = ctx.clone();
+                if let Some(last) = cc.path.last_mut() {
+                    last.cell_index = 65534;
+                    last.cell_para_index = 0;
+                }
+                cc
+            })
+            .or_else(|| {
+                table_meta.map(|(pi, ci)| CellContext {
+                    in_textbox: false,
+                    parent_para_index: pi,
+                    path: vec![CellPathEntry {
+                        control_index: ci,
+                        cell_index: 65534, // 캡션 식별 센티널
+                        cell_para_index: 0,
+                        text_direction: 0,
+                    }],
+                })
+            });
+        self.layout_caption(
+            tree,
+            col_node,
+            caption,
+            styles,
+            col_area,
+            cap_x,
+            cap_w,
+            cap_y,
+            bin_data_content,
+            cap_cell_ctx,
+            CaptionOwner::new(
+                Some(section_index),
+                table_meta.map(|(pi, _)| pi),
+                table_meta.map(|(_, ci)| ci),
+                CaptionControlKind::Table,
+            ),
+        );
     }
 
     /// 실제 화면 줄의 추가 점유를 표의 행·셀·테두리 공통 좌표에 반영한다.

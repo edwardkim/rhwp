@@ -1142,6 +1142,14 @@ impl DocumentCore {
                     }
                     changed_body_lines[pi] = true;
                     reflowed_paras.insert(pi);
+                } else if source_table_frames && current_single_column && cell_grid.is_none() {
+                    // 가로 경계만 바뀌면 같은 쪽의 저장 세로 원점을 다시 계산하지 않는다.
+                    crate::renderer::composer::refresh_inline_table_row_boundaries(
+                        para,
+                        &paragraph_box,
+                        styles,
+                        dpi,
+                    );
                 }
 
                 // HWPX: TAC 표가 있는 문단의 LINE_SEG lh 보정
