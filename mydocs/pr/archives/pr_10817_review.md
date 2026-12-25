@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 승인** 원 head `a03893547a80cc52838f430cca6289cc43c6f47d`와 통합 검증 코드 `0ea7474847f139aba9ab5eb4295aedbf98a7e65b`를 구분했다. 병합 전 조건은 통합 CI 통과와 원 PR head 일치다.
+**메인터너 보정 후 승인** 원 head `a03893547a80cc52838f430cca6289cc43c6f47d`와 최초 통합 검증 코드 `0ea7474847f139aba9ab5eb4295aedbf98a7e65b`를 구분했다. 병합 전 조건은 통합 CI 통과와 원 PR head 일치다.
 
 ## 접수와 적용
 
@@ -125,6 +125,14 @@
 #10451과 같이 `--print-bmp-full-color`를 적용해 세 빌드의 116쪽을 대조했다. 보정 전 71·80·91·93쪽이 98% 미만이었다. 기준 → 보정 전 → 최종 최저값은 [Native](../assets/oldest-batch36-20261225/10817/outline-8483/native/comparison.tsv) 98.15% → 95.42% → 98.21%, [WASM](../assets/oldest-batch36-20261225/10817/outline-8483/wasm/comparison.tsv) 98.14% → 95.38% → 98.20%다. 93쪽은 각각 97.64% → 99.92%, 97.60% → 99.93%로 회복했다. 이 검사는 통합 중의 회귀 방지를 다룬다.
 
 `dc00456a15` Native에서 누락된 아동정책 19·30쪽 세 영역 851·936·1406픽셀을 최종 후보의 [Native](../assets/oldest-batch36-20261225/10817/crop-coverage-native.json)와 [WASM](../assets/oldest-batch36-20261225/10817/crop-coverage-wasm.json)에서 같은 영역별로 확인했다. 두 경로 모두 흰색으로 남은 픽셀은 0개였다. 별도 합성 검사에서 불투명한 표본 (50, 110)이 빠지는 반례도 확인했다.
+
+## #10854 CI에서 확인한 편람 바탕쪽 인쇄 보정
+
+[첫 CI](https://github.com/edwardkim/rhwp/actions/runs/51805450739/job/160158317773)에서 편람 HWPX 140쪽의 원본 그림 네 개가 그리기 명령 12개로 전달됐다. 한컴 2024 인쇄에서 큰 본문 그림에 쓰는 분할 처리가 바탕쪽 JPEG에도 적용돼 첫 그림 한 장이 아홉 조각이 됐다. [기준 PDF와 원인 분석](../../working/task_m100_10814_master_jpeg.md)을 바탕으로 `98c2bbd5265079526bf6f8769fd5e1ef85eec23a`에서 바탕쪽 레이어가 지정된 JPEG를 한 장으로 유지했다.
+
+- 기존 Canvas 검사의 기대값을 유지했다. 수정 후 그림별 명령 수는 1·1·1·1개, 로그인 영역 미일치 픽셀은 양방향 모두 0개였다. 본문 5·12쪽의 JPEG는 기존 3·9개 분할 검사를 통과했다.
+- [최종 빌드 및 비교 기록](../assets/oldest-batch36-20261225/master-validation.json)에서 Native와 fresh WASM 각각 328쪽 및 #8483 116쪽의 RHWP·PDF PNG를 기존 증적과 대조했다. 파일별로 일치했다. [보호문서 전쪽](../assets/oldest-batch36-20261225/protected-bands.tsv)도 다시 측정했다. 편람 HWP·HWPX 140쪽은 양쪽 모두 100.00%다.
+- #10855를 반영한 `af2b32b48c1c597a985a5c6146e204f218627fcf`에서 렌더러와 검증 입력이 그대로임을 확인했다. 전체 회귀 16,127건과 Studio 단위 검사 3,081건이 통과했다.
 
 ## Merge 후 contributor PR comment 계획
 
