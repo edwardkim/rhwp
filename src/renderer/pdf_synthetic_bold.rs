@@ -27,7 +27,18 @@ enum Decision {
     Unsupported,
 }
 
-fn decide(text: &usvg::Text, db: &usvg::fontdb::Database) -> Decision {
+/// 장치 1픽셀에 해당하는 글자 좌표계의 획 두께. PDF 뷰어는 이보다 가는 획도 1픽셀로 그린다.
+fn device_pixel(text: &usvg::Text, scale: (f32, f32)) -> f32 {
+    let (x, y) = text.abs_transform().get_scale();
+    let sum = x * scale.0 + y * scale.1;
+    if sum.is_finite() && sum > 0.0 {
+        2.0 / sum
+    } else {
+        0.0
+    }
+}
+
+fn decide(text: &usvg::Text, db: &usvg::fontdb::Database, device: Option<(f32, f32)>) -> Decision {
     let weights: Vec<_> = text
         .chunks()
         .iter()
@@ -81,7 +92,8 @@ fn decide(text: &usvg::Text, db: &usvg::fontdb::Database) -> Decision {
         Some((color, opacity, size)) => Decision::Stroke {
             color,
             opacity,
-            width: size * SYNTHETIC_BOLD_STROKE_EM,
+            width: (size * SYNTHETIC_BOLD_STROKE_EM)
+                .max(device.map_or(0.0, |scale| device_pixel(text, scale))),
         },
         None => Decision::Unchanged,
     }
@@ -90,13 +102,14 @@ fn decide(text: &usvg::Text, db: &usvg::fontdb::Database) -> Decision {
 fn collect(
     group: &usvg::Group,
     db: &usvg::fontdb::Database,
+    device: Option<(f32, f32)>,
     result: &mut HashMap<String, Decision>,
 ) {
     for node in group.children() {
         match node {
-            usvg::Node::Group(group) => collect(group, db, result),
+            usvg::Node::Group(group) => collect(group, db, device, result),
             usvg::Node::Text(text) => {
-                result.insert(text.id().to_owned(), decide(text, db));
+                result.insert(text.id().to_owned(), decide(text, db, device));
             }
             _ => {}
         }
@@ -108,6 +121,24 @@ fn collect(
 pub fn prepare_svg_with_synthetic_bold<'a>(
     svg: &'a str,
     options: &usvg::Options<'_>,
+) -> Result<(Cow<'a, str>, PdfBoldReport), String> {
+    prepare(svg, options, None)
+}
+
+/// 비트맵으로 바로 그릴 때 쓴다. `size` 는 결과 픽셀 크기이며, 덧그리는 획은 1픽셀보다 가늘지 않다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn prepare_svg_with_device_bold<'a>(
+    svg: &'a str,
+    options: &usvg::Options<'_>,
+    size: (f32, f32),
+) -> Result<(Cow<'a, str>, PdfBoldReport), String> {
+    prepare(svg, options, Some(size))
+}
+
+fn prepare<'a>(
+    svg: &'a str,
+    options: &usvg::Options<'_>,
+    device_size: Option<(f32, f32)>,
 ) -> Result<(Cow<'a, str>, PdfBoldReport), String> {
     let mut report = PdfBoldReport::default();
     if !svg.contains("font-weight") && !svg.contains("bold") {
@@ -131,7 +162,11 @@ pub fn prepare_svg_with_synthetic_bold<'a>(
     let tagged = insertions(svg, edits);
     let tree = usvg::Tree::from_str(&tagged, options).map_err(|e| e.to_string())?;
     let mut decisions = HashMap::new();
-    collect(tree.root(), tree.fontdb(), &mut decisions);
+    let device = device_size.map(|(width, height)| {
+        let size = tree.size();
+        (width / size.width(), height / size.height())
+    });
+    collect(tree.root(), tree.fontdb(), device, &mut decisions);
     let xml = roxmltree::Document::parse(&tagged).map_err(|e| e.to_string())?;
     let mut edits = Vec::new();
     for node in xml
