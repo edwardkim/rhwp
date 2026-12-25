@@ -705,6 +705,44 @@ impl LayoutEngine {
         trailing.max(self.continued_cut_nested_atom_tail(cell, &units, start, end, styles))
     }
 
+    /// 다음 조각으로 이어지는 행 컷이 중첩 표 줄에서 끝날 때, 그 줄의 뒤 간격까지 담은 행 상자.
+    ///
+    /// 표 상자 아래 간격은 쪽을 넘을 때만 쪽 밖으로 흐른다(#5920). 남은 자리에 들면 한/글은 행
+    /// 상자를 그 간격까지 긋는다. 세로 정렬 내용은 간격을 뺀 채다(#7870). 컷이 그런 줄에서
+    /// 끝나지 않으면 `None`.
+    pub(crate) fn row_cut_box_with_nested_atom_tail(
+        &self,
+        table: &Table,
+        row: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        self.indexed_row_cut_cell_order(table, row)
+            .into_iter()
+            .filter_map(|index| table.cells.get(index))
+            .enumerate()
+            .filter_map(|(slot, cell)| {
+                let units = self.cell_units(cell, table, styles);
+                let start = start_cut.get(slot).copied().unwrap_or(0).min(units.len());
+                let end = end_cut.get(slot).copied()?.clamp(start, units.len());
+                if self.continued_cut_nested_atom_tail(cell, &units, start, end, styles) <= 0.0 {
+                    return None;
+                }
+                let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
+                Some(
+                    units[start..end]
+                        .iter()
+                        .map(|unit| unit.height)
+                        .sum::<f64>()
+                        + self.nested_continuation_header_height(cell, &units, start, styles)
+                        + top
+                        + bottom,
+                )
+            })
+            .reduce(f64::max)
+    }
+
     /// 실제 칸별 안여백과 같은 컷의 내용 점유로 물리 밴드 안의 유닛을 고른다.
     /// 안여백이 같아도 논리 전진 예산으로 되돌아가지 않는다.
     pub(crate) fn advance_row_cut_for_physical_band(

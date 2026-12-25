@@ -5555,6 +5555,24 @@ impl LayoutEngine {
             if let Some(ref caption) = table.caption {
                 use crate::model::shape::{CaptionDirection, CaptionVertAlign};
                 let (cap_x, cap_w, cap_y) = match caption.direction {
+                    // 칸 안 표의 본체는 바깥 위 여백 아래에 놓인다. 캡션도 그 여백 안쪽에서
+                    // 본체 바로 위에 붙는다(39191 9쪽: 저장 줄 22496 = 여백 566 + 캡션 1300 +
+                    // 간격 850 + 표 19780, 한/글 캡션은 줄 위끝에서 283HU 아래).
+                    CaptionDirection::Top
+                        if depth > 0
+                            && (inline_x_override.is_none() || resolved_table_origin.is_some()) =>
+                    {
+                        (
+                            table_x,
+                            table_width,
+                            flow_table_y
+                                - top_caption_flow_extra(
+                                    &table.caption,
+                                    caption_height,
+                                    caption_spacing,
+                                ),
+                        )
+                    }
                     CaptionDirection::Top => (table_x, table_width, y_start),
                     CaptionDirection::Bottom => (
                         table_x,
@@ -15036,9 +15054,28 @@ content_cell_y + pad_top + match cell.vertical_align {
         None
     }
 
+    /// 문단의 컨트롤이 저장 줄 상자 밖의 자리를 차지하지 않는가. 누름틀·책갈피·한 단 정의는 자리가 없고,
+    /// 글자처럼 취급한 표는 하나뿐인 저장 줄의 높이가 그 표의 바깥 상자와 같을 때만 줄이 닫는다.
+    fn stored_line_closes_paragraph_controls(paragraph: &Paragraph) -> bool {
+        paragraph.controls.iter().all(|control| match control {
+            Control::Field(_) | Control::Bookmark(_) => true,
+            Control::ColumnDef(columns) => columns.column_count <= 1,
+            Control::Table(table) => {
+                table.common.treat_as_char
+                    && table.caption.is_none()
+                    && matches!(paragraph.line_segs.as_slice(), [line]
+                        if i64::from(line.line_height)
+                            == i64::from(table.common.height)
+                                + i64::from(table.outer_margin_top)
+                                + i64::from(table.outer_margin_bottom))
+            }
+            _ => false,
+        })
+    }
+
     /// 칸 저장 줄이 쪽 되감김(vpos 감소)으로 다시 시작하면 그 앞 줄 묶음은 한/글이 첫
     /// 쪽 조각에 배치한 내용이다. 되감김 문단 번호와 그 앞 내용의 끝(HU)을 돌려준다.
-    /// 저장 줄을 믿을 수 없는 칸(편집·재조판·구현 표지·개체 문단)은 제외한다.
+    /// 저장 줄을 믿을 수 없는 칸(편집·재조판·구현 표지, 줄이 닫지 않는 개체 문단)은 제외한다.
     pub(super) fn stored_cell_rewind_opening_content(
         &self,
         table: &crate::model::table::Table,
@@ -15079,7 +15116,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                         .flatten()
                         .map(|content| (index, content));
                 }
-                if !paragraph.controls.is_empty() {
+                if !Self::stored_line_closes_paragraph_controls(paragraph) {
                     return None;
                 }
                 bottom = bottom.max(i64::from(line.vertical_pos) + i64::from(line.line_height));

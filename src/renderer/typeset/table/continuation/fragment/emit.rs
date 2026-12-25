@@ -2428,6 +2428,44 @@ impl TypesetEngine {
                 }
             }
         }
+        // 끝 행이 중첩 표 줄에서 나뉘면 그 줄의 뒤 간격은 남은 띠에 드는 만큼 이 행 상자에 남는다.
+        // 앞 단계가 끝 행 상자를 이미 정했으면 그 상자를 따른다.
+        if split_end_limit > 0.0
+            && split_block_start.is_none()
+            && end_row > cursor_row
+            && end_row_height_override.is_none()
+            && table_footnotes.is_empty()
+            && !st.profile.session_edited()
+            && mt.allows_row_break_split()
+        {
+            let last_row = end_row - 1;
+            let start: &[usize] = if last_row == cursor_row {
+                start_cut
+            } else {
+                &[]
+            };
+            if let Some(with_tail) = layout_engine.row_cut_box_with_nested_atom_tail(
+                row_geometry_table,
+                last_row,
+                start,
+                &split_end_cut,
+                styles,
+            ) {
+                let content = layout_engine.row_cut_content_height(
+                    row_geometry_table,
+                    last_row,
+                    start,
+                    &split_end_cut,
+                    styles,
+                );
+                let tail = (with_tail - content).clamp(0.0, unreserved_page_end_band);
+                if tail > 0.0 {
+                    end_row_height_override = Some(content + tail);
+                    partial_height += tail;
+                    own_row_end_band = true;
+                }
+            }
+        }
         // [#8715] 행블록 분할의 머리 조각도 단일 행(#8105)과 같다 — 내용 컷으로 나뉜 끝 행의 칸 선언
         // 높이가 이 조각에서 그 행이 받은 내용 상자보다 크면 그 행이 쪽 끝 띠를 소유한다. 한/글은
         // 머리 조각의 끝 행을 닫는 선(본문 아래 − 바깥 아래 여백 − 100HU)까지 긋고, 다음 조각이
