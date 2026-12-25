@@ -15863,6 +15863,12 @@ impl LayoutEngine {
                             .is_some()
                         {
                             square_float_outer_margin_top_hu(t).unwrap_or(0)
+                        } else if para_has_non_whitespace_text(para)
+                            && signed_hwpunit(t.common.vertical_offset) > 0
+                        {
+                            // 문단 기준 양수 오프셋은 바깥 상자의 위끝까지다. 나뉜 표의 첫 조각
+                            // (`para_square_first_fragment_outer_top_px`)과 같은 기준이다.
+                            i32::from(t.outer_margin_top).max(0)
                         } else {
                             0
                         },
@@ -16677,6 +16683,15 @@ impl LayoutEngine {
                 } else if empty_square_host_geometry.is_some() {
                     // typeset 과 같이 아래 바깥여백까지 흐름을 전진한다.
                     table_flow_end + hwpunit_to_px(t.outer_margin_bottom as i32, self.dpi)
+                } else if !is_tac
+                    && tbl_is_square
+                    && matches!(t.common.vert_rel_to, VertRelTo::Para)
+                    && para_has_non_whitespace_text(para)
+                    && signed_hwpunit(t.common.vertical_offset) > 0
+                {
+                    // 글 있는 문단의 어울림 표도 바깥 상자 아래끝에서 뒤 문단을 잇는다. 저장 줄이
+                    // 이를 적는다: 156619225 8쪽 뒤 문단 16398 = 표 아래끝 16258 + 바깥 아래 140.
+                    table_flow_end + hwpunit_to_px(i32::from(t.outer_margin_bottom), self.dpi)
                 } else {
                     empty_rowbreak_flow_end.unwrap_or(table_flow_end)
                 };
@@ -17093,6 +17108,36 @@ impl LayoutEngine {
                 page_content,
                 ctx.paragraph_float_placements,
             );
+            // host 글은 문단이 열린 쪽에 한 번 그린다. 먼저 선언된 어울림 표의 시작이 이 쪽에
+            // 없으면 문단은 앞 쪽에서 열렸고 글도 거기에 그려졌다.
+            let host_opened_on_earlier_page = para.controls[..control_index]
+                .iter()
+                .enumerate()
+                .any(|(index, control)| {
+                    matches!(control, Control::Table(earlier)
+                        if !earlier.common.treat_as_char
+                            && matches!(earlier.common.text_wrap, TextWrap::Square)
+                            && matches!(earlier.common.vert_rel_to, VertRelTo::Para))
+                        && !page_content
+                            .column_contents
+                            .iter()
+                            .flat_map(|column| &column.items)
+                            .any(|item| match item {
+                                PageItem::Table {
+                                    para_index: owner,
+                                    control_index: ci,
+                                } => *owner == para_index && *ci == index,
+                                PageItem::PartialTable {
+                                    para_index: owner,
+                                    control_index: ci,
+                                    is_continuation,
+                                    ..
+                                } => *owner == para_index && *ci == index && !is_continuation,
+                                _ => false,
+                            })
+                });
+            let split_host_text_owned_by_fragments =
+                split_host_text_owned_by_fragments || host_opened_on_earlier_page;
             let table_is_square =
                 matches!(t.common.text_wrap, crate::model::shape::TextWrap::Square);
             if !is_tac && table_is_square {
@@ -19538,7 +19583,24 @@ impl LayoutEngine {
                 matches!(para.controls.get(control_index), Some(Control::Table(table))
                 if crate::renderer::float_placement::partial_table_opening_host_owns_lead(
                     para, table, control_index, host_pre_emitted,
-                ))
+                )
+                    // 위쪽 어울림 표가 이 쪽에 이미 놓였으면 그 표가 host 글을 그렸다.
+                    && !(matches!(table.common.text_wrap, TextWrap::Square)
+                        && para.controls.iter().enumerate().any(|(index, control)| {
+                            index != control_index
+                                && matches!(control, Control::Table(sibling)
+                                    if !sibling.common.treat_as_char
+                                        && matches!(sibling.common.text_wrap, TextWrap::Square)
+                                        && matches!(sibling.common.vert_rel_to, VertRelTo::Para)
+                                        && signed_hwpunit(sibling.common.vertical_offset)
+                                            < signed_hwpunit(table.common.vertical_offset))
+                                && page_content
+                                    .column_contents
+                                    .iter()
+                                    .flat_map(|column| &column.items)
+                                    .any(|item| matches!(item, PageItem::Table { para_index: owner, control_index: ci }
+                                        if *owner == para_index && *ci == index))
+                        })))
             });
         if !is_continuation && opening_host_owns_lead {
             if let Some(para) = paragraphs.get(para_index) {

@@ -1512,9 +1512,17 @@ impl TypesetEngine {
                     ))
                 .then_some((0, input.source.paragraph.line_segs.len()));
                 let host_tail = host_tail.or(lead_host);
-                let tail_opens_page =
-                    host_tail.is_some() && st.current_items.is_empty() && st.current_height < 0.5;
-                if tail_opens_page {
+                let opens_page = st.current_items.is_empty() && st.current_height < 0.5;
+                let tail_opens_page = host_tail.is_some() && opens_page;
+                // 먼저 선언된 어울림 표에 밀려 새 쪽을 여는 표도 같다(18248495 4쪽: 한/글 표
+                // 위끝 = 본문 위끝 + 283HU, 오프셋 2726HU 는 쓰지 않음).
+                let sibling_carried_table = opens_page
+                    && !st.profile.session_edited()
+                    && crate::renderer::typeset::controls::order::square_table_follows_overlapping_sibling(
+                        input.source.paragraph,
+                        ctrl_idx,
+                    );
+                if tail_opens_page || sibling_carried_table {
                     // 호스트 줄을 앞 쪽에 두고 넘긴 표는 그 쪽 앵커에서 문단 거리를 이미 썼다.
                     // 새 쪽에서는 본문 위 + 바깥 위 여백에서 연다. 저장 사다리가 이를 적는다:
                     // 되감긴 줄 vpos = 바깥 위 + 높이 + 바깥 아래(00255 4쪽 30624 = 283 + 30058
