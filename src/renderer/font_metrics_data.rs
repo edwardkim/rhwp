@@ -420,6 +420,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 음영/양각의 세 replay 모두 HBATANG을 사용하며 자연 전진은 기존
         // 공급 프로그램의 hmtx를 소비한다. 다른 문자·weight는 추정하지 않는다.
         ("HYHeadLine-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2GTRM.TTF 의 cmap 에도 U+2024 가 없다. 39191(docs#378) 18쪽의 독립 한컴 Print 는
+        // HY중고딕 본문 사이의 `․`만 Haansoft Batang 으로 그린다.
+        ("HYGothic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         _ => None,
     }
 }

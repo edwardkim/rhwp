@@ -5611,6 +5611,13 @@ pub(crate) fn stored_rowbreak_closing_frame_height(
     use crate::model::paragraph::LineSeg;
     let before = host.line_segs.first()?;
     let after = successor.line_segs.first()?;
+    // 뒤 문단이 첫 조각의 아래끝보다 위에서 시작하면 같은 쪽에 이어진 문단이 아니다. 종료
+    // 조각이 길면 새 쪽의 원점도 호스트보다 클 수 있어 두 vpos 의 크기만으로는 알 수 없다.
+    let starts_above_first_frame_end = i64::from(after.vertical_pos)
+        < i64::from(before.vertical_pos)
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
     if host.stored_text_partition_is_dirty()
         || successor.stored_text_partition_is_dirty()
         || host
@@ -5620,7 +5627,7 @@ pub(crate) fn stored_rowbreak_closing_frame_height(
             .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
         || !successor.controls.is_empty()
         || after.vertical_pos <= 0
-        || before.vertical_pos <= after.vertical_pos
+        || !starts_above_first_frame_end
         || table.common.treat_as_char
         || !is_para_topbottom_float(&table.common)
         || table.layout_page_break() != TablePageBreak::RowBreak

@@ -5648,6 +5648,65 @@ cell_y + pad_top + match cell.vertical_align {
                                         self.dpi,
                                         owns_nested_start,
                                     );
+                                    // 저장 줄 하나를 다른 글자처럼 취급 표가 소유하면 이 표는 그 표의
+                                    // 기준선에 앉는다. 온전한 칸과 본문 글줄이 쓰는 규칙과 같다.
+                                    // 바깥 위 여백은 표 배치가 다시 더하므로 여기서는 뺀다.
+                                    let nested_y = if nested_table.common.treat_as_char
+                                        && table_host_line_only_fragment
+                                        && owns_paragraph_entry
+                                    {
+                                        let host_line =
+                                            super::control_line_seg_index(para, ctrl_idx);
+                                        host_line
+                                            .and_then(|line| para.line_segs.get(line))
+                                            .filter(|line| {
+                                                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                                            })
+                                            .and_then(|line| {
+                                                super::stored_tac_frame::line_table_owner(
+                                                    para.controls.iter().enumerate().filter_map(
+                                                        |(index, control)| match control {
+                                                            Control::Table(other)
+                                                                if index != ctrl_idx
+                                                                    && other.common.treat_as_char
+                                                                    && super::control_line_seg_index(
+                                                                        para, index,
+                                                                    ) == host_line =>
+                                                            {
+                                                                Some(other.as_ref())
+                                                            }
+                                                            _ => None,
+                                                        },
+                                                    ),
+                                                    hwpunit_to_px(line.line_height, self.dpi),
+                                                    styles,
+                                                    self.dpi,
+                                                )
+                                            })
+                                            .map_or(nested_y, |(owner_h, owner_om_top)| {
+                                                (super::stored_tac_frame::companion_table_top(
+                                                    nested_y,
+                                                    owner_h,
+                                                    owner_om_top,
+                                                    // 중첩 표 높이에는 자신의 위아래 바깥 여백이 들어 있다.
+                                                    nested_h
+                                                        - hwpunit_to_px(
+                                                            i32::from(nested_table.outer_margin_top)
+                                                                + i32::from(
+                                                                    nested_table
+                                                                        .outer_margin_bottom,
+                                                                ),
+                                                            self.dpi,
+                                                        ),
+                                                ) - hwpunit_to_px(
+                                                    i32::from(nested_table.outer_margin_top),
+                                                    self.dpi,
+                                                ))
+                                                .max(nested_y)
+                                            })
+                                    } else {
+                                        nested_y
+                                    };
                                     let available_h =
                                         (inner_area.height - (nested_y - inner_area.y)).max(0.0);
                                     // TAC(글자처럼 취급) 표: 앞 텍스트 너비만큼 x 오프셋 적용.
@@ -6902,6 +6961,13 @@ cell_y + pad_top + match cell.vertical_align {
                                             styles.para_styles.get(next_para.para_shape_id as usize)
                                                 .map_or(0.0, |style| style.spacing_before),
                                             styles, self.dpi,
+                                        ).is_some())
+                                    // 저장 줄의 전진 등식이 다음 문단의 앞 간격까지 정확히 닫으면
+                                    // 저장 vpos 에 그 간격이 이미 들어 있다.
+                                    || (!self.profile.get().session_edited()
+                                        && !self.render_normalization.borrow().cell_frame_reflowed(table, cell)
+                                        && crate::renderer::float_placement::stored_inline_table_successor_advance(
+                                            para, next_para, styles, self.dpi,
                                         ).is_some())
                                 {
                                     styles
