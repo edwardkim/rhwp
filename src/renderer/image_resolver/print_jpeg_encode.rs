@@ -261,13 +261,14 @@ pub(crate) fn print_bottom_cropped_bmp(
     ))
 }
 
-/// 원본 RGB를 유지하는 한컴 Print는 큰 PNG와 24비트 BMP를 JPEG 띠로 전송한다.
+/// 한컴 Print의 전송 방식에 따라 큰 비트맵을 JPEG 띠로 나눈다.
 pub(crate) fn print_jpeg_bands(
     image: &ImageNode,
     bbox: BoundingBox,
     dpi: f64,
     print_png_rgb555: Option<bool>,
     frame: PrintRasterFrame,
+    master_page: bool,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     let source = image.data.as_deref()?;
     let format = match detect_image_mime_type(source) {
@@ -279,9 +280,9 @@ pub(crate) fn print_jpeg_bands(
     if image.hancom2024_print_bitmap && format == image::ImageFormat::Png && image.crop.is_some() {
         return cropped_print_png_bands(image, bbox, dpi, frame);
     }
-    // 2024 Print도 원본 전체를 담는 큰 JPEG는 RGB 그대로 여러 띠로 보낸다.
-    // 잘린 창과 회전, 작은 그림은 기존 장치 경로가 처리한다.
-    if (image.hancom2024_print_bitmap && format != image::ImageFormat::Jpeg)
+    // 한컴 2024는 큰 본문 JPEG는 띠로 보내고, 바탕쪽 JPEG는 여러 쪽에서
+    // 같은 원본 한 장을 재사용한다. 잘린 PNG의 별도 처리는 위에서 마친다.
+    if (image.hancom2024_print_bitmap && (master_page || format != image::ImageFormat::Jpeg))
         || image.transform.has_transform()
         || image.fill_mode.is_some()
         || image.source_rect.is_some()
