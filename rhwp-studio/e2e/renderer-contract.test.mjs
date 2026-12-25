@@ -2872,13 +2872,13 @@ for (const outlineStroke of [undefined, { width: 0, intervals: [] }]) {
 
 for (const [effect, expectedPasses] of [
   ['emboss', [
-    { x: -1, y: 34, color: '#ffffff' },
-    { x: 1, y: 36, color: '#808080' },
+    { x: 0.5, y: 35.5, color: '#999999' },
+    { x: -0.5, y: 34.5, color: '#ffffff' },
     { x: 0, y: 35, color: '#000000' },
   ]],
   ['engrave', [
-    { x: -1, y: 34, color: '#808080' },
-    { x: 1, y: 36, color: '#ffffff' },
+    { x: 0.5, y: 35.5, color: '#ffffff' },
+    { x: -0.5, y: 34.5, color: '#999999' },
     { x: 0, y: 35, color: '#000000' },
   ]],
 ]) {
@@ -2888,7 +2888,8 @@ for (const [effect, expectedPasses] of [
     text: 'AB',
     baseline: 15,
     positions: [0, 12, 24],
-    style: { fontSize: 20, [effect]: true },
+    style: { fontSize: 20, [effect]: true, reliefPasses: expectedPasses.slice(0, 2)
+      .map(({ x, color }) => ({ offset: x, color })) },
   });
   assert.deepEqual(
     reliefReplay.events
@@ -2905,12 +2906,13 @@ const reliefAllocationFailure = runExecutableTextReplay({
   text: 'AB',
   baseline: 15,
   positions: [0, 12, 24],
-  style: { fontSize: 20, emboss: true },
+  style: { fontSize: 20, emboss: true, reliefPasses: [
+    { offset: 0.5, color: '#999999' }, { offset: -0.5, color: '#ffffff' }] },
 }, { fillPaintErrorAt: 3 });
 assert.match(String(reliefAllocationFailure.error), /synthetic fill paint failure/);
 assert.equal(
   reliefAllocationFailure.events.some(
-    (event) => event.type === 'paint.delete' && event.color === '#ffffff',
+    (event) => event.type === 'paint.delete' && event.color === '#999999',
   ),
   true,
   'a partially constructed relief pass should release the first native paint',
