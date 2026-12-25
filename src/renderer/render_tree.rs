@@ -1956,6 +1956,10 @@ pub struct ImageNode {
     /// `Some(BehindText)` / `Some(InFrontOfText)` 는 overlay layer 로 분리 후보.
     /// 기본값 `None` 은 기존 동작 유지.
     pub text_wrap: Option<TextWrap>,
+    /// 본문 단에 직접 놓이는 떠 있는 그림의 z-order. 이 그림에는 layer가 없으므로 겹쳐 그리는
+    /// 순서와 히트테스트가 여기서 읽는다. 공개 직렬화 계약에는 추가하지 않는다.
+    #[serde(skip)]
+    pub(crate) z_order: i32,
     /// [Task #741] 외부 file path 그림 (HWP3 spec offset 74 그림 종류 0=외부 파일,
     /// 1=OLE, 2=Embedded Image / offset 83~339 그림 파일 이름).
     /// `data` 가 `None` 이고 `external_path` 가 `Some` 인 경우 placeholder 표시
@@ -2093,6 +2097,7 @@ impl ImageNode {
             soft_edge_radius_hu: None,
             outer_shadow: None,
             text_wrap: None,
+            z_order: 0,
             external_path: None,
             header_footer_ref: None,
             cell_index: None,

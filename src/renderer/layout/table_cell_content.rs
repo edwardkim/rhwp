@@ -1557,6 +1557,7 @@ impl LayoutEngine {
                                     contrast: pic.image_attr.contrast,
                                     opacity: pic.image_attr.opacity(),
                                     text_wrap: None,
+                                    z_order: pic.common.z_order,
                                     external_path: pic.image_attr.external_path.clone(),
                                     header_footer_ref: None,
                                     cell_index: Some(cell_idx),

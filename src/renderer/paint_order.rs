@@ -64,14 +64,16 @@ fn key(node: &RenderNode) -> (u8, i32, DocPath) {
         // 일반 흐름끼리는 안정 정렬로 기존 문서 순서를 유지한다.
         return (1, 0, Vec::new());
     }
+    // layer 없는 그림은 자기 z-order를 노드에 싣는다 — 도형·표와 한 순서로 겹친다.
+    let z_order = match (&node.layer, &node.node_type) {
+        (Some(layer), _) => layer.z_order,
+        (None, RenderNodeType::Image(image)) => image.z_order,
+        _ => 0,
+    };
     (
         plane,
-        node.layer.map_or(0, |layer| layer.z_order),
-        if node.layer.is_some() {
-            document_path_for_paint(node).unwrap_or_default()
-        } else {
-            Vec::new()
-        },
+        z_order,
+        document_path_for_paint(node).unwrap_or_default(),
     )
 }
 
