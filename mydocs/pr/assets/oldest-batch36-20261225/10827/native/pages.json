@@ -1,0 +1,653 @@
+[
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "20618283",
+    "input": "samples/docs1271/20618283.hwpx",
+    "pdf": "pdf/docs1271/20618283-2020.pdf",
+    "sha": "b26f98a012d6a7fc599a6cccd50c9bfc0db8329dd88fb7a644a364fa198b0e57",
+    "pdf_sha": "28f7a7653eaff6ec7884749c3a33385b18ab1d2d0cd9d5a3c9ee6d3b6b58f3e8",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 99.67,
+      "2": 99.61
+    },
+    "submitted": {
+      "1": 99.67,
+      "2": 99.61
+    },
+    "before": null,
+    "base_hash": null,
+    "base_fonts": null,
+    "before_status": "page count differs",
+    "raw_min": 99.61,
+    "low": [],
+    "declines": [],
+    "submitted_declines": [],
+    "metrics": {
+      "compared_pages": 2,
+      "average_silhouette_raw_match_percent": 99.64022,
+      "worst_silhouette_raw_match_percent": 99.60698,
+      "pixel_diff_threshold": 32,
+      "average_pixel_match_percent": 97.03739,
+      "worst_pixel_match_percent": 96.64664,
+      "average_ink_match_percent": 44.82441,
+      "worst_ink_match_percent": 42.61842,
+      "average_visual_accuracy_proxy_percent": 44.82441,
+      "worst_visual_accuracy_proxy_percent": 42.61842,
+      "average_tolerant_content_match_percent": 99.64022,
+      "worst_tolerant_content_match_percent": 99.60698,
+      "worst_pages": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "22012409",
+    "input": "samples/docs1271/22012409.hwpx",
+    "pdf": "pdf/docs1271/22012409-2020.pdf",
+    "sha": "98ac671552348aa1e42c307f0d36871846755816df8f36304f064191061775e4",
+    "pdf_sha": "cb731f7e57db775f91279d5261c70b4c5f984f2b8feecdac9584f0363d966fbf",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 99.96
+    },
+    "submitted": {
+      "1": 99.17
+    },
+    "before": null,
+    "base_hash": null,
+    "base_fonts": null,
+    "before_status": "page count differs",
+    "raw_min": 99.96,
+    "low": [],
+    "declines": [],
+    "submitted_declines": [],
+    "metrics": {
+      "compared_pages": 1,
+      "average_silhouette_raw_match_percent": 99.95764,
+      "worst_silhouette_raw_match_percent": 99.95764,
+      "pixel_diff_threshold": 32,
+      "average_pixel_match_percent": 91.37268,
+      "worst_pixel_match_percent": 91.37268,
+      "average_ink_match_percent": 18.61194,
+      "worst_ink_match_percent": 18.61194,
+      "average_visual_accuracy_proxy_percent": 18.61194,
+      "worst_visual_accuracy_proxy_percent": 18.61194,
+      "average_tolerant_content_match_percent": 99.95764,
+      "worst_tolerant_content_match_percent": 99.95764,
+      "worst_pages": [
+        1
+      ]
+    }
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "3106121",
+    "input": "samples/docs1271/3106121.hwpx",
+    "pdf": "pdf/docs1271/3106121-2020.pdf",
+    "sha": "d1f1120ffeeda3952de493910474a896503c63bfd5d5a0aa1e4fd55964f08ea4",
+    "pdf_sha": "33575cdf908b70c85415c41869500221bb81afae0e9e3c1712ada51f1d3e8da5",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {
+      "1": 100.0
+    },
+    "before": null,
+    "base_hash": null,
+    "base_fonts": null,
+    "before_status": "page count differs",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": [],
+    "metrics": {
+      "compared_pages": 1,
+      "average_silhouette_raw_match_percent": 99.99556,
+      "worst_silhouette_raw_match_percent": 99.99556,
+      "pixel_diff_threshold": 32,
+      "average_pixel_match_percent": 97.07959,
+      "worst_pixel_match_percent": 97.07959,
+      "average_ink_match_percent": 42.26784,
+      "worst_ink_match_percent": 42.26784,
+      "average_visual_accuracy_proxy_percent": 42.26784,
+      "worst_visual_accuracy_proxy_percent": 42.26784,
+      "average_tolerant_content_match_percent": 100.0,
+      "worst_tolerant_content_match_percent": 100.0,
+      "worst_pages": [
+        1
+      ]
+    }
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "3211645",
+    "input": "samples/docs1271/3211645.hwpx",
+    "pdf": "pdf/docs1271/3211645-2020.pdf",
+    "sha": "585e607871a18b40e7532b9f69fa3b283647ba1c801ad3e365ec3ab166709eb3",
+    "pdf_sha": "9bde9d21709967a53bc614a4f1856342b36f0ca2fa3062a96f9b81e95e21fad1",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {
+      "1": 100.0
+    },
+    "before": null,
+    "base_hash": null,
+    "base_fonts": null,
+    "before_status": "page count differs",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": [],
+    "metrics": {
+      "compared_pages": 1,
+      "average_silhouette_raw_match_percent": 100.0,
+      "worst_silhouette_raw_match_percent": 100.0,
+      "pixel_diff_threshold": 32,
+      "average_pixel_match_percent": 97.00854,
+      "worst_pixel_match_percent": 97.00854,
+      "average_ink_match_percent": 42.25727,
+      "worst_ink_match_percent": 42.25727,
+      "average_visual_accuracy_proxy_percent": 42.25727,
+      "worst_visual_accuracy_proxy_percent": 42.25727,
+      "average_tolerant_content_match_percent": 100.0,
+      "worst_tolerant_content_match_percent": 100.0,
+      "worst_pages": [
+        1
+      ]
+    }
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "docs1290-22012403-2020",
+    "input": "samples/docs1290/22012403.hwpx",
+    "pdf": "pdf/docs1290/22012403-2020.pdf",
+    "sha": "6a0a0155557d8cb1a9a6bf34da58a74057137bf68682436167d90c616897313e",
+    "pdf_sha": "8f7f3619c8c013e8ef016995222f84dc6681aec9deb9de600babb5b5c0bd5d67",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {
+      "1": 95.01
+    },
+    "before": {
+      "1": 91.41
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "docs1290-22012403-2024",
+    "input": "samples/docs1290/22012403.hwpx",
+    "pdf": "pdf/docs1290/22012403-2024.pdf",
+    "sha": "6a0a0155557d8cb1a9a6bf34da58a74057137bf68682436167d90c616897313e",
+    "pdf_sha": "5b2b5ea330b6fadc69324f5295f4b7b8d58dc30c1f5fb1cb400996a6aeb2e5e2",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "pages": {
+      "1": 99.97
+    },
+    "submitted": {
+      "1": 95.52
+    },
+    "before": {
+      "1": 92.07
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 99.97,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "docs1290-22012513-2020",
+    "input": "samples/docs1290/22012513.hwpx",
+    "pdf": "pdf/docs1290/22012513-2020.pdf",
+    "sha": "8f902b47168cc49c5d5c2daf660b9a6ce86448e6fbe107c50065071184ec1448",
+    "pdf_sha": "c0e39c9922bf69b6e180ce9a44f7914f0d183a107aa29e9f578fee4392dbb0ef",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "pages": {
+      "1": 99.78
+    },
+    "submitted": {
+      "1": 99.57
+    },
+    "before": {
+      "1": 91.97
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 99.78,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10827,
+    "mode": "native",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+    "key": "docs1290-22012513-2024",
+    "input": "samples/docs1290/22012513.hwpx",
+    "pdf": "pdf/docs1290/22012513-2024.pdf",
+    "sha": "8f902b47168cc49c5d5c2daf660b9a6ce86448e6fbe107c50065071184ec1448",
+    "pdf_sha": "04193f526b58f9b82c77cbb1016ba6666fa0cbc6da2e9c05cc0e8e8ba0b65cb6",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "pages": {
+      "1": 99.75
+    },
+    "submitted": {
+      "1": 99.68
+    },
+    "before": {
+      "1": 91.96
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "YJHGTTB.otf",
+        "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 99.75,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  }
+]

@@ -1,0 +1,1886 @@
+[
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "1480000-201900042-chemical-product-labeling-study",
+    "input": "samples/issue6782/1480000-201900042-chemical-product-labeling-study.hwp",
+    "pdf": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2020.pdf",
+    "sha": "398d03a5d5e4d6e857086be532d6d9ed0cec9c8ad06f95c17bbb7f83056ae860",
+    "pdf_sha": "5ca49943db6f422b1c5f84c5f921602453d06952b822e42596f986552b6e5a22",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "pages": {
+      "1": 100.0,
+      "2": 100.0,
+      "3": 100.0,
+      "4": 100.0,
+      "5": 100.0,
+      "6": 100.0,
+      "7": 100.0,
+      "8": 100.0,
+      "9": 100.0,
+      "10": 100.0,
+      "11": 100.0,
+      "12": 100.0,
+      "13": 100.0,
+      "14": 100.0,
+      "15": 100.0,
+      "16": 100.0,
+      "17": 100.0,
+      "18": 100.0,
+      "19": 99.22,
+      "20": 99.87,
+      "21": 99.79,
+      "22": 100.0,
+      "23": 98.61,
+      "24": 100.0,
+      "25": 100.0,
+      "26": 99.99,
+      "27": 100.0,
+      "28": 100.0,
+      "29": 100.0,
+      "30": 99.41,
+      "31": 100.0,
+      "32": 100.0,
+      "33": 100.0,
+      "34": 100.0,
+      "35": 100.0,
+      "36": 100.0,
+      "37": 100.0,
+      "38": 100.0,
+      "39": 100.0,
+      "40": 100.0,
+      "41": 100.0,
+      "42": 100.0,
+      "43": 100.0,
+      "44": 100.0,
+      "45": 100.0,
+      "46": 100.0,
+      "47": 100.0,
+      "48": 100.0,
+      "49": 100.0,
+      "50": 100.0,
+      "51": 100.0,
+      "52": 100.0,
+      "53": 100.0,
+      "54": 100.0,
+      "55": 100.0,
+      "56": 99.29,
+      "57": 100.0,
+      "58": 100.0,
+      "59": 100.0,
+      "60": 100.0,
+      "61": 100.0,
+      "62": 99.83,
+      "63": 100.0,
+      "64": 99.83,
+      "65": 99.54,
+      "66": 100.0,
+      "67": 100.0,
+      "68": 100.0,
+      "69": 100.0,
+      "70": 100.0,
+      "71": 100.0,
+      "72": 99.98,
+      "73": 100.0,
+      "74": 100.0,
+      "75": 99.36,
+      "76": 100.0,
+      "77": 100.0,
+      "78": 99.99,
+      "79": 100.0,
+      "80": 100.0,
+      "81": 100.0,
+      "82": 100.0,
+      "83": 100.0,
+      "84": 100.0,
+      "85": 100.0,
+      "86": 100.0,
+      "87": 100.0,
+      "88": 100.0,
+      "89": 100.0,
+      "90": 99.29,
+      "91": 100.0,
+      "92": 99.89,
+      "93": 100.0,
+      "94": 100.0,
+      "95": 100.0,
+      "96": 100.0,
+      "97": 100.0,
+      "98": 100.0,
+      "99": 99.52,
+      "100": 100.0,
+      "101": 100.0,
+      "102": 100.0,
+      "103": 100.0
+    },
+    "submitted": {},
+    "environment_sha256": "c4507b75e37cfd725d9d5efaff4db94641d37024d55a3dc0b37ea00b6089ca1e",
+    "before": {
+      "1": 100.0,
+      "2": 100.0,
+      "3": 100.0,
+      "4": 100.0,
+      "5": 100.0,
+      "6": 100.0,
+      "7": 100.0,
+      "8": 100.0,
+      "9": 100.0,
+      "10": 100.0,
+      "11": 100.0,
+      "12": 100.0,
+      "13": 100.0,
+      "14": 100.0,
+      "15": 100.0,
+      "16": 100.0,
+      "17": 100.0,
+      "18": 100.0,
+      "19": 99.22,
+      "20": 99.87,
+      "21": 99.79,
+      "22": 100.0,
+      "23": 98.61,
+      "24": 100.0,
+      "25": 100.0,
+      "26": 99.99,
+      "27": 100.0,
+      "28": 100.0,
+      "29": 100.0,
+      "30": 99.41,
+      "31": 100.0,
+      "32": 100.0,
+      "33": 100.0,
+      "34": 100.0,
+      "35": 100.0,
+      "36": 100.0,
+      "37": 100.0,
+      "38": 100.0,
+      "39": 100.0,
+      "40": 100.0,
+      "41": 100.0,
+      "42": 100.0,
+      "43": 100.0,
+      "44": 100.0,
+      "45": 100.0,
+      "46": 100.0,
+      "47": 100.0,
+      "48": 100.0,
+      "49": 100.0,
+      "50": 100.0,
+      "51": 100.0,
+      "52": 100.0,
+      "53": 100.0,
+      "54": 100.0,
+      "55": 100.0,
+      "56": 99.29,
+      "57": 100.0,
+      "58": 100.0,
+      "59": 100.0,
+      "60": 100.0,
+      "61": 100.0,
+      "62": 99.83,
+      "63": 100.0,
+      "64": 99.83,
+      "65": 99.54,
+      "66": 100.0,
+      "67": 100.0,
+      "68": 100.0,
+      "69": 100.0,
+      "70": 100.0,
+      "71": 100.0,
+      "72": 99.98,
+      "73": 100.0,
+      "74": 100.0,
+      "75": 99.36,
+      "76": 100.0,
+      "77": 100.0,
+      "78": 99.99,
+      "79": 100.0,
+      "80": 100.0,
+      "81": 100.0,
+      "82": 100.0,
+      "83": 100.0,
+      "84": 100.0,
+      "85": 100.0,
+      "86": 100.0,
+      "87": 100.0,
+      "88": 100.0,
+      "89": 100.0,
+      "90": 99.29,
+      "91": 94.58,
+      "92": 99.89,
+      "93": 100.0,
+      "94": 100.0,
+      "95": 100.0,
+      "96": 100.0,
+      "97": 100.0,
+      "98": 100.0,
+      "99": 99.52,
+      "100": 100.0,
+      "101": 100.0,
+      "102": 100.0,
+      "103": 100.0
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 98.61,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "156562368_inline_tac_table_line_advance",
+    "input": "samples/issue6181/156562368_inline_tac_table_line_advance.hwpx",
+    "pdf": "pdf/issue10814/156562368_inline_tac_table_line_advance-2024.pdf",
+    "sha": "e5f92644f671eb8cfb0cfea9ebe9837c390b46b29329ec7858ed61d1ce423f96",
+    "pdf_sha": "2cace3dbebbc69fbab7a8cbe7500988591b9f3c76766f587f388e4a883271a0b",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "pages": {
+      "1": 99.96,
+      "2": 99.92,
+      "3": 99.95,
+      "4": 99.93,
+      "5": 99.98,
+      "6": 99.05,
+      "7": 99.98,
+      "8": 99.96,
+      "9": 99.41,
+      "10": 99.97,
+      "11": 99.59,
+      "12": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 99.96,
+      "2": 91.39,
+      "3": 97.47,
+      "4": 89.08,
+      "5": 95.35,
+      "6": 88.24,
+      "7": 98.27,
+      "8": 92.61,
+      "9": 88.06,
+      "10": 96.12,
+      "11": 92.69,
+      "12": 88.99
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 99.05,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "156745974_tac_object_line_spacing",
+    "input": "samples/issue6180/156745974_tac_object_line_spacing.hwpx",
+    "pdf": "pdf/issue10814/156745974_tac_object_line_spacing-2024.pdf",
+    "sha": "b1f940681c9faab086503bb4d6474d3d53bc4e0076ed7145c48bc7ca0129ce54",
+    "pdf_sha": "d24f03d22faa9091d1673d81afcafad9c84aff734120b9634f57f13b0ad573ff",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "pages": {
+      "1": 99.95,
+      "2": 99.99,
+      "3": 100.0,
+      "4": 99.94,
+      "5": 100.0,
+      "6": 100.0,
+      "7": 99.76,
+      "8": 99.89,
+      "9": 99.85,
+      "10": 100.0,
+      "11": 100.0,
+      "12": 100.0,
+      "13": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 99.95,
+      "2": 99.99,
+      "3": 100.0,
+      "4": 99.94,
+      "5": 100.0,
+      "6": 100.0,
+      "7": 97.15,
+      "8": 99.89,
+      "9": 99.85,
+      "10": 100.0,
+      "11": 100.0,
+      "12": 100.0,
+      "13": 100.0
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 99.76,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "chemical-labeling",
+    "input": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+    "pdf": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+    "sha": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+    "pdf_sha": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "pages": {
+      "1": 100.0,
+      "2": 100.0,
+      "3": 100.0,
+      "4": 100.0,
+      "5": 100.0,
+      "6": 100.0,
+      "7": 100.0,
+      "8": 100.0,
+      "9": 100.0,
+      "10": 100.0,
+      "11": 100.0,
+      "12": 100.0,
+      "13": 100.0,
+      "14": 100.0,
+      "15": 100.0,
+      "16": 100.0,
+      "17": 100.0,
+      "18": 100.0,
+      "19": 99.74,
+      "20": 99.87,
+      "21": 99.77,
+      "22": 100.0,
+      "23": 98.61,
+      "24": 100.0,
+      "25": 100.0,
+      "26": 99.99,
+      "27": 100.0,
+      "28": 100.0,
+      "29": 100.0,
+      "30": 99.41,
+      "31": 100.0,
+      "32": 100.0,
+      "33": 100.0,
+      "34": 100.0,
+      "35": 100.0,
+      "36": 100.0,
+      "37": 100.0,
+      "38": 100.0,
+      "39": 100.0,
+      "40": 100.0,
+      "41": 100.0,
+      "42": 100.0,
+      "43": 100.0,
+      "44": 100.0,
+      "45": 100.0,
+      "46": 100.0,
+      "47": 100.0,
+      "48": 100.0,
+      "49": 100.0,
+      "50": 100.0,
+      "51": 100.0,
+      "52": 100.0,
+      "53": 100.0,
+      "54": 100.0,
+      "55": 100.0,
+      "56": 99.29,
+      "57": 100.0,
+      "58": 100.0,
+      "59": 100.0,
+      "60": 100.0,
+      "61": 100.0,
+      "62": 100.0,
+      "63": 100.0,
+      "64": 100.0,
+      "65": 100.0,
+      "66": 100.0,
+      "67": 100.0,
+      "68": 100.0,
+      "69": 100.0,
+      "70": 100.0,
+      "71": 100.0,
+      "72": 99.98,
+      "73": 100.0,
+      "74": 100.0,
+      "75": 99.36,
+      "76": 100.0,
+      "77": 100.0,
+      "78": 100.0,
+      "79": 100.0,
+      "80": 100.0,
+      "81": 100.0,
+      "82": 100.0,
+      "83": 100.0,
+      "84": 100.0,
+      "85": 100.0,
+      "86": 100.0,
+      "87": 100.0,
+      "88": 100.0,
+      "89": 100.0,
+      "90": 99.29,
+      "91": 99.66,
+      "92": 100.0,
+      "93": 100.0,
+      "94": 100.0,
+      "95": 100.0,
+      "96": 100.0,
+      "97": 100.0,
+      "98": 100.0,
+      "99": 99.52,
+      "100": 100.0,
+      "101": 100.0,
+      "102": 100.0,
+      "103": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 100.0,
+      "2": 100.0,
+      "3": 100.0,
+      "4": 100.0,
+      "5": 100.0,
+      "6": 100.0,
+      "7": 100.0,
+      "8": 100.0,
+      "9": 100.0,
+      "10": 100.0,
+      "11": 100.0,
+      "12": 100.0,
+      "13": 100.0,
+      "14": 100.0,
+      "15": 100.0,
+      "16": 100.0,
+      "17": 100.0,
+      "18": 100.0,
+      "19": 99.74,
+      "20": 99.87,
+      "21": 99.77,
+      "22": 100.0,
+      "23": 98.61,
+      "24": 100.0,
+      "25": 100.0,
+      "26": 99.99,
+      "27": 100.0,
+      "28": 100.0,
+      "29": 100.0,
+      "30": 99.41,
+      "31": 100.0,
+      "32": 100.0,
+      "33": 100.0,
+      "34": 100.0,
+      "35": 100.0,
+      "36": 100.0,
+      "37": 100.0,
+      "38": 100.0,
+      "39": 100.0,
+      "40": 100.0,
+      "41": 100.0,
+      "42": 100.0,
+      "43": 100.0,
+      "44": 100.0,
+      "45": 100.0,
+      "46": 100.0,
+      "47": 100.0,
+      "48": 100.0,
+      "49": 100.0,
+      "50": 100.0,
+      "51": 100.0,
+      "52": 100.0,
+      "53": 100.0,
+      "54": 100.0,
+      "55": 100.0,
+      "56": 99.29,
+      "57": 100.0,
+      "58": 100.0,
+      "59": 100.0,
+      "60": 100.0,
+      "61": 100.0,
+      "62": 100.0,
+      "63": 100.0,
+      "64": 100.0,
+      "65": 100.0,
+      "66": 100.0,
+      "67": 100.0,
+      "68": 100.0,
+      "69": 100.0,
+      "70": 100.0,
+      "71": 100.0,
+      "72": 99.98,
+      "73": 100.0,
+      "74": 100.0,
+      "75": 99.36,
+      "76": 100.0,
+      "77": 100.0,
+      "78": 100.0,
+      "79": 100.0,
+      "80": 100.0,
+      "81": 100.0,
+      "82": 100.0,
+      "83": 100.0,
+      "84": 100.0,
+      "85": 100.0,
+      "86": 100.0,
+      "87": 100.0,
+      "88": 100.0,
+      "89": 100.0,
+      "90": 99.29,
+      "91": 99.66,
+      "92": 100.0,
+      "93": 100.0,
+      "94": 100.0,
+      "95": 100.0,
+      "96": 100.0,
+      "97": 100.0,
+      "98": 100.0,
+      "99": 99.52,
+      "100": 100.0,
+      "101": 100.0,
+      "102": 100.0,
+      "103": 100.0
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 98.61,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "child_policy_top_caption_charts",
+    "input": "samples/issue6284/child_policy_top_caption_charts.hwpx",
+    "pdf": "pdf/issue10814/child_policy_top_caption_charts-2020.pdf",
+    "sha": "2e7c0b2701105814e60f670d46a813ea344e39b60416ac14729aec7d364b4c8b",
+    "pdf_sha": "f2ebe5551b12cd088075e93f6e9743a0a5f5ad273ad0b9785476e684f04fcbf1",
+    "compat": "2022",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "pages": {
+      "1": 99.73,
+      "2": 100.0,
+      "3": 100.0,
+      "4": 100.0,
+      "5": 99.98,
+      "6": 99.95,
+      "7": 99.98,
+      "8": 99.58,
+      "9": 99.56,
+      "10": 99.97,
+      "11": 99.93,
+      "12": 99.86,
+      "13": 99.93,
+      "14": 99.93,
+      "15": 99.93,
+      "16": 99.96,
+      "17": 99.92,
+      "18": 99.83,
+      "19": 99.99,
+      "20": 99.93,
+      "21": 99.91,
+      "22": 99.96,
+      "23": 99.91,
+      "24": 99.92,
+      "25": 99.93,
+      "26": 99.93,
+      "27": 99.94,
+      "28": 99.94,
+      "29": 99.3,
+      "30": 99.98,
+      "31": 99.95,
+      "32": 99.93,
+      "33": 99.86,
+      "34": 99.99
+    },
+    "submitted": {},
+    "before": {
+      "1": 99.73,
+      "2": 100.0,
+      "3": 100.0,
+      "4": 100.0,
+      "5": 99.98,
+      "6": 99.95,
+      "7": 95.14,
+      "8": 99.58,
+      "9": 99.56,
+      "10": 99.97,
+      "11": 99.93,
+      "12": 99.86,
+      "13": 99.93,
+      "14": 99.93,
+      "15": 99.93,
+      "16": 99.96,
+      "17": 99.92,
+      "18": 99.83,
+      "19": 99.99,
+      "20": 99.93,
+      "21": 99.91,
+      "22": 54.72,
+      "23": 99.91,
+      "24": 99.92,
+      "25": 99.93,
+      "26": 99.93,
+      "27": 95.57,
+      "28": 93.25,
+      "29": 99.3,
+      "30": 99.98,
+      "31": 99.95,
+      "32": 99.93,
+      "33": 99.86,
+      "34": 99.99
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "name": "경기천년바탕_Regular.ttf",
+        "sha256": "bb6c078983dc2f4e1db2c3e3c307f3408805fda1347903e1ba20c7e99968c3b3"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "SPSMJ.otf",
+        "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+      },
+      {
+        "name": "Symbol.ttf",
+        "sha256": "447a0a83656747b74fe0193f9e34643e68feedb8566a6a1ca79afc2b8ab81673"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 99.3,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "inline-table-row-width",
+    "input": "samples/inline-table-row-width/inline-table-row-width.hwpx",
+    "pdf": "pdf/inline-table-row-width/inline-table-row-width-2024.pdf",
+    "sha": "64d855c517bd42f7b14a3bc9bb27fe77b03518c798bfa6d99280123b17fa92f2",
+    "pdf_sha": "8485e9a1b40bde5426a9f77b9fa8c9097129476742bd0ea62565fb206590a25b",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 98.88
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "justified-inline-table-row",
+    "input": "samples/justified-inline-table-row/justified-inline-table-row.hwpx",
+    "pdf": "pdf/justified-inline-table-row/justified-inline-table-row-2024.pdf",
+    "sha": "1d7b527e01454e466afcfc4d4976293e8fea05619d637014100d4e14a1a3cb6d",
+    "pdf_sha": "a5d812c676efe7ae91427c6c4259890702cc7fbee649df83c8eb4c10b49518b3",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {
+      "1": 100.0
+    },
+    "before": {
+      "1": 93.77
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": [],
+    "metrics": {
+      "compared_pages": 1,
+      "average_silhouette_raw_match_percent": 100.0,
+      "worst_silhouette_raw_match_percent": 100.0,
+      "pixel_diff_threshold": 32,
+      "average_pixel_match_percent": 97.68922,
+      "worst_pixel_match_percent": 97.68922,
+      "average_ink_match_percent": 47.95338,
+      "worst_ink_match_percent": 47.95338,
+      "average_visual_accuracy_proxy_percent": 47.95338,
+      "worst_visual_accuracy_proxy_percent": 47.95338,
+      "average_tolerant_content_match_percent": 100.0,
+      "worst_tolerant_content_match_percent": 100.0,
+      "worst_pages": [
+        1
+      ]
+    }
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "s28-linehead-X7_body_narrow_long",
+    "input": "samples/issue10426/s28-linehead-X7_body_narrow_long.hwpx",
+    "pdf": "pdf/issue10814/s28-linehead-X7_body_narrow_long-2024.pdf",
+    "sha": "7b49dc034ecef63874819234c83766502591336bd1e418b87abc49b022a95b16",
+    "pdf_sha": "c1eafeb5c25346bc8012d17352ac8b393da2e52d711dd161f404a0160dbd7f36",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 98.72
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "tac-case-002",
+    "input": "samples/tac-case-002.hwp",
+    "pdf": "pdf/issue10814/tac-case-002-2024.pdf",
+    "sha": "97594356ab7d72eef3d88507957b9c78091a19a2da23ab4cffce343c087d549f",
+    "pdf_sha": "f01497a98606d41c79f391481278161daa7a9ba56ec83ac22fc7fe6fa3ac4038",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 80.48
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "tac-case-003",
+    "input": "samples/tac-case-003.hwp",
+    "pdf": "pdf/issue10814/tac-case-003-2024.pdf",
+    "sha": "53d37e0b1d2a18b957d68cf40bbf7523642fac1846ab824e9473edfcf31d3518",
+    "pdf_sha": "abd4b2d6d406ae97a9e954fde6f496da25f78905f144bee3d82c56d4e6fb77a5",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 98.63
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "tac-case-004",
+    "input": "samples/tac-case-004.hwp",
+    "pdf": "pdf/issue10814/tac-case-004-2024.pdf",
+    "sha": "77bddf1439ea6c1e77a2b8bb7f60cae77249f9192b202342de9198e61bae57c6",
+    "pdf_sha": "e68968eac5d132bd300b7bb94a65a692fa2177c7d7d91cf27abdc7c977384813",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 72.43
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  },
+  {
+    "exit_code": 0,
+    "pr": 10817,
+    "mode": "wasm",
+    "source": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "renderer": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+    "key": "tac-case-005",
+    "input": "samples/tac-case-005.hwp",
+    "pdf": "pdf/issue10814/tac-case-005-2024.pdf",
+    "sha": "c48e039c62bb570e0fa4047c38f48c36f329d35c2b7112dd4dae3bd3cd397274",
+    "pdf_sha": "434aeb03118708cb9e72f6ba1f328962fb49ae18ff9db8f61b83d38f56c347a5",
+    "compat": "2024",
+    "fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "pages": {
+      "1": 100.0
+    },
+    "submitted": {},
+    "before": {
+      "1": 79.9
+    },
+    "base_hash": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "base_fonts": [
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      }
+    ],
+    "before_status": "measured",
+    "raw_min": 100.0,
+    "low": [],
+    "declines": [],
+    "submitted_declines": []
+  }
+]
