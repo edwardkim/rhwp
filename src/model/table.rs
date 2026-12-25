@@ -611,6 +611,18 @@ impl Cell {
     }
 }
 
+/// 셀을 나눠 새로 생긴 셀이 따르는 원래 셀의 변.
+///
+/// `Left`·`Right`면 새 셀의 왼쪽·오른쪽 선을, `Top`·`Bottom`이면 위·아래 선을 모두 그 변의
+/// 선으로 둔다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SplitBorderSide {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
 impl Table {
     /// rhwp가 이번 세션에 다시 짠 칸 문단이 있는 표인가. 한컴이 저장한 줄을 그대로 가진 표는 그
     /// 높이(sz)가 한컴 조판값이므로 rhwp 측정으로 덮어쓰지 않는다. 본문 표는 이번 편집의 재조판
@@ -2729,6 +2741,32 @@ impl Table {
         equal_row_height: bool,
         merge_first: bool,
     ) -> Result<(), String> {
+        self.split_cell_into_with_borders(
+            target_row,
+            target_col,
+            n_rows,
+            m_cols,
+            equal_row_height,
+            merge_first,
+            &mut |id, _| id,
+        )
+    }
+
+    /// `split_cell_into`와 같고 새 셀의 테두리 번호를 `border_of(원래 번호, 따를 변)`로 정한다.
+    ///
+    /// 원래 자리에 남는 첫 셀의 선은 그대로다. 옆으로 생긴 셀은 원래 셀의 오른쪽 선(표의
+    /// 맨 오른쪽 셀이면 왼쪽 선)을, 아래로 생긴 셀은 아래 선(표의 맨 아래 셀이면 위 선)을 따른다.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn split_cell_into_with_borders(
+        &mut self,
+        target_row: u16,
+        target_col: u16,
+        n_rows: u16,
+        m_cols: u16,
+        equal_row_height: bool,
+        merge_first: bool,
+        border_of: &mut dyn FnMut(u16, SplitBorderSide) -> u16,
+    ) -> Result<(), String> {
         if n_rows < 1 || m_cols < 1 {
             return Err("분할 행/열 수는 1 이상이어야 합니다".to_string());
         }
@@ -2925,6 +2963,18 @@ impl Table {
             }
         }
 
+        // 표의 격자는 아직 나누기 전이므로 여기서 끝 셀인지 가린다.
+        let col_side = if checked_table_span_end(target_col, cs, "열")? >= self.col_count {
+            SplitBorderSide::Left
+        } else {
+            SplitBorderSide::Right
+        };
+        let row_side = if checked_table_span_end(target_row, rs, "행")? >= self.row_count {
+            SplitBorderSide::Top
+        } else {
+            SplitBorderSide::Bottom
+        };
+
         // 주 셀(0,0) 축소
         let template = self.cells[cell_idx].clone();
         let primary = &mut self.cells[cell_idx];
@@ -2955,6 +3005,12 @@ impl Table {
                 let w = sub_widths[ci as usize];
                 let h = sub_heights[ri as usize];
                 let mut new_cell = Cell::new_from_template(c, r, w, h, &template);
+                if ri > 0 {
+                    new_cell.border_fill_id = border_of(new_cell.border_fill_id, row_side);
+                }
+                if ci > 0 {
+                    new_cell.border_fill_id = border_of(new_cell.border_fill_id, col_side);
+                }
                 new_cell.col_span = sub_cspans[ci as usize];
                 new_cell.row_span = sub_rspans[ri as usize];
                 if new_cell.raw_list_extra.len() >= 4 {
@@ -3086,6 +3142,31 @@ impl Table {
         m_cols: u16,
         equal_row_height: bool,
     ) -> Result<(), String> {
+        self.split_cells_in_range_with_borders(
+            start_row,
+            start_col,
+            end_row,
+            end_col,
+            n_rows,
+            m_cols,
+            equal_row_height,
+            &mut |id, _| id,
+        )
+    }
+
+    /// `split_cells_in_range`와 같고 새 셀의 테두리는 `split_cell_into_with_borders`처럼 정한다.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn split_cells_in_range_with_borders(
+        &mut self,
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+        n_rows: u16,
+        m_cols: u16,
+        equal_row_height: bool,
+        border_of: &mut dyn FnMut(u16, SplitBorderSide) -> u16,
+    ) -> Result<(), String> {
         if n_rows < 1 || m_cols < 1 {
             return Err("분할 행/열 수는 1 이상이어야 합니다".to_string());
         }
@@ -3102,7 +3183,15 @@ impl Table {
                 if !self.cells.iter().any(|cell| cell.col == c && cell.row == r) {
                     continue;
                 }
-                self.split_cell_into(r, c, n_rows, m_cols, equal_row_height, false)?;
+                self.split_cell_into_with_borders(
+                    r,
+                    c,
+                    n_rows,
+                    m_cols,
+                    equal_row_height,
+                    false,
+                    border_of,
+                )?;
             }
         }
 

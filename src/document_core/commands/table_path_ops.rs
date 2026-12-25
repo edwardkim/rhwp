@@ -14,6 +14,7 @@
 //! 품은 표들의 높이를 편집 전후 행 내용 높이의 차이만큼 바꾸고, 문단 기준 위아래 배치
 //! 표는 `move_block_below`로 표 아래 저장 줄과 뒤 문단 vpos를 같은 차이만큼 옮긴다(#9754 리뷰).
 use super::border_paint_structure::{table_has_border_paint, StructureEdit};
+use super::table_ops::SplitBorderFills;
 use crate::document_core::helpers::{get_textbox_at, get_textbox_at_mut};
 use crate::document_core::tac_host_rows::{move_block_below, move_host_row};
 use crate::document_core::DocumentCore;
@@ -785,7 +786,7 @@ impl DocumentCore {
         section_idx: usize,
         parent_para_idx: usize,
         path: &CellPath,
-        split: impl FnOnce(&mut Table) -> Result<(), String>,
+        split: impl FnOnce(&mut Table, &mut SplitBorderFills) -> Result<(), String>,
     ) -> Result<String, HwpError> {
         let cell_count =
             self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
@@ -815,7 +816,7 @@ impl DocumentCore {
                 col,
             );
         }
-        let answer = self.nested_split(section_idx, parent_para_idx, path, |t| {
+        let answer = self.nested_split(section_idx, parent_para_idx, path, |t, _| {
             t.split_cell(row, col)
         })?;
         self.document.sections[section_idx].raw_stream = None;
@@ -901,8 +902,8 @@ impl DocumentCore {
                 equal_row_height,
             );
         }
-        let answer = self.nested_split(section_idx, parent_para_idx, path, |t| {
-            t.split_cells_in_range(
+        let answer = self.nested_split(section_idx, parent_para_idx, path, |t, borders| {
+            t.split_cells_in_range_with_borders(
                 start_row,
                 start_col,
                 end_row,
@@ -910,6 +911,7 @@ impl DocumentCore {
                 n_rows,
                 m_cols,
                 equal_row_height,
+                &mut |id, side| borders.for_new_cell(id, side),
             )
         })?;
         self.document.sections[section_idx].raw_stream = None;
