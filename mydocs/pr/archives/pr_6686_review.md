@@ -98,7 +98,7 @@ fixture와 tracked HTML을 분리하면 결정성·무결성 주장을 재생성
 ## 로컬·구조·시각 검증
 
 [최종 보고서](../../report/archives/task_m100_6669_report.md)와
-[도구 규약](../../../gym/docs/evidence_report.md)에 다음 결과를 고정했다.
+[도구 규약](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/evidence_report.md)에 다음 결과를 고정했다.
 
 | 검증 | 결과 |
 | --- | --- |

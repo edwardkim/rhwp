@@ -68,12 +68,6 @@ mydocs/report/archives/task3798/trimcap_experiment.patch -whitespace
 # 이관한 #8028 원본 패치도 문맥 공백과 원문 바이트를 보존한다.
 mydocs/pr/assets/issue7445/deferred-20261020/source-pr8028/source-pr8028.patch -text -whitespace
 
-# [#4659] 운동장 리더보드 — 해시 정합이 생명인 파일들. CRLF 변환은 원장에
-# 박힌 줄-바이트 해시를 깨뜨려 검증을 실패시킨다. LF 고정(-text).
-gym/leaderboard/**/*.json    -text
-gym/leaderboard/**/*.ndjson  -text
-gym/leaderboard/*.ndjson     -text
-
 # [#5447] 한컴 판정 자산 — 한컴 2022 가 실제로 연 바이트이고, 그 SHA-256 이
 # samples/issue5447/MANIFEST.json 에 박혀 있다. 자동 감지에 맡기지 않고 못박는다.
 samples/issue5447/*.hwp   -text -diff

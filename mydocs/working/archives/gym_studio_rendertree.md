@@ -10,8 +10,8 @@ last_verified: 2026-08-18
 이 문서는 이슈 #5262 (`feat/gym-studio-rendertree-expand`) 를 키운 작업
 기록이다. 규범 문서는 각 pack README 다.
 
-- [gym/packs/studio-e2e/README.md](../../../gym/packs/studio-e2e/README.md)
-- [gym/packs/render-tree/README.md](../../../gym/packs/render-tree/README.md)
+- [gym/packs/studio-e2e/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/studio-e2e/README.md)
+- [gym/packs/render-tree/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/render-tree/README.md)
 
 ## 무엇을 했는가
 

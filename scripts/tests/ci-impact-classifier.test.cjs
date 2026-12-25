@@ -502,27 +502,6 @@ test('new review reference assets require no product or CodeQL worker', () => {
   }
 });
 
-test('Gym-only changes require no product or CodeQL worker', () => {
-  for (const filename of [
-    'gym/packs/text-editing/tasks/TE01.json',
-    'gym/tools/discriminate.py',
-    'scripts/tests/test_gym_discriminate.py',
-  ]) {
-    const result = classifyChanges({
-      eventName: 'pull_request',
-      files: [{ filename, status: 'modified' }],
-    });
-    assert.equal(result.rust_required, 'false', filename);
-    assert.equal(result.frontend_mode, 'none', filename);
-    assert.equal(result.render_required, 'false', filename);
-    assert.equal(result.native_skia_required, 'false', filename);
-    assert.equal(result.codeql_languages, 'none', filename);
-    assert.equal(result.classification_status, 'classified', filename);
-    assert.equal(result.classifier_version, '9', filename);
-    assert.equal(result.reason, 'classified:gym-benchmark', filename);
-  }
-});
-
 test('existing PDF reference updates require no product or CodeQL worker', () => {
   for (const filename of [
     'pdf/existing-reference.pdf',
@@ -608,6 +587,11 @@ for (const [filename, expectedReason] of [
   ['scripts/ci-impact-classifier.cjs', 'fail-closed:classifier-contract'],
   ['rhwp-studio/tsconfig.ci-unit.json', 'fail-closed:frontend-unit-contract'],
   ['rhwp-studio/types/wasm-ci-unit-stub.d.ts', 'fail-closed:frontend-unit-contract'],
+  ['gym/packs/text-editing/tasks/TE01.json', 'fail-closed:unclassified-path'],
+  ['gym/tools/discriminate.py', 'fail-closed:unclassified-path'],
+  ['scripts/tests/test_gym_discriminate.py', 'fail-closed:unclassified-path'],
+  ['tools/competitive_bench.py', 'fail-closed:unclassified-path'],
+  ['scripts/tests/test_competitive_bench.py', 'fail-closed:unclassified-path'],
   ['web/new-entry.ts', 'fail-closed:unclassified-path'],
   ['unclassified/new-format.schema', 'fail-closed:unclassified-path'],
 ]) {
