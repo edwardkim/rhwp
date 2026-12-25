@@ -897,7 +897,8 @@ fn conflicting_axis_inherits_actual_template_and_preserves_losing_style_in_both_
                     )
                 }
                 .unwrap();
-                if mode == 1 || mode == 5 {
+                // 새 셀은 넣는 쪽과 무관하게 기준 줄·칸을 본뜬다(한글 2022 실측, #10799).
+                if mode == 5 {
                     vec![90, low, low, low]
                 } else {
                     vec![90, 90, low, low]
@@ -2095,8 +2096,11 @@ fn merged_retained_neighbors_inherit_real_sides_across_structure_edits_and_both_
                 t.cells.len(),
                 if mode >= 5 && mode != 6 && mode != 7 {
                     2
-                } else if name.starts_with("colspan") && matches!(mode, 0 | 1 | 3) {
-                    // 합친 머리 줄 옆에 넣은 줄은 그 줄처럼 합친 셀 하나다.
+                } else if name.starts_with("colspan") && matches!(mode, 0 | 1 | 3)
+                    || name.starts_with("rowspan") && matches!(mode, 2 | 3)
+                {
+                    // 합친 머리 줄 옆에 넣은 줄은 그 줄처럼 합친 셀 하나다. 세로로 합친 셀
+                    // 옆에 넣은 칸도 같다(한글 2022 실측, #10799).
                     4
                 } else {
                     5

@@ -2066,8 +2066,8 @@ impl Table {
         }
 
         // 새 셀 생성: 병합 셀에 의해 커버되지 않는 열에만
-        // 삽입 지점 아래 행의 셀을 템플릿으로 우선 사용 (헤더 행 대신 데이터 행)
-        // target_row 아래(+1)의 셀이 원래 데이터 행이므로 먼저 시도, 없으면 위(-1), 그래도 없으면 아무 셀
+        // 한컴은 위에 넣든 아래에 넣든 기준 행의 셀을 본뜬다. 그 자리를 덮는 기준 행 셀이 없으면
+        // 삽입 지점 아래(+1), 위(-1), 아무 셀 순서로 찾는다.
         // 옮긴 뒤 기준 행의 인덱스. 위에 넣으면 기준 행이 한 줄 내려간다.
         let base_row = if below { row_idx } else { target_row + 1 };
         for c in 0..self.col_count {
@@ -2096,6 +2096,14 @@ impl Table {
                     })
                     .flatten();
                 let template = merged
+                    .or_else(|| {
+                        self.cells.iter().find(|cell| {
+                            cell.col == c
+                                && cell.col_span == 1
+                                && cell.row <= base_row
+                                && cell.row.saturating_add(cell.row_span) > base_row
+                        })
+                    })
                     .or_else(|| {
                         self.cells.iter().find(|cell| {
                             cell.col == c
@@ -2199,6 +2207,20 @@ impl Table {
         let row_heights = self.get_row_heights();
         let new_col_width = col_widths[col_idx as usize];
 
+        // 한컴은 새 열을 기준 열의 세로 병합대로 만든다(2줄을 합친 셀 옆에는 2줄짜리 새 셀).
+        // 기준 열을 덮는 셀마다 시작 행과 행 span을 옮기기 전에 적어 둔다.
+        let mut base_spans: Vec<Option<(u16, u16)>> = vec![None; self.row_count as usize];
+        for cell in &self.cells {
+            if cell.col <= col_idx
+                && checked_table_span_end(cell.col, cell.col_span, "열")? > col_idx
+            {
+                let end = cell.row.saturating_add(cell.row_span).min(self.row_count);
+                for r in cell.row.min(self.row_count)..end {
+                    base_spans[r as usize] = Some((cell.row, end - cell.row));
+                }
+            }
+        }
+
         // 병합 셀 확장 + 기존 셀 시프트
         let mut covered_rows = vec![false; self.row_count as usize];
 
@@ -2223,17 +2245,40 @@ impl Table {
         }
 
         // 새 셀 생성: 병합 셀에 의해 커버되지 않는 행에만
-        // 삽입 지점 오른쪽 열의 셀을 템플릿으로 우선 사용, 없으면 왼쪽, 그래도 없으면 아무 셀
+        // 한컴은 왼쪽에 넣든 오른쪽에 넣든 기준 열의 셀을 본뜬다. 그 자리를 덮는 기준 열 셀이
+        // 없으면 삽입 지점 오른쪽, 왼쪽, 아무 셀 순서로 찾는다.
+        // 옮긴 뒤 기준 열의 인덱스. 왼쪽에 넣으면 기준 열이 한 칸 밀린다.
+        let base_col = if right { col_idx } else { target_col + 1 };
         for r in 0..self.row_count {
             if !covered_rows[r as usize] {
-                let height = row_heights[r as usize];
-                let template = self
-                    .cells
-                    .iter()
-                    .find(|cell| {
-                        cell.row == r
-                            && cell.row_span == 1
-                            && cell.col == target_col.saturating_add(1)
+                // 기준 열의 세로 병합 셀: 시작 행에서 한 번만 같은 줄 수로 만든다.
+                let span = match base_spans[r as usize] {
+                    Some((start, span)) if span > 1 => {
+                        if start != r {
+                            continue;
+                        }
+                        span
+                    }
+                    _ => 1,
+                };
+                let base = self.cells.iter().find(|cell| {
+                    cell.row <= r
+                        && cell.row.saturating_add(cell.row_span) > r
+                        && cell.col <= base_col
+                        && cell.col.saturating_add(cell.col_span) > base_col
+                });
+                // 합친 셀의 높이는 그 셀이 가진 값이 맞다. 행마다 나눈 높이는 추정일 수 있다.
+                let height = match base {
+                    Some(cell) if span > 1 => cell.height,
+                    _ => row_heights[r as usize],
+                };
+                let template = base
+                    .or_else(|| {
+                        self.cells.iter().find(|cell| {
+                            cell.row == r
+                                && cell.row_span == 1
+                                && cell.col == target_col.saturating_add(1)
+                        })
                     })
                     .or_else(|| {
                         if target_col > 0 {
@@ -2252,7 +2297,7 @@ impl Table {
                     // 행 r 이 전부 병합 셀이면 위 탐색이 모두 실패한다. 서식 0 짜리 셀을
                     // 만드느니 표의 아무 셀이나 템플릿으로 쓴다 (주석의 "아무 셀").
                     .or_else(|| self.cells.first());
-                let new_cell = if let Some(tpl) = template {
+                let mut new_cell = if let Some(tpl) = template {
                     let cell = Cell::new_from_template(target_col, r, new_col_width, height, tpl);
                     inherit(&cell, tpl);
                     cell
@@ -2260,6 +2305,7 @@ impl Table {
                     // 셀이 하나도 없는 표 — 상속원이 존재하지 않는 유일한 경우
                     Cell::new_empty(target_col, r, new_col_width, height, self.border_fill_id)
                 };
+                new_cell.row_span = span;
                 self.cells.push(new_cell);
             }
         }
