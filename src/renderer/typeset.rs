@@ -9323,6 +9323,7 @@ mod tests {
             page_index: 0,
             page_number: 0,
             page_number_restarted: false,
+            page_number_parity: None,
             section_index: 0,
             layout: PageLayoutInfo::from_page_def(
                 &a4_page_def(),
