@@ -705,42 +705,35 @@ impl LayoutEngine {
         trailing.max(self.continued_cut_nested_atom_tail(cell, &units, start, end, styles))
     }
 
-    /// 다음 조각으로 이어지는 행 컷이 중첩 표 줄에서 끝날 때, 그 줄의 뒤 간격까지 담은 행 상자.
+    /// 행 컷에서 나뉜 칸이 모두 한/글이 저장한 쪽 경계에서 이어지는가.
     ///
-    /// 표 상자 아래 간격은 쪽을 넘을 때만 쪽 밖으로 흐른다(#5920). 남은 자리에 들면 한/글은 행
-    /// 상자를 그 간격까지 긋는다. 세로 정렬 내용은 간격을 뺀 채다(#7870). 컷이 그런 줄에서
-    /// 끝나지 않으면 `None`.
-    pub(crate) fn row_cut_box_with_nested_atom_tail(
+    /// 나뉜 칸이 없으면 저장된 분할과 같다고 볼 근거가 없으므로 `false`.
+    pub(crate) fn row_cut_closes_stored_page_frame(
         &self,
         table: &Table,
         row: usize,
-        start_cut: &[usize],
         end_cut: &[usize],
         styles: &ResolvedStyleSet,
-    ) -> Option<f64> {
-        self.indexed_row_cut_cell_order(table, row)
+    ) -> bool {
+        let mut split = false;
+        for (slot, cell) in self
+            .indexed_row_cut_cell_order(table, row)
             .into_iter()
             .filter_map(|index| table.cells.get(index))
             .enumerate()
-            .filter_map(|(slot, cell)| {
-                let units = self.cell_units(cell, table, styles);
-                let start = start_cut.get(slot).copied().unwrap_or(0).min(units.len());
-                let end = end_cut.get(slot).copied()?.clamp(start, units.len());
-                if self.continued_cut_nested_atom_tail(cell, &units, start, end, styles) <= 0.0 {
-                    return None;
-                }
-                let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
-                Some(
-                    units[start..end]
-                        .iter()
-                        .map(|unit| unit.height)
-                        .sum::<f64>()
-                        + self.nested_continuation_header_height(cell, &units, start, styles)
-                        + top
-                        + bottom,
-                )
-            })
-            .reduce(f64::max)
+        {
+            let Some(&end) = end_cut.get(slot) else {
+                return false;
+            };
+            if end >= self.cell_units(cell, table, styles).len() {
+                continue;
+            }
+            if !self.cell_unit_opens_stored_page_frame(cell, table, styles, end) {
+                return false;
+            }
+            split = true;
+        }
+        split
     }
 
     /// 실제 칸별 안여백과 같은 컷의 내용 점유로 물리 밴드 안의 유닛을 고른다.
