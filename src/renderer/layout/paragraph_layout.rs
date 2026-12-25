@@ -4985,11 +4985,18 @@ impl LayoutEngine {
                 self.dpi,
             ) + marker_geometry.map_or(0.0, |geometry| geometry.rest_line_px);
         let continuation_line_start_x = line_start_x + continuation_indent;
+        let table_outer_widths: Vec<(usize, f64)> = inline_tables
+            .iter()
+            .zip(&table_declared_widths)
+            .zip(&table_om_px)
+            .map(|(((index, _), width), (left, right))| (*index, width + left + right))
+            .collect();
         text_advance.justify_stored_lines(
             &text_chars,
             para,
             composed,
             styles,
+            &table_outer_widths,
             inline_text_advance::StoredLineFrame {
                 column_x: col_area.x,
                 first_x: start_x,
