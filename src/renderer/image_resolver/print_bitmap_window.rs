@@ -117,6 +117,17 @@ pub(crate) fn payload(
                 visible
             };
             if print_2024 && rgb555 {
+                // 작은 PNG는 JPEG 압축 대상에서 빠져도 재표본화로 생긴
+                // coverage와 별도 마스크를 잃지 않는다. 정수 창은 제외한다.
+                if resample
+                    && format == image::ImageFormat::Png
+                    && resized.as_raw().len() / 4 * 3 < print_codec::MIN_JPEG_RGB_BYTES
+                {
+                    let coverage = image::GrayImage::from_fn(width, height, |x, y| {
+                        image::Luma([resized.get_pixel(x, y)[3]])
+                    });
+                    return print_alpha::encode_effect_planes(resized, &coverage);
+                }
                 return print_alpha::encode_planes(resized, quality, |channel, _| channel);
             }
             // 불투명 그림은 선택한 색상 정책을 적용한 장치 창을 JPEG로 보낸다.

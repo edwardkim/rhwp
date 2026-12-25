@@ -1125,6 +1125,14 @@ impl LayerBuilder {
                                 device,
                                 self.layout_dpi,
                             )
+                            .or_else(|| {
+                                crate::renderer::image_resolver::window_transfer_frame(
+                                    &image,
+                                    resolved.as_ref(),
+                                    device,
+                                    self.layout_dpi,
+                                )
+                            })
                         }) {
                             image_fill_clip = Some(frame);
                             frame = transfer;

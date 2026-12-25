@@ -43,6 +43,7 @@ mod inline_frame_admission;
 pub(crate) use inline_frame_admission::{
     reflow_overfull_leading_inline_shape, reflow_overfull_terminal_inline_shape,
     reflow_overfull_terminal_inline_table, refresh_inline_table_row_boundaries,
+    refresh_inline_table_row_boundaries_with_storage,
 };
 mod inline_picture_metrics;
 mod resolved_fields;

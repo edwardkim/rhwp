@@ -178,6 +178,25 @@ pub(crate) fn refresh_inline_table_row_boundaries(
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> bool {
+    match refresh_inline_table_row_boundaries_with_storage(
+        para,
+        paragraph_box,
+        styles,
+        dpi,
+        &crate::storage::Unbounded,
+    ) {
+        Ok(changed) => changed,
+        Err(never) => match never {},
+    }
+}
+
+pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage::Storage>(
+    para: &mut Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<bool, S::Error> {
     use crate::model::style::Alignment;
 
     let extent = paragraph_box.effective();
@@ -202,31 +221,37 @@ pub(crate) fn refresh_inline_table_row_boundaries(
         })
         || para.line_segs.windows(2).any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
     {
-        return false;
+        return Ok(false);
     }
-    let mut input = para.clone();
+    let mut input = storage.clone_paragraph(para)?;
     input.line_segs.clear();
     let mut frame = paragraph_box.frame(para.line_segs[0].vertical_pos);
-    let Some(rows) = line_breaking::layout_paragraph_in_frame(&input, &mut frame, styles, dpi)
+    let Some(rows) = line_breaking::layout_paragraph_in_frame_with_storage(
+        &input, &mut frame, styles, dpi, storage,
+    )?
     else {
-        return false;
+        return Ok(false);
     };
     if rows.len() != para.line_segs.len()
         || rows
             .iter()
             .zip(&para.line_segs)
             .all(|(new, old)| new.text_start == old.text_start)
-        || para.control_utf16_positions().iter().any(|slot| {
-            let owner = |lines: &[LineSeg]| lines.partition_point(|line| line.text_start <= *slot);
-            owner(&rows) != owner(&para.line_segs)
-        })
+        || para
+            .control_utf16_positions_with_storage(storage)?
+            .iter()
+            .any(|slot| {
+                let owner =
+                    |lines: &[LineSeg]| lines.partition_point(|line| line.text_start <= *slot);
+                owner(&rows) != owner(&para.line_segs)
+            })
     {
-        return false;
+        return Ok(false);
     }
     // 표가 한 개라면 줄 앞의 표만 이 경로에 속한다. 문장 중간에 이미
     // 자리 잡은 표의 다음 단어를 다시 끌어오면 저장된 줄의 간격이 흔들린다.
     if para.controls.len() == 1 {
-        let prefix = para.control_text_positions()[0];
+        let prefix = para.try_control_text_positions(storage)?[0];
         if para
             .text
             .chars()
@@ -235,14 +260,14 @@ pub(crate) fn refresh_inline_table_row_boundaries(
             .count()
             > 1
         {
-            return false;
+            return Ok(false);
         }
     }
     // 저장한 세로 치수와 쪽 경계는 그대로 둔다.
     for (stored, new) in para.line_segs.iter_mut().zip(rows) {
         stored.text_start = new.text_start;
     }
-    true
+    Ok(true)
 }
 
 pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {

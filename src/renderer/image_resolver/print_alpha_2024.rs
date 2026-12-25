@@ -59,14 +59,65 @@ pub(crate) fn single_pixel_transfer_frame(
     if !(1..255).contains(&source.get_pixel(0, 0)[3]) {
         return None;
     }
-    let [pw, ph, left, top, width, height, _, _] = device.values();
+    transfer_grid(device, dpi, 1, 1)
+}
+
+/// 2024 인쇄에서 잘린 창의 양 끝과 길이를 따로 정수화하여 색과
+/// 마스크를 분리한 경우, 확대된 원본 화소 격자에서 전송을 시작한다.
+pub(crate) fn window_transfer_frame(
+    image: &ImageNode,
+    resolved: Option<&ResolvedImagePayload>,
+    device: crate::renderer::print_raster::PrintRasterFrame,
+    dpi: f64,
+) -> Option<crate::renderer::render_tree::BoundingBox> {
+    let payload = resolved?;
+    if !image.hancom2024_print_bitmap
+        || image.source_rect.is_some()
+        || image.content_inset.is_some()
+        || image.transform.has_transform()
+        || payload.kind != ResolvedImageKind::OutputDeviceWindow
+        || !super::png_sampling::print_separate_alpha(&payload.data)
+        || super::png_sampling::print_alpha_device_bands(&payload.data)
+    {
+        return None;
+    }
+    let header = super::canvaskit_encoded_image_header(&payload.data)?;
+    if u64::from(header.width) * u64::from(header.height)
+        > (print_codec::MIN_JPEG_RGB_BYTES / 3) as u64
+    {
+        return None;
+    }
+    transfer_grid(device, dpi, header.width, header.height)
+}
+
+fn transfer_grid(
+    device: crate::renderer::print_raster::PrintRasterFrame,
+    dpi: f64,
+    columns: u32,
+    rows: u32,
+) -> Option<crate::renderer::render_tree::BoundingBox> {
+    let [pw, ph, left, top, width, height, right, bottom] = device.values();
+    let (cols, rows) = (f64::from(columns), f64::from(rows));
+    if cols == 0.0 || rows == 0.0 || width < cols || height < rows {
+        return None;
+    }
+    let dx = (width / cols).round();
+    let dy = (height / rows).round();
+    let x = (left / dx).ceil() * dx;
+    let y = (top / dy).ceil() * dy;
+    // 반올림한 간격으로 클립의 반대쪽까지 채우지 못하면
+    // 확대 격자를 적용하지 않고 원래 표본화 경로를 쓴다.
+    if (columns > 1 || rows > 1.0) && (x + dx * cols < right - 0.5 || y + dy * rows < bottom - 0.5)
+    {
+        return None;
+    }
     let sx = (pw / 100.0 + 1e-9).floor() / (pw / 12.0).round() * dpi / 72.0;
     let sy = (ph / 100.0 + 1e-9).floor() / (ph / 12.0).round() * dpi / 72.0;
     Some(crate::renderer::render_tree::BoundingBox::new(
-        (left / width).ceil() * width * sx,
-        (top / height).ceil() * height * sy,
-        width * sx,
-        height * sy,
+        x * sx,
+        y * sy,
+        dx * cols * sx,
+        dy * rows * sy,
     ))
 }
 

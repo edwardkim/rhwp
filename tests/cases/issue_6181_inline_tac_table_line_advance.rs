@@ -26,9 +26,9 @@
 use std::fs;
 use std::path::Path;
 
-use rhwp::DocumentCore;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
+use rhwp::DocumentCore;
 
 const SAMPLE: &str = "samples/issue6181/156562368_inline_tac_table_line_advance.hwpx";
 const PAGE_INDEX: u32 = 4; // 0-based — 인쇄 4쪽(물리 5쪽)
@@ -82,6 +82,63 @@ fn issue_6181_inline_table_uses_the_selected_generation_after_opening() {
     assert_eq!(rows(&core), old);
 }
 
+/// 한컴 2020에서 휴먼명조 TrueType으로 인쇄한 경우에도 배지의 폭을
+/// 포함해 줄을 다시 채운다. 글꼴을 해제하면 저장한 줄이 다시 보인다.
+#[test]
+fn supplied_truetype_rewraps_only_the_rendered_inline_table_paragraph() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+    let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE)).unwrap();
+    let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+    core.set_hangul2024_compat(false);
+    let stored = |core: &DocumentCore| {
+        core.document().sections[0].paragraphs[68]
+            .line_segs
+            .iter()
+            .map(|s| (s.text_start, s.vertical_pos, s.line_height, s.line_spacing))
+            .collect::<Vec<_>>()
+    };
+    let rendered = |core: &mut DocumentCore| {
+        let tree = core.build_page_render_tree(5).unwrap();
+        let mut nodes = Vec::new();
+        walk(&tree.root, &mut nodes);
+        let mut lines: Vec<(f64, String)> = Vec::new();
+        for node in nodes {
+            let RenderNodeType::TextRun(run) = &node.node_type else {
+                continue;
+            };
+            if run.para_index != Some(68) {
+                continue;
+            }
+            if let Some((_, text)) = lines
+                .last_mut()
+                .filter(|(y, _)| (node.bbox.y - *y).abs() < 6.0)
+            {
+                text.push_str(&run.text);
+            } else {
+                lines.push((node.bbox.y, run.text.clone()));
+            }
+        }
+        lines
+    };
+    let source = stored(&core);
+    let before = rendered(&mut core);
+    assert!(before[1].1.trim_start().starts_with("회피"), "{before:?}");
+    let environment = FontEnvironment::from_json(
+        r#"{"id":"inline-human-ttf","substitutions":{},"trueTypeFaces":["휴먼명조"]}"#,
+    )
+    .unwrap();
+    core.set_font_environment(Some(environment)).unwrap();
+    let after = rendered(&mut core);
+    assert_eq!(stored(&core), source);
+    assert_eq!(after.len(), before.len());
+    assert!(after[0].1.trim_end().ends_with("기재 회"), "{after:?}");
+    assert!(after[1].1.trim_start().starts_with("피"), "{after:?}");
+    assert_eq!(after[1].0 - after[0].0, before[1].0 - before[0].0);
+    core.set_font_environment(None).unwrap();
+    assert_eq!(rendered(&mut core), before);
+    assert_eq!(stored(&core), source);
+}
+
 /// 한컴 2024 인쇄에서 같은 글꼴의 굵기만 바뀐 본문과 새 쪽 번호가 붙은
 /// 본문은 저장된 줄 경계를 유지한다. 표가 있는 문단은 별도로 재조판한다.
 #[test]
@@ -107,9 +164,11 @@ fn mixed_emphasis_keeps_stored_body_breaks_in_hangul_2024() {
             })
             .collect();
         let first_y = runs.first().unwrap().0;
-        let (first, second): (Vec<_>, Vec<_>) =
-            runs.into_iter().partition(|(y, _)| (*y - first_y).abs() < 6.0);
-        let text = |line: Vec<(f64, &str)>| line.into_iter().map(|(_, text)| text).collect::<String>();
+        let (first, second): (Vec<_>, Vec<_>) = runs
+            .into_iter()
+            .partition(|(y, _)| (*y - first_y).abs() < 6.0);
+        let text =
+            |line: Vec<(f64, &str)>| line.into_iter().map(|(_, text)| text).collect::<String>();
         let (first, second) = (text(first), text(second));
         assert!(first.trim_end().ends_with(end), "{first:?}");
         assert!(second.trim_start().starts_with(start), "{second:?}");

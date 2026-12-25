@@ -755,9 +755,11 @@ impl TextStyle {
                 .original_glyph_metric_family
                 .as_deref()
                 .is_some_and(|face| face == "한양신명조")
-            && self.font_family.split(',').nth(1).is_some_and(|face| {
-                face.trim().trim_matches(['\'', '"']) == "Haansoft Batang"
-            })
+            && self
+                .font_family
+                .split(',')
+                .nth(1)
+                .is_some_and(|face| face.trim().trim_matches(['\'', '"']) == "Haansoft Batang")
     }
 
     /// 구형 원본이 한컴바탕 대체를 명시한 보통체 한양신명조 글머리표.

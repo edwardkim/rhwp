@@ -103,7 +103,9 @@ pub(crate) fn stored_cell_flow_picture_frame(
         let closed_by_successor = para.text.trim().is_empty()
             && host.segment_width == 0
             && host.vertical_pos.checked_add(host.line_height)? <= picture_top_hu
-            && paragraphs.get(1).is_some_and(|next| next.line_segs[0].vertical_pos == bottom_hu)
+            && paragraphs
+                .get(1)
+                .is_some_and(|next| next.line_segs[0].vertical_pos == bottom_hu)
             && paragraphs[1..].iter().any(|p| !p.text.trim().is_empty());
         if height_hu <= 0 || !(closed_by_host || closed_by_successor) {
             return None;
