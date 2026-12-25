@@ -895,6 +895,61 @@ impl DocumentCore {
         }
     }
 
+    /// 로드 뒤 호환 세대를 바꾸면 본문 글자의 전진폭도 바뀐다.
+    /// 이전 세대의 줄 경계를 새 글꼴 폭에 그대로 적용하지 않는다.
+    pub(crate) fn refresh_inline_rows_after_compat_change(&mut self) -> bool {
+        let profile = self.document.layout_profile();
+        if profile.session_edited()
+            || !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+        {
+            return false;
+        }
+        let mut changed = false;
+        for section in &mut self.document.sections {
+            if section.section_def.cell_grid().is_some() {
+                continue;
+            }
+            let mut columns = crate::model::page::ColumnDef::default();
+            for para in &mut section.paragraphs {
+                for control in &para.controls {
+                    if let Control::ColumnDef(def) = control {
+                        columns = def.clone();
+                    }
+                }
+                if columns.column_count > 1
+                    || para.line_segs.len() < 2
+                    || !para
+                        .controls
+                        .iter()
+                        .any(|ctrl| matches!(ctrl, Control::Table(_)))
+                {
+                    continue;
+                }
+                let layout = PageLayoutInfo::from_page_def(
+                    &section.section_def.page_def,
+                    &columns,
+                    self.dpi,
+                );
+                let width = layout
+                    .column_areas
+                    .first()
+                    .map_or(layout.body_area.width, |c| c.width);
+                let frame = ParagraphBox::body_for_style(
+                    width,
+                    self.styles.para_styles.get(para.para_shape_id as usize),
+                    self.dpi,
+                );
+                changed |= crate::renderer::composer::refresh_inline_table_row_boundaries(
+                    para,
+                    &frame,
+                    &self.styles,
+                    self.dpi,
+                );
+            }
+        }
+        changed
+    }
+
     /// lineSegArray가 없는(line_height=0) 문단에 대해 합성 LineSeg를 생성한다.
     ///
     /// HWPX 파일에서 `<hp:lineSegArray>`가 누락된 문단은 모든 LineSeg 필드가 0으로

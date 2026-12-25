@@ -26,6 +26,7 @@
 use std::fs;
 use std::path::Path;
 
+use rhwp::DocumentCore;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
 
@@ -39,6 +40,47 @@ const TOLERANCE_PX: f64 = 1.5;
 /// `ㅇ 신규(기록강화) …` 와 `ㅇ 신규(기재 일원화) …` — 둘 다 첫 줄에 1×1 TAC 표(`신규`
 /// 배지)를 품고 둘째 줄로 넘어간다.
 const PARAS: [usize; 2] = [64, 67];
+
+/// 한컴 2024 인쇄 6쪽에서 배지를 품은 줄은 '기재 회'까지,
+/// 이튿줄은 '피를'부터다. 세대 전환은 세로 점유를 바꾸지 않는다.
+#[test]
+fn issue_6181_inline_table_uses_the_selected_generation_after_opening() {
+    let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE)).unwrap();
+    let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+    let rows = |core: &DocumentCore| {
+        let para = &core.document().sections[0].paragraphs[68];
+        let starts = para
+            .line_segs
+            .iter()
+            .map(|s| s.text_start)
+            .collect::<Vec<_>>();
+        let vertical = para
+            .line_segs
+            .iter()
+            .map(|s| (s.vertical_pos, s.line_height, s.line_spacing))
+            .collect::<Vec<_>>();
+        (starts, vertical)
+    };
+    let old = rows(&core);
+    core.set_hangul2024_compat(true);
+    let new = rows(&core);
+    assert_eq!(new.1, old.1);
+    assert_eq!(new.0[1], old.0[1] + 1);
+    let tree = core.build_page_render_tree(5).unwrap();
+    let mut nodes = Vec::new();
+    walk(&tree.root, &mut nodes);
+    let text = nodes
+        .iter()
+        .filter_map(|node| match &node.node_type {
+            RenderNodeType::TextRun(run) if run.para_index == Some(68) => Some(run.text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(text.iter().any(|t| t.ends_with("기재 회")), "{text:?}");
+    assert!(text.iter().any(|t| *t == "피"), "{text:?}");
+    core.set_hangul2024_compat(false);
+    assert_eq!(rows(&core), old);
+}
 
 fn walk<'a>(node: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
     out.push(node);

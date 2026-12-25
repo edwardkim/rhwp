@@ -177,7 +177,7 @@ pub(crate) fn refresh_inline_table_row_boundaries(
     paragraph_box: &ParagraphBox,
     styles: &ResolvedStyleSet,
     dpi: f64,
-) {
+) -> bool {
     use crate::model::style::Alignment;
 
     let extent = paragraph_box.effective();
@@ -202,14 +202,14 @@ pub(crate) fn refresh_inline_table_row_boundaries(
         })
         || para.line_segs.windows(2).any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
     {
-        return;
+        return false;
     }
     let mut input = para.clone();
     input.line_segs.clear();
     let mut frame = paragraph_box.frame(para.line_segs[0].vertical_pos);
     let Some(rows) = line_breaking::layout_paragraph_in_frame(&input, &mut frame, styles, dpi)
     else {
-        return;
+        return false;
     };
     if rows.len() != para.line_segs.len()
         || rows
@@ -221,7 +221,7 @@ pub(crate) fn refresh_inline_table_row_boundaries(
             owner(&rows) != owner(&para.line_segs)
         })
     {
-        return;
+        return false;
     }
     // 표가 한 개라면 줄 앞의 표만 이 경로에 속한다. 문장 중간에 이미
     // 자리 잡은 표의 다음 단어를 다시 끌어오면 저장된 줄의 간격이 흔들린다.
@@ -235,13 +235,14 @@ pub(crate) fn refresh_inline_table_row_boundaries(
             .count()
             > 1
         {
-            return;
+            return false;
         }
     }
     // 저장한 세로 치수와 쪽 경계는 그대로 둔다.
     for (stored, new) in para.line_segs.iter_mut().zip(rows) {
         stored.text_start = new.text_start;
     }
+    true
 }
 
 pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
