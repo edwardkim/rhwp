@@ -1,9 +1,9 @@
-//! 고정형·관계형 조판 회귀. 글상자 안 표의 칸에 글자처럼 취급한 그림이 문단 정렬과 칸 세로 정렬을 따르는지
-//! 검사한다.
-//! 주석 갱신 @@STAMP@@ KST. 고정 좌표는 한글 2020 인쇄본의 그림 위치이고, 나머지는 칸과 그림의 관계다.
+//! 고정형·관계형 조판 회귀. 글상자 안 표의 칸에 글자처럼 취급한 그림이 문단 정렬과 칸 세로 정렬을 따르는지,
+//! 칸 첫 문단의 글줄이 그 문단에 딸린 자리차지 표 아래에 놓이는지 검사한다.
+//! 주석 갱신 @@STAMP@@ KST. 고정 좌표는 한글 2020 인쇄본의 그림 위치이고, 나머지는 칸·그림·표·글줄의 관계다.
 //! 측정 @@DAY@@, 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`), 한글 2020
 //! Print PDF `pdf/docs1172/156436026-2020.pdf`와 전쪽 대조(Native / fresh WASM):
-//! - 14쪽 100.00% / @@W14@@, 전체 15쪽(PDF 15쪽), 전쪽 최저 6쪽 98.49% / @@WMIN@@
+//! - 10쪽 100.00% / @@W10@@, 14쪽 100.00% / @@W14@@, 전체 15쪽(PDF 15쪽), 전쪽 최저 6쪽 98.49% / @@WMIN@@
 //!
 //! 증거는 `mydocs/pr/assets/docs1172/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
@@ -114,4 +114,37 @@ fn docs1172_top_aligned_cells_keep_pictures_at_the_top() {
         );
         assert!((picture.x - before.x).abs() <= 0.5);
     }
+}
+
+/// 10쪽 칸의 첫 문단은 자리차지 표와 글 "○ : 이상 없음"을 함께 담는다. 글줄은 표 아래, 다음 문단 위에 있다.
+#[test]
+fn docs1172_host_line_sits_between_its_table_and_the_next_paragraph() {
+    fn find<'a>(
+        node: &'a RenderNode,
+        hit: &impl Fn(&RenderNode) -> bool,
+    ) -> Option<&'a RenderNode> {
+        let inner = node.children.iter().find_map(|child| find(child, hit));
+        inner.or_else(|| hit(node).then_some(node))
+    }
+    fn text(node: &RenderNode) -> String {
+        match &node.node_type {
+            RenderNodeType::TextRun(run) => run.text.clone(),
+            _ => node.children.iter().map(text).collect(),
+        }
+    }
+    let line = |node: &RenderNode, start: &str| {
+        matches!(node.node_type, RenderNodeType::TextLine(_)) && text(node).starts_with(start)
+    };
+    let tree = open().build_page_render_tree(9).unwrap();
+    let host = find(&tree.root, &|node| line(node, "○ : 이상"))
+        .unwrap()
+        .bbox;
+    let next = find(&tree.root, &|node| line(node, "주1)")).unwrap().bbox;
+    let table = find(&tree.root, &|node| {
+        matches!(node.node_type, RenderNodeType::Table(_)) && text(node).starts_with("기호")
+    })
+    .unwrap()
+    .bbox;
+    assert!(host.y >= table.y + table.height, "{host:?} {table:?}");
+    assert!(host.y + host.height <= next.y, "{host:?} {next:?}");
 }
