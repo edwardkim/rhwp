@@ -16948,20 +16948,30 @@ impl LayoutEngine {
                                 if !self.profile.get().hwp5_stored_pagination_layout() {
                                     None
                                 } else {
-                                    paragraphs
-                                        .get(para_index + 1)
-                                        .and_then(|np| np.line_segs.first().map(|ns| (np, ns)))
+                                    // 앵커 줄 뒤에 같은 문단의 줄이 남아 있으면 그 줄이 사다리의
+                                    // 다음 칸이다. 다음 문단까지의 델타는 남은 줄을 이미 품어
+                                    // 뒤에서 그 줄을 배치할 때 한 번 더 전진한다(#10861).
+                                    para.line_segs
+                                        .get(seg_idx + 1)
+                                        .map(|ns| (0.0, ns))
+                                        .or_else(|| {
+                                            paragraphs.get(para_index + 1).and_then(|np| {
+                                                np.line_segs.first().map(|ns| {
+                                                    let next_sb = styles
+                                                        .para_styles
+                                                        .get(np.para_shape_id as usize)
+                                                        .map(|ps| ps.spacing_before.max(0.0))
+                                                        .unwrap_or(0.0);
+                                                    (next_sb, ns)
+                                                })
+                                            })
+                                        })
                                         .filter(|(_, ns)| {
                                             ns.vertical_pos > seg.vertical_pos
                                                 && ns.vertical_pos - seg.vertical_pos
                                                     < seg.line_height.saturating_mul(4).max(160_000)
                                         })
-                                        .map(|(np, ns)| {
-                                            let next_sb = styles
-                                                .para_styles
-                                                .get(np.para_shape_id as usize)
-                                                .map(|ps| ps.spacing_before.max(0.0))
-                                                .unwrap_or(0.0);
+                                        .map(|(next_sb, ns)| {
                                             let om_top_px =
                                                 hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
                                             tac_table_y_before - om_top_px.max(0.0)
