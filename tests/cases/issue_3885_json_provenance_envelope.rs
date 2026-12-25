@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use serde_json::Value;
+use tempfile::TempDir;
 
 /// 검증 숫자(mod 11)를 통과하는 가공 주민등록번호. 실재 인물과 무관하다.
 const VALID_SSN: &str = "900101-1234568";
@@ -21,10 +22,8 @@ fn repo(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
 }
 
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("rhwp-3885-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("작업 디렉터리");
-    dir.join(name)
+fn scratch() -> TempDir {
+    TempDir::with_prefix("rhwp-3885-").expect("작업 디렉터리 생성")
 }
 
 fn run(args: &[&str]) -> Output {
@@ -57,14 +56,13 @@ fn fields_of(v: &Value) -> Vec<&str> {
         .collect()
 }
 
-fn make_pii_document() -> Option<PathBuf> {
+fn make_pii_document(dir: &Path) -> Option<PathBuf> {
     let src = repo("samples/field-01.hwp");
     if !src.exists() {
         eprintln!("샘플 없음({}) — 건너뜀", src.display());
         return None;
     }
-    let out = scratch("pii.hwp");
-    let _ = std::fs::remove_file(&out);
+    let out = dir.join("pii.hwp");
     let data = format!(
         r#"{{"작성자":"홍길동 {VALID_SSN}","전화번호":"010-1234-5678","이메일":"hong@example.com","회사명":"카드 {VALID_CARD}"}}"#
     );
@@ -118,7 +116,8 @@ fn schema_commands_state_untrusted_content_false() {
 /// 그 봉투에 표지가 없으면 S1 계약이 가장 민감한 값에서 무너진다.
 #[test]
 fn redact_dry_run_marks_findings_raw_untrusted() {
-    let Some(doc) = make_pii_document() else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path()) else {
         return;
     };
     let p = doc.to_str().expect("경로 UTF-8");
@@ -150,7 +149,8 @@ fn redact_dry_run_marks_findings_raw_untrusted() {
 /// masked 는 남아 `untrustedContent:true` 를 유지한다.
 #[test]
 fn redact_no_raw_drops_raw_from_untrusted_fields() {
-    let Some(doc) = make_pii_document() else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path()) else {
         return;
     };
     let p = doc.to_str().expect("경로 UTF-8");
@@ -178,11 +178,12 @@ fn redact_no_raw_drops_raw_from_untrusted_fields() {
 /// `edit sanitize --json` 의 `removed[].before` 는 지워진 문서 속성 원문이다.
 #[test]
 fn sanitize_marks_removed_before_untrusted() {
-    let Some(doc) = make_pii_document() else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path()) else {
         return;
     };
     let p = doc.to_str().expect("경로 UTF-8");
-    let outp = scratch("sanitized.hwp");
+    let outp = dir.path().join("sanitized.hwp");
     let o = outp.to_str().expect("경로 UTF-8");
     let args = ["edit", "sanitize", p, "-o", o, "--json"];
     let out = run(&args);

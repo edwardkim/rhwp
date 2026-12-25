@@ -33,7 +33,7 @@
 //! 그 근거는 이미 무효였다.
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use rhwp::model::table::Cell;
@@ -95,19 +95,6 @@ fn sample() -> String {
         .into_owned()
 }
 
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-5301-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 /// 66쪽 근거설명 칸의 마지막 줄이 끝까지 **그려진다**.
 ///
 /// 종전에는 안쪽 폭이 10.2pt 좁아 줄이 하나 더 생겼고, 그 초과 줄이 조각 용량을 넘어
@@ -118,20 +105,14 @@ fn temp_dir() -> PathBuf {
 /// 조판에서 떨어진 글자도 그대로 보여 이 결함에 대해 공허하다.
 #[test]
 fn page66_rationale_cell_keeps_its_sentence_tail() {
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-5301-").expect("출력 폴더 생성");
     let out = Command::new(rhwp_bin())
-        .args([
-            "export-render-tree",
-            &sample(),
-            "-p",
-            "65",
-            "-o",
-            &dir.to_string_lossy(),
-        ])
+        .args(["export-render-tree", &sample(), "-p", "65", "-o"])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())
