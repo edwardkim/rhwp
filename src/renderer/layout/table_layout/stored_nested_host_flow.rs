@@ -17,6 +17,42 @@ pub(in crate::renderer::layout) enum StoredNestedHostFlow {
     TerminalLine,
 }
 
+/// 저장 줄이 표 안에서 쪽을 넘긴(되감긴) 칸이 있으면, 마지막 쪽 프레임의 줄 끝을 돌려준다.
+fn stored_last_frame_end_hu(table: &Table) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    table
+        .cells
+        .iter()
+        .filter_map(|cell| {
+            let mut previous: Option<&LineSeg> = None;
+            let mut end = None;
+            for line in cell.paragraphs.iter().flat_map(|para| &para.line_segs) {
+                if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.vertical_pos < 0 {
+                    return None;
+                }
+                if previous.is_some_and(|prev| line.vertical_pos < prev.vertical_pos) {
+                    end = Some(0);
+                }
+                end = end.map(|_: i32| line.vertical_pos.saturating_add(line.line_height));
+                previous = Some(line);
+            }
+            end
+        })
+        .max()
+}
+
+/// 필드·단 정의 같은 표식을 빼고 문단이 가진 하나뿐인 표.
+fn sole_table(para: &crate::model::paragraph::Paragraph) -> Option<&Table> {
+    let mut objects = para
+        .controls
+        .iter()
+        .filter(|control| !crate::renderer::cell_control_is_text_metadata(control));
+    match (objects.next(), objects.next()) {
+        (Some(Control::Table(child)), None) => Some(child),
+        _ => None,
+    }
+}
+
 impl LayoutEngine {
     /// 자식 표가 새 쪽에서 시작하더라도 그 host의 저장 줄은 앞쪽 프레임을 닫는다.
     /// 부모의 수용된 행 상자 안에서 앞쪽 선택 글줄의 정렬 높이를 반환한다.
@@ -193,6 +229,206 @@ impl LayoutEngine {
                 .checked_add(i32::from(child.outer_margin_bottom))?
                 == line.vertical_pos)
             .then_some(line)
+    }
+
+    /// 앞 문단의 자식 표가 스스로 쪽을 넘었고, 이 문단이 그 자식의 마지막 쪽 조각 아래에
+    /// 이어지는지 확인한다.
+    ///
+    /// 호스트의 저장 줄은 자식이 시작한 쪽에 남으므로 다음 문단의 좌표는 되감긴다. 그 쪽
+    /// 경계는 자식 표 안의 되감김이 이미 소유한다. 다음 문단이 자식의 마지막 프레임 끝보다
+    /// 아래에 있으면 두 내용은 같은 쪽에 있고, 자식 끝보다 앞이면 새 쪽의 경계다.
+    pub(super) fn stored_successor_follows_split_child(&self, cell: &Cell, index: usize) -> bool {
+        let Some([host, next]) = index
+            .checked_sub(1)
+            .and_then(|start| cell.paragraphs.get(start..=index))
+        else {
+            return false;
+        };
+        let Some(child) = sole_table(host) else {
+            return false;
+        };
+        let Some(next_line) = next.line_segs.first() else {
+            return false;
+        };
+        host.text.trim().is_empty()
+            && !child.common.treat_as_char
+            && !host.stored_text_partition_is_dirty()
+            && !next.stored_text_partition_is_dirty()
+            && !self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+            && stored_last_frame_end_hu(child).is_some_and(|end| next_line.vertical_pos >= end)
+    }
+
+    /// 칸 안의 한 칸짜리 자식 표가 쪽에서 갈려 첫 조각 높이만 저장했는지 확인한다.
+    ///
+    /// 자식의 개체 높이가 되감김 앞 줄 끝과 안 여백에서 정확히 닫히면 부모의 개체 높이도 첫
+    /// 조각이다. 부모를 그 높이로 통째 수용하면 자식의 다음 쪽 내용이 앞쪽에 남는다.
+    pub(crate) fn native_stored_table_has_split_child(&self, table: &Table) -> bool {
+        self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && table
+                .cells
+                .iter()
+                .filter(|cell| cell.row_span == 1 && !cell.dirty_flag)
+                .flat_map(|cell| &cell.paragraphs)
+                .filter(|para| para.text.trim().is_empty())
+                .flat_map(|para| &para.controls)
+                .any(|control| {
+                    matches!(control, Control::Table(child)
+                        if self.declared_nested_opening_frame_reset(child).is_some())
+                })
+    }
+
+    /// 쪽을 넘은 자식 표의 마지막 조각 상자(HU).
+    ///
+    /// 이어받은 조각도 새 쪽에서 바깥 여백과 안 여백을 다시 연다. 다음 문단의 저장 줄이
+    /// 「마지막 줄 끝 + 안 여백 + 바깥 여백」과 정확히 같을 때만 그 합을 상자 높이로 인증한다.
+    pub(super) fn stored_split_child_closing_frame_hu(
+        &self,
+        cell: &Cell,
+        host_index: usize,
+        child: &Table,
+    ) -> Option<i32> {
+        if !self.stored_successor_follows_split_child(cell, host_index + 1) {
+            return None;
+        }
+        let [child_cell] = child.cells.as_slice() else {
+            return None;
+        };
+        let padding = child_cell.effective_padding(&child.padding);
+        let frame = [
+            padding.top,
+            padding.bottom,
+            child.outer_margin_top,
+            child.outer_margin_bottom,
+        ]
+        .into_iter()
+        .try_fold(stored_last_frame_end_hu(child)?, |end, band| {
+            end.checked_add(i32::from(band))
+        })?;
+        let next = cell.paragraphs.get(host_index + 1)?.line_segs.first()?;
+        (next.vertical_pos == frame).then_some(frame)
+    }
+
+    /// 이 문단의 저장 줄이 앞 문단의 쪽을 넘은 자식 상자 끝과 정확히 같은지 확인한다.
+    /// 그 좌표에는 문단 앞 간격이 들어 있지 않으므로 측정과 배치가 모두 더하지 않는다.
+    pub(in crate::renderer::layout) fn stored_split_child_owns_successor_spacing(
+        &self,
+        cell: &Cell,
+        index: usize,
+    ) -> bool {
+        index
+            .checked_sub(1)
+            .and_then(|host| Some((host, sole_table(cell.paragraphs.get(host)?)?)))
+            .is_some_and(|(host, child)| {
+                self.stored_split_child_closing_frame_hu(cell, host, child)
+                    .is_some()
+            })
+    }
+
+    /// 선택한 유닛이 쪽을 넘은 자식 표의 마지막 저장 조각 전체일 때 그 조각이 부모 흐름에서
+    /// 차지하는 높이(바깥 여백 포함). 행 높이와 뒤 문단·표의 배치가 같은 값을 쓴다.
+    pub(super) fn stored_split_child_closing_height(
+        &self,
+        cell: &Cell,
+        child: &Table,
+        units: &[super::CellUnit],
+        start: usize,
+        end: usize,
+        host_index: usize,
+    ) -> Option<f64> {
+        let first = (start..end.min(units.len())).find(|&i| units[i].para_idx == host_index)?;
+        let closing = units[first..]
+            .iter()
+            .take_while(|unit| unit.para_idx == host_index)
+            .count();
+        if !units[first].stored_frame_break_before
+            || first + closing > end
+            || units[first + 1..first + closing]
+                .iter()
+                .any(|unit| unit.stored_frame_break_before)
+        {
+            return None;
+        }
+        self.stored_split_child_closing_frame_hu(cell, host_index, child)
+            .map(|frame| crate::renderer::hwpunit_to_px(frame, self.dpi))
+    }
+
+    /// 표가 다음 쪽으로 넘어가도 그 표를 품은 빈 문단의 저장 줄은 앞쪽 상자에 남는다.
+    /// 컷 바로 앞 줄 뒤에 그 줄이 더 차지하는 높이(앞 줄 간격 + 호스트 줄 높이)를 돌려준다.
+    ///
+    /// 앞 줄·호스트 줄·다음 문단의 저장 좌표가 「이어짐 → 되감김」을 함께 보일 때만 인증한다.
+    pub(super) fn stored_host_line_before_moved_table(
+        &self,
+        cell: &Cell,
+        table: &Table,
+        units: &[super::CellUnit],
+        start: usize,
+        end: usize,
+    ) -> Option<(i32, i32)> {
+        use crate::model::paragraph::LineSeg;
+        let profile = self.profile.get();
+        if start >= end
+            || cell.dirty_flag
+            || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+        {
+            return None;
+        }
+        let last = units.get(end - 1)?;
+        let next = units.get(end)?;
+        if last.nested_row.is_some()
+            || last.mixed_nested_fragment
+            || last.reflowed_line_slot
+            || next.nested_row != Some(0)
+            || next.para_idx != last.para_idx + 1
+            || next
+                .nested_table_fragment
+                .as_ref()
+                .is_some_and(|cut| cut.start_cut.iter().any(|&unit| unit != 0))
+        {
+            return None;
+        }
+        let [previous_para, host, following] =
+            cell.paragraphs.get(last.para_idx..last.para_idx + 3)?
+        else {
+            return None;
+        };
+        let child = sole_table(host)?;
+        let [line] = host.line_segs.as_slice() else {
+            return None;
+        };
+        let previous = previous_para.line_segs.last()?;
+        let successor = following.line_segs.first()?;
+        if last.vis_end != previous_para.line_segs.len()
+            || !host.text.trim().is_empty()
+            || child.common.treat_as_char
+            || !crate::renderer::float_placement::is_para_topbottom_float(&child.common)
+            || [previous_para, host, following]
+                .into_iter()
+                .any(|para| para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty)
+            || [previous, line, successor].into_iter().any(|line| {
+                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                    || line.vertical_pos < 0
+                    || line.line_height <= 0
+                    || line.line_spacing < 0
+            })
+            || previous
+                .vertical_pos
+                .checked_add(previous.line_height)?
+                .checked_add(previous.line_spacing)?
+                != line.vertical_pos
+            || successor.vertical_pos >= line.vertical_pos
+        {
+            return None;
+        }
+        Some((previous.line_spacing, line.line_height))
     }
 
     /// 자식 첫 행부터 종료 빈 줄까지 선택한 컷의 호스트와 정렬 높이.

@@ -5028,7 +5028,7 @@ impl LayoutEngine {
         )
     }
 
-    fn indexed_stored_row_boxes_exceed_object_frame(
+    pub(crate) fn indexed_stored_row_boxes_exceed_object_frame(
         &self,
         table: &crate::model::table::Table,
     ) -> bool {
