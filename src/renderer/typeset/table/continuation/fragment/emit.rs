@@ -779,7 +779,13 @@ impl TypesetEngine {
         if is_continuation
             && end_row >= row_count
             && split_end_limit == 0.0
-            && fragment_placement.is_none()
+            // 빈 어울림 표는 조각마다 예산에서 원점을 이미 받는다. 끝 조각의 아래 여백은
+            // 자리차지 표와 같은 뒤 저장 줄로 닫는다(문서 #1265 68쪽).
+            && (fragment_placement.is_none()
+                || crate::renderer::float_placement::empty_square_fragment_box(
+                    input.source.paragraph,
+                    table,
+                ))
             // [#5585] 끝 조각 뒤 흐름을 중첩 자식의 저장 빈 엔터 줄(`terminal_host_spacing`)가
             // 소유하면 그 간격이 이미 표 아래를 닫는다. 바깥 아래 여백을 따로 열면 둘을
             // 겹쳐 더한다 — 한글 2024 PDF 86712 26쪽: 조각 아래 괘선 145.76px 뒤 다음 표

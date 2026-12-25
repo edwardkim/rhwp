@@ -233,6 +233,14 @@ impl TypesetEngine {
         let empty_square_outer_top =
             crate::renderer::float_placement::square_float_outer_margin_top_hu(table)
                 .filter(|_| !crate::renderer::typeset::para_has_visible_text(para));
+        // 글 앞·글 뒤 표의 첫 조각도 바깥 상자를 문단 위끝에 맞춘다. 아래에서 만든 원점을
+        // 어울림 표처럼 컷 예산과 최종 배치가 함께 소비한다.
+        let overlay_first_outer_top = (!is_continuation
+            && start_cut.is_empty()
+            && !detached_child_fragment
+            && std::ptr::eq(row_geometry_table, table))
+        .then(|| crate::renderer::float_placement::overlay_first_fragment_outer_top_hu(para, table))
+        .flatten();
         // 저장 HWPX의 독립 호스트 줄 아래에서 흐름을 따르는 어울림 표는
         // 첫 조각과 이어받기 모두 단의 바깥 상자를 기준으로 연다.
         let stored_square_fragment_margins =
@@ -386,6 +394,7 @@ impl TypesetEngine {
             );
         let host_before_overhead = host_before_overhead
             + stored_square_fragment_margins.map_or(0.0, |(_, top)| top)
+            + overlay_first_outer_top.map_or(0.0, |margin| hwpunit_to_px(margin, self.dpi))
             + if is_continuation {
                 empty_square_outer_top.map_or(0.0, |margin| hwpunit_to_px(margin, self.dpi))
             } else {
@@ -2480,7 +2489,7 @@ impl TypesetEngine {
                     })
                 })
                 .or_else(|| {
-                    empty_square_outer_top.map(|_| {
+                    empty_square_outer_top.or(overlay_first_outer_top).map(|_| {
                         let top = st.current_height
                             + caption_extra
                             + host_before_overhead

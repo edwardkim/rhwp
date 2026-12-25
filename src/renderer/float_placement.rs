@@ -5852,7 +5852,7 @@ pub(crate) fn stored_terminal_rowbreak_outer_margin_with_consumed_host_px(
         || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || line.vertical_pos <= 0
         || table.common.treat_as_char
-        || !is_para_topbottom_float(&table.common)
+        || !(is_para_topbottom_float(&table.common) || empty_square_fragment_box(host, table))
         || table.layout_page_break() != TablePageBreak::RowBreak
         || table.outer_margin_bottom == 0
     {
@@ -12007,6 +12007,32 @@ pub(crate) fn terminal_table_outer_bottom_flow_px(table: &Table, dpi: f64) -> f6
     } else {
         0.0
     }
+}
+
+/// 빈 host 의 문단 기준 어울림 표인가. 통째로 든 표처럼 조각도 바깥 여백까지 자기 상자다.
+pub(crate) fn empty_square_fragment_box(para: &Paragraph, table: &Table) -> bool {
+    square_float_outer_margin_top_hu(table).is_some() && !para_has_non_whitespace_text(para)
+}
+
+/// 빈 host 의 문단 기준 글 앞·글 뒤 표가 첫 조각 위에 여는 바깥 위 여백(HU).
+///
+/// 이런 표도 바깥 상자를 문단 위끝에 맞추므로 괘선은 그만큼 아래에서 시작한다. 문서 #1265
+/// 68쪽: 저장 줄 19179HU + 바깥 위 141HU, 한/글 2020·2024 Print 의 위 괘선과 같다.
+///
+/// 쪽 영역 안으로 제한한 글 앞 RowBreak 표는 [`paragraph_following_overlay_rowbreak_frame`]
+/// 계약이 모든 조각에서 같은 여백을 이미 연다. 여기서 다시 열지 않는다.
+pub(crate) fn overlay_first_fragment_outer_top_hu(para: &Paragraph, table: &Table) -> Option<i32> {
+    (matches!(
+        table.common.text_wrap,
+        TextWrap::InFrontOfText | TextWrap::BehindText
+    ) && !table.common.treat_as_char
+        && matches!(table.common.vert_rel_to, VertRelTo::Para)
+        && matches!(table.common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && table.outer_margin_top > 0
+        && table.caption.is_none()
+        && !paragraph_following_overlay_rowbreak_frame(table)
+        && !para_has_non_whitespace_text(para))
+    .then(|| i32::from(table.outer_margin_top))
 }
 
 /// [#8836] 비공백 글이 있는 host 의 쪽·용지 기준 자리차지 표 — 띠가 같은 문단의 첫 글줄을
