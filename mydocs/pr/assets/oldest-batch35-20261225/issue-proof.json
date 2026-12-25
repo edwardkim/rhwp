@@ -1,0 +1,480 @@
+{
+  "branch": "review/integration-10780-clipboard-equations-layout",
+  "head": "7dc3794c35b69893d16ed3f3f57a2a457809b1e3",
+  "inputs": {
+    "samples/issue10384/inline-offset.hwpx": "c65fc8e9361afdda4d53c03ca4a54d85e70b745ac5061aa8a0062ce51eb46a7e",
+    "pdf/issue10384/inline-offset-2020.pdf": "f0d7cd93ac9849278d646ec1e0449c47ee793d04daf577e74b1092e74b4adc7b",
+    "samples/issue10788/cell-square-picture.hwp": "93961c6d37852795d8939a93bdbe2dae3f477357fc70aa1c0adc680778f3329b",
+    "samples/issue10788/cell-square-picture.hwpx": "4f2adc4174e360c611c7c44cc71dbe7d06191c76648d67aca6e053fe1ecad0c6",
+    "pdf/issue10788/cell-square-picture-2024.pdf": "2169b7c140a0addc841f8f215e09317bec9a03f8c26522301a82b9117cc5b104",
+    "samples/issue10789/cell-inline-picture-before.hwp": "b33a793a3518e02b3915fea3eb56f8c1deb965a323504542ea61b8c162549505",
+    "pdf/issue10789/cell-inline-picture-before-2024.pdf": "ab6b3d102220121ca539e6c18905f2c5f56f7feaeb005b4331472c307ea86b5e",
+    "samples/issue10790/wide-inline-shape-before.hwpx": "19c102cd1ccbdb2f1b035f2b931c9d739a80ef9761fa124dd44de1afe35a175e",
+    "pdf/issue10790/wide-inline-shape-before-2024.pdf": "030bfcb07a581564d42a0a5af44a4e871d87ca74a84e1fda462e05dc97093347",
+    "samples/pasted-table-background.hwpx": "6001f9e89a3f8babb2e02538724dfb69eb97187106c6dc55ff8b8b9be330dd9d",
+    "pdf/pasted-table-background-2020.pdf": "4d0010d10f5493b594034c9958538ab2a2e3f85c991fa7482358d89108197588",
+    "samples/pasted-table-background.hwp": "7080e76c4d7b4305c64cb653cc663c10906843b290a9697bfc01611de9932552",
+    "pdf/docs1291/16826677-2020.pdf": "9c86c62be412b138c7277dd080de9d0390227d565e0c92d15de89350591fb52e",
+    "samples/docs1291/16826677.hwp": "a61b34c1f958956660dd6421af50eaab214e725040f5ca188c5b7ed75ce9c57e",
+    "pdf/issue7642-metafile-palette-visibility-20261017/bitmap-indexed-color-controls.hwpx": "b6e326a5a7b486a85cb49c599611ec80f39e516b3ac2c6a93efaf6241542e04b",
+    "pdf/issue7642-metafile-palette-visibility-20261017/bitmap-indexed-color-controls-2024.pdf": "0ed6c7157fc01b3d33213793561a217353d89e8c24635902ffd4d712062fb418",
+    "pdf/issue7642-bitmap-crop-palette-print-20261019/bitmap-crop-palette-controls.hwpx": "d60a1a891c4235330ed0950d63ca3dac921c06892bb8b19b3951bbbadb64ba51",
+    "pdf/issue7642-bitmap-crop-palette-print-20261019/bitmap-crop-palette-controls-2024.pdf": "2480817b897f7e8bbcd0db5e14de0668ddcf0d71786fc93b89d97442a202469e",
+    "pdf/issue7642-metafile-palette-visibility-20261017/bitmap-white-palette-controls.hwpx": "0460afdbe6ed8f9a4272cac1828645760038421a6aa03338c96d6e730a8cab55",
+    "pdf/issue7642-metafile-palette-visibility-20261017/bitmap-white-palette-controls-2024.pdf": "e9b268117253193197fd8c2de694165bf681fb0f8ea28ad5659a9117b19fa6cf",
+    "tests/fixtures/issue10739/10739-device-edge.hwpx": "ff64777957bf6e290340e23951ab10da94a9015942c111c8ad767f2cb842defb",
+    "pdf/issue10739/10739-device-edge-2020.pdf": "174d14239f55538feec01e9fac6a45356e6fd4f112364feebcd01201acf85ff5",
+    "samples/docs1288/1068710.hwpx": "350d45980fa12d2eb225d08a6cc31a654a76a1ffd55dff944a97298f6745b8e0",
+    "pdf/docs1288/1068710-2020.pdf": "9b0a9c49f8a99d18a1baad4b3fbe1a6f3e4ae60c92445c237bb0dbc629642ceb",
+    "samples/docs1288/3179300.hwpx": "004f4d4082c0d9536dd6d2ae90330877d4e98cd1772d42ad43f6ce410a660660",
+    "pdf/docs1288/3179300-2024.pdf": "09e77d808163a5c56784cda2b53afa9307c1ee62b6005f225c69d488ae9c1e02",
+    "samples/누름틀-2024.hwp": "cedec7a479b01937abefffa835bda69826f8f4d01a3628f6efef75baab7c4cf1",
+    "samples/field-01.hwp": "518cb939079e6e0640a5f813597f744e2528a17ca52ee418929f1c8f4b5380c0",
+    "tests/cases/issue_7944_paste_html_cell_block.rs": "e797db6a81f692b24db6b9196e26b4889927a2a4b06c519e3d90df86cd92a33c"
+  },
+  "source": {
+    "10788/cell-square-picture.hwp": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/f444f41789ac5b4ef1be32549e76aa0b817c2f1f/evidence/cell-square-picture/cell-square-picture.hwp",
+      "sha256": "93961c6d37852795d8939a93bdbe2dae3f477357fc70aa1c0adc680778f3329b",
+      "size": 15360
+    },
+    "10788/cell-square-picture.hwpx": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/f444f41789ac5b4ef1be32549e76aa0b817c2f1f/evidence/cell-square-picture/cell-square-picture.hwpx",
+      "sha256": "4f2adc4174e360c611c7c44cc71dbe7d06191c76648d67aca6e053fe1ecad0c6",
+      "size": 9948
+    },
+    "10788/cell-square-picture-2024.pdf": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/f444f41789ac5b4ef1be32549e76aa0b817c2f1f/evidence/cell-square-picture/cell-square-picture-2024.pdf",
+      "sha256": "2169b7c140a0addc841f8f215e09317bec9a03f8c26522301a82b9117cc5b104",
+      "size": 19016
+    },
+    "10789/cell-inline-picture-before.hwp": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/283406e16cdc178aa5f5a4294b4a7d269b310e72/mydocs/pr/assets/cell-inline-picture/cell-inline-picture-before.hwp",
+      "sha256": "b33a793a3518e02b3915fea3eb56f8c1deb965a323504542ea61b8c162549505",
+      "size": 14848
+    },
+    "10789/cell-inline-picture-before-2024.pdf": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/283406e16cdc178aa5f5a4294b4a7d269b310e72/mydocs/pr/assets/cell-inline-picture/cell-inline-picture-before-2024.pdf",
+      "sha256": "ab6b3d102220121ca539e6c18905f2c5f56f7feaeb005b4331472c307ea86b5e",
+      "size": 20243
+    },
+    "10790/wide-inline-shape-before.hwpx": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/8d3085afa8655b7d9674474d91513750a40c99c6/mydocs/pr/assets/wide-inline-shape/wide-inline-shape-before.hwpx",
+      "sha256": "19c102cd1ccbdb2f1b035f2b931c9d739a80ef9761fa124dd44de1afe35a175e",
+      "size": 8609
+    },
+    "10790/wide-inline-shape-before-2024.pdf": {
+      "url": "https://raw.githubusercontent.com/turbobit/rhwp/8d3085afa8655b7d9674474d91513750a40c99c6/mydocs/pr/assets/wide-inline-shape/wide-inline-shape-before-2024.pdf",
+      "sha256": "030bfcb07a581564d42a0a5af44a4e871d87ca74a84e1fda462e05dc97093347",
+      "size": 18355
+    }
+  },
+  "reproductions": {
+    "10788": [
+      [
+        "본문 편집 그림 113.4~220.1 / 220.1~680.4 | 220.1~680.4 | 113.4~197.8",
+        "본문 HWP 그림 113.4~220.1 / 220.1~680.4 | 220.1~680.4 | 113.4~197.8",
+        "본문 HWPX 그림 113.4~220.1 / 220.1~680.4 | 220.1~680.4 | 113.4~197.8",
+        "칸 편집 그림 124.0~230.7 / 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~364.3",
+        "칸 HWP 그림 124.0~230.7 / 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~364.3",
+        "칸 HWPX 그림 124.0~230.7 / 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~149.9"
+      ],
+      [
+        "본문 편집 그림 113.4~220.1 / 220.1~680.4 | 220.1~680.4 | 113.4~197.8",
+        "본문 HWP 그림 113.4~220.1 / 220.1~680.4 | 220.1~680.4 | 113.4~197.8",
+        "본문 HWPX 그림 113.4~220.1 / 220.1~680.4 | 220.1~680.4 | 113.4~197.8",
+        "칸 편집 그림 124.0~230.7 / 230.6~377.0 | 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~351.4",
+        "칸 HWP 그림 124.0~230.7 / 230.6~377.0 | 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~351.4",
+        "칸 HWPX 그림 124.0~230.7 / 230.6~377.0 | 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~351.4"
+      ]
+    ],
+    "10789": [
+      [
+        "편집 230.6~483.9 | 124.0~377.1 | 124.0~377.1 | 124.0~364.3 / table y 136.0~217.1, image y 115.3~155.3",
+        "HWP 230.6~483.9 | 124.0~377.1 | 124.0~377.1 | 124.0~364.3 / table y 136.0~217.1, image y 115.3~155.3",
+        "HWPX 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~247.3 / table y 136.0~265.1, image y 137.9~177.9"
+      ],
+      [
+        "편집 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~247.3 / table y 136.0~265.1, image y 137.9~177.9",
+        "HWP 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~247.3 / table y 136.0~265.1, image y 137.9~177.9",
+        "HWPX 230.6~377.0 | 124.0~377.1 | 124.0~377.1 | 124.0~377.1 | 124.0~247.3 / table y 136.0~265.1, image y 137.9~177.9"
+      ]
+    ],
+    "10790": [
+      [
+        "편집 670.7~683.7 | 113.4~680.3 | 113.4~535.5",
+        "HWP 670.7~683.7 | 113.4~680.3 | 113.4~535.5",
+        "HWPX 670.7~683.7 | 113.4~680.3 | 113.4~535.5"
+      ],
+      [
+        "편집 113.4~680.3 | 113.4~535.5",
+        "HWP 113.4~680.3 | 113.4~535.5",
+        "HWPX 113.4~680.3 | 113.4~535.5"
+      ]
+    ],
+    "7944": [
+      [
+        "HTML 경로 → A1                 true / 3x3 A1굵게⇥B1노랑⇥A2빨강테두리⇥B2큰글자t11|t12|t13|t21|t22|t23|t31|t32|t33",
+        "HTML 경로 → C3                 true / 3x3 t11|t12|t13|t21|t22|t23|t31|t32|A1굵게⇥B1노랑⇥A2빨강테두리⇥B2큰글자t33",
+        "문서모델 칸 붙이기                   명령 없음",
+        "한컴 정답 c_over_00              3x3 A1굵게|B1노랑|t13|A2빨강테두리|B2큰글자|t23|t31|t32|t33",
+        "한컴 정답 c_over_22              3x3 t11|t12|t13|t21|t22|t23|t31|t32|A1굵게",
+        "한컴 정답 c_cont_00              3x3 A1굵게|B1노랑|t13|A2빨강테두리|B2큰글자|t23|t31|t32|t33",
+        "한컴 정답 i_down_01              5x4 t11|t12|t13|A1굵게|B1노랑|A2빨강테두리|B2큰글자|t21|t22|t23|t31|t32|t33"
+      ],
+      [
+        "HTML 경로 → A1                 true / 3x3 A1굵게|B1노랑|t13|A2빨강테두리|B2큰글자|t23|t31|t32|t33",
+        "HTML 경로 → C3                 true / 3x3 t11|t12|t13|t21|t22|t23|t31|t32|A1굵게",
+        "문서모델 칸 붙이기                   명령 없음",
+        "한컴 정답 c_over_00              3x3 A1굵게|B1노랑|t13|A2빨강테두리|B2큰글자|t23|t31|t32|t33",
+        "한컴 정답 c_over_22              3x3 t11|t12|t13|t21|t22|t23|t31|t32|A1굵게",
+        "한컴 정답 c_cont_00              3x3 A1굵게|B1노랑|t13|A2빨강테두리|B2큰글자|t23|t31|t32|t33",
+        "한컴 정답 i_down_01              5x4 t11|t12|t13|A1굵게|B1노랑|A2빨강테두리|B2큰글자|t21|t22|t23|t31|t32|t33"
+      ]
+    ]
+  },
+  "8992": {
+    "before": [
+      "DeleteLine { list: 0, para: 0, pos: 24 } true { list: 0, para: 0, pos: 16 } false",
+      "DeleteLine { list: 0, para: 7, pos: 29 } true { list: 0, para: 7, pos: 0 } false"
+    ],
+    "after": [
+      "DeleteLine { list: 0, para: 0, pos: 24 } false { list: 0, para: 0, pos: 24 } true",
+      "DeleteLine { list: 0, para: 7, pos: 29 } false { list: 0, para: 7, pos: 29 } true"
+    ]
+  },
+  "scores": {
+    "native-10384": {
+      "devel": {
+        "sha": "092a9edeaa8b80721de3b2171475331e99db6a5ccc9ab04b1d34bdacad836a69",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 45.48
+        },
+        "fonts": [
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "native-10788-hwp": {
+      "devel": {
+        "sha": "2c0fa578089799dbfbc224bb2dd3904bd7fba73e17fa14b24f15e58bfa368047",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 63.03
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "native-10788-hwpx": {
+      "devel": {
+        "sha": "1338f5f9ca75a369f4fa2865f5447cb30e6fc81e1d9e2f0d03d390846ed47128",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 86.68
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "native-10789-hwp": {
+      "devel": {
+        "sha": "75c0fb46cf8d83b88a1d92905d7f1e5e7dcb6d30c0df28849169a3bcb6bf3eca",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 44.59
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "native-10790-hwpx": {
+      "devel": {
+        "sha": "6dba9396eb69b5fc795f93ecc5c278a4977d8baa669576f026a1c1306d8054fb",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 97.7
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "wasm-10384": {
+      "devel": {
+        "sha": "1619f362444fe66bde0ca717774b0e14db1c2cd1ed1be4e99ae5697594076c26",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 45.36
+        },
+        "fonts": [
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "wasm-10788-hwp": {
+      "devel": {
+        "sha": "2c0fa578089799dbfbc224bb2dd3904bd7fba73e17fa14b24f15e58bfa368047",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 63.03
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "wasm-10788-hwpx": {
+      "devel": {
+        "sha": "cecf41ac30af555b09f2c003ede95187bcb4773e2e003536d7137003fce07f12",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 86.67
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "wasm-10789-hwp": {
+      "devel": {
+        "sha": "cb6fa095861ae2292e5932d6aa8303eccebc70aa71080732f6d5463fbdbb4be3",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 44.32
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    },
+    "wasm-10790-hwpx": {
+      "devel": {
+        "sha": "6dba9396eb69b5fc795f93ecc5c278a4977d8baa669576f026a1c1306d8054fb",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 97.7
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      },
+      "redo": {
+        "sha": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "counts": {
+          "rhwp": 1,
+          "pdf": 1
+        },
+        "pages": {
+          "1": 100.0
+        },
+        "fonts": [
+          "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+          "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+          "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+          "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "input": "paste-hwp",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 99.45615,
+    "visual_accuracy_proxy_percent": 34.83128,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "paste-hwpx",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 99.45615,
+    "visual_accuracy_proxy_percent": 34.83128,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "paste-hwp",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 99.44055,
+    "visual_accuracy_proxy_percent": 33.4231,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "paste-hwpx",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 99.45615,
+    "visual_accuracy_proxy_percent": 34.84243,
+    "silhouette_raw_match_percent": 100.0
+  }
+]

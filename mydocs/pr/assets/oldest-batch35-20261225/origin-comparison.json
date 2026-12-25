@@ -1,0 +1,1040 @@
+{
+  "10784-native-eq-hwp": [
+    {
+      "page": 1,
+      "original": 98.73,
+      "candidate": 98.73,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10784-native-eq-hwpx": [
+    {
+      "page": 1,
+      "original": 98.73,
+      "candidate": 98.73,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10784-wasm-eq-hwp": [
+    {
+      "page": 1,
+      "original": 98.58,
+      "candidate": 98.58,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10784-wasm-eq-hwpx": [
+    {
+      "page": 1,
+      "original": 98.58,
+      "candidate": 98.58,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10786-native-3179300": [
+    {
+      "page": 1,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 2,
+      "original": 99.98,
+      "candidate": 99.98,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 3,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 4,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 5,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 6,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 7,
+      "original": 99.77,
+      "candidate": 99.77,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 8,
+      "original": 99.81,
+      "candidate": 99.81,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 9,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 10,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 11,
+      "original": 98.49,
+      "candidate": 98.49,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 12,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 13,
+      "original": 99.95,
+      "candidate": 99.95,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 14,
+      "original": 99.95,
+      "candidate": 99.95,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 15,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 16,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 17,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 18,
+      "original": 99.77,
+      "candidate": 99.77,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 19,
+      "original": 99.81,
+      "candidate": 99.81,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 20,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 21,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 22,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 23,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 24,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 25,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 26,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 27,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 28,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 29,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 30,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 31,
+      "original": 99.54,
+      "candidate": 99.54,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 32,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 33,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 34,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 35,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 36,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 37,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 38,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 39,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10786-native-1068710": [
+    {
+      "page": 1,
+      "original": 98.86,
+      "candidate": 98.86,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 2,
+      "original": 99.97,
+      "candidate": 99.97,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 3,
+      "original": 99.96,
+      "candidate": 99.96,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 4,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 5,
+      "original": 99.97,
+      "candidate": 99.97,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 6,
+      "original": 99.97,
+      "candidate": 99.97,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 7,
+      "original": 99.94,
+      "candidate": 99.94,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 8,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 9,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 10,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 11,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 12,
+      "original": 99.93,
+      "candidate": 99.93,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 13,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 14,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 15,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 16,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 17,
+      "original": 99.93,
+      "candidate": 99.93,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 18,
+      "original": 99.45,
+      "candidate": 99.45,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 19,
+      "original": 99.04,
+      "candidate": 99.04,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 20,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 21,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 22,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 23,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 24,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 25,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 26,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 27,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 28,
+      "original": 99.75,
+      "candidate": 99.75,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 29,
+      "original": 99.31,
+      "candidate": 99.31,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 30,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 31,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 32,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10786-wasm-3179300": [
+    {
+      "page": 1,
+      "original": 99.98,
+      "candidate": 99.98,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 2,
+      "original": 99.98,
+      "candidate": 99.98,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 3,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 4,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 5,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 6,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 7,
+      "original": 99.76,
+      "candidate": 99.76,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 8,
+      "original": 99.95,
+      "candidate": 99.95,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 9,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 10,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 11,
+      "original": 98.47,
+      "candidate": 98.47,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 12,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 13,
+      "original": 99.95,
+      "candidate": 99.95,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 14,
+      "original": 99.96,
+      "candidate": 99.96,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 15,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 16,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 17,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 18,
+      "original": 99.75,
+      "candidate": 99.75,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 19,
+      "original": 99.95,
+      "candidate": 99.95,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 20,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 21,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 22,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 23,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 24,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 25,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 26,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 27,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 28,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 29,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 30,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 31,
+      "original": 99.54,
+      "candidate": 99.54,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 32,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 33,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 34,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 35,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 36,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 37,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 38,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 39,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ],
+  "10786-wasm-1068710": [
+    {
+      "page": 1,
+      "original": 98.73,
+      "candidate": 98.73,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 2,
+      "original": 99.98,
+      "candidate": 99.98,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 3,
+      "original": 99.97,
+      "candidate": 99.97,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 4,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 5,
+      "original": 99.96,
+      "candidate": 99.96,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 6,
+      "original": 99.96,
+      "candidate": 99.96,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 7,
+      "original": 99.94,
+      "candidate": 99.94,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 8,
+      "original": 99.98,
+      "candidate": 99.98,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 9,
+      "original": 99.99,
+      "candidate": 99.99,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 10,
+      "original": 99.97,
+      "candidate": 99.97,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 11,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 12,
+      "original": 99.93,
+      "candidate": 99.93,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 13,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 14,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 15,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 16,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 17,
+      "original": 99.94,
+      "candidate": 99.94,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 18,
+      "original": 99.44,
+      "candidate": 99.44,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 19,
+      "original": 99.03,
+      "candidate": 99.03,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 20,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 21,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 22,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 23,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 24,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 25,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 26,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 27,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 28,
+      "original": 99.75,
+      "candidate": 99.75,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 29,
+      "original": 99.29,
+      "candidate": 99.29,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 30,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 31,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    },
+    {
+      "page": 32,
+      "original": 100.0,
+      "candidate": 100.0,
+      "same_png": true,
+      "same_pdf": true
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "devel": {
+    "head": "ff5b9c38c8449916b8a9e60c723f536a2de2f7c0",
+    "pages": 5,
+    "overflow": 0,
+    "row": {
+      "assigned": 41.1,
+      "measured": 41.1,
+      "mismatch": []
+    },
+    "first_page_overflow": []
+  },
+  "updated": {
+    "head": "6d8abc6eb31dabd96c24e509dab074f114800dd7",
+    "pages": 4,
+    "overflow": 1,
+    "row": {
+      "assigned": 25.1,
+      "measured": 41.1,
+      "mismatch": [
+        3
+      ]
+    },
+    "first_page_overflow": [
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 844.0933333333332,
+              "w": 634.96,
+              "x": 77.46666666666667,
+              "y": 195.28
+            },
+            "boundary": {
+              "h": 922.1866666666667,
+              "w": 642.5333333333334,
+              "x": 75.58666666666667,
+              "y": 105.82666666666667
+            },
+            "maxOver": 11.3599999999999,
+            "nodeType": "Table",
+            "overBottom": 11.3599999999999,
+            "overLeft": 0.0,
+            "overRight": 0.0,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/Table4"
+          }
+        ],
+        "overlap": [],
+        "page": 0,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ]
+  },
+  "redo": {
+    "head": "7dc3794c35b69893d16ed3f3f57a2a457809b1e3",
+    "pages": 5,
+    "overflow": 0,
+    "row": {
+      "assigned": 41.1,
+      "measured": 41.1,
+      "mismatch": []
+    },
+    "first_page_overflow": []
+  },
+  "print": {
+    "source": "samples/issue8556/21868765_cell_picture_insert.hwp",
+    "source_sha256": "507362e6c73d6db4db73fe4b42ae8110c945747ec4b7564e9b83044cb9ceb074",
+    "pdf": "pdf/issue8556/21868765_cell_picture_insert-2020.pdf",
+    "pdf_sha256": "9e1d38847a86b69e83d4a2706237c7bd9c0d94f339d952ca6e315cf2975d45e7",
+    "pages": 5,
+    "engine": 2020,
+    "version": "11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "job": "08b80820-6ce7-4e01-a8c8-1fd8a1eb3968",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+  },
+  "native": {
+    "minimum": 98.81,
+    "counts": 5,
+    "matching_png": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "wasm": {
+    "minimum": 98.97,
+    "counts": 5,
+    "matching_png": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  }
+}

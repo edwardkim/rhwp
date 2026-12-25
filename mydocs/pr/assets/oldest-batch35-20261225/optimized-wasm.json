@@ -1,0 +1,279 @@
+{
+  "head": "7dc3794c35b69893d16ed3f3f57a2a457809b1e3",
+  "build": "scripts/wasm-pack-locked.sh --target web --out-dir <output>/pkg --no-opt",
+  "optimizer": "wasm-opt 130 -O --enable-bulk-memory --enable-sign-ext --enable-reference-types --enable-mutable-globals --enable-nontrapping-float-to-int",
+  "before_sha": "6ae3e6572bafc624e10338723d1176623b6c8aff3ea49f4cb60b333235bce06a",
+  "after_sha": "60688d741500b524d2e582f1b81e2e8bce884fc19e2fb8ffbcc888e52455e5c3",
+  "before_bytes": 35716367,
+  "after_bytes": 30810876,
+  "browser": [
+    {
+      "name": "rhwp.js",
+      "served": "44ef4ca2d55cc510c294778bc4a28f41e5b933cff57937b82181b2a30ed43a95",
+      "file": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "status": 200,
+      "same": false
+    },
+    {
+      "name": "rhwp.js",
+      "sourceMapMatched": true
+    },
+    {
+      "name": "rhwp_bg.wasm",
+      "status": 200,
+      "size": 30810876,
+      "served": "60688d741500b524d2e582f1b81e2e8bce884fc19e2fb8ffbcc888e52455e5c3",
+      "file": "60688d741500b524d2e582f1b81e2e8bce884fc19e2fb8ffbcc888e52455e5c3",
+      "same": true
+    }
+  ],
+  "notes": "Vite가 JS의 WASM URL을 절대 경로로 바꾸고 소스맵을 추가했다. 이 두 변환을 제거한 JS와 원본을 대조했다. Chrome에서 실제 요청한 WASM URL을 다시 읽어 해시를 확인했다.",
+  "compare": {
+    "claims/wasm": {
+      "1068710": {
+        "pages": 32,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "9b383edf407c900ecbd1954cd168111a0975a5d75483886bc116915dbbc3d935"
+      },
+      "10739-device-edge": {
+        "pages": 6,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "c6e99571bc9686a7df80de7e88238dcfebe2dabda068b60764042d510fb2d477"
+      },
+      "3179300": {
+        "pages": 39,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "19a048946e66adc6c25c60b7a3c090dda50fb0b09226168aa58eaa14c853e206"
+      },
+      "bitmap-crop-palette-controls": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "bitmap-indexed-color-controls": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "bitmap-white-palette-controls": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "eq-hwp": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "e8e9aee9e59afd8c76c12ff3d3a8c85fe69d7a1327ed8c3def9ab6eddb4daefc"
+      },
+      "eq-hwpx": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "e8e9aee9e59afd8c76c12ff3d3a8c85fe69d7a1327ed8c3def9ab6eddb4daefc"
+      },
+      "paste-hwp": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "paste-hwpx": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      }
+    },
+    "sweep-wasm": {
+      "10384": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "10788-hwp": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "10788-hwpx": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "10789-hwp": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "10790-hwpx": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "8556": {
+        "pages": 5,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "3fe7dfa2a20d06063e85fe6c166b57d34bc89ce47efedb5739be6af3c82471e2"
+      }
+    },
+    "protected/wasm": {
+      "agri-vocational": {
+        "pages": 609,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "693969fd26f6508a50ccfde970067bce66bb08610e286f69f7d788a9b6e682c8"
+      },
+      "angle-narrow": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "chemical": {
+        "pages": 103,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+      },
+      "decree": {
+        "pages": 74,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+      },
+      "handbook-hwp": {
+        "pages": 383,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+      },
+      "handbook-hwpx": {
+        "pages": 383,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+      },
+      "issue7905": {
+        "pages": 6,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+      },
+      "issue8040-insert": {
+        "pages": 4,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+      },
+      "issue8040-insert-delete": {
+        "pages": 4,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+      },
+      "nested": {
+        "pages": 17,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "1393b352e05b236475f59ca6b1b2b86bec199b8a4213248b17a3ac205f448291"
+      },
+      "outline": {
+        "pages": 9,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+      },
+      "outline-demo": {
+        "pages": 3,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+      },
+      "outline-minimal": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "sample10": {
+        "pages": 763,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081"
+      },
+      "sample16-hwp2022": {
+        "pages": 64,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360"
+      },
+      "sample16-hwp2024": {
+        "pages": 64,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+      },
+      "sample16-hwpx": {
+        "pages": 64,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+      },
+      "seo-body-list-typed": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "seo-helvetica-styles": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "seo-pic-crop-01": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "seo-re-03-latin": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "seo-shape-group-02": {
+        "pages": 1,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "spec13": {
+        "pages": 71,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+      },
+      "yeongwol": {
+        "pages": 4,
+        "same_tsv": true,
+        "changed_png": [],
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+      }
+    }
+  }
+}
