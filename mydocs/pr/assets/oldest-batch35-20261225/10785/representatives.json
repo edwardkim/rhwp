@@ -1,0 +1,92 @@
+[
+  {
+    "input": "10739-device-edge",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 87.72736,
+    "visual_accuracy_proxy_percent": 12.80385,
+    "silhouette_raw_match_percent": 99.4369
+  },
+  {
+    "input": "10739-device-edge",
+    "backend": "native",
+    "page": 5,
+    "candidates": 1,
+    "pixel_match_percent": 86.27013,
+    "visual_accuracy_proxy_percent": 77.43449,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "bitmap-crop-palette-controls",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 99.87866,
+    "visual_accuracy_proxy_percent": 99.78033,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "bitmap-indexed-color-controls",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 100.0,
+    "visual_accuracy_proxy_percent": 100.0,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "bitmap-white-palette-controls",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 100.0,
+    "visual_accuracy_proxy_percent": 100.0,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "10739-device-edge",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 88.12821,
+    "visual_accuracy_proxy_percent": 14.39779,
+    "silhouette_raw_match_percent": 99.51041
+  },
+  {
+    "input": "10739-device-edge",
+    "backend": "wasm",
+    "page": 5,
+    "candidates": 1,
+    "pixel_match_percent": 86.12948,
+    "visual_accuracy_proxy_percent": 77.33069,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "bitmap-crop-palette-controls",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 99.87888,
+    "visual_accuracy_proxy_percent": 99.78033,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "bitmap-indexed-color-controls",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 100.0,
+    "visual_accuracy_proxy_percent": 100.0,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "bitmap-white-palette-controls",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 100.0,
+    "visual_accuracy_proxy_percent": 100.0,
+    "silhouette_raw_match_percent": 100.0
+  }
+]

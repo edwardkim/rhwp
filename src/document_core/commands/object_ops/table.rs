@@ -1828,7 +1828,7 @@ impl DocumentCore {
             restrict_enabled_by_this_call || json_i32(props_json, "vertOffset").is_some();
         let caption_styles = self.resolve_render_styles();
         let (dpi, hwp3_layout) = (self.dpi, self.document.layout_profile().hwp3_layout());
-        let caption_changed = {
+        let (caption_changed, reflow_inline) = {
             let section = self.document.sections.get_mut(section_idx).ok_or_else(|| {
                 HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
             })?;
@@ -1848,6 +1848,8 @@ impl DocumentCore {
                 }
             };
             let had_caption = pic.caption.is_some();
+            let was_inline = pic.common.treat_as_char;
+            let old_size = (pic.common.width, pic.common.height);
             let caption_width_before = super::picture::picture_caption_text_width(pic);
             let locked = serde_json::from_str::<serde_json::Value>(props_json)
                 .ok()
@@ -1863,7 +1865,10 @@ impl DocumentCore {
                 dpi,
                 hwp3_layout,
             );
-            caption_created || (had_caption && pic.caption.is_none())
+            let caption_changed = caption_created || (had_caption && pic.caption.is_none());
+            let reflow_inline = was_inline != pic.common.treat_as_char
+                || (was_inline && old_size != (pic.common.width, pic.common.height));
+            (caption_changed, reflow_inline)
         };
         if caption_changed {
             crate::parser::assign_auto_numbers(&mut self.document);
@@ -1884,6 +1889,18 @@ impl DocumentCore {
             inner_control_idx,
         )?;
         section.raw_stream = None;
+        if reflow_inline {
+            let cell_para_idx = path.last().unwrap().2;
+            self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, &path, cell_para_idx);
+            self.recalculate_cell_paragraph_vpos_by_path(
+                section_idx,
+                parent_para_idx,
+                &path,
+                cell_para_idx,
+                None,
+            );
+            self.mark_cell_control_dirty(section_idx, parent_para_idx, path[0].0);
+        }
         if caption_changed {
             self.recompose_section(section_idx);
         } else {

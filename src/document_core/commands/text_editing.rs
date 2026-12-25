@@ -3997,6 +3997,17 @@ impl DocumentCore {
             .get_mut(control_idx)
         {
             Some(Control::Table(table)) => {
+                if let Some(cell) = table.cells.get_mut(cell_idx) {
+                    if Self::project_cell_square_picture_band(
+                        &mut cell.paragraphs,
+                        available_width,
+                        Some(cell_para_idx),
+                        &styles,
+                        self.dpi,
+                    ) {
+                        return;
+                    }
+                }
                 let cell_para = if cell_idx == 65534 {
                     table
                         .caption
@@ -4452,6 +4463,15 @@ impl DocumentCore {
         else {
             return;
         };
+        if Self::project_cell_square_picture_band(
+            paras,
+            available_width,
+            Some(cell_para_idx),
+            &styles,
+            dpi,
+        ) {
+            return;
+        }
         let Some(cell_para) = paras.get_mut(cell_para_idx) else {
             return;
         };

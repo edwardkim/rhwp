@@ -309,6 +309,30 @@ test('external Studio caret and text selection sync without resetting a script c
   doc.free();
 });
 
+test('누름틀이 있는 줄의 DeleteLine은 캐럿과 문서를 보존한다 (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  for (const file of ['누름틀-2024.hwp', 'field-01.hwp']) {
+    const doc = new wasm.HwpDocument(fs.readFileSync(path.join(repoRoot, 'samples', file)));
+    try {
+      const ctrl = createHwpCtrl({ wasm, doc });
+      const field = JSON.parse(doc.getFieldListForCursor()).find(f =>
+        !f.cellField && f.fieldType === 'clickhere' && f.listId === 0);
+      ctrl.SetPos(field.listId, field.paraInList, field.startPos);
+      const before = ctrl.GetPos();
+      const saved = doc.exportHwpx();
+      let result;
+      ctrl.Run('DeleteLine', (_sender, ok) => { result = ok; });
+      assert.equal(result, false, file);
+      assert.deepEqual(ctrl.GetPos(), before);
+      assert.deepEqual(doc.exportHwpx(), saved);
+    } finally {
+      doc.free();
+    }
+  }
+});
+
 test('표 블록의 종류에 따라 확장과 줄 삭제를 구분한다 (#8992)', {
   skip: !hasWasm && 'pkg WASM 없음',
 }, async () => {

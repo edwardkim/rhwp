@@ -1,0 +1,92 @@
+[
+  {
+    "input": "1068710",
+    "backend": "native",
+    "page": 5,
+    "candidates": 1,
+    "pixel_match_percent": 87.19631,
+    "visual_accuracy_proxy_percent": 0.56572,
+    "silhouette_raw_match_percent": 99.97332
+  },
+  {
+    "input": "1068710",
+    "backend": "native",
+    "page": 7,
+    "candidates": 1,
+    "pixel_match_percent": 90.84646,
+    "visual_accuracy_proxy_percent": 1.86858,
+    "silhouette_raw_match_percent": 99.93613
+  },
+  {
+    "input": "1068710",
+    "backend": "native",
+    "page": 29,
+    "candidates": 1,
+    "pixel_match_percent": 86.60026,
+    "visual_accuracy_proxy_percent": 2.79558,
+    "silhouette_raw_match_percent": 99.30951
+  },
+  {
+    "input": "3179300",
+    "backend": "native",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 94.19061,
+    "visual_accuracy_proxy_percent": 9.15177,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "input": "3179300",
+    "backend": "native",
+    "page": 8,
+    "candidates": 1,
+    "pixel_match_percent": 89.27271,
+    "visual_accuracy_proxy_percent": 6.1009,
+    "silhouette_raw_match_percent": 99.80682
+  },
+  {
+    "input": "1068710",
+    "backend": "wasm",
+    "page": 5,
+    "candidates": 1,
+    "pixel_match_percent": 86.41213,
+    "visual_accuracy_proxy_percent": 0.44468,
+    "silhouette_raw_match_percent": 99.9618
+  },
+  {
+    "input": "1068710",
+    "backend": "wasm",
+    "page": 7,
+    "candidates": 1,
+    "pixel_match_percent": 90.72871,
+    "visual_accuracy_proxy_percent": 1.62049,
+    "silhouette_raw_match_percent": 99.93993
+  },
+  {
+    "input": "1068710",
+    "backend": "wasm",
+    "page": 29,
+    "candidates": 1,
+    "pixel_match_percent": 86.38833,
+    "visual_accuracy_proxy_percent": 2.56137,
+    "silhouette_raw_match_percent": 99.28573
+  },
+  {
+    "input": "3179300",
+    "backend": "wasm",
+    "page": 1,
+    "candidates": 1,
+    "pixel_match_percent": 94.14885,
+    "visual_accuracy_proxy_percent": 8.90948,
+    "silhouette_raw_match_percent": 99.97735
+  },
+  {
+    "input": "3179300",
+    "backend": "wasm",
+    "page": 8,
+    "candidates": 1,
+    "pixel_match_percent": 89.18594,
+    "visual_accuracy_proxy_percent": 6.97852,
+    "silhouette_raw_match_percent": 99.94902
+  }
+]

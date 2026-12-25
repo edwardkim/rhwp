@@ -1,0 +1,56 @@
+{
+  "10783": [
+    "paste_html_table_background::first_cell_background_does_not_become_the_table_background",
+    "paste_html_table_background::transparent_third_border_fill_is_still_used_for_the_table",
+    "clipboard_body_objects_html::body_selection_exports_table_and_picture_between_text",
+    "clipboard_body_objects_html::control_without_html_does_not_split_the_paragraph",
+    "clipboard_body_objects_html::objects_at_the_end_of_the_range_are_exported",
+    "clipboard_body_objects_html::partial_selection_exports_only_pictures_inside_the_range"
+  ],
+  "10784": [
+    "docs_1291_implicit_equation_strings::hwp5_optional_equation_strings_survive_two_conversions_back_to_hwp",
+    "docs_1291_implicit_equation_strings::omitted_strings_and_two_empty_strings_are_distinct_after_repeated_saves",
+    "docs_1291_implicit_equation_strings::missing_legacy_face_draws_minus_instead_of_a_public_hyphen",
+    "docs_1291_implicit_equation_strings::ordinary_hwpx_fills_a_missing_equation_font_when_lowering_to_hwp",
+    "docs_1291_implicit_equation_strings::ordinary_hwpx_uses_schema_defaults_even_with_an_empty_version",
+    "docs_1291_implicit_equation_strings::original_equations_keep_omission_after_two_saves",
+    "docs_1291_implicit_equation_strings::original_equations_stay_on_their_stored_rows_after_two_saves",
+    "docs_1291_implicit_equation_strings::set_font_supersedes_implicit_source_after_edit",
+    "docs_1291_implicit_equation_strings::verification_detects_a_dropped_implicit_font"
+  ],
+  "10785": [
+    "issue_10298_cropped_bmp_print_bands::cropped_bmp_limits_the_transmitted_columns_and_uses_each_bands_palette",
+    "issue_10298_cropped_bmp_print_bands::cropped_png_uses_only_the_opaque_window_for_print_bands",
+    "issue_10298_cropped_bmp_print_bands::clipped_bmp_keeps_full_width_and_transmits_two_consecutive_jpeg_bands"
+  ],
+  "10786": [
+    "docs1288_tabbed_inline_table_row::docs1288_form_table_keeps_its_declared_height",
+    "docs1288_tabbed_inline_table_row::docs1288_tabbed_table_stays_on_its_text_row",
+    "docs1288_tabbed_inline_table_row::docs1288_table_moves_down_only_when_tabs_leave_no_room",
+    "docs1288_tabbed_inline_table_row::docs1288_page_count_matches_hancom_before_and_after_saving",
+    "docs1288_tabbed_inline_table_row::docs1288_saving_keeps_the_stored_row_of_the_host"
+  ],
+  "10384": [
+    "issue_10384_inline_picture_offset::inline_picture_ignores_paragraph_offset_in_a_cell_without_saved_lines"
+  ],
+  "10788": [
+    "issue_10788_cell_picture_flow::issue_10789_saved_inline_pictures_stay_inside_their_cells",
+    "issue_10788_cell_picture_flow::picture_in_a_text_cell_reflows_before_and_after_inline_conversion"
+  ],
+  "10790": [
+    "issue_10790_inline_shape_line_fit::a_leading_inline_shape_does_not_carry_an_overflowing_character",
+    "issue_10790_inline_shape_line_fit::issue_10790_a_wide_shape_following_text_starts_its_own_line"
+  ],
+  "7944": [
+    "issue_7944_paste_html_cell_block::html_cells_overwrite_only_the_rectangle_inside_the_target"
+  ],
+  "8556": [
+    "body_overflow_baseline::body_overflow_does_not_grow_partition_7",
+    "issue_8556_insert_picture_in_cell::cell_anchored_picture_lives_in_the_cell_paragraph_and_survives_save",
+    "issue_8556_insert_picture_in_cell::cell_insert_requires_a_cell_path",
+    "issue_8556_insert_picture_in_cell::each_cell_picture_offset_defaults_independently",
+    "issue_8556_insert_picture_in_cell::invalid_cell_paragraph_does_not_register_image_data_or_change_document",
+    "issue_8556_insert_picture_in_cell::stored_picture_with_text_on_both_sides_uses_one_physical_line",
+    "issue_8556_insert_picture_in_cell::cell_picture_beside_host_text_grows_the_row_once_for_pagination"
+  ]
+}

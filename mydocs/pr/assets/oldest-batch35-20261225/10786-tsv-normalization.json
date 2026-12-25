@@ -1,0 +1,32 @@
+[
+  {
+    "file": "mydocs/pr/assets/docs1288/1068710_native-silhouette.tsv",
+    "before": "8d6d7fc0f6061ce8bbcb705a23d7499dabb37d74883811926302a9af6e9b7ddb",
+    "after": "45dc172cbe60046f90e5b01a3d7fb57c92c458900ea4dff165c37b5dd44d5509",
+    "pages": 32
+  },
+  {
+    "file": "mydocs/pr/assets/docs1288/1068710_wasm-silhouette.tsv",
+    "before": "e29924a652541d9e3be3a1efafc38cf15cc99c9875bc753b265a913e6ee9da84",
+    "after": "4052f06d6009d96db710ac94d032604c203a8fbd8c6972ec63bd9548db6c306c",
+    "pages": 32
+  },
+  {
+    "file": "mydocs/pr/assets/docs1288/3179300_native-silhouette.tsv",
+    "before": "c617dae7709ba2fa6fe33c073567ad390c9821a4bf6893cf13f25030a88cecfd",
+    "after": "f8b5bc4f05d817295464a83fa37a7bf451b6f5f7c0f394e073ccc02c5d20522e",
+    "pages": 39
+  },
+  {
+    "file": "mydocs/pr/assets/docs1288/3179300_wasm-silhouette.tsv",
+    "before": "63d69cc48ea44810f198834bfb449d085d68e9cb31b0bc6dd0bd58a9e7023fd7",
+    "after": "375fb01347a27e11ba2a79f20066b3c6d942b60d2dd7255046294264b58f94f9",
+    "pages": 39
+  },
+  {
+    "file": "mydocs/pr/assets/docs1288/handbook_native-silhouette.tsv",
+    "before": "280777dbf3a6e56df074f3924abf14042b7badea426ec412d050c4a55e08f6d7",
+    "after": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "pages": 383
+  }
+]

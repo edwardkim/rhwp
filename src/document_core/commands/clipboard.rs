@@ -1817,7 +1817,7 @@ impl DocumentCore {
             } else {
                 None
             };
-            html.push_str(&self.paragraph_to_html(para, start, end));
+            html.push_str(&self.body_paragraph_to_html(para, start, end));
         }
 
         html.push_str("<!--EndFragment-->\n</body></html>");
@@ -1981,6 +1981,40 @@ impl DocumentCore {
         }
 
         html.push_str("</p>\n");
+        html
+    }
+
+    /// 본문 문단의 선택 범위를 글과 표·그림이 놓인 순서대로 HTML 로 변환한다.
+    ///
+    /// 범위 끝에 놓인 개체는 복사(`copy_selection_native`)와 같이 문단 끝까지 선택했을 때만
+    /// 담는다. HTML 로 옮기지 않는 컨트롤에서는 문단을 나누지 않는다.
+    fn body_paragraph_to_html(
+        &self,
+        para: &Paragraph,
+        start_offset: Option<usize>,
+        end_offset: Option<usize>,
+    ) -> String {
+        let length = para.text.chars().count();
+        let start = start_offset.unwrap_or(0).min(length);
+        let end = end_offset.unwrap_or(length).min(length);
+        let mut html = String::new();
+        let mut from = start;
+        for (control, position) in para.controls.iter().zip(para.control_text_positions()) {
+            let position = position.min(length);
+            let selected =
+                position >= start && (position < end || (position == end && end == length));
+            if !selected || !matches!(control, Control::Table(_) | Control::Picture(_)) {
+                continue;
+            }
+            let object = self.control_to_html(control, 0);
+            if object.is_empty() {
+                continue;
+            }
+            html.push_str(&self.paragraph_to_html(para, Some(from), Some(position)));
+            html.push_str(&object);
+            from = from.max(position);
+        }
+        html.push_str(&self.paragraph_to_html(para, Some(from), Some(end)));
         html
     }
 

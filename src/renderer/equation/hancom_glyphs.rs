@@ -153,6 +153,11 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
     use std::sync::OnceLock;
     type Mappings = BTreeMap<char, (char, bool)>;
     static MAPPINGS: OnceLock<(Mappings, Mappings)> = OnceLock::new();
+    // 구형 수식 face는 1em 슬롯의 뺄셈표를 '-' 코드에 둔다. 공개 글꼴의 같은 코드는
+    // 짧은 붙임표라, 원 face가 없을 때는 뜻이 같은 U+2212로 그린다.
+    if encoded == '-' && family.eq_ignore_ascii_case(super::legacy_glyphs::FONT_FAMILY) {
+        return Some(('−', false));
+    }
     if !(0xe000..=0xf8ff).contains(&(encoded as u32)) {
         return None;
     }

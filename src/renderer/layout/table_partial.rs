@@ -103,7 +103,12 @@ pub(super) fn inline_para_horizontal_offset_px(
     synthetic_reclassified_stack: bool,
     dpi: f64,
 ) -> f64 {
-    if !synthetic_reclassified_stack || !matches!(common.horz_rel_to, HorzRelTo::Para) {
+    // 저장 줄 없는 인라인 그림도 합성 줄에 놓인다. 더미를 나눠 만든
+    // 어울림 그림만 원래의 문단 기준 오프셋을 복원한다.
+    if !synthetic_reclassified_stack
+        || !matches!(common.horz_rel_to, HorzRelTo::Para)
+        || !matches!(common.text_wrap, crate::model::shape::TextWrap::Square)
+    {
         return 0.0;
     }
     hwpunit_to_px(common.horizontal_offset as i32, dpi)

@@ -1,0 +1,72 @@
+[
+  {
+    "issue": 10384,
+    "mode": "native",
+    "key": "10384",
+    "base": 45.48,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10384,
+    "mode": "wasm",
+    "key": "10384",
+    "base": 45.36,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10788,
+    "mode": "native",
+    "key": "10788-hwp",
+    "base": 63.03,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10788,
+    "mode": "wasm",
+    "key": "10788-hwp",
+    "base": 63.03,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10788,
+    "mode": "native",
+    "key": "10788-hwpx",
+    "base": 86.68,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10788,
+    "mode": "wasm",
+    "key": "10788-hwpx",
+    "base": 86.67,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10789,
+    "mode": "native",
+    "key": "10789-hwp",
+    "base": 44.59,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10789,
+    "mode": "wasm",
+    "key": "10789-hwp",
+    "base": 44.32,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10790,
+    "mode": "native",
+    "key": "10790-hwpx",
+    "base": 97.7,
+    "candidate": 100.0
+  },
+  {
+    "issue": 10790,
+    "mode": "wasm",
+    "key": "10790-hwpx",
+    "base": 97.7,
+    "candidate": 100.0
+  }
+]

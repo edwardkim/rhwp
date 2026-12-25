@@ -130,8 +130,13 @@ fn exceeds_palette<'a>(pixels: impl Iterator<Item = &'a image::Rgba<u8>>) -> boo
     const PALETTE_CAPACITY: usize = 1 << 8;
     let mut colors = HashSet::with_capacity(PALETTE_CAPACITY + 1);
     colors.extend([[0, 0, 0], [255, 255, 255]]);
+    let mut previous = None;
     for pixel in pixels {
-        colors.insert([pixel[0], pixel[1], pixel[2]]);
+        let rgb = [pixel[0], pixel[1], pixel[2]];
+        if previous.replace(rgb) == Some(rgb) {
+            continue;
+        }
+        colors.insert(rgb);
         if colors.len() > PALETTE_CAPACITY {
             return true;
         }

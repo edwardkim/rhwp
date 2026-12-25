@@ -507,14 +507,14 @@ impl DocumentCore {
     }
 
     /// 셀에 붙일 문단. 셀에는 개체를 넣지 않으므로 파싱하며 등록한 그림 데이터도 되돌린다.
-    fn parse_html_to_cell_paragraphs(&mut self, html: &str) -> Vec<Paragraph> {
+    fn parse_html_for_cell(&mut self, html: &str) -> Vec<Paragraph> {
         let bin_content_len = self.document.bin_data_content.len();
         let bin_list_len = self.document.doc_info.bin_data_list.len();
         // 셀에는 표를 글로 펼쳐 넣으므로 표 폭은 쓰이지 않는다.
         let parsed_paras = self.parse_html_to_paragraphs(html, 0);
         self.document.bin_data_content.truncate(bin_content_len);
         self.document.doc_info.bin_data_list.truncate(bin_list_len);
-        Self::normalize_html_paragraphs_for_cell_paste(parsed_paras)
+        parsed_paras
     }
 
     /// HTML 문자열을 파싱하여 셀 내부 캐럿 위치에 삽입한다. 셀 캐럿 `char_offset` 은 글자 위치다.
@@ -528,7 +528,20 @@ impl DocumentCore {
         char_offset: usize,
         html: &str,
     ) -> Result<String, HwpError> {
-        let parsed_paras = self.parse_html_to_cell_paragraphs(html);
+        let parsed = self.parse_html_for_cell(html);
+        if char_offset == 0 {
+            if let Some(result) = self.try_paste_html_cell_block(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                cell_idx,
+                cell_para_idx,
+                &parsed,
+            )? {
+                return Ok(result);
+            }
+        }
+        let parsed_paras = Self::normalize_html_paragraphs_for_cell_paste(parsed);
         if parsed_paras.is_empty() {
             return Ok("{\"ok\":false,\"error\":\"empty html\"}".to_string());
         }
@@ -637,7 +650,22 @@ impl DocumentCore {
             return Err(HwpError::RenderError("경로가 비어있습니다".to_string()));
         }
 
-        let parsed_paras = self.parse_html_to_cell_paragraphs(html);
+        let parsed = self.parse_html_for_cell(html);
+        if let ([(control, cell, paragraph)], CellCaret::Text(0) | CellCaret::Logical(0)) =
+            (path, caret)
+        {
+            if let Some(result) = self.try_paste_html_cell_block(
+                section_idx,
+                parent_para_idx,
+                *control,
+                *cell,
+                *paragraph,
+                &parsed,
+            )? {
+                return Ok(result);
+            }
+        }
+        let parsed_paras = Self::normalize_html_paragraphs_for_cell_paste(parsed);
         if parsed_paras.is_empty() {
             return Ok("{\"ok\":false,\"error\":\"empty html\"}".to_string());
         }

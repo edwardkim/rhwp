@@ -47,8 +47,8 @@ mod variable_style;
 pub(crate) use variable_style::is_styled_variable;
 
 pub use super::box_types::{FontGlyphPaint, LayoutBox, LayoutKind};
-pub(super) fn supports_implicit_legacy(node: &EqNode) -> bool {
-    implicit_legacy::supports(node)
+pub(super) fn supports_implicit_legacy(node: &EqNode, allow_newline: bool) -> bool {
+    implicit_legacy::supports(node, allow_newline)
 }
 
 /// 수식 레이아웃 계산기
@@ -249,7 +249,7 @@ impl EqLayout {
 
     /// AST를 레이아웃 박스로 변환
     pub fn layout(&self, node: &EqNode) -> LayoutBox {
-        let implicit = self.implicit_legacy_font && implicit_legacy::supports(node);
+        let implicit = self.implicit_legacy_font && implicit_legacy::supports(node, true);
         let root = Self {
             implicit_legacy_font: implicit,
             legacy_math_face: self.legacy_math_face && (!self.implicit_legacy_font || implicit),

@@ -2901,6 +2901,12 @@ export class HwpCtrl {
       [from, to] = [block.start.pos, block.end.pos];
     } else {
       [from, to] = this.#deleteRange(action.to);
+      // #8992 한/글은 누름틀이 걸친 줄 전체를 지우지 않는다. 빈 누름틀도 시작·끝 코드를 갖는다.
+      if (action.to === 'wholeLine' && this.#fields().some(field =>
+        field.fieldType === 'clickhere' && !field.cellField &&
+        field.listId === list && field.paraInList === para &&
+        field.startPos - CONTROL_CODE_UNITS < to && field.endPos + CONTROL_CODE_UNITS > from
+      )) return false;
     }
     if (from >= to) return false;
     let ok = false;

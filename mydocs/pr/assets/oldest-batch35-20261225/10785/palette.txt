@@ -1,0 +1,4 @@
+thresholds, opacity and runs: 144 matched
+row 96.72 3.69 ms
+alternating 97.82 97.06 ms
+cycle 98.11 97.47 ms

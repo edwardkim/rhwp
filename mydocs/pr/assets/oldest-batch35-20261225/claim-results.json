@@ -1,0 +1,705 @@
+{
+  "10783": {
+    "native-paste-hwp": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "7080e76c4d7b4305c64cb653cc663c10906843b290a9697bfc01611de9932552",
+      "pdf_sha": "4d0010d10f5493b594034c9958538ab2a2e3f85c991fa7482358d89108197588",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "native-paste-hwpx": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "6001f9e89a3f8babb2e02538724dfb69eb97187106c6dc55ff8b8b9be330dd9d",
+      "pdf_sha": "4d0010d10f5493b594034c9958538ab2a2e3f85c991fa7482358d89108197588",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "wasm-paste-hwp": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "7080e76c4d7b4305c64cb653cc663c10906843b290a9697bfc01611de9932552",
+      "pdf_sha": "4d0010d10f5493b594034c9958538ab2a2e3f85c991fa7482358d89108197588",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "wasm-paste-hwpx": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "6001f9e89a3f8babb2e02538724dfb69eb97187106c6dc55ff8b8b9be330dd9d",
+      "pdf_sha": "4d0010d10f5493b594034c9958538ab2a2e3f85c991fa7482358d89108197588",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    }
+  },
+  "10784": {
+    "native-eq-hwp": {
+      "pages": 1,
+      "minimum": 98.73,
+      "representatives": [
+        1
+      ],
+      "input_sha": "a61b34c1f958956660dd6421af50eaab214e725040f5ca188c5b7ed75ce9c57e",
+      "pdf_sha": "9c86c62be412b138c7277dd080de9d0390227d565e0c92d15de89350591fb52e",
+      "submitted_lower": [
+        "1"
+      ],
+      "base_pages": 1,
+      "base_minimum": 92.32,
+      "base_matched_pages": 1,
+      "base_below_98": [
+        1
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 98.8,
+          "local": 98.73
+        }
+      ]
+    },
+    "native-eq-hwpx": {
+      "pages": 1,
+      "minimum": 98.73,
+      "representatives": [
+        1
+      ],
+      "input_sha": "67dae607679d42a046d781118e94abe68260271bbf2f3d08044fca8e0bd60029",
+      "pdf_sha": "9c86c62be412b138c7277dd080de9d0390227d565e0c92d15de89350591fb52e",
+      "submitted_lower": [
+        "1"
+      ],
+      "base_pages": 1,
+      "base_minimum": 92.37,
+      "base_matched_pages": 1,
+      "base_below_98": [
+        1
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 98.8,
+          "local": 98.73
+        }
+      ]
+    },
+    "wasm-eq-hwp": {
+      "pages": 1,
+      "minimum": 98.58,
+      "representatives": [
+        1
+      ],
+      "input_sha": "a61b34c1f958956660dd6421af50eaab214e725040f5ca188c5b7ed75ce9c57e",
+      "pdf_sha": "9c86c62be412b138c7277dd080de9d0390227d565e0c92d15de89350591fb52e",
+      "submitted_lower": [
+        "1"
+      ],
+      "base_pages": 1,
+      "base_minimum": 92.3,
+      "base_matched_pages": 1,
+      "base_below_98": [
+        1
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 98.74,
+          "local": 98.58
+        }
+      ]
+    },
+    "wasm-eq-hwpx": {
+      "pages": 1,
+      "minimum": 98.58,
+      "representatives": [
+        1
+      ],
+      "input_sha": "67dae607679d42a046d781118e94abe68260271bbf2f3d08044fca8e0bd60029",
+      "pdf_sha": "9c86c62be412b138c7277dd080de9d0390227d565e0c92d15de89350591fb52e",
+      "submitted_lower": [
+        "1"
+      ],
+      "base_pages": 1,
+      "base_minimum": 92.54,
+      "base_matched_pages": 1,
+      "base_below_98": [
+        1
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 98.74,
+          "local": 98.58
+        }
+      ]
+    }
+  },
+  "10785": {
+    "native-10739-device-edge": {
+      "pages": 6,
+      "minimum": 99.44,
+      "representatives": [
+        1,
+        5
+      ],
+      "input_sha": "ff64777957bf6e290340e23951ab10da94a9015942c111c8ad767f2cb842defb",
+      "pdf_sha": "174d14239f55538feec01e9fac6a45356e6fd4f112364feebcd01201acf85ff5",
+      "submitted_lower": [],
+      "base_pages": 6,
+      "base_minimum": 99.44,
+      "base_matched_pages": 6,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "native-bitmap-crop-palette-controls": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "d60a1a891c4235330ed0950d63ca3dac921c06892bb8b19b3951bbbadb64ba51",
+      "pdf_sha": "2480817b897f7e8bbcd0db5e14de0668ddcf0d71786fc93b89d97442a202469e",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "native-bitmap-indexed-color-controls": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "b6e326a5a7b486a85cb49c599611ec80f39e516b3ac2c6a93efaf6241542e04b",
+      "pdf_sha": "0ed6c7157fc01b3d33213793561a217353d89e8c24635902ffd4d712062fb418",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "native-bitmap-white-palette-controls": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "0460afdbe6ed8f9a4272cac1828645760038421a6aa03338c96d6e730a8cab55",
+      "pdf_sha": "e9b268117253193197fd8c2de694165bf681fb0f8ea28ad5659a9117b19fa6cf",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "wasm-10739-device-edge": {
+      "pages": 6,
+      "minimum": 99.51,
+      "representatives": [
+        1,
+        5
+      ],
+      "input_sha": "ff64777957bf6e290340e23951ab10da94a9015942c111c8ad767f2cb842defb",
+      "pdf_sha": "174d14239f55538feec01e9fac6a45356e6fd4f112364feebcd01201acf85ff5",
+      "submitted_lower": [],
+      "base_pages": 6,
+      "base_minimum": 99.51,
+      "base_matched_pages": 6,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "wasm-bitmap-crop-palette-controls": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "d60a1a891c4235330ed0950d63ca3dac921c06892bb8b19b3951bbbadb64ba51",
+      "pdf_sha": "2480817b897f7e8bbcd0db5e14de0668ddcf0d71786fc93b89d97442a202469e",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "wasm-bitmap-indexed-color-controls": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "b6e326a5a7b486a85cb49c599611ec80f39e516b3ac2c6a93efaf6241542e04b",
+      "pdf_sha": "0ed6c7157fc01b3d33213793561a217353d89e8c24635902ffd4d712062fb418",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    },
+    "wasm-bitmap-white-palette-controls": {
+      "pages": 1,
+      "minimum": 100.0,
+      "representatives": [
+        1
+      ],
+      "input_sha": "0460afdbe6ed8f9a4272cac1828645760038421a6aa03338c96d6e730a8cab55",
+      "pdf_sha": "e9b268117253193197fd8c2de694165bf681fb0f8ea28ad5659a9117b19fa6cf",
+      "submitted_lower": [],
+      "base_pages": 1,
+      "base_minimum": 100.0,
+      "base_matched_pages": 1,
+      "base_below_98": [],
+      "candidate_lower_than_base": []
+    }
+  },
+  "10786": {
+    "native-1068710": {
+      "pages": 32,
+      "minimum": 98.86,
+      "representatives": [
+        5,
+        7,
+        29
+      ],
+      "input_sha": "350d45980fa12d2eb225d08a6cc31a654a76a1ffd55dff944a97298f6745b8e0",
+      "pdf_sha": "9b0a9c49f8a99d18a1baad4b3fbe1a6f3e4ae60c92445c237bb0dbc629642ceb",
+      "submitted_lower": [
+        "5",
+        "7",
+        "29"
+      ],
+      "base_pages": 33,
+      "base_minimum": 1.53,
+      "base_matched_pages": 32,
+      "base_below_98": [
+        29,
+        30,
+        31,
+        32
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 98.85,
+          "local": 98.86
+        },
+        {
+          "page": 2,
+          "submitted": 99.96,
+          "local": 99.97
+        },
+        {
+          "page": 4,
+          "submitted": 99.98,
+          "local": 100.0
+        },
+        {
+          "page": 5,
+          "submitted": 99.98,
+          "local": 99.97
+        },
+        {
+          "page": 7,
+          "submitted": 99.95,
+          "local": 99.94
+        },
+        {
+          "page": 12,
+          "submitted": 99.92,
+          "local": 99.93
+        },
+        {
+          "page": 19,
+          "submitted": 99.03,
+          "local": 99.04
+        },
+        {
+          "page": 22,
+          "submitted": 99.96,
+          "local": 100.0
+        },
+        {
+          "page": 24,
+          "submitted": 99.95,
+          "local": 100.0
+        },
+        {
+          "page": 26,
+          "submitted": 99.96,
+          "local": 100.0
+        },
+        {
+          "page": 28,
+          "submitted": 99.74,
+          "local": 99.75
+        },
+        {
+          "page": 29,
+          "submitted": 99.32,
+          "local": 99.31
+        },
+        {
+          "page": 31,
+          "submitted": 99.99,
+          "local": 100.0
+        }
+      ]
+    },
+    "native-3179300": {
+      "pages": 39,
+      "minimum": 98.49,
+      "representatives": [
+        1,
+        8
+      ],
+      "input_sha": "004f4d4082c0d9536dd6d2ae90330877d4e98cd1772d42ad43f6ce410a660660",
+      "pdf_sha": "09e77d808163a5c56784cda2b53afa9307c1ee62b6005f225c69d488ae9c1e02",
+      "submitted_lower": [],
+      "base_pages": 41,
+      "base_minimum": 0.31,
+      "base_matched_pages": 39,
+      "base_below_98": [
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 2,
+          "submitted": 99.97,
+          "local": 99.98
+        },
+        {
+          "page": 8,
+          "submitted": 99.79,
+          "local": 99.81
+        },
+        {
+          "page": 19,
+          "submitted": 99.79,
+          "local": 99.81
+        },
+        {
+          "page": 20,
+          "submitted": 99.97,
+          "local": 100.0
+        },
+        {
+          "page": 32,
+          "submitted": 99.98,
+          "local": 100.0
+        }
+      ]
+    },
+    "wasm-1068710": {
+      "pages": 32,
+      "minimum": 98.73,
+      "representatives": [
+        5,
+        7,
+        29
+      ],
+      "input_sha": "350d45980fa12d2eb225d08a6cc31a654a76a1ffd55dff944a97298f6745b8e0",
+      "pdf_sha": "9b0a9c49f8a99d18a1baad4b3fbe1a6f3e4ae60c92445c237bb0dbc629642ceb",
+      "submitted_lower": [
+        "1",
+        "5",
+        "7",
+        "10",
+        "29"
+      ],
+      "base_pages": 33,
+      "base_minimum": 1.54,
+      "base_matched_pages": 32,
+      "base_below_98": [
+        29,
+        30,
+        31,
+        32
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 98.8,
+          "local": 98.73
+        },
+        {
+          "page": 2,
+          "submitted": 99.94,
+          "local": 99.98
+        },
+        {
+          "page": 4,
+          "submitted": 99.96,
+          "local": 99.99
+        },
+        {
+          "page": 5,
+          "submitted": 99.97,
+          "local": 99.96
+        },
+        {
+          "page": 6,
+          "submitted": 99.94,
+          "local": 99.96
+        },
+        {
+          "page": 7,
+          "submitted": 99.95,
+          "local": 99.94
+        },
+        {
+          "page": 10,
+          "submitted": 99.98,
+          "local": 99.97
+        },
+        {
+          "page": 11,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 12,
+          "submitted": 99.9,
+          "local": 99.93
+        },
+        {
+          "page": 13,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 14,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 15,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 16,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 17,
+          "submitted": 99.92,
+          "local": 99.94
+        },
+        {
+          "page": 18,
+          "submitted": 99.43,
+          "local": 99.44
+        },
+        {
+          "page": 19,
+          "submitted": 98.98,
+          "local": 99.03
+        },
+        {
+          "page": 20,
+          "submitted": 99.93,
+          "local": 100.0
+        },
+        {
+          "page": 21,
+          "submitted": 99.93,
+          "local": 100.0
+        },
+        {
+          "page": 22,
+          "submitted": 99.94,
+          "local": 100.0
+        },
+        {
+          "page": 23,
+          "submitted": 99.97,
+          "local": 100.0
+        },
+        {
+          "page": 24,
+          "submitted": 99.94,
+          "local": 100.0
+        },
+        {
+          "page": 25,
+          "submitted": 99.97,
+          "local": 100.0
+        },
+        {
+          "page": 26,
+          "submitted": 99.95,
+          "local": 100.0
+        },
+        {
+          "page": 27,
+          "submitted": 99.98,
+          "local": 100.0
+        },
+        {
+          "page": 28,
+          "submitted": 99.7,
+          "local": 99.75
+        },
+        {
+          "page": 29,
+          "submitted": 99.31,
+          "local": 99.29
+        },
+        {
+          "page": 30,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 31,
+          "submitted": 99.99,
+          "local": 100.0
+        },
+        {
+          "page": 32,
+          "submitted": 99.98,
+          "local": 100.0
+        }
+      ]
+    },
+    "wasm-3179300": {
+      "pages": 39,
+      "minimum": 98.47,
+      "representatives": [
+        1,
+        8
+      ],
+      "input_sha": "004f4d4082c0d9536dd6d2ae90330877d4e98cd1772d42ad43f6ce410a660660",
+      "pdf_sha": "09e77d808163a5c56784cda2b53afa9307c1ee62b6005f225c69d488ae9c1e02",
+      "submitted_lower": [
+        "1"
+      ],
+      "base_pages": 41,
+      "base_minimum": 0.32,
+      "base_matched_pages": 39,
+      "base_below_98": [
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "candidate_lower_than_base": [],
+      "submitted_differences": [
+        {
+          "page": 1,
+          "submitted": 100.0,
+          "local": 99.98
+        },
+        {
+          "page": 20,
+          "submitted": 99.96,
+          "local": 100.0
+        }
+      ]
+    }
+  }
+}

@@ -5,6 +5,67 @@ use crate::model::paragraph::LineSeg;
 use crate::renderer::layout_frame::ParagraphBox;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
+/// #10790. 도형 뒤 첫 글자와 개체를 한 토큰으로 저장한 행만 다시 확인한다.
+/// 실제 슬롯을 채워도 첫 글자가 같은 줄에 들어가면 저장 줄을 보존한다.
+pub(crate) fn reflow_overfull_leading_inline_shape(
+    para: &mut Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    let [Control::Shape(shape)] = para.controls.as_slice() else {
+        return false;
+    };
+    let Some(index) = super::control_slot_line_index(para, 0) else {
+        return false;
+    };
+    let [first, second, ..] = &para.line_segs[index..] else {
+        return false;
+    };
+    let extent = paragraph_box.effective();
+    if !shape.common().treat_as_char
+        || super::shape_caption_for_layout(shape).is_some()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || first.vertical_pos < 0
+        || first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || !paragraph_box.origin_is_derivable()
+        || first.column_start != extent.start
+        || first.segment_width != extent.end - extent.start
+    {
+        return false;
+    }
+    let offset = para.control_text_positions()[0];
+    let Some(&text_start) = para.char_offsets.get(offset) else {
+        return false;
+    };
+    if first.text_start != para.control_utf16_positions()[0]
+        || para.char_offsets.get(offset + 1) != Some(&second.text_start)
+    {
+        return false;
+    }
+    let mut input = para.clone();
+    input.line_segs.clear();
+    let mut frame = paragraph_box.frame(para.line_segs[0].vertical_pos);
+    let Some(rows) = line_breaking::layout_paragraph_in_frame(&input, &mut frame, styles, dpi)
+    else {
+        return false;
+    };
+    let Some(next) = rows.get(index + 1) else {
+        return false;
+    };
+    if next.text_start != text_start
+        || rows[..=index]
+            .iter()
+            .zip(&para.line_segs)
+            .any(|(new, old)| new.text_start != old.text_start)
+    {
+        return false;
+    }
+    para.replace_line_segs_with_space_metrics(rows, frame.project_space_metrics());
+    true
+}
+
 /// Recheck the horizontal fit of a stored single line ending in an inline shape.
 /// Use the same frame that lays out the uncached inline slot. Other shapes and
 /// multi-line, narrowed, or synthetic rows keep their established frame owners.
@@ -145,9 +206,11 @@ pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
 /// 저장 줄 없는 도형은 표·그림·수식과 같은 인라인 토큰으로 줄에 속한다.
 /// 별도 캡션이나 배제 밴드가 있는 개체는 기존 소유자에게 둔다.
 pub(super) fn supports_uncached_inline_shape_host(para: &Paragraph) -> bool {
-    if !para.line_segs.is_empty() {
-        return false;
-    }
+    para.line_segs.is_empty() && supports_inline_shape_frame_controls(para)
+}
+
+/// 편집에서는 이전 줄을 버린 뒤 같은 개체 슬롯을 다시 채운다.
+pub(super) fn supports_inline_shape_frame_controls(para: &Paragraph) -> bool {
     let mut has_inline_shape = false;
     for control in &para.controls {
         match control {
