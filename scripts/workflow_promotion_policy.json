@@ -1,6 +1,19 @@
 {
   "schemaVersion": 1,
   "repository": "edwardkim/rhwp",
+  "retiredWorkflows": {
+    ".github/workflows/gym-release-gate.yml": {
+      "beforeSha256": "21e1bacfce2d8f68967c912757c217e9db9eb579d61df30c105d43fb7c3eb2af",
+      "evidencePath": ".github/workflows/ci.yml",
+      "executionMode": "contracts-only",
+      "sensitiveSurfaces": ["permissions", "artifact"],
+      "requiredJobs": ["CI preflight", "Lint (fmt, clippy, WASM check)", "Build & Test"],
+      "requiredSkippedJobs": [],
+      "requiredArtifacts": [],
+      "allowedEvents": ["workflow_dispatch"],
+      "allowedActors": ["edwardkim"]
+    }
+  },
   "workflows": {
     ".github/workflows/adapter-diff.yml": {
       "executionMode": "direct",
@@ -41,15 +54,6 @@
       "requiredJobs": ["Build"],
       "requiredSkippedJobs": ["Deploy"],
       "requiredArtifacts": ["github-pages"],
-      "allowedEvents": ["workflow_dispatch"],
-      "allowedActors": ["edwardkim"]
-    },
-    ".github/workflows/gym-release-gate.yml": {
-      "executionMode": "contracts-only",
-      "sensitiveSurfaces": ["artifact"],
-      "requiredJobs": ["Gym benchmark contracts"],
-      "requiredSkippedJobs": ["Full Gym benchmark validation"],
-      "requiredArtifacts": [],
       "allowedEvents": ["workflow_dispatch"],
       "allowedActors": ["edwardkim"]
     },

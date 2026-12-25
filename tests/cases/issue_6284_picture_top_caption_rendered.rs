@@ -22,7 +22,7 @@
 //! 캡션↔그림 간격은 17.59pt 로 한글과 정확히 같다.
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 fn rhwp_bin() -> String {
@@ -36,21 +36,8 @@ fn sample() -> String {
         .into_owned()
 }
 
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-6284-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 fn page_render_tree(page_index: usize) -> String {
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-6284-").expect("출력 폴더 생성");
     let out = Command::new(rhwp_bin())
         .args([
             "export-render-tree",
@@ -58,12 +45,12 @@ fn page_render_tree(page_index: usize) -> String {
             "-p",
             &page_index.to_string(),
             "-o",
-            &dir.to_string_lossy(),
         ])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())

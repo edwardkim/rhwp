@@ -33,27 +33,12 @@ fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn render_page_svg(sample: &str, page: &str, tag: &str) -> String {
-    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let nth = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!(
-        "rhwp_underline_color_{}_{}_{}",
-        tag,
-        std::process::id(),
-        nth
-    ));
-    let _ = std::fs::remove_dir_all(&out);
-    std::fs::create_dir_all(&out).expect("출력 디렉토리 생성");
+fn render_page_svg(sample: &str, page: &str) -> String {
+    let out = tempfile::TempDir::with_prefix("rhwp_underline_color_").expect("출력 폴더 생성");
     let done = Command::new(rhwp_bin())
         .current_dir(repo_root())
-        .args([
-            "export-svg",
-            sample,
-            "-p",
-            page,
-            "-o",
-            out.to_str().expect("출력 경로"),
-        ])
+        .args(["export-svg", sample, "-p", page, "-o"])
+        .arg(out.path())
         .output()
         .expect("rhwp export-svg 실행");
     assert!(
@@ -61,7 +46,7 @@ fn render_page_svg(sample: &str, page: &str, tag: &str) -> String {
         "export-svg 실패: {}",
         String::from_utf8_lossy(&done.stderr)
     );
-    let svg = std::fs::read_dir(&out)
+    let svg = std::fs::read_dir(out.path())
         .expect("출력 디렉토리")
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
@@ -84,7 +69,7 @@ fn line_stroke_count(svg: &str, color: &str) -> usize {
 #[test]
 fn stored_black_underline_does_not_take_the_text_color() {
     // charPr 260·265·364: textColor="#082108" + underline color="#000000"
-    let svg = render_page_svg("samples/hwpx_sample2.hwpx", "11", "hwpx2");
+    let svg = render_page_svg("samples/hwpx_sample2.hwpx", "11");
     assert_eq!(
         line_stroke_count(&svg, "#082108"),
         0,
@@ -98,7 +83,7 @@ fn stored_black_underline_does_not_take_the_text_color() {
 
 #[test]
 fn stored_black_underline_survives_a_blue_text_run() {
-    let svg = render_page_svg("samples/pr-1674.hwp", "6", "pr1674");
+    let svg = render_page_svg("samples/pr-1674.hwp", "6");
     assert_eq!(
         line_stroke_count(&svg, "#0000ff"),
         0,
@@ -109,7 +94,7 @@ fn stored_black_underline_survives_a_blue_text_run() {
 #[test]
 fn non_zero_underline_color_is_still_honored() {
     // 회귀 방지: 0 이 아닌 색은 그대로 살아야 한다. 무조건 검정이 아니다.
-    let svg = render_page_svg("samples/hwpx_sample2.hwpx", "15", "hwpx2red");
+    let svg = render_page_svg("samples/hwpx_sample2.hwpx", "15");
     assert_eq!(
         line_stroke_count(&svg, "#ff0000"),
         4,

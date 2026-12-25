@@ -107,7 +107,7 @@ fn gym_exchange() -> Vec<Value> {
 }
 
 #[test]
-fn gym_resource_is_optional_guidance_with_stable_wire_contract() {
+fn gym_resource_serves_retirement_notice_with_stable_wire_contract() {
     let responses = gym_exchange();
     let response = |id: u64| {
         responses
@@ -136,15 +136,16 @@ fn gym_resource_is_optional_guidance_with_stable_wire_contract() {
     assert_eq!(contents[0]["uri"], "rhwp://docs/gym");
     assert_eq!(contents[0]["mimeType"], listed["mimeType"]);
     let text = contents[0]["text"].as_str().expect("Markdown text");
-    assert!(
-        text.contains("제품 실행에는 Gym 설치가 필요하지 않습니다."),
-        "Gym resource must serve product-owned optional guidance, not the full Gym README"
-    );
-    assert!(text.contains("Gym → rhwp CLI/API"));
-    assert!(text.contains("https://github.com/edwardkim/rhwp/blob/devel/gym/README.md"));
-    assert!(text.contains(
-        "https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/gym_benchmark_operations.md"
-    ));
+    assert!(listed["description"]
+        .as_str()
+        .unwrap()
+        .contains("Gym 운영 종료"));
+    assert!(text.contains("# Gym 운영 종료"));
+    let archive = "https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e";
+    for path in ["gym/README.md", "mydocs/manual/gym_benchmark_operations.md"] {
+        assert!(text.contains(&format!("{archive}/{path}")), "{path}");
+    }
+    assert!(!text.contains("/blob/devel/"));
     assert_eq!(listed["size"].as_u64(), Some(text.len() as u64));
     assert_eq!(response(4)["error"]["code"], -32002);
 }

@@ -1,14 +1,14 @@
 ---
 kind: investigation
-status: active
-canonical: gym/docs/coverage.md
+status: historical
+canonical: mydocs/working/archives/gym_coverage.md
 last_verified: 2026-08-18
 ---
 
 # gym 커버리지 격자·추출/표CSV/배치 확장 작업 노트
 
 이 문서는 PR #5212 (`feat/gym-coverage-and-extract`) 를 키운 작업 기록이다.
-규범 문서는 [gym/docs/coverage.md](../../../gym/docs/coverage.md) 다.
+규범 문서는 [gym/docs/coverage.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/coverage.md) 다.
 
 ## 무엇을 했는가
 

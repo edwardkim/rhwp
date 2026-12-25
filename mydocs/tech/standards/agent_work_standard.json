@@ -51,7 +51,7 @@
   "surfaces": [
     "AGENTS.md#작업-증빙--에이전트-기본-경로-권장",
     "mydocs/tech/standards/agent_work_standard.md",
-    "gym/PARK.md",
+    "mydocs/tech/agent_org/README.md",
     "mydocs/tech/agent_roadmap/track_l_adoption_gravity.md"
   ]
 }

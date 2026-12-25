@@ -54,6 +54,8 @@
 
 ## 재현 및 신원
 
+[당시 실행한 검사](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/mydocs/tech/investigations/issue-3587/probes/gym-labnote.py)는 Gym 종료 전 버전이다.
+
 ```bash
 python3 mydocs/tech/investigations/issue-3587/probes/gym-labnote.py \
   target/pr-review/release-test/rhwp output/3587/gym-stage24-r3

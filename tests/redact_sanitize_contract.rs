@@ -30,10 +30,8 @@ fn repo(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
 }
 
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("rhwp-redact-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("작업 디렉터리 생성");
-    dir.join(name)
+fn scratch() -> tempfile::TempDir {
+    tempfile::TempDir::with_prefix("rhwp-redact-").expect("작업 디렉터리 생성")
 }
 
 fn run(args: &[&str]) -> Output {
@@ -61,14 +59,13 @@ fn json_of(args: &[&str], out: &Output) -> serde_json::Value {
 ///
 /// 유효한 값과 **검증에 실패하는 미끼**를 같은 문서에 함께 넣는다 — 오탐 0을
 /// 증명하려면 미끼가 같은 문서 안에 있어야 한다.
-fn make_pii_document(name: &str) -> Option<PathBuf> {
+fn make_pii_document(dir: &Path, name: &str) -> Option<PathBuf> {
     let src = repo(SAMPLE);
     if !src.exists() {
         eprintln!("샘플 없음({}) — 건너뜀", src.display());
         return None;
     }
-    let out = scratch(name);
-    let _ = std::fs::remove_file(&out);
+    let out = dir.join(name);
     let data = format!(
         r#"{{"작성자":"홍길동 {VALID_SSN}","전화번호":"010-1234-5678","이메일":"hong@example.com","회사명":"카드 {VALID_CARD} / 미끼 {INVALID_SSN} / 미끼 {INVALID_CARD}"}}"#
     );
@@ -114,7 +111,8 @@ fn document_text(path: &Path) -> String {
 /// 이 계약이 깨지면 redact 는 문서를 훼손하는 도구가 된다 — 마스킹은 되돌릴 수 없다.
 #[test]
 fn checksum_failures_are_never_masked() {
-    let Some(doc) = make_pii_document("fp.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "fp.hwp") else {
         return;
     };
     let args = [
@@ -149,8 +147,7 @@ fn checksum_failures_are_never_masked() {
     }
 
     // 실제 마스킹 후에도 미끼는 그대로 있어야 한다.
-    let masked = scratch("fp_masked.hwp");
-    let _ = std::fs::remove_file(&masked);
+    let masked = dir.path().join("fp_masked.hwp");
     let args = [
         "edit",
         "redact",
@@ -176,7 +173,8 @@ fn checksum_failures_are_never_masked() {
 /// 마스킹 후에도 **문자 수가 유지**된다 — 길이가 바뀌면 조판이 흔들린다.
 #[test]
 fn masking_preserves_length() {
-    let Some(doc) = make_pii_document("len.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "len.hwp") else {
         return;
     };
     let args = [
@@ -205,8 +203,7 @@ fn masking_preserves_length() {
     }
 
     // 산출 문서의 실제 본문에서도 자릿수가 유지되어야 한다.
-    let masked_path = scratch("len_masked.hwp");
-    let _ = std::fs::remove_file(&masked_path);
+    let masked_path = dir.path().join("len_masked.hwp");
     let args = [
         "edit",
         "redact",
@@ -233,7 +230,8 @@ fn masking_preserves_length() {
 /// 없는 작업에서 "어디에 무엇이 생겼는지 모르는 상태"를 만들지 않기 위해서다.
 #[test]
 fn refuses_to_run_without_an_explicit_destination() {
-    let Some(doc) = make_pii_document("guard.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "guard.hwp") else {
         return;
     };
     let before = std::fs::read(&doc).expect("원본 읽기");
@@ -299,11 +297,11 @@ fn refuses_to_run_without_an_explicit_destination() {
 /// `--dry-run` 은 **산출 파일을 만들지 않는다**.
 #[test]
 fn dry_run_writes_nothing() {
-    let Some(doc) = make_pii_document("dry.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "dry.hwp") else {
         return;
     };
-    let out_path = scratch("dry_out.hwp");
-    let _ = std::fs::remove_file(&out_path);
+    let out_path = dir.path().join("dry_out.hwp");
     let before = std::fs::read(&doc).expect("원본 읽기");
 
     let args = [
@@ -339,7 +337,8 @@ fn dry_run_writes_nothing() {
 /// `--mask` 는 자릿수를 유지하는 한 글자여야 한다 — 두 글자·영숫자는 거부한다.
 #[test]
 fn mask_must_be_a_single_non_alphanumeric_char() {
-    let Some(doc) = make_pii_document("mask.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "mask.hwp") else {
         return;
     };
     for bad in ["**", "x"] {
@@ -388,7 +387,8 @@ fn mask_must_be_a_single_non_alphanumeric_char() {
 /// `--kind` 로 종류를 좁히면 그 종류만 탐지된다.
 #[test]
 fn kind_filter_narrows_detection() {
-    let Some(doc) = make_pii_document("kind.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "kind.hwp") else {
         return;
     };
     let args = [
@@ -414,7 +414,8 @@ fn kind_filter_narrows_detection() {
 /// **기본값 무회귀** — `--no-raw` 없이는 지금까지처럼 `findings[].raw` 가 그대로 나온다.
 #[test]
 fn default_still_includes_raw() {
-    let Some(doc) = make_pii_document("default_raw.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "default_raw.hwp") else {
         return;
     };
     let args = [
@@ -442,7 +443,8 @@ fn default_still_includes_raw() {
 /// 정보(kind/masked/section/paragraph/page/charOffset)는 그대로 남아야 위치 검토가 된다.
 #[test]
 fn no_raw_omits_the_field_without_changing_other_fields() {
-    let Some(doc) = make_pii_document("no_raw.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "no_raw.hwp") else {
         return;
     };
     let args = [
@@ -500,8 +502,8 @@ fn sanitize_removes_metadata_without_touching_the_body() {
         eprintln!("샘플 없음 — 건너뜀");
         return;
     }
-    let out_path = scratch("san.hwp");
-    let _ = std::fs::remove_file(&out_path);
+    let dir = scratch();
+    let out_path = dir.path().join("san.hwp");
 
     let before_text = document_text(&src);
     let args = [
@@ -542,8 +544,7 @@ fn sanitize_removes_metadata_without_touching_the_body() {
     );
 
     // 두 번째 실행은 지울 것이 없어야 한다 — 첫 실행이 실제로 지웠다는 증거다.
-    let again = scratch("san2.hwp");
-    let _ = std::fs::remove_file(&again);
+    let again = dir.path().join("san2.hwp");
     let args = [
         "edit",
         "sanitize",
@@ -569,8 +570,8 @@ fn keep_preview_retains_the_thumbnail() {
         eprintln!("샘플 없음 — 건너뜀");
         return;
     }
-    let out_path = scratch("san_keep.hwp");
-    let _ = std::fs::remove_file(&out_path);
+    let dir = scratch();
+    let out_path = dir.path().join("san_keep.hwp");
     let args = [
         "edit",
         "sanitize",
@@ -701,7 +702,8 @@ fn capabilities_and_mcp_declare_both_commands() {
 /// "출처 판정 안 함"으로 나간다 — S1 계약이 정확히 그 지점에서 무너진다.
 #[test]
 fn redact_envelope_marks_document_values_as_untrusted() {
-    let Some(doc) = make_pii_document("provmark.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "provmark.hwp") else {
         return;
     };
     let p = doc.to_str().expect("경로 UTF-8");
@@ -746,11 +748,12 @@ fn redact_envelope_marks_document_values_as_untrusted() {
 /// 그리고 본문 첫 화면 발췌인 preview.text)이라 untrusted 로 표지돼야 한다.
 #[test]
 fn sanitize_envelope_marks_removed_before_as_untrusted() {
-    let Some(doc) = make_pii_document("provmark-san.hwp") else {
+    let dir = scratch();
+    let Some(doc) = make_pii_document(dir.path(), "provmark-san.hwp") else {
         return;
     };
     let p = doc.to_str().expect("경로 UTF-8");
-    let outp = scratch("provmark-sanitized.hwp");
+    let outp = dir.path().join("provmark-sanitized.hwp");
     let o = outp.to_str().expect("경로 UTF-8");
 
     let args = ["edit", "sanitize", p, "-o", o, "--json"];

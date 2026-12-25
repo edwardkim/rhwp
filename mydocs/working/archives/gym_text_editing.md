@@ -1,14 +1,14 @@
 ---
 kind: investigation
-status: active
-canonical: gym/packs/text-editing/README.md
+status: historical
+canonical: mydocs/working/archives/gym_text_editing.md
 last_verified: 2026-08-18
 ---
 
 # text-editing pack 확장 작업 노트
 
 이 문서는 PR #5242 (`feat/gym-text-editing-expand`) 를 키운 작업 기록이다.
-규범 문서는 [gym/packs/text-editing/README.md](../../../gym/packs/text-editing/README.md)
+규범 문서는 [gym/packs/text-editing/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/text-editing/README.md)
 다. 예외·가장자리는
 [gym_text_editing_exceptions.md](gym_text_editing_exceptions.md) 에 모은다.
 

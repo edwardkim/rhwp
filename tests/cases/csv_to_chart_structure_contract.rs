@@ -29,17 +29,8 @@ fn run(args: &[&str]) -> Output {
         .expect("rhwp 실행 실패")
 }
 
-fn tmp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-chart-structure-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+fn tmp_dir() -> tempfile::TempDir {
+    tempfile::TempDir::with_prefix("rhwp-chart-structure-").expect("차트 구조 작업 폴더 생성")
 }
 
 fn json_of(out: &Output) -> serde_json::Value {
@@ -129,11 +120,11 @@ fn csv_to_chart(file: &str, csv: &Path, dest: &Path, extra: &[&str]) -> Output {
 #[test]
 fn extra_row_without_structure_flag_is_refused_with_a_hint() {
     let dir = tmp_dir();
-    let (file, csv_path, body) = seed(BAR, &dir);
+    let (file, csv_path, body) = seed(BAR, dir.path());
     let mut rows = records(&body);
     rows.push("추가항목,45,44,43".to_string());
     std::fs::write(&csv_path, join(&rows)).unwrap();
-    let dest = dir.join("no_flag.hwpx");
+    let dest = dir.path().join("no_flag.hwpx");
     let out = csv_to_chart(&file, &csv_path, &dest, &[]);
     assert_eq!(out.status.code(), Some(2), "{out:?}");
     let env = json_of(&out);
@@ -150,12 +141,12 @@ fn extra_row_without_structure_flag_is_refused_with_a_hint() {
 #[test]
 fn structure_flag_appends_a_row_and_round_trips_through_chart_to_csv() {
     let dir = tmp_dir();
-    let (file, csv_path, body) = seed(BAR, &dir);
+    let (file, csv_path, body) = seed(BAR, dir.path());
     let mut rows = records(&body);
     assert_eq!(rows.len(), 5, "머리 1 + 데이터 4: {rows:?}");
     rows.push("추가항목,45,44,43".to_string());
     std::fs::write(&csv_path, join(&rows)).unwrap();
-    let dest = dir.join("row_add.hwpx");
+    let dest = dir.path().join("row_add.hwpx");
     let out = csv_to_chart(&file, &csv_path, &dest, &["--structure"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     let env = json_of(&out);
@@ -163,7 +154,7 @@ fn structure_flag_appends_a_row_and_round_trips_through_chart_to_csv() {
     assert!(ops(&env).iter().any(|op| op == "appendPoints"), "{env}");
     assert!(dest.exists());
 
-    let back = dir.join("back.csv");
+    let back = dir.path().join("back.csv");
     let out = run(&[
         "chart-to-csv",
         &path_str(&dest),
@@ -182,7 +173,7 @@ fn structure_flag_appends_a_row_and_round_trips_through_chart_to_csv() {
 #[test]
 fn structure_flag_adds_and_removes_series_and_renames() {
     let dir = tmp_dir();
-    let (file, csv_path, body) = seed(BAR, &dir);
+    let (file, csv_path, body) = seed(BAR, dir.path());
     let base = records(&body);
 
     // 열 추가
@@ -198,7 +189,7 @@ fn structure_flag_adds_and_removes_series_and_renames() {
         })
         .collect();
     std::fs::write(&csv_path, join(&rows)).unwrap();
-    let dest = dir.join("col_add.hwpx");
+    let dest = dir.path().join("col_add.hwpx");
     let out = csv_to_chart(&file, &csv_path, &dest, &["--structure"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert!(ops(&json_of(&out)).iter().any(|op| op == "appendSeries"));
@@ -221,7 +212,7 @@ fn structure_flag_adds_and_removes_series_and_renames() {
         })
         .collect();
     std::fs::write(&csv_path, join(&rows)).unwrap();
-    let dest = dir.join("col_del.hwpx");
+    let dest = dir.path().join("col_del.hwpx");
     let out = csv_to_chart(&file, &csv_path, &dest, &["--structure"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     let env = json_of(&out);
@@ -240,7 +231,7 @@ fn structure_flag_adds_and_removes_series_and_renames() {
 #[test]
 fn pie_series_add_via_csv_is_allowed() {
     let dir = tmp_dir();
-    let (file, csv_path, body) = seed(PIE, &dir);
+    let (file, csv_path, body) = seed(PIE, dir.path());
     let head = records(&body)[0].clone();
     let rows: Vec<String> = records(&body)
         .iter()
@@ -254,7 +245,7 @@ fn pie_series_add_via_csv_is_allowed() {
         })
         .collect();
     std::fs::write(&csv_path, join(&rows)).unwrap();
-    let dest = dir.join("pie.hwpx");
+    let dest = dir.path().join("pie.hwpx");
     let out = csv_to_chart(&file, &csv_path, &dest, &["--structure"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert!(dest.exists(), "통과했는데 파일이 없다");
@@ -273,7 +264,7 @@ fn pie_series_add_via_csv_is_allowed() {
 #[test]
 fn stock_tail_series_add_via_csv_exits_two_with_candle_guard() {
     let dir = tmp_dir();
-    let (file, csv_path, body) = seed(OHLC, &dir);
+    let (file, csv_path, body) = seed(OHLC, dir.path());
     let rows: Vec<String> = records(&body)
         .iter()
         .enumerate()
@@ -286,7 +277,7 @@ fn stock_tail_series_add_via_csv_exits_two_with_candle_guard() {
         })
         .collect();
     std::fs::write(&csv_path, join(&rows)).unwrap();
-    let dest = dir.join("ohlc.hwpx");
+    let dest = dir.path().join("ohlc.hwpx");
     let out = csv_to_chart(&file, &csv_path, &dest, &["--structure"]);
     assert_eq!(out.status.code(), Some(2), "{out:?}");
     let env = json_of(&out);
@@ -315,7 +306,7 @@ fn set_chart_data_dry_run_goes_through_core_validation() {
         ],
     })
     .to_string();
-    let dest = dir.join("dry_ohlc.hwpx");
+    let dest = dir.path().join("dry_ohlc.hwpx");
     let out = run(&[
         "edit",
         "set-chart-data",
@@ -355,7 +346,7 @@ fn set_chart_data_dry_run_goes_through_core_validation() {
         ],
     })
     .to_string();
-    let dest = dir.join("dry_bar.hwpx");
+    let dest = dir.path().join("dry_bar.hwpx");
     let out = run(&[
         "edit",
         "set-chart-data",

@@ -1,16 +1,15 @@
-"""Maintainer-only, scoped Gym simulation; not a registered pack or Hancom oracle.
+"""Check #3587 research-note edits and saved documents through the rhwp CLI.
 
 Run from the repository root:
 python3 mydocs/tech/investigations/issue-3587/probes/gym-labnote.py \
-  target/pr-review/release-test/rhwp output/3587/gym-stage24
-Uses existing product APIs and Gym score_task/checks without modifying either.
+  target/pr-review/release-test/rhwp output/3587/labnote
+This probe covers saved content and structure. Print fidelity requires separate verification.
 An existing output directory is refused. Do not run with python -O (assertions).
 """
 import hashlib
 import json
 import pathlib
 import platform
-import shutil
 import subprocess
 import sys
 import time
@@ -18,8 +17,6 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[5]
-sys.path.insert(0, str(ROOT / "gym"))
-from core.runner import score_task  # noqa: E402
 
 
 def sha(file):
@@ -38,6 +35,21 @@ def binding(key, paragraph, control, cell, end=0):
         {"kind": "control", "index": control},
         {"kind": "cell", "index": cell},
         {"kind": "paragraph", "index": 0}], "start": 0, "end": end}}
+
+
+def table_checks(tables, original, records):
+    """Check the table count, six named cells and six intact introductory tables."""
+    checks = {"15 tables": len(tables) == 15}
+    for index, values in enumerate(records):
+        for key, offset, row, col in (("title", 0, 0, 1), ("body", 1, 5, 0)):
+            # Missing copies have no table. Match by cell address even if export order changes.
+            table = 6 + index * 3 + offset
+            cells = tables[table]["cells"] if table < len(tables) else []
+            matches = [c["text"] for c in cells if c["row"] == row and c["col"] == col]
+            checks[f"record {index+1} {key}"] = matches == [values[key]]
+    for index in range(6):
+        checks[f"unchanged introductory table {index}"] = tables[index] == original[index]
+    return checks
 
 
 def xml_state(file):
@@ -84,8 +96,6 @@ def main():
         "sourceHead": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "sourceTree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip(),
         "probeSha256": sha(__file__), "binarySha256": sha(binary),
-        "gymRunnerSha256": sha(ROOT / "gym/core/runner.py"),
-        "gymChecksSha256": sha(ROOT / "gym/core/checks.py"),
         "sampleSha256": source_sha, "platform": platform.platform(), "python": sys.version,
         "version": cli(["--version"], False), "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
     derived = output / "source-derived.hwpx"
@@ -98,22 +108,20 @@ def main():
         case = output / ext
         case.mkdir()
         before_sha = sha(source)
-        stage = case / "LN01"
-        stage.mkdir()
 
         def apply(name, input_file, action):
-            file = stage / f"{name}.{ext}"
+            file = case / f"{name}.{ext}"
             plan = {"planVersion": "1.0", "input": str(input_file), "output": str(file),
                     "preconditions": {"inputSha256": sha(input_file)}, "steps": [action]}
-            write(stage / f"{name}.plan.json", plan)
+            write(case / f"{name}.plan.json", plan)
             preview = cli(["run", "--plan-json", json.dumps({**plan, "dryRun": True}), "--json"])
             assert not file.exists(), "dry-run wrote output"
             applied = cli(["run", "--plan-json", json.dumps(plan), "--json"])
             assert preview["preview"][0]["operationResult"] == applied["steps"][0]["operationResult"]
-            write(stage / f"{name}.journal.json", {"preview": preview, "applied": applied})
+            write(case / f"{name}.journal.json", {"preview": preview, "applied": applied})
             return file
 
-        # Fixture addresses, not new rules in the product or the Gym checker.
+        # These paragraph, control and cell indices belong to labnote-001.
         seeded = apply("seeded", source, {"action": "fill_template", "request": {
             "scope": {"sectionIndex": 0, "start": 12, "end": 13},
             "bindings": [binding("title", 0, 0, 1), binding("body", 0, 1, 5)], "record": records[0]}})
@@ -129,44 +137,28 @@ def main():
         final = apply("labnote-filled", copied, {"action": "fill_template", "request": {
             "scope": {"sectionIndex": 0, "start": 13, "end": 15}, "bindings": bindings, "record": record}})
 
-        # The same fixed task is used for positive and all negative submissions.
-        checks = [{"name": "15 tables", "op": "value_eq", "path": "tableCount", "value": 15,
-                   "cmd": ["export-tables", f"{{file:labnote-filled.{ext}}}", "--json"]}]
-        for index, values in enumerate(records):
-            for key, offset, row, col in (("title", 0, 0, 1), ("body", 1, 5, 0)):
-                checks.append({"name": f"record {index+1} {key}", "op": "cell_text_eq",
-                    "path": "tables",
-                    "table": 6 + index * 3 + offset, "row": row, "col": col, "value": values[key],
-                    "cmd": ["export-tables", f"{{file:labnote-filled.{ext}}}", "--json"]})
-        # Original introductory tables must remain intact, including empty cells and spans.
-        before_tables = cli(["export-tables", source, "--json"])
-        for index in range(6):
-            checks.append({"name": f"unchanged introductory table {index}", "op": "value_eq",
-                "path": f"tables[{index}]", "value": before_tables["tables"][index],
-                "cmd": ["export-tables", f"{{file:labnote-filled.{ext}}}", "--json"]})
-        task = {"id": "LN01", "tier": 3, "title": "Research-note fill, copy, individualized fill",
-                "input": str(source), "instructions": "Fill three distinct experiment records; preserve surrounding content.",
-                "submit": {"kind": "artifact", "files": [final.name]}, "checks": checks}
-        write(case / "task.json", task)
-        positive = score_task(task, str(case), str(binary))
-        write(case / "positive.json", positive)
-        assert positive["pass"], "Positive Gym checks failed; inspect positive.json"
+        def export_tables(file):
+            data = cli(["export-tables", file, "--json"])
+            assert data["tableCount"] == len(data["tables"]), f"Inconsistent table count in {file}"
+            return data["tables"]
+
+        original = export_tables(source)
+        checks = table_checks(export_tables(final), original, records)
+        write(case / "checks.json", checks)
+        assert len(checks) == 13 and all(checks.values()), f"Check {case / 'checks.json'}"
+
+        # Each control must fail for the expected missing records only.
+        copies = {"record 2 title", "record 2 body", "record 3 title", "record 3 body"}
         negatives = []
-        for name, file in (("untouched", source), ("without-copy", seeded), ("without-final-fill", copied)):
-            folder = case / name / "LN01"
-            folder.mkdir(parents=True)
-            shutil.copyfile(file, folder / final.name)
-            score = score_task(task, str(folder.parent), str(binary))
-            write(folder.parent / "score.json", score)
-            assert not score["pass"], f"False pass: {name}"
-            # Untouched / without-copy have only 9 tables: missing copied addresses
-            # are expected semantic omissions, not a broken runner or missing binary.
-            errors = [c for c in score["checks"] if c.get("kind")]
-            assert all(name in ("untouched", "without-copy") and c["kind"] == "path-eval"
-                       and "IndexError" in c.get("error", "") for c in errors), "Unexpected checker error"
-            assert any(not c["ok"] and not c.get("kind") for c in score["checks"]), "Only tool errors rejected control"
-            negatives.append({"name": name, "rejected": True,
-                              "failedChecks": [c["name"] for c in score["checks"] if not c["ok"]]})
+        for name, tables, expected_count, expected_failures in (
+            ("untouched", original, 9, copies | {"15 tables", "record 1 title", "record 1 body"}),
+            ("without-copy", export_tables(seeded), 9, copies | {"15 tables"}),
+            ("without-final-fill", export_tables(copied), 15, copies),
+        ):
+            failures = [key for key, ok in table_checks(tables, original, records).items() if not ok]
+            assert len(tables) == expected_count, f"{name}: unexpected number of tables"
+            assert set(failures) == expected_failures, f"{name}: unexpected differences {failures}"
+            negatives.append({"name": name, "rejected": True, "failedChecks": failures})
 
         # Saved output reopened through the public exporter; compare same-format roundtrips.
         before_xml, after_xml = case / "before.hwpx", case / "after.hwpx"
@@ -183,7 +175,7 @@ def main():
         results.append({"format": ext, "positiveChecks": len(checks), "negativeControls": negatives,
                         "surroundingStructure": "pass", "pageSettings": "pass", "uniqueTableIds": 15,
                         "file": str(final), "sha256": sha(final)})
-    write(output / "result.json", {"ok": True, "scope": "Scoped maintainer simulation, not full Gym or Hancom oracle",
+    write(output / "result.json", {"ok": True, "scope": "CLI research-note content and structure",
                                    "results": results, "commands": len(commands)})
     print(json.dumps({"ok": True, "output": str(output), "formats": len(results)}, ensure_ascii=False))
 
