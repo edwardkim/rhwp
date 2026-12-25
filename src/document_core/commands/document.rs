@@ -1264,11 +1264,12 @@ impl DocumentCore {
                                 {
                                     cell_para.replace_line_segs(Vec::new());
                                 }
-                                if (!profile.session_edited()
+                                let short_picture_row = !profile.session_edited()
                                     && !profile.hwp3_layout()
                                     && !cell_diagonal
                                     && cell.text_direction == 0
-                                    && Self::stored_cell_picture_line_is_too_short(cell_para))
+                                    && Self::stored_cell_picture_line_is_too_short(cell_para);
+                                if short_picture_row
                                     || Self::needs_line_seg_reflow_in_scope(
                                         cell_para,
                                         inc,
@@ -1278,25 +1279,23 @@ impl DocumentCore {
                                     // 셀 내용 상자 — 열이 없으므로 원점은 셀 왼쪽
                                     // 끝이고 기하 피치를 적용하지 않는다. 스냅하면
                                     // 표 소유자가 이미 확정한 셀 폭을 흔든다.
-                                    reflow_line_segs(
-                                        cell_para,
-                                        // [#7407] 칸 내용 상자도 본문과 **같은** 문단 여백 계약을 쓴다. 여백을 빼지
-                                        // 않으면 같은 문단이 본문일 때와 칸일 때 다른 상자를 받는다 — 칸 31 에서
-                                        // 줄 폭이 한/글의 39208 대신 40808 이 되어 줄마다 한 글자를 더 먹었다.
-                                        ParagraphBox::content_for_style(
-                                            cell_inner_width,
-                                            styles
-                                                .para_styles
-                                                .get(cell_para.para_shape_id as usize),
-                                            dpi,
-                                        )
-                                        .with_line_wrap_squeeze(
-                                            cell.line_wrap
-                                                == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
-                                        ),
-                                        styles,
+                                    // [#7407] 칸 내용 상자도 본문과 같은 문단 여백 계약을 쓴다.
+                                    let frame = ParagraphBox::content_for_style(
+                                        cell_inner_width,
+                                        styles.para_styles.get(cell_para.para_shape_id as usize),
                                         dpi,
+                                    )
+                                    .with_line_wrap_squeeze(
+                                        cell.line_wrap
+                                            == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
                                     );
+                                    if !short_picture_row
+                                        || !Self::reflow_terminal_cell_picture(
+                                            cell_para, &frame, styles, dpi,
+                                        )
+                                    {
+                                        reflow_line_segs(cell_para, frame, styles, dpi);
+                                    }
                                 }
                                 if include_cell_empty && !include_empty {
                                     Self::reflow_nested_native_empty_cell_paragraphs(
@@ -2103,6 +2102,39 @@ impl DocumentCore {
         line.line_height > 0
             && crate::renderer::composer::inline_picture_occupied_size_hu(picture).1
                 > line.line_height
+    }
+
+    /// #10789. 맨 끝의 그림은 앞줄과의 경계부터 다시 채운다. 이미 같은 상자로
+    /// 조판된 앞부분까지 다시 나누면 그림과 무관한 글자의 줄 소속도 달라진다.
+    fn reflow_terminal_cell_picture(
+        para: &mut Paragraph,
+        frame: &ParagraphBox,
+        styles: &ResolvedStyleSet,
+        dpi: f64,
+    ) -> bool {
+        let Some(index) = crate::renderer::composer::control_slot_line_index(para, 0) else {
+            return false;
+        };
+        let extent = frame.effective();
+        if index < 2
+            || index + 1 != para.line_segs.len()
+            || para.control_text_positions()[0] != para.text.chars().count()
+            || para.line_segs.iter().any(|line| {
+                line.column_start != extent.start || line.segment_width != extent.end - extent.start
+            })
+        {
+            return false;
+        }
+        let kept = index - 1;
+        let start = para.line_segs[kept].text_start;
+        crate::renderer::composer::reflow_line_segs_from(
+            para,
+            kept,
+            start,
+            frame.clone(),
+            styles,
+            dpi,
+        )
     }
 
     /// 단일 일반 글자모양보다 큰 옛 글자 상자가 줄·텍스트 높이에 함께 남은 경우만 재구성한다.
