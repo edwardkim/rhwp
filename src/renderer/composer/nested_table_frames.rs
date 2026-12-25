@@ -198,6 +198,9 @@ pub(crate) fn recompose_cell_lines_with_nested_tables_with_storage<S: crate::sto
             storage,
         )?;
     }
+    if styles.word_cell_trailing_spacing && !crate::renderer::para_has_no_stored_line_segs(source) {
+        super::line_breaking::word_compat_stored_cell_lines(&mut composed.lines);
+    }
     if let Some(paragraph) = stored_projection {
         storage.bytes(std::mem::size_of::<super::frame_geometry::FrameGeometry>())?;
         storage.bytes(

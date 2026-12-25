@@ -7634,6 +7634,20 @@ impl LayoutEngine {
                 .fold(0.0f64, f64::max);
             // [#8582] 워드 호환 문서의 글자 줄 한 줄 높이(px). 기준선을 그 3/4 에 둔다.
             let mut word_line_size = None;
+            // 워드 호환 문서라도 저장 줄은 저장된 상자를 쓴다. 아래 한 줄 높이는 줄 정보가 없을 때의
+            // 값이라, 저장 줄에 쓰면 줄 1600·간격 480이 2080·624로 커져 다음 문단이 내려간다.
+            let word_stored_line = para
+                .filter(|p| {
+                    styles.word_compat_target
+                        && !crate::renderer::composer::line_metrics_regenerated(p, line_idx)
+                })
+                .and_then(|p| p.line_segs.get(line_idx))
+                .filter(|seg| {
+                    seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && seg.line_height > 0
+                        && seg.baseline_distance > 0
+                        && seg.line_height + seg.line_spacing > 0
+                });
             if let Some(paragraph) = para {
                 max_fs = max_fs.max(crate::renderer::composed_line_reference_font_size(
                     comp_line, paragraph, styles,
@@ -7646,7 +7660,7 @@ impl LayoutEngine {
                         .iter()
                         .map(|run| run.text.chars().count())
                         .sum::<usize>();
-                if let Some(size) = crate::renderer::composer::word_compat_line_font_size(
+                let size = crate::renderer::composer::word_compat_line_font_size(
                     paragraph,
                     styles,
                     para_style
@@ -7655,7 +7669,8 @@ impl LayoutEngine {
                     comp_line.char_start..line_end,
                     // 문단 끝 표지 배율·보정은 줄 상자(저장·재조판 줄 높이)가 이미 담는다.
                     false,
-                ) {
+                );
+                if let Some(size) = size.filter(|_| word_stored_line.is_none()) {
                     max_fs = max_fs.max(size);
                     word_line_size = (size > 0.0).then_some(max_fs);
                 }
@@ -7771,6 +7786,9 @@ impl LayoutEngine {
                             )
                         })
                     {
+                        return (raw_lh, hwpunit_to_px(comp_line.line_spacing, self.dpi));
+                    }
+                    if word_stored_line.is_some() {
                         return (raw_lh, hwpunit_to_px(comp_line.line_spacing, self.dpi));
                     }
                     crate::renderer::corrected_line_metrics_for_source(
@@ -8138,14 +8156,18 @@ impl LayoutEngine {
                 baseline
             };
             // [#8582] 워드 호환 문서의 글자 줄(개체 없음)은 기준선이 한 줄 높이의 3/4 이다.
-            let baseline = match word_line_size {
-                Some(size)
-                    if line_tac_offsets_for_width.is_empty()
-                        && text_center.is_none()
-                        && empty_no_lineseg_metrics.is_none() =>
-                {
-                    size * 0.75
+            // 저장 줄은 저장 기준선을 쓰고, 100%보다 좁으면 줄 상자와 같은 비율로 준다
+            // (한컴 2020 인쇄: 줄 1561·기준선 1211이 80%에서 986, 60%에서 742 HU).
+            let word_text_line = line_tac_offsets_for_width.is_empty()
+                && text_center.is_none()
+                && empty_no_lineseg_metrics.is_none();
+            let baseline = match (word_stored_line, word_line_size) {
+                (Some(seg), _) if word_text_line => {
+                    let height = f64::from(seg.line_height);
+                    let narrow = (height + f64::from(seg.line_spacing.min(0))) / height;
+                    hwpunit_to_px(seg.baseline_distance, self.dpi) * narrow
                 }
+                (None, Some(size)) if word_text_line => size * 0.75,
                 _ => baseline,
             };
             // 들여쓰기/내어쓰기: 문단 여백은 무조건 적용

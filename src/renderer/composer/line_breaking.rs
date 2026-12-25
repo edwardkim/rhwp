@@ -3860,6 +3860,22 @@ pub(crate) fn word_compat_reframe(
     })
 }
 
+/// 워드 호환 문서의 저장된 칸 줄도 [`word_compat_reframe`] 처럼 줄 간격을 줄 상자에 담는다.
+///
+/// 한/글 문서의 칸 높이는 마지막 줄 뒤 간격을 부호와 관계없이 뺀다. 워드 호환 문서는 더한다.
+/// 한컴 2020 인쇄에서 줄 1561·간격 −312인 칸의 행은 1561 − 312 + 여백 282 = 1531 HU이고, 같은
+/// 문서의 호환 대상만 HWP201X로 바꾸면 1843 HU다. 간격 168인 칸도 그만큼 다르다. 기준선과
+/// 다음 줄까지의 전진은 바뀌지 않는다.
+pub(crate) fn word_compat_stored_cell_lines(lines: &mut [super::ComposedLine]) {
+    for line in lines {
+        let height = line.line_height + line.line_spacing;
+        if height > 0 {
+            line.line_height = height;
+            line.line_spacing = 0;
+        }
+    }
+}
+
 /// [#8582] 워드 호환 문서에서 글자처럼 취급한 개체가 높이를 정한 줄.
 ///
 /// 개체 아래끝이 기준선이고, 그 아래에 문단 끝 표지의 아래쪽(한 줄 높이의 1/4)이 붙는다

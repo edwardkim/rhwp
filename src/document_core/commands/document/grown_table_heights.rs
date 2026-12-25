@@ -91,7 +91,7 @@ impl DocumentCore {
                             })
                         })
                         .filter(|_| {
-                            table.has_reflowed_cell_text()
+                            table.has_edited_cell_text()
                                 || self.table_text_reflowed_path_exists(
                                     section_idx,
                                     para_idx,
@@ -147,7 +147,7 @@ impl DocumentCore {
                         continue;
                     };
                     storage.bytes(0)?;
-                    let height = if table.has_reflowed_cell_text() {
+                    let height = if table.has_edited_cell_text() {
                         let measured = measurer.measure_table_with_storage(
                             table,
                             0,
@@ -170,6 +170,31 @@ impl DocumentCore {
             }
         }
         Ok(())
+    }
+}
+
+/// 문서를 열면서 다시 나눈 칸 줄에 그 출처를 남긴다. 이후 편집이 줄을 교체하면 지워진다.
+///
+/// `grown_table_heights`가 보는 표(본문 표와 그 칸 안의 표)만 표시한다.
+pub(super) fn mark_loaded_cell_lines(document: &mut Document) {
+    fn walk(paragraphs: &mut [Paragraph]) {
+        for paragraph in paragraphs {
+            for control in &mut paragraph.controls {
+                let Control::Table(table) = control else {
+                    continue;
+                };
+                for cell in &mut table.cells {
+                    for paragraph in &mut cell.paragraphs {
+                        paragraph.layout_lines_from_load =
+                            !paragraph.layout_space_metrics.is_empty();
+                    }
+                    walk(&mut cell.paragraphs);
+                }
+            }
+        }
+    }
+    for section in &mut document.sections {
+        walk(&mut section.paragraphs);
     }
 }
 

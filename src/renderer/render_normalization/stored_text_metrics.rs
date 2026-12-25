@@ -119,6 +119,11 @@ fn projected_line(paragraph: &Paragraph, styles: &ResolvedStyleSet, dpi: f64) ->
     {
         return None;
     }
+    // 100% 간격은 줄 높이와 관계없이 0이라 글자 크기를 증명하지 못한다. 이때는 글자 크기로 만든
+    // 상자만 옛 값으로 본다. 한컴 2020은 12pt 글의 줄 1561(기준선 1211)·간격 0을 그대로 인쇄한다.
+    if style.line_spacing == 100.0 && !line.is_em_box() {
+        return None;
+    }
     let height = nominal_height(paragraph, styles, dpi, false)?;
     // 원본 글자 크기와 원본 Percent 간격이 같은 높이를 증명해야 한다.
     // 1 HWPUNIT는 정수로 저장되는 줄간격의 반올림만 허용한다.
