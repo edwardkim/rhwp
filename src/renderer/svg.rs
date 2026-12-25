@@ -2284,7 +2284,7 @@ impl SvgRenderer {
         // 워터마크(GrayScale/Pattern 등)는 legacy opacity 계약을 계속 따른다.
         let needs_watermark_opacity = preserve_color_watermark
             || (!matches!(img.effect, crate::model::image::ImageEffect::RealPic)
-                && img.is_watermark());
+                && img.is_watermark_preset());
         if needs_watermark_opacity {
             let opacity = if preserve_color_watermark {
                 REAL_PICTURE_WATERMARK_PAGE_OPACITY
@@ -2574,8 +2574,9 @@ impl SvgRenderer {
         }
         // 워터마크 반투명 영역. JPEG baked 워터마크는 이미 한컴 톤으로 픽셀화되어
         // 있으므로 추가 opacity를 적용하지 않는다.
+        // 밝기·대비를 조금 바꾼 그림은 필터만 적용하고 불투명하게 둔다(한컴과 같다).
         let needs_watermark_opacity =
-            preserve_color_watermark || (is_watermark_image && !baked_watermark);
+            preserve_color_watermark || (img.is_watermark_preset() && !baked_watermark);
         if needs_watermark_opacity {
             let opacity = if preserve_color_watermark {
                 REAL_PICTURE_WATERMARK_FILL_OPACITY
@@ -2797,8 +2798,11 @@ impl SvgRenderer {
         let slope = (100.0 + contrast as f64) / 100.0;
         let intercept = (0.5 - 0.5 * slope) + b;
 
+        // 선형식은 sRGB 값에 그대로 건다. SVG 필터 기본 색공간(linearRGB)에서 계산하면
+        // 밝기 −4 · 대비 −25 의 회색조 막대가 255 → 235, 125 → 133 으로 한컴(213, 115)보다
+        // 옅게 나온다. sRGB 에서 계산한 값이 한컴 한글 2024 와 같다.
         let def = format!(
-            "<filter id=\"{id}\">\
+            "<filter id=\"{id}\" color-interpolation-filters=\"sRGB\">\
                 <feComponentTransfer>\
                     <feFuncR type=\"linear\" slope=\"{slope:.4}\" intercept=\"{intercept:.4}\"/>\
                     <feFuncG type=\"linear\" slope=\"{slope:.4}\" intercept=\"{intercept:.4}\"/>\

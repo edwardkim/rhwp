@@ -1235,7 +1235,7 @@ impl WebCanvasRenderer {
             // 아니다. 다만 기존 비-RealPic 워터마크는 legacy opacity 계약을 유지한다.
             let needs_watermark_opacity = preserve_color_watermark
                 || (!matches!(img.effect, crate::model::image::ImageEffect::RealPic)
-                    && img.is_watermark());
+                    && img.is_watermark_preset());
             if needs_watermark_opacity {
                 let opacity = if preserve_color_watermark {
                     REAL_PICTURE_WATERMARK_PAGE_OPACITY
@@ -1730,8 +1730,9 @@ impl WebCanvasRenderer {
             if let Some(ref f) = filter_str {
                 self.ctx.set_filter(f);
             }
+            // 밝기·대비를 조금 바꾼 그림은 필터만 적용하고 불투명하게 둔다(한컴과 같다).
             let needs_watermark_opacity =
-                preserve_color_watermark || (is_watermark_image && !baked_watermark);
+                preserve_color_watermark || (img.is_watermark_preset() && !baked_watermark);
             let watermark_opacity = if needs_watermark_opacity {
                 if preserve_color_watermark {
                     REAL_PICTURE_WATERMARK_FILL_OPACITY
