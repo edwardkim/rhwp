@@ -147,27 +147,27 @@ plan 문자열 잎 전부 sha256(값‖salt) 커밋 치환 + 비밀 개봉 파�
 
 **가림 캡슐 왕복 — 같은 캡슐의 네 시점 (8년)**
 
-![가림 캡슐 왕복 — 같은 캡슐의 네 시점 (8년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/edit_demo_4551/02_redact_roundtrip.png)
+![가림 캡슐 왕복 — 같은 캡슐의 네 시점 (8년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/archives/edit_demo_4551/02_redact_roundtrip.png)
 
 **실문서 편집 전/후 — 서명 캡슐 발급 (8년)**
 
-![실문서 편집 전/후 — 서명 캡슐 발급 (8년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/edit_demo_4551/01_document_edit.png)
+![실문서 편집 전/후 — 서명 캡슐 발급 (8년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/archives/edit_demo_4551/01_document_edit.png)
 
 **정산 왕복 — 발주·검수(실제 gate --deep)·청구·원장 (9년)**
 
-![정산 왕복 — 발주·검수(실제 gate --deep)·청구·원장 (9년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/edit_demo_4553/02_settle_roundtrip.png)
+![정산 왕복 — 발주·검수(실제 gate --deep)·청구·원장 (9년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/archives/edit_demo_4553/02_settle_roundtrip.png)
 
 **납품 전/후 — 검수 대상 실문서 (9년)**
 
-![납품 전/후 — 검수 대상 실문서 (9년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/edit_demo_4553/01_delivery.png)
+![납품 전/후 — 검수 대상 실문서 (9년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/archives/edit_demo_4553/01_delivery.png)
 
 **가시 3링크 계보 체인 — 원본→1차→2차→3차 (10년)**
 
-![가시 3링크 계보 체인 — 원본→1차→2차→3차 (10년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/edit_demo_4558/01_lineage_chain.png)
+![가시 3링크 계보 체인 — 원본→1차→2차→3차 (10년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/archives/edit_demo_4558/01_lineage_chain.png)
 
 **감사 표준 왕복 — 보고·리콜·적합성 (10년)**
 
-![감사 표준 왕복 — 보고·리콜·적합성 (10년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/edit_demo_4558/02_audit_standard.png)
+![감사 표준 왕복 — 보고·리콜·적합성 (10년)](https://raw.githubusercontent.com/edwardkim/rhwp/devel/mydocs/report/archives/edit_demo_4558/02_audit_standard.png)
 
 ## 7. 다음 지평 (조합의 시대)
 

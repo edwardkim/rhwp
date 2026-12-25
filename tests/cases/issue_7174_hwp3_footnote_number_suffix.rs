@@ -26,7 +26,7 @@
 //!
 //! 정본의 `FOOTNOTE_SHAPE[0]` 은 뒤 장식 `41`(닫는 소괄호)·시작 번호 `1` 이고, 둘 다
 //! 원본 `doc_info` 값과 그대로 같다(offset 110 = `41`, offset 100 = `1`).
-//! 증적: `mydocs/report/7174-hwp3-footnote-number-suffix/`.
+//! 증적: `mydocs/report/archives/7174-hwp3-footnote-number-suffix/`.
 //!
 //! # 이 시험이 잠그는 것과 자료의 성격
 //!

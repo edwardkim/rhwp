@@ -23,8 +23,8 @@ source commit 1/1이 통합 후보에 적용됐다.
 
 - source head는 23 success, 2 skipped, failure 0의 check 상태다.
 - 통합 code candidate 전체 nextest 8,201 passed와 현 head의 merge-tree·공백·fmt·unit-tier 검사를 통과했다.
-- [40쪽 붕괴 복원](../../report/edit_demo_5908/p40_collapsed_before_after_oracle.png)과
-  [42쪽 표 본문 복원](../../report/edit_demo_5908/p42_table_restored_before_after_oracle.png)에서 수정 후가
+- [40쪽 붕괴 복원](../../report/archives/edit_demo_5908/p40_collapsed_before_after_oracle.png)과
+  [42쪽 표 본문 복원](../../report/archives/edit_demo_5908/p42_table_restored_before_after_oracle.png)에서 수정 후가
   한글 2024 기준 페이지 흐름과 같은 방향임을 확인했다.
 
 ## 판정

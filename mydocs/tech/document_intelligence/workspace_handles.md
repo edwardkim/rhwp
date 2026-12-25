@@ -400,5 +400,5 @@ enum Role { Template, Member }
 - [참조 조회](reference_queries.md) — "묶음 안에서 무엇이 무엇을 인용하나"가 그 문서의 축
 - [에이전트 경계 무결성 계약](../agent_boundary_contract.md) — S5·S7·S8
 - [에이전트 보안 문서 지도](../agent_security/README.md)
-- [세션 vs 무상태 공개 벤치](../../report/bench_session_vs_stateless/README.md)
+- [세션 vs 무상태 공개 벤치](../../report/archives/bench_session_vs_stateless/README.md)
 - [폼 채우기 가이드](../../manual/form_filling_guide.md) — 현재 메일머지 사용법

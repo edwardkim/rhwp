@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""#3798 쪽 끝 스필 한도 — COM 없는 게이트 (`mydocs/report/task3798/README.md`).
+"""#3798 쪽 끝 스필 한도 — COM 없는 게이트 (`mydocs/report/archives/task3798/README.md`).
 
 r29 서베이(`output/poc/survey10k_r29_20260802/results/*.tsv`)가 문서마다 한글 쪽수와
 어긋난 문단(`detail` 컬럼: `piN rhwp_pX|hwp_pY`)을 남겨 뒀다. 그 기록을 정답지로 삼아

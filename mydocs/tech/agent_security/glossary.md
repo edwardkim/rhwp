@@ -24,7 +24,7 @@ last_verified: 2026-08-02
 | 봉투 | envelope | — | [에이전트 표면 플레이북 §1](../../manual/agent_surface_playbook.md) |
 | 판정 | finding / verdict | `findings[]` | [플레이북 규칙 3](../../manual/agent_surface_playbook.md) |
 | 출처 | provenance | — | [README 계약 ②](README.md) |
-| 신뢰 경계 | trust boundary | — | [실증 보고서 §1](../../report/unicode_spoof_guard/README.md) |
+| 신뢰 경계 | trust boundary | — | [실증 보고서 §1](../../report/archives/unicode_spoof_guard/README.md) |
 | 간접 프롬프트 인젝션 | indirect prompt injection | — | [README 읽는 순서](README.md) |
 | 은닉 콘텐츠 | hidden content | — | [README 읽는 순서](README.md) |
 | 유니코드 기만 | Unicode deception | — | `src/document_core/text_security.rs:1` |
@@ -34,12 +34,12 @@ last_verified: 2026-08-02
 | 보이지 않는 문자 | invisible character | `invisibleChar` | `text_security.rs:44` |
 | **정화** | **sanitize** | — | `text_security.rs:24` — **`위생처리` 를 쓰지 않는다** |
 | 골격 | skeleton | — | `text_security.rs:324` |
-| 오탐 | false positive | — | [실증 보고서 §5-3](../../report/unicode_spoof_guard/README.md) |
+| 오탐 | false positive | — | [실증 보고서 §5-3](../../report/archives/unicode_spoof_guard/README.md) |
 | 드리프트 가드 | drift guard | — | [CLI 명령 레퍼런스](../../manual/cli_commands.md) |
 | 소비 에이전트 | consuming agent | — | [README](README.md) |
 
 **`sanitize` 의 번역은 `정화` 로 고정한다.** 저장소가 이미 `text_security.rs:24`("정화(sanitize)는
-하지 않는다")와 [실증 보고서 §5-1](../../report/unicode_spoof_guard/README.md)("정화하지 않고
+하지 않는다")와 [실증 보고서 §5-1](../../report/archives/unicode_spoof_guard/README.md)("정화하지 않고
 보고한다")에서 이 번역을 쓰고 있다. `위생처리`·`살균`·`정제` 는 같은 개념의 다른 번역이므로
 새 문서에서 쓰지 않는다.
 
@@ -90,7 +90,7 @@ last_verified: 2026-08-02
 - **이 저장소에서**: rhwp 의 출력이 에이전트 컨텍스트로 들어가는 선이다. 그 선을 넘는 순간
   문서에서 온 문자열이 **"검증된 도구 출력"** 의 지위를 얻는다.
 - **핵심 사실**: 이 경계는 **rhwp 가 MCP 서버가 된 날 만들어졌다.** 같은 문서, 같은 코드인데
-  소비자만 바뀌어 공격면이 생겼다([실증 보고서 §1](../../report/unicode_spoof_guard/README.md)).
+  소비자만 바뀌어 공격면이 생겼다([실증 보고서 §1](../../report/archives/unicode_spoof_guard/README.md)).
 - **구분** — **프로세스 경계와 다르다.** rhwp 는 호출자 권한으로 도는 같은 프로세스 계열이다.
   신뢰 경계는 권한의 선이 아니라 **신뢰의 선**이며, 샌드박스가 아니다.
 
@@ -118,7 +118,7 @@ last_verified: 2026-08-02
 - **구분** — **"악성"과 다르다.** 신뢰할 수 없다는 것은 **출처의 성질**이지 내용의 판정이
   아니다. 정상 문서 99.99%도 신뢰할 수 없는 콘텐츠다. 그래서 이 분류는 경고를 유발하지 않는다.
 - **구분** — 운영자 argv 에서 온 값은 신뢰할 수 없는 콘텐츠가 **아니다.** 프로필 이름이
-  대표적이다([실증 보고서 §4](../../report/unicode_spoof_guard/README.md)).
+  대표적이다([실증 보고서 §4](../../report/archives/unicode_spoof_guard/README.md)).
 
 ## 6. 은닉 콘텐츠 (hidden content)
 
@@ -158,7 +158,7 @@ last_verified: 2026-08-02
   대소문자 짝을 함께 접기 위한 의도적 과접기가 들어 있다([유니코드 기만 §4-2](unicode_deception.md)).
 - **구분** — **UTS #39 를 준수하지 않는다.** 준수를 표방하지도 않는다. 판정 이름이
   `confusableFieldName`·`mixedScript` 처럼 **사실만 말하는** 이유가 이것이다
-  ([실증 보고서 §5-2](../../report/unicode_spoof_guard/README.md)).
+  ([실증 보고서 §5-2](../../report/archives/unicode_spoof_guard/README.md)).
 
 ## 9. bidi override (방향 오버라이드)
 
@@ -261,7 +261,7 @@ last_verified: 2026-08-02
   (`src/mcp_serve.rs:1188-1190`).
 - **세션 축 고유의 위험**: 읽기-수정-쓰기 루프가 한 핸들 안에서 돈다. **읽을 때 문자열을
   고치면 그 형태가 그대로 디스크에 기록된다** — 정화를 거부하는 두 번째 이유가 이것이다
-  ([실증 보고서 §5-1](../../report/unicode_spoof_guard/README.md)).
+  ([실증 보고서 §5-1](../../report/archives/unicode_spoof_guard/README.md)).
 - **구분** — 디스크에 기록하는 도구는 세션 축에서 `hwp_doc_save` 하나뿐이다. 다른 세션 도구가
   파일을 쓰면 그것은 계약 위반이다.
 
@@ -291,7 +291,7 @@ last_verified: 2026-08-02
   이 전제가 없으면 이 축 전체가 성립하지 않는다([README](README.md)).
 - **구분** — **사용자와 다르다.** 사람은 칸의 위치·주변 문구·인쇄물의 생김새로 보정하지만,
   에이전트에게는 **도구가 돌려준 문자열이 세계의 전부**다
-  ([실증 보고서 §1](../../report/unicode_spoof_guard/README.md)).
+  ([실증 보고서 §1](../../report/archives/unicode_spoof_guard/README.md)).
 - **책임 경계**: rhwp 는 소비 에이전트의 안전을 **보장하지 않는다.** 봉투를 무시하면 rhwp 가
   할 수 있는 것이 없다.
 
@@ -322,7 +322,7 @@ last_verified: 2026-08-02
 | 이 저장소의 입장 | **하지 않는다** | 사용자 요청으로서 정당하다 |
 
 - **정화(sanitize)** — 읽어 온 문자열에서 위험해 보이는 문자를 **소리 없이 제거·치환**하는 것.
-  rhwp 는 이것을 하지 않는다. 이유 넷은 [실증 보고서 §5-1](../../report/unicode_spoof_guard/README.md)에
+  rhwp 는 이것을 하지 않는다. 이유 넷은 [실증 보고서 §5-1](../../report/archives/unicode_spoof_guard/README.md)에
   있고, 요지는 **형식 보존이 제품의 핵심 약속**이라는 것이다. 키릴로 쓰인 정당한 러시아어
   인용문을 라틴으로 고쳐 저장하는 순간 그 문서는 손상된 것이다. 코드에도 못박혀 있다:
   "이 모듈의 모든 함수는 `&str` 을 받아 **판정만** 돌려준다"(`text_security.rs:22-24`).

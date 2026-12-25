@@ -30,7 +30,7 @@ Studio 전체 1,659개 통과·2개 skip, TypeScript 통과, 통합 Rust 9,473�
 ![검토 후보의 표 hover 위치](../assets/pr_7024_7031_20260911/pr7026-table-guide-hover.png)
 
 위 사진은 합성 새 문서의 표 hover 캡처다. 다쪽 전체 화면 증거라고 부르지 않는다.
-다쪽 좌표는 E2E와 추가 DOM 검사로 검증했다. 기여자의 [사설 문서 전후 보고서](../../report/grid-overlay-page-left-7025/README.md)와
+다쪽 좌표는 E2E와 추가 DOM 검사로 검증했다. 기여자의 [사설 문서 전후 보고서](../../report/archives/grid-overlay-page-left-7025/README.md)와
 그 안의 before/after PNG도 직접 열어 비교했으나, 사설 문서 3190263을 이번에 다시 로드한 것은 아니다.
 
 상세 실행·환경·범위는 [통합 기록](pr_7024_review_impl.md)을 따른다.

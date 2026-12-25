@@ -39,12 +39,12 @@ Contributor 원 변경은 `rhwp batch info --json`과 개별 `rhwp info`를 비�
 불투명한 파일명에서 내용 제목을 얻는 전후 흐름(`1030×518`, SHA-256
 `e85a1d2d61956ee5560cc3ad307e626da38dee7975adbd9590defdc6544d5495`):
 
-![PR #3408 파일 더미에서 batch 대장으로 전환한 흐름](../../report/archive_register_demo/daejang-before-after.png)
+![PR #3408 파일 더미에서 batch 대장으로 전환한 흐름](../../report/archives/archive_register_demo/daejang-before-after.png)
 
 제목 열을 포함한 대표 16행 대장(`754×616`, SHA-256
 `98755ef102f0f4af2a011ab5c9ccd568a1c319743f60c258e630ff6d4059e821`):
 
-![PR #3408 제목 열이 포함된 문서 대장](../../report/archive_register_demo/register-table.png)
+![PR #3408 제목 열이 포함된 문서 대장](../../report/archives/archive_register_demo/register-table.png)
 
 두 이미지는 보정 뒤 실제 TSV의 열 계약과 일치한다. 코드·renderer·fixture 변경이 아니므로 별도 visual
 sweep은 수행하지 않았다.

@@ -23,7 +23,7 @@ commit 1/1이 통합 후보에 적용됐다.
 
 - source head의 check는 21 success, 1 neutral, 3 skipped, failure 0이다.
 - 통합 code candidate 전체 nextest 8,201 passed와 현 head merge-tree·공백·fmt·unit-tier 검사를 통과했다.
-- [8쪽 전·후·한글 2020 대조](../../report/edit_demo_5920/page8_before_after.png)에서 수정 후 결론 상자가
+- [8쪽 전·후·한글 2020 대조](../../report/archives/edit_demo_5920/page8_before_after.png)에서 수정 후 결론 상자가
   기준과 같은 페이지에 배치되고 수정 전의 하단 공백이 해소됨을 확인했다.
 
 ## 판정

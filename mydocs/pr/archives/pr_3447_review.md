@@ -52,13 +52,13 @@ Loaded documents: `pr_review_workflow.md`, `pr_review/README.md`,
   아니므로 별도 sweep을 수행하지 않았다. 픽셀 비율은 기여자 측 측정 기록이며, collaborator 독립 검증은
   위 실제 CLI JSON 계약과 재독 결과를 근거로 한다.
 
-![PR #3447 원본과 set-cell·replace-text 최종본](../../report/edit_demo_bokhak/bokhak-before-after-v2.png)
+![PR #3447 원본과 set-cell·replace-text 최종본](../../report/archives/edit_demo_bokhak/bokhak-before-after-v2.png)
 
-![PR #3447 표 0 값 셀만 채운 1차 결과](../../report/edit_demo_bokhak/bokhak-before-after.png)
+![PR #3447 표 0 값 셀만 채운 1차 결과](../../report/archives/edit_demo_bokhak/bokhak-before-after.png)
 
-![PR #3447 워터마크·표 테두리·직인란 대조](../../report/edit_demo_bokhak/bokhak-verify-detail.png)
+![PR #3447 워터마크·표 테두리·직인란 대조](../../report/archives/edit_demo_bokhak/bokhak-verify-detail.png)
 
-![PR #3447 좁은 구조용 셀 침범 재현](../../report/edit_demo_bokhak/narrow-cell-trap.png)
+![PR #3447 좁은 구조용 셀 침범 재현](../../report/archives/edit_demo_bokhak/narrow-cell-trap.png)
 
 ## 검증
 

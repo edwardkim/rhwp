@@ -3,7 +3,7 @@
 - 이슈: [#5862](https://github.com/edwardkim/rhwp/issues/5862)
 - 기준: `72674c565` (devel)
 - 재현 문서·정답지 모두 저장소 안: `samples/hwpx_sample2.hwp` · `pdf/hwpx_sample2-2024.pdf`
-- 시각 증적: [`edit_demo_5862/p8_before_after_oracle.png`](../edit_demo_5862/p8_before_after_oracle.png)
+- 시각 증적: [`edit_demo_5862/p8_before_after_oracle.png`](edit_demo_5862/p8_before_after_oracle.png)
 
 ## 1. 결함
 

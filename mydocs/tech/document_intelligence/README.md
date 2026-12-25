@@ -76,7 +76,7 @@ LSP(Language Server Protocol)는 에디터가 파일을 열어 둔 채 **서버�
 | `batch fill` 한계비용(10.6 MB 서식) | 137 ms/행 | 서식이 행마다 재파싱된다 |
 
 세션 vs 무상태의 **비율 계약**은 이미 공개 벤치가 고정했다 —
-[세션 핸들 vs 무상태 CLI 벤치](../../report/bench_session_vs_stateless/README.md)(97 KB·54쪽
+[세션 핸들 vs 무상태 CLI 벤치](../../report/archives/bench_session_vs_stateless/README.md)(97 KB·54쪽
 서식에서 ×120.6). 이 디렉터리는 그 벤치를 **대형 문서와 다문서**로 확장한다.
 
 ### 측정 방법과 재현
@@ -139,7 +139,7 @@ LSP(Language Server Protocol)는 에디터가 파일을 열어 둔 채 **서버�
 | 핸들·자원 한계·경로 계약 | [에이전트 경계 무결성 계약](../agent_boundary_contract.md) |
 | 문서가 에이전트를 조종하는 경로 | [에이전트 보안 문서 지도](../agent_security/README.md) |
 | 표면 확장 절차(이슈→분석→구현→PR) | [에이전트 표면 플레이북](../../manual/agent_surface_playbook.md) |
-| 세션 vs 무상태 공개 벤치 | [bench_session_vs_stateless](../../report/bench_session_vs_stateless/README.md) |
+| 세션 vs 무상태 공개 벤치 | [bench_session_vs_stateless](../../report/archives/bench_session_vs_stateless/README.md) |
 | 파서·IR 책임 경계 | [포맷 파서와 공통 Document IR 경계](../parser_architecture.md) |
 
 ## 이 문서 묶음이 다루지 않는 것

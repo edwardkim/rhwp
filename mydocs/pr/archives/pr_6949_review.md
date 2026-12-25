@@ -73,7 +73,7 @@
 
 ## 원 PR 시각 자료 판독
 
-원 PR에 포함된 [before p3](../../report/6865-wmf-monochrome-mask-rop/before-p3.png), [after p3](../../report/6865-wmf-monochrome-mask-rop/after-p3.png), [before p7](../../report/6865-wmf-monochrome-mask-rop/before-p7.png), [after p7](../../report/6865-wmf-monochrome-mask-rop/after-p7.png)를 실제 열었다.
+원 PR에 포함된 [before p3](../../report/archives/6865-wmf-monochrome-mask-rop/before-p3.png), [after p3](../../report/archives/6865-wmf-monochrome-mask-rop/after-p3.png), [before p7](../../report/archives/6865-wmf-monochrome-mask-rop/before-p7.png), [after p7](../../report/archives/6865-wmf-monochrome-mask-rop/after-p7.png)를 실제 열었다.
 
 3쪽 패널의 체커보드 감소와 7쪽 배너의 어두운 파란 면 노출은 제공 이미지에서 보인다. 그러나 after p3는 영역 이미지이며, 이 자료는 원 contributor가 만든 before/after다. 통합 candidate를 다시 렌더한 자료도, maintainer가 기준 한컴 PDF와 직접 대조한 review PNG도 아니다. 7쪽 영문 제목 주변의 얼룩도 남아 있어 전체 도해 fidelity 해결로 표현하지 않는다.
 

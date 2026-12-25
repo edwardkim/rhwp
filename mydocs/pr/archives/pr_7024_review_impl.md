@@ -82,7 +82,7 @@ snapshot을 추가하면서 기존 정책대로 가장 오래된 undo 하나를 
 
 - [표 hover 증거](../assets/pr_7024_7031_20260911/pr7026-table-guide-hover.png): 검토 후보 WASM의 합성 새 문서 3×3 표. 최종 hover 위치 캡처이며 다쪽 레이아웃 전체를 보여주는 사진은 아니다. 다쪽 위치는 별도 14개 assertion 및 16개 DOM 좌표 검사로 확인했다.
 - [폰트 실행 대조](../assets/pr_7024_7031_20260911/pr7031-font-runtime.png): 같은 Chrome Canvas에 로컬 NotoSansKR-Bold와 검증용 별칭을 로드한 합성 입력. 사설 문서 3146683 재현 캡처나 전체 PDF 정합 증거가 아니다.
-- 원 기여자의 [#7025 전후 보고서](../../report/grid-overlay-page-left-7025/README.md)와 [#6600 전후 보고서](../../report/studio-cjk-bracket-face-6600/README.md)의 PNG도 직접 열어 확인했다. 기여자 실측과 메인터너 실행을 혼합하지 않는다.
+- 원 기여자의 [#7025 전후 보고서](../../report/archives/grid-overlay-page-left-7025/README.md)와 [#6600 전후 보고서](../../report/archives/studio-cjk-bracket-face-6600/README.md)의 PNG도 직접 열어 확인했다. 기여자 실측과 메인터너 실행을 혼합하지 않는다.
 
 ## GitHub 상태와 다음 gate
 

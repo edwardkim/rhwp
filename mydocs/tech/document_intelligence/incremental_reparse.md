@@ -59,7 +59,7 @@ last_verified: 2026-08-03
 - 세션: Python `subprocess` 로 `rhwp mcp-serve` 를 실제 stdio 구동하고
   `time.perf_counter()` 로 **요청 write → 응답 readline** 왕복을 잰다. 순수 함수 벤치가
   아니라 JSON-RPC 왕복을 포함한 값이다(공개 벤치와 같은 방식 —
-  [bench_session_vs_stateless](../../report/bench_session_vs_stateless/README.md)).
+  [bench_session_vs_stateless](../../report/archives/bench_session_vs_stateless/README.md)).
 - RSS 는 `Get-Process -Id <pid>` 의 `WorkingSet64`.
 
 ### 2.2 프로세스 기동 오버헤드
@@ -508,4 +508,4 @@ MCP 에는 서버→클라이언트 알림이 있고, `initialize` 응답에서 
 - [참조 조회](reference_queries.md) — 워크스페이스 색인의 무효화가 이 문서의 감지에 얹힌다
 - [에이전트 경계 무결성 계약](../agent_boundary_contract.md) — S7 자원 한계, S8 핸들 무결성
 - [에이전트 보안 문서 지도](../agent_security/README.md) — 문서 내용이 행동이 되는 경로
-- [세션 vs 무상태 공개 벤치](../../report/bench_session_vs_stateless/README.md)
+- [세션 vs 무상태 공개 벤치](../../report/archives/bench_session_vs_stateless/README.md)

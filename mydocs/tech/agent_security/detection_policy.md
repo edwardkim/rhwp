@@ -539,4 +539,4 @@ O(k²) 는 관측되지 않는다.
 구현은 [#3787](https://github.com/edwardkim/rhwp/issues/3787), 로드맵은
 [#3793](https://github.com/edwardkim/rhwp/issues/3793), 유니코드 축의 전신은
 [#3707](https://github.com/edwardkim/rhwp/issues/3707)과
-[화면상 같은 이름, 다른 칸](../../report/unicode_spoof_guard/README.md).
+[화면상 같은 이름, 다른 칸](../../report/archives/unicode_spoof_guard/README.md).

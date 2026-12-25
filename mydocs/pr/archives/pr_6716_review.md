@@ -43,11 +43,11 @@ Summary [238.794s] 9016 tests run: 9016 passed (3 slow, 1 leaky), 46 skipped
 
 | 구분 | 자산 | SHA-256 |
 | --- | --- | --- |
-| 수정 전 | [before_p31.png](../../report/6697-cell-nested-table-vert-offset/before_p31.png) | `50402ccfc8d72cb68bbbd2bcab59198ed625604596539077304ae12401816ff9` |
-| 수정 후 | [after_p31.png](../../report/6697-cell-nested-table-vert-offset/after_p31.png) | `b7af54ba86785716e4e67bdd4aef5d22fc51ba20cdcc858f6fcbdc705185181c` |
-| Hancom 기준 | [oracle_p31.png](../../report/6697-cell-nested-table-vert-offset/oracle_p31.png) | `f5a4cc02662d3d09f26bc9350d7560526a873d601680bcd053e96612903d808e` |
+| 수정 전 | [before_p31.png](../../report/archives/6697-cell-nested-table-vert-offset/before_p31.png) | `50402ccfc8d72cb68bbbd2bcab59198ed625604596539077304ae12401816ff9` |
+| 수정 후 | [after_p31.png](../../report/archives/6697-cell-nested-table-vert-offset/after_p31.png) | `b7af54ba86785716e4e67bdd4aef5d22fc51ba20cdcc858f6fcbdc705185181c` |
+| Hancom 기준 | [oracle_p31.png](../../report/archives/6697-cell-nested-table-vert-offset/oracle_p31.png) | `f5a4cc02662d3d09f26bc9350d7560526a873d601680bcd053e96612903d808e` |
 
-![#6716 p31 수정 후](../../report/6697-cell-nested-table-vert-offset/after_p31.png)
+![#6716 p31 수정 후](../../report/archives/6697-cell-nested-table-vert-offset/after_p31.png)
 
 ## 보류 범위
 

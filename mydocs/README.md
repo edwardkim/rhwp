@@ -107,8 +107,9 @@ front matter는 `mydocs/manual`, `mydocs/tech`, `mydocs/troubleshootings`의 모
 [문서 링크와 메타데이터 로컬 검사 가이드](manual/markdown_link_check_guide.md)에 따라 검사한다.
 
 다섯 작업 증적 폴더의 월별 archive 이동은 역할·현행성을 바꾸는 재분류가 아니므로 redirect stub을
-남기지 않는다. 당월 root와 이전 기록의 `archives/`를 구분하되, 경로를 이슈·PR 완료 상태로 해석하지
-않는다. 반복 실행과 차등 검증의 정본은
+남기지 않는다. 이전 달의 보고서와 작업별 자료는 [report/archives/](report/archives/)에서 찾는다.
+당월에 추가·변경된 작업 폴더와 [공용 자료](report/assets/)는 기존 위치에 유지한다.
+보관 위치로 이슈·PR 완료 여부를 판단하지 않는다. 반복 실행과 차등 검증의 정본은
 [월별 아카이브 거버넌스](manual/codex/docs_and_git_workflow.md#monthly-archive-governance)다.
 
 이슈별 조사 문서는 `tech/investigations/issue-####/`에 두며, 이슈별 기준선이나 진단이 장기 기술

@@ -46,7 +46,7 @@
 
 ## 3. 실측 (이 브랜치 빌드)
 
-![컨텍스트 비용 실측](../edit_demo_4864/context-cost-measured.png)
+![컨텍스트 비용 실측](edit_demo_4864/context-cost-measured.png)
 
 ```
 $ rhwp-agent context-cost samples/hwp3-sample.hwp samples/basic/BookReview.hwp \

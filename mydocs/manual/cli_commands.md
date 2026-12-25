@@ -1328,7 +1328,7 @@ rhwp search 개정본.hwp "2025년" --json | jq .matchCount     # → 0 이어�
   - `--dry-run` 에서도 검사하므로 **파일을 만들기 전에** 알 수 있다.
   - 칸 폭은 `Cell.width` − 안여백, 글자 폭은 첫 문단 `CharShape.base_size` 기준 한글 전각·
     ASCII 반각 **근사**다(넘침 판정용이며 정밀 조판이 아니다). 실측 사례:
-    [편집 맞춤 검사](../report/edit_demo_fit_check/README.md).
+    [편집 맞춤 검사](../report/archives/edit_demo_fit_check/README.md).
 - 병합으로 덮인 칸은 앵커 좌표를 안내하며 exit 2로 끝난다. 격자 밖 좌표도 exit 2다.
 - 실패 시 원본은 불변이며, 범위는 본문 최상위 표와 그 칸 안의 표, 셀 첫 문단이다.
 
@@ -1803,7 +1803,7 @@ rhwp edit ungroup-shape 묶음.hwp --section 0 --para 0 --ctrl 0 -o 풀림.hwp -
 - 앞뒤가 숫자면 더 긴 토큰의 일부로 보고 버린다(계좌번호 안의 16자리 부분열 오인 방지).
 - **02 외 지역번호, 13·14·19자리 카드, 여권번호·계좌번호는 v1 범위 밖**이다 — 체크섬이
   없거나 문서번호와 구별할 근거가 없어 보수적 판정이 불가능하다. 근거와 확장 조건은
-  [처리 기록](../report/task_m100_redact/README.md)에 있다.
+  [처리 기록](../report/archives/task_m100_redact/README.md)에 있다.
 
 **원본 보호** — `-o` 도 `--in-place` 도 없으면 **실행하지 않는다**(exit 2). 다른 `edit`
 명령과 달리 `_redacted.hwp` 같은 기본 이름도 만들지 않는다. `-o` 가 원본 자신을 가리켜도

@@ -18,7 +18,7 @@ reference 문서다. 원 front matter의 `kind: report`는 manifest 허용 역�
 아래 갤러리는 p1–p12가 모두 실제로 보이며, 목차·표·체크 항목·본문·참고 표까지 순서대로
 포함한다. p1–p12 라벨과 문서 본문을 대조해 누락·잘림이 없는 것을 확인했다.
 
-![K-Startup CLI 작성본 12쪽 전수 몽타주](../../report/cli_form_automation_gallery/kstartup/submission-all-pages.png)
+![K-Startup CLI 작성본 12쪽 전수 몽타주](../../report/archives/cli_form_automation_gallery/kstartup/submission-all-pages.png)
 
 ## 검증·권고
 

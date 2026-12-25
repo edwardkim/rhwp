@@ -24,7 +24,7 @@ source commit은 모두 통합 branch에 적용됐으며, EOF 공백 정리는 �
 - 최신 source head의 check는 22 success, 1 neutral, 4 skipped이며 failure는 없었다.
 - 통합 code candidate `dbb39210ca62b22b1d9507013a2191a5c55889bf`에서 전체 nextest는
   8,201 passed, slow 3, skipped 41로 통과했다. 이 뒤의 `2fa4f3212`은 MCP 사용 문서만 바꾼 commit이다.
-- [전·후·한글 2024 대조](../../report/edit_demo_5862/p8_before_after_oracle.png)는 수정 전 8쪽 하단의
+- [전·후·한글 2024 대조](../../report/archives/edit_demo_5862/p8_before_after_oracle.png)는 수정 전 8쪽 하단의
   빈 영역과 수정 후 복원된 본문을 보여 준다. 수정 후는 기준의 본문 흐름과 같은 방향으로 이동한다.
 - 2026-08-23 현재 `upstream/devel` merge-tree는 clean이고 `git diff --check`, `cargo fmt --all -- --check`,
   unit-tier 검사는 통과했다. 상세 상태는

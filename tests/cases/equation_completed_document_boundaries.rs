@@ -325,7 +325,7 @@ fn uppercase_greek_document_keeps_the_sigma_and_attached_subscripts() {
 #[test]
 fn roman_fraction_document_keeps_numerator_denominator_and_following_term() {
     with_document(
-        "mydocs/report/eq-rm-space-7873/eq-font-fraction.hwpx",
+        "mydocs/report/archives/eq-rm-space-7873/eq-font-fraction.hwpx",
         16,
         |eqs| {
             let (node, eq) = eqs[0];
@@ -369,7 +369,7 @@ fn roman_fraction_document_keeps_numerator_denominator_and_following_term() {
 #[test]
 fn font_state_document_preserves_roman_comma_spaces_and_following_letter() {
     with_document(
-        "mydocs/report/eq-rm-space-7873/eq-font-state.hwpx",
+        "mydocs/report/archives/eq-rm-space-7873/eq-font-state.hwpx",
         24,
         |eqs| {
             let (node, eq) = eqs[0];

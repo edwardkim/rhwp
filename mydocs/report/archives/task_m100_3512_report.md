@@ -27,7 +27,7 @@ Issue: #3512, #3513, #3515 · PR: #7283
 | 후보 내용 변경 검사 | 정상/실패 실행 모두 검사 전후 동일; 별도 계약에서 검사 중 변경은 error 확인 |
 | 보고서 환경 | Node 24.15.0, macOS arm64, Puppeteer 25.11.0, Chrome 153.0.8010.36 |
 
-실제 결과에서 필요한 필드와 fixture hash를 추출한 [검증 JSON](../3512-extension-e2e/opt-in-validation.json)에
+실제 결과에서 필요한 필드와 fixture hash를 추출한 [검증 JSON](3512-extension-e2e/opt-in-validation.json)에
 검토 source와 후보 SHA-256을 기록했다. 실행 환경의 브라우저 경로는 문자열로 기록됨을 확인했다.
 검증에 사용한 HWP/HWPX 3개는 `a2df40172`의 Git blob과 실행 파일이 동일함을 대조했다.
 

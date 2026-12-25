@@ -11,8 +11,8 @@
 | eq-rm-space | 100.00000% | 100.00000% | 정체 단위 m/s, 분수 분자·분모와 후속 단위, 가시 역따옴표 없음 | [입력](<../../../../samples/issue7873/eq-rm-quarterspace.hwpx>) · [Print](<../../../../pdf/issue7873/eq-rm-quarterspace-2020.pdf>) |
 | eq-plusminus | 100.00000% | 100.00000% | 서로 다른 ±/∓ 한 기호와 최종 paint 원점 | [입력](<../../../../samples/issue7865/eq-plusminus.hwpx>) · [Print](<../../../../pdf/issue7865/eq-plusminus-2020.pdf>) |
 | eq-uppercase-greek | 100.00000% | 100.00000% | Σ의 k 및 y의 ik 소유·대문자 Π와 소문자 π·후속 항 | [입력](<../../../../samples/issue7390/eq-uppercase-greek.hwpx>) · [Print](<../../../../pdf/issue7390/eq-uppercase-greek-2020.pdf>) |
-| eq7873-eq-font-fraction | 99.56633% | 99.48605% | 16개 수식의 소유·분수/후속 항, 첫·마지막 기준선과 누적 줄 예약 | [입력](<../../../report/eq-rm-space-7873/eq-font-fraction.hwpx>) · [Print](<../../../report/eq-rm-space-7873/eq-font-fraction-2020.pdf>) |
-| eq7873-eq-font-state | 99.68240% | 99.59905% | 24개 수식의 소유·정체 A/B 쉼표 공백, 마지막 줄의 정체 b/c와 누적 예약 | [입력](<../../../report/eq-rm-space-7873/eq-font-state.hwpx>) · [Print](<../../../report/eq-rm-space-7873/eq-font-state-2020.pdf>) |
+| eq7873-eq-font-fraction | 99.56633% | 99.48605% | 16개 수식의 소유·분수/후속 항, 첫·마지막 기준선과 누적 줄 예약 | [입력](<../../../report/archives/eq-rm-space-7873/eq-font-fraction.hwpx>) · [Print](<../../../report/archives/eq-rm-space-7873/eq-font-fraction-2020.pdf>) |
+| eq7873-eq-font-state | 99.68240% | 99.59905% | 24개 수식의 소유·정체 A/B 쉼표 공백, 마지막 줄의 정체 b/c와 누적 예약 | [입력](<../../../report/archives/eq-rm-space-7873/eq-font-state.hwpx>) · [Print](<../../../report/archives/eq-rm-space-7873/eq-font-state-2020.pdf>) |
 
 ## 독립 Print 원점과 관계
 
