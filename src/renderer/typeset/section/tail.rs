@@ -358,6 +358,27 @@ impl TypesetEngine {
                 }
                 found
             };
+        // 다음 문단의 저장 쪽 경계를 글 앞·뒤 표의 조각이 이미 열었으면, 이 빈 줄은 이어진
+        // 쪽이 아니라 앵커 쪽 표 밑에 있다. 지금 쪽에 두지 않고 앵커 쪽에 거둔다.
+        if let Some(anchor_pi) = st.behind_float_table_para.filter(|_| {
+            para.text.trim().is_empty()
+                && para.controls.is_empty()
+                && crate::renderer::typeset::controls::overlay_blank_run::boundary_already_open(
+                    st,
+                    paragraphs,
+                    para_idx + 1,
+                )
+        }) {
+            st.defer_behind_wrap_absorption(crate::renderer::pagination::WrapAroundPara {
+                para_index: para_idx,
+                table_para_index: anchor_pi,
+                has_text: false,
+                start_line: 0,
+                end_line: usize::MAX,
+            });
+            return Ok(true);
+        }
+
         if empty_tail_bridge_to_reset {
             st.hide_empty_paragraph_with_storage(para_idx, storage)?;
             st.append_item_with_storage(
@@ -722,6 +743,17 @@ impl TypesetEngine {
                         end_line: usize::MAX,
                     });
                     return Ok(true);
+                }
+                // 표 밑 빈 줄이 표의 이어진 쪽까지 내려왔으면 본문은 그 저장 위치에서 잇는다.
+                let resume =
+                    crate::renderer::typeset::controls::overlay_blank_run::stored_resume_top(
+                        st, paragraphs, para_idx, self.dpi,
+                    )
+                    .filter(|top| *top > st.current_height);
+                if let Some(top) = resume {
+                    st.align_flow_to(top);
+                    // 그리기도 표 끝 조각 뒤 흐름을 같은 저장 위치에서 잇는다.
+                    st.record_stored_paragraph_flow_end_with_storage(anchor_pi, top, storage)?;
                 }
                 st.finish_behind_float_absorption();
             } else {
