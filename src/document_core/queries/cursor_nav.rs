@@ -2765,6 +2765,7 @@ impl DocumentCore {
             }
 
             // 본문 문단이 다른 페이지에 있을 수 있으므로 트리 캐시에 추가
+            let mut para_pages = None;
             if cell_target.is_none() {
                 if let Ok(pp) = self.find_pages_for_paragraph(section_idx, para_idx) {
                     for &pn in &pp {
@@ -2772,6 +2773,7 @@ impl DocumentCore {
                             tree_cache.push((pn, selection_tree(pn)?));
                         }
                     }
+                    para_pages = Some(pp);
                 }
             }
 
@@ -2824,26 +2826,34 @@ impl DocumentCore {
                 .line_segs
                 .iter()
                 .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0);
-            if cell_target.is_some()
+            let rendered_lines_only = cell_target.is_some()
                 || only_generated_lines
                 || para.controls.iter().any(
                     |control| matches!(control, Control::Form(form) if form.common.treat_as_char),
-                )
-            {
-                let control_positions = find_logical_control_positions(para);
-                for (_, tree) in &tree_cache {
-                    collect_rendered_line_starts(
-                        &tree.root,
-                        section_idx,
-                        para_idx,
-                        para,
-                        cell_target,
-                        &control_positions,
-                        &mut rendered_starts,
-                    );
-                }
-                rendered_starts.sort_unstable();
-                rendered_starts.dedup();
+                );
+            let control_positions = find_logical_control_positions(para);
+            // 긴 선택에서 문단마다 모아 둔 쪽을 모두 훑지 않도록 그 문단이 놓인 쪽만 본다.
+            for (_, tree) in tree_cache.iter().filter(|(page, _)| {
+                para_pages
+                    .as_ref()
+                    .is_none_or(|pages: &Vec<u32>| pages.contains(page))
+            }) {
+                collect_rendered_line_starts(
+                    &tree.root,
+                    section_idx,
+                    para_idx,
+                    para,
+                    cell_target,
+                    &control_positions,
+                    &mut rendered_starts,
+                );
+            }
+            rendered_starts.sort_unstable();
+            rendered_starts.dedup();
+            // 저장 줄이 하나뿐인 긴 문단처럼 저장 줄과 그려진 줄의 수가 다르면 그려진 줄로
+            // 나눈다. 수가 같으면 저장 줄을 그대로 쓴다.
+            if !rendered_lines_only && rendered_starts.len() == line_count {
+                rendered_starts.clear();
             }
             let line_count = if rendered_starts.is_empty() {
                 line_count
