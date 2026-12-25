@@ -78,7 +78,7 @@ external oracle은 아직 0개다. 따라서 이 결과는 공개 Gym 자체의 
 - [Stage 4 전수 판정](../../working/archives/task_m100_6628_stage4.md)
 - [Stage 6 제출 감사](../../working/archives/task_m100_6628_stage6.md)
 - [#6641 제품·Gym 인계 보고](task_m100_6641_report.md#5-6628-gym-인계-전수)
-- [Gym 벤치마크 수동 운영 매뉴얼](../../manual/gym_benchmark_operations.md)
+- [Gym 벤치마크 수동 운영 매뉴얼](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/mydocs/manual/gym_benchmark_operations.md)
 
 ## 5. 잔여 경계와 부모 이슈 상태
 

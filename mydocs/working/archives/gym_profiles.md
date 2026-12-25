@@ -1,6 +1,6 @@
 ---
 kind: working
-status: active
+status: historical
 canonical: mydocs/working/gym_profiles.md
 last_verified: 2026-08-18
 ---
@@ -12,7 +12,7 @@ Branch: `feat/gym-profiles-hardening`
 Date: 2026-08-18
 Base: `upstream/devel`
 
-정본 계약은 [`gym/docs/profiles.md`](../../../gym/docs/profiles.md) 다.
+정본 계약은 [`gym/docs/profiles.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/profiles.md) 다.
 이 파일은 그 계약을 이 이슈에서 **왜 이렇게 닫았는지**, **무엇을
 고치지 않았는지**, **시험이 어느 칸을 보는지** 를 남긴다.
 
@@ -417,7 +417,7 @@ FileNotFoundError 를 삼키거나 메시지를 바꾸면 그 PR 과 싸운다.
 ```yaml
 kind: guide
 status: active
-canonical: gym/docs/profiles.md
+canonical: mydocs/working/archives/gym_profiles.md
 ```
 
 작업 기록:

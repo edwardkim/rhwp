@@ -1,13 +1,7 @@
-"""에이전트 자동 배치기 — 접수 이력서 → 부서 배정 + 첫 과제 + 승진 경로 (#4720).
+"""에이전트 자동 배치기 — 부서별 안내서와 다음 승급 기준 (#4720).
 
-## 무엇인가
-
-큰 기업의 시스템이 스스로 굴러가듯, 새 에이전트가 오면 사람 손 배정 없이 이
-도구가 **어느 부서에서 무엇부터 하는지**를 자동으로 정해준다. 접수(이력서) →
-자동 배치 → (에이전트가 산출) → 검증된 산출로 자동 승진.
-
-배치는 실재 자산 위에서 돈다: 부서표(`departments.json`)·gym 과제·검증 사다리.
-아무 진실도 지어내지 않는다 — 배정된 과제는 실재하고, 승진 기준은 검증된 산출이다.
+부서표에서 입문 자료를 찾고, 일반 부서에는 rhwp 명령의 도움말도 제공한다.
+승급 조건은 에이전트 작업 표준(AWS)을 따른다.
 
 ## 접수 이력서(intake manifest) 형식
 
@@ -29,48 +23,35 @@
 from __future__ import annotations
 
 import argparse
-import io
 import json
+import re
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ORG = REPO_ROOT / "mydocs" / "tech" / "agent_org" / "departments.json"
-PACKS = REPO_ROOT / "gym" / "packs"
 
 
 def load_org():
     return json.loads(ORG.read_text(encoding="utf-8"))
 
 
-def _first_task(pack_id: str) -> str | None:
-    tdir = PACKS / pack_id / "tasks"
-    tasks = sorted(p.stem for p in tdir.glob("*.json")) if tdir.is_dir() else []
-    return f"{pack_id}/{tasks[0]}" if tasks else None
-
-
 def pick_department(org: dict, target: str | None) -> dict:
     depts = {d["id"]: d for d in org["departments"]}
-    if not target or target == "any":
-        # 미지정/any → 접수처(온보딩). 접수처가 없으면 첫 부서.
-        return depts.get("reception", org["departments"][0])
-    if target not in depts:
+    if target is None or target == "any":
+        target = "reception"
+    if not isinstance(target, str) or target not in depts:
         raise ValueError(f"알 수 없는 부서 id: {target}")
     return depts[target]
 
 
-def entry_task(dept: dict) -> str | None:
-    """부서의 입사 과제 — 선언값이 실재하면 그것, 아니면 소유 pack 첫 과제."""
-    declared = dept.get("entryTask")
-    if declared:
-        pid, _, tid = declared.partition("/")
-        if (PACKS / pid / "tasks" / f"{tid}.json").is_file():
-            return declared
-    for pid in dept.get("packs", []):
-        got = _first_task(pid)
-        if got:
-            return got
-    return None
+def department_guide(dept: dict) -> str:
+    guide = dept.get("guide")
+    if isinstance(guide, str) and not Path(guide).is_absolute():
+        path = (REPO_ROOT / guide).resolve()
+        if path.is_relative_to(REPO_ROOT / "mydocs") and path.is_file():
+            return guide
+    raise ValueError(f"{dept['id']}: 부서 안내서를 찾을 수 없습니다: {guide}")
 
 
 def next_rung(org: dict, aws_level: str | None) -> dict | None:
@@ -86,7 +67,13 @@ def next_rung(org: dict, aws_level: str | None) -> dict | None:
 def dispatch(manifest: dict) -> dict:
     org = load_org()
     dept = pick_department(org, manifest.get("targetDepartment"))
-    task = entry_task(dept)
+    guide = department_guide(dept)
+    commands = []
+    if not dept.get("service"):
+        command = dept.get("command")
+        if not isinstance(command, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", command):
+            raise ValueError(f"{dept['id']}: 입문 명령이 유효하지 않습니다")
+        commands.append(f"rhwp {command} --help")
     current = manifest.get("awsLevel")
     cur_rung = next((r for r in org["careerLadder"] if r["aws"] == current), None)
     promote = next_rung(org, current)
@@ -98,19 +85,13 @@ def dispatch(manifest: dict) -> dict:
         "agent": manifest.get("agent", "익명-에이전트"),
         "department": {"id": dept["id"], "name": dept["name"], "mission": dept["mission"]},
         "currentLevel": current_level,
-        "startTask": task,
-        "profile": dept.get("profile"),
-        "commands": [],
+        # 1.0 응답을 읽는 호출자를 위해 종료된 과제와 프로필의 키를 유지한다.
+        "startTask": None,
+        "profile": None,
+        "guide": guide,
+        "commands": commands,
         "promotion": None,
     }
-    if task:
-        assignment["commands"] = [
-            f"python gym/score.py --agent {assignment['agent']} --pack {task.split('/')[0]}",
-            # 작업을 증명으로 — AW-L1 영수증
-            f"rhwp replay <너의 계획> --capsule work.capsule.json --json",
-        ]
-    elif dept.get("service"):
-        assignment["commands"] = [f"# 서비스 부서 — 도구: {dept.get('tool')}"]
     if promote:
         assignment["promotion"] = {
             "toLevel": promote["level"], "toAws": promote["aws"],
@@ -125,9 +106,8 @@ def render(a: dict) -> str:
         f"│  부서: {a['department']['name']} ({a['department']['id']})",
         f"│  사명: {a['department']['mission']}",
         f"│  직급: {a['currentLevel']}",
+        f"│  안내서: {a['guide']}",
     ]
-    if a.get("startTask"):
-        lines.append(f"│  입사 과제: {a['startTask']}" + (f" (프로파일 {a['profile']})" if a.get("profile") else ""))
     for c in a.get("commands", []):
         lines.append(f"│    $ {c}")
     if a.get("promotion"):
@@ -155,7 +135,7 @@ def main() -> int:
         manifest = {}
     if a.agent:
         manifest["agent"] = a.agent
-    if a.department:
+    if a.department is not None:
         manifest["targetDepartment"] = a.department
     if a.aws_level:
         manifest["awsLevel"] = a.aws_level

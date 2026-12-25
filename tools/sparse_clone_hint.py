@@ -96,7 +96,7 @@ PRESETS: dict[str, dict] = {
         ),
     },
     "cli-tools": {
-        "paths": ["tools", "mydocs/manual", "mydocs/tech/agent_org", ".github", "src"],
+        "paths": ["tools", "mydocs/manual", "mydocs/tech/agent_org", "mydocs/tech/standards", ".github", "src"],
         "note": (
             "tools/ 밑 에이전트 도구 개발(이 스크립트류) — 플레이북·부서표를 함께 받는다. "
             "빌드된 rhwp 바이너리를 서브프로세스로 부르는 도구가 많아 src 도 포함."
@@ -122,9 +122,10 @@ PRESETS: dict[str, dict] = {
         "paths": ["fuzz", "src", "tests"],
         "note": "퍼징 타겟 작업.",
     },
-    "gym": {
-        "paths": ["gym", "tools", "mydocs/tech/agent_org", "mydocs/tech/agent_roadmap"],
-        "note": "에이전트 배치·훈련 과제(gym) — 부서표·로드맵·배치 도구(tools/agent_dispatch.py 등) 포함.",
+    "agent-org": {
+        "paths": ["tools", "mydocs/manual", "mydocs/tech/agent_org",
+                  "mydocs/tech/agent_roadmap", "mydocs/tech/standards"],
+        "note": "에이전트 배치 도구와 부서별 안내서, 로드맵, 작업 표준을 포함한다.",
     },
     "ci-ops": {
         "paths": [".github", "scripts", "mydocs/manual"],

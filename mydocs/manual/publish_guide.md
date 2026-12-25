@@ -55,7 +55,6 @@ GitHub repository·Actions의 공통 권한, 승인, 적용 후 관찰과 rollba
 | 파일 | 트리거 | 역할 |
 |------|--------|------|
 | `.github/workflows/ci.yml` | main/devel 대상 PR, `v*` 태그, 수동 실행 | 변경 범위에 따른 build·test·clippy 검증; main/devel push는 구독하지 않음 |
-| `.github/workflows/gym-release-gate.yml` | Gym 관련 PR, 수동 실행 | AI 에이전트 벤치마크 계약·전건 판별력 검증 |
 | `.github/workflows/deploy-pages.yml` | main push, 태그 | WASM 빌드 → rhwp-studio 빌드 → GitHub Pages 배포 |
 | `.github/workflows/release-binary.yml` | `v*` 태그, 수동 실행 | 6개 플랫폼 CLI → Release 첨부 → 같은 commit의 package workflow 직접 호출 |
 | `.github/workflows/npm-publish.yml` | `workflow_call` 또는 수동 실행 | exact source 검증 → WASM·VSIX → 네 채널 독립 배포·완료 집계 |
@@ -111,19 +110,6 @@ Pages는 같은 패키지를 Vite로 묶고 `dist/rhwp.js`, `dist/rhwp_bg.wasm`�
 작업 branch에서 `deploy-pages.yml`의 수동 실행은 기존대로 Deploy를 건너뛴다.
 `npm-publish.yml`의 `publish=false` 수동 실행은 네 외부 게시 채널을 건너뛰면서 동일 검증 경로를 실행한다.
 기존 exact tag/source guard·게시 권한·production trigger는 변경하지 않는다.
-
-### Gym 운영 경계
-
-Gym은 AI 에이전트가 rhwp CLI/API를 조합해 과제를 수행하는 기술을 학습·평가하는
-벤치마크다. 기준풀이와 채점이 현재 rhwp를 라이브 오라클로 함께 사용하므로 제품 구현의
-외부 정답이나 릴리즈 품질을 독립적으로 증명하지 않는다.
-
-- 일반 devel/main push, 제품 PR, `v*` tag와 게시 workflow에는 Gym을 연결하지 않는다.
-- Gym 관련 PR은 별도 workflow에서 정적·단위 계약만 확인한다.
-- 전건 baseline·discrimination·trajectory는 벤치마크 자체를 검증할 때 수동 실행하고,
-  artifact는 Gym 판별력 증적으로만 해석한다.
-- 제품 릴리즈 판정에는 Rust/WASM 테스트, 포맷 회귀, 독립 한컴 오라클, Studio/CDP,
-  플랫폼·패키징 검증을 사용한다.
 
 ### GitHub Release CLI target
 

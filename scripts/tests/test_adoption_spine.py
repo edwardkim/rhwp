@@ -1,6 +1,6 @@
 """[#4715] 채택 척추 가드 계약 — 에이전트 작업 표준(AWS)이 전 표면에서 정합한가.
 
-이 테스트가 지키는 것: 표면(규약 파일·gym·로드맵·표준 정본)이 늘어도 표준을
+이 테스트가 지키는 것: 표면(규약 파일·부서 안내·로드맵·표준 정본)이 늘어도 표준을
 일관되게 가리키는 척추가 끊기지 않는다. 통과만 검사하면 가드가 "무엇이든
 통과" 로 썩으므로, **반드시 걸려야 하는 깨진 표준**도 음성 회귀로 고정한다.
 """
@@ -37,6 +37,9 @@ class AdoptionSpineTests(unittest.TestCase):
         spec = json.loads(spine.STD_JSON.read_text(encoding="utf-8"))
         self.assertEqual([lvl["id"] for lvl in spec["levels"]], spine.LEVEL_IDS)
         self.assertEqual(spec["version"], "1.0")
+        org = "mydocs/tech/agent_org/README.md"
+        self.assertIn(org, spec["surfaces"])
+        self.assertIn("](../agent_org/README.md)", spine.STD_MD.read_text(encoding="utf-8"))
 
     def test_broken_machine_spec_is_caught(self):
         """레벨을 하나 빠뜨린 기계용 정본은 반드시 걸린다(음성 회귀)."""
@@ -72,23 +75,23 @@ class AdoptionSpineTests(unittest.TestCase):
             spine._read = original
         self.assertTrue(any("AGENTS.md" in p for p in problems), problems)
 
-    def test_gym_surface_pointer_loss_is_caught(self):
-        """gym 표면의 링크만 빠져도 잡는다(파일 존재만 검사하면 안 됨)."""
+    def test_org_surface_pointer_loss_is_caught(self):
+        """부서 안내서의 링크만 빠져도 잡는다(파일 존재만 검사하면 안 됨)."""
         spine = load_spine()
-        gym = spine.REPO_ROOT / "gym" / "PARK.md"
+        org = spine.REPO_ROOT / "mydocs" / "tech" / "agent_org" / "README.md"
         original = spine._read
 
-        def without_gym_pointer(path: Path) -> str:
-            if path.resolve() == gym.resolve():
-                return "# gym 운동장\n"
+        def without_org_pointer(path: Path) -> str:
+            if path.resolve() == org.resolve():
+                return "# 부서 안내\n"
             return original(path)
 
-        spine._read = without_gym_pointer
+        spine._read = without_org_pointer
         try:
             problems = spine.check()
         finally:
             spine._read = original
-        self.assertTrue(any("gym/PARK.md" in p for p in problems), problems)
+        self.assertTrue(any("mydocs/tech/agent_org/README.md" in p for p in problems), problems)
 
     def test_declared_surface_anchor_loss_is_caught(self):
         """기계 정본이 선언한 AGENTS anchor가 사라지면 잡는다."""

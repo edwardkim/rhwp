@@ -99,7 +99,7 @@
 `src/renderer/layout/table_layout.rs`의 `cell_units_uncached`가 실제로 처리한 문단 수를 센다.
 최초 셀 계산과 같은 셀을 쪽마다 다시 계산하는 경우를 구분해 상한을 정한다. 115쪽과 기존 SVG 검사는 유지한다.
 
-[비교 벤치](../../gym/tools/competitive_bench.py)와 `gym/docs/competitive_bench.md`의 자동 탐색, 재현 명령,
+[비교 벤치](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/tools/competitive_bench.py)와 `gym/docs/competitive_bench.md`의 자동 탐색, 재현 명령,
 결과 설명을 release 기본값으로 통일한다. release가 없으면 준비 명령을 안내한다. 이전 JSON에서 읽은 빌드 조건은 보존한다.
 새 release 결과와 기존 debug 결과를 각각 검증하고, 실제 출처가 불확실하면 빌드 종류를 단정하지 않는다.
 

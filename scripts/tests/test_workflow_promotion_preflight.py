@@ -18,7 +18,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TARGET = REPO_ROOT / "scripts/workflow_promotion_preflight.py"
 POLICY_PATH = REPO_ROOT / "scripts/workflow_promotion_policy.json"
 DEPLOY_WORKFLOW = REPO_ROOT / ".github/workflows/deploy-pages.yml"
-GYM_WORKFLOW = REPO_ROOT / ".github/workflows/gym-release-gate.yml"
+RETIRED_GYM = ".github/workflows/gym-release-gate.yml"
+GYM_BEFORE_SHA256 = "21e1bacfce2d8f68967c912757c217e9db9eb579d61df30c105d43fb7c3eb2af"
 ORACLE_WORKFLOW = REPO_ROOT / ".github/workflows/oracle-public-advisory.yml"
 SPEC = importlib.util.spec_from_file_location("workflow_promotion_preflight", TARGET)
 if SPEC is None or SPEC.loader is None:
@@ -487,7 +488,6 @@ class WorkflowPromotionExecutionPolicyTests(unittest.TestCase):
         ".github/workflows/ci.yml",
         ".github/workflows/codeql.yml",
         ".github/workflows/deploy-pages.yml",
-        ".github/workflows/gym-release-gate.yml",
         ".github/workflows/native-host-package.yml",
         ".github/workflows/oracle-public-advisory.yml",
         ".github/workflows/pr-ci-summary.yml",
@@ -816,15 +816,87 @@ class WorkflowPromotionExecutionPolicyTests(unittest.TestCase):
         )
         self.assertIn("permissions:\n      pages: write\n      id-token: write", deploy)
 
-    def test_gym_dispatch_defaults_to_contracts_only_and_actions_are_pinned(self) -> None:
-        workflow = GYM_WORKFLOW.read_text(encoding="utf-8")
-        trigger = workflow.split("permissions:", maxsplit=1)[0]
-        self.assertIn("mode:", trigger)
-        self.assertIn("default: contracts", trigger)
-        full = workflow.split("  full-benchmark:\n", maxsplit=1)[1]
-        self.assertIn("inputs.mode == 'full'", full)
-        self.assertNotIn("actions/checkout@v4", workflow)
-        self.assertNotIn("dtolnay/rust-toolchain@stable", workflow)
+    def test_workflows_drop_gym_and_run_the_standalone_benchmark_tests_once(self) -> None:
+        workflows = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in (REPO_ROOT / ".github/workflows").iterdir()
+            if path.suffix in {".yaml", ".yml"}
+        }
+        for name, workflow in workflows.items():
+            self.assertNotEqual(Path(name).stem, Path(RETIRED_GYM).stem)
+            self.assertNotRegex(workflow, r"\bgym-release-gate\.ya?ml\b|\bgym/|\btest_gym_", name)
+        ci = workflows["ci.yml"]
+        lint = re.search(r"(?ms)^  lint:\n.*?(?=^  [\w-]+:\n|\Z)", ci)
+        self.assertIsNotNone(lint)
+        lint = lint.group()
+        self.assertIn("python3 scripts/run-workflow-contracts.py", lint)
+        modules = [
+            "scripts.tests.test_competitive_bench",
+            "scripts.tests.test_competitive_bench_extra",
+            "scripts.tests.test_competitive_bench_exceptions",
+        ]
+        self.assertIn("python3 -m unittest " + " ".join(modules), lint)
+        # Count both unittest module names and direct test file invocations.
+        calls = re.findall(
+            r"\bscripts[./]tests[./](test_competitive_bench\w*)", "\n".join(workflows.values())
+        )
+        self.assertCountEqual(calls, [name.rsplit(".", 1)[1] for name in modules])
+
+    def test_gym_retirement_requires_exact_deletion_and_manual_ci(self) -> None:
+        deletion = {
+            "path": RETIRED_GYM, "status": "deleted", "classification": "executable",
+            "before": {"sha256": GYM_BEFORE_SHA256}, "after": None, "riskAxes": ["permissions"],
+        }
+
+        def bind(**changes):
+            return MODULE.apply_execution_policy({
+                "schemaVersion": 1, "baseSha": "a" * 40, "candidateSha": "b" * 40,
+                "entries": [{**deletion, **changes}], "policyViolations": [],
+            }, self.policy)
+
+        for changes in (
+            {"status": "added", "before": None, "after": deletion["before"]},
+            {"status": "modified", "classification": "comment-only", "after": deletion["before"]},
+            {"status": "renamed", "oldPath": RETIRED_GYM, "path": ".github/workflows/ci.yml"},
+            {"path": ".github/workflows/unrelated.yml"},
+            {"before": {"sha256": "d" * 64}},
+            {"after": deletion["before"]},
+        ):
+            with self.subTest(changes=changes):
+                invalid = bind(**changes)
+                self.assertTrue(invalid["policyViolations"])
+                self.assertNotIn("evidencePath", invalid["entries"][0])
+
+        inventory = bind()
+        jobs = [
+            {"name": name, "status": "completed", "conclusion": "success"}
+            for name in ("CI preflight", "Lint (fmt, clippy, WASM check)", "Build & Test")
+        ]
+        run = {
+            "id": 42, "url": "https://github.com/edwardkim/rhwp/actions/runs/42",
+            "path": ".github/workflows/ci.yml", "executionMode": "contracts-only",
+            "event": "workflow_dispatch", "actor": "edwardkim", "headSha": "b" * 40,
+            "workflowSha256": GYM_BEFORE_SHA256, "paginationComplete": True,
+            "status": "completed", "conclusion": "success", "jobs": jobs,
+        }
+
+        def verify(runs):
+            return MODULE.verify_evidence(
+                inventory, runs, now=datetime(2026, 12, 25, tzinfo=UTC),
+                trusted_maintainers=frozenset({"edwardkim"}),
+            )
+
+        self.assertIn("permissions", inventory["entries"][0]["sensitiveSurfaces"])
+        self.assertEqual(verify([run])["errors"], [])
+        self.assertFalse(verify([])["ok"])
+        for changes in (
+            {"path": RETIRED_GYM}, {"headSha": "c" * 40}, {"workflowSha256": "e" * 64},
+            {"event": "pull_request"}, {"actor": "someone-else"}, {"executionMode": "direct"},
+            *({"jobs": [job for job in jobs if job != missing]} for missing in jobs),
+            {"jobs": [jobs[0], {**jobs[1], "conclusion": "skipped"}, jobs[2]]},
+        ):
+            with self.subTest(changes=changes):
+                self.assertFalse(verify([{**run, **changes}])["ok"])
 
     def test_oracle_emits_a_machine_verdict_artifact(self) -> None:
         workflow = ORACLE_WORKFLOW.read_text(encoding="utf-8")

@@ -1,14 +1,14 @@
 ---
 kind: investigation
-status: active
-canonical: gym/packs/serialization/README.md
+status: historical
+canonical: mydocs/working/archives/gym_serialization_pack.md
 last_verified: 2026-08-18
 ---
 
 # serialization pack 확장 작업 노트
 
 이 문서는 PR #5232 (`feat/gym-serialization-expand`) 를 키운 작업 기록이다.
-규범 문서는 [gym/packs/serialization/README.md](../../../gym/packs/serialization/README.md)
+규범 문서는 [gym/packs/serialization/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/serialization/README.md)
 다. 예외·가장자리는
 [gym_serialization_exceptions.md](gym_serialization_exceptions.md) 에 모은다.
 

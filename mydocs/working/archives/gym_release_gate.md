@@ -11,7 +11,7 @@ last_verified: 2026-09-02
 > 기록이다. 여기서 `release gate`·`block`이라 부른 결과는 이제 Gym 수동 차등 조사에만
 > 적용한다. 같은 현재 rhwp가 만든 라이브 기대값은 독립 제품 정답지가 아니므로 일반
 > PR/devel/main CI, 태그, Release Binary, npm·extension 게시를 허용하거나 차단하지 않는다.
-> 현행 운영 정본은 [`gym/docs/release_gate.md`](../../../gym/docs/release_gate.md)의 0절과
+> 현행 운영 정본은 [`gym/docs/release_gate.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/release_gate.md)의 0절과
 > [`mydocs/manual/publish_guide.md`](../../manual/publish_guide.md)의 Gym 운영 경계다.
 
 Issue: #5259
