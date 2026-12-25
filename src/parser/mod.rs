@@ -925,14 +925,28 @@ fn parse_visible_section(
 
 // HWP 5.0 rev 1.3의 FileHeader 속성 bit 14는 변경 추적 문서를 뜻한다.
 // 변경 이력은 ViewText에만 남을 수 있으므로 #5169의 표시 투영을 유지한다.
-fn untracked_shape_refs(data: &[u8], count: usize) -> Option<Result<(), u32>> {
+/// 글자 모양 참조가 모두 등록 범위 안인지 확인한다. 받아들일 수 없는 범위 표식이
+/// 있거나 참조를 확인할 수 없으면 `None`이다.
+fn untracked_shape_refs(
+    data: &[u8],
+    count: usize,
+    accept_range: impl Fn(u32) -> bool,
+) -> Option<Result<(), u32>> {
     let records = record::Record::read_all(data).ok()?;
     let mut found = false;
     let mut invalid = None;
     for record in records {
         match record.tag_id {
-            // 범위 표식이 있는 경우 원래 선택을 유지한다.
-            tags::HWPTAG_PARA_RANGE_TAG => return None,
+            tags::HWPTAG_PARA_RANGE_TAG => {
+                let ranges = record.data.chunks_exact(12);
+                if !ranges.remainder().is_empty()
+                    || !ranges
+                        .map(|range| u32::from_le_bytes(range[8..].try_into().unwrap()))
+                        .all(&accept_range)
+                {
+                    return None;
+                }
+            }
             tags::HWPTAG_PARA_CHAR_SHAPE => {
                 let entries = record.data.chunks_exact(8);
                 if !entries.remainder().is_empty() {
@@ -950,6 +964,14 @@ fn untracked_shape_refs(data: &[u8], count: usize) -> Option<Result<(), u32>> {
         }
     }
     found.then(|| invalid.map_or(Ok(()), Err))
+}
+
+/// 변경 추적이 꺼진 문서에서 ViewText를 현행 본문으로 볼 수 없는 이유.
+enum StaleView {
+    /// 변경 추적 범위는 있지만 표시 여부를 정할 DocInfo TRACK_CHANGE가 없다.
+    Tracking(u32),
+    /// DocInfo에 없는 글자 모양을 참조한다.
+    CharShape(u32),
 }
 
 /// 암호·배포용이 아닌 문서에서만 두 스트림을 비교한다. 한글의 변경 추적이 없는
@@ -980,7 +1002,11 @@ fn select_plain_section(
         return Ok((view, true));
     }
     let count = info.char_shapes.len();
-    let Some(Err(id)) = untracked_shape_refs(&view, count) else {
+    let stale = if let Some(id) = tracked_viewtext::first_tracking_id(&view) {
+        StaleView::Tracking(id)
+    } else if let Some(Err(id)) = untracked_shape_refs(&view, count, |_| false) {
+        StaleView::CharShape(id)
+    } else {
         return Ok((view, true));
     };
     // 호출자가 선택된 스트림을 차감한다. 비교에만 쓴 스트림도 누적 상한에 포함한다.
@@ -988,10 +1014,18 @@ fn select_plain_section(
         .max_stream_output_bytes
         .min(budget.remaining.saturating_sub(view.len()));
     if let Ok(body) = decode_body(limit) {
-        if starts_with_paragraph_header(&body) && untracked_shape_refs(&body, count) == Some(Ok(()))
+        // 형광펜 같은 일반 범위 표식은 변경 이력과 무관하므로 본문 선택을 막지 않는다.
+        let accept_range = |tag| {
+            matches!(stale, StaleView::Tracking(_)) && !tracked_viewtext::is_tracking_range(tag)
+        };
+        if starts_with_paragraph_header(&body)
+            && untracked_shape_refs(&body, count, accept_range) == Some(Ok(()))
         {
             budget.consume(view.len()).map_err(ParseError::CfbError)?;
-            eprintln!("경고: ViewText/Section{index} 미등록 글자 모양 ID {id} (등록 {count}개). BodyText/Section{index} 사용");
+            match stale {
+                StaleView::Tracking(id) => eprintln!("경고: ViewText/Section{index} 변경 추적 ID {id}의 기록이 DocInfo에 없음. BodyText/Section{index} 사용"),
+                StaleView::CharShape(id) => eprintln!("경고: ViewText/Section{index} 미등록 글자 모양 ID {id} (등록 {count}개). BodyText/Section{index} 사용"),
+            }
             return Ok((body, false));
         }
         budget.consume(body.len()).map_err(ParseError::CfbError)?;

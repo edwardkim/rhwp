@@ -12,6 +12,24 @@ use crate::model::paragraph::LineSeg;
 const INSERT: u32 = 0x10;
 const DELETE: u32 = 0x11;
 
+/// Insertion, deletion, character and paragraph formatting history. Other
+/// kinds, such as highlighting, belong to the visible document.
+pub(crate) fn is_tracking_range(tag: u32) -> bool {
+    matches!(tag >> 24, 0x10..=0x13)
+}
+
+/// The TRACK_CHANGE ID named by the first change-tracking range of a section.
+pub(crate) fn first_tracking_id(data: &[u8]) -> Option<u32> {
+    Record::read_all(data)
+        .ok()?
+        .iter()
+        .filter(|record| record.tag_id == tags::HWPTAG_PARA_RANGE_TAG)
+        .flat_map(|record| record.data.chunks_exact(12))
+        .filter_map(|range| word(range, 8))
+        .find(|&tag| is_tracking_range(tag))
+        .map(|tag| tag & 0x00ff_ffff)
+}
+
 fn invalid(message: &str) -> BodyTextError {
     BodyTextError::ChangeTrackingStructure(message.into())
 }
@@ -440,7 +458,7 @@ fn project_paragraph(
                     let end = word(range, 4).unwrap() as usize;
                     // Projection consumes tracking ranges; the original raw
                     // source still retains them for an unedited round trip.
-                    if matches!(tag >> 24, 0x10..=0x13) {
+                    if is_tracking_range(tag) {
                         continue;
                     }
                     let (Some(&start), Some(&end)) = (mapping.get(start), mapping.get(end)) else {
