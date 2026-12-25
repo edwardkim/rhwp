@@ -1747,10 +1747,17 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
                         // 증명하지 않는다. 그림이 차지한 높이에 안 여백을 더한 물리
                         // 상자까지 보존해야 예약과 paint가 같은 행 경계를 소비한다.
                         // 저장 표의 패딩 회수(#1510)는 기존 내용 하한을 유지한다.
+                        // 칸이 자기 안 여백을 지정(apply_inner_margin)하면 그 여백도 칸의
+                        // 물리 상자다 — 한/글은 줄이지 않고 표를 나누며, paint 도 여백을
+                        // 그대로 두므로 줄이면 글줄이 칸 clip 에 잘린다(공공데이터 개방
+                        // 기본계획 51·52쪽: 두 줄 행 49.8px = 내용 34.7 + 칸 여백 566HU×2,
+                        // 0.77배 축소로 38px 가 되어 둘째 줄이 잘렸다, #10831). #1510 의 패딩
+                        // 회수는 표 기본 여백(apply_inner_margin=false) 칸이다.
                         let owns_picture_padding = table.cells.iter().any(|source| {
                             usize::from(source.row) == cell.row
                                 && usize::from(source.col) == cell.col
-                                && unstored_square_picture_cell_owns_padding(source)
+                                && (unstored_square_picture_cell_owns_padding(source)
+                                    || source.apply_inner_margin)
                         });
                         cell.total_content_height
                             + if owns_picture_padding {

@@ -377,5 +377,7 @@ pr10736/3248143.hwpx	1
 # #10738·#10739 신규 견본의 표 하단은 수정 전후가 같다. 독립 한컴 2020 Print도 본문 바닥 아래에 인쇄하고(마지막 글자 1039.8px, 아래 괘선 1063.3px) 해당 쪽은 raw 100.00%다. 근거: mydocs/pr/assets/issue_10737/body-overflow-print-proof.json.
 issue10738/approval-heading-before-table.hwpx	1
 issue10739/press-single-row-rowbreak.hwpx	1
+# #10831 신규 원본 8쪽 표 아래 괘선은 수정 전(devel dd02c9d02b)과 후가 같은 2.61px 넘침이다. 독립 한컴 2020 Print 도 아래 괘선을 1040~1041px(본문 바닥 1039.36px)에 인쇄하고 8쪽 Native raw 99.92다.
+issue10831/public_data_open_plan.hwp	1
 # #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
 issue8114/8114-new.hwp	1
