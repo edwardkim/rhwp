@@ -86,7 +86,7 @@ jobs:
           save-if: ${{ matrix.target == 'parse_hwp' }}
 
       - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz
+        run: cargo install cargo-fuzz --version '=0.13.2' --locked
 
       # 기본 단일 codegen unit의 실측 peak는 16.6 GiB였다 (#9154).
       # build/run이 같은 분할을 사용하며 ASan·coverage·overflow 검사는 유지한다.

@@ -358,6 +358,13 @@ class LinuxRunnerBaselineWorkflowTests(unittest.TestCase):
         self.assertIn("-timeout=30", fuzz)
         self.assertIn('default: "60"', fuzz)
 
+    def test_cargo_fuzz_install_uses_published_lockfile(self):
+        # #10810: Unlocked resolution pulled cargo-platform 0.3.5 (Rust 1.97).
+        self.assertIn(
+            "        run: cargo install cargo-fuzz --version '=0.13.2' --locked\n",
+            self.workflow("fuzz-smoke.yml"),
+        )
+
     def test_sanitizer_build_has_its_own_stage_without_changing_fuzzer_limits(self):
         source = self.workflow("fuzz-smoke.yml")
         header = source.split("  fuzz-smoke:\n", 1)[1].split("    strategy:\n", 1)[0]
