@@ -602,7 +602,7 @@ pub(crate) fn decoration_table_beside_inline_row(
 /// `styles` 가 있으면 표와 그 글자가 저장 줄 폭에 실제로 들어가는지도 본다. 편집하면서 다시 만든 줄은
 /// 글자처럼 취급한 표의 폭을 세지 않은 채 bit 31 없이 저장되므로, 줄 하나에 함께 적혀 있어도 폭을
 /// 넘으면 한/글이 나란히 놓은 줄이 아니다(한/글은 표를 줄 머리에 두고 글을 다음 줄로 내린다, #6101).
-fn stored_line_shares_visible_text(
+pub(crate) fn stored_line_shares_visible_text(
     table: &Table,
     para: &Paragraph,
     styles: Option<&ResolvedStyleSet>,
@@ -672,8 +672,12 @@ fn visible_text_fits_beside_table(
     let occupied = i64::from(table.flow_width_hu())
         + i64::from(table.outer_margin_left)
         + i64::from(table.outer_margin_right);
+    // 줄보다 넓은 표 옆에는 글자 폭을 잴 것도 없이 자리가 없다(글자 크기 0 이면 폭 합도 0 이다).
+    if occupied > i64::from(segment_width) {
+        return false;
+    }
     let dpi = styles.resolved_dpi.unwrap_or(DEFAULT_DPI);
-    let available = (i64::from(segment_width) - occupied).max(0) as f64 * dpi / 7200.0;
+    let available = (i64::from(segment_width) - occupied) as f64 * dpi / 7200.0;
     let mut style_key = None;
     let mut style = crate::renderer::TextStyle::default();
     let mut width = 0.0;
