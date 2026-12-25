@@ -1,0 +1,218 @@
+[
+  {
+    "path": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2020.pdf",
+    "input": "samples/issue6782/1480000-201900042-chemical-product-labeling-study.hwp",
+    "sha256": "5ca49943db6f422b1c5f84c5f921602453d06952b822e42596f986552b6e5a22",
+    "input_sha256": "398d03a5d5e4d6e857086be532d6d9ed0cec9c8ad06f95c17bbb7f83056ae860",
+    "role": "comparison",
+    "sha1": "5fbfc42a648df93f257dd5d24c2aa366cf56ae32",
+    "bytes": 2315642,
+    "engine": "2020",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "103",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2024.pdf",
+    "input": "samples/issue6782/1480000-201900042-chemical-product-labeling-study.hwp",
+    "sha256": "b508d7fb5ed424dd9e0e732341616858b3d9b01826ea105f2addb3b3b422e8c4",
+    "input_sha256": "398d03a5d5e4d6e857086be532d6d9ed0cec9c8ad06f95c17bbb7f83056ae860",
+    "role": "diagnostic",
+    "sha1": "4df84eb781da818bfb7c5bd38cb5c229fe39c8e4",
+    "bytes": 2194230,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "103",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.6"
+    }
+  },
+  {
+    "path": "pdf/issue10814/156562368_inline_tac_table_line_advance-2020.pdf",
+    "input": "samples/issue6181/156562368_inline_tac_table_line_advance.hwpx",
+    "sha256": "96d77d13fcd14367f5402d20559a2189285ed96f0248456d3413e0014cd763d8",
+    "input_sha256": "e5f92644f671eb8cfb0cfea9ebe9837c390b46b29329ec7858ed61d1ce423f96",
+    "role": "comparison",
+    "sha1": "e8850f854a175dfe34789a68bdc40d289087619c",
+    "bytes": 1127670,
+    "engine": "2020",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "12",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/156562368_inline_tac_table_line_advance-2024.pdf",
+    "input": "samples/issue6181/156562368_inline_tac_table_line_advance.hwpx",
+    "sha256": "2cace3dbebbc69fbab7a8cbe7500988591b9f3c76766f587f388e4a883271a0b",
+    "input_sha256": "e5f92644f671eb8cfb0cfea9ebe9837c390b46b29329ec7858ed61d1ce423f96",
+    "role": "comparison",
+    "sha1": "85eda3ef5918771e4d35db646ec6f7d060c267d4",
+    "bytes": 1126183,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "12",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/156745974_tac_object_line_spacing-2024.pdf",
+    "input": "samples/issue6180/156745974_tac_object_line_spacing.hwpx",
+    "sha256": "d24f03d22faa9091d1673d81afcafad9c84aff734120b9634f57f13b0ad573ff",
+    "input_sha256": "b1f940681c9faab086503bb4d6474d3d53bc4e0076ed7145c48bc7ca0129ce54",
+    "role": "comparison",
+    "sha1": "734e2eba5e6d7eaf253e083804623be3b0085cad",
+    "bytes": 543062,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "13",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/child_policy_top_caption_charts-2020.pdf",
+    "input": "samples/issue6284/child_policy_top_caption_charts.hwpx",
+    "sha256": "f2ebe5551b12cd088075e93f6e9743a0a5f5ad273ad0b9785476e684f04fcbf1",
+    "input_sha256": "2e7c0b2701105814e60f670d46a813ea344e39b60416ac14729aec7d364b4c8b",
+    "role": "comparison",
+    "sha1": "f80da5b27432d4744b6b7fbfeb1064c7498035a2",
+    "bytes": 679042,
+    "engine": "2020",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "34",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/child_policy_top_caption_charts-2024.pdf",
+    "input": "samples/issue6284/child_policy_top_caption_charts.hwpx",
+    "sha256": "bdfcc329131f5b8a6d51817dcdb3c2a1c7b0d65e00066bf99e34cbfa5d3389c6",
+    "input_sha256": "2e7c0b2701105814e60f670d46a813ea344e39b60416ac14729aec7d364b4c8b",
+    "role": "comparison",
+    "sha1": "2627865e15989d99457581d48a4c6e182509c31f",
+    "bytes": 690579,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "34",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/s28-linehead-X7_body_narrow_long-2024.pdf",
+    "input": "samples/issue10426/s28-linehead-X7_body_narrow_long.hwpx",
+    "sha256": "c1eafeb5c25346bc8012d17352ac8b393da2e52d711dd161f404a0160dbd7f36",
+    "input_sha256": "7b49dc034ecef63874819234c83766502591336bd1e418b87abc49b022a95b16",
+    "role": "comparison",
+    "sha1": "c55ca9e952ca88e986a3fc8218bb06262cd27072",
+    "bytes": 15669,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/tac-case-002-2024.pdf",
+    "input": "samples/tac-case-002.hwp",
+    "sha256": "f01497a98606d41c79f391481278161daa7a9ba56ec83ac22fc7fe6fa3ac4038",
+    "input_sha256": "97594356ab7d72eef3d88507957b9c78091a19a2da23ab4cffce343c087d549f",
+    "role": "comparison",
+    "sha1": "72857b0fdcdb5c82d4b7a25e7d1d4048cdca7f76",
+    "bytes": 15846,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/tac-case-003-2024.pdf",
+    "input": "samples/tac-case-003.hwp",
+    "sha256": "abd4b2d6d406ae97a9e954fde6f496da25f78905f144bee3d82c56d4e6fb77a5",
+    "input_sha256": "53d37e0b1d2a18b957d68cf40bbf7523642fac1846ab824e9473edfcf31d3518",
+    "role": "comparison",
+    "sha1": "75f48ee5c5ec38a7a64bc847267eace4d84d5abf",
+    "bytes": 15856,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/tac-case-004-2024.pdf",
+    "input": "samples/tac-case-004.hwp",
+    "sha256": "e68968eac5d132bd300b7bb94a65a692fa2177c7d7d91cf27abdc7c977384813",
+    "input_sha256": "77bddf1439ea6c1e77a2b8bb7f60cae77249f9192b202342de9198e61bae57c6",
+    "role": "comparison",
+    "sha1": "8fc6f14b32cd43958b921026fe6d11c13d27e85d",
+    "bytes": 15839,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "path": "pdf/issue10814/tac-case-005-2024.pdf",
+    "input": "samples/tac-case-005.hwp",
+    "sha256": "434aeb03118708cb9e72f6ba1f328962fb49ae18ff9db8f61b83d38f56c347a5",
+    "input_sha256": "c48e039c62bb570e0fa4047c38f48c36f329d35c2b7112dd4dae3bd3cd397274",
+    "role": "comparison",
+    "sha1": "c76ecf72faee1f54ff85e12e7848a7f0b5bf0327",
+    "bytes": 15854,
+    "engine": "2024",
+    "source": "Hancom MCP",
+    "metadata": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  }
+]

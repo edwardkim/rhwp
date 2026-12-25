@@ -82,6 +82,10 @@ pub struct Paragraph {
     /// 각 항목은 해당 LineSeg의 text_start와 결합하며, 줄 교체 시 함께 교체한다.
     #[serde(skip_serializing)]
     pub layout_space_metrics: Vec<(u32, SpaceMetric)>,
+    /// 현재 칸 줄이 문서를 열 때 만든 것인가(원본에 줄이 없거나 낡은 문단). 이 세션의 편집이 다시
+    /// 나눈 줄과 구분해, 편집하지 않은 표의 저장 높이를 지킨다. 줄을 교체하면 지우며 직렬화하지 않는다.
+    #[serde(skip_serializing)]
+    pub layout_lines_from_load: bool,
     /// 정규화가 개체 흐름에서 이미 확정한 줄 기하. 파일의 저장 줄 권위와 구분한다.
     /// 재조판 입력을 무효화하거나 줄을 교체하면 지우며, 직렬화하지 않는다.
     #[serde(skip_serializing)]
@@ -475,6 +479,14 @@ impl LineSeg {
             && self.line_spacing == 0
             && self.tag & Self::TAG_MISSING_LINESEG_PLACEHOLDER
                 == Self::TAG_MISSING_LINESEG_PLACEHOLDER
+    }
+
+    /// 글자 크기로 만든 줄 상자인가. 그런 상자의 기준선은 높이의 85%다.
+    ///
+    /// 글꼴 테두리로 만든 줄은 기준선 비율이 다르다(12pt 글의 줄 1561, 기준선 1211). 그런 줄은
+    /// 글자 크기보다 커도 옛 값이 아니다.
+    pub(crate) fn is_em_box(&self) -> bool {
+        (i64::from(self.baseline_distance) - i64::from(self.line_height) * 85 / 100).abs() <= 1
     }
 
     /// 페이지의 첫 줄인지 여부
@@ -1152,6 +1164,7 @@ impl Paragraph {
         self.source_terminal_inline_shape_line = None;
         self.layout_float_band = false;
         self.layout_space_metrics.clear();
+        self.layout_lines_from_load = false;
         // A fresh vector has no renderer-appended suffix and cannot reuse a
         // source-position snapshot owned by the replaced rows.
         self.layout_only_fill_lines = 0;
@@ -3242,6 +3255,7 @@ impl Paragraph {
             char_shapes: new_char_shapes,
             line_segs: new_line_segs,
             layout_space_metrics: Vec::new(),
+            layout_lines_from_load: false,
             hwp3_saved_space_corrections: Vec::new(),
             layout_object_projection: false,
             source_terminal_inline_shape_line: None,

@@ -226,6 +226,7 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
                 inner_width_px,
                 styles,
                 &frame,
+                hwpx_stored_layout,
                 storage,
             )?
             || line_breaking::remeasured_equation_start_row(para).is_some()

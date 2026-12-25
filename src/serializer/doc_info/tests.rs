@@ -39,7 +39,7 @@ fn test_serialize_document_properties() {
 fn test_serialize_id_mappings_uses_modern_count_table_size() {
     let mut doc_info = DocInfo::default();
     doc_info.font_faces = vec![Vec::new(); 7];
-    doc_info.memo_shape_count = 1;
+    crate::model::memo_shape::set_memo_shapes(&mut doc_info, &[Default::default()]);
 
     let data = serialize_id_mappings(&doc_info);
     assert_eq!(data.len(), 72);

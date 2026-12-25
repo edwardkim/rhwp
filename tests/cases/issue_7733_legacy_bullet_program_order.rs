@@ -104,6 +104,43 @@ fn original_legacy_sinmyeongjo_bullets_keep_their_print_ink_inside_the_source_sl
     assert_eq!((regular, bold), (11, 1));
 }
 
+#[test]
+fn explicit_batang_bullets_use_the_supplier_advance_and_ink() {
+    use rhwp::renderer::render_tree::RenderNodeType;
+    use rhwp::{paint::RenderProfile, renderer::font_environment::FontEnvironment};
+    let mut core = chemical_document();
+    let env = FontEnvironment::from_json(
+        r#"{"id":"chemical-print","substitutions":{},"glyphFallbacks":{"한양신명조":["Haansoft Batang"]}}"#,
+    ).unwrap();
+    core.set_font_environment(Some(env)).unwrap();
+    let tree = core.build_page_render_tree(90).unwrap();
+    let svg = core
+        .render_page_svg_layer_with_profile_native(90, RenderProfile::Print)
+        .unwrap();
+    let mut pending = vec![&tree.root];
+    let mut checked = 0;
+    while let Some(node) = pending.pop() {
+        pending.extend(&node.children);
+        let RenderNodeType::TextRun(run) = &node.node_type else {
+            continue;
+        };
+        if run.text != "•" || !run.style.source_font_is_hft || run.style.bold {
+            continue;
+        }
+        let em = run.style.font_size * run.style.ratio;
+        assert!((node.bbox.width / em - 474.0 / 1024.0).abs() < 0.01);
+        let center = node.bbox.x + em * 232.5 / 1024.0;
+        assert!(svg.split("<ellipse ").skip(1).any(|tag| {
+            tag.split_once("cx=\"")
+                .and_then(|(_, rest)| rest.split_once('"'))
+                .and_then(|(x, _)| x.parse::<f64>().ok())
+                .is_some_and(|x| (x - center).abs() < 0.05)
+        }));
+        checked += 1;
+    }
+    assert_eq!(checked, 11);
+}
+
 #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 fn supplied_core(explicit: bool) -> DocumentCore {
     use rhwp::renderer::font_environment::FontEnvironment;

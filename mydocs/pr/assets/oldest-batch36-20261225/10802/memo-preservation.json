@@ -1,0 +1,245 @@
+{
+  "input": "tests/fixtures/issue_10801/candidate-blank.hwp",
+  "input_sha256": "758a2083b455eaba7a40d6f38a74935d4548b459d2e4a1d777c09d532b93595c",
+  "file": "pdf/issue10801/candidate-blank-2020.pdf",
+  "sha256": "2a3508638c9c765f3e79e1a445d329a2a3a412cb331709dac2af9fa2798d5475",
+  "info": {
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "Pages": "6",
+    "Page size": "595 x 841 pts (A4)"
+  },
+  "print_report": {
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_print_method": 0,
+    "pdf_print_mode": null,
+    "input_preprocess": "scripts_disabled",
+    "preprocess": null
+  },
+  "markers": [
+    "[[SUP_01_START]]",
+    "[[SUP_01_END]]",
+    "[[SUP_02_START]]",
+    "[[SUP_02_END]]",
+    "[[SUP_03_START]]",
+    "[[SUP_03_END]]",
+    "[[SUP_04_START]]",
+    "[[SUP_04_END]]",
+    "[[SUP_05_START]]",
+    "[[SUP_05_END]]",
+    "[[SUP_06_START]]",
+    "[[SUP_06_END]]",
+    "[[SUP_07_START]]",
+    "[[SUP_07_END]]",
+    "[[SUP_08_START]]",
+    "[[SUP_08_END]]",
+    "[[SUP_09_START]]",
+    "[[SUP_09_END]]",
+    "[[SUP_10_START]]",
+    "[[SUP_10_END]]",
+    "[[SUP_11_START]]",
+    "[[SUP_11_END]]",
+    "[[SUP_12_START]]",
+    "[[SUP_12_END]]",
+    "[[SUP_13_START]]",
+    "[[SUP_13_END]]",
+    "[[SUP_14_START]]",
+    "[[SUP_14_END]]",
+    "[[SUP_15_START]]",
+    "[[SUP_15_END]]",
+    "[[SUP_16_START]]",
+    "[[SUP_16_END]]"
+  ],
+  "status": "printed all 16 ranges",
+  "all_inputs": [
+    {
+      "path": "tests/fixtures/issue_10801/base-blank.hwp",
+      "bytes": 40448,
+      "sha256": "6891d5fe202d1b9dd6e94e2ec123d4c54968856dd259c44756fb8205ec7cd977",
+      "role": "base"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-blank.hwpx",
+      "bytes": 35938,
+      "sha256": "af6f458f74402974e329e7b37e1845d054b2b5845d594b33e430f0b2c570c3d9",
+      "role": "base",
+      "also_used_as": [
+        "candidate-blank.hwpx"
+      ]
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-hwp.hwp",
+      "bytes": 35328,
+      "sha256": "885e5411d92428e4d156ba71ac3ee9ac71b525bb6f0833876b31af0657e7aebf",
+      "role": "base"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-hwp.hwpx",
+      "bytes": 38033,
+      "sha256": "48d3fbe44643c687a43075c159a2a055c7eeb567837253833d9240aecf08080c",
+      "role": "base"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-hwpx.hwp",
+      "bytes": 48128,
+      "sha256": "d2cd135e030d288090f570611085d2f17a9589ae8db5315a6f038b82e6080b2f",
+      "role": "base"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-hwpx.hwpx",
+      "bytes": 38382,
+      "sha256": "1649b035a294e6b670b4bdbefcf95dbbc8bd5089bf301e6e09ab5f0e3c288a26",
+      "role": "base",
+      "also_used_as": [
+        "candidate-hwpx.hwpx"
+      ]
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-repair.hwp",
+      "bytes": 34816,
+      "sha256": "b1a555580d041cd15dd72398b4dda883cd151185224294b6b98506921fe768d6",
+      "role": "base"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-repair.hwpx",
+      "bytes": 35740,
+      "sha256": "0d42a96c272d0268f9b88c0ff35b8438d9b685e2496bd753308469ee7b5f4e0c",
+      "role": "base",
+      "also_used_as": [
+        "candidate-repair.hwpx"
+      ]
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-repeat.hwp",
+      "bytes": 65024,
+      "sha256": "f8bc02a3658caf3ffaccdb1b57004298ecf4103681feb9e7cc3004ae76e4862f",
+      "role": "base"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/base-repeat.hwpx",
+      "bytes": 62598,
+      "sha256": "4933325a7cd02018bf17a4f218031e53c3399c46f55c3676cea2b92ced7ed94f",
+      "role": "base",
+      "also_used_as": [
+        "candidate-repeat.hwpx"
+      ]
+    },
+    {
+      "path": "tests/fixtures/issue_10801/candidate-blank.hwp",
+      "bytes": 40448,
+      "sha256": "758a2083b455eaba7a40d6f38a74935d4548b459d2e4a1d777c09d532b93595c",
+      "role": "candidate"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/candidate-hwp.hwp",
+      "bytes": 35328,
+      "sha256": "d356c211b2037ebdbaafdee3d251786cf83188232fc20e49a84a3e083bdf20c6",
+      "role": "candidate"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/candidate-hwp.hwpx",
+      "bytes": 38040,
+      "sha256": "4a193e8aafba6d501251bf0f43bb8339c7d74f4df22e81592d2a03a2d3d10a47",
+      "role": "candidate"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/candidate-hwpx.hwp",
+      "bytes": 48128,
+      "sha256": "4fdf621b61380a5dc476bcec40c6cbb97757154d1a5800453acb6339b9d08cd0",
+      "role": "candidate"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/candidate-repair.hwp",
+      "bytes": 34816,
+      "sha256": "b475546aaea71b81660ebd00027a0519a1e3abd68f16a3f43f8e1d71c8db524f",
+      "role": "candidate"
+    },
+    {
+      "path": "tests/fixtures/issue_10801/candidate-repeat.hwp",
+      "bytes": 65024,
+      "sha256": "632aebc9ce5c2c0a06321e259531d2fcbc3f548543da718e540ff97bef41a2dc",
+      "role": "candidate"
+    },
+    {
+      "path": "pdf/issue10801/candidate-blank-2020.pdf",
+      "bytes": 70255,
+      "sha256": "2a3508638c9c765f3e79e1a445d329a2a3a412cb331709dac2af9fa2798d5475",
+      "role": "Hancom 2020 Print"
+    }
+  ],
+  "source": "tests/fixtures/issue_9172/s14-controls.json",
+  "template": [
+    "tests/fixtures/memo_hancom/shape-new-section.hwp",
+    "tests/fixtures/memo_hancom/shape-new-section.hwpx"
+  ],
+  "generated_by": "WASM pasteHwpJson → exportHwp/exportHwpx; repair uses applyCharFormat on base-blank.hwp",
+  "results": {
+    "blank": {
+      "base": [
+        3,
+        0
+      ],
+      "candidate": [
+        3,
+        3
+      ],
+      "before_sha": "6891d5fe202d1b9dd6e94e2ec123d4c54968856dd259c44756fb8205ec7cd977",
+      "after_sha": "758a2083b455eaba7a40d6f38a74935d4548b459d2e4a1d777c09d532b93595c",
+      "page_text_sha": "4597b020b9a20b7f1534200863ecc418f168ad0140a6b57e0b9736cf246382c0"
+    },
+    "hwp": {
+      "base": [
+        3,
+        2
+      ],
+      "candidate": [
+        2,
+        2
+      ],
+      "before_sha": "885e5411d92428e4d156ba71ac3ee9ac71b525bb6f0833876b31af0657e7aebf",
+      "after_sha": "d356c211b2037ebdbaafdee3d251786cf83188232fc20e49a84a3e083bdf20c6",
+      "page_text_sha": "4597b020b9a20b7f1534200863ecc418f168ad0140a6b57e0b9736cf246382c0"
+    },
+    "hwpx": {
+      "base": [
+        3,
+        2
+      ],
+      "candidate": [
+        2,
+        2
+      ],
+      "before_sha": "d2cd135e030d288090f570611085d2f17a9589ae8db5315a6f038b82e6080b2f",
+      "after_sha": "4fdf621b61380a5dc476bcec40c6cbb97757154d1a5800453acb6339b9d08cd0",
+      "page_text_sha": "4597b020b9a20b7f1534200863ecc418f168ad0140a6b57e0b9736cf246382c0"
+    },
+    "repeat": {
+      "base": [
+        3,
+        0
+      ],
+      "candidate": [
+        3,
+        3
+      ],
+      "before_sha": "f8bc02a3658caf3ffaccdb1b57004298ecf4103681feb9e7cc3004ae76e4862f",
+      "after_sha": "632aebc9ce5c2c0a06321e259531d2fcbc3f548543da718e540ff97bef41a2dc",
+      "page_text_sha": "4597b020b9a20b7f1534200863ecc418f168ad0140a6b57e0b9736cf246382c0"
+    },
+    "repair": {
+      "base": [
+        3,
+        0
+      ],
+      "candidate": [
+        0,
+        0
+      ],
+      "before_sha": "b1a555580d041cd15dd72398b4dda883cd151185224294b6b98506921fe768d6",
+      "after_sha": "b475546aaea71b81660ebd00027a0519a1e3abd68f16a3f43f8e1d71c8db524f",
+      "page_text_sha": "4597b020b9a20b7f1534200863ecc418f168ad0140a6b57e0b9736cf246382c0"
+    }
+  },
+  "verified_in": "1f5eab5dee0e177b134220b25730a0a861625bc0"
+}
