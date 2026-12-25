@@ -96,19 +96,16 @@ fn partial_cell_intersects_diagonal_zone(
 /// 인라인 배치는 그 값을 보지 않아 쪼갠 그림이 전부 셀 왼끝에 겹친다
 /// (issue2004 5~8쪽: 한글 대비 −19~−28px).
 ///
-/// 저장 글자처럼 원문 inline 그림에는 위치값을 일반 적용하지 않는다. 문단 기준
-/// offset은 `reclassify_cell_floating_stacks`가 만든 합성 줄에서만 복원한다.
+/// 원래 글자처럼 취급한 그림의 `horzOffset` 은 한/글이 쓰지 않는다. 문단 기준 offset 은
+/// 그 정규화가 쪼개 만든 문단(`Paragraph::layout_object_projection`)에서만 복원한다.
+/// 합성 줄 표지(`TAG_IMPLEMENTATION_PROPERTY`)는 저장 줄 없는 문단을 다시 조판한 줄에도
+/// 붙고, 어울림 속성은 원래 글자처럼 취급한 그림에도 남으므로 쪼갠 더미의 근거가 아니다.
 pub(super) fn inline_para_horizontal_offset_px(
     common: &CommonObjAttr,
-    synthetic_reclassified_stack: bool,
+    para: &Paragraph,
     dpi: f64,
 ) -> f64 {
-    // 저장 줄 없는 인라인 그림도 합성 줄에 놓인다. 더미를 나눠 만든
-    // 어울림 그림만 원래의 문단 기준 오프셋을 복원한다.
-    if !synthetic_reclassified_stack
-        || !matches!(common.horz_rel_to, HorzRelTo::Para)
-        || !matches!(common.text_wrap, crate::model::shape::TextWrap::Square)
-    {
+    if !para.layout_object_projection || !matches!(common.horz_rel_to, HorzRelTo::Para) {
         return 0.0;
     }
     hwpunit_to_px(common.horizontal_offset as i32, dpi)
@@ -4474,17 +4471,10 @@ impl LayoutEngine {
                                         // [#4068] `#2004` 정규화가 부동 그림 스택을 인라인으로
                                         // 재분류하며 버린 `horzOffset` 을 되살린다.
                                         let pic_area = LayoutRect {
-                                            x: stored_picture_left
-                                                .unwrap_or(inline_x + margin_l)
+                                            x: stored_picture_left.unwrap_or(inline_x + margin_l)
                                                 + inline_para_horizontal_offset_px(
                                                     &pic.common,
-                                                    para.line_segs
-                                                        .get(inline_tac_line)
-                                                        .is_some_and(|segment| {
-                                                            segment.tag
-                                                                & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                                                != 0
-                                                        }),
+                                                    para,
                                                     self.dpi,
                                                 ),
                                             y: inline_tac_y + margin_t,

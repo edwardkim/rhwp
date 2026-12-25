@@ -14162,11 +14162,7 @@ impl LayoutEngine {
                                 + margin_left
                                 + super::table_partial::inline_para_horizontal_offset_px(
                                     &pic.common,
-                                    p.line_segs.get(vars.line_idx).is_some_and(|segment| {
-                                        segment.tag
-                                            & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                            != 0
-                                    }),
+                                    p,
                                     self.dpi,
                                 );
                             let bin_data_id = pic.image_attr.bin_data_id;
