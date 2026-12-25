@@ -1181,6 +1181,7 @@ fn insert_hwp3_title_filler_page(result: &mut PaginationResult, section_index: u
         page_index: 0,
         page_number: 1,
         page_number_restarted: false,
+        page_number_parity: None,
         section_index,
         layout: first_page.layout.clone(),
         column_contents: Vec::new(),
@@ -6970,12 +6971,10 @@ impl DocumentCore {
                 // 걸리지 않는다. 그런 구역에도 carry 를 더하되, 재시작이 발화한 쪽부터는
                 // 멈춘다 — `새 번호로 시작` 값은 절대값이라 carry 를 얹으면 안 된다.
                 // (재시작 앞 쪽들은 종전대로 앞 구역에서 이어져야 한다.)
-                for page in &mut result.pages {
-                    if page.page_number_restarted {
-                        break;
-                    }
-                    page.page_number += page_number_offset;
-                }
+                crate::renderer::page_number::continue_page_numbers(
+                    &mut result.pages,
+                    page_number_offset,
+                );
             }
 
             // 맞쪽 편집 layout 은 구역 간 쪽번호 carry 이후 최종 page_number 기준으로 갱신한다.

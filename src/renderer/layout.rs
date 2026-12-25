@@ -8468,6 +8468,7 @@ impl LayoutEngine {
             page_index: 0,
             page_number: 0,
             page_number_restarted: false,
+            page_number_parity: None,
             section_index,
             layout: layout_info.clone(),
             // 렌더는 쪽의 단 내용으로 빈 float host 문단의 줄 예약을 판정한다
