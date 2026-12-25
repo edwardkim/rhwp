@@ -5184,6 +5184,7 @@ impl LayoutEngine {
         let mut max_table_bottom = y; // 표의 최대 하단 y (표 높이를 줄 높이로 사용하기 위함)
         let mut max_table_outer_bottom = y;
         let realign_stored_row = self.profile.get().hwp3_external_realign();
+        let mut stored_row = None; // `current_y` 를 상단으로 정한 저장 줄
         let mut wrapped_below_table = false; // 텍스트가 표 아래로 줄바꿈되었는지
                                              // [Task #518] 다음 break 인덱스 (line_break_char_indices 안에서)
         let mut next_break: usize = 0;
@@ -5453,6 +5454,7 @@ impl LayoutEngine {
                             if let Some(offset) = stored_top {
                                 current_y = y + offset;
                                 wrapped_below_table = true;
+                                stored_row = stored_break_seg;
                             } else if !wrapped_below_table && max_table_bottom > y {
                                 // 첫 번째 줄바꿈 시 표 아래로 이동
                                 // HWP: 표 너비로 인한 텍스트 오버플로우에는 줄간격 미적용
@@ -5465,6 +5467,9 @@ impl LayoutEngine {
                                 wrapped_below_table = true;
                             } else {
                                 current_y += line_step;
+                            }
+                            if stored_top.is_none() {
+                                stored_row = None;
                             }
                             // 저장 줄이면 그 줄의 글자와 표를 함께 문단 정렬에 맞춘다.
                             let aligned_row = stored_break_seg.filter(|_| {
@@ -5606,6 +5611,7 @@ impl LayoutEngine {
                 ) && !Self::tac_stored_band_is_outer_box(para, tbl)
                     && stored_outer_top.is_none();
                 if table_wrapped {
+                    stored_row = None;
                     current_y += line_step;
                     inline_x = continuation_line_start_x;
                 }
@@ -5621,6 +5627,7 @@ impl LayoutEngine {
                     .and_then(|line| inline_table_stored_line_top_offset_px(para, line, self.dpi))
                 {
                     current_y = y + offset;
+                    stored_row = stored_row_start;
                     if shares_row_with_text {
                         next_break += 1;
                     }
@@ -5841,6 +5848,13 @@ impl LayoutEngine {
 
         // 텍스트가 줄바꿈된 경우 텍스트 하단 고려
         // 줄바꿈된 텍스트는 텍스트 줄 높이 기준, 아니면 표 줄 높이 기준
+        // 다만 `text_line_height` 는 문단에 하나뿐인 대표값이라 표가 두 줄 이상에 놓이면 마지막
+        // 줄의 높이가 아닐 수 있다. 마지막 줄의 상단을 저장 줄로 정했으면 그 줄의 높이로 끝낸다.
+        let text_line_height = stored_row
+            .and_then(|row: usize| para.line_segs.get(row))
+            .map_or(text_line_height, |seg| {
+                hwpunit_to_px(seg.line_height, self.dpi)
+            });
         let text_bottom = if wrapped_below_table {
             current_y + text_line_height + line_spacing
         } else {
