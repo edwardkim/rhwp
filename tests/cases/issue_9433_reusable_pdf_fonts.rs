@@ -40,3 +40,34 @@ fn reusable_webfont_inventory_matches_independent_preparation() {
         serde_json::to_value(reused).unwrap()
     );
 }
+
+mod pages {
+    include!("../support/raster_page_core.rs");
+}
+
+#[test]
+fn long_pdf_export_releases_completed_trees_without_changing_repeated_exports() {
+    use rhwp::paint::RenderProfile;
+    use std::sync::Arc;
+
+    let core = pages::core(64, "ABC");
+    let context = PdfExportContext::new(PdfExportOptions::default());
+    let export = |pages: &[u32]| {
+        core.render_pages_pdf_native_with_context(pages, &context)
+            .unwrap()
+    };
+    let first = || {
+        core.build_page_layer_tree_shared_with_profile(0, RenderProfile::Print)
+            .unwrap()
+    };
+    let generation = core.page_generation(0);
+    let original = first();
+    let repeated = export(&[0, 1, 0]);
+    assert!(Arc::ptr_eq(&original, &first()));
+
+    let all = export(&(0..core.page_count()).collect::<Vec<_>>());
+    assert!(all.starts_with(b"%PDF-"));
+    assert!(!Arc::ptr_eq(&original, &first()));
+    assert_eq!(generation, core.page_generation(0));
+    assert_eq!(export(&[0, 1, 0]), repeated);
+}

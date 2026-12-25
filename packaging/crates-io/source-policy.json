@@ -109,7 +109,7 @@
     {
       "source": "vendor/svg2pdf",
       "published_name": "rhwp-svg2pdf",
-      "version": "0.13.0-rhwp.1",
+      "version": "0.13.0-rhwp.2",
       "include": [
         "Cargo.toml",
         "src/**",
@@ -119,11 +119,7 @@
         "NOTICE"
       ],
       "extra_repository_files": {},
-      "local_dependencies": [],
-      "published_origin": {
-        "source_sha": "4a765822988575099104c30081516b2bb7c4ddb5",
-        "archive_sha256": "74e743c35b8291f385f83f29b8f86ab37b3c289e1e5d165702b76751cec12a00"
-      }
+      "local_dependencies": []
     },
     {
       "source": "vendor/rhwp-codec-resource",
