@@ -117,7 +117,7 @@ PNG 해시 대조를 기록했다. Native 거절 결과는
 
 `*-first-sha256.txt`, `native-fixture-sha256.txt`, `native-negative-results.json`은 초기 구현의
 이력이다. 최초 원본 1쪽 88.11%, 첫 WASM HWP 패턴 98.91%, 이후 발견한 색상 crop 오류는
-[작업 기록](../../../../working/task_m100_8403_visual_gate.md)에 구분했다. 최종 판정에 초기
+[작업 기록](../../../../working/archives/task_m100_8403_visual_gate.md)에 구분했다. 최종 판정에 초기
 산출물의 통과를 대신 사용하지 않는다.
 
 최적화한 fresh WASM을 Studio에 적용한 뒤 실행한다.

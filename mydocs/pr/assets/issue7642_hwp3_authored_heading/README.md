@@ -4,7 +4,7 @@
 - 독립 기준: [원본 Print PDF](../../../../pdf/issue7642-hwp3-original-print/hwp3-sample16-2020.pdf)
 - Print 출처: [기존 출력 근거](../../../../pdf/issue7642-hwp3-original-print/print-provenance.json)
 - 생산 코드: `a29eba18e83da0e7a77ad805aa485c89465bed0d`
-- 절차·입력/생산물 해시·명령·회귀: [단계 기록](../../../working/task_m100_7642_stage1533.md)
+- 절차·입력/생산물 해시·명령·회귀: [단계 기록](../../../working/archives/task_m100_7642_stage1533.md)
 
 한컴 11.0.0.9136·engine 2020·PrintMethod 0의 원본 무변경 전쪽 출력이다.
 Native/fresh WASM 모두 원본과 같은 64쪽이며, 전쪽 최저는 각각

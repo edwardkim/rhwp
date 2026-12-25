@@ -3,7 +3,7 @@
 **적합.** `devel`의 `fa417fbb3275912083a169f9d3facced9df16dd6`과 제출 커밋
 `9cf907dadcc7116f6fad551024f31fad72809208`을 대조했다. 위첨자 원문 줄이 같은 표의
 동일 셀과 문서 3쪽에 남는지 검증한 기록의 원본·Print를 쪽수 재생성에 연결한다.
-[관계형 검증 기록](../../working/task_m100_7642_stage1331.md) ·
+[관계형 검증 기록](../../working/archives/task_m100_7642_stage1331.md) ·
 [독립 Print 기록](../../../pdf/issue7642-failed-regression-print-20261015/superscript-print-provenance.json)
 
 - 고정 원본 HWP의 SHA-256과 저장 버전 `12.0.0.3650`을 확인했다. 쪽수는 rhwp의 기존

@@ -23,7 +23,7 @@
 
 초기 문서 열기와 변경 알림은 `prepareDeclaredFontEnvironment`를 공유한다. `prepareDeclaredHostFontPrograms` → 공통 환경 생성·적용 → `NativePuaFontSession` → Rust의 원본/선택 digest → Canvas2D paint까지 실제 파일을 추적했다. 문서·공급자 세대가 바뀌면 오래된 응답을 거부한다. 활성화된 CFF paint 윤곽은 `withPageOutlines`의 try/finally로 현재 paint 동안만 공급하며 측정/coverage와 수명을 구분한다. 일반 쪽·filtered·patch·머리말 preview·portable 경계의 E2E를 확인했다.
 
-[수용 조건별 구현·회귀](../../working/task_m100_8946_stage5.md)와 [최종 실행](../../working/task_m100_8946_stage10.md)에 연결한다. TTC 교체, 같은 ID/revision의 공급자 교체, 제거·재공급·해제·실패 복구, dirty/undo/redo·원본 이름·portable 저장을 포함한 97개 E2E 조건이 모두 통과했다.
+[수용 조건별 구현·회귀](../../working/archives/task_m100_8946_stage5.md)와 [최종 실행](../../working/archives/task_m100_8946_stage10.md)에 연결한다. TTC 교체, 같은 ID/revision의 공급자 교체, 제거·재공급·해제·실패 복구, dirty/undo/redo·원본 이름·portable 저장을 포함한 97개 E2E 조건이 모두 통과했다.
 
 ## 조판 원칙 준수
 
@@ -47,7 +47,7 @@
 
 ## 시각 검증과 입력 커밋 확인
 
-[최종 원장](../assets/issue8946/stage10-20261114/README.md)의 Native/fresh WASM 전쪽 TSV·대표 PNG·producer를 확인했다. [입력 audit](../assets/issue8946/stage10-20261114/input-commit-audit.json)은 입력·독립 PDF 190개의 커밋 바이트를 확인한다. 새 HWPX 독립 Print는 90,804,612바이트·763쪽·SHA-256 `45bb4d29b0afea67fb4818a9b605a84201cbdf2998b6c31310d36fb85294cad8`이며 저장소 밖의 안정적인 로컬 경로에 보관했다. [보존 기록](../assets/issue8946/stage9-20261113/local-reference-preservation.json)과 [단계 4](../../working/task_m100_8946_stage4.md)의 동일 그림 운반본 출처를 유지한다. **충족 — 새 대용량 PDF 로컬 보관.**
+[최종 원장](../assets/issue8946/stage10-20261114/README.md)의 Native/fresh WASM 전쪽 TSV·대표 PNG·producer를 확인했다. [입력 audit](../assets/issue8946/stage10-20261114/input-commit-audit.json)은 입력·독립 PDF 190개의 커밋 바이트를 확인한다. 새 HWPX 독립 Print는 90,804,612바이트·763쪽·SHA-256 `45bb4d29b0afea67fb4818a9b605a84201cbdf2998b6c31310d36fb85294cad8`이며 저장소 밖의 안정적인 로컬 경로에 보관했다. [보존 기록](../assets/issue8946/stage9-20261113/local-reference-preservation.json)과 [단계 4](../../working/archives/task_m100_8946_stage4.md)의 동일 그림 운반본 출처를 유지한다. **충족 — 새 대용량 PDF 로컬 보관.**
 
 | 763쪽 입력 | Native 최저 raw | fresh WASM 최저 raw | Host 최저 raw |
 | --- | ---: | ---: | ---: |
@@ -76,4 +76,4 @@
 
 사용자는 self-review 갱신·push·최종 CI·병합까지 승인했다. 문서-only trailing head의 실제 fast-pass·required checks·mergeability를 확인한 뒤 정상 병합한다. 이 기록 시점에는 trailing CI와 병합은 실행 전이다. GitHub 자기 승인 review나 admin 우회로 조건을 대신하지 않는다.
 
-양쪽 문서 기록을 보존한 실제 devel 통합과 최종 로컬 검증은 [단계 10](../../working/task_m100_8946_stage10.md)에 연결한다. 이전 단계 8·9의 CI와 검증은 과거 기록이며 현재 head의 CI로 대체 표기하지 않는다. 병합 후 실제 merge SHA·이슈 자동 종료·증적의 devel 반영을 확인하고 전용 산출물을 정리한다. GitHub 댓글은 별도 게시 승인이 없어 추가하지 않는다.
+양쪽 문서 기록을 보존한 실제 devel 통합과 최종 로컬 검증은 [단계 10](../../working/archives/task_m100_8946_stage10.md)에 연결한다. 이전 단계 8·9의 CI와 검증은 과거 기록이며 현재 head의 CI로 대체 표기하지 않는다. 병합 후 실제 merge SHA·이슈 자동 종료·증적의 devel 반영을 확인하고 전용 산출물을 정리한다. GitHub 댓글은 별도 게시 승인이 없어 추가하지 않는다.

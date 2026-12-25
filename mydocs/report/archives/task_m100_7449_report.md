@@ -43,8 +43,8 @@ Chrome 값은 설치 대상 버전임을 HTML과 JSON에 명시한다.
 | 같은 실제 원본·CLI로 HTML/JSON 생성 | 바이트 동일, fail/incomplete는 exit 1 |
 
 최초 계약 32개와 이전 재검토 계약 39개는 과거 결과다. 현재는 계약 40개와 HTML 검사 1개로
-집계한다. 원인·전후 결과는 [이전 보정](../../working/task_m100_7449_stage2.md)과
-[가독성·위임 판정 보정](../../working/task_m100_7449_stage3.md)에 기록했다.
+집계한다. 원인·전후 결과는 [이전 보정](../../working/archives/task_m100_7449_stage2.md)과
+[가독성·위임 판정 보정](../../working/archives/task_m100_7449_stage3.md)에 기록했다.
 
 ## 실제 확장 E2E 실행 시도
 

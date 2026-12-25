@@ -27,7 +27,7 @@ backend마다 효과를 다시 추측하거나 alpha를 두 번 곱하지 않는
 - Native Clippy·fmt·suite manifest·unit tier 검사를 통과했다. 전체 최종 PR 게이트·보호 TSV·
   다른 잔여 문서의 완료를 대신하지 않는다.
 
-원인·단계 범위는 [stage9 작업 기록](../../../../working/task_m100_8856_stage9.md)에 있다.
+원인·단계 범위는 [stage9 작업 기록](../../../../working/archives/task_m100_8856_stage9.md)에 있다.
 같은 쪽의 `*-raw.png`, `*-pdf.png`, `*-review.png`, `*-overlay.png`를 함께 보존했다.
 반경 1000의 반투명 면·투명 구멍에서 색, 외곽 감쇠, 구멍 보존을 직접 대조했다.
 사진의 stage8 외곽 복원은 유지되며 제목 글리프·간격과 다른 필수 잔여는 계속 보정한다.

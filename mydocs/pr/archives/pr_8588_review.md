@@ -47,7 +47,7 @@ ref 경쟁은 최신 자료를 보존하고 응답 유실은 원격 후보 ref�
 
 ## 로컬 검증과 입력·생산 신원
 
-[작업 기록](../../working/task_m100_8587_stage1.md), [검증 JSON](../assets/issue8587/validation.json),
+[작업 기록](../../working/archives/task_m100_8587_stage1.md), [검증 JSON](../assets/issue8587/validation.json),
 [파일 hash](../assets/issue8587/sha256.tsv)에 실제 명령·source hash·프로그램 공급과 한계를 연결했다.
 
 - Node 수집·게시·artifact·정책: 157 PASS / 0 FAIL.

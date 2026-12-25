@@ -35,7 +35,7 @@ head의 필수 검사 성공, mergeability와 exact head를 다시 확인한다.
 
 ## 검증 입력과 결과
 
-[구현·로컬 검증 기록](../../working/task_m100_8391_stage1.md)을 대조했다. 선택적 제외 회귀는
+[구현·로컬 검증 기록](../../working/archives/task_m100_8391_stage1.md)을 대조했다. 선택적 제외 회귀는
 기존 workflow에서 제외 누락으로 실패했고 수정 후 통과했다. 실제 Cargo artifact에서도 내부
 테스트는 나머지 5개, build·Clippy는 나머지 9개 workspace 멤버를 선택했다.
 

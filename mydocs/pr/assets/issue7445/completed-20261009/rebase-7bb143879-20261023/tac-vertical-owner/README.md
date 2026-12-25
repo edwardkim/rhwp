@@ -1,6 +1,6 @@
 # 원본 TAC의 가로·세로 소유 검증
 
-[72단계 보고서](../../../../../../working/task_m100_7445_rebase_repair_stage72.md)의 같은 입력·독립 PDF다.
+[72단계 보고서](../../../../../../working/archives/task_m100_7445_rebase_repair_stage72.md)의 같은 입력·독립 PDF다.
 `before-native`는 부모0c94eff7b7, `after`는 보고서의 source/producer로 직접 다시 출력했다.
 `devel-native`는 고정7bb143879와 runtime source가 같은 보존 Native 출력이며 fresh WASM base 대조를 대신하지 않는다.
 

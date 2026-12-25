@@ -4,7 +4,7 @@
 - source commit: `ee05c8f28f83d7d541382f423d57092e2dca90e5`.
 - [문서·별칭 132개 경로](documents.tsv): 현재 117개 입력의 SHA-256 및 이동 전 15개 경로.
 - [이슈 85개](issues.tsv): 각 원본의 추적 이슈와 정상 대조군·범위 정정 해석.
-- [작업 기록과 검증 결과](../../../../working/task_semanticist21_20261025_issue7445_pending_scope.md).
+- [작업 기록과 검증 결과](../../../../working/archives/task_semanticist21_20261025_issue7445_pending_scope.md).
 
 종료된 11개 이슈는 새 제외에 포함하지 않는다. 이전에 별도로 승인된 편람·sample16 제외는
 유지한다. 원본·PDF는 보존하고, 이 목록은 해당 문서의 보정 완료나 이슈 종료 증거가 아니다.

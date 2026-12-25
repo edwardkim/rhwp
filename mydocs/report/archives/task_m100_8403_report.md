@@ -29,7 +29,7 @@ Native Skia·SVG·Canvas2D·CanvasKit·HTML에 전달하며, 글꼴 weight를 �
 HWP 저장 때 그림 자르기 기준 크기가 지워지는 문제를 고쳤다. 또한 2×2 이미지의 1픽셀
 선택을 무시해 반쪽 타일에 전체 색상을 압축하던 렌더러 조건을 제거했다. 공통 source 창을
 그대로 소비하며 문서 ID·크기별 예외를 추가하지 않았다. 실제 색상을 검사하는 회귀도 보강했다.
-계보·원인·수정 전 실패는 [작업 기록](../../working/task_m100_8403_visual_gate.md)에 있다.
+계보·원인·수정 전 실패는 [작업 기록](../../working/archives/task_m100_8403_visual_gate.md)에 있다.
 
 ## 최종 시각·실사용 검증
 

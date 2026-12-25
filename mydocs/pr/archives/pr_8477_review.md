@@ -87,7 +87,7 @@ WASM의 당시 base 대비 전쪽 대조와 최신 필수 검증은 완료했으
 
 ## 조판 원칙과 공통 소비 경로
 
-[분석 문서](../../working/task_m100_8472_declared_opening_frame.md)에 원본 저장값·독립 PDF·선행 PR #8059와 생산·소비 지점을 기록했습니다.
+[분석 문서](../../working/archives/task_m100_8472_declared_opening_frame.md)에 원본 저장값·독립 PDF·선행 PR #8059와 생산·소비 지점을 기록했습니다.
 
 - 공통 첫 조각 생산자 `declared_first_frame.rs`가 원본 선언·실제 컷·이월된 그림 앵커를 인증합니다. scan의 예약 높이와 부분 표 paint가 같은 물리 프레임을 소비합니다.
 - 가운데 정렬은 공통 `CellCutFrame::content_height`의 안여백 제외 내용을 소비합니다. 온전한 그림 셀도 기존 저장 그림 프레임 생산자의 셀별 내용을 사용합니다.

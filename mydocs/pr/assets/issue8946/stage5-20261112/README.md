@@ -1,7 +1,7 @@
 # #8946 최종 제출 전 증적
 
 최종 코드 `6b7ceb9cd5`와 최신 base `4c876654d8`의 결과다.
-[수용 조건·원인·검증 기록](../../../../working/task_m100_8946_stage5.md)을 함께 읽는다.
+[수용 조건·원인·검증 기록](../../../../working/archives/task_m100_8946_stage5.md)을 함께 읽는다.
 
 - `visual-results.json`, `hwpx-*-full.tsv`, `hwp3-*-full.tsv`: Native/fresh WASM 각 763쪽,
   96 DPI, 색상 경계 보정 전 2px raw. 같은 원본·글꼴·외부 그림의 독립 한컴 Print와 대조했다.
@@ -22,7 +22,7 @@
 - `minimal-font-evidence.json`: 회귀 실행에 실제 노출된 OS·공개 fixture와 개인 글꼴 차단 증거.
 
 사설 글꼴 프로그램, 사용자 절대 경로, 브라우저 프로필, 원시 테스트 로그는 포함하지 않았다.
-독립 PDF 출처·원본 그림 3개의 동등성은 [단계 4](../../../../working/task_m100_8946_stage4.md)를 따른다.
+독립 PDF 출처·원본 그림 3개의 동등성은 [단계 4](../../../../working/archives/task_m100_8946_stage4.md)를 따른다.
 큰 PDF의 저장소 제외 계약을 바꾸지 않으며 기존 PDF와 SHA-256을 재사용한다.
 
 핵심 재현은 라이선스가 확인된 동일 글꼴을 `FONT_DIR`에 준비한 뒤 아래 명령을 실행한다.

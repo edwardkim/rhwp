@@ -8,7 +8,7 @@
 
 - [PR #8348](https://github.com/edwardkim/rhwp/pull/8348), 작성자 `jangster77`, base `devel`.
 - 검증 head `a35f3754ca8a72f1ff345a15bdf1caaa47301658`, 기준 `db5cd5bcc60a69e42f419f18a7f57a33b6fb7fdc`, merge `c76d87cfda742a4624e0a588aa09eb9d89b87d49`.
-- planet6897의 조판·그림·PDF·성능 PR 20건을 체리픽해 통합했다. 편람 PR #8268과 #8161은 제외했다. 실제 순서·원 head와 보정은 [통합 계획](../../working/review_integration_20261026_document_updates_plan.md)과 원 PR별 리뷰에 기록한다.
+- planet6897의 조판·그림·PDF·성능 PR 20건을 체리픽해 통합했다. 편람 PR #8268과 #8161은 제외했다. 실제 순서·원 head와 보정은 [통합 계획](../../working/archives/review_integration_20261026_document_updates_plan.md)과 원 PR별 리뷰에 기록한다.
 - [#7723](https://github.com/edwardkim/rhwp/issues/7723)은 기본 이름과 바이트가 같은 2010 이름 원본이다. 사용자가 선택한 기존 한컴 2024 MCP PDF의 기존 래스터 기준 Native·fresh WASM 각 64쪽 raw 100%와 별칭의 내용·소유 회귀를 확인했다. 새 MCP 출력은 100%가 아니며 완료 결과로 대체하지 않는다. [Native](../../working/assets/review_integration_20261026/validation/post-rebase-8328/issue7723/selected-reference-latest-native.json), [WASM](../../working/assets/review_integration_20261026/validation/post-rebase-8328/issue7723/selected-reference-latest-wasm.json), [별칭 검사](../../working/assets/review_integration_20261026/validation/post-rebase-8328/issue7723/existing-alias-regression-status.json). 현재 PDF 재래스터 기준 Native 세 쪽은 99.98~99.99%다.
 
 ## 검증과 남은 차이

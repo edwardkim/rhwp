@@ -72,7 +72,7 @@ last_verified: 2026-10-05
 
 Native와 fresh WASM의 전39쪽 PNG는 서로 바이트 동일했다. locked wrapper 호스트 `--no-opt` 빌드를 사용했고 pkg와 Studio public의 JS/WASM 해시는 각각 같다. Docker daemon을 사용할 수 없어 표준 Docker 배포 빌드는 미실행이며 Studio UI·일반 브라우저 성능을 검증했다고 주장하지 않는다.
 
-명령·입력/산출 SHA-256·쪽별 수치와 실제 생산·소비 코드 위치·컷·예산·종료 경계는 [stage 기록](../../working/task_m100_7207_stage5.md)에 연결한다. 코드 검토와 실행 결과를 구분했으며 이전 source의 검사 결과를 최종 source로 승계하지 않았다.
+명령·입력/산출 SHA-256·쪽별 수치와 실제 생산·소비 코드 위치·컷·예산·종료 경계는 [stage 기록](../../working/archives/task_m100_7207_stage5.md)에 연결한다. 코드 검토와 실행 결과를 구분했으며 이전 source의 검사 결과를 최종 source로 승계하지 않았다.
 
 최초 제출 head `6f8b20006e`의 GitHub CI도 29 success / 4 skipped / 1 neutral로 완료했다. 실패·대기 check는 없고 CI Impact Policy도 success였다. [코드 후보 CI](https://github.com/edwardkim/rhwp/actions/runs/37208020748). 이 결과와 문서 후행 head의 CI는 구분한다.
 

@@ -16,7 +16,7 @@ base는 `faa885e8b54ffc7cdf4196cd43a3103f362499a2`, Print profile·compat 2022·
 과거 미달만으로 이관하지 않는다. 이 페이지는 양쪽 98% 미만이므로 **px 좌표·고정 영역·
 기존 bbox 하단 6% 비율을 회귀 기대값으로 사용하지 않는다.**
 
-원인 검사는 [작업 기록](../../../../working/task_semanticist21_20261027_ci_chart_labels.md)에 있다.
+원인 검사는 [작업 기록](../../../../working/archives/task_semanticist21_20261027_ci_chart_labels.md)에 있다.
 원본의 제목·눈금·카테고리·범례 12개를 각각 SVG에서 하나만 제외해 같은 Native backend로
 출력한 대조와 원 출력의 차이를 검사한다. 그 글자가 실제로 보이지 않으면 기여가 0이 되어
 실패한다. 좌표·픽셀 패턴·차이 픽셀 개수를 기대값으로 고정하지 않는다. 다른 글자나 격자

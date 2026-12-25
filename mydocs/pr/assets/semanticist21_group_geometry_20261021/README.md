@@ -70,7 +70,7 @@ z-order 및 두 형식 저장은 `group_shapes_child_geometry`의 3개 검사로
 본문 활성 누름틀을 실제로 설정한 별도 공개 API 진단은 묶기·풀기×HWP/HWPX 4조건에서
 같은 활성 주소를 유지했다. 반면 같은 문단의 도형 뒤 표 셀에 있는 활성 누름틀은 표 번호가
 바뀌어도 옛 소유 번호에 남는 반례를 확인했다. 위 100% 이미지는 이 상태 보존을 입증하지
-않는다. [공통 주소 분석과 보정 계획](../../../working/task_semanticist21_20261021_group_active_field_owner.md)에
+않는다. [공통 주소 분석과 보정 계획](../../../working/archives/task_semanticist21_20261021_group_active_field_owner.md)에
 따라 보정·재검증을 계속하며 활성 셀 주소 검증 완료로 판정하지 않는다.
 
 전체 통합 후보의 Rust·lint·다른 문서·최신 devel 기능 보존·원격 CI 판정은 별도다.

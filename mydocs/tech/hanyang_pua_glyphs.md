@@ -28,7 +28,7 @@ U+F53A를 풀어 쓴 **ᄒ · ᆞ · ᆫ**(U+1112 U+119E U+11AB)을 주고 HarfB
 - 한컴바탕 1.21의 U+F53A는 글꼴 내부 번호(GID) 47201 한 개로 1em을 차지한다. 자모 세 개를 주면
   GID 14093·14233·14246이 각 1em씩 총 3em을 차지한다. 한컴돋움 1.21과 새굴림 3.10도 같은 폭 차이를 보였다.
 - 함초롬바탕 2.100에서는 직접 찾은 GID 55643이 0.97em으로 그려진다. 자모 조형 결과는 1em을 차지하는
-  빈 GID 64759다. [기존 한컴 인쇄 대조 기록](../working/task_semanticist21_20261020_oldhangul_source_glyph.md)에서도
+  빈 GID 64759다. [기존 한컴 인쇄 대조 기록](../working/archives/task_semanticist21_20261020_oldhangul_source_glyph.md)에서도
   원 PUA와 표준 자모를 입력한 두 경우 모두 한컴이 U+F53A 글리프를 쓴 것으로 확인했다.
 - RHWP Old Hangul은 U+F53A를 직접 찾을 수 없지만 자모를 주면 GID 614 하나가 0.966em으로 그려진다.
   글꼴별로 자모 입력과 PUA 직접 입력을 따로 확인해야 하는 이유다.

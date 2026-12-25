@@ -44,7 +44,7 @@ check·병합 가능 상태를 별도로 확인한다.
   no-PDF CLI·최적화 WASM/브라우저와 최종 main source·공개 registry 소비는 릴리즈 실행에서 계속한다.
 - 변경 문서 링크와 `git diff --check` 통과. 최신 devel 병합 simulation의 tree는
   `d689887a5e7991b7d476f5d24a183203de721c2d`이며 GitHub 합성 merge tree와 같다.
-- [포장·소비 범위](../assets/pr8763/package-validation.json), [실행 기록](../../working/release_0_9_0_execution_20261108.md).
+- [포장·소비 범위](../assets/pr8763/package-validation.json), [실행 기록](../../working/archives/release_0_9_0_execution_20261108.md).
 
 ## GitHub CI
 

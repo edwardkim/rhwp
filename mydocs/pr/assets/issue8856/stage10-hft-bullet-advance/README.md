@@ -41,4 +41,4 @@ Mac locked wrapper의 로컬 no-opt 결과이며 Docker 최적화 빌드가 아�
 같은110쪽 raw/review/overlay를 대조한다. 원본 글꼴 대조군 이미지의 `original-font-*` 접두사는
 별도 조건을 나타낸다. 관측한 다른 글리프 잔여·최종 전체 회귀·보호 TSV는 계속 처리한다.
 
-[작업 기록](../../../../working/task_m100_8856_stage10.md)
+[작업 기록](../../../../working/archives/task_m100_8856_stage10.md)

@@ -124,7 +124,7 @@ GitHub Secret 갱신만으로 caller 등록을 대신할 수 없었고, 사용�
   flow는 기존 원장과 같다. 사용자 승인으로 [완료 댓글](https://github.com/edwardkim/rhwp/issues/8745#issuecomment-6722224756)을 게시하고 close했다.
 - #8784의 병합 후 [duration 갱신](https://github.com/edwardkim/rhwp/actions/runs/42477955945)은 success다.
 - devel 동기화·전용 branch·output/debug 삭제 범위와 실제 확보 공간은
-  [정리 기록](../../working/release_0_9_0_cleanup.md)에 남긴다. 별도 #8296 작업공간과
+  [정리 기록](../../working/archives/release_0_9_0_cleanup.md)에 남긴다. 별도 #8296 작업공간과
   사용자가 보존을 요청한 로컬 소비 검증 환경은 유지한다.
 
 이 후속 PR은 최종 기록·검증 증적과 npm 게시 안내 보완을 함께 제출한다.

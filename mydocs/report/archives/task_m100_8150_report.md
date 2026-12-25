@@ -58,8 +58,8 @@ rhwp export-kitty document.hwp -p 0 --font-path /실제/글꼴/디렉터리
   대표 review/overlay를 직접 판독했으며 기존 글꼴·획 농도 차이는 조판 개선으로 주장하지 않는다.
 
 상세 명령·source/producer SHA·직접 관측과 문서 검사는
-[1단계](../../working/task_m100_8150_stage1.md), [2단계](../../working/task_m100_8150_stage2.md),
-[3단계](../../working/task_m100_8150_stage3.md)에 연결했다.
+[1단계](../../working/archives/task_m100_8150_stage1.md), [2단계](../../working/archives/task_m100_8150_stage2.md),
+[3단계](../../working/archives/task_m100_8150_stage3.md)에 연결했다.
 새 실물 조판 fixture·golden·좌표 pin을 추가하거나 기존 기대값을 완화하지 않았다.
 
 ## 범위와 후속 절차

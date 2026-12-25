@@ -60,4 +60,4 @@ PR·push·self-review·merge는 후속 사용자 승인에 따라 진행한다. 
 
 재부팅 전 완료 결과를 재사용했고, Node sandbox 접근과 생성 suite 배치 문제는 실행 경로에서
 보정했다. 두 실패를 제품 결함이나 통과로 바꿔 기록하지 않았다.
-[구현·실패·재개 상세](../../working/task_m100_8745_implementation.md).
+[구현·실패·재개 상세](../../working/archives/task_m100_8745_implementation.md).

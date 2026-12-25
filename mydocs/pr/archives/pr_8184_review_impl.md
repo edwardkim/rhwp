@@ -11,7 +11,7 @@
 - base: `faa885e8b54ffc7cdf4196cd43a3103f362499a2`
 - 완료한 로컬 code/test 검증 head: `2e902abacf328bccdd7780606666ac3b1c5c1ce9`
 - 최종 판정·입력·명령·제한: [pr_8184_review.md](pr_8184_review.md)
-- 단계 계획·독립 근거: [통합 계획·실패별 선행 분석·실제 소비 경로](<../../../mydocs/working/review_integration_20261026_document_updates_plan.md>)
+- 단계 계획·독립 근거: [통합 계획·실패별 선행 분석·실제 소비 경로](<../../working/archives/review_integration_20261026_document_updates_plan.md>)
 
 ## 실제 체리픽 순서
 

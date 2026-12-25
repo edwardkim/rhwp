@@ -144,8 +144,8 @@ web/Node WASM·E2E 4종 및 두 diff 검사를 다시 실행했다. 보존한 �
 5. 사용자 문서 사본에서 다중 문단·중첩 셀을 대상으로 반복하고, 옆 셀·바깥 셀 내용이 유지되는지
    확인한다. 원본은 덮어쓰지 않고 검토용 사본에서 실행한다.
 
-[1단계 분석·구현 기록](../../working/task_m100_8102_stage1.md)
+[1단계 분석·구현 기록](../../working/archives/task_m100_8102_stage1.md)
 
-[2단계 invalid target 호출 경로 검증](../../working/task_m100_8102_stage2.md)
+[2단계 invalid target 호출 경로 검증](../../working/archives/task_m100_8102_stage2.md)
 
-[3단계 주소 상한·거부 회귀 보정](../../working/task_m100_8102_stage3.md)
+[3단계 주소 상한·거부 회귀 보정](../../working/archives/task_m100_8102_stage3.md)

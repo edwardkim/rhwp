@@ -89,4 +89,4 @@ venv/bin/python scripts/visual_sweep.py --silhouette-only \
 ```
 
 원 해결 PR·사양·구성별 검사의 상세 대조는
-[검증 기록](../../../working/task_m100_713_clip_contract_revalidation.md)을 따른다.
+[검증 기록](../../../working/archives/task_m100_713_clip_contract_revalidation.md)을 따른다.

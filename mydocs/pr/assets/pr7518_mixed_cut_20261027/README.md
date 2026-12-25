@@ -84,5 +84,5 @@ Visual Sweep은 `--silhouette-only`, `--compat 2022`, `--dpi 96`, `--page-worker
 저장소 `assets/fonts`이며 backend별 공급 집합 해시도 oracle에 보존했다.
 
 전체 통합 범위의 Rust·WASM·Studio 검증은
-[현재 작업 기록](../../../working/task_semanticist21_20261027_rebase_8116.md)에
+[현재 작업 기록](../../../working/archives/task_semanticist21_20261027_rebase_8116.md)에
 별도로 연결한다. 이 두 원본의 통과를 다른 문서나 전체 검증의 통과로 확대하지 않는다.

@@ -7,7 +7,7 @@ Issue: [#8150](https://github.com/edwardkim/rhwp/issues/8150)
 
 ## 1단계 — CLI와 전송 계약
 
-완료: [1단계 보고서](../../working/task_m100_8150_stage1.md). 구현 전 명령 부재 FAIL과
+완료: [1단계 보고서](../../working/archives/task_m100_8150_stage1.md). 구현 전 명령 부재 FAIL과
 구현 후 Native 8건·일반 빌드 3건·기존 Sixel 7건 PASS를 확인했다.
 
 - Native 전용 `renderer::kitty`에 `encode_kitty_png`와 `write_kitty_png`를 둔다.
@@ -25,7 +25,7 @@ Issue: [#8150](https://github.com/edwardkim/rhwp/issues/8150)
 
 ## 2단계 — 실제 파일과 독립 복원
 
-완료: [2단계 보고서](../../working/task_m100_8150_stage2.md). 전쪽 11쪽의 360/720px 복원 22건,
+완료: [2단계 보고서](../../working/archives/task_m100_8150_stage2.md). 전쪽 11쪽의 360/720px 복원 22건,
 PNG/Sixel 무회귀, kitty 로컬·SSH 표시와 사용자 Windows 11 WezTerm 직접 SSH의 한글 표시를 확인했다.
 
 - 다음 절편 진행 승인 뒤 공개 문서의 전쪽 360/720px 출력과 독립 APC/Base64/PNG 복원을 대조한다.
@@ -36,7 +36,7 @@ PNG/Sixel 무회귀, kitty 로컬·SSH 표시와 사용자 Windows 11 WezTerm �
 
 ## 3단계 — 제출 전 게이트와 보고
 
-완료: [3단계 보고서](../../working/task_m100_8150_stage3.md),
+완료: [3단계 보고서](../../working/archives/task_m100_8150_stage3.md),
 [최종 결과보고](../../report/archives/task_m100_8150_report.md). CLI 범위의 전체 회귀·lint·Native 출력 보존과
 Sixel/Kitty 폰트 옵션 사용 문서를 확인했다. 원격 작업은 수행하지 않았다.
 

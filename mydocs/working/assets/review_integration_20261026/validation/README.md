@@ -52,4 +52,4 @@ Native producer source는 `ae8c413f84a01a4cc4591357056183709f21b150`, 최적화 
 - [v13 WASM 의도적 중단](v13-wasm-corrective-stop.json)은 정적 검토의 불필요한 부동 도형 점유 합산을 제거하기 위한 중단이며 최종 빌드 실패가 아니다.
 - 리베이스 전 v14의 63개·941쪽, nextest 11,622 PASS 결과는 완료된 과거 결과다. 이 문서의 리베이스 후 67개 결과와 구분한다.
 
-원 PR 20건의 review·impl과 보정 SHA는 [통합 계획](../../../review_integration_20261026_document_updates_plan.md)에 연결한다. 로컬 준비를 완료한 뒤 작업지시자의 PR 생성 승인을 기다린다. 원격 push·PR 생성·CI·머지·원 PR comment/close를 완료로 세지 않는다. 임시 실행 스크립트·생성 fixture/golden·개인 글꼴 파일을 포함하지 않는다. [원시 로그 감사](temporary-log-audit.json)는 최종 트리에서 제거한 임시 로그의 요약·해시·실제 결과를 보존한다.
+원 PR 20건의 review·impl과 보정 SHA는 [통합 계획](../../../archives/review_integration_20261026_document_updates_plan.md)에 연결한다. 로컬 준비를 완료한 뒤 작업지시자의 PR 생성 승인을 기다린다. 원격 push·PR 생성·CI·머지·원 PR comment/close를 완료로 세지 않는다. 임시 실행 스크립트·생성 fixture/golden·개인 글꼴 파일을 포함하지 않는다. [원시 로그 감사](temporary-log-audit.json)는 최종 트리에서 제거한 임시 로그의 요약·해시·실제 결과를 보존한다.

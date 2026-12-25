@@ -1,6 +1,6 @@
 # 0.9.0 렌더 검증의 본문 clip 보정 증거
 
-[조사·승인·구현 기록](../../../working/release_0_9_0_renderer_sweep_findings.md).
+[조사·승인·구현 기록](../../../working/archives/release_0_9_0_renderer_sweep_findings.md).
 현재 source `8118ccb14d092f767cd1caf1aaece4753a8e61d8`의 검증 자료다.
 Native·fresh WASM 시각 검증과 필수 로컬 검증을 모두 완료했다. 원격 PR·CI·merge는 아직 실행하지 않았다.
 

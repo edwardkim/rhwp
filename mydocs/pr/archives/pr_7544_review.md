@@ -264,7 +264,7 @@ ignored `output/pr-review/issue7207-7544-focus-20261007`과 해당 임시 sweep 
 
 입력 커밋 확인은 **충족**이다. 실제 사용한 HWPX 4개는 `tests/fixtures/issue7486_table_enter/`, 대응 한컴 PDF 4개는 `pdf/issue7486_*-2020.pdf`이며 `3f1e5c596`부터 검토 history에 있다. 검증 source commit에서 실행 파일과 Git blob의 SHA-256을 대조했다. 파일로 사용한 합성 입력과 비교 PDF는 외부 경로에만 두지 않았다. 실제 기존 문서 8개 및 #2097/#2287 저장본도 기존 repository blob과 대조했다. 경로별 SHA-256·실제 source/backend 출처는 [validation.json](../../working/assets/issue7486-table-enter/validation.json)에 있다.
 
-[원인·전후 실행 보고서](../../report/archives/task_m100_7486_table_report.md)와 [단계 기록](../../working/task_m100_7486_table_stage1.md)을 근거로 사용한다.
+[원인·전후 실행 보고서](../../report/archives/task_m100_7486_table_report.md)와 [단계 기록](../../working/archives/task_m100_7486_table_stage1.md)을 근거로 사용한다.
 
 | 명령·범위 | 결과 |
 | --- | --- |

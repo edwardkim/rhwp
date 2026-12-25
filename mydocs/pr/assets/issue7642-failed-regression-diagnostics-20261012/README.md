@@ -19,4 +19,4 @@ Native 바이너리 SHA-256: `e02987f4376305b4ba86f5e3f78981cf809cf6e0b05e85963c
 
 명령·입력/PDF 해시·run manifest·TSV는 ignored
 `output/pr-review/issue7642/failed-inputs-20261008/stage15-current-validation/stage144-failed-native-preflight/receipt.json`에 있다.
-기록과 실패 분류는 [Stage 144](../../../working/task_m100_7642_stage144.md)에 연결한다.
+기록과 실패 분류는 [Stage 144](../../../working/archives/task_m100_7642_stage144.md)에 연결한다.

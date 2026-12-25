@@ -37,7 +37,7 @@ B/C/D/E(integration)의 다섯 builder/worker, 검사 수 집계·duration 생�
 trigger·다섯 preflight·trusted policy를 함께 맞췄다. 정책 version 8은 이전 version 7의 status를
 새 허용 계약의 증거로 사용하지 않는다. 코드 혼합·rename·삭제 거부와 부분 재실행 provenance를
 실제 workflow 스크립트로 검증했다. 로컬 전체 nextest 명령은 그대로이며 분할 CLI에는
-integration-e를 지원한다. [구현과 검사 기록](../../working/task_m100_8267_ci_archive_e_plan.md)을 따른다.
+integration-e를 지원한다. [구현과 검사 기록](../../working/archives/task_m100_8267_ci_archive_e_plan.md)을 따른다.
 
 합쳐진 최종 head에서 Node 643 PASS·Python 146 PASS·전체 actionlint PASS다.
 `a01381d0e` 이후 제품 source·Rust 검사·입력/PDF·TSV에 Git 차이가 없고, #8160 Native 전용
@@ -78,7 +78,7 @@ integration-e를 지원한다. [구현과 검사 기록](../../working/task_m100
 | 검토 항목 | 판정 | 실제 근거 |
 | --- | --- | --- |
 | 제출 전 로컬 검증·Open PR | 충족 | [14개 필수 단계](../assets/issue_8160/rebase-8231/validation.json) 모두 exit 0, Open 본인 PR |
-| 원 이슈·해결 PR 선행 분석 | 충족 | [10단계 기록](../../working/task_m100_8160_stage10.md), 원 WMF 인쇄 해결 `4f9ab2b46`와 새 #8228 장치 클립, `e01e7540f` 보정·실패 경계 추적 |
+| 원 이슈·해결 PR 선행 분석 | 충족 | [10단계 기록](../../working/archives/task_m100_8160_stage10.md), 원 WMF 인쇄 해결 `4f9ab2b46`와 새 #8228 장치 클립, `e01e7540f` 보정·실패 경계 추적 |
 | 독립 근거·공통 구현 | 충족 | 원본 줄·글꼴/WMF 계약·한컴 Print, 공통 paint 재생; 문구·파일명 분기 없음 |
 | 측정·배치 일관성 | 충족 | 공통 글꼴 프로그램·저장 줄·PrintRasterFrame 자료를 Native/Canvas/CanvasKit에서 실제 소비 |
 | 리베이스 기능 보존 | 충족 | 위 35조건·2,041쪽씩, 사용자 기준 0.1%p 적용, 비시각 기능 대조 |

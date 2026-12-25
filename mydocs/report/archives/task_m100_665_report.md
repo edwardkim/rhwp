@@ -15,7 +15,7 @@ Issue: #665
 - 실제 Native/fresh WASM producer의 제품 source: `d78048a6f0e5f71aa3bdb7d32e703bd5971e3019`
 - 이후 커밋은 검사·문서·검증 자료 보완이며 제품 소스는 같다.
 - [수행 계획](../../plans/archives/task_m100_665_ingest_images.md),
-  [작업 기록](../../working/task_m100_665_ingest_images.md),
+  [작업 기록](../../working/archives/task_m100_665_ingest_images.md),
   [전쪽 측정·판독·provenance](../../tech/investigations/issue-665/README.md).
 
 ## 사용할 수 있는 동작

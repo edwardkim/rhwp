@@ -2,7 +2,7 @@
 
 ## 독립 근거와 위반 경로
 
-[stage2088](../../working/task_m100_7642_stage2088.md)의 10월 원본 7쪽에서 일반 괄호의
+[stage2088](../../working/archives/task_m100_7642_stage2088.md)의 10월 원본 7쪽에서 일반 괄호의
 측정은 HYhwpEQ의 논리 전진폭을 쓰지만 표시는 `LayoutKind::Symbol`의 다른 수학
 글꼴을 쓴다. 같은 원본의 독립 Print는 HYhwpEQ U+E044/U+E045다. 설치된 실제
 프로그램의 두 PUA 전진은 398/1024이며 ASCII 괄호의 512/1024와 다르다.
