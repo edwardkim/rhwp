@@ -8,8 +8,8 @@ use std::{fs, process::Command};
 
 #[test]
 fn compatibility_font_observation_is_bound_to_the_written_pdf() {
-    let dir = std::env::temp_dir().join(format!("rhwp-6757-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
+    let temp = tempfile::TempDir::with_prefix("rhwp-6757-").unwrap();
+    let dir = temp.path();
     let source = dir.join("plain.hwpx");
     let mut doc = DocumentCore::new_empty();
     doc.create_blank_document_native().unwrap();
@@ -19,7 +19,7 @@ fn compatibility_font_observation_is_bound_to_the_written_pdf() {
         std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
     let run = |args: &[&str]| {
         Command::new(&bin)
-            .current_dir(&dir)
+            .current_dir(dir)
             .args(["export-pdf", "plain.hwpx", "--json"])
             .args(args)
             .output()
@@ -84,5 +84,4 @@ fn compatibility_font_observation_is_bound_to_the_written_pdf() {
     assert!(!result.status.success());
     assert!(result.stdout.is_empty());
     assert!(!dir.join("invalid.pdf").exists());
-    fs::remove_dir_all(dir).unwrap();
 }

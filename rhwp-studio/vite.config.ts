@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve, extname, join } from 'path';
 import { readFileSync, readFile, stat } from 'fs';
-import { VitePWA } from 'vite-plugin-pwa';
+import { isolatedPwa } from './build/isolated-pwa.ts';
 
 const configDir = import.meta.dirname;
 const pkg = JSON.parse(readFileSync(resolve(configDir, 'package.json'), 'utf-8'));
@@ -148,7 +148,7 @@ export default defineConfig({
         });
       },
     },
-    desktopPublicDir ? null : VitePWA({
+    desktopPublicDir ? null : isolatedPwa({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/*.png'],
       manifest: {

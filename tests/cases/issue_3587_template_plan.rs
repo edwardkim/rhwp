@@ -5,42 +5,15 @@ use rhwp::{
     model::control::Control,
 };
 use serde_json::{json, Value};
-use std::{
-    io::Write,
-    process::{Command, Stdio},
-};
+use std::{io::Write, process::Stdio};
+use tempfile::TempDir;
+
+mod cli_temp {
+    include!("../helpers/cli_temp.rs");
+}
 
 const SAMPLE: &str = "samples/rnote/labnote-001.hwp";
 
-fn rhwp_bin() -> std::ffi::OsString {
-    std::env::var_os("CARGO_BIN_EXE_rhwp").unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into())
-}
-
-struct TempDir(std::path::PathBuf);
-impl TempDir {
-    fn new() -> Self {
-        static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let path = std::env::temp_dir().join(format!(
-            "rhwp-3587-plan-{}-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos(),
-            SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-        ));
-        std::fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-    fn path(&self) -> &std::path::Path {
-        &self.0
-    }
-}
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 fn rows() -> Value {
     json!({"action":"repeat_and_fill_table_rows","request":{
         "sectionIndex":0,"paragraphIndex":12,"controlIndex":1,"startRow":5,"endRow":6,"insertBefore":6,
@@ -48,8 +21,8 @@ fn rows() -> Value {
         "records":[{"value":"실험 1"},{"value":"실험 2"}]
     }})
 }
-fn run(plan: &Value) -> (i32, Value) {
-    let out = Command::new(rhwp_bin())
+fn run(dir: &TempDir, plan: &Value) -> (i32, Value) {
+    let out = cli_temp::command(dir)
         .args(["run", "--plan-json", &plan.to_string(), "--json"])
         .output()
         .unwrap();
@@ -98,7 +71,7 @@ fn assert_table(path: &std::path::Path) {
 }
 #[test]
 fn cli_dry_run_and_saved_hwp_hwpx_match_native_row_result() {
-    let dir = TempDir::new();
+    let dir = TempDir::with_prefix("rhwp-3587-template-").unwrap();
     let original = std::fs::read(SAMPLE).expect("required real sample");
     for ext in ["hwp", "hwpx"] {
         let input = input_for_format(&dir, ext);
@@ -113,13 +86,13 @@ fn cli_dry_run_and_saved_hwp_hwpx_match_native_row_result() {
         let path = dir.path().join(format!("rows.{ext}"));
         let mut plan =
             json!({"planVersion":"1.0","input":input,"output":path,"steps":[rows()],"dryRun":true});
-        let (code, preview) = run(&plan);
+        let (code, preview) = run(&dir, &plan);
         assert_eq!(code, 0, "{preview}");
         assert!(!path.exists());
         assert_eq!(preview["preview"][0]["operationResult"], expected);
         assert_eq!(preview["untrustedContent"], true);
         plan["dryRun"] = json!(false);
-        let (code, actual) = run(&plan);
+        let (code, actual) = run(&dir, &plan);
         assert_eq!(code, 0, "{actual}");
         assert_eq!(actual["steps"][0]["operationResult"], expected);
         assert_eq!(actual["changedPages"], Value::Null);
@@ -131,13 +104,13 @@ fn cli_dry_run_and_saved_hwp_hwpx_match_native_row_result() {
 
 #[test]
 fn mixed_steps_and_invalid_request_never_overwrite_output() {
-    let dir = TempDir::new();
+    let dir = TempDir::with_prefix("rhwp-3587-template-").unwrap();
     let path = dir.path().join("preserve.hwp");
     std::fs::write(&path, b"sentinel").unwrap();
     let old = json!({"action":"replace_text","find":"x","replace":"y"});
     for steps in [json!([rows(), old]), json!([rows(), rows()])] {
         let plan = json!({"planVersion":"1.0","input":SAMPLE,"output":path,"steps":steps});
-        let (code, v) = run(&plan);
+        let (code, v) = run(&dir, &plan);
         assert_eq!(code, 2, "{v}");
         assert!(v["invalid"][0]["reason"]
             .as_str()
@@ -149,6 +122,7 @@ fn mixed_steps_and_invalid_request_never_overwrite_output() {
     bad["request"]["records"][1] = json!({"wrong":"x"});
     for dry in [true, false] {
         let (code, v) = run(
+            &dir,
             &json!({"planVersion":"1.0","input":SAMPLE,"output":path,"steps":[bad],"dryRun":dry}),
         );
         assert_eq!(code, 2, "{v}");
@@ -159,11 +133,11 @@ fn mixed_steps_and_invalid_request_never_overwrite_output() {
 
 #[test]
 fn mcp_existing_run_tool_executes_new_template_action() {
-    let dir = TempDir::new();
+    let dir = TempDir::with_prefix("rhwp-3587-template-").unwrap();
     let path = dir.path().join("mcp.hwpx");
     let input = input_for_format(&dir, "hwpx");
     let plan = json!({"planVersion":"1.0","input":input,"output":path,"steps":[rows()]});
-    let mut child = Command::new(rhwp_bin())
+    let mut child = cli_temp::command(&dir)
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -171,8 +145,9 @@ fn mcp_existing_run_tool_executes_new_template_action() {
         .spawn()
         .unwrap();
     let rpc = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"hwp_run_plan","arguments":{"plan":plan}}});
-    writeln!(child.stdin.take().unwrap(), "{rpc}").unwrap();
+    let sent = writeln!(child.stdin.take().unwrap(), "{rpc}");
     let out = child.wait_with_output().unwrap();
+    sent.unwrap();
     assert!(
         out.status.success(),
         "{}",
@@ -192,7 +167,7 @@ fn mcp_existing_run_tool_executes_new_template_action() {
 
 #[test]
 fn fixed_and_block_actions_match_native_and_wasm_wrapper_then_reopen() {
-    let dir = TempDir::new();
+    let dir = TempDir::with_prefix("rhwp-3587-template-").unwrap();
     let binding = json!({"key":"value","target":{"kind":"textRange","path":[{"kind":"paragraph","index":0},{"kind":"control","index":1},{"kind":"cell","index":5},{"kind":"paragraph","index":0}],"start":0,"end":0}});
     let form = json!({"action":"fill_template","request":{"scope":{"sectionIndex":0,"start":12,"end":13},"bindings":[binding],"record":{"value":"기록"}}});
     let block = json!({"action":"repeat_and_fill_paragraph_block","request":{"block":{"sectionIndex":0,"sourceStart":12,"sourceEnd":13,"insertBefore":13,"count":2},"bindings":[binding],"records":[{"value":"첫째"},{"value":"둘째"}]}});
@@ -229,7 +204,7 @@ fn fixed_and_block_actions_match_native_and_wasm_wrapper_then_reopen() {
             );
             let path = dir.path().join(format!("{i}.{ext}"));
             let plan = json!({"planVersion":"1.0","input":input,"output":path,"steps":[op]});
-            let (code, journal) = run(&plan);
+            let (code, journal) = run(&dir, &plan);
             assert_eq!(code, 0, "{journal}");
             assert_eq!(journal["steps"][0]["operationResult"], expected);
             assert_format(&path, ext);
@@ -251,20 +226,20 @@ fn fixed_and_block_actions_match_native_and_wasm_wrapper_then_reopen() {
 
 #[test]
 fn template_condition_skip_and_input_hash_gate_remain_intact() {
-    let dir = TempDir::new();
+    let dir = TempDir::with_prefix("rhwp-3587-template-").unwrap();
     let path = dir.path().join("out.hwp");
     let mut step = rows();
     step["if"] = json!({"textFound":"missing-text-3587-xyz"});
     step["request"]["paragraphIndex"] = json!(999999);
     let mut plan =
         json!({"planVersion":"1.0","input":SAMPLE,"output":path,"steps":[step],"dryRun":true});
-    let (code, journal) = run(&plan);
+    let (code, journal) = run(&dir, &plan);
     assert_eq!(code, 0, "{journal}");
     assert_eq!(journal["preview"][0]["skipped"], true);
     assert!(!path.exists());
     plan["steps"] = json!([rows()]);
     plan["preconditions"] = json!({"inputSha256":"0".repeat(64)});
-    let (code, journal) = run(&plan);
+    let (code, journal) = run(&dir, &plan);
     assert_eq!(code, 3, "{journal}");
     assert_eq!(journal["preconditionFailed"]["kind"], "inputSha256");
     assert!(!path.exists());
