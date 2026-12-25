@@ -41,9 +41,12 @@ fn load() -> HwpDocument {
     HwpDocument::from_bytes(&sample()).expect("견본 파싱")
 }
 
-/// 문단 7의 둘째 표 폭만 22114에서 30114로 넓힌 변형. 두 폭의 합이 줄 폭 47620을 넘는다.
+/// 문단 7의 둘째 표만 넓힌 변형. 표 폭 22114와 첫 열 칸 폭을 8000씩 늘려, 두 표의 폭 합이
+/// 줄 폭 47620을 넘는다. 한/글은 표의 선언 폭이 아니라 칸 폭을 따르므로 칸도 함께 넓힌다.
 fn with_wide_second_table() -> HwpDocument {
     const STREAM: &str = "/BodyText/Section0";
+    const CTRL_HEADER: u32 = 71;
+    const LIST_HEADER: u32 = 72;
     let mut file = cfb::CompoundFile::open(Cursor::new(sample())).expect("CFB");
     let mut packed = Vec::new();
     let mut stream = file.open_stream(STREAM).expect("본문 스트림");
@@ -53,13 +56,42 @@ fn with_wide_second_table() -> HwpDocument {
     flate2::read::DeflateDecoder::new(&packed[..])
         .read_to_end(&mut body)
         .expect("압축 해제");
-    // 표 개체의 공통 속성: ctrl id, 속성, 세로·가로 위치, 폭.
+
     let word = |body: &[u8], at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
-    let widths: Vec<usize> = (0..body.len() - 20)
-        .filter(|&at| &body[at..at + 4] == b" lbt" && word(&body, at + 16) == 22114)
-        .collect();
-    assert_eq!(widths.len(), 2, "폭 22114인 표는 문단 7의 두 표다");
-    body[widths[1] + 16..widths[1] + 20].copy_from_slice(&30114_u32.to_le_bytes());
+    let widen = |body: &mut [u8], at: usize| {
+        let wide = word(body, at) + 8000;
+        body[at..at + 4].copy_from_slice(&wide.to_le_bytes());
+    };
+    let (mut at, mut seen, mut cells, mut inside) = (0, 0, 0, None);
+    while at < body.len() {
+        let head = word(&body, at);
+        let (tag, level, mut size) = (head & 0x3ff, head >> 10 & 0x3ff, head >> 20);
+        at += 4;
+        if size == 0xfff {
+            size = word(&body, at);
+            at += 4;
+        }
+        if inside.is_some_and(|table| level <= table) {
+            inside = None;
+        }
+        // 표 개체: ctrl id, 속성, 세로·가로 위치, 폭. 칸: 문단 수, 속성, 열, 행, 병합, 폭.
+        if tag == CTRL_HEADER && &body[at..at + 4] == b" lbt" && word(&body, at + 16) == 22114 {
+            seen += 1;
+            if seen == 2 {
+                widen(&mut body, at + 16);
+                inside = Some(level);
+            }
+        } else if tag == LIST_HEADER
+            && inside == Some(level.wrapping_sub(1))
+            && body[at + 8..at + 10] == [0, 0]
+        {
+            widen(&mut body, at + 16);
+            cells += 1;
+        }
+        at += size as usize;
+    }
+    assert_eq!((seen, cells), (2, 10), "문단 7의 두 표와 둘째 표의 첫 열");
+
     let mut encoder = flate2::write::DeflateEncoder::new(Vec::new(), Default::default());
     encoder.write_all(&body).expect("압축");
     let packed = encoder.finish().expect("압축 마침");
@@ -146,18 +178,35 @@ fn side_by_side_tables_take_one_stored_line() {
     );
 }
 
-/// 반례: 폭 합이 줄을 넘으면 한 줄에 놓인 것이 아니다. 변형본의 한/글 2020 Print는 문단 16의
-/// 표를 10쪽으로 넘긴다.
+/// 반례(#10791, #10795): 폭 합이 줄을 넘으면 한 줄로 세지 않는다. 변형본의 한/글 2020 Print는
+/// 41쪽이고 문단 16의 표를 10쪽으로 넘긴다. 바깥 표가 세 쪽에 걸치므로 전체 행합에서 첫 상자를
+/// 뺀 값은 마지막 조각의 높이가 아니다. 한/글은 10쪽에 표 뒤 본문을 이어 놓는다.
+///
+/// 두 표가 9쪽에서 위아래로 쌓이는 배치는 검사하지 않는다. 변형본은 저장 줄을 그대로 둔 채
+/// 폭만 바꾼 입력이라 rhwp는 저장 줄을 따른다.
 #[test]
-fn tables_wider_than_the_line_are_not_counted_as_one_line() {
+fn closing_height_needs_exactly_two_fragments() {
     let doc = with_wide_second_table();
-    assert_eq!(doc.page_count(), 40, "변형본의 한/글 2020 Print 전체 쪽수");
+    assert_eq!(doc.page_count(), 41, "변형본의 한/글 2020 Print 전체 쪽수");
     let page = nodes(&doc, 8);
     let host = only(tables(&page, None, 102), "9쪽 바깥 표");
+    only(tables(&page, Some(host), 9), "문단 9의 표는 9쪽에 남는다");
     assert!(tables(&page, Some(host), 16).is_empty(), "9쪽에는 없다");
+
     let page = nodes(&doc, 9);
     let host = only(tables(&page, None, 102), "10쪽 바깥 표");
-    only(tables(&page, Some(host), 16), "문단 16의 표는 10쪽에 있다");
+    let last = &page[only(tables(&page, Some(host), 16), "문단 16의 표는 10쪽에 있다")];
+    assert!(
+        page[host].bottom - last.bottom < last.bottom - last.top,
+        "마지막 조각은 남은 내용에서 닫힌다: {:.1}..{:.1}",
+        page[host].top,
+        page[host].bottom
+    );
+    let after = |para| {
+        page.iter()
+            .any(|n| n.kind == "TextLine" && n.owner.is_none() && n.para == Some(para))
+    };
+    assert!((103..=106).all(after), "표 뒤 문단 103~106도 10쪽이다");
 }
 
 /// #10795: 표가 끝난 쪽에서 다음 문단은 종료 조각 바로 아래, 같은 쪽에 놓인다.
@@ -197,8 +246,8 @@ fn top_caption_stays_inside_the_outer_margin() {
     );
 }
 
-/// #10792: 중첩 표 줄 뒤에서 나뉜 행은 뒤 간격을 상자에 남기고, 저장 되감김 앞 내용(28718)을
-/// 그 상자의 가운데에 둔다.
+/// #10792: 저장된 쪽 경계에서 나뉜 첫 조각의 높이는 표의 저장 높이(52687)다. 저장 되감김 앞
+/// 내용(28718)은 그만큼 늘어난 행 상자의 가운데에 온다.
 #[test]
 fn split_row_centers_content_before_the_stored_rewind() {
     let page = nodes(&load(), 14);
@@ -220,9 +269,11 @@ fn split_row_centers_content_before_the_stored_rewind() {
         (above - below).abs() <= 1.0,
         "위 {above:.2}, 아래 {below:.2}"
     );
-    // 상자에는 내용 말고도 중첩 표 줄의 뒤 간격 900이 들어 있다.
-    let height = page[cell].bottom - page[cell].top;
-    assert!(height >= (28718.0 + 900.0) * HU, "상자 {height:.2}");
+    let height = page[cell].bottom - page[host].top;
+    assert!(
+        (height - 52687.0 * HU).abs() <= 1.0,
+        "첫 조각 높이 {height:.2}"
+    );
 }
 
 /// #10794: HY중고딕에 없는 U+2024는 Haansoft Batang의 폭(178/1024em)으로 나아간다.

@@ -474,7 +474,10 @@ impl TypesetEngine {
         .flatten();
         // 종료 행의 원본 프레임은 현재 컷의 내용 높이와 독립적으로 닫힌다.
         // 마지막 한 행의 이어받기일 때 동일 높이를 예약과 그리기에 전달한다.
+        // 전체 행합에서 첫 상자를 뺀 값은 두 조각으로 끝날 때만 종료 조각의 높이다. 가운데
+        // 조각이 있으면 그 조각이 쓴 높이가 섞여 있으므로 쓰지 않는다.
         if is_continuation
+            && st.previous_table_fragment_is_opening(para_idx, ctrl_idx)
             && cursor_row + 1 == end_row
             && split_end_cut.is_empty()
             && start_cut.iter().any(|&cut| cut > 0)
@@ -2428,42 +2431,42 @@ impl TypesetEngine {
                 }
             }
         }
-        // 끝 행이 중첩 표 줄에서 나뉘면 그 줄의 뒤 간격은 남은 띠에 드는 만큼 이 행 상자에 남는다.
-        // 앞 단계가 끝 행 상자를 이미 정했으면 그 상자를 따른다.
-        if split_end_limit > 0.0
+        // 쪽을 넘는 표의 저장 높이는 첫 조각의 높이다. 첫 조각이 저장된 쪽 경계에서 끝나면 끝 행
+        // 상자는 그 높이까지 간다. 저장 높이와 내용의 차이가 남은 띠보다 크면 다른 분할이다.
+        // 이어받기 조각의 높이는 저장되지 않으므로 내용에서 닫는다. 칸이 하나인 표의 조각 상자는
+        // 단일 칸 경로가 이어받기 조각과 함께 정한다.
+        if !is_continuation
+            && table.cells.len() > 1
+            && cursor_row == 0
+            && start_cut.is_empty()
+            && split_end_limit > 0.0
             && split_block_start.is_none()
-            && end_row > cursor_row
             && end_row_height_override.is_none()
             && table_footnotes.is_empty()
             && !st.profile.session_edited()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !self.render_normalization.table_text_reflowed(table)
+            && std::ptr::eq(table, row_geometry_table)
             && mt.allows_row_break_split()
-        {
-            let last_row = end_row - 1;
-            let start: &[usize] = if last_row == cursor_row {
-                start_cut
-            } else {
-                &[]
-            };
-            if let Some(with_tail) = layout_engine.row_cut_box_with_nested_atom_tail(
-                row_geometry_table,
-                last_row,
-                start,
+            && layout_engine.row_cut_closes_stored_page_frame(
+                table,
+                end_row - 1,
                 &split_end_cut,
                 styles,
-            ) {
+            )
+        {
+            let band = hwpunit_to_px(table.common.height as i32, self.dpi) - partial_height;
+            if band > 0.0 && band <= unreserved_page_end_band + 0.5 {
                 let content = layout_engine.row_cut_content_height(
-                    row_geometry_table,
-                    last_row,
-                    start,
+                    table,
+                    end_row - 1,
+                    start_cut,
                     &split_end_cut,
                     styles,
                 );
-                let tail = (with_tail - content).clamp(0.0, unreserved_page_end_band);
-                if tail > 0.0 {
-                    end_row_height_override = Some(content + tail);
-                    partial_height += tail;
-                    own_row_end_band = true;
-                }
+                end_row_height_override = Some(content + band);
+                partial_height += band;
+                own_row_end_band = true;
             }
         }
         // [#8715] 행블록 분할의 머리 조각도 단일 행(#8105)과 같다 — 내용 컷으로 나뉜 끝 행의 칸 선언
