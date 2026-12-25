@@ -289,6 +289,13 @@ fn resampled_opaque_window_uses_print_grid_inside_the_original_clip() {
     let printed = render(15, RenderProfile::Print, true);
     // 한 화소의 확대 간격은 20이므로 원점 25 뒤의 첫 격자점은 40이다.
     assert!(!ink(&printed, 32, 60) && !ink(&printed, 60, 32));
+    // 확대 후 보이는 각 표본의 중심을 확인한다. 작은 격자에서
+    // 마스크를 이진화하면 네 번째 행의 첫 표본이 통째로 사라진다.
+    for y in (50..145).step_by(20) {
+        for x in (50..185).step_by(20) {
+            assert!(ink(&printed, x, y), "불투명 표본 누락 ({x}, {y})");
+        }
+    }
     assert!(ink(&printed, 44, 44) && ink(&printed, 180, 140));
     assert!(!ink(&printed, 190, 60) && !ink(&printed, 60, 150));
     for control in [

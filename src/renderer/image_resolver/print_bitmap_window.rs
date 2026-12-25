@@ -117,16 +117,13 @@ pub(crate) fn payload(
                 visible
             };
             if print_2024 && rgb555 {
-                // 작은 PNG는 JPEG 압축 대상에서 빠져도 재표본화로 생긴
-                // coverage와 별도 마스크를 잃지 않는다. 정수 창은 제외한다.
+                // 작은 PNG의 색상 격자에서 마스크를 이진화하면 확대 시
+                // 가장자리 한 칸 전체가 사라진다. 출력 격자까지 덮임 비율을 유지한다.
                 if resample
                     && format == image::ImageFormat::Png
                     && resized.as_raw().len() / 4 * 3 < print_codec::MIN_JPEG_RGB_BYTES
                 {
-                    let coverage = image::GrayImage::from_fn(width, height, |x, y| {
-                        image::Luma([resized.get_pixel(x, y)[3]])
-                    });
-                    return print_alpha::encode_effect_planes(resized, &coverage);
+                    return print_alpha::encode_masked_png(resized);
                 }
                 return print_alpha::encode_planes(resized, quality, |channel, _| channel);
             }

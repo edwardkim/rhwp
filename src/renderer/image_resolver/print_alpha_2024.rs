@@ -173,6 +173,11 @@ pub(super) fn encode_effect_planes(
         }
         pixel[3] = if opaque { 255 } else { 0 };
     }
+    encode_masked_png(pixels)
+}
+
+/// 인쇄 시 색상과 마스크를 서로 독립적으로 표본화하도록 표시한다.
+pub(super) fn encode_masked_png(pixels: image::RgbaImage) -> Option<Vec<u8>> {
     let mut bytes = Cursor::new(Vec::new());
     pixels.write_to(&mut bytes, image::ImageFormat::Png).ok()?;
     let mut bytes = bytes.into_inner();
