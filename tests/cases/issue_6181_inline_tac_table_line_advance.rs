@@ -77,7 +77,7 @@ fn issue_6181_inline_table_uses_the_selected_generation_after_opening() {
         })
         .collect::<Vec<_>>();
     assert!(text.iter().any(|t| t.ends_with("기재 회")), "{text:?}");
-    assert!(text.iter().any(|t| *t == "피"), "{text:?}");
+    assert!(text.contains(&"피"), "{text:?}");
     core.set_hangul2024_compat(false);
     assert_eq!(rows(&core), old);
 }
