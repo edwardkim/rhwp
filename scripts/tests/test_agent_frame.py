@@ -44,7 +44,7 @@ class AgentFrameTests(unittest.TestCase):
         broken = copy.deepcopy(frame)
         broken["subsystems"].append(
             {"id": "rogue", "name": "무단 하위체계", "status": "merged",
-             "keyFile": "gym/README.md", "guards": []})
+             "keyFile": "mydocs/tech/agent_org/README.md", "guards": []})
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "frame.json"

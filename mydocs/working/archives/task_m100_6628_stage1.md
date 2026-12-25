@@ -17,8 +17,8 @@ task는 채점 대상과 같은 현재 rhwp를 다시 실행하는 `self-live`�
 않는다.
 
 원장 규약과 사용법의 정본은
-[`../../gym/docs/authority_ledger.md`](../../../gym/docs/authority_ledger.md), 생성기는
-[`../../gym/tools/authority_ledger.py`](../../../gym/tools/authority_ledger.py)다.
+[`../../gym/docs/authority_ledger.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/authority_ledger.md), 생성기는
+[`../../gym/tools/authority_ledger.py`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/tools/authority_ledger.py)다.
 
 ## 2. 왜 채점 권위와 기준풀이를 분리했는가
 

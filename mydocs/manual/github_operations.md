@@ -608,7 +608,6 @@ mutation이므로 메인테이너 승인 뒤에만 실행한다. inventory에 �
 | CI | `gh workflow run ci.yml --ref devel -f release_grade=false` | direct |
 | CodeQL | `gh workflow run codeql.yml --ref devel` | direct, JavaScript/TypeScript·Python·Rust·Actions 네 분석 job success 필수 |
 | Pages | `gh workflow run deploy-pages.yml --ref devel` | verify-only, Deploy job skipped |
-| Gym | `gh workflow run gym-release-gate.yml --ref devel -f mode=contracts` | contracts-only, full benchmark skipped |
 | Native host package | `gh workflow run ci.yml --ref devel -f release_grade=false -f native_host_package=true` | direct, 같은 commit의 reusable 호출, 3개 플랫폼 package job·artifact success 필수 |
 | Oracle advisory | `gh workflow run oracle-public-advisory.yml --ref devel` | verdict artifact 필수 |
 | Proptest roundtrip | `gh workflow run proptest-roundtrip.yml --ref devel` | direct |
@@ -626,6 +625,14 @@ mutation이므로 메인테이너 승인 뒤에만 실행한다. inventory에 �
 | Release operations contracts | 위 `gh workflow run ci.yml --ref devel -f release_grade=false`의 reusable job | contracts-only, issue label·duration refresh·trusted reuse의 실제 스크립트/API 실패 계약 |
 | Cancel stale PR runs | 위 수동 CI의 Release operations contracts 호출 | contracts-only, Draft 제외와 취소 결과 확인 계약 실행 |
 | Print receipt index | 위 `devel` 수동 CI의 Print receipt index 호출 | direct, 등록된 Print 영수증의 형식·SHA-256 확인 |
+
+[#10828](https://github.com/edwardkim/rhwp/issues/10828)의 Gym 종료를 처음 승격할 때는
+`retiredWorkflows`에 등록된 `.github/workflows/gym-release-gate.yml`의 삭제를 확인한다.
+삭제 전 SHA-256이 `21e1bacfce2d8f68967c912757c217e9db9eb579d61df30c105d43fb7c3eb2af`인
+경우에만 위 수동 CI를 증적으로 쓴다. 같은 후보 SHA에서 `CI preflight`, `Lint (fmt, clippy, WASM check)`,
+`Build & Test`가 모두 성공해야 한다. Lint에서 전용 워크플로와 실행 참조가 사라졌는지 확인하고
+독립 CLI 성능 비교기의 세 검사 모듈을 실행한다. 삭제한 워크플로를 다시 실행하거나 권한 변경 검증을
+면제하지 않는다. 승격 후 `main`과 `devel` 모두에서 파일이 사라지면 이 경로의 전환 정책을 제거할 수 있다.
 
 `build-nextest-archives.yml`과 `run-nextest-archives.yml`은 독립 dispatch 대신 같은 exact SHA의 CI caller run을 증적으로 쓴다. 각각 다섯 archive build/worker job과 CI preflight·Build & Test의 success를 모두 요구한다. metadata workflow 네 개, 캐시 정리와 `release-operations-contracts.yml`도 등록된 CI의 manual caller run을 사용하며, `CI preflight`, `Build & Test`, `release-operations-contracts / Release operations contracts`의 success를 모두 요구한다. 새 adapter를 main에 먼저 등록하지 않아도 같은 commit의 local reusable 호출로 검증할 수 있다. PR/push에서는 이 job을 실행하지 않는다. 원래 label/metrics/status 쓰기 이벤트를 실행하지 않으며, 공유 caller/adapter run에서도 각 변경 파일의 hash·mode·필수 job을 개별 유지한다. contracts-only는 실제 repository metadata 쓰기 성공의 증거와 구분한다. 실행 횟수는 고정 숫자가 아니라 해당 inventory의 고유 `evidencePath`로 산출한다.
 
@@ -910,7 +917,7 @@ gh workflow run cache-generation-sweep.yml -R edwardkim/rhwp --ref devel -f mode
 
 제품 CI의 빌드·검사·archive producer/consumer, WASM·확장·Pages 빌드, CodeQL 분석과
 Oracle·layout advisory의 제품 실행은 `ubuntu-24.04`를 사용한다. metadata·정책 감사·게시
-제어 작업과 별도 Gym benchmark의 `ubuntu-latest`는 제품 baseline으로 간주하지 않는다.
+제어 작업의 `ubuntu-latest`는 제품 baseline으로 간주하지 않는다.
 CLI 배포의 기존 `ubuntu-24.04`/`ubuntu-24.04-arm`과 macOS·Windows matrix는 유지한다.
 Rust·Node 버전 고정과 OS 고정은 별개다. OS를 고정해도 같은 LTS 이미지의 도구·패키지가
 갱신될 수 있으므로 실제 runner image version·도구 버전과 source SHA를 결과에 남긴다.

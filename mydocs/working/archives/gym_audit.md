@@ -1,11 +1,13 @@
 ---
 kind: investigation
-status: active
-canonical: gym/docs/audit.md
+status: historical
+canonical: mydocs/working/archives/gym_audit.md
 last_verified: 2026-08-18
 ---
 
 # gym 정합 감사 — 예외 경로·문서·시험 고도화
+
+[당시 운영 문서](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/audit.md)
 
 Issue: #5277
 Branch: `feat/gym-audit-hardening`

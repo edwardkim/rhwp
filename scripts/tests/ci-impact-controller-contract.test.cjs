@@ -334,7 +334,6 @@ test('PR entry jobs and unconditional aggregates skip Draft but allow Ready and 
     'adapter-diff.yml': ['trusted_postmerge_reuse'],
     'render-diff.yml': ['preflight'],
     'skill-router-gate.yml': ['gate'],
-    'gym-release-gate.yml': ['contracts'],
   };
   for (const [name, jobIds] of Object.entries(jobs)) {
     const workflow = readWorkflow(name);

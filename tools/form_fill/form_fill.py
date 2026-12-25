@@ -12,7 +12,7 @@ Authority:
     tests/edit_verify_contract.rs
     tests/batch_fill_contract.rs
     tests/fields_json_contract.rs
-    gym/packs/core-cli/tasks/T07.json — first field 홍길동, do not clone
+    https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/core-cli/tasks/T07.json
 """
 
 from __future__ import annotations

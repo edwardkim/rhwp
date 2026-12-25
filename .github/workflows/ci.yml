@@ -1526,6 +1526,7 @@ jobs:
           df -h || true
           trap 'df -h || true' EXIT
           python3 scripts/run-workflow-contracts.py
+          python3 -m unittest scripts.tests.test_competitive_bench scripts.tests.test_competitive_bench_extra scripts.tests.test_competitive_bench_exceptions
           node scripts/run-workflow-contracts.mjs
           python3 -m unittest scripts/tests/test_crates_io_source_preflight.py scripts/tests/test_crates_io_publish_preflight.py
           node --test scripts/tests/issue-form-labels.test.mjs
@@ -1549,7 +1550,7 @@ jobs:
           trap 'df -h || true' EXIT
           python3 -m unittest scripts/tests/test_planner_templates.py
 
-      # [#4720] 에이전트 노동 운영체제 — 부서가 실재 pack/트랙/과제에 매핑되고
+      # [#4720] 에이전트 노동 운영체제 — 부서가 실제 안내 자료와 명령에 연결되고
       # 자동 배치기가 유효한 배정을 내는지. 바이너리 불요.
       - name: Validate agent org contract
         run: |

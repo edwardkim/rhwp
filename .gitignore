@@ -21,6 +21,17 @@ bindings/Native/Cargo.lock
 *.log
 /dist/swift/
 
+# Gym 종료 뒤에도 기존 로컬 제출물과 인증 정보, 임시 보고서는 공개하지 않는다.
+/gym/**/submissions/
+/gym/**/*.hwp
+/gym/**/*.hwpx
+/gym/**/differential-report.json
+/gym/leaderboard/keys/
+/gym/leaderboard/invite.json
+/gym/**/release-diff.json
+/gym/**/release-diff-*.json
+/gym/**/release-gate-*.json
+
 # Docker
 .docker/
 

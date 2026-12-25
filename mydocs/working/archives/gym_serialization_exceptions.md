@@ -1,7 +1,7 @@
 ---
 kind: investigation
-status: active
-canonical: gym/packs/serialization/README.md
+status: historical
+canonical: mydocs/working/archives/gym_serialization_exceptions.md
 last_verified: 2026-08-18
 ---
 
@@ -9,7 +9,7 @@ last_verified: 2026-08-18
 
 이 문서는 저장·변환 과제가 **일부러 박제하지 않는 값**과, 현장에서 반복되는
 가장자리 실패를 기록한다. 여정 지도는
-[gym/packs/serialization/README.md](../../../gym/packs/serialization/README.md),
+[gym/packs/serialization/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/serialization/README.md),
 작업 계보는 [gym_serialization_pack.md](gym_serialization_pack.md).
 
 값은 환경·재조판·폰트·직렬화 순서에 흔들린다. 그래서 과제 JSON에 숫자를

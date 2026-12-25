@@ -301,27 +301,17 @@ test('new review reference PR keeps required aggregates without product workers'
   }
 });
 
-test('Gym-only PR keeps aggregates but delegates product lanes to Gym workflow', () => {
-  const files = [
-    { filename: 'gym/packs/work-receipt/tasks/WR13.json', status: 'modified' },
-    { filename: 'scripts/tests/test_gym_work_receipt_pack.py', status: 'modified' },
-  ];
-  const policy = determinePolicy(policyInput({
-    files,
-    classification: classificationFor(files),
-  }));
-  assert.equal(policy.decision, 'selective');
-  assert.deepEqual(policy.expected_workflows, {
-    CI: 'true',
-    CodeQL: 'true',
-    'Render Diff': 'false',
-  });
-  assert.equal(policy.classification.rust_required, 'false');
-  assert.equal(policy.classification.frontend_mode, 'none');
-  assert.equal(policy.classification.render_required, 'false');
-  assert.equal(policy.classification.native_skia_required, 'false');
-  assert.equal(policy.classification.codeql_languages, 'none');
-  assert.equal(policy.classification.reason, 'classified:gym-benchmark');
+test('retiring Gym and moving the CLI benchmark both require full CI', () => {
+  for (const file of [
+    { filename: 'gym/packs/work-receipt/tasks/WR13.json', status: 'removed' },
+    { filename: 'scripts/tests/test_gym_work_receipt_pack.py', status: 'removed' },
+    { filename: 'tools/competitive_bench.py', status: 'added' },
+  ]) {
+    const policy = determinePolicy(policyInput({ files: [file] }));
+    assert.equal(policy.decision, 'full', file.filename);
+    assert.equal(policy.expected_workflows.CI, 'true', file.filename);
+    assert.equal(policy.classification.reason, 'fail-closed:unclassified-path', file.filename);
+  }
 });
 
 test('existing PDF reference PR keeps required aggregates without product workers', () => {

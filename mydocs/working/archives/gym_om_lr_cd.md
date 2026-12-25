@@ -10,9 +10,9 @@ last_verified: 2026-08-18
 이 문서는 PR #5222 (`feat/gym-om-lr-cd-expand`) 를 키운 작업 기록이다.
 규범 문서는 각 pack README 다.
 
-- [gym/packs/objects-media/README.md](../../../gym/packs/objects-media/README.md)
-- [gym/packs/layout-rendering/README.md](../../../gym/packs/layout-rendering/README.md)
-- [gym/packs/corpus-diagnostics/README.md](../../../gym/packs/corpus-diagnostics/README.md)
+- [gym/packs/objects-media/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/objects-media/README.md)
+- [gym/packs/layout-rendering/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/layout-rendering/README.md)
+- [gym/packs/corpus-diagnostics/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/corpus-diagnostics/README.md)
 
 ## 무엇을 했는가
 
