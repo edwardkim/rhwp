@@ -347,7 +347,7 @@ fn docs1271_word_compatible_lines_keep_their_stored_positions() {
             })
     }
     let page = sample("22012403");
-    for text in ["경매개시 시각", "과일류", "수산물"] {
+    for text in ["경매개시 시각", "과일류", "채소류"] {
         let top = cell_top(&page, text).unwrap();
         let (line, _) = line_of(&page, text).unwrap();
         assert!((line - top - 141.0).abs() < 4.0, "{text}: {top} {line}");
