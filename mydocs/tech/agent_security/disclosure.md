@@ -109,7 +109,7 @@ last_verified: 2026-08-02
 ### 문서 파일 대신 **생성 절차**를 보내 주면 좋다
 
 이 저장소는 **공격 문서를 커밋하지 않는다.** 계약 시험은 실행 시점에 표본 문서를 HWPX 로
-변환하고 필요한 속성만 바꿔 재압축한다([실증 보고서 §8](../../report/unicode_spoof_guard/README.md)).
+변환하고 필요한 속성만 바꿔 재압축한다([실증 보고서 §8](../../report/archives/unicode_spoof_guard/README.md)).
 같은 방식으로 재현할 수 있으면 문서 파일을 주고받지 않아도 된다.
 
 ```bash

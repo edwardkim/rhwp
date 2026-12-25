@@ -36,14 +36,14 @@ clip 바닥 **아래에서 시작하는** 표는 그 셀 안에서 보일 수 �
 ## 3. 시각 증적 — 정직하게
 
 이 잔여물은 본문 clip 이 잘라내므로 **래스터에는 나타나지 않는다.** 전/후 렌더는 픽셀 동일하다
-([`render_before_after.png`](../edit_demo_5863/render_before_after.png)). 이 PR 이 고치는 것은
+([`render_before_after.png`](edit_demo_5863/render_before_after.png)). 이 PR 이 고치는 것은
 **SVG DOM·텍스트 추출 오염과 클리핑 게이트 오탐**이다
-([`svgdom_before_after.png`](../edit_demo_5863/svgdom_before_after.png)).
+([`svgdom_before_after.png`](edit_demo_5863/svgdom_before_after.png)).
 
 같은 쪽에서 **눈에 보이는** 절단·소실(마지막 줄 가로 절단 + 다음 줄 통째 소실)은 셀 clip 이
 자기 내용보다 43px 짧은 별개 결함이고, 원인이 높이 측정 코어라 이 PR 에 넣지 않았다 —
 [#5862](https://github.com/edwardkim/rhwp/issues/5862) 로 분리하고 정답지 대조 이미지를 붙였다
-([`cellclip_p8_rhwp_vs_oracle.png`](../edit_demo_5863/cellclip_p8_rhwp_vs_oracle.png)).
+([`cellclip_p8_rhwp_vs_oracle.png`](edit_demo_5863/cellclip_p8_rhwp_vs_oracle.png)).
 
 ## 4. 검증
 

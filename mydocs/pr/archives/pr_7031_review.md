@@ -39,7 +39,7 @@ Studio 1,659개 통과·2개 skip, 새 runtime 묶음 6개 통과, TypeScript·�
 ![실제 Canvas setter의 합성 폰트 대조](../assets/pr_7024_7031_20260911/pr7031-font-runtime.png)
 
 위 사진은 실제 Chrome Canvas와 로컬 폰트의 합성 실행 증거다. 사설 HWP 3146683의 재현
-사진이나 모든 글꼴·문서·PDF의 정합 증거가 아니다. 기여자의 [원본 전후 보고서](../../report/studio-cjk-bracket-face-6600/README.md)와
+사진이나 모든 글꼴·문서·PDF의 정합 증거가 아니다. 기여자의 [원본 전후 보고서](../../report/archives/studio-cjk-bracket-face-6600/README.md)와
 before/after crop도 직접 열어 확인했다. 그 문서의 Windows 실측을 이번 Mac 실행으로 적지 않는다.
 #6600 중 Studio 후보 손실의 범위에 한정하며, 별개 원인의 문서/고정 공백 문제까지 해결됐다고
 주장하지 않는다. 상세 범위는 [통합 기록](pr_7024_review_impl.md)을 따른다.

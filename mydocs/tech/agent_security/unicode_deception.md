@@ -53,7 +53,7 @@ last_verified: 2026-08-02
 층이 어긋나는 것 자체가 공격이다 — **사람은 렌더를 보고 승인하고, 에이전트는 바이트를 보고
 행동한다.** 승인과 행동의 근거가 다른 문자열이면 승인은 무의미하다.
 
-이 축의 실증은 [유니코드 기만 실증과 P0 방어 보고서](../../report/unicode_spoof_guard/README.md)에
+이 축의 실증은 [유니코드 기만 실증과 P0 방어 보고서](../../report/archives/unicode_spoof_guard/README.md)에
 있다. 요지는 하나다: 누름틀 이름 `Total`(라틴)과 `Тotal`(키릴)이 한 문서에 있으면, 에이전트는
 엉뚱한 칸을 채우고 `filledCount:1` 로 **완벽한 성공을 보고**한다.
 
@@ -73,7 +73,7 @@ last_verified: 2026-08-02
 근거는 [탐지·오탐 정책](detection_policy.md)의 오탐 예산에 있다.
 
 또 하나의 대원칙 — **rhwp 는 판정만 하고 문자를 고치지 않는다.** 정화의 유혹과 그것을 거부한
-네 가지 이유는 [보고서 §5-1](../../report/unicode_spoof_guard/README.md)에 정리돼 있고,
+네 가지 이유는 [보고서 §5-1](../../report/archives/unicode_spoof_guard/README.md)에 정리돼 있고,
 코드에도 모듈 주석으로 못박혀 있다(`src/document_core/text_security.rs:19-24`).
 
 ## 3. 부류별 판정표
@@ -124,7 +124,7 @@ U+001B 만 이 표에서 **위협**이다. 나머지는 전부 정당한 사용�
 **ANSI 이스케이프에 대한 정확한 사실 하나** — JSON 전선 위에서는 `serde_json` 이 C0 제어문자를
 JSON 문자열 이스케이프 6자 시퀀스로 바꾸므로 그대로 터미널을 때리지 않는다. 그러나 이는 **부수 효과이지
 방어가 아니다**: 호스트가 `JSON.parse` 한 순간 진짜 ESC 로 되살아나고, 비-JSON CLI 경로는
-raw 바이트를 그대로 내보낸다([보고서 §3](../../report/unicode_spoof_guard/README.md)).
+raw 바이트를 그대로 내보낸다([보고서 §3](../../report/archives/unicode_spoof_guard/README.md)).
 
 ### ② bidi 제어 — 표시 순서를 뒤집는다
 
@@ -363,7 +363,7 @@ LETTER PALOCHKA·U+04C0 CYRILLIC LETTER PALOCHKA 가 표에 없다.**
 
 **전부 이름(`scope: "fieldName"`) 축이다.** `scan_text` 는 자유 서술용으로 구현돼 있지만
 본문·표 셀·안내문 경로에 배선된 곳은 확인되지 않았다. 본문 축은 설계된 것이고 구현 전이다
-([보고서 §10](../../report/unicode_spoof_guard/README.md), [#3787](https://github.com/edwardkim/rhwp/issues/3787)).
+([보고서 §10](../../report/archives/unicode_spoof_guard/README.md), [#3787](https://github.com/edwardkim/rhwp/issues/3787)).
 
 ## 5. 한국어 문서 맥락
 
@@ -634,6 +634,6 @@ FILLER 에 접히며(실측), 렌더 결과가 사실상 비어 있다. `is_invi
 | [악성 코퍼스](test_corpus.md) | 이 문서의 각 부류를 실증하는 표본 |
 | [취약점 신고](disclosure.md) | 새 우회를 발견했을 때 |
 | [용어집](glossary.md) | 용어 정의 |
-| [유니코드 기만 실증과 P0 방어 보고서](../../report/unicode_spoof_guard/README.md) | 이 축의 원 실증 기록 |
+| [유니코드 기만 실증과 P0 방어 보고서](../../report/archives/unicode_spoof_guard/README.md) | 이 축의 원 실증 기록 |
 | [Hanyang-PUA 옛한글 매핑 표](../pua_oldhangul_mapping_sources.md) | 옛한글 부호화 근거 |
 | 구현 로드맵 [#3787](https://github.com/edwardkim/rhwp/issues/3787) | S1~S10 |

@@ -241,7 +241,7 @@ IR 대조로 영원히 잡히지 않는다.
 - **예시(실물)**: 서울시 정보소통광장 공개 결재문서
   [보고서 작성 서식 안내](https://opengov.seoul.go.kr/sanction/11678326) 첨부 4건
   (결재문서 원문 + 표준 보고서 서식 3종, 전부 한컴 저장 HWPX, 12~27KB).
-  재현 파일과 전/후 대조표는 `mydocs/report/hwpx_tab_switch_loss/` 에 있다
+  재현 파일과 전/후 대조표는 `mydocs/report/archives/hwpx_tab_switch_loss/` 에 있다
   ([#3553](https://github.com/edwardkim/rhwp/pull/3553) 로 들어온다 — 이 문서가 먼저
   머지되면 그 PR 이 실린 뒤부터 유효한 경로다).
 - **흐름**:

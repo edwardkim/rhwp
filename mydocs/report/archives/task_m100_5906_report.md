@@ -96,7 +96,7 @@ $ rhwp dump-pages samples/float-stack-defer.hwp
 | 행10 하단 | 717.15 | 717.78 | −0.63 |
 | 표 하단 | 770.03 | 770.64 | −0.61 |
 
-전/후/정본 3단 비교: [`edit_demo_5906/float_stack_defer_p2.png`](../edit_demo_5906/float_stack_defer_p2.png)
+전/후/정본 3단 비교: [`edit_demo_5906/float_stack_defer_p2.png`](edit_demo_5906/float_stack_defer_p2.png)
 
 ## 5. 검증
 

@@ -88,8 +88,8 @@ mydocs/report/{주제}_{회차}_{YYYYMMDD}.md
 - `mydocs/pr/archives/`: 이전 달 또는 역할별 PR 후속 절차에서 먼저 정리한 검토 증적 보관
 - `mydocs/working/`: 당월 단계별 완료 보고서
 - `mydocs/working/archives/`: 이전 달 또는 역할별 후속 절차에서 먼저 정리한 단계별 보고서 보관
-- `mydocs/report/`: 당월 최종 결과보고서
-- `mydocs/report/archives/`: 이전 달 또는 역할별 후속 절차에서 먼저 정리한 최종 보고서 보관
+- `mydocs/report/`: 당월 최종 보고서와 작업별 자료 폴더, 공용 `assets/`
+- `mydocs/report/archives/`: 이전 달 또는 역할별 후속 절차에서 먼저 정리한 보고서와 작업별 자료 폴더
 - `mydocs/feedback/`: 작업지시자 피드백, 코드 리뷰 의견
 - `mydocs/troubleshootings/`: 재발 방지용 문제 해결 기록
 - `mydocs/tech/`: 기술 조사와 스펙 정리
@@ -115,8 +115,8 @@ mydocs/report/{주제}_{회차}_{YYYYMMDD}.md
 
 1. 매월 첫 유지보수 구간에 전월까지 생성된 문서를 정리한다. 경계는 `Asia/Seoul` 기준 당월
    1일 00:00 미만이다.
-2. 다섯 대상 디렉터리의 **직접 하위 `*.md`만** 검사한다. assets·evidence·주제별 중첩
-   디렉터리는 월별 일괄 이동 대상이 아니다.
+2. 다섯 대상 디렉터리의 **직접 하위 `*.md`**를 검사한다. **`report/`에서는 작업별 하위 폴더도**
+   아래 기준으로 함께 검사한다. 그 밖의 중첩 폴더와 공용 자료는 유지한다.
 3. 생성일은 filesystem mtime이 아니라 Git에서 그 경로가 최초 도입된 commit의 author
    timestamp로 판정한다. clone·checkout 시각은 근거로 쓰지 않는다.
 4. `git log --diff-filter=A`로 추가 commit이 나오지 않는 merge 유입 경로는 전체 이력에서 그
@@ -124,6 +124,29 @@ mydocs/report/{주제}_{회차}_{YYYYMMDD}.md
    보고한다.
 5. 이전 달에 생성된 열린 이슈·PR의 문서도 이동한다. 후속 작업은 archive 경로에서 계속하며,
    이 이동을 근거로 이슈·PR 상태를 바꾸지 않는다.
+
+### 보고서의 작업별 폴더
+
+1. 최신 `upstream/devel`을 기준으로 고정하고 첫 부모 이력에서 전월 말의 마지막 커밋을 찾는다.
+   아래 예시의 경계는 정리할 달에 맞춰 바꾼다.
+
+   ```bash
+   base=$(git rev-parse upstream/devel)
+   prior=$(git rev-list --first-parent -1 --before='2026-11-30T23:59:59+09:00' "$base")
+   git ls-tree -d "$prior:mydocs/report"
+   git ls-tree -d "$base:mydocs/report"
+   ```
+
+2. 두 목록에서 이름과 트리 ID가 같은 작업별 폴더를 고른다. 이전 달에 도입된 파일만 있는지
+   확인하고, `archives/`와 공용 `assets/`는 제외한다. 당월에 새로 생겼거나 트리 ID가 달라진
+   폴더는 이번 달에 유지한다. 경로가 재사용됐거나 도입 시점이 불명확하면 이력을 확인해 기록한다.
+3. `report/<작업>/`을 `report/archives/<작업>/`으로 옮긴다. Markdown이 없는 폴더도
+   같은 기준을 적용하고, 내부 파일을 흩어 놓지 않는다. 동명 보관본이 있으면 전체 트리를 비교한다.
+   동일하면 기존 보관본을 유지한다. 다르면 아래 충돌 규칙을 폴더 단위로 적용하되
+   파일 해시 대신 이동 전 트리 ID를 사용하고 두 폴더를 합치지 않는다.
+4. 폴더 안팎의 링크, 기본 브랜치나 개발 브랜치를 가리키는 이미지 URL, 테스트 입력 경로,
+   스크립트가 자신의 위치에서 계산하는 상대 경로와 `.gitattributes`를 확인한다.
+   이동 전후 파일 목록과 내용을 대조하고 경로를 수정한 파일은 변경 이유와 실행 결과를 남긴다.
 
 ### 충돌과 링크 보존
 
@@ -158,7 +181,7 @@ mydocs/report/{주제}_{회차}_{YYYYMMDD}.md
 2. old/new path, 최초 도입 commit/time, 이동 전 SHA-256을 재현할 수 있는 판정 방법
 3. 동일 중복과 divergent 충돌 원장
 4. 이동 전후 유효·무효 내부 링크 집합과 신규 오류 수
-5. cutoff 이전 direct Markdown 잔여 수
+5. 경계 이전의 직접 하위 Markdown과 보관 대상 보고서 폴더의 잔여 수, 유지한 폴더와 사유
 6. rename-aware 변경 파일 수와 add/delete로 보수적으로 센 변경 경로 수
 
 GitHub REST의 pull request file 목록은 최대 3,000개이므로, CI가 이 목록으로 변경 범위를 분류하는

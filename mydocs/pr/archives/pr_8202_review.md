@@ -103,4 +103,4 @@ Visual Sweep 정본·SHA 고정 raw 이미지·원 기여와 보정 범위·남�
 
 ## 원 PR의 해당 쪽 이미지
 
-원 PR의 HWPX 18쪽 [Native review](../../report/issue8167_tac_shape_line/nopwx_p18_native_head_review.png)와 [WASM review](../../report/issue8167_tac_shape_line/nopwx_p18_wasm_head_review.png)를 연결한다. 기여자의 고정 커밋과 현재 파일의 Git blob이 같으며, 통합 후보 최신 실행 이미지로 취급하지 않는다. [이미지 출처와 해시](../../working/assets/review_integration_20261026/validation/post-rebase-8328/source-claimed-images-8115-8133-8202.json).
+원 PR의 HWPX 18쪽 [Native review](../../report/archives/issue8167_tac_shape_line/nopwx_p18_native_head_review.png)와 [WASM review](../../report/archives/issue8167_tac_shape_line/nopwx_p18_wasm_head_review.png)를 연결한다. 기여자의 고정 커밋과 현재 파일의 Git blob이 같으며, 통합 후보 최신 실행 이미지로 취급하지 않는다. [이미지 출처와 해시](../../working/assets/review_integration_20261026/validation/post-rebase-8328/source-claimed-images-8115-8133-8202.json).

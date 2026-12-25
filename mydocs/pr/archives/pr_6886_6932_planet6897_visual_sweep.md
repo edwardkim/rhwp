@@ -147,7 +147,7 @@ SVG/렌더 트리 산출 후 Chrome 웹폰트 래스터와 한컴 PDF의 96dpi �
 ![#6931 현재 물리 6쪽](../assets/pr_6886_6932_planet6897_20260909/pr6931-p006.png)
 
 공식 계약은 [MS-WMF TextAlignmentMode Flags 2.1.2.3](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/2cf0d802-5db7-42f6-bb75-50ff195a6c7c)를 확인했다.
-기여자가 제공한 [확대 이미지](../../../mydocs/report/6919-wmf-default-text-align/crop-after.png)는 제공 증적으로 별도 취급한다.
+기여자가 제공한 [확대 이미지](../../report/archives/6919-wmf-default-text-align/crop-after.png)는 제공 증적으로 별도 취급한다.
 
 ## #6905와 #6906의 비이미지 계약
 

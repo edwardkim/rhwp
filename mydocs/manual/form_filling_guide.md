@@ -83,7 +83,7 @@ rhwp fields out.hwp --json | jq -e '[.fields[] | select(.name=="성명")][0].val
 ### 1-4. 채우면 안 되는 필드 — 로고 셀 판별
 
 `기관명` 류 필드가 로고 이미지가 든 셀 안에 있는 서식이 실존한다
-([보도자료 사례](../report/edit_demo_hongbo/README.md)). 텍스트를 넣으면 로고와
+([보도자료 사례](../report/archives/edit_demo_hongbo/README.md)). 텍스트를 넣으면 로고와
 겹쳐 렌더된다 — rhwp 의 결함이 아니라 서식의 성격이고, 실제 사용자도 그 칸은
 로고로 둔다. 판별: `fields --json` 의 `location.nested` 로 어느 셀인지 확인하고,
 그 셀에 그림이 있는지 `export-tables` 로 본 뒤 건너뛴다.
@@ -118,7 +118,7 @@ fi
 ```
 
 실측 사례: 54쪽 정부 서식에서 7자 값이 5자 칸에 거부 판정, 5자 값은 통과
-([MSS 사업계획서 사례](../report/edit_demo_mss_bizplan/README.md)).
+([MSS 사업계획서 사례](../report/archives/edit_demo_mss_bizplan/README.md)).
 누름틀 축(`fill-fields`)의 같은 보고는 #3480 에서 진행 중이다.
 
 ## 3. `replace-text` 심화
@@ -147,7 +147,7 @@ rhwp export-svg 산출물.hwp -p "$p" --json
 
 다쪽 서식은 **건드리지 않은 페이지의 불변**까지 확인한다 — 54쪽 서식에서
 2쪽만 편집했으면 나머지 52쪽 렌더가 원본과 픽셀 동일해야 한다
-(절차는 [MSS 사례](../report/edit_demo_mss_bizplan/README.md)의 재현 스크립트).
+(절차는 [MSS 사례](../report/archives/edit_demo_mss_bizplan/README.md)의 재현 스크립트).
 
 ## 5. 함정 목록 (실측 근거)
 
@@ -163,6 +163,6 @@ rhwp export-svg 산출물.hwp -p "$p" --json
 
 ## 실물 사례 (전 과정 기록)
 
-- [보도자료 서식 — 누름틀 11개 + MCP 경로 검증](../report/edit_demo_hongbo/README.md)
-- [54쪽 정부 사업계획서 — set-cell + 다쪽 픽셀 불변 검증](../report/edit_demo_mss_bizplan/README.md)
-- [복학원서 — 표 격자 좌표 채우기](../report/edit_demo_bokhak/README.md)
+- [보도자료 서식 — 누름틀 11개 + MCP 경로 검증](../report/archives/edit_demo_hongbo/README.md)
+- [54쪽 정부 사업계획서 — set-cell + 다쪽 픽셀 불변 검증](../report/archives/edit_demo_mss_bizplan/README.md)
+- [복학원서 — 표 격자 좌표 채우기](../report/archives/edit_demo_bokhak/README.md)

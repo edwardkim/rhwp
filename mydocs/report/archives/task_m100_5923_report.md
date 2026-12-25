@@ -53,11 +53,11 @@ TAC 셀까지 포함이 바뀌므로(KTX req 15.8→21.8 이동 실측) 위와 �
 
 74쪽(0-기반 73) — 행 괘선이 정본 간격으로 조여지고 뒷본문이 올라온다.
 
-![74쪽 전후](../edit_demo_5923/hwpctl_p74_before_after.png)
+![74쪽 전후](edit_demo_5923/hwpctl_p74_before_after.png)
 
 유령 75쪽 — 본문 한 줄만 남던 쪽이 사라진다(오른쪽은 흡수 후 74쪽).
 
-![75쪽 유령](../edit_demo_5923/hwpctl_p75_ghost_then_merged.png)
+![75쪽 유령](edit_demo_5923/hwpctl_p75_ghost_then_merged.png)
 
 ## 검증
 

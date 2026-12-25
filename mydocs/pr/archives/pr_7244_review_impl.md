@@ -126,7 +126,7 @@ CARGO_TARGET_DIR=/Users/tsjang/rhwp/target/planet-review-20260918 scripts/wasm-p
 | [tests/fixtures/issue7174/SO-SUEOP-hancom2020.hwp](../../../tests/fixtures/issue7174/SO-SUEOP-hancom2020.hwp) | `b5a60eec041d1efed3d9b0594adab8e51856fcbd7879f0e7d66c754349cddfd4` |
 | [tests/fixtures/issue7174/SO-SUEOP-hancom2020.hwpx](../../../tests/fixtures/issue7174/SO-SUEOP-hancom2020.hwpx) | `cf1ac18087d4dc9dd3ad3bc4e97c265a23f76e4f1c52522ccb9dbb110bfc3585` |
 
-전수 래칫은 이 commit의 추적 `samples` 코퍼스를 읽는다. 개별 baseline 경로·계수는 [body-overflow](../../../tests/fixtures/body_overflow_baseline.tsv)와 [off-canvas](../../../tests/fixtures/off_canvas_baseline.tsv), #7252 감소분 입력 hash는 [기여자 행별 근거](../../report/6976-body-overflow-ratchet-tighten/rows.md)를 참조한다. 합성 단위 문서는 테스트 코드에서 생성·소비하며 별도 복사본을 만들지 않는다.
+전수 래칫은 이 commit의 추적 `samples` 코퍼스를 읽는다. 개별 baseline 경로·계수는 [body-overflow](../../../tests/fixtures/body_overflow_baseline.tsv)와 [off-canvas](../../../tests/fixtures/off_canvas_baseline.tsv), #7252 감소분 입력 hash는 [기여자 행별 근거](../../report/archives/6976-body-overflow-ratchet-tighten/rows.md)를 참조한다. 합성 단위 문서는 테스트 코드에서 생성·소비하며 별도 복사본을 만들지 않는다.
 
 ## 최초 검토 당시 순서·rollback 계획 (과거 기록)
 

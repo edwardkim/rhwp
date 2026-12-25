@@ -49,10 +49,10 @@ Summary [238.794s] 9016 tests run: 9016 passed (3 slow, 1 leaky), 46 skipped
 
 | 구분 | 자산 | SHA-256 |
 | --- | --- | --- |
-| 수정 전 | [before_p2.png](../../report/6718-native-hwp5-zero-vpos-rewind/before_p2.png) | `22399f19935a8582b8f8bc29ecc7121ed972683974f445b6a2045938dfe30b12` |
-| 수정 후 | [after_p2.png](../../report/6718-native-hwp5-zero-vpos-rewind/after_p2.png) | `e625021f7ae4e198839b3c52812877482065526f7e6a71ecca951b65a7a2eade` |
+| 수정 전 | [before_p2.png](../../report/archives/6718-native-hwp5-zero-vpos-rewind/before_p2.png) | `22399f19935a8582b8f8bc29ecc7121ed972683974f445b6a2045938dfe30b12` |
+| 수정 후 | [after_p2.png](../../report/archives/6718-native-hwp5-zero-vpos-rewind/after_p2.png) | `e625021f7ae4e198839b3c52812877482065526f7e6a71ecca951b65a7a2eade` |
 
-![#6721 p2 수정 후](../../report/6718-native-hwp5-zero-vpos-rewind/after_p2.png)
+![#6721 p2 수정 후](../../report/archives/6718-native-hwp5-zero-vpos-rewind/after_p2.png)
 
 ## 보류 범위
 

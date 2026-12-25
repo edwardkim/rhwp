@@ -245,7 +245,7 @@ python -m unittest tools/skill_router/test_route.py
 한다. 더미 JSON 코퍼스는 쓰지 않는다.
 
 스킬별 화면 증적(터미널이 아니라 `rhwp export-svg` 페이지 PNG)은
-`mydocs/report/task_m100_5706/` 에 둔다. 그 폴더는 이 문서의 소유가 아니다.
+`mydocs/report/archives/task_m100_5706/` 에 둔다. 그 폴더는 이 문서의 소유가 아니다.
 
 ## 새·변경 SKILL.md
 

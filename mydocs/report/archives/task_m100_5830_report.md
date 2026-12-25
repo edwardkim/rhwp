@@ -3,7 +3,7 @@
 - 이슈: [#5830](https://github.com/edwardkim/rhwp/issues/5830)
 - 기준: `0f9ceeb19` (devel)
 - 재현: `samples/issue1891/86712_regulatory_analysis.hwpx` · 정본 `pdf/issue1921/86712_regulatory_analysis-2024.pdf`
-- 시각 증적: [`edit_demo_5830/compare_p34.png`](../edit_demo_5830/compare_p34.png) · [`compare_p35.png`](../edit_demo_5830/compare_p35.png)
+- 시각 증적: [`edit_demo_5830/compare_p34.png`](edit_demo_5830/compare_p34.png) · [`compare_p35.png`](edit_demo_5830/compare_p35.png)
 
 ## 1. 결함
 

@@ -40,7 +40,7 @@ last_verified: 2026-09-26
 - 정상 선언-fit 대조군의 실제 한컴 기준: [1730000 HWP](../../../samples/task2097/1730000_selection_report.hwp)와 [2022 PDF](../../../pdf/task2097/1730000_selection_report-2022.pdf). 합성 #2097/#2105 계약과 실제 한컴 출력 증거를 구분한다.
 - 모든 입력/기준은 base와 검토 commit에 이미 포함된 동일 파일이다. 외부 자료를 acceptance 근거로 대신하지 않는다.
 - 수정 전 source 2검사 2/2 PASS(0.138s), 정상 대조군 7/7 PASS(0.166s), 원 정책 적용 뒤 9/9 PASS(0.177s), 최종 제품 정책 복원 후보 9/9 PASS(0.184s), 모두 exit 0.
-- 정확한 실행 및 역할 구분은 [보정 결과보고](../../report/issue7362/README.md#2026-09-26-메인터너-보정-결과)에 연결한다. 로그는 ignored `output/pr-review/planet6897-7366-20260926/logs/`에만 보관하며 커밋하지 않는다.
+- 정확한 실행 및 역할 구분은 [보정 결과보고](../../report/archives/issue7362/README.md#2026-09-26-메인터너-보정-결과)에 연결한다. 로그는 ignored `output/pr-review/planet6897-7366-20260926/logs/`에만 보관하며 커밋하지 않는다.
 - [최종 검증 provenance](../assets/pr7366_20260926/validation_results.json): code head `67574d64b`, 모든 lint/policy exit 0. 추가 행 소유 1/1 PASS(0.135s), 140쪽 dump-pages JSON 두 번 SHA-256 `6990ec40a19ab128aa49180b624753c37ce325321c572047572974b94e9fa449` 동일. 이 해시는 결정성 근거이며 한컴 시각 일치의 대용이 아니다.
 - Rust test-only 범위에 따라 모든 Rust lint 묶음, focused·관련 결정성·최신 head CI를 적용한다. 새 제품 렌더링 변경이 없으므로 renderer 전체 회귀·Native Skia 3종·fresh WASM 재빌드를 이번 head에서 실행했다고 주장하지 않는다. 그 완료 결과는 #7437의 별도 증거다.
 

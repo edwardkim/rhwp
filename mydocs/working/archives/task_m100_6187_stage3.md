@@ -89,7 +89,7 @@ anchor 동작으로 마지막 편집 focus 쪽이 화면 밖으로 나갈 수 �
 - 낮은 높이 375×400, 767×500, 767×501에서 세로 10%, 첫 쪽 재이동 후 3개 통과.
 - 새 빈 문서의 밝은 테마 767/768/1023/1024×900에서 4개 통과.
 - 합계 **177개 통과 snapshot**. 각 색 개수·footer·배치는
-  [원본 측정 JSON](../../report/studio-ruler-6187/browser-snapshots.json)에 기록했다.
+  [원본 측정 JSON](../../report/archives/studio-ruler-6187/browser-snapshots.json)에 기록했다.
 
 ### 정상 빈 영역과 구분
 
@@ -138,12 +138,12 @@ sample 탭의 조회된 warning/error 로그는 0건이었다. 새 빈 문서 �
 
 원 영상의 개인 창·탭 정보 대신 공개 sample과 새 빈 문서로 남긴 화면이다.
 
-- [1280px / 세로 / 100%](../../report/studio-ruler-6187/desktop-1280-100.jpg)
-- [375px / 세로 / 10%](../../report/studio-ruler-6187/mobile-375-10.jpg)
-- [1280px / 가로 / 10%](../../report/studio-ruler-6187/horizontal-10-1280.jpg)
-- [새 문서 / 밝은 테마](../../report/studio-ruler-6187/new-document-light.jpg)
+- [1280px / 세로 / 100%](../../report/archives/studio-ruler-6187/desktop-1280-100.jpg)
+- [375px / 세로 / 10%](../../report/archives/studio-ruler-6187/mobile-375-10.jpg)
+- [1280px / 가로 / 10%](../../report/archives/studio-ruler-6187/horizontal-10-1280.jpg)
+- [새 문서 / 밝은 테마](../../report/archives/studio-ruler-6187/new-document-light.jpg)
 
-![공개 sample 1280px 100%](../../report/studio-ruler-6187/desktop-1280-100.jpg)
+![공개 sample 1280px 100%](../../report/archives/studio-ruler-6187/desktop-1280-100.jpg)
 
 ## 7. 사용자 확인과 승인
 

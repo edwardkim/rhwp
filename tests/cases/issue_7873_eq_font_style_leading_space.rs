@@ -5,7 +5,7 @@
 //! 종전 파서는 공백 토큰을 `rm` 의 body 로 삼아 역따옴표 글자를 찍고, 뒤의 단위 글자를
 //! 기본 이탤릭으로 두었으며, `m/s` 의 `/s` 는 글꼴 밖에 남았다.
 //!
-//! 적용 범위는 같은 엔진의 합성 문서 실측(`mydocs/report/eq-rm-space-7873/eq-font-state-2020.pdf`·`eq-font-fraction-2020.pdf`,
+//! 적용 범위는 같은 엔진의 합성 문서 실측(`mydocs/report/archives/eq-rm-space-7873/eq-font-state-2020.pdf`·`eq-font-fraction-2020.pdf`,
 //! 아래 각 스크립트가 한 문단씩)으로 정했다: `rm`/`it` 는 그 지점부터 수식 끝까지의
 //! 상태 전환이며 `{}`·첨자·`LEFT…RIGHT`·`sqrt`·행렬·`cases` 경계를 넘어 지속된다.
 //! 분수(`over`/`atop`)는 분모를 분자 직전 상태로 먼저 읽고, 그 뒤 분자, 그 뒤 후속
@@ -323,7 +323,7 @@ fn document_italic_counts() -> std::collections::BTreeMap<String, usize> {
 #[test]
 fn document_path_keeps_rm_state_across_groups_and_fractions() {
     // 정본 `pdf/issue7873/eq-font-state-doc-2024.pdf`(한/글 2024 Print) 판독 — 같은 스크립트의
-    // 한/글 2020 Print(`mydocs/report/eq-rm-space-7873/eq-font-state-2020.pdf`)도 같다.
+    // 한/글 2020 Print(`mydocs/report/archives/eq-rm-space-7873/eq-font-state-2020.pdf`)도 같다.
     let counts = document_italic_counts();
     for (label, script, italic) in [
         ("k", "{rm a} b", 0),

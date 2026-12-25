@@ -93,6 +93,6 @@ Visual Sweep 정본·SHA 고정 raw 이미지·원 기여와 보정 범위·남�
 
 ## 원 PR이 직접 판독한 3쪽
 
-원 PR은 N4의 3쪽에서 수정 전·후 본문과 후행 문단을 비교하고 N6의 3쪽도 확인했다. 기여자 고정 커밋과 동일한 [N4 수정 전](../../report/continuation_stored_reset_own_notes/cont_reset_N4_p003_base_review.png), [N4 수정 후 Native](../../report/continuation_stored_reset_own_notes/cont_reset_N4_p003_head_review.png), [N4 수정 후 WASM](../../report/continuation_stored_reset_own_notes/cont_reset_N4_p003_wasm_review.png), [N6 Native overlay](../../report/continuation_stored_reset_own_notes/cont_reset_N6_p003_head_overlay.png)를 연결한다.
+원 PR은 N4의 3쪽에서 수정 전·후 본문과 후행 문단을 비교하고 N6의 3쪽도 확인했다. 기여자 고정 커밋과 동일한 [N4 수정 전](../../report/archives/continuation_stored_reset_own_notes/cont_reset_N4_p003_base_review.png), [N4 수정 후 Native](../../report/archives/continuation_stored_reset_own_notes/cont_reset_N4_p003_head_review.png), [N4 수정 후 WASM](../../report/archives/continuation_stored_reset_own_notes/cont_reset_N4_p003_wasm_review.png), [N6 Native overlay](../../report/archives/continuation_stored_reset_own_notes/cont_reset_N6_p003_head_overlay.png)를 연결한다.
 
 별도 통합 후보에서 N0·N4·N6의 3쪽은 Native·WASM 모두 기존 PDF 래스터 기준 raw 100%였고, 후속 표 보정 전후 렌더 PNG가 각각 같다. [원본·PDF·이미지와 쪽별 해시](../../working/assets/review_integration_20261026/validation/post-rebase-8328/pr8128-source-page3.json). 원 PR 이미지의 실행과 통합 후보 측정은 구분한다.

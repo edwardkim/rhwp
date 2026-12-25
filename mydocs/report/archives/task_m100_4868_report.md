@@ -53,7 +53,7 @@ P2 가 지키려던 것은 (a) 모든 명령이 자기 계약을 싣는다 (b) �
 
 ## 3. 실측 (전/후)
 
-![러너 전후](../edit_demo_4868/harness-proofs-before-after.png)
+![러너 전후](edit_demo_4868/harness-proofs-before-after.png)
 
 ```
 BEFORE — devel 627c8c49a 의 tools/harness_proofs.py

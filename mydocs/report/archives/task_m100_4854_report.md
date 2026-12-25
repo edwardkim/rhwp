@@ -36,7 +36,7 @@ let shown: Vec<_> = match max_matches {
 BEFORE 는 `rhwp/target/debug/rhwp.exe`(그 체크아웃의 `src/mcp_serve.rs`·`src/main.rs` 는
 `git diff --stat upstream/devel...HEAD` 가 빈 결과 — devel 과 동일), AFTER 는 이 브랜치 빌드다.
 
-![전/후 비교](../edit_demo_4854/cursor-before-after.png)
+![전/후 비교](edit_demo_4854/cursor-before-after.png)
 
 ```
 문서: samples/hwp3-sample.hwp · 검색어 "의" · 전체 매치 276건 · maxMatches=3

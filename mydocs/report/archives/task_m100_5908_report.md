@@ -130,7 +130,7 @@ mixed-nested 물리 tail 을 다음 쪽 시작점으로 예약하는 기존 계�
 
 ### 6.1 붕괴 쪽 (rhwp 40쪽 = 정본 41쪽)
 
-![붕괴 쪽 비교](../edit_demo_5908/p40_collapsed_before_after_oracle.png)
+![붕괴 쪽 비교](edit_demo_5908/p40_collapsed_before_after_oracle.png)
 
 수정 전에는 표 머리가 쪽 바닥을 뚫고 시작해 쪽번호 `40` 이 표 칸 안에 겹쳐 찍혔고, 그 아래로
 4,577px 이 종이 밖에 그려졌다. 수정 후에는 정본과 같이 `[표 Ⅰ.1 – 고장의 배제]` 캡션에서
@@ -138,7 +138,7 @@ mixed-nested 물리 tail 을 다음 쪽 시작점으로 예약하는 기존 계�
 
 ### 6.2 표 Ⅰ.1 본문 복원 (rhwp 42쪽 = 정본 43쪽)
 
-![표 본문 복원 비교](../edit_demo_5908/p42_table_restored_before_after_oracle.png)
+![표 본문 복원 비교](edit_demo_5908/p42_table_restored_before_after_oracle.png)
 
 수정 전 42쪽은 이미 문서의 마지막 쪽(부속서 Ⅲ 꼬리)이었다 — 표 Ⅰ.1 본문이 쪽으로 존재하지
 않았다. 수정 후 42쪽은 정본 43쪽과 같은 행(`2.5 하이브리드 회로` → `3.3 변압기`)을 같은

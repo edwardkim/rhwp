@@ -57,7 +57,7 @@ green 만 측정했다 — base 코드 재빌드 비용이 커서 revert 기반 
 | `base_rhwp.exe` (devel) | **없음** |
 | `fix_rhwp.exe` | **있음** — 중첩 표 위 캡션 라인, 중첩 표가 캡션 높이만큼 아래로 이동 |
 
-![전후 비교](../edit_demo_5875/nested_caption_before_after.png)
+![전후 비교](edit_demo_5875/nested_caption_before_after.png)
 
 > 합성 fixture 는 저장 레이아웃이 캡션을 모르는 문서에 캡션을 덧붙인 것이므로 캡션 라인이
 > 다음 저장 행 텍스트와 겹친다(빨간 사각 영역). 실제 2181727 문서는 저장 lineseg 사다리가

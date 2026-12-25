@@ -24,7 +24,7 @@ last_verified: 2026-08-23
 - 최신 source head의 check는 23 success, 2 skipped, failure 0이다.
 - 통합 code candidate의 전체 nextest 8,201 passed와 fmt, clippy 결과를 재사용했다. 현 head의
   merge-tree, `git diff --check`, fmt, unit-tier도 통과했다.
-- [전·후·한글 2022 대조](../../report/edit_demo_5906/float_stack_defer_p2.png)는 표가 기준과 같은 2쪽
+- [전·후·한글 2022 대조](../../report/archives/edit_demo_5906/float_stack_defer_p2.png)는 표가 기준과 같은 2쪽
   흐름으로 유지됨을 보여 준다.
 
 ## 판정

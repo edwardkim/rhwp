@@ -253,7 +253,7 @@ rhwp export-provenance-map --json
 ```
 
 로 실패한다. 실측 기록은
-[처리 결과](../report/task_sec_provenance/README.md)와 그 `evidence.txt` 에 있다.
+[처리 결과](../report/archives/task_sec_provenance/README.md)와 그 `evidence.txt` 에 있다.
 
 ## 관련 계약
 

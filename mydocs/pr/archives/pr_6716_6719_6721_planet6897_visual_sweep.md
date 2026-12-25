@@ -17,11 +17,11 @@
 
 | 수정 전 | 수정 후 | Hancom 기준 |
 | --- | --- | --- |
-| ![수정 전](../../report/6697-cell-nested-table-vert-offset/before_p31.png) | ![수정 후](../../report/6697-cell-nested-table-vert-offset/after_p31.png) | ![Hancom 기준](../../report/6697-cell-nested-table-vert-offset/oracle_p31.png) |
+| ![수정 전](../../report/archives/6697-cell-nested-table-vert-offset/before_p31.png) | ![수정 후](../../report/archives/6697-cell-nested-table-vert-offset/after_p31.png) | ![Hancom 기준](../../report/archives/6697-cell-nested-table-vert-offset/oracle_p31.png) |
 
-- [수정 전 파일](../../report/6697-cell-nested-table-vert-offset/before_p31.png): `50402ccfc8d72cb68bbbd2bcab59198ed625604596539077304ae12401816ff9`
-- [수정 후 파일](../../report/6697-cell-nested-table-vert-offset/after_p31.png): `b7af54ba86785716e4e67bdd4aef5d22fc51ba20cdcc858f6fcbdc705185181c`
-- [Hancom 기준 파일](../../report/6697-cell-nested-table-vert-offset/oracle_p31.png): `f5a4cc02662d3d09f26bc9350d7560526a873d601680bcd053e96612903d808e`
+- [수정 전 파일](../../report/archives/6697-cell-nested-table-vert-offset/before_p31.png): `50402ccfc8d72cb68bbbd2bcab59198ed625604596539077304ae12401816ff9`
+- [수정 후 파일](../../report/archives/6697-cell-nested-table-vert-offset/after_p31.png): `b7af54ba86785716e4e67bdd4aef5d22fc51ba20cdcc858f6fcbdc705185181c`
+- [Hancom 기준 파일](../../report/archives/6697-cell-nested-table-vert-offset/oracle_p31.png): `f5a4cc02662d3d09f26bc9350d7560526a873d601680bcd053e96612903d808e`
 
 공식 fixture의 전역 baseline `off-canvas=7`, `text-overlap=38`은 별도 잔여 상태이며, 이 p31
 국소 축의 수용을 전역 시각 품질 통과라고 확장하지 않는다.
@@ -51,10 +51,10 @@ rebase 전 통합 후보에서는 해당 source regression을 포함한 전체 9
 
 | 수정 전 | 수정 후 |
 | --- | --- |
-| ![수정 전](../../report/6718-native-hwp5-zero-vpos-rewind/before_p2.png) | ![수정 후](../../report/6718-native-hwp5-zero-vpos-rewind/after_p2.png) |
+| ![수정 전](../../report/archives/6718-native-hwp5-zero-vpos-rewind/before_p2.png) | ![수정 후](../../report/archives/6718-native-hwp5-zero-vpos-rewind/after_p2.png) |
 
-- [수정 전 파일](../../report/6718-native-hwp5-zero-vpos-rewind/before_p2.png): `22399f19935a8582b8f8bc29ecc7121ed972683974f445b6a2045938dfe30b12`
-- [수정 후 파일](../../report/6718-native-hwp5-zero-vpos-rewind/after_p2.png): `e625021f7ae4e198839b3c52812877482065526f7e6a71ecca951b65a7a2eade`
+- [수정 전 파일](../../report/archives/6718-native-hwp5-zero-vpos-rewind/before_p2.png): `22399f19935a8582b8f8bc29ecc7121ed972683974f445b6a2045938dfe30b12`
+- [수정 후 파일](../../report/archives/6718-native-hwp5-zero-vpos-rewind/after_p2.png): `e625021f7ae4e198839b3c52812877482065526f7e6a71ecca951b65a7a2eade`
 
 공식 fixture의 `text-overlap=2` 및 원 PR이 분리한 page 8 tail overflow는 이 국소 page-reset
 증적의 범위 밖이다.

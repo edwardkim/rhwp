@@ -47,7 +47,7 @@ loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 기본·
   [메인테이너 의견](https://github.com/edwardkim/rhwp/issues/8198#issuecomment-6579028228)을 대조했다.
 - #7870 원 기여 `717679359e6e128f26610727cf7c04d2f8ac6d5f` → 통합
   `bf4fc67e54b1cf8a370de1780cf34898faf19fee`는 중첩 표 atom의 이송 여백을 같은 용량 계산으로 맞췄다.
-  [기존 독립 검증](../../report/issue7870/71352-p9-review.png)과 해당 커밋을 확인했다.
+  [기존 독립 검증](../../report/archives/issue7870/71352-p9-review.png)과 해당 커밋을 확인했다.
 - #7965 → 통합 #8148, merge `2e087a5b4bc1515ad877e8020b30114639a59392`의 저장 프레임 소유 계약은
   [기존 검토](pr_7965_review.md)와 실제 `SourceFrameQuery`·row scan 경로를 대조했다.
 - [HWP 5.0 사양 설명본](../../tech/한글문서파일형식_5.0_revision1.3.md)의 HWPUNIT(1/7200인치),
