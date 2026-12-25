@@ -1,4 +1,12 @@
-//! HEADER
+//! 관계형 + 고정형(쪽수). 문서 #1265의 글 앞으로 표 밑 빈 줄과 표 조각의 바깥 여백을 검사한다.
+//! 주석 갱신 2026-12-25T23:19:22+09:00.
+//! 쪽 소속·순서·저장 줄 위치와의 관계를 보며, 화면의 절대 좌표는 고정하지 않는다. 고정값은 한글 인쇄본의 76쪽뿐이다.
+//! 측정 2026-12-25, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
+//! kiat_platform_rfp.hwpx: 전체 76쪽(한글 2020·2024 인쇄본과 같음, 수정 전 rhwp 77쪽).
+//!   한글 2020 기준 68·69쪽 Native 100.00 / fresh WASM 100.00, 전쪽 최저 98.44 / 98.44(76쪽).
+//!   한글 2024 기준 68·69쪽 Native 100.00 / fresh WASM 100.00, 전쪽 최저 98.26 / 98.26(75쪽).
+//! picture_band_cell_spaces.hwp(반례): 전체 2쪽, 1·2쪽 Native 100.00 / fresh WASM 100.00, 전쪽 최저 100.00 / 100.00.
+//! 증거: mydocs/pr/assets/issue_1265_front_table_blank_lines/
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::model::control::Control;
