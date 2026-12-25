@@ -82,6 +82,40 @@ fn issue_6181_inline_table_uses_the_selected_generation_after_opening() {
     assert_eq!(rows(&core), old);
 }
 
+/// 한컴 2024 인쇄에서 같은 글꼴의 굵기만 바뀐 본문과 새 쪽 번호가 붙은
+/// 본문은 저장된 줄 경계를 유지한다. 표가 있는 문단은 별도로 재조판한다.
+#[test]
+fn mixed_emphasis_keeps_stored_body_breaks_in_hangul_2024() {
+    let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE)).unwrap();
+    let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+    core.set_hangul2024_compat(true);
+    for (page, index, end, start) in [
+        (1, 29, "치밀", "하고"),
+        (2, 41, "행정", "소송"),
+        (8, 112, "사안의", "가해학생"),
+    ] {
+        let tree = core.build_page_render_tree(page).unwrap();
+        let mut nodes = Vec::new();
+        walk(&tree.root, &mut nodes);
+        let runs: Vec<_> = nodes
+            .iter()
+            .filter_map(|node| match &node.node_type {
+                RenderNodeType::TextRun(run) if run.para_index == Some(index) => {
+                    Some((node.bbox.y, run.text.as_str()))
+                }
+                _ => None,
+            })
+            .collect();
+        let first_y = runs.first().unwrap().0;
+        let (first, second): (Vec<_>, Vec<_>) =
+            runs.into_iter().partition(|(y, _)| (*y - first_y).abs() < 6.0);
+        let text = |line: Vec<(f64, &str)>| line.into_iter().map(|(_, text)| text).collect::<String>();
+        let (first, second) = (text(first), text(second));
+        assert!(first.trim_end().ends_with(end), "{first:?}");
+        assert!(second.trim_start().starts_with(start), "{second:?}");
+    }
+}
+
 fn walk<'a>(node: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
     out.push(node);
     for child in &node.children {

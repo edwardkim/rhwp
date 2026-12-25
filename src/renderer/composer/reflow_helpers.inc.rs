@@ -734,6 +734,7 @@ pub(crate) fn stored_rows_are_stale(
         inner_width_px,
         styles,
         frame,
+        false,
         &crate::storage::Unbounded,
     ) {
         Ok(value) => value,
@@ -900,6 +901,7 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
     // "한 줄로 입력"(SQUEEZE) 칸. 한/글은 저장 줄 하나에 글을 밀어 넣고 넘치면 겹쳐 찍으므로
     // 과밀만으로는 저장 줄 나눔이 낡았다고 보지 않는다.
     frame: &LayoutFrame,
+    hwpx_stored_layout: bool,
     storage: &S,
 ) -> Result<bool, S::Error> {
     Ok({
@@ -936,7 +938,17 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
                 para,
                 &ParagraphBox::content(frame.horizontal.clone()),
             );
-        if !owns_row && stored_advances_changed(composed, styles, storage)? {
+        if !owns_row && stored_advances_changed(composed, styles, storage)?
+            && !(hwpx_stored_layout
+                && para.controls.iter().all(line_breaking::control_is_width_neutral_marker)
+                && !para.text.chars().any(char::is_control)
+                && !para.cell_format_vpos_dirty
+                && stored_word_tail::stored_rows_match_paragraph_box(
+                    para, &ParagraphBox::content(frame.horizontal.clone()),
+                )
+                && !stored_rows_hold_resupplied_glyph(composed, styles, storage)?
+                && mixed_human_myeongjo_emphasis(composed, styles, storage)?)
+        {
             return Ok(true);
         }
         if !frame.line_wrap_squeeze
@@ -1010,6 +1022,31 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
             .take(composed.lines.len().saturating_sub(1))
             .any(|(line, seg)| non_last_overfull(line, seg))
     })
+}
+
+/// HWPX에서 같은 휴먼명조의 굵기만 달라지는 본문은 저장한 줄 경계를 따른다.
+/// 다른 한글 글꼴이 섞인 문단과 영문 대체 프로그램을 쓰는 문단은 그대로 다시 잰다.
+fn mixed_human_myeongjo_emphasis<S: crate::storage::Storage>(
+    composed: &ComposedParagraph,
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let mut regular = false;
+    let mut bold = false;
+    for run in composed.lines.iter().flat_map(|line| &line.runs) {
+        if !run.text.chars().any(|c| ('가'..='힣').contains(&c)) {
+            continue;
+        }
+        let style = run.try_text_style(styles, storage)?;
+        if !style.source_font_is_hft
+            || !crate::renderer::legacy_font_advances::uses_human_myeongjo_replacement_metrics(&style)
+        {
+            return Ok(false);
+        }
+        bold |= style.bold;
+        regular |= !style.bold;
+    }
+    Ok(regular && bold)
 }
 
 /// 저장 줄의 휴먼명조 한글을 원본과 다른 글꼴 프로그램으로 재는가
