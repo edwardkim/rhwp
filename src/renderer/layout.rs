@@ -14992,7 +14992,11 @@ impl LayoutEngine {
                     t,
                     paragraphs.get(para_index + 1),
                 ) || anchor_box_flow::pushed_host_line_proves_outer_box(
-                    self.profile.get().hwp5_stored_pagination_layout(),
+                    // HWPX 저장 줄도 같은 등식으로 바깥 상자를 증명한다. 다른 문단의 편집은
+                    // 이 문단의 저장 줄을 바꾸지 않으므로 표가 움직이지 않는다.
+                    self.profile.get().hwp5_stored_pagination_layout()
+                        || (self.profile.get().hwpx_stored_layout()
+                            && !para.stored_text_partition_is_dirty()),
                     para_index
                         .checked_sub(1)
                         .and_then(|index| paragraphs.get(index))
@@ -15508,6 +15512,12 @@ impl LayoutEngine {
                     )
                     .map(|_| hwpunit_to_px(t.outer_margin_top as i32, self.dpi))
                     .unwrap_or_else(|| {
+                        // HWPX 의 위 여백을 출력 보정이 이미 맡았으면 원점에 다시 더하지 않는다.
+                        if physical_outer_box_paint_inset
+                            && self.profile.get().hwpx_stored_layout()
+                        {
+                            return 0.0;
+                        }
                         // 저장 줄이 표·그림 바깥 상자 스택 끝에 있으면 표는 제 위 여백 아래다.
                         if (self.profile.get().hwp5_stored_pagination_layout()
                             || self.profile.get().hwpx_stored_layout())
