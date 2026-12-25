@@ -13141,10 +13141,29 @@ fn next_text_paragraph_vpos(next_para: Option<&Paragraph>) -> Option<i32> {
     let next = next_para?;
     // 빈 앵커 스택의 뒤 문단은 개체-개체 간격이라 증거가 아니다. 개체 없는 빈 문단은
     // 글자가 없어도 자기 줄 상자로 흐름을 잇는 저장 줄이므로 증거가 된다.
-    if !para_has_non_whitespace_text(next) && !next.controls.is_empty() {
+    // 글자처럼 취급한 개체만 있는 문단도 그 개체가 자기 저장 줄에 놓이므로 증거가 된다.
+    if !para_has_non_whitespace_text(next)
+        && !next.controls.is_empty()
+        && !holds_only_inline_objects(next)
+    {
         return None;
     }
     next_stored_paragraph_vpos(Some(next))
+}
+
+/// 문단의 표·그림·도형이 하나 이상이고 모두 글자처럼 취급되는가.
+fn holds_only_inline_objects(para: &Paragraph) -> bool {
+    let mut objects = para
+        .controls
+        .iter()
+        .filter_map(|control| match control {
+            Control::Table(table) => Some(&table.common),
+            Control::Picture(picture) => Some(&picture.common),
+            Control::Shape(shape) => Some(shape.common()),
+            _ => None,
+        })
+        .peekable();
+    objects.peek().is_some() && objects.all(|common| common.treat_as_char)
 }
 
 fn next_stored_paragraph_vpos(next_para: Option<&Paragraph>) -> Option<i32> {
