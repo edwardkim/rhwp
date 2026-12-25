@@ -3946,10 +3946,16 @@ impl Renderer for SvgRenderer {
         // 원 글꼴의 획이 저장 간격보다 넓어 실선으로 겹치는 경우에만 아래에서
         // 낱글자별 짧은 획으로 그린다. 한 줄 전체를 밑줄로 대체하지 않는다.
 
-        // 그림자 렌더링 (원본 아래에 오프셋된 그림자색 텍스트)
-        if !self.suppress_text_glyphs && style.shadow_type > 0 {
-            let shadow_color = color_to_svg(style.shadow_color);
-            for [dx, dy] in crate::paint::text_shadow::offsets(style) {
+        // 그림자와 양각·음각 (원본 아래에 옮겨 그린 같은 글자)
+        if !self.suppress_text_glyphs {
+            let shadows = crate::paint::text_shadow::offsets(style)
+                .map(|offset| (offset, style.shadow_color));
+            let relief = crate::paint::text_relief::passes(style.emboss, style.engrave, font_size)
+                .into_iter()
+                .flatten()
+                .map(|(offset, color)| ([offset; 2], color));
+            for ([dx, dy], color) in shadows.chain(relief) {
+                let shadow_color = color_to_svg(color);
                 for (char_idx, cluster_str) in clusters.iter() {
                     let painted = visual_positions
                         .as_ref()
@@ -4094,24 +4100,6 @@ impl Renderer for SvgRenderer {
                     super::implicit_symbol::ink(symbol_sources.as_deref(), *char_idx, style)
                 {
                     let char_x = x + cluster_x(*char_idx, cluster_str);
-                    if style.emboss || style.engrave {
-                        let offset = (font_size / 20.0).max(1.0);
-                        let (upper, lower) = if style.emboss {
-                            ("#ffffff", "#808080")
-                        } else {
-                            ("#808080", "#ffffff")
-                        };
-                        for (delta, fill) in [(-offset, upper), (offset, lower)] {
-                            self.output.push_str(&implicit_symbol_svg(
-                                shape,
-                                char_x + cx + delta,
-                                y + cy + delta,
-                                rx,
-                                ry,
-                                &format!("fill=\"{fill}\""),
-                            ));
-                        }
-                    }
                     let fill = if outline_attrs.is_some() {
                         "none"
                     } else {

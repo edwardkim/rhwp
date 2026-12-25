@@ -377,13 +377,15 @@ impl Renderer for HtmlRenderer {
                 )
             ));
         }
-        // 양각
-        if style.emboss {
-            css.push_str("text-shadow:-1px -1px 0 #999,1px 1px 0 #fff;");
-        }
-        // 음각
-        if style.engrave {
-            css.push_str("text-shadow:1px 1px 0 #999,-1px -1px 0 #fff;");
+        // 양각·음각. CSS는 먼저 적은 그림자를 위에 그리므로 그리는 순서의 역순으로 적는다.
+        if let Some([(lower, lower_color), (upper, upper_color)]) =
+            crate::paint::text_relief::passes(style.emboss, style.engrave, draw_size)
+        {
+            css.push_str(&format!(
+                "text-shadow:{upper}px {upper}px 0 {},{lower}px {lower}px 0 {};",
+                color_to_css(upper_color),
+                color_to_css(lower_color)
+            ));
         }
 
         // 형광펜 배경 (CharShape.shade_color 기반 — 편집기에서 적용한 형광펜)

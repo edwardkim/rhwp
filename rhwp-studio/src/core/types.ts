@@ -1261,6 +1261,8 @@ export interface LayerTextStyle {
   shadowOffsets?: [number, number][];
   emboss?: boolean;
   engrave?: boolean;
+  /** 양각·음각일 때 본문보다 먼저 그릴 두 겹. 공통 paint가 정한 순서·간격(px)·색이다. */
+  reliefPasses?: { offset: number; color: string }[];
   /** producer가 확정한 첨자 크기와 본문 기준선에서의 이동이다. */
   scriptMetrics?: { fontSize: number; baselineShift: number };
   superscript?: boolean;
