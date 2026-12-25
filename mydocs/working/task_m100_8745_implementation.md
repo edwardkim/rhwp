@@ -5,7 +5,7 @@
 - 이슈: [#8745](https://github.com/edwardkim/rhwp/issues/8745), 담당 edwardkim.
 - 기준: `e4ffabea38062e716f6c333cc950fa31b42b4dd7`.
 - 계획 커밋: `3e4e0c67b1`. 이슈 등록·구현·필수 로컬 검증을 승인받았다.
-- 구현 커밋 `f922a759aa`와 제품 검증 뒤 전체 Rust 분석에서 테스트 호출 8개 파일을 추가 보정했다. 최종 제품 검사와 전체 분석을 완료했다. PR 범위 logging 107→0, 전체 범위의 RHWP logging 48→7→0이며 별도 vendor Python 36건은 유지된다. [최종 보고서](../report/task_m100_8745_report.md).
+- 구현 커밋 `f922a759aa`와 제품 검증 뒤 전체 Rust 분석에서 테스트 호출 8개 파일을 추가 보정했다. 최종 제품 검사와 전체 분석을 완료했다. PR 범위 logging 107→0, 전체 범위의 RHWP logging 48→7→0이며 별도 vendor Python 36건은 유지된다. [최종 보고서](../report/archives/task_m100_8745_report.md).
 
 ## 선행 검증과 구현 선택
 

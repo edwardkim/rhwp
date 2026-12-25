@@ -6,13 +6,13 @@
 
 ## 저장 경로 검토
 
-[기여 PR #8233](https://github.com/edwardkim/rhwp/pull/8233)과 [통합 PR #8395](https://github.com/edwardkim/rhwp/pull/8395)는 그룹 자식의 레코드를 복원했다. 네 원본의 편집본에는 그룹이나 중첩 그림 자체의 헤더에서 데이터가 사라지는 문제가 남아 있었다. 이번 파서와 저장기는 HWP5 레코드의 깊이로 소유자를 구분한다. 헤더와 구성 요소에 같은 값이 있더라도 각각 원래 위치에 쓰며, 값이 다를 때도 두 값을 유지한다. 첫 글자 장식을 편집하면 해당 ParameterSet이 갱신된다. 캡션과 그룹 자식의 독립적인 데이터, 변환기가 생성한 그림 하이퍼링크도 회귀 검사에서 확인했다. [구현 계획](../../plans/task_m100_8225.md) · [회귀 검사](../../../tests/cases/issue_8225_group_child_ctrl_data.rs)
+[기여 PR #8233](https://github.com/edwardkim/rhwp/pull/8233)과 [통합 PR #8395](https://github.com/edwardkim/rhwp/pull/8395)는 그룹 자식의 레코드를 복원했다. 네 원본의 편집본에는 그룹이나 중첩 그림 자체의 헤더에서 데이터가 사라지는 문제가 남아 있었다. 이번 파서와 저장기는 HWP5 레코드의 깊이로 소유자를 구분한다. 헤더와 구성 요소에 같은 값이 있더라도 각각 원래 위치에 쓰며, 값이 다를 때도 두 값을 유지한다. 첫 글자 장식을 편집하면 해당 ParameterSet이 갱신된다. 캡션과 그룹 자식의 독립적인 데이터, 변환기가 생성한 그림 하이퍼링크도 회귀 검사에서 확인했다. [구현 계획](../../plans/archives/task_m100_8225.md) · [회귀 검사](../../../tests/cases/issue_8225_group_child_ctrl_data.rs)
 
 ## 로컬 검증
 
 - `sungeo.hwp`의 CTRL_DATA는 최초 편집 저장에서 60개가 48개로 줄었으나 수정 후 두 번 모두 60개였다. 나머지 세 원본도 각각 2개가 1개로 줄던 현상이 해소되어 두 번 모두 2개였다. 독립적으로 구역의 압축을 풀어 소유 경로·순서·원문 바이트를 검증했다.
 - 공개 HWP5 원본 33개 경로에서 그림 레코드 119개를 Native CLI와 새로 빌드한 최적화 WASM으로 보존했다. Chromium에서 네 원본과 네 대조군을 각각 두 번 편집·저장한 결과도 일치했다. 첫 글자 장식을 변경한 HWP·HWPX 교차 저장본 8개에서 장식과 삽입 문자를 다시 읽었다.
-- 최소 글꼴 환경의 Rust 전체 회귀는 실행 13,948개가 모두 통과했고 nextest가 별도로 집계한 건너뛴 검사는 45개였다. 집중 검사 10개, Native·WASM32·workspace Clippy, workspace 빌드, 포맷과 suite manifest가 통과했다. 이번 변경은 불투명한 저장 레코드와 편집 가능한 장식 속성을 다루므로 원본 바이트와 공개 API 저장·재열기를 판정 근거로 사용했다. [실행 조건과 원본별 결과](../../report/task_m100_8225_report.md)
+- 최소 글꼴 환경의 Rust 전체 회귀는 실행 13,948개가 모두 통과했고 nextest가 별도로 집계한 건너뛴 검사는 45개였다. 집중 검사 10개, Native·WASM32·workspace Clippy, workspace 빌드, 포맷과 suite manifest가 통과했다. 이번 변경은 불투명한 저장 레코드와 편집 가능한 장식 속성을 다루므로 원본 바이트와 공개 API 저장·재열기를 판정 근거로 사용했다. [실행 조건과 원본별 결과](../../report/archives/task_m100_8225_report.md)
 
 ## 최신 devel과 GitHub 검사
 

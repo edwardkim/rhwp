@@ -26,7 +26,7 @@ CI 재사용·무거운 작업 skip·duration 데이터 갱신까지 확인했�
 
 변경은 [duration 소비기](../../../scripts/trusted-postmerge-duration-evidence.mjs),
 [회귀 테스트](../../../scripts/tests/trusted-postmerge-duration-evidence.test.mjs),
-[단계 1 기록](../../working/task_m100_6901_unicode_duration_stage1.md)이다.
+[단계 1 기록](../../working/archives/task_m100_6901_unicode_duration_stage1.md)이다.
 Rust 제품 코드·렌더링·fixture·workflow 권한을 변경하지 않았다.
 
 ## 2. 문제와 코드 검토
@@ -125,4 +125,4 @@ GitHub comment/review를 이미 게시했다는 뜻이 아니다.
    #7054 자체의 Full 실행과 이후 fork 실증을 구분하고, 이슈를 자동 close하지 않는다.
 4. UTF-8 파일과 `--body-file`로 게시하고 API에서 본문·링크 일치를 확인한다.
 
-[오늘할일](../../orders/20260912.md) · [#7052 검토 기록](pr_7052_review.md)
+[오늘할일](../../orders/archives/20260912.md) · [#7052 검토 기록](pr_7052_review.md)

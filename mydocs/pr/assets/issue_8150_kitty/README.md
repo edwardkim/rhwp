@@ -1,6 +1,6 @@
 # #8150 CLI 출력 증적
 
-[최종 보고](../../../report/task_m100_8150_report.md),
+[최종 보고](../../../report/archives/task_m100_8150_report.md),
 [3단계 검증](../../../working/task_m100_8150_stage3.md)의 공개 입력과 대표 PNG·전쪽 TSV 원본이다.
 2026-10-22 사용자의 Open PR 진행 승인에 따라 보존했다. PR review 기록이나 CI 성공 기록은 아니다.
 

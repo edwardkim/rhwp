@@ -29,7 +29,7 @@ Firefox의 같은 ID 이벤트를 직렬화하되 첫 browser API 호출은 이�
 
 Rust/parser/renderer/layout/WASM/Studio source 및 sample 변경은 없다. 렌더 출력 변경 주장이
 없으므로 visual sweep과 Rust lint·전체 회귀는 대상 밖이다. 기존 WASM 재사용 사실은
-[결과보고](../../report/task_m100_6964_report.md)에 기록했다.
+[결과보고](../../report/archives/task_m100_6964_report.md)에 기록했다.
 
 ## 완료한 검증
 

@@ -1,6 +1,6 @@
 # #7899 — 편집 저장 후 수식 줄 소속 보정 진행
 
-계획: [수행](../plans/task_m100_7899.md), [구현](../plans/task_m100_7899_impl.md). 이전 저장 검증: [단계 2](task_m100_7899_stage2.md). **진행 중이며 시각 gate·PR 준비 완료가 아니다.**
+계획: [수행](../plans/archives/task_m100_7899.md), [구현](../plans/archives/task_m100_7899_impl.md). 이전 저장 검증: [단계 2](task_m100_7899_stage2.md). **진행 중이며 시각 gate·PR 준비 완료가 아니다.**
 
 ## 제출 범위 확정과 첫 전체 검증
 

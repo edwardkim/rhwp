@@ -66,4 +66,4 @@ surface의 requested DPR을 읽어 잠그는 상수 시간 page 작업만 추가
   있어, main·overlay 모두 virtual layout의 논리 page 크기를 사용하도록 회귀 테스트와 함께 보정했다.
 
 상세 A/B·성능·화면 증적은
-[Stage 5 사용자 화질 보정 보고](../working/task_m100_6042_stage5_scroll_quality_correction.md)에 기록한다.
+[Stage 5 사용자 화질 보정 보고](../working/archives/task_m100_6042_stage5_scroll_quality_correction.md)에 기록한다.

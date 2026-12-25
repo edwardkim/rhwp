@@ -36,6 +36,6 @@
 관계 검사는 전체 내용·순서·누락·중복·셀 포함·쪽 소속·후속 본문 비겹침을 확인한다.
 완료4쪽의 핵심 제목·후속 본문은 독립 PDF span.origin을96dpi로 환산한±2px 검사도 유지한다.
 
-[Stage4 결과와 실행 명령](../../../mydocs/working/task_m100_7419_stage4.md)에 연결한다.
+[Stage4 결과와 실행 명령](../../../mydocs/working/archives/task_m100_7419_stage4.md)에 연결한다.
 원시 SHA·변환 job·TSV·review/overlay PNG는 ignored
 `output/pr-review/pr7433-current-20261016/{regression-fix/mixed-storage,mixed-storage-fix}/`에 있다.

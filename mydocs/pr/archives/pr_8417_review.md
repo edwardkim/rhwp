@@ -52,6 +52,6 @@ Clippy·workspace build·전체 회귀는 새 source/test 보정이 없는 동�
 
 ## 원격 처리와 후속 조건
 
-이 trailing commit은 이 검토 기록과 [오늘할일](../../orders/20261101.md)만 추가합니다. 제품 소스·테스트·fixture·workflow·보안 설정은 변경하지 않습니다. [승인 리뷰](https://github.com/edwardkim/rhwp/pull/8417#pullrequestreview-5726035825)를 원 code head에 제출했고 API에서 `edwardkim`·`APPROVED`·정확한 commit을 확인했습니다. 문서 기록의 fork push는 추가 승인 대기이며 실제 원격 push는 아직 수행하지 않았습니다. 기록 반영 뒤 최신 trailing head의 CI preflight와 aggregate·정책·충돌 상태를 확인하고 정상 병합을 수행합니다. 강제 병합이나 보호 설정 우회는 사용하지 않습니다.
+이 trailing commit은 이 검토 기록과 [오늘할일](../../orders/archives/20261101.md)만 추가합니다. 제품 소스·테스트·fixture·workflow·보안 설정은 변경하지 않습니다. [승인 리뷰](https://github.com/edwardkim/rhwp/pull/8417#pullrequestreview-5726035825)를 원 code head에 제출했고 API에서 `edwardkim`·`APPROVED`·정확한 commit을 확인했습니다. 문서 기록의 fork push는 추가 승인 대기이며 실제 원격 push는 아직 수행하지 않았습니다. 기록 반영 뒤 최신 trailing head의 CI preflight와 aggregate·정책·충돌 상태를 확인하고 정상 병합을 수행합니다. 강제 병합이나 보호 설정 우회는 사용하지 않습니다.
 
 보호 규칙 조회는 연결 도구의 선행 접근 제한 때문에 미확인 상태이며 다른 경로로 우회하지 않았습니다. 실제 정상 merge API의 정책 판정을 따릅니다. 병합 뒤 merge SHA와 devel 반영, #8225 상태를 재조회합니다. 첫 기여에 대한 감사와 검증 결과는 승인 리뷰에 한국어 존댓말로 남깁니다. #8225는 이 PR로 종료하지 않습니다. 브랜치 삭제는 승인 범위 밖입니다.

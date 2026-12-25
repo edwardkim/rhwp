@@ -3,7 +3,7 @@
 - Issue: [#7949](https://github.com/edwardkim/rhwp/issues/7949), [#7950](https://github.com/edwardkim/rhwp/issues/7950)
 - 작성일: 2026-10-16 (Asia/Seoul)
 - 기준 SHA: `0953598d8e08af5e9149b3e4cdbbbf2f5f2bae64`
-- 승인: 사용자의 “승인합니다”로 [공동 구현계획](../plans/task_m100_7949_impl.md) 착수
+- 승인: 사용자의 “승인합니다”로 [공동 구현계획](../plans/archives/task_m100_7949_impl.md) 착수
 - 상태: 마스크 보정 Native 선행 확인. 최종 Docker WASM·정식 회귀·시각 gate는 미완료
 
 ## 구현과 소비 경로

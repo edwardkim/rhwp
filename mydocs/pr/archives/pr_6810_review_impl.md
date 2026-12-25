@@ -65,5 +65,5 @@
 
 
 보정 결과: `c90b83879`에서 오늘할일 충돌을 해소했고 `25d1d1011`에서 공개 문서를 보정했다.
-공개 절차·실패 가드·frontend unit/package 실행은 완료했으며 [Stage 4](../../working/task_m100_6791_stage4.md)에
+공개 절차·실패 가드·frontend unit/package 실행은 완료했으며 [Stage 4](../../working/archives/task_m100_6791_stage4.md)에
 실제 결과와 미실행 범위를 기록했다. 후속 기록 push와 승인된 보정 댓글 게시를 진행한다.

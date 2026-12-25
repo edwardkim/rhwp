@@ -11,4 +11,4 @@
 
 원본 내용을 수정하지 않고 Print로 출력했다. HWPX로 변환한 저장본의 출력이 아니다.
 기존 루트 PDF는 덮어쓰지 않는다. 자세한 비교·검증은
-[작업 기록](../../mydocs/working/task_semanticist21_20261025_coanchored_host_origin.md)을 따른다.
+[작업 기록](../../mydocs/working/archives/task_semanticist21_20261025_coanchored_host_origin.md)을 따른다.

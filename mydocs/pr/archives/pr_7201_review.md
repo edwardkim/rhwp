@@ -27,7 +27,7 @@ last_verified: 2026-09-16
 
 ## 구현과 검증 근거
 
-[단계별 분석·실행 명령·결과](../../working/task_m100_6389_stage4.md)를 정본으로 삼는다.
+[단계별 분석·실행 명령·결과](../../working/archives/task_m100_6389_stage4.md)를 정본으로 삼는다.
 `recompose_stored_single_line_if_overflowing_cached`의 `composed.lines.len() != 1` 보호를
 함수 입구로 옮겨 다중행 `※`/`☞` 문단도 보호했다. 정상 저장 줄의 폭 조정은 기존 공통 경로에 맡겼다.
 한 줄로 실제 붕괴한 #5952와 부실 단일행 #2291의 구제는 유지했다.

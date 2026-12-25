@@ -19,7 +19,7 @@ Proptest도 완료됐다. GitHub CodeQL 종합 neutral은 완료 상태이며 �
 [정확한 job URL·완료 결과·시각 지표](../assets/pr7161_code_ci_visual.json)를 보존했다.
 
 로컬에서는 집중 102/102, 전체 nextest 9,885/9,885(51 skip), native·WASM32·workspace Clippy,
-Native Skia lib 4,112 및 그림 2/PDF 4, fresh WASM을 통과했다. [#6706 분석·명령·출처](../../working/task_m100_6706_stage1.md)의
+Native Skia lib 4,112 및 그림 2/PDF 4, fresh WASM을 통과했다. [#6706 분석·명령·출처](../../working/archives/task_m100_6706_stage1.md)의
 source hash가 제출 commit과 일치함을 확인했다. 이번 trailing은 문서만 변경하므로 같은 회귀를 다시 실행하지 않았다.
 
 #6706 native/WASM 18쪽을 직접 비교했고 이번 최종 검토에서도

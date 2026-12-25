@@ -97,9 +97,9 @@ transcript와 LLM verifier corpus 16개 shard의 정식 재생성 결과다. 이
 
 ## 로컬·독립 clone 검증
 
-[최종 보고서](../../report/task_m100_6695_report.md),
-[Stage 1 원장](../../working/task_m100_6695_stage1.md),
-[수행계획](../../plans/task_m100_6695.md)에 다음 결과를 고정했다.
+[최종 보고서](../../report/archives/task_m100_6695_report.md),
+[Stage 1 원장](../../working/archives/task_m100_6695_stage1.md),
+[수행계획](../../plans/archives/task_m100_6695.md)에 다음 결과를 고정했다.
 
 | 검증 | 결과 |
 | --- | --- |

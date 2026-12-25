@@ -38,7 +38,7 @@ merge는 각각 별도 작업지시자 승인을 받은 뒤에만 수행합니�
 이번 범위는 원 contributor head 검토, 리뷰·오늘할일 후속 문서 commit과 Approve 본문 준비입니다.
 코드 통합·보정은 없습니다. 원 contributor commit을 그대로 parent로 유지하는 direct source의
 review-only A 경로를 사용하며, 원 contributor history를 rewrite하지 않습니다.
-검토 기록과 [오늘할일](../../orders/20260930.md)은 같은 후속 commit에 포함합니다.
+검토 기록과 [오늘할일](../../orders/archives/20260930.md)은 같은 후속 commit에 포함합니다.
 
 전체 diff와 write_header 호출 분기를 대조했습니다.
 [header.rs](../../../src/serializer/hwpx/header.rs)의 hwpx_head_tail=Some 경로는 원본 tail을 그대로 쓰고,

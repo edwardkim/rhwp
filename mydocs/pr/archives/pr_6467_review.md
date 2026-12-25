@@ -113,5 +113,5 @@ PNG를 리사이즈·손실 압축 없이 붙였다. 사람이 9개를 모두 �
 Studio·production build를 다시 통과했다. #6458이 승인·merge되어 이 PR의 직접 base가 `devel`로
 전환되면 exact head required checks를 확인하고 Ready로 전환한다. merge는 그 뒤에도 사용자 승인 전까지
 수행하지 않는다. 실행 기록은
-[정리 계획](pr_6467_review_impl.md), [Stage 4](../../working/task_m100_6041_stage4.md),
-[Stage 5](../../working/task_m100_6041_stage5.md)를 따른다.
+[정리 계획](pr_6467_review_impl.md), [Stage 4](../../working/archives/task_m100_6041_stage4.md),
+[Stage 5](../../working/archives/task_m100_6041_stage5.md)를 따른다.

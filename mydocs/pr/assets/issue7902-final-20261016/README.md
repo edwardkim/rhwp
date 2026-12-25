@@ -53,7 +53,7 @@ review는 왼쪽 RHWP·가운데 독립 PDF·오른쪽 overlay다. overlay는 �
 
 기존102쪽 하단 표 높이 차이는 base와 현재의 해당 영역 pixels·bbox가 같다. 이번 변경으로 해결했다고 주장하거나 그 쪽에 새 px 핀을 만들지 않았다. 남은 초기 출력 차이와 현재 변경이 만든 회귀를 구분한다.
 
-완료 페이지의 선정·독립 좌표·±2px와 관계 검사는 [3단계](../../../working/task_m100_7902_stage3.md#문서별-완료-페이지의-px-회귀), HWP/HWPX104쪽 추가 보호와 실제 수정 전 FAIL/후 PASS는 [11단계](../../../working/task_m100_7902_stage11.md)에 연결한다.
+완료 페이지의 선정·독립 좌표·±2px와 관계 검사는 [3단계](../../../working/archives/task_m100_7902_stage3.md#문서별-완료-페이지의-px-회귀), HWP/HWPX104쪽 추가 보호와 실제 수정 전 FAIL/후 PASS는 [11단계](../../../working/archives/task_m100_7902_stage11.md)에 연결한다.
 
 ## 원시 기록
 

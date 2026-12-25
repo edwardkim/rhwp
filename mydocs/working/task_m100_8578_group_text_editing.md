@@ -2,7 +2,7 @@
 
 현재 상태: 최신 base `6e1de406209ba9a58032f6ca6de45b18aa687d1c` 리베이스 후 필수 로컬 검증과 사용자 정상 동작 확인 완료.
 실제 producer는 `2c0432cc0646cf2ad0b277b50e4c685ab7092a80`다. 작업 위치를 `/Users/tsjang/rhwp`로 옮겼고 이전 작업트리를 제거했다.
-사용자가 원격 push·PR 생성을 승인했다. 최종 범위·실행 결과·증적은 [최종 PR 검토](../report/task_m100_8578_report.md)와
+사용자가 원격 push·PR 생성을 승인했다. 최종 범위·실행 결과·증적은 [최종 PR 검토](../report/archives/task_m100_8578_report.md)와
 [검증 결과](../pr/assets/issue_8578/20261105/verification.json)를 따른다. 아래 초기 단계는 진행 이력이며 새 후보 결과로 재인용하지 않는다.
 
 ## 독립 근거와 원인 경로

@@ -94,7 +94,7 @@ merge SHA `9947ad8633215de8966a844b881c150008cd00f5`의 결과다.
 
 ## 옵션 2 기록과 후속 처리 계획
 
-- 이 문서와 [오늘할일](../../orders/20260908.md)만 동일한 문서 전용 후속 PR에 포함한다.
+- 이 문서와 [오늘할일](../../orders/archives/20260908.md)만 동일한 문서 전용 후속 PR에 포함한다.
 - 원 PR에는 trailing self-review commit을 추가하지 않는다. 문서 PR에 source/test/workflow/sample/LFS/임시 로그를 포함하지 않는다.
 - 문서 PR의 최신 head CI와 merge 조건은 별도로 확인한다. 원 코드 PR의 녹색 결과를 문서 PR의 결과로 쓰지 않는다.
 - 문서가 devel에 반영된 뒤 원 PR에 merge SHA, 실제 PR/devel CI, 위 비교 수치와 한계를 한 번만 `--body-file`로 기록하고 API로 본문을 재조회한다. 기존 동일 기록이 있으면 중복 등록하지 않는다.

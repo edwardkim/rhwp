@@ -133,7 +133,7 @@ Enter 8의 첫 표 원점·본문 안 배치는 개선됐으나 뒤 각주/rowbr
 기준 devel: `e5098bc91be44a49367a7f2895a14fcd4f4c2c7f`.
 누적 진단 head: `c6ef30ea943308c37e5d68c8304dfdabdd7b8f74`.
 
-누적 실행 명령·로그·제한은 [일괄 검토 기록](../pr_semanticist21_20261002_review_impl.md#누적-검증-결과)에 연결한다.
+누적 실행 명령·로그·제한은 [일괄 검토 기록](pr_semanticist21_20261002_review_impl.md#누적-검증-결과)에 연결한다.
 원 PR의 exact-head 녹색 CI와 누적 진단 head의 결과는 별개다. 누적 head는 7건을 포함하며
 원 PR 또는 최종 수용 그룹의 전체 CI 통과로 간주하지 않는다. 메인터너 source/test 보정은 없다.
 

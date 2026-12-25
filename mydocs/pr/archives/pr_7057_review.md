@@ -16,7 +16,7 @@
 | base / head branch | `devel` / `docs/7056-typesetting-review-guidance` |
 | 원격 상태 | 생성 뒤 조회 시 OPEN, non-Draft, MERGEABLE / BLOCKED; CI 진행 중인 작성 시점 참고값 |
 | 규모 | 기록 추가 전 11파일, +297/-12, 3 commits; 이번 trailing은 review·오늘할일·보고서 기록만 추가 |
-| 참조 | PR 본문의 `Closes #7056`, [수행 계획](../../plans/task_m100_7056.md), [결과보고서](../../report/task_m100_7056_report.md) |
+| 참조 | PR 본문의 `Closes #7056`, [수행 계획](../../plans/archives/task_m100_7056.md), [결과보고서](../../report/archives/task_m100_7056_report.md) |
 
 제품 source·test·fixture·baseline·Cargo·CI workflow는 바꾸지 않았다. 공통 지침 2개와 review 절차
 5개를 수정했고 계획·결과 문서 4개를 추가했다. 이 기록이 추가되는 head에서도 같은 문서 범위다.
@@ -44,7 +44,7 @@ GitHub fast-pass나 heavy job skip을 예단하지 않는다. 실제 최신 head
 
 ## 로컬 검증 결과
 
-candidate에서 다음을 실제 실행했다. 상세와 기존 오류 목록은 [Stage 1](../../working/task_m100_7056_stage1.md)에 있다.
+candidate에서 다음을 실제 실행했다. 상세와 기존 오류 목록은 [Stage 1](../../working/archives/task_m100_7056_stage1.md)에 있다.
 
 - `git diff --check upstream/devel...HEAD`, `git diff --check`: 종료 코드 0.
 - `python3 scripts/check_markdown_links.py --changed-from upstream/devel --forbid-redirect-references`:

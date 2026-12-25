@@ -4,7 +4,7 @@
 
 **승인.** 승인된 #8183 범위에서 머지를 막을 코드 결함을 발견하지 않았다. 개별 선택, 실제
 decoder의 요청 예산, 지원 정보, 실패 후 복구와 저장 후 이미지 보존을 구현·실행 증거와 대조했다.
-두 반투명 사례는 [메인테이너의 명시적 결정](../../working/task_m100_8183_alpha_visual_review.md#메인테이너-결정--2026-10-24)에
+두 반투명 사례는 [메인테이너의 명시적 결정](../../working/archives/task_m100_8183_alpha_visual_review.md#메인테이너-결정--2026-10-24)에
 따라 RHWP 출력을 수용한다. 한컴 Print의 미달 수치를 통과로 바꾸지 않는다.
 
 사용자가 2026-10-24 셀프 리뷰와 머지를 승인했다. 이 문서 작성 시점의 code head CI는 모두
@@ -37,7 +37,7 @@ decoder의 요청 예산, 지원 정보, 실패 후 복구와 저장 후 이미�
   미선택·미지원 입력은 명시적으로 거부하며 alpha=2는 premultiplication을 복원한다.
 - `pdf_support::pdf_import_support()`는 root alias만 보지 않고 backend의 실제 합산 feature를 조회한다.
   CLI·metadata·WASM 사전 조회가 이를 공유한다. 별도 Rust 앱의 feature union은 이전 source에서
-  `accepted=true, declared=false`, 보정 source에서 `true/true`였다. [실행 기록](../../working/task_m100_8183_stage3.md#실제-소비와-공개-지원-정보)을 대조했다.
+  `accepted=true, declared=false`, 보정 source에서 `true/true`였다. [실행 기록](../../working/archives/task_m100_8183_stage3.md#실제-소비와-공개-지원-정보)을 대조했다.
 - 정식 회귀는 source sample·전체 독립 bitmap·저장 후 리소스/쪽 소유·작업 한도 직전/정확/직후·다음 요청
   복구를 검사한다. decoder의 계산값을 그대로 정답으로 재인용하는 배치 px pin·전체 SVG hash는 추가하지 않았다.
   실제 Worker 진입·취소·deadline·복구와 동기 Studio 열기를 구분했다.
@@ -63,7 +63,7 @@ WASM Build·frontend unit 등 정책상 skipped인 job을 실행 성공으로 �
 `Build & Test`이며 성공했다. 별도 선택 코덱의 실행 증거는 로컬 네 구성 검사다. default CI가 두
 opt-in을 켜서 실행했다고 주장하지 않는다.
 
-제출 전에 [3단계 기록의 명령·결과](../../working/task_m100_8183_stage3.md#회귀와-검증-명령)로
+제출 전에 [3단계 기록의 명령·결과](../../working/archives/task_m100_8183_stage3.md#회귀와-검증-명령)로
 필수 lint·workspace build, 전체 nextest **11,366 PASS / 0 FAIL / 45 skip**, Native Skia·doc tests,
 양쪽 opt-in 정식 회귀 **7 PASS**, scoped resource **4 PASS**, CLI·fresh WASM 네 구성 각각
 19건, 실제 Studio·Worker, TypeScript와 npm **2361 PASS / 0 FAIL / 기존 2 skip**, 설치 후 소비를
@@ -84,7 +84,7 @@ HWP/HWPX 저장 후 재열기는 제품이 생성한 출력의 보존 검사이�
   같은 저장 HWPX에 대한 base/후보 34행도 전쪽 100%, 하락 0pp다.
   base가 선택 코덱 원본을 직접 가져왔다고 해석하지 않는다.
 - 독립 기준은 원본 PDF이며 JPX alpha·Indexed 세 사례만 원본을 Ghostscript로 독립 정규화했다.
-  PDFium 자체의 JPX 해석 차이·초기 잘못된 스캔 strip은 [원인과 재실행](../../working/task_m100_8183_stage3.md#독립-자료와-원본-pdf-대조)을 확인했다.
+  PDFium 자체의 JPX 해석 차이·초기 잘못된 스캔 strip은 [원인과 재실행](../../working/archives/task_m100_8183_stage3.md#독립-자료와-원본-pdf-대조)을 확인했다.
 - 한컴 2024 13.0.0.3901 Print method 0의 9쪽 대조는 7쪽이 양쪽 99% 이상이다.
   `jpx-alpha`·`jpx-premult` p1은 각각 **27.39104%·52.99065%**이며 원래
   `re_review_required`를 그대로 보존한다. 한컴 재저장 HWP에도 RGBA가 남지만 Print가 1-bit mask를

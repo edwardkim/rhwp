@@ -44,7 +44,7 @@ Rust 6개, 실제 clamp 호출 Studio 3개(수정 전 2 FAIL / 1 PASS), TypeScri
 - source `fc55c1a138500007cabeffff3d1146621ca45161` → applied `542f2442036a71b1033deb9f78b94fd001f572d1`
 - 통합 branch `codex/planet-review-20260917`, code head `cd074a4da`, fixture head `6600d48b2`.
 - 확인한 성공 check/workflow: [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/35171051099/job/105042591379), [CI](https://github.com/edwardkim/rhwp/actions/runs/35171051184/job/105042591847), [CI Impact Policy Controller](https://github.com/edwardkim/rhwp/actions/runs/35171048974/job/105042584099), [Cancel stale PR runs](https://github.com/edwardkim/rhwp/actions/runs/35171048981/job/105042584003), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/35171051148/job/105042591901), [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/35171051159/job/105042591935), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/35171051012/job/105042591154), [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/35172005170). SKIPPED job은 검사 성공으로 계산하지 않는다.
-- [공통 실행·전체 계보](pr_7210_review.md#통합-검토-공통-실행-기록), [처리 계획](../pr_7214_review_impl.md).
+- [공통 실행·전체 계보](pr_7210_review.md#통합-검토-공통-실행-기록), [처리 계획](pr_7214_review_impl.md).
 
 ## 코드 경로와 독립 실행 증거
 

@@ -28,8 +28,8 @@
 ## 변경 경로와 코드 검토
 
 실제 diff와 아래 소비 경로를 대조했다. 각 기능의 구현·실행 근거는
-[최종 검증 기록](../../working/task_m100_7974_stage2.md)과
-[초기 수정 전후 기록](../../working/task_m100_7974_stage1.md)에 연결한다.
+[최종 검증 기록](../../working/archives/task_m100_7974_stage2.md)과
+[초기 수정 전후 기록](../../working/archives/task_m100_7974_stage1.md)에 연결한다.
 
 | 구현 주장 | 실제 적용 경로와 독립 기대값 / 확인한 반례 |
 | --- | --- |
@@ -112,7 +112,7 @@ devel을 반복 merge/rebase하지 않았고 최신 base와의 자동 merge tree
 
 ## 로컬 검사와 정확한 code-head GitHub CI
 
-로컬 실행 명령·실패와 보정·source 재사용 범위는 [stage2](../../working/task_m100_7974_stage2.md)를 따른다.
+로컬 실행 명령·실패와 보정·source 재사용 범위는 [stage2](../../working/archives/task_m100_7974_stage2.md)를 따른다.
 이번 검토에서는 source·검사를 바꾸지 않아 이를 반복 실행하지 않았다.
 
 | 로컬 게이트 | 완료한 실제 결과 |
@@ -156,8 +156,8 @@ code SHA `dcd70ea411a70fe7b45ddc89d8156dac51f8798f`에 대해 다음 Actions가 
 
 ## 남은 범위와 후속 처리
 
-[기존 백로그](../../plans/task_m100_7949_backlog.md)와
-[승인된 후속 계획](../../plans/task_m100_7949_backlog_followup.md)의 나머지 항목은 완료하지 않았다.
+[기존 백로그](../../plans/archives/task_m100_7949_backlog.md)와
+[승인된 후속 계획](../../plans/archives/task_m100_7949_backlog_followup.md)의 나머지 항목은 완료하지 않았다.
 RGB와 alpha가 모두 변하면서 다른 sampling을 요구하는 별도 plane, graphics-state soft mask/blend·부분 text alpha,
 추가 raw-mask codec adapter, 의미 표·배경 그룹, MOF 글꼴·간격은 후속 범위다.
 `parserAllocationBoundsProven=false`를 유지하며 전체 할당 감사나 비신뢰 입력 배포 준비 완료를 주장하지 않는다.

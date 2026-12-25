@@ -1,6 +1,6 @@
 # 반투명 이미지 시각 확인 자료
 
-[메인테이너 확인 안내](../../../../working/task_m100_8183_alpha_visual_review.md)에서 시작한다.
+[메인테이너 확인 안내](../../../../working/archives/task_m100_8183_alpha_visual_review.md)에서 시작한다.
 
 - [오프라인 HTML 뷰어](viewer.html): 100~400% 확대, 한컴 재저장 Print 추가 표시, 원본 PNG 다운로드.
 - [전체 비교판](overview.png).

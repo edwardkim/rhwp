@@ -21,4 +21,4 @@ Native/fresh WASM 출력을 비교한다. 원본 사용자의 PDF는 이 폴더�
 | 13 | PDF RGB 회색·다색 표본의 저장·출력 색 보존 |
 
 시각 측정과 보정 전후 실행 근거는
-[작업 기록](../../mydocs/working/task_m100_8413_implementation.md)에 연결한다.
+[작업 기록](../../mydocs/working/archives/task_m100_8413_implementation.md)에 연결한다.

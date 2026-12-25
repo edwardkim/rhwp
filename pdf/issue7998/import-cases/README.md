@@ -1,6 +1,6 @@
 # #7998 추가 PDF 가져오기 검증 입력
 
-사용자가 제공한 추가 입력이며, 표·원문 소유권/마스크/반복 XObject/collection/회전 및 글상자 편집의 재현에 사용했다. 입력 PDF 자체를 독립 렌더러로 해석한 출력과 대조하며 모든 출력 차이가 해결됐다는 뜻은 아니다. 원문·독립 기대값과 검증·수용 범위는 [stage37](../../../mydocs/working/task_m100_7998_stage37.md)과 [PR 통합 검증](../../../mydocs/working/task_m100_7998_stage38.md)에 연결한다.
+사용자가 제공한 추가 입력이며, 표·원문 소유권/마스크/반복 XObject/collection/회전 및 글상자 편집의 재현에 사용했다. 입력 PDF 자체를 독립 렌더러로 해석한 출력과 대조하며 모든 출력 차이가 해결됐다는 뜻은 아니다. 원문·독립 기대값과 검증·수용 범위는 [stage37](../../../mydocs/working/archives/task_m100_7998_stage37.md)과 [PR 통합 검증](../../../mydocs/working/archives/task_m100_7998_stage38.md)에 연결한다.
 
 | 파일 | 바이트 수 | SHA-256 |
 | --- | ---: | --- |

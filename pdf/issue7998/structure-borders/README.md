@@ -15,4 +15,4 @@ Print는 네 방향 삽입, 원래 두 번째 행·열 삭제와 유색 행 삽�
 표준 실선 동등성의 전 구간/crop/양쪽 반쪽을 검증한 뒤 BorderFill로 옮겨야 새 셀의 표준
 서식 상속과 삭제가 의미를 보존한다. 임의 굵기·phase/alpha·채움 띠·병합/spacing/zone의
 일반 paint 상속은 미완료이며 tagged 경계는 구조 변경 전에 거절한다. 검증 결과와 후속
-문단 R2 경계는 [stage21](../../../mydocs/working/task_m100_7998_stage21.md)에 기록한다.
+문단 R2 경계는 [stage21](../../../mydocs/working/archives/task_m100_7998_stage21.md)에 기록한다.

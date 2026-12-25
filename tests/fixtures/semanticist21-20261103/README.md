@@ -5,7 +5,7 @@
 가운데 문단에 앞 간격 1500 HU를 적용한 전후다. grow-nested는 한컴 grow3-before의 표를
 1×1 부모 셀에 넣은 뒤 둘째 행에 같은 28글자를 삽입한 상태와 무편집 대조군이다.
 
-[검토 계획](../../../mydocs/pr/semanticist21_20261103_review_plan.md)과
+[검토 계획](../../../mydocs/pr/archives/semanticist21_20261103_review_plan.md)과
 [Print 출력 출처](../../../pdf/semanticist21-20261103/print-provenance.md)를 함께 확인한다.
 최종 검증 head `c6ad3eea59`에서 Native/fresh WASM 전쪽 비교와 직접 판독을 완료했다. source256의 중첩 편집 파일에는 child의 옛 선언 높이 8502 HU가 남아 있어 재현 입력으로 보존한다. 보정 후 실제 저장본은 검토 assets의 saved에 별도로 보존한다.
 

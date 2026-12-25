@@ -13,7 +13,7 @@ last_verified: 2026-10-14
 - loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 기본·보조 문서.
 - 검증한 code head: `b076788bf345927ee236e00c8f3071ea391b40a9`.
 - 최신 base: `fea344f1fbed64737862e7f9f2c56287911d1256`. code head의 merge-tree는 충돌 없이 종료했고 최신 base의 주석·문서 변경을 보존한다.
-- 상세 구현·명령·시각 자료: [기존 계획 및 결과](../../plans/issue_7639_remaining_performance.md).
+- 상세 구현·명령·시각 자료: [기존 계획 및 결과](../../plans/archives/issue_7639_remaining_performance.md).
 
 ## 구현 주장과 호출 경로 검토
 

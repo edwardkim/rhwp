@@ -1,7 +1,7 @@
 # #8174 v2 S05 — 포장·소비 증적
 
 제품 source `9c9c272fe1670baf305800dfc906349fa7933d4a`의 로컬 검증이다.
-[수행 기록](../../../../working/task_m100_8174_v2_stage5.md)과 함께 읽는다.
+[수행 기록](../../../../working/archives/task_m100_8174_v2_stage5.md)과 함께 읽는다.
 
 - [검증 집계와 실제 명령](validation.json), [feature 소비 조합](feature-matrix.json).
 - [14개 archive의 버전·크기·SHA-256·VCS 출처](metadata/final-packages.json),

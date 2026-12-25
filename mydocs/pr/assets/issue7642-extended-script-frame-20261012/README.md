@@ -38,7 +38,7 @@ LaTeX 확장과 한컴의 문자 출력 차이, 실제 위치·문법 차이를 
 
 fresh WASM 진단 전체 비교는 완료됐으며, 새 정식 관계형 회귀 두 건은 nextest에서 PASS했으며 전체 원본과 Rust 최종 검증·PR은 미완료다.
 입력·저장 HWP·Print PDF와 해시는 [진단 자료](../../../../pdf/issue7642-extended-base-script-diagnostic/README.md)에 보존한다.
-실행 명령·TSV·남은 범위는 [Stage 171](../../../working/task_m100_7642_stage171.md)에 연결한다.
+실행 명령·TSV·남은 범위는 [Stage 171](../../../working/archives/task_m100_7642_stage171.md)에 연결한다.
 
 ## fresh WASM의 실제 종료 결과
 

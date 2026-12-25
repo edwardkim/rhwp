@@ -57,7 +57,7 @@ pending을 다시 게시한 순서 오류가 있었으며 메인테이너 자동
 
 이번 PR의 고유 diff는 CI 실행 정의·재사용 판정 정책을 바꾸지 않는다. 보완한 e2e는 제품 text replay 계약이다.
 admin maintainer의 승인된 운영 기록 직접 반영 경로로 active review·계획을 archive로 옮기고 이 문서와
-[오늘할일](../../orders/20261105_pr8640.md)을 함께 보존한다. 제품·테스트·workflow·golden을 운영 기록에 섞지 않는다.
+[오늘할일](../../orders/archives/20261105_pr8640.md)을 함께 보존한다. 제품·테스트·workflow·golden을 운영 기록에 섞지 않는다.
 병합 뒤에는 duration 갱신 `[42021437016](https://github.com/edwardkim/rhwp/actions/runs/42021437016) success·46개 target 갱신·게시 완료(`cf867821a67966006af25de989aa592b94bbd47c`)`를 확인했으며 제품 검증 CI를 새로 시작하지 않았다.
 
 원 PR의 자동 MERGED 또는 통합 수용 완료 상태와 연결 이슈 없음도 개별 확인했다. 각 댓글은 해당 PR과

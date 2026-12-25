@@ -18,7 +18,7 @@ Studio에서 원본을 열고 안쪽 표의 문단 또는 F5 셀 블록을 선�
 - 비교 base·제품 source SHA, Native 실행 파일과 WASM 해시, 입력/PDF 해시, 실제 검사 수는 [evidence.json](evidence.json)에 기록한다.
 - Native: `native-skia`, `release-test` CLI의 실제 Skia PNG, Print, compat 2024, 96 DPI.
 - WASM: `scripts/wasm-pack-locked.sh --target web --out-dir pkg` 및 `wasm-opt`를 거친 패키지, Codex 인앱 브라우저 Canvas2D Print. 외부 Playwright 브라우저는 사용하지 않았다.
-- 기준 PDF의 기록된 환경: 한컴 2024 **13.0.0.3901**, PrintMethod 0, `frame_print_to_pdf_ex_one_up`. [기존 출력 기록](../../../working/task_m100_7419_stage1.md)을 따른다. Windows OS 빌드는 기존 기록에 없다.
+- 기준 PDF의 기록된 환경: 한컴 2024 **13.0.0.3901**, PrintMethod 0, `frame_print_to_pdf_ex_one_up`. [기존 출력 기록](../../../working/archives/task_m100_7419_stage1.md)을 따른다. Windows OS 빌드는 기존 기록에 없다.
 - 글꼴: 함초롬바탕 1.980 Build 20140819. PDF에서 사용한 47개 글리프의 윤곽·advance·left bearing과 `cvt `/`fpgm`/`prep`이 일치함을 확인했다. 당시 한컴에 설치된 전체 글꼴 파일과 동일하다는 주장은 아니다. 파일을 변경하거나 이 PR에 배포하지 않는다. 다운로드 출처와 SHA-256은 evidence.json에 고정한다.
 - `*-native.tsv`, `*-wasm.tsv`는 후보, `*-base-native.tsv`, `*-base-wasm.tsv`는 base의 **전체 페이지** 결과다. raw 실루엣은 저장소의 2px 지표이며 정확한 픽셀 일치율이 아니다.
 - 같은 입력·쪽의 `*-review.png`와 `*-overlay.png`를 함께 확인했다. 표의 포함 관계, 제목·본문·줄바꿈·앞뒤 간격을 대조했다. Native와 브라우저의 글리프 래스터화 차이는 남는다.

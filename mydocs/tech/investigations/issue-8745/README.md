@@ -76,7 +76,7 @@ logging 결과는 [수정 전 107건](base-logging-analysis.json) → [수정 �
 | [#8739](https://github.com/edwardkim/rhwp/pull/8739) | #478·#483·#484의 24개 최초/현재 flow와 숫자 인자 확인 후 승인된 오탐 분류 | check는 성공했지만 분석 경로는 남음 |
 
 [기존 patch](prior-security-fixes.json)를 GitHub commit API에서 확인했다. 상세 검증은
-[6731 보고서](../../../report/task_m100_6731_report.md),
+[6731 보고서](../../../report/archives/task_m100_6731_report.md),
 [8548 첫 보정](../../../pr/assets/semanticist21-20261103/ci-security-followup.md),
 [8548 추가 보정](../../../pr/assets/semanticist21-20261103/ci-head223-followup.md),
 [8739 분류 근거](../../../pr/assets/seo-rii-20261107/remote/security-alerts-review.md)를 연결한다.
@@ -105,8 +105,8 @@ GitHub 전체 상태의 CodeQL 제목 검색, 열린 `cleartext`, `암호+보안
 Studio 경계가 범위다. 열린 #7754는 암호 HWPX의 쪽수·피델리티 이슈이며 이번 보안 경계와 다르다.
 #7445·#8232의 범용 검증 정비도 이번 작업의 구현 이슈로 대신 사용하지 않는다.
 
-[수행 계획](../../../plans/task_m100_8745.md)에서 새 이슈·구현 범위를 제안한다.
+[수행 계획](../../../plans/archives/task_m100_8745.md)에서 새 이슈·구현 범위를 제안한다.
 조사·재현·계획 뒤 작업지시자가 이슈 등록과 구현을 승인했다. [#8745](https://github.com/edwardkim/rhwp/issues/8745)를
 등록·할당했으며 승인된 로컬 구현·검증을 완료했다. 위의 원인 조사는 수정 전 기준이며,
-구현 결과는 첫 단락과 [보고서](../../../report/task_m100_8745_report.md)에서 구분한다.
+구현 결과는 첫 단락과 [보고서](../../../report/archives/task_m100_8745_report.md)에서 구분한다.
 GitHub 경고 분류·분석 설정은 변경하지 않았다. PR·push·병합과 원격 분석은 후속 승인 범위다.

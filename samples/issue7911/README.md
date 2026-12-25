@@ -3,7 +3,7 @@
 원본은 [`nested_table_text_caption-2020.pdf`](../../pdf/issue5875/nested_table_text_caption-2020.pdf)다.
 이 폴더의 HWP/HWPX는 기본 비활성 `pdf-import`를 켠 Native CLI로 전체 12쪽을 직접 가져온 결과다.
 2026-10-16 통합본으로 다시 생성했으며 이전 사용자 승인 보정본과 바이트가 동일하다.
-생성 소스·실행·Native/Docker WASM 해시는 [4단계 보고](../../mydocs/working/task_m100_7911_stage4.md)에 있다.
+생성 소스·실행·Native/Docker WASM 해시는 [4단계 보고](../../mydocs/working/archives/task_m100_7911_stage4.md)에 있다.
 
 ```sh
 # pdf-import 활성 검증 바이너리에서 실행

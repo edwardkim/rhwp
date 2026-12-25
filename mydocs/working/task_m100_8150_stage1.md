@@ -1,7 +1,7 @@
 # #8150 — 1단계 완료보고: Kitty 전송과 CLI 계약
 
 - Issue: [#8150](https://github.com/edwardkim/rhwp/issues/8150)
-- [수행 계획](../plans/task_m100_8150.md), [구현 절편](../plans/task_m100_8150_impl.md)
+- [수행 계획](../plans/archives/task_m100_8150.md), [구현 절편](../plans/archives/task_m100_8150_impl.md)
 - 브랜치: `feat/issue8150-kitty-20261022`
 - 기준 devel: `2e087a5b4bc1515ad877e8020b30114639a59392`
 - 검증 시작 HEAD: `910d4174c7b3dd0f4467b145ca372549941081af`와 이 보고서에 함께 커밋하는 구현.

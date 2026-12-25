@@ -58,7 +58,7 @@ frame, 물리 셀 포함, 틈/가림의 보수적인 BorderFill, 텍스트 삽�
 새 Rust 테스트 전체를 이전 core에서 재컴파일했다고 주장하지 않는다.
 
 제품 source·실행 명령·전쪽 TSV·PNG와 남은 일반화 범위는
-[stage6](../../mydocs/working/task_m100_7998_stage6.md)를 따른다.
+[stage6](../../mydocs/working/archives/task_m100_7998_stage6.md)를 따른다.
 로컬 증거 root:
 `/home/edward/mydev/rhwp-review-evidence/pdf-table-feedback-20261017/semantic-stage3/p4-paint-save`.
 이전 미달 자료는 형제 `p4-native-borders`에 그대로 남아 있다.

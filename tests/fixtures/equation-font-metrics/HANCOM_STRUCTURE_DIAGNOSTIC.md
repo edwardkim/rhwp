@@ -44,5 +44,5 @@ raw parser로 첫 40개 문단의 저장 줄과 뒤 문단의 저장 줄 부재�
 
 정식 검사: [`verified_hancom_structure_frames.rs`](../../cases/verified_hancom_structure_frames.rs).
 재현 명령·직접 판독·남은 범위는
-[1621단계 보고서](../../../mydocs/working/task_m100_7642_stage1621.md)에 기록한다.
+[1621단계 보고서](../../../mydocs/working/archives/task_m100_7642_stage1621.md)에 기록한다.
 원시 TSV·로그·JSON·실행 파일은 ignored `output/pr-review/issue7642/`에만 둔다.

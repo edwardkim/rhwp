@@ -16,7 +16,7 @@ code CI head는 `fd3d97b0b9effa2d0d4a1f65f47e3475ba4ec5c8`이며 로컬 제품·
 - 리뷰어: `jangster77` 선행 요청 후 API 재조회 확인. 원 PR base devel, non-draft,
   MERGEABLE/CLEAN 및 최신 원 head check 실패 없음은 조사 시점 상태다.
 - 원 PR [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/39027342904/job/117383140929)는 참고이며 통합 후보 검증을 대체하지 않는다.
-- [적용 기록](pr_7978_review_impl.md) · [누적 계획](../../plans/pr_review_donggyun112_20261017.md).
+- [적용 기록](pr_7978_review_impl.md) · [누적 계획](../../plans/archives/pr_review_donggyun112_20261017.md).
 
 ## 개별 검토와 실제 소비 경로
 

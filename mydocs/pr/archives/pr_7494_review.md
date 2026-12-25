@@ -98,13 +98,13 @@ resolved PNG와 매개변수 포함 source key를 공유하게 고쳤다. fronte
 | 주장·검증 범위 | `542a8bcbfe00247f554706306f930a16c04a589f`의 로컬 필수 검사와 code candidate의 GitHub Full CI를 구분한다. 전 383쪽 Direct PDF·모든 WMF의 일반 호환·다른 HWPX/#7772 전체 피델리티는 주장하지 않는다. | 충족 |
 
 별도의 실제 호출 추적·기각 실험·분기별 원인과 관측값은
-[1단계](../../working/task_m100_7751_stage1.md),
-[5단계](../../working/task_m100_7751_stage5.md),
-[9단계](../../working/task_m100_7751_stage9.md),
-[12단계](../../working/task_m100_7751_stage12.md),
-[13단계](../../working/task_m100_7751_stage13.md),
-[14단계](../../working/task_m100_7751_stage14.md),
-[15단계](../../working/task_m100_7751_stage15.md)에 연결한다.
+[1단계](../../working/archives/task_m100_7751_stage1.md),
+[5단계](../../working/archives/task_m100_7751_stage5.md),
+[9단계](../../working/archives/task_m100_7751_stage9.md),
+[12단계](../../working/archives/task_m100_7751_stage12.md),
+[13단계](../../working/archives/task_m100_7751_stage13.md),
+[14단계](../../working/archives/task_m100_7751_stage14.md),
+[15단계](../../working/archives/task_m100_7751_stage15.md)에 연결한다.
 
 ## 최종 로컬·CI 검증
 

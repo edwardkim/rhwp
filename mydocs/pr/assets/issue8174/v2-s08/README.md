@@ -1,8 +1,8 @@
 # #8174 T01·T02 실행 증거
 
 제품 source는 `9cabbff39d`이며 T01의 Native 단독 제품 source는 `fd4386a5cc`다.
-상세 계약과 실행은 [연산자 버퍼 보고](../../../../working/task_m100_8174_t01_operator_budget.md)와
-[S08 보고](../../../../working/task_m100_8174_v2_stage8.md)를 따른다. 전체 PR 완료 판정은 아니다.
+상세 계약과 실행은 [연산자 버퍼 보고](../../../../working/archives/task_m100_8174_t01_operator_budget.md)와
+[S08 보고](../../../../working/archives/task_m100_8174_v2_stage8.md)를 따른다. 전체 PR 완료 판정은 아니다.
 
 - [Native producer](t02-native-producer.json), [최적화 WASM producer](t02-wasm-producer.json).
 - [공개 입력·해시](public-inputs.json), [독립 생성기](probes/prepare_clip_controls.py),

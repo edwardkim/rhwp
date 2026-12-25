@@ -14,7 +14,7 @@ CI 신뢰 계약 보완 코드와 확인한 로컬·PR·devel 검증 범위의 �
 - CodeQL 언어별 Analyze 성공 및 GHAS identity/time 검증을 유지하면서 success/neutral 허용을 PR preflight와 일치시켰다. neutral configuration 경고를 해결했다고 주장하지 않는다.
 - upstream Actions의 fork PR duration을 run/attempt·PR·repository/head·tested merge SHA에 결합하고 read-only verifier에서 ZIP/JSON을 검증·정규화한다. write-capable refresh는 현재 run/attempt의 정규화 JSON만 읽는다.
 - 최신 실패·취소·대기·merge 이후 완료된 재실행을 과거 성공으로 우회하지 않는다. 새 helper는 이전 devel 부모에서만 로드한다.
-- [Stage 1 분석과 실행 기록](../../working/task_m100_6901_codeql_neutral_stage1.md).
+- [Stage 1 분석과 실행 기록](../../working/archives/task_m100_6901_codeql_neutral_stage1.md).
 
 ## 실행 검증
 

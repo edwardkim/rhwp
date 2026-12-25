@@ -1,7 +1,7 @@
 # 오래된 이슈 10건 중 기존 해결 확인과 남은 조판 경계
 
 2026-11-26. 기준 `32014de6e0ade1a3baea8852c02270e40b27b345`, 브랜치
-`task/7777-oldest-ten-issues`. 대상은 [작업 계획](../plans/task_m100_7777_oldest_ten_issues_plan.md)에 고정했다.
+`task/7777-oldest-ten-issues`. 대상은 [작업 계획](../plans/archives/task_m100_7777_oldest_ten_issues_plan.md)에 고정했다.
 
 ## 완료한 이슈
 

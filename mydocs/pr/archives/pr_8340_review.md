@@ -198,6 +198,6 @@ workflow 변경은 하지 않았다. 제품 run의 attempt 2는 실행 승인 �
 `CI preflight`의 실제 분류는 `full`, 사유는 `fail-closed:wasm-contract`였다.
 Native Skia, lint, Frontend package gates, 아카이브 A–E와 각 회귀 실행·Build & Test가 모두 성공했다.
 
-이 기록과 [오늘할일](../../orders/20261102.md)은 code head의 CI 성공 뒤 원 source에 잇는 문서
+이 기록과 [오늘할일](../../orders/archives/20261102.md)은 code head의 CI 성공 뒤 원 source에 잇는 문서
 전용 trailing commit이다. 병합 전 검증 시점의 스냅샷이며 실제 merge SHA·최종 head 검사 URL·
 후속 처리 확정값은 원 PR의 메인터너 댓글에 남긴다. #7637·#8138의 close는 수행하지 않는다.

@@ -42,7 +42,7 @@ fresh WASM Canvas에서 **각 41조건·41쪽, raw 최저 100%**, 쪽수 누락 
 compare·overlay·review를 직접 확대 판독했고 색·연속 alpha·배치가 보존됐다.
 미세 경계의 래스터 AA 차이는 실루엣과 구분한다. 전쪽 TSV 원문·대표 PNG·producer hash는
 [영구 증적](../../../mydocs/pr/assets/issue8174/v2-s02/manifest.json), 명령과 소비 경계는
-[S02 기록](../../../mydocs/working/task_m100_8174_v2_stage2.md)에 연결한다.
+[S02 기록](../../../mydocs/working/archives/task_m100_8174_v2_stage2.md)에 연결한다.
 
 `tests/cases/issue_8174_pdf_default_features.rs`는 source 샘플·ICC 독립 픽셀·alpha·그림/쪽
 소유와 HWP/HWPX 저장 보존, 실제 예산 실패·후속 정상 요청·cache 수명 관계를 검사한다.

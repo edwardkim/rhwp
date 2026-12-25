@@ -47,7 +47,7 @@ Rust 빌드·테스트 시작 전에 취소됐다. 작업지시자가 승인한 
 - fmt·Native/WASM/workspace Clippy·workspace build·manifest·unit-tier와 최적화 fresh WASM을 완료했다.
 - 정식 문서 24개 × 실제 보안 탐지 3종 72회 clean. samples 전용 입력 없는 검사를 이 수치로 세지 않았다.
 - 같은 제품·테스트 source의 이미 완료된 로컬 검사를 CI 뒤에 반복하지 않았다.
-- [전체 실행 기록](../../tech/investigations/issue-665/rust-validation.json)과 [최종 보고서](../../report/task_m100_665_report.md)에 명령·개수·source 동일성을 연결한다.
+- [전체 실행 기록](../../tech/investigations/issue-665/rust-validation.json)과 [최종 보고서](../../report/archives/task_m100_665_report.md)에 명령·개수·source 동일성을 연결한다.
 
 ## 공통 조판 원칙 준수 검토
 

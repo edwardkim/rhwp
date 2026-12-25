@@ -28,14 +28,14 @@
 
 - #6699: TAC 그림 뒤 텍스트의 마지막 양수 자간을 중앙/오른쪽 정렬 점유 폭에 중복 계산하지 않았다.
   실제 글자 사이 자간과 왼쪽 정렬은 유지했다. 대상 로고의 최대 dx는 1.41px에서 0.41px로 줄었고,
-  대조한 나머지 13개 그림 위치는 유지됐다. [1차 분석](../../working/task_m100_6699_stage1_terminal_tracking.md).
+  대조한 나머지 13개 그림 위치는 유지됐다. [1차 분석](../../working/archives/task_m100_6699_stage1_terminal_tracking.md).
 - #6665: HWP5 저장 줄의 TAC 도형 높이 하한이 적용될 때 빠진 후속 줄 간격을 보존했다.
   두 2024 변형의 4·5·7쪽 및 기준 글줄 8개를 확인했고, 두 변형의 전체 47쪽 중 해당 페이지들만
   변경됐다. `미주사이20`의 다른 쪽에 남은 큰 흐름 오차까지 해결한 것으로 판정하지 않는다.
-  [1차 분석과 한계](../../working/task_m100_6665_stage1_shape_line_spacing.md).
+  [1차 분석과 한계](../../working/archives/task_m100_6665_stage1_shape_line_spacing.md).
 - #6660: 병합 복원 후 단일행 여유를 회수하고, 선언에 딱 맞는 저장 한 줄 제목에 비활성 fallback
   하단 여백을 중복 복원하지 않았다. 명시적 여백·여러 줄·실제 내용 넘침과 #6124의 잘림 보호를 유지했다.
-  [2차 원인·검증 결과](../../working/task_m100_6660_stage2_merged_title_padding.md).
+  [2차 원인·검증 결과](../../working/archives/task_m100_6660_stage2_merged_title_padding.md).
 - 제품 코드에 파일명·제목·특정 페이지 좌표 분기를 추가하지 않았고, 기존 golden/baseline을 완화하지 않았다.
 - 렌더링 변경이므로 Cargo 통과만으로 시각 판정을 대체하지 않았다. 이전 로컬 단계에서 직접 생성·열람한
   한컴 PDF/출력 대조와 geometry 계약을 근거로 삼았다. 문서 trailing 단계에서는 같은 테스트를 반복하지 않았다.
@@ -111,7 +111,7 @@ SKIPPED였으며 실행 성공으로 세지 않았다. 모든 check는 성공 �
 
 ## 6. Trailing commit과 merge 전 게이트
 
-이번 기록은 [2026-09-07 오늘할일](../../orders/20260907.md)과 함께 같은 PR의 선형 문서 commit으로
+이번 기록은 [2026-09-07 오늘할일](../../orders/archives/20260907.md)과 함께 같은 PR의 선형 문서 commit으로
 추가한다. source/test/workflow/sample/PDF/PNG는 변경하지 않는다. 최신 devel에도 오늘 날짜 파일이
 없음을 확인했으며, 다른 날짜의 항목을 복사하거나 기록을 위해 rebase/base merge하지 않는다.
 

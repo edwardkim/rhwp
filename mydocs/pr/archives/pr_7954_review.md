@@ -35,8 +35,8 @@ loaded documents: pr_review_workflow.md와 위 기본·보조 문서, docs_and_g
 | 등록 계약 | 과거 explicit bin=2 핀 8개를 승인된 4개 이름/진입점과 자동 발견 금지의 공용 계약으로 보정했다. 추가·교체·자동 발견 활성화 반례와 설명용 주석 대조군을 검증했다. |
 | profile | dev debug=1로 함수·파일·줄 정보를 남기며 release/release-test 설정은 유지한다. release 사용을 기본으로 문서화했다. |
 
-[상세 사용법](../../manual/rhwp_query_cli.md), [구현](../../working/task_m100_7952_stage1.md),
-[등록 계약 보정](../../working/task_m100_7952_stage2.md), [최종 검증](../../working/task_m100_7952_stage3.md)에 실제 근거를 연결했다.
+[상세 사용법](../../manual/rhwp_query_cli.md), [구현](../../working/archives/task_m100_7952_stage1.md),
+[등록 계약 보정](../../working/archives/task_m100_7952_stage2.md), [최종 검증](../../working/archives/task_m100_7952_stage3.md)에 실제 근거를 연결했다.
 새 코드 파일은 1,000줄 이하다. 기존 1,000줄 초과 파일은 이동·사용법 접두어/호출 인자 수준으로 한정했다.
 
 ## 검증 결과
@@ -81,7 +81,7 @@ CI 통과를 시각 품질 증거로 대신하지 않는다.
 
 기존 `samples/form-01.hwp`, `samples/hwpx/form-01.hwpx`, `samples/pic-crop-01.hwp`,
 `samples/equation-lim.hwp`는 검증 commit의 blob과 실제 입력 바이트가 동일하다.
-SHA-256은 [최종 검증](../../working/task_m100_7952_stage3.md)의 표에 기록했다. 새 문서/PDF fixture는 없다.
+SHA-256은 [최종 검증](../../working/archives/task_m100_7952_stage3.md)의 표에 기록했다. 새 문서/PDF fixture는 없다.
 등록 반례는 테스트 안에서 Cargo 문자열을 합성하므로 별도 fixture 파일이 필요 없다.
 
 ## Merge 후 contributor PR comment 계획

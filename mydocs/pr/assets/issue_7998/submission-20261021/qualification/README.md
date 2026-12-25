@@ -11,7 +11,7 @@ Native 최저97.90355%, WASM 최저97.75192%이며 누락·쪽수 차이·90% �
 나머지는 공백의 실제 TextRun 점유폭, 포함/교차 그림의 단일 소유, 빈 셀/병합 행/숨은 경계의
 표 구조와 HWP/HWPX 왕복을 검증한다. 새 인식 계약과 모순되는 과거 negative 기대를
 정상 출력·소유·편집 보존의 독립 관계로 바꿨다. 원래 crossing/open clip 반례는 거절한다.
-검사 원 해결 PR/commit과 수정 전후 실행은 [stage38](../../../../../working/task_m100_7998_stage38.md)에 연결한다.
+검사 원 해결 PR/commit과 수정 전후 실행은 [stage38](../../../../../working/archives/task_m100_7998_stage38.md)에 연결한다.
 
 저장 입력은 `inputs/`에 있으며 원래 PDF/독립 Print는 저장소의 원본 경로를 재사용한다.
 그림 원점은 원본 저장 HWP/HWPX 각각8쪽 전체를 독립 한컴2020 Print와 비교했다.

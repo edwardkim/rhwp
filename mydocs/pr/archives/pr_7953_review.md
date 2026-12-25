@@ -35,7 +35,7 @@ capability 계약은 유지한다. 19쪽 입력의 잔여 출력까지 보정하
 | table_paint_layer → 표 승격 가능 여부 → flow/positional paint | 표 글자가 가려지는 수정 전 실제 PNG FAIL → 보정 후 PASS, 일반 표 승격 정상 대조군 | 충족. 셀 포함·가시 잉크·채움과 순서로 검증 |
 | Native Skia workflow 명령 → 영향 분류 목록 → 해당 검사 실행 | 기존 classifier Python 계약의 전 FAIL/후 PASS, Node 224·Python 120, exact-head CI의 PNG 검사 4건 실제 PASS | 충족. 임계값·baseline 완화 없음 |
 
-[stage7](../../working/task_m100_7949_stage7.md)에 위반 규칙·실제 소비 지점·독립 기대값·
+[stage7](../../working/archives/task_m100_7949_stage7.md)에 위반 규칙·실제 소비 지점·독립 기대값·
 반례와 수정 전후를 연결했다. reviewer는 실제 Mask/paint/table·요청 cache 호출 경로를 대조했다.
 원본 ID·쪽수·우연한 상수 조합으로 화면을 맞춘 예외나 사후 좌표 clamp를 추가하지 않았다.
 레이아웃 엔진의 줄 분할·pagination·rowspan·continuation 알고리즘 변경은 없으므로 해당
@@ -43,7 +43,7 @@ capability 계약은 유지한다. 19쪽 입력의 잔여 출력까지 보정하
 
 ## 로컬 및 exact-head CI
 
-[최신 통합 보고](../../working/task_m100_7949_stage8.md)에 명령·환경·base/head 비교를 모았다.
+[최신 통합 보고](../../working/archives/task_m100_7949_stage8.md)에 명령·환경·base/head 비교를 모았다.
 통합 head에서 필수 Rust lint 전부·manifest·unit-tier, Native Skia nextest **10,685 PASS / 45 skip**,
 실제 rhwp-q와 기본 CLI의 Mask PDF 열기를 통과했다. 새 조회 계약 5건·PDF paint 4건도 이 실행에 포함됐다.
 선행 실제 기본 Docker WASM API/Worker 85 assertion·5 Worker, Studio Canvas2D와 SHA 확인은
@@ -78,7 +78,7 @@ stage8에 있다. 미측정 기준 TSV를 측정했다고 표시하지 않았다
 점수와 별개로 공개 Mask의 투명 방향·alpha 단계·Matte, 도형의 색·Bezier 구멍·겹침 순서,
 표의 실제 글자 잉크·셀 내부 포함을 같은 배율로 확대 대조했다. 사용자는 19쪽 PDF의 사각형
 채움·흰 글자·18쪽 표 배경을 Studio에서 **시각 통과**로 판정했다. 새 수식 조판 변경은 없으며
-개별 글꼴/미세 간격 차이와 [후속 백로그](../../plans/task_m100_7949_backlog.md)를 유지한다.
+개별 글꼴/미세 간격 차이와 [후속 백로그](../../plans/archives/task_m100_7949_backlog.md)를 유지한다.
 실루엣 수치를 모든 색/글리프의 동일성이나 사람의 판정 정확도로 해석하지 않는다.
 `parserAllocationBoundsProven=false`를 유지하며 전체 codec·paint·배포 완료라고 주장하지 않는다.
 

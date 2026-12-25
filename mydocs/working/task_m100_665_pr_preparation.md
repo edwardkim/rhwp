@@ -19,7 +19,7 @@ Issue: #665
 `ea86816b5316dfeeb47ecf20df97abfd4b02da73`로 유지됐다. rebase는 필요하지 않았다.
 
 전체 회귀 12,378개·Native 공식 3종 4,064개·Rust lint·최적화 fresh WASM·보안·성능 검증은
-[최종 보고서](../report/task_m100_665_report.md)의 실제 결과를 재사용한다. 제품·테스트 source를
+[최종 보고서](../report/archives/task_m100_665_report.md)의 실제 결과를 재사용한다. 제품·테스트 source를
 바꾸지 않았으며 같은 검사를 반복하지 않았다.
 
 제출 규칙에 맞춰 빠져 있던 동일 입력의 devel 비교 27개를 추가 출력했고, 기존 3개는 재사용했다.

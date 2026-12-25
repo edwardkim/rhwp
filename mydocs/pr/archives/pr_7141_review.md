@@ -20,7 +20,7 @@ last_verified: 2026-09-16
 - 기존 로컬/Visual Sweep 검증과 보정 범위 승인을 유지한다. 지침 보완 `cb284bea1`도 포함됐다.
   이번 후속 기록은 mydocs 문서만 변경하며 해당 trailing head의 CI·mergeability는 merge 전에 별도 확인한다.
   이 문서에 merge 완료나 trailing CI 성공을 미리 기록하지 않는다.
-- [후속 처리 회차](../../working/task_m100_7095_6946_maintainer_stage3.md).
+- [후속 처리 회차](../../working/archives/task_m100_7095_6946_maintainer_stage3.md).
 
 ## 메인터너 보정 재검토 (2026-09-16)
 
@@ -28,7 +28,7 @@ last_verified: 2026-09-16
 
 최신 원 head `d24030229`의 추가 증적·주석도 `4670dce74`로 반영했다.
 실행 동작은 검증한 보정 `6cdca9464`와 동일하다.
-[추가분 검증·최종 적용 기록](../../working/task_m100_7095_6946_maintainer_stage2.md).
+[추가분 검증·최종 적용 기록](../../working/archives/task_m100_7095_6946_maintainer_stage2.md).
 
 - P1: `valign`·기존 페이지별 내용 이동까지 해결한 것으로 주장하지 않는다. #7095를 OPEN으로
   유지하고 통합 PR 본문·최종 squash 모두 `Refs #7095`를 사용한다. 원 commit의 closing
@@ -52,7 +52,7 @@ last_verified: 2026-09-16
 최종 보정 source에서 focused **80개**, 전체 nextest **9,916개**, Native Skia lib **4,112개**,
 그림 **2개**·직접 PDF **4개**가 통과했다. fmt·Rust Clippy 3종·workspace build·suite 정책도 통과했다.
 7개 문서 선택 **25쪽**을 Native/fresh WASM Visual Sweep으로 직접 대조했다.
-[분석·재현·컷/공간 대조와 검증 기록](../../working/task_m100_7095_6946_maintainer_stage1.md),
+[분석·재현·컷/공간 대조와 검증 기록](../../working/archives/task_m100_7095_6946_maintainer_stage1.md),
 [입력/소스 hash·실행 요약](../assets/pr7141_7178_maintainer_validation.json)을 함께 확인한다.
 원 PR CI나 초기 검토를 새 통합 head CI 성공으로 표기하지 않는다. 통합 code CI 완료 결과는 문서 상단에 기록했다.
 

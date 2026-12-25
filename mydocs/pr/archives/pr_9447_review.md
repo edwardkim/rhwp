@@ -11,7 +11,7 @@
 - **쓰기 경로.** 새 pt·화면 px 입력은 정수 HWPUNIT으로 반올림한 뒤 두 배하여 저장한다. 기존 문단의 설정 확인과 모양 복사는 원래의 단위 비트를 보존한다. 형식 변환에서 이 값이 보존되는지 본문·셀의 HWP/HWPX 저장과 두 번째 재열기로 확인했다. 일반 셀에서는 Shift+Tab이 이전 셀로 이동했다. 구버전 WASM과 새 Studio 조합도 확인했다. [실제 브라우저 회귀](../../../rhwp-studio/e2e/paragraph-length-units-issue8860.test.mjs)
 - **조판 원칙.** 변경은 편집기의 입력 변환과 문단 속성 조회에 한정된다. 한글 문서의 기존 상대 단위가 바탕글 크기에 따라 달라지는 동작은 같은 입력으로 확인했다. 페이지 배치·렌더러를 변경하는 PR에 적용하는 보호 전쪽 검사는 이 범위에 해당하지 않는다. 20pt 문서에서 1.005pt를 직접 입력하니 한컴 인쇄에서 둘째 줄 이동량이 10.07pt에서 0.96pt로 바뀌었다. 수정 전후의 각 저장본은 해당 인쇄본과 Native·브라우저에서 모두 100.00% 일치했다. [PDF 줄 원점](../../tech/investigations/issue-8860-paragraph-units/hancom-line-origins.tsv)
 - **입력 근거.** 검토 커밋에 편집 전 HWP와 두 저장본, 두 독립 한컴 2020 PDF가 들어 있다. 출력 제품은 11.0.0.9172이고 1쪽씩 인쇄했다. 입력·출력의 SHA-256을 작업 기록과 대조했다. 기존 상대 길이 대조군 5쪽은 두 렌더러 모두 100.00%, 단 정의 대조 5쪽은 최저 99.99%였다. [인쇄 내역](../../tech/investigations/issue-8860-paragraph-units/print-jobs.json) · [쪽별 측정](../../tech/investigations/issue-8860-paragraph-units/visual-pages.tsv)
-- **회귀 검사.** 전체 Rust 14,219건, Native Skia 4,227건, Studio 2,840건과 필수 정적 검사를 통과했다. 인접 #7490 E2E의 단 정의 기대값은 원본 레코드에 맞춰 교정하고, 단 정의가 없는 원본의 저장도 따로 검사했다. [검증 보고서](../../report/task_m100_8860_report.md)
+- **회귀 검사.** 전체 Rust 14,219건, Native Skia 4,227건, Studio 2,840건과 필수 정적 검사를 통과했다. 인접 #7490 E2E의 단 정의 기대값은 원본 레코드에 맞춰 교정하고, 단 정의가 없는 원본의 저장도 따로 검사했다. [검증 보고서](../../report/archives/task_m100_8860_report.md)
 
 ## GitHub Actions
 

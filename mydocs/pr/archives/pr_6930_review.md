@@ -41,8 +41,8 @@ Gym 자산과 일반 API를 제거하지 않고 의존 방향을 Gym → rhwp로
 
 ## 3. 검증 근거
 
-로컬 검증은 [최종 보고서](../../report/task_m100_6916_report.md)와
-[Stage 3](../../working/task_m100_6916_stage3.md)의 완료 결과를 확인했다.
+로컬 검증은 [최종 보고서](../../report/archives/task_m100_6916_report.md)와
+[Stage 3](../../working/archives/task_m100_6916_stage3.md)의 완료 결과를 확인했다.
 native/WASM/workspace lint 전체, integration 9,302 passed(ignored 46), Gym 없는 Linux/Docker WASM,
 설치본 MCP 15개 리소스, npm 포함물, 외부 바이너리 Gym core-cli 54/54가 통과했다.
 검증 코드 `369e789ee` 이후 제출 head까지는 기록 문서만 바뀌었고 빌드 입력의 동일성을 재확인했다.

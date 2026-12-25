@@ -46,7 +46,7 @@
 
 ## 통합 회귀에서 발견한 #7640 재발
 
-`3efb41355c` 전체 검사에서 `issue_7640_resaved_endnote_frame`의 세 검사가 실패했다. [원 해결 계획](../../plans/task_m100_7640_plan.md), #8754 `7f76cee60e`의 [글자 상자 계약](../assets/issue_7640/verification-20261106/character-strut/README.md), #8857 `c3fcdd675d`의 [부분 수식 재조판 검증](../assets/planet6897_20261106/partial-equation-frame-repair/validation.json)을 대조했다. 11쪽 왼쪽 단의 수식 두 개가 오른쪽으로 밀리고 19쪽 오른쪽 끝 수식이 20쪽으로 넘어갔다. 원본과 한컴 재저장본의 같은 글줄 점유는 15.00px와 12.12px로 달랐다.
+`3efb41355c` 전체 검사에서 `issue_7640_resaved_endnote_frame`의 세 검사가 실패했다. [원 해결 계획](../../plans/archives/task_m100_7640_plan.md), #8754 `7f76cee60e`의 [글자 상자 계약](../assets/issue_7640/verification-20261106/character-strut/README.md), #8857 `c3fcdd675d`의 [부분 수식 재조판 검증](../assets/planet6897_20261106/partial-equation-frame-repair/validation.json)을 대조했다. 11쪽 왼쪽 단의 수식 두 개가 오른쪽으로 밀리고 19쪽 오른쪽 끝 수식이 20쪽으로 넘어갔다. 원본과 한컴 재저장본의 같은 글줄 점유는 15.00px와 12.12px로 달랐다.
 
 원본과 한컴 2020 재저장본 모두 88번 문단 미주 안의 2·4·11번 문단에 저장 높이 1,125와 기준선 878이 남아 있다. 수식의 선언 높이와 기준선 비율만 1,125·78%에서 900·86%로 바뀌었다. 저장값의 기준선 878은 옛 수식의 기준선이다. 이를 글줄 자체의 점유로 보존하면 현재 수식 기준선 774와 본문 하강부 135의 합인 909보다 216 HWPUNIT씩 세 번 더 예약한다. 두 독립 Print에서 11쪽과 19쪽 끝 수식은 저장 전후 같은 단에 있다.
 

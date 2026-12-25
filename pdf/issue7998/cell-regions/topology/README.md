@@ -58,5 +58,5 @@ rustc --edition=2021 pdf/issue7998/cell-regions/topology/generate_edits.rs \
 [추가 호환성 차이](compatibility/README.md)는 정상 사용자 PDF 기준으로 수용하고
 백로그에 남기도록 별도 승인받았다. 진단 PDF를 정상 출력으로 숨기거나 정상 기준에
 섞지 않는다. 상세 전후 결과·전체 TSV·실제 명령은
-[stage27](../../../../mydocs/working/task_m100_7998_stage27.md)에 연결한다.
+[stage27](../../../../mydocs/working/archives/task_m100_7998_stage27.md)에 연결한다.
 R1의 일반화, R2 수평 메트릭, P5 최신 devel 통합과 전체 검증은 남아 있다.

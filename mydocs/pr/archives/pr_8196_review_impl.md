@@ -16,7 +16,7 @@
 본문·선택 보존을 검사했다. 기준값·허용치 완화는 없다.
 
 원 구현 #2394/#7891/#6637/#6987, 통합 보정, 이전 재현 증거는
-[기존 보고서](../../report/task_m100_8103_report.md)에 연결돼 있다.
+[기존 보고서](../../report/archives/task_m100_8103_report.md)에 연결돼 있다.
 보정 전 P2의 SSR base/head 비교와 실제 브라우저 실패 로그는 ignored `output/pr-review/8196/`에 보존했다.
 소스·테스트 변경을 먼저 커밋하고 CI 성공 뒤 이 검토 문서만 trailing commit으로 기록한다.
 

@@ -1,8 +1,8 @@
 # #7688 대표 출력 증적
 
-검증한 제품·회귀 코드 기록 commit은 `33991c311a81aef43392f9f9940f5ab805972d8d`다. 이 증적 복사는 제품 출력이나 PNG를 변경하지 않는다. Native 바이너리 및 최종 20개 재출력의 byte 동일성은 [7단계 기록](../../../working/task_m100_7688_stage7.md)에 연결했다. 2026-10-09 메인테이너가 최종 비교 자료의 시각 검증을 통과 판정했다.
+검증한 제품·회귀 코드 기록 commit은 `33991c311a81aef43392f9f9940f5ab805972d8d`다. 이 증적 복사는 제품 출력이나 PNG를 변경하지 않는다. Native 바이너리 및 최종 20개 재출력의 byte 동일성은 [7단계 기록](../../../working/archives/task_m100_7688_stage7.md)에 연결했다. 2026-10-09 메인테이너가 최종 비교 자료의 시각 검증을 통과 판정했다.
 
-SVG raster인 Visual Sweep과 실제 Native Skia PNG·Studio Canvas 캡처를 구별한다. Studio는 Chrome 154.0.8037.57, CanvasKit software, screen profile이며 GPU 검증을 대신하지 않는다. Native Skia 캡처는 print profile이다. 수치·미검증·재현 명령은 [최종 보고서](../../../report/task_m100_7688_report.md)에 있다.
+SVG raster인 Visual Sweep과 실제 Native Skia PNG·Studio Canvas 캡처를 구별한다. Studio는 Chrome 154.0.8037.57, CanvasKit software, screen profile이며 GPU 검증을 대신하지 않는다. Native Skia 캡처는 print profile이다. 수치·미검증·재현 명령은 [최종 보고서](../../../report/archives/task_m100_7688_report.md)에 있다.
 
 ## image-crop · p1
 

@@ -15,7 +15,7 @@
 - 동일 head `603d8e9bb0d8bb086314bbbc08b3c1042095f856`의 [CI / Build & Test](https://github.com/edwardkim/rhwp/actions/runs/36730234327), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/36730234101), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/36730233300), [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/36730234016), [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/36730234178), [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/36734194407)가 성공했다. code candidate의 Full 검증을 이번 문서 commit의 결과로 혼동하지 않는다.
 - [Approval 리뷰](https://github.com/edwardkim/rhwp/pull/7485#pullrequestreview-5368189384)의 본문·APPROVED 상태·검토 SHA를 API로 재확인했다. 최신 조회에서 non-draft·MERGEABLE·CLEAN이며, 원격 ref와 PR head가 일치했다.
 - rhwp의 `author:z0rimo is:pr` 전체 검색은 이번 PR 1건이며 incomplete=false였다. 이전 PR·병합 PR은 없고 GitHub association도 FIRST_TIME_CONTRIBUTOR였다. main 반영 여부만으로 첫 기여를 판단하지 않았다.
-- [오늘할일](../../orders/20261001.md)에 실제 검증과 남은 병합 gate를 기록했다. contributor 원본과 보정 commit을 보존하는 merge commit 방식을 사용하고, fork branch는 유지한다. merge 뒤 duration 갱신 결과, devel 포함, 이슈와 맞춤 환영 comment, 검토 작업공간 정리를 확인한다.
+- [오늘할일](../../orders/archives/20261001.md)에 실제 검증과 남은 병합 gate를 기록했다. contributor 원본과 보정 commit을 보존하는 merge commit 방식을 사용하고, fork branch는 유지한다. merge 뒤 duration 갱신 결과, devel 포함, 이슈와 맞춤 환영 comment, 검토 작업공간 정리를 확인한다.
 
 ## 접수 정보
 

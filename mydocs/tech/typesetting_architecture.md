@@ -18,8 +18,8 @@ last_verified: 2026-09-23
 - 구현·검토 원칙: [AGENTS](../../AGENTS.md#조판-수정과-검토-원칙).
 - 기여 검증: [CONTRIBUTING](../../CONTRIBUTING.md#pr-전-체크리스트).
   메인터너의 추가 검증은 [로컬 검증 4.3](../manual/pr_review/local_validation.md#43-변경-범위별-기본-검증)을 따른다.
-- 이 작업의 이동·무회귀 증거: [구현계획](../plans/task_m100_7280_impl.md),
-  [R5 검증](../working/task_m100_7280_stage55.md). 과거 이슈 번호는 이력이지 규칙의 이름이 아니다.
+- 이 작업의 이동·무회귀 증거: [구현계획](../plans/archives/task_m100_7280_impl.md),
+  [R5 검증](../working/archives/task_m100_7280_stage55.md). 과거 이슈 번호는 이력이지 규칙의 이름이 아니다.
 
 ## 문단을 출발점으로 읽기
 

@@ -4,7 +4,7 @@
 
 **승인 — 승인된 구현 범위의 로컬 검증과 정확한 code head의 GitHub CI를 완료했다.**
 셀프 리뷰에서 이번 제출을 차단할 제품 결함은 발견하지 않았다. 초기 표시 지연·일부 글꼴·세선
-표현 차이는 메인테이너 결정에 따라 [후속 백로그](../../plans/task_m100_8413_backlog.md)에 남겼다.
+표현 차이는 메인테이너 결정에 따라 [후속 백로그](../../plans/archives/task_m100_8413_backlog.md)에 남겼다.
 이 기술 검토 판정은 GitHub의 타인 승인 리뷰나 작업지시자의 머지 승인이 아니다.
 문서 전용 trailing head의 필수 검사와 실제 재사용 판정은 push 후 확인해야 하며, **머지는 별도 승인 대기**다.
 
@@ -59,7 +59,7 @@
 
 ## 로컬 검증과 시각 증거
 
-[구현 기록](../../working/task_m100_8413_implementation.md),
+[구현 기록](../../working/archives/task_m100_8413_implementation.md),
 [전체 검증](../assets/issue8413/curve-mask-validation-20261101/validation.json),
 [제출 직전 검증](../assets/issue8413/curve-mask-validation-20261101/submission-validation.json)에
 명령·실행 신원·결과·로그 해시를 기록했다.

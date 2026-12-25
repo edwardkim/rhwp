@@ -24,7 +24,7 @@ PDF·HWP·HWPX 선행 시각 조건과 변경 영역 직접 판독 뒤 정식 �
 | nested-periodic-siblings.pdf | 8a0510df67559ba25c06116b596f80a5f2908deeceebcebfddea40f193e3a0f2 | 99.98792 | 99.98774 |
 
 producer 기준: `4768e389f` 위 P4 변경. 전체 source 지문·명령·전쪽 TSV는
-[stage4 보고](../../mydocs/working/task_m100_7998_stage4.md)에 연결했다.
+[stage4 보고](../../mydocs/working/archives/task_m100_7998_stage4.md)에 연결했다.
 Native SHA-256: `4407cc5b5b016e796e64c2a5c1b452910369f6fa90e5c159255825970892491f`.
 fresh Docker WASM SHA-256:
 `c7a6c40044be28a27f1a2d953798a602c1ba5884f6685fda031a10ec9fab02d1`.
@@ -42,4 +42,4 @@ fresh Docker WASM SHA-256:
 완전히 포함된 `cell-picture-overlap`은 실제 첫 셀에서 BEFORE/그림/OVERLAPPING 내용을
 한 번씩 보존한다. 초기에 두 사례를 모두 보류하던 검사는 소유·편집 후속 보정을 반영하지
 않았다. 기존 회귀의 내용 순서·유일 소유와 그림 containment는 유지하며 두 입력 및 양
-저장본의 전쪽 Native/fresh WASM은 모두100%다. [stage38](../../mydocs/working/task_m100_7998_stage38.md).
+저장본의 전쪽 Native/fresh WASM은 모두100%다. [stage38](../../mydocs/working/archives/task_m100_7998_stage38.md).

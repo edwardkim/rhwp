@@ -235,7 +235,7 @@ pr-149는 독립 2022 PDF와 같은 제품의 Native/fresh WASM 전 1쪽을 추�
   원본 전 8쪽 최저 Native 94.70% / WASM 94.60%. 기존 문자 차이 예외는 사용하지 않았다.
 - 문서 링크 통과. 메타데이터 기존 16건은 base의 동일 문서와 대조했으며 신규 오류 0건이다.
 
-[완료 보고서](../report/task_m100_8403_report.md)와 정식 validation 경로에 결과를 보존했다.
+[완료 보고서](../report/archives/task_m100_8403_report.md)와 정식 validation 경로에 결과를 보존했다.
 비공개 원본과 로컬 글꼴 바이트는 포함하지 않았다. 로컬 완료이며 원격 PR·push·머지는 수행하지 않았다.
 
 
@@ -258,7 +258,7 @@ fmt·lint·manifest·unit tier·문서 링크까지 통과했다. 기존 기대�
 실제 Studio 공개 대조군의 Canvas2D/CanvasKit을 확인했다. 원본은 일부 글꼴 미준비로
 Canvas2D에 fallback되어 실제 backend를 그대로 기록했다. 비공개 원본·로컬 글꼴 바이트는
 게시하지 않는다. 승인된 Open PR → 동일 head CI → self-review 문서 trailing → CI 확인 →
-머지 순서로 원격 처리를 진행한다. 상세 결과는 [완료 보고서](../report/task_m100_8403_report.md)를 따른다.
+머지 순서로 원격 처리를 진행한다. 상세 결과는 [완료 보고서](../report/archives/task_m100_8403_report.md)를 따른다.
 
 
 ### PR #8410 Render Diff 디스크 부족과 수동 재실행 — 2026-10-31

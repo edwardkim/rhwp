@@ -7,7 +7,7 @@
 - 원 head `5dd0c86ac1a86c977e9d80a7fe263ac60358f720` → 적용 `c575ae384aa4ac343d1b64531f2490206ee9ccfe` (`-x` 원 SHA 보존).
 - 최신 base `7d01ef610f378157b79d36ef23e8ed4a3c8ab051` · 검증 head `2dee7730306dcc7f57615c87c25cb09af3c90f63`.
 - 기본 작업공간 `review/donggyun112-20261017`에서 검토했으며 별도 worktree는 만들지 않았다.
-- [최종 검토](pr_7985_review.md) · [누적 계획](../../plans/pr_review_donggyun112_20261017.md).
+- [최종 검토](pr_7985_review.md) · [누적 계획](../../plans/archives/pr_review_donggyun112_20261017.md).
 
 ## 충돌과 보정
 

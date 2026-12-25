@@ -19,7 +19,7 @@
 
 삭제 전에 Cargo·rustc·wasm-pack·wasm-opt, Docker 컨테이너와 대상 경로의 exe·fd·map·명령 인자를 확인했다.
 활성 사용은 없었다. 종료 정리용 복제본·압축본은 만들지 않았다.
-임시 자료에만 있던 필수 최종 검증 결과는 [배포 보고서](../report/release_0_9_0_execution_report.md)와
+임시 자료에만 있던 필수 최종 검증 결과는 [배포 보고서](../report/archives/release_0_9_0_execution_report.md)와
 연결된 최종 증적으로 반영했다. 소비 환경은 사용자의 명시 보존 지시를 따른다.
 
 정리 완료 시점에는 보고서·증적·이 기록이 로컬 변경이었다. 이후 최종 기록 후속 PR에

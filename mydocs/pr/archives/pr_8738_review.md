@@ -49,7 +49,7 @@
 
 ## 실행 검증
 
-[전체 결과 보고서](../../report/task_m100_8733_report.md)와 [집계·producer 해시](../assets/issue_8733/validation-summary.json)를 함께 본다.
+[전체 결과 보고서](../../report/archives/task_m100_8733_report.md)와 [집계·producer 해시](../assets/issue_8733/validation-summary.json)를 함께 본다.
 
 - Rust release-test 전체 12,767 통과, 45 skip, exit 0. #8733과 #7606 focused 각 3건 통과.
 - fmt, Native/WASM/workspace all-target Clippy, workspace build, suite manifest와 unit-tier 정책 검사 통과.

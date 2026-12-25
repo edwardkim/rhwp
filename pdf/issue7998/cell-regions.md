@@ -66,7 +66,7 @@ Arial 프로그램의 OpenType nameID 1=`Arial`, nameID 6=`ArialMT`를 독립 �
 활성일 때의 BaseFont를 보존하여 caller의 같은 자원 이름으로 다시 해석되지 않는다.
 
 실제 producer·명령·원본 TSV·대표 PNG·수정 전 FAIL/후 PASS 및 판정 상태는
-[stage8](../../mydocs/working/task_m100_7998_stage8.md)에 연결했다. 정상 원본 세 개의 Print와
+[stage8](../../mydocs/working/archives/task_m100_7998_stage8.md)에 연결했다. 정상 원본 세 개의 Print와
 저장·편집 Print 12개 응답은 로컬 장부에서 출력 계약까지 확인했다. 2026-10-19 메인테이너가
 checkpoint `7e34a0140`의 병합 3셀·별도 4셀을 **“시각·편집 구조 통과”**로 수용했다.
 제품 변경 없는 판정 기록이며 위 검증 결과를 재사용한다.
@@ -82,4 +82,4 @@ checkpoint `7e34a0140`의 병합 3셀·별도 4셀을 **“시각·편집 구조
 2026-10-21 통합 검토: `hidden-separate`의4셀은 실제 행·열 삽입/삭제도 지원한다.
 초기의 미지원 오류 기대를 제거하고 병합 대조군과 같은 실제 명령·원문/셀 소유 보존·
 양 저장 재열기를 검사한다. 입력/양 저장본의 전쪽 Native/fresh WASM은 모두100%다.
-[stage38](../../mydocs/working/task_m100_7998_stage38.md)의 소유 계약과 연결한다.
+[stage38](../../mydocs/working/archives/task_m100_7998_stage38.md)의 소유 계약과 연결한다.

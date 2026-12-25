@@ -8,14 +8,14 @@ last_verified: 2026-10-25
 # #8174 — CLI·Rust 라이브러리 소비에 대한 구조 재조사
 
 이 문서는 보완 전 `f4342c4f1` 기준 조사 기록이다. 승인 뒤의 실제 수정과 최종 package·registry
-소비 검증은 [2단계 보완 결과](../../../working/task_m100_8174_stage2_corrections.md)에 기록했다.
-이후 승인한 기본 기능·자원 정책 v2는 [S01](../../../working/task_m100_8174_v2_stage1.md)과
-[S02](../../../working/task_m100_8174_v2_stage2.md),
-[S03](../../../working/task_m100_8174_v2_stage3.md),
-[S04](../../../working/task_m100_8174_v2_stage4.md),
-[S05](../../../working/task_m100_8174_v2_stage5.md),
-[S06 보안 조사·재현](../../../working/task_m100_8174_v2_stage6.md),
-[S07 font 계상 보정·시각 완료 보류](../../../working/task_m100_8174_v2_stage7.md)에서 별도로 추적한다. 이 역사적 조사의
+소비 검증은 [2단계 보완 결과](../../../working/archives/task_m100_8174_stage2_corrections.md)에 기록했다.
+이후 승인한 기본 기능·자원 정책 v2는 [S01](../../../working/archives/task_m100_8174_v2_stage1.md)과
+[S02](../../../working/archives/task_m100_8174_v2_stage2.md),
+[S03](../../../working/archives/task_m100_8174_v2_stage3.md),
+[S04](../../../working/archives/task_m100_8174_v2_stage4.md),
+[S05](../../../working/archives/task_m100_8174_v2_stage5.md),
+[S06 보안 조사·재현](../../../working/archives/task_m100_8174_v2_stage6.md),
+[S07 font 계상 보정·시각 완료 보류](../../../working/archives/task_m100_8174_v2_stage7.md)에서 별도로 추적한다. 이 역사적 조사의
 feature 수·차단 현황을 현재 로컬 구현으로 오인하지 않는다.
 
 - Issue: [#8174](https://github.com/edwardkim/rhwp/issues/8174).
@@ -24,9 +24,9 @@ feature 수·차단 현황을 현재 로컬 구현으로 오인하지 않는다.
 - 제품 source와 원격 `devel`: `def947c2149df5bc812d801e6e79be19a403b4d1`.
   `git ls-remote upstream refs/heads/devel`로 확인했으며, 조사 head와 제품 파일의 diff는 없다.
 - 환경: Linux x86_64, Rust/Cargo 1.93.1, 공용 `target/pr-review`, Cargo jobs 8.
-- 관련: [1단계](../../../working/task_m100_8174_stage1.md),
-  [공통 선행 결과](../../../working/task_m100_8174_stage2.md),
-  [메인테이너 결정](../../../plans/task_m100_8174_maintainer_decisions.md).
+- 관련: [1단계](../../../working/archives/task_m100_8174_stage1.md),
+  [공통 선행 결과](../../../working/archives/task_m100_8174_stage2.md),
+  [메인테이너 결정](../../../plans/archives/task_m100_8174_maintainer_decisions.md).
 
 ## 판정
 
@@ -113,7 +113,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   본문 문자열 보존을 모든 필드·개체·서식의 무손실 왕복으로 설명하지 않는다.
 - **배포 기능:** 현재 PDF 기본 포함과 보안 제한을 유지한다. parser/service/backend의 입력·압축 해제·
   작업량 경계를 동일한 전체 메모리 한도로 설명하지 않는다. 서비스 업로드 지원 범위는
-  [MD05·MD07](../../../plans/task_m100_8174_maintainer_decisions.md#md05--pdf-입력의-신뢰-범위와-보안-조건)에서 결정한다.
+  [MD05·MD07](../../../plans/archives/task_m100_8174_maintainer_decisions.md#md05--pdf-입력의-신뢰-범위와-보안-조건)에서 결정한다.
 
 ## 실제 소비 검증
 

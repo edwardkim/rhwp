@@ -38,7 +38,7 @@ Markdown 2개를 폼 4개로 대체하고 사용 경로 5개만 기존 라벨에
 
 ## 검증 입력과 결과
 
-상세 명령과 관측값은 [운영 변경 기록](../../working/task_m100_7447_issue_forms.md)에 있다.
+상세 명령과 관측값은 [운영 변경 기록](../../working/archives/task_m100_7447_issue_forms.md)에 있다.
 
 - Node 테스트 16개 통과: 실제 github-script 본문 실행, 4개 폼 × 5개 경로,
   수정·재실행·수동 라벨/제거 이력 보존, 오래된 payload, 처리 중 변경, 미지 입력과 API 실패.

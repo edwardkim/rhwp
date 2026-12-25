@@ -14,4 +14,4 @@ review·overlay를 직접 확인했다. 검사는 소유·내용 보존·순서�
 | empty-square-empty-follower | 5631bd47-839a-4b98-8a93-875f97bf976a | ee055445-ee1f-4adb-b0ef-0d093e86c8af | `88a4f316f07828159096eca12e027ed474f19ebc6ae9b9ff05fe7cccadad72fe` | `b9e58de474c5e0146b7ba655a3f5efc98450096dbe53f6ca625a45243bb08ca3` |
 | empty-square-text-follower | 89056f23-2853-4d19-a4a8-0e3aa6b0df4f | 21a3e489-67bb-4251-854b-2506f2185147 | `35cb16686393e21f987a91249400a4d92c265938cec746352b87c2671d92e788` | `3fd43cae9d9e637e0ac0af6739e0e0562fc56a509c723f6cba0e9434fca8c4d3` |
 
-[단계 기록](../../../../mydocs/working/task_m100_7642_stage5.md). 전쪽 TSV·로그는 ignored output에 보존한다.
+[단계 기록](../../../../mydocs/working/archives/task_m100_7642_stage5.md). 전쪽 TSV·로그는 ignored output에 보존한다.

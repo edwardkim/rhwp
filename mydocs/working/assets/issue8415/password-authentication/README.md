@@ -1,7 +1,7 @@
 # #8415 암호 인증 검증 증적
 
 공개 합성 입력은 [PDF 제어군](../../../../../pdf/issue8415/authentication/README.md),
-계약과 실행 결과는 [공통 작업 기록](../../../task_m100_8413_implementation.md)에 있다.
+계약과 실행 결과는 [공통 작업 기록](../../../archives/task_m100_8413_implementation.md)에 있다.
 
 - `native.tsv`, `wasm.tsv`: 독립 평문 PDF와 암호 인증 후 HWPX의 1쪽 96dpi 실루엣. 양쪽 raw 100.00%.
 - `reference.png`, `native.png`, `wasm.png`: 같은 페이지의 직접 판독 대상. 본문과 빨간 그림을 확인했다.

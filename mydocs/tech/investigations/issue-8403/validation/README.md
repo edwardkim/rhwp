@@ -48,7 +48,7 @@ SHA는 `rebase/candidate/original-font-evidence.json`에 있다. 글꼴 바이�
 최적화 fresh WASM의 SHA-256은
 `17942ab2a5243aa9be2aea558c7449519b3607ca20368c1c94eee41cb1c52f69`다.
 시각·저장·편집·실패 후 복구 및 로컬 자동 검증을 완료했다. 전체 회귀의 기존 SVG reader
-4건은 기대값을 유지해 보정한 뒤 해당 모듈을 재검증했다. [완료 보고서](../../../../report/task_m100_8403_report.md)와
+4건은 기대값을 유지해 보정한 뒤 해당 모듈을 재검증했다. [완료 보고서](../../../../report/archives/task_m100_8403_report.md)와
 `local-validation-final.json`에 최초 전체 실행과 보정 뒤 결과를 구분했다.
 
 ## 전쪽 결과

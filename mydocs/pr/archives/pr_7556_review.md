@@ -25,7 +25,7 @@
 
 macOS 두 matrix entry를 `macos-15`로 전환하고, Cargo cache key/restore prefix에 runner label을 추가했다. 기존 cache의 `target/`를 새 SDK로 복원하지 않는다. 첫 실행은 다섯 target의 cache miss 비용이 있다.
 
-[로컬 결과](../../report/task_m100_7555_report.md)의 40/40 계약 검사·PyYAML base 구조 비교·actionlint 1.7.12·diff/link 검사는 완료됐다. 구조 비교는 runner 두 값·cache key/prefix 외 event, permission, job/check, build/verify/package 명령, artifact와 Release 조건이 동일함을 확인했다. shell 명령을 바꾸지 않았으며 shellcheck 미설치에 따른 외부 shellcheck만 생략했다.
+[로컬 결과](../../report/archives/task_m100_7555_report.md)의 40/40 계약 검사·PyYAML base 구조 비교·actionlint 1.7.12·diff/link 검사는 완료됐다. 구조 비교는 runner 두 값·cache key/prefix 외 event, permission, job/check, build/verify/package 명령, artifact와 Release 조건이 동일함을 확인했다. shell 명령을 바꾸지 않았으며 shellcheck 미설치에 따른 외부 shellcheck만 생략했다.
 
 이 변경은 runner 환경 전환이다. static 계약 검사와 macOS 실제 build·바이너리 실행 검증을 구분한다. Linux의 로컬 Cargo 빌드로 macOS 검증을 대신하지 않는다.
 
@@ -34,7 +34,7 @@ macOS 두 matrix entry를 `macos-15`로 전환하고, Cargo cache key/restore pr
 - 조판 원칙: **비해당**. source·test·layout·paint·baseline/golden·sample·기준 PDF 변경이 없고 시각 출력 개선을 주장하지 않는다. 측정·배치·분할·줄 소속·기준값 변경 모두 비해당이다.
 - Visual Sweep·Native/fresh WASM: 비해당. 바뀌는 것은 CLI release runner와 cache 경계뿐이며 renderer와 실행 build 명령은 동일하다.
 - 검증 입력 commit 확인: **비해당**. HWP/HWPX/PDF 입력을 검증 근거로 사용하지 않았다.
-- 동작 검증: 실제 [Release Binary dry-run](https://github.com/edwardkim/rhwp/actions/runs/37079742187)의 두 macOS build·실행·다운로드 artifact를 확인했다. 문자열 검사만으로 성공을 판정하지 않았다. [결과와 SHA-256](../../report/task_m100_7555_report.md#실제-actions-검증)을 연결한다.
+- 동작 검증: 실제 [Release Binary dry-run](https://github.com/edwardkim/rhwp/actions/runs/37079742187)의 두 macOS build·실행·다운로드 artifact를 확인했다. 문자열 검사만으로 성공을 판정하지 않았다. [결과와 SHA-256](../../report/archives/task_m100_7555_report.md#실제-actions-검증)을 연결한다.
 - Merge 후 contributor 시각 comment: 비해당. 본인 운영 PR이며 시각 증거를 사용하지 않는다.
 
 ## 실행 순서와 잔여 조건

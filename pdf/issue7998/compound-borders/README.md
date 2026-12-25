@@ -21,7 +21,7 @@
 `provenance.json`에 기록한다. serializer가 만든 PDF를 기준으로 사용하지 않는다.
 
 시각·실제 명령·양 저장과 정식 수집 경로의 회귀 근거는
-[stage20 기록](../../../mydocs/working/task_m100_7998_stage20.md)에 연결한다.
+[stage20 기록](../../../mydocs/working/archives/task_m100_7998_stage20.md)에 연결한다.
 편집 owner의 V4 sidecar는 rhwp 왕복 계약이다. 한컴이 비표준 원본 선을 표준 셀 테두리로
 편집한다는 뜻이 아니다. 일반 connected join·곡선·부분 병합/중첩 이웃은 이 절편의 완료
 범위로 주장하지 않는다.

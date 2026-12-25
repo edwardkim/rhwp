@@ -53,9 +53,9 @@ last_verified: 2026-11-08
 | 산출물별 지원 조회와 선택 빌드 안내가 필요했음 | CLI `capabilities`·가져오기 metadata·Rust API·WASM 사전 조회를 통일하고 Native CLI·Rust library·WASM/Studio 가이드를 보강했다. | Cargo feature 합산을 반영한다. 런타임 설정이나 플러그인 다운로드로 코덱을 켜는 구조는 아니다. |
 
 빌드 명령·지원 조회·오류 대응은 [PDF 이미지 코덱 가이드](pdf_image_codecs.md),
-실행 근거는 [#8183 3단계 기록](../working/task_m100_8183_stage3.md)과
+실행 근거는 [#8183 3단계 기록](../working/archives/task_m100_8183_stage3.md)과
 [PR #8190 셀프 리뷰](../pr/archives/pr_8190_review.md)를 따른다.
-두 4×2 반투명 사례는 [메인테이너 결정](../working/task_m100_8183_alpha_visual_review.md#메인테이너-결정--2026-10-24)에
+두 4×2 반투명 사례는 [메인테이너 결정](../working/archives/task_m100_8183_alpha_visual_review.md#메인테이너-결정--2026-10-24)에
 따라 연속 alpha를 보존한 RHWP 출력을 정답으로 수용했다. 한컴 2024 Print의 1비트 mask 출력
 차이는 해당 앱의 인쇄 경로 제한이며, RHWP의 미해결 코덱 결함이나 보안 차단으로 분류하지 않는다.
 
@@ -119,15 +119,15 @@ PDF의 쪽 선택은 입력 파일 전체를 읽고 컨테이너·공유 자원�
 
 ## 기본 기능 확대 이후에도 남은 검증 과제
 
-2026-10-24 메인테이너는 [MD05-B](../plans/task_m100_8174_maintainer_decisions.md#md05--pdf-입력의-신뢰-범위와-보안-조건)로
+2026-10-24 메인테이너는 [MD05-B](../plans/archives/task_m100_8174_maintainer_decisions.md#md05--pdf-입력의-신뢰-범위와-보안-조건)로
 비신뢰 PDF 업로드도 공식 지원하는 것을 목표로 감사·격리 검증을 확대하기로 결정했다.
 이어 MD06의 **F01–F08 전체 기본 탑재**, MD07의 **CLI → WASM → Studio 전체 적용**을
-결정했다. [범위 v2의 구현 계획](../plans/task_m100_8174_impl.md#범위-v2--기본-기능과-환경별-자원-정책)에
+결정했다. [범위 v2의 구현 계획](../plans/archives/task_m100_8174_impl.md#범위-v2--기본-기능과-환경별-자원-정책)에
 기본 코덱·ICC·xref 복구·SVG 글리프·링크·명령 단추·보호 문서 복구와 환경별 정책을 연결했다.
-CLI·공통 자원 정책은 [v2-S01](../working/task_m100_8174_v2_stage1.md), 기본 기능·Native는
-[v2-S02](../working/task_m100_8174_v2_stage2.md)에 실제 구현·검증 범위를 기록한다.
-[v2-S03](../working/task_m100_8174_v2_stage3.md)은 WASM API·공통 Worker의 실행 범위를 기록한다.
-[v2-S04](../working/task_m100_8174_v2_stage4.md)는 Studio 소비 경로와 실제 브라우저 검증을 기록한다.
+CLI·공통 자원 정책은 [v2-S01](../working/archives/task_m100_8174_v2_stage1.md), 기본 기능·Native는
+[v2-S02](../working/archives/task_m100_8174_v2_stage2.md)에 실제 구현·검증 범위를 기록한다.
+[v2-S03](../working/archives/task_m100_8174_v2_stage3.md)은 WASM API·공통 Worker의 실행 범위를 기록한다.
+[v2-S04](../working/archives/task_m100_8174_v2_stage4.md)는 Studio 소비 경로와 실제 브라우저 검증을 기록한다.
 보호 복구의 제공은 일반 PDF 업로드의 전체 보안 감사 완료와 구분한다.
 이 결정은 아래 미완료 경계의 구현·검증을 추가하는 방향이며, 현재 제품의 보안 보증 완료나
 제한 해제를 뜻하지 않는다.
@@ -135,17 +135,17 @@ CLI·공통 자원 정책은 [v2-S01](../working/task_m100_8174_v2_stage1.md), �
 - **전체 할당 상한:** 새 코덱의 요청 예산 연결은 완료했지만 전체 parser·font·cache의 내부 할당과
   process RSS 상한은 입증하지 않았다. CLI의 별도 실행 감독을 이 증명으로 대체하지 않는다.
   `parserAllocationBoundsProven=false`와
-  [#7911 B01–B05·B07](../plans/task_m100_7911_backlog.md)의 후속 검증을 유지한다.
-  [v2-S06 조사](../working/task_m100_8174_v2_stage6.md)에서는 `fontEntries: 1`에서 Type1/CFF
+  [#7911 B01–B05·B07](../plans/archives/task_m100_7911_backlog.md)의 후속 검증을 유지한다.
+  [v2-S06 조사](../working/archives/task_m100_8174_v2_stage6.md)에서는 `fontEntries: 1`에서 Type1/CFF
   map 확장이 성공하는 적용 누락과 Unicode memo의 무계상 복사를 재현했다.
-  [v2-S07](../working/task_m100_8174_v2_stage7.md)에서 해당 Type1/CFF·glyph name·Unicode
+  [v2-S07](../working/archives/task_m100_8174_v2_stage7.md)에서 해당 Type1/CFF·glyph name·Unicode
   memo의 생성·복사 전 계상과 sticky 오류를 보정해 Native/WASM 11개 계약 및 실제
-  CLI·Worker·Studio의 거절·복구를 확인했다. 이후 [T03](../working/task_m100_8174_t03_font_fidelity.md)의
-  폰트 출력, [T04](../working/task_m100_8174_t04_completion.md)의 초기 PDF/첫 저장 할당 경계와
-  [T05](../working/task_m100_8174_t05_completion.md)의 입력·응답·편집 재열기/교체 경계를 보강했다.
+  CLI·Worker·Studio의 거절·복구를 확인했다. 이후 [T03](../working/archives/task_m100_8174_t03_font_fidelity.md)의
+  폰트 출력, [T04](../working/archives/task_m100_8174_t04_completion.md)의 초기 PDF/첫 저장 할당 경계와
+  [T05](../working/archives/task_m100_8174_t05_completion.md)의 입력·응답·편집 재열기/교체 경계를 보강했다.
   이는 전체 parser·opaque scratch·프로세스 heap/RSS 상한 증명과 구분한다.
   JPEG H resize의 실제 증가 예약·거절/복구 증거를 유지하며,
-  [T06](../working/task_m100_8174_t06_completion.md)에서 mixed progressive 6건과 같은 원인의
+  [T06](../working/archives/task_m100_8174_t06_completion.md)에서 mixed progressive 6건과 같은 원인의
   baseline 4건을 공통 sampling 기하에서 보정했다. 해당 PDF는 기본 가져오기 경로로 처리하며
   별도 활성화 옵션이 필요하지 않다. 독립 decoder와의 보간/IDCT 색상 차이와 실제 픽셀·alpha·
   저장 보존을 구분해 검증한다. T07·T08에서 실제 포장과 독립 소비까지 검증했으며, 최신 devel 통합 후보는 T09에서 같은 경계를 다시 확인한다. 실제 게시와 구분한다.
@@ -165,10 +165,10 @@ CLI·공통 자원 정책은 [v2-S01](../working/task_m100_8174_v2_stage1.md), �
   저장 상태를 보존한다. XML 객체·opaque scratch·전체 heap/RSS 상한 증명과는 구분하며
   `parserAllocationBoundsProven=false`를 유지한다.
   [Studio 사용 계약](studio_document_features.md)을 따른다.
-- **registry 배포 경계:** [v2-S05](../working/task_m100_8174_v2_stage5.md)에서 코덱을 포함한
+- **registry 배포 경계:** [v2-S05](../working/archives/task_m100_8174_v2_stage5.md)에서 코덱을 포함한
   14개 실제 `.crate`와 로컬 검증 registry의 독립 Rust·CLI·WASM 소비를 확인했다.
   T07·T08에서 보정한 14개 archive의 strict gzip 무결성·공개 계약·독립 Rust/CLI/WASM 소비를
-  다시 검증했다. 최신 devel 통합 후보도 [T09](../working/task_m100_8174_t09_completion.md)에서 고유 14개 actual archive의 strict gzip·독립 Rust/CLI·공개 계약 54개·WASM feature on/off 소비까지 통과했다.
+  다시 검증했다. 최신 devel 통합 후보도 [T09](../working/archives/task_m100_8174_t09_completion.md)에서 고유 14개 actual archive의 strict gzip·독립 Rust/CLI·공개 계약 54개·WASM feature on/off 소비까지 통과했다.
   MD01–MD09는 결정 대장에 확정했으며 crates.io 게시 일정은 0.9.0과 별도로 정한다.
   source preflight의 `publish_ready=false`는 로컬 준비 검증과 실제 registry 게시·이름/소유권·인증을
   구분하는 표시다. 토큰 준비만으로 게시하거나 게시 완료를 선언하지 않는다.
@@ -179,7 +179,7 @@ CLI·공통 자원 정책은 [v2-S01](../working/task_m100_8174_v2_stage1.md), �
 | --- | --- |
 | 암호화 PDF 가져오기 | #8415에서 Standard Security R2–R6의 빈 암호·사용자·소유자 인증을 요청 예산 안에 연결했다. CLI 입력 암호와 Studio 재입력·취소를 지원하며 인증 후 복사·편집 플래그로 추가 차단하지 않는다. 공개키 방식과 혼합/Identity crypt filter 조합 등 미지원은 `PDF_ENCRYPTION_UNSUPPORTED`, 암호 누락/오입력은 `PDF_PASSWORD_REQUIRED`/`PDF_PASSWORD_INVALID`다. [입력 방법](studio_document_features.md#pdf-열기-암호). |
 | Fasoo·SoftCamp 등 DRM 컨테이너 | 보호 컨테이너 감지는 하지만 복호화는 미지원이다. `DRM_PROTECTED` 안내에 따라 권한 있는 원본 프로그램에서 처리한다. 일반 배포용 HWP나 비밀번호 HWP 전체가 미지원이라는 뜻은 아니다. |
-| PDF의 일부 mask·clip·paint, 원 저작 문단 복원 | #8413–#8416에서 Bézier 곡선·nonzero/even-odd 복합 clip·Form/아핀 이미지, 직교 축의 회전 텍스트와 서로 다른 축 배율, Flate predictor·Gray JPEG SMask를 지원한다. 곡선은 실제 alpha로 보존하고 변환한 이미지의 PDF 색을 HWP/HWPX 재열기까지 유지한다. 임의 shear/반사 텍스트, 모든 mask·색 공간 조합과 원 저작 문단 복원까지 지원한다는 뜻은 아니다. 표현·복원 지원의 경계이며 보안 때문에 전부 꺼진 기능으로 안내하지 않는다. [구현·검증 기록](../working/task_m100_8413_implementation.md). |
+| PDF의 일부 mask·clip·paint, 원 저작 문단 복원 | #8413–#8416에서 Bézier 곡선·nonzero/even-odd 복합 clip·Form/아핀 이미지, 직교 축의 회전 텍스트와 서로 다른 축 배율, Flate predictor·Gray JPEG SMask를 지원한다. 곡선은 실제 alpha로 보존하고 변환한 이미지의 PDF 색을 HWP/HWPX 재열기까지 유지한다. 임의 shear/반사 텍스트, 모든 mask·색 공간 조합과 원 저작 문단 복원까지 지원한다는 뜻은 아니다. 표현·복원 지원의 경계이며 보안 때문에 전부 꺼진 기능으로 안내하지 않는다. [구현·검증 기록](../working/archives/task_m100_8413_implementation.md). |
 | 확대 후에도 남은 JPX 조합 | PDF Indexed+내장 mask·CMYK+alpha는 S02에서 지원을 확대했다. JP2의 모든 cdef 유형, 임의 bit depth·subsampling을 보장하지 않는다. 원 Lab 성분 범위를 잃은 Indexed Lab+preblended alpha는 명시적으로 거부하며 straight alpha와 구분한다. 기존 chroma 복원은 8-bit의 명확한 2×2(4:2:0) 조합으로 제한한다. 실제 지원 조합과 모든 JPEG 2000 표현 지원을 구분한다. |
 | 스캔 문자의 OCR | 코덱을 디코딩해 스캔 그림을 보존하는 것과 검색·편집 가능한 텍스트를 인식하는 것은 별개다. 기본 코덱 제공으로 OCR이 추가되지는 않는다. |
 | `wasm-api`·`native-skia` 미선택 | JS facade/자동 초기화와 Native 렌더러의 빌드 선택이다. 보안 결함 때문에 금지한 기능이라는 근거가 아니다. |
@@ -224,7 +224,7 @@ HWPX의 SHA-256 전처리는 기존 파일 형식 계약에 속한다. 경고를
 
 ## 0.9.0 배포 준비에 남기는 조건
 
-지원 입력·제한 기능·자원 정책의 선택은 [메인테이너 결정 대장 MD05–MD07](../plans/task_m100_8174_maintainer_decisions.md)에
+지원 입력·제한 기능·자원 정책의 선택은 [메인테이너 결정 대장 MD05–MD07](../plans/archives/task_m100_8174_maintainer_decisions.md)에
 기록한다. 이 현황 문서의 제한 목록을 기능 해제 또는 게시 승인으로 해석하지 않는다.
 
 1. source용 [코덱 빌드·사용 가이드](pdf_image_codecs.md)와 게시 후보 README·feature 표는
@@ -236,7 +236,7 @@ HWPX의 SHA-256 전처리는 기존 파일 형식 계약에 속한다. 경고를
    빌드·암호 PDF·복구 불가 입력·자원 초과의 실패와 다음 정상 요청을 실제 실행한다.
    source 검증 결과만으로 registry 패키지의 경계 보존을 완료 처리하지 않는다.
    Native/WASM과 기본/제외 feature 조합을 구분해 기록한다.
-3. [#7911 B01–B05·B07](../plans/task_m100_7911_backlog.md)의 font·cache·할당·제품 경계 검증을
+3. [#7911 B01–B05·B07](../plans/archives/task_m100_7911_backlog.md)의 font·cache·할당·제품 경계 검증을
    별도로 추적한다. 목록에는 미검증 경계도 있으므로 모두 재현된 취약점으로 부르지 않는다.
    반대로 package 생성 성공으로 이 검증이 끝났다고 판정하지 않는다.
 4. F01–F08의 실제 기본 제공과 CLI → WASM → Studio의 자원 정책, MD05-B 지원 범위의
@@ -250,10 +250,10 @@ HWPX의 SHA-256 전처리는 기존 파일 형식 계약에 속한다. 경고를
 `autosave-manager`, `hyperlink-target`, `static-svg-path-layers`는 합계 22개 통과했다.
 이는 복구본·웹 주소·정적 SVG helper의 실행 근거이며 실제 브라우저 클릭, PDF codec 전수 실행,
 전체 보안 감사나 저장소 밖 패키지 소비 검증의 결과로 확대하지 않는다.
-명령·exit·로그는 [#8174 1단계 보완 기록](../working/task_m100_8174_stage1.md)에 연결한다.
+명령·exit·로그는 [#8174 1단계 보완 기록](../working/archives/task_m100_8174_stage1.md)에 연결한다.
 
 PDF 코덱은 #8183의 제품 source `cfc5be8fe`·정식 테스트 source `2a58c5f37` 및 병합 commit
-`e7a0dec55c6c6c6365e4ff50babe7583e1cf1c70`의 [실행 결과](../working/task_m100_8183_stage3.md)를 반영했다.
+`e7a0dec55c6c6c6365e4ff50babe7583e1cf1c70`의 [실행 결과](../working/archives/task_m100_8183_stage3.md)를 반영했다.
 Native·최적화한 fresh WASM 네 구성 각각 19건, opt-in 정식 회귀 7건, 실제 Studio·Worker의
 실패·복구와 source 설치 CLI를 검증했다. 원본 PDF 기준 17쪽의 Native/fresh WASM raw 최저값은
 각각 100%이며, 저장본 한컴 Print의 두 alpha 미달은 위 메인테이너 결정과 함께 원래 수치를 보존한다.
@@ -262,9 +262,9 @@ Native·최적화한 fresh WASM 네 구성 각각 19건, opt-in 정식 회귀 7�
 이번 현행화에서는 `3536e72819e165dbe959ee42cfd4e4cf8db33ce7`의 관련 코드·manifest와 위 실행
 기록을 대조했다. 코덱 기능은 병합 뒤 변경되지 않았으며, 기존 실행 증거를 재사용했다.
 
-#8174 v2-S02의 변경 경계와 새 실행 source·증적은 [S02 기록](../working/task_m100_8174_v2_stage2.md)을
+#8174 v2-S02의 변경 경계와 새 실행 source·증적은 [S02 기록](../working/archives/task_m100_8174_v2_stage2.md)을
 따른다. 위 #8183 과거 실행을 S02의 새 head 검증으로 바꿔 표시하지 않는다.
 
 ## #8174 최종 로컬 검증
 
-2026-10-29 [완료 보고](../report/task_m100_8174_report.md)에서 기본 기능·CLI/Native 격리·WASM/Studio 수명/오류/복구·최적화 제품·실제 포장 소비와 지원 경계를 대조했다. 이 작업의 필수 로컬 미완료 항목은 없으며 승인된 PR·CI·self-review·merge를 진행한다. 전체 parser/opaque scratch·프로세스 heap/RSS 보증, 다른 OS의 host 격리와 실제 registry 게시·owner 확보는 위 계약대로 구분한다.
+2026-10-29 [완료 보고](../report/archives/task_m100_8174_report.md)에서 기본 기능·CLI/Native 격리·WASM/Studio 수명/오류/복구·최적화 제품·실제 포장 소비와 지원 경계를 대조했다. 이 작업의 필수 로컬 미완료 항목은 없으며 승인된 PR·CI·self-review·merge를 진행한다. 전체 parser/opaque scratch·프로세스 heap/RSS 보증, 다른 OS의 host 격리와 실제 registry 게시·owner 확보는 위 계약대로 구분한다.

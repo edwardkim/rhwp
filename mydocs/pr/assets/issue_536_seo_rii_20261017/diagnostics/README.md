@@ -38,6 +38,6 @@ Print의 ToUnicode와 Tf에서 이름/본문 em은 11pt에서 110/92, 16pt에서
 한컴 Save 전후 script·크기·baseline·LineSeg 및 Print 페이지 content stream은 같았다.
 따라서 Save가 이 입력의 저장 cache를 정규화했다거나 전체 배치가 정상이라는 증거로 쓰지 않는다.
 
-입력/PDF 해시·job ID·실행 결과는 [통합 검토 4단계](../../../../working/task_m100_536_integration_review_stage4.md)와
-[5단계](../../../../working/task_m100_536_integration_review_stage5.md), ignored 검증 기록에 연결한다.
+입력/PDF 해시·job ID·실행 결과는 [통합 검토 4단계](../../../../working/archives/task_m100_536_integration_review_stage4.md)와
+[5단계](../../../../working/archives/task_m100_536_integration_review_stage5.md), ignored 검증 기록에 연결한다.
 완료 시 ignored 기록은 output 밖으로 해시 대조 보존한다.

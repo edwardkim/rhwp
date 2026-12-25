@@ -1,6 +1,6 @@
 # #7899 — Docker WASM·한컴 저장·시각 검증 결과
 
-계획: [수행](../plans/task_m100_7899.md), [구현](../plans/task_m100_7899_impl.md). 구현·집중 검사: [단계 1](task_m100_7899_stage1.md). 검증 code head는 `b3741824f`이다. 저장 보존 계약은 충족했고, **PR 시각 gate는 미충족**이다.
+계획: [수행](../plans/archives/task_m100_7899.md), [구현](../plans/archives/task_m100_7899_impl.md). 구현·집중 검사: [단계 1](task_m100_7899_stage1.md). 검증 code head는 `b3741824f`이다. 저장 보존 계약은 충족했고, **PR 시각 gate는 미충족**이다.
 
 ## 같은 코드의 실제 저장 검증
 

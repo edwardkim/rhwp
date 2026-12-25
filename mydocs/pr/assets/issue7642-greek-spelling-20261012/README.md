@@ -6,7 +6,7 @@ Issue: #7642
 수정 전 생산 SHA: `589ed5c9d`(Stage 171).
 입력: `pdf/issue7642-extended-base-script-diagnostic/extended-base-script-v8-2024.hwp`.
 독립 기준: 같은 폴더의 `extended-base-script-v8-2024.pdf`.
-한컴 저장·Print 출처와 입력 해시는 [Stage 172](../../../working/task_m100_7642_stage172.md)에 있다.
+한컴 저장·Print 출처와 입력 해시는 [Stage 172](../../../working/archives/task_m100_7642_stage172.md)에 있다.
 
 ## 전체 쪽 TSV와 직접 판독
 

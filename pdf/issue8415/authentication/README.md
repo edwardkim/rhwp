@@ -19,4 +19,4 @@
 SHA-256으로 식별한다. R5 파일 키는 SHA-256 중간 키로 UE/OE를 AES-256-CBC(영 IV, 패딩 없음)
 복호화해 얻는다. 독립 참조 구현은
 [QPDF Encryption::recover_encryption_key_with_password](https://github.com/qpdf/qpdf/blob/main/libqpdf/QPDF_encryption.cc)다.
-실행 결과는 [공통 작업 기록](../../../mydocs/working/task_m100_8413_implementation.md)에 기록한다.
+실행 결과는 [공통 작업 기록](../../../mydocs/working/archives/task_m100_8413_implementation.md)에 기록한다.

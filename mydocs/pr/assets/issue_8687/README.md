@@ -88,7 +88,7 @@ Fontconfig에 노출한다. 기존 테스트가 명시 공급하는 라이선스
 기준·후보 모두 383/383쪽, 최저 raw **99.96465%**, strict gate `passed`, 종료 코드 0이다.
 383쪽의 실제 PNG가 기준·후보에서 모두 byte-identical이다.
 [전쪽 TSV·gate·실제 공급 provenance](handbook/results.json)를 보존했다.
-전체 회귀의 최종 결과는 [작업 보고서](../../../report/task_m100_8687_report.md)에 연결한다.
+전체 회귀의 최종 결과는 [작업 보고서](../../../report/archives/task_m100_8687_report.md)에 연결한다.
 
 작업지시자의 명시 지시에 따라 `ubuntu-ted`, `ubuntu-ted2`, 현재 실행 호스트 `ubuntu-ted3`의
 정부상징 설치본과 현재 작업의 진단용 복사본을 제거했다. 캐시 갱신·파일 부재·Fontconfig 목록

@@ -34,8 +34,8 @@ head SHA·CI·merge 상태는 변할 수 있으며 최종 판단 시 다시 조�
 새 HWPX와 해당 문단 ID 정규화 원장 네 행을 포함한다. generated suite·manifest·Cargo 파생물은 없다.
 그룹 API·Studio UI 확장은 제외하며, IR 구조 보존·A 재검토는 #6856에서 처리한다.
 
-완료한 명령과 상세 결과는 [Stage 3](../../working/task_m100_6852_stage3.md),
-수용 범위는 [결과보고서](../../report/task_m100_6852_report.md)에 있다.
+완료한 명령과 상세 결과는 [Stage 3](../../working/archives/task_m100_6852_stage3.md),
+수용 범위는 [결과보고서](../../report/archives/task_m100_6852_report.md)에 있다.
 
 - fmt, native/WASM32/workspace all-target Clippy, workspace build, manifest를 통과했다.
 - 전체 nextest 9,224 PASS / 0 FAIL / 46 skipped. 신규 HWPX를 명시한 보안 검사도 통과했다.

@@ -23,5 +23,5 @@ rhwp import-pdf samples/issue8413/f87pro.pdf output/f87pro.hwpx --json
 
 Studio에서도 같은 파일을 열 수 있다. 큰 입력의 실제 검증은 표준 프로필·제한 시간 300초로
 수행했으며 초기 표시가 빠르다는 뜻은 아니다. 완료 범위·전쪽 Native/fresh WASM 수치·환경은
-[작업 기록](../../mydocs/working/task_m100_8413_implementation.md), 남은 지연·글꼴·세선 차이는
-[후속 백로그](../../mydocs/plans/task_m100_8413_backlog.md)에 있다.
+[작업 기록](../../mydocs/working/archives/task_m100_8413_implementation.md), 남은 지연·글꼴·세선 차이는
+[후속 백로그](../../mydocs/plans/archives/task_m100_8413_backlog.md)에 있다.

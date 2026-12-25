@@ -30,4 +30,4 @@ Issue: #8102
 `7ab412becb03a8db55d4c01f33020f103349a838`에서 fresh web/Node WASM, TypeScript,
 전체 npm 2373 PASS / 0 FAIL / 0 skip, production build, 관련 E2E 4종과 두 diff 공백 검사가
 모두 통과했다. 네 E2E의 실제 WASM 응답 해시는 모두 빌드 manifest와 일치했다.
-최종 기록은 [결과보고서](../report/task_m100_8102_report.md)에 반영했다.
+최종 기록은 [결과보고서](../report/archives/task_m100_8102_report.md)에 반영했다.

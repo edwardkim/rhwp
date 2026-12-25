@@ -82,7 +82,7 @@ renderer/layout/typeset/paint, WASM API, Studio 화면, HWP/HWPX/PDF fixture와 
 - fork의 동명 `devel`과 일반 feature branch는 실제 base를 유지했고, tree mismatch 반례는 실패했다.
 - `git diff --check upstream/devel...65cb562c11804ca6f0b054179c3abb86720bca64`가 통과했다.
 
-상세 원인·명령·계측값은 [Stage R6 CI gate 결과](../../working/task_m100_6584_stage_r6_ci_gate.md)에
+상세 원인·명령·계측값은 [Stage R6 CI gate 결과](../../working/archives/task_m100_6584_stage_r6_ci_gate.md)에
 고정했다.
 
 ### 4.2 exact PR head GitHub 검증

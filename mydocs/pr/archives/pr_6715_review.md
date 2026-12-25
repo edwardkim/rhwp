@@ -28,8 +28,8 @@ event를 만들지 않는다. 이 review와 오늘할일만 추가한 trailing h
 - 보조 경로: `intake_and_review.md`, `local_validation.md`, `review_only_fast_pass.md`,
   `rework_and_exceptions.md`
 - loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 자식 문서
-- `review_impl`은 추가하지 않는다. 승인된 [수행계획](../../plans/task_m100_6711.md)과
-  [Stage 2-B 보고서](../../working/task_m100_6711_stage2b.md)가 실행 순서·충돌 원장·검증 계보를
+- `review_impl`은 추가하지 않는다. 승인된 [수행계획](../../plans/archives/task_m100_6711.md)과
+  [Stage 2-B 보고서](../../working/archives/task_m100_6711_stage2b.md)가 실행 순서·충돌 원장·검증 계보를
   충분히 고정한다.
 
 | 항목 | 값 |

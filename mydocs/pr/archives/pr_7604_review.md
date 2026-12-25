@@ -21,7 +21,7 @@
 
 ## 검증과 범위
 
-[준비 기록의 보정 절](../../plans/release_0_8_7_20261006.md#pr-7603-병합과-preflight-등록-경로-보정)에 근거·명령·source·미검증을 연결했다. ignored `output/release/v0.8.7-20261006/registration-*.log/json`에 원시 결과를 보존한다.
+[준비 기록의 보정 절](../../plans/archives/release_0_8_7_20261006.md#pr-7603-병합과-preflight-등록-경로-보정)에 근거·명령·source·미검증을 연결했다. ignored `output/release/v0.8.7-20261006/registration-*.log/json`에 원시 결과를 보존한다.
 
 - 보정 전 호출/정책 검사 3 FAIL, 보정 후 관련 Python 계약 66 PASS. 실제 gate의 네 source 각각 skipped/failure 거부도 PASS다.
 - CI impact/policy 배선 Python 51 PASS, Node CI evidence 11 PASS, CI/reusable adapter actionlint PASS, diff check PASS.

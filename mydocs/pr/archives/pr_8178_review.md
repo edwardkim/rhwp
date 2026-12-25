@@ -36,7 +36,7 @@ preflight가 code candidate `393a59dc5e3991a1b90ac15589322eab53e90b8b` 성공을
 
 ## 보정과 직접 검증
 
-[결과보고](../../report/task_m100_7449_report.md),
+[결과보고](../../report/archives/task_m100_7449_report.md),
 [가독성·위임 판정 보정 기록](../../working/task_m100_7449_stage3.md),
 [사용 매뉴얼](../../manual/chrome_edge_extension_build_deploy.md#310-선택-실행-증적-보고서-7449)에
 명령·증적·공유 범위·미검증을 연결했다.

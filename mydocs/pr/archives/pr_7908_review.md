@@ -60,6 +60,6 @@ last_verified: 2026-10-15
 
 ## 남은 병합 조건
 
-사용자가 승인한 PR 등록·self-review에 따라 이 기록과 [오늘할일](../../orders/20261015.md)만 single-parent trailing commit으로 반영한다. 검증된 source·test·fixture·workflow를 바꾸지 않으므로 완료한 Rust/WASM/시각 검증을 반복하지 않는다. 최신 base의 실제 merge tree에서 공백·링크·기존 오늘 기록 보존을 확인한 뒤 push한다.
+사용자가 승인한 PR 등록·self-review에 따라 이 기록과 [오늘할일](../../orders/archives/20261015.md)만 single-parent trailing commit으로 반영한다. 검증된 source·test·fixture·workflow를 바꾸지 않으므로 완료한 Rust/WASM/시각 검증을 반복하지 않는다. 최신 base의 실제 merge tree에서 공백·링크·기존 오늘 기록 보존을 확인한 뒤 push한다.
 
 trailing head의 실제 fast-pass·required checks를 다시 확인하고 별도 merge 승인을 받아야 한다. 현재 merge·#7899 close는 수행 전이다. 이슈 종료 범위는 원래의 구역 끝 바탕쪽·메모 목록 저장 손실 계약이며, 남은 수식 shape/vpos와 Canvas2D 문제를 해결 완료로 확대하지 않는다.

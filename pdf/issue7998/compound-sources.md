@@ -43,7 +43,7 @@ python3 pdf/issue7998/generate_compound_variations.py --output /tmp/issue7998-co
 `46993bd7c858b203bf24262875fec86c2e7d7517da1139106be6a52663510aeb`다.
 Native: `ff29632219b8433ef294bcc9f0a2791cd036c19c2083205f08ebeadfe4e6f8a9`.
 fresh Docker WASM: `3f8ba4e23d4a984def562745fa716a69511de1dc58d2fe9cd91078304d9797ed`.
-[단계 보고](../../mydocs/working/task_m100_7998_stage4.md#p4-두-번째-절편-착수--compound-경계-그림)에
+[단계 보고](../../mydocs/working/archives/task_m100_7998_stage4.md#p4-두-번째-절편-착수--compound-경계-그림)에
 명령·전쪽 TSV·수정 전 보류/실패·실제 Studio 편집·직접 판정을 연결했다.
 
 2026-10-18 메인테이너가 **시각·중첩 구조 통과**로 판정했다.

@@ -41,7 +41,7 @@ task branch의 해당 실행 정의·제품·도구 동일성을 확인했다. �
 최신 devel `22da83586a`의 기능 보존 7건을 별도로 실행했고 실제 GitHub merge-ref tree와 로컬 병합 tree가 같았다.
 
 [원장·개별 job 수치·직접 판독](../assets/pr9155/README.md), [receipt](../assets/pr9155/final-ci-and-fuzz-receipt.json),
-[원래 로컬 보고](../../report/task_m100_9154_report.md)를 연결한다.
+[원래 로컬 보고](../../report/archives/task_m100_9154_report.md)를 연결한다.
 
 ## 남은 범위와 후속 처리
 

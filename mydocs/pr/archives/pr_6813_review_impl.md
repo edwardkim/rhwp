@@ -2,7 +2,7 @@
 
 ## 범위와 기록
 
-[Self-review](pr_6813_review.md), [22단계 최종 보고서](../../working/task_m100_6662_stage22_pr_readiness.md)를 따른다.
+[Self-review](pr_6813_review.md), [22단계 최종 보고서](../../working/archives/task_m100_6662_stage22_pr_readiness.md)를 따른다.
 코드 후보 `6dcd46608`, 증적 `2b75a052c`, 링크 보정 및 최초 PR head `964ef10a6`이다.
 
 - #6712/#6708/#6714를 완료 대상으로 제출하고 #6699/#6662는 Ref로 유지한다.

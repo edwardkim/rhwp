@@ -21,7 +21,7 @@ last_verified: 2026-09-17
 - source `0ce544f913dfd8671a7167389ac3b5ac77aadfd2` → applied `09204fd03700d4d5190dd7168bc53581f628e550`
 - 통합 branch `codex/planet-review-20260917`, code head `cd074a4da`, fixture head `6600d48b2`.
 - 확인한 성공 check/workflow: [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/35173088561/job/105048747180), [CI](https://github.com/edwardkim/rhwp/actions/runs/35173088683/job/105048747472), [CI Impact Policy Controller](https://github.com/edwardkim/rhwp/actions/runs/35173088265/job/105048746146), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/35173088557/job/105048746752), [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/35173088502/job/105048746845), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/35173088436/job/105048747083), [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/35174140795). SKIPPED job은 검사 성공으로 계산하지 않는다.
-- [공통 실행·전체 계보](pr_7210_review.md#통합-검토-공통-실행-기록), [처리 계획](../pr_7217_review_impl.md).
+- [공통 실행·전체 계보](pr_7210_review.md#통합-검토-공통-실행-기록), [처리 계획](pr_7217_review_impl.md).
 
 ## 코드 경로와 독립 실행 증거
 

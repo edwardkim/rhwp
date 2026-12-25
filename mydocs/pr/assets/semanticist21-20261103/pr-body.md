@@ -33,7 +33,7 @@
 
 새 글꼴 보고의 출처 선언 누락과 오프라인 소비 fixture 불일치는 기존 guard를 유지한 채 공통 지도·소비 문서에서 보정했습니다. [원 계약·기존 PR 추적·실패와 재검증](ci-provenance-followup.md)을 기록했습니다. 폰트 선택·조판·paint 규칙은 해당 보정에서 바뀌지 않았습니다.
 
-[최신 검증·전쪽 TSV·대표 review/overlay](rebase-validation.md) · [최종 검증](validation.md) · [원 PR별 검토](../../semanticist21_20261103_review_plan.md) · [원본/독립 Print 출처](../../../../pdf/semanticist21-20261103/print-provenance.md)
+[최신 검증·전쪽 TSV·대표 review/overlay](rebase-validation.md) · [최종 검증](validation.md) · [원 PR별 검토](../../archives/semanticist21_20261103_review_plan.md) · [원본/독립 Print 출처](../../../../pdf/semanticist21-20261103/print-provenance.md)
 
 merge commit으로 통합해 원 기여 history를 보존합니다.
 

@@ -97,7 +97,7 @@ fixture와 tracked HTML을 분리하면 결정성·무결성 주장을 재생성
 
 ## 로컬·구조·시각 검증
 
-[최종 보고서](../../report/task_m100_6669_report.md)와
+[최종 보고서](../../report/archives/task_m100_6669_report.md)와
 [도구 규약](../../../gym/docs/evidence_report.md)에 다음 결과를 고정했다.
 
 | 검증 | 결과 |

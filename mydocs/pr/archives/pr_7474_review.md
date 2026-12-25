@@ -52,7 +52,7 @@ code head와 기록 head의 검증을 구분하며 실제 배포·병합·이슈
 추가 runner 비용은 남지만 이를 이유로 더 보류할 근거는 약하다. Pages cache 저장 성공과 package의
 같은 키 예약 거부를 확인했다. warm cache 절감을 보장하지 않는다. report-only PDF 경고 4개와
 대표 문서·쪽 범위를 유지하며 runtime 성능·전체 정확도·실제 게시 성공을 주장하지 않는다.
-[최신 보고서](../../report/task_m100_7473_report.md)에 세부 근거와 역사적 비교를 구분했다.
+[최신 보고서](../../report/archives/task_m100_7473_report.md)에 세부 근거와 역사적 비교를 구분했다.
 
 ## 검증 입력
 

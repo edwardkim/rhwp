@@ -1,6 +1,6 @@
 # #6040 최종 검증 증거
 
-최종 판단은 [결과보고서](../../../report/task_m100_6040_report.md)와
+최종 판단은 [결과보고서](../../../report/archives/task_m100_6040_report.md)와
 [개발 측정 패널 안내](../../../manual/studio_scroll_probe_guide.md)를 따른다.
 
 ## PR에 남긴 자료

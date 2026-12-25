@@ -51,7 +51,7 @@ cargo nextest run --cargo-profile release-test --target-dir target/pr-review --t
 - rhwp 146쪽의 대응 내용은 기준 PDF **145쪽**이다. x 79.35 대 기준 79.32px, y 396.49 대 기준 404.04px로 기존 -7.55px 차이가 남는다. 같은 번호의 PDF 146쪽과 비교한 수평 회귀 의심은 다른 내용의 비교였으므로 철회했다.
 - 자동 지표 평균 pixelmatch 92.03058%, visual_accuracy_proxy/ink 8.25289%, flagged 0쪽. 폰트·래스터 차이와 내용 페이지 대응 차이가 있으므로 문서 전체 fidelity 통과로 해석하지 않는다.
 - 최종 6쪽 review PNG와 기준 PDF 145쪽 raster를 직접 열어 판독했다. 잘못 대응한 146쪽 review PNG는 최종 증적에서 제외했다.
-- 재현 명령·상세 매핑: [검증 작업 기록](../../working/issue_6643_wrapper_margin_20260910.md).
+- 재현 명령·상세 매핑: [검증 작업 기록](../../working/archives/issue_6643_wrapper_margin_20260910.md).
 
 ### 대표 증적
 

@@ -29,7 +29,7 @@ alpha 두 쪽은 Print 대조가 미달이다. 이 표는 원본 PDF 기준의 1
 
 [원본 Print·한컴 재저장 대조군](../../../../../pdf/issue8183/hancom-print/README.md),
 [원본 PDF 기준 alpha](../wasm/jpx-alpha_review.png),
-[3단계 판정](../../../../working/task_m100_8183_stage3.md)을 참고한다.
+[3단계 판정](../../../../working/archives/task_m100_8183_stage3.md)을 참고한다.
 
 ## 2026-10-24 메인테이너 결정
 

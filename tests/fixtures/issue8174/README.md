@@ -42,4 +42,4 @@ mkdir -p "$rhwp_source_dir/output/pr-review/issue8174/architecture-review/correc
 ```
 
 실행 증거와 기존 일반 입력 14개를 포함한 비교 결과는
-[2단계 보완 기록](../../../mydocs/working/task_m100_8174_stage2_corrections.md)에 연결한다.
+[2단계 보완 기록](../../../mydocs/working/archives/task_m100_8174_stage2_corrections.md)에 연결한다.

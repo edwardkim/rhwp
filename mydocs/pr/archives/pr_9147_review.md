@@ -41,7 +41,7 @@ Full CI·CodeQL·Render Diff·Adapter·Proptest·최종 CI Impact Policy가 모�
 
 ## 검증 입력과 실제 결과
 
-[결과 보고](../../report/task_m100_9104_report.md),
+[결과 보고](../../report/archives/task_m100_9104_report.md),
 [최종 로컬 증거 원장](../../working/assets/issue9104/final/README.md),
 [code CI 영수증](../assets/pr9147/code-ci.json)을 연결합니다.
 

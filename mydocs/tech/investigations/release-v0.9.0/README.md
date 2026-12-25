@@ -47,4 +47,4 @@ GraphQL이 삭제·이관된 번호에 `NOT_FOUND`를 반환해도 같은 응답
 ## 로컬 배포 검증
 
 [검증 요약·artifact 해시](local-validation.json)와
-[준비 결과 보고서](../../../report/release_0_9_0_preparation_report.md)에 실제 빌드·패키지 소비·브라우저 결과와 원격 단계의 남은 조건을 기록했다.
+[준비 결과 보고서](../../../report/archives/release_0_9_0_preparation_report.md)에 실제 빌드·패키지 소비·브라우저 결과와 원격 단계의 남은 조건을 기록했다.

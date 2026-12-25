@@ -2,7 +2,7 @@
 
 ## 판정
 
-**해당 범위 수용 가능.** 통합 후보의 전체 필수 검사와 최종 GitHub CI 결과를 확인한 뒤 병합한다. [원 PR #9492](https://github.com/edwardkim/rhwp/pull/9492) · [검토 계획](../seo_rii_20261129_first30_review_plan.md)
+**해당 범위 수용 가능.** 통합 후보의 전체 필수 검사와 최종 GitHub CI 결과를 확인한 뒤 병합한다. [원 PR #9492](https://github.com/edwardkim/rhwp/pull/9492) · [검토 계획](seo_rii_20261129_first30_review_plan.md)
 
 ## 적용과 의존성
 

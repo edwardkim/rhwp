@@ -31,7 +31,7 @@ last_verified: 2026-10-03
 
 실제 소비 경로를 다시 확인하면 본문 여러 줄 plain-text 붙여넣기도 `pastePlainText` → `SplitParagraphCommand` → 동일 command router를 사용한다. 따라서 예약은 Enter 키에만 한정되지 않는다. 이번 추가 검증에서 이 경로의 세 개 개행과 연속 Enter 열 번이 마지막 커서 위치를 정확하게 표시하는지 확인했다. rich/internal clipboard의 전체 동작을 검증한 것으로 확장하지 않는다.
 
-실제 생산·소비 호출 경로, 원인과 반례는 [구현·검증 보고서](../../report/task_m100_7486_report.md)에 연결했다. 엔진 조판·문단 소유·쪽수·저장 줄 정보·baseline을 바꾸지 않았으며 #7487의 원 기여 코드를 다시 수정하지 않았다.
+실제 생산·소비 호출 경로, 원인과 반례는 [구현·검증 보고서](../../report/archives/task_m100_7486_report.md)에 연결했다. 엔진 조판·문단 소유·쪽수·저장 줄 정보·baseline을 바꾸지 않았으며 #7487의 원 기여 코드를 다시 수정하지 않았다.
 
 ## 검증과 증적
 

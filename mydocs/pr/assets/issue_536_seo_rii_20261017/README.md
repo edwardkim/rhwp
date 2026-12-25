@@ -1,8 +1,8 @@
 # seo-rii 통합 검토의 최종 제출 증거
 
-기준 source `9415b920c8dec299e8ada69b01dbd1c3c044f1f1`, 후보 producer `3535106051394672e93ca8401ff9eae8b449ec20`. 입력13개 각각 전체1쪽,96DPI·print·검증한 한컴 글꼴·raw2px 실루엣이다. 후보 최저90% 이상·쪽수1:1·누락0·동일 backend 기준0.01%p 이상 하락 없음. 실제 명령·한계·직접 판독은 [8단계](../../../working/task_m100_536_integration_review_stage8.md)를 따른다.
+기준 source `9415b920c8dec299e8ada69b01dbd1c3c044f1f1`, 후보 producer `3535106051394672e93ca8401ff9eae8b449ec20`. 입력13개 각각 전체1쪽,96DPI·print·검증한 한컴 글꼴·raw2px 실루엣이다. 후보 최저90% 이상·쪽수1:1·누락0·동일 backend 기준0.01%p 이상 하락 없음. 실제 명령·한계·직접 판독은 [8단계](../../../working/archives/task_m100_536_integration_review_stage8.md)를 따른다.
 
-최종 TSV52개는 생성 원본의 바이트를 보존한다. Native/fresh WASM과 base/후보를 구분한다. PR 본문에 전체 원문을 넣고 이 파일들의 정확한 head SHA raw URL도 연결한다. 이전32개 TSV의 source751/b7 결과는 [7단계](../../../working/task_m100_536_integration_review_stage7.md)와 당시 commit의 역사적 증거다. 로그·중간JSON을 asset으로 커밋하지 않는다.
+최종 TSV52개는 생성 원본의 바이트를 보존한다. Native/fresh WASM과 base/후보를 구분한다. PR 본문에 전체 원문을 넣고 이 파일들의 정확한 head SHA raw URL도 연결한다. 이전32개 TSV의 source751/b7 결과는 [7단계](../../../working/archives/task_m100_536_integration_review_stage7.md)와 당시 commit의 역사적 증거다. 로그·중간JSON을 asset으로 커밋하지 않는다.
 
 폼 HWP는 기존 HWPX 수동 Print와의 대응을 검증한 것이며 새 HWP 직접 Print라고 표시하지 않는다. 수식의 기존 분자·괄호 간격과 폼 bevel은 전체 해결로 표시하지 않는다. 미달 단독 극한 진단은 [별도 기록](diagnostics/README.md)을 따른다. 추가5개 색조 대조군은 [독립 한컴 저장·Print 출처](../../../../pdf/issue7751/README.md)의 합성 색조 계약이며 편람383쪽 전체의 검증을 대신하지 않는다.
 

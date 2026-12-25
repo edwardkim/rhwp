@@ -69,7 +69,7 @@ Native overlay 1–3쪽에서 사진 누락·다음 쪽 이월과 2쪽20px 오�
 - source `cf0c06f846ba37e6a96aba80a48cdc817b5b8894` → applied `003dabe99e7e57e365c5b8d4a9544a115906a778`
 - 통합 branch `codex/planet-review-20260917`, code head `cd074a4da`, fixture head `6600d48b2`.
 - 확인한 성공 check/workflow: [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/35184654175/job/105084006101), [CI](https://github.com/edwardkim/rhwp/actions/runs/35184654271/job/105084006599), [CI Impact Policy Controller](https://github.com/edwardkim/rhwp/actions/runs/35184653818/job/105084005163), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/35184654168/job/105084006123), [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/35184654174/job/105084006183), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/35184653836/job/105084004371), [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/35185783057). SKIPPED job은 검사 성공으로 계산하지 않는다.
-- [공통 실행·전체 계보](pr_7210_review.md#통합-검토-공통-실행-기록), [처리 계획](../pr_7225_review_impl.md).
+- [공통 실행·전체 계보](pr_7210_review.md#통합-검토-공통-실행-기록), [처리 계획](pr_7225_review_impl.md).
 
 ## 코드 경로와 독립 실행 증거
 

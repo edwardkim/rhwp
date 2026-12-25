@@ -89,5 +89,5 @@ code head의 필수 check와 `CI Impact Policy` status가 성공했고, 전체 c
 
 ## 병합·후속 처리 계획
 
-동일 통합 PR에 이 기록과 [오늘할일](../../orders/20261019.md)을 trailing commit으로 반영합니다. push 전 최신 base/head를 고정한 merge-tree·문서 링크·기존 오늘 기록 보존 검사를 수행합니다. 최신 required check 성공 뒤 정상 merge하고, merge SHA의 devel 포함을 확인한 다음 원 봇 PR 7건에 통합 PR을 연결해 정리합니다. 관련 제품 issue의 종료를 주장하지 않습니다.
+동일 통합 PR에 이 기록과 [오늘할일](../../orders/archives/20261019.md)을 trailing commit으로 반영합니다. push 전 최신 base/head를 고정한 merge-tree·문서 링크·기존 오늘 기록 보존 검사를 수행합니다. 최신 required check 성공 뒤 정상 merge하고, merge SHA의 devel 포함을 확인한 다음 원 봇 PR 7건에 통합 PR을 연결해 정리합니다. 관련 제품 issue의 종료를 주장하지 않습니다.
 병합 뒤 검증 CI를 다시 실행하지 않고 duration 갱신/보류와 이슈 종료 운영 workflow를 확인합니다. 원시 증적을 외부에 보존한 뒤 이번 작업의 branch·fetch ref·종료된 임시 산출물과 루트 output을 정리하며 공유 target·기본 작업공간·관련 없는 worktree는 유지합니다.

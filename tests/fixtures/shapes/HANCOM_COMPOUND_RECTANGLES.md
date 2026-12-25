@@ -42,7 +42,7 @@ Native producer는 `stage1904-current-native.json`, fresh WASM producer는
 --png-pair <rhwp_png> <pdf_png>`로 재비교한
 `stage1920-compound-fixture-tsv/{native,wasm}/silhouette.tsv`에 있다. 새로 렌더한 결과와
 기존 PNG의 재계산을 구분한다. 대표 review·standalone overlay는
-[단계 기록](../../../mydocs/working/task_m100_7642_stage1900.md)에 연결했다.
+[단계 기록](../../../mydocs/working/archives/task_m100_7642_stage1900.md)에 연결했다.
 
 띠의 개수·안팎 진행 방향·간격·두께 순서·둥근 모서리·파랑 채우기 보존을 직접 확인했다.
 100%는 2px 관용 실루엣 값이며 모든 픽셀의 색상·농도가 동일하다는 뜻은 아니다.

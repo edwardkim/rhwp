@@ -23,4 +23,4 @@ cellzone 38·39이며, 이 합성 입력에는 zone이 없다.
 386픽셀이었다. 공통 NONE 보정 source `be1b4f2ddb`의 Native와 표준 최적화 fresh
 WASM은 각각 raw100%·미대응 0픽셀이다. 실제 양쪽 확대 비교를 확인한 뒤 기존 검사
 기대값을 정정한다. 상세 경로·원문 명령·실행 결과는
-[보정 기록](../../../mydocs/report/issue_8153_cell_border_none_20261026.md)에 연결한다.
+[보정 기록](../../../mydocs/report/archives/issue_8153_cell_border_none_20261026.md)에 연결한다.

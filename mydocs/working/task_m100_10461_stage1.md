@@ -46,7 +46,7 @@
 기본 매체에 맞췄다. 근거 입력 07729의 용지는 56693×76535 HU이고 독립 출력은
 595×841pt다. 20·27·120쪽 수치는 해당 커밋의 기록이다. 편람의 555×754pt
 인쇄본과는 매체가 다르다. `src/paint/builder.rs`의 `bitmap_sheet`는
-2024 인쇄 경로에서 문서 용지를 유지한다. [#8153 그림 검증](../plans/issue_8153_picture_device_stage_20261027.md)의
+2024 인쇄 경로에서 문서 용지를 유지한다. [#8153 그림 검증](../plans/archives/issue_8153_picture_device_stage_20261027.md)의
 두 원본 JPEG는 860×769와 937×771이다. Direct PDF의 기본 래스터 해상도는
 144dpi이며 검토용 PDF를 화면에서 읽는 96dpi와 다르다.
 

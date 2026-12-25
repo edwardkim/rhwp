@@ -20,13 +20,13 @@ last_verified: 2026-09-16
 - 기존 로컬/Visual Sweep 검증과 보정 범위 승인을 유지한다. 지침 보완 `cb284bea1`도 포함됐다.
   이번 후속 기록은 mydocs 문서만 변경하며 해당 trailing head의 CI·mergeability는 merge 전에 별도 확인한다.
   이 문서에 merge 완료나 trailing CI 성공을 미리 기록하지 않는다.
-- [후속 처리 회차](../../working/task_m100_7095_6946_maintainer_stage3.md).
+- [후속 처리 회차](../../working/archives/task_m100_7095_6946_maintainer_stage3.md).
 
 ## 메인터너 통합 보정 이후 확인
 
 CLI 자기서술 보완 범위의 승인을 유지한다. #7141·#7178 보정 `6cdca9464`의 전체 검증을
 통과했으며 #7141 추가 증적 `4670dce74`는 실행 동작을 바꾸지 않는다.
-[최종 보정 기록](../../working/task_m100_7095_6946_maintainer_stage2.md).
+[최종 보정 기록](../../working/archives/task_m100_7095_6946_maintainer_stage2.md).
 
 
 ## 최종 판정

@@ -46,7 +46,7 @@ rhwp edit insert-page-break samples/issue7218/outline_headings.hwpx \
   --section 0 --para 3 --offset 0 -o /tmp/after.hwpx --json
 ```
 
-두 번째 명령은 paragraphDelta=0, pageBreakParagraph=3이다. 실제 출력으로 기존 after HWPX를 갱신했다(`4d38c9a7b`). 변경은 section0.xml의 제목/뒤 문단 LineSeg이며 다른 ZIP member·문단 수·텍스트는 같다. 이 입력을 MCP engine 2020으로 재변환한 PDF는 기존 커밋 기준과 **2쪽 모두 144 DPI 래스터 byte 동일**했다. 기존 PDF를 그대로 재사용하고 다른 이름의 복제 입력을 추가하지 않았다. [실제 저장본 검증 기록](../pr_7238_review_impl.md#실제-저장본-재검증).
+두 번째 명령은 paragraphDelta=0, pageBreakParagraph=3이다. 실제 출력으로 기존 after HWPX를 갱신했다(`4d38c9a7b`). 변경은 section0.xml의 제목/뒤 문단 LineSeg이며 다른 ZIP member·문단 수·텍스트는 같다. 이 입력을 MCP engine 2020으로 재변환한 PDF는 기존 커밋 기준과 **2쪽 모두 144 DPI 래스터 byte 동일**했다. 기존 PDF를 그대로 재사용하고 다른 이름의 복제 입력을 추가하지 않았다. [실제 저장본 검증 기록](pr_7238_review_impl.md#실제-저장본-재검증).
 
 최종 Native/fresh WASM의 before/after 4쪽을 직접 비교했다. 빈 개요 항목이 사라지고 Second와 body 2가 보존된다. after p2의 rhwp `1.Second` 대 PDF `2. Second`와 번호 간격은 기존 renderer 차이다. 최종 갱신 입력을 같은 base binary로도 재캡처해 두 쪽의 화소가 최종 Native와 동일함을 확인했다. 저장 계약 보정을 rhwp 개요 번호 렌더링 해결로 확대하지 않는다. 원 보류 당시의 출력과 주장은 `da99c8757`에 남아 있다.
 

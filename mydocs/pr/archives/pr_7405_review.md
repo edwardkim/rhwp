@@ -136,7 +136,7 @@ Canvas2D의 보조 측정·paint는 동일 session의 동기 별칭 scope를 사
 
 ## 검증 입력과 결과
 
-[최종 보고서](../../report/task_m100_7403_report.md)의 명령·계약별 관측값·독립 기대값·RED/GREEN을 재사용한다.
+[최종 보고서](../../report/archives/task_m100_7403_report.md)의 명령·계약별 관측값·독립 기대값·RED/GREEN을 재사용한다.
 fresh web/Node dev WASM, TypeScript, Studio production build, **1,787 PASS / 0 FAIL / 0 SKIP**,
 양쪽 renderer E2E, 기존 CanvasKit 글꼴 coverage, manifest 140/140, 합성 글꼴 재생성 hash 검사가 통과했다.
 VS Code package compile도 후속 보정에서 확인했다. Rust/Cargo·Rust test/baseline helper를 바꾸지 않았고 새 글꼴은 TypeScript 브라우저 fixture이므로 Rust 전체 lint/integration은 비해당이다.

@@ -23,7 +23,7 @@
 
 `stored_full_width_row_declared_height`가 수용한 저장 앞 프레임을 줄 구성 창에서는 인정하면서 최종 `effective_align`에서는 Top으로 되돌리던 불일치를 없앴다. 기존 앞 프레임과 이어받기 프레임의 소유 결과를 `frame_owns_alignment`로 함께 소비한다. 새 문서·쪽·행 번호 예외, 좌표 clamp 또는 출력 은폐는 없다.
 
-실제 생산·소비 경로는 [최소 구현·검증 기록](../../plans/task_m100_7207_impl.md)에 연결한다. 생산자는 미편집 HWP5 저장 정보·단일 전폭 소유 조건을 확인한다. `continuation/fragment/emit.rs`의 선언 프레임/가용 예산 → `end_row_height_override`/물리 예약 높이 → `table_partial.rs`의 줄 구성 창 → `effective_align` → `centered_content_height` → 실제 원점을 대조했다. 새 조건은 기존 프레임의 최종 정렬 소비만 복원하며 컷·유닛·높이 생산과 fit 실패·이월·종료를 바꾸지 않는다. Top·여러 셀 소유·편집 후 재조판은 기존 수용 조건에 따른다.
+실제 생산·소비 경로는 [최소 구현·검증 기록](../../plans/archives/task_m100_7207_impl.md)에 연결한다. 생산자는 미편집 HWP5 저장 정보·단일 전폭 소유 조건을 확인한다. `continuation/fragment/emit.rs`의 선언 프레임/가용 예산 → `end_row_height_override`/물리 예약 높이 → `table_partial.rs`의 줄 구성 창 → `effective_align` → `centered_content_height` → 실제 원점을 대조했다. 새 조건은 기존 프레임의 최종 정렬 소비만 복원하며 컷·유닛·높이 생산과 fit 실패·이월·종료를 바꾸지 않는다. Top·여러 셀 소유·편집 후 재조판은 기존 수용 조건에 따른다.
 
 #7207 전체, #7445 교육과정 개선, #7544의 Enter·닫는 guide·Studio는 이 PR에 포함하지 않는다. 기존 7쪽 표 하단, 9쪽 다열 셀 문구, 닫는 선과 19쪽 범례선 차이 및 다른 두 문서의 판정은 남아 있다.
 
@@ -74,7 +74,7 @@ code source `cf2b0508fc13812b51b345eacf16a47baa6db6ec` 이후 Rust source/test �
 | source-side cfg(test) unit-tier | 변경 없어 비해당 |
 | `git diff --check base...HEAD`·변경 문서 링크 | PASS |
 
-첫 workspace build의 disk-full과 앞선 전체 회귀의 sparse fixture 누락은 환경 실패로 구분했다. 같은 commit의 누락 파일 복원 후 다시 실행한 최종 결과만 위 표에 사용했으며 제품 source·기대값을 바꾸지 않았다. 파생 suite·manifest는 Git에 포함하지 않는다. 자세한 명령·결과는 기존 [구현 기록](../../plans/task_m100_7207_impl.md)에 연결하며 ignored output의 로컬 로그를 공개 증적의 대용으로 사용하지 않는다.
+첫 workspace build의 disk-full과 앞선 전체 회귀의 sparse fixture 누락은 환경 실패로 구분했다. 같은 commit의 누락 파일 복원 후 다시 실행한 최종 결과만 위 표에 사용했으며 제품 source·기대값을 바꾸지 않았다. 파생 suite·manifest는 Git에 포함하지 않는다. 자세한 명령·결과는 기존 [구현 기록](../../plans/archives/task_m100_7207_impl.md)에 연결하며 ignored output의 로컬 로그를 공개 증적의 대용으로 사용하지 않는다.
 
 ## 시각 증적과 남은 차이
 

@@ -34,13 +34,13 @@ promotion gate의 성공으로 표현하지 않는다. 범위 안 구현 blocker
 - loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 자식 문서
 - 대형 변경 예외: 1,000줄을 넘는 workflow·검증 도구 작업이므로 코드 후보 CI와 review-only trailing
   문서 주기를 분리했다. admin merge나 branch protection 우회는 사용하지 않는다.
-- 구현·검증 계보: [수행계획](../../plans/task_m100_6689.md),
-  [Stage 1](../../working/task_m100_6689_stage1.md),
-  [Stage 2](../../working/task_m100_6689_stage2.md),
-  [Stage 3](../../working/task_m100_6689_stage3.md),
-  [Stage 4](../../working/task_m100_6689_stage4.md),
-  [Stage 5](../../working/task_m100_6689_stage5.md),
-  [최종 보고서](../../report/task_m100_6689_report.md)
+- 구현·검증 계보: [수행계획](../../plans/archives/task_m100_6689.md),
+  [Stage 1](../../working/archives/task_m100_6689_stage1.md),
+  [Stage 2](../../working/archives/task_m100_6689_stage2.md),
+  [Stage 3](../../working/archives/task_m100_6689_stage3.md),
+  [Stage 4](../../working/archives/task_m100_6689_stage4.md),
+  [Stage 5](../../working/archives/task_m100_6689_stage5.md),
+  [최종 보고서](../../report/archives/task_m100_6689_report.md)
 
 | 항목 | 값 |
 | --- | --- |
@@ -97,7 +97,7 @@ promotion gate의 성공으로 표현하지 않는다. 범위 안 구현 blocker
 | Stage 5 Fuzz smoke | exact `devel@2c144b1`, 6 matrix 생성; 5 success, `parse_wmf` failure |
 
 Stage 4의 직접 실행은 Adapter, CI, CodeQL, Deploy Pages, Gym, Oracle advisory, Proptest와 Render Diff다.
-run ID와 artifact 판정은 [최종 보고서](../../report/task_m100_6689_report.md#32-stage-4-exact-head-workflow-dogfood)에
+run ID와 artifact 판정은 [최종 보고서](../../report/archives/task_m100_6689_report.md#32-stage-4-exact-head-workflow-dogfood)에
 고정했다. 해당 세트는 구현 dogfood이며 다음 릴리스 candidate의 증적으로 재사용하지 않는다.
 
 Stage 5 run

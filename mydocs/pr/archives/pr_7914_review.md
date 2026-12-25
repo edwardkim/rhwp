@@ -12,7 +12,7 @@
 - 원 head `509f53258977ea2da04a480510b91c340f4e5e2a`, 검토 base `fe5725dc384689b45d60ef8ea4c83138bc2701d8`.
 - 접수 시 규모 +17143 / -1282 / 133 files는 누적 source diff다. 선행 PR을 중복 적용하지 않는다.
 - reviewer `jangster77` 지정. 작성 시 mergeability는 참고값이며 실제 통합 후보와 최신 head를 다시 확인한다.
-- [구현 순서](pr_7914_review_impl.md), [전체 계획](../../plans/pr_review_seo_rii_20261017.md).
+- [구현 순서](pr_7914_review_impl.md), [전체 계획](../../plans/archives/pr_review_seo_rii_20261017.md).
 
 ## 변경·검증 범위
 
@@ -24,14 +24,14 @@
 
 ## 조판 원칙과 입력 확인
 
-공통 구현·통합 해소는 [1단계](../../working/task_m100_536_integration_review_stage1.md),
-구조 분리와 예제 설명은 [2단계](../../working/task_m100_536_integration_review_stage2.md),
-실제 Print 출처·폼 대응은 [3단계](../../working/task_m100_536_integration_review_stage3.md),
-극한 이름의 생산→각 backend 소비·비적용 경계는 [4단계](../../working/task_m100_536_integration_review_stage4.md),
-실제 전쪽 결과·정식 수정 전 FAIL/수정 후 PASS는 [5단계](../../working/task_m100_536_integration_review_stage5.md)에 연결한다.
+공통 구현·통합 해소는 [1단계](../../working/archives/task_m100_536_integration_review_stage1.md),
+구조 분리와 예제 설명은 [2단계](../../working/archives/task_m100_536_integration_review_stage2.md),
+실제 Print 출처·폼 대응은 [3단계](../../working/archives/task_m100_536_integration_review_stage3.md),
+극한 이름의 생산→각 backend 소비·비적용 경계는 [4단계](../../working/archives/task_m100_536_integration_review_stage4.md),
+실제 전쪽 결과·정식 수정 전 FAIL/수정 후 PASS는 [5단계](../../working/archives/task_m100_536_integration_review_stage5.md)에 연결한다.
 
 검증 입력 8개는 각각 전체 1쪽이며 Native/fresh WASM 모두 90% 이상, 고정 devel 대비 0.01%p 이상 하락이 없다.
-원본·독립 Print PDF·직접 판독과 metadata/합성 계약을 구분한다. Native IME 저장본은 실제 host 조합·undo/redo·저장·재열기 후 한컴 Print와 양쪽 100%를 확인했다. [최종 실행 기록](../../working/task_m100_536_integration_review_stage6.md)에 연결한다. 별도 단독 극한 진단 입력은 90% 미만으로
+원본·독립 Print PDF·직접 판독과 metadata/합성 계약을 구분한다. Native IME 저장본은 실제 host 조합·undo/redo·저장·재열기 후 한컴 Print와 양쪽 100%를 확인했다. [최종 실행 기록](../../working/archives/task_m100_536_integration_review_stage6.md)에 연결한다. 별도 단독 극한 진단 입력은 90% 미만으로
 정상 fixture로 등록하지 않았고 완료로 표시하지 않는다. 새로운 절대 px 핀·baseline 완화는 없다.
 쪽 분할·이어받기·저장 LineSeg 수용 규칙을 이 통합의 새 기능으로 변경하지 않는다.
 1–6단계 당시 로컬 필수 검사는 완료했다. 전체 nextest 10,643 PASS / 0 FAIL / 45 skipped, Native 집중 277 PASS, Native Skia lib 4,043 PASS이며 format·Native/WASM/workspace lint·workspace build·doc test·실제 feature-off ABI·기존 HFT Native 검사도 통과했다. 그 당시 원격 CI는 미실행이었으며 현재 결과는 아래 통합 PR CI 절을 따른다. source SHA·명령·한계는 위 최종 실행 기록에서 구분한다.
@@ -46,15 +46,15 @@
 
 ## PR 직전 base 갱신
 
-새 base `b7a5388034ee66f58a7e1d5363974e83b6374f57`와 통합 head `a7aac1a9ce5b2b902471ecd8f234f7d72834812d`의 [7단계 재검증](../../working/task_m100_536_integration_review_stage7.md)을 따른다. 원 head와 1–6단계 실행 기록은 그대로 보존한다. TSV 원본은 사용자 후속 지시에 따라 검토 asset으로 바이트 그대로 커밋하고 PR 본문에서 정확한 head SHA의 raw 링크로 연결한다.
+새 base `b7a5388034ee66f58a7e1d5363974e83b6374f57`와 통합 head `a7aac1a9ce5b2b902471ecd8f234f7d72834812d`의 [7단계 재검증](../../working/archives/task_m100_536_integration_review_stage7.md)을 따른다. 원 head와 1–6단계 실행 기록은 그대로 보존한다. TSV 원본은 사용자 후속 지시에 따라 검토 asset으로 바이트 그대로 커밋하고 PR 본문에서 정확한 head SHA의 raw 링크로 연결한다.
 
 ## 최신 devel #7964 반영
 
-기준 `9415b920c8dec299e8ada69b01dbd1c3c044f1f1`, 리베이스 직후 head `ec742f167991fd8c5efcd01ab7e8fe752c0a070e`의 [8단계](../../working/task_m100_536_integration_review_stage8.md)를 따른다. 이미지 캐시와 한컴 색조를 함께 보존하는 충돌 해소·raw 실루엣 재검증의 실제 완료 결과는 아래 최신 통합 source 절을 따른다. 앞의 base/통과 수치는 각 당시 실행 기록이며 새 source 결과와 구분한다.
+기준 `9415b920c8dec299e8ada69b01dbd1c3c044f1f1`, 리베이스 직후 head `ec742f167991fd8c5efcd01ab7e8fe752c0a070e`의 [8단계](../../working/archives/task_m100_536_integration_review_stage8.md)를 따른다. 이미지 캐시와 한컴 색조를 함께 보존하는 충돌 해소·raw 실루엣 재검증의 실제 완료 결과는 아래 최신 통합 source 절을 따른다. 앞의 base/통과 수치는 각 당시 실행 기록이며 새 source 결과와 구분한다.
 
 ## 최신 통합 source의 로컬 검증 완료
 
-producer `3535106051394672e93ca8401ff9eae8b449ec20`, base `9415b920c8dec299e8ada69b01dbd1c3c044f1f1`에서 전체 회귀10779PASS /0FAIL /45skipped, Native 집중288PASS 및 필수 lint·fresh Studio·실제 ABI를 완료했다.13개 입력 전쪽의 Native/fresh WASM raw90% 이상·쪽수1:1·누락0·0.01%p 이상 하락 없음과 직접 판독을 [8단계](../../working/task_m100_536_integration_review_stage8.md)에 연결한다. 이전 본문의 실행 수와 SHA는 각 당시 역사적 결과이며 이 최신 실행과 구분한다.
+producer `3535106051394672e93ca8401ff9eae8b449ec20`, base `9415b920c8dec299e8ada69b01dbd1c3c044f1f1`에서 전체 회귀10779PASS /0FAIL /45skipped, Native 집중288PASS 및 필수 lint·fresh Studio·실제 ABI를 완료했다.13개 입력 전쪽의 Native/fresh WASM raw90% 이상·쪽수1:1·누락0·0.01%p 이상 하락 없음과 직접 판독을 [8단계](../../working/archives/task_m100_536_integration_review_stage8.md)에 연결한다. 이전 본문의 실행 수와 SHA는 각 당시 역사적 결과이며 이 최신 실행과 구분한다.
 
 ### 조판 원칙 준수 검토
 

@@ -17,7 +17,7 @@
   `pdf/pr6485-visual/pr6485-issue6465-press-release-footer-logos-2020.pdf`를 재사용한다.
   기준 SHA-256 `d5a3db9320675907e92a3407d75ce0726fbe605e5bf19fe9bdc46befd07d1487`.
 - e·f 입력은 원 PR #8975의 `samples/issue7620/` HWP를 그대로 썼다.
-  [동일 입력·Desktop Print 해시](../../sacru2red_20261113_spacing_finding.md)를 따른다.
+  [동일 입력·Desktop Print 해시](../../archives/sacru2red_20261113_spacing_finding.md)를 따른다.
 - 새 기준은 `pdf/issue7620/*-2020.pdf`다. 원 기여의 PDFium 웹 PDF는 참고로 보존하고
   데스크톱 Print 판정에서는 제외한다. MCP의 실제 제품은 Hancom 2020 `11.0.0.9136`,
   `pdf_print_method=0`, `pdf_output_mode=hancom2020_pdf_driver_one_up`이다.

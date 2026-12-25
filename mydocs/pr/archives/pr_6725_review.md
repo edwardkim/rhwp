@@ -142,7 +142,7 @@ merge SHA가 `upstream/devel`에 포함되고 devel push CI의 aggregate 및 실
 
 - 판정: **메인터너 보정 됨, 수용 가능**
 - 판정 대상: `00efe0e00538aab312336b5dc20e119f0cb4f004`
-- 이번 trailing commit: 이 review와 [2026-09-05 오늘 기록](../../orders/20260905.md)만 추가한다.
+- 이번 trailing commit: 이 review와 [2026-09-05 오늘 기록](../../orders/archives/20260905.md)만 추가한다.
 - 병합 전: trailing head의 required check 전부 성공 또는 expected skip, 최신
   `MERGEABLE`/`CLEAN`, 작업지시자의 별도 병합 승인을 재확인한다.
 - 병합 후: `post_merge.md`에 따라 merge SHA 및 `devel` CI를 확인한다. PR 본문에 closing keyword가

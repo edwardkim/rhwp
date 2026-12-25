@@ -53,7 +53,7 @@ Native Skia·96dpi·`--compat 2022` 전 13쪽 최저 raw 96.17%(1쪽), 목표 11
 footer Native/WASM PNG 전 13쪽은 각각 그대로이며 허용치 제거가 유효하다. 두 producer의
 SHA와 보정 전후 비교는 위 최종 원장에 구분했다.
 
-계획·#8975와의 범위 구분은 [공통 계획](../sacru2red_20261113_review_plan.md)을 따른다.
+계획·#8975와의 범위 구분은 [공통 계획](sacru2red_20261113_review_plan.md)을 따른다.
 
 ## Merge 후 contributor PR comment 계획
 

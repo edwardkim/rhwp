@@ -12,7 +12,7 @@ last_verified: 2026-09-16
 **승인** (메인터너 보정 포함 변경 범위) — 저장 LineSeg 없는 Square 어울림 재조판 범위. 검증한 변경 범위에 대한 로컬 검토 판정이며 전체 이슈 해결 판정과 구분한다.
 메인터너 보정 `f2e21164c029320d1e9b42a8c8ad1751c69fcb1d`에서 #7118의 실행 회귀·코드 원칙 위반과 #7184의 끝 컷/경계 증거 부족을 해소했다.
 최종 판정은 **승인** — 메인터너 보정을 포함한 통합 변경 범위다. [통합 PR #7197](https://github.com/edwardkim/rhwp/pull/7197)의 제출 head `7665912859016c9d46a326e86f000c1a394e4862`에서 원격 CI도 통과했다.
-[2회차 결과·제한 사항](../../working/task_m100_6970_open_pr_stage2.md)과 [최종 검증 결과](../assets/pr7118_7187_review_stage2/gate-results.json)를 기준으로 한다.
+[2회차 결과·제한 사항](../../working/archives/task_m100_6970_open_pr_stage2.md)과 [최종 검증 결과](../assets/pr7118_7187_review_stage2/gate-results.json)를 기준으로 한다.
 이 기록은 통합 PR code CI 성공 뒤의 trailing 문서다. 최종 문서 head의 CI·병합 조건을 재확인한 뒤 승인된 merge·후속 처리를 수행한다.
 
 ## 검토 대상
@@ -32,14 +32,14 @@ last_verified: 2026-09-16
 | 충돌 해결 | 최신 FloatLane `Some(ctrl_idx)`를 유지하고 미완성 주석은 제외했다. |
 
 원 commit은 `-x`로 누적 적용했고 작성자·메시지·co-author를 보존했다.
-source/local SHA와 실행 명령은 [검증 기록](pr_7118_review_impl.md), 공통 제한은 [2회차 보고](../../working/task_m100_6970_open_pr_stage2.md)에 있다.
+source/local SHA와 실행 명령은 [검증 기록](pr_7118_review_impl.md), 공통 제한은 [2회차 보고](../../working/archives/task_m100_6970_open_pr_stage2.md)에 있다.
 route: collaborator_external_pr + intake/local_validation/multi_pr_update_branch/visual_fixture_evidence.
 #7118의 1,000줄 초과 변경은 별도 코드·실행·시각 검토로 취급했고 admin merge는 하지 않았다.
 
 ## 변경·증거 심사
 
 판정 대상은 원본 `aff426a7`에 메인터너 보정 `f2e21164c`를 포함한 통합 코드다.
-1회차의 실패·대조군은 [보정 전 기록](../../working/task_m100_6970_open_pr_stage1.md)과
+1회차의 실패·대조군은 [보정 전 기록](../../working/archives/task_m100_6970_open_pr_stage1.md)과
 [기존 focused 로그](../assets/pr7118_7187_review/focused.log)에 보존했다.
 
 | 기존 보류 사유 | 메인터너 보정 | 최종 증거 |
@@ -53,7 +53,7 @@ route: collaborator_external_pr + intake/local_validation/multi_pr_update_branch
 [RED/GREEN 명령과 결과](../assets/pr7118_7187_review_stage2/red-green-results.json): 보정 전에는 방향이 `LeftToRight`로
 읽혀 의도한 assertion에서 실패하고 보정 후 통과한다([방향·저장·겹침 GREEN 로그](../assets/pr7118_7187_review_stage2/focus-stage2-issue_1440_onsamiro_picture_wrap.log)). 새 테스트의 첫 assertion만으로 두 줄의
 RED까지 입증했다고 주장하지 않으며, 겹침의 보정 전후는 실제 Visual Sweep 이미지로 확인했다.
-[실제 호출 경로·합성/원본 구분](../../working/task_m100_6970_open_pr_stage2.md#실제-호출-경로)을 함께 대조했다.
+[실제 호출 경로·합성/원본 구분](../../working/archives/task_m100_6970_open_pr_stage2.md#실제-호출-경로)을 함께 대조했다.
 
 **해소 범위:** 기존 실행 회귀와 임의 수치·문단 재배열 가정을 제거했다. 글꼴에 따른 줄끝과
 수직 위치의 PDF 차이는 남는다. 불균등 단 너비와 구역 번호 재시작의 결합, HML 재저장 실측은

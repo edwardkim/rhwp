@@ -109,7 +109,7 @@ Studio의 공통 명령 경계는 `recovering/blocked` 동안 추가 실행을 �
 `rhwp-studio/e2e/command-error-contract.test.mjs`는 실제 WASM/Chrome에서 문서 바이트·선택·history·
 dirty·후속 편집, rollback 실패·부분 변경·trap·render 실패, 문서 교체 중 늦은 완료, 실제 window
 error 경계 및 MessagePort 호스트를 검증한다. 실행 결과는
-[#8104 결과보고](../report/task_m100_8104_report.md)에 기록한다.
+[#8104 결과보고](../report/archives/task_m100_8104_report.md)에 기록한다.
 
 이 저장소의 구현·브라우저 검증 완료는 실제 WKWebView 호스트의 소비 구현, 호스트 번들 반영,
 서명된 앱 배포 완료와 다르다. 그 세 항목은 #594에서 별도로 확인한다.

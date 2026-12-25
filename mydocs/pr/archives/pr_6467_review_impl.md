@@ -1,7 +1,7 @@
 # PR #6467 최종 정리·후속 범위 인계
 
 > 이 문서는 2026-08-31의 4단 stack 계획 snapshot이다. #6521 비채택과 #6454 판정 뒤의 현재 3단
-> stack·restack 절차는 [Stage 5](../../working/task_m100_6041_stage5.md)가 대체한다.
+> stack·restack 절차는 [Stage 5](../../working/archives/task_m100_6041_stage5.md)가 대체한다.
 
 - 승인일: 2026-08-31
 - 승인 범위: #6467 최종화 → 새 이슈 생성 → #6041·#6042 계획 코멘트

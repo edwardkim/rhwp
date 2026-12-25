@@ -27,8 +27,8 @@
 
 선행 원 해결 PR #8565와 실제 통합 `5551091085418c17d8321c0fee2626365911481b`,
 현 base의 같은 요청 생산자를 대조했다. 별도 원인의 #8692를 해결했다고 주장하지 않는다.
-[계획과 수정 전 FAIL](../../plans/issue_8687_font_fallback_names.md),
-[구현·검증 보고서](../../report/task_m100_8687_report.md)에 실제 경로와 RED/PASS를 연결했다.
+[계획과 수정 전 FAIL](../../plans/archives/issue_8687_font_fallback_names.md),
+[구현·검증 보고서](../../report/archives/task_m100_8687_report.md)에 실제 경로와 RED/PASS를 연결했다.
 
 공통 조판 원칙 검토는 다음과 같다.
 

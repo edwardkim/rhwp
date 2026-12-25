@@ -76,7 +76,7 @@ responsive headless E2E 1,082/1,082와 기존 렌더 회귀를 통과한 결과�
   `ubuntu-24.04-arm`에서 native `rhwp --version`이 `rhwp v0.8.6`을 출력했다.
 
 상세 명령·payload SHA-256·binary 크기는
-[Stage R5 결과](../../working/task_m100_6584_stage_r5.md)에 고정했다. exact code head의 GitHub Full CI와
+[Stage R5 결과](../../working/archives/task_m100_6584_stage_r5.md)에 고정했다. exact code head의 GitHub Full CI와
 Stage R4 광범위 회귀를 재사용했으며, self-review 중 code·test·fixture·workflow 보정이 없었으므로 같은
 전체 회귀를 중복 실행하지 않았다.
 

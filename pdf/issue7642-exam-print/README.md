@@ -5,7 +5,7 @@
 새 회귀 fixture/golden이나 시각 개선 완료 판정이 아니다. 전체 페이지 TSV·로그·중간 JSON은
 ignored `output/pr-review/pr7600/`에 보존하며 Git에 포함하지 않는다.
 
-실행·보정 계획은 [확장 입력 검증 기록](../../mydocs/working/task_m100_7642_stage2.md)에 연결한다.
+실행·보정 계획은 [확장 입력 검증 기록](../../mydocs/working/archives/task_m100_7642_stage2.md)에 연결한다.
 
 ## source `302be66a1`의 Native·fresh WASM 최초 전체 비교
 

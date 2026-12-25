@@ -16,7 +16,7 @@
 | 이전 head | `a89456207d`의 Render Diff SSR 하네스 실패를 보정했다. 이후 생산 Rust/Studio renderer·생성 JS/WASM·archive payload는 동일하다. |
 | 관련 이슈 | [#8174](https://github.com/edwardkim/rhwp/issues/8174). 실제 crates.io 게시·owner·태그는 별도다. |
 
-원 작업 브랜치의 120개 커밋을 보존하고 최신 devel의 #8348 기여 PR 20개와 #8350 기록을 실제 통합했다. 새 base의 API/저장·재열기·폰트·그림·조판을 baseline과 후보에서 대조했다. 충돌 해소나 컴파일만으로 기능 보존을 판정하지 않았다. [T09 이력](../../working/task_m100_8174_t09_completion.md)과 [통합 보고](../../report/task_m100_8174_report.md)에 source·입력·명령을 연결한다.
+원 작업 브랜치의 120개 커밋을 보존하고 최신 devel의 #8348 기여 PR 20개와 #8350 기록을 실제 통합했다. 새 base의 API/저장·재열기·폰트·그림·조판을 baseline과 후보에서 대조했다. 충돌 해소나 컴파일만으로 기능 보존을 판정하지 않았다. [T09 이력](../../working/archives/task_m100_8174_t09_completion.md)과 [통합 보고](../../report/archives/task_m100_8174_report.md)에 source·입력·명령을 연결한다.
 
 ## 구현과 조판 원칙 검토
 
@@ -66,7 +66,7 @@ code head `f1437377645256367fd53bc1eae724a3c4cb5e19`의 다음 workflow는 전�
 
 이전 Render Diff 실패는 새 SVG raster wrapper를 Vite SSR에서 초기화하지 않은 하네스 문제였다. 실제 제품 module을 초기화하고 SVG image replay를 검사했다. 단색 glyph의 path 대조군으로 기존 drawPath 검사와 resource/hash·손상 이미지·readiness 단언을 유지했다. 같은 보정 하네스가 기준/후보 제품 양쪽에서 PASS, CanvasKit 글꼴 coverage도 PASS이며 새 Render Diff CI도 성공했다. 생산 renderer의 거절/예산 조건을 완화하지 않았다.
 
-[보안 검토](../../working/task_m100_8174_security_bot_review.md)에 173건·688개 flow와 도입/분석 시점을 기록했다. 사용자 명시 승인으로 글꼴 메트릭 `Vec<bool>`의 이름 heuristic 오탐 173건을 false positive, 합성 E2E key #1을 used_in_tests로 분류했다. 기존 29건과 query/language/path·보안 설정은 유지했다. 새 Rust SARIF의 192개 결과/flow 위치는 이전과 동일하므로 이를 코드에서 경고 flow를 제거한 구현 효과라고 주장하지 않는다. Dependabot은 비활성 상태여서 취약점 부재를 판정하지 않았다.
+[보안 검토](../../working/archives/task_m100_8174_security_bot_review.md)에 173건·688개 flow와 도입/분석 시점을 기록했다. 사용자 명시 승인으로 글꼴 메트릭 `Vec<bool>`의 이름 heuristic 오탐 173건을 false positive, 합성 E2E key #1을 used_in_tests로 분류했다. 기존 29건과 query/language/path·보안 설정은 유지했다. 새 Rust SARIF의 192개 결과/flow 위치는 이전과 동일하므로 이를 코드에서 경고 flow를 제거한 구현 효과라고 주장하지 않는다. Dependabot은 비활성 상태여서 취약점 부재를 판정하지 않았다.
 
 [추가 성능 관측](../assets/issue_8174/t09/performance.json)은 로컬 글꼴을 준비한 115쪽 HWP/HWPX의 16회를 완료했다. UI 열기 중앙값은 약 12.26%/17.52% 짧았고 편집은 혼합 결과다. HWPX IME의 약 201ms와 화면 대기는 양쪽에 남는다. 415쪽은 양쪽 초기 UI 완료 지연으로 성능 미판정이며 통과·보편적인 개선으로 기록하지 않았다. 기존 #4396 field parameter 경고와 #8039 불완전 입력 저장 거절도 전체 무손실 지원으로 확대하지 않는다.
 

@@ -35,7 +35,7 @@ PR 작성자는 postmelee, 대상은 devel, #8103은 참조이며 붙여넣기 �
 | 실물 fixture·기준값·전쪽 Print TSV | 실물 조판 회귀나 인쇄 기대값을 추가·변경하지 않았다. 합성 편집 동작과 화면 선택 계약이며 Native/한컴 fidelity 판정은 비해당 |
 | 주장과 증거 | 실패 주입을 자연 발생 자원 오류로 표시하지 않는다. 실제 package 타입 검증 성공과 base의 테스트 전용 CI stub API 누락 실패를 구분했다. 충족 |
 
-[충돌 해소·기능 보존 보고서](../../report/task_m100_8103_report.md)의 2026-10-29 절에
+[충돌 해소·기능 보존 보고서](../../report/archives/task_m100_8103_report.md)의 2026-10-29 절에
 입력·실행 명령·이전 base/head·반영 PR·WASM 해시·제약을 기록했다. 그 code tree는 현재 SHA와 같으며
 전체 2,675개 검사·633개 선택 E2E를 불필요하게 반복하지 않았다. 이번 추가 실행은
 `node --test tests/selection-layout-refresh.test.ts tests/canvas-view-surface-cache.test.ts tests/canvas-view-zoom-scheduler.test.ts`와
@@ -86,7 +86,7 @@ Chrome·7700·SwiftShader 환경은 구현 보고서와 같고 로그는 ignored
 - collaborator_self_merge를 기본으로 intake_and_review, local_validation, review_template,
   visual_fixture_evidence, rework_and_exceptions, review_only_fast_pass를 적용했다.
   외부 contributor 중개 절차는 적용하지 않았다. 1,000줄 초과 범위는 별도 검토·실행·판정 cycle로 확인했다.
-- 원 해결 PR·통합 보정 SHA와 음성 대조는 [구현 보고서](../../report/task_m100_8103_report.md),
+- 원 해결 PR·통합 보정 SHA와 음성 대조는 [구현 보고서](../../report/archives/task_m100_8103_report.md),
   최종 코드·증거 연결은 [구현 검토](pr_8196_review_impl.md)에 있다.
 
 ## 보정 후 검증

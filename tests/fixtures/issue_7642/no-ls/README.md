@@ -16,7 +16,7 @@
 
 실행 로그·전쪽 TSV·source/binary/WASM 해시·생성 진단은 ignored
 `output/pr-review/issue7642/failed-inputs-20261008/`의 `picture-logical-font-*`에 보존한다.
-[단계 기록](../../../../mydocs/working/task_m100_7642_stage4.md)에서 실제 소비 경로와 before/after를 확인한다.
+[단계 기록](../../../../mydocs/working/archives/task_m100_7642_stage4.md)에서 실제 소비 경로와 before/after를 확인한다.
 
 | 파일 stem (HWP와 -print-2020.pdf) | Save job | Print job | HWP SHA-256 | PDF SHA-256 |
 | --- | --- | --- | --- | --- |

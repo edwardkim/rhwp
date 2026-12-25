@@ -40,7 +40,7 @@ PDF 출처를 HWPX 출처로 바꾸지 않는다. `issue_7911_pdf_frontend`의 �
 현재 지원으로 가장하지 않는다. 일반 표의 물리 여백도 기존 `physical_margin`의 CHAR
 단위로 변환해 저장하며, PDF 쪽 번호나 특정 문서 ID로 배치를 보정하지 않았다.
 명시적 0 글상자 여백은 `text_margin_explicit`로 XML 부재와 구분한다.
-상세 호출 경로·수정 전후 증거는 [3단계](../../working/task_m100_7911_stage3.md) 7–10절에 있다.
+상세 호출 경로·수정 전후 증거는 [3단계](../../working/archives/task_m100_7911_stage3.md) 7–10절에 있다.
 
 | 공통 검토 항목 | 판정과 근거 |
 | --- | --- |
@@ -55,7 +55,7 @@ PDF 출처를 HWPX 출처로 바꾸지 않는다. `issue_7911_pdf_frontend`의 �
 
 자원 경계 보완은 요청 context에 연결된 실제 예약 지점을 대상으로 한다. vendored 전체
 할당·CPU 상한 검증이 완료됐다고 주장하지 않으며 `parserAllocationBoundsProven=false`와
-default-off를 유지한다. 세부 미완료 범위는 [백로그](../../plans/task_m100_7911_backlog.md)에 있다.
+default-off를 유지한다. 세부 미완료 범위는 [백로그](../../plans/archives/task_m100_7911_backlog.md)에 있다.
 
 ## 검증 입력·실행 결과
 
@@ -78,7 +78,7 @@ devel은 새 제품 PDF 가져오기 경로가 없으므로 동일한 PDF import
 전체 nextest 10,435 pass·45 skip, Native Skia library 4,043 pass·12 ignored, 그림/PDF 2·4 pass,
 Studio 2,014 pass·2 skip, 실제 API/Worker 83항목·5 Worker와 편집/대조 19항목이 통과했다.
 fmt·Native/WASM/workspace Clippy·base 고정 정책 검사를 완료했다.
-명령·source와 산출물 해시·재사용 범위는 [4단계](../../working/task_m100_7911_stage4.md)에 연결한다.
+명령·source와 산출물 해시·재사용 범위는 [4단계](../../working/archives/task_m100_7911_stage4.md)에 연결한다.
 
 이전 CI에서 발견한 네 폰트의 공개 목록 누락은 같은 검사의 FAIL→PASS로 보정했다.
 폰트 bytes는 upstream manifest와 같고 고지 전문을 보완했다. 추적 `public/rhwp.js`는

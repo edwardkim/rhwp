@@ -28,7 +28,7 @@
 #6588 계측 문구 정정과 #6594 canonical promotion CI 정정이며 새 제품 기능이나 사람 기여자를 더하지 않는다.
 
 기여자 ledger, `CHANGELOG.md`, `CHANGELOG_EN.md`와
-[릴리스 노트 초안](../../working/task_m100_6584_release_notes.md)의 사람 20명 집합은 release record
+[릴리스 노트 초안](../../working/archives/task_m100_6584_release_notes.md)의 사람 20명 집합은 release record
 계약 검사에서 일치했다. #6584는 배포 채널 정산 전, #5949는 실제 Linux AArch64 release asset 확인 전,
 #6243은 실제 post-release Render Diff canary 전까지 OPEN으로 유지한다.
 
@@ -36,7 +36,7 @@
 
 ### 3.1 릴리스 후보와 배포물
 
-- [Stage R4 결과](../../working/task_m100_6584_stage_r4.md): 전체 nextest 8,925 pass / 0 fail,
+- [Stage R4 결과](../../working/archives/task_m100_6584_stage_r4.md): 전체 nextest 8,925 pass / 0 fail,
   Rust native·WASM·workspace lint, Native Skia, Docker WASM, Studio 1,362 pass / 0 fail,
   확장·VS Code build와 Chrome CDP E2E가 통과했다.
 - PR #6585 exact product candidate `4280831d1f25a189416c2fcec14e0d252dfb90c3`의 Full CI

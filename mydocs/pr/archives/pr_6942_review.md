@@ -66,7 +66,7 @@ target/pr6942-markdown-20260909/debug/rhwp mcp-serve
 - 병합 후 [CI](https://github.com/edwardkim/rhwp/actions/runs/34347721972): lint, Native Skia, Archive A/B/C/D builder 및 실행 worker, Build & Test, duration refresh 성공. 독립 WASM/Frontend/promotion 작업은 skip이었다.
 - 병합 후 [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/34347722814): Rust·JavaScript/TypeScript·Python 분석 성공.
 - 병합 후 [Adapter](https://github.com/edwardkim/rhwp/actions/runs/34347721911), [Proptest](https://github.com/edwardkim/rhwp/actions/runs/34347721931), [Close Issues](https://github.com/edwardkim/rhwp/actions/runs/34347721929): 성공. merge SHA의 push run 목록에 별도 Render Diff run은 없었다. PR 단계의 Render Diff 성공과 구분한다.
-- [오늘할일](../../orders/20260909.md)은 최신 devel의 기존 항목을 보존하고 이번 항목만 추가했다. 이 문서 PR 자체의 CI·병합·후속 CI는 생성 이후 확인할 별도 gate다.
+- [오늘할일](../../orders/archives/20260909.md)은 최신 devel의 기존 항목을 보존하고 이번 항목만 추가했다. 이 문서 PR 자체의 CI·병합·후속 CI는 생성 이후 확인할 별도 gate다.
 
 ## 후속 댓글 및 정리 계획
 

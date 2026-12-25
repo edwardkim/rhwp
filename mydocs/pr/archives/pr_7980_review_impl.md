@@ -5,7 +5,7 @@
 2026-10-17 작업지시자가 self-review 진행을 승인했다. 정확한 code head
 `dcd70ea411a70fe7b45ddc89d8156dac51f8798f`의 Full CI·CodeQL·Render Diff·Adapter·Proptest·Controller는
 모두 성공했다. [self-review](pr_7980_review.md)의 최종 판정은 승인이다.
-검증 내용과 source/producer의 연결은 해당 문서와 [stage2](../../working/task_m100_7974_stage2.md)를
+검증 내용과 source/producer의 연결은 해당 문서와 [stage2](../../working/archives/task_m100_7974_stage2.md)를
 정본으로 사용하며 이 문서는 원격 반영 이후 실행 순서만 기록한다.
 
 ## 후행 문서 반영

@@ -39,7 +39,7 @@
 실행해 별도 review worktree를 만들고 prepare → fmt check → manifest check 및 SHA·clean 검사를 통과했다.
 28 suites + 20 exceptions = 48/48 targets, tracked Rust·Cargo 2,206개 hash 불변을 확인했다.
 생성 harness 28개·manifest는 review worktree의 ignored 파일이며 PR diff에 없다.
-[Stage 3 증적](../../working/task_m100_6791_stage3.md)과 [최종 결과](../../report/task_m100_6791_report.md)에
+[Stage 3 증적](../../working/archives/task_m100_6791_stage3.md)과 [최종 결과](../../report/archives/task_m100_6791_report.md)에
 경로·명령·결과를 기록했다. 변경 문서 링크·공백, anchor 21개, Rust bash 블록 10개를 확인했다.
 
 문서 작업의 승인된 검증 범위에 따라 전체 Rust build·Clippy·nextest·Native Skia·Studio build는 반복하지
@@ -62,7 +62,7 @@ GitHub checks 미완료를 로컬 검증 성공으로 대체하지 않으며, me
 [리뷰 11건](https://github.com/edwardkim/rhwp/pull/6810#issuecomment-5561356545)을 재현·검토한 뒤
 사용자 보정·충돌 해소·댓글 게시 승인으로 공개 문서를 `25d1d1011`에서 수정했다.
 최신 devel `07bc5e549`와의 충돌은 오늘할일 한 파일에서 양쪽 기록을 보존해 해소했다.
-[Stage 4](../../working/task_m100_6791_stage4.md)에 항목별 판단과 실제 실행 결과를 기록했다.
+[Stage 4](../../working/archives/task_m100_6791_stage4.md)에 항목별 판단과 실제 실행 결과를 기록했다.
 
 공개 준비·fmt·manifest·정리, 실패 가드 48건, WASM 없는 Studio unit 및 fresh dev WASM 뒤 package 검사가
 모두 통과했다. unit은 1,489 passed / 1 skipped이며 production bundle도 성공했다. tracked Rust·Cargo

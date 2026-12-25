@@ -39,9 +39,9 @@ fast-pass·최신 base와의 병합 상태 확인 및 작업지시자의 병합 
 | backend·최종 출력 | Native Skia PNG / fresh Docker WASM Canvas를 각각 독립 PDF와 비교했다. SVG 실제 색상·paint 소속과 HWP/HWPX 저장·재열기 내용·그림 bytes·소유·순서도 정식 검사로 확인했다. 한 backend의 성공을 다른 경로의 실행 증거로 바꾸지 않았다. | 충족 |
 | HWP pagination·LineSeg 재수용 | 이번 diff는 HWP의 page split/continuation 또는 저장 LineSeg 수용 조건을 바꾸지 않는다. PDF의 고정 페이지·source paint 소속을 내리는 변경이며 기존 HWP 컷/요구 높이 공통화 변경으로 확대하지 않는다. | 비해당 |
 
-원인 계층·반례와 실제 이전 실행은 [stage8](../../working/task_m100_7957_stage8.md),
-[stage9](../../working/task_m100_7957_stage9.md), [stage11](../../working/task_m100_7957_stage11.md),
-[stage12](../../working/task_m100_7957_stage12.md), [stage13](../../working/task_m100_7957_stage13.md)에 연결했다.
+원인 계층·반례와 실제 이전 실행은 [stage8](../../working/archives/task_m100_7957_stage8.md),
+[stage9](../../working/archives/task_m100_7957_stage9.md), [stage11](../../working/archives/task_m100_7957_stage11.md),
+[stage12](../../working/archives/task_m100_7957_stage12.md), [stage13](../../working/archives/task_m100_7957_stage13.md)에 연결했다.
 자원 상수·호출 경로는 helper assertion만이 아니라 CLI·공개 API·실제 Worker를 통해 검증했다.
 
 ## 완료한 로컬 검증과 재사용
@@ -81,7 +81,7 @@ byte-identical이었다. 기존 확대 판독은 이 동일성 근거와 함께 
 **승인된 예외는 두 가지뿐이다.** 신규 지원 입력은 고정 base가 기존 오류로 거절하므로
 기준 TSV 부재를 기록하고 후보의 독립 PDF 전쪽90%·공통 지원 대조군 비교를 적용했다.
 별도 생성 size 1쪽은 자원 정책·실패 후 복구로 한정해 **73.54167% / 78.19253%**를 그대로
-남겼고 글꼴 차이는 [B1](../../plans/task_m100_7957_backlog.md)이다. 이 쪽을 시각 통과로
+남겼고 글꼴 차이는 [B1](../../plans/archives/task_m100_7957_backlog.md)이다. 이 쪽을 시각 통과로
 세거나 다른 문서에 예외를 넓히지 않았다. 자동 `candidateGate`를 임의의 PASS로 덮어쓰지 않았다.
 
 공개 입력의 실제 파일·commit blob SHA-256을 대조했다. 아래 목록은 code head에 포함된

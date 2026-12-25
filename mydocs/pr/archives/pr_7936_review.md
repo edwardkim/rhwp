@@ -49,7 +49,7 @@ overlay·compare·review 경로를 확인했다. 기존의 alpha를 먼저 버�
 저장소 전체 메타데이터 검사의 기존 누락·sparse 경로 오류는 전체 통과로 보고하지 않는다.
 
 원시 로그·TSV·JSON은 ignored `output/pr-review/issue7902-render-repair-20261014/`에 보존한다.
-[구현·명령별 기록](../../working/task_m100_7902_stage6.md)과
+[구현·명령별 기록](../../working/archives/task_m100_7902_stage6.md)과
 [입력 SHA·수정 전후 PNG](../assets/visual_sweep_alpha_20261016/README.md)에 연결한다.
 
 ## 정확한 code head의 GitHub CI
