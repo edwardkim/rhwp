@@ -11,7 +11,7 @@
 - [조판·대표 쪽 직접 판독](../assets/s21_20261027/visual-evidence.json)
 - [실제 편집 세션 및 같은 저장본의 독립 Print](../assets/s21_20261027/editing-session-evidence.json)
 - [최종 CI·archive 수량·Native 명령·추가 테스트 보정](../assets/s21_20261027/final-ci.json)
-- [CI의 글자 가시성 오판 원인과 음성 대조](../../working/task_semanticist21_20261027_ci_pdf_paint.md)
+- [CI의 글자 가시성 오판 원인과 음성 대조](../../working/archives/task_semanticist21_20261027_ci_pdf_paint.md)
 
 새 code head의 CI와 기존 제품 source의 시각 실행을 구분했다. 추가 테스트 수정 뒤 제품
 source가 불변이므로 기존 제품 캡처를 재사용했으며 새로운 전체 렌더 실행으로 보고하지 않는다.

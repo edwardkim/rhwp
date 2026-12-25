@@ -33,7 +33,7 @@ SKIPPED/NEUTRAL은 해당 검사가 실행되어 통과했다는 의미로 세�
 
 ## 충돌 조정·통합 심사
 
-원 #7230/#7238의 겹친 테스트는 각 CLI·코어 계약을 보존하도록 통합했다. 자동으로 병합된 production 함수의 의미 차이는 별도로 보정했다. [분석·수정·검증·결과보고 기록](../pr_7238_review_impl.md).
+원 #7230/#7238의 겹친 테스트는 각 CLI·코어 계약을 보존하도록 통합했다. 자동으로 병합된 production 함수의 의미 차이는 별도로 보정했다. [분석·수정·검증·결과보고 기록](pr_7238_review_impl.md).
 
 최종 구현은 #7238의 유효한 **다른 break 축 보존, synthesized 해제, 재배치**를 CLI/MCP의 명시적 속성 setter로 옮긴다. `insert_page_break_native`는 base의 기존 분할 구현을 그대로 복원한다. 저장 속성의 코퍼스 통계를 근거로 Studio Ctrl+Enter 의미를 바꾸지 않는다. core 4개는 setter 계약으로 검증하고 중간 분할·header/footer 보호는 유지했다.
 

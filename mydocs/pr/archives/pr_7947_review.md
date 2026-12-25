@@ -103,9 +103,9 @@ upstream 파일을 대조했다. metrics의 버퍼 증가는 파일 선택을 �
 
 ## 검증과 직접 판독
 
-[1단계](../../working/task_m100_7946_stage1.md)의 clean 재설치·Node 24.15.0/22.18.0·URI 타입/소비
-계약, [2단계](../../working/task_m100_7946_stage2.md)의 제품 호출 경로·실제 Docker/Studio 검사,
-[3단계](../../working/task_m100_7946_stage3.md)의 최종 전체 회귀와 devel 전쪽 대조를 실제 코드·로그와 확인했다.
+[1단계](../../working/archives/task_m100_7946_stage1.md)의 clean 재설치·Node 24.15.0/22.18.0·URI 타입/소비
+계약, [2단계](../../working/archives/task_m100_7946_stage2.md)의 제품 호출 경로·실제 Docker/Studio 검사,
+[3단계](../../working/archives/task_m100_7946_stage3.md)의 최종 전체 회귀와 devel 전쪽 대조를 실제 코드·로그와 확인했다.
 
 - 전체 nextest **10,435 PASS·0 FAIL·45 skip**, Native Skia library **4,043 PASS·12 ignored**, 그림 2·직접 PDF 4 PASS, PDF-on 집중 130 PASS.
 - fmt·Native/WASM/workspace Clippy·workspace build·정책, Studio **2,021 PASS·2 skip**·타입·PWA build, VS Code compile·VSIX package가 성공했다.
@@ -152,7 +152,7 @@ B10-1, OCR·완전한 문단 복원·전체 Worker 편집기·npm/브라우저 �
 audit의 기존 browserslist·baseline-browser-mapping·Studio @babel/core 발견은 1단계에 분리했다.
 대상 두 패키지 보정 통과를 전체 의존성 무취약으로 표현하지 않는다.
 
-이 review와 [오늘할일](../../orders/20261016.md)만 single-parent trailing commit으로 추가한다.
+이 review와 [오늘할일](../../orders/archives/20261016.md)만 single-parent trailing commit으로 추가한다.
 push 전에 최신 base/head의 merge tree에서 공백·문서 링크·기존 오늘 기록 보존을 검사한다.
 사용자의 “이제 머저하고 close 절차를 진행합니다” 지시로 병합과 후속 처리를 승인받았다.
 최신 devel `cdef0073bb24512daf0622dec5051ac62cb8d57e`와의 오늘할일 EOF 충돌은 이번

@@ -7,7 +7,7 @@
 2. 해당 후보의 Full CI·CodeQL·Render Diff·관련 PR 검사와 최종 정책 status가 성공했다.
    Pages/package verify-only도 성공했고 외부 배포·게시 job은 생략됐다.
 3. 실제 브라우저 응답 22건, wasm-pkg, 최종 VSIX, 게시 없는 npm tarball의 파일을 대조했다.
-   [보고서](../../report/task_m100_7473_report.md)에 원자료·시간·해시·검증 한계를 기록했다.
+   [보고서](../../report/archives/task_m100_7473_report.md)에 원자료·시간·해시·검증 한계를 기록했다.
 4. #7488 → #7474 순서를 merge·squash로 시뮬레이션해 최종 code tree가 같음을 확인했다.
    실제 devel ref와 PR 상태는 변경하지 않았다. #7488 branch도 갱신하지 않았다.
 5. 비용 검토를 반영해 두 PR 수용을 권고했다. 사용자는 실제 병합을 제외한 문서·코멘트·이슈
@@ -51,7 +51,7 @@ check 30 success·7 skipped, CI Impact Policy success를 확인했고 #7474를 R
 4. 로컬 계약 검사와 code head Full CI·CodeQL·Render Diff를 통과했다. Pages와 package는
    같은 head에서 verify-only로 실행해 WASM/VSIX/Pages artifact를 만들고 실제 게시는 건너뛰었다.
 5. artifact digest, 실제 소비 22건, 세 경로의 JS/WASM 동등성, 최종 VSIX bytes를 확인했다.
-   [보고서](../../report/task_m100_7473_report.md)·[검토](pr_7474_review.md)에 근거와 한계를 남겼다.
+   [보고서](../../report/archives/task_m100_7473_report.md)·[검토](pr_7474_review.md)에 근거와 한계를 남겼다.
 6. 문서 후행 head의 CI를 확인한다. #7488 Ready, #7474 Draft를 유지하며 승인·merge·close는 하지 않는다.
 
 ## 되돌리기와 남은 조건
@@ -75,7 +75,7 @@ check 30 success·7 skipped, CI Impact Policy success를 확인했고 #7474를 R
 
 ### 판단과 되돌리기
 
-[보고서](../../report/task_m100_7473_report.md)의 비용과 LTO 정책 수용이 남은 판단이다.
+[보고서](../../report/archives/task_m100_7473_report.md)의 비용과 LTO 정책 수용이 남은 판단이다.
 이번 요청의 적용·측정·리뷰는 완료했으며 merge·이슈 종료는 하지 않는다.
 cdylib 경로만 되돌릴 때는 PR의 build-mode 선택을 standard로 바꾸고 해당 구성을 재검증한다.
 수동 비교는 `wasm-profile=release`, `wasm-build-mode=standard`로 재현한다.

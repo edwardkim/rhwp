@@ -1,6 +1,6 @@
 # #8174 V2-S04 검증 자료
 
-제품 source와 필수 실행 결과는 [S04 기록](../../../../working/task_m100_8174_v2_stage4.md)에
+제품 source와 필수 실행 결과는 [S04 기록](../../../../working/archives/task_m100_8174_v2_stage4.md)에
 연결한다. 실행 로그·브라우저 profile·임시 draft는 ignored `output/`에 남기며 여기에 커밋하지 않는다.
 
 ## Source와 출력

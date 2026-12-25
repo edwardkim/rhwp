@@ -31,8 +31,8 @@ preflight만 신뢰하지 않고 trusted controller의 review-only A.1 증명과
 - 기본 경로: `collaborator_self_merge.md`
 - 보조 경로: `intake_and_review.md`, `local_validation.md`, `review_only_fast_pass.md`
 - loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 자식 문서
-- `review_impl`은 추가하지 않는다. [수행계획](../../plans/task_m100_6717.md)과
-  [Stage 1 기록](../../working/task_m100_6717_stage1.md)이 원인·구현·검증·rollback 순서를 고정한다.
+- `review_impl`은 추가하지 않는다. [수행계획](../../plans/archives/task_m100_6717.md)과
+  [Stage 1 기록](../../working/archives/task_m100_6717_stage1.md)이 원인·구현·검증·rollback 순서를 고정한다.
 
 | 항목 | 값 |
 | --- | --- |

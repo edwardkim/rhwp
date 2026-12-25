@@ -45,8 +45,8 @@ Build & Test aggregate, Lint, Native Skia, Archive A/B/C/D tests, Frontend packa
 
 ## 완료된 검증
 
-[Stage 7](../../working/task_m100_7084_stage7.md) 6절과
-[결과보고서](../../report/task_m100_7084_report.md)의 동일 후보 검증을 재사용한다.
+[Stage 7](../../working/archives/task_m100_7084_stage7.md) 6절과
+[결과보고서](../../report/archives/task_m100_7084_report.md)의 동일 후보 검증을 재사용한다.
 9,814 nextest PASS/51 skipped/0 FAIL, 별도 lib 4,055 PASS/13 ignored,
 집중 84 PASS, Native Skia 4,112 PASS/13 ignored 및 그림 2·PDF 4 PASS,
 세 Clippy·workspace build·fmt·doctest·manifest·unit-tier가 완료됐다.

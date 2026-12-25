@@ -121,5 +121,5 @@ WASM 결과나 조판 개선의 근거로 승격하지 않는다.
 ## 판정
 
 CLI 범위의 승인된 3단계 검증과 문서화를 충족했다.
-[최종 결과보고](../report/task_m100_8150_report.md)로 연결한다.
+[최종 결과보고](../report/archives/task_m100_8150_report.md)로 연결한다.
 remote push·PR 생성·GitHub comment·merge·이슈 close는 수행하지 않았다.

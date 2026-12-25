@@ -39,7 +39,7 @@
 
 ## 완료한 검증
 
-[22단계 최종 보고서](../../working/task_m100_6662_stage22_pr_readiness.md)의 실제 명령과 결과를 재확인했다.
+[22단계 최종 보고서](../../working/archives/task_m100_6662_stage22_pr_readiness.md)의 실제 명령과 결과를 재확인했다.
 최종 코드 `6dcd46608` 뒤 두 commit은 증적/보고서/상대 링크만 바꿨다.
 
 - fmt, native Clippy, WASM32 lib Clippy, workspace build, workspace all-target Clippy,
@@ -112,7 +112,7 @@ pixel-perfect 또는 전체 fidelity 완료를 주장하지 않는다. #6712의 
 | [중국어 1쪽](../assets/issue_6712_zh_p1_compare.png) | `f65d868d4fe93c1a2a550a01d0cb88113e2bb091d61ebfbf63b039a2402d79e9` |
 | [중국어 2쪽](../assets/issue_6712_zh_p2_compare.png) | `2ff1d9067e141f1c33d22af765c1ede2e0872c69ce3733f630e79e08969259ab` |
 
-#6708의 별도 표지 비교는 [6단계](../../working/task_m100_6662_stage6_inline_picture_baseline.md)의
+#6708의 별도 표지 비교는 [6단계](../../working/archives/task_m100_6662_stage6_inline_picture_baseline.md)의
 원본/PDF/CLI SHA와 실제 전후 결과를 사용한다. `samples/tac-img-02.hwp`, `pdf/tac-img-02-2022.pdf`
 1쪽을 확인했고 66쪽을 유지했다. 그림 y 오차 -166.63px가 -0.03px로 줄었고 x=-0.02px다.
 5개 신규 및 91개 기존 집중 계약을 통과했으며 최종 전체 회귀에도 포함했다.

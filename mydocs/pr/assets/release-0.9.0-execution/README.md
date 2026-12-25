@@ -1,6 +1,6 @@
 # v0.9.0 배포 최종 증적
 
-[배포 결과 보고서](../../../report/release_0_9_0_execution_report.md)의 근거를 보존한다.
+[배포 결과 보고서](../../../report/archives/release_0_9_0_execution_report.md)의 근거를 보존한다.
 `delivery-evidence.json`은 실제 배포·공개 소비 검증이 끝난 뒤 정식 기록으로 선별한 결과이며,
 `cleanup.json`은 2026-11-08 종료 정리의 실제 실행 기록이다.
 

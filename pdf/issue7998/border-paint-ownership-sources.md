@@ -25,4 +25,4 @@ metadata 용량 검사는 자격 확인된 원본의 모델을 복제한 codec �
 
 정식 검사: `tests/cases/issue_7998_pdf_border_paint_ownership.rs`.
 source/빌드 신원·원시 TSV·실제 API·미완료 경계는
-[stage15](../../mydocs/working/task_m100_7998_stage15.md)에 연결한다.
+[stage15](../../mydocs/working/archives/task_m100_7998_stage15.md)에 연결한다.

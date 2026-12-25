@@ -149,7 +149,7 @@ Studio snapshot·Undo/Redo·새 캐럿과 생성 바인딩을 다시 대조했�
 
 ## 문서 후행과 병합 조건
 
-이 trailing commit은 이 검토 기록과 [오늘할일](../../orders/20261101.md)만 추가한다.
+이 trailing commit은 이 검토 기록과 [오늘할일](../../orders/archives/20261101.md)만 추가한다.
 코드 head의 완료된 CI를 근거로 review-only 재사용 조건을 확인하며, 최신 trailing head의 preflight·required aggregate·정책·mergeability 성공 뒤 승인 리뷰와 정상 병합을 수행한다.
 병합 후 실제 merge SHA·devel 동기화·연결 이슈 상태·후속 댓글과 정리 결과를 다시 확인한다.
 최신 head 결과는 원 PR의 승인 리뷰와 메인터너 후속 댓글에 확정하고 contributor fork branch는 보존한다.

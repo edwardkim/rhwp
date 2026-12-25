@@ -1,6 +1,6 @@
 # PR #9307 검토 — 셀 줄간격 편집 시 내어쓰기 복원
 
-[#7407](https://github.com/edwardkim/rhwp/issues/7407) · [#9307](https://github.com/edwardkim/rhwp/pull/9307) · [오늘 작업](../../orders/20261122.md#issue-7407)
+[#7407](https://github.com/edwardkim/rhwp/issues/7407) · [#9307](https://github.com/edwardkim/rhwp/pull/9307) · [오늘 작업](../../orders/archives/20261122.md#issue-7407)
 
 ## 최종 판정
 

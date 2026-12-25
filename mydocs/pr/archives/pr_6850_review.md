@@ -54,7 +54,7 @@ intake-and-review, local-validation, visual-fixture-evidence와 1,000줄 초과 
   커밋하지 않았다. 검사 종료 시 review worktree 변경 없음.
 
 명령·실행 SHA·네 dump 및 skip 경계는
-[완료 보고서 10절](../../report/task_m100_6812_report.md#10-6848-추가-통합-및-최종-제출-검증-2026-09-08)에 기록했다.
+[완료 보고서 10절](../../report/archives/task_m100_6812_report.md#10-6848-추가-통합-및-최종-제출-검증-2026-09-08)에 기록했다.
 동일 환경의 통제된 전후 성능 비교는 미측정이며 검증 실행 시간을 성능 개선으로 해석하지 않는다.
 
 ## 4. 시각 근거

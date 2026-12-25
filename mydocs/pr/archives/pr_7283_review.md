@@ -27,7 +27,7 @@ merge 전 최신 head의 원격 checks와 메인테이너의 최종 판단을 �
 
 Node 177개·Python 130개 및 최종 영향 계약 19개 통과. 실제 Chrome 세 suite 통과, lifecycle 10개 retry 0.
 검증 입력 Git blob 일치: 충족. 실제 Chrome 결과와 후보/fixture 해시는
-[결과보고](../../report/task_m100_3512_report.md)에 기록한다.
+[결과보고](../../report/archives/task_m100_3512_report.md)에 기록한다.
 
 ## 이전 검토
 

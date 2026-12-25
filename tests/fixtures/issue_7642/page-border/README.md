@@ -7,7 +7,7 @@ Print 출력했다. source 생성기는 ignored output의 `page-border-counter.r
 
 engine 2020 / 한컴 11.0.0.9136 / PrintMethod 0 / one-up, 각 전체 한 쪽을 실행 결과에서
 확인했다. Native/fresh WASM 전쪽 TSV는 12개 모두 100%다. 대표 확대 판독·정식 회귀와
-최종 lint 상태는 [단계 기록](../../../../mydocs/working/task_m100_7642_stage6.md)을 따른다.
+최종 lint 상태는 [단계 기록](../../../../mydocs/working/archives/task_m100_7642_stage6.md)을 따른다.
 TSV의 숫자 통과를 자동 승인으로 보고하지 않는다.
 
 독립 Print의 실선/이중선 각 stroke (pt)는 index 1: 0.36/0.12,

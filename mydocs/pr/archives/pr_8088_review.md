@@ -16,7 +16,7 @@
   기능/보정4개 commit을 원 저자 보존해 중복 없이 체리픽했다. `ef613b4f` → `6e9c598a7`.
 - 충돌이 없었으며 최종 tree `fd971bc26bd0961b6123cadcaf61108057f0986a`는 원 P68 head와
   current base의 `merge-tree --write-tree` 결과와 같다. reviewer source·test·workflow 보정은 없다.
-- [검토 계획](../../plans/pr_review_seo_rii_20261021.md). #536은 전체 멀티 렌더러 추적 이슈로 닫지 않는다.
+- [검토 계획](../../plans/archives/pr_review_seo_rii_20261021.md). #536은 전체 멀티 렌더러 추적 이슈로 닫지 않는다.
 
 ## 구현 주장·실제 소비·독립 검사
 

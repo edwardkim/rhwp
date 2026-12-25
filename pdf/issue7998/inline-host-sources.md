@@ -87,5 +87,5 @@ fresh Docker WASM: `7ff8e7f6ddb12f7d9eba58e16965c71c93df130c4ad69ef006b9c6beab98
 2026-10-18 메인테이너의 **“시각·편집 구조 통과”** 판정을 받았다.
 그림의 실제 셀 포함·글자/그림 비중첩·원문/이미지 바이트 보존·양 저장 형식과 삭제 복원을
 관계 검사로 보호한다. 측정·배치가 공유하는 raw control 슬롯과 실제 LineSeg 소속을
-[단계 보고](../../mydocs/working/task_m100_7998_stage4.md#p4-세-번째-절편--b14-긴-텍스트와-inline-그림-host)에 추적했다.
+[단계 보고](../../mydocs/working/archives/task_m100_7998_stage4.md#p4-세-번째-절편--b14-긴-텍스트와-inline-그림-host)에 추적했다.
 이번 판정은 원래 글꼴의 남은 차이나 P5의 최종 PR gate 예외 승인이 아니다.

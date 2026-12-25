@@ -14,7 +14,7 @@ GitHub repository·Actions의 공통 권한, 승인, 적용 후 관찰과 rollba
 
 현재 준비 버전은 **0.9.3**이다. [준비 계획](../plans/release_0_9_3_20261220.md)과
 [국문](../release/release_notes_v0.9.3.md)·[영문](../release/release_notes_v0.9.3_EN.md) 안내를 따른다.
-0.9.1의 게시·검증 결과는 [실행 보고서](../report/release_0_9_1_execution_report.md)에 보존한다.
+0.9.1의 게시·검증 결과는 [실행 보고서](../report/archives/release_0_9_1_execution_report.md)에 보존한다.
 
 ---
 
@@ -46,7 +46,7 @@ GitHub repository·Actions의 공통 권한, 승인, 적용 후 관찰과 rollba
 승인은 구분하며, 아래 기존 npm/확장 배포 절차로 Cargo 게시를 실행하지 않는다.
 
 0.9.0의 실제 게시 결과, 패키지별 소스·체크섬과 공개 소비 검증은
-[배포 결과 보고서](../report/release_0_9_0_execution_report.md)에 기록했다.
+[배포 결과 보고서](../report/archives/release_0_9_0_execution_report.md)에 기록했다.
 
 ## CI/CD 워크플로우 (GitHub Actions)
 
@@ -204,7 +204,7 @@ Environment name은 `NPM_TOKEN`, Allowed actions는 **Allow npm publish**로 설
 `ENEEDAUTH`가 발생하면 실패한 실행의 호출자, 두 패키지 각각의 저장된 publisher 필드,
 `Allow npm publish`와 OIDC 권한을 대조한다. 설정 저장만으로 인증 성공을 단정하지 않고,
 승인된 게시·복구 실행의 성공과 공개 버전·provenance를 확인한다.
-0.9.0의 복구 결과는 [배포 보고서](../report/release_0_9_0_execution_report.md#ci와-인증-복구)를 참고한다.
+0.9.0의 복구 결과는 [배포 보고서](../report/archives/release_0_9_0_execution_report.md#ci와-인증-복구)를 참고한다.
 
 ### 보안 원칙
 

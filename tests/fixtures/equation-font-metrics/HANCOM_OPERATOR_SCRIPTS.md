@@ -59,7 +59,7 @@ Native와 브라우저·PDF의 잉크 농도와 안티앨리어싱 차이는 남
 - `stage1695-operator-regression/tests.log`: 현재 제품 코드에서 새 이름 검사 3개 통과.
 
 대표 review·overlay와 실행 결과는
-[1706단계 보고서](../../../mydocs/working/task_m100_7642_stage1706.md)에 연결했다.
+[1706단계 보고서](../../../mydocs/working/archives/task_m100_7642_stage1706.md)에 연결했다.
 `stage1699-before-operator-regression/tests.log`에서 동일 검사 소스·입력의 수정 전 3 FAIL,
 `stage1695-operator-regression/tests.log`에서 수정 후 3 PASS를 확인했다. 수정 전 제품 source는
 `a3ac53e07c3fe428415bfe3ad648a4abf66affb5`다. 조합식에서 11개 대신 1개만 남고

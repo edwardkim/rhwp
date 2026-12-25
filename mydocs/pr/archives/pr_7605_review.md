@@ -21,7 +21,7 @@ workflow sparse 목록에 `vendor`를 포함한다. 제품 source·manifest·loc
 
 ## 검증과 한계
 
-[릴리스 준비 기록](../../plans/release_0_8_7_20261006.md#pr-7604-병합-후-실제-preflight와-oracle-입력-누락)에 실제 run·명령·결과를 연결한다. 원시 증거는 ignored `output/release/v0.8.7-20261006/oracle-*.log/json`와 `preflight-verdict-final.json`이다.
+[릴리스 준비 기록](../../plans/archives/release_0_8_7_20261006.md#pr-7604-병합-후-실제-preflight와-oracle-입력-누락)에 실제 run·명령·결과를 연결한다. 원시 증거는 ignored `output/release/v0.8.7-20261006/oracle-*.log/json`와 `preflight-verdict-final.json`이다.
 
 - 새 회귀 검사를 workflow 수정 전에 실행해 누락된 path patch 원인으로 1 FAIL을 확인했다. 수정 후 Oracle·release operations·promotion preflight/evidence/gate·release channel의 Python 계약 56개가 PASS였다.
 - 실제 workflow sparse 목록을 독립 clone에 적용해 CLI build exit 101/missing vendor manifest를 재현했다. 수정된 목록을 적용한 뒤 `cargo build --locked --profile release-test --bin rhwp --target-dir /home/edward/mygithub/rhwp/target/pr-review` exit 0, `rhwp --version`의 `rhwp v0.8.7`을 확인했다.

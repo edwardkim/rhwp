@@ -29,28 +29,28 @@ base route: `collaborator_self_merge.md`.
 modifiers: `intake_and_review.md`, `local_validation.md`, `visual_fixture_evidence.md`,
 `review_only_fast_pass.md`, `rework_and_exceptions.md`, `review_template.md`.
 대형 PR은 단계별 코드·반례·시각 검토를 마친 뒤 처리하며 즉시 admin merge하지 않는다.
-기존 단계별 근거와 실제 호출 경로는 [최종 보고서](../../report/task_m100_7688_report.md) 및 아래 단계 기록에 연결한다.
+기존 단계별 근거와 실제 호출 경로는 [최종 보고서](../../report/archives/task_m100_7688_report.md) 및 아래 단계 기록에 연결한다.
 
 ## 변경과 조판 원칙 검토
 
 | 항목 | 실제 호출·독립 근거와 반례 | 판정 |
 | --- | --- | --- |
-| 구현 근거와 일반성 | [4단계](../../working/task_m100_7688_stage4.md): HWPUNIT의 등방 단위와 독립 Print의 두 그림 선택 행을 확인했다. imgDim 없는 zero-origin을 무조건 전체 그림으로 해석하던 가정을 제거했다. imgDim·scan·한 축 crop 대조군은 보존했다. 문서 ID 예외나 새 좌표 clamp를 추가하지 않았다. | 충족 |
-| 공통 결과의 실제 소비 | crop/imgDim → ImageNode/PaintOp → Rust `compute_image_crop_src` → SVG viewBox·WebCanvas/Skia source rect. Studio의 동일 단위 계약은 `imageCropScale` → `imageCropSourceRect` → PageRenderer/CanvasKit이다. [5단계](../../working/task_m100_7688_stage5.md)의 `arrow.rs` 형상은 SVG·WebCanvas·Skia·paint JSON `arrowHeads` → CanvasKit path로 소비된다. 화살촉을 backend에서 재추측하지 않는다. [6단계](../../working/task_m100_7688_stage6.md)의 font 요구 → bytes 준비 → 실제 style/glyph 선택도 확인했다. | 충족 |
+| 구현 근거와 일반성 | [4단계](../../working/archives/task_m100_7688_stage4.md): HWPUNIT의 등방 단위와 독립 Print의 두 그림 선택 행을 확인했다. imgDim 없는 zero-origin을 무조건 전체 그림으로 해석하던 가정을 제거했다. imgDim·scan·한 축 crop 대조군은 보존했다. 문서 ID 예외나 새 좌표 clamp를 추가하지 않았다. | 충족 |
+| 공통 결과의 실제 소비 | crop/imgDim → ImageNode/PaintOp → Rust `compute_image_crop_src` → SVG viewBox·WebCanvas/Skia source rect. Studio의 동일 단위 계약은 `imageCropScale` → `imageCropSourceRect` → PageRenderer/CanvasKit이다. [5단계](../../working/archives/task_m100_7688_stage5.md)의 `arrow.rs` 형상은 SVG·WebCanvas·Skia·paint JSON `arrowHeads` → CanvasKit path로 소비된다. 화살촉을 backend에서 재추측하지 않는다. [6단계](../../working/archives/task_m100_7688_stage6.md)의 font 요구 → bytes 준비 → 실제 style/glyph 선택도 확인했다. | 충족 |
 | 분할·이어받기 계약 | pagination·rowspan·내용 컷·예약 높이를 변경하지 않는다. | 비해당 |
 | 줄 소속과 점유 높이 | 저장 LineSeg·재조판 줄 구성·쪽/셀 소유를 변경하지 않는다. 기존 IR의 원점·bbox·transform/clip·plane을 paint에서 소비하는 수정이다. | 비해당 |
-| 사례와 증거의 독립성 | 원본 및 Hancom Print를 대응시켰고 crop·실제 Native 화살촉·font preparation/style 회귀는 동일 검사로 수정 전 FAIL / 후 PASS를 확인했다. 합성 face 공급 검사와 실물 조판 일치를 구분했다. [7단계](../../working/task_m100_7688_stage7.md)에 최종 source·출력 신원 및 반례가 있다. | 충족 |
-| 기준값 변경 | crop의 잘못 연결된 두 unit 기대값과 #7333의 과거 marker 표현을 독립 crop/끝점 방향·소유 관계로 정정했다. [8단계](../../working/task_m100_7688_stage8.md)의 새 sample 5행은 각 5건이며 base/head anomaly path·bbox·겹침 폭/높이가 동일했다. 기존 baseline 행·래칫 검출 함수·허용치는 유지했다. 작은 `item id` 글상자 줄바꿈 차이는 해결했다고 주장하지 않는다. | 충족 |
+| 사례와 증거의 독립성 | 원본 및 Hancom Print를 대응시켰고 crop·실제 Native 화살촉·font preparation/style 회귀는 동일 검사로 수정 전 FAIL / 후 PASS를 확인했다. 합성 face 공급 검사와 실물 조판 일치를 구분했다. [7단계](../../working/archives/task_m100_7688_stage7.md)에 최종 source·출력 신원 및 반례가 있다. | 충족 |
+| 기준값 변경 | crop의 잘못 연결된 두 unit 기대값과 #7333의 과거 marker 표현을 독립 crop/끝점 방향·소유 관계로 정정했다. [8단계](../../working/archives/task_m100_7688_stage8.md)의 새 sample 5행은 각 5건이며 base/head anomaly path·bbox·겹침 폭/높이가 동일했다. 기존 baseline 행·래칫 검출 함수·허용치는 유지했다. 작은 `item id` 글상자 줄바꿈 차이는 해결했다고 주장하지 않는다. | 충족 |
 | 회귀 추가·변경의 선행 조건 | 같은 원본·Print PDF의 Native/fresh WASM 모든 관련 페이지가 90% 이상인 뒤 검사/등록을 진행했다. 실물 화면 절대 좌표·전체 SVG hash 대신 내용 순서·선 끝점 소유·방향·intrinsic 형상·source 선택을 검사한다. 추가 대조군 5개 최저 99.84531%, #7333 전체 50쪽 최저 95.41718%. | 충족 |
-| 90% 통과 후 직접·확대 판독 | crop의 전체 70행/아래 약 58행, 네 화살촉과 짧은/굵은 선, 수식 glyph·본문/탭 간격, #7333 영향 19·31·41·43쪽을 독립 Print와 직접 대조했다. [7단계](../../working/task_m100_7688_stage7.md)의 실제 Native/Studio 캡처와 확대 자료에 연결한다. 수식/탭 raster의 남은 차이 및 glyph/font 한계를 아래에 구분했다. 사용자가 같은 비교 자료에 시각 통과를 판정했다. | 충족 |
+| 90% 통과 후 직접·확대 판독 | crop의 전체 70행/아래 약 58행, 네 화살촉과 짧은/굵은 선, 수식 glyph·본문/탭 간격, #7333 영향 19·31·41·43쪽을 독립 Print와 직접 대조했다. [7단계](../../working/archives/task_m100_7688_stage7.md)의 실제 Native/Studio 캡처와 확대 자료에 연결한다. 수식/탭 raster의 남은 차이 및 glyph/font 한계를 아래에 구분했다. 사용자가 같은 비교 자료에 시각 통과를 판정했다. | 충족 |
 | 주장과 검증 범위 | 13문서 전체 64쪽 Native/fresh WASM TSV와 대표 실제 NativePNG/두 Studio backend를 확인했다. GPU·전체 style/곡선 조합은 미검증이며 이번 완료 범위에 포함하지 않는다. | 충족 |
 
 ## 검증 입력과 결과
 
 원본/PDF의 저장소 경로·SHA-256·정상 출력 출처는 [13쌍 입력 원장](../../../samples/issue7688/README.md)에 있다.
 Hancom 2020 `11.0.0.9136`, Print method 0, one-up 기준이며 #7333의 기존 정상 PDF는 재사용했다.
-실제 실행 명령·argv·로그는 [7단계](../../working/task_m100_7688_stage7.md), [8단계](../../working/task_m100_7688_stage8.md),
-[보고서](../../report/task_m100_7688_report.md)에 연결한다. ignored 증적은
+실제 실행 명령·argv·로그는 [7단계](../../working/archives/task_m100_7688_stage7.md), [8단계](../../working/archives/task_m100_7688_stage8.md),
+[보고서](../../report/archives/task_m100_7688_report.md)에 연결한다. ignored 증적은
 `output/pr-review/renderer-backend-audit-20261009/final/` 및 `final/ci-fix/`에 보존한다.
 
 | 검증 | 실제 결과 |

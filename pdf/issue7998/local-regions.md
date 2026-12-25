@@ -52,7 +52,7 @@ Arial이다. `independent-roots-origin.json`에 생성 절차·입력 hash·독�
 그대로 보류한다. 기대값 완화나 golden 교체로 회귀를 숨긴 변경이 아니다.
 
 제품 manifest·실제 producer·명령·TSV·PNG·수정 전 FAIL/후 PASS·직접 판정 범위는
-[stage9](../../mydocs/working/task_m100_7998_stage9.md)에 연결한다. Native 검증 파일 생성 시
+[stage9](../../mydocs/working/archives/task_m100_7998_stage9.md)에 연결한다. Native 검증 파일 생성 시
 HWPX 재열기 뒤 저수준 HWP writer를 사용한 실수와 실제 어댑터 경로의 재생성은 구분한다.
 PDF→HWP/HWPX의 일반 지역 격자 전체, source paint 일반 편집 및 P5의 최종 제출 검증까지
 완료했다고 주장하지 않는다.
@@ -63,11 +63,11 @@ PDF→HWP/HWPX의 일반 지역 격자 전체, source paint 일반 편집 및 P5
 
 B20 후속 절편은 같은 `independent-roots.pdf`를 재사용하여 하단 19셀도 실제 편집 IR로
 연결했다. 이전의 보류를 영구 기대값으로 고정하지 않았으며, 새 경계 소유·독립 출력·전후
-검사 범위는 [paint 소유 증거](paint-ownership.md)와 [stage10](../../mydocs/working/task_m100_7998_stage10.md)을 따른다.
+검사 범위는 [paint 소유 증거](paint-ownership.md)와 [stage10](../../mydocs/working/archives/task_m100_7998_stage10.md)을 따른다.
 
 2026-10-21 제출 통합 검토에서 초기 보류 기대값이 후속 구현과 어긋난 것을 확인했다.
 `empty-merged-row`는3×2 격자의 실제5셀(중간 빈 행은 두 열 병합), `hidden-blank`와
 `local-blank`는 실제4셀로 검증한다. 원 생성 API의 주소/span과 모든 내용의 유일 소유,
 빈 문단 보존·HWP/HWPX 왕복을 기존 회귀 함수에서 확인한다. 미지원 clip 네 대조군의
 거절은 유지한다. 새 Native/fresh WASM의 입력/양 저장 전쪽은 모두100%이며 실행 증거는
-[stage38](../../mydocs/working/task_m100_7998_stage38.md)에 연결한다.
+[stage38](../../mydocs/working/archives/task_m100_7998_stage38.md)에 연결한다.

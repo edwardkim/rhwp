@@ -7,7 +7,7 @@ last_verified: 2026-11-18
 
 # v0.9.1 릴리즈 준비 증거
 
-[준비 보고서](../../../report/release_0_9_1_preparation_report.md)와 [수행 계획](../../../plans/release_0_9_1_20261118.md)을 따른다. 기능 마감은 사용자 승인 devel `197ce19e99`이며 이후 새 기능은 추가하지 않는다.
+[준비 보고서](../../../report/archives/release_0_9_1_preparation_report.md)와 [수행 계획](../../../plans/archives/release_0_9_1_20261118.md)을 따른다. 기능 마감은 사용자 승인 devel `197ce19e99`이며 이후 새 기능은 추가하지 않는다.
 
 - `contributor-ledger.json`: 1,238개 commit, 사람 19명·Dependabot, 미분류 0건. 원시 이메일은 없다.
 - `completed-rust-gates.json`·`rust-validation-source-cohort.json`: Rust C0와 프런트엔드 5167의 실제 실행 SHA·동일 Rust 입력 증거.

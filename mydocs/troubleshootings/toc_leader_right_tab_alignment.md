@@ -11,7 +11,7 @@ last_verified: 2026-07-16
 > 과도한 일반화다. 편람의 독립 Print는 셀 안의 명시적 정지를 보존한다.
 > 아래의 당시 보정 기록과 현재 계약을 구분한다.
 > [정오표 30절](../tech/hwp_spec_errata.md#30-tabdefposition--명시적-정지와-자동-우측-탭을-구분한다)과
-> [후속 계획](../plans/issue_8153_inline_right_tab_20261026.md)을 따른다.
+> [후속 계획](../plans/archives/issue_8153_inline_right_tab_20261026.md)을 따른다.
 
 
 ## 발견일

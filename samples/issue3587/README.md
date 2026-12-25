@@ -15,7 +15,7 @@ SHA가 같은 CLI/MCP/WASM 출력·중간 입력·음성 대조 파일은 한 �
 | `d-` | 다른 문서의 표·글상자 가져오기, 자원 이식과 후속 채우기 |
 | `gym-` | 기존 제품 API를 이용한 연구노트 시나리오의 단계별 입력·최종 결과 |
 
-한컴 판정은 [최종 보고서](../../mydocs/report/task_m100_3587_report.md)에 지정한 파일·범위에만 적용한다.
+한컴 판정은 [최종 보고서](../../mydocs/report/archives/task_m100_3587_report.md)에 지정한 파일·범위에만 적용한다.
 특히 모든 transport 입력이나 음성 대조 파일에 한컴 시각 판정이 있는 것은 아니다.
 파생 HWPX는 한컴에서 별도로 저장한 독립 원본이 아니다.
 제목 표/큰 글상자에 대응하는 새 한컴 기준 PDF는 `pdf/issue3587/`,
@@ -29,4 +29,4 @@ Gym 최종 `gym-hwp-labnote-filled.hwp`, `gym-hwpx-labnote-filled.hwpx`는
 `b-table-repeated.hwp`와 `.hwpx`는 원본 `hwp_table_test.hwp`에 이미 있는 본문 하단 넘침
 1건을 유지한다. 수정 없는 devel과 제출 후보의 같은 입력 대조에서 4.7867px로 동일함을 확인했다.
 이 두 신규 경로의 body-overflow 원장 등록 근거는
-[Stage 25](../../mydocs/working/task_m100_3587_stage25.md)에 있다. 정상 시각 정답지로 쓰지 않는다.
+[Stage 25](../../mydocs/working/archives/task_m100_3587_stage25.md)에 있다. 정상 시각 정답지로 쓰지 않는다.

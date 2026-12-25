@@ -7,7 +7,7 @@ last_verified: 2026-10-11
 # #7820 1단계 — 공통 래스터와 Sixel 출력
 
 기준 source는 `790a6f8f388445e7bff2bcb165aa7b384f9ece80`이다.
-[계획](../plans/task_m100_7820_sixel.md)의 단일 쪽 CLI 범위를 구현했다.
+[계획](../plans/archives/task_m100_7820_sixel.md)의 단일 쪽 CLI 범위를 구현했다.
 
 ## 구현과 소비 경로
 

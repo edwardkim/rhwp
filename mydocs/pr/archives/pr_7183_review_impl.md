@@ -7,7 +7,7 @@ last_verified: 2026-09-16
 
 # PR #7183 적용·검증 기록
 
-[검토 판정](pr_7183_review.md) / [최종 실행·제한 사항](../../working/task_m100_6970_open_pr_stage2.md).
+[검토 판정](pr_7183_review.md) / [최종 실행·제한 사항](../../working/archives/task_m100_6970_open_pr_stage2.md).
 
 ## 2회차 메인터너 보정과 최종 검증
 
@@ -17,7 +17,7 @@ last_verified: 2026-09-16
 - Native Skia lib 4112 pass/13 ignore, 누락 그림 2/2, 직접 PDF 4/4 통과.
 - 새 WASM host `--no-opt` 통과. Docker 데몬 부재로 배포 최적화 경로는 미실행이다.
 - Native/fresh WASM 각각 6문서 22쪽 직접 Visual Sweep. backend 간 본문 픽셀 22/22 동일.
-- 기존 PDF 차이, 합성 경계 테스트 범위, 실제 호출 경로는 [2회차 보고](../../working/task_m100_6970_open_pr_stage2.md)에 기록했다.
+- 기존 PDF 차이, 합성 경계 테스트 범위, 실제 호출 경로는 [2회차 보고](../../working/archives/task_m100_6970_open_pr_stage2.md)에 기록했다.
 - 원 PR 8개 head는 종료 전 재조회해 불변·OPEN을 확인했다. 기존 Git 입력/PDF 12개 재사용, 중복 파일 추가 없음.
 - 새 영문 코드 주석을 한국어로 수정했다. RED용 임시 worktree는 Cargo 종료 후 제거했고 검토 target은 유지했다.
 

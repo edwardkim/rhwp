@@ -41,7 +41,7 @@ required check를 별도로 확인해야 한다. 실제 API 소비자의 표시/
 ## 실제 재실행 결과
 
 코드와 fixture는 변경하지 않았다. 광범위 전체 회귀·Native Skia와 lint는 기존 로컬
-[결과보고서](../../report/task_m100_7909_report.md) 및 정확한 head의 Full CI로 재확인하고,
+[결과보고서](../../report/archives/task_m100_7909_report.md) 및 정확한 head의 Full CI로 재확인하고,
 같은 전체 검사를 중복 실행하지 않았다. 이번 추가 실행을 이전 전체 11,369건의 재실행으로 세지 않는다.
 
 | 명령·검사 | 이번 결과 |

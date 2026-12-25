@@ -134,7 +134,7 @@ Docker CLI는 있으나 daemon 연결 실패였다. host dev/no-opt WASM 결과�
 | Adapter inter-diff | [35082767258](https://github.com/edwardkim/rhwp/actions/runs/35082767258), 성공 |
 | Proptest roundtrip | [35082767211](https://github.com/edwardkim/rhwp/actions/runs/35082767211), 성공 |
 
-확인 당시 PR은 MERGEABLE/CLEAN이었다. [오늘할일](../../orders/20260916.md)에 현재 PR의 완료 검증과
+확인 당시 PR은 MERGEABLE/CLEAN이었다. [오늘할일](../../orders/archives/20260916.md)에 현재 PR의 완료 검증과
 후속 범위를 추가했다. 기존 devel의 다른 PR 기록은 source에 복사하지 않고 merge tree에서 보존을 확인한다.
 이후 변경은 이 review와 오늘할일뿐이며, 최종 trailing head의 preflight·candidate 재사용 여부·aggregate를
 별도로 확인한 뒤 merge한다. 코드·fixture·이미지는 바뀌지 않아 기존 검증을 반복 실행하지 않았다.

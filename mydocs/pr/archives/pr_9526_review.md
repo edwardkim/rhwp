@@ -4,7 +4,7 @@
 
 **승인.** 제출 커밋 `088c9724e50297c6ed719752e63ab8c7e8b6338d`의 PDF 가져오기 보정, 회귀 검사와 공개 증적을 검토했다. 작업지시자의 셀프 리뷰·병합 승인을 확인했다. 이 기록을 포함한 새 head의 필수 검사와 최신 `devel` 병합 가능 상태를 확인한 뒤 일반 병합한다.
 
-[PR #9526](https://github.com/edwardkim/rhwp/pull/9526) · [이슈 #9506](https://github.com/edwardkim/rhwp/issues/9506) · [구현 및 검증 보고서](../../report/task_m100_9506_report.md)
+[PR #9526](https://github.com/edwardkim/rhwp/pull/9526) · [이슈 #9506](https://github.com/edwardkim/rhwp/issues/9506) · [구현 및 검증 보고서](../../report/archives/task_m100_9506_report.md)
 
 ## 수정 범위와 재현
 

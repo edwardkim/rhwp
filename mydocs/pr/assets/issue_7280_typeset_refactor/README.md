@@ -3,8 +3,8 @@
 생성 source: `29130d5397da3dc3cd3d1d9416b153584e1a4f41`.
 출력 보존 비교 base: `1966af77fa8046c844d654b157b5168baad8a30e`.
 asset을 담는 후속 문서 commit과 실제 바이너리의 source SHA를 구별한다.
-[실행·직접 판독 기록](../../../working/task_m100_7280_stage58.md),
-[최종 결과보고](../../../report/task_m100_7280_report.md).
+[실행·직접 판독 기록](../../../working/archives/task_m100_7280_stage58.md),
+[최종 결과보고](../../../report/archives/task_m100_7280_report.md).
 
 ## 대표 입력과 판독
 

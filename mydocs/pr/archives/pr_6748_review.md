@@ -30,12 +30,12 @@ author: edwardkim
 - 기본 경로: `collaborator_self_merge.md`
 - 보조 경로: `intake_and_review.md`, `local_validation.md`, `review_only_fast_pass.md`
 - loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 자식 문서
-- 구현·검증 계보: [수행계획](../../plans/task_m100_6731.md),
-  [Stage 1](../../working/task_m100_6731_stage1.md),
-  [Stage 2](../../working/task_m100_6731_stage2.md),
-  [Stage 3](../../working/task_m100_6731_stage3.md),
-  [Stage 4](../../working/task_m100_6731_stage4.md),
-  [최종 보고서](../../report/task_m100_6731_report.md)
+- 구현·검증 계보: [수행계획](../../plans/archives/task_m100_6731.md),
+  [Stage 1](../../working/archives/task_m100_6731_stage1.md),
+  [Stage 2](../../working/archives/task_m100_6731_stage2.md),
+  [Stage 3](../../working/archives/task_m100_6731_stage3.md),
+  [Stage 4](../../working/archives/task_m100_6731_stage4.md),
+  [최종 보고서](../../report/archives/task_m100_6731_report.md)
 
 | 항목 | 값 |
 | --- | --- |
@@ -117,7 +117,7 @@ JavaScript/TypeScript analysis는 2분 43초 실제 실행됐다. 따라서 trus
   private corpus 식별자를 포함하지 않는다.
 - [GitHub 저장소 운영 매뉴얼](../../manual/github_operations.md#94-codeql-alert-귀속과-used-in-tests-근거-보존)은
   source/sink 도입, flow 성립, 최초 분석 등록과 현재 PR 귀속을 분리한다.
-- [최종 보고서](../../report/task_m100_6731_report.md)는 원인·구현·검증·잔여 위험과 post-merge 종료 조건을
+- [최종 보고서](../../report/archives/task_m100_6731_report.md)는 원인·구현·검증·잔여 위험과 post-merge 종료 조건을
   연결하며 메인테이너 결과 승인을 반영해 `final`이다.
 
 ## 잔여 위험과 후속 경계

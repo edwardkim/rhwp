@@ -19,8 +19,8 @@
 
 | 주장·적용 범위 | 독립 근거·실제 검사 | 판정 |
 | --- | --- | --- |
-| Type1·표준 Helvetica4종·program absent만 대체 선언을 만든다 | ISO/Core14·scoped FontInfo → span font → lowering의 조건을 [1단계](../../working/task_m100_8109_stage1.md)·[2단계](../../working/task_m100_8109_stage2.md)에 추적했다. 같은 이름의 Form resource·embedded/unreadable/unknown/type 비적용 대조군과 수정 전5 FAIL/후6 PASS를 확인했다. | 충족 |
-| 원본·측정과 실제 대체·양 저장을 연결한다 | 원본 이름·Core14 AFM·CharShape를 보존하고 HWP alternative face/type을 공통 모델로 읽는다. 동일 입력·편집·역삭제·undo/redo·HWP/HWPX 저장/재열기와 독립 한컴 Print를 대조했다. 실제 CanvasKit physical face·style 및 Canvas2D 후보 전달을 [3단계](../../working/task_m100_8109_stage3.md)에 연결했다. | 충족 |
+| Type1·표준 Helvetica4종·program absent만 대체 선언을 만든다 | ISO/Core14·scoped FontInfo → span font → lowering의 조건을 [1단계](../../working/archives/task_m100_8109_stage1.md)·[2단계](../../working/archives/task_m100_8109_stage2.md)에 추적했다. 같은 이름의 Form resource·embedded/unreadable/unknown/type 비적용 대조군과 수정 전5 FAIL/후6 PASS를 확인했다. | 충족 |
+| 원본·측정과 실제 대체·양 저장을 연결한다 | 원본 이름·Core14 AFM·CharShape를 보존하고 HWP alternative face/type을 공통 모델로 읽는다. 동일 입력·편집·역삭제·undo/redo·HWP/HWPX 저장/재열기와 독립 한컴 Print를 대조했다. 실제 CanvasKit physical face·style 및 Canvas2D 후보 전달을 [3단계](../../working/archives/task_m100_8109_stage3.md)에 연결했다. | 충족 |
 | 불완전 preflight가 불필요한 Tree를 생성하지 않는다 | 실제 제품 콜백의 전후 검사에서 incomplete Tree 조회1 → 0회, auto77쪽 조회77 → 0회다. 최종 fallback은 autoPreflightIncomplete / Canvas2D로 같았다. | 충족 |
 | 정상 font 준비가 선언을 공유하고 가용성을 갱신한다 | report 수명의 WeakMap에 family/bold/italic만 저장한다. 같은 report의 transform+준비2 → 1회, 새 report는 다시 수집했다. 공급자 detach/재등록·늦은 local 갱신·네 style 실제 outline·font 실패 fallback도 통과했다. host catalog의 기존 별도 요청 수집 순회는 유지된다. | 충족 |
 | 성능과 품질을 함께 유지한다 | 같은 환경9쌍에서 auto1,284.9 → 626.2ms, 직접 Canvas2D487.7 → 487.5ms다. 새 실제 Studio4쪽은 이전 PNG와 byte-identical이며 독립 Print 확대 판독도 완료했다. | 충족 |
@@ -38,7 +38,7 @@
 
 - Rust lint 전체·release/lib·nextest11,215 PASS·Native Skia3종·doc·최적화 WASM을3단계에서 통과했다.
   이번 추가 변경은 Studio5개와 renderer 사전 계약 검사1개 및 문서/증적이다. Rust source/test/fixture/manifest/workflow diff와
-  producer SHA가 같아 해당 결과를 재사용했다. [4단계](../../working/task_m100_8109_stage4.md)에 이 경계를 명시했다.
+  producer SHA가 같아 해당 결과를 재사용했다. [4단계](../../working/archives/task_m100_8109_stage4.md)에 이 경계를 명시했다.
 - 최종 Studio TypeScript·npm2,350 PASS/0 FAIL/2 skip·build, 실제 font E2E와 host 양 backend를 다시 통과했다.
   새 결정적 성능 검사2개는 보정 전 actual callback에서 FAIL / 보정 후 PASS했다.
 - Native37·fresh WASM37·SVG6 전쪽은 각1=1쪽이고 raw 최저99.63470% / 98.35575%다.
@@ -67,7 +67,7 @@ trailing head의 fast-pass/required check는 push 이후 별도로 확인한다.
 원 PR #4517·통합 보정 #7697의 준비 순서를 추적한 뒤 문서 후보 해소도 검사하도록 갱신했다.
 로컬 renderer 계약·폰트 coverage·Canvas3/3·직접 PDF3/3·auto readiness8/8을 통과했고,
 위 최종 code head의 새 CI에서 모두 성공했다. report-only PDF4 warning·0 error는 직접 호환 gate 및
-독립 Print 시각 검증과 구별했다. [4단계 후속 기록](../../working/task_m100_8109_stage4.md#pr-8132-첫-ci의-source-guard-보정)에 연결한다.
+독립 Print 시각 검증과 구별했다. [4단계 후속 기록](../../working/archives/task_m100_8109_stage4.md#pr-8132-첫-ci의-source-guard-보정)에 연결한다.
 
 ## 사용자 승인 뒤 self-review 재확인
 

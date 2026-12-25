@@ -36,7 +36,7 @@ release에서 wasm-opt 실행 명령이 관측되지 않으면 검증을 실패�
 ## 결과
 
 로컬 구현·시각 비교와 Draft PR #7474의 원격 검증을 완료했다.
-최종 동일 SHA dev/release 각 3회 측정과 결론은 [CI 결과 보고서](../report/task_m100_7473_report.md)에 있다.
+최종 동일 SHA dev/release 각 3회 측정과 결론은 [CI 결과 보고서](../report/archives/task_m100_7473_report.md)에 있다.
 아래 로컬 기록은 당시 조건과 실패 증거를 유지하며, ready/merge 및 캐시 구현은 후속 범위다.
 
 ### 실행 조건과 결과
@@ -107,7 +107,7 @@ dev 대조에서 `--readiness-only --filter` 조합이 지원되지 않아 처�
 초기 trusted policy mirror 누락을 수정한 후보 `ddf5ce2`에서 Full CI·Render Diff·CodeQL과
 CI Impact Policy가 모두 성공했다. 실제 CI 정책 Node 묶음도 160개 통과했다.
 전체 job 중앙값은 dev 500초 / release 760초이고 opt/마무리는 약 118초다.
-[최종 보고서](../report/task_m100_7473_report.md)에 실행별 링크·환경·한계·후속 캐시 조사 순서를 기록했다.
+[최종 보고서](../report/archives/task_m100_7473_report.md)에 실행별 링크·환경·한계·후속 캐시 조사 순서를 기록했다.
 Draft 검토 뒤 ready/merge 여부를 결정하며 캐시 변경은 별도 PR로 검증한다.
 
 렌더링 source·baseline·cache 구현 변경은 없으므로 Rust 전체 lint/integration 및

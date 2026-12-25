@@ -22,4 +22,4 @@ MCP 기준은 Hancom 2020 11.0.0.9136, `pdf_print_method=0`, `hancom2020_pdf_dri
 
 화살촉 대조군은 `group-drawing-02.hwp`를 CLI `export-hwpx`로 변환한 뒤 선 스타일의 크기 코드·선 두께만 변경했다. control-1/2는 크기 0..7, control-3은 크기 8 및 두께 대조다. control-short는 저장 scale matrix로 선 길이를 변경했고, control-compound는 복합선 경로를 확인한다. 저장 줄·그룹·원문 내용은 대조군 생성에서 유지했다. 수동 변경 입력의 기대 형상은 rhwp 출력이 아닌 각각의 한컴 Print에서 관측했다.
 
-상세 생성·독립 관측·정식 회귀 및 남은 범위는 [5단계 기록](../../mydocs/working/task_m100_7688_stage5.md)과 [최종 검증 기록](../../mydocs/working/task_m100_7688_stage7.md)을 따른다. 원본·검증 당시 임시 파일과 복사 hash 대조는 ignored `output/pr-review/renderer-backend-audit-20261009/final/submission-inputs.json`에 있다.
+상세 생성·독립 관측·정식 회귀 및 남은 범위는 [5단계 기록](../../mydocs/working/archives/task_m100_7688_stage5.md)과 [최종 검증 기록](../../mydocs/working/archives/task_m100_7688_stage7.md)을 따른다. 원본·검증 당시 임시 파일과 복사 hash 대조는 ignored `output/pr-review/renderer-backend-audit-20261009/final/submission-inputs.json`에 있다.

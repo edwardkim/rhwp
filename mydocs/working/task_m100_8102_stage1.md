@@ -56,4 +56,4 @@ Issue: #8102
 TypeScript, 전체 npm 2373건(skip 0), production build, #8102 및 기존 선택·paste·undo E2E 4종이
 모두 통과했다. 브라우저 수신 WASM SHA-256도 일치했다. 보조 manifest 검사는 base/head 동일한
 기존 누락 1건으로 실패했다. 이를 성공으로 표시하지 않는다.
-명령·원인·수정 전후·사용자 확인 절차는 [최종 보고서](../report/task_m100_8102_report.md)에 기록했다.
+명령·원인·수정 전후·사용자 확인 절차는 [최종 보고서](../report/archives/task_m100_8102_report.md)에 기록했다.

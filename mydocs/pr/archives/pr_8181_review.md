@@ -24,8 +24,8 @@
 
 ## 변경과 검토 범위
 
-[승인 범위 v1](../../plans/task_m100_8174_maintainer_decisions.md)과
-[2단계 보완 결과](../../working/task_m100_8174_stage2_corrections.md)를 대조했다.
+[승인 범위 v1](../../plans/archives/task_m100_8174_maintainer_decisions.md)과
+[2단계 보완 결과](../../working/archives/task_m100_8174_stage2_corrections.md)를 대조했다.
 검토는 manifest·실제 archive·registry 소비, 공개 오류 계약, CLI 로더·개발 도구의 호출 경로,
 보안 제한·설치/API 문서 순서로 수행했다. 코드 검토와 실제 소비 검증을 구분했다.
 
@@ -63,7 +63,7 @@ root 제품만의 검증으로 이 소비 경로를 확인하지 못한 점을 �
 패키지 source head는 `9df631769bd668d3e4b86f86d1359689a108759b`, 전체 검증 checkout은
 `b1a5695479d61322c1b61cc771cfbc2c2b375cb3`다. 양쪽 및 검토 code head의 제품·패키지 입력을
 Git blob 목록으로 대조했다. 후속 변경은 문서·검증 입력과 위 독립 도구 보정이다.
-명령 전문과 범위는 [기존 검증 표](../../working/task_m100_8174_stage2_corrections.md#pr-제출-전-로컬-검증--2026-10-23)에 연결한다.
+명령 전문과 범위는 [기존 검증 표](../../working/archives/task_m100_8174_stage2_corrections.md#pr-제출-전-로컬-검증--2026-10-23)에 연결한다.
 이번 작업에서 base를 merge/rebase해 추가한 PR은 없다.
 
 | 검사 | 실제 결과와 한계 |
@@ -152,7 +152,7 @@ DocumentCore·PDF backend/decoder·font 로직은 그대로다. SVG fork는 sour
 같은 cwd의 실제 출력 보존으로 확인했다. CLI 입력 PDF에 독립 기준 출력의 역할을 부여하지 않는다.
 
 실제 crates.io 업로드·owner/인증·게시 순서 확정·릴리즈 버전 전환과 MD01·MD05–MD09 등은
-[결정 대장](../../plans/task_m100_8174_maintainer_decisions.md)의 후속 범위다.
+[결정 대장](../../plans/archives/task_m100_8174_maintainer_decisions.md)의 후속 범위다.
 기존 `chacha20 0.10.1` yank 경고도 제거하지 않았으며 이 검토를 보안 감사 결과로 해석하지 않는다.
 
 ## Merge 후 contributor PR comment 계획

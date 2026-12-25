@@ -45,5 +45,5 @@ Visual Sweep으로 확인하며 임의 px·전체 SVG 해시를 기대값으로 
 새 편집 저장본 30쪽 최저 99.90587%/98.85019%다. 기존 대조군/실물 37쪽 PNG는 각 backend에서
 직전 수용본과 같다. 대표 compare/standalone overlay/review·전쪽 TSV·실제 Studio의
 SnapshotCommand/undo/redo·현재 시각 판정 상태는
-[stage28](../../../mydocs/working/task_m100_7998_stage28.md)에 연결한다. 2026-10-20 메인테이너가
+[stage28](../../../mydocs/working/archives/task_m100_7998_stage28.md)에 연결한다. 2026-10-20 메인테이너가
 **시각·편집 구조 통과**로 수용했다. 이를 R1/P4 또는 최종 PR 준비 완료로 확대하지 않는다.

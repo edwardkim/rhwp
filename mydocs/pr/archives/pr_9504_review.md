@@ -2,7 +2,7 @@
 
 ## 판정
 
-**메인터너 보정 후 수용 가능.** 통합 후보의 전체 필수 검사와 최종 GitHub CI 결과를 확인한 뒤 병합한다. [원 PR #9504](https://github.com/edwardkim/rhwp/pull/9504) · [검토 계획](../seo_rii_20261129_first30_review_plan.md)
+**메인터너 보정 후 수용 가능.** 통합 후보의 전체 필수 검사와 최종 GitHub CI 결과를 확인한 뒤 병합한다. [원 PR #9504](https://github.com/edwardkim/rhwp/pull/9504) · [검토 계획](seo_rii_20261129_first30_review_plan.md)
 
 ## 적용과 의존성
 

@@ -22,4 +22,4 @@ last_verified: 2026-10-03
 | 정상 대조군 | 기존 Ctrl+Enter와 편집 Undo 계약 통과. 일반 입력·셀/HF/각주 type은 예약하지 않음 |
 | source·제출 범위 | Rust·baseline·public generated JS 미포함; E2E source·manifest·npm 배선과 안정 경로 PNG/JSON·문서만 포함 |
 
-전체 실행 결과, 전후 좌표·직접 이미지 판독·실행 오류를 PASS에서 제외한 기준은 [기존 보고서](../../report/task_m100_7486_report.md)에 연결한다. 본인 작성 코드의 self-review이며 독립 reviewer의 승인과 구분한다. 완료된 workflow 자체의 SUCCESS와 필수 status의 SUCCESS를 별도로 확인했고, PENDING 집계가 자동 후속 실행에서 해소된 로그를 보존했다. IME/iOS·HF 실사용과 rich clipboard 전체는 이번 검증 범위에 포함하지 않는다.
+전체 실행 결과, 전후 좌표·직접 이미지 판독·실행 오류를 PASS에서 제외한 기준은 [기존 보고서](../../report/archives/task_m100_7486_report.md)에 연결한다. 본인 작성 코드의 self-review이며 독립 reviewer의 승인과 구분한다. 완료된 workflow 자체의 SUCCESS와 필수 status의 SUCCESS를 별도로 확인했고, PENDING 집계가 자동 후속 실행에서 해소된 로그를 보존했다. IME/iOS·HF 실사용과 rich clipboard 전체는 이번 검증 범위에 포함하지 않는다.

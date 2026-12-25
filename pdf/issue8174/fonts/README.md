@@ -6,7 +6,7 @@ RHWP 출력에서 만든 기준 PDF가 아니며, PDF 가져오기 검증에서�
 독립 기준이다. 글꼴은 검증 호스트의 URW Base35 `NimbusRoman-Regular.otf`를 사용했다.
 
 생성 코드·원본과 글꼴 해시·Native/fresh WASM 실행 증거는
-[S07 기록](../../../mydocs/working/task_m100_8174_v2_stage7.md)을 따른다. 새 조판 golden이나
+[S07 기록](../../../mydocs/working/archives/task_m100_8174_v2_stage7.md)을 따른다. 새 조판 golden이나
 절대 px 회귀를 등록한 자료는 아니다. 예산 거절용 합성 CFF와 구분한다.
 
 폭·간격의 현재 결함도 이 원본을 그대로 사용해 기록했다. 정답을 맞추려고 악센트·Greek·dash를

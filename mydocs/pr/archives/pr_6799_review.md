@@ -34,8 +34,8 @@ exact executable head의 비게시 Actions와 current PR head의 Full CI·CodeQL
 - 대형 PR 예외: 1,000줄을 넘는 release workflow·검증 도구 변경이므로 current candidate Full CI와
   review-only trailing cycle을 분리한다. admin merge나 branch protection 우회는 사용하지 않는다.
 - 별도 `review_impl`은 만들지 않는다. 원인·구현·rollback 순서는 승인된
-  [수행계획](../../plans/task_m100_6634.md)과
-  [최종 보고서](../../report/task_m100_6634_report.md)에 이미 고정됐고 추가 보정 선택지가 없다.
+  [수행계획](../../plans/archives/task_m100_6634.md)과
+  [최종 보고서](../../report/archives/task_m100_6634_report.md)에 이미 고정됐고 추가 보정 선택지가 없다.
 
 | 항목 | 값 |
 | --- | --- |

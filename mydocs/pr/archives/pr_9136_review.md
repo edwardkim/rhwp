@@ -20,7 +20,7 @@
 
 ## 변경과 선행 해결 추적
 
-[#8905](https://github.com/edwardkim/rhwp/issues/8905) → [원 PR #9092](https://github.com/edwardkim/rhwp/pull/9092) → merge `4c4bd16a7a9bc8b00738e6c3cd74bca04ab3345c`의 제품 정보 전용 개선을 보존했다. 복구 창의 [#3250](https://github.com/edwardkim/rhwp/issues/3250)·[PR #3255](https://github.com/edwardkim/rhwp/pull/3255)·merge `4061ddfe`도 원 계약과 대조했다. [결과 보고](../../report/task_m100_9133_report.md)에 원인·기존 범위와 보완을 연결했다.
+[#8905](https://github.com/edwardkim/rhwp/issues/8905) → [원 PR #9092](https://github.com/edwardkim/rhwp/pull/9092) → merge `4c4bd16a7a9bc8b00738e6c3cd74bca04ab3345c`의 제품 정보 전용 개선을 보존했다. 복구 창의 [#3250](https://github.com/edwardkim/rhwp/issues/3250)·[PR #3255](https://github.com/edwardkim/rhwp/pull/3255)·merge `4061ddfe`도 원 계약과 대조했다. [결과 보고](../../report/archives/task_m100_9133_report.md)에 원인·기존 범위와 보완을 연결했다.
 
 공통 wrap을 viewport 안의 flex로 제한하고 제목/footer를 고정했다. 중간 flex 소유를 `cs-main-row → cs-left-col → dialog-body`까지 전달하고 본문·탭·후보 목록을 스크롤한다. 실제 DOM의 배치를 측정하며 문서별 좌표나 JS resize 보정을 추가하지 않았다. 복구 목록이 0px로 축소되는 경계는 후보 최소 공간과 본문 스크롤로 보완했다.
 

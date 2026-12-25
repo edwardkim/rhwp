@@ -1,7 +1,7 @@
 # PDF 자원 한도 제어군
 
 외부 문서나 글꼴을 포함하지 않는 공개 합성 입력이다. 실제 사용자 원본 네 파일을
-대신하는 시각 완료 증거가 아니다. [공통 작업 기록](../../../mydocs/working/task_m100_8413_implementation.md).
+대신하는 시각 완료 증거가 아니다. [공통 작업 기록](../../../mydocs/working/archives/task_m100_8413_implementation.md).
 
 - `resource-objects-nonempty.pdf`: catalog의 private 배열에 60,000개 정수 값을 둔다.
   한 페이지의 `q Q`는 paint하지 않으며 객체 값 계수와 요청 경계를 확인한다.

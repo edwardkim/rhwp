@@ -16,7 +16,7 @@
 이미지의 alpha·crop·소유·저장 왕복은 `issue_8174_pdf_consecutive_moves` 관계 검사로 확인한다.
 파일명의 `rejected`는 S08 당시의 미지원 판정을 추적하기 위해 유지한다. #8413에서는
 독립 원본의 Native/fresh WASM 전쪽 raw 100%를 확인한 뒤 거부 기대를 alpha·저장 보존
-검사로 교체했다. [후속 구현 기록](../../../mydocs/working/task_m100_8413_implementation.md).
+검사로 교체했다. [후속 구현 기록](../../../mydocs/working/archives/task_m100_8413_implementation.md).
 source clip의 정규화를 위해 sidecar 상한을 해제하지 않으며 곡선의 실제 내부와 외부를 검사한다.
 
 텍스트 PDF는 DejaVu Sans의 subset 프로그램을 포함한다. [DejaVu 고지](LICENSE-DejaVu)를 보존한다.

@@ -38,7 +38,7 @@ Bezier 구멍과 겹침 순서, 표 머리글·본문의 실제 가시성을 직
 semantic table로 남는 정상 대조군이다.
 
 - 정식 회귀: [issue_7950_pdf_paint.rs](../../../../tests/cases/issue_7950_pdf_paint.rs)
-- 원인·실제 소비 경로·최종 검증: [stage7](../../../working/task_m100_7949_stage7.md)
+- 원인·실제 소비 경로·최종 검증: [stage7](../../../working/archives/task_m100_7949_stage7.md)
 - 사양 근거: [PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf)의 이미지 마스크·graphics state·path painting 계약
 
 재실행은 저장소 루트에서 Native + native-skia, 기본 Docker WASM을 준비하고 다음처럼 수행한다.

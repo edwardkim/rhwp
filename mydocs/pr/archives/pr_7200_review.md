@@ -18,8 +18,8 @@ last_verified: 2026-09-17
 이 문서는 merge 전 검토 기록이다. review·오늘할일 trailing head의 검사와 실제 merge SHA·duration
 결과는 PR의 최종 검사 및 merge 후 댓글로 확인한다.
 
-진행 기록: [1회차](../../working/task_m100_7200_stage1.md),
-[2회차](../../working/task_m100_7200_stage2.md), [3회차](../../working/task_m100_7200_stage3.md).
+진행 기록: [1회차](../../working/archives/task_m100_7200_stage1.md),
+[2회차](../../working/archives/task_m100_7200_stage2.md), [3회차](../../working/archives/task_m100_7200_stage3.md).
 PDF 버전 제한 제거는 `fbc14758f`에 별도 커밋했다. PDF 1.4 및 `Hwp 2020 0.0.0.0`은
 보류 사유가 아니다. 이번 empty 변환의 실제 한컴은 `11.0.0.9136`이며 앞선 width의
 `12.0.0.4605`와 구분한다. 선택 MCP engine은 둘 다 `2020`이다.

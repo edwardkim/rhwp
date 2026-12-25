@@ -42,7 +42,7 @@ PR 라우터·선택표와 위 자식 문서를 확인했다. 최신 base의 동
 전체 로컬 검증 SHA `4592264c007a4f6616f38d7fda30784f7936fc51`와 녹색 candidate 사이에는
 `mydocs/` 차이만 있다. 로컬 fmt·Clippy 3종·workspace build·manifest, nextest 9,481개,
 Skia lib 4,112개·PNG 2개·PDF 4개 및 Docker WASM 성공은
-[Stage 3](../../working/task_m100_7028_stage3.md)의 결과를 재사용했다.
+[Stage 3](../../working/archives/task_m100_7028_stage3.md)의 결과를 재사용했다.
 
 이번 self-review에서 동일 제품 후보의 기존 review worktree로 다음 집중 검사를 다시 실행했다.
 

@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능.** 아래 결과는 이 PR의 범위에 해당한다. 누적 후보의 나머지 검사와 최종 GitHub CI가 통합의 선행 조건이다. [원 PR #9487](https://github.com/edwardkim/rhwp/pull/9487) · [검토 계획](../seo_rii_20261129_first30_review_plan.md)
+**메인터너 보정 후 수용 가능.** 아래 결과는 이 PR의 범위에 해당한다. 누적 후보의 나머지 검사와 최종 GitHub CI가 통합의 선행 조건이다. [원 PR #9487](https://github.com/edwardkim/rhwp/pull/9487) · [검토 계획](seo_rii_20261129_first30_review_plan.md)
 
 ## 검증한 소스
 

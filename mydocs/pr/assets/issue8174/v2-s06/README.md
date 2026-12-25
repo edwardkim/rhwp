@@ -2,7 +2,7 @@
 
 고정 source는 `695cea7b973fc54fc5ffc7f6d414f7ecf403b882`, upstream devel은
 `9418ed0c7cf289c5c4ac2b3bb8cdc18a1b637a9a`다.
-[실행 보고](../../../../working/task_m100_8174_v2_stage6.md)와 `validation.json`의 scope를 따른다.
+[실행 보고](../../../../working/archives/task_m100_8174_v2_stage6.md)와 `validation.json`의 scope를 따른다.
 이 자료는 계상 누락과 현재 격리 경계를 재현한 **감사 결과**다. 보정 완료·비신뢰 업로드의
 공식 지원·실제 crates.io 게시 준비 완료의 증거가 아니다.
 

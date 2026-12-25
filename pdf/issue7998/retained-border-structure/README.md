@@ -21,7 +21,7 @@
 Native/fresh WASM의 원본·양 저장·무변경 거절 원본 각 19쪽은 모두 90% 이상이다.
 공유 가로선 농도·검정 Helvetica 대체 글꼴의 확대 비교를 포함해 2026-10-19 메인테이너가
 **시각·편집 구조 통과**로 판정했다. 전체 원본 TSV·PNG·소스/빌드 SHA·실제 Studio 검증과
-남은 범위는 [stage22](../../../mydocs/working/task_m100_7998_stage22.md)에 연결한다.
+남은 범위는 [stage22](../../../mydocs/working/archives/task_m100_7998_stage22.md)에 연결한다.
 일반 점선·반투명·가림·혼합 pen·병합/지역 축의 상속이나 R2 문자 역삭제 원점은 이
 대조군의 통과로 완료 처리하지 않는다.
 
@@ -34,7 +34,7 @@ stage23에서는 `mixed-pen.pdf`를 축별 일정 pen(세로 0.70pt·가로 0.50
 보완한다. 독립 PDF에서 실제 잉크가 없는 A/B/C/D 셀의 선택 가능한 투명 그림 8개를
 발행하지 않으며 셀 문단·자체 테두리와 실제 내용 그림은 보존한다. 수정 전 FAIL과
 수정 후 Native/실제 WASM 클릭·양 저장·전쪽 비교는
-[stage23](../../../mydocs/working/task_m100_7998_stage23.md)에 연결한다.
+[stage23](../../../mydocs/working/archives/task_m100_7998_stage23.md)에 연결한다.
 2026-10-19 메인테이너가 수정본의 **시각·편집 구조 통과**와 **새 HWP/HWPX 14개 정상 열림**을
 확인했다. 같은 source/runtime의 집중 32건·Native/fresh WASM 각 23쪽 증거를 재사용한다.
 
@@ -52,7 +52,7 @@ interval이 0.70/0.90pt여서 한 경계선을 하나의 pen으로 추정하지 
 98.27716% / 97.20590%, 기존 대조군을 포함한 각 29쪽은 모두 90% 이상이다.
 생성기의 기존 4개와 신규 2개 PDF를 별도 폴더에서 재현했다. 실제 source·수정 전후·
 집중 34건·actual Studio·클릭·동일 backend 비교는
-[stage24](../../../mydocs/working/task_m100_7998_stage24.md)를 따른다. 2026-10-19
+[stage24](../../../mydocs/working/archives/task_m100_7998_stage24.md)를 따른다. 2026-10-19
 메인테이너가 이번 절편을 **시각·편집 구조 통과**로 판정했다.
 
 ### stage26 — 셀 구간별 굵기의 상속
@@ -68,7 +68,7 @@ interval이 0.70/0.90pt여서 한 경계선을 하나의 pen으로 추정하지 
 `print/interval-provenance.json`과 `print/interval-*.pdf`는 16종 편집의 양 저장 32개 및
 재열기 후 삽입한 선두 행/열 삭제 4개의 독립 한컴 2020 Print를 연결한다. HWP 경유
 HWPX 재저장에서 실제 0 글상자 여백의 존재를 잃어 위 문구가 사라지던 결함도 보정했다.
-첫 후보의 미수용 증거와 별도 진단은 [stage26](../../../mydocs/working/task_m100_7998_stage26.md)에
+첫 후보의 미수용 증거와 별도 진단은 [stage26](../../../mydocs/working/archives/task_m100_7998_stage26.md)에
 보존한다. HWPX의 absent/explicit-zero 구별은 유지한다.
 
 Native/fresh WASM 각 100쪽의 최저는 97.45731% / 96.19767%, 새 편집 36쪽은

@@ -55,7 +55,7 @@ trailing head의 CI·병합 가능 상태는 병합 직전에 별도로 확인�
 
 게시·공개 소비 검증·최종 가이드·기록 반영을 이번 작업의 종료 범위로 삼는다.
 GitHub Release·Pages·npm·crates.io·VS Code·Open VSX와 Firefox의 검증 결과는
-[최종 보고서](../../report/release_0_9_0_execution_report.md)를 따른다.
+[최종 보고서](../../report/archives/release_0_9_0_execution_report.md)를 따른다.
 2026-11-09 조회에서 Firefox API는 0.9.0, Chrome 공개 페이지는 0.8.7이며,
 Edge의 공개 버전은 추출할 수 없었다. Chrome·Edge는 제출 완료 후 공개 전환 확인 대상으로 남는다.
 

@@ -10,10 +10,10 @@ last_verified: 2026-11-08
 `rhwp import-pdf`는 요청 정책과 별도 Native 작업자를 사용한다. CLI가 프로필·설정과 쪽 목록을
 검증하고, 작업자가 PDF를 읽어 IR 생성·Core 조판·직렬화를 수행한다. 부모는 작업자의 성공과
 응답 크기를 확인한 뒤 출력 파일을 원자적으로 교체한다. 초과·실패·시간 초과에서는 기존 출력이
-유지된다. Native는 [#8174 v2-S01](../working/task_m100_8174_v2_stage1.md), WASM·공통 Worker는
-[v2-S03](../working/task_m100_8174_v2_stage3.md)에서 도입되어 devel에 통합됐으며,
+유지된다. Native는 [#8174 v2-S01](../working/archives/task_m100_8174_v2_stage1.md), WASM·공통 Worker는
+[v2-S03](../working/archives/task_m100_8174_v2_stage3.md)에서 도입되어 devel에 통합됐으며,
 기본 코덱·ICC 등 F01–F08 전체의 완료 상태는 [보안 현황](security_feature_limits.md)을 따른다.
-아래의 표준 한도 확대는 [#8413–#8416 작업](../working/task_m100_8413_implementation.md)의
+아래의 표준 한도 확대는 [#8413–#8416 작업](../working/archives/task_m100_8413_implementation.md)의
 통합 결과이며 0.9.0 준비 소스에 적용된다. registry·스토어 게시 완료와는 구분한다.
 
 ## 프로필과 명시적 조정
@@ -128,7 +128,7 @@ CFF INDEX·charset·출력 map, glyph-name 슬롯과 Unicode memo의 양성·음
 해당 override를 제거한 뒤 다시 실행한다. 필요하면 `constrained` 대신 `standard` 프로필을
 선택한다. 프로필만 바꾸면 명시한 override가 함께 제거되는 것은 아니다.
 이 카운터는 누적 작업량이며 실제 allocator의 부가 비용이나 live heap을 나타내지 않는다.
-적용 경계·실행 근거는 [S07 기록](../working/task_m100_8174_v2_stage7.md)을 따른다.
+적용 경계·실행 근거는 [S07 기록](../working/archives/task_m100_8174_v2_stage7.md)을 따른다.
 
 ## 결과와 실패 후 복구
 
@@ -270,7 +270,7 @@ RSS와 다르며, `observedPeakRssBytes`도 주기적으로 읽은 관측치다.
 메모리 상한으로 사용하지 않는다. 일반 `resource_supervisor::run` 자체는 파일·네트워크
 sandbox가 아니므로 `filesystemNetworkSandbox=false`를 보고한다. Linux x86_64/aarch64의
 `import-pdf`는 아래 별도 confinement까지 성공한 작업자 응답에서만 이 값을 `true`로 보고한다.
-#7911의 남은 할당 감사와 MD05-B의 보안 경계 검증은 [v2 단계 기록](../working/task_m100_8174_v2_stage1.md)에 연결하고 완료 전에는 비신뢰
+#7911의 남은 할당 감사와 MD05-B의 보안 경계 검증은 [v2 단계 기록](../working/archives/task_m100_8174_v2_stage1.md)에 연결하고 완료 전에는 비신뢰
 업로드 공식 지원 완료를 발표하지 않는다. WASM의 공통 정책 연결은 위 S03 계약을 따르며
 Studio의 실제 열기·편집·복구 연결은 [S04 사용자 가이드](studio_document_features.md)를 따른다.
 호스트가 core dump를 별도 프로그램으로 pipe하면 `RLIMIT_CORE`를 적용하지 않는

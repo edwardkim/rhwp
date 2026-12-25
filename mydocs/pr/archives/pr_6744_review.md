@@ -33,12 +33,12 @@ GitHub Actions, `MERGEABLE`·`CLEAN`, 최신 `devel` 정합을 다시 확인하�
 - 기본 경로: `collaborator_self_merge.md`
 - 보조 경로: `intake_and_review.md`, `local_validation.md`, `review_only_fast_pass.md`
 - loaded documents: `pr_review_workflow.md`, `pr_review/README.md`와 위 자식 문서
-- `review_impl`은 추가하지 않는다. 승인된 [수행계획](../../plans/task_m100_6711.md),
-  [Stage 1](../../working/task_m100_6711_stage1.md),
-  [Stage 2-A](../../working/task_m100_6711_stage2.md),
-  [Stage 2-B](../../working/task_m100_6711_stage2b.md),
-  [Stage 3](../../working/task_m100_6711_stage3.md),
-  [최종 보고서](../../report/task_m100_6711_report.md)가 실행·검증 계보를 고정한다.
+- `review_impl`은 추가하지 않는다. 승인된 [수행계획](../../plans/archives/task_m100_6711.md),
+  [Stage 1](../../working/archives/task_m100_6711_stage1.md),
+  [Stage 2-A](../../working/archives/task_m100_6711_stage2.md),
+  [Stage 2-B](../../working/archives/task_m100_6711_stage2b.md),
+  [Stage 3](../../working/archives/task_m100_6711_stage3.md),
+  [최종 보고서](../../report/archives/task_m100_6711_report.md)가 실행·검증 계보를 고정한다.
 
 | 항목 | 값 |
 | --- | --- |

@@ -114,7 +114,7 @@ CI preflight의 checkout 중 `not uptodate` annotation은 남았지만 checkout�
 
 아래 14개 입력·기준 파일을 검토 head의 Git blob과 실제 로컬 바이트로 대조했다.
 LFS pointer인 경우 실제 object의 SHA-256과 oid를 대조했다. 모두 일치했다.
-한컴 원본/PDF의 역할·출처는 [단계 1](../../working/task_m100_6963_stage1.md),
+한컴 원본/PDF의 역할·출처는 [단계 1](../../working/archives/task_m100_6963_stage1.md),
 합성 적용/해제 파일은 [서식 복원 증거](../assets/issue6984/unlink-format-evidence.json),
 Viewer 결과는 [Viewer 증거](../assets/issue6984/viewer-unlink-evidence.json)를 따른다.
 
@@ -329,7 +329,7 @@ placeholder 2개·직접 PDF 4개, TypeScript/Vite build와 unit tier 정책 검
 검증은 별도 review worktree에서 수행했고 generated suite는 source PR에 포함하지 않았다.
 동일 HWPX를 Studio·macOS 한글 Viewer에서 열고 그 문서의 PDF를 미리보기에서 확인했다.
 Viewer는 사용자 승인 후 한 번 허용하여 실제 한컴 홈페이지 이동까지 확인했다.
-[단계 10 증거 및 재현](../../working/task_m100_6963_stage10.md)을 따른다.
+[단계 10 증거 및 재현](../../working/archives/task_m100_6963_stage10.md)을 따른다.
 최신 devel과 merge-tree 충돌 없음. 이 기록은 GitHub approve·merge 승인이 아니다.
 
 ## 최초 제출 대상과 범위
@@ -374,7 +374,7 @@ Studio의 HTTP/HTTPS 텍스트 링크 삽입·수정·해제, undo/redo와 HWP/H
 
 ## 로컬 검증과 GitHub 상태
 
-[최종 통합 검증](../../working/task_m100_6963_stage6.md)에 명령·종료 결과·바이너리 SHA-256을 기록했다.
+[최종 통합 검증](../../working/archives/task_m100_6963_stage6.md)에 명령·종료 결과·바이너리 SHA-256을 기록했다.
 전용 `/tmp/rhwp-issue-6963-review`의 `b05cadb0e`에서 같은 `target/pr-review`로 순차 실행했다.
 최초 제출 head까지의 후속 차이는 문서·중간 증적 정리뿐이다.
 
@@ -408,8 +408,8 @@ Docker 데몬 연결이 불가해 매뉴얼이 허용한 native WASM 진단 경�
 따라서 자동 후보 수와 `visual_accuracy_proxy_percent`는 미측정이다.
 
 - 원본 HWP/HWPX와 기존 한컴 PDF 경로·SHA-256·Creator/Producer는
-  [단계 1](../../working/task_m100_6963_stage1.md)에 보존했다. 기존 저장소 PDF를 재사용했고 새 MCP PDF를 만들지 않았다.
-- CLI 대표 Textmail p1·LH p8은 [단계 3](../../working/task_m100_6963_stage3.md)의
+  [단계 1](../../working/archives/task_m100_6963_stage1.md)에 보존했다. 기존 저장소 PDF를 재사용했고 새 MCP PDF를 만들지 않았다.
+- CLI 대표 Textmail p1·LH p8은 [단계 3](../../working/archives/task_m100_6963_stage3.md)의
   레이어→주석 차이 0.001pt 미만, 주석 추가 전후 변경 픽셀 0이다.
 - Chrome 5종 PDF의 34페이지·81개 주석을 독립 파서로 검사했다. Textmail p1·LH p8·긴 링크 p2와
   실제 뷰어 화면은 직접 이미지로 확인했다. DOM→주석 최대 오차는 0.381pt 미만이다.
@@ -474,4 +474,4 @@ base `37bd46a72`에는 #6979·#6962 기록이 이미 있고 이 작업의 이전
 Chrome UI 실제 이어 쓰기·고치기·지우기·undo/redo, PDF 저장 왕복과 주석 검증을 통과했다.
 전체 Rust 9,407개, 필수 fmt/3종 Clippy/workspace build/manifest,
 native-skia 주 lib 3,930개·보조 lib 182개, placeholder 2개·직접 PDF 4개를 통과했다.
-[단계 11의 재현 화면과 검증 범위](../../working/task_m100_6963_stage11.md)를 따른다.
+[단계 11의 재현 화면과 검증 범위](../../working/archives/task_m100_6963_stage11.md)를 따른다.

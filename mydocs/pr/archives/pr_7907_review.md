@@ -98,7 +98,7 @@ ignored 실행 기록은 `output/pr-review/planet6897-followup-20261011/`의 `c6
 
 ## Trailing·merge 후 처리 계획
 
-[오늘할일](../../orders/20261015.md)과 이 review만 trailing 기록으로 반영한다. 최신 base와 실제 merge tree의 충돌·공백·Markdown 링크·기존 오늘 기록 보존을 확인해 push하고, latest head의 fast-pass/required checks를 다시 확인한다. 사용자에게 merge와 후속 처리까지 승인받았으므로 별도 승인 질문을 반복하지 않는다.
+[오늘할일](../../orders/archives/20261015.md)과 이 review만 trailing 기록으로 반영한다. 최신 base와 실제 merge tree의 충돌·공백·Markdown 링크·기존 오늘 기록 보존을 확인해 push하고, latest head의 fast-pass/required checks를 다시 확인한다. 사용자에게 merge와 후속 처리까지 승인받았으므로 별도 승인 질문을 반복하지 않는다.
 
 merge 뒤 문서/asset이 devel에 포함됐음을 확인하고 local devel을 fast-forward한다. [post_merge](../../manual/pr_review/post_merge.md)의 순서대로 duration 갱신 성공 또는 증거 부족 보류를 확인한다. 검증 CI를 재실행하지 않는다. 관련 #7902는 계속 OPEN으로 보존하고 도구 개선/남은 원 검증 범위를 comment에 구분한다.
 

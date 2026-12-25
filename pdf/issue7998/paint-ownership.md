@@ -30,7 +30,7 @@ Producer Hancom PDF 1.3.0.550)와 편집 저장본을 대조했다.
 Native 6쪽 최저 99.66299%, 실제 fresh WASM 저장본 6쪽 최저 98.35379%다.
 HWP는 정상 열기·같은 Print 기준 재열기 비교이며 HWP 자체의 별도 Print로 표시하지 않는다.
 검증 생성·실행 스크립트, TSV/PNG, source/runtime 신원과 전후 실패는
-[stage10](../../mydocs/working/task_m100_7998_stage10.md)에 연결한다.
+[stage10](../../mydocs/working/archives/task_m100_7998_stage10.md)에 연결한다.
 
 메인테이너는 2026-10-19 이번 절편을 **시각·편집 구조 통과**로 수용했다.
 일반 행열 이동·비표준 경계 스타일 상속·미확정 격자 전체 및 P5 최종 제출 게이트는 별도다.

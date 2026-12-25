@@ -136,7 +136,7 @@ revert해 matrix·계약·문서를 함께 제거한다. 게시된 release asset
 - Release job: skip, `test` GitHub Release 없음
 
 상세 command·job 시간·artifact ID와 envelope/archive checksum 구분은
-[`task_m100_5949_stage4.md`](../../working/task_m100_5949_stage4.md)에 고정했다.
+[`task_m100_5949_stage4.md`](../../working/archives/task_m100_5949_stage4.md)에 고정했다.
 
 ## 최종 판정과 다음 조건
 

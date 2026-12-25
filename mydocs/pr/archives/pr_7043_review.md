@@ -12,7 +12,7 @@
 | code candidate | `b1a2a08af953e50d18a471c67b3e8314bcf64534` |
 | 작성자 / base / 상태 | edwardkim / devel / Open, non-Draft |
 | 규모 | 13파일, +1,310/-6, 21커밋(이번 기록 추가 전) |
-| 참조 | `Closes #7032`, [결과보고서](../../report/task_m100_7032_report.md) |
+| 참조 | `Closes #7032`, [결과보고서](../../report/archives/task_m100_7032_report.md) |
 | 원격 상태 | CI 완료 시 MERGEABLE / CLEAN, 병합 전 재확인 필요 |
 
 1,000줄 초과이므로 코드·테스트·병합 시뮬레이션·직접 이미지 확인을 별도로 수행했다.
@@ -30,7 +30,7 @@ parser/model/serializer 및 전역 줄간격 정책 변경은 없다.
 테스트는 실제 DocumentCore의 HWP/HWPX 6쪽을 모두 검사한다. 별도 내부 IR cut 검사는 실제
 LayoutEngine을 호출하고 6개 선택 창·전체 창, 3개 정렬·2개 줄간격·문단 전후 간격 유무를 확인한다.
 이 내부 구조를 한컴이 생성한 정상 파일이나 pagination oracle로 주장하지 않는다.
-R1 원인 재현과 R2 음성 대조는 [Stage 2](../../working/task_m100_7032_stage2.md)에 있다.
+R1 원인 재현과 R2 음성 대조는 [Stage 2](../../working/archives/task_m100_7032_stage2.md)에 있다.
 검토 범위에서 추가 코드 보정이 필요한 결함은 발견하지 않았다.
 
 ## 2. 검증 결과
@@ -46,7 +46,7 @@ R1 원인 재현과 R2 음성 대조는 [Stage 2](../../working/task_m100_7032_s
 - CI Impact Policy SUCCESS. 정책상 skipped job을 실제 실행 PASS로 세지 않는다.
 
 로컬 전체 nextest 9,490 PASS / 0 FAIL / 46 skipped 및 native/WASM/workspace lint,
-Skia·Docker WASM 검증의 SHA와 상세는 [Stage 3](../../working/task_m100_7032_stage3.md)를 따른다.
+Skia·Docker WASM 검증의 SHA와 상세는 [Stage 3](../../working/archives/task_m100_7032_stage3.md)를 따른다.
 새 제품·test 변경이 없어 광범위 검증을 반복하지 않았다. 이번 self-review에서는 같은 Rust 입력의
 review HEAD `4b74cf032`에서 suite prepare 후 아래 focused를 재실행했다.
 

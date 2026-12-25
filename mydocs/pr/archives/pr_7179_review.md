@@ -60,7 +60,7 @@ WASM, 진단 `fontsUsed`/font trace, Visual Sweep Native/WASM이 같은 선언�
 - 편집 checklist: 새 document mutation/Undo operation이 아닌 렌더 세션이다. 원본 bytes 보존과 캐시
   재구성을 확인했다. Studio UI 미추가이므로 별도 UI E2E는 미실행이며 실제 WASM Chrome export로 검증했다.
 - 소스 생성 suite/manifest는 제출하지 않았다. 기존 2단계 전체 실행의 1건 실패는 남겨 두고,
-  보정 포함 최종 전체 성공 로그를 [3단계](../../working/task_m100_6389_stage3.md)에 별도 기록했다.
+  보정 포함 최종 전체 성공 로그를 [3단계](../../working/archives/task_m100_6389_stage3.md)에 별도 기록했다.
 - GitHub Actions는 생성 후 진행 상태다. 과거 로컬 결과로 최신 required checks를 대체하지 않는다.
 
 ## 검증 입력 커밋 확인
@@ -84,7 +84,7 @@ Hancom PDF 1.3.0.550 / PDF 1.6 / 65쪽이다. 버전만으로 재산출을 요�
 
 [Visual Sweep 정본](../../manual/verification/visual_sweep_guide.md#github-merge-comment)을 적용했다.
 CLI `--font-environment tests/fixtures/issue_6389/kopub-unavailable.json`과 새 `--wasm-pkg`를 사용한
-명령·binary/source/input/profile 해시는 [2단계 보고](../../working/task_m100_6389_stage2.md)와 증적에 있다.
+명령·binary/source/input/profile 해시는 [2단계 보고](../../working/archives/task_m100_6389_stage2.md)와 증적에 있다.
 
 | 직접 검토 | 자동 지표 | 사람의 판정 |
 | --- | --- | --- |

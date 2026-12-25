@@ -33,7 +33,7 @@ SKIPPED/NEUTRAL은 해당 검사가 실행되어 통과했다는 의미로 세�
 
 ## 코드·독립 증거 심사
 
-원래 보류는 실제 Chrome에서 굴림체→D2Coding, HY헤드라인M→HCR Dotum으로 대체되어 원 face의 굵기를 검증하지 못한 것이었다. 메인터너는 [Visual Sweep 폰트 공급 보정](../pr_7212_review_impl.md)을 추가하고 원본 face로 재캡처했다. renderer의 0.02em을 픽셀 점수에 맞춰 다시 조정하지 않았다.
+원래 보류는 실제 Chrome에서 굴림체→D2Coding, HY헤드라인M→HCR Dotum으로 대체되어 원 face의 굵기를 검증하지 못한 것이었다. 메인터너는 [Visual Sweep 폰트 공급 보정](pr_7212_review_impl.md)을 추가하고 원본 face로 재캡처했다. renderer의 0.02em을 픽셀 점수에 맞춰 다시 조정하지 않았다.
 
 기준 PDF p1의 Tr=2 draw 15개는 모두 w/Tf=0.02다. golden 5개의 815요소 변경은 font-weight/stroke 속성뿐이고 text·geometry·순서 변경은 없었다. normal/rotated/CharOverlap 경로의 공통 획 helper와 실제 Bold face 유지 조건을 확인했다. 대형 diff의 대부분이 이 paint-only 치환이며 baseline 허용치를 넓히지 않았다.
 

@@ -93,7 +93,7 @@ fidelity 주장은 아니므로 PDF Visual Sweep/OVL은 실행하지 않고 실�
   `563a4d3db432e9463c3e6f9b401a15d510db04ee4d583b85ed93f2f9cc00469b`.
 - PR 본문 이미지의 SHA 고정 원격 blob은 로컬 blob과 같음을 게시 후 API로 확인했다.
 - 형광펜 전후·Undo/Redo에서 보라색과 선택 밖 서식을 보존한다. 재열기 네 파일의 7글자 전부
-  색상·음영 값이 기대값과 같으며, 화면·파일 SHA는 [3단계 9절](../../working/task_m100_6788_stage3.md#9-chromefirefox-새-문서부터-직접-ui-재검증-및-실제-저장본-재열기)에 있다.
+  색상·음영 값이 기대값과 같으며, 화면·파일 SHA는 [3단계 9절](../../working/archives/task_m100_6788_stage3.md#9-chromefirefox-새-문서부터-직접-ui-재검증-및-실제-저장본-재열기)에 있다.
 - 기존 배포 확장은 교체하지 않았고 최적화 배포 패키지 자체의 검증을 주장하지 않는다.
 - nextest LEAK 1건의 원인은 확정하지 않았다. 최초 HWPX export의 fill/pattern 속성 차이는
   적용 전부터 관찰됐으며 이슈 대상 색상 보존과 전체 속성 무손실을 구분한다.

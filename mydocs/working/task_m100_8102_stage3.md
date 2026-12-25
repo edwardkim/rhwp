@@ -54,4 +54,4 @@ target 9건은 snapshot 0회·mutation 0회·HWP bytes 보존이었다. pageerro
 P2 상한 누락과 P3 거부 테스트 허점은 재검토에서 해소됐다. 정상 경로의 선택·삭제·undo/redo도
 보존됐고 이 범위의 추가 blocker는 찾지 못했다. 원격 새 head CI와 사용자 실제 문서는 이 로컬
 판정으로 대체하지 않는다. 상세 명령·증적·미검증·사용자 절차는
-[최종 결과보고서](../report/task_m100_8102_report.md)에 갱신했다.
+[최종 결과보고서](../report/archives/task_m100_8102_report.md)에 갱신했다.

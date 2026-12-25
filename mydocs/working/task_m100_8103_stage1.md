@@ -17,7 +17,7 @@ Issue: #8103
   통합 #5670 `c2a36398dba0eb46eb0744933ae9e70cd0d6f10d`). redo는 선택을 해제한다.
   기존 #7539 `e1ecaa248ecf7f667d8fccab4d9938e70a253392`는 Enter 자동 스크롤만
   예약하며 일반 선택 삭제 undo를 포함하지 않는다. 해당 PR 본문·댓글·변경 목록과
-  [기존 보고서](../report/task_m100_7486_report.md)를 확인했다.
+  [기존 보고서](../report/archives/task_m100_7486_report.md)를 확인했다.
 - 좌표 경로: WASM `getSelectionRects`의 page-local rect →
   `CanvasView.refreshPagesForMutation`의 renderer await → `refreshPages` →
   `VirtualScroll.setPageDimensions` → `SelectionRenderer.render`의 쪽 원점 + rect × zoom.
@@ -56,4 +56,4 @@ manifest·문서 링크·`git diff --check`를 실행한다. 미실행·실패�
   해당 환경 실패를 제품 결함 재현이나 검사 통과로 세지 않는다.
 - 전체 TypeScript/unit/production build·최종 SHA fresh WASM·확장 E2E 결과는 아직 선행
   결과에 포함하지 않는다. 로그·HTML·브라우저 캡처·생성 WASM은 Git에 포함하지 않는다.
-  최종 검증과 사용자 절차는 [결과보고](../report/task_m100_8103_report.md)에 기록한다.
+  최종 검증과 사용자 절차는 [결과보고](../report/archives/task_m100_8103_report.md)에 기록한다.

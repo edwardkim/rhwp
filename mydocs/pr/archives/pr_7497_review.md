@@ -17,7 +17,7 @@ merge SHA: `c77ed685e21de0b2edca918efcec7c2ebbbf2bd5`.
 기준 devel: `e5098bc91be44a49367a7f2895a14fcd4f4c2c7f`.
 누적 진단 head: `c6ef30ea943308c37e5d68c8304dfdabdd7b8f74`.
 
-누적 실행 명령·로그·제한은 [일괄 검토 기록](../pr_semanticist21_20261002_review_impl.md#누적-검증-결과)에 연결한다.
+누적 실행 명령·로그·제한은 [일괄 검토 기록](pr_semanticist21_20261002_review_impl.md#누적-검증-결과)에 연결한다.
 원 PR의 exact-head 녹색 CI와 누적 진단 head의 결과는 별개다. 누적 head는 7건을 포함하며
 원 PR 또는 최종 수용 그룹의 전체 CI 통과로 간주하지 않는다. 메인터너 source/test 보정은 없다.
 
@@ -48,7 +48,7 @@ char_offsets·서식 시작·문단 병합 및 저장/재열기에 보존한다.
 
 선별 source head `514d4933b`, 검증 checkout `f27661e63`에서 전체 Rust 10,243 PASS / 0 FAIL / 50 skip,
 필수 Clippy 3종·workspace build·fmt·manifest 및 fresh WASM 실제 API 3/3를 통과했다.
-[선별 후보 최종 결과](../pr_semanticist21_20261002_review_impl.md#선별-후보의-최종-rust-결과)에 source SHA와 명령을 연결한다.
+[선별 후보 최종 결과](pr_semanticist21_20261002_review_impl.md#선별-후보의-최종-rust-결과)에 source SHA와 명령을 연결한다.
 원 head CI는 원 head의 근거이고 이 선별 후보의 GitHub CI로 대신하지 않는다.
 승인된 선별 코드는 [통합 PR #7511](https://github.com/edwardkim/rhwp/pull/7511)로 병합했다. 원 author와 cherry-pick 출처를 유지했다.
 [게시 head의 Full CI](https://github.com/edwardkim/rhwp/actions/runs/36955832835)와 CodeQL·Render Diff·Adapter·Proptest는 모두 성공했다.

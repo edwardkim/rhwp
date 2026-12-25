@@ -46,7 +46,7 @@ Cell BorderFill의 Dot 및 HWP/HWPX 재열기, 행·열 삽입/삭제·명시적
 
 새 fixture를 등록하기 전에 Native/fresh WASM의 관련 전체 쪽·저장 경로 90% 이상과
 2026-10-18 메인테이너 **시각 판정 통과**를 확인했다. producer SHA·전체 TSV·대표 이미지·
-실행 명령·수치·수정 전 FAIL 증거는 [stage7](../../mydocs/working/task_m100_7998_stage7.md)에 연결했다.
+실행 명령·수치·수정 전 FAIL 증거는 [stage7](../../mydocs/working/archives/task_m100_7998_stage7.md)에 연결했다.
 원본 PDF에서의 의미 표 개수와 저장 이후 편집 동작을 픽셀 점수와 따로 판정했다.
 
 완전히 Dot인 외곽의 부모 인식, 다른 폭/패턴/위상·명시적 PDF dash·bitmap/alpha와

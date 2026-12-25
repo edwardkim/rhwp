@@ -17,7 +17,7 @@
 - 머리말·꼬리말 상속 컨트롤에는 실제 source section과 `headerFooter` 참조를 제공한다. 내부 sentinel/cache key는 유지하며 외부 API에 잘못된 section으로 노출하지 않는다.
 - 머리말·꼬리말의 하위 목록 주소를 본문 주소로 위조하지 않는다. 해당 경로의 `captionOwner`는 생략하며 향후 별도 주소 계약이 필요하다.
 - Studio 편집 소비자는 본문 컨트롤과 머리말·꼬리말 컨트롤을 구분한다. 원본 section 보정으로 머리말·꼬리말 컨트롤이 본문 편집 대상에 잘못 매칭되지 않도록 그림·연결선·키보드·표 관련 소비 경로를 보정했다.
-- 분석, 코드 수정, 검증 결과, 커밋의 단계 구분은 [Stage 1](../../working/task_m100_5551_stage1.md)과 [Stage 2](../../working/task_m100_5551_stage2.md)에 기록했다.
+- 분석, 코드 수정, 검증 결과, 커밋의 단계 구분은 [Stage 1](../../working/archives/task_m100_5551_stage1.md)과 [Stage 2](../../working/archives/task_m100_5551_stage2.md)에 기록했다.
 
 ## 로컬 검증과 실제 동작 증거
 

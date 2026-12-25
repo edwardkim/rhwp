@@ -9,7 +9,7 @@
 - `square-columns`: `tests/fixtures/issue_6970/synth_no_ls_square_wrap.hwp` p3 / `pdf/synth_no_ls_square_wrap-2020.pdf`; 변경 없는 공개 입력과 독립 PDF의 12pt=16px 후속 줄 간격을 검사한다. 이전 c8에서 확인한 11.47px 겹침을 제거했고, 뒤 빈 문단도 16px 간격을 유지한다. raw 74.11148%와 왼쪽 단의 기존 줄바꿈 차이는 남는다.
 - `distribution`: `samples/task1768/distribution_doc.hwpx` p3; 상단 목록·라벨/표/뒤 문단 순서를 확인했다. 실루엣 85.83661%와 표 왼쪽 약 7.8px 등 잔여 차이는 #7482 전용 사용자 예외로 평가하며 완전 일치를 주장하지 않는다.
 
-입력 생성과 독립 PDF job/hash는 `samples/issue7482/{README.md,provenance.json}`, 검증 집계와 남은 범위는 `validation-summary.json`, 정식 검토는 [PR review](../../pr_7482_review.md), 상세 기록은 별도 로컬 review branch의 `mydocs/working/davindev_7482_7518_requested_verification.md` 마지막 절을 따른다. ignored 로컬 증적은 `output/pr-review/davindev-20261003/candidate-final11-{native,wasm}-visual/<key>/{run_manifest.json,pages,review,overlay}`다.
+입력 생성과 독립 PDF job/hash는 `samples/issue7482/{README.md,provenance.json}`, 검증 집계와 남은 범위는 `validation-summary.json`, 정식 검토는 [PR review](../../archives/pr_7482_review.md), 상세 기록은 별도 로컬 review branch의 `mydocs/working/davindev_7482_7518_requested_verification.md` 마지막 절을 따른다. ignored 로컬 증적은 `output/pr-review/davindev-20261003/candidate-final11-{native,wasm}-visual/<key>/{run_manifest.json,pages,review,overlay}`다.
 
 PR 본문에는 이 asset을 포함한 정확한 head SHA의 raw URL로 대표 review/overlay PNG를 표시한다. 이 폴더 준비만으로 원격 push·PR 생성·review·merge가 승인되지는 않는다.
 

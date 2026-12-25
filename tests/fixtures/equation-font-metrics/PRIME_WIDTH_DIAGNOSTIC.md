@@ -45,7 +45,7 @@
 
 ## 판정과 실행 증거
 
-[새 작업의 실행 기록](../../../mydocs/working/task_m100_7642_stage1.md)에
+[새 작업의 실행 기록](../../../mydocs/working/archives/task_m100_7642_stage1.md)에
 Native/fresh WASM source·패키지 해시, 전체 페이지 TSV, 대표 비교 PNG와
 직접 판독 결과를 연결한다. 원본 입력과 재저장 입력의 결과는 구분한다.
 

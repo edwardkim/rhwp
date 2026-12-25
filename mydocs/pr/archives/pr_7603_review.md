@@ -14,7 +14,7 @@
 
 ## 구현 주장과 검증
 
-[릴리스 준비 기록](../../plans/release_0_8_7_20261006.md)에 source SHA, 명령·결과, 패키지 해시, 원시 로그, 적용되지 않은 범위를 연결했다. 버전 14파일과 배포 문서, contributor provenance, workflow promotion 계약이 변경 범위다. Rust production·Studio rendering source·fixture·golden·허용치는 devel과 같다.
+[릴리스 준비 기록](../../plans/archives/release_0_8_7_20261006.md)에 source SHA, 명령·결과, 패키지 해시, 원시 로그, 적용되지 않은 범위를 연결했다. 버전 14파일과 배포 문서, contributor provenance, workflow promotion 계약이 변경 범위다. Rust production·Studio rendering source·fixture·golden·허용치는 devel과 같다.
 
 collector는 같은 caller run에 여러 workflow source가 연결될 때 마지막 hash만 남기던 dict 덮어쓰기를 제거했다. 각 source hash·mode·verdict 보존 검사가 수정 전 `1 != 2`로 실패하고 수정 후 통과했다. exact SHA·actor·필수 job·artifact·pagination 검사는 유지한다. metadata adapter는 실제 shipped script의 모의 API 계약을 검사하며 저장소 metadata를 쓰지 않는다. 실제 원격 label/metrics 쓰기는 미검증이다. Nextest reusable 정책은 실제 CI의 네 archive build/worker job을 요구한다.
 

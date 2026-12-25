@@ -36,7 +36,7 @@
 
 ## 누적 통합 상태
 
-[공통 검토·보정 계획](../kang_t_20261106_review_plan.md#누적-통합에서-확인한-보정-방침--승인-완료)에 따라 작업지시자가 두 기능 보존·메인테이너 보정과 필수 로컬 검증을 승인했다. 누적 통합 `46af1d5d22e4fd2fd567a893bd36ce43f12d2ab6`에서 WASM API와 mutation registry에 두 API를 모두 보존했고 세 원 head의 ancestry를 확인했다. 같은 Rust source digest의 Native/fresh optimized WASM과 이후 Studio-only 보정을 실제 검증했다. 원 기여 ancestry를 보존했고 승인된 원격 절차로 수용했다.
+[공통 검토·보정 계획](kang_t_20261106_review_plan.md#누적-통합에서-확인한-보정-방침--승인-완료)에 따라 작업지시자가 두 기능 보존·메인테이너 보정과 필수 로컬 검증을 승인했다. 누적 통합 `46af1d5d22e4fd2fd567a893bd36ce43f12d2ab6`에서 WASM API와 mutation registry에 두 API를 모두 보존했고 세 원 head의 ancestry를 확인했다. 같은 Rust source digest의 Native/fresh optimized WASM과 이후 Studio-only 보정을 실제 검증했다. 원 기여 ancestry를 보존했고 승인된 원격 절차로 수용했다.
 
 ## 공통 조판 규칙 검토 — 실행 전 추적
 

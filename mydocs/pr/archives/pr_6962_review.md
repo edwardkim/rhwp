@@ -11,7 +11,7 @@
 - base: `devel`, `a3cd825c23d550e0c5f46b4e2eb3735a537f23f2`.
 - 검증 코드 후보: `14df452d8f1114223d8082f9063a414a73e8274f`.
 - 구현 `9daf72099` 후 devel 병합 `ba39385ad6664743113dc445697432d5316de7a5`, 호환성 보정 `14df452d8` 순서다. 기존 실패를 숨기기 위한 rebase나 baseline 완화는 하지 않았다.
-- 이 문서와 [오늘할일](../../orders/20260910.md)은 코드 후보 CI 완료 후 같은 source branch의 문서 전용 trailing commit에 추가한다.
+- 이 문서와 [오늘할일](../../orders/archives/20260910.md)은 코드 후보 CI 완료 후 같은 source branch의 문서 전용 trailing commit에 추가한다.
 
 ## 원인과 보정
 

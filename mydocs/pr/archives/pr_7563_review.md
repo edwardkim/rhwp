@@ -19,7 +19,7 @@ last_verified: 2026-10-04
 
 ## 검증과 조판 근거
 
-[원 PR의 상세 검토](../pr_7482_review.md)에 생산→측정/예산→실제 배치 호출 경로, 독립 기대 관계, 수정 전 FAIL/후 PASS, 적용/비적용 경계를 연결했습니다. 입력 생성·독립 PDF job/hash는 [fixture README](../../../samples/issue7482/README.md)와 [provenance](../../../samples/issue7482/provenance.json)에 있습니다. 원본/수동 NO_LS 변형을 구분하며, 50% 진단을 정상 저장본의 일반 규칙 증거로 승격하지 않았습니다.
+[원 PR의 상세 검토](pr_7482_review.md)에 생산→측정/예산→실제 배치 호출 경로, 독립 기대 관계, 수정 전 FAIL/후 PASS, 적용/비적용 경계를 연결했습니다. 입력 생성·독립 PDF job/hash는 [fixture README](../../../samples/issue7482/README.md)와 [provenance](../../../samples/issue7482/provenance.json)에 있습니다. 원본/수동 NO_LS 변형을 구분하며, 50% 진단을 정상 저장본의 일반 규칙 증거로 승격하지 않았습니다.
 
 - fmt·Native/WASM/workspace all-target Clippy·workspace build·base 고정 manifest/unit-tier PASS입니다.
 - focused24/24(정식 TAC/Square/legacy15 + #6970 경계9), 전체 nextest10,265/10,265 PASS(50 skipped,792.835s)입니다.
@@ -39,7 +39,7 @@ Native/fresh WASM 각각22문서27쪽 review PNG·대표 standalone overlay를 �
 
 ## CI 성공 후 별도 검토 cycle (2026-10-04)
 
-기본 경로는 collaborator self-merge이며, intake/local validation/visual fixture evidence/review-only fast-pass/대형 PR/post-merge 보조 문서를 적용했습니다. 작성자 self-review이며 다른 사람의 독립 review로 표시하지 않습니다. 기존 source/test 20파일 +1,820/-136을 `upstream/devel` 대비 읽고, 상세 주장·원인별 실패 증거·실제 최종 좌표 assertion을 [원 검토](../pr_7482_review.md#생산과-소비-경로)와 대조했습니다. #7478 serializer 수정은 검증 base와 원 #7482에 이미 포함됐고 이 PR과 변경 파일이 겹치지 않습니다.
+기본 경로는 collaborator self-merge이며, intake/local validation/visual fixture evidence/review-only fast-pass/대형 PR/post-merge 보조 문서를 적용했습니다. 작성자 self-review이며 다른 사람의 독립 review로 표시하지 않습니다. 기존 source/test 20파일 +1,820/-136을 `upstream/devel` 대비 읽고, 상세 주장·원인별 실패 증거·실제 최종 좌표 assertion을 [원 검토](pr_7482_review.md#생산과-소비-경로)와 대조했습니다. #7478 serializer 수정은 검증 base와 원 #7482에 이미 포함됐고 이 PR과 변경 파일이 겹치지 않습니다.
 
 ### exact head CI와 병합 시뮬레이션
 

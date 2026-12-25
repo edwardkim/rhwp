@@ -26,6 +26,6 @@ GitHub의 승인 리뷰 1건 요건은 작업지시자가 이번 PR에 한해 �
 - GitHub 병합 시뮬레이션과 실제 merge commit의 tree는 검증한 devel tree와 같다.
   병합 요청에 HTTP 502가 반환됐지만 GitHub API에서 병합 완료와 정확한 SHA를 확인했다.
 - 병합 뒤 v0.9.1을 태그하고 실제 공개 배포를 확인했다. 태그 CI의 Native Skia 시간 초과와
-  브라우저 확장의 메인테이너 수동 제출 상태는 [배포 결과](../../report/release_0_9_1_execution_report.md)에 기록했다.
+  브라우저 확장의 메인테이너 수동 제출 상태는 [배포 결과](../../report/archives/release_0_9_1_execution_report.md)에 기록했다.
 - CI 변경은 [옵션 2](../../manual/pr_review/post_merge.md#711-ci-변경-pr은-옵션-2로-후속-기록)에 따라
   별도 문서 PR에 기록한다. [#9154](https://github.com/edwardkim/rhwp/issues/9154)는 main의 정기 Fuzz 결과를 확인하기까지 OPEN이다.

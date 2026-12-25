@@ -18,7 +18,7 @@ trailing 문서 head의 재사용 판정·required checks·MERGEABLE/CLEAN 확�
 - 원격 source와 실제 PR head: `c3b3c87ebb1d8902f58fc8b7247a3b4ca190f47b`. maintainer edit으로 직접 fast-forward push 완료. 잘못 만든 upstream 임시 branch는 삭제했고 원 contributor branch를 유지한다.
 - [CI / Build & Test](https://github.com/edwardkim/rhwp/actions/runs/34864916164), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/34864916195), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/34864915804), [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/34864916267), [Proptest](https://github.com/edwardkim/rhwp/actions/runs/34864916219)가 같은 head에서 completed/success다. 개별 job 결과와 PR identity는 증적 JSON의 `code_ci`에 보존한다.
 - 기존 로컬 통합 tree 검증과 별개로, 이번 원격 source head의 full CI가 완료됐다. 이후 변경은 review·오늘할일·증적만인 single-parent trailing commit이다. 이 code candidate의 결과 재사용을 최신 head에서 확인하며, heavy job skip만으로 성공을 추정하지 않는다.
-- [오늘할일](../../orders/20260915.md)을 같은 PR에 포함한다. 최신 devel merge simulation과 변경 문서 링크·공백·기존 오늘할일 보존을 push 전에 확인한다.
+- [오늘할일](../../orders/archives/20260915.md)을 같은 PR에 포함한다. 최신 devel merge simulation과 변경 문서 링크·공백·기존 오늘할일 보존을 push 전에 확인한다.
 - 사용자에게 CI 모니터링·merge·후속처리 전체 승인을 받았다. merge 뒤에는 duration refresh만 확인하고, devel sync·issue/PR comment·전용 target 및 local branch 정리를 진행한다. merge SHA와 실제 운영 결과는 GitHub 후속 comment에 기록한다.
 
 ## 원 PR 직접 반영 정렬 — 2026-09-15

@@ -37,7 +37,7 @@ review_impl은 생략한다. 처리 순서는 리뷰·오늘할일 trailing → 
 | 계약 범위 | 공통 명령 경계가 raw WASM·별도 저장 API까지 보호한다고 주장하지 않는다. document-agent의 기존 recovered와 v1 검사를 구분한다. 호스트의 오류 소유권 검사·저장 차단·복구 UX 책임을 문서화했다. |
 
 [계약 문서](../../tech/studio_command_error_contract.md)와
-[구현·검증 보고](../../report/task_m100_8104_report.md)의 주장을 실제 검사 내용과 대조했다.
+[구현·검증 보고](../../report/archives/task_m100_8104_report.md)의 주장을 실제 검사 내용과 대조했다.
 RuntimeError는 실패 주입이며 실제 엔진 panic 발생 증거로 승격하지 않았다.
 
 ## 검증 입력과 결과

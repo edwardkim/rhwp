@@ -32,6 +32,6 @@ SHA-256: `bcf47583f2a7da1c8e8d4624d262abf417f0d0ab4eebf9bca23964809c0f772b`.
 - 원본 MCP 2020 PDF: `pdf/german-legislative-system-2020.pdf`, 264쪽.
 - 이번 저장본 MCP 2020 PDF: `pdf/german-legislative-system-review-2020.pdf`, 264쪽.
 - 필드 비교·직접 시각 판정·잔여 범위는
-  [검토 회차](../../../mydocs/working/task_m100_6970_open_pr_stage1.md)에 기록했다.
+  [검토 회차](../../../mydocs/working/archives/task_m100_6970_open_pr_stage1.md)에 기록했다.
 - 두 PDF와 입력의 전체 해시는
   [fixture manifest](../../../mydocs/pr/assets/pr7118_7187_review/fixture-manifest.json)에 있다.

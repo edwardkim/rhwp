@@ -40,7 +40,7 @@ CSS는 성공한 바이트의 blob URL만 사용하므로 원격 FontFace 요청
   정상 응답의 base/후보 Canvas·배치 해시와 측정값은 일치했다.
 - 리베이스로 들어온 #8630의 실제 묶음 글상자 클릭·입력·Undo·Esc 여정은 base/후보
   양쪽에서 통과했고 결과가 동일했다. 코드 SHA·입력·소비 경로의 상세 구분은
-  [작업 보고서](../../report/task_m100_8614_report.md)의 최신 devel 반영 절을 따른다.
+  [작업 보고서](../../report/archives/task_m100_8614_report.md)의 최신 devel 반영 절을 따른다.
 - `git diff --check` PASS.
 - [CI / Build & Test](https://github.com/edwardkim/rhwp/actions/runs/42006131581)
   및 Frontend package gates SUCCESS.

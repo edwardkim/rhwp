@@ -3,7 +3,7 @@
 검증 source는 `0ca4dac5000e7fb888879fcac168376d0a9d4a2f`, 고정 devel은
 `9418ed0c7cf289c5c4ac2b3bb8cdc18a1b637a9a`, 보정 전은
 `4e2149dc65bdbc15413bf09d710c85882260e2ae`다. 자세한 명령·판정과 남은 조건은
-[S07 보고](../../../../working/task_m100_8174_v2_stage7.md)를 따른다.
+[S07 보고](../../../../working/archives/task_m100_8174_v2_stage7.md)를 따른다.
 
 자원 계약 통과와 시각 완료를 구분한다. 전쪽 수치가 90% 이상이어도 CFF 문자 폭과 원본
 12쪽 PDF의 11쪽 줄바꿈 차이는 남아 있어 **시각 완료·PR 제출을 보류**한다.

@@ -30,7 +30,7 @@
 - 독립 한컴 Print와 동일한 글꼴 공급 조건에서 Native·최적화 WASM 각각 보호 문서 2,023쪽을 검증했다. 두 소스 간 4,046행 모두 쪽별 점수와 PNG가 같고 새 하락·누락이 0건이다. 정본 하한보다 낮은 Native 175행·WASM 23행은 모두 `devel`에서 같은 결과를 확인했고 이 PR에 한해 수용했다.
 - 공개 공통 보호 문서 4종의 Native·WASM 8개 결과를 통과했다. 좁은 셀의 줄 나눔과 그림 자르기 비교도 직접 확인했다.
 
-Windows 검토본의 구성과 실측은 [#9591 작업 보고서](../../report/task_m100_9591_report.md)에 기록했다. 두 실제 입력기의 기기 계측과 확정 화면 게시 p95 50 ms 목표는 [#9591](https://github.com/edwardkim/rhwp/issues/9591)에서 계속 추적한다.
+Windows 검토본의 구성과 실측은 [#9591 작업 보고서](../../report/archives/task_m100_9591_report.md)에 기록했다. 두 실제 입력기의 기기 계측과 확정 화면 게시 p95 50 ms 목표는 [#9591](https://github.com/edwardkim/rhwp/issues/9591)에서 계속 추적한다.
 
 ## 제출 코드의 GitHub 검증
 

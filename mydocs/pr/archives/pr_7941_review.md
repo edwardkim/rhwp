@@ -30,10 +30,10 @@ Rust 제품 source/test·실제 producer·입력 bytes를 바꾸지 않았다.
 
 ## 조판 원칙과 실제 소비 경로 검토
 
-판정은 아래 해결 범위에서 **충족**이다. [구현과 경계 기록](../../working/task_m100_7902_stage2.md),
-[원본 프레임 복원](../../working/task_m100_7902_stage3.md),
-[소수 원점 정상 대조군](../../working/task_m100_7902_stage5.md),
-[HFT paint 경로](../../working/task_m100_7902_stage9.md)에 코드·독립 기대값·수정 전후 실행을 연결한다.
+판정은 아래 해결 범위에서 **충족**이다. [구현과 경계 기록](../../working/archives/task_m100_7902_stage2.md),
+[원본 프레임 복원](../../working/archives/task_m100_7902_stage3.md),
+[소수 원점 정상 대조군](../../working/archives/task_m100_7902_stage5.md),
+[HFT paint 경로](../../working/archives/task_m100_7902_stage9.md)에 코드·독립 기대값·수정 전후 실행을 연결한다.
 
 | 변경 주장 | 실제 생산·측정·배치와 반례 |
 | --- | --- |
@@ -72,7 +72,7 @@ Gist revision: `be3ab9d87653fca28a1c7c3751e803c126583901`; README 포함77파일
 
 Decimal 비교의 두 backend 전체 최대 하락은0.00846%p다. 평균으로 미달을 상쇄하지 않았다.
 TSV numeric gate와 아래 직접 판독·내용 관계를 별도로 확인했다. 원시 명령/manifest는
-[최종 실행 기록](../../working/task_m100_7902_stage11.md#실행-명령과-제출-경계)에 연결한다.
+[최종 실행 기록](../../working/archives/task_m100_7902_stage11.md#실행-명령과-제출-경계)에 연결한다.
 
 ## 회귀와 로컬 실행
 
@@ -94,9 +94,9 @@ Rust/제품/fixture bytes 변경이 없어 전체 Rust·835쪽×2 로컬 반복�
 독립 좌표±2px를 쓰는 완료 페이지27문서·쪽 조합의54출력은 모두 양쪽98% 이상이다.
 기존 판독과 최종 PNG50개는 바이트가 같고, 변경된 HWP/HWPX104쪽4개는 다시 판독했다.
 번호·stack·scattered의 양쪽100% 쪽을 우선하고 동일한 중요 경계의99%대 쪽을 선정했다.
-기존 px 핀의 관계 검사 교정과 새 좌표 보호는 [페이지별 표](../../working/task_m100_7902_stage3.md#문서별-완료-페이지의-px-회귀)에 구분했다.
+기존 px 핀의 관계 검사 교정과 새 좌표 보호는 [페이지별 표](../../working/archives/task_m100_7902_stage3.md#문서별-완료-페이지의-px-회귀)에 구분했다.
 
-[수정 전/후 증거](../../working/task_m100_7902_stage10.md#font-only-실제-수정-전-fail--수정-후-pass):
+[수정 전/후 증거](../../working/archives/task_m100_7902_stage10.md#font-only-실제-수정-전-fail--수정-후-pass):
 실제 CLI의19HU 이동은 이전1.0px FAIL→후보0.2436279137px PASS(독립 기대0.253333px).
 옛한글 전용 face 검사는 이전 source3a의 실제 WASM에서 의도한 사각형 대체로 FAIL했고,
 보완 후 같은 정식 검사가 PASS했다. 저장 IR/실제 HWP bytes 불변도 검사했다.
@@ -124,7 +124,7 @@ base/현재의 그 영역 pixels·bbox가 같으며 이번 수정의 해결로 �
 - [Adapter](https://github.com/edwardkim/rhwp/actions/runs/38839284474), [Proptest](https://github.com/edwardkim/rhwp/actions/runs/38839284409), [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/38839282291).
 
 첫 head9e3의 Chromium sandbox 시작 실패와 fixture2개 원장 누락은 숨기지 않는다.
-[CI 보완 기록](../../working/task_m100_7902_stage12.md)에 실제 실패 run과 관련 검증을 연결했다.
+[CI 보완 기록](../../working/archives/task_m100_7902_stage12.md)에 실제 실패 run과 관련 검증을 연결했다.
 설치 Chrome의 sandbox를 쓰도록 계약 검사를 옮기고 원본 MIT/SHA를 원장에 등록했다.
 검사·폰트 bytes·측정 Chromium pin·허용치를 완화하지 않았다. 최종 head의 PR 본문·한글·SHA
 고정 PNG24개를 API/HTTP 및 실제 Chrome PR 화면에서 확인한 뒤 일반 squash merge했다.

@@ -80,8 +80,8 @@ review event를 만들지 않으며, remote push와 merge는 각각 별도 사�
 
 ## 로컬·GitHub 검증
 
-[최종 보고서](../../report/task_m100_6641_report.md)와
-[Stage 4 기록](../../working/task_m100_6641_stage4.md)의 exact source/test candidate에서 다음 검증을
+[최종 보고서](../../report/archives/task_m100_6641_report.md)와
+[Stage 4 기록](../../working/archives/task_m100_6641_stage4.md)의 exact source/test candidate에서 다음 검증을
 완료했다.
 
 | 검증 | 결과 |

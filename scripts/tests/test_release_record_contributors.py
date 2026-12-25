@@ -15,7 +15,7 @@ LEDGER = (
 RELEASE_RECORDS = (
     REPO_ROOT / "CHANGELOG.md",
     REPO_ROOT / "CHANGELOG_EN.md",
-    REPO_ROOT / "mydocs/working/task_m100_6584_release_notes.md",
+    REPO_ROOT / "mydocs/working/archives/task_m100_6584_release_notes.md",
 )
 START = "<!-- release-contributors:start -->"
 END = "<!-- release-contributors:end -->"

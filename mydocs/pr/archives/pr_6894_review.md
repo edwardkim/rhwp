@@ -29,8 +29,8 @@
 
 ## 로컬 검증과 시각 근거
 
-명령·로그·SHA의 정본은 [Stage 6](../../working/task_m100_6856_restart_stage6.md)와
-[결과보고서](../../report/task_m100_6856_report.md)다.
+명령·로그·SHA의 정본은 [Stage 6](../../working/archives/task_m100_6856_restart_stage6.md)와
+[결과보고서](../../report/archives/task_m100_6856_report.md)다.
 
 - 독립 후보: 전체 nextest 9,248 통과·46 skip, fmt·세 Clippy·workspace build·manifest 통과.
 - 최신 base `a7de17ff8` 통합 tree `e68d40647229f6a57a3471a984be20a0461afcdd`:

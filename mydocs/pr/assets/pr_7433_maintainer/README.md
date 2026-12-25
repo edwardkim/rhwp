@@ -8,11 +8,11 @@
 - 사용자는 표준 Docker WASM을 미검증으로 유지하도록 선택했다. 현재 fresh WASM은
   host `--dev --no-opt` 진단이며 Docker 통과로 표시하지 않는다.
 - Native/fresh WASM의 PNG는 같은96dpi·Print profile·compat2024와 같은 한컴 글꼴을 쓴다.
-- 기존 입력 출처는 [Stage1](../../../working/task_m100_7419_stage1.md),
-  분할 경계는 [Stage3](../../../working/task_m100_7419_stage3.md),
-  실제 저장 줄 혼재의 생성·수정 전후는 [Stage4](../../../working/task_m100_7419_stage4.md),
-  직전 재검증은 [Stage5](../../../working/task_m100_7419_stage5.md),
-  현재095 리베이스 후 재검증은 [Stage6](../../../working/task_m100_7419_stage6.md)에 있다.
+- 기존 입력 출처는 [Stage1](../../../working/archives/task_m100_7419_stage1.md),
+  분할 경계는 [Stage3](../../../working/archives/task_m100_7419_stage3.md),
+  실제 저장 줄 혼재의 생성·수정 전후는 [Stage4](../../../working/archives/task_m100_7419_stage4.md),
+  직전 재검증은 [Stage5](../../../working/archives/task_m100_7419_stage5.md),
+  현재095 리베이스 후 재검증은 [Stage6](../../../working/archives/task_m100_7419_stage6.md)에 있다.
 - 현재 원시 증거는 ignored `output/pr-review/pr7433-current-20261016/rebased-0953598/`다.
   `candidate-{native,wasm}-{sweep,review}/`, `direct-read.json`,
   `producer-builds.json`, `review-assets.json`에서 TSV·생산자·직접 판독·PNG SHA를 확인한다.

@@ -32,7 +32,7 @@
 
 ## 메인터너 보정 회차 (2026-09-16)
 
-같은 branch에서 [보정 단계 기록](../../working/task_m100_7095_6946_maintainer_stage1.md)의
+같은 branch에서 [보정 단계 기록](../../working/archives/task_m100_7095_6946_maintainer_stage1.md)의
 분석 → 수정·검증 → 결과보고 → 커밋 순서를 따른다. lane 소유, 확정 host 원점/예산,
 파생 그림 조각의 프레임을 보정했다. 원 contributor commit은 수정하지 않았다.
 최종 source의 focused 80개가 통과했고, 전체 회귀·lint·fresh WASM 검증 결과는 단계 기록에서
@@ -45,4 +45,4 @@
 - 현재 원 PR source commit은 #7141 10개 + #7175 2개 + #7178 1개 = 13개다.
   devel merge commit은 제외한다. 메인터너 보정은 별도 `6cdca9464`다.
 - 추가분은 문서·주석뿐이다. 주석 제외 실행 코드 동일성, fmt와 whitespace를 확인했다.
-  [2회차](../../working/task_m100_7095_6946_maintainer_stage2.md)에 결과를 기록한다.
+  [2회차](../../working/archives/task_m100_7095_6946_maintainer_stage2.md)에 결과를 기록한다.

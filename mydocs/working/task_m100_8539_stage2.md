@@ -2,7 +2,7 @@
 
 - 기준: `upstream/devel` `ea86816b5`, release `rhwp` (진단 실행은 같은 커밋의 복사본)
 - 입력: law.go.kr `flSeq=169566169`(HWP 5.0.3.4), 기준 한컴 2020 Print PDF `flSeq=169566171`
-- 계획: [task_m100_8198.md](../plans/task_m100_8539.md)
+- 계획: [task_m100_8198.md](../plans/archives/task_m100_8539.md)
 
 ## 1. 어느 분기가 컷을 정했나
 

@@ -1,7 +1,7 @@
 ---
 kind: investigation
 status: active
-canonical: mydocs/plans/task_m100_6731.md
+canonical: mydocs/plans/archives/task_m100_6731.md
 issue: 6731
 last_verified: 2026-09-05
 ---

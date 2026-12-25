@@ -1,6 +1,6 @@
 # #8183 PDF 이미지 코덱 검증 입력
 
-[3단계 기록](../../mydocs/working/task_m100_8183_stage3.md)과
+[3단계 기록](../../mydocs/working/archives/task_m100_8183_stage3.md)과
 [선택 빌드 안내](../../mydocs/manual/pdf_image_codecs.md)를 참고한다.
 출처·파일 SHA-256과 생성 조건은 [provenance.json](provenance.json)에 있다.
 

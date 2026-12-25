@@ -61,5 +61,5 @@ Actual Studio는 Windows Chrome155 CDP·software CanvasKit/Canvas2D·zoom1·DPR1
 ![독립 Print와 Native/WASM·SVG의 목록 삽입 비교](body-list-typed-hwp-zoom.png)
 
 source/build 신원·전체 명령·개별 page count·Print job·직접 판독은
-[3단계 보고](../../../../working/task_m100_8109_stage3.md)에 연결했다.
+[3단계 보고](../../../../working/archives/task_m100_8109_stage3.md)에 연결했다.
 로그와 중간 JSON은 ignored `output/pr-review/issue8109/stage3/`에만 보존한다.

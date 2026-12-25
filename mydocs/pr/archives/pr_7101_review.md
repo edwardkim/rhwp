@@ -26,8 +26,8 @@ trailing 기록을 포함한 최신 HEAD의 required CI와 메인테이너의 �
 
 공통 PR 절차와 위 역할별 자식 문서를 적용했다. 대형 변경이므로 단계별 계약·실측과 핵심
 변경 경로를 대조했다. 19,411줄 전부를 이번 self-review에서 새로 독립 감사했다는 주장은 아니다.
-구현·시험 이력의 정본은 [최종 보고서](../../report/task_m100_3587_report.md)와
-[Stage 25](../../working/task_m100_3587_stage25.md)다.
+구현·시험 이력의 정본은 [최종 보고서](../../report/archives/task_m100_3587_report.md)와
+[Stage 25](../../working/archives/task_m100_3587_stage25.md)다.
 
 ## 2. 코드 검토와 지원 경계
 

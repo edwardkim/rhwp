@@ -53,7 +53,7 @@ mergeability는 작성 시점 참고값이며 최종 merge 조건이 아니다.
 | 새 fixture IR sweep / overflow-cell | 신규·증가 0건 / 16개 partition 통과 및 기준선 일치 |
 | 문서 링크와 `git diff --check` | 통과 |
 
-실행 명령과 IR 기준선의 기존 차이는 [Stage 3](../../working/task_m100_5874_stage3.md)에 기록했다.
+실행 명령과 IR 기준선의 기존 차이는 [Stage 3](../../working/archives/task_m100_5874_stage3.md)에 기록했다.
 Docker가 설치되지 않아 [개발 환경 안내](../../manual/dev_environment_guide.md)의 host WASM
 대체 진단 경로를 사용했다. 최적화 배포 빌드와 브라우저 시각 검증의 성공을 주장하지 않는다.
 원본 문제는 native-only 기본 PDF 경계이고 웹/공통 layout을 수정하지 않았다.

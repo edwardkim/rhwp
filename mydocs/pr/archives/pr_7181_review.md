@@ -12,7 +12,7 @@ last_verified: 2026-09-16
 **승인** — HWP3 각주 구분선 위·아래 여백의 HWP5 슬롯 연결 범위. 검증한 변경 범위에 대한 로컬 검토 판정이며 전체 이슈 해결 판정과 구분한다.
 메인터너 보정 `f2e21164c029320d1e9b42a8c8ad1751c69fcb1d`에서 #7118의 실행 회귀·코드 원칙 위반과 #7184의 끝 컷/경계 증거 부족을 해소했다.
 최종 판정은 **승인** — 메인터너 보정을 포함한 통합 변경 범위다. [통합 PR #7197](https://github.com/edwardkim/rhwp/pull/7197)의 제출 head `7665912859016c9d46a326e86f000c1a394e4862`에서 원격 CI도 통과했다.
-[2회차 결과·제한 사항](../../working/task_m100_6970_open_pr_stage2.md)과 [최종 검증 결과](../assets/pr7118_7187_review_stage2/gate-results.json)를 기준으로 한다.
+[2회차 결과·제한 사항](../../working/archives/task_m100_6970_open_pr_stage2.md)과 [최종 검증 결과](../assets/pr7118_7187_review_stage2/gate-results.json)를 기준으로 한다.
 이 기록은 통합 PR code CI 성공 뒤의 trailing 문서다. 최종 문서 head의 CI·병합 조건을 재확인한 뒤 승인된 merge·후속 처리를 수행한다.
 
 ## 검토 대상
@@ -32,7 +32,7 @@ last_verified: 2026-09-16
 | 충돌 해결 | 텍스트 충돌 없음. |
 
 원 commit은 `-x`로 누적 적용했고 작성자·메시지·co-author를 보존했다.
-source/local SHA와 실행 명령은 [검증 기록](pr_7181_review_impl.md), 공통 제한은 [2회차 보고](../../working/task_m100_6970_open_pr_stage2.md)에 있다.
+source/local SHA와 실행 명령은 [검증 기록](pr_7181_review_impl.md), 공통 제한은 [2회차 보고](../../working/archives/task_m100_6970_open_pr_stage2.md)에 있다.
 route: collaborator_external_pr + intake/local_validation/multi_pr_update_branch/visual_fixture_evidence.
 #7118의 1,000줄 초과 변경은 별도 코드·실행·시각 검토로 취급했고 admin merge는 하지 않았다.
 

@@ -32,9 +32,9 @@ merge 전 최신 head의 required check·검토 결과·작업지시자 승인�
 
 ## 실행 검증과 실제 경로 확인
 
-[최종 결과보고](../../report/task_m100_7280_report.md),
-[Stage57 통합](../../working/task_m100_7280_stage57.md),
-[Stage58 전체 검증](../../working/task_m100_7280_stage58.md)를 재사용한다.
+[최종 결과보고](../../report/archives/task_m100_7280_report.md),
+[Stage57 통합](../../working/archives/task_m100_7280_stage57.md),
+[Stage58 전체 검증](../../working/archives/task_m100_7280_stage58.md)를 재사용한다.
 제품 내용은 실행 SHA `29130d539…`와 첫 제출 head가 동일함을 `git diff --exit-code`로 확인했다.
 전체 회귀 10,137 PASS / 0 FAIL / 기존 제외 50, Skia lib 4,112 PASS 및 focused 2/4 PASS,
 Native 772쪽·WASM 748쪽 데이터와 선택 23쪽 PNG 전후 동일이다.

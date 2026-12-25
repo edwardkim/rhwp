@@ -23,8 +23,8 @@ review-only trailing head의 CI·병합 tree·원격 SHA는 push/merge 직전에
 | 현재 승인 | self-review·병합 진행. 새 source/test 보정이나 전체 검증 재실행 없이 기록만 추가 |
 
 라우터와 선택표 및 위 자식 가이드, 프로젝트 부트스트랩·문서/Git 절차를 읽었습니다.
-구현 단계의 계획·독립 근거·사용자 판정은 기존 [결과보고](../../report/task_m100_7998_report.md),
-[stage37](../../working/task_m100_7998_stage37.md)·[stage38](../../working/task_m100_7998_stage38.md)를
+구현 단계의 계획·독립 근거·사용자 판정은 기존 [결과보고](../../report/archives/task_m100_7998_report.md),
+[stage37](../../working/archives/task_m100_7998_stage37.md)·[stage38](../../working/archives/task_m100_7998_stage38.md)를
 재사용합니다. 코드 변경 없이 같은 검증을 다시 실행해 새 증거로 표시하지 않습니다.
 
 ## 코드와 증거의 대조
@@ -91,7 +91,7 @@ fresh Native/Docker WASM과 후속 동작 불변 lint·문서/검사 변경을 �
 
 ## 로컬 및 정확한 code head CI
 
-로컬 실제 명령·실행 head·소요 시간은 [stage38 최종 표](../../working/task_m100_7998_stage38.md#필수-로컬-게이트-최종-결과)를
+로컬 실제 명령·실행 head·소요 시간은 [stage38 최종 표](../../working/archives/task_m100_7998_stage38.md#필수-로컬-게이트-최종-결과)를
 따릅니다. release lib3,984 PASS, integration11,209 PASS/0FAIL/기존45skip, Native lib4,041 PASS,
 placeholder2/PDF14, fmt·Native/WASM/workspace/root Clippy·workspace build·doc·FFI/Qt가 성공했습니다.
 제품을 바꾸지 않은 이번 self-review에서 이 전체 묶음을 반복하지 않았습니다.
@@ -112,7 +112,7 @@ code head `7ee8bfb6323a27b7d865e8ae287064278879032d`의 실제 결과:
 
 ## 남은 범위와 처리 순서
 
-[백로그](../../plans/task_m100_7998_backlog.md)의 #8106–#8110, B21/B22/B23/B25/B26 및
+[백로그](../../plans/archives/task_m100_7998_backlog.md)의 #8106–#8110, B21/B22/B23/B25/B26 및
 추가 원본 출력 결함을 유지합니다.5pt 셀 전체 채움 확장 수용, 비사각 clip의 rhwp 왕복만의
 수용과 한컴 미지원도 그대로입니다. 별도 후속 이슈를 이 PR의 해결로 종료하지 않습니다.
 원 이슈 #7998은 PR의 `Refs` 범위를 유지하며 별도 종료 승인 없이 close하지 않습니다.

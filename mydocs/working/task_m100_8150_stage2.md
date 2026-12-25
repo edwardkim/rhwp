@@ -1,7 +1,7 @@
 # #8150 — 2단계 완료보고: 전쪽 독립 복원과 터미널 표시
 
 - Issue: [#8150](https://github.com/edwardkim/rhwp/issues/8150)
-- [수행 계획](../plans/task_m100_8150.md), [구현 절편](../plans/task_m100_8150_impl.md),
+- [수행 계획](../plans/archives/task_m100_8150.md), [구현 절편](../plans/archives/task_m100_8150_impl.md),
   [1단계](task_m100_8150_stage1.md)
 - 승인: 2026-10-22 사용자의 「다음 단계 진행을 승인합니다」.
 - 제품 코드: `2d2d9b1921eaef5f586937739920dbee4689b75d`. 이번 단계에서 Rust·Cargo·CI는 변경하지 않았다.

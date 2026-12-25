@@ -7,6 +7,6 @@
 - #6812 범위: 종이 기준 어울림 그림의 실제 배치 영역 때문에 TAC 표가 다음 줄로
   이동해야 하는 규칙. #6797/#6798의 7쪽 회귀와 별개의 검사다.
 - 한컴 PDF와 메인테이너 판정의 출처·좌표는
-  [Stage 1 보고서](../../mydocs/working/task_m100_6812_stage1.md)에 보존한다.
+  [Stage 1 보고서](../../mydocs/working/archives/task_m100_6812_stage1.md)에 보존한다.
 - 시험은 원본을 디스크에서 수정하지 않는다. 변형 대조는 IR 복사본을 공개
   `DocumentCore::set_document`로 재설정하여 캐시를 재구축한다.

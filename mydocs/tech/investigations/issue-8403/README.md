@@ -9,7 +9,7 @@ last_verified: 2026-10-31
 
 조사일: 2026-10-31. 이슈: [#8403](https://github.com/edwardkim/rhwp/issues/8403).
 기준 소스: `upstream/devel` / `3c01421e89a562de4ba8b021a4cdf943af60b58d`.
-후속 범위: [수행 계획](../../../plans/task_m100_8403.md).
+후속 범위: [수행 계획](../../../plans/archives/task_m100_8403.md).
 이 기록은 원인 조사 결과이며 제품 수정이나 최종 시각 검증 완료 보고가 아니다.
 
 ## 입력과 재현

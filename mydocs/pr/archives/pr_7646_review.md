@@ -29,7 +29,7 @@ last_verified: 2026-10-07
 
 ## 구현 주장과 검증
 
-[조사·로컬 검증 기록](../../working/issue7645_ci_workflow_list.md)의 #7643 최초 감사 목록 선택 실패를 근거로 한다. 최초 raw API 응답은 확보하지 못했으므로 GitHub 내부 지연 원인을 확정하지 않는다.
+[조사·로컬 검증 기록](../../working/archives/issue7645_ci_workflow_list.md)의 #7643 최초 감사 목록 선택 실패를 근거로 한다. 최초 raw API 응답은 확보하지 못했으므로 GitHub 내부 지연 원인을 확정하지 않는다.
 
 `.github/workflows/ci-impact-policy.yml:371`의 목록 수집 → `scripts/ci-workflow-evidence.cjs:21`의 제한 재조회 → 기존 exact identity 선택 → 개별 run/job snapshot 검증 경로를 대조했다. audit에서 현재 head에 필요한 workflow가 목록 선택에서 누락된 경우에만 최대 4회·5초 간격·추가 요청 시작 예산 45초로 조회한다. publish는 1회이며, 이미 존재하는 진행 중/실패 실행과 정책상 미실행 workflow를 기다리지 않는다. 이전 부분 목록 뒤 API 오류·잘못된 응답이면 부분 증거를 폐기하고, 미수렴은 success를 합성하지 않는다. 개별 HTTP timeout 10초와 요청 시작 예산은 pagination을 포함한 총 wall time 45초의 보장이 아니다.
 

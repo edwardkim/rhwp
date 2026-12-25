@@ -24,7 +24,7 @@
 이전 head `38bb7bb87`에서 Archive B는 Rust 설치 중 연결 재설정으로 실패했지만 reporter는
 exit 1만 보여 주었다. CodeQL Analyze workflow 성공과 별개인 GHAS 보안 check 실패도 누락했다.
 이는 main 미적용만의 문제가 아니라 reporter의 설계 결함이었다.
-[R2 검증 기록](../../working/task_m100_6899_rework_stage1.md)에 실제 실패 입력 before/after가 있다.
+[R2 검증 기록](../../working/archives/task_m100_6899_rework_stage1.md)에 실제 실패 입력 before/after가 있다.
 
 R2 전체 diff와 원격 검증을 검토했으며 추가 병합 차단 결함은 발견하지 않았다.
 

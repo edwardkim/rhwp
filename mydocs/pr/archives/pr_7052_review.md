@@ -185,4 +185,4 @@ GitHub Actions가 duration 데이터 branch에 만든
 - #6901에는 이 fork PR 사례의 성공 증거와 검증한 경계를 기록하는 초안을 준비하며 자동 close하지 않는다.
 - 게시 시 UTF-8 파일과 `--body-file`을 사용하고, 게시 뒤 API로 본문·링크 일치를 확인한다.
 
-[오늘할일](../../orders/20260912.md) · [#7054 검토 기록](pr_7054_review.md)
+[오늘할일](../../orders/archives/20260912.md) · [#7054 검토 기록](pr_7054_review.md)

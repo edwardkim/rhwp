@@ -25,7 +25,7 @@
 1,000줄 초과이므로 자동/admin merge하지 않고 전체 실행 변경과 테스트를 검토했다.
 대부분의 추가량은 계획·단계 보고서와 실행형 계약 테스트다. Rust/Studio/샘플/기준값 변경은 없다.
 초기 생성·계획 단계 기록은 당시 상태이며, 최신 범위는
-[수행계획 §8](../../plans/task_m100_3790_normalize.md)과 [N3 §5](../../working/task_m100_3790_normalize_n3.md)를 따른다.
+[수행계획 §8](../../plans/archives/task_m100_3790_normalize.md)과 [N3 §5](../../working/archives/task_m100_3790_normalize_n3.md)를 따른다.
 
 ## 2. 의도와 실제 코드 검토
 
@@ -71,12 +71,12 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
 git merge-tree --write-tree upstream/devel HEAD
 ```
 
-선행 로컬 전체 관련 계약 검사는 [N3 §5](../../working/task_m100_3790_normalize_n3.md)에 기록되어 있다.
+선행 로컬 전체 관련 계약 검사는 [N3 §5](../../working/archives/task_m100_3790_normalize_n3.md)에 기록되어 있다.
 최초 discover 패턴이 배선 검사를 빠뜨려 원격 CI가 실패했던 사실은 삭제하지 않았다.
 `b7ab86240`에서 목록을 보정했고, 최신 CI의 `Validate CI impact classifier`와
 `Validate workflow contracts`가 모두 성공한 것을 확인했다.
 
-음성 대조: [N2](../../working/task_m100_3790_normalize_n2.md)의 구현 전 19개 중 14개 실패는
+음성 대조: [N2](../../working/archives/task_m100_3790_normalize_n2.md)의 구현 전 19개 중 14개 실패는
 당시 19개 suite의 기록이다. 이번 22개 재실행과 같은 개수로 오인하지 않는다.
 후속 배선 결함은 보정 전 3개 중 1개 실패, 보정 후 3개 통과로 별도 확인했다.
 

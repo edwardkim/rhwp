@@ -51,7 +51,7 @@ source와 PDF→양 저장 재열기는 전체 219쪽 검증에 포함한다. �
 
 메인테이너는 2026-10-18 비교 HTML·실제 Studio에서 **시각·편집 구조 통과**로 판정했다.
 실행·제품 source 지문·테스트 22건·잔여 범위는
-[stage5](../../mydocs/working/task_m100_7998_stage5.md)를 따른다.
+[stage5](../../mydocs/working/archives/task_m100_7998_stage5.md)를 따른다.
 
 ## 보류한 독립 반례
 

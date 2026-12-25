@@ -15,7 +15,7 @@
 
 ## 근거와 실제 결과
 
-[검증 기록](../../plans/security_patch_integration_20261006.md)에 독립 계약·소비 경로·source/base SHA·명령·입력 hash·출력 PNG·미검증 범위를 연결했다. Native 생성 입력과 CDP 입력의 byte identity, 기존 HWP3 저장본과 commit의 byte identity를 확인했다.
+[검증 기록](../../plans/archives/security_patch_integration_20261006.md)에 독립 계약·소비 경로·source/base SHA·명령·입력 hash·출력 PNG·미검증 범위를 연결했다. Native 생성 입력과 CDP 입력의 byte identity, 기존 HWP3 저장본과 commit의 byte identity를 확인했다.
 
 fmt/Clippy 3개·workspace build·고정 base manifest/unit tier PASS, 전체 nextest 10,508 PASS/0 FAIL/50 skip, 보안 전용 17/17 PASS, Native Skia lib 4,109 PASS/13 ignore와 placeholder 2/2/PDF 4/4, JS 및 fresh WASM/CDP PASS다. 실제 원시 로그/관측 JSON은 ignored output에 보존하며 PR에 포함하지 않는다.
 

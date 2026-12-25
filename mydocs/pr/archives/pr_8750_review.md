@@ -48,7 +48,7 @@ Print 기반 Visual Sweep은 비해당이다. 같은 후보에서 기존 constru
 
 ## 입력과 로컬 검증
 
-[최종 구현 보고서](../../report/task_m100_8745_report.md)와
+[최종 구현 보고서](../../report/archives/task_m100_8745_report.md)와
 [원 실행·소스 해시](../../tech/investigations/issue-8745/rust-validation.json),
 [최종 테스트 보정 증거](../../tech/investigations/issue-8745/test-boundary-completion.json)를 대조했다.
 공개 HWP3·HWP5·HWPX와 PDF R2–R6 인증 입력 11개의 경로·크기·SHA-256·Git blob은

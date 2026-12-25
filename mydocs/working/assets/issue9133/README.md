@@ -13,7 +13,7 @@
 
 브라우저 실행 로그: [공통 창](dialog-viewport-issue9133.txt), [제품 정보](about-dialog-issue8905.txt), [PDF 가져오기](pdf-import-dialog-issue8411.txt), [자동 복구](autosave-recovery.txt). 반응형은 [검사별 HTML 보고서](responsive-report.html)의 PASS assertion 2,666개·FAIL 0개와 실제 종료 코드로 확인했다. 중복 진단 실행의 stdout 경합이 있어 그 혼합 로그는 증거로 사용하지 않았다.
 
-기준 실행의 [종료 코드](base-checks.json) 중 공통 창의 실패는 목표 결함의 RED 증거다. [기준 자동 복구 정체](base-autosave-recovery.txt)는 글꼴 선택에 응답하지 않던 기존 E2E 셋업 문제이며 공통 CSS 회귀가 아니다. 실제 선택 보완·원 복구 assertion 보존은 [결과 보고](../../../report/task_m100_9133_report.md)에 구분했다.
+기준 실행의 [종료 코드](base-checks.json) 중 공통 창의 실패는 목표 결함의 RED 증거다. [기준 자동 복구 정체](base-autosave-recovery.txt)는 글꼴 선택에 응답하지 않던 기존 E2E 셋업 문제이며 공통 CSS 회귀가 아니다. 실제 선택 보완·원 복구 assertion 보존은 [결과 보고](../../../report/archives/task_m100_9133_report.md)에 구분했다.
 
 ## 직접 판독용 화면
 

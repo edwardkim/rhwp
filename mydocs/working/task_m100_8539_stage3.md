@@ -1,7 +1,7 @@
 # #8539 3단계 — 구현과 코퍼스 대조
 
 - 기준: `upstream/devel` `7d06d5c70` (2026-11-03)
-- 계획: [task_m100_8539.md](../plans/task_m100_8539.md), 원인: [stage2](task_m100_8539_stage2.md)
+- 계획: [task_m100_8539.md](../plans/archives/task_m100_8539.md), 원인: [stage2](task_m100_8539_stage2.md)
 
 ## 1. 수정 v1과 회귀
 

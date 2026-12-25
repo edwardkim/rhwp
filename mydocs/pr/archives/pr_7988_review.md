@@ -13,7 +13,7 @@ code CI head는 `fd3d97b0b9effa2d0d4a1f65f47e3475ba4ec5c8`이며 로컬 제품·
 - 관련 이슈: https://github.com/edwardkim/rhwp/issues/7984.
 - 원 head `a7c884a79efed47ad59d0fbf78227cc5dbe46624` → 마지막 적용 `d3a8bddda06344b64dffe4fb130fbdec5a761bb3`; 6개 기능·검사 commit의 author와 원 SHA 연결 보존.
 - reviewer `jangster77` 선행 요청 및 API 확인.
-- [적용 기록](pr_7988_review_impl.md) · [계획](../../plans/pr_review_donggyun112_20261017.md).
+- [적용 기록](pr_7988_review_impl.md) · [계획](../../plans/archives/pr_review_donggyun112_20261017.md).
 
 ## 구현 주장과 실제 소비 경로
 

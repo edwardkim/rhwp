@@ -55,7 +55,7 @@ candidate33 Native/표준 WASM은 384/384, exit 0이다. 실제 실패 페이지
 
 제품 source `5df67d3299befb467a49dc4eaafd12d6e1877e2d`에서 세 파일 각각 Native와
 fresh 표준 최적화 WASM 64/64쪽 raw100·실제 양방향 정수 미대응 0/0을 재확인했다.
-[단계 8](../../../mydocs/working/task_m100_8160_stage8.md)의 재측정·직접 판독 기록을 따른다.
+[단계 8](../../../mydocs/working/archives/task_m100_8160_stage8.md)의 재측정·직접 판독 기록을 따른다.
 좌표 검사는 이 독립 Print와 전쪽 PNG의 프로그램 선택 환경을 사용한다. 기존 572개
 앵커·630개 영역의 기대값과 ±2px 공차는 유지한다. 글꼴 바이트를 fixture에 복제하지 않는다.
 
@@ -69,7 +69,7 @@ fresh 표준 최적화 WASM 64/64쪽 raw100·실제 양방향 정수 미대응 0
 SHA-256은 `6052593e338fb506d8a33a03fe01f3790515a87ef1238b4ea98053bc822ba596`이며
 기존 기준과 일치한다. 새 물리 DPI 기준의 전체 쪽 SHA-256은
 `dadd39d960f9e74022953e80b7a2c53dbcda94b2937013bc05421994a6e4d5e8`이다.
-두 기준과 실제 출력의 같은 영역 비교는 [CI 실패 분석](../../../mydocs/plans/issue_8160_jpeg_exact_dpi_20261030.md)에 기록한다.
+두 기준과 실제 출력의 같은 영역 비교는 [CI 실패 분석](../../../mydocs/plans/archives/issue_8160_jpeg_exact_dpi_20261030.md)에 기록한다.
 
 [`issue_8160_print_jpeg_frame.browser.mjs`](../../../scripts/tests/issue_8160_print_jpeg_frame.browser.mjs)는 실제
 WASM과 Canvas로 같은 표지를 그리고 원본 그림 두 개·JPEG 인쇄 프레임·64쪽·decode 성공을
@@ -135,7 +135,7 @@ Rust 86개 함수(기본 78개, Native Skia 전용 1개)와 실제 WASM JPEG 브
 
 JPEG: [issue_8160_print_jpeg_frame.browser.mjs](../../../scripts/tests/issue_8160_print_jpeg_frame.browser.mjs).
 전쪽 실제 PNG: [verify_issue_8160_raw100.py](../../../scripts/verify_issue_8160_raw100.py).
-이전→새 검사 대응과 실제 검증은 [9단계](../../../mydocs/working/task_m100_8160_stage9.md)를 따른다.
+이전→새 검사 대응과 실제 검증은 [9단계](../../../mydocs/working/archives/task_m100_8160_stage9.md)를 따른다.
 
 
 ### 선행 PR에서 빠진 보호의 복원
@@ -144,4 +144,4 @@ JPEG: [issue_8160_print_jpeg_frame.browser.mjs](../../../scripts/tests/issue_816
 - [HWP5 MCP 암호 전달](../../cases/issue_8160_mcp_password.rs): 세션 및 무상태 도구 2개.
 - [HWP5 armor 봉투](../../cases/issue_8160_armor_password.rs): stdin 암호와 전체 응답 봉투 1개.
 
-복원 원문·SHA와 선행 PR 순서는 [9단계](../../../mydocs/working/task_m100_8160_stage9.md)에 기록한다.
+복원 원문·SHA와 선행 PR 순서는 [9단계](../../../mydocs/working/archives/task_m100_8160_stage9.md)에 기록한다.

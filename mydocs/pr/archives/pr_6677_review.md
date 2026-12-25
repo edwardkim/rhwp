@@ -100,9 +100,9 @@ review event를 만들지 않으며, remote push와 merge는 각각 별도 사�
 
 ## 로컬·전수 검증
 
-[최종 보고서](../../report/task_m100_6628_report.md),
-[Stage 4 전수 판정](../../working/task_m100_6628_stage4.md),
-[Stage 6 제출 감사](../../working/task_m100_6628_stage6.md)에 다음 결과를 고정했다.
+[최종 보고서](../../report/archives/task_m100_6628_report.md),
+[Stage 4 전수 판정](../../working/archives/task_m100_6628_stage4.md),
+[Stage 6 제출 감사](../../working/archives/task_m100_6628_stage6.md)에 다음 결과를 고정했다.
 
 | 검증 | 결과 |
 | --- | --- |

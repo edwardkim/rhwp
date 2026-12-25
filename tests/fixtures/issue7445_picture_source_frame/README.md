@@ -58,7 +58,7 @@ Print 상태 검사까지 보강한 최종6개는 Native713에서6 PASS다. 같�
 오류는 정정했고 제품의 RED로 세지 않았다. 단순 helper 존재나 전체 SVG 해시가 아니라
 실제 줄·그림·셀의 소유와 전체/흐름 이미지 JSON의 최종 프레임을 검사한다.
 자동 suite에서 관련5모듈39건 모두 실제 PASS했으며 이 중 신규6함수가 포함된다.
-최종 source·빌드·범위와 남은 작업은 [단계19 기록](../../../mydocs/working/task_m100_7445_rebase_repair_stage19.md)에 연결한다.
+최종 source·빌드·범위와 남은 작업은 [단계19 기록](../../../mydocs/working/archives/task_m100_7445_rebase_repair_stage19.md)에 연결한다.
 
 최종715는 원본16쪽·현재 저장 HWP16쪽/HWPX16쪽·그림9종1쪽·셀 그림1쪽·기존90도 회전1쪽을
 Native/fresh WASM 각각51쪽 검증했다. 이전697의 각18조건243쪽은 schema1.28·Studio 표면

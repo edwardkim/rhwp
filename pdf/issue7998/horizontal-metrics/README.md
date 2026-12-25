@@ -29,7 +29,7 @@ fresh Docker WASM, compat 2022·96DPI·명시한 Arial 공급 조건에서 등�
 수용했다. 실패 PDF·전체 TSV는 로컬 증거에 남기되 정상 렌더링 fixture로 등록하지 않는다.
 그 예외를 이 폴더의 등록 조건이나 전체 P5 완료로 해석하지 않는다.
 
-[stage29 보고서](../../../mydocs/working/task_m100_7998_stage29.md)에 정확한 source/runtime
+[stage29 보고서](../../../mydocs/working/archives/task_m100_7998_stage29.md)에 정확한 source/runtime
 SHA·명령·전쪽 TSV·대표 compare/overlay와 직접 판정을 연결한다. ignored 증거 위치는
 `output/pr-review/issue7998/p4-horizontal-metrics/anchor-native-borders/`다. 앞선 거절된
 `anchor-wrap/`의 숫자상 통과를 최종 편집 구조의 통과로 대신하지 않는다.

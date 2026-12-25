@@ -1,6 +1,6 @@
 # #7899 — 제출 검증과 시각 예외 확정
 
-계획: [구현 계획](../plans/task_m100_7899_impl.md). 이전 결과: [단계 3](task_m100_7899_stage3.md). 제품 source는 `a5d56ea64d1b6ccb98ebc19e70a98b9709d1d982`, 기준 devel은 `c0d330737fabae77ca2bf1706cba8514d0e8f1df`다. **로컬 제출 검증을 마쳤고, 원격 CI·self-review trailing 기록·merge는 아직 수행 전이다.**
+계획: [구현 계획](../plans/archives/task_m100_7899_impl.md). 이전 결과: [단계 3](task_m100_7899_stage3.md). 제품 source는 `a5d56ea64d1b6ccb98ebc19e70a98b9709d1d982`, 기준 devel은 `c0d330737fabae77ca2bf1706cba8514d0e8f1df`다. **로컬 제출 검증을 마쳤고, 원격 CI·self-review trailing 기록·merge는 아직 수행 전이다.**
 
 ## 확정한 범위와 남은 차이
 

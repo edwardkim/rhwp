@@ -12,7 +12,7 @@
 
 ## 실제 반영 내용
 
-[최근 종료 PR 100건 감사](../../working/closed_pr_100_claude_audit_20260910.md)의 제안을
+[최근 종료 PR 100건 감사](../../working/archives/closed_pr_100_claude_audit_20260910.md)의 제안을
 사용자 지시에 따라 같은 PR에서 실제 지침에 반영했다.
 
 - 루트 CLAUDE.md: AGENTS 자동 import, 역할별 정본, 독립적인 기대값과 원인/반례/출력 비교 완료 기준.

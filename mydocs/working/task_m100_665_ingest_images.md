@@ -7,7 +7,7 @@ Issue: #665
 - 신규 이슈 중복 등록을 피하고 #665를 open으로 재개했다. 담당자에 edwardkim을 추가했다.
 - 원 PR #668 → 실제 선별 반영 `80535a3be1` → #666 보정 `f708a3cb9f` → 현행 placeholder를 추적했다.
 - 사용자 승인 범위는 기존 조사 결과에 따른 로컬 구현·검증이다. 원격 코드 push·PR·merge는 수행하지 않는다.
-- 계획: [구현 계획](../plans/task_m100_665_ingest_images.md).
+- 계획: [구현 계획](../plans/archives/task_m100_665_ingest_images.md).
 - 착수 기록 시점에는 구현·빌드·시각 검증 전이었다. 아래에 후속 실제 결과를 추가한다.
 
 ## 구현 진행
@@ -68,6 +68,6 @@ Issue: #665
 - 최종 전체 release-test: 12,378/12,378 통과, 기존 설정에 따른 skip 45개. 첫 실행의 두 실패도 이 전체 재실행에서 통과했다.
 - Native Skia 공식 3종: lib 4,040개 + missing picture 2개 + direct PDF 22개 = 4,064개 통과. lib의 기존 ignore 12개와 focused filter로 실행하지 않은 다른 검사는 실행 개수에 넣지 않았다.
 - guard 보완 뒤 최종 fmt도 통과했다. 검증 worktree와 주 branch의 Rust/Cargo source가 같고, 측정 producer 뒤 제품 source가 바뀌지 않은 것을 다시 확인했다. 문서·fixture만 보완한 커밋 때문에 제품 검사를 재실행하지 않는다.
-- 새 이미지와 텍스트/공유 지문/보기/머리말·꼬리말·저장·경로/자원 오류의 승인된 로컬 범위를 완료했다. [최종 보고서](../report/task_m100_665_report.md)와 정식 시각·보안·성능·Rust 검증 자료에 결과를 보존한다.
+- 새 이미지와 텍스트/공유 지문/보기/머리말·꼬리말·저장·경로/자원 오류의 승인된 로컬 범위를 완료했다. [최종 보고서](../report/archives/task_m100_665_report.md)와 정식 시각·보안·성능·Rust 검증 자료에 결과를 보존한다.
 - 원격 코드 push·PR 생성·merge·이슈 재종결은 수행하지 않았다. #665는 open 상태로 유지한다.
 - 최종 문서 43개의 본문 상대 링크 103개와 입력 해시를 확인했다. 작업 소유의 base/validation 임시 worktree 2개는 clean 상태를 확인한 뒤 제거했다. 별도 #8296 worktree와 기존 Studio 배포 JS/WASM은 보존했다.

@@ -25,10 +25,10 @@ last_verified: 2026-09-13
 
 ## 범위·원인·코드 검토
 
-1,000줄 초과 변경이므로 [#7069 계획](../../plans/task_m100_7069.md)과
-[#7070 계획](../../plans/task_m100_7070.md)을 나눠 구현·검증·커밋했다.
-[source-side 보고서](../../report/task_m100_7069_report.md)와
-[duration 보고서](../../report/task_m100_7070_report.md)에 실제 API, 원인과 적용 경계를 남겼다.
+1,000줄 초과 변경이므로 [#7069 계획](../../plans/archives/task_m100_7069.md)과
+[#7070 계획](../../plans/archives/task_m100_7070.md)을 나눠 구현·검증·커밋했다.
+[source-side 보고서](../../report/archives/task_m100_7069_report.md)와
+[duration 보고서](../../report/archives/task_m100_7070_report.md)에 실제 API, 원인과 적용 경계를 남겼다.
 
 #7069는 성공 run 아래 미완료 job/step을 failure와 구분하고, 같은 run의 API 전후 snapshot을
 대조하여 제한적으로 재조회한다. job 성공을 step 성공으로 합성하지 않는다. identity 변경,

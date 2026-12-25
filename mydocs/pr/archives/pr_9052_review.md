@@ -85,4 +85,4 @@ code CI: [43447004453](https://github.com/edwardkim/rhwp/actions/runs/4344700445
 
 - [검증 정본](../assets/pr9052_picture_cli_20261113/validation.json): 원본 입력 SHA·producer, 보정 전후 실제 CLI/MCP 응답, 독립 ZIP 결과, 집중 반례·전체 회귀·게이트 명령과 원 로그 SHA. MCP 전체 184개 도구 목록은 범위 내 5개만 발췌하고 원 응답 해시를 보존했다.
 - [보정 code CI 영수증](../assets/pr9052_picture_cli_20261113/code-ci.json): 정확한 head·run attempt·A~E job별 summary와 로그 해시, code head의 check 목록.
-- [이번 PR의 오늘할일](../../orders/20261114.md): 보정과 검증 범위, 후행 head에서 확인할 조건.
+- [이번 PR의 오늘할일](../../orders/archives/20261114.md): 보정과 검증 범위, 후행 head에서 확인할 조건.

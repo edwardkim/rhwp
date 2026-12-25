@@ -27,8 +27,8 @@ trailing head의 required check·MERGEABLE/CLEAN을 다시 확인한 뒤 사용�
   API 원문 및 raw 이미지 바이트 일치를 확인했다. 원시 TSV·로그는 Git에 커밋하지 않았다.
 - Docker 표준 WASM은 사용자 선택대로 미검증이다. host dev/no-opt를 Docker 성공으로 보고하지 않는다.
   엄격 픽셀/Studio report-only 차이와 알려진 glyph raster 차이는 관용100%와 구분한다.
-- 근거: [Stage6](../../working/task_m100_7419_stage6.md), [새 MCP Print](../../working/task_m100_7419_stage7.md),
-  [사용자 판정 정정](../../working/task_m100_7419_stage8.md). #7416의 별도 문제는 해결 범위에 포함하지 않는다.
+- 근거: [Stage6](../../working/archives/task_m100_7419_stage6.md), [새 MCP Print](../../working/archives/task_m100_7419_stage7.md),
+  [사용자 판정 정정](../../working/archives/task_m100_7419_stage8.md). #7416의 별도 문제는 해결 범위에 포함하지 않는다.
 
 ## 첫 기여자와 merge 후 contributor PR comment 계획
 
@@ -72,7 +72,7 @@ lint6종과 Native Skia library4,043 PASS·12 ignored·exit0까지 확인했다.
 Native 그림 placeholder2/2·직접 PDF4/4도 PASS·exit0이다. 승인된 로컬 검증은 완료했고,
 전쪽 일대일 TSV3문서 보류는 남았다. 표준 Docker WASM·GitHub CI는 통과로 표시하지 않는다.
 아래 cdef/7fe의 전체 통과는 이전 source의 완료 기록이며 새 실행으로
-간주하지 않는다. [Stage6](../../working/task_m100_7419_stage6.md)에 명령과 실제 종료 결과를
+간주하지 않는다. [Stage6](../../working/archives/task_m100_7419_stage6.md)에 명령과 실제 종료 결과를
 연결한다. 사용자 답변에 따라 Docker는 설치하지 않고 표준 Docker
 WASM은 미검증으로 유지한다. 기존3문서의 일대일 TSV 보류와 PR/push 별도 승인 조건도 유지한다.
 
@@ -92,7 +92,7 @@ WASM은 미검증으로 유지한다. 기존3문서의 일대일 TSV 보류와 P
 `output/pr-review/pr7433-current-20261016/rebased-0953598/base-mismatch-audit/`에 보존한다.
 `page-comparison.tsv`는 전14행(7쪽×2경로)에 존재하는 기준8행과 누락6행을 기록하며,
 누락값을0이나100으로 대체하지 않고`NA`로 표시한다.6개`silhouette.tsv`는 공통 쪽만의
-진단이며 전쪽 일대일 통과 증거가 아니다. 상세는[Stage6](../../working/task_m100_7419_stage6.md)
+진단이며 전쪽 일대일 통과 증거가 아니다. 상세는[Stage6](../../working/archives/task_m100_7419_stage6.md)
 마지막 절에 연결한다.
 
 공통8쪽의0.01%p 이상 하락은0이며 후보의 독립 Print 일치는 유지된다. 고정된 기준 SHA에
@@ -108,7 +108,7 @@ WASM은 미검증으로 유지한다. 기존3문서의 일대일 TSV 보류와 P
 재사용해 새 PDF와 전쪽 TSV를 다시 산출했고 양 경로 모두 최저100%다. 새 대표 review와
 standalone overlay도 생성했다. 새 기준 PDF3개는 기존 추적 경로에 반영했고, 이전 PDF와
 기존 source의 검증 기록은 보존했다. job·새 PDF SHA·실제 검증 범위는
-[Stage7](../../working/task_m100_7419_stage7.md)에 연결한다. 순수 devel의2/1/1쪽은 그대로여서
+[Stage7](../../working/archives/task_m100_7419_stage7.md)에 연결한다. 순수 devel의2/1/1쪽은 그대로여서
 기존 일대일 보류를 예외 처리하거나 PR/push를 수행하지 않았다.
 
 ### 직전 cdef source의 판정
@@ -161,10 +161,10 @@ partial eager/lazy paint가 같은 결과를 소비하며, 같은 줄과 여러 
 문서 ID 분기·좌표 clamp·숨김·허용치 완화는 추가하지 않았다.
 
 실제 생산→측정→예약/컷→배치 호출과 적용/비적용 경계는
-[Stage1](../../working/task_m100_7419_stage1.md),
-[Stage3](../../working/task_m100_7419_stage3.md),
-[Stage4](../../working/task_m100_7419_stage4.md),
-[리베이스 후 Stage5](../../working/task_m100_7419_stage5.md)에 연결한다.
+[Stage1](../../working/archives/task_m100_7419_stage1.md),
+[Stage3](../../working/archives/task_m100_7419_stage3.md),
+[Stage4](../../working/archives/task_m100_7419_stage4.md),
+[리베이스 후 Stage5](../../working/archives/task_m100_7419_stage5.md)에 연결한다.
 
 ## cdef 리베이스 후 검증
 

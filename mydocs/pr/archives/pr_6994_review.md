@@ -10,8 +10,8 @@
 - 검증 제품: `a653d23ddfb08a65e88569a9f85b37389f41d500`.
 - 최신 base 통합: `61eb331b0a92a7c19e46e36d273ac1e1e4af2746`,
   base `ec822767ae52926479e8fe58bc7003b4e6c82cba`.
-- 결과: [최종 보고서](../../report/task_m100_6950_report.md),
-  [Stage 3 §31](../../working/task_m100_6950_stage3.md#31-최신-devel-통합-및-제출-전-검증).
+- 결과: [최종 보고서](../../report/archives/task_m100_6950_report.md),
+  [Stage 3 §31](../../working/archives/task_m100_6950_stage3.md#31-최신-devel-통합-및-제출-전-검증).
 
 ## 변경 계약과 보호 범위
 

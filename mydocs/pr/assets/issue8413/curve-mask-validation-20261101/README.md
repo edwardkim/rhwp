@@ -1,6 +1,6 @@
 # #8413 곡선·회전·마스크 검증
 
-진행 기록과 최종 판정은 [공통 작업 기록](../../../../working/task_m100_8413_implementation.md)에 있다.
+진행 기록과 최종 판정은 [공통 작업 기록](../../../../working/archives/task_m100_8413_implementation.md)에 있다.
 원본 PDF를 독립 PDFium으로 96dpi 출력하여 가져온 문서의 Native/fresh WASM과 비교한다.
 TSV는 색상 경계 보정 전 2px `silhouette_raw_match_percent`를 전쪽 기록한다.
 원본별 전체 쪽수는 32·37·57·1쪽이며 합성 대조군은 13쪽이다.

@@ -43,5 +43,5 @@ report.json의 reviewMode=delegated와 같은 원본 SHA에 묶인 수동 기록
 금지 정책이 있어 대체하지 않았다. Chrome 버전 값은 설치 대상 기록이며 실행 관측값이 아니다.
 후보 WASM은 기존 pkg 산출물이고 이번에 fresh 빌드하지 않았으며 빌드 SHA는 미관측이다.
 
-[전체 검증 결과와 실행 명령](../../task_m100_7449_report.md) ·
+[전체 검증 결과와 실행 명령](../../archives/task_m100_7449_report.md) ·
 [보고서 사용 매뉴얼](../../../manual/chrome_edge_extension_build_deploy.md#310-선택-실행-증적-보고서-7449)

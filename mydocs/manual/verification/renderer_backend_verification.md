@@ -170,5 +170,5 @@ Studio 검사는 Docker WASM을 반영한 서버의 `VITE_URL`과 확인한 `CHR
 적용한다. 원격 게시·push·merge는 기존 승인 절차를 따른다.
 
 관련: [폰트 사고 대응](../font_incident_response.md), [공통 조판 원칙](../../../AGENTS.md#조판-수정과-검토-원칙),
-[RenderBackend 계약](../../tech/render_backend.md), [#7688 조사](../../working/task_m100_7688_stage1.md).
+[RenderBackend 계약](../../tech/render_backend.md), [#7688 조사](../../working/archives/task_m100_7688_stage1.md).
 `src/render_backend/` 어댑터의 생명주기·capability 계약과 실제 제품 paint 검증은 서로 다른 증거다.
