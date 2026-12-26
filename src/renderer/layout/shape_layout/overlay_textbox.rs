@@ -307,3 +307,107 @@ pub(super) fn prepare(
         height: hwpunit_to_px(required, dpi),
     })
 }
+
+/// 용지 기준 글상자의 저장 줄도 용지 좌표이면 상자 왼쪽을 한 번만 더한다.
+/// 첫 줄의 두 축이 개체 원점과 일치하고, 상자 내부 좌표로는 폭을 넘지만
+/// 용지 좌표로는 모든 줄이 들어가는 경우에만 렌더용 줄 시작을 옮긴다.
+/// 세로 좌표는 기존 textbox_vpos_px가 처리한다. 원본과 편집 줄은 보존한다.
+pub(super) fn localize_paper_lines(
+    common: &crate::model::shape::CommonObjAttr,
+    drawing: &crate::model::shape::DrawingObjAttr,
+    vertical_origin: Option<i32>,
+) -> Option<Vec<crate::model::paragraph::Paragraph>> {
+    use crate::model::shape::{HorzAlign, HorzRelTo};
+    let top = vertical_origin?;
+    let text_box = drawing.text_box.as_ref()?;
+    if common.vert_rel_to != VertRelTo::Paper
+        || common.horz_rel_to != HorzRelTo::Paper
+        || common.horz_align != HorzAlign::Left
+        || common.width_criterion != SizeCriterion::Absolute
+        || drawing.shape_attr.group_level != 0
+        || drawing.shape_attr.rotation_angle != 0
+        || text_box.list_attr & 0x07 != 0
+        || text_box.margin_left != 0
+        || text_box.margin_right != 0
+    {
+        return None;
+    }
+    let left = crate::renderer::float_placement::signed_hwpunit(common.horizontal_offset);
+    let width = i32::try_from(common.width).ok()?;
+    let first = text_box.paragraphs.first()?.line_segs.first()?;
+    if left <= 0
+        || first.vertical_pos != top
+        || first.column_start != left
+        || left.checked_add(first.segment_width)? <= width
+    {
+        return None;
+    }
+    for paragraph in &text_box.paragraphs {
+        if paragraph.stored_text_partition_is_dirty()
+            || paragraph.cell_format_vpos_dirty
+            || !paragraph.controls.is_empty()
+            || paragraph.line_segs.is_empty()
+        {
+            return None;
+        }
+        for line in &paragraph.line_segs {
+            if line.vertical_pos < top
+                || line.column_start < left
+                || line.segment_width <= 0
+                || (line.column_start - left).checked_add(line.segment_width)? > width
+            {
+                return None;
+            }
+        }
+    }
+    let mut paragraphs = text_box.paragraphs.clone();
+    for line in paragraphs.iter_mut().flat_map(|p| &mut p.line_segs) {
+        line.column_start -= left;
+    }
+    Some(paragraphs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::localize_paper_lines;
+    use crate::model::paragraph::{LineSeg, Paragraph};
+    use crate::model::shape::{CommonObjAttr, DrawingObjAttr, SizeCriterion, TextBox};
+
+    #[test]
+    fn paper_lines_keep_indent_without_rebasing_local_or_mixed_coordinates() {
+        let common = CommonObjAttr {
+            horizontal_offset: 2000,
+            vertical_offset: 4000,
+            width: 3000,
+            width_criterion: SizeCriterion::Absolute,
+            ..Default::default()
+        };
+        let line = |column_start, vertical_pos, segment_width| LineSeg {
+            column_start,
+            vertical_pos,
+            segment_width,
+            ..Default::default()
+        };
+        let mut drawing = DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    line_segs: vec![line(2000, 4000, 2000), line(2400, 4600, 1500)],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let local = localize_paper_lines(&common, &drawing, Some(4000)).unwrap();
+        assert_eq!(local[0].line_segs[0].column_start, 0);
+        assert_eq!(local[0].line_segs[1].column_start, 400);
+        assert_eq!(local[0].line_segs[1].vertical_pos, 4600);
+        assert!(localize_paper_lines(&common, &drawing, None).is_none());
+        let original = &mut drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs;
+        assert_eq!(original[0].column_start, 2000);
+        original[1].column_start = 400;
+        assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
+        drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs = vec![line(2000, 4000, 1000)];
+        assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
+    }
+}

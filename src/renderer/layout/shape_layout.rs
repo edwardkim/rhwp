@@ -2408,9 +2408,8 @@ impl LayoutEngine {
                     bin_data_content,
                     overflow_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 node.set_rectangle_control_kind(rect.control_kind());
@@ -2769,9 +2768,8 @@ impl LayoutEngine {
                     bin_data_content,
                     &empty_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 parent.children.push(node);
@@ -3000,9 +2998,8 @@ impl LayoutEngine {
                     bin_data_content,
                     &empty_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 parent.children.push(node);
@@ -3069,9 +3066,8 @@ impl LayoutEngine {
                     bin_data_content,
                     &empty_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 parent.children.push(node);
@@ -4056,11 +4052,12 @@ impl LayoutEngine {
         bin_data_content: &[BinDataContent],
         overflow_map: &std::collections::HashMap<(usize, usize), Vec<Paragraph>>,
         parent_cell_path: &[CellPathEntry],
-        parent_treat_as_char: bool,
+        common: &CommonObjAttr,
         matrix_positioned: bool,
-        textbox_vpos_origin_hu: Option<i32>,
         edit_source: Option<(usize, usize, &CellContext)>,
     ) {
+        let parent_treat_as_char = common.treat_as_char;
+        let textbox_vpos_origin_hu = textbox_vpos_origin_hu(common, matrix_positioned);
         let text_box = match &drawing.text_box {
             Some(tb) => tb,
             None => return,
@@ -4432,7 +4429,7 @@ impl LayoutEngine {
             });
             (fits && shrank).then_some(fresh)
         } else {
-            None
+            overlay_textbox::localize_paper_lines(common, drawing, textbox_vpos_origin_hu)
         };
         let textbox_paragraphs = reflowed_textbox_paragraphs
             .as_deref()

@@ -421,3 +421,49 @@ fn changing_paper_orientation_on_one_page_does_not_rotate_other_pages() {
         .collect();
     assert_eq!(margins, [114.7, 116.0, 117.3, 118.7]);
 }
+
+fn form_textbox_positions(doc: &DocumentCore, page: u32) -> std::collections::BTreeMap<usize, f64> {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    fn collect(node: &RenderNode, positions: &mut std::collections::BTreeMap<usize, f64>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if let Some(ctx) = run.cell_context.as_ref().filter(|ctx| ctx.in_textbox) {
+                if !run.text.trim().is_empty() {
+                    positions
+                        .entry(ctx.parent_para_index)
+                        .and_modify(|left| *left = left.min(node.bbox.x))
+                        .or_insert(node.bbox.x);
+                }
+            }
+        }
+        for child in &node.children {
+            collect(child, positions);
+        }
+    }
+    let tree = doc.build_page_render_tree(page).unwrap();
+    let mut positions = std::collections::BTreeMap::new();
+    collect(&tree.root, &mut positions);
+    positions
+}
+
+#[test]
+fn floating_form_draws_paper_line_origins_only_once() {
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let doc = DocumentCore::from_bytes(bytes).unwrap();
+    let mut positions = form_textbox_positions(&doc, 6);
+    positions.extend(form_textbox_positions(&doc, 7));
+    // pdf/issue2019/issue2019_floating_form_74312-2020.pdf 8쪽의 첫 글자 x(pt).
+    // 처리절차, 신청서 작성, 첫 화살표, 통보, 용지 규격 순으로 대조한다.
+    for (index, expected_pt) in [
+        (117, 278.54),
+        (119, 73.68),
+        (120, 145.81),
+        (127, 489.15),
+        (136, 426.03),
+    ] {
+        let x = positions[&index];
+        assert!(
+            (x * 0.75 - expected_pt).abs() < 0.5,
+            "문단 {index}의 글상자 x={x}px, 한컴 인쇄 {expected_pt}pt"
+        );
+    }
+}
