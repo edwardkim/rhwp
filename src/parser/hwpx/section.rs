@@ -7382,6 +7382,10 @@ fn parse_equation(
     let implicit_legacy_font = font_name.is_none()
         && version_info.is_empty()
         && HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get());
+    // HWP5의 빈 버전·빈 글꼴은 변환본에 빈 속성으로 남는다.
+    let unnamed_legacy_font = font_name.as_deref() == Some("")
+        && version_info.is_empty()
+        && HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get());
     let font_name = match font_name {
         Some(name) => name,
         None if implicit_legacy_font => String::new(),
@@ -7402,6 +7406,7 @@ fn parse_equation(
         font_name,
         version_info,
         implicit_legacy_font,
+        unnamed_legacy_font,
         raw_ctrl_data: Vec::new(),
         raw_ctrl_seal: None,
         unpositioned_host_frame_seal: None,
