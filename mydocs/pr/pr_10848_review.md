@@ -95,6 +95,17 @@
 
 목표 두 문서의 조판 트리에서 62,472문단의 순서·본문이 유지됐다. 대표 6쪽의 확대 비교에서 줄 수와 행 위치가 유지되고 획 가장자리의 농도와 미세한 위치 차이가 남는다. 공통 서식 4종은 양쪽 모두 통과했다. 그림 자르기의 반올림 전 최저는 99.99756%다. 편람 258쪽은 정본에 허용된 48개 파일을 사용해 Native 100.00%를 확인했다. 목표 2,603쪽과 공통 4쪽, 편람 1쪽의 Native PNG와 지표가 모두 devel과 동일했다. 이 변경은 호환 PDF의 글꼴 공유와 캐시 수명에 한정돼 조판 계산이나 페인트 명령은 바꾸지 않는다.
 
+### 보완본의 대표 쪽 직접 판독
+
+기여자가 제공한 그림과 별도로 보완 소스 `aa1467fa14`로 다시 출력했다. [대표 쪽별 자동 지표](assets/issue_10409_pdf_export/maintainer-10848/detail.tsv)와 아래 수치는 96 DPI에서 얻었다. 각 행에서 상세 검사한 세 쪽 중 추가 검토 후보는 0쪽이었다. 픽셀 일치율은 여백을 포함하며 내용 픽셀 중심의 `visual_accuracy_proxy_percent`는 획 가장자리 차이에 민감하다. 두 값은 자동 비교 보조값이다. 인쇄본과 대조해 줄 시작과 끝, 쪽·줄 번호, 줄 누락 여부를 직접 확인했다.
+
+| 문서와 쪽 | 경로 | pixel match(%) | visual_accuracy_proxy_percent | 첫 쪽 판독 |
+| --- | --- | --- | --- | --- |
+| 2,219쪽 중 1·1,110·2,219 | Native | 99.51081 · 99.51081 · 99.51081 | 51.58316 · 51.58316 · 51.58316 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-native-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-native-overlay.png) |
+| 2,219쪽 중 1·1,110·2,219 | WASM | 99.51261 · 99.51261 · 99.51261 | 51.76092 · 51.76092 · 51.76092 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-wasm-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-wasm-overlay.png) |
+| 384쪽 중 1·192·384 | Native | 98.47553 · 98.51953 · 98.47991 | 48.02924 · 49.34711 · 49.13039 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-native-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-native-overlay.png) |
+| 384쪽 중 1·192·384 | WASM | 98.47901 · 98.52054 · 98.48496 | 48.16175 · 49.38362 · 49.29752 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-wasm-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-wasm-overlay.png) |
+
 ### 시간과 최대 상주 메모리
 
 Linux에서 `release-test`로 빌드한 동일 프로필을 사용했다. 시간은 `/usr/bin/time`의 경과 시간, 메모리는 최대 RSS다. 로컬에서 제공한 함초롬바탕(`c5d54476…`), 함초롬돋움(`1d043790…`), 한컴바탕(`35f84328…`)을 사용했다. 글꼴 파일은 제출물에 포함하지 않는다. 아래 수치는 3회 중앙값이고 워커 수는 상한이다.
