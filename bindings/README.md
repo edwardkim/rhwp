@@ -363,7 +363,7 @@ session의 `accessibility` 요청은 `request:{}`를 기본으로 본문·표 �
 
 `accessibilityPageTextRanges:true`인 호스트는 `request.page`에 그 쪽에 배치된 글만 반환합니다. 여러 쪽에 걸친 문단은 쪽마다 겹치지 않는 조각으로 나뉘며, 모든 쪽의 조각을 순서대로 이으면 원문이 됩니다. 노드의 `start`·`end`는 문단 전체를 기준으로 한 scalar 주소이고 `text`는 그 사이의 글입니다. `pageFragment`는 문단 전체 길이 `paragraphLength`, 앞뒤 쪽으로 이어지는지 나타내는 `continuedFromPreviousPage`·`continuesOnNextPage`, 이어지는 표에서 다시 그려진 제목 행인지 나타내는 `repeatedHeader`, 글 사이에 놓인 인라인 개체의 위치 `inlineOffsets`를 담습니다. 노드 순서는 표와 셀의 구조 순서입니다.
 
-한도에 걸려 노드가 남으면 `nextNodeOffset`이 반환됩니다. 같은 `page`와 `nodeOffset`으로 다시 요청하면 이어서 읽습니다. 한 조각이 텍스트 한도보다 길면 `textComplete:false`로 잘린 노드를 반환하므로 한도를 늘려 그 노드를 다시 읽어야 합니다. `nodeOffset`은 `page`와 함께만 쓸 수 있고 revision이 바뀌면 처음부터 다시 읽어야 합니다. `page`가 없는 문서·`range` 조회의 응답과 C ABI는 바뀌지 않습니다.
+한도에 걸려 노드가 남으면 `nextNodeOffset`이 반환됩니다. 같은 `page`와 `nodeOffset`으로 다시 요청하면 이어서 읽습니다. 한 조각이 텍스트 한도보다 길면 `textComplete:false`로 잘린 노드를 반환하므로 한도를 늘려 그 노드를 다시 읽어야 합니다. `nodeOffset`은 `page`와 함께만 쓸 수 있고 revision이 바뀌면 처음부터 다시 읽어야 합니다. `page`가 없는 문서·`range` 조회는 기존 문단 범위와 C ABI를 유지합니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락 경고에서 제외합니다.
 
 
 ### Native Qt 창 예제 (P63)
