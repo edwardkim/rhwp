@@ -3569,6 +3569,30 @@ fn measure_scalar_advance<'a>(
         } else {
             0.0
         };
+    // 한컴 2024 Print의 한양중고딕 굵게·장평 95%에서는 한글 단어 안의
+    // 원점은 전각 격자를 따르고 굵기 전진은 단어 경계에서 한 번에 반영된다.
+    // 다음 음절이 없을 때만 역순으로 세므로 같은 음절을 두 번 세지 않는다.
+    let font_tracking = if font_tracking > 0.0
+        && style.hangul2024_layout
+        && style.source_font_is_hft
+        && style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)")
+        && ratio == 0.95
+        && letter_spacing == 0.0
+        && ('가'..='힣').contains(&c)
+    {
+        if chars.get(i + 1).is_some_and(|next| ('가'..='힣').contains(next)) {
+            0.0
+        } else {
+            let count = chars[..i]
+                .iter()
+                .rev()
+                .take_while(|ch| ('가'..='힣').contains(*ch))
+                .count();
+            font_tracking * (count + 1) as f64
+        }
+    } else {
+        font_tracking
+    };
     let extra_char_spacing = if i < style.unjustified_leading_spaces {
         0.0
     } else {
