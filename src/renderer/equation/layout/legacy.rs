@@ -15,8 +15,7 @@ pub(super) fn matches_version(equation: &Equation) -> bool {
         || !equation.version_info.is_empty()
         || equation.attr & 1 != 0
         || equation.font_size == 0
-        || !(equation.font_name.eq_ignore_ascii_case("HYhwpEQ")
-            || equation.font_name.eq_ignore_ascii_case("HancomEQN"))
+        || !(equation.uses_legacy_display() || equation.font_name.eq_ignore_ascii_case("HancomEQN"))
     {
         return false;
     }

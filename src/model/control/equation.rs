@@ -78,7 +78,8 @@ impl Equation {
     /// Version 60은 글꼴 선택을 생략하면 기본 수식 글꼴을 사용한다.
     /// 저장 문자열은 왕복을 위해 보존하고 해석할 때만 기본값을 해소한다.
     pub(crate) fn uses_hyhwpeq_font(&self) -> bool {
-        self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+        self.uses_legacy_display()
+            || self.font_name.eq_ignore_ascii_case("HYhwpEQ")
             || (self.font_name.is_empty()
                 && self
                     .version_info
@@ -132,7 +133,12 @@ impl Equation {
 
     /// 표시 세대는 파일 속성이다. 내용·크기 편집이나 JSON 왕복으로 사라지는
     /// 런타임 캐시 출처를 조건으로 사용하지 않는다. 새 편집 수식은 Version 60이다.
+    ///
+    /// 빈 버전만 저장하고 글꼴을 비우거나 생략한 HWP5 수식도 기본 수식 글꼴의 옛 표시다.
+    /// 버전·글꼴 필드가 모두 없는 수식(`uses_implicit_legacy_font`)과는 다른 저장 형식이다.
     pub(crate) fn uses_legacy_display(&self) -> bool {
-        self.version_info.is_empty() && self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+        self.version_info.is_empty()
+            && (self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+                || (self.font_name.is_empty() && !self.implicit_legacy_font))
     }
 }
