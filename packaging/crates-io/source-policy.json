@@ -235,7 +235,7 @@
     {
       "source": "vendor/rhwp-pdf-import-backend",
       "published_name": "rhwp-pdf-import-backend",
-      "version": "0.3.78-rhwp.2",
+      "version": "0.3.78-rhwp.3",
       "include": [
         "Cargo.toml",
         "src/**",
@@ -257,11 +257,7 @@
         "rhwp-hayro-jbig2",
         "rhwp-hayro-jpeg2000",
         "rhwp-qcms"
-      ],
-      "published_origin": {
-        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
-        "archive_sha256": "5b8831f27b9005d8ddf2fd4d6e7a9511c1caa0126deb56566b0e6094a32906d4"
-      }
+      ]
     },
     {
       "source": ".",

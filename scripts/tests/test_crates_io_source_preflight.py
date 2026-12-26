@@ -112,6 +112,46 @@ class SourcePreflightTests(unittest.TestCase):
     def run_check(self, destination="output/run"):
         return build_report(self.repo, self.policy, self.runtime, self.repo / destination)
 
+    def test_reuse_compares_only_packaged_inputs_at_the_requested_ref(self):
+        origin = self.git("rev-parse", "HEAD")
+        leaf = self.policy["packages"][0]
+        leaf["published_origin"] = {"source_sha": origin, "archive_sha256": "1" * 64}
+        self.write("leaf/tests/local.rs", "// not packaged\n")
+        self.commit()
+        clean = self.git("rev-parse", "HEAD")
+        self.write("leaf/src/lib.rs", "pub fn new_api() {}\n")
+        self.commit()
+        build_report(self.repo, self.policy, self.runtime, self.repo / "output/clean", clean)
+        with self.assertRaisesRegex(PreflightError, "published source differs: leaf.*src/lib.rs"):
+            self.run_check()
+        del leaf["published_origin"]
+        self.run_check()
+
+    def test_reuse_detects_removed_source_and_changed_extra_file(self):
+        self.write("leaf/src/old.rs", "pub fn old_api() {}\n")
+        self.commit()
+        self.policy["packages"][0]["published_origin"] = {
+            "source_sha": self.git("rev-parse", "HEAD"), "archive_sha256": "1" * 64,
+        }
+        (self.repo / "leaf/src/old.rs").unlink()
+        self.commit()
+        with self.assertRaisesRegex(PreflightError, "published source differs: leaf.*src/old.rs"):
+            self.run_check()
+        self.write("leaf/src/old.rs", "pub fn old_api() {}\n")
+        self.write("LICENSE", "updated license\n")
+        self.commit()
+        with self.assertRaisesRegex(PreflightError, "published source differs: leaf.*LICENSE"):
+            self.run_check()
+
+    def test_reuse_requires_readable_origin(self):
+        leaf = self.policy["packages"][0]
+        for sha, message in (("HEAD", "invalid published source SHA"),
+                             ("0" * 40, "published source unavailable")):
+            with self.subTest(sha=sha):
+                leaf["published_origin"] = {"source_sha": sha, "archive_sha256": "1" * 64}
+                with self.assertRaisesRegex(PreflightError, message):
+                    self.run_check()
+
     def test_reproducible_archive_retains_original_manifest_and_never_claims_publish_ready(self):
         first = self.run_check("output/first")
         second = self.run_check("output/second")

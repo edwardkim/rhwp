@@ -82,6 +82,24 @@ class Release090PreparationTests(unittest.TestCase):
             'assets/fonts/licenses/*.txt',
         }.issubset(included))
 
+    def test_pdf_import_backend_is_pinned_to_the_packaged_source_version(self):
+        root = tomllib.loads((ROOT / 'Cargo.toml').read_text())
+        dependency = root['dependencies']['pdf_oxide']
+        policy = json.loads((ROOT / 'packaging/crates-io/source-policy.json').read_text())
+        spec = next(p for p in policy['packages'] if p['published_name'] == 'rhwp-pdf-import-backend')
+        backend = ROOT / spec['source']
+        package = tomllib.loads((backend / 'Cargo.toml').read_text())['package']
+        self.assertEqual(dependency['path'], spec['source'])
+        self.assertEqual(dependency['package'], spec['published_name'])
+        self.assertEqual(package['name'], spec['published_name'])
+        self.assertEqual(package['version'], spec['version'])
+        self.assertEqual(dependency['version'], '=' + spec['version'])
+        for directory in (ROOT, backend):
+            with self.subTest(directory=directory):
+                lock = tomllib.loads((directory / 'Cargo.lock').read_text())
+                versions = [p['version'] for p in lock['package'] if p['name'] == package['name']]
+                self.assertEqual(versions, [spec['version']])
+
     def test_editor_package_retains_project_license_notice(self):
         self.assertEqual((ROOT / "npm/editor/LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
 

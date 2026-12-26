@@ -2382,7 +2382,7 @@ dependencies = [
 
 [[package]]
 name = "rhwp-pdf-import-backend"
-version = "0.3.78-rhwp.2"
+version = "0.3.78-rhwp.3"
 dependencies = [
  "aes",
  "base64 0.23.1",

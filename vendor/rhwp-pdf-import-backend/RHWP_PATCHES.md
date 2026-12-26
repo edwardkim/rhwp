@@ -6,9 +6,17 @@ rhwp 내부 보안 패치 dependency이며, 원 저작권·라이선스·NOTICE�
 소스 루트의 `Cargo.toml.orig`도 원문이지만 Cargo는 패키징 시 이 경로를 현재 manifest로
 다시 생성하므로, 패키지 안의 원본 확인에는 `upstream/Cargo.toml.orig`를 사용한다.
 코드 import 호환성을 위한 lib 이름 `pdf_oxide`와 별개로 package 이름은
-`rhwp-pdf-import-backend`, 내부 버전은 `0.3.78-rhwp.1`이다.
+`rhwp-pdf-import-backend`, 내부 버전은 `0.3.78-rhwp.3`이다.
 
 ## 원본과 추적
+
+### 0.3.78-rhwp.3 변경 사항
+
+- #10076에서 여러 글꼴이 공유하는 간접 ToUnicode 스트림을 가져오기 요청 안에서 재사용한다.
+- #10154에서 색인 이미지 조각을 이어서 처리하는 `PdfImageHandle::consecutive_indexed_strip`과
+  `PdfImageHandle::decode_indexed_strips`를 추가했다. Type3 글꼴에서 잉크가 없는 문자는
+  `FontInfo::type3_empty_unicode`로 전달한다. 이 세 API를 사용하는 rhwp는
+  `0.3.78-rhwp.2`와 호환되지 않는다.
 
 ### #8415 요청 예산 내 PDF 암호 인증
 

@@ -188,18 +188,45 @@ def output_directory(repo: Path, output: Path) -> Path:
     return output
 
 
+def source_tree(repo: Path, sha: str, *paths: str) -> dict[str, tuple[str, str]]:
+    tree = {}
+    for item in git(repo, "--literal-pathspecs", "ls-tree", "-r", "-z", "--full-tree",
+                    sha, "--", *paths).split(b"\0"):
+        if item:
+            meta, path = item.split(b"\t", 1)
+            mode, _, oid = meta.decode().split()
+            tree[path.decode()] = (mode, oid)
+    return tree
+
+
+def check_published_source(repo: Path, spec: dict, tree: dict, files: dict) -> None:
+    """A matching version and archive checksum alone do not prove API parity."""
+    origin = spec.get("published_origin")
+    if origin is None:
+        return
+    name = spec["published_name"]
+    sha = origin.get("source_sha") if isinstance(origin, dict) else None
+    require(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha),
+            f"invalid published source SHA: {name}")
+    paths = [spec["source"], *spec.get("extra_repository_files", {}).values()]
+    try:
+        previous = source_tree(repo, sha, *paths)
+    except subprocess.CalledProcessError as error:
+        raise PreflightError(f"published source unavailable: {name} at {sha}") from error
+    old_files = select_files(spec, previous)
+    changed = sorted(path for path in files.keys() | old_files.keys()
+                     if path not in files or path not in old_files
+                     or tree[files[path]] != previous[old_files[path]])
+    require(not changed, f"published source differs: {name} at {sha}: {', '.join(changed[:10])}")
+
+
 def build_report(repo: Path, policy: dict, runtime: dict, output: Path, ref: str = "HEAD") -> dict:
     repo = repo.resolve()
     output = output_directory(repo, output)
     require(policy.get("schema_version") == 1, "unsupported source policy schema")
     require(runtime.get("schema_version") == 1, "unsupported runtime contract schema")
     sha = git(repo, "rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
-    tree = {}
-    for item in git(repo, "ls-tree", "-r", "-z", "--full-tree", sha).split(b"\0"):
-        if item:
-            meta, path = item.split(b"\t", 1)
-            mode, _, oid = meta.decode().split()
-            tree[path.decode()] = (mode, oid)
+    tree = source_tree(repo, sha)
     specs = policy["packages"]
     require(isinstance(specs, list) and bool(specs), "package candidates are required")
     names, selections, by_source = [], {}, {}
@@ -210,6 +237,7 @@ def build_report(repo: Path, policy: dict, runtime: dict, output: Path, ref: str
         names.append(name)
         by_source[spec["source"]] = name
         selections[name] = select_files(spec, tree)
+        check_published_source(repo, spec, tree, selections[name])
     paths = {p for files in selections.values() for p in files.values()}
     paths.add("Cargo.toml")
     font_registry = relative(runtime.get("font_registry", "assets/fonts/licenses/font-notices.json"))
