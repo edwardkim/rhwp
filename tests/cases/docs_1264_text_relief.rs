@@ -1,4 +1,10 @@
-//! HEADER
+//! 관계형 + 고정형(겹침 간격·색). 문서 #1264의 양각·음각 글자를 한글 인쇄 간격으로 겹치는지 검사한다.
+//! 주석 갱신 2026-12-26T10:52:15+09:00.
+//! 본문 글자에 대한 상대 이동과 순서를 보며, 화면의 절대 좌표는 고정하지 않는다. 고정값은 한글 2020·2024 인쇄본의 벡터 좌표에서 읽은 간격과 색이다.
+//! 측정 2026-12-26, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! weekly_work_plan.hwpx: 전체 21쪽(한글 2020 인쇄본과 같음, 수정 전 rhwp 22쪽).
+//!   1쪽(양각 제목) Native 99.56 / fresh WASM 99.56, 전쪽 최저 99.17 / 99.17(2쪽).
+//! 증거: mydocs/pr/assets/issue_1264_stored_inline_table_row/
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
