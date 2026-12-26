@@ -2299,6 +2299,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     );
   }
 
+  void _changeForm(Map anchor, Map<String, Object?> change) {
+    unawaited(
+      _editor?.setFormControl(anchor, change).catchError((Object _) {}),
+    );
+  }
+
   void _revealSemantics(Rect rect) {
     final height = _layout?.viewport.height;
     if (!mounted || height == null) return;
@@ -2493,6 +2499,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   pages: layout?.visiblePages ?? const {},
                   pageCount: _controller.pageCount,
                   onActivate: widget.editable ? _activatePagePoint : null,
+                  onForm: widget.editable ? _changeForm : null,
                   onReveal: _revealSemantics,
                   onScroll: _scrollSemantics,
                 ),

@@ -1464,6 +1464,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                                   widget.pageViewports ??
                                       {widget.page: _geometry!},
                                   _focus.hasFocus,
+                                  MediaQuery.highContrastOf(context),
                                 ),
                               ),
                             ),
@@ -1854,30 +1855,56 @@ class _SelectionHandleDrag {
 }
 
 class _Overlay extends CustomPainter {
-  _Overlay(this.editor, this.geometries, this.focused);
+  _Overlay(this.editor, this.geometries, this.focused, this.highContrast);
   final NativeEditorController editor;
   final Map<int, NativePageViewport> geometries;
-  final bool focused;
+  final bool focused, highContrast;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     for (final selection in editor.rectangles) {
       final geometry = geometries[selection['page']];
       if (geometry != null) {
-        canvas.drawRect(
-          geometry.rectangle(selection['bounds']! as Map),
-          Paint()..color = const Color(0x4d3278e6),
-        );
+        final rect = geometry.rectangle(selection['bounds']! as Map);
+        canvas.drawRect(rect, Paint()..color = const Color(0x4d3278e6));
+        if (highContrast) _outline(canvas, rect);
       }
     }
     final caret = editor.caret;
     final caretGeometry = caret == null ? null : geometries[caret['page']];
     if (focused && caret != null && caretGeometry != null) {
-      canvas.drawRect(
-        caretGeometry.caret(caret),
-        Paint()..color = const Color(0xff202020),
-      );
+      final rect = caretGeometry.caret(caret);
+      if (highContrast) {
+        canvas.drawRect(
+          rect.inflate(2),
+          Paint()..color = const Color(0xffffffff),
+        );
+        canvas.drawRect(
+          rect.inflate(1),
+          Paint()..color = const Color(0xff000000),
+        );
+      } else {
+        canvas.drawRect(rect, Paint()..color = const Color(0xff202020));
+      }
     }
+  }
+
+  /// Pages keep the colors of the document, whatever the system theme is.
+  /// A black and white pair stands out from any of them.
+  static void _outline(Canvas canvas, Rect rect) {
+    final paint = Paint()..style = PaintingStyle.stroke;
+    canvas.drawRect(
+      rect,
+      paint
+        ..strokeWidth = 4
+        ..color = const Color(0xffffffff),
+    );
+    canvas.drawRect(
+      rect,
+      paint
+        ..strokeWidth = 2
+        ..color = const Color(0xff000000),
+    );
   }
 
   @override

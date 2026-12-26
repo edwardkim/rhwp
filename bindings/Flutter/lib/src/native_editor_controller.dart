@@ -588,6 +588,27 @@ class NativeEditorController extends ChangeNotifier {
     await _synchronize();
   });
 
+  /// Changes a form control delivered by the page accessibility snapshot as one
+  /// undoable edit. The text selection stays where it is.
+  Future<void> setFormControl(Map anchor, Map<String, Object?> change) =>
+      _run(() async {
+        await _settleComposition();
+        final position = anchor['position']! as Map;
+        if (!document.info!.editing) {
+          await document.request('beginEdit', {
+            'selection': {'anchor': position, 'focus': position},
+          });
+        }
+        await document.request('executeCommand', {
+          'command': {
+            'command': 'setFormControl',
+            'form': {'position': position, 'control': anchor['control']},
+            'change': change,
+          },
+        });
+        await _synchronize();
+      });
+
   Future<void> _settleComposition({bool cancel = false}) async {
     final id = document.info?.compositionId;
     if (id != null) {

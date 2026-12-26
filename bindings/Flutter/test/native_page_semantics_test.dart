@@ -32,6 +32,7 @@ class PageTextTransport extends PagedTransport {
     ...super.capabilities,
     if (supported) 'accessibilityPageTextRanges': true,
     if (semantics != null) 'accessibilitySemantics': true,
+    'formControls': true,
   };
 
   @override
@@ -264,6 +265,110 @@ void main() {
     );
     expect(transport.reads, isEmpty);
     expect(find.byType(NativePagedDocumentView), findsOneWidget);
+    await close(tester, document);
+  });
+
+  testWidgets('form controls expose their state and accepted changes', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final changes = <(Map, Map)>[];
+    final transport = PageTextTransport();
+    var at = 0;
+    Map<String, Object?> form(String label, Map<String, Object?> state) => {
+      'kind': 'form',
+      'key': 'object:$label',
+      'nodeIndex': 0,
+      'label': label,
+      'items': <Object?>[],
+      'pageBounds': [
+        {'x': 20.0, 'y': 12.0 * at, 'width': 50.0, 'height': 10.0},
+      ],
+      'anchor': {
+        'position': {
+          'section': 0,
+          'paragraph': 0,
+          'scalarOffset': 0,
+          'cellPath': <Object?>[],
+        },
+        'control': at++,
+        'inline': true,
+      },
+      'form': {
+        'enabled': true,
+        'readOnly': false,
+        'password': false,
+        'multiLine': false,
+        ...state,
+      },
+    };
+    transport.semantics = [
+      form('동의', {'type': 'checkBox', 'value': 1}),
+      form('남', {'type': 'radioButton', 'value': 0}),
+      form('지역', {
+        'type': 'comboBox',
+        'text': '나',
+        'items': ['가', '나'],
+      }),
+      form('이름', {'type': 'edit', 'text': '홍'}),
+      form('잠김', {'type': 'checkBox', 'value': 0, 'enabled': false}),
+    ];
+    final document = await NativeDocument.connect(transport);
+    final opened = document.newDocument();
+    await pumpUntil(tester, () => document.info != null);
+    await opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NativePageSemantics(
+          document: document,
+          pages: {
+            0: NativePageViewport.fit(
+              const NativePageSize(300, 200),
+              const Size(300, 200),
+            ),
+          },
+          pageCount: 1,
+          onForm: (anchor, change) => changes.add((anchor, change)),
+        ),
+      ),
+    );
+    await advance(tester);
+    SemanticsNode node(String label) =>
+        nodes(tester).firstWhere((node) => node.label == label);
+    expect(
+      node('동의').getSemanticsData(),
+      isSemantics(
+        hasCheckedState: true,
+        isChecked: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      node('남').getSemanticsData(),
+      isSemantics(hasCheckedState: true, isInMutuallyExclusiveGroup: true),
+    );
+    expect(
+      node('이름').getSemanticsData(),
+      isSemantics(isTextField: true, value: '홍'),
+    );
+    final locked = node('잠김').getSemanticsData();
+    expect(locked.hasAction(SemanticsAction.tap), isFalse);
+    final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+    owner.performAction(node('동의').id, SemanticsAction.tap);
+    owner.performAction(node('남').id, SemanticsAction.tap);
+    owner.performAction(node('지역').id, SemanticsAction.decrease);
+    expect(
+      node('지역').getSemanticsData().hasAction(SemanticsAction.increase),
+      isFalse,
+    );
+    owner.performAction(node('이름').id, SemanticsAction.setText, '길동');
+    expect(
+      [for (final (anchor, change) in changes) '${anchor['control']} $change'],
+      ['0 {value: 0}', '1 {value: 1}', '2 {text: 가}', '3 {text: 길동}'],
+    );
+    handle.dispose();
     await close(tester, document);
   });
 

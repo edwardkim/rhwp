@@ -7,6 +7,13 @@ import 'package:flutter/widgets.dart';
 import 'native_document.dart';
 import 'native_viewport.dart';
 
+/// The control's address is the `anchor` of its region. The change holds either
+/// `value` (check boxes and radio buttons) or `text` (combo boxes and fields).
+typedef NativeFormChanged = void Function(
+  Map anchor,
+  Map<String, Object?> change,
+);
+
 /// Exposes the laid-out text of the visible pages to assistive technology.
 ///
 /// The document itself is painted as pixels, so without this layer a read-only
@@ -19,6 +26,7 @@ class NativePageSemantics extends StatefulWidget {
     required this.pages,
     required this.pageCount,
     this.onActivate,
+    this.onForm,
     this.onReveal,
     this.onScroll,
   });
@@ -31,6 +39,9 @@ class NativePageSemantics extends StatefulWidget {
 
   /// Places the caret at a page point. Null in a read-only view.
   final void Function(int page, double x, double y)? onActivate;
+
+  /// Changes a form control. Null in a read-only view.
+  final NativeFormChanged? onForm;
 
   /// Brings a rectangle that received accessibility focus into the viewport.
   final ValueChanged<Rect>? onReveal;
@@ -219,6 +230,9 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
     super.dispose();
   }
 
+  bool get _supportsForms =>
+      widget.document.transport.capabilities['formControls'] == true;
+
   @override
   Widget build(BuildContext context) {
     final scroll = widget.onScroll;
@@ -237,6 +251,7 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
           widget.pageCount,
           Directionality.maybeOf(context) ?? TextDirection.ltr,
           widget.onActivate,
+          _supportsForms ? widget.onForm : null,
           widget.onReveal,
         ),
       ),
@@ -258,6 +273,7 @@ const _regionNames = {
   'equation': '수식',
   'drawing': '그리기 개체',
   'object': '개체',
+  'form': '양식 개체',
 };
 
 String _address(Map position) =>
@@ -293,6 +309,7 @@ class _PageSemanticsPainter extends CustomPainter {
     this.pageCount,
     this.direction,
     this.onActivate,
+    this.onForm,
     this.onReveal,
   );
 
@@ -301,6 +318,7 @@ class _PageSemanticsPainter extends CustomPainter {
   final int pageCount;
   final TextDirection direction;
   final void Function(int page, double x, double y)? onActivate;
+  final NativeFormChanged? onForm;
   final ValueChanged<Rect>? onReveal;
 
   @override
@@ -365,6 +383,7 @@ class _PageSemanticsPainter extends CustomPainter {
             anchor!['inline'] == true &&
             (region['items']! as List).isEmpty &&
             region['kind'] != 'table' &&
+            region['kind'] != 'form' &&
             hosts.contains(host)) {
           (inlines[host] ??= []).add(region);
         } else {
@@ -377,6 +396,22 @@ class _PageSemanticsPainter extends CustomPainter {
         for (; block < blocks.length; block++) {
           final region = blocks[block];
           if (index != null && (region['nodeIndex']! as int) > index) return;
+          if (region['form'] case final Map form) {
+            final rect = _union(placement, region['pageBounds']);
+            if (rect == null) continue;
+            add(
+              'region-$page-${region['key']}',
+              rect,
+              _form(
+                region,
+                form,
+                next(),
+                !viewport.overlaps(rect),
+                _reveal(rect, viewport),
+              ),
+            );
+            continue;
+          }
           final name = _regionNames[region['kind']] ?? '개체';
           final items = (region['items']! as List).cast<Map>();
           void entry(String key, String? label, Object? bounds, bool image) {
@@ -470,13 +505,72 @@ class _PageSemanticsPainter extends CustomPainter {
             sortKey: next(),
             textDirection: direction,
             hidden: !viewport.overlaps(bottom),
-            label: '이 쪽에는 양식 개체처럼 아직 읽어 드리지 못하는 내용이 더 있습니다.',
+            label: '이 쪽에는 아직 읽어 드리지 못하는 내용이 더 있습니다.',
             onDidGainAccessibilityFocus: _reveal(bottom, viewport),
           ),
         );
       }
     }
     return result;
+  }
+
+  SemanticsProperties _form(
+    Map region,
+    Map form,
+    SemanticsSortKey sortKey,
+    bool hidden,
+    VoidCallback? onFocus,
+  ) {
+    final type = form['type'];
+    final value = form['value'] as int?;
+    final text = form['text'] as String?;
+    final readOnly = form['readOnly'] == true;
+    final enabled = form['enabled'] == true;
+    final checkable = type == 'checkBox' || type == 'radioButton';
+    final field = type == 'edit';
+    final anchor = region['anchor'] as Map?;
+    final change = onForm == null || anchor == null || !enabled || readOnly
+        ? null
+        : (Map<String, Object?> change) => onForm!(anchor, change);
+    final items = (form['items'] as List? ?? const []).cast<String>();
+    final at = items.indexOf(text ?? '');
+    // Assistive technology steps through the choices of a combo box.
+    final following = type == 'comboBox' && at + 1 < items.length
+        ? items[at + 1]
+        : null;
+    final previous = type == 'comboBox' && at > 0 ? items[at - 1] : null;
+    return SemanticsProperties(
+      sortKey: sortKey,
+      textDirection: direction,
+      label: region['label'] as String? ?? _regionNames['form'],
+      hidden: hidden,
+      enabled: enabled,
+      button: type == 'pushButton' ? true : null,
+      checked: checkable ? value == 1 : null,
+      mixed: checkable ? value == 2 : null,
+      inMutuallyExclusiveGroup: type == 'radioButton' ? true : null,
+      textField: field ? true : null,
+      readOnly: field ? change == null : null,
+      obscured: field ? form['password'] == true : null,
+      multiline: field ? form['multiLine'] == true : null,
+      value: checkable ? null : text,
+      hint: items.isEmpty ? null : items.join(', '),
+      increasedValue: change == null ? null : following,
+      decreasedValue: change == null ? null : previous,
+      onIncrease: change == null || following == null
+          ? null
+          : () => change({'text': following}),
+      onDecrease: change == null || previous == null
+          ? null
+          : () => change({'text': previous}),
+      onTap: change == null || !checkable
+          ? null
+          : () => change({'value': type == 'checkBox' && value == 1 ? 0 : 1}),
+      onSetText: change == null || !field
+          ? null
+          : (text) => change({'text': text}),
+      onDidGainAccessibilityFocus: onFocus,
+    );
   }
 
   static Iterable<Map> _visible(Object? bounds) => (bounds as List? ?? const [])
