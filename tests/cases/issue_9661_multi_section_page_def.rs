@@ -157,6 +157,16 @@ fn section_only_change_still_updates_the_leading_definition() {
 }
 
 #[test]
+fn section_only_edit_matching_a_middle_page_updates_the_leading_definition() {
+    let mut doc = varied_margins();
+    doc.document_mut().sections[0]
+        .section_def
+        .page_def
+        .margin_right = 8700;
+    check_saved_margins(&doc, [8700, 8700, 8800, 8900], false);
+}
+
+#[test]
 fn duplicate_definitions_in_a_later_paragraph_keep_the_effective_value() {
     let mut doc = varied_margins();
     let section = &mut doc.document_mut().sections[0];

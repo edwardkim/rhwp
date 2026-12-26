@@ -397,8 +397,8 @@ pub struct Section {
 
 impl Section {
     /// 유효 용지는 원본을 열면 마지막, 나눈 직후에는 첫 정의와 일치한다.
-    /// 다시 연 구역을 합치면 앞 구역의 유효값이 중간에 남을 수도 있다.
-    /// 각 문단에서 정의를 하나씩 내보낼 수 있고 유효값이 원본과 일치할 때만
+    /// 병합 때도 앞 구역의 첫 용지를 유효값으로 돌려놓는다.
+    /// 각 문단에서 정의를 하나씩 내보낼 수 있고 유효값이 양 끝 중 하나와 일치할 때만
     /// 문단마다 보관된 용지 설정을 사용한다.
     pub(crate) fn first_source_page_def(&self) -> Option<&PageDef> {
         let effective = &self.section_def.page_def;
@@ -414,21 +414,20 @@ impl Section {
 
         // 한 문단에 여러 정의가 있으면 HWPX가 첫 secPr만 기록하므로
         // 마지막 설정이 사라지지 않게 기존 유효값을 우선한다.
-        let mut has_later = false;
-        // 구역 메타만 직접 바꿨다면 변경값을 우선한다.
-        let mut represented = same_source_page(page, effective);
+        let mut last = None;
         for paragraph in rest {
             let mut pages = source_page_defs(paragraph);
             if let Some(next) = pages.next() {
                 if pages.next().is_some() {
                     return None;
                 }
-                has_later = true;
-                represented = represented || same_source_page(next, effective);
+                last = Some(next);
             }
         }
 
-        (has_later && represented).then_some(page)
+        // 중간 정의와 우연히 같은 값으로 구역 메타만 고친 경우에도 편집을 저장한다.
+        let last = last?;
+        (same_source_page(page, effective) || same_source_page(last, effective)).then_some(page)
     }
 
     pub(crate) fn first_page_def_for_export(&self) -> &PageDef {

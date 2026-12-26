@@ -243,6 +243,19 @@ impl DocumentCore {
             first.raw_break_type = 0;
             first.invalidate_layout_inputs();
         }
+        // 앞 구역을 다시 열면 유효 용지는 마지막 정의의 값이다. 뒤 구역의
+        // 중간 정의들이 이어지면 그 값의 출처가 모호해지므로 병합 직전에
+        // 나누기와 같은 첫 정의 기준으로 바꾼다. 직접 편집한 값은 그대로 둔다.
+        let target = &mut self.document.sections[previous];
+        if let Some(first) = target.first_source_page_def().cloned() {
+            target.section_def.page_def = crate::model::page::PageDef {
+                pagination_bottom_tolerance: target
+                    .section_def
+                    .page_def
+                    .pagination_bottom_tolerance,
+                ..first
+            };
+        }
         let first_moved = self.document.sections[previous].paragraphs.len();
         let mut merged = std::mem::take(&mut self.document.sections[previous].paragraphs);
         merged.append(&mut paragraphs);
