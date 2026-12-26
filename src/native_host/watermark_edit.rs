@@ -45,7 +45,11 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(revision)?;
         let section = section as usize;
-        if self.session().document().text_watermark(section)? == text {
+        if self
+            .session()
+            .document()
+            .text_watermark_matches(section, text)?
+        {
             return Ok(self.outcome(false, false));
         }
         let selection = self.selection().clone();

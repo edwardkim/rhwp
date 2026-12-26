@@ -83,17 +83,40 @@ fn managed_watermark(master: &MasterPage) -> Result<Option<Watermark<'_>>, HwpEr
     Ok(found)
 }
 
-fn section_text<'a>(
-    marks: impl IntoIterator<Item = &'a Watermark<'a>>,
-) -> Result<&'a str, HwpError> {
-    let mut marks = marks.into_iter();
-    let Some(first) = marks.next() else {
-        return Ok("");
-    };
-    if marks.any(|mark| mark.text != first.text) {
-        return Err(error("이 구역에는 서로 다른 워터마크 문구가 있습니다."));
+struct SectionWatermarks<'a> {
+    masters: &'a [MasterPage],
+    marks: Vec<Option<Watermark<'a>>>,
+    base: [bool; 2],
+    inherited: [bool; 2],
+}
+
+impl SectionWatermarks<'_> {
+    fn text(&self) -> Result<&str, HwpError> {
+        let mut marks = self.marks.iter().flatten();
+        let Some(first) = marks.next() else {
+            return Ok("");
+        };
+        if marks.any(|mark| mark.text != first.text) {
+            return Err(error("이 구역에는 서로 다른 워터마크 문구가 있습니다."));
+        }
+        Ok(first.text)
     }
-    Ok(first.text)
+
+    // Matching text alone does not guarantee coverage: odd/even pages or a
+    // replacement extension can override the master that carries the label.
+    fn matches(&self, text: &str) -> Result<bool, HwpError> {
+        let previous = self.text()?;
+        if text.is_empty() {
+            return Ok(self.marks.iter().all(Option::is_none));
+        }
+        Ok(text == previous
+            && self.base == [true; 2]
+            && self
+                .masters
+                .iter()
+                .zip(&self.marks)
+                .all(|(master, mark)| receives_watermark(master) == mark.is_some()))
+    }
 }
 
 fn base_pages(masters: &[MasterPage]) -> [bool; 2] {
@@ -110,6 +133,16 @@ fn base_pages(masters: &[MasterPage]) -> [bool; 2] {
 
 fn receives_watermark(master: &MasterPage) -> bool {
     !master.is_extension || !master.overlap || master.replace_base
+}
+
+fn remove_watermark_paragraph(master: &mut MasterPage, paragraph: usize) {
+    master.paragraphs.remove(paragraph);
+    // A blank local master suppresses an earlier section's watermark and
+    // needs a paragraph just like a newly created empty master.
+    if master.paragraphs.is_empty() {
+        master.paragraphs.push(Paragraph::default());
+    }
+    update_raw_master_count(master);
 }
 
 fn update_raw_master_count(master: &mut MasterPage) {
@@ -250,38 +283,32 @@ impl Placement {
 }
 
 impl DocumentCore {
-    /// Read the managed print-watermark text owned by this section.
-    pub fn text_watermark(&self, section: usize) -> Result<String, HwpError> {
+    fn section_watermarks(&self, section: usize) -> Result<SectionWatermarks<'_>, HwpError> {
         let target = self
             .document
             .sections
             .get(section)
             .ok_or_else(|| error("워터마크를 조회할 구역이 없습니다."))?;
         let masters = &target.section_def.master_pages;
-        for (parity, local) in [HeaderFooterApply::Odd, HeaderFooterApply::Even]
+        let base = base_pages(masters);
+        let mut inherited = [false; 2];
+        for (index, parity) in [HeaderFooterApply::Odd, HeaderFooterApply::Even]
             .into_iter()
-            .zip(base_pages(masters))
+            .enumerate()
         {
-            if local {
-                continue;
-            }
-            let inherited = self.document.sections[..section]
+            // Match the last base master governing this parity, even when a
+            // local master currently hides it. Clearing must keep it hidden.
+            let earlier = self.document.sections[..section]
                 .iter()
                 .rev()
-                .find_map(|earlier| {
-                    earlier
-                        .section_def
-                        .master_pages
-                        .iter()
-                        .rev()
-                        .find(|master| {
-                            !master.is_extension
-                                && (master.apply_to == parity
-                                    || master.apply_to == HeaderFooterApply::Both)
-                        })
+                .flat_map(|earlier| earlier.section_def.master_pages.iter().rev())
+                .find(|master| {
+                    !master.is_extension
+                        && (master.apply_to == parity || master.apply_to == HeaderFooterApply::Both)
                 });
-            if let Some(master) = inherited {
-                if managed_watermark(master)?.is_some() {
+            if let Some(master) = earlier {
+                inherited[index] = true;
+                if !base[index] && managed_watermark(master)?.is_some() {
                     return Err(error(
                         "앞 구역에서 이어 받은 워터마크는 이 구역에서 편집할 수 없습니다.",
                     ));
@@ -291,8 +318,27 @@ impl DocumentCore {
         let marks = masters
             .iter()
             .map(managed_watermark)
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(section_text(marks.iter().flatten())?.to_owned())
+            .collect::<Result<_, _>>()?;
+        Ok(SectionWatermarks {
+            masters,
+            marks,
+            base,
+            inherited,
+        })
+    }
+
+    /// Read the managed print-watermark text owned by this section.
+    pub fn text_watermark(&self, section: usize) -> Result<String, HwpError> {
+        Ok(self.section_watermarks(section)?.text()?.to_owned())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn text_watermark_matches(
+        &self,
+        section: usize,
+        text: &str,
+    ) -> Result<bool, HwpError> {
+        self.section_watermarks(section)?.matches(text)
     }
 
     /// Apply a printable watermark to the selected section. Empty text clears it.
@@ -314,40 +360,23 @@ impl DocumentCore {
         {
             return Err(error("워터마크는 줄바꿈 없는 1~64자의 문구를 입력하세요."));
         }
-        let target = self
-            .document
-            .sections
-            .get(section)
-            .ok_or_else(|| error("워터마크를 편집할 구역이 없습니다."))?;
-        let masters = &target.section_def.master_pages;
-        let marks = masters
-            .iter()
-            .map(managed_watermark)
-            .collect::<Result<Vec<_>, _>>()?;
-        let previous = section_text(marks.iter().flatten())?;
-        if text.is_empty() && marks.iter().all(Option::is_none) {
+        let state = self.section_watermarks(section)?;
+        if state.matches(text)? {
             return Ok(false);
         }
-        let base = base_pages(masters);
-        if !text.is_empty()
-            && text == previous
-            && base == [true; 2]
-            && masters
-                .iter()
-                .zip(&marks)
-                .all(|(master, mark)| receives_watermark(master) == mark.is_some())
-        {
-            return Ok(false);
-        }
-        // Master pages carry forward when a section does not define that parity.
-        // Refuse cross-section changes without altering the document's templates.
+        let SectionWatermarks {
+            masters,
+            marks,
+            base,
+            inherited,
+        } = state;
+        // A newly created base could hide another section's content, and this
+        // section's master must never change what is printed in the next one.
         if (!text.is_empty()
-            && self.document.sections[..section].iter().any(|earlier| {
-                base_pages(&earlier.section_def.master_pages)
-                    .into_iter()
-                    .zip(base)
-                    .any(|(earlier, local)| earlier && !local)
-            }))
+            && inherited
+                .into_iter()
+                .zip(base)
+                .any(|(earlier, local)| earlier && !local))
             || self
                 .document
                 .sections
@@ -365,11 +394,15 @@ impl DocumentCore {
         let placement = if text.is_empty() {
             for (index, mark) in marks.iter().enumerate() {
                 if let Some(mark) = mark {
-                    remove.push((
-                        index,
-                        mark.paragraph,
-                        mark.generated_master && masters[index].paragraphs.len() == 1,
-                    ));
+                    let exposes_earlier_page = match masters[index].apply_to {
+                        HeaderFooterApply::Both => inherited.contains(&true),
+                        HeaderFooterApply::Odd => inherited[0],
+                        HeaderFooterApply::Even => inherited[1],
+                    };
+                    let whole_master = mark.generated_master
+                        && masters[index].paragraphs.len() == 1
+                        && !exposes_earlier_page;
+                    remove.push((index, mark.paragraph, whole_master));
                 }
             }
             None
@@ -416,7 +449,10 @@ impl DocumentCore {
             if let Some(apply_to) = missing {
                 create = Some((apply_to, ids.common()?));
             }
-            Some(Placement::new(&target.section_def.page_def, text)?)
+            Some(Placement::new(
+                &self.document.sections[section].section_def.page_def,
+                text,
+            )?)
         };
 
         // All inputs, target anchors and IDs have been validated. Hand off HWP raw
@@ -450,8 +486,7 @@ impl DocumentCore {
             for (index, paragraph, _) in remove.drain(..) {
                 // Only overlapping extensions may contain an obsolete anchor here.
                 let master = &mut masters[index];
-                master.paragraphs.remove(paragraph);
-                update_raw_master_count(master);
+                remove_watermark_paragraph(master, paragraph);
             }
             if let Some((apply_to, id)) = create {
                 let index = masters
@@ -478,8 +513,7 @@ impl DocumentCore {
                 masters.remove(index);
             } else {
                 let master = &mut masters[index];
-                master.paragraphs.remove(paragraph);
-                update_raw_master_count(master);
+                remove_watermark_paragraph(master, paragraph);
             }
         }
         self.document.sections[section].raw_stream = None;
