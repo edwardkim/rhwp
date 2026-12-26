@@ -2630,8 +2630,12 @@ fn measure_scalar_advance<'a>(
             && ((style.legacy_hft_symbol_point && !supplied_batang)
                 || (style.hangul2024_layout
                     && !style.source_hwp3_hft_bold
-                    && !style.glyph_fallback_advance_explicit)))
-            .then_some(0.5);
+                    && (!style.glyph_fallback_advance_explicit
+                        // 한컴 2024의 첫 대체가 HCI Poppy인 기호 슬롯은
+                        // 한컴바탕으로 점을 그려도 원본 반각 셀을 유지한다.
+                        || style.font_family.split_once(',').is_some_and(|(_, chain)|
+                            css_primary_face(chain) == "HCI Poppy")))))
+        .then_some(0.5);
         // 한컴 2024 Print 는 한컴바탕(HFT 가 아닌 선언)의 낫표 「」 와 겹낫표형 괄호 【】 를
         // 함초롬바탕 프로그램으로 그리고 그 전진(500/1000em)을 쓴다. 한컴 2020·2022 Print 는
         // 같은 글자를 Haansoft Batang 의 1em 으로 그린다.

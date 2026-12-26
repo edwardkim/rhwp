@@ -270,6 +270,15 @@ fn declared_legacy_hyphenation_point_keeps_its_print_supplier_advance_before_dis
         stored.glyph_fallback_advance_explicit = true;
         assert!((measure(&stored) - supplier).abs() <= half_device_unit(&stored));
     }
+    // 통계청 2024work 12·25쪽. 인쇄한 글리프는 한컴바탕이지만
+    // 첫 대체 프로그램이 HCI Poppy이면 점 다음 글자는 반각 뒤에 온다.
+    let mut poppy = style.clone();
+    poppy.hangul2024_layout = true;
+    poppy.glyph_fallback_advance_explicit = true;
+    poppy.font_family = "한양신명조,HCI Poppy,Haansoft Batang".into();
+    assert!((measure(&poppy) - 0.5).abs() <= half_device_unit(&poppy));
+    poppy.font_family = "한양신명조,Haansoft Batang,HCI Poppy".into();
+    assert!((measure(&poppy) - supplier).abs() <= half_device_unit(&poppy));
     style.source_font_is_hft = false;
     style.original_glyph_metric_family = None;
     assert_ne!(
