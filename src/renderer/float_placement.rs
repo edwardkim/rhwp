@@ -6447,7 +6447,8 @@ pub(crate) fn empty_host_float_successor_absorbed_spacing_px(
     // 빈 호스트와 그 뒤 빈 줄을 한 문단에서 나누면 새 글줄의 자연 원점은 이미
     // 앞 간격을 포함한다. 이 원점이 직전 표의 배제 구역 안에 있어 표 아래로
     // 밀린 경우에는 앞 간격까지 다시 밀지 않는다. 조각과 쪽 경계는 제외한다.
-    if !hwpx_container
+    // HWP5에서 내보낸 HWPX도 같은 저장 줄과 문단 간격을 보존한다.
+    if (!hwpx_container || hwp5_origin_hwpx)
         && matches!(previous_item, Some(PageItem::Table { .. }))
         && host.text.is_empty()
         && paragraphs.get(para_index).is_some_and(|next| {

@@ -130,6 +130,15 @@ fn table_moves_down_when_a_line_is_added_before_it() {
     let saved = core.export_hwp_with_adapter().expect("HWP 저장");
 
     assert_same_tops(&edited, &table_tops(&open(&saved)), "앞 줄 추가");
+    let hwpx = core.export_hwpx_native().expect("HWPX 저장");
+    let converted = open(&hwpx);
+    assert_same_tops(
+        &edited,
+        &table_tops(&converted),
+        "앞 줄 추가 후 HWPX 재열기",
+    );
+    let hwp = converted.export_hwp_with_adapter().expect("HWP 재저장");
+    assert_same_tops(&edited, &table_tops(&open(&hwp)), "HWPX에서 HWP로 복귀");
     assert!(
         (edited[1].3 - opened[1].3 - advance).abs() <= 0.1,
         "표 뒤 빈 줄의 앞 간격을 다시 더하지 않는다"
