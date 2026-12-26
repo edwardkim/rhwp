@@ -50,6 +50,7 @@ pub mod render_snapshot;
 pub mod runtime;
 pub mod save;
 pub mod search;
+pub mod section_edit;
 pub mod story_edit;
 pub mod table_cell_selection;
 pub mod table_object;

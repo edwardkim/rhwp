@@ -56,6 +56,13 @@ pub enum NativeDocumentQuery {
     MemoShape {
         section: u32,
     },
+    SectionSettings {
+        section: u32,
+    },
+    NoteShape {
+        section: u32,
+        endnote: bool,
+    },
 }
 
 impl NativeDocumentSession {
@@ -84,6 +91,12 @@ impl NativeDocumentSession {
             Query::Fields {} => json!({ "fields": self.fields(revision)? }),
             Query::Memos {} => json!({ "memos": self.memos(revision)? }),
             Query::MemoShape { section } => encode(&self.memo_shape(revision, section)?)?,
+            Query::SectionSettings { section } => {
+                Value::Object(self.section_settings(revision, section)?)
+            }
+            Query::NoteShape { section, endnote } => {
+                Value::Object(self.note_shape(revision, section, endnote)?)
+            }
         };
         let result = value.to_string();
         if result.len() > MAX_DOCUMENT_QUERY_BYTES {
