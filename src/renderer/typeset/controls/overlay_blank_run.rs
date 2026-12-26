@@ -45,6 +45,29 @@ fn opened_pages_and_rewinds(
     Some((st.pages.len().saturating_sub(first + 1), rewinds))
 }
 
+/// 한 줄짜리 빈 문단의 편집 원점. 현재 쪽이 아니라 저장 줄의 소속을 사용한다.
+#[derive(Clone, Copy)]
+pub(in crate::renderer::typeset) struct StoredBlank {
+    pub page_offset: usize,
+    pub top: f64,
+}
+
+pub(in crate::renderer::typeset) fn stored_blank(
+    st: &TypesetState,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    dpi: f64,
+) -> Option<StoredBlank> {
+    let [line] = paragraphs.get(para_idx)?.line_segs.as_slice() else {
+        return None;
+    };
+    let (opened, rewinds) = opened_pages_and_rewinds(st, paragraphs, para_idx)?;
+    (opened > 0 && rewinds <= opened).then(|| StoredBlank {
+        page_offset: rewinds,
+        top: hwpunit_to_px(line.vertical_pos, dpi),
+    })
+}
+
 /// 이 문단의 저장 쪽 경계를 글 앞·뒤 표의 이어진 조각이 이미 열었는가.
 pub(in crate::renderer::typeset) fn boundary_already_open(
     st: &TypesetState,

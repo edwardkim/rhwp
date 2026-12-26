@@ -13254,6 +13254,35 @@ impl LayoutEngine {
             0,
         );
 
+        // 글 앞·뒤 표가 이미 연 쪽의 빈 줄은 조판에서 정한 단 상대 원점에만
+        // 편집용 부호를 둔다. 표 높이와 본문 흐름에는 다시 더하지 않는다.
+        for wrap in &col_content.wrap_around_paras {
+            let pi = wrap.para_index;
+            if wrap.has_text || wrap.start_line != 0 {
+                continue;
+            }
+            let Some(&top) = col_content.page_band_flow_starts.get(&pi) else {
+                continue;
+            };
+            if let (Some(para), Some(comp)) = (paragraphs.get(pi), composed.get(pi)) {
+                if !para.controls.is_empty() || !para.text.trim().is_empty() {
+                    continue;
+                }
+                self.layout_hidden_paragraph_marker(
+                    tree,
+                    &mut col_node,
+                    para,
+                    &para.text,
+                    comp,
+                    styles,
+                    col_area,
+                    col_area.y + top,
+                    page_content.section_index,
+                    pi,
+                );
+            }
+        }
+
         (col_node, y_offset, body_content_bottom)
     }
 

@@ -1,5 +1,5 @@
 //! 관계형 + 고정형(쪽수). 문서 #1265의 글 앞으로 표 밑 빈 줄과 표 조각의 바깥 여백을 검사한다.
-//! 주석 갱신 2026-12-25T23:19:22+09:00.
+//! 주석 갱신 2026-12-26T15:07:39+09:00 · 직전 변경 2026-12-26T15:07:25+09:00 12d2863486c9a3cd41dc0eb7159746dd1d98e255
 //! 쪽 소속·순서·저장 줄 위치와의 관계를 보며, 화면의 절대 좌표는 고정하지 않는다. 고정값은 한글 인쇄본의 76쪽뿐이다.
 //! 측정 2026-12-25, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! kiat_platform_rfp.hwpx: 전체 76쪽(한글 2020·2024 인쇄본과 같음, 수정 전 rhwp 77쪽).
@@ -150,6 +150,57 @@ fn body_after_the_blank_run_continues_beside_the_last_front_table_fragment() {
         Page::new(70).line(RESUMED_TEXT).is_none(),
         "본문은 한 번만 나온다"
     );
+}
+
+/// 저장 줄이 되감기는 경계에서도 편집용 문단과 본문이 같은 쪽 좌표계를 쓴다.
+/// 68쪽 마지막 빈 줄과 69쪽 첫 빈 줄을 포함해 표 아래 빈 문단이 한 번씩만 존재해야 한다.
+#[test]
+fn blank_carets_follow_the_stored_page_boundary_under_the_front_table() {
+    let opening = Page::new(68);
+    let closing = Page::new(69);
+    assert!(stored_top(572) > stored_top(573));
+    for para in (FRONT_TABLE + 1)..RESUMED_TEXT {
+        let (page, owner) = if para <= 572 {
+            (68, &opening)
+        } else {
+            (69, &closing)
+        };
+        let position: serde_json::Value =
+            serde_json::from_str(&core().get_page_of_position_native(0, para).unwrap()).unwrap();
+        assert_eq!(position["page"], page - 1, "문단 {para}의 소속");
+        let rect: serde_json::Value =
+            serde_json::from_str(&core().get_cursor_rect_native(0, para, 0).unwrap()).unwrap();
+        assert_eq!(rect["pageIndex"], page - 1, "문단 {para}의 커서");
+        assert!(rect["height"].as_f64().unwrap() > 0.0);
+        let mut markers = Vec::new();
+        for side in [&opening, &closing] {
+            collect(
+                &side.root,
+                &|node| {
+                    matches!(&node.node_type,
+                RenderNodeType::TextRun(run) if run.section_index == Some(0)
+                    && run.para_index == Some(para) && run.cell_context.is_none()
+                    && run.is_para_end)
+                },
+                &mut markers,
+            );
+        }
+        assert_eq!(markers.len(), 1, "문단 {para}의 중복 또는 누락");
+        let y = markers[0].bbox.y;
+        assert!(
+            (y - owner.top - stored_top(para)).abs() < 0.01,
+            "문단 {para}의 저장 줄 원점"
+        );
+        // 커서 API는 소수 첫째 자리까지 반환한다.
+        assert!(
+            (rect["y"].as_f64().unwrap() - y).abs() < 0.1,
+            "문단 {para}의 커서 원점"
+        );
+    }
+    let body: serde_json::Value =
+        serde_json::from_str(&core().get_cursor_rect_native(0, RESUMED_TEXT, 0).unwrap()).unwrap();
+    assert_eq!(body["pageIndex"], 68);
+    assert!(body["y"].as_f64().unwrap() > closing.top + stored_top(592));
 }
 
 /// 표 때문에 늘어난 쪽이 없다.
