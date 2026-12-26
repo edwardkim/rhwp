@@ -135,6 +135,127 @@ impl LayoutEngine {
         (height > 0 && closed == i64::from(height)).then(|| hwpunit_to_px(height, self.dpi))
     }
 
+    /// 원본 칸 높이가 여백만 담고 두 표의 첫 조각 높이가 함께 닫히는 경우.
+    /// 읽기 전용 줄 재구성으로 자식이 한 줄 줄어들어 다음 문단 첫 줄까지
+    /// 수용해도, 그 줄의 뒤 줄간격만 넘친다면 원래 상자를 넘기지 않는다.
+    fn nested_opening_advance_frame(
+        &self,
+        parent: &Table,
+        cell: &Cell,
+        styles: &ResolvedStyleSet,
+        end: usize,
+    ) -> Option<StoredMixedOpeningFrame> {
+        let host = cell.paragraphs.first()?;
+        let child = match host.controls.as_slice() {
+            [Control::Table(table)] => table,
+            [Control::ColumnDef(columns), Control::Table(table)] if columns.column_count == 1 => {
+                table
+            }
+            _ => return None,
+        };
+        let [inner] = child.cells.as_slice() else {
+            return None;
+        };
+        let norm = self.render_normalization.borrow();
+        if !original(host)
+            || !host.text.trim().is_empty()
+            || host.line_segs.len() != 1
+            || host.line_segs[0].vertical_pos != 0
+            || parent.layout_page_break() != TablePageBreak::RowBreak
+            || parent.common.treat_as_char
+            || parent.caption.is_some()
+            || child.layout_page_break() != TablePageBreak::RowBreak
+            || !child.common.flow_with_text
+            || child.common.treat_as_char
+            || child.common.vertical_offset != 0
+            || child.outer_margin_top != 0
+            || child.outer_margin_bottom != 0
+            || child.caption.is_some()
+            || inner.dirty_flag
+            || inner.text_direction != 0
+            || norm.table_frame_reflowed_without_cell_scope(parent)
+            || norm.table_frame_reflowed_without_cell_scope(child)
+            || norm.nested_table_has_reflowed_host(child)
+            || !norm.cell_has_current_render_partition(parent, cell)
+            || !norm.cell_has_current_render_partition(child, inner)
+        {
+            return None;
+        }
+        drop(norm);
+        let prefix = self
+            .stored_frame_row_plans
+            .borrow()
+            .get(&(parent as *const Table as usize))?
+            .get(..usize::from(cell.row))?
+            .iter()
+            .sum::<f64>()
+            + hwpunit_to_px(i32::from(parent.cell_spacing), self.dpi) * f64::from(cell.row);
+        let content_height = hwpunit_to_px(i32::try_from(child.common.height).ok()?, self.dpi);
+        let physical_height =
+            content_height + hwpunit_to_px(i32::try_from(cell.height).ok()?, self.dpi);
+        let epsilon = hwpunit_to_px(1, self.dpi) / 2.0;
+        let declared = hwpunit_to_px(i32::try_from(parent.common.height).ok()?, self.dpi);
+        if !prefix.is_finite() || (prefix + physical_height - declared).abs() > epsilon {
+            return None;
+        }
+        let lines = self.cell_units(inner, child, styles);
+        let closing = lines.get(end.checked_sub(1)?)?;
+        let successor = lines.get(end)?;
+        if closing.vis_start != 0
+            || closing.vis_end != 1
+            || closing.para_idx != successor.para_idx
+            || successor.vis_start != closing.vis_end
+            || closing.following_line_advance <= 0.0
+        {
+            return None;
+        }
+        // 실제로 선택된 줄이 다음 저장 프레임의 첫 줄이고 직전 문단이
+        // 정확히 한 줄분 짧아졌을 때만 두 상자의 동일성을 인정한다.
+        let previous = inner
+            .paragraphs
+            .get(closing.para_idx.checked_sub(1)?)?
+            .line_segs
+            .last()?;
+        let line = inner.paragraphs.get(closing.para_idx)?.line_segs.first()?;
+        let occupied = i64::from(previous.vertical_pos)
+            + i64::from(previous.line_height)
+            + i64::from(inner.effective_vertical_padding_hu(&child.padding));
+        if previous.vertical_pos <= line.vertical_pos
+            || line.vertical_pos < 0
+            || previous.line_spacing < 0
+            || previous.line_height <= 0
+            || previous.line_height != line.line_height
+            || previous.line_spacing != line.line_spacing
+            || occupied + i64::from(previous.line_height) + i64::from(previous.line_spacing)
+                != i64::from(child.common.height)
+        {
+            return None;
+        }
+        let owners = self.cell_units(cell, parent, styles);
+        let advance = owners.get(..end)?.iter().map(|u| u.height).sum::<f64>();
+        if advance <= content_height
+            || advance - closing.following_line_advance > content_height
+            || !owners
+                .get(..=end)?
+                .iter()
+                .zip(&lines[..=end])
+                .all(|(owner, line)| {
+                    owner.mixed_nested_fragment
+                        && !owner.mixed_nested_trailing
+                        && owner.para_idx == 0
+                        && !owner.reflowed_line_slot
+                        && !line.reflowed_line_slot
+                        && (owner.height - line.height).abs() <= epsilon
+                })
+        {
+            return None;
+        }
+        Some(StoredMixedOpeningFrame {
+            content_height,
+            physical_height,
+        })
+    }
+
     /// 셀 선언 예산에 정확히 수용되는 source 컷이 자식의 첫 저장 프레임을
     /// 닫을 때, 예약 높이와 정렬 점유를 함께 반환한다. 전체 내용이 훨씬 큰
     /// page wrapper의 선언 높이를 현재 조각의 정렬 상자로 가져오지 않는다.
@@ -161,11 +282,23 @@ impl LayoutEngine {
             || cell.dirty_flag
             || profile.session_edited()
             || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
-            || self
-                .render_normalization
-                .borrow()
-                .table_text_reflowed(parent)
         {
+            return None;
+        }
+        if self
+            .render_normalization
+            .borrow()
+            .table_text_reflowed(parent)
+        {
+            if profile.hwp5_stored_pagination_layout()
+                && cell.row > 0
+                && cell.row.checked_add(1) == Some(parent.row_count)
+                && cell.height > 0
+                && cell.height as i32 == cell.effective_vertical_padding_hu(&parent.padding)
+            {
+                return self.nested_opening_advance_frame(parent, cell, styles, end);
+            }
+
             return None;
         }
         let units = self.cell_units(cell, parent, styles);
