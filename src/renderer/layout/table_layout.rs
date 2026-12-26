@@ -32737,6 +32737,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 &cut.end_cut,
                                 styles,
                             )
+                            && !self.opening_ends_with_reflowed_nested_rows(child, &cut, styles)
                         {
                             continue;
                         }

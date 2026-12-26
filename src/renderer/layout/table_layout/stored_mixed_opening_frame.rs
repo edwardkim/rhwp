@@ -18,6 +18,76 @@ pub(in crate::renderer::layout) struct StoredMixedOpeningFrame {
 }
 
 impl LayoutEngine {
+    /// 원본의 여러 행을 가진 손자 표 안에서 쪽이 갈리고 읽기 전용 줄
+    /// 재구성으로 그 표가 첫 조각에 전부 들어오는 경우. 다음 문단의
+    /// 원점은 손자 표의 이어진 행 다음이므로 반드시 0이지는 않다.
+    pub(super) fn opening_ends_with_reflowed_nested_rows(
+        &self,
+        child: &Table,
+        cut: &super::NestedTableCut,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let [inner] = child.cells.as_slice() else {
+            return false;
+        };
+        let [end] = cut.end_cut.as_slice() else {
+            return false;
+        };
+        if !self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().session_edited()
+            || child.row_count != 1
+            || child.col_count != 1
+            || child.layout_page_break() != TablePageBreak::RowBreak
+            || child.common.treat_as_char
+            || child.caption.is_some()
+            || inner.dirty_flag
+            || inner.text_direction != 0
+            || cut.start_cut.iter().any(|u| *u != 0)
+            || !self
+                .render_normalization
+                .borrow()
+                .cell_has_current_render_partition(child, inner)
+        {
+            return false;
+        }
+        let units = self.cell_units(inner, child, styles);
+        let Some((before, rest)) = units.split_at_checked(*end) else {
+            return false;
+        };
+        let (Some(last), Some(next)) = (before.last(), rest.first()) else {
+            return false;
+        };
+        let Some(last_row) = last.nested_row else {
+            return false;
+        };
+        if last.para_idx + 1 != next.para_idx || next.vis_start != 0 {
+            return false;
+        }
+        let (Some(host), Some(successor)) = (
+            inner.paragraphs.get(last.para_idx),
+            inner.paragraphs.get(next.para_idx),
+        ) else {
+            return false;
+        };
+        let [Control::Table(table)] = host.controls.as_slice() else {
+            return false;
+        };
+        original(host)
+            && original(successor)
+            && host.text.trim().is_empty()
+            && host.line_segs.len() == 1
+            && successor.line_segs[0].vertical_pos < host.line_segs[0].vertical_pos
+            && !table.common.treat_as_char
+            && table.layout_page_break() == TablePageBreak::RowBreak
+            && table.caption.is_none()
+            && last_row + 1 == usize::from(table.row_count)
+            && before
+                .iter()
+                .rev()
+                .take_while(|u| u.para_idx == last.para_idx)
+                .any(|u| u.page_frame_reset_before && u.nested_row.is_some_and(|i| i > 0))
+    }
+
     /// 앞 글줄과 자리차지 표가 한 칸짜리 래퍼에 함께 든 경우다. 첫 자식 컷이
     /// 원본 조각 높이를 닫고, 다음 쪽으로 넘긴 줄 뒤 전진을 빼야 래퍼 선언과
     /// 정확히 일치할 때만 첫 물리 상자를 복구한다. 호스트 원점은 이동하지 않는다.
