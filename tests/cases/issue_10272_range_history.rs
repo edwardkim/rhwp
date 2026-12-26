@@ -24,6 +24,7 @@ fn selection(paragraph: u32, path: &[(u32, u32, u32)]) -> NativeTextSelection {
                 paragraph,
             })
             .collect(),
+        inline_affinity: 0,
     };
     NativeTextSelection {
         focus: anchor.clone(),
@@ -383,12 +384,19 @@ fn rejected_body_preview_preserves_revision_and_cancel_token() {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
     core.insert_text_native(0, 0, 0, "A").unwrap();
+    core.insert_equation_native(0, 0, 1, "x", 1000, 0).unwrap();
     let mut doc = core.document().clone();
-    doc.sections[0].paragraphs[0]
-        .controls
-        .push(Control::Bookmark(Default::default()));
+    for control in &mut doc.sections[0].paragraphs[0].controls {
+        if let Control::Equation(equation) = control {
+            equation.common.locked = true;
+        }
+    }
     core.set_document(doc);
-    let caret = selection(0, &[]);
+    // 잠긴 수식까지 고른 범위는 조합 글자로 바꿀 수 없다.
+    let mut caret = selection(0, &[]);
+    caret.anchor.scalar_offset = 0;
+    caret.focus.scalar_offset = 1;
+    caret.focus.inline_affinity = 1;
     let mut live = editor(core, &caret, false);
     let prepared = live.prepare_save(NativeSaveFormat::Hwp).unwrap();
     assert!(!live.acknowledge_save(prepared.token()).unwrap().dirty);

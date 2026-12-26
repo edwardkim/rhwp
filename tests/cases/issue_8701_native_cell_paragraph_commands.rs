@@ -29,6 +29,7 @@ fn selection(paragraph: u32, anchor: u32, focus: u32) -> NativeTextSelection {
                 paragraph,
             },
         ],
+        inline_affinity: 0,
     };
     let mut end = point.clone();
     end.scalar_offset = focus;

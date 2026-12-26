@@ -701,6 +701,7 @@ fn text_position(
         paragraph: u32::try_from(paragraph).ok()?,
         scalar_offset: 0,
         cell_path,
+        inline_affinity: 0,
     })
 }
 

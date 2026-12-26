@@ -371,11 +371,14 @@ impl NativeEditor {
             NativeEditCommand::Home { extend_selection } => {
                 let mut target = self.selection().focus.clone();
                 target.scalar_offset = 0;
+                target.inline_affinity = 0;
                 self.move_focus(expected_revision, target, extend_selection)?
             }
             NativeEditCommand::End { extend_selection } => {
                 let mut target = self.selection().focus.clone();
                 target.scalar_offset = scalar_len(self.command_text(&target)?)?;
+                target.inline_affinity = 0;
+                target.inline_affinity = self.session().document().native_inline_slots(&target)?;
                 self.move_focus(expected_revision, target, extend_selection)?
             }
             NativeEditCommand::MoveUp {
@@ -548,6 +551,7 @@ impl NativeEditor {
                 section: caret.section,
                 paragraph: location.para_idx,
                 scalar_offset: 0,
+                inline_affinity: 0,
                 cell_path: vec![NativeCellPathEntry {
                     control: location.control_idx,
                     cell: 0,
@@ -804,7 +808,9 @@ impl NativeEditor {
     fn select_all(&mut self, revision: u64) -> Result<NativeEditOutcome, NativeHostError> {
         let mut start = self.selection().focus.clone();
         let mut end = start.clone();
+        end.inline_affinity = 0;
         start.scalar_offset = 0;
+        start.inline_affinity = 0;
         if start.cell_path.is_empty() {
             start.paragraph = 0;
             let paragraphs =
@@ -813,8 +819,10 @@ impl NativeEditor {
                 NativeHostError::LimitExceeded("paragraph address range exhausted".into())
             })?;
             end.scalar_offset = 0;
+            end.inline_affinity = 0;
         }
         end.scalar_offset = scalar_len(self.command_text(&end)?)?;
+        end.inline_affinity = self.session().document().native_inline_slots(&end)?;
         self.set_selection(
             revision,
             NativeTextSelection {
@@ -852,10 +860,12 @@ impl NativeEditor {
         };
         let anchor = NativeTextPosition {
             scalar_offset: from,
+            inline_affinity: 0,
             ..position.clone()
         };
         let focus = NativeTextPosition {
             scalar_offset: to,
+            inline_affinity: 0,
             ..position
         };
         self.set_selection(revision, NativeTextSelection { anchor, focus })
@@ -871,13 +881,24 @@ impl NativeEditor {
             return Ok(if backward { start } else { end }.clone());
         }
         let mut target = self.selection().focus.clone();
+        let slots = self.session().document().native_inline_slots(&target)?;
+        if backward && target.inline_affinity > 0 {
+            target.inline_affinity -= 1;
+            return Ok(target);
+        }
+        if !backward && target.inline_affinity < slots {
+            target.inline_affinity += 1;
+            return Ok(target);
+        }
         let text = self.command_text(&target)?;
         let length = scalar_len(text)?;
         let paragraph = target.leaf_paragraph();
         if backward && target.scalar_offset == 0 {
             if paragraph > 0 {
                 target.set_leaf_paragraph(paragraph - 1);
+                target.inline_affinity = 0;
                 target.scalar_offset = scalar_len(self.command_text(&target)?)?;
+                target.inline_affinity = self.session().document().native_inline_slots(&target)?;
             }
         } else if !backward && target.scalar_offset == length {
             let count = self
@@ -891,10 +912,15 @@ impl NativeEditor {
                 })?;
                 target.set_leaf_paragraph(next);
                 target.scalar_offset = 0;
+                target.inline_affinity = 0;
             }
         } else {
             let (from, to) = grapheme_span(text, target.scalar_offset, backward);
             target.scalar_offset = if backward { from } else { to };
+            target.inline_affinity = 0;
+            if backward {
+                target.inline_affinity = self.session().document().native_inline_slots(&target)?;
+            }
         }
         Ok(target)
     }
@@ -908,6 +934,23 @@ impl NativeEditor {
             return self.replace_selection(revision, "");
         }
         let focus = self.selection().focus.clone();
+        let slots = self.session().document().native_inline_slots(&focus)?;
+        if (backward && focus.inline_affinity > 0) || (!backward && focus.inline_affinity < slots) {
+            let mut edge = focus.clone();
+            if backward {
+                edge.inline_affinity -= 1;
+            } else {
+                edge.inline_affinity += 1;
+            }
+            return self.replace_range(
+                revision,
+                &NativeTextSelection {
+                    anchor: focus,
+                    focus: edge,
+                },
+                "",
+            );
+        }
         let text = self.command_text(&focus)?;
         let length = scalar_len(text)?;
         if backward && focus.scalar_offset == 0 {
@@ -934,8 +977,15 @@ impl NativeEditor {
         let (from, to) = grapheme_span(text, focus.scalar_offset, backward);
         let mut anchor = focus.clone();
         anchor.scalar_offset = from;
+        if from != focus.scalar_offset {
+            anchor.inline_affinity = 0;
+            anchor.inline_affinity = self.session().document().native_inline_slots(&anchor)?;
+        }
         let mut focus = focus;
         focus.scalar_offset = to;
+        if to != anchor.scalar_offset {
+            focus.inline_affinity = 0;
+        }
         self.replace_range(revision, &NativeTextSelection { anchor, focus }, "")
     }
 
@@ -1012,32 +1062,28 @@ impl NativeEditor {
                 "{command} requires a grapheme boundary"
             )));
         }
-        let paragraphs_added = 1 + u32::from(caret.scalar_offset != 0);
+        let paragraphs_added =
+            1 + u32::from(self.session().document().native_layout_offset(&caret)? != 0);
         let after_paragraph = caret
             .paragraph
             .checked_add(paragraphs_added)
             .ok_or_else(|| {
                 NativeHostError::LimitExceeded("paragraph address range exhausted".into())
             })?;
-        let object_paragraph = after_paragraph - 1;
-        let after = NativeTextPosition {
-            paragraph: after_paragraph,
-            scalar_offset: 0,
-            ..caret.clone()
-        };
+        let mut object = caret.clone();
+        object.paragraph = after_paragraph - 1;
+        object.scalar_offset = 0;
+        object.inline_affinity = 0;
+        let mut after = object.clone();
+        after.paragraph = after_paragraph;
         let section = caret.section as usize;
         self.edit_explicit_ranges_transaction(revision, |core| {
             // The addressable caret continues in the text tail after the object.
-            core.split_paragraph_native(
-                section,
-                caret.paragraph as usize,
-                caret.scalar_offset as usize,
-                None,
-            )?;
-            if caret.paragraph != object_paragraph {
-                core.split_paragraph_native(section, object_paragraph as usize, 0, None)?;
+            split_at_position(core, &caret)?;
+            if caret.paragraph != object.paragraph {
+                split_at_position(core, &object)?;
             }
-            insert(core, section, object_paragraph as usize)?;
+            insert(core, section, object.paragraph as usize)?;
             Ok(NativeTextSelection {
                 anchor: after.clone(),
                 focus: after,
@@ -1056,16 +1102,12 @@ impl NativeEditor {
             NativeHostError::LimitExceeded("paragraph address range exhausted".into())
         })?;
         after.scalar_offset = 0;
+        after.inline_affinity = 0;
         self.edit_transaction(revision, |core| {
             if start != end {
                 Self::apply_replacement(core, &selection, "")?;
             }
-            core.split_paragraph_native(
-                start.section as usize,
-                start.paragraph as usize,
-                start.scalar_offset as usize,
-                None,
-            )?;
+            split_at_position(core, start)?;
             Ok(NativeTextSelection {
                 anchor: after.clone(),
                 focus: after,
@@ -1084,9 +1126,12 @@ impl NativeEditor {
         let mut next = self.selection().focus.clone();
         next.paragraph = paragraph;
         next.scalar_offset = 0;
+        next.inline_affinity = 0;
         let mut previous = next.clone();
         previous.paragraph -= 1;
         previous.scalar_offset = scalar_len(self.command_text(&previous)?)?;
+        previous.inline_affinity = 0;
+        previous.inline_affinity = self.session().document().native_inline_slots(&previous)?;
         let span = NativeTextSelection {
             anchor: previous.clone(),
             focus: next.clone(),
@@ -1103,6 +1148,21 @@ impl NativeEditor {
             })
         })
     }
+}
+
+/// Split at the caret on the axis that also counts inline objects.
+fn split_at_position(
+    core: &mut DocumentCore,
+    position: &NativeTextPosition,
+) -> Result<(), NativeHostError> {
+    let offset = core.native_layout_offset(position)?;
+    core.split_paragraph_native(
+        position.section as usize,
+        position.paragraph as usize,
+        offset,
+        None,
+    )?;
+    Ok(())
 }
 
 fn scalar_len(text: &str) -> Result<u32, NativeHostError> {
@@ -1160,6 +1220,10 @@ pub struct NativeImeContext {
     pub anchor_scalar: Option<u32>,
     pub selected_text: String,
     pub absolute_start_scalar: u32,
+    /// The first surrounding-text boundary may follow an inline object. The
+    /// context stops at objects so UTF-16 IME deltas cannot consume their slots.
+    #[serde(default)]
+    pub start_inline_affinity: u32,
     pub position: NativeTextPosition,
     pub text_truncated: bool,
     pub selection_truncated: bool,
@@ -1178,8 +1242,39 @@ impl NativeEditor {
         }
         let paragraph = core.native_text_paragraph(focus)?;
         let length = paragraph.text.chars().count();
-        let start = (focus.scalar_offset as usize).saturating_sub(NATIVE_IME_CONTEXT_SCALARS / 2);
-        let end = length.min(start.saturating_add(NATIVE_IME_CONTEXT_SCALARS));
+        let logical = core.native_layout_offset(focus)?;
+        let slots: Vec<usize> = paragraph
+            .controls
+            .iter()
+            .zip(paragraph.logical_control_positions())
+            .filter_map(|(control, slot)| control.is_logical_inline().then_some(slot))
+            .collect();
+        let left_logical = slots
+            .iter()
+            .filter(|&&slot| slot < logical)
+            .max()
+            .map_or(0, |slot| slot + 1);
+        let right_logical = slots
+            .iter()
+            .filter(|&&slot| slot >= logical)
+            .min()
+            .copied()
+            .unwrap_or_else(|| crate::document_core::helpers::logical_paragraph_length(paragraph));
+        let left = crate::document_core::helpers::logical_to_text_offset(paragraph, left_logical).0;
+        let right =
+            crate::document_core::helpers::logical_to_text_offset(paragraph, right_logical).0;
+        let start =
+            left.max((focus.scalar_offset as usize).saturating_sub(NATIVE_IME_CONTEXT_SCALARS / 2));
+        let end = length
+            .min(right)
+            .min(start.saturating_add(NATIVE_IME_CONTEXT_SCALARS));
+        let start_inline_affinity = if start == left {
+            left_logical.saturating_sub(crate::document_core::helpers::text_to_logical_offset(
+                paragraph, left,
+            )) as u32
+        } else {
+            0
+        };
         let text = paragraph
             .text
             .chars()
@@ -1189,8 +1284,11 @@ impl NativeEditor {
         let anchor = &selection.anchor;
         let anchor_scalar = (anchor.leaf_paragraph() == focus.leaf_paragraph()
             && (anchor.scalar_offset as usize) >= start
-            && (anchor.scalar_offset as usize) <= end)
-            .then(|| anchor.scalar_offset - start as u32);
+            && (anchor.scalar_offset as usize) <= end
+            && core
+                .native_layout_offset(anchor)
+                .is_ok_and(|offset| (left_logical..=right_logical).contains(&offset)))
+        .then(|| anchor.scalar_offset - start as u32);
         let (from, to) = selection.ordered();
         let paragraphs = core.native_text_container(from)?;
         let first = from.leaf_paragraph() as usize;
@@ -1234,9 +1332,10 @@ impl NativeEditor {
             anchor_scalar,
             selected_text: selected,
             absolute_start_scalar: start as u32,
+            start_inline_affinity,
             position: focus.clone(),
             text_truncated: start > 0 || end < length,
-            selection_truncated: truncated,
+            selection_truncated: truncated || anchor_scalar.is_none(),
         })
     }
 }
