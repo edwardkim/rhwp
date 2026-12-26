@@ -502,11 +502,14 @@ impl DocumentCore {
         // 색상·getter 봉지 같은 비기하 편집은 기존 저장 프레임을 유지한다.
         if inline_flow_changed {
             if let Some(path) = exact_path {
-                self.reflow_cell_paragraph_by_path(
+                let paragraph = path.last().unwrap().2;
+                self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, paragraph);
+                self.recalculate_cell_paragraph_vpos_by_path(
                     section_idx,
                     parent_para_idx,
                     path,
-                    path.last().unwrap().2,
+                    paragraph,
+                    None,
                 );
             } else if let Some((cell, paragraph)) = cell {
                 self.reflow_cell_paragraph(
@@ -515,6 +518,14 @@ impl DocumentCore {
                     control_idx,
                     cell,
                     paragraph,
+                );
+                self.recalculate_cell_paragraph_vpos_native(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    cell,
+                    paragraph,
+                    None,
                 );
             } else {
                 let stored_end = crate::renderer::composer::paragraph_flow_end(
@@ -792,6 +803,82 @@ impl DocumentCore {
 mod tests {
     use crate::document_core::DocumentCore;
     use crate::model::control::Equation;
+
+    #[test]
+    fn nested_cell_equation_repositions_only_the_following_lines_of_its_fragment() {
+        use crate::model::control::Control;
+        use crate::model::paragraph::Paragraph;
+        use crate::model::shape::CommonObjAttr;
+
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.create_table_native(0, 0, 0, 1, 1).unwrap();
+        let (parent, table) = core.document.sections[0]
+            .paragraphs
+            .iter()
+            .enumerate()
+            .find_map(|(p, para)| {
+                para.controls
+                    .iter()
+                    .position(|c| matches!(c, Control::Table(_)))
+                    .map(|idx| (p, idx))
+            })
+            .unwrap();
+        core.create_table_in_cell_by_path_native(
+            0,
+            parent,
+            &[(table, 0, 0)],
+            0,
+            1,
+            1,
+            None,
+            None,
+            true,
+        )
+        .unwrap();
+        let path = [(table, 0, 0), (0, 0, 0)];
+        let paragraphs = core
+            .get_cell_paragraphs_mut_by_path(0, parent, &path)
+            .unwrap();
+        let equation = Equation {
+            script: "a".into(),
+            font_size: 1000,
+            common: CommonObjAttr {
+                treat_as_char: true,
+                affect_line_spacing: true,
+                width: 1000,
+                height: 1000,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        paragraphs[0]
+            .controls
+            .push(Control::Equation(Box::new(equation)));
+        paragraphs[0].char_count += 8;
+        let mut after = Paragraph::new_empty();
+        after.line_segs[0].vertical_pos = 1600;
+        paragraphs.push(after);
+        let mut next_fragment = Paragraph::new_empty();
+        next_fragment.cell_vpos_reset = Some(true);
+        paragraphs.push(next_fragment);
+        core.set_cell_equation_properties_by_path_native(
+            0,
+            parent,
+            &path,
+            0,
+            r#"{"fontSize":4800,"script":"a over b","height":7600}"#,
+        )
+        .unwrap();
+        let paragraphs = core
+            .get_cell_paragraphs_mut_by_path(0, parent, &path)
+            .unwrap();
+        let line = paragraphs[0].line_segs.last().unwrap();
+        let after = &paragraphs[1].line_segs[0];
+        assert!(after.vertical_pos > 1600);
+        assert!(after.vertical_pos >= line.vertical_pos + line.line_height);
+        assert_eq!(paragraphs[2].line_segs[0].vertical_pos, 0);
+    }
 
     /// 봉인이 없는 raw(파서를 거치지 않은 합성 IR·어댑터 산출)는 저장기가 원본
     /// CTRL_HEADER 를 무조건 방출하므로, 판정 근거가 없어 종전대로 비워야 한다.
