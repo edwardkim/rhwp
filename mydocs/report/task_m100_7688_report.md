@@ -60,9 +60,42 @@ PDFium에서 [같은 쪽의 텍스트](assets/issue7688-equation-print/pdf-text.
 
 표 1쪽은 [기본 공급](assets/issue7688-equation-print/print.tsv)에서 한컴 대비 CanvasKit 96.76%였다. 문서가 요청한 한컴 윤고딕 230을 추가 공급한 별도 대조에서 98.37%가 됐다. Canvas2D는 두 조건에서 모두 98.04%였다. 글꼴을 공급하기 전의 값도 보존했다.
 
+## #10901을 반영한 뒤의 검증
+
+[통합 PR #10901](https://github.com/edwardkim/rhwp/pull/10901)이 바꾼 표 배치와 글자 효과를 포함해 비교를 반복했다. 기준은 `devel`의 `ca070aaf74a2d591e860f52517308f9d2e35627d`, 보완본은 `e1e48543fc626fedb3cee4a57fb7d36b20a57376`이다. 두 버전을 따로 빌드했다. Chrome에서 실제로 읽은 최적화 WASM의 SHA-256은 각각 `66f8a6986076d6595a271655f82296a97944dcfa31d2e03905c2f76792af1762`, `60ccf55fd447cbb54327e205fdfc1f87494288cad3d3944709008eec17345e22`이다.
+
+- 같은 요청 프로필·렌더러별로 대조한 **Studio 42쌍**과 미리보기·PDF 4쌍은 앞에서 기록한 수정 전후의 PNG 해시를 각각 재현했다. CanvasKit을 요청했다가 Canvas2D로 전환된 경우도 원래 요청별로 집계했다. 추출한 PDF 텍스트의 해시도 일치했다. 기준에서 내장 글꼴 이름의 대소문자만 바꾸면 전용 문자 10개가 CSS 없이 나왔다. 보완본에서는 10개와 내장 CSS가 함께 나왔다.
+- [수정 전](assets/issue7688-equation-print/before-visual.tsv)과 [수정 후](assets/issue7688-equation-print/visual.tsv)의 대표 6종과 작은따옴표 대조본 11쪽도 Native 직접 출력·Native SVG·WASM SVG의 쪽별 결과를 각각 재현했다.
+- 수식 대조에서 `a==b`와 `x^==`는 `≡`를 사용했다. 인용한 `"=="`는 그대로였고 `a!=b`와 `a=b`의 연산자도 바뀌지 않았다.
+
+Native 실행 파일의 SHA-256은 기준 `4d17f72f4cdc1f8c55b36eb1a6780d89380d39737e684f2be9501ad81877f731`, 보완본 `6edb720b92daf2dc3fcf9eab61f5f468f8d5656bf661180bed8f7a0ce00a2df5`이다. 두 파일 모두 `release-test` 프로필에 `native-skia`를 적용했다.
+
+### 직접 PNG 출력
+
+[주간업무계획과 보고서의 원본·독립 PDF](../pr/assets/integration_10838_10875_20261226/documents.tsv)로 양각 제목과 동치 기호를 확인했다. 이 두 문서와 수식 두 문서를 `scripts/visual_sweep.py --silhouette-only --dpi 96`으로 검사했다. 보고서에는 [2024 글꼴 환경](../pr/assets/integration_10838_10875_20261226/environments/fin-resolved.json)과 호환 모드 2024를, 나머지는 2022를 적용했다.
+
+| 문서 | 쪽수 | Native 최저 | WASM 최저 | 확인한 부분 |
+| --- | ---: | ---: | ---: | --- |
+| 주간업무계획 | 21 | 99.17% | 99.17% | 양각 제목이 있는 1쪽은 99.61%·99.56% |
+| 최종 보고서 | 111 | 99.38% | 99.38% | 동치 기호가 있는 33쪽은 99.54%·99.72% |
+| 수식 원본 | 1 | 100.00% | 100.00% | 직접 PNG와 Studio 인쇄 창은 별도 측정 |
+| 작은따옴표·미분 기호 | 3 | 99.96% | 99.99% | 단독 SVG의 기호 복원과 구분 |
+
+[전쪽 결과](assets/issue7688-equation-print/direct-png.tsv)에는 이전 #10901의 기록과 이번 기준·보완본의 수치를 구분했다. 이번 두 빌드 사이에서는 272행 모두 점수와 PNG가 같았다. 직접 PNG가 같아도 인쇄 창이 별도로 불러오는 SVG에서 기호가 사라질 수 있으므로 파일 메뉴 인쇄를 따로 검증했다.
+
+로컬 글꼴 묶음 네 곳을 `hancom-windows-font`, `office2024-ttf-v5.2`, `rhwp-htf-v4`, `rhwp-common` 순서로 조회했다. 공급 매니페스트의 제외 목록과 중복 해시를 제거하고 일반판과 `-small.otf`가 함께 있으면 소형판을 사용했다. 두 판을 함께 공급한 첫 시도는 브라우저의 윤곽 등록 용량을 넘었다. 정렬한 공급 목록의 SHA-256은 `1ab007f6efe403bf19fbfee259222643a4ddb15927eb3a200493457f415733eb`이다. 같은 순서로 Native에 1,039개, WASM에는 32 MiB를 넘는 `FZSong_Super.TTF`를 제외한 1,038개를 공급했다. [브라우저에 등록된 39개 원본 글꼴의 순서·해시](assets/issue7688-equation-print/direct-web-fonts.tsv)는 두 빌드에서 같았다. 글꼴 파일과 사용자별 절대 경로는 포함하지 않았다.
+
+### 회귀와 빌드
+
+- Studio 전체 3,082건, 브라우저 검사 9종, 별도 WASM 수식 대체 검사, 타입 검사와 배포 빌드가 통과했다.
+- Native Skia 라이브러리 4,038건과 CI 통합 모듈 21개의 221건이 통과했다. 기존 라이브러리 제외 검사 11건은 통과 수에 포함하지 않았다. 수식·그림 자르기·화살표·글자 효과 집중 검사 15건도 별도로 통과했다.
+- Rust 서식, 테스트 목록, 기본·WASM·workspace 전체 타깃 Clippy와 workspace 빌드가 통과했다.
+- 최소 글꼴 환경에서 `cargo nextest run --locked --cargo-profile release-test --tests --test-threads 7 --no-fail-fast`로 실행한 55개 바이너리의 검사 16,187건이 모두 통과했다. 실행에서 제외된 43건은 별도다. 설치된 nextest 0.9.137이 권장 버전 0.9.140과 달라 실행 시간 관측용 JUnit의 `report-skipped` 키를 무시한다는 경고가 있었다. 이번 실행은 기본 프로필을 사용했다.
+- Fontconfig에 저장소의 `ttfs/opensource`만 노출했다. NotoSansKR의 ExtraLight·Regular, NotoSansSymbols2 Regular, RHWPOldHangul Regular, RHWPPublicBatang Regular를 확인했다. 최초 회귀는 도중에 종료됐다. 그 과정에서 #6757의 PDF 검사가 공개 웹폰트를 받지 못한 원인을 확인했다. 격리 환경의 `/etc/resolv.conf`가 참조하는 WSL 설정 파일을 읽기 전용으로 연결한 뒤 빈 캐시에서 같은 검사가 통과했다. 사용자 글꼴과 시스템 글꼴은 계속 격리했다. 전체 회귀에서도 해당 검사가 통과했다.
+
 ## 재현 방법
 
-2026-12-27 KST, Linux Chrome 159.0.8154.59, 화면 배율 100%, DPR 1, 96 DPI에서 실행했다. 비교 기준은 `389e022cf7713cb69ebc330321b79e7ed01a0bfd`, 최종 제품 소스는 `9e3be999b94b61ce26e210bb7e2c24a817d52661`이다. 별도 최적화 빌드에서 브라우저가 받은 WASM SHA-256은 기준 `a325e453b527b958db19240d137e7b1bc3042b2e1e6fa72df0687cd4572f98f7`, 수정 후 `cd95b1d1c521bc7bc8995d3b6f8c54f2cab87bf57fea9c35492cd39e0b3b965c`이다.
+2026-12-27 KST, Linux Chrome 159.0.8154.59, 화면 배율 100%, DPR 1, 96 DPI에서 실행했다. 최초 비교 기준은 `389e022cf7713cb69ebc330321b79e7ed01a0bfd`, 최초 대조의 보완 소스는 `9e3be999b94b61ce26e210bb7e2c24a817d52661`이다. 별도 최적화 빌드에서 브라우저가 받은 WASM SHA-256은 기준 `a325e453b527b958db19240d137e7b1bc3042b2e1e6fa72df0687cd4572f98f7`, 수정 후 `cd95b1d1c521bc7bc8995d3b6f8c54f2cab87bf57fea9c35492cd39e0b3b965c`이다.
 
 - [Studio 42건](assets/issue7688-equation-print/comparisons.tsv)은 기준과 최종 버전에서 각각 측정했다. `six`는 별도 호스트 글꼴이 없는 6종, `eq`는 HYHWPEQ.TTF 1.13을 호스트 공급자로 연결한 수식 1종이다. 요청한 CanvasKit이 준비되지 않고 Canvas2D로 전환되면 실제 그린 경로로 분류했다.
 - [수정 전 브라우저 인쇄](assets/issue7688-equation-print/before-print.tsv)와 별도로, [인쇄 창과 PDF의 비교 실험](assets/issue7688-equation-print/print-windows.tsv)에서는 Canvas2D 보완을 포함한 Studio에서 기준 WASM을 읽힌 뒤 최종 빌드와 비교했다. 그 기준 인쇄 미리보기는 원래 devel의 미리보기와도 픽셀이 같다. 인쇄 창과 PDF 프레임에서 생성한 HTML을 Chrome의 PDF 인쇄로 확인했다.
