@@ -1139,6 +1139,8 @@ impl DocumentCore {
                         };
                 let para_style = styles.para_styles.get(para.para_shape_id as usize);
                 let paragraph_box = ParagraphBox::body_for_style(col_width, para_style, dpi);
+                // 글자처럼 취급한 표가 든 문단의 줄을 새로 만들면 그 전의 줄 기록을 남긴다.
+                let mut lines_before_rebuild = None;
                 if source_table_frames
                     && current_single_column
                     && !stored_for_other_width
@@ -1170,6 +1172,13 @@ impl DocumentCore {
                     if stored_for_other_width {
                         // 줄 나눔·쪽 경계가 모두 옛 폭의 것이므로 저장 줄을 버린다.
                         para.replace_line_segs(Vec::new());
+                    }
+                    if cell_grid.is_none()
+                        && para.controls.iter().any(|control| {
+                            matches!(control, Control::Table(table) if table.common.treat_as_char)
+                        })
+                    {
+                        lines_before_rebuild = Some(para.line_segs.clone());
                     }
                     // 본문: 열 상자를 그대로 넘긴다 — 렌더가 깎는 상자와 같아야 한다.
                     // 개체 여백은 공통으로 계상하고, 저장 구역의 간격 호환은 전용 진입점에 둔다.
@@ -1375,6 +1384,18 @@ impl DocumentCore {
                                 Self::fit_hwpx_rowbreak_synthetic_cell_lines(cell, styles, dpi);
                             }
                         }
+                    }
+                }
+
+                // 위에서 새로 만든 본문 줄은 칸의 빈 문단에 줄이 생기기 전의 표 높이를 실었다.
+                // 칸 줄이 채워져 표가 자랐을 수 있으므로 그 문단만 같은 출발점에서 다시 짠다.
+                if let Some(lines) = lines_before_rebuild {
+                    para.line_segs = lines;
+                    let paragraph_box = ParagraphBox::body_for_style(col_width, para_style, dpi);
+                    if section_sized {
+                        reflow_line_segs_in_stored_section(para, paragraph_box, styles, dpi);
+                    } else {
+                        reflow_line_segs(para, paragraph_box, styles, dpi);
                     }
                 }
             }

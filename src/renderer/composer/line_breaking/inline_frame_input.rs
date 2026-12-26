@@ -52,6 +52,19 @@ pub(crate) fn project_with_storage<S: crate::storage::Storage>(
                 // 8-unit 기준 문자는 폭 0인 줄 토큰이다. 넘친 TAC 개체 뒤의
                 // 기준 문자를 지우면 한/글이 남기는 다음 줄까지 사라진다.
                 Control::Header(_) | Control::Footer(_) => (0, 0),
+                // 주석 참조 번호는 폭만 쓴다. 줄 높이는 본문 글자가 소유한다.
+                Control::Footnote(_) | Control::Endnote(_) => {
+                    let number = match control {
+                        Control::Footnote(note) => note.number,
+                        Control::Endnote(note) => note.number,
+                        _ => 0,
+                    };
+                    let style = find_active_char_shape(&source.char_shapes, raw);
+                    let advance = crate::renderer::layout::note_reference_advance(
+                        control, number, styles, style,
+                    );
+                    (px_to_hwpunit(advance, dpi), 0)
+                }
                 _ => {
                     let Some(size) = inline_control_occupied_size_hwp_with_storage(
                         control, styles, dpi, storage,
