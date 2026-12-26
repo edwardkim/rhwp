@@ -309,7 +309,7 @@ rhwp-codec-resource = { path = "vendor/rhwp-codec-resource", version = "=0.1.1" 
 rhwp-contracts = { path = "crates/rhwp-contracts", version = "0.1.1" }
 rhwp-ooxml-chart = { path = "crates/rhwp-ooxml-chart", version = "0.1.3" }
 rhwp-password-crypto = { path = "crates/rhwp-password-crypto", version = "0.1.1" }
-pdf_oxide = { package = "rhwp-pdf-import-backend", path = "vendor/rhwp-pdf-import-backend", version = "=0.3.78-rhwp.2", default-features = false, optional = true }
+pdf_oxide = { package = "rhwp-pdf-import-backend", path = "vendor/rhwp-pdf-import-backend", version = "=0.3.78-rhwp.3", default-features = false, optional = true }
 # pdf_oxide 0.3.78's DocumentIR initializer is incompatible with office_oxide 0.1.13.
 # Keep the compatibility constraint for library consumers that do not use our lockfile.
 office_oxide = { version = "=0.1.9", default-features = false, optional = true }
