@@ -100,7 +100,12 @@ fn path_data(node: roxmltree::Node<'_, '_>) -> Option<String> {
 
 /// 바깥 root/page/world 변환을 경로 점에 반영하고 선 폭은 출력 단위로 남긴다.
 /// 역변환 그룹은 바깥 변환만 상쇄한다. 기존 clip은 같은 바깥 좌표계를 유지한다.
-pub(super) fn normalize(node: &str, matrix: Matrix, width: f64) -> Option<String> {
+pub(super) fn normalize(
+    node: &str,
+    matrix: Matrix,
+    width: f64,
+    dot: Option<f64>,
+) -> Option<String> {
     let inv = inverse(matrix)?;
     let xml = roxmltree::Document::parse(node).ok()?;
     let element = xml.root_element();
@@ -146,7 +151,17 @@ pub(super) fn normalize(node: &str, matrix: Matrix, width: f64) -> Option<String
         }
     }
     let mut out = format!("<g transform=\"matrix({:.9} {:.9} {:.9} {:.9} {:.9} {:.9})\"><path d=\"{}\" data-rhwp-emf-device-stroke=\"1\" stroke-width=\"{width:.9}\"", inv[0],inv[1],inv[2],inv[3],inv[4],inv[5],d.trim());
+    if let Some(length) = dot {
+        write!(
+            out,
+            r#" stroke-dasharray="{length:.9} {length:.9}" stroke-linecap="round""#
+        )
+        .ok()?;
+    }
     for attribute in element.attributes() {
+        if dot.is_some() && attribute.name() == "stroke-linecap" {
+            continue;
+        }
         if matches!(
             attribute.name(),
             "fill"

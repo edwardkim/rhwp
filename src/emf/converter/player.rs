@@ -57,6 +57,7 @@ pub struct Player {
 
     root_xform: super::device_stroke::Matrix,
     device_pixel_width: Option<f64>,
+    reference_print_dpi: Option<f64>,
 
     // 패스 상태
     path_active: bool,
@@ -77,6 +78,7 @@ impl Player {
             header: None,
             root_xform: super::device_stroke::IDENTITY,
             device_pixel_width: None,
+            reference_print_dpi: None,
             path_active: false,
             path_d: String::new(),
             clip_ids: std::collections::BTreeMap::new(),
@@ -88,6 +90,19 @@ impl Player {
     pub fn with_device_pixel_width(mut self, width: Option<f64>) -> Self {
         self.device_pixel_width = width.filter(|w| w.is_finite() && *w > 0.0);
         self
+    }
+
+    /// Excel의 벡터 차트는 펜 두께에 EMF 참조 장치를 사용한다.
+    /// 점선의 주기는 차트 배율과 무관한 인쇄 길이다.
+    pub(crate) fn print_reference_chart(
+        source: &crate::emf::EmfReplaySource,
+        layout_dpi: f64,
+    ) -> Option<String> {
+        let records = crate::emf::parse_emf(&source.data).ok()?;
+        let mut player = Self::new(source.render_rect);
+        player.reference_print_dpi = Some(layout_dpi);
+        player.play(&records).ok()?;
+        Some(player.svg.into_string())
     }
 
     /// 레코드 시퀀스 전체 재생.
@@ -303,22 +318,18 @@ impl Player {
         } else {
             ("sans-serif".to_string(), 12.0, "normal", "normal")
         };
-        // TA_TOP(0)의 원점은 문자 셀 위다. 검증된 원본 메트릭이 있는
-        // 음수 LOGFONT 높이는 GDI 정수 전진으로 기준선까지 내려서 그린다.
+        // TA_TOP(0)의 원점은 문자 셀 위다. 음수 LOGFONT 높이는 문자 크기이므로
+        // 확인한 원본 프로그램의 상승량을 GDI 정수 단위로 환산한다.
         let baseline_offset = if dc.text_align & 0x18 == 0 {
             dc.font
                 .as_ref()
                 .filter(|font| font.height < 0)
                 .and_then(|font| {
-                    crate::renderer::font_metrics_data::source_descent_em(
-                        &family,
-                        font.weight >= 700,
-                        font.italic != 0,
-                    )
+                    let bold = font.weight >= 700;
+                    let italic = font.italic != 0;
+                    crate::renderer::font_metrics_data::emf_ascent_em(&family, bold, italic)
                 })
-                .map_or(0, |descent| {
-                    (f64::from(size) * (1.0 - descent)).round() as i32
-                })
+                .map_or(0, |ascent| (f64::from(size) * ascent).round() as i32)
         } else {
             0
         };
@@ -738,12 +749,20 @@ impl Player {
             let w = dc.world_xform;
             let world = [w.m11, w.m12, w.m21, w.m22, w.dx, w.dy].map(f64::from);
             let dc_matrix = super::device_stroke::compose(page, world);
-            let matrix = if self.device_pixel_width.is_some() {
+            let width = self
+                .device_pixel_width
+                .or_else(|| self.reference_print_dpi.map(|_| self.root_xform[0].abs()));
+            let matrix = if width.is_some() {
                 super::device_stroke::compose(self.root_xform, dc_matrix)
             } else {
                 dc_matrix
             };
-            super::device_stroke::normalize(node, matrix, self.device_pixel_width.unwrap_or(1.0))
+            // PS_DOT의 인쇄 선분과 공백은 각각 1/25인치(2.88pt)다.
+            let dot = self
+                .reference_print_dpi
+                .filter(|_| dc.pen.is_some_and(|p| p.style & 0x0f == 2))
+                .map(|dpi| dpi / 25.0);
+            super::device_stroke::normalize(node, matrix, width.unwrap_or(1.0), dot)
         } else {
             None
         };

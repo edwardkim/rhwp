@@ -4783,7 +4783,7 @@ impl LayoutEngine {
         let cell_spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
 
         // ── 1. 열 폭 + 행 높이 계산 ──
-        let mut col_widths = self.resolve_column_widths(table, col_count);
+        let col_widths = self.resolve_column_widths(table, col_count);
         let row_heights = self.resolve_row_heights(
             table,
             col_count,
@@ -5066,15 +5066,39 @@ impl LayoutEngine {
             && table_width > fit_avail_w + 0.5
             && !original_width_fits_cell
         {
-            let fit = fit_avail_w / table_width;
-            for w in col_widths.iter_mut() {
-                *w *= fit;
+            // 오른쪽 바깥선도 내용도 없는 끝 칸은 여백이다. 넘친 부분이
+            // 이 여백에만 있으면 앞 칸의 글줄·괘선 경계를 함께 줄이지 않는다.
+            let empty_tail = table
+                .cells
+                .iter()
+                .filter(|cell| cell.col.checked_add(cell.col_span) == Some(table.col_count));
+            let spacer = |cell: &crate::model::table::Cell| {
+                cell.paragraphs
+                    .iter()
+                    .all(|para| para.text.is_empty() && para.controls.is_empty())
+                    && cell
+                        .border_fill_id
+                        .checked_sub(1)
+                        .and_then(|id| styles.border_styles.get(id as usize))
+                        .is_some_and(|border| {
+                            border.fill_color.is_none()
+                                && border.pattern.is_none()
+                                && border.gradient.is_none()
+                                && border.image_fill.is_none()
+                                && !border_style_has_diagonal(border)
+                                && !border.borders[1..]
+                                    .iter()
+                                    .any(super::para_border_is_visible)
+                        })
+            };
+            let fits_spacer = empty_tail.clone().any(|cell| cell.col_span == 1)
+                && empty_tail.into_iter().all(spacer)
+                && row_col_x.fit_empty_last_column(fit_avail_w);
+            if !fits_spacer {
+                let fit = fit_avail_w / table_width;
+                row_col_x.scale(fit);
             }
-            for x in col_x.iter_mut() {
-                *x *= fit;
-            }
-            row_col_x.scale(fit);
-            table_width *= fit;
+            table_width = fit_avail_w;
         }
         let mut table_height = if let Some(col_row_y) = independent_col_row_y.as_ref() {
             col_row_y
@@ -8126,6 +8150,14 @@ impl LayoutEngine {
                 )
                 && h_offset + table_width <= area_w + 0.5
             {
+                // 문단 기준 어울림 표의 오프셋은 문단 안쪽에서 시작한다.
+                // 단 기준 표와 문단 폭을 넘는 개체의 배치는 유지한다.
+                if table.common.horz_rel_to == HorzRelTo::Para
+                    && host_margin_left > 0.0
+                    && host_margin_left + h_offset + table_width + host_margin_right <= area_w + 0.5
+                {
+                    return area_x + host_margin_left + h_offset;
+                }
                 return area_x + h_offset;
             }
             // [#3308/#3820] 비-TAC 중첩 표는 저장 폭을 유지하고, 부모 셀보다 좁으면

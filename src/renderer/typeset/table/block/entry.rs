@@ -2370,10 +2370,7 @@ impl TypesetEngine {
                 }
                 // 다른 문단의 편집은 이 단의 유효한 원본 프레임을 폐기하지 않는다.
                 if st.profile.session_edited()
-                    && (host.cell_format_vpos_dirty
-                        || host.source_line_seg_vertical_pos.as_ref().is_some_and(|source| {
-                            !source.iter().copied().eq(host.line_segs.iter().map(|line| line.vertical_pos))
-                        })
+                    && (!crate::renderer::float_placement::stored_line_origins_are_current(host)
                         || host.controls.iter().any(|control| matches!(control,
                             Control::Table(source_table)
                             if self.render_normalization.table_text_reflowed(source_table)

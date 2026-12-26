@@ -1165,3 +1165,23 @@ samples/issue10774/nested_tac_picture_followed_by_text.hwpx	1	1
 samples/issue8114/8114-new.hwp	2	2
 # 검증한 과거 경로: pdf/tail-inline-table/tail-inline-table-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/tail-inline-table/tail-inline-table.hwpx	1	1
+# 검증한 과거 경로: pdf/docs1172/156436026-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1172/156436026.hwp	15	15
+# 검증한 과거 경로: pdf/docs1264/bond_21914167-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1295/21914167.hwpx	11	11
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-before-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-before.hwp	3	3
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-long-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-long.hwp	3	3
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-split-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-split.hwp	2	2
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-type-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-type.hwp	2	2
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-undo-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-undo.hwp	2	2
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/press-undo-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/press-undo.hwp	9	9
+# 검증한 과거 경로: pdf/issue10869/design_service_capability_eval-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10869/design_service_capability_eval.hwpx	26	26
+# 검증한 과거 경로: pdf/issue10874/cultural_heritage_recommendation-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10874/cultural_heritage_recommendation.hwp	24	24

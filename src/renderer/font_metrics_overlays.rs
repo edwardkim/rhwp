@@ -49,11 +49,25 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
     }
 }
 
-/// #5793과 sample10 474쪽 독립 Print에서 원 HNC 이중선은 본문과 별도인
-/// Haansoft Batang 반각 프로그램을 사용한다. 표시용 PUA의 hmtx가 이
-/// 원본 전진을 정하지 않는다. 리터럴 Unicode ═에는 적용하지 않는다.
-pub(crate) fn implicit_double_rule_advance_em(character: char) -> Option<f64> {
-    matches!(character, '\u{A827}' | '\u{F0827}').then_some(0.5)
+/// #5793의 이중선과 PR #7091 변환본의 가로선은 한컴 Print에서 한컴바탕 반각이다.
+/// 대체 글꼴로 그린 선의 폭이 누적되어 뒤의 인라인 그림까지 움직이지 않도록 한다.
+/// 가로선이 실제 주 프로그램에 있거나 사용자가 대체 폭을 선택했으면 그 전진을 존중한다.
+/// 일반 유니코드 ─ 와 ═ 는 이 경로에서 처리하지 않는다.
+pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle) -> Option<f64> {
+    match character {
+        '\u{A827}' | '\u{F0827}' => Some(0.5),
+        '\u{F080F}'
+            if !style.glyph_fallback_advance_explicit
+                && style.native_pua_metrics.is_some()
+                && !style
+                    .native_otf_metrics
+                    .as_ref()
+                    .is_some_and(|font| font.primary_has_glyph(character) == Some(true)) =>
+        {
+            implicit_symbol_advance_em(character)
+        }
+        _ => None,
+    }
 }
 
 /// 원본 face의 일부 글리프만 독립적으로 확인한 경우의 자연 전진폭.
@@ -277,6 +291,11 @@ pub(crate) fn declared_hft_glyph_advance_em(
     character: char,
 ) -> Option<f64> {
     match (face, bold, italic, character) {
+        // 문화재 보존관리 권고문 13·19쪽 굵은 한양중고딕의 반각 사각형.
+        // 2020 Print T14와 2024 Print T16 모두 ToUnicode 01=FFED,
+        // Widths 1000, FontMatrix .001. 뒤 공백을 포함해 첫 글자까지 24.6px.
+        // 23쪽 일반체도 2020 T7의 00과 2024 T5의 03이 FFED이며 같은 전각이다.
+        ("한양중고딕", _, false, '\u{FFED}') => Some(1.0),
         // #8481 재해병사 보고서 한컴 2024 Print 2쪽 T3(19 0 R).
         // ToUnicode와 Widths, 각 CharProc의 d1 및 FontMatrix 0.001이
         // 일치하는 보통체 글자만 사용한다. 공백은 문서의 공백 설정을 따른다.
@@ -341,6 +360,10 @@ pub(crate) fn declared_hft_glyph_advance_em(
         // #8480 한컴 2022 Print 87~88쪽 T11의 ToUnicode 3C·3D·3E·E9·EA는
         // 모두 Widths 1000, FontMatrix .001이다. HNC 반각 괘선과 구분한다.
         ("한양신명조", false, false, '┏' | '├' | '┗' | '┬' | '┕') => Some(1.0),
+        // #7091 한컴 2020 Print의 명조 HFT T5에서 U+252C·U+2534는 │와 같은
+        // 전각이다. /Widths와 CharProc d1이 각각 1000이고 FontMatrix는 .001이다.
+        // 대체 표시 문자로 변환하기 전의 원본 Unicode 기호만 이 폭을 쓴다.
+        ("명조", false, false, '┬' | '┴') => Some(1.0),
         _ => None,
     }
 }

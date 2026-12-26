@@ -206,6 +206,42 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     Ok(styles)
 }
 
+/// 문서 최초 열기와 글꼴 환경 재해석 모두 최종 언어별 메트릭에 적용한다.
+pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut ResolvedStyleSet) {
+    // 한컴 2018 이후 HWP5의 한글·영문 슬롯이 모두 원본 한양신명조 HFT일 때,
+    // useFontSpace의 공백은 표시용 한양신명조 일반 표의 518/1024em과 다르다.
+    // 한컴 2020 Print의 강황 표준화 8쪽에서 15pt의 첫 공백이 7.20px이고
+    // 자간 -1%인 줄의 여덟 공백은 1/1800인치 인쇄 격자에서 각각 7.147px다.
+    // 구형 저장본(#10032)과 한글 슬롯이 다른 시험지의 반각 공백은 유지한다.
+    if document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+        && document
+            .provenance
+            .hancom_save_major
+            .is_some_and(|major| major >= 10)
+        && !styles.hangul2024_layout
+        && !styles.word_compat_target
+    {
+        for (cs, shape) in styles
+            .char_styles
+            .iter_mut()
+            .zip(&document.doc_info.char_shapes)
+        {
+            if shape.use_font_space
+                && !cs.bold
+                && !cs.italic
+                && [0, 1].into_iter().all(|lang| {
+                    cs.source_hft_for_lang(lang)
+                        && cs.metric_face_for_lang(lang)
+                            == Some(super::legacy_font_advances::HANYANG_HFT_METRIC_FACE)
+                        && cs.original_glyph_metric_face_for_lang(lang) == Some("한양신명조")
+                })
+            {
+                cs.font_space_em = Some(0.36);
+            }
+        }
+    }
+}
+
 fn collect_paragraph_space_styles(
     para: &crate::model::paragraph::Paragraph,
     ids: &mut std::collections::HashSet<u32>,
@@ -893,6 +929,7 @@ pub(crate) fn resolve_styles_with_environment(
         Ok(()) => (),
         Err(never) => match never {},
     }
+    apply_original_hft_spaces(document, &mut styles);
     // #1185·#1180의 한글 2010·2022 저장본도 인쇄 세대가 바뀌면
     // 굵기 전진이 달라진다. 문단 전체의 저장 경계를 재현해야만 갱신한다.
     if styles.hangul2024_layout

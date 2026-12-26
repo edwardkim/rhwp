@@ -1,0 +1,91 @@
+{
+  "id": "design21-wasm-gulim-resolved",
+  "substitutions": {
+    "HCI Poppy": "Gulim",
+    "굴림": "Gulim",
+    "돋움": "Dotum",
+    "명조": "Myeongjo",
+    "바탕": "Batang",
+    "바탕체": "BatangChe",
+    "한양신명조": "HY Sinmyeongjo",
+    "한컴바탕": "Haansoft Batang",
+    "휴먼명조": "휴먼명조"
+  },
+  "selectedPrograms": {
+    "HCI Poppy": {
+      "query": "굴림",
+      "family": "Gulim",
+      "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "굴림": {
+      "query": "굴림",
+      "family": "Gulim",
+      "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "돋움": {
+      "query": "돋움",
+      "family": "Dotum",
+      "programId": "sweep-3ce6869b59e8034b8f1cc8dfdfe81e33bbdf215a9a0cc53ef264393811c36aba",
+      "trueType": true,
+      "openTypeCff": false,
+      "collectionFace": true
+    },
+    "명조": {
+      "query": "명조",
+      "family": "Myeongjo",
+      "programId": "sweep-ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+      "trueType": false,
+      "openTypeCff": true
+    },
+    "바탕": {
+      "query": "바탕",
+      "family": "Batang",
+      "programId": "sweep-d1b08b64aa81f0d5a131c64e4ba8b6352842cfbe9822e61f91bd6efb4c0787a1",
+      "trueType": true,
+      "openTypeCff": false,
+      "collectionFace": true
+    },
+    "바탕체": {
+      "query": "바탕체",
+      "family": "BatangChe",
+      "programId": "sweep-f42c29a06c7261a960842300eecfa4e510aecd4c846da4fd3f478517c960e27e",
+      "trueType": true,
+      "openTypeCff": false,
+      "collectionFace": true
+    },
+    "한양신명조": {
+      "query": "한양신명조",
+      "family": "HY Sinmyeongjo",
+      "programId": "sweep-f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+      "trueType": false,
+      "openTypeCff": true
+    },
+    "한컴바탕": {
+      "query": "한컴바탕",
+      "family": "Haansoft Batang",
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "휴먼명조": {
+      "query": "휴먼명조",
+      "family": "휴먼명조",
+      "programId": "sweep-8f9a6d929e8acc4ba81e39e41019d408432d0da8941426a9c8b1a9906f3efc3d",
+      "trueType": true,
+      "openTypeCff": false
+    }
+  },
+  "trueTypeFaces": [
+    "Batang",
+    "BatangChe",
+    "Dotum",
+    "Gulim",
+    "Haansoft Batang",
+    "휴먼명조"
+  ],
+  "preserveSourceMetrics": true
+}

@@ -2542,34 +2542,30 @@ fn read_text_content_with_tabs(reader: &mut Reader<&[u8]>) -> Result<ParsedTextC
 }
 
 fn parse_tab_extension(e: &quick_xml::events::BytesStart) -> [u16; 7] {
-    let mut ext = [0u16; 7];
-    ext[6] = 0x0009;
-    let mut leader = 0u16;
-    let mut tab_type = 0u16;
-
+    use crate::model::paragraph::TAB_EXT_PLACEHOLDER;
+    let mut ext = TAB_EXT_PLACEHOLDER;
+    let mut width = None;
+    let mut leader = None;
+    let mut tab_type = None;
     for attr in e.attributes().flatten() {
-        match attr.key.as_ref().as_bytes() {
-            b"width" => ext[0] = parse_u16(&attr),
-            b"leader" => leader = parse_u16(&attr) & 0x00ff,
-            b"type" => tab_type = parse_u16(&attr) & 0x00ff,
-            _ => {}
-        }
+        let slot = match attr.key.as_ref().as_bytes() {
+            b"width" => &mut width,
+            b"leader" => &mut leader,
+            b"type" => &mut tab_type,
+            _ => continue,
+        };
+        *slot = attr_str(&attr).parse::<u16>().ok();
     }
-    ext[2] = (tab_type << 8) | leader;
-
+    // 문서의 명시적 0폭과 서식기의 폭 미지정 마커(type=1)를 구분한다.
+    // 누락되거나 읽을 수 없는 속성은 저장 폭의 근거가 아니다.
+    if (width, leader, tab_type) == (Some(0), Some(0), Some(0)) {
+        // HWP5의 실제 탭처럼 예약 WCHAR 세 칸을 공백으로 둔다. 그래야
+        // 바이너리로 저장해도 폭 미지정 자리표와 구별되고 끝의 0x0009가 유지된다.
+        ext[3..6].fill(0x0020);
+    }
+    ext[0] = width.unwrap_or_default();
+    ext[2] = (tab_type.unwrap_or_default() << 8) | (leader.unwrap_or_default() & 0xff);
     ext
-}
-
-/// `<hp:tab width="0" leader="0" type="1"/>` — 서식기(`serializer/hwpx/section.rs`
-/// `TAB_NO_DATA_WIDTH_MARKER`)가 `tab_extended` 항목이 없던 "암묵적 기본 탭"을 내보낼 때
-/// 쓰는 정확한 마커다(#4403). 실제 탭은 폭 0 이 나올 수 없으므로(시각적으로 아무 효과가 없어
-/// 한컴도 만들지 않는다) 안전한 신호로 쓴다. `leader`/`type` 까지 우리 서식기의 고정 폴백값과
-/// 정확히 일치할 때만 마커로 인정해, width=0 인 (극히 드문) 진짜 캡처 데이터를 오인해 버리지
-/// 않도록 한다. [#7170] 이 마커는 `tab_extended` 에 **자리표로 실어** 뒤 탭의 순번을 지키고,
-/// 소비자가 `tab_ext_is_placeholder` 로 걸러 문단의 실제 `TabDef`/커서 위치 기준
-/// `find_next_tab_stop` 으로 탭 정지를 다시 계산하게 한다 — HWP5 바이너리 파서와 같은 규약.
-fn is_tab_no_data_marker(ext: &[u16; 7]) -> bool {
-    ext[0] == 0 && ext[2] == 0x0100
 }
 
 // ─── Table ───

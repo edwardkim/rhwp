@@ -8,6 +8,7 @@ import { enclosedPua, enclosedPuaInnerFaces, enclosedPuaInnerText } from '../cor
 import { enclosedPuaGeometry } from './canvaskit/enclosed-pua-geometry.ts';
 import { imageRectIsReduced, imageRectUsesCubic } from './canvaskit/image-reduction.ts';
 import { rasterLineGeometry } from './canvaskit/raster-stroke.ts';
+import { textReliefPasses } from './canvaskit/text-relief.ts';
 import { textShadowOffsets } from './canvaskit/text-shadow.ts';
 import { scriptDrawMetrics } from './canvaskit/script-metrics.ts';
 import {
@@ -2506,11 +2507,8 @@ export class CanvasKitLayerRenderer {
       const effect = this.makeFillPaint(color); effects.push(effect); return effect;
     };
     try {
-      const size = style.fontSize ?? op.shapeKey.fontInstance.sizePx;
       if (style.emboss || style.engrave) {
-        const offset = Math.max(size / 20, 1);
-        draw(effectPaint(style.emboss ? '#ffffff' : '#808080'), -offset, -offset);
-        draw(effectPaint(style.emboss ? '#808080' : '#ffffff'), offset, offset);
+        for (const { offset, color } of textReliefPasses(style)) draw(effectPaint(color), offset, offset);
         draw(paint);
       } else {
         if ((style.shadowType ?? 0) > 0) {
@@ -4007,13 +4005,11 @@ export class CanvasKitLayerRenderer {
         }
 
         if (style.emboss || style.engrave) {
-          const offset = Math.max(fontSize / 20, 1);
-          const firstPaint = this.makeFillPaint(style.emboss ? '#ffffff' : '#808080');
-          effectPaints.push(firstPaint);
-          const secondPaint = this.makeFillPaint(style.emboss ? '#808080' : '#ffffff');
-          effectPaints.push(secondPaint);
-          drawPass(firstPaint, -offset, -offset);
-          drawPass(secondPaint, offset, offset);
+          for (const { offset, color } of textReliefPasses(style)) {
+            const reliefPaint = this.makeFillPaint(color);
+            effectPaints.push(reliefPaint);
+            drawPass(reliefPaint, offset, offset);
+          }
           drawPass(paint);
         } else {
           if (shadowType > 0) {

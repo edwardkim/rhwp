@@ -263,7 +263,9 @@ pub(crate) fn stored_table_before_host_frame(
     })
 }
 
-/// 첫 글자보다 앞에 저장된 표는 앞뒤 줄이 바깥 상자를 닫을 때만 같은 흐름을 쓴다.
+/// 글 있는 호스트 줄 앞에 저장된 표는 앞뒤 줄이 바깥 상자를 닫을 때만 같은 흐름을 쓴다. 칸의 첫
+/// 문단이면 앞 줄 대신 칸 내용 위(0)가 표 바깥 상자의 시작이다(문서 이슈 #1172 10쪽: 바깥 위
+/// 141 + 표 8720 + 바깥 아래 141 = 글줄 9002, 글줄 끝 10322 = 다음 문단).
 pub(crate) fn stored_visible_table_before_host_frame(
     cell: &Cell,
     para_index: usize,
@@ -311,7 +313,12 @@ fn stored_table_between_host_frames(
     visible_host: bool,
 ) -> Option<ParagraphFloatPlacement> {
     let para = paragraphs.get(para_index)?;
-    let previous = paragraphs.get(para_index.checked_sub(1)?)?;
+    let previous = para_index
+        .checked_sub(1)
+        .and_then(|index| paragraphs.get(index));
+    if previous.is_none() && !visible_host {
+        return None;
+    }
     let next = paragraphs.get(para_index.checked_add(1)?)?;
     // 글 있는 host 는 표 아래로 밀린 여러 줄을 가질 수 있다. 표 상자는 첫 줄 앞을, 다음 문단은
     // 마지막 줄 뒤를 닫는다(07362 486쪽 칸 p[26]: 앞 끝 2564 + 283 + 5078 + 283 = 첫 줄 8208,
@@ -337,14 +344,17 @@ fn stored_table_between_host_frames(
                 .chars()
                 .any(|ch| !ch.is_whitespace() && !ch.is_control())
                 || para.char_offsets.is_empty()
-                || para.control_text_positions().first().copied() != Some(0)
+                // 줄이 하나면 앵커가 글자 뒤에 있어도 표는 문단 위에서 자리를 잡는다. 표가 그
+                // 줄 앞에 있다는 근거는 아래 등식이다.
+                || (para.line_segs.len() > 1
+                    && para.control_text_positions().first().copied() != Some(0))
                 || table.common.vert_align != VertAlign::Top
                 || table.common.vertical_offset != 0
                 || table.outer_margin_top < 0
                 || table.outer_margin_bottom < 0))
         || control_index != 0
         || !matches!(para.controls.as_slice(), [Control::Table(_)])
-        || !previous.controls.is_empty()
+        || previous.is_some_and(|previous| !previous.controls.is_empty())
         || !(next.controls.is_empty()
             || (next.line_segs.len() == 1
                 && match next.controls.as_slice() {
@@ -363,7 +373,7 @@ fn stored_table_between_host_frames(
                     _ => false,
                 }))
         || !original_lines(para)
-        || !original_lines_with_signed_spacing(previous)
+        || previous.is_some_and(|previous| !original_lines_with_signed_spacing(previous))
         || !original_lines(next)
     {
         return None;
@@ -394,7 +404,9 @@ fn stored_table_between_host_frames(
         });
     // 앞 문단보다 먼저 되감긴 좌표(쪽을 넘어 이어진 칸의 새 사다리)는 이 표의 앞뒤 줄과 같은
     // 축 안에 있다. 앞 문단·host 사이에서 되감기면 앞 프레임의 원점이라 거른다.
-    let previous_start = prefix.len() - para.line_segs.len() - previous.line_segs.len();
+    let previous_start = prefix.len()
+        - para.line_segs.len()
+        - previous.map_or(0, |previous| previous.line_segs.len());
     if !original_prefix
         || prefix.windows(2).enumerate().any(|(index, pair)| {
             pair[1].vertical_pos < pair[0].vertical_pos && index + 1 > previous_start
@@ -402,8 +414,6 @@ fn stored_table_between_host_frames(
     {
         return None;
     }
-    let previous_line = previous.line_segs.last()?;
-    let previous_style = styles.para_styles.get(previous.para_shape_id as usize)?;
     let style = styles.para_styles.get(para.para_shape_id as usize)?;
     let next_style = styles.para_styles.get(next.para_shape_id as usize)?;
     if visible_host && (style.spacing_before != 0.0 || style.spacing_after != 0.0) {
@@ -415,14 +425,19 @@ fn stored_table_between_host_frames(
     let tail = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let offset = hwpunit_to_px(table.common.vertical_offset as i32, dpi);
     let outer = offset + lead + table_height + tail;
-    let previous_end = hwpunit_to_px(
-        previous_line
-            .vertical_pos
-            .checked_add(previous_line.line_height)?
-            .checked_add(previous_line.line_spacing)?,
-        dpi,
-    ) + previous_style.spacing_after
-        + style.spacing_before;
+    let previous_end = match previous {
+        Some(previous) => {
+            let line = previous.line_segs.last()?;
+            let previous_style = styles.para_styles.get(previous.para_shape_id as usize)?;
+            hwpunit_to_px(
+                line.vertical_pos
+                    .checked_add(line.line_height)?
+                    .checked_add(line.line_spacing)?,
+                dpi,
+            ) + previous_style.spacing_after
+        }
+        None => 0.0,
+    } + style.spacing_before;
     let source_host = hwpunit_to_px(host.vertical_pos, dpi);
     let host_end = hwpunit_to_px(host_last.vertical_pos, dpi)
         + hwpunit_to_px(

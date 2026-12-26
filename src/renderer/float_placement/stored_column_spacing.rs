@@ -79,6 +79,7 @@ pub(crate) fn stored_column_top_spacing_before(
             .controls
             .iter()
             .all(crate::renderer::control_is_body_flow_neutral_marker)
+            || crate::renderer::composer::is_footnote_text_host(para)
             || closed_inline_object_line(para)
             || crate::renderer::stored_frame_boundary::inline_graphics_fit_saved_text_line(
                 para,

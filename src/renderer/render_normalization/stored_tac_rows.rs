@@ -148,21 +148,121 @@ fn caption_host_spacing(
     (new_spacing > line.line_spacing).then_some(new_spacing)
 }
 
+/// 현재 크기가 0인 HWPX 인라인 벡터 도형이 글줄 간격에 참여하지 않는데도
+/// 저장된 간격이 같은 문단 모양의 앞뒤 본문보다 긴 경우만 보정한다.
+/// 앞뒤의 실측 간격이 호스트 글꼴과 문단의 비율로 계산한 값과 모두 일치해야 한다.
+pub(crate) fn excess_inline_shape_spacing_hu(
+    paragraphs: &[Paragraph],
+    index: usize,
+    info: &crate::model::document::DocInfo,
+) -> Option<i32> {
+    let para = paragraphs.get(index)?;
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if para.controls.is_empty()
+        || line.line_spacing <= 0
+        || line.line_height <= 0
+        || line.text_height != line.line_height
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || !para.controls.iter().all(|control| {
+            let Control::Shape(shape) = control else {
+                return false;
+            };
+            let attr = shape.shape_attr();
+            let common = shape.common();
+            matches!(
+                shape.as_ref(),
+                crate::model::shape::ShapeObject::Group(_)
+                    | crate::model::shape::ShapeObject::Polygon(_)
+            ) && attr.current_width_was_zero
+                && attr.current_height_was_zero
+                && common.treat_as_char
+                && !common.flow_with_text
+                && !common.affect_line_spacing
+                && common.margin.top == 0
+                && common.margin.bottom == 0
+                && common.height > 0
+                && common.height <= line.line_height as u32
+        })
+    {
+        return None;
+    }
+    let style = info.para_shapes.get(para.para_shape_id as usize)?;
+    if style.line_spacing_type != crate::model::style::LineSpacingType::Percent
+        || style.line_spacing <= 100
+        || style.spacing_before != 0
+        || style.spacing_after != 0
+    {
+        return None;
+    }
+    let mut base = 0;
+    for run in &para.char_shapes {
+        let font = info.char_shapes.get(run.char_shape_id as usize)?;
+        if font.relative_sizes != [100; 7] {
+            return None;
+        }
+        base = base.max(font.base_size);
+    }
+    let nominal = i64::from(base) * i64::from(style.line_spacing - 100);
+    let wanted = i32::try_from((nominal + 50) / 100).ok()?;
+    if wanted <= 0 || wanted >= line.line_spacing {
+        return None;
+    }
+    let before = paragraphs.get(index.checked_sub(1)?)?;
+    let after = paragraphs.get(index + 1)?;
+    for neighbor in [before, after] {
+        let [row] = neighbor.line_segs.as_slice() else {
+            return None;
+        };
+        if neighbor.para_shape_id != para.para_shape_id
+            || !neighbor.controls.is_empty()
+            || row.line_spacing != wanted
+            || row.segment_width != line.segment_width
+            || row.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        {
+            return None;
+        }
+    }
+    let contiguous = |a: &LineSeg, b: &LineSeg| {
+        a.vertical_pos
+            .checked_add(a.line_height)?
+            .checked_add(a.line_spacing)
+            .filter(|end| *end == b.vertical_pos)
+    };
+    contiguous(&before.line_segs[0], line)?;
+    contiguous(line, &after.line_segs[0])?;
+    Some(wanted)
+}
+
 pub(crate) fn normalize_caption_spacing_with_storage<S: Storage>(
     paragraphs: &[Paragraph],
     info: &crate::model::document::DocInfo,
     storage: &S,
 ) -> Result<Option<Vec<Paragraph>>, S::Error> {
+    normalize_spacing_with_storage(paragraphs, |_, p| caption_host_spacing(p, info), storage)
+}
+
+/// 저장 문서는 유지한 채 조판용 사본에서만 인라인 개체가 있는 줄의 간격과 후속 원점을 함께 옮긴다.
+/// 저장 좌표가 새로 시작하는 쪽이나 단에는 앞쪽의 보정량을 넘기지 않는다.
+pub(crate) fn normalize_spacing_with_storage<S: Storage>(
+    paragraphs: &[Paragraph],
+    spacing_for: impl Fn(usize, &Paragraph) -> Option<i32>,
+    storage: &S,
+) -> Result<Option<Vec<Paragraph>>, S::Error> {
     if !paragraphs
         .iter()
-        .any(|paragraph| caption_host_spacing(paragraph, info).is_some())
+        .enumerate()
+        .any(|(index, paragraph)| spacing_for(index, paragraph).is_some())
     {
         return Ok(None);
     }
     let mut projected = storage.vec(paragraphs.len())?;
     let mut shift = 0i32;
     let mut previous = None;
-    for paragraph in paragraphs {
+    for (index, paragraph) in paragraphs.iter().enumerate() {
         let mut copy = storage.clone_paragraph(paragraph)?;
         if paragraph.line_segs.is_empty()
             || paragraph.column_type != crate::model::paragraph::ColumnBreakType::None
@@ -184,7 +284,7 @@ pub(crate) fn normalize_caption_spacing_with_storage<S: Storage>(
                 copy.source_line_seg_vertical_pos = None;
             }
         }
-        if let Some(spacing) = caption_host_spacing(paragraph, info) {
+        if let Some(spacing) = spacing_for(index, paragraph) {
             shift = shift.saturating_add(spacing - copy.line_segs[0].line_spacing);
             copy.line_segs[0].line_spacing = spacing;
             copy.source_line_seg_vertical_pos = None;

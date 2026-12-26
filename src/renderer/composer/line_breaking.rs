@@ -8040,22 +8040,32 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // 위 채움은 표 폭을 모른다(#3211). 표 옆 글이 줄을 넘으면 저장 줄이 없는 표 문단과
     // 같은 채움(#7160)으로 다시 나눈다. 표 폭도 줄 폭에 들어가 남은 자리만큼만 담는다.
     // 저장 줄이 없는 문단은 그릴 때 그 채움으로 다시 나누므로 여기서 고칠 것이 없다.
+    // 폭을 채우는 표가 새 줄을 차지해도 그 뒤의 글은 같은 채움이 줄을 정해야 한다.
+    // 표 앞에서 한 번 자르기만 하면 표 뒤 공백이 모두 다음 줄로 밀리거나 모두
+    // 표에 붙어, 뒤 글줄의 시작 위치와 글자 모양이 입력 길이에 따라 바뀐다.
+    let full_row_with_tail = forced_inline_line.is_some_and(|(position, ..)| {
+        occupied_controls
+            .iter()
+            .any(|&(at, _, width, _)| at == position && width >= to_hwp(available_width_px))
+            && text_chars[position..].iter().any(|ch| !ch.is_whitespace())
+    });
     if edited_tac_table
         && !split_stale_cell_reflow
-        && forced_inline_line.is_none()
         && orig
             .as_ref()
             .is_some_and(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
-        && inline_table_row_overflows(
-            para,
-            &occupied_controls,
-            &text_chars,
-            &line_breaks,
-            available_width_px,
-            table_indent_px,
-            styles,
-            reflow_space_metric,
-        )
+        && (full_row_with_tail
+            || (forced_inline_line.is_none()
+                && inline_table_row_overflows(
+                    para,
+                    &occupied_controls,
+                    &text_chars,
+                    &line_breaks,
+                    available_width_px,
+                    table_indent_px,
+                    styles,
+                    reflow_space_metric,
+                )))
     {
         let mut input = storage.clone_record(para)?;
         input.line_segs.clear();

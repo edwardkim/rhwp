@@ -18,6 +18,7 @@ use std::collections::HashMap;
 
 mod body_clip;
 mod page_square_order;
+mod print_gradient;
 
 #[derive(Clone, Copy)]
 struct ImagePaintFrame {
@@ -377,6 +378,14 @@ impl LayerBuilder {
                 layer
             })
             .collect::<Vec<_>>();
+        if self.profile == RenderProfile::Print
+            && !self.hangul2024_print
+            && matches!(source.node_type, RenderNodeType::Column(_))
+        {
+            if let Some(context) = self.page_context {
+                print_gradient::insert_text_backdrops(source, context, &mut children);
+            }
+        }
         self.page_context = previous_context;
         self.shape_group_depth = previous_group_depth;
         if self.output_options.show_control_codes {
@@ -1163,6 +1172,7 @@ impl LayerBuilder {
                 node.bbox,
                 crate::paint::metafile::raw_svg(
                     raw,
+                    self.layout_dpi,
                     self.metafile_device_pixel_width,
                     self.profile == RenderProfile::Print,
                 ),

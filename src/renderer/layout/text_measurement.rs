@@ -1919,6 +1919,13 @@ fn measure_char_width_embedded_decision<'a>(
     )
 }
 
+pub(super) fn is_headline_print_face(family: &str) -> bool {
+    matches!(
+        css_primary_face(family),
+        "HY헤드라인M" | "HYHeadLine-Medium" | "HYHeadLine M"
+    )
+}
+
 /// CSS 글꼴 체인의 첫 face 이름(따옴표·앞뒤 공백 제외).
 ///
 /// 글자마다 불리므로 대부분인 단일 이름은 그대로 돌려준다. 결과는 분리·다듬기와 같다.
@@ -2437,7 +2444,7 @@ fn measure_scalar_advance<'a>(
             None,
             "exact",
         )
-    } else if let Some(em) = font_metrics_data::implicit_double_rule_advance_em(chars[i]) {
+    } else if let Some(em) = font_metrics_data::implicit_rule_advance_em(chars[i], style) {
         em_exact = Some(em);
         (
             quantize_hwp_px(font_size * em),
@@ -2615,15 +2622,20 @@ fn measure_scalar_advance<'a>(
             && !style.italic
             && original_glyph_face.map(String::as_str) == Some("한양신명조");
         // 구형 HWP5의 반각 기호와 한글 2024에서 원본 기호를 그린 경우다.
-        // #1180 26쪽의 Type3 U+2027은 /Widths 500이다. 한컴 2020의
-        // 한컴바탕 대체 전진은 기존 글꼴 표에서 구한다(#10151).
+        // #1180 26쪽의 Type3 U+2027은 /Widths 500이다.
+        // 한컴바탕을 명시한 기호 슬롯은 구형 저장본에서도 실제 공급 폭을 쓴다.
+        // 연구과제 목차 7쪽과 최종보고서 61쪽의 U+2027은 178/1024em이다(#10151).
         let saved_symbol_point_em = (sinmyeongjo_symbol
             && chars[i] == '\u{2027}'
-            && (style.legacy_hft_symbol_point
+            && ((style.legacy_hft_symbol_point && !supplied_batang)
                 || (style.hangul2024_layout
                     && !style.source_hwp3_hft_bold
-                    && !style.glyph_fallback_advance_explicit)))
-            .then_some(0.5);
+                    && (!style.glyph_fallback_advance_explicit
+                        // 한컴 2024의 첫 대체가 HCI Poppy인 기호 슬롯은
+                        // 한컴바탕으로 점을 그려도 원본 반각 셀을 유지한다.
+                        || style.font_family.split_once(',').is_some_and(|(_, chain)|
+                            css_primary_face(chain) == "HCI Poppy")))))
+        .then_some(0.5);
         // 한컴 2024 Print 는 한컴바탕(HFT 가 아닌 선언)의 낫표 「」 와 겹낫표형 괄호 【】 를
         // 함초롬바탕 프로그램으로 그리고 그 전진(500/1000em)을 쓴다. 한컴 2020·2022 Print 는
         // 같은 글자를 Haansoft Batang 의 1em 으로 그린다.
@@ -2674,7 +2686,17 @@ fn measure_scalar_advance<'a>(
                 .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
         .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
         .flatten();
+        // HFT 한양신명조에는 U+00AD가 없다. 농촌행정 13쪽의 2020 인쇄본은
+        // 본문 리터럴만 한컴바탕으로 공급하며 줄 끝 제어는 별도로 처리한다.
+        let literal_hyphen_supplier = (c == '\u{00AD}'
+            && sinmyeongjo_symbol
+            && !style.hangul2024_layout
+            && !style.bold
+            && !style.glyph_fallback_advance_explicit)
+            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+            .flatten();
         let glyph_supplier = hft_bullet_fallback
+            .or(literal_hyphen_supplier)
             .or(dash_supplier)
             .or(hancom2024_glyph_supplier)
             .or(kopub_circle_supplier);
@@ -2888,6 +2910,22 @@ fn measure_scalar_advance<'a>(
             };
             embedded.character_match = "hit";
             measurement_character = Some(glyph);
+        }
+        // H2HDRM 6.00의 마침표는 248/1024em이다. 같은 이름의 1.00 버전은
+        // 213/1024em이며 2024 Print는 이 폭을 쓴다. 줄 채움과 그리기에 같은 폭을 쓴다.
+        if !style.hangul2024_layout
+            && c == '.'
+            && !style.bold
+            && !style.italic
+            && is_headline_print_face(measured_family)
+            && (chars.len() == 1
+                || i.checked_sub(1).and_then(|previous| chars.get(previous)) == Some(&'.')
+                || chars.get(i + 1) == Some(&'.'))
+        {
+            let em = 248.0 / 1024.0;
+            embedded.width_px = Some(quantize_hwp_px(font_size * em));
+            embedded.em_fraction = Some(em);
+            embedded.width_source = "headlinePrintPeriod";
         }
         if let Some(em) = contextual_advance {
             // 기본 cmap 글자의 hmtx가 아닌 실제 GSUB 결합형·합자의 전진을 소비한다.
@@ -3329,7 +3367,7 @@ fn measure_scalar_advance<'a>(
         width_source,
         "measuredOriginalGlyph" | "implicitSymbolProgram" | "verifiedSourcePua"
     ) || (width_source == "metricGlyphFallback"
-        && matches!(c, '\u{2022}' | '\u{26AA}' | '`'))
+        && matches!(c, '\u{2022}' | '\u{26AA}' | '\u{00AD}' | '`'))
         || (style.source_font_is_hft
             && character_match == "hit"
             && width_source == "embeddedMetric"
@@ -3535,6 +3573,33 @@ fn measure_scalar_advance<'a>(
         } else {
             0.0
         };
+    // 한컴 2024 Print의 한양중고딕 굵게·장평 95%에서는 한글 단어 안의
+    // 원점은 전각 격자를 따르고 굵기 전진은 단어 경계에서 한 번에 반영된다.
+    // 다음 음절이 없을 때만 역순으로 세므로 같은 음절을 두 번 세지 않는다.
+    let font_tracking = if font_tracking > 0.0
+        && style.hangul2024_layout
+        && style.source_font_is_hft
+        && style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)")
+        && ratio == 0.95
+        && letter_spacing == 0.0
+        && ('가'..='힣').contains(&c)
+    {
+        if chars
+            .get(i + 1)
+            .is_some_and(|next| ('가'..='힣').contains(next))
+        {
+            0.0
+        } else {
+            let count = chars[..i]
+                .iter()
+                .rev()
+                .take_while(|ch| ('가'..='힣').contains(*ch))
+                .count();
+            font_tracking * (count + 1) as f64
+        }
+    } else {
+        font_tracking
+    };
     let extra_char_spacing = if i < style.unjustified_leading_spaces {
         0.0
     } else {
