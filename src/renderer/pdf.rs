@@ -2848,6 +2848,7 @@ pub(crate) struct SvgPdfPages<'a> {
     export_options: &'a PdfExportOptions,
     pages: Vec<PageData>,
     reports: Vec<SvgPdfPageReport>,
+    image_cache: Option<std::sync::Arc<svg2pdf::RasterImageCache>>,
     start_on_text: bool,
     pool: Option<rayon::ThreadPool>,
     pending: Vec<String>,
@@ -2865,6 +2866,8 @@ impl<'a> SvgPdfPages<'a> {
             export_options,
             pages: Vec::with_capacity(page_count),
             reports: Vec::with_capacity(page_count),
+            image_cache: (page_count > 1)
+                .then(|| std::sync::Arc::new(svg2pdf::RasterImageCache::new(2 * 1024 * 1024))),
             start_on_text: false,
             pool: None,
             pending: Vec::new(),
@@ -2930,6 +2933,25 @@ impl<'a> SvgPdfPages<'a> {
             }
         }
         self.flush()?;
+        // Image pages never enter the text worker pool. Keep the cache local to
+        // this export and preserve the same path for text and single-page jobs.
+        if let Some(cache) = self
+            .image_cache
+            .as_ref()
+            .filter(|_| svg.contains("<image") || svg.contains(":image"))
+            .cloned()
+        {
+            return self.push(
+                &svg,
+                &mut |tree, embed_text| {
+                    let mut options = svg2pdf::ConversionOptions::default();
+                    options.embed_text = embed_text;
+                    svg2pdf::to_chunk_with_image_cache(tree, options, cache.clone())
+                },
+                None,
+                snapshot,
+            );
+        }
         self.push(&svg, &mut svg2pdf_to_chunk, None, snapshot)
     }
 
@@ -3106,6 +3128,7 @@ impl<'a> SvgPdfPages<'a> {
     ) -> Result<SvgPdfExport, String> {
         self.flush()?;
         drop(self.pool);
+        drop(self.image_cache);
         // The PDF chunks own their subsets. Release the original fonts before assembly.
         drop(self.options);
         if links.len() != self.reports.len() {
@@ -3661,6 +3684,40 @@ pub(crate) fn check_complete_pdf(output: &[u8]) -> Result<(), String> {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeated_raster_images_preserve_pdf_bytes() {
+        use base64::Engine;
+
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(
+            2,
+            2,
+            image::Rgba([32, 64, 128, 160]),
+        ))
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(png.into_inner());
+        let svg = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='20' height='20'><image width='20' height='20' xlink:href='data:image/png;base64,{encoded}'/></svg>"
+        );
+        let options = PdfExportOptions::default();
+        let svgs = vec![svg; 3];
+        let reference =
+            svgs_to_pdf_with_report_and_to_chunk(&svgs, &options, svg2pdf_to_chunk).unwrap();
+        let mut cached = SvgPdfPages::new(svgs.len(), &options, None);
+        cached.enable_text_workers();
+        for page in &svgs {
+            cached.queue_document_page(page.clone(), false).unwrap();
+        }
+        let actual = cached.finish(&[vec![], vec![], vec![]], &[], &[]).unwrap();
+        assert_eq!(actual.pages, reference.pages);
+        assert!(actual.bytes == reference.bytes);
+        assert!(actual
+            .bytes
+            .windows(15)
+            .any(|part| part == b"/Subtype /Image"));
+    }
 
     /// [#3824] ToUnicode 의 한컴 PUA 를 표준 코드포인트로 바꾸되 **길이를 보존**한다.
     ///
