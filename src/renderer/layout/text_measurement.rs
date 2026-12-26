@@ -2437,7 +2437,7 @@ fn measure_scalar_advance<'a>(
             None,
             "exact",
         )
-    } else if let Some(em) = font_metrics_data::implicit_double_rule_advance_em(chars[i]) {
+    } else if let Some(em) = font_metrics_data::implicit_rule_advance_em(chars[i], style) {
         em_exact = Some(em);
         (
             quantize_hwp_px(font_size * em),

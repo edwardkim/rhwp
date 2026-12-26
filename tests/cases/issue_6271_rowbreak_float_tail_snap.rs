@@ -53,3 +53,50 @@ fn tail_tac_picture_stays_inside_page_body() {
         );
     }
 }
+
+#[test]
+fn square_nested_table_respects_paragraph_margins_and_reserves_its_bottom() {
+    fn find(node: &RenderNode, pred: fn(&RenderNodeType) -> bool) -> Option<&RenderNode> {
+        if pred(&node.node_type) {
+            return Some(node);
+        }
+        node.children.iter().find_map(|child| find(child, pred))
+    }
+
+    let core = DocumentCore::from_bytes(&std::fs::read(SAMPLE).unwrap()).unwrap();
+    let tree = core.build_page_render_tree(0).unwrap();
+    let root = &tree.root;
+    let title = find(
+        root,
+        |n| matches!(n, RenderNodeType::TextRun(t) if t.text.starts_with("뫼뮅")),
+    )
+    .unwrap();
+    let inline = find(
+        root,
+        |n| matches!(n, RenderNodeType::Table(t) if t.row_count == 6 && t.col_count == 3),
+    )
+    .unwrap();
+    let square = find(
+        root,
+        |n| matches!(n, RenderNodeType::Table(t) if t.row_count == 2 && t.col_count == 4),
+    )
+    .unwrap();
+    let next = find(root, |n| {
+        matches!(n, RenderNodeType::TableCell(c) if c.row == 2 && c.col == 1 && c.col_span == 2)
+    })
+    .unwrap();
+
+    // 한컴 2024 인쇄본의 96dpi 좌표. 같은 칸의 글자처럼 취급하는 표는 그대로 둔다.
+    for (label, actual, expected) in [
+        ("문단 시작", title.bbox.x, 55.2),
+        ("인라인 표", inline.bbox.x, 52.3),
+        ("어울림 표", square.bbox.x, 58.2),
+        ("다음 행", next.bbox.y, 566.9),
+    ] {
+        assert!(
+            (actual - expected).abs() <= 2.0,
+            "{label}: {actual} != {expected}"
+        );
+    }
+    assert!(square.bbox.y + square.bbox.height < next.bbox.y);
+}

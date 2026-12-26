@@ -137,3 +137,23 @@ fn placeholder_is_not_a_stored_width() {
     assert!(!tab_ext_is_placeholder(&SECOND_TAB));
     assert!(!tab_ext_is_placeholder(&THIRD_TAB));
 }
+
+#[test]
+fn explicit_zero_width_and_missing_width_keep_distinct_ordinals_across_formats() {
+    let mut doc = document_with_placeholder_first_tab();
+    let para = &mut doc.sections[0].paragraphs[0];
+    // 일반 HWP5 탭의 예약 세 칸은 공백이다. XML에는 width·leader·type만 나간다.
+    para.tab_extended[1] = [0, 0, 0, 32, 32, 32, 9];
+    let xml = rhwp::serializer::hwpx::serialize_hwpx(&doc).expect("HWPX 직렬화");
+    let parsed = rhwp::parser::hwpx::parse_hwpx(&xml).expect("HWPX 재파싱");
+    let (_, binary_tabs) = roundtrip_tab_extended(&parsed);
+    for tabs in [&parsed.sections[0].paragraphs[0].tab_extended, &binary_tabs] {
+        assert_eq!(tabs.len(), 3);
+        assert!(tab_ext_is_placeholder(&tabs[0]));
+        assert!(!tab_ext_is_placeholder(&tabs[1]));
+        assert_eq!(tabs[1][0], 0);
+        assert_eq!(tabs[1][6], 9);
+        assert_eq!(tabs[2], THIRD_TAB);
+    }
+    assert!(tab_ext_is_placeholder(&[0; 7]));
+}

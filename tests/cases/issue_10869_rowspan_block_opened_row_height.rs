@@ -158,3 +158,52 @@ fn document_keeps_hancom_page_count() {
         text.lines().next().unwrap_or("")
     );
 }
+
+/// 23쪽 한컴 2020 Print의 두 칸은 문단 모양과 음수 오른쪽 여백이 같다.
+/// (8,23)의 ‘업무중첩도’는 한 글자씩 아래로 이어진다. (9,17)의 ‘업무정지’는
+/// 실제 줄 폭이 더 넓어 ‘업무’, ‘정지’가 각각 한 줄을 차지한다.
+#[test]
+fn narrow_cell_keeps_stored_line_breaks_with_a_negative_right_margin() {
+    use serde_json::Value;
+
+    fn find_cell(node: &Value, row: u64, col: u64) -> Option<&Value> {
+        if node["type"] == "Cell" && node["row"] == row && node["col"] == col {
+            return Some(node);
+        }
+        node["children"]
+            .as_array()?
+            .iter()
+            .find_map(|child| find_cell(child, row, col))
+    }
+
+    let tree = render_tree(22);
+    for (row, col, expected) in [
+        (8, 23, &["업", "무", "중", "첩", "도"][..]),
+        (9, 17, &["업무", "정지"][..]),
+    ] {
+        let cell = find_cell(&tree, row, col).expect("23쪽 평가표의 제목 칸");
+        let mut labels = Vec::new();
+        let mut previous_bottom = f64::NEG_INFINITY;
+        for line in cell["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|node| node["type"] == "TextLine")
+        {
+            let label: String = line["children"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|run| run["text"].as_str())
+                .collect();
+            let top = line["bbox"]["y"].as_f64().unwrap();
+            assert!(
+                top >= previous_bottom,
+                "칸 ({row},{col})의 {label} 줄이 앞줄과 겹친다"
+            );
+            previous_bottom = top + line["bbox"]["h"].as_f64().unwrap();
+            labels.push(label);
+        }
+        assert_eq!(labels, expected, "23쪽 평가표 칸 ({row},{col})의 줄 나눔");
+    }
+}

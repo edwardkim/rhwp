@@ -171,3 +171,129 @@ fn issue_8682_nested_tail_keeps_proportional_shrink() {
         "마지막 행을 회수하지 못하면 앞 행도 줄어든다 — 그림 {rows:?}, 선언 {declared:?}"
     );
 }
+
+/// 앞 행의 저장 높이를 유지해도 본문과 여러 행의 인라인 표가 마지막 칸 안에 들어간다.
+#[test]
+fn docs_1264_stored_multirow_child_keeps_the_parent_prefix() {
+    let core = load("samples/docs1295/21914167.hwpx");
+    let para = core.document().sections[0]
+        .paragraphs
+        .iter()
+        .position(|p| p.text.contains("사회복지관위탁운영신청서"))
+        .expect("위탁운영 신청서의 표 호스트");
+    let pages = core.find_pages_for_paragraph(0, para).unwrap();
+    let [page] = pages.as_slice() else {
+        panic!("신청서가 나뉨: {pages:?}")
+    };
+    let table = table_at(&core, para);
+    assert_eq!(table.cell_spacing, 0);
+    let declared = declared_rows(table);
+    let rows = rendered_rows(&core, *page, para, declared.len());
+    let last = declared.len() - 1;
+    let outer = f64::from(table.common.height) / HU_PER_PX;
+    let tail = outer - declared[..last].iter().sum::<f64>();
+    assert!(tail > 0.0 && tail < declared[last]);
+    for (index, (&actual, &source)) in rows[..last].iter().zip(&declared).enumerate() {
+        assert!(
+            (actual - source).abs() <= 0.5,
+            "{index}행 선언 {source}, 출력 {actual}"
+        );
+    }
+    assert!((rows[last] - tail).abs() <= 0.5);
+    let tree = core.build_page_render_tree(*page).unwrap();
+    let mut body = None;
+    collect_table(&tree.root, para, &mut body);
+    let body = body.unwrap();
+    let host = body
+        .children
+        .iter()
+        .find(|n| matches!(&n.node_type, RenderNodeType::TableCell(c) if usize::from(c.row)==last))
+        .expect("마지막 행의 병합 칸");
+    let inner = host
+        .children
+        .iter()
+        .find(|n| matches!(&n.node_type, RenderNodeType::Table(t) if t.row_count > 1))
+        .expect("마지막 칸 안의 여러 행에 걸친 인라인 표");
+    assert!(inner.bbox.y >= host.bbox.y);
+    assert!(inner.bbox.y + inner.bbox.height <= host.bbox.y + host.bbox.height);
+    let mut outside = 0;
+    lines_below_cell(body, None, &mut outside);
+    assert_eq!(outside, 0);
+}
+
+#[test]
+fn docs_1264_multirow_tail_needs_matching_child_bounds_and_line_origins() {
+    use rhwp::renderer::height_measurer::fit_stored_declared_tail_row_heights;
+    let core = load("samples/docs1295/21914167.hwpx");
+    let para = core.document().sections[0]
+        .paragraphs
+        .iter()
+        .position(|p| p.text.contains("사회복지관위탁운영신청서"))
+        .unwrap();
+    let source = table_at(&core, para);
+    let rows = declared_rows(source);
+    let fit = |t: &Table| fit_stored_declared_tail_row_heights(&rows, 0.0, t, 96.0);
+    assert!(fit(source).is_some());
+    for case in 0..10 {
+        let mut modified = source.clone();
+        let tail = modified.cells.last_mut().unwrap();
+        if case == 0 {
+            let line = tail
+                .paragraphs
+                .iter_mut()
+                .find(|p| p.line_segs.len() > 1)
+                .unwrap();
+            line.line_segs[1].vertical_pos += 1;
+        } else if case == 1 || case == 5 {
+            tail.paragraphs[0].text = (if case == 1 { "가" } else { "\n" }).into();
+        } else {
+            let child = tail
+                .paragraphs
+                .iter_mut()
+                .flat_map(|p| &mut p.controls)
+                .find_map(|c| match c {
+                    Control::Table(t) => Some(t),
+                    _ => None,
+                })
+                .unwrap();
+            match case {
+                2 => child.cells[0].width += 1,
+                3 => child.cells[0].height += 1,
+                4 => child.cells[0].dirty_flag = true,
+                6 => {
+                    // 행의 선언 폭 합은 유지하되 첫 칸의 물리 내용 폭은 확보되지 않는다.
+                    let pad = child.cells[0].effective_padding(&child.padding);
+                    let narrow = (i32::from(pad.left) + i32::from(pad.right) + 1) as u32;
+                    let released = child.cells[0].width - narrow;
+                    child.cells[0].width = narrow;
+                    child.cells[0].paragraphs[0].line_segs[0].segment_width = 1;
+                    child.cells[1].width += released;
+                }
+                7..=9 => {
+                    use rhwp::model::paragraph::ColumnBreakType;
+                    let p = child
+                        .cells
+                        .iter_mut()
+                        .flat_map(|cell| &mut cell.paragraphs)
+                        .find(|p| p.column_type == ColumnBreakType::MultiColumn)
+                        .expect("한 단을 명시한 자식 칸");
+                    match case {
+                        7 => p.column_type = ColumnBreakType::Page,
+                        8 => {
+                            let [Control::ColumnDef(def)] = p.controls.as_mut_slice() else {
+                                panic!("한 단의 선언")
+                            };
+                            def.column_count = 2;
+                        }
+                        _ => p.controls.clear(),
+                    }
+                }
+                _ => unreachable!(),
+            }
+        }
+        assert!(
+            fit(&modified).is_none(),
+            "저장 상자 검증 실패를 거부해야 함: {case}"
+        );
+    }
+}

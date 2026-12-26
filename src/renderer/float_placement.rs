@@ -6444,6 +6444,37 @@ pub(crate) fn empty_host_float_successor_absorbed_spacing_px(
     {
         return 0.0;
     }
+    // 빈 호스트와 그 뒤 빈 줄을 한 문단에서 나누면 새 글줄의 자연 원점은 이미
+    // 앞 간격을 포함한다. 이 원점이 직전 표의 배제 구역 안에 있어 표 아래로
+    // 밀린 경우에는 앞 간격까지 다시 밀지 않는다. 조각과 쪽 경계는 제외한다.
+    if !hwpx_container
+        && matches!(previous_item, Some(PageItem::Table { .. }))
+        && host.text.is_empty()
+        && paragraphs.get(para_index).is_some_and(|next| {
+            let ([anchor], [line]) = (host.line_segs.as_slice(), next.line_segs.as_slice()) else {
+                return false;
+            };
+            let before = crate::renderer::px_to_hwpunit(spacing_before, dpi);
+            let extent = i64::from(table.outer_margin_top)
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom);
+            let end = i64::from(anchor.vertical_pos)
+                + i64::from(anchor.line_height)
+                + i64::from(anchor.line_spacing);
+            let flow = i64::from(crate::renderer::px_to_hwpunit(flow_from_body_top, dpi));
+            next.text.is_empty()
+                && next.controls.is_empty()
+                && next.column_type == crate::model::paragraph::ColumnBreakType::None
+                && anchor.line_height > 0
+                && line.line_height > 0
+                && i64::from(line.vertical_pos) == end + i64::from(before)
+                && i64::from(line.vertical_pos) < flow
+                && flow == i64::from(anchor.vertical_pos) - i64::from(before) + extent
+                && host.para_shape_id == next.para_shape_id
+        })
+    {
+        return spacing_before;
+    }
     let outer_bottom = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi).max(0.0);
     // HWP는 끝 조각 확정 시 host 문단의 뒤 간격을 첫 쪽에 남겨 둔다.
     // HWPX에서만 원래 끝 조각으로 입증한 공유 관계를 옮긴다.
@@ -11130,6 +11161,51 @@ pub(crate) fn nested_overlay_stored_line_lead(
     }
 }
 
+/// 문단 기준 어울림 표 바로 옆의 마지막 빈 저장 줄은 표 아래로 밀린 줄이 아니다.
+/// 두 줄의 오른쪽 끝이 같고, 왼쪽 끝 차이가 표의 오프셋과 바깥 폭으로 정확히
+/// 설명되면 마지막 빈 줄이 있어도 표의 양수 세로 오프셋까지 칸 높이에 포함한다.
+fn stored_square_tail_offset(
+    host: &Paragraph,
+    following: &[Paragraph],
+    table: &Table,
+) -> Option<i32> {
+    let [tail] = following else { return None };
+    let ([line], [side]) = (host.line_segs.as_slice(), tail.line_segs.as_slice()) else {
+        return None;
+    };
+    let common = &table.common;
+    let dy = signed_hwpunit(common.vertical_offset);
+    let dx = signed_hwpunit(common.horizontal_offset);
+    if common.treat_as_char
+        || common.text_wrap != TextWrap::Square
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.horz_rel_to != HorzRelTo::Para
+        || common.horz_align != HorzAlign::Left
+        || dy <= 0
+        || dx < 0
+        || host.para_shape_id != tail.para_shape_id
+        || !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || !tail.text.is_empty()
+        || !tail.controls.is_empty()
+        || [host, tail]
+            .iter()
+            .any(|p| p.cell_format_vpos_dirty || p.stored_text_partition_is_dirty())
+        || side.vertical_pos < line.vertical_pos
+        || side.segment_width <= 0
+        || line.segment_width <= side.segment_width
+    {
+        return None;
+    }
+    let occupied = i64::from(dx)
+        + i64::from(common.width)
+        + i64::from(table.outer_margin_left)
+        + i64::from(table.outer_margin_right);
+    (i64::from(side.column_start) - i64::from(line.column_start) == occupied
+        && i64::from(line.segment_width) - i64::from(side.segment_width) == occupied)
+        .then_some(dy)
+}
+
 /// [#8686] 저장 호스트 줄이 인증한 자리차지 표의 배제 띠 끝(문단 원점 기준 좌표계).
 /// 배치가 흐름을 전진시키지 않는 같은 프레임이므로, 측정은 뒤 문단이 오프셋 위
 /// 공간에 들어가도 칸 내용이 이 띠 끝까지 닿는다고 센다.
@@ -11147,6 +11223,10 @@ pub(crate) fn stored_host_exclusion_bottom(
     body_height: f64,
     dpi: f64,
 ) -> Option<f64> {
+    if let Some(offset) = stored_square_tail_offset(para, following, table) {
+        let margin = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        return Some(host_line_top + hwpunit_to_px(offset.checked_add(margin)?, dpi) + body_height);
+    }
     let frame = stored_host_exclusion_frame(
         para,
         table,

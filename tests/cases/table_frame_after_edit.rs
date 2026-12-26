@@ -123,10 +123,114 @@ fn edited_tables_match_the_saved_and_reopened_document() {
 fn table_moves_down_when_a_line_is_added_before_it() {
     let mut core = sample();
     let opened = table_tops(&core);
+    let anchor = &core.document().sections[0].paragraphs[0].line_segs[0];
+    let advance = rhwp::renderer::hwpunit_to_px(anchor.line_height + anchor.line_spacing, 96.0);
     core.split_paragraph_native(0, 0, 0, None).expect("나누기");
     let edited = table_tops(&core);
     let saved = core.export_hwp_with_adapter().expect("HWP 저장");
 
     assert_same_tops(&edited, &table_tops(&open(&saved)), "앞 줄 추가");
-    assert!(edited[1].3 > opened[1].3 + 10.0, "표가 새 줄만큼 내려간다");
+    assert!(
+        (edited[1].3 - opened[1].3 - advance).abs() <= 0.1,
+        "표 뒤 빈 줄의 앞 간격을 다시 더하지 않는다"
+    );
+}
+/// 전폭 인라인 표 앞에 한 줄이나 여러 줄을 넣어도 표 아래 글의 줄 경계와
+/// 각 줄의 높이는 변하지 않는다. 저장본도 같은 UTF-16 경계를 가져야 한다.
+#[test]
+fn inserted_prefix_preserves_full_width_table_suffix_rows() {
+    fn suffix(core: &DocumentCore, prefix: u32) -> Vec<(u32, i32, i32)> {
+        let para = &core.document().sections[0].paragraphs[BODY];
+        para.line_segs
+            .iter()
+            .filter(|line| line.text_start > prefix)
+            .map(|line| {
+                (
+                    line.text_start - prefix,
+                    line.line_height,
+                    line.line_spacing,
+                )
+            })
+            .collect()
+    }
+    for text in ["가".to_string(), "가나다라 ".repeat(40)] {
+        let mut core = sample();
+        let expected = suffix(&core, 0);
+        assert!(!expected.is_empty());
+        let prefix = text.encode_utf16().count() as u32;
+        core.insert_text_native(0, BODY, 0, &text).unwrap();
+        assert_eq!(suffix(&core, prefix), expected, "편집 직후");
+        let saved = core.export_hwp_with_adapter().unwrap();
+        assert_eq!(suffix(&open(&saved), prefix), expected, "저장 후 재열기");
+    }
+}
+
+/// 처리절차 표가 다음 쪽으로 넘어가도, 여백용 끝 칸을 제외한 열의 너비는
+/// 표에 적힌 너비로 닫힌다. 칸 안 글자와 수직 괘선이 같은 경계를 사용한다.
+#[test]
+fn nested_flowchart_keeps_nonempty_columns_when_only_tail_space_overflows() {
+    use rhwp::model::control::Control;
+    fn check(core: &DocumentCore) {
+        let chart = core.document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|p| &p.controls)
+            .filter_map(|c| match c {
+                Control::Table(t) => Some(t),
+                _ => None,
+            })
+            .flat_map(|t| &t.cells)
+            .flat_map(|cell| &cell.paragraphs)
+            .flat_map(|p| &p.controls)
+            .find_map(|c| match c {
+                Control::Table(t)
+                    if t.cells.iter().any(|cell| {
+                        cell.paragraphs
+                            .iter()
+                            .any(|p| p.text.contains("신고서 작성"))
+                    }) =>
+                {
+                    Some(t)
+                }
+                _ => None,
+            })
+            .expect("중첩 처리절차 표");
+        let tree = core.build_page_render_tree(1).unwrap();
+        let mut tables = Vec::new();
+        fn collect<'a>(node: &'a RenderNode, tables: &mut Vec<&'a RenderNode>) {
+            if matches!(node.node_type, RenderNodeType::Table(_)) {
+                tables.push(node);
+            }
+            for child in &node.children {
+                collect(child, tables);
+            }
+        }
+        collect(&tree.root, &mut tables);
+        let row = tables.iter().find(|node| {
+            matches!(&node.node_type, RenderNodeType::Table(t) if t.col_count == chart.col_count)
+        }).expect("2쪽의 처리절차 표");
+        let mut checked = 0;
+        for node in &row.children {
+            let RenderNodeType::TableCell(cell) = &node.node_type else {
+                continue;
+            };
+            if cell.row != 0 || cell.col + 1 == chart.col_count {
+                continue;
+            }
+            let declared = chart
+                .cells
+                .iter()
+                .find(|c| c.row == cell.row && c.col == cell.col)
+                .unwrap();
+            let expected = rhwp::renderer::hwpunit_to_px(declared.width as i32, 96.0);
+            assert!((node.bbox.width - expected).abs() < 0.1, "열 {}", cell.col);
+            checked += 1;
+        }
+        assert_eq!(checked, chart.col_count - 1);
+    }
+    let mut core = sample();
+    core.insert_text_native(0, BODY, 0, &"가나다라 ".repeat(40))
+        .unwrap();
+    check(&core);
+    check(&open(&core.export_hwp_with_adapter().unwrap()));
 }

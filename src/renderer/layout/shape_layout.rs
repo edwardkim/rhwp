@@ -43,6 +43,74 @@ pub(crate) struct PageSpanningFloatFrames {
     pub(crate) square_exclusions: Vec<crate::renderer::layout_frame::FrameExclusion>,
 }
 
+/// HWPX의 현재 크기가 0인 묶음에서 자식 변환의 시작점이 모두 묶음 원점에
+/// 겹치면, 한컴은 자식을 다시 배치하지 않고 그 외곽을 묶음 크기에 맞춰 그린다.
+/// 저장 offset과 원래 폭·높이가 끝점을 입증하는 축만 한 번 늘린다.
+/// 글·그림·이미 배치된 자식과 중첩 묶음의 변환은 보존한다.
+fn collapsed_group_frame(
+    group: &crate::model::shape::GroupShape,
+    node: &RenderNode,
+) -> Option<[f64; 6]> {
+    fn vector_only(node: &RenderNode) -> bool {
+        matches!(
+            &node.node_type,
+            RenderNodeType::Group(_)
+                | RenderNodeType::Rectangle(_)
+                | RenderNodeType::Ellipse(_)
+                | RenderNodeType::Path(_)
+        ) && node.children.iter().all(vector_only)
+    }
+    let sa = &group.shape_attr;
+    if sa.group_level != 0
+        || !sa.current_width_was_zero
+        || !sa.current_height_was_zero
+        || group.children.len() < 2
+        || group.children.len() != node.children.len()
+        || !vector_only(node)
+    {
+        return None;
+    }
+    let origin = &node.bbox;
+    let mut width = 0.0_f64;
+    let mut height = 0.0_f64;
+    let mut right = 0_i64;
+    let mut bottom = 0_i64;
+    for (child, rendered) in group.children.iter().zip(&node.children) {
+        let attr = child.shape_attr();
+        let b = &rendered.bbox;
+        if !attr.current_width_was_zero
+            || !attr.current_height_was_zero
+            || attr.offset_x < 0
+            || attr.offset_y < 0
+            || (b.x - origin.x).abs() > 1e-6
+            || (b.y - origin.y).abs() > 1e-6
+        {
+            return None;
+        }
+        width = width.max(b.width);
+        height = height.max(b.height);
+        right = right.max(i64::from(attr.offset_x) + i64::from(attr.original_width));
+        bottom = bottom.max(i64::from(attr.offset_y) + i64::from(attr.original_height));
+    }
+    let scale = |measured: f64, target: f64, end: i64, stored: u32| {
+        if end == i64::from(stored) && measured > 0.0 && measured < target {
+            target / measured
+        } else {
+            1.0
+        }
+    };
+    let sx = scale(width, origin.width, right, sa.original_width);
+    let sy = scale(height, origin.height, bottom, sa.original_height);
+    (sx > 1.0 || sy > 1.0).then_some([
+        sx,
+        0.0,
+        0.0,
+        sy,
+        origin.x * (1.0 - sx),
+        origin.y * (1.0 - sy),
+    ])
+}
+
 /// 묶음의 자식별 글상자 번호를 모든 편집 소비 지점에 같은 원문 순서로 전달한다.
 /// 좌표·clip·paint는 변경하지 않는다. 중첩 묶음에서 이미 구분한 자식 번호에는 바깥 오프셋만 더한다.
 fn offset_group_textbox_sources(node: &mut RenderNode, depth: usize, offset: usize) {
@@ -3097,6 +3165,11 @@ impl LayoutEngine {
                         }
                     }
                     textbox_offset += child.textbox_shape_count();
+                }
+                if let Some(frame) = collapsed_group_frame(group, &group_node) {
+                    if let RenderNodeType::Group(rendered) = &mut group_node.node_type {
+                        rendered.paint_transform = Some(frame);
+                    }
                 }
                 parent.children.push(group_node);
             }

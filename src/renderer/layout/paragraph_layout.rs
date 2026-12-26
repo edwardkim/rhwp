@@ -8350,7 +8350,22 @@ impl LayoutEngine {
                 && self.cell_has_square_float.get()
                 && comp_line.column_start > 0
                 && comp_line.segment_width > 0
-                && comp_line.segment_width < col_area_w_hu;
+                && comp_line.segment_width < col_area_w_hu
+                // 셀에 어울림 개체가 있어도 양 끝이 문단 여백과 같은 전폭 줄은
+                // 배제 영역이 아니다. 저장 시작점과 여백을 두 번 더하지 않는다.
+                && !para.is_some_and(|source| {
+                    stored_wrap_frame::is_full_paragraph_row(
+                        source,
+                        line_idx,
+                        comp_line.column_start,
+                        comp_line.segment_width,
+                        &crate::renderer::composer::ParagraphBox::content_for_style(
+                            col_area.width,
+                            para_style,
+                            self.dpi,
+                        ),
+                    )
+                });
             // [#6175] 문단 **전체**가 개체 옆에 들어가면 같은 문단 안에 넓은 줄이
             // 없어 `precomputed_body_wrap_line`(혼합 폭)이 발화하지 않는다. 그때는
             // 문서에 실재하는 같은 세로 band의 어울림 개체가 증거다 — 저장 행이 남긴

@@ -987,6 +987,57 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
     tac_host_font_trailing_spacing_px(p, styles, dpi)
 }
 
+/// 글자처럼 취급한 표의 저장 줄에서 누락된 뒤 간격(HU).
+/// 표의 바깥 높이만 저장되고, 칸 안의 글줄에도 칸보다 큰 본문 폭이 그대로 남았으면
+/// 줄 정보가 표 배치에 맞게 갱신되지 않았다. 한컴 인쇄는 글자 크기의 비율 간격을
+/// 표의 바깥 높이에 한 번 더한다. 정상적인 0 간격과 음수 간격은 보존한다.
+pub(crate) fn omitted_inline_table_spacing_hu(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let ([Control::Table(table)], [line]) = (para.controls.as_slice(), para.line_segs.as_slice())
+    else {
+        return None;
+    };
+    let style = styles.para_styles.get(para.para_shape_id as usize)?;
+    let outer_height = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    if !table.common.treat_as_char
+        || table.common.flow_with_text
+        || table.common.affect_line_spacing
+        || table.caption.is_some()
+        || line.line_spacing != 0
+        || line.line_height <= 0
+        || i64::from(line.line_height) != outer_height
+        || line.text_height != line.line_height
+        || style.line_spacing_type != crate::model::style::LineSpacingType::Percent
+        || style.line_spacing <= 100.0
+        || !table.cells.iter().any(|cell| {
+            cell.width > 0
+                && i64::from(cell.width) < i64::from(line.segment_width)
+                && cell.paragraphs.iter().any(|child| {
+                    child.line_segs.iter().any(|row| {
+                        row.segment_width == line.segment_width
+                            && row.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    })
+                })
+        })
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || table.cells.iter().any(|cell| cell.dirty_flag)
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || !(para.text.trim().is_empty()
+            || stored_line_shares_visible_text(table, para, Some(styles)))
+    {
+        return None;
+    }
+    let spacing = tac_host_font_trailing_spacing_px(para, styles, dpi)?;
+    let spacing_hu = crate::renderer::px_to_hwpunit(spacing, dpi);
+    (spacing_hu > 0).then_some(spacing_hu)
+}
+
 /// TAC 개체의 상자 높이와 분리된 호스트 글꼴의 뒤 줄간격을 공통으로 계산한다.
 ///
 /// [#10142] 줄간격은 그 줄에 놓인 글자모양 가운데 가장 큰 글자 크기로 잰다. 표 조판부호도
