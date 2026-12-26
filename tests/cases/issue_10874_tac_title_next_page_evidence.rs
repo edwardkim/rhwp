@@ -206,3 +206,23 @@ fn toc_leaders_wrap_only_with_the_wider_print_period() {
         }
     }
 }
+
+#[test]
+fn page_controls_do_not_lower_the_last_inline_rule_in_2024_print() {
+    let bytes = std::fs::read(repo_root().join(SAMPLE)).unwrap();
+    for compat in [false, true] {
+        let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+        core.set_hangul2024_compat(compat);
+        let tree = core.build_page_render_tree(1).unwrap();
+        let y = |para| {
+            find_node(&tree.root, |node| {
+                matches!(&node.node_type, RenderNodeType::Line(line) if line.para_index == Some(para))
+            }).unwrap().bbox.y
+        };
+        // 두 선은 같은 15pt 글자 모양이다. 마지막 줄에만 쪽 번호 제어 문자가 있다.
+        let extra_height = (2000.0 - 1500.0) / 75.0;
+        let stored_distance = (63380.0 - 59632.0) / 75.0;
+        let ascent = if compat { 0.5 } else { 0.85 };
+        assert!((y(58) - y(56) - stored_distance - extra_height * ascent).abs() < 0.02);
+    }
+}
