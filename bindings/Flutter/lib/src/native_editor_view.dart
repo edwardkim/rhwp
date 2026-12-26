@@ -1891,7 +1891,9 @@ class _Overlay extends CustomPainter {
 
   /// Pages keep the colors of the document, whatever the system theme is.
   /// A black and white pair stands out from any of them.
-  static void _outline(Canvas canvas, Rect rect) {
+  /// Drawn outside the area to leave its text whole.
+  static void _outline(Canvas canvas, Rect area) {
+    final rect = area.inflate(2);
     final paint = Paint()..style = PaintingStyle.stroke;
     canvas.drawRect(
       rect,

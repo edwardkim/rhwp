@@ -216,9 +216,15 @@ class NativeEditorController extends ChangeNotifier {
         point = setup is Map ? setup['startPosition'] : null;
       }
       if (point != null) {
-        await document.request('beginEdit', {
-          'selection': {'anchor': point, 'focus': point},
-        });
+        try {
+          await document.request('beginEdit', {
+            'selection': {'anchor': point, 'focus': point},
+          });
+        } on NativeCallException catch (error) {
+          // The first paragraph may hold an inline object and so no caret.
+          // Editing then starts at the first point or form control chosen.
+          if (error.code != 'unsupported') rethrow;
+        }
       }
     }
     await _synchronize();
@@ -594,11 +600,6 @@ class NativeEditorController extends ChangeNotifier {
       _run(() async {
         await _settleComposition();
         final position = anchor['position']! as Map;
-        if (!document.info!.editing) {
-          await document.request('beginEdit', {
-            'selection': {'anchor': position, 'focus': position},
-          });
-        }
         await document.request('executeCommand', {
           'command': {
             'command': 'setFormControl',

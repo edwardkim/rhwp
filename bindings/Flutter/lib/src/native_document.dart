@@ -716,6 +716,7 @@ class NativeDocument {
               'updateShapeObject',
               'updateEquationObject',
               'resizeTableObject',
+              'setFormControl',
             }.contains(
               (owned['command'] is Map
                   ? (owned['command']! as Map)['command']
