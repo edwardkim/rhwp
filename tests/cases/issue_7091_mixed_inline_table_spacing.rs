@@ -1,3 +1,20 @@
+//! 검사 유형 관계형·고정형. 저장 줄과 출력 간격·쪽 전환·괘선 뒤의 정렬 및 26쪽 두 탭 뒤의 시작 좌표를 대조한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T19:20:32+09:00 (`525025bf70e11dea8e56ce5425d04d2297a2d745`).
+//! 2026-12-26 측정. 96 DPI, PDFium, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본 `tests/fixtures/issue_7091/pr7091-sample11-candidate-hancom.hwpx`.
+//! 독립 인쇄본 `pdf/integration_10838_10875_20261226/pr7091-sample11-candidate-hancom-2020.pdf`.
+//! 26쪽 Native 100.00% / fresh WASM 100.00%.
+//! 50쪽 Native 100.00% / fresh WASM 100.00%.
+//! 62쪽 Native 100.00% / fresh WASM 100.00%.
+//! 63쪽 Native 100.00% / fresh WASM 100.00%.
+//! 101쪽 Native 100.00% / fresh WASM 100.00%.
+//! 102쪽 Native 100.00% / fresh WASM 100.00%.
+//! 117쪽 Native 99.85% / fresh WASM 99.84%.
+//! 전체 151쪽 최저 Native 98.33%(116쪽) / fresh WASM 98.31%(116쪽).
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/pr7091/native/silhouette.tsv`.
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/pr7091/wasm/silhouette.tsv`.
+//!
 //! #10870 / PR #7091 변환본의 같은 줄에 놓인 표와 본문, 다음 쪽 시작 위치를 대조한다.
 //! 한컴 2020 Print의 101쪽 네 줄은 96 DPI 기준 28.8px씩 내려간다.
 #![cfg(not(target_arch = "wasm32"))]

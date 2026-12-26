@@ -1,3 +1,15 @@
+//! 검사 유형 관계형·고정형. 묶음과 자식의 외곽, 확대·유지 개수와 50쪽 연결 장치 네 곳의 인쇄 경계를 검사한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T22:23:58+09:00 (`169dca8fc7911c4e7641ff8d23629dc0a5799c80`).
+//! 2026-12-26 측정. 96 DPI, PDFium, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본 `tests/fixtures/issue_7091/pr7091-sample11-candidate-hancom.hwpx`.
+//! 독립 인쇄본 `pdf/integration_10838_10875_20261226/pr7091-sample11-candidate-hancom-2020.pdf`.
+//! 50쪽 Native 100.00% / fresh WASM 100.00%.
+//! 140쪽 Native 100.00% / fresh WASM 99.99%.
+//! 전체 151쪽 최저 Native 98.33%(116쪽) / fresh WASM 98.31%(116쪽).
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/pr7091/native/silhouette.tsv`.
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/pr7091/wasm/silhouette.tsv`.
+//!
 //! 커서 좌표나 저장된 도형을 바꾸지 않고 최상위 벡터 묶음의 인쇄 외곽을 확인한다.
 #![cfg(not(target_arch = "wasm32"))]
 

@@ -1,3 +1,14 @@
+//! 검사 유형 관계형·고정형. 같은 줄의 글자 시작점 차이를 인쇄본의 공백 폭과 마침표 전진값에 대조한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T19:20:32+09:00 (`525025bf70e11dea8e56ce5425d04d2297a2d745`).
+//! 2026-12-26 측정. 96 DPI, PDFium, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본 `samples/issue6202/156483689-turmeric-industry-standardization.hwp`.
+//! 독립 인쇄본 `pdf/docs1264/turmeric_industry_standardization-2020.pdf`.
+//! 8쪽 Native 99.96% / fresh WASM 99.97%.
+//! 전체 8쪽 최저 Native 98.41%(1쪽) / fresh WASM 98.40%(1쪽).
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/tur/native/silhouette.tsv`.
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/tur/wasm/silhouette.tsv`.
+//!
 //! 한양신명조 HFT의 글꼴 공백과 같은 줄에서 따로 지정한 반각 공백을 비교한다.
 //! 한컴 2020 Print의 8쪽 15pt 본문에서 자간 0과 -1%를 함께 검사한다.
 #![cfg(not(target_arch = "wasm32"))]

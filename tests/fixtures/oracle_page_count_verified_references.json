@@ -2139,6 +2139,96 @@
       "pages": 1,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/oldest-batch34-20261225/README.md"
+    },
+    {
+      "sample": "samples/docs1172/156436026.hwp",
+      "source_sha256": "e64c871950f80cfeb5167ce6e3c44b9be34073dab25d2deddee865c27cc5ab5e",
+      "pdf": "pdf/docs1172/156436026-2020.pdf",
+      "pdf_sha256": "85d8bdf178488294898478c543ad4c5190f6b216b9fa0ea4c64e2a572d8b5e2e",
+      "pages": 15,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10875_review.md"
+    },
+    {
+      "sample": "samples/docs1295/21914167.hwpx",
+      "source_sha256": "24c25ddfbc1356696a43cecf30aac5cb5a74aa5876bdbca08cb672e7b843f6be",
+      "pdf": "pdf/docs1264/bond_21914167-2020.pdf",
+      "pdf_sha256": "d1f9f34194ac5d2e7a68f95b77141176c95ca72b5125552d0253d9a7c3f9db72",
+      "pages": 11,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10870_review.md"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-before.hwp",
+      "source_sha256": "2d0f92ab5f3cbb2a49fb5734c95779759ab618b81e94922eaa1067c8e66e2089",
+      "pdf": "pdf/integration_10838_10875_20261226/form-before-2020.pdf",
+      "pdf_sha256": "803e77ee9dcab3c8bc25a4895582a69d8236ce95a7a59a6004711ebc3c6c344d",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-long.hwp",
+      "source_sha256": "d5b765794347553c8d2ba5368943a9aeb3277aaad671ae7a433e7815bbd87608",
+      "pdf": "pdf/integration_10838_10875_20261226/form-long-2020.pdf",
+      "pdf_sha256": "60ce8e53688188291b490a75f67341e0a22939466ab11635e513376944280f17",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-split.hwp",
+      "source_sha256": "a8784804998bf1a858a9c1e68b2e8bf829f8daec6cb50e4b70e322cda7d567ba",
+      "pdf": "pdf/integration_10838_10875_20261226/form-split-2020.pdf",
+      "pdf_sha256": "6720bb0e826aecb38a6a7ccd4cf418a3ef4ea6da59284b0887479b12f7766875",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-type.hwp",
+      "source_sha256": "10e4a18daf2d368a2b9dbdf6b211d499b072151fc6d941d0982ebd3e2a4caec4",
+      "pdf": "pdf/integration_10838_10875_20261226/form-type-2020.pdf",
+      "pdf_sha256": "c0019790eb0d701f59a01a41857119655ed16af8ede8c6c26e16b40f0544c7b8",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-undo.hwp",
+      "source_sha256": "f3d185934c021c85f5a3f5e1f36ab37ce4d806140591400052153cd6bb374c7a",
+      "pdf": "pdf/integration_10838_10875_20261226/form-undo-2020.pdf",
+      "pdf_sha256": "c9ed24a6d3956f459ebbe63fcdd005bed66788d4d9c0ca7478b1c7e3eafdfa46",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/press-undo.hwp",
+      "source_sha256": "a57ae0a8c217d5eaa414980f2981aff9356b7cbf73800a6ebbcb2e0e77d044ae",
+      "pdf": "pdf/integration_10838_10875_20261226/press-undo-2020.pdf",
+      "pdf_sha256": "7d16da13497a99d47b4db95e12b7e40f5cece6aabd241aaf620b35a3839324e5",
+      "pages": 9,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/issue10869/design_service_capability_eval.hwpx",
+      "source_sha256": "2326ee9ec4aba6f9529fdf8e1dc842b1f7283182cecb9ad327805c40ecaf2b2b",
+      "pdf": "pdf/issue10869/design_service_capability_eval-2020.pdf",
+      "pdf_sha256": "4c6f96136a4173d853821360ad9f5236927691b7eb6c114c866708a2fe4672b6",
+      "pages": 26,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10873_review.md"
+    },
+    {
+      "sample": "samples/issue10874/cultural_heritage_recommendation.hwp",
+      "source_sha256": "9bc0927dada4425eb793c3706e030defe38a980584ff0c330e4f429b559c0e7b",
+      "pdf": "pdf/issue10874/cultural_heritage_recommendation-2020.pdf",
+      "pdf_sha256": "ab4aa1da9f512cfce2fbd0c3648d33c17a1b962a433b4f578af23f3662329377",
+      "pages": 24,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10876_review.md"
     }
   ]
 }

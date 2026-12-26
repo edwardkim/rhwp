@@ -1,3 +1,19 @@
+//! 검사 유형 관계형·고정형. 편집과 재열기 전후의 본문 표 위치·폭을 비교하고 원본의 표 개수 8개와 26개를 확인한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T22:46:04+09:00 (`ea5ea3ba2784ec74f8772f3d6a2db9b094fb9148`).
+//! 2026-12-26 통합 측정. 독립 한컴 인쇄본, 96 DPI, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본에 글자를 입력했다가 삭제한 직후의 결과를 원본 인쇄본과 대조했다.
+//! 원본 `samples/issue9817/18287769_food_truck_form.hwp`, 기준 `pdf/issue9817/18287769_food_truck_form-2020.pdf`.
+//! 1쪽 Native 100.00% / fresh WASM 99.99% · 2쪽 Native 100.00% / fresh WASM 100.00%.
+//! 전체 2쪽 최저 Native 100.00%(1쪽) / fresh WASM 99.99%(1쪽).
+//! 원본 `samples/hwpx/hancom-hwp/hwpx-01.hwp`, 기준 `pdf/integration_10838_10875_20261226/hwpx-01-2024.pdf`.
+//! 1쪽 Native 100.00% / fresh WASM 100.00%.
+//! 전체 9쪽 최저 Native 99.20%(9쪽) / fresh WASM 99.23%(9쪽).
+//! 표 앞에 빈 문단을 추가한 뒤 HWPX로 저장하고 다시 연 결과는 `pdf/integration_10838_10875_20261226/form-before-2020.pdf`와 대조했다.
+//! 1쪽 Native 100.00% / fresh WASM 99.99%, 전체 3쪽 최저 Native 100.00%(1쪽) / fresh WASM 99.99%(1쪽).
+//! 입력별 근거 `mydocs/pr/assets/integration_10838_10875_20261226/form-evidence/README.md` 및 `mydocs/pr/assets/integration_10838_10875_20261226/format-conversion/cross-format.tsv`.
+//! 아래는 원 PR의 측정 이력이다. 보도자료의 한글 2022 출력은 이번 판정에 사용하지 않았다.
+//!
 //! 관계형: 다른 문단을 편집해도 저장 줄이 그대로인 표는 연 자리와, 저장해 다시 연 자리에 남는다.
 //! 주석 갱신: 2026-12-26 08:39 KST (UTC+09:00).
 //! 측정일 2026-12-26, `scripts/visual_sweep.py --silhouette-only`의 색상 경계 보정 전 2px 실루엣 일치율, 96 DPI.

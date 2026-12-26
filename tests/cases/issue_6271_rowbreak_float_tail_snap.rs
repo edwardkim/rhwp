@@ -1,3 +1,14 @@
+//! 검사 유형 관계형·고정형. 어울림 표와 다음 행의 순서, 전체 쪽수와 인쇄본의 문단·표·행 좌표를 검사한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T19:20:32+09:00 (`525025bf70e11dea8e56ce5425d04d2297a2d745`).
+//! 2026-12-26 측정. 96 DPI, PDFium, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본 `samples/issue-6271-rowbreak-float-tail-line.hwp`.
+//! 독립 인쇄본 `pdf/integration_10838_10875_20261226/issue-6271-rowbreak-float-tail-line-2024.pdf`.
+//! 1쪽 Native 99.50% / fresh WASM 99.51%.
+//! 전체 1쪽 최저 Native 99.50%(1쪽) / fresh WASM 99.51%(1쪽).
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/tail/native/silhouette.tsv`.
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/tail/wasm/silhouette.tsv`.
+//!
 #![cfg(not(target_arch = "wasm32"))]
 
 //! [#6271] RowBreak 자리차지 표의 꼬리 줄 vpos snap 이 표 배치를 깨뜨리던 결함의

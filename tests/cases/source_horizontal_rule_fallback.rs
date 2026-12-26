@@ -1,3 +1,10 @@
+//! 검사 유형 관계형. 두 괘선의 전진 폭을 글자 크기와 원본 글꼴의 hmtx 값에서 계산한 폭에 대조한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T19:20:32+09:00 (`525025bf70e11dea8e56ce5425d04d2297a2d745`).
+//! `tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf`로 U+F080F의 대체·직접 공급을 나눠 검사한다.
+//! 측정 API만 호출하므로 실문서 페이지의 시각 일치율은 해당하지 않는다.
+//! 근거 `mydocs/tech/hancom_pua_symbols.md` 및 `mydocs/pr/assets/integration_10838_10875_20261226/analysis.md`.
+//!
 //! 한컴 괘선의 인쇄 전진을 임의 대체 글꼴과 명시적인 원본 프로그램에서 구별한다.
 use rhwp::renderer::{
     layout::{EmbeddedTextMeasurer, TextMeasurer},
