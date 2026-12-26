@@ -10,7 +10,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\52ee61fe7201e36b\\native.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -49,7 +49,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\52ee61fe7201e36b\\wasm.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -90,7 +90,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\59f6ab1155623bda\\native.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -129,7 +129,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\59f6ab1155623bda\\wasm.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -170,7 +170,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\cdacd874b6e6ac66\\native.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -209,7 +209,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\cdacd874b6e6ac66\\wasm.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -250,7 +250,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\d03a9dde3d5dc7ac\\native.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -289,7 +289,7 @@
       "status": "passed",
       "log": "output\\contributor-gate-10862\\d03a9dde3d5dc7ac\\wasm.log",
       "command": [
-        "<python>\\Python312\\python.exe",
+        "<python>",
         "scripts\\visual_sweep.py",
         "--silhouette-only",
         "--resume",
@@ -329,7 +329,7 @@
   "binary": {
     "configured": "output/pr-review/p1rest/p2f/cand-tools/rhwp.exe",
     "path": "output\\pr-review\\p1rest\\p2f\\cand-tools\\rhwp.exe",
-    "sha256": "94b3cad2162183c7e7b63009ce037b43d42e4aee4ef685617a80d5846cec6009"
+    "sha256": "cf4a93887a8ee83f977f1e0dbef8ab4a645f4ce57e927b783145969d31e5d0b9"
   },
   "wasm": {
     "files": [
@@ -339,7 +339,7 @@
       },
       {
         "path": "output\\pr-review\\p1rest\\p2f\\cand-tools\\pkg\\rhwp_bg.wasm",
-        "sha256": "0334f00b00f527008a59b4023d9a5a448bcae1d188cee7ea65bdcae11c0713c0"
+        "sha256": "88d5a6a373b7a672a0df5b8a02550e4b82f24bff597aada570c0c45e4406590e"
       }
     ],
     "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
