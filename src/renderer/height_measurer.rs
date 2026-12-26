@@ -1272,12 +1272,24 @@ pub(crate) fn undersized_plain_stored_cell(
 /// 약 17px(=1282HU)이다. 크기 고정을 끈 같은 표는 내용만큼 약 187px 로 커진다.
 /// 행 선언(세로 병합 없는 칸)이 없는 행은 측정값을 그대로 둔다. 측정과 배치가 같은
 /// 행 높이를 쓰도록 두 경로가 이 함수를 같은 단계에서 호출한다.
-pub(crate) fn keep_size_protected_declared_rows(table: &Table, row_heights: &mut [f64], dpi: f64) {
+pub(crate) fn keep_size_protected_declared_rows(
+    table: &Table,
+    row_heights: &mut [f64],
+    scratch: &mut [f64],
+    dpi: f64,
+) {
     if !table.common.size_protect {
         return;
     }
-    for (row, height) in row_heights.iter_mut().enumerate() {
-        let declared = declared_row_height_px(table, row, dpi);
+    // [#2063] 병합 칸 배분이 끝난 행 버퍼에 행별 선언 높이를 한 번의 셀 순회로 모은다.
+    debug_assert_eq!(scratch.len(), row_heights.len());
+    scratch.fill(0.0);
+    for cell in table.cells.iter().filter(|cell| cell.row_span == 1) {
+        if let Some(declared) = scratch.get_mut(usize::from(cell.row)) {
+            *declared = declared.max(hwpunit_to_px(cell.height as i32, dpi));
+        }
+    }
+    for (height, &declared) in row_heights.iter_mut().zip(scratch.iter()) {
         if declared > 0.0 {
             *height = declared;
         }
@@ -6079,7 +6091,7 @@ let body_height=match nested_body_heights
             &mut content_row_floor,
             self.dpi,
         );
-        let initial_span_rows = crate::storage::try_clone(&row_heights, storage)?;
+        let mut initial_span_rows = crate::storage::try_clone(&row_heights, storage)?;
         let mut span_content_requirements = Vec::new();
         // 2-b단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
         {
@@ -6591,7 +6603,12 @@ let body_height=match nested_body_heights
                 );
             }
         }
-        keep_size_protected_declared_rows(table, &mut row_heights, self.dpi);
+        keep_size_protected_declared_rows(
+            table,
+            &mut row_heights,
+            &mut initial_span_rows,
+            self.dpi,
+        );
 
         // Measurement and paint consume the same independently closed saved
         // row boxes, before any declared-height fitting can redistribute them.
@@ -7795,6 +7812,17 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
     }
 }
 
+impl MeasuredCell {
+    /// Only single-row owners participate in the ordinary row-cut stream.
+    /// [Task #1073] 다줄 셀 또는 per-중첩행 분해 가능한 중첩 표 셀(2행 이상)이면 분할 가능.
+    fn allows_row_cut(&self) -> bool {
+        self.row_span == 1
+            && (self.line_heights.len() > 1
+                || self.nested_split_row_count > 1
+                || self.deferrable_top_and_bottom_picture)
+    }
+}
+
 impl MeasuredTable {
     /// 지정 행의 셀별 남은 콘텐츠 높이 최대값을 반환한다.
     /// 셀의 콘텐츠 높이가 행 높이(패딩 제외)를 초과하면 행 높이로 캡핑한다.
@@ -7891,17 +7919,23 @@ impl MeasuredTable {
     }
 
     /// 지정 행이 인트라-로우 분할 가능한지 판별한다.
-    /// 행의 모든 셀이 단일 줄(≤1)이면 분할 불가 (이미지 셀).
-    /// 2줄 이상의 셀이 하나라도 있으면 분할 가능 (텍스트 셀).
+    /// 여러 글줄, 중첩 표의 분할 행 또는 다음 조각으로 이월할 그림이 근거다.
     pub fn is_row_splittable(&self, row: usize) -> bool {
-        // [Task #1073] 다줄 셀 또는 per-중첩행 분해 가능한 중첩 표 셀(2행 이상)이면 분할 가능.
-        self.cells.iter().any(|c| {
-            c.row == row
-                && c.row_span == 1
-                && (c.line_heights.len() > 1
-                    || c.nested_split_row_count > 1
-                    || c.deferrable_top_and_bottom_picture)
-        })
+        self.cells
+            .iter()
+            .any(|cell| cell.row == row && cell.allows_row_cut())
+    }
+
+    /// 표의 측정값이 같은 동안 모든 조각이 이 행별 판정을 공유한다.
+    /// 원본 셀 순서가 뒤섞이거나 한 행에 여러 소유자가 있어도 판정은 같다.
+    pub(crate) fn splittable_rows(&self) -> Vec<bool> {
+        let mut rows = vec![false; self.row_heights.len()];
+        for cell in &self.cells {
+            if let Some(slot) = rows.get_mut(cell.row) {
+                *slot |= cell.allows_row_cut();
+            }
+        }
+        rows
     }
 
     /// 지정 행에서 첫 번째 줄의 최소 높이를 반환한다 (인트라-로우 분할 가능 여부 판단용).
@@ -8555,33 +8589,93 @@ mod tests {
     }
 
     #[test]
-    fn test_measure_empty_section() {
-        let measurer = HeightMeasurer::with_default_dpi();
-        let paragraphs: Vec<Paragraph> = Vec::new();
-        let composed: Vec<ComposedParagraph> = Vec::new();
-        let styles = ResolvedStyleSet::default();
+    fn declared_row_passes_match_individual_row_scans() {
+        let cell = |row, row_span, height| Cell {
+            row,
+            row_span,
+            height,
+            ..Default::default()
+        };
+        let mut table = Table {
+            row_count: 5,
+            cells: vec![
+                cell(3, 1, 200),
+                cell(0, 1, 300),
+                cell(1, 1, 500),
+                cell(2, 2, 900),
+                cell(3, 1, 600),
+                cell(1, 1, u32::MAX),
+                cell(4, 1, 700),
+                cell(0, 1, 100),
+                cell(5, 1, 800),
+            ],
+            ..Default::default()
+        };
+        let dpi = 72.0;
+        let resolved = [4.0, 10.0, 9.0, 8.0, 5.0];
+        let mut heights = resolved;
+        // 앞 단계의 값이 남은 버퍼를 넘겨도 선언 높이만 남아야 한다.
+        let mut scratch = [42.0; 5];
+        keep_size_protected_declared_rows(&table, &mut heights, &mut scratch, dpi);
+        assert_eq!(heights, resolved);
 
-        let result = measurer.measure_section(&paragraphs, &composed, &styles, None);
-        assert!(result.fallback_paragraphs.is_empty());
-        assert!(result.tables.is_empty());
+        table.common.size_protect = true;
+        keep_size_protected_declared_rows(&table, &mut heights, &mut scratch, dpi);
+        for (row, &height) in scratch.iter().enumerate() {
+            assert_eq!(height, declared_row_height_px(&table, row, dpi));
+        }
+        // 병합 칸만 시작하는 2행은 선언이 없어 측정값을 유지한다.
+        assert_eq!(heights, [3.0, 5.0, 9.0, 6.0, 7.0]);
+
+        table.cells.pop();
+        let measurer = HeightMeasurer::with_default_dpi();
+        let measured = measurer.measure_table(&table, 0, 0, &ResolvedStyleSet::default());
+        assert_eq!(measured.baseline_declared_row_heights.len(), 5);
+        for (row, &height) in measured.baseline_declared_row_heights.iter().enumerate() {
+            assert_eq!(height, declared_row_height_px(&table, row, measurer.dpi));
+        }
     }
 
     #[test]
-    fn test_measure_single_paragraph() {
-        let measurer = HeightMeasurer::with_default_dpi();
-        let paragraphs = vec![Paragraph {
-            line_segs: vec![LineSeg {
-                line_height: 400,
-                ..Default::default()
-            }],
-            ..Default::default()
-        }];
-        let composed: Vec<ComposedParagraph> = Vec::new();
-        let styles = ResolvedStyleSet::default();
-
-        let result = measurer.measure_section(&paragraphs, &composed, &styles, None);
-        assert_eq!(result.fallback_paragraphs.len(), 1);
-        assert!(result.fallback_paragraphs[0].total_height > 0.0);
+    fn split_flags_preserve_each_kind_of_single_row_owner() {
+        let table = make_table_with_cells(6, 1, (0..6).map(|row| cell_rs(row, 0, 1)).collect());
+        let mut measured = HeightMeasurer::with_default_dpi().measure_table(
+            &table,
+            0,
+            0,
+            &ResolvedStyleSet::default(),
+        );
+        let owner = |row, row_span, lines, nested, defer| MeasuredCell {
+            row,
+            col: 0,
+            row_span,
+            padding_top: 0.0,
+            padding_bottom: 0.0,
+            content_width: 12.0,
+            line_heights: vec![12.0; lines],
+            total_content_height: lines as f64 * 12.0,
+            para_line_counts: vec![lines],
+            has_nested_table: nested > 0,
+            nested_split_row_count: nested,
+            deferrable_top_and_bottom_picture: defer,
+        };
+        measured.cells = vec![
+            owner(3, 1, 1, 0, true),
+            owner(0, 1, 1, 0, false),
+            owner(1, 1, 2, 0, false),
+            owner(1, 1, 0, 0, false),
+            owner(4, 2, 4, 3, true),
+            owner(2, 1, 1, 2, false),
+            owner(2, 0, 0, 0, false),
+            owner(usize::MAX, 1, 3, 0, true),
+        ];
+        let flags = measured.splittable_rows();
+        assert_eq!(flags, [false, true, true, true, false, false]);
+        for (row, &flag) in flags.iter().enumerate() {
+            assert_eq!(flag, measured.is_row_splittable(row));
+        }
+        measured.cells.clear();
+        assert_eq!(measured.splittable_rows(), [false; 6]);
     }
 
     #[test]

@@ -175,7 +175,6 @@ impl RowEntryQuery<'_> {
         let RowScanQuery { rows, r, .. } = *self.row;
         let RowBlockQuery {
             layout_engine,
-            mt,
             table,
             styles,
             ..
@@ -200,7 +199,7 @@ impl RowEntryQuery<'_> {
                 .is_some();
         let splittable = can_intra_split
             && (intra_row_cut_here || independent_child)
-            && (mt.is_row_splittable(r)
+            && (self.row.measured_splittable
                 || independent_child
                 || physical_minimum_splittable
                 || native_short_parent_child_splittable

@@ -5158,38 +5158,37 @@ impl LayoutEngine {
         table: &'a crate::model::table::Table,
         row: usize,
     ) -> impl Iterator<Item = &'a crate::model::table::Cell> {
-        let indices = self.table_row_index_cache.lookup(table).map_or_else(
-            || {
-                table
-                    .cells
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, cell)| usize::from(cell.row) == row)
-                    .map(|(index, _)| index)
-                    .collect::<Vec<_>>()
-            },
-            |rows| rows.starting(row).to_vec(),
-        );
-        indices.into_iter().map(move |index| &table.cells[index])
+        let rows = self.table_row_index_cache.lookup(table);
+        let count = rows
+            .as_ref()
+            .map_or(table.cells.len(), |index| index.starting(row).len());
+        (0..count).filter_map(move |slot| {
+            if let Some(index) = &rows {
+                Some(&table.cells[index.starting(row)[slot]])
+            } else {
+                let cell = &table.cells[slot];
+                (usize::from(cell.row) == row).then_some(cell)
+            }
+        })
     }
 
     pub(crate) fn spanning_cells<'a>(
         &self,
         table: &'a crate::model::table::Table,
     ) -> impl Iterator<Item = &'a crate::model::table::Cell> {
-        let indices = self.table_row_index_cache.lookup(table).map_or_else(
-            || {
-                table
-                    .cells
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, cell)| cell.row_span > 1)
-                    .map(|(index, _)| index)
-                    .collect::<Vec<_>>()
-            },
-            |rows| rows.spanning().to_vec(),
-        );
-        indices.into_iter().map(move |index| &table.cells[index])
+        // Keep the index guard alive without cloning the span list for each row.
+        let rows = self.table_row_index_cache.lookup(table);
+        let count = rows
+            .as_ref()
+            .map_or(table.cells.len(), |index| index.spanning().len());
+        (0..count).filter_map(move |slot| {
+            if let Some(index) = &rows {
+                Some(&table.cells[index.spanning()[slot]])
+            } else {
+                let cell = &table.cells[slot];
+                (cell.row_span > 1).then_some(cell)
+            }
+        })
     }
 
     fn indexed_row_cut_cell_order(

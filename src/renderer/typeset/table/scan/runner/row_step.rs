@@ -28,6 +28,7 @@ impl TypesetEngine {
             whole_row_fit_h,
             opening_source_frames,
             rowspan_touched,
+            splittable_rows,
             start_cut,
             straddle_page_bands,
             v,
@@ -106,7 +107,8 @@ impl TypesetEngine {
                 ));
         let physical_minimum_splittable =
             mt.allows_row_break_split() && reflow_minimum.is_some() && plain_reflow_line_units;
-        let row_units_splittable = mt.is_row_splittable(r) || physical_minimum_splittable;
+        let measured_splittable = splittable_rows[r];
+        let row_units_splittable = measured_splittable || physical_minimum_splittable;
         let ordinary_row_can_split = !rowspan_touched[r]
             || (mt.allows_row_break_split() && can_intra_split && row_units_splittable);
         // 개체가 남은 행에서도 이번 물리 조각이 일반 글줄만 이어받으면
@@ -176,6 +178,7 @@ impl TypesetEngine {
             // 아닌 큰 블록의 과도한 이월만 줄인다.
             let row_query = table::scan::row::RowScanQuery {
                 rows: &block_query,
+                measured_splittable,
                 r,
                 cursor_row,
                 start_cut,

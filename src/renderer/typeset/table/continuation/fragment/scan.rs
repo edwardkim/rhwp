@@ -336,6 +336,7 @@ impl TypesetEngine {
                 whole_row_fit_h,
                 input.fragment_row_heights.unwrap_or(&mt.row_heights),
                 rowspan_touched,
+                &input.prepared.splittable_rows,
                 &start_cut,
                 &input.start.straddle_page_bands,
                 vars,
