@@ -1789,6 +1789,7 @@ impl TypesetEngine {
                 stored_row_heights[row] = stored_row_heights[row].max(height);
             }
         }
+        const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
         // 직접 저장한 HWPX에서 반복 제목을 둔 문단 기준 표의 개체 높이는
         // 저장 당시 첫 조각의 흔적일 수 있다. 현재 단에 더 담을 수 있는데
         // 저장 행과 측정 행 어느 쪽의 경계도 아닌 곳에서 병합 칸을 자르면,
@@ -1805,6 +1806,19 @@ impl TypesetEngine {
                     || st.current_footnote_height > 0.0
                     || bottom >= table_available
                 {
+                    return true;
+                }
+                // 행 경계와 달라도 비끝 조각의 실제 닫는 선에 닿은 저장 상자는
+                // 유효하다. 단순한 문단 원점 대신 세로 오프셋과 여백을 반영한
+                // 가용 높이를 쓴다. 첫 조각의 임시 빈 호스트 예약은 아래와 같이 돌려놓는다.
+                let page_gap = crate::renderer::px_to_hwpunit(
+                    page_avail + empty_host_first_fragment_reserve - height,
+                    self.dpi,
+                )
+                .saturating_sub(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                );
+                if (0..=HANCOM_FRAME_ROUNDING_HU).contains(&page_gap) {
                     return true;
                 }
                 let mut measured = 0.0;
@@ -2253,7 +2267,6 @@ impl TypesetEngine {
         // HWPX 는 한/글이 열 때 표를 다시 나눠 저장 높이보다 많은 행을 담을 수 있으므로
         // (docs1269/3203501 13쪽: 선언 419px, 인쇄 476px) HWP5 저장 배치에만 적용한다.
         let accepted_source_frame_limit = accepted_source_frame_limit.or_else(|| {
-            const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
             if !st.profile.hwp5_stored_pagination_layout() {
                 return None;
             }
