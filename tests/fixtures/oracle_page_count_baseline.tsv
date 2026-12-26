@@ -1185,3 +1185,27 @@ samples/integration_10838_10875_20261226/press-undo.hwp	9	9
 samples/issue10869/design_service_capability_eval.hwpx	26	26
 # 검증한 과거 경로: pdf/issue10874/cultural_heritage_recommendation-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue10874/cultural_heritage_recommendation.hwp	24	24
+# 검증한 과거 경로: pdf/docs1262/police_gender_equality_plan-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1262/police_gender_equality_plan.hwp	264	264
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/3203501-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1269/3203501.hwpx	20	20
+# 검증한 과거 경로: pdf/fullpage-square-picture-host/final-host-line.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/fullpage-square-picture-host/final-host-line.hwp	4	4
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/21761835_jeonjik_exemption_table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/hwpx/21761835_jeonjik_exemption_table.hwpx	6	6
+# 검증한 과거 경로: pdf/issue10836/memo_removed_footnote_overlap-hwp-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10836/memo_removed_footnote_overlap.hwp	1	1
+# 검증한 과거 경로: pdf/issue10836/memo_removed_footnote_overlap-hwpx-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10836/memo_removed_footnote_overlap.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10862/fugitive-dust-impact-analysis-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10862/fugitive-dust-impact-analysis.hwp	71	71
+# 검증한 과거 경로: pdf/issue10880/work_status_register-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10880/work_status_register.hwpx	2	2
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/113424_evaluation_guideline-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue6551/113424_evaluation_guideline.hwpx	46	46
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/1411000-201000007_final_report-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8677/1411000-201000007_final_report.hwp	111	111
+# 검증한 과거 경로: pdf/synthetic-repeated-images-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/pdf-export/synthetic-repeated-images.hwpx	24	24
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/3068005-han-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/pr10736/3068005-han.hwp	104	104
