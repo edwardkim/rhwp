@@ -10,7 +10,10 @@ use crate::document_core::native_interaction::{NativeInteractionBounds, NativeTe
 use crate::model::{
     control::Control,
     image::Picture,
-    shape::{ShapeObject, SizeCriterion},
+    shape::{
+        CommonObjAttr, HorzAlign, HorzRelTo, ShapeObject, SizeCriterion, TextWrap, VertAlign,
+        VertRelTo,
+    },
 };
 use crate::renderer::{
     page_layout::PageLayoutInfo,
@@ -77,6 +80,67 @@ pub struct NativePictureObjectProperties {
     pub treat_as_char: bool,
     pub size_protect: bool,
     pub locked: bool,
+    pub placement: NativeObjectPlacement,
+}
+
+/// A placement snapshot in HWPUNIT. The signed offsets share the original
+/// HWP bit pattern with CommonObjAttr's unsigned storage.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NativeObjectPlacement {
+    pub treat_as_char: bool,
+    pub horz_rel_to: HorzRelTo,
+    pub horz_align: HorzAlign,
+    pub horz_offset: i32,
+    pub vert_rel_to: VertRelTo,
+    pub vert_align: VertAlign,
+    pub vert_offset: i32,
+    pub text_wrap: TextWrap,
+    pub allow_overlap: bool,
+}
+
+impl From<&CommonObjAttr> for NativeObjectPlacement {
+    fn from(common: &CommonObjAttr) -> Self {
+        Self {
+            treat_as_char: common.treat_as_char,
+            horz_rel_to: common.horz_rel_to,
+            horz_align: common.horz_align,
+            horz_offset: common.horizontal_offset as i32,
+            vert_rel_to: common.vert_rel_to,
+            vert_align: common.vert_align,
+            vert_offset: common.vertical_offset as i32,
+            text_wrap: common.text_wrap,
+            allow_overlap: common.allow_overlap,
+        }
+    }
+}
+
+impl NativeObjectPlacement {
+    pub(super) fn changes(
+        self,
+        common: &CommonObjAttr,
+    ) -> Result<serde_json::Map<String, serde_json::Value>, NativeHostError> {
+        let current = Self::from(common);
+        // The core setters support horizontal inside/outside but only three
+        // vertical alignments. Leave other imported values untouched.
+        if (self.vert_align != current.vert_align
+            && matches!(self.vert_align, VertAlign::Inside | VertAlign::Outside))
+            || (self.horz_offset != current.horz_offset
+                && self.horz_offset.unsigned_abs() > MAX_PICTURE_SIZE)
+            || (self.vert_offset != current.vert_offset
+                && self.vert_offset.unsigned_abs() > MAX_PICTURE_SIZE)
+        {
+            return Err(NativeHostError::InvalidArgument(
+                "invalid object placement".into(),
+            ));
+        }
+        let before = json!(current);
+        let serde_json::Value::Object(mut fields) = json!(self) else {
+            unreachable!()
+        };
+        fields.retain(|key, value| before.get(key) != Some(value));
+        Ok(fields)
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -279,6 +343,7 @@ fn find_picture(
             treat_as_char: picture.common.treat_as_char,
             size_protect: picture.common.size_protect,
             locked: picture.common.locked || picture.lock,
+            placement: (&picture.common).into(),
         },
         can_delete: can_delete_picture(picture),
         can_resize: can_resize(picture),
@@ -391,17 +456,18 @@ impl NativeEditor {
         })
     }
 
-    pub(super) fn resize_picture_object(
+    pub(super) fn update_picture_object(
         &mut self,
         revision: u64,
         address: NativePictureObjectAddress,
         width: Option<u32>,
         height: Option<u32>,
+        placement: Option<NativeObjectPlacement>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let picture = address.resolve(self.session().document()).ok_or_else(|| {
             NativeHostError::InvalidArgument("picture address is outside the document".into())
         })?;
-        if !can_resize(picture) {
+        if (width.is_some() || height.is_some() || placement.is_none()) && !can_resize(picture) {
             return Err(NativeHostError::Unsupported(
                 "picture resizing requires an unprotected picture with absolute dimensions".into(),
             ));
@@ -415,14 +481,25 @@ impl NativeEditor {
                 "picture dimensions must be 1..={MAX_PICTURE_SIZE} HWPUNIT"
             )));
         }
-        let width = width.filter(|v| *v != picture.common.width);
-        let height = height.filter(|v| *v != picture.common.height);
-        if width.is_none() && height.is_none() {
+        if placement.is_some() && (picture.common.locked || picture.lock) {
+            return Err(NativeHostError::Unsupported("picture is locked".into()));
+        }
+        let mut fields = placement
+            .map(|p| p.changes(&picture.common))
+            .transpose()?
+            .unwrap_or_default();
+        if let Some(w) = width.filter(|v| *v != picture.common.width) {
+            fields.insert("width".into(), w.into());
+        }
+        if let Some(h) = height.filter(|v| *v != picture.common.height) {
+            fields.insert("height".into(), h.into());
+        }
+        if fields.is_empty() {
             return Ok(self.outcome(false, false));
         }
         let (section, paragraph, control) = address.indices();
         let selection = self.selection().clone();
-        let properties = json!({"width": width, "height": height}).to_string();
+        let properties = serde_json::Value::Object(fields).to_string();
         self.edit_explicit_ranges_transaction(revision, |core| {
             core.set_picture_properties_native(section, paragraph, control, &properties)?;
             Ok(selection)

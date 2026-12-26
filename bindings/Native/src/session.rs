@@ -1166,6 +1166,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["deleteTableAndPictureObjects"] = true.into();
         capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
+        capabilities["picturePlacement"] = true.into();
+        capabilities["shapePlacement"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
         Ok(capabilities)
     })

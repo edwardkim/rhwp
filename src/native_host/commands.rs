@@ -33,7 +33,7 @@ pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetupSettings;
-use super::picture_object::NativePictureObjectAddress;
+use super::picture_object::{NativeObjectPlacement, NativePictureObjectAddress};
 use super::table_object::{NativeTableObjectAddress, NativeTableObjectPropertyChanges};
 use super::NativeHostError;
 
@@ -251,6 +251,12 @@ pub enum NativeEditCommand {
     DeletePictureObject {
         picture: NativePictureObjectAddress,
     },
+    UpdatePictureObject {
+        picture: NativePictureObjectAddress,
+        width: Option<u32>,
+        height: Option<u32>,
+        placement: Option<NativeObjectPlacement>,
+    },
     ResizePictureObject {
         picture: NativePictureObjectAddress,
         width: Option<u32>,
@@ -440,7 +446,15 @@ impl NativeEditor {
                 picture,
                 width,
                 height,
-            } => self.resize_picture_object(expected_revision, picture, width, height)?,
+            } => self.update_picture_object(expected_revision, picture, width, height, None)?,
+            NativeEditCommand::UpdatePictureObject {
+                picture,
+                width,
+                height,
+                placement,
+            } => {
+                self.update_picture_object(expected_revision, picture, width, height, placement)?
+            }
             NativeEditCommand::JoinPreviousParagraph {} => {
                 if self.selection().anchor != self.selection().focus {
                     return Err(NativeHostError::InvalidArgument(

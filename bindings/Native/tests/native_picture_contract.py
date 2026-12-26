@@ -83,6 +83,7 @@ def run(library):
 
         capabilities = worker.host.call("capabilities")
         assert capabilities["insertPicture"] and capabilities["pictureObjectProperties"]
+        assert capabilities["picturePlacement"]
         assert capabilities["maxPictureBytes"] == 16 * 1024 * 1024
         assert capabilities["maxPictureObjectSize"] == 200_000
         opened = accepted(op="new", replace=None)["info"]
@@ -125,6 +126,22 @@ def run(library):
                            y=bounds["y"] + bounds["height"] / 2)
             assert hit["picture"] == picture, hit
             assert accepted(op="pictureObjectAt", target=target, page=0, x=0, y=0)["picture"] is None
+
+            def place(placement):
+                return call(op="executeCommand", target=target,
+                            command={"command": "updatePictureObject", "picture": address, "placement": placement})
+
+            previous = picture["properties"]["placement"]
+            assert previous["treatAsChar"] and not place(previous)["outcome"]["documentChanged"]
+            assert place({**previous, "horzOffset": -200001})["code"] == "invalidArgument"
+            floating = {"treatAsChar": False, "horzRelTo": "Page", "horzAlign": "Left", "horzOffset": -120,
+                        "vertRelTo": "Page", "vertAlign": "Top", "vertOffset": 1200, "allowOverlap": True,
+                        "textWrap": "InFrontOfText"}
+            assert advance(place(floating)["outcome"])["historyChanged"]
+            assert query()["properties"]["placement"] == floating
+            assert not place(floating)["outcome"]["documentChanged"]
+            advance(accepted(op="undo", target=target)["outcome"])
+            assert query()["properties"]["placement"] == previous
 
             def resize(**size):
                 return call(op="executeCommand", target=target,

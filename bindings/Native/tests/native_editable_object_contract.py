@@ -106,6 +106,7 @@ def run(library):
             return contents
 
         assert worker.host.call("capabilities")["editableObjectAt"]
+        assert worker.host.call("capabilities")["shapePlacement"]
         target = new_target(accepted(op="new", replace=None)["info"])
         accepted(op="beginEdit", target=target, selection=caret(0))
         origin = accepted(op="caretRect", target=target, position=point(0))["caret"]
@@ -121,13 +122,27 @@ def run(library):
             edit("insertShape", shape=shape_type, width=7200, height=3600)
             x, y, obj = locate("shape", origin)
             address = obj["address"]
-            assert obj["editable"] and obj["properties"] == {
+            placement = obj["properties"]["placement"]
+            assert obj["editable"] and obj["properties"] == {"placement": placement,
                 "shapeType": shape_type, "width": 7200, "height": 3600}, obj
             bounds = obj["bounds"]
             if shape_type == "ellipse":
                 assert hit(bounds["x"] + 1, bounds["y"] + 1) is None
             shape_files[shape_type] = save("hwpx")
             shape_addresses[shape_type] = address
+            if shape_type == "rectangle":
+                moved = {"treatAsChar": False, "horzRelTo": "Paper", "horzAlign": "Left", "horzOffset": 7200,
+                         "vertRelTo": "Paper", "vertAlign": "Top", "vertOffset": 7200, "allowOverlap": True,
+                         "textWrap": "InFrontOfText"}
+                invalid = command("updateShapeObject", shape=address, properties={
+                    "placement": {**moved, "vertOffset": 200001}})
+                assert submit(**invalid)["code"] == "invalidArgument"
+                fields = {"shape": address, "properties": {"placement": moved}}
+                assert edit("updateShapeObject", **fields)["historyChanged"]
+                assert hit(144, 120)["properties"]["placement"] == moved
+                assert not edit("updateShapeObject", **fields)["documentChanged"]
+                target["revision"] = accepted(op="undo", target=target)["outcome"]["revision"]
+                assert locate("shape", origin)[2]["properties"]["placement"] == placement
             fields = {"shape": address, "properties": {"width": 8100}}
             before = dict(target)
             changed = edit("updateShapeObject", **fields)
@@ -140,7 +155,7 @@ def run(library):
             for fmt in ("hwp", "hwpx"):
                 reopen(save(fmt))
                 _, _, current = locate("shape", origin)
-                assert current["properties"] == {
+                assert current["properties"] == {"placement": placement,
                     "shapeType": shape_type, "width": 8100, "height": 3600}, current
             edit("updateShapeObject", shape=current["address"], properties={"height": 4100})
             target["revision"] = accepted(op="undo", target=target)["outcome"]["revision"]
