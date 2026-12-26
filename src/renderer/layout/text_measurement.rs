@@ -3580,7 +3580,10 @@ fn measure_scalar_advance<'a>(
         && letter_spacing == 0.0
         && ('가'..='힣').contains(&c)
     {
-        if chars.get(i + 1).is_some_and(|next| ('가'..='힣').contains(next)) {
+        if chars
+            .get(i + 1)
+            .is_some_and(|next| ('가'..='힣').contains(next))
+        {
             0.0
         } else {
             let count = chars[..i]
