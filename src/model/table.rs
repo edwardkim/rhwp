@@ -1263,8 +1263,10 @@ impl Table {
     /// `Option<usize>` 16바이트 = 68,717,379,600 바이트 예약을 시도하고 실패 시
     /// `handle_alloc_error` → abort 로 프로세스가 죽었다(250바이트 HML 로 재현).
     /// wasm32 에서는 `Layout::array` 가 32비트 `usize` 를 넘겨 capacity overflow
-    /// 패닉 → 모듈 트랩이 된다. 정상 파일은 실측상 최대 52,770 칸이라 아래
-    /// 분기가 아예 실행되지 않으므로 동작 불변이다.
+    /// 패닉 → 모듈 트랩이 된다. 실제 셀이 가리키는 마지막 격자 칸 + 1 까지로
+    /// 상한(`MAX_TABLE_GRID_CELLS`) 안에서만 예약하므로, 모든 칸이 채워진 정상 표는
+    /// 종전과 동일한 크기(`rc * cc`)가 되고 빈·희소 표는 불필요한 trailing `None`
+    /// 할당을 피한다.
     pub fn rebuild_grid(&mut self) {
         match self.rebuild_grid_with_storage(&crate::storage::Unbounded) {
             Ok(()) => (),
@@ -1277,30 +1279,27 @@ impl Table {
         storage: &S,
     ) -> Result<(), S::Error> {
         self.invalidate_layout_page_break();
-        let rc = self.row_count as usize;
-        let cc = self.col_count as usize;
+        let rc = usize::from(self.row_count);
+        let cc = usize::from(self.col_count);
         let requested = rc.saturating_mul(cc);
-        let grid_len = if requested > MAX_TABLE_GRID_CELLS {
-            // 손상된 행/열 수. 실제 셀이 가리키는 마지막 칸 + 1 까지만 예약한다.
-            // 아래 채우기 루프에 이미 `gi < self.cell_grid.len()` 가드가 있어
-            // 범위를 넘는 칸은 원래도 무시됐다.
-            self.addressed_grid_len(cc)
-                .min(MAX_TABLE_GRID_CELLS)
-                .min(requested)
-        } else {
-            requested
-        };
+        let grid_len = self
+            .addressed_grid_len(rc, cc)
+            .min(MAX_TABLE_GRID_CELLS)
+            .min(requested);
         self.cell_grid = storage.filled(grid_len, None)?;
+        if grid_len == 0 {
+            return Ok(());
+        }
+        let max_rows = grid_len.div_ceil(cc);
         for (idx, cell) in self.cells.iter().enumerate() {
-            // [#4264] row/col은 파일에서 그대로 온 u16이고 span은 상한 검증이 없어
-            // (row_span/col_span은 .max(1)로 최소값만 보장) row+row_span이 u16 상한을
-            // 넘을 수 있다. addressed_grid_len()과 같은 saturating 패턴으로 맞춘다.
-            for r in cell.row..cell.row.saturating_add(cell.row_span) {
-                for c in cell.col..cell.col.saturating_add(cell.col_span) {
-                    let gi = (r as usize) * cc + (c as usize);
-                    if gi < self.cell_grid.len() {
-                        self.cell_grid[gi] = Some(idx);
-                    }
+            let Some((rows, cols)) = Self::clamped_cell_span(cell, max_rows, cc) else {
+                continue;
+            };
+            for r in rows {
+                let row_base = r * cc;
+                let row_col_end = cols.end.min(grid_len - row_base);
+                if cols.start < row_col_end {
+                    self.cell_grid[row_base + cols.start..row_base + row_col_end].fill(Some(idx));
                 }
             }
         }
@@ -1308,23 +1307,43 @@ impl Table {
         Ok(())
     }
 
-    /// [#2722] 셀이 실제로 가리키는 마지막 그리드 인덱스 + 1.
-    /// 손상된 `row_count`/`col_count` 로 그리드가 상한을 넘을 때만 쓰인다.
-    /// 셀이 없으면 0 — 셀 0개짜리 악성 표는 그리드도 0칸이면 충분하다.
-    fn addressed_grid_len(&self, cc: usize) -> usize {
+    /// 셀의 행·열 병합 범위를 `[0, max_rows) × [0, cc)` 로 잘라낸다.
+    ///
+    /// [#4264] `row`/`col` 과 `row_span`/`col_span` 은 파일에서 그대로 온 `u16` 이므로
+    /// 합산이 `u16` 상한을 넘거나 표 크기를 벗어날 수 있다. 루프 진입 전에 격자 범위로
+    /// 상한을 고정해 격자 밖 좌표를 O(1)에 건너뛰고 열 범람이 다음 행으로 넘어가는 것을
+    /// 막는다.
+    fn clamped_cell_span(
+        cell: &Cell,
+        max_rows: usize,
+        cc: usize,
+    ) -> Option<(std::ops::Range<usize>, std::ops::Range<usize>)> {
+        let row_start = usize::from(cell.row);
+        let col_start = usize::from(cell.col);
+        if row_start >= max_rows || col_start >= cc {
+            return None;
+        }
+        let row_end = row_start
+            .saturating_add(usize::from(cell.row_span))
+            .min(max_rows);
+        let col_end = col_start.saturating_add(usize::from(cell.col_span)).min(cc);
+        (row_start < row_end && col_start < col_end)
+            .then_some((row_start..row_end, col_start..col_end))
+    }
+
+    /// [#2722] 유효 격자 범위 안에서 셀이 실제로 가리키는 마지막 그리드 인덱스 + 1.
+    /// 셀이 없거나 모든 셀이 격자 밖·span 0 이면 0이다.
+    fn addressed_grid_len(&self, rc: usize, cc: usize) -> usize {
         self.cells
             .iter()
-            .map(|cell| {
-                let last_row = (cell.row as usize)
-                    .saturating_add(cell.row_span as usize)
-                    .saturating_sub(1);
-                let last_col = (cell.col as usize)
-                    .saturating_add(cell.col_span as usize)
-                    .saturating_sub(1);
-                last_row
-                    .saturating_mul(cc)
-                    .saturating_add(last_col)
-                    .saturating_add(1)
+            .filter_map(|cell| {
+                let (rows, cols) = Self::clamped_cell_span(cell, rc, cc)?;
+                Some(
+                    (rows.end - 1)
+                        .saturating_mul(cc)
+                        .saturating_add(cols.end - 1)
+                        .saturating_add(1),
+                )
             })
             .max()
             .unwrap_or(0)
