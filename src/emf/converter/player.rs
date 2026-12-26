@@ -303,22 +303,18 @@ impl Player {
         } else {
             ("sans-serif".to_string(), 12.0, "normal", "normal")
         };
-        // TA_TOP(0)의 원점은 문자 셀 위다. 검증된 원본 메트릭이 있는
-        // 음수 LOGFONT 높이는 GDI 정수 전진으로 기준선까지 내려서 그린다.
+        // TA_TOP(0)의 원점은 문자 셀 위다. 음수 LOGFONT 높이는 문자 크기이므로
+        // 확인한 원본 프로그램의 상승량을 GDI 정수 단위로 환산한다.
         let baseline_offset = if dc.text_align & 0x18 == 0 {
             dc.font
                 .as_ref()
                 .filter(|font| font.height < 0)
                 .and_then(|font| {
-                    crate::renderer::font_metrics_data::source_descent_em(
-                        &family,
-                        font.weight >= 700,
-                        font.italic != 0,
-                    )
+                    let bold = font.weight >= 700;
+                    let italic = font.italic != 0;
+                    crate::renderer::font_metrics_data::emf_ascent_em(&family, bold, italic)
                 })
-                .map_or(0, |descent| {
-                    (f64::from(size) * (1.0 - descent)).round() as i32
-                })
+                .map_or(0, |ascent| (f64::from(size) * ascent).round() as i32)
         } else {
             0
         };

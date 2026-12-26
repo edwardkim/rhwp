@@ -945,6 +945,15 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
             // 실제 각주 폭에 따른 넘침은 바로 아래에서 별도로 검사한다.
             let eligible = if hwpx_stored_layout {
                 para.controls.iter().all(line_breaking::control_is_width_neutral_marker)
+            } else if para.controls.is_empty() {
+                // 일반 본문도 저장된 각 줄이 원래 폭에 들어가면 단어 경계를 유지한다.
+                // 통계청 2024work 6쪽의 '원천자료'는 다음 줄 첫 단어다.
+                let dpi = styles.resolved_dpi.unwrap_or(crate::renderer::DEFAULT_DPI);
+                frame.exclusions.is_empty()
+                    && composed.lines.iter().zip(&para.line_segs).all(|(line, seg)| {
+                        estimate_composed_line_width(line, styles)
+                            <= crate::renderer::hwpunit_to_px(seg.segment_width, dpi)
+                    })
             } else {
                 line_breaking::is_footnote_text_host(para)
             };
