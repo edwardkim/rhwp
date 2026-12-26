@@ -257,6 +257,19 @@ fn declared_legacy_hyphenation_point_keeps_its_print_supplier_advance_before_dis
         (measure(&style) - supplier).abs() <= half_device_unit(&style) + f64::EPSILON,
         "공급자 전진 계약은 장치 반올림 범위에서 크기에 비례한다"
     );
+    // 연구과제 목차(한컴 2020)와 최종보고서(한컴 2024)의 구형 저장본은
+    // 한컴바탕을 기호 공급자로 지정할 때에만 저장 반각보다 공급 폭이 우선한다.
+    let mut stored = style.clone();
+    stored.legacy_hft_symbol_point = true;
+    for print_2024 in [false, true] {
+        stored.hangul2024_layout = print_2024;
+        stored.glyph_fallback_advance_explicit = false;
+        stored.font_family = "한양신명조".into();
+        assert!((measure(&stored) - 0.5).abs() <= half_device_unit(&stored));
+        stored.font_family = "한양신명조,Haansoft Batang".into();
+        stored.glyph_fallback_advance_explicit = true;
+        assert!((measure(&stored) - supplier).abs() <= half_device_unit(&stored));
+    }
     style.source_font_is_hft = false;
     style.original_glyph_metric_family = None;
     assert_ne!(

@@ -2622,11 +2622,12 @@ fn measure_scalar_advance<'a>(
             && !style.italic
             && original_glyph_face.map(String::as_str) == Some("한양신명조");
         // 구형 HWP5의 반각 기호와 한글 2024에서 원본 기호를 그린 경우다.
-        // #1180 26쪽의 Type3 U+2027은 /Widths 500이다. 한컴 2020의
-        // 한컴바탕 대체 전진은 기존 글꼴 표에서 구한다(#10151).
+        // #1180 26쪽의 Type3 U+2027은 /Widths 500이다.
+        // 한컴바탕을 명시한 기호 슬롯은 구형 저장본에서도 실제 공급 폭을 쓴다.
+        // 연구과제 목차 7쪽과 최종보고서 61쪽의 U+2027은 178/1024em이다(#10151).
         let saved_symbol_point_em = (sinmyeongjo_symbol
             && chars[i] == '\u{2027}'
-            && (style.legacy_hft_symbol_point
+            && ((style.legacy_hft_symbol_point && !supplied_batang)
                 || (style.hangul2024_layout
                     && !style.source_hwp3_hft_bold
                     && !style.glyph_fallback_advance_explicit)))
