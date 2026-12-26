@@ -68,6 +68,20 @@ impl PagePaintContext {
         self
     }
 
+    pub(crate) fn print_device_scale(self) -> (f64, f64) {
+        let ratio =
+            |px: f64| (px * 0.75 + 1e-9).floor() / (px * 600.0 / 96.0).round() * (600.0 / 72.0);
+        self.print_paper.map_or_else(
+            || (ratio(self.logical_size.0), ratio(self.logical_size.1)),
+            |paper| {
+                (
+                    paper.device_units.0 * (600.0 / 96.0),
+                    paper.device_units.1 * (600.0 / 96.0),
+                )
+            },
+        )
+    }
+
     pub(crate) fn output_size(self) -> (f64, f64) {
         self.output_size
     }
@@ -313,17 +327,7 @@ impl PagePaintContext {
         if !self.print {
             return;
         }
-        let ratio =
-            |px: f64| (px * 0.75 + 1e-9).floor() / (px * 600.0 / 96.0).round() * (600.0 / 72.0);
-        let (sx, sy) = self.print_paper.map_or_else(
-            || (ratio(self.logical_size.0), ratio(self.logical_size.1)),
-            |paper| {
-                (
-                    paper.device_units.0 * (600.0 / 96.0),
-                    paper.device_units.1 * (600.0 / 96.0),
-                )
-            },
-        );
+        let (sx, sy) = self.print_device_scale();
         if ![sx, sy].iter().all(|v| v.is_finite() && *v > 0.0) {
             return;
         }

@@ -57,3 +57,54 @@ fn zero_current_size_vector_groups_fill_the_print_frame_once() {
         assert_eq!(counts, expected, "{page}쪽의 확대·유지한 묶음");
     }
 }
+
+fn connector_background(layer: &rhwp::paint::LayerNode) -> Option<[f64; 4]> {
+    use rhwp::paint::{LayerNodeKind, PaintOp};
+    match &layer.kind {
+        LayerNodeKind::Group { children, .. } => children.iter().find_map(connector_background),
+        LayerNodeKind::ClipRect { clip, child, .. } => {
+            if let LayerNodeKind::Leaf { ops } = &child.kind {
+                // 한컴 2020 PDF의 Im6288..Im6291. 첫 띠는 저장된 끝 색 #785430이다.
+                if ops.iter().any(|op| {
+                    matches!(op, PaintOp::Path { path, .. }
+                    if path.style.fill_color == Some(0x305478) && path.style.stroke_color.is_none())
+                }) {
+                    return Some([clip.x, clip.y, clip.x + clip.width, clip.y + clip.height]);
+                }
+            }
+            connector_background(child)
+        }
+        LayerNodeKind::ClipPath { child, .. } => connector_background(child),
+        LayerNodeKind::Leaf { .. } => None,
+    }
+}
+
+#[test]
+fn square_fill_is_clipped_to_the_following_hft_raster_in_2020_print_only() {
+    use rhwp::paint::RenderProfile;
+    let bytes = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/issue_7091/pr7091-sample11-candidate-hancom.hwpx"
+    ));
+    let mut core = DocumentCore::from_bytes(bytes).unwrap();
+    core.set_hangul2024_compat(false);
+    let print = core
+        .build_page_layer_tree_with_profile(49, RenderProfile::Print)
+        .unwrap();
+    let edges = connector_background(&print.root).expect("연결선 문자 이미지의 사각 채움");
+    for (edge, expected) in edges.into_iter().zip([175.43, 748.94, 439.12, 765.88]) {
+        assert!(
+            (edge - expected).abs() < 1.0,
+            "인쇄 경계 {edge}, 한컴 PDF {expected}"
+        );
+    }
+    let screen = core
+        .build_page_layer_tree_with_profile(49, RenderProfile::Screen)
+        .unwrap();
+    assert!(connector_background(&screen.root).is_none());
+    core.set_hangul2024_compat(true);
+    let modern = core
+        .build_page_layer_tree_with_profile(49, RenderProfile::Print)
+        .unwrap();
+    assert!(connector_background(&modern.root).is_none());
+}
