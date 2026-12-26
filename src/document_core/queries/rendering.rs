@@ -2620,8 +2620,18 @@ impl DocumentCore {
             MAX_EMBEDDED_FONT_BYTES_PER_PAGE,
         );
         let mut map = std::collections::HashMap::new();
+        // CSS와 글리프 검사 모두 수식 face 이름의 대소문자를 구별하지 않는다.
+        // 이름이 겹치면 문서 순서상 첫 프로그램을 두 경로에서 함께 사용한다.
+        #[cfg(target_arch = "wasm32")]
+        let mut equation_families = std::collections::HashSet::new();
         for (name, id) in name_id {
             if let Some(bytes) = bytes_by_id.get(&id) {
+                #[cfg(target_arch = "wasm32")]
+                if let Some(key) = crate::renderer::equation::hancom_glyphs::source_family(&name) {
+                    if !equation_families.insert(key) {
+                        continue;
+                    }
+                }
                 map.entry(name).or_insert_with(|| bytes.clone());
             }
         }

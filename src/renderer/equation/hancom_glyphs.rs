@@ -172,7 +172,7 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
         let build = |extended: bool| {
             let mut map = Mappings::new();
             let characters = ('A'..='Z').chain('a'..='z').chain('0'..='9').chain(
-                "+-= :<>×÷≤≥∴∵,.()|αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∑∏△․%".chars(),
+                "+-= :<>×÷≤≥∴∵,.()|'αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∑∏△․%".chars(),
             );
             for character in characters {
                 for role in [
@@ -184,6 +184,7 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
                     Role::Greek,
                     Role::BigOperator,
                     Role::SmallOperator,
+                    Role::QuotedLiteral,
                     Role::LegacyLiteral,
                 ] {
                     if !extended && matches!(role, Role::Greek | Role::BigOperator) {
