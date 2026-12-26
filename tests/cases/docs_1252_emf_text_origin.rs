@@ -71,10 +71,7 @@ fn docs_1252_chart_labels_sit_on_the_hancom_baseline() {
     }
 }
 
-/// 버전은 빈 값이고 글꼴 이름은 생략된 수식도 기본 수식 글꼴의 옛 표시다.
-#[test]
-fn docs_1252_unnamed_legacy_equation_keeps_the_hancom_frame() {
-    let svg = page_svg(INDUSTRY, 79);
+fn unnamed_legacy_equation_matches_hancom(svg: &str) {
     let start = svg.find("<g transform=\"translate(143,166").expect("수식");
     let origin = svg[start..].split_once("translate(").unwrap().1;
     let (x, y) = origin.split_once(')').unwrap().0.split_once(',').unwrap();
@@ -90,6 +87,18 @@ fn docs_1252_unnamed_legacy_equation_keeps_the_hancom_frame() {
         y + attribute(denominator, "y").unwrap(),
         201.28,
     );
+}
+
+/// 버전은 빈 값이고 글꼴 이름은 생략된 수식도 기본 수식 글꼴의 옛 표시다.
+#[test]
+fn docs_1252_unnamed_legacy_equation_keeps_the_hancom_frame() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(INDUSTRY);
+    let core = DocumentCore::from_bytes(&std::fs::read(path).expect("read")).expect("open");
+    unnamed_legacy_equation_matches_hancom(&core.render_page_svg_native(79).expect("render"));
+    // 빈 버전·빈 글꼴은 HWPX로 바꿔도 같은 저장 형식이다.
+    let hwpx = core.export_hwpx_native().expect("hwpx");
+    let reopened = DocumentCore::from_bytes(&hwpx).expect("reopen");
+    unnamed_legacy_equation_matches_hancom(&reopened.render_page_svg_native(79).expect("render"));
 }
 
 /// 세로로 돌린 글은 기준점을 중심으로 돌고, 화살표는 Wingdings 코드로 남지 않는다.
