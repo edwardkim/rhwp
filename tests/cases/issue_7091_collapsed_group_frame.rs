@@ -65,10 +65,21 @@ fn connector_background(layer: &rhwp::paint::LayerNode) -> Option<[f64; 4]> {
         LayerNodeKind::ClipRect { clip, child, .. } => {
             if let LayerNodeKind::Leaf { ops } = &child.kind {
                 // 한컴 2020 PDF의 Im6288..Im6291. 첫 띠는 저장된 끝 색 #785430이다.
-                if ops.iter().any(|op| {
-                    matches!(op, PaintOp::Path { path, .. }
-                    if path.style.fill_color == Some(0x305478) && path.style.stroke_color.is_none())
-                }) {
+                let centers = ops
+                    .iter()
+                    .filter_map(|op| match op {
+                        PaintOp::Path { bbox, path }
+                            if child.source_node_id.is_none()
+                                && path.style.fill_color == Some(0x305478)
+                                && path.style.stroke_color.is_none() =>
+                        {
+                            Some((bbox.x + bbox.width * 0.5).round() as i32)
+                        }
+                        _ => None,
+                    })
+                    .collect::<std::collections::BTreeSet<_>>();
+                if !centers.is_empty() {
+                    assert_eq!(centers.len(), 4, "연결 장치별 사각 채움 중심");
                     return Some([clip.x, clip.y, clip.x + clip.width, clip.y + clip.height]);
                 }
             }
