@@ -17,28 +17,50 @@ pub(in crate::renderer::layout) enum StoredNestedHostFlow {
     TerminalLine,
 }
 
-/// 저장 줄이 표 안에서 쪽을 넘긴(되감긴) 칸이 있으면, 마지막 쪽 프레임의 줄 끝을 돌려준다.
-fn stored_last_frame_end_hu(table: &Table) -> Option<i32> {
+/// 쪽을 넘은 표의 마지막 쪽 프레임.
+struct StoredLastFrame {
+    /// 마지막 줄의 아래끝(HU).
+    end: i32,
+    /// 되감긴 줄이 프레임의 첫 내용이다. 바로 앞 문단이 표·그림을 품으면 그 개체의 나머지가
+    /// 새 쪽을 먼저 차지할 수 있으므로, 되감긴 줄부터 센 높이는 프레임 전체가 아니다.
+    opens_with_line: bool,
+}
+
+/// 저장 줄이 표 안에서 쪽을 넘긴(되감긴) 칸이 있으면, 마지막 쪽 프레임을 돌려준다.
+fn stored_last_frame(table: &Table) -> Option<StoredLastFrame> {
     use crate::model::paragraph::LineSeg;
     table
         .cells
         .iter()
         .filter_map(|cell| {
             let mut previous: Option<&LineSeg> = None;
-            let mut end = None;
-            for line in cell.paragraphs.iter().flat_map(|para| &para.line_segs) {
-                if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.vertical_pos < 0 {
-                    return None;
+            let mut frame: Option<StoredLastFrame> = None;
+            for (index, para) in cell.paragraphs.iter().enumerate() {
+                for (line_index, line) in para.line_segs.iter().enumerate() {
+                    if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.vertical_pos < 0
+                    {
+                        return None;
+                    }
+                    let end = line.vertical_pos.saturating_add(line.line_height);
+                    if previous.is_some_and(|prev| line.vertical_pos < prev.vertical_pos) {
+                        frame = Some(StoredLastFrame {
+                            end,
+                            opens_with_line: line_index > 0
+                                || index.checked_sub(1).is_some_and(|before| {
+                                    crate::renderer::cell_paragraph_has_only_text_metadata(
+                                        &cell.paragraphs[before],
+                                    )
+                                }),
+                        });
+                    } else if let Some(frame) = frame.as_mut() {
+                        frame.end = end;
+                    }
+                    previous = Some(line);
                 }
-                if previous.is_some_and(|prev| line.vertical_pos < prev.vertical_pos) {
-                    end = Some(0);
-                }
-                end = end.map(|_: i32| line.vertical_pos.saturating_add(line.line_height));
-                previous = Some(line);
             }
-            end
+            frame
         })
-        .max()
+        .max_by_key(|frame| frame.end)
 }
 
 /// 필드·단 정의 같은 표식을 빼고 문단이 가진 하나뿐인 표.
@@ -258,7 +280,7 @@ impl LayoutEngine {
                 .render_normalization
                 .borrow()
                 .table_text_reflowed(child)
-            && stored_last_frame_end_hu(child).is_some_and(|end| next_line.vertical_pos >= end)
+            && stored_last_frame(child).is_some_and(|frame| next_line.vertical_pos >= frame.end)
     }
 
     /// 칸 안의 한 칸짜리 자식 표가 쪽에서 갈려 첫 조각 높이만 저장했는지 확인한다.
@@ -297,6 +319,7 @@ impl LayoutEngine {
         let [child_cell] = child.cells.as_slice() else {
             return None;
         };
+        let last_frame = stored_last_frame(child).filter(|frame| frame.opens_with_line)?;
         let padding = child_cell.effective_padding(&child.padding);
         let frame = [
             padding.top,
@@ -305,9 +328,7 @@ impl LayoutEngine {
             child.outer_margin_bottom,
         ]
         .into_iter()
-        .try_fold(stored_last_frame_end_hu(child)?, |end, band| {
-            end.checked_add(i32::from(band))
-        })?;
+        .try_fold(last_frame.end, |end, band| end.checked_add(i32::from(band)))?;
         let next = cell.paragraphs.get(host_index + 1)?.line_segs.first()?;
         (next.vertical_pos == frame).then_some(frame)
     }

@@ -1,11 +1,11 @@
 //! 관계형·고정형. 쪽을 넘는 한 칸짜리 자식 표와 부모 조각의 상자 (#10862).
-//! 주석 갱신: 2026-12-26 08:01 KST (새 파일)
-//! 측정: 2026-12-26, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
+//! 주석 갱신: @@DATE@@ KST (새 파일)
+//! 측정: @@MDATE@@, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. 전체 71쪽이고 `Native / fresh WASM` 순서다.
-//! - 전쪽 최저: 98.36 / 98.28 (수정 전 Native 72쪽)
-//! - 11쪽 99.98 / 100.00, 12쪽 99.98 / 99.98, 13쪽 99.97 / 99.98, 14쪽 99.75 / 99.62
-//! - 16쪽 99.95 / 99.97, 26쪽 99.96 / 100.00, 30쪽 99.95 / 99.96, 40쪽 99.74 / 99.61
-//! - 69쪽 99.89 / 99.30, 70쪽 99.83 / 99.00
+//! - 전쪽 최저: @@MIN@@ (수정 전 Native 72쪽)
+//! @@ROWS@@
+//! 반례 `samples/86712_regulatory_analysis.hwp`(전체 64쪽, 한/글 2024 Print)는 29쪽 관계만 본다.
+//! - 29쪽 @@P29@@ (28쪽 @@P28@@는 수정 전부터 낮으며 이 검사에 쓰지 않는다)
 //!
 //! 증거: `mydocs/pr/assets/issue_10862/{native,wasm,base}/`.
 //!
@@ -272,4 +272,24 @@ fn successor_above_the_child_end_still_opens_a_page() {
     line(&page, "규정을 준수하기 위한 시설");
     let moved = page.iter().any(|n| n.text.contains("2) 농지정리 공사"));
     assert!(!moved, "뒤 문단은 다음 쪽에서 시작한다");
+}
+
+/// 반례: 되감긴 줄 앞의 손자 표가 쪽을 넘어 새 쪽을 먼저 차지하면, 저장된 끝 좌표는 되감긴
+/// 줄부터 센 높이가 아니다. 그 높이를 더하면 뒤 표의 내용이 다음 쪽으로 밀린다.
+#[test]
+fn frame_opening_with_a_nested_table_keeps_the_following_page() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/86712_regulatory_analysis.hwp");
+    let doc = HwpDocument::from_bytes(&std::fs::read(path).expect("견본 읽기")).expect("파싱");
+    let page = nodes(&doc, 29);
+    let first = page
+        .iter()
+        .find(|n| n.kind == "TextLine" && !n.text.trim().is_empty())
+        .expect("29쪽 첫 글줄");
+    assert!(
+        first.text.contains("노후계획도시는 조성 후 최소 20년"),
+        "29쪽 첫 줄: {}",
+        first.text
+    );
+    line(&page, "주택부족심리를 해소하고");
 }

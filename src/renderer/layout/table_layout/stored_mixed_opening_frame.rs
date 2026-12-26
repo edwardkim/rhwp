@@ -226,11 +226,11 @@ impl LayoutEngine {
         }
         // 선언 예산의 maximal prefix가 같은 컷이어야 한다. 임의 쪽 컷이나
         // 전체 셀 높이를 조각 상자로 오인한 wrapper는 다음 유닛도 fit하므로 기각한다.
+        // 이 컷 자체의 수용은 아래에서 닫힌 자식 상자의 실제 바닥으로 판정한다. 유닛 합에는
+        // 자식 마지막 줄 뒤의 줄간격이 남아 있어, 들어가는 상자도 넘친 것으로 읽힌다.
         let frame = CellCutFrame::new(self, cell, parent, styles, &units, 0);
         let advance = units[..end].iter().map(|unit| unit.height).sum::<f64>();
-        if frame.height_without_mixed_opening(end, advance) > physical_height
-            || frame.height_without_mixed_opening(end + 1, advance + next.height) <= physical_height
-        {
+        if frame.height_without_mixed_opening(end + 1, advance + next.height) <= physical_height {
             return None;
         }
         let child_height = hwpunit_to_px(child.common.height as i32, self.dpi);
