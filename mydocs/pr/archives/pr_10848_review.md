@@ -4,7 +4,7 @@
 
 **메인터너 보정 후 수용 가능**
 
-원 PR `b7caf5641b`는 #10841과 충돌한다. 원 기여를 보존한 로컬 통합 소스 `aa1467fa14`에서 PDF의 낱말 공백과 파일 기반 글꼴의 동시 복제를 보완했다. 로컬 필수 검사를 통과했으며 배포 전 소스 압축본 용량 문제는 남아 있다. 본 저장소의 통합 PR에서 최신 devel과의 병합 결과와 제출 커밋의 CI를 확인하고 셀프 리뷰를 거친 뒤 일반 병합한다. 원격 처리는 별도 승인 범위다.
+원 PR `b7caf5641b`는 #10841과 충돌한다. 원 기여를 보존한 로컬 통합 소스 `aa1467fa14`에서 PDF의 낱말 공백과 파일 기반 글꼴의 동시 복제를 보완했다. 로컬 필수 검사를 통과했으며 배포 전 소스 압축본 용량 문제는 남아 있다. [통합 PR #10881](https://github.com/edwardkim/rhwp/pull/10881)의 CI와 [셀프 리뷰](pr_10881_review.md)를 거쳐 [일반 병합](https://github.com/edwardkim/rhwp/commit/f603b991e002e9f92a1d1b97fb1aa266dc4559da)했다.
 
 ## 접수 정보
 
@@ -26,9 +26,9 @@
 
 ### 충돌과 PDF 글자층
 
-[선행 검토](archives/pr_10841_review.md)에서 [#10818](https://github.com/edwardkim/rhwp/pull/10818)의 낱말 공백을 쪽별 PDF 변환에도 유지했다. 제출본의 `render_pages_pdf_native_with_fontdb`는 일반 SVG를 만들고 있다. 해당 블록을 그대로 선택하면 기존 보정을 잃고, devel 쪽 블록만 선택하면 뒤에서 필요한 `snapshot_font`가 정의되지 않는다.
+[선행 검토](pr_10841_review.md)에서 [#10818](https://github.com/edwardkim/rhwp/pull/10818)의 낱말 공백을 쪽별 PDF 변환에도 유지했다. 제출본의 `render_pages_pdf_native_with_fontdb`는 일반 SVG를 만들고 있다. 해당 블록을 그대로 선택하면 기존 보정을 잃고, devel 쪽 블록만 선택하면 뒤에서 필요한 `snapshot_font`가 정의되지 않는다.
 
-이전 트리 해제와 글꼴 보관 시점 계산을 유지한 뒤 `render_layer_tree_svg_for_pdf`로 만든 SVG를 `queue_document_page`에 넘겨야 한다. 글꼴 관측에도 같은 PDF 전용 호출을 유지한다. 화면·일반 인쇄 SVG의 출력은 그대로 두고 [pdf_word_spaces](../../tests/cases/pdf_word_spaces.rs)의 실제 PDF 문자 검사로 확인한다.
+이전 트리 해제와 글꼴 보관 시점 계산을 유지한 뒤 `render_layer_tree_svg_for_pdf`로 만든 SVG를 `queue_document_page`에 넘겨야 한다. 글꼴 관측에도 같은 PDF 전용 호출을 유지한다. 화면·일반 인쇄 SVG의 출력은 그대로 두고 [pdf_word_spaces](../../../tests/cases/pdf_word_spaces.rs)의 실제 PDF 문자 검사로 확인한다.
 
 ### 글꼴 공유의 경계
 
@@ -38,18 +38,18 @@
 
 `release-test` 프로필에서 양쪽 모두 `cargo build --locked --profile release-test --features native-skia --bin rhwp`로 새로 빌드했다. 실행한 CLI는 `export-pdf --compat 2022 --backend svg --profile print --json`이며, 메모리는 Linux의 프로세스별 최대 상주량이다. 빌드와 병행한 단회 시간은 경향을 확인하는 용도다.
 
-- [노동력조사 HWPX](../../samples/issue9213/labor-survey-2022h1-caption-ladder.hwpx)를 첫 3쪽 각각 내보냈다. `pdf_oxide::PdfDocument::extract_chars`로 읽은 공백은 devel이 23·228·0개, 제출본이 0·0·0개다. 나머지 1,081자의 내용과 순서, 96 DPI의 세 쪽 픽셀은 일치한다. devel의 `pdf_word_spaces` 검사 원문을 원 PR 라이브러리에 연결해 실행하면 첫 구절 `보 도 자 료`를 찾지 못한다. 제출본은 선행 보정 전 이력을 포함하므로 병렬화가 손실을 일으켰다고 단정할 수 없다.
-- [2,219쪽 HWPX](../../tests/fixtures/issue_10409_pdf_export/issue10409-2219.hwpx)에 같은 함초롬바탕·함초롬돋움 파일이 있는 폴더를 직접 지정했다. devel 55.08초·455.50 MiB, 제출본 4개 워커 27.34초·255.27 MiB이며 PDF SHA-256이 같다.
+- [노동력조사 HWPX](../../../samples/issue9213/labor-survey-2022h1-caption-ladder.hwpx)를 첫 3쪽 각각 내보냈다. `pdf_oxide::PdfDocument::extract_chars`로 읽은 공백은 devel이 23·228·0개, 제출본이 0·0·0개다. 나머지 1,081자의 내용과 순서, 96 DPI의 세 쪽 픽셀은 일치한다. devel의 `pdf_word_spaces` 검사 원문을 원 PR 라이브러리에 연결해 실행하면 첫 구절 `보 도 자 료`를 찾지 못한다. 제출본은 선행 보정 전 이력을 포함하므로 병렬화가 손실을 일으켰다고 단정할 수 없다.
+- [2,219쪽 HWPX](../../../tests/fixtures/issue_10409_pdf_export/issue10409-2219.hwpx)에 같은 함초롬바탕·함초롬돋움 파일이 있는 폴더를 직접 지정했다. devel 55.08초·455.50 MiB, 제출본 4개 워커 27.34초·255.27 MiB이며 PDF SHA-256이 같다.
 - 원 표본을 67쪽으로 줄이고 본문을 `가`와 0부터 시작하는 세 자리 쪽 번호·두 자리 줄 번호로 바꾼 대조본을 사용했다. 두 빌드와 워커 1개·4개의 PDF가 동일하고 문단 1,608개를 순서대로 확인했다.
 - 같은 방식으로 만든 별도 384쪽 문서에서 글꼴 표의 두 이름을 모두 한컴바탕으로 바꿨다. `RHWP_FONT_PATH`로 32,361,044바이트 한컴바탕을 공급하고 `--font-path`는 생략했다. 첫 측정은 devel 206.39 MiB, 제출본 워커 1개 127.84 MiB, 4개 351.17 MiB다. PDF는 모두 동일했다. 실제 PDF 안에 포함된 글꼴은 `Haansoft Batang`이다. 명시 폴더에 함초롬 계열만 두고 실제 한컴바탕을 별도 경로에서 가져온 67쪽에서도 제출본이 107.27 MiB에서 297.17 MiB로 증가했다.
 - 같은 한컴바탕 대조를 3회 반복했다. 384쪽의 최대 상주량 중앙값은 워커 1개 128.05 MiB, 4개 351.05 MiB다. 명시 경로 밖의 글꼴을 사용한 67쪽은 107.27 MiB와 297.65 MiB다. 각 입력에서 매회 같은 PDF가 나왔다. 실제 한컴바탕을 명시 폴더에 두면 67쪽은 76.40 MiB와 83.15 MiB였다.
-- [384쪽 인쇄 원본](../../tests/fixtures/issue_10409_pdf_export/issue10409-long-text-reference.hwpx)의 본문 9,216개는 쪽·줄 번호와 공백을 뺀 내용 184,320자, 96 DPI의 화면 384쪽이 모두 일치한다. 공백은 devel 46,080개, 원 PR 0개다. 이 표본의 공백은 순차 변환에서도 빠졌다.
+- [384쪽 인쇄 원본](../../../tests/fixtures/issue_10409_pdf_export/issue10409-long-text-reference.hwpx)의 본문 9,216개는 쪽·줄 번호와 공백을 뺀 내용 184,320자, 96 DPI의 화면 384쪽이 모두 일치한다. 공백은 devel 46,080개, 원 PR 0개다. 이 표본의 공백은 순차 변환에서도 빠졌다.
 - 각 쪽에 고유한 제목과 URI를 둔 별도 67쪽 문서에서 네 번째 쪽에 그림을 넣고 전체, 0부터 센 순번 `[66, 0, 3, 66]`의 부분·중복 선택, 재내보내기를 검증했다. 원 PR에서 워커 1개와 4개 모두 본문과 링크 67개, 그림 위치와 쪽 세대를 유지했고 범위를 벗어난 요청을 거부했다.
 - 포맷과 기준 SHA 대비 테스트 구성·단위 검사 분류가 통과했다. 공통 조상이 두 개라 구성 검사에서 Git이 `def3f766ef`를 선택했다. 통합 후에는 현행 devel을 기준으로 다시 확인했다.
 
 ## 원 PR의 시각 증적과 남은 차이
 
-[기여자가 제출한 인쇄 기록과 비교 자료](assets/issue_10409_pdf_export/)에서 HWPX와 한컴 인쇄 PDF 두 쌍의 해시 및 2,219쪽·384쪽을 대조했다. 원 커밋에 고정한 본문 링크 43개가 가리키는 파일이 있으며 TSV 12개의 쪽 번호는 연속이다. 공통 4쪽을 더한 Native와 WASM 각 2,607행의 제출 최저 일치율은 모두 100.00%다. 2,219쪽 표본 첫 쪽의 Native 비교 그림과 384쪽 표본 첫 쪽의 WASM 겹쳐 보기를 판독했다. 줄 누락이나 문단 위치가 크게 바뀐 부분은 보이지 않았다.
+[기여자가 제출한 인쇄 기록과 비교 자료](../assets/issue_10409_pdf_export)에서 HWPX와 한컴 인쇄 PDF 두 쌍의 해시 및 2,219쪽·384쪽을 대조했다. 원 커밋에 고정한 본문 링크 43개가 가리키는 파일이 있으며 TSV 12개의 쪽 번호는 연속이다. 공통 4쪽을 더한 Native와 WASM 각 2,607행의 제출 최저 일치율은 모두 100.00%다. 2,219쪽 표본 첫 쪽의 Native 비교 그림과 384쪽 표본 첫 쪽의 WASM 겹쳐 보기를 판독했다. 줄 누락이나 문단 위치가 크게 바뀐 부분은 보이지 않았다.
 
 2,219쪽의 53,256개 문단은 모두 같은 문자열이다. 쪽 순서와 보이지 않는 공백은 출력 이미지의 실루엣만으로 검증할 수 없다. 따라서 별도로 PDF 안의 글자를 읽고, 번호를 넣은 67쪽 대조군으로 순서와 누락을 확인한다. 제출된 TSV는 기여자의 실행 결과다. 충돌을 해소한 최종 소스의 독립 검증 결과는 아래에 구분했다.
 
@@ -77,40 +77,40 @@
 
 최종 Native CLI의 SHA-256은 `e8df906c5cb6e8fb16f0f1d4f6b0f1129d1773eb08c74559dc3cff441c665767`이다. 최적화 WASM은 `17d4b1ecd9b557d87a70cff38b5bced9de84a4a0a2e635afc639abd9ed57955d`이다. Chrome 159에서 빌드한 JS와 WASM의 실제 수신을 확인했으며 `verify_release_wasm.py --require-consumption`을 통과했다.
 
-- 노동력조사 1·2·3쪽의 낱말 공백은 23·228·0개로 복구됐다. 나머지 1,081자와 PDF 바이트도 devel과 같다. [공백 검사](../../tests/cases/pdf_word_spaces.rs)는 일반 화면과 인쇄 SVG를 구분한다. PyMuPDF로 간격에 따른 공백 추정을 끄면 한컴 2020·2024 PDF는 각 260개, 원 PR은 0개, devel과 보완본은 각 251개였다. 같은 한컴 PDF를 `pdf_oxide`로 추출하면 각 264개다. 공백을 뺀 글자 수는 모두 1,081자다. 이번 복원 기준은 #10841에서 보존한 PDF의 글자층이다.
-- 별도의 [글꼴 관측](../manual/cli_commands.md)에서는 노동력조사 1·2쪽이 devel과 보완본 모두 준비 및 최종 단계에서 같은 이유로 거부됐다. 조판 문자와 실제 글리프 수가 197 대 192, 1,154 대 1,140으로 다르기 때문이다. 이 진단은 문자와 글리프를 일대일로 연결할 수 있어야 한다. 일반 내보내기는 모두 성공했다. 384쪽 표본의 첫 3쪽은 각 600건의 관측 기록이 준비·최종 단계에서 일치했고 공백 360개가 유지됐다. 관측한 PDF와 일반 PDF의 바이트도 같다.
+- 노동력조사 1·2·3쪽의 낱말 공백은 23·228·0개로 복구됐다. 나머지 1,081자와 PDF 바이트도 devel과 같다. [공백 검사](../../../tests/cases/pdf_word_spaces.rs)는 일반 화면과 인쇄 SVG를 구분한다. PyMuPDF로 간격에 따른 공백 추정을 끄면 한컴 2020·2024 PDF는 각 260개, 원 PR은 0개, devel과 보완본은 각 251개였다. 같은 한컴 PDF를 `pdf_oxide`로 추출하면 각 264개다. 공백을 뺀 글자 수는 모두 1,081자다. 이번 복원 기준은 #10841에서 보존한 PDF의 글자층이다.
+- 별도의 [글꼴 관측](../../manual/cli_commands.md)에서는 노동력조사 1·2쪽이 devel과 보완본 모두 준비 및 최종 단계에서 같은 이유로 거부됐다. 조판 문자와 실제 글리프 수가 197 대 192, 1,154 대 1,140으로 다르기 때문이다. 이 진단은 문자와 글리프를 일대일로 연결할 수 있어야 한다. 일반 내보내기는 모두 성공했다. 384쪽 표본의 첫 3쪽은 각 600건의 관측 기록이 준비·최종 단계에서 일치했고 공백 360개가 유지됐다. 관측한 PDF와 일반 PDF의 바이트도 같다.
 - 384쪽과 2,219쪽은 각각 HWP와 HWPX 양쪽을 끝까지 내보내 devel과 같은 PDF를 얻었다. 함초롬바탕·함초롬돋움을 지정한 384쪽 PDF는 SHA-256 `ccf13cfb011de1b3355e95d0886c940a157989054d70eb85b41baf6557ec8e53`, 2,219쪽은 `3574e1d9779bcc04cc323181fd37eeb2dd2d09b5df13cd2088d92d72d54bc880`이다. 384쪽의 쪽 번호·줄 번호를 포함한 9,216문단 모두 원문 순서대로 읽혔으며 공백은 두 형식에서 각각 46,080개다.
 - 67쪽 표식 문서는 워커 상한 1개와 4개에서 모두 본문·URI 67개와 4쪽 그림이 유지됐다. 중복 선택 `[66, 0, 3, 66]`과 그 뒤의 반복 내보내기, 미리 만든 첫 쪽의 인쇄 SVG와 화면 PNG, 쪽 세대가 유지됐다. 범위를 벗어난 선택은 거부됐다.
 
 ### 독립 인쇄 비교
 
-[검증 입력 19개와 SHA-256](assets/issue_10409_pdf_export/maintainer-10848/inputs.tsv)에서 원 PR 또는 devel의 Git 객체와 보완본의 파일을 바이트 단위로 대조했다. 검증에 사용한 커밋을 각 행에 기록했다. 두 장문 HWPX와 인쇄 PDF는 [인쇄 기록](assets/issue_10409_pdf_export/receipts.json)의 SHA-256과도 일치한다. 순서·글꼴·링크 검증을 위해 로컬에서 변형한 대조본은 별도로 구분했다.
+[검증 입력 19개와 SHA-256](../assets/issue_10409_pdf_export/maintainer-10848/inputs.tsv)에서 원 PR 또는 devel의 Git 객체와 보완본의 파일을 바이트 단위로 대조했다. 검증에 사용한 커밋을 각 행에 기록했다. 두 장문 HWPX와 인쇄 PDF는 [인쇄 기록](../assets/issue_10409_pdf_export/receipts.json)의 SHA-256과도 일치한다. 순서·글꼴·링크 검증을 위해 로컬에서 변형한 대조본은 별도로 구분했다.
 
 한컴 2020의 인쇄본에 대해 96 DPI, 2px 이웃, 색 경계 보정 전 내용 실루엣을 비교했다. 두 HWPX의 Native와 Chrome WASM 전쪽 TSV는 각각 아래 제출 파일과 바이트까지 같다. 실제 내보낸 호환 PDF도 따로 96 DPI로 래스터화해 같은 독립 인쇄본에 대조했다.
 
 | HWPX 표본 | Native 최저 | Chrome WASM 최저 | 내보낸 PDF 최저 | 상세 확인한 쪽 |
 | --- | ---: | ---: | ---: | --- |
-| [384쪽](../../pdf/issue10409-long-text-reference-2020.pdf) | [100.00%](assets/issue_10409_pdf_export/issue10409-long-text-reference-native-silhouette.tsv) | [100.00%](assets/issue_10409_pdf_export/issue10409-long-text-reference-wasm-silhouette.tsv) | [100.00%](assets/issue_10409_pdf_export/maintainer-10848/export-384-silhouette.tsv) · [첫 쪽](assets/issue_10409_pdf_export/maintainer-10848/export-384-p001.png) | 1·192·384 |
-| [2,219쪽](../../pdf/issue10409-2219-2020.pdf) | [100.00%](assets/issue_10409_pdf_export/issue10409-2219-native-silhouette.tsv) | [100.00%](assets/issue_10409_pdf_export/issue10409-2219-wasm-silhouette.tsv) | [100.00%](assets/issue_10409_pdf_export/maintainer-10848/export-2219-silhouette.tsv) · [첫 쪽](assets/issue_10409_pdf_export/maintainer-10848/export-2219-p001.png) | 1·1,110·2,219 |
+| [384쪽](../../../pdf/issue10409-long-text-reference-2020.pdf) | [100.00%](../assets/issue_10409_pdf_export/issue10409-long-text-reference-native-silhouette.tsv) | [100.00%](../assets/issue_10409_pdf_export/issue10409-long-text-reference-wasm-silhouette.tsv) | [100.00%](../assets/issue_10409_pdf_export/maintainer-10848/export-384-silhouette.tsv) · [첫 쪽](../assets/issue_10409_pdf_export/maintainer-10848/export-384-p001.png) | 1·192·384 |
+| [2,219쪽](../../../pdf/issue10409-2219-2020.pdf) | [100.00%](../assets/issue_10409_pdf_export/issue10409-2219-native-silhouette.tsv) | [100.00%](../assets/issue_10409_pdf_export/issue10409-2219-wasm-silhouette.tsv) | [100.00%](../assets/issue_10409_pdf_export/maintainer-10848/export-2219-silhouette.tsv) · [첫 쪽](../assets/issue_10409_pdf_export/maintainer-10848/export-2219-p001.png) | 1·1,110·2,219 |
 
 목표 두 문서의 조판 트리에서 62,472문단의 순서·본문이 유지됐다. 대표 6쪽의 확대 비교에서 줄 수와 행 위치가 유지되고 획 가장자리의 농도와 미세한 위치 차이가 남는다. 공통 서식 4종은 양쪽 모두 통과했다. 그림 자르기의 반올림 전 최저는 99.99756%다. 편람 258쪽은 정본에 허용된 48개 파일을 사용해 Native 100.00%를 확인했다. 목표 2,603쪽과 공통 4쪽, 편람 1쪽의 Native PNG와 지표가 모두 devel과 동일했다. 이 변경은 호환 PDF의 글꼴 공유와 캐시 수명에 한정돼 조판 계산이나 페인트 명령은 바꾸지 않는다.
 
 ### 보완본의 대표 쪽 직접 판독
 
-기여자가 제공한 그림과 별도로 보완 소스 `aa1467fa14`로 다시 출력했다. [대표 쪽별 자동 지표](assets/issue_10409_pdf_export/maintainer-10848/detail.tsv)와 아래 수치는 96 DPI에서 얻었다. 각 행에서 상세 검사한 세 쪽 중 추가 검토 후보는 0쪽이었다. 픽셀 일치율은 여백을 포함하며 내용 픽셀 중심의 `visual_accuracy_proxy_percent`는 획 가장자리 차이에 민감하다. 두 값은 자동 비교 보조값이다. 인쇄본과 대조해 줄 시작과 끝, 쪽·줄 번호, 줄 누락 여부를 직접 확인했다.
+기여자가 제공한 그림과 별도로 보완 소스 `aa1467fa14`로 다시 출력했다. [대표 쪽별 자동 지표](../assets/issue_10409_pdf_export/maintainer-10848/detail.tsv)와 아래 수치는 96 DPI에서 얻었다. 각 행에서 상세 검사한 세 쪽 중 추가 검토 후보는 0쪽이었다. 픽셀 일치율은 여백을 포함하며 내용 픽셀 중심의 `visual_accuracy_proxy_percent`는 획 가장자리 차이에 민감하다. 두 값은 자동 비교 보조값이다. 인쇄본과 대조해 줄 시작과 끝, 쪽·줄 번호, 줄 누락 여부를 직접 확인했다.
 
 | 문서와 쪽 | 경로 | pixel match(%) | visual_accuracy_proxy_percent | 첫 쪽 판독 |
 | --- | --- | --- | --- | --- |
-| 2,219쪽 중 1·1,110·2,219 | Native | 99.51081 · 99.51081 · 99.51081 | 51.58316 · 51.58316 · 51.58316 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-native-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-native-overlay.png) |
-| 2,219쪽 중 1·1,110·2,219 | WASM | 99.51261 · 99.51261 · 99.51261 | 51.76092 · 51.76092 · 51.76092 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-wasm-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-wasm-overlay.png) |
-| 384쪽 중 1·192·384 | Native | 98.47553 · 98.51953 · 98.47991 | 48.02924 · 49.34711 · 49.13039 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-native-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-native-overlay.png) |
-| 384쪽 중 1·192·384 | WASM | 98.47901 · 98.52054 · 98.48496 | 48.16175 · 49.38362 · 49.29752 | [비교](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-wasm-review.png) · [겹쳐 보기](assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-wasm-overlay.png) |
+| 2,219쪽 중 1·1,110·2,219 | Native | 99.51081 · 99.51081 · 99.51081 | 51.58316 · 51.58316 · 51.58316 | [비교](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-native-review.png) · [겹쳐 보기](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-native-overlay.png) |
+| 2,219쪽 중 1·1,110·2,219 | WASM | 99.51261 · 99.51261 · 99.51261 | 51.76092 · 51.76092 · 51.76092 | [비교](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-wasm-review.png) · [겹쳐 보기](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-2219-p001-wasm-overlay.png) |
+| 384쪽 중 1·192·384 | Native | 98.47553 · 98.51953 · 98.47991 | 48.02924 · 49.34711 · 49.13039 | [비교](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-native-review.png) · [겹쳐 보기](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-native-overlay.png) |
+| 384쪽 중 1·192·384 | WASM | 98.47901 · 98.52054 · 98.48496 | 48.16175 · 49.38362 · 49.29752 | [비교](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-wasm-review.png) · [겹쳐 보기](../assets/issue_10409_pdf_export/maintainer-10848/issue10409-384-p001-wasm-overlay.png) |
 
 ### 시간과 최대 상주 메모리
 
 Linux에서 `release-test`로 빌드한 동일 프로필을 사용했다. 시간은 `/usr/bin/time`의 경과 시간, 메모리는 최대 RSS다. 로컬에서 제공한 함초롬바탕(`c5d54476…`), 함초롬돋움(`1d043790…`), 한컴바탕(`35f84328…`)을 사용했다. 글꼴 파일은 제출물에 포함하지 않는다. 아래 수치는 3회 중앙값이고 워커 수는 상한이다.
 
-[실행별 시간·메모리·PDF 해시](assets/issue_10409_pdf_export/maintainer-10848/performance.tsv)에서 `base`는 devel, `head`는 원 PR, `final`은 보완본이다. 여러 번 잰 수치는 실행 순서대로 쉼표로 구분했다. `cached`는 실파일 폴더, `standard`는 웹 글꼴 캐시, `full`은 심볼릭 링크가 든 폴더를 지정한 HWPX다. `mixed`는 명시 폴더에 함초롬 실파일이 있지만 실제 본문은 그 밖의 한컴바탕을 쓰는 경우다. 최초 검토에서는 명시 폴더에 심볼릭 링크를 두었으므로 이 두 측정은 구분한다.
+[실행별 시간·메모리·PDF 해시](../assets/issue_10409_pdf_export/maintainer-10848/performance.tsv)에서 `base`는 devel, `head`는 원 PR, `final`은 보완본이다. 여러 번 잰 수치는 실행 순서대로 쉼표로 구분했다. `cached`는 실파일 폴더, `standard`는 웹 글꼴 캐시, `full`은 심볼릭 링크가 든 폴더를 지정한 HWPX다. `mixed`는 명시 폴더에 함초롬 실파일이 있지만 실제 본문은 그 밖의 한컴바탕을 쓰는 경우다. 최초 검토에서는 명시 폴더에 심볼릭 링크를 두었으므로 이 두 측정은 구분한다.
 
 | 대조 조건 | 비교 대상 | 보완 전 | 보완 후 |
 | --- | --- | ---: | ---: |
@@ -128,7 +128,7 @@ Linux에서 `release-test`로 빌드한 동일 프로필을 사용했다. 시간
 
 ### 패키지 사전 점검
 
-배포 검사기 계약 43건을 통과했다. 보완본의 실제 소스 압축본은 10,162,696바이트다. 배포 준비 상한을 162,696바이트 초과하며 기준판보다 3,331바이트 늘었다. [배포 준비 절차](../../packaging/crates-io/README.md)와 [선행 검토](archives/pr_10840_review.md)에 따라 다음 배포 전 해소할 조건으로 남긴다. 루트의 정확한 의존 버전, 잠금 파일과 패키지 정책은 `rhwp-svg2pdf 0.13.0-rhwp.2`로 일치한다. 실제 배포와 레지스트리 소비 검증은 하지 않았다.
+배포 검사기 계약 43건을 통과했다. 보완본의 실제 소스 압축본은 10,162,696바이트다. 배포 준비 상한을 162,696바이트 초과하며 기준판보다 3,331바이트 늘었다. [배포 준비 절차](../../../packaging/crates-io/README.md)와 [선행 검토](pr_10840_review.md)에 따라 다음 배포 전 해소할 조건으로 남긴다. 루트의 정확한 의존 버전, 잠금 파일과 패키지 정책은 `rhwp-svg2pdf 0.13.0-rhwp.2`로 일치한다. 실제 배포와 레지스트리 소비 검증은 하지 않았다.
 
 ### 로컬 필수 검사와 원격 상태
 
@@ -139,12 +139,12 @@ Linux에서 `release-test`로 빌드한 동일 프로필을 사용했다. 시간
 | 글꼴 격리 | 격리 환경에서 글꼴 노출 목록과 `review_font_preflight.py isolated`를 확인했다. 회귀·Skia 검사는 이 환경에서 수행했다. 성능 측정에 사용한 개인 글꼴은 회귀 환경에서 차단했다. |
 | 전체 Rust | `cargo nextest run --locked --cargo-profile release-test --tests --no-fail-fast --test-threads 8` 실행. 55개 바이너리에서 16,144건 통과, 실패 0건, 43건 제외. |
 | PDF 집중 | 전체 회귀에 포함된 부분집합 격리 6건, 글꼴 관측 1건, 링크 14건, 글꼴 재사용 3건, 공백 1건이 통과했다. 혼합 글꼴 검사 `compatibility_pdf_shapes_missing_font_with_bundled_cjk`를 별도로 실행해 통과했다. |
-| Native Skia | [모듈별 결과](assets/issue_10409_pdf_export/maintainer-10848/skia-count.tsv). 라이브러리 4,038건 통과, 11건 제외. CI의 `release-test` 통합 모듈 21개에서 221건 통과. 총 4,259건이며 0건 실행된 모듈은 없다. |
+| Native Skia | [모듈별 결과](../assets/issue_10409_pdf_export/maintainer-10848/skia-count.tsv). 라이브러리 4,038건 통과, 11건 제외. CI의 `release-test` 통합 모듈 21개에서 221건 통과. 총 4,259건이며 0건 실행된 모듈은 없다. |
 | 구성·빌드 | 포맷, Native와 WASM Clippy, 워크스페이스 빌드와 전체 대상 Clippy를 통과했다. 최신 devel 대비 테스트 구성 48개 대상, 단위 검사 분류를 확인했다. |
 | 조판 영향 | 쪽별 인쇄 순서를 계산한 다음 트리를 해제한다. 문단 측정, 쪽 분할, 배치 좌표, 저장 형식에는 변경이 없다. 목표 전쪽과 공통 표본, 편람의 캐시 재생성을 대조했으며 전체 조판 정본 보호 일괄 검사는 적용하지 않았다. |
 | 통합 | `git merge-tree --write-tree`로 devel `87049403ba`와 검증 소스의 병합 트리가 검증 소스 자체의 트리 `8d6c9808e4e6543a8e7444564141f3d6c05fe4e1`와 일치함을 확인했다. |
 
-원 PR의 GitHub Actions 6건은 실행 승인 대기 중이고 정책 컨트롤러 1건은 시작 단계에서 종료됐다. 이 결과로 원 커밋의 테스트 성공 여부를 판정할 수 없다. 원 PR에는 실행 승인이나 댓글을 남기지 않았다. 새 통합 PR의 CI는 아직 실행하지 않았다.
+원 PR의 GitHub Actions 6건은 실행 승인 대기 중이고 정책 컨트롤러 1건은 시작 단계에서 종료됐다. 이 결과로 원 커밋의 테스트 성공 여부를 판정할 수 없다. 원 PR에는 실행 승인이나 댓글을 남기지 않았다. 통합 PR의 CI와 최종 판정은 [셀프 리뷰의 후속 확인](pr_10881_review.md#최종-병합과-후속-확인)에 기록했다.
 
 ## Merge 후 contributor PR comment 계획
 

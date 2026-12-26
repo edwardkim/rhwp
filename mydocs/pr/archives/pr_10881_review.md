@@ -2,11 +2,11 @@
 
 ## 최종 판정
 
-**승인**. [통합 PR #10881](https://github.com/edwardkim/rhwp/pull/10881)의 제출본 `61e132eb94e41bb4534188e6cc257f216c68d0ba`에서 공백 보존과 메모리 제한을 확인했다. 검토 기록을 추가한 최종 커밋에서 필수 검사, 정책 감사와 최신 devel 병합 결과를 다시 확인한 뒤 일반 병합한다.
+**승인**. [통합 PR #10881](https://github.com/edwardkim/rhwp/pull/10881)의 제출본 `61e132eb94e41bb4534188e6cc257f216c68d0ba`에서 공백 보존과 메모리 제한을 확인했다. 검토 기록을 추가한 최종 커밋에서 필수 검사, 정책 감사와 최신 devel 병합 결과를 다시 확인한 뒤 일반 병합했다.
 
 ## 원 기여와 보완
 
-- `edwardkim`이 [dicebattle 님의 PR #10848](https://github.com/edwardkim/rhwp/pull/10848)을 통합했다. 원 커밋 `b7caf5641b616023e75322dd7cf1a3f2dfdfb36b`을 보존한다. 원 PR을 그대로 병합하면 [#10841](https://github.com/edwardkim/rhwp/pull/10841)과 충돌한다. [원안의 검토와 재검증](../pr_10848_review.md)을 참고한다.
+- `edwardkim`이 [dicebattle 님의 PR #10848](https://github.com/edwardkim/rhwp/pull/10848)을 통합했다. 원 커밋 `b7caf5641b616023e75322dd7cf1a3f2dfdfb36b`을 보존한다. 원 PR을 그대로 병합하면 [#10841](https://github.com/edwardkim/rhwp/pull/10841)과 충돌한다. [원안의 검토와 재검증](pr_10848_review.md)을 참고한다.
 - 앞쪽 트리를 해제하기 전에 다음 쪽의 인쇄 순서를 확정하고 PDF 전용 글자층을 넘긴다. 워커는 작은 SVG를 처리하며 실제로 선택한 글꼴을 전부 공유할 수 있는 쪽만 병렬로 PDF에 삽입한다. 다른 파일이 섞인 쪽은 호출 스레드가 입력 순서대로 처리한다. 기여자가 구현한 순서 보존, 부분 선택과 대기열 제한을 유지했다.
 - `d85e4de9b6`에서 공백을 복구했고 `cefc0f18f4`에서 동시 복제를 제한했다. 혼합 글꼴 회귀를 포함한 검증 소스는 `aa1467fa146691b01379c154cbd62f7f2b59a6f6`이다. 이후 제출본까지의 변경은 검토 기록과 [실측 자료](../assets/issue_10409_pdf_export/maintainer-10848/)뿐이다.
 
@@ -25,4 +25,11 @@
 
 ## 병합 후 안내 계획
 
-[원 PR의 안내 계획](../pr_10848_review.md)에 따라 기여에 감사드리고 통합 커밋, 공백 보완과 메모리·처리 시간 변화, 대표 쪽의 측정값과 실제 비교 그림을 원 PR에 남긴다. 참조한 [이슈 #10409](https://github.com/edwardkim/rhwp/issues/10409)는 이미 완료 상태다.
+[원 PR의 안내 계획](pr_10848_review.md)에 따라 기여에 감사드리고 통합 커밋, 공백 보완과 메모리·처리 시간 변화, 대표 쪽의 측정값과 실제 비교 그림을 원 PR에 남긴다. 참조한 [이슈 #10409](https://github.com/edwardkim/rhwp/issues/10409)는 이미 완료 상태다.
+
+## 최종 병합과 후속 확인
+
+- 셀프 리뷰와 오늘할일을 추가한 `92d2dcd4febc35b9296223e1a1b56352a18574c6`에서 [필수 검사](https://github.com/edwardkim/rhwp/actions/runs/51921373312)와 [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/51921373251)이 녹색 제출본 `61e132eb94`의 결과를 재사용했다. 12개 검사가 성공했고 적용 대상에서 빠진 25개는 생략됐다.
+- 공개 저장소의 `pull_request_target` 제한으로 초기 실행 2건은 시작되지 않았다. [PR 이벤트의 이전 실행 정리](https://github.com/edwardkim/rhwp/actions/runs/51921373194)와 [완료 후 정책 감사](https://github.com/edwardkim/rhwp/actions/runs/51921498156)는 성공했다. [셀프 리뷰](https://github.com/edwardkim/rhwp/pull/10881#pullrequestreview-6513369769)를 게시하고 GitHub 본문과 리뷰의 비교 그림 32개가 표시되는지 확인했다.
+- [일반 병합 커밋](https://github.com/edwardkim/rhwp/commit/f603b991e002e9f92a1d1b97fb1aa266dc4559da)에서 두 부모와 트리 `08f495b028845e32c364c38f6c082cdca001854d`가 로컬 모의 병합과 일치했다. 원 기여를 포함하는 [#10848](https://github.com/edwardkim/rhwp/pull/10848)도 병합 상태로 전환됐다. 기여자 포크는 유지한다.
+- [nextest 실행 시간 자료 갱신](https://github.com/edwardkim/rhwp/actions/runs/51921794604/job/160530539218)의 `sourceMergeSha`가 `f603b991e002e9f92a1d1b97fb1aa266dc4559da`이고 결과가 `published`임을 확인했다. [실행 시간 자료](https://github.com/edwardkim/rhwp/commit/b15a75ea7a0a430b71dea4db30610a75941f5027)의 커밋은 `b15a75ea7a0a430b71dea4db30610a75941f5027`이다. 게시 확인 후 후속 기록을 직접 반영한다.
