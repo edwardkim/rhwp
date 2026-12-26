@@ -1,3 +1,5 @@
+//! 관계형 검사. 2026-12-26에 윤고딕의 빈칸 옵션과 비공백 글자의 전진을 구분했다.
+//! 직전 파일 커밋 08fa53556a25b9bef7b349a8e12295280c359ebe (2026-12-23T16:00:27+00:00).
 //! 관계형. 갱신 2026-12-23T10:29:02+09:00. 직전 변경 dc1096c887f62e50dc4c634da7171b99f2f17b81 (2026-12-23T01:35:32+09:00).
 //! 표기용 ID로 원본 CFF를 고른 합성 문서에서 한컴바탕 대체 선언의 유무가 전진을 바꾸지 않는지 대조한다.
 //! 이 조합의 독립 인쇄본은 없어 절대 폭은 단언하지 않는다.
@@ -22,7 +24,7 @@
 //! hmtx는 780/1024, 1024/1024, 178/1024 em이다. 절대 좌표는 고정하지 않는다.
 //! 주석을 2026-12-20T06:20:37+09:00에 갱신했다. 최초 추가는 552aef1ff2e (2026-12-20T06:04:04+09:00)이다.
 //! saved/blank2010.hwp에서 글꼴과 본문을 합성해 공급자·전진 관계만 검사한다.
-//! 실제 문서의 절대 위치나 실루엣을 단언하지 않아 Native·WASM raw는 해당하지 않는다.
+//! 원본 문서의 Native·fresh WASM 실루엣은 별도로 확인한다.
 //! 독립 대조 근거는 samples/issue8480/prism-1351000-202000035.hwp와
 //! pdf/issue8480/prism-1351000-202000035-2024.pdf의 9·10·21·44·51·56·71쪽이다.
 //! PDFium으로 확인한 15개 모두 Haansoft Batang의 1.68pt 전진을 쓴다.
@@ -214,7 +216,8 @@ fn selected_source_cff_keeps_its_advance_over_the_declared_substitute() {
                 "id": "catalog", "preserveSourceMetrics": true,
                 "substitutions": { source: query },
                 "selectedPrograms": { source: {
-                    "query": query, "family": query, "programId": "font-catalog"
+                    "query": query, "family": query, "programId": "font-catalog",
+                    "openTypeCff": true
                 } },
             });
             core.set_font_environment(Some(
@@ -319,23 +322,26 @@ fn missing_yoon_gothic_print_metrics_require_the_matching_legacy_name() {
         let scoped = with_slot(regular(), true);
         assert_ne!(scoped, expected, "{source}");
         assert_eq!(with_slot(regular(), false), scoped, "{source}");
-        // #8480과 #2809의 인쇄 조건 밖인 글꼴별 공백에서는 기존 전진을 유지한다.
+        // 빈칸 옵션을 켜도 하이픈·숫자·영문의 전진은 바뀌지 않는다.
         let with_font_space = |mut core: DocumentCore| {
             let mut doc = core.document().clone();
             for shape in &mut doc.doc_info.char_shapes {
                 shape.use_font_space = true;
             }
             core.set_document(doc);
-            let evidence = trace(&mut core, "A B");
-            ["A", " ", "B"].map(|ch| {
-                glyph(&evidence, ch)["finalAdvanceHwpunit"]
-                    .as_i64()
-                    .unwrap()
-            })
+            core
+        };
+        assert_eq!(measure(with_font_space(regular())), expected, "{source}");
+        // 공백 자체의 전진은 기존 글꼴별 빈칸 계산을 따른다.
+        let space_advance = |core| {
+            let evidence = trace(&mut with_font_space(core), "A B");
+            glyph(&evidence, " ")["finalAdvanceHwpunit"]
+                .as_i64()
+                .unwrap()
         };
         assert_eq!(
-            with_font_space(regular()),
-            with_font_space(sample(false, false, |f| f.default_name = None)),
+            space_advance(regular()),
+            space_advance(sample(false, false, |f| f.default_name = None)),
             "{source} useFontSpace",
         );
         assert_eq!(measure(regular()), expected, "{source}");
