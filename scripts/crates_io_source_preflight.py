@@ -52,6 +52,21 @@ def select_files(spec: dict, tree: dict) -> dict[str, str]:
     require(isinstance(patterns, list) and patterns, "include patterns are required")
     files: dict[str, str] = {}
     for pattern in patterns:
+        # Apply Cargo exclusions in order. Only literal paths anchored at
+        # the package root and whole subtrees are supported, not general globs.
+        if isinstance(pattern, str) and pattern.startswith("!"):
+            require(pattern.startswith("!/"), f"unsupported exclusion: {pattern}")
+            subtree = pattern.endswith("/**")
+            path = relative(pattern[2:].removesuffix("/**"))
+            require(not any(c in path for c in "*?[]{}"), f"unsupported exclusion: {pattern}")
+            if subtree:
+                removed = [p for p in files if p.startswith(path + "/")]
+            else:
+                removed = [path] if path in files else []
+            require(removed, f"unmatched exclusion: {source}/{pattern}")
+            for removed_path in removed:
+                del files[removed_path]
+            continue
         relative(pattern)
         matches = {
             p[len(prefix):]: p for p in tree

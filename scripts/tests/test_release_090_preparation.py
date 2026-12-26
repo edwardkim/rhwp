@@ -73,8 +73,9 @@ class Release090PreparationTests(unittest.TestCase):
         manifest = tomllib.loads((ROOT / 'Cargo.toml').read_text())
         policy = json.loads((ROOT / 'packaging/crates-io/source-policy.json').read_text())
         root = next(row for row in policy['packages'] if row['source'] == '.')
-        included = {path.removeprefix('/') for path in manifest['package']['include']}
-        self.assertEqual(included, set(root['include']))
+        # Exclusions apply to preceding includes, so order is significant.
+        included = [path.removeprefix('/') for path in manifest['package']['include']]
+        self.assertEqual(included, root['include'])
         self.assertTrue({
             'assets/native-skia/RHWPParagraphMark-Regular.ttf',
             'scripts/generate-paragraph-mark-font.py',
