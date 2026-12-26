@@ -356,3 +356,74 @@ fn device_geometry(svg: &str) -> (f32, f32, f32, f32) {
     let rect = boxes[0];
     (rect.x(), rect.y(), rect.width(), rect.height())
 }
+
+use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile};
+use rhwp::DocumentCore;
+
+fn chart_svg(layer: &LayerNode) -> Option<&str> {
+    match &layer.kind {
+        LayerNodeKind::Group { children, .. } => children.iter().find_map(chart_svg),
+        LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+            chart_svg(child)
+        }
+        LayerNodeKind::Leaf { ops } => ops.iter().find_map(|op| match op {
+            PaintOp::RawSvg { raw, .. } if raw.emf_source.is_some() => Some(raw.svg.as_str()),
+            _ => None,
+        }),
+    }
+}
+
+// 독립 한컴 2024 PDF의 Excel.Chart.8 벡터 격자는 17·20·22·23쪽 0.749pt,
+// 25쪽은 0.452pt다. 문서에서 축소한 차트도 PS_DOT의 선과 공백은 2.88pt다.
+#[test]
+fn excel_chart_preview_print_keeps_reference_pen_and_physical_dots() {
+    let bytes = std::fs::read("samples/issue8677/1411000-201000007_final_report.hwp").unwrap();
+    let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+    core.set_hangul2024_compat(true);
+    for page in [17, 20, 22, 23, 25] {
+        let print = core
+            .build_page_layer_tree_with_profile(page - 1, RenderProfile::Print)
+            .unwrap();
+        let svg = chart_svg(&print.root).expect("Excel 차트");
+        let doc = roxmltree::Document::parse(svg).unwrap();
+        let grid = doc
+            .descendants()
+            .filter(|n| {
+                n.has_tag_name("path") && n.attribute("data-rhwp-emf-device-stroke") == Some("1")
+            })
+            .filter(|n| {
+                n.attribute("d")
+                    .is_some_and(|s| s.matches('L').count() == 1)
+            })
+            .take(5)
+            .collect::<Vec<_>>();
+        assert_eq!(grid.len(), 5, "{page}쪽 가로 격자");
+        let expected_width = if page == 25 { 0.452 } else { 0.749 };
+        for line in grid {
+            let pt = line
+                .attribute("stroke-width")
+                .unwrap()
+                .parse::<f64>()
+                .unwrap()
+                * 72.0
+                / 96.0;
+            assert!(
+                (pt - expected_width).abs() < 0.003,
+                "{page}쪽 격자 폭 {pt}pt"
+            );
+            let dots = line.attribute("stroke-dasharray");
+            if page == 17 {
+                assert!(dots.is_none(), "17쪽 실선");
+            } else {
+                let lengths = dots
+                    .expect("PS_DOT")
+                    .split_whitespace()
+                    .map(|v| v.parse::<f64>().unwrap() * 72.0 / 96.0)
+                    .collect::<Vec<_>>();
+                assert_eq!(lengths.len(), 2);
+                assert!(lengths.iter().all(|len| (len - 2.88).abs() < 0.001));
+                assert_eq!(line.attribute("stroke-linecap"), Some("round"));
+            }
+        }
+    }
+}

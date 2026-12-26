@@ -1172,6 +1172,7 @@ impl LayerBuilder {
                 node.bbox,
                 crate::paint::metafile::raw_svg(
                     raw,
+                    self.layout_dpi,
                     self.metafile_device_pixel_width,
                     self.profile == RenderProfile::Print,
                 ),

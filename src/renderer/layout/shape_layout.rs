@@ -3470,6 +3470,18 @@ impl LayoutEngine {
                                         if let Some(node) = parent.children.last_mut() {
                                             if let RenderNodeType::RawSvg(raw) = &mut node.node_type
                                             {
+                                                // Excel.Chart.8의 WMF 내장 프레젠테이션은
+                                                // 한컴 PDF에서 원본 장치 폭 그대로 벡터로 출력한다.
+                                                const EXCEL_CHART_8: [u8; 16] = [
+                                                    0x21, 0x08, 0x02, 0x00, 0, 0, 0, 0, 0xc0, 0, 0,
+                                                    0, 0, 0, 0, 0x46,
+                                                ];
+                                                raw.print_reference_emf = container
+                                                    .preview_wmf
+                                                    .is_some()
+                                                    && crate::parser::ole_container::ole_root_clsid(
+                                                        &ole_bytes,
+                                                    ) == Some(EXCEL_CHART_8);
                                                 raw.emf_source =
                                                     Some(crate::emf::EmfReplaySource {
                                                         data: std::sync::Arc::from(
