@@ -232,9 +232,13 @@ fn execute(
         C::ExecuteCommand { target, command } => {
             let doc = document(owner)?;
             doc.check(target)?;
-            doc.editor()?
-                .execute_command(target.revision, command)
-                .map(O::CommandExecuted)
+            let (result, moved) = doc
+                .editor()?
+                .execute_command_with_picture(target.revision, command)?;
+            Ok(match moved {
+                Some(address) => O::PictureMoved { result, address },
+                None => O::CommandExecuted(result),
+            })
         }
         C::InsertPicture { target, bytes } => {
             let doc = document(owner)?;
@@ -1114,8 +1118,17 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 NativeRuntimeOutput::ExportedPdf { bytes, .. }
                 | NativeRuntimeOutput::RecoverySnapshot { bytes, .. },
             ) => bytes.len(),
-            Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
-                object.as_ref().map_or(0, |o| o.retained_bytes())
+            Ok(NativeRuntimeOutput::EditableObject {
+                object,
+                picture_address,
+                ..
+            }) => object
+                .as_ref()
+                .map_or(0, |o| o.retained_bytes())
+                .saturating_add(picture_address.as_ref().map_or(0, |a| a.retained_bytes())),
+            Ok(NativeRuntimeOutput::PictureMoved { address, .. }) => address.retained_bytes(),
+            Ok(NativeRuntimeOutput::PictureObject { picture, .. }) => {
+                picture.as_ref().map_or(0, |p| p.address.retained_bytes())
             }
             Ok(NativeRuntimeOutput::PreparedSave { prepared, .. }) => prepared.bytes.len(),
             Ok(NativeRuntimeOutput::SelectionRects { rects, .. }) => rects

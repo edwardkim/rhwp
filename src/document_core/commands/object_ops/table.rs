@@ -12,6 +12,29 @@ use crate::model::shape::common_obj_offsets;
 use crate::renderer::render_tree::{RenderNode, RenderNodeType};
 mod creation_line;
 
+// Imported pictures can be represented either directly or inside a shape.
+fn cell_picture(control: &Control) -> Option<&crate::model::image::Picture> {
+    match control {
+        Control::Picture(pic) => Some(pic),
+        Control::Shape(shape) => match shape.as_ref() {
+            crate::model::shape::ShapeObject::Picture(pic) => Some(pic),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn cell_picture_mut(control: &mut Control) -> Option<&mut crate::model::image::Picture> {
+    match control {
+        Control::Picture(pic) => Some(pic),
+        Control::Shape(shape) => match shape.as_mut() {
+            crate::model::shape::ShapeObject::Picture(pic) => Some(pic),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// 글자처럼 취급 표의 바깥 여백(위·아래·왼·오른) — 한/글 기본값 1mm.
 const INLINE_TABLE_OUTER_MARGIN: i16 = 283;
 
@@ -272,9 +295,12 @@ impl DocumentCore {
             let cell_para = cell.paragraphs.get(cell_para_idx).ok_or_else(|| {
                 HwpError::RenderError(format!("경로[0]: paragraphs[{}] 범위 초과", cell_para_idx))
             })?;
-            let pic = match cell_para.controls.get(inner_control_idx) {
-                Some(Control::Picture(pic)) => pic,
-                _ => return Ok(()),
+            let Some(pic) = cell_para
+                .controls
+                .get(inner_control_idx)
+                .and_then(cell_picture)
+            else {
+                return Ok(());
             };
             // #9749: front/behind pictures remain anchored to the cell, but
             // do not reserve its text-flow height. Hangul retains flowWithText.
@@ -360,9 +386,12 @@ impl DocumentCore {
         let cell_para = cell.paragraphs.get_mut(cell_para_idx).ok_or_else(|| {
             HwpError::RenderError(format!("경로[0]: paragraphs[{}] 범위 초과", cell_para_idx))
         })?;
-        let pic = match cell_para.controls.get_mut(inner_control_idx) {
-            Some(Control::Picture(pic)) => pic,
-            _ => return Ok(()),
+        let Some(pic) = cell_para
+            .controls
+            .get_mut(inner_control_idx)
+            .and_then(cell_picture_mut)
+        else {
+            return Ok(());
         };
 
         if !pic.common.flow_with_text {
@@ -1765,14 +1794,9 @@ impl DocumentCore {
         let ctrl = cell_para.controls.get(inner_control_idx).ok_or_else(|| {
             HwpError::RenderError(format!("셀 내 컨트롤 {} 범위 초과", inner_control_idx))
         })?;
-        let pic = match ctrl {
-            Control::Picture(p) => p,
-            _ => {
-                return Err(HwpError::RenderError(
-                    "지정된 셀 내 컨트롤이 그림이 아닙니다".to_string(),
-                ))
-            }
-        };
+        let pic = cell_picture(ctrl).ok_or_else(|| {
+            HwpError::RenderError("지정된 셀 내 컨트롤이 그림이 아닙니다".to_string())
+        })?;
         Self::format_picture_properties_json(pic)
     }
     pub fn get_cell_shape_properties_by_path_native(
@@ -1839,14 +1863,9 @@ impl DocumentCore {
                 .ok_or_else(|| {
                     HwpError::RenderError(format!("셀 내 컨트롤 {} 범위 초과", inner_control_idx))
                 })?;
-            let pic = match ctrl {
-                Control::Picture(p) => p,
-                _ => {
-                    return Err(HwpError::RenderError(
-                        "지정된 셀 내 컨트롤이 그림이 아닙니다".to_string(),
-                    ))
-                }
-            };
+            let pic = cell_picture_mut(ctrl).ok_or_else(|| {
+                HwpError::RenderError("지정된 셀 내 컨트롤이 그림이 아닙니다".to_string())
+            })?;
             let had_caption = pic.caption.is_some();
             let was_inline = pic.common.treat_as_char;
             let old_size = (pic.common.width, pic.common.height);
@@ -1929,7 +1948,7 @@ impl DocumentCore {
             parent_para_idx,
             cell_path_json,
             inner_control_idx,
-            |c| matches!(c, Control::Picture(_)),
+            |c| cell_picture(c).is_some(),
             "그림이",
         )
     }

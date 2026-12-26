@@ -1358,28 +1358,37 @@ impl DocumentCore {
                 dst_para,
                 dst_cell_path,
             )?;
-        let picture = {
+        let (picture, ctrl_data) = {
             let section = self.document.sections.get_mut(src_section).ok_or_else(|| {
                 HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", src_section))
             })?;
             let para = Self::resolve_cell_paragraph_mut(section, src_para, src_cell_path)?;
-            match para.controls.get(src_control) {
-                Some(Control::Picture(pic)) if !pic.common.treat_as_char => {}
-                Some(Control::Picture(_)) => {
-                    return Err(HwpError::RenderError(
-                        "글자처럼 취급하는 그림은 옮겨 붙일 수 없습니다".to_string(),
-                    ))
+            let common = match para.controls.get(src_control) {
+                Some(Control::Picture(pic)) => &pic.common,
+                Some(Control::Shape(shape))
+                    if matches!(shape.as_ref(), ShapeObject::Picture(_)) =>
+                {
+                    shape.common()
                 }
                 _ => {
                     return Err(HwpError::RenderError(
-                        "지정된 컨트롤이 그림이 아닙니다".to_string(),
+                        "지정된 컨트롤이 그림이 아닙니다".into(),
                     ))
                 }
+            };
+            if common.treat_as_char {
+                return Err(HwpError::RenderError(
+                    "글자처럼 취급하는 그림은 옮겨 붙일 수 없습니다".into(),
+                ));
             }
+            let ctrl_data = para
+                .ctrl_data_records
+                .get_mut(src_control)
+                .and_then(Option::take);
             let removed = para.remove_control(src_control);
             Self::reflow_paragraph_line_segs_after_control_delete(para, &self.styles, self.dpi);
             section.raw_stream = None;
-            removed
+            (removed, ctrl_data)
         };
         if src_cell_path.is_empty() {
             if let Some(active) = self.active_field.as_mut() {
@@ -1398,19 +1407,20 @@ impl DocumentCore {
             dst_cell_path.to_vec()
         };
         let mut picture = picture;
-        if let Control::Picture(pic) = &mut picture {
-            pic.common.horizontal_offset = horz_offset as u32;
-            pic.common.vertical_offset = vert_offset as u32;
-            if into_table_cell {
-                // 표 칸 문단 안 그림은 한컴 저장본처럼 세로 문단·가로 단 기준에 본문 영역 제한(bit 13)을
-                // 켠다. 종이 기준이나 제한 없음이면 한컴은 칸이 아니라 바깥 문단·종이 기준으로 그린다.
-                let common = &mut pic.common;
-                common.vert_rel_to = crate::model::shape::VertRelTo::Para;
-                common.horz_rel_to = crate::model::shape::HorzRelTo::Column;
-                common.flow_with_text = true;
-                common.attr =
-                    (common.attr & !((0x3 << 3) | (0x3 << 8))) | (2 << 3) | (2 << 8) | (1 << 13);
-            }
+        let common = match &mut picture {
+            Control::Picture(pic) => &mut pic.common,
+            Control::Shape(shape) => shape.common_mut(),
+            _ => unreachable!("source picture validated before removal"),
+        };
+        common.horizontal_offset = horz_offset as u32;
+        common.vertical_offset = vert_offset as u32;
+        if into_table_cell {
+            // 한컴은 표 칸 문단 안 그림을 세로 문단·가로 단 기준 및 본문 영역 제한으로 저장한다.
+            common.vert_rel_to = crate::model::shape::VertRelTo::Para;
+            common.horz_rel_to = crate::model::shape::HorzRelTo::Column;
+            common.flow_with_text = true;
+            common.attr =
+                (common.attr & !((0x3 << 3) | (0x3 << 8))) | (2 << 3) | (2 << 8) | (1 << 13);
         }
         let new_ctrl_idx = {
             let section = &mut self.document.sections[dst_section];
@@ -1419,8 +1429,8 @@ impl DocumentCore {
             let new_ctrl_idx = Self::control_insert_index(target, dst_char_offset);
             target.align_ctrl_data_records();
             target.controls.insert(new_ctrl_idx, picture);
-            target.ctrl_data_records.insert(new_ctrl_idx, None);
-            target.shift_for_inline_control_insert(new_ctrl_idx, dst_char_offset);
+            target.ctrl_data_records.insert(new_ctrl_idx, ctrl_data);
+            Self::leave_coordinate_trace(target, new_ctrl_idx, dst_char_offset);
             target.control_mask |= 0x00000800;
             new_ctrl_idx
         };

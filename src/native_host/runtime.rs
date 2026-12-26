@@ -59,7 +59,8 @@ use super::{
     MAX_FRAME_PIXELS,
 };
 use crate::document_core::native_interaction::{
-    NativeCaretRect, NativeHitTest, NativeSelectionRect, NativeTextPosition, NativeTextSelection,
+    NativeCaretRect, NativeCellPathEntry, NativeHitTest, NativeSelectionRect, NativeTextPosition,
+    NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
 };
 use crate::renderer::raster_pixels::RasterRegion;
 use crate::serializer::ContentLossReport;
@@ -499,14 +500,16 @@ impl NativeRuntimeCommand {
             return Ok(0);
         }
         if let Self::ExportPictureOriginal {
-            max_output_bytes, ..
+            max_output_bytes,
+            address,
+            ..
         } = self
         {
             if !(1..=MAX_DOCUMENT_BYTES).contains(&max_output_bytes.unwrap_or(MAX_DOCUMENT_BYTES)) {
                 return Err(NativeRuntimeError::InvalidArgument);
             }
-            // The worker reserves the embedded resource's byte bound before loading it.
-            return Ok(0);
+            // The worker grows this reservation before loading the embedded bytes.
+            return Ok(address.retained_bytes());
         }
         if let Self::ExportPdfBackground {
             first_page,
@@ -561,7 +564,27 @@ impl NativeRuntimeCommand {
                     crate::document_core::native_interaction::NativeCellPathEntry,
                 >())
         };
+        // A move can change a body address to a cell path. Cover the result before
+        // mutating the document, even when the caller supplied an empty path.
+        let picture_path_bytes =
+            NATIVE_CELL_PATH_MAX_DEPTH * std::mem::size_of::<NativeCellPathEntry>();
         let bytes = match self {
+            Self::PictureObjectAt { .. } => Some(picture_path_bytes),
+            Self::PictureObject { address, .. }
+            | Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::MovePictureObject {
+                        picture: address, ..
+                    },
+                ..
+            } => Some(address.retained_bytes().max(picture_path_bytes)),
+            Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::UpdatePictureObject { picture, .. }
+                    | NativeEditCommand::DeletePictureObject { picture }
+                    | NativeEditCommand::ResizePictureObject { picture, .. },
+                ..
+            } => Some(picture.retained_bytes()),
             Self::TableCellSelection {
                 summary_only,
                 anchor,
@@ -844,6 +867,10 @@ impl NativeRuntimePreparedSave {
 pub enum NativeRuntimeOutput {
     Info(NativeRuntimeInfo),
     CommandExecuted(NativeCommandOutcome),
+    PictureMoved {
+        result: NativeCommandOutcome,
+        address: NativePictureObjectAddress,
+    },
     SelectionFormatting {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -994,6 +1021,7 @@ impl fmt::Debug for NativeRuntimeOutput {
         f.write_str(match self {
             Self::Info(_) => "Info",
             Self::CommandExecuted(_) => "CommandExecuted",
+            Self::PictureMoved { .. } => "PictureMoved",
             Self::SelectionFormatting { .. } => "SelectionFormatting",
             Self::ParagraphStyles { .. } => "ParagraphStyles",
             Self::PageBorderFill { .. } => "PageBorderFill",

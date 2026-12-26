@@ -251,6 +251,15 @@ pub enum NativeEditCommand {
     DeletePictureObject {
         picture: NativePictureObjectAddress,
     },
+    MovePictureObject {
+        picture: NativePictureObjectAddress,
+        source_page: u32,
+        page: u32,
+        x: f64,
+        y: f64,
+        left: f64,
+        top: f64,
+    },
     UpdatePictureObject {
         picture: NativePictureObjectAddress,
         width: Option<u32>,
@@ -369,8 +378,20 @@ impl NativeEditor {
         expected_revision: u64,
         command: NativeEditCommand,
     ) -> Result<NativeCommandOutcome, NativeHostError> {
+        self.execute_command_with_picture(expected_revision, command)
+            .map(|(result, _)| result)
+    }
+
+    /// Execute a command and return the new address when it relocated a picture.
+    /// Existing command consumers can continue using the scalar command outcome.
+    pub fn execute_command_with_picture(
+        &mut self,
+        expected_revision: u64,
+        command: NativeEditCommand,
+    ) -> Result<(NativeCommandOutcome, Option<NativePictureObjectAddress>), NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let mut preferred_x = None;
+        let mut moved_picture = None;
         let outcome = match command {
             NativeEditCommand::MoveLeft { extend_selection } => {
                 let target = self.horizontal_target(true, extend_selection)?;
@@ -447,6 +468,26 @@ impl NativeEditor {
                 width,
                 height,
             } => self.update_picture_object(expected_revision, picture, width, height, None)?,
+            NativeEditCommand::MovePictureObject {
+                picture,
+                source_page,
+                page,
+                x,
+                y,
+                left,
+                top,
+            } => {
+                let (edit, address) = self.move_picture_object(
+                    expected_revision,
+                    picture,
+                    source_page,
+                    page,
+                    (x, y),
+                    (left, top),
+                )?;
+                moved_picture = Some(address);
+                edit
+            }
             NativeEditCommand::UpdatePictureObject {
                 picture,
                 width,
@@ -516,10 +557,13 @@ impl NativeEditor {
                 self.select_text_unit(expected_revision, unit, position)?
             }
         };
-        Ok(NativeCommandOutcome {
-            outcome,
-            preferred_x,
-        })
+        Ok((
+            NativeCommandOutcome {
+                outcome,
+                preferred_x,
+            },
+            moved_picture,
+        ))
     }
 
     fn create_table(
