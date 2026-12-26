@@ -1,11 +1,12 @@
 //! 관계형·고정형. 문서 #1252의 EMF 그림 속 글자 기준점과 글꼴 이름이 없는 옛 수식을 검사한다.
-//! 주석 갱신 2026-12-27T01:48:47+09:00.
-//! 고정형은 실물 5·80쪽의 한글 2020 인쇄본 좌표(±2px)이고, 21쪽 세로 글과 합성 EMF의 정렬·회전·현재 위치는 관계형이다.
+//! 주석 갱신 2026-12-27T07:56:18+09:00.
+//! 고정형은 실물 5·32·80쪽의 한글 2020 인쇄본 좌표(±2px)이고, 21쪽 세로 글과 합성 EMF의 정렬·회전·현재 위치는 관계형이다.
 //! 측정 2026-12-27, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! industrial-activity-201103.hwp: 전체 82쪽(한글 2020 인쇄본과 같음).
-//!   수치는 전체 측정 뒤 채운다.
+//!   5쪽 Native 99.68%·fresh WASM 99.91%, 32쪽 99.87%·99.79%, 80쪽 99.47%·99.56%.
+//!   전쪽 최저 Native 71쪽 99.16%, fresh WASM 71쪽 99.14%.
 //! issue9817/unmunsan_ch5.hwp: 전체 21쪽(한글 2020 인쇄본과 같음).
-//!   수치는 전체 측정 뒤 채운다.
+//!   21쪽 Native 99.42%·fresh WASM 99.45%. 전쪽 최저 Native 5쪽 98.16%, fresh WASM 5쪽 98.23%.
 //! 합성 EMF는 MS-WMF 2.1.2.3·2.1.2.4의 기준점 계약만 보며 시각 측정 대상이 아니다.
 //! 증거: mydocs/pr/assets/issue_1252_emf_text_origin/
 #![cfg(not(target_arch = "wasm32"))]
@@ -49,25 +50,30 @@ fn near(what: &str, actual: f64, hancom: f64) {
     );
 }
 
-/// Arial 차트 라벨은 `TA_TOP`이다. 기준점을 기준선으로 쓰면 글자가 한 줄 높이만큼 올라가 잘린다.
+/// 차트 축 숫자는 기준점이 글자 칸 위(`TA_TOP`)다. 5쪽은 Arial, 32쪽은 Times New Roman이다.
+/// 기준점을 기준선으로 쓰면 글자가 한 줄 높이만큼 올라간다.
 #[test]
 fn docs_1252_chart_labels_sit_on_the_hancom_baseline() {
-    let svg = page_svg(INDUSTRY, 4);
-    let label = svg.find(">10.7<").expect("10.7");
-    let start = svg[..label]
-        .rfind("<g transform=\"matrix(1.000533")
-        .expect("EMF 원점");
-    let matrix = svg[start..].split_once("matrix(").unwrap().1;
-    let matrix: Vec<f64> = matrix
-        .split_once(')')
-        .unwrap()
-        .0
-        .split(' ')
-        .map(|value| value.parse().unwrap())
-        .collect();
-    for (text, hancom) in [("10.7", 561.04), ("36", 498.21)] {
-        let y = attribute(tag_of(&svg[start..], text), "y").unwrap();
-        near(text, matrix[5] + matrix[3] * y, hancom);
+    for (page, labels) in [
+        (4, [("10.7", 561.04), ("36", 498.21)]),
+        (31, [("110", 480.85), ("90", 677.03)]),
+    ] {
+        let svg = page_svg(INDUSTRY, page);
+        let label = svg.find(&format!(">{}<", labels[0].0)).expect("라벨");
+        // 라벨을 감싼 EMF 그룹의 배치 행렬. 이동이 없는 행렬은 그림 안 도형의 것이다.
+        let (start, matrix) = svg[..label]
+            .rmatch_indices("<g transform=\"matrix(")
+            .map(|(start, open)| {
+                let values = svg[start + open.len()..].split_once(')').unwrap().0;
+                let values: Vec<f64> = values.split(' ').map(|v| v.parse().unwrap()).collect();
+                (start, values)
+            })
+            .find(|(_, matrix)| matrix[5] != 0.0)
+            .expect("EMF 원점");
+        for (text, hancom) in labels {
+            let y = attribute(tag_of(&svg[start..], text), "y").unwrap();
+            near(text, matrix[5] + matrix[3] * y, hancom);
+        }
     }
 }
 
