@@ -1,4 +1,10 @@
-//! HEADER
+//! 관계형. 문서 #1264의 글과 한 저장 줄을 나눠 쓰는 표가 줄을 한 번만 전진하는지 검사한다.
+//! 주석 갱신 2026-12-26T10:52:15+09:00.
+//! 저장 줄 위치·쪽 소속·같은 줄 안의 좌우 관계를 보며, 화면의 절대 좌표는 고정하지 않는다.
+//! 측정 2026-12-26, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! weekly_work_plan.hwpx: 전체 21쪽(한글 2020 인쇄본과 같음, 수정 전 rhwp 22쪽).
+//!   4·5·9·10쪽 Native 100.00·99.98·100.00·100.00 / fresh WASM 100.00·99.94·99.97·100.00, 전쪽 최저 99.17 / 99.17(2쪽).
+//! 증거: mydocs/pr/assets/issue_1264_stored_inline_table_row/
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::model::control::Control;
