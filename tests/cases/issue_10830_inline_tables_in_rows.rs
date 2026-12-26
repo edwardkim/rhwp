@@ -1,8 +1,10 @@
 //! 검사 유형: 관계형. 글자처럼 취급한 표가 한 문단의 여러 줄에 있을 때 다음 문단의 위치를 본다.
-//! 주석 갱신 2026-12-25T15:00:00+09:00. 새 파일.
-//! 입력은 합성 문서 `samples/inline-tables-in-rows`의 두 파일이고, 두 번째는 줄마다 글자 크기가 다르다. 기대값은 문서에 저장된 마지막 줄의 끝
-//! (`vertical_pos + line_height + line_spacing`)이고, 한글 2024 인쇄본의 다음 문단도 그 자리에 있다.
-//! 실루엣 일치율은 1쪽이 수정 전 Native 30.85%, WASM 31.29%, 수정 후 둘 다 100.00%다.
+//! 주석 갱신 2026-12-26T17:30:00+09:00. 새 파일.
+//! 입력은 합성 문서 `samples/inline-tables-in-rows`의 두 파일이고, `-sizes`는 줄마다 글자 크기가
+//! 다르다. 기대값은 문서에 저장된 마지막 줄의 끝(`vertical_pos + line_height + line_spacing`)이고,
+//! 한글 2024 인쇄본의 다음 문단도 그 자리에 있다.
+//! 실루엣 일치율 1쪽: 첫 파일은 수정 전 Native 30.85%, WASM 31.29%, 수정 후 둘 다 100.00%다.
+//! `-sizes`는 수정 전 Native 46.51%, WASM 46.49%, 수정 후 100.00%, 99.98%다.
 //! 근거: `pdf/inline-tables-in-rows/`, `mydocs/pr/assets/inline-tables-in-rows/`.
 
 use rhwp::wasm_api::HwpDocument;
