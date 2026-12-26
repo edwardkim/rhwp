@@ -1,0 +1,35 @@
+{
+  "head": "522adfc95ff05c14b349e5016c218e225236168a",
+  "base": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+  "submitted": "64b05db043904a9924d7d4bb417351d04d9f65a2",
+  "errors": [],
+  "formats": {
+    "native": {
+      "min_source": 99.77,
+      "min_base": 99.77,
+      "min_candidate": 99.77,
+      "below98": [],
+      "declines_vs_source": [],
+      "declines_vs_base": [],
+      "different_pixels_pages": []
+    },
+    "wasm": {
+      "min_source": 99.77,
+      "min_base": 99.77,
+      "min_candidate": 99.77,
+      "below98": [],
+      "declines_vs_source": [],
+      "declines_vs_base": [],
+      "different_pixels_pages": []
+    },
+    "svg": {
+      "min_source": 99.84,
+      "min_base": 99.84,
+      "min_candidate": 99.84,
+      "below98": [],
+      "declines_vs_source": [],
+      "declines_vs_base": [],
+      "different_pixels_pages": []
+    }
+  }
+}

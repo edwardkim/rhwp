@@ -1,0 +1,4 @@
+document	n	author_min	pr_min	comparison_min	pr_below_author	comparison_below_author	comparison_below_pr	comparison_above_pr	changed_pages	changed_pixels
+1240000-201200013	2	99.96	99.28	99.98	1	1	0	1	1	1364
+86712	2	65.03	98.08	100.00	1	0	0	1	1	2351
+dust	71	98.36	98.18	99.42	28	21	0	9	9	23471

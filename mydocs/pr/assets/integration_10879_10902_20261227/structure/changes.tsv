@@ -1,0 +1,9 @@
+input	backend	mode	pages	changed_pages	changed_numbers
+ger-hwp3	native	export-render-tree	264	3	47,48,49
+ger-before	native	export-render-tree	273	0	-
+ger-candidate	native	export-render-tree	273	0	-
+ger-open-pr-review	native	export-render-tree	264	3	47,48,49
+pol	native	visual-sweep-render-tree	264	19	107,108,243,244,245,246,247,251,252,253,254,255,256,257,258,259,260,261,262
+ger	native	visual-sweep-render-tree	264	3	47,48,49
+pol	wasm	visual-sweep-render-tree	264	19	107,108,243,244,245,246,247,251,252,253,254,255,256,257,258,259,260,261,262
+ger	wasm	visual-sweep-render-tree	264	3	47,48,49
