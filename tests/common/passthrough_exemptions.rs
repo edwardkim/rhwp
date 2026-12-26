@@ -23,6 +23,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "논리 캐럿 축 셀 삭제 공통 함수가 개체 변경·구역 원본 스트림 무효화를 함께 수행한다.",
     ),
     (
+        "commands/object_ops/equation.rs",
+        "set_equation_properties_native",
+        Exempt::DelegatesTo("edit_equation_properties"),
+        "본문과 셀의 수식 속성을 바꾸는 공통 함수가 해당 구역의 원본 스트림을 비운다.",
+    ),
+    (
+        "commands/object_ops/equation.rs",
+        "set_cell_equation_properties_by_path_native",
+        Exempt::DelegatesTo("edit_equation_properties"),
+        "중첩 셀의 수식 경로를 공통 편집 함수에 넘긴다. 해당 함수가 구역 원본 스트림을 비운다.",
+    ),
+    (
         "commands/object_ops/shape.rs",
         "apply_shape_z_order_pairs_native",
         Exempt::DelegatesTo("write_shape_z_order_pairs"),
