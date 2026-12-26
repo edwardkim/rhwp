@@ -1850,18 +1850,47 @@ fn snapshot_pdf_fonts(
     database
 }
 
-// Long exports often use the same font on every page. Only retain one
-// file-backed program selected by actual text, never the system inventory.
+// Match svg2pdf's fill_fonts traversal, including fonts selected inside
+// subroots (e.g. masks) and fallback glyphs within a single text run.
 #[cfg(not(target_arch = "wasm32"))]
-fn first_text_font(group: &usvg::Group) -> Option<usvg::fontdb::ID> {
-    group.children().iter().find_map(|node| match node {
-        usvg::Node::Group(group) => first_text_font(group),
-        usvg::Node::Text(text) => text
-            .layouted()
-            .iter()
-            .find_map(|span| span.positioned_glyphs.first().map(|glyph| glyph.font)),
-        _ => None,
+fn find_text_font(
+    group: &usvg::Group,
+    matches: &mut impl FnMut(usvg::fontdb::ID) -> bool,
+) -> Option<usvg::fontdb::ID> {
+    group.children().iter().find_map(|node| {
+        let mut found = match node {
+            usvg::Node::Group(group) => find_text_font(group, matches),
+            usvg::Node::Text(text) => text
+                .layouted()
+                .iter()
+                .flat_map(|span| &span.positioned_glyphs)
+                .map(|glyph| glyph.font)
+                .find(|&id| matches(id)),
+            _ => None,
+        };
+        node.subroots(|subroot| {
+            if found.is_none() {
+                found = find_text_font(subroot, matches);
+            }
+        });
+        found
     })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn needs_font_copy(tree: &usvg::Tree) -> bool {
+    let mut previous = None;
+    find_text_font(tree.root(), &mut |id| {
+        if previous == Some(id) {
+            return false;
+        }
+        previous = Some(id);
+        !matches!(
+            tree.fontdb().face(id).map(|face| &face.source),
+            Some(usvg::fontdb::Source::Binary(_))
+        )
+    })
+    .is_some()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2843,7 +2872,13 @@ impl<'a> SvgPdfPages<'a> {
     }
 
     pub(crate) fn enable_text_workers(&mut self) {
-        self.start_on_text = true;
+        // A supplied path or an attempted snapshot is not proof that a file
+        // fitted in the budget. Avoid starting a pool with nothing to share.
+        self.start_on_text = self
+            .options
+            .fontdb
+            .faces()
+            .any(|face| matches!(face.source, usvg::fontdb::Source::Binary(_)));
     }
 
     fn start_text_workers(&mut self) {
@@ -2903,18 +2938,40 @@ impl<'a> SvgPdfPages<'a> {
         let Some(pool) = self.pool.as_ref().filter(|_| !self.pending.is_empty()) else {
             return Ok(());
         };
+        // A fallback may select a file outside the snapshot. Defer its entire
+        // embedding to the caller so only one page owns copied fonts at a time.
+        // Keep the shaped tree to avoid parsing the same input twice.
+        enum Page {
+            Ready(Option<PdfPageResult>),
+            Deferred(usvg::Tree),
+        }
         let first = self.reports.len();
-        // Index-preserving collection keeps links, skipped pages and errors in input order.
         let results: Vec<_> = pool.install(|| {
             self.pending
                 .par_iter()
                 .enumerate()
-                .map(|(i, svg)| self.convert(first + i, svg, &mut svg2pdf_to_chunk, None, false))
+                .map(|(i, svg)| {
+                    let index = first + i;
+                    let tree =
+                        compatibility_tree(svg, self.export_options, &self.options, index, false)?;
+                    if self.export_options.embed_text && needs_font_copy(&tree) {
+                        return Ok(Page::Deferred(tree));
+                    }
+                    self.convert(index, tree, &mut svg2pdf_to_chunk, None, false)
+                        .map(Page::Ready)
+                })
                 .collect()
         });
         self.pending.clear();
+        // Consume both kinds in input order, including skipped pages and errors.
         for result in results {
-            self.append(result?);
+            let page = match result? {
+                Page::Ready(page) => page,
+                Page::Deferred(tree) => {
+                    self.convert(self.reports.len(), tree, &mut svg2pdf_to_chunk, None, false)?
+                }
+            };
+            self.append(page);
         }
         Ok(())
     }
@@ -2932,9 +2989,16 @@ impl<'a> SvgPdfPages<'a> {
             bool,
         ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
     {
+        let tree = compatibility_tree(
+            svg,
+            self.export_options,
+            &self.options,
+            self.reports.len(),
+            observer.is_some(),
+        )?;
         let result = self.convert(
             self.reports.len(),
-            svg,
+            tree,
             to_chunk,
             observer,
             snapshot_first_font,
@@ -2946,7 +3010,7 @@ impl<'a> SvgPdfPages<'a> {
     fn convert<F>(
         &self,
         page_index: usize,
-        svg: &str,
+        tree: usvg::Tree,
         to_chunk: &mut F,
         observer: Option<&mut font_observation::Observer>,
         snapshot_first_font: bool,
@@ -2958,13 +3022,6 @@ impl<'a> SvgPdfPages<'a> {
         ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
     {
         let observing = observer.is_some();
-        let tree = compatibility_tree(
-            svg,
-            self.export_options,
-            &self.options,
-            page_index,
-            observing,
-        )?;
         if let Some(observer) = observer {
             observer.record(page_index, &tree)?;
         }
@@ -2992,7 +3049,9 @@ impl<'a> SvgPdfPages<'a> {
         }
         let font = if snapshot_first_font && !observing && self.export_options.font_paths.is_empty()
         {
-            match first_text_font(tree.root()).and_then(|id| tree.fontdb().face_source(id)) {
+            match find_text_font(tree.root(), &mut |_| true)
+                .and_then(|id| tree.fontdb().face_source(id))
+            {
                 Some((usvg::fontdb::Source::File(path), _)) => Some(path),
                 _ => None,
             }
@@ -3727,6 +3786,16 @@ endbfchar <DB80DEB1>";
         assert_run(&tree, "heading", "KTX 소요시간", "Noto Sans KR");
         assert_run(&tree, "named", "한글", "RHWP Public Batang");
         assert!(svg2pdf_to_chunk(&tree, true).is_ok());
+
+        // #10848: the first run is shared, but the second run still requires
+        // a file copy. Only after both files are cached may workers embed it.
+        let path = font_dir.join("NotoSansKR-Regular.ttf");
+        let partial = snapshot_pdf_fonts(&fontdb, &[path], PDF_FONT_SNAPSHOT_BYTES as u64);
+        let mixed = find_glyphs(&partial, default_serif_family());
+        assert!(needs_font_copy(&mixed));
+        let complete = snapshot_pdf_fonts(&fontdb, &[font_dir], PDF_FONT_SNAPSHOT_BYTES as u64);
+        let shared = find_glyphs(&complete, default_serif_family());
+        assert!(!needs_font_copy(&shared));
 
         let explicit = find_glyphs(&fontdb, "RHWP Public Batang");
         assert_run(&explicit, "heading", "KTX 소요시간", "RHWP Public Batang");
