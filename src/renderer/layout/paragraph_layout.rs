@@ -5848,18 +5848,19 @@ impl LayoutEngine {
 
         // 텍스트가 줄바꿈된 경우 텍스트 하단 고려
         // 줄바꿈된 텍스트는 텍스트 줄 높이 기준, 아니면 표 줄 높이 기준
-        // 다만 `text_line_height` 는 문단에 하나뿐인 대표값이라 표가 두 줄 이상에 놓이면 마지막
-        // 줄의 높이가 아닐 수 있다. 마지막 줄의 상단을 저장 줄로 정했으면 그 줄의 높이로 끝낸다.
-        let text_line_height = stored_row
-            .and_then(|row: usize| para.line_segs.get(row))
-            .map_or(text_line_height, |seg| {
-                hwpunit_to_px(seg.line_height, self.dpi)
-            });
-        let text_bottom = if wrapped_below_table {
-            current_y + text_line_height + line_spacing
-        } else {
-            current_y + line_height + line_spacing
+        // 다만 높이와 줄간격은 문단에 하나뿐인 대표값이라, 표가 두 줄 이상에 놓이거나 줄마다 글자
+        // 크기가 다르면 마지막 줄의 값이 아닐 수 있다. 마지막 줄의 상단을 저장 줄로 정했으면 그 줄의
+        // 높이와 줄간격으로 끝낸다.
+        let stored_last_line = stored_row.and_then(|row: usize| para.line_segs.get(row));
+        let (text_line_height, last_line_height, last_line_spacing) = match stored_last_line {
+            Some(seg) => {
+                let height = hwpunit_to_px(seg.line_height, self.dpi);
+                (height, height, hwpunit_to_px(seg.line_spacing, self.dpi))
+            }
+            None if wrapped_below_table => (text_line_height, text_line_height, line_spacing),
+            None => (text_line_height, line_height, line_spacing),
         };
+        let text_bottom = current_y + last_line_height + last_line_spacing;
         // [#4599] 저장 줄 하나가 문단 전체이고 표가 그 줄 상자(`lh`) 안에 들어가면,
         // 흐름 전진은 저장 줄 전진(`lh + ls`)이다 — 조판(`FullParagraph h`)이 이미 그
         // 값을 쓴다. 음수 줄간격이면 표 바닥이 다음 줄 위쪽과 겹치는 것이 저장 사다리
@@ -5875,13 +5876,9 @@ impl LayoutEngine {
             && max_table_bottom <= y + line_height + 0.5;
         // 재정렬된 줄은 실제 개체 바깥여백을 포함한 점유 뒤에 줄간격을 잇는다.
         // 작은 원본 줄높이와 표의 보이는 바닥만 비교하면 바깥여백·줄간격이 빠진다.
-        let recomputed_line_box_bottom = max_table_outer_bottom.max(if wrapped_below_table {
-            current_y + text_line_height
-        } else {
-            current_y + line_height
-        });
+        let recomputed_line_box_bottom = max_table_outer_bottom.max(current_y + last_line_height);
         let flow_bottom = if realign_stored_row {
-            recomputed_line_box_bottom + line_spacing + spacing_after
+            recomputed_line_box_bottom + last_line_spacing + spacing_after
         } else if stored_single_line_owns_tables {
             text_bottom.max(y + line_height + line_spacing) + spacing_after
         } else {
@@ -5899,11 +5896,7 @@ impl LayoutEngine {
             line_box_bottom: if realign_stored_row {
                 recomputed_line_box_bottom
             } else {
-                max_table_bottom.max(if wrapped_below_table {
-                    current_y + text_line_height
-                } else {
-                    current_y + line_height
-                })
+                max_table_bottom.max(current_y + last_line_height)
             },
         }
     }
