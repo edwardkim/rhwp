@@ -1,0 +1,14 @@
+[
+  {
+    "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+    "sourceSha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
+    "nativeSha256": "24b49246526c86ddd7bf44d3ee88a3cc044f51f51af4e01c29a1e699059981e1",
+    "nativeBytes": 28413328
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.0/HCRDotum.woff",
+    "sourceSha256": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+    "nativeSha256": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+    "nativeBytes": 22244940
+  }
+]
