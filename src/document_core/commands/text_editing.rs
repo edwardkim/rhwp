@@ -7426,11 +7426,18 @@ impl DocumentCore {
             .sections
             .get_mut(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        let mut para: &mut Paragraph = section
+        let para = section
             .paragraphs
             .get_mut(parent_para_idx)
             .ok_or_else(|| HwpError::RenderError(format!("문단 {} 범위 초과", parent_para_idx)))?;
+        Self::paragraphs_mut_below(para, path)
+    }
 
+    /// `para`에서 비어 있지 않은 `path`를 따라 내려간 문단 목록.
+    pub(crate) fn paragraphs_mut_below<'a>(
+        mut para: &'a mut Paragraph,
+        path: &[(usize, usize, usize)],
+    ) -> Result<&'a mut Vec<Paragraph>, HwpError> {
         for (i, &(ctrl_idx, cell_idx, cell_para_idx)) in path.iter().enumerate() {
             let is_last = i == path.len() - 1;
             let paragraphs = match para.controls.get_mut(ctrl_idx) {

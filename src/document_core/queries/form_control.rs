@@ -3,15 +3,17 @@
 //! 주소는 본문 문단에서 셀·글상자를 따라 내려가는 전체 경로다. 마우스용 `form_query`의
 //! 주소와 달리 중첩 표 안의 개체도 가리킨다.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 
 use super::form_action::FormAddress;
 use super::form_query::form_items;
-use crate::document_core::helpers::get_textbox_at;
+use crate::document_core::helpers::{form_hosts, FormArea};
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::control::{Control, FormObject, FormType};
-use crate::model::document::Document;
+use crate::model::document::{Document, Section};
 use crate::model::paragraph::Paragraph;
 use crate::renderer::render_tree::FormObjectNode;
 
@@ -97,8 +99,8 @@ pub struct FormControlEntry {
     pub tab_stop: bool,
     /// 표의 칸이 아니라 글상자 안에 바로 놓였는지.
     pub in_text_box: bool,
-    /// 머리말·꼬리말에 놓였는지. 쪽마다 그리므로 본문 캐럿을 둘 자리가 없다.
-    pub in_header_footer: bool,
+    /// 머리말·꼬리말·바탕쪽·각주·미주에 놓였는지. 본문 캐럿을 둘 자리가 없다.
+    pub outside_body: bool,
     /// 이름을 붙인 라디오 단추 묶음.
     #[serde(skip)]
     group: Option<String>,
@@ -162,11 +164,12 @@ impl FormControlState {
 
 /// 문서 순서로 양식 개체를 방문한다. 한도를 넘으면 오류다.
 fn walk(
+    section: &Section,
     paragraph: &Paragraph,
     address: &mut FormAddress,
     visited: &mut usize,
     out: &mut Vec<FormControlEntry>,
-    (in_text_box, in_header_footer): (bool, bool),
+    (in_text_box, outside_body): (bool, bool),
 ) -> Result<(), HwpError> {
     *visited += 1;
     if *visited > MAX_FORM_PARAGRAPHS || address.cell_path.len() > MAX_FORM_DEPTH {
@@ -192,47 +195,26 @@ fn walk(
                     enabled: form.enabled,
                     tab_stop: flag(form, "TabStop") != Some(false),
                     in_text_box,
-                    in_header_footer,
+                    outside_body,
                     group: (form.form_type == FormType::RadioButton)
                         .then(|| radio_group(form))
                         .filter(|name| !name.is_empty())
                         .map(str::to_owned),
                 });
             }
-            Control::Table(table) => {
-                for (cell_index, cell) in table.cells.iter().enumerate() {
-                    for (at, child) in cell.paragraphs.iter().enumerate() {
-                        address.cell_path.push((index, cell_index, at));
-                        walk(child, address, visited, out, (false, in_header_footer))?;
+            _ => {
+                for (cell, area, paragraphs) in form_hosts(section, control) {
+                    let inside = (
+                        area == FormArea::TextBox,
+                        outside_body || area == FormArea::Outside,
+                    );
+                    for (at, child) in paragraphs.iter().enumerate() {
+                        address.cell_path.push((index, cell, at));
+                        walk(section, child, address, visited, out, inside)?;
                         address.cell_path.pop();
                     }
                 }
             }
-            Control::Shape(shape) => {
-                // 묶음은 글상자를 여러 개 가질 수 있다.
-                for (nth, textbox) in
-                    (0..).map_while(|nth| Some((nth, get_textbox_at(shape, nth)?)))
-                {
-                    for (at, child) in textbox.paragraphs.iter().enumerate() {
-                        address.cell_path.push((index, nth, at));
-                        walk(child, address, visited, out, (true, in_header_footer))?;
-                        address.cell_path.pop();
-                    }
-                }
-            }
-            Control::Header(_) | Control::Footer(_) => {
-                for (at, child) in control
-                    .header_footer_paragraphs()
-                    .into_iter()
-                    .flatten()
-                    .enumerate()
-                {
-                    address.cell_path.push((index, 0, at));
-                    walk(child, address, visited, out, (false, true))?;
-                    address.cell_path.pop();
-                }
-            }
-            _ => {}
         }
     }
     Ok(())
@@ -252,6 +234,7 @@ impl DocumentCore {
                     cell_path: Vec::new(),
                 };
                 walk(
+                    data,
                     paragraph,
                     &mut address,
                     &mut visited,
@@ -276,6 +259,46 @@ impl DocumentCore {
                 .ok_or_else(|| invalid("paragraph not found"));
         }
         self.resolve_paragraph_by_path(address.section, address.para, &address.cell_path)
+    }
+
+    /// 양식을 고칠 문단. 바탕쪽은 구역 정의의 바탕쪽을 고치고 `finish_form_edits`이 사본을 맞춘다.
+    pub(super) fn form_paragraph_mut(
+        &mut self,
+        address: &FormAddress,
+    ) -> Result<&mut Paragraph, HwpError> {
+        self.form_paragraph(address)?;
+        let (section, para) = (address.section, address.para);
+        let Some((&(control, cell, at), inner)) = address.cell_path.split_first() else {
+            return Ok(&mut self.document.sections[section].paragraphs[para]);
+        };
+        let host = &self.document.sections[section].paragraphs[para].controls[control];
+        if !matches!(host, Control::SectionDef(_)) {
+            return self.get_cell_paragraph_mut_by_path(section, para, &address.cell_path);
+        }
+        let paragraph = &mut self.master_page_mut(section, cell)?.paragraphs[at];
+        let Some(&(.., at)) = inner.last() else {
+            return Ok(paragraph);
+        };
+        Ok(&mut Self::paragraphs_mut_below(paragraph, inner)?[at])
+    }
+
+    /// 양식을 고친 구역들의 저장 원본과 조판을 맞춘다.
+    pub(super) fn finish_form_edits(&mut self, edited: &[FormAddress]) {
+        let sections: BTreeSet<_> = edited.iter().map(|address| address.section).collect();
+        for section in sections {
+            let on_master = |address: &&FormAddress| {
+                let data = &self.document.sections[address.section];
+                let host = (address.cell_path.first())
+                    .and_then(|step| data.paragraphs[address.para].controls.get(step.0));
+                address.section == section && matches!(host, Some(Control::SectionDef(_)))
+            };
+            if edited.iter().any(|address| on_master(&address)) {
+                self.sync_section_def_controls_from_section(section);
+            }
+            // 원본 스트림을 남기면 저장할 때 바뀐 값이 사라진다.
+            self.document.sections[section].raw_stream = None;
+            self.recompose_section(section);
+        }
     }
 
     fn form_at(&self, address: &FormAddress) -> Result<&FormObject, HwpError> {
@@ -391,17 +414,9 @@ impl DocumentCore {
         for (address, _) in &values {
             self.form_at(address)?;
         }
-        let mut sections = std::collections::BTreeSet::new();
+        let mut edited = Vec::new();
         for (address, change) in values {
-            let paragraph = if address.cell_path.is_empty() {
-                &mut self.document.sections[address.section].paragraphs[address.para]
-            } else {
-                self.get_cell_paragraph_mut_by_path(
-                    address.section,
-                    address.para,
-                    &address.cell_path,
-                )?
-            };
+            let paragraph = self.form_paragraph_mut(address)?;
             if let Some(Control::Form(form)) = paragraph.controls.get_mut(address.control) {
                 if let Some(value) = change.value {
                     form.value = value;
@@ -409,14 +424,10 @@ impl DocumentCore {
                 if let Some(text) = &change.text {
                     form.text.clone_from(text);
                 }
-                sections.insert(address.section);
+                edited.push(address.clone());
             }
         }
-        for section in sections {
-            // 원본 스트림을 남기면 저장할 때 바뀐 값이 사라진다.
-            self.document.sections[section].raw_stream = None;
-            self.recompose_section(section);
-        }
+        self.finish_form_edits(&edited);
         Ok(())
     }
 }

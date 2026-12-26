@@ -390,8 +390,11 @@ session의 `accessibility` 요청은 `request:{}`를 기본으로 본문·표 �
 - `form`은 종류 `type`(`pushButton`·`checkBox`·`radioButton`·`comboBox`·`edit`), `enabled`·`readOnly`·`password`·`multiLine`, 선택 상태 `value`(0·1, 선택 상자의 중간 상태는 2), 글 `text`, 목록 `items`를 담습니다. 이름은 `label`에 있습니다. 암호 입력란의 `text`는 화면에 보이는 가린 글입니다.
 - 값은 worker의 `executeCommand`에 `{"command":"setFormControl","form":{"position":…,"control":…},"change":{"value":1}}`로 바꿉니다. `form`에는 영역 `anchor`의 `position`과 `control`을 그대로 넣고, `change`에는 `value`와 `text` 가운데 하나만 넣습니다. 한 번에 되돌릴 수 있는 편집 하나로 기록됩니다. 글을 선택하지 않아도 되므로 `beginEdit` 없이 보낼 수 있습니다. 그때는 캐럿을 놓을 수 있는 가장 앞 문단에서 편집을 시작하며, 그런 문단이 없으면 `unsupported`입니다.
 - 사용할 수 없거나 읽기 전용인 개체, 직접 입력을 허용하지 않는 목록 상자에서 목록에 없는 글, 한도 64 KiB를 넘는 글은 거절합니다. 라디오 단추를 고르면 같은 이름의 묶음을 문서 전체에서 해제합니다. 묶음 이름이 없으면 같은 문단의 이름 없는 단추만 해제합니다. 단추의 스크립트는 실행하지 않습니다.
-- 글상자와 머리말·꼬리말 안의 양식은 `cellPath`가 그 컨트롤을 지납니다(`cell`은 머리말·꼬리말에서 0). 이들은 표가 아니므로 `cellLayouts`에는 그 앞의 표까지만 있습니다. 머리말·꼬리말의 양식은 쪽마다 전달하며, 값을 바꾸면 같은 머리말을 쓰는 모든 쪽에서 바뀝니다.
-- 바탕쪽·각주·캡션의 양식은 글만 읽고 `otherControlSemantics`를 남깁니다.
+- 글상자·캡션·머리말·꼬리말·각주·미주·바탕쪽 안의 양식은 `cellPath`가 그 컨트롤을 지납니다. 이들은 표가 아니므로 `cellLayouts`에는 그 앞의 표까지만 있습니다.
+  - `cell`은 머리말·꼬리말·각주·미주와 그림 캡션에서 0, 표와 도형의 캡션에서 65534입니다.
+  - 바탕쪽은 첫 단계가 구역 정의 컨트롤이고 `cell`이 그 구역의 바탕쪽 순번입니다.
+- 머리말·꼬리말·바탕쪽의 양식은 쪽마다 전달하며, 값을 바꾸면 그것을 쓰는 모든 쪽에서 바뀝니다.
+- 캡션 안에 든 표의 양식처럼 화면에서 주소를 찾지 못한 양식은 글만 읽고 `otherControlSemantics`를 남깁니다.
 
 
 ### Native Qt 창 예제 (P63)

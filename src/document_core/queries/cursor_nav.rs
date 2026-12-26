@@ -44,6 +44,22 @@ pub(crate) fn header_footer_step(
     })
 }
 
+/// 셀 경로의 각주·미주와 도형 캡션 마디.
+fn note_or_caption_step(
+    control: &Control,
+    step: usize,
+    cell_idx: usize,
+    cell_para_idx: usize,
+) -> Result<&Paragraph, HwpError> {
+    super::super::helpers::step_paragraphs(control, cell_idx)
+        .and_then(|paragraphs| paragraphs.get(cell_para_idx))
+        .ok_or_else(|| {
+            HwpError::RenderError(format!(
+                "경로[{step}]: 각주·미주나 도형 캡션의 문단이 없습니다 (셀 {cell_idx}, 문단 {cell_para_idx})"
+            ))
+        })
+}
+
 /// 셀 경로의 표 마디. 셀 65534는 그 표의 캡션이다(본문 셀 번호 API·가변 경로 해석기와 같은 꼴).
 fn table_step_paragraphs(
     table: &crate::model::table::Table,
@@ -1025,6 +1041,25 @@ impl DocumentCore {
                             paragraphs.len()
                         ))
                     })?
+                }
+                Some(Control::SectionDef(_)) if i == 0 => {
+                    let masters = &self.document.sections[sec].section_def.master_pages;
+                    (masters
+                        .get(cell_idx)
+                        .and_then(|own| own.paragraphs.get(cell_para_idx)))
+                    .ok_or_else(|| {
+                        HwpError::RenderError(format!(
+                            "경로[0]: 바탕쪽 {cell_idx}의 문단 {cell_para_idx}이 없습니다"
+                        ))
+                    })?
+                }
+                Some(own @ (Control::Footnote(_) | Control::Endnote(_))) => {
+                    note_or_caption_step(own, i, cell_idx, cell_para_idx)?
+                }
+                Some(own @ Control::Shape(_))
+                    if cell_idx == crate::document_core::TABLE_CAPTION_CELL_SENTINEL =>
+                {
+                    note_or_caption_step(own, i, cell_idx, cell_para_idx)?
                 }
                 Some(Control::Shape(shape)) => {
                     let text_box = super::super::helpers::get_textbox_at(shape, cell_idx)

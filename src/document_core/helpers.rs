@@ -2036,3 +2036,68 @@ mod tests {
         assert_eq!(navigable_text_len(&para), 1);
     }
 }
+
+/// 셀 경로 한 단계가 가리키는 문단 목록. 표의 칸, 글상자, 캡션, 머리말·꼬리말, 각주·미주를 짚는다.
+///
+/// 표와 도형의 캡션은 셀 65534, 그림 캡션은 셀 0이다.
+pub(crate) fn step_paragraphs(control: &Control, cell: usize) -> Option<&[Paragraph]> {
+    let caption = cell == crate::document_core::TABLE_CAPTION_CELL_SENTINEL;
+    let paragraphs = match control {
+        Control::Table(table) if caption => &table.caption.as_ref()?.paragraphs,
+        Control::Table(table) => &table.cells.get(cell)?.paragraphs,
+        Control::Shape(shape) if caption => {
+            &crate::document_core::DocumentCore::shape_caption_ref(shape)?.paragraphs
+        }
+        Control::Shape(shape) => &get_textbox_at(shape, cell)?.paragraphs,
+        _ if cell != 0 => return None,
+        Control::Picture(picture) => &picture.caption.as_ref()?.paragraphs,
+        Control::Footnote(note) => &note.paragraphs,
+        Control::Endnote(note) => &note.paragraphs,
+        _ => control.header_footer_paragraphs()?,
+    };
+    Some(paragraphs)
+}
+
+/// 양식이 놓일 수 있는 문단 목록과 그 셀 번호를 읽는 순서로 준다.
+///
+/// 바탕쪽은 구역 정의 컨트롤의 단계로 짚고, 셀 번호가 그 구역의 바탕쪽 순번이다. 컨트롤에
+/// 든 사본이 아니라 화면이 쓰는 `section`의 바탕쪽을 준다.
+pub(crate) fn form_hosts<'a>(
+    section: &'a crate::model::document::Section,
+    control: &'a Control,
+) -> Vec<(usize, FormArea, &'a [Paragraph])> {
+    let one = |cell, area| step_paragraphs(control, cell).map(|own| (cell, area, own));
+    let caption = || {
+        one(
+            crate::document_core::TABLE_CAPTION_CELL_SENTINEL,
+            FormArea::Caption,
+        )
+    };
+    match control {
+        Control::Table(table) => (caption().into_iter())
+            .chain((0..table.cells.len()).filter_map(|cell| one(cell, FormArea::Cell)))
+            .collect(),
+        // 묶음은 글상자를 여러 개 가질 수 있다.
+        Control::Shape(_) => (caption().into_iter())
+            .chain((0..).map_while(|nth| one(nth, FormArea::TextBox)))
+            .collect(),
+        Control::Picture(_) => one(0, FormArea::Caption).into_iter().collect(),
+        Control::Header(_) | Control::Footer(_) | Control::Footnote(_) | Control::Endnote(_) => {
+            one(0, FormArea::Outside).into_iter().collect()
+        }
+        Control::SectionDef(_) => (section.section_def.master_pages.iter().enumerate())
+            .map(|(slot, master)| (slot, FormArea::Outside, master.paragraphs.as_slice()))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// 양식을 바로 담은 문단 목록의 종류.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FormArea {
+    Cell,
+    TextBox,
+    Caption,
+    /// 머리말·꼬리말·바탕쪽·각주·미주. 본문 캐럿을 둘 수 없다.
+    Outside,
+}

@@ -11,6 +11,7 @@ use rhwp::document_core::queries::page_text::{
 use rhwp::model::control::{Control, FormObject, FormType};
 use rhwp::model::document::Document;
 use rhwp::model::paragraph::Paragraph;
+use rhwp::model::shape::{Caption, CaptionDirection};
 use rhwp::native_host::commands::NativeEditCommand;
 use rhwp::native_host::editor::NativeEditor;
 use rhwp::native_host::form_control::NativeFormControlAddress;
@@ -528,18 +529,30 @@ fn with_forms_inside(
         };
         own.cells[1].paragraphs = vec![form.clone()];
         // 저장된 세로 위치가 거꾸로면 글상자는 뒤 문단을 이어진 상자의 글로 본다.
-        let mut paragraphs = vec![form, table];
-        for (at, paragraph) in paragraphs.iter_mut().enumerate() {
+        let own = inside(document);
+        // 각주·미주의 첫 문단은 번호를 담으므로 남긴다.
+        own.retain(|paragraph| {
+            let mut controls = paragraph.controls.iter();
+            controls.any(|control| matches!(control, Control::AutoNumber(_)))
+        });
+        own.extend([form, table]);
+        for (at, paragraph) in own.iter_mut().enumerate() {
             paragraph.line_segs[0].vertical_pos = at as i32 * 3000;
         }
-        *inside(document) = paragraphs;
     });
 }
 
 /// 영역마다 따로 전달한 선택 상자를 하나씩 바꾸고 저장해도 남는지 본다.
 fn check_forms_inside(core: &mut DocumentCore, container: PageTextRegionKind, outer: usize) {
+    assert!(!read(core, 0)
+        .limitations
+        .contains(&Limit::OtherControlSemantics));
+    // 바로 놓인 것과 표의 칸에 든 것.
+    check_forms_at(core, container, &[outer, outer + 1]);
+}
+
+fn check_forms_at(core: &mut DocumentCore, container: PageTextRegionKind, expected: &[usize]) {
     let page = read(core, 0);
-    assert!(!page.limitations.contains(&Limit::OtherControlSemantics));
     let at = page
         .regions
         .iter()
@@ -558,10 +571,10 @@ fn check_forms_inside(core: &mut DocumentCore, container: PageTextRegionKind, ou
         .iter()
         .map(|(_, region)| address(region).position.cell_path.len())
         .collect();
-    assert_eq!(depths, [outer, outer + 1], "바로 놓인 것과 표의 칸에 든 것");
+    assert_eq!(depths, expected);
     for (index, region) in boxes {
         assert!(at.is_none_or(|at| index > at), "담은 영역 뒤에 읽는다");
-        assert!(region.anchor.as_ref().unwrap().cell_layouts.is_empty());
+        assert!(region.anchor.as_ref().unwrap().cell_layouts.len() < expected[0]);
         let old = region.form.as_ref().unwrap().value.unwrap();
         assert_eq!(set(core, region, &number(1 - old)).unwrap(), 1);
         let target = FormAddress::from(&address(region));
@@ -595,8 +608,8 @@ fn issue_10643_form_controls_in_a_header_or_footer_can_be_changed() {
                 .unwrap()
         });
         let entries = core.form_controls_native().unwrap();
-        assert!(entries.iter().any(|entry| entry.in_header_footer));
-        assert!(entries.iter().any(|entry| !entry.in_header_footer));
+        assert!(entries.iter().any(|entry| entry.outside_body));
+        assert!(entries.iter().any(|entry| !entry.outside_body));
         check_forms_inside(&mut core, kind, 1);
 
         // 머리말은 본문보다 먼저, 꼬리말은 나중에 읽는다.
@@ -646,6 +659,185 @@ fn issue_10643_form_controls_in_a_text_box_of_a_header_can_be_changed() {
             .unwrap() = vec![moved];
     });
     check_forms_inside(&mut core, PageTextRegionKind::Header, 2);
+}
+
+/// 조건에 맞는 본문 컨트롤.
+fn body_control(document: &mut Document, own: impl Fn(&Control) -> bool) -> &mut Control {
+    let mut paragraphs = document.sections[0].paragraphs.iter_mut();
+    paragraphs
+        .find_map(|paragraph| paragraph.controls.iter_mut().find(|control| own(control)))
+        .unwrap()
+}
+
+/// 캡션 안의 표는 화면이 주소를 주지 않아 글만 읽고, 바로 놓인 양식은 바꿀 수 있다.
+fn check_forms_in_caption(core: &mut DocumentCore) {
+    check_forms_at(core, PageTextRegionKind::Caption, &[1]);
+    assert!(read(core, 0)
+        .limitations
+        .contains(&Limit::OtherControlSemantics));
+}
+
+fn caption_paragraphs(caption: &mut Option<Caption>) -> &mut Vec<Paragraph> {
+    let caption = caption.insert(Caption {
+        width: 20_000,
+        max_width: 40_000,
+        spacing: 850,
+        ..Default::default()
+    });
+    caption.direction = CaptionDirection::Bottom;
+    &mut caption.paragraphs
+}
+
+#[test]
+fn issue_10643_form_controls_in_a_caption_can_be_changed() {
+    let mut core = open(BASIC);
+    text_box(&mut core);
+    with_forms_inside(&mut core, |document| {
+        let shape = body_control(document, |control| matches!(control, Control::Shape(_)));
+        let Control::Shape(shape) = shape else {
+            unreachable!()
+        };
+        caption_paragraphs(&mut shape.drawing_mut().unwrap().caption)
+    });
+    check_forms_in_caption(&mut core);
+
+    let mut core = open(BASIC);
+    core.insert_picture_native(0, 0, 0, &[], &[0], 7500, 7500, 1, 1, "png", "", None, None)
+        .unwrap();
+    with_forms_inside(&mut core, |document| {
+        let picture = body_control(document, |control| matches!(control, Control::Picture(_)));
+        let Control::Picture(picture) = picture else {
+            unreachable!()
+        };
+        caption_paragraphs(&mut picture.caption)
+    });
+    check_forms_in_caption(&mut core);
+
+    let mut core = table_after_body();
+    with_forms_inside(&mut core, |document| {
+        let table = body_control(document, |control| matches!(control, Control::Table(_)));
+        let Control::Table(table) = table else {
+            unreachable!()
+        };
+        caption_paragraphs(&mut table.caption)
+    });
+    check_forms_in_caption(&mut core);
+    let entries = core.form_controls_native().unwrap();
+    assert!(entries.iter().all(|entry| !entry.outside_body));
+}
+
+/// 본문 끝에 표가 하나 있는 문서.
+fn table_after_body() -> DocumentCore {
+    let mut core = open(BASIC);
+    let last = core.document().sections[0].paragraphs.len() - 1;
+    core.create_table_native(0, last, 0, 1, 1).unwrap();
+    core
+}
+
+fn note_paragraphs(control: &mut Control) -> &mut Vec<Paragraph> {
+    match control {
+        Control::Footnote(note) => &mut note.paragraphs,
+        Control::Endnote(note) => &mut note.paragraphs,
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn issue_10643_form_controls_in_a_note_can_be_changed() {
+    let is_note = |control: &Control| matches!(control, Control::Footnote(_) | Control::Endnote(_));
+    for (foot, kind) in [
+        (true, PageTextRegionKind::Footnotes),
+        (false, PageTextRegionKind::Endnotes),
+    ] {
+        let mut core = open(BASIC);
+        // 앞의 각주·미주는 비워 두고 둘째에 양식을 놓아 순번을 헷갈리지 않는지 본다.
+        for _ in 0..2 {
+            if foot {
+                core.insert_footnote_native(0, 0, 0).unwrap();
+            } else {
+                core.insert_endnote_native(0, 0, 0).unwrap();
+            }
+        }
+        with_forms_inside(&mut core, |document| {
+            let notes = document.sections[0]
+                .paragraphs
+                .iter_mut()
+                .flat_map(|paragraph| &mut paragraph.controls)
+                .filter(|control| is_note(control));
+            note_paragraphs(notes.last().unwrap())
+        });
+        assert!((core.form_controls_native().unwrap().iter()).any(|entry| entry.outside_body));
+        // 번호와 같은 문단에 놓인 것도 본다.
+        edit(&mut core, |document| {
+            let form = form_mut(document, FormType::CheckBox).clone();
+            let notes = document.sections[0]
+                .paragraphs
+                .iter_mut()
+                .flat_map(|paragraph| &mut paragraph.controls)
+                .filter(|control| is_note(control));
+            let first = &mut note_paragraphs(notes.last().unwrap())[0];
+            first.controls.push(Control::Form(Box::new(form)));
+            first.char_count += 8;
+        });
+        check_forms_at(&mut core, kind, &[1, 1, 2]);
+        let page = read(&core, 0);
+        assert!(!page.limitations.contains(&Limit::OtherControlSemantics));
+        assert!(!address(forms(&page).last().unwrap())
+            .position
+            .cell_path
+            .is_empty());
+
+        let mut core = table_after_body();
+        let tables = |control: &Control| matches!(control, Control::Table(_));
+        let paragraphs = &core.document().sections[0].paragraphs;
+        let (para, control) = (paragraphs.iter().enumerate())
+            .find_map(|(at, own)| Some((at, own.controls.iter().position(tables)?)))
+            .unwrap();
+        let cell = [(control, 0, 0)];
+        if foot {
+            core.insert_footnote_by_path_native(0, para, &cell, 0)
+        } else {
+            core.insert_endnote_by_path_native(0, para, &cell, 0)
+        }
+        .unwrap();
+        with_forms_inside(&mut core, |document| {
+            let Control::Table(table) = body_control(document, tables) else {
+                unreachable!()
+            };
+            let controls = &mut table.cells[0].paragraphs[0].controls;
+            note_paragraphs(controls.iter_mut().find(|own| is_note(own)).unwrap())
+        });
+        check_forms_inside(&mut core, kind, 2);
+    }
+}
+
+/// 바탕쪽은 구역 정의의 단계로 가리킨다. 저장본은 컨트롤에 든 사본을 읽는다.
+#[test]
+fn issue_10643_form_controls_on_a_master_page_can_be_changed() {
+    let mut core = open(BASIC);
+    core.create_master_page_native(0, r#"{"applyTo":0}"#)
+        .unwrap();
+    with_forms_inside(&mut core, |document| {
+        &mut document.sections[0].section_def.master_pages[0].paragraphs
+    });
+    edit(&mut core, |document| {
+        let own = document.sections[0].section_def.clone();
+        let copy = body_control(document, |control| {
+            matches!(control, Control::SectionDef(_))
+        });
+        let Control::SectionDef(copy) = copy else {
+            unreachable!()
+        };
+        **copy = own;
+    });
+    check_forms_inside(&mut core, PageTextRegionKind::MasterPage, 1);
+    let page = read(&core, 0);
+    assert_eq!(forms(&page)[0].node_index, 0, "본문보다 먼저 읽는다");
+
+    // 바깥 주소는 받지 않는다.
+    let mut missing = FormAddress::from(&address(forms(&page)[0]));
+    missing.cell_path[0].1 = 9;
+    assert!(core.form_control_state_native(&missing).is_err());
 }
 
 /// 이 문서는 첫 문단부터 글줄에 양식 개체가 있어 캐럿을 놓을 수 없다.

@@ -10,8 +10,8 @@ export interface FormControlEntry {
   tabStop: boolean;
   /** 표의 칸이 아니라 글상자 안에 바로 놓였는지. */
   inTextBox: boolean;
-  /** 머리말·꼬리말에 놓였는지. 이 주소에는 본문 캐럿을 둘 수 없다. */
-  inHeaderFooter: boolean;
+  /** 머리말·꼬리말·바탕쪽·각주·미주에 놓였는지. 이 주소에는 본문 캐럿을 둘 수 없다. */
+  outsideBody: boolean;
 }
 
 export interface FormControlChange {

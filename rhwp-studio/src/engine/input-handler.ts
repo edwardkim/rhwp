@@ -5323,13 +5323,17 @@ export class InputHandler {
     const withoutCurrent = fields.filter((entry: any) => !isCurrent(entry));
     if (from && withoutCurrent.length === 0) return false;
     const candidates = withoutCurrent.length > 0 ? withoutCurrent : fields;
-    const target = forward
-      ? candidates.find((entry: any) => this.compareFormFieldKeys(entry.key, start) > 0) ?? candidates[0]
-      : [...candidates].reverse().find((entry: any) => this.compareFormFieldKeys(entry.key, start) < 0) ?? candidates[candidates.length - 1];
+    const ordered = forward ? candidates : [...candidates].reverse();
+    const next = ordered.findIndex((entry: any) => {
+      const side = this.compareFormFieldKeys(entry.key, start);
+      return forward ? side > 0 : side < 0;
+    });
+    // 쓰지 않는 바탕쪽이나 머리말의 양식은 어느 쪽에도 없으므로 다음 것으로 넘어간다.
+    const target: any = [...ordered.slice(Math.max(next, 0)), ...ordered.slice(0, Math.max(next, 0))]
+      .find((entry: any) => !entry.control || this.focusFormControl(entry.control));
 
     if (!target) return false;
-    const { control } = target as any;
-    if (control) return this.focusFormControl(control);
+    if (target.control) return true;
     this.cursor.clearSelection();
     this.cursor.moveTo(target.pos);
     this.cursor.resetPreferredX();
@@ -5373,12 +5377,20 @@ export class InputHandler {
   }
 
   private formFieldSortKey(pos: DocumentPosition): number[] {
-    const pathKey = (pos.cellPath ?? [])
-      .flatMap((entry: any) => [
-        entry.controlIndex ?? entry.controlIdx ?? 0,
-        entry.cellIndex ?? entry.cellIdx ?? 0,
-        entry.cellParaIndex ?? entry.cellParaIdx ?? 0,
-      ]);
+    // 한 단계 셀의 위치에는 cellPath가 없다. 빼면 같은 표의 칸들이 모두 같은 자리가 된다.
+    const path = pos.cellPath ?? (pos.parentParaIndex === undefined ? []
+      : [{ controlIndex: pos.controlIndex, cellIndex: pos.cellIndex, cellParaIndex: pos.cellParaIndex }]);
+    const pathKey = path
+      .flatMap((entry: any) => {
+        const cell = entry.cellIndex ?? entry.cellIdx ?? 0;
+        return [
+          entry.controlIndex ?? entry.controlIdx ?? 0,
+          // 표 캡션(셀 65534)은 읽는 순서대로 칸들 앞에 둔다.
+          cell === 65534 ? -1 : cell,
+          entry.cellParaIndex ?? entry.cellParaIdx ?? 0,
+        ];
+      });
+
     return [
       pos.sectionIndex,
       pos.parentParaIndex ?? pos.paragraphIndex,
@@ -6966,7 +6978,7 @@ export class InputHandler {
     const target = this.wasm.getPageFormControls(pageIdx).find(({ bounds }) =>
       x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height);
     if (formHit.formType === 'PushButton') {
-      // 바탕쪽의 단추처럼 쪽의 글 조회에 없는 단추도 누를 수 있다.
+      // 쪽의 글 조회에 없는 단추도 누를 수 있다.
       if (target?.state.enabled !== false) this.pressFormButton(formHit, pageIdx, target?.address);
       return;
     }
@@ -6990,11 +7002,14 @@ export class InputHandler {
       change: (address, change) => {
         const deltas = this.wasm.setFormControl(address, change);
         if (deltas.length === 0) return;
+        const { scrollLeft, scrollTop } = this.container;
         this.executeOperation({
           kind: 'record',
           command: new SetFormValueCommand(deltas, this.cursor.getPosition()),
         });
         this.afterEdit();
+        // 각주처럼 본문 캐럿과 다른 쪽에 놓인 양식을 누르고 있을 수 있다.
+        this.container.scrollTo(scrollLeft, scrollTop);
       },
       press: ({ address, page, bounds, label }) => {
         const hit = this.wasm.getFormObjectAt(page, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
@@ -7037,14 +7052,33 @@ export class InputHandler {
     return null;
   }
 
+  /**
+   * 본문 밖의 개체를 문서 전체에서 찾는다. 각주는 문단이 끝나는 쪽에, 미주는 문서 끝에 놓일 수 있으므로
+   * 문단이 놓인 쪽에서 뒤로 가는 순서와 끝에서 앞으로 오는 순서를 번갈아 본다.
+   */
+  private findFormControlOutsideBody(address: FormAddress): FormControlTarget | null {
+    const start = this.pageOfParagraph(address);
+    const last = this.wasm.pageCount - 1;
+    const seen = new Set<number>();
+    for (let step = 0; step <= last; step++) {
+      for (const page of [start + step, last - step]) {
+        if (page < 0 || page > last || seen.has(page)) continue;
+        seen.add(page);
+        const found = this.wasm.getPageFormControls(page).find(target => sameFormAddress(target.address, address));
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
   /** 캐럿을 양식 개체 자리로 옮기고 키보드 포커스를 준다. */
   focusFormControl(
-    { address, charOffset, inTextBox, inHeaderFooter }: Pick<FormControlEntry, 'address' | 'charOffset'> & Partial<FormControlEntry>,
+    { address, charOffset, inTextBox, outsideBody }: Pick<FormControlEntry, 'address' | 'charOffset'> & Partial<FormControlEntry>,
     page?: number, activate = false,
   ): boolean {
     this.cursor.clearSelection();
-    if (inHeaderFooter) {
-      // 여러 쪽에 나오므로 지금 쪽에서 먼저 찾는다. 본문 캐럿은 그대로 둔다.
+    if (outsideBody) {
+      // 머리말처럼 여러 쪽에 나올 수 있으므로 지금 쪽에서 먼저 찾는다. 본문 캐럿은 그대로 둔다.
       page ??= this.cursor.getRect()?.pageIndex ?? 0;
     } else {
       this.cursor.moveTo(positionOfPlace({
@@ -7056,8 +7090,10 @@ export class InputHandler {
     this.active = true;
     this.updateCaret();
     const target = this.findFormControl(address, page)
-      ?? (inHeaderFooter ? this.findFormControl(address, this.pageOfParagraph(address)) : null);
+      ?? (outsideBody ? this.findFormControlOutsideBody(address) : null);
     if (!target) return false;
+    // 본문 캐럿이 따라가지 않으므로 개체가 놓인 쪽으로 직접 스크롤한다.
+    if (outsideBody) this.scrollCaretIntoView({ pageIndex: target.page, ...target.bounds });
     this.forms.focus(target);
     if (activate) this.forms.activate();
     return true;

@@ -2787,7 +2787,7 @@ export function handleF11(this: any): void {
       this.focusFormControl({
         address: { section, para, control: result.ci, cellPath }, charOffset: result.charPos ?? 0,
         inTextBox: result.areas?.[0] === 'textBox',
-        inHeaderFooter: result.areas?.some((area: string) => area === 'header' || area === 'footer'),
+        outsideBody: result.areas?.some((area: string) => ['header', 'footer', 'footnote', 'endnote'].includes(area)),
       });
     } else if (result.type === 'shape' || result.type === 'picture' || result.type === 'equation') {
       // 개체 문단도 커서 위치 오류 가능 → try/catch

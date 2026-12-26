@@ -106,7 +106,7 @@ impl<'a> PdfStructureBuilder<'a> {
         let core = self.core;
         core.with_profile_page_tree(page, self.profile, |tree| {
             let mut found =
-                PageParagraphs::collect(core, tree, Some(NATIVE_CELL_PATH_MAX_DEPTH), true);
+                PageParagraphs::collect(core, tree, Some(NATIVE_CELL_PATH_MAX_DEPTH), None);
             self.omissions.limited_pages += usize::from(found.limited);
             let mut nodes: HashMap<NodeId, i32> = found
                 .hidden

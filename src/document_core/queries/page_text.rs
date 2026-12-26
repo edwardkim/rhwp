@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use crate::document_core::helpers::{
-    find_control_text_positions, get_textbox_at, logical_to_text_offset,
+    find_control_text_positions, logical_to_text_offset, step_paragraphs,
 };
 use crate::document_core::native_interaction::{
     NativeCellPathEntry, NativeInteractionBounds, NativeTextPosition, NATIVE_CELL_PATH_MAX_DEPTH,
@@ -335,7 +335,7 @@ impl DocumentCore {
         semantics: Option<usize>,
     ) -> Result<PageParagraphs, HwpError> {
         self.with_page_tree_cached(page, |tree| {
-            Ok(PageParagraphs::collect(self, tree, semantics, false))
+            Ok(PageParagraphs::collect(self, tree, semantics, Some(page)))
         })
     }
 }
@@ -382,27 +382,22 @@ struct Resolved<'a> {
 }
 
 fn resolve<'a>(core: &'a DocumentCore, position: &NativeTextPosition) -> Option<Resolved<'a>> {
-    let mut paragraph = core
-        .document()
-        .sections
-        .get(position.section as usize)?
-        .paragraphs
-        .get(position.paragraph as usize)?;
+    let section = core.document().sections.get(position.section as usize)?;
+    let mut paragraph = section.paragraphs.get(position.paragraph as usize)?;
     let mut cell_layouts = Vec::with_capacity(position.cell_path.len());
     let mut in_repeatable_header = false;
     let mut only_tables = true;
-    for entry in &position.cell_path {
+    for (depth, entry) in position.cell_path.iter().enumerate() {
         let table = match paragraph.controls.get(entry.control as usize)? {
-            Control::Table(table) => table,
-            // 글상자·머리말·꼬리말은 표가 아니므로 셀 위치가 없다.
+            Control::Table(table) if entry.cell as usize != TABLE_CAPTION_CELL_SENTINEL => table,
+            // 글상자·캡션·머리말·바탕쪽·각주는 표가 아니므로 셀 위치가 없다.
             own => {
                 let paragraphs = match own {
-                    Control::Shape(shape) => {
-                        &get_textbox_at(shape, entry.cell as usize)?.paragraphs
+                    Control::SectionDef(_) if depth == 0 => {
+                        let masters = &section.section_def.master_pages;
+                        &masters.get(entry.cell as usize)?.paragraphs[..]
                     }
-                    Control::Header(header) if entry.cell == 0 => &header.paragraphs,
-                    Control::Footer(footer) if entry.cell == 0 => &footer.paragraphs,
-                    _ => return None,
+                    _ => step_paragraphs(own, entry.cell as usize)?,
                 };
                 paragraph = paragraphs.get(entry.paragraph as usize)?;
                 only_tables = false;
@@ -620,13 +615,15 @@ impl PageParagraphs {
         core: &DocumentCore,
         tree: &PageRenderTree,
         semantics: Option<usize>,
-        record: bool,
+        // 화면 조회의 쪽 번호. 없으면 PDF 태그를 만들 기록이다.
+        page: Option<u32>,
     ) -> Self {
+        let record = page.is_none();
         let mut collector = Self {
             record,
             ..Self::default()
         };
-        let mut regions = semantics.map(|max_depth| Regions::new(core, max_depth, record));
+        let mut regions = semantics.map(|max_depth| Regions::new(core, max_depth, page));
         collector.walk(&tree.root, tree.root.bbox, regions.as_mut());
         collector.finish(core);
         if let Some(mut regions) = regions {

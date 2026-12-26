@@ -18,6 +18,7 @@ use crate::document_core::queries::form_control::FormControlState;
 use crate::document_core::{DocumentCore, TABLE_CAPTION_CELL_SENTINEL};
 use crate::model::{control::Control, paragraph::Paragraph, shape::CommonObjAttr};
 use crate::renderer::layout::{CellContext, CellPathEntry};
+use crate::renderer::pagination::FootnoteSource;
 use crate::renderer::render_tree::{
     doc_path_for_node, BoundingBox, FieldMarkerType, FormObjectNode, NodeId, RenderNode,
     RenderNodeType, TableNode, TextRunNode,
@@ -169,8 +170,14 @@ pub(super) struct Regions<'a> {
     /// 묶음 전체를 그림 하나로 전달했으므로 그 안의 그림을 다시 전달하지 않는 깊이.
     grouped: Option<usize>,
     textbox: Option<(usize, CellContext)>,
-    /// 지금 읽는 글상자나 머리말·꼬리말을 가리키는 주소. 마지막 단계의 문단은 정해지지 않았다.
-    story: Option<NativeTextPosition>,
+    /// 화면 조회의 쪽 번호.
+    page: Option<u32>,
+    /// 지금 읽는 글상자·머리말·바탕쪽·미주의 문단 목록.
+    story: Option<Host>,
+    /// 지금 읽는 각주 영역의 각주들. 글줄과 표가 구역 자리에 이 순번을 담는다.
+    notes: Vec<Option<Host>>,
+    /// 이 쪽에 그렸지만 아직 읽지 않은 바탕쪽. 없으면 아직 찾지 않았다.
+    masters: Option<std::vec::IntoIter<Option<Host>>>,
     used_controls: HashSet<(String, usize)>,
     line: Option<(usize, NativeTextPosition)>,
     work: usize,
@@ -178,12 +185,12 @@ pub(super) struct Regions<'a> {
     pub(super) limits: Vec<PageTextLimitation>,
     record: bool,
     pub(super) drawn_cells: Vec<DrawnCell>,
-    /// 머리말·꼬리말에 놓인 양식의 이름과 그 영역.
+    /// 본문 밖에 놓인 양식의 이름과 그 영역.
     outside: HashMap<String, PageTextRegionKind>,
 }
 
 impl<'a> Regions<'a> {
-    pub(super) fn new(core: &'a DocumentCore, max_depth: usize, record: bool) -> Self {
+    pub(super) fn new(core: &'a DocumentCore, max_depth: usize, page: Option<u32>) -> Self {
         Self {
             core,
             max_depth,
@@ -194,13 +201,16 @@ impl<'a> Regions<'a> {
             tables: Vec::new(),
             grouped: None,
             textbox: None,
+            page,
             story: None,
+            notes: Vec::new(),
+            masters: None,
             used_controls: HashSet::new(),
             line: None,
             work: 0,
             text_bytes: 0,
             limits: Vec::new(),
-            record,
+            record: page.is_none(),
             drawn_cells: Vec::new(),
             outside: HashMap::new(),
         }
@@ -281,7 +291,19 @@ impl<'a> Regions<'a> {
             }
             Node::TextLine(line) => {
                 self.line = line_address(node).map(|position| (depth, position));
-                if self.is_endnote(line.section_index, line.para_index) && self.cells.is_empty() {
+                // 표만 든 문단의 끝 표시 줄은 글 조각에만 문단 순번이 있다.
+                let run = node
+                    .children
+                    .iter()
+                    .find_map(|child| match &child.node_type {
+                        Node::TextRun(run) => Some((run.section_index, run.para_index)),
+                        _ => None,
+                    });
+                let (section, paragraph) = match line.para_index {
+                    None => run.unwrap_or_default(),
+                    own => (line.section_index, own),
+                };
+                if self.is_endnote(section, paragraph) && self.cells.is_empty() {
                     return self.endnote(node, clip);
                 }
                 if let Some((position, control)) = caption_owner(node) {
@@ -373,25 +395,24 @@ impl<'a> Regions<'a> {
         fn is_caption(region: &PageTextRegion) -> bool {
             region.kind == PageTextRegionKind::Caption
         }
-        fn rank(region: &PageTextRegion) -> u8 {
-            match (region.kind, &region.anchor) {
-                (PageTextRegionKind::MasterPage, _) => 0,
-                (PageTextRegionKind::Header, _) => 1,
-                (_, Some(_)) => 2,
-                (PageTextRegionKind::Endnotes, _) => 4,
-                (PageTextRegionKind::Footnotes, _) => 5,
-                (PageTextRegionKind::Footer, _) => 6,
-                (_, None) => 3,
+        fn rank(kind: PageTextRegionKind, anchored: bool) -> u8 {
+            match kind {
+                PageTextRegionKind::MasterPage => 0,
+                PageTextRegionKind::Header => 1,
+                _ if anchored => 2,
+                PageTextRegionKind::Endnotes => 4,
+                PageTextRegionKind::Footnotes => 5,
+                PageTextRegionKind::Footer => 6,
+                _ => 3,
             }
         }
         self.items
             .retain(|region| !region.items.is_empty() || region.anchor.is_some());
-        // 머리말·꼬리말의 양식은 주소가 있어도 본문이 아니라 그 영역 바로 뒤에서 읽는다.
+        // 본문 밖의 양식은 주소가 있어도 본문이 아니라 그 영역 바로 뒤에서 읽는다.
         let outside = std::mem::take(&mut self.outside);
         let rank = |region: &PageTextRegion| match outside.get(&region.key) {
-            Some(PageTextRegionKind::Footer) => 6,
-            Some(_) => 1,
-            None => rank(region),
+            Some(kind) => rank(*kind, false),
+            None => rank(region.kind, region.anchor.is_some()),
         };
         let placed = |region: &PageTextRegion| {
             let anchor = region.anchor.clone();
@@ -399,11 +420,15 @@ impl<'a> Regions<'a> {
         };
         self.items
             .sort_by(|left, right| match (&placed(left), &placed(right)) {
-                (Some(a), Some(b)) => order(&a.position)
-                    .chain([a.control])
-                    .cmp(order(&b.position).chain([b.control]))
-                    // 캡션은 자기 개체 바로 뒤에 읽는다.
-                    .then_with(|| is_caption(left).cmp(&is_caption(right))),
+                (Some(a), Some(b)) => {
+                    let (a_owner, a_inside) = caption_split(a);
+                    let (b_owner, b_inside) = caption_split(b);
+                    // 캡션은 자기 개체 바로 뒤에, 캡션 안의 양식은 그 캡션 바로 뒤에 읽는다.
+                    (a_owner.cmp(&b_owner))
+                        .then_with(|| a_inside.is_some().cmp(&b_inside.is_some()))
+                        .then_with(|| is_caption(left).cmp(&is_caption(right)))
+                        .then_with(|| a_inside.cmp(&b_inside))
+                }
                 _ => rank(left).cmp(&rank(right)).then_with(|| {
                     let form = |region: &PageTextRegion| outside.contains_key(&region.key);
                     form(left).cmp(&form(right))
@@ -411,9 +436,9 @@ impl<'a> Regions<'a> {
             });
         for region in &mut self.items {
             region.node_index = match &placed(region) {
-                Some(anchor) => nodes.partition_point(|node| {
-                    order(node).lt(order(&anchor.position).chain([anchor.control]))
-                }),
+                Some(anchor) => {
+                    nodes.partition_point(|node| order(node).lt(caption_split(anchor).0))
+                }
                 None if rank(region) < 2 => 0,
                 None => nodes.len(),
             };
@@ -477,20 +502,25 @@ impl<'a> Regions<'a> {
         node: &RenderNode,
         clip: BoundingBox,
     ) -> bool {
-        self.story = (node.header_footer_source.as_ref())
-            .filter(|_| !self.record)
-            .and_then(|(section, source)| {
-                let mut position = address(*section, source.outer_para_index, &[])?;
-                position.cell_path.push(NativeCellPathEntry {
-                    control: u32::try_from(source.outer_control_index).ok()?,
-                    cell: 0,
-                    paragraph: 0,
-                });
-                Some(position)
-            });
+        if !self.record {
+            match kind {
+                PageTextRegionKind::MasterPage => self.story = self.next_master(),
+                PageTextRegionKind::Footnotes => self.notes = self.note_hosts(),
+                PageTextRegionKind::Endnotes => self.story = self.endnote_host(node),
+                _ => {
+                    let source = node.header_footer_source.as_ref();
+                    self.story = source.and_then(|(section, source)| {
+                        let (paragraph, control) =
+                            (source.outer_para_index, source.outer_control_index);
+                        Host::below(address(*section, paragraph, &[])?, control, 0)
+                    });
+                }
+            }
+        }
         let before = self.items.len();
         let mut items = self.flatten(node, clip);
         self.story = None;
+        self.notes.clear();
         let forms = self.items[before..].iter();
         self.outside
             .extend(forms.map(|region| (region.key.clone(), kind)));
@@ -511,6 +541,125 @@ impl<'a> Regions<'a> {
         true
     }
 
+    /// 이 쪽에 그린 바탕쪽을 그린 순서대로 하나씩 준다.
+    fn next_master(&mut self) -> Option<Host> {
+        if self.masters.is_none() {
+            let page = self.page.and_then(|page| self.core.find_page(page).ok());
+            let hosts: Vec<_> = page
+                .into_iter()
+                .flat_map(|(page, ..)| {
+                    let hidden =
+                        (page.page_hide.as_ref()).is_some_and(|hide| hide.hide_master_page);
+                    let base = page.active_master_page.iter().filter(move |_| !hidden);
+                    base.chain(&page.extra_master_pages)
+                })
+                .filter_map(|source| {
+                    let sections = &self.core.document().sections;
+                    let section = sections.get(source.section_index)?;
+                    let slot = source.master_page_index;
+                    let master = section.section_def.master_pages.get(slot)?;
+                    // 렌더러가 건너뛰는 바탕쪽은 노드가 없다.
+                    if master.paragraphs.is_empty()
+                        || (master.text_width == 0 && master.text_height == 0)
+                    {
+                        return None;
+                    }
+                    let mut paragraphs = section.paragraphs.iter().enumerate();
+                    Some(paragraphs.find_map(|(at, paragraph)| {
+                        let mut controls = paragraph.controls.iter();
+                        let control =
+                            controls.position(|own| matches!(own, Control::SectionDef(_)))?;
+                        Host::below(address(source.section_index, at, &[])?, control, slot)
+                    }))
+                })
+                .collect();
+            self.masters = Some(hosts.into_iter());
+        }
+        self.masters.as_mut()?.next()?
+    }
+
+    /// 이 쪽의 각주들. 렌더러가 글줄에 담는 순번과 같은 순서다.
+    fn note_hosts(&self) -> Vec<Option<Host>> {
+        let Some((page, ..)) = self.page.and_then(|page| self.core.find_page(page).ok()) else {
+            return Vec::new();
+        };
+        let host = |source: &FootnoteSource| {
+            let (paragraph, control, step) = match source {
+                FootnoteSource::Body {
+                    para_index,
+                    control_index,
+                } => (*para_index, *control_index, None),
+                FootnoteSource::TableCell {
+                    para_index,
+                    table_control_index,
+                    cell_index,
+                    cell_para_index,
+                    cell_control_index,
+                } => (
+                    *para_index,
+                    *table_control_index,
+                    Some((*cell_index, *cell_para_index, *cell_control_index)),
+                ),
+                FootnoteSource::ShapeTextBox {
+                    para_index,
+                    shape_control_index,
+                    textbox_index,
+                    tb_para_index,
+                    tb_control_index,
+                } => (
+                    *para_index,
+                    *shape_control_index,
+                    Some((*textbox_index, *tb_para_index, *tb_control_index)),
+                ),
+                FootnoteSource::NestedTableCell {
+                    para_index,
+                    table_control_index,
+                    cell_path,
+                } => {
+                    let steps = cell_path.iter();
+                    return Host::note(
+                        address(page.section_index, *para_index, &[])?,
+                        *table_control_index,
+                        steps.map(|step| {
+                            (step.cell_index, step.cell_para_index, step.control_index)
+                        }),
+                    );
+                }
+            };
+            let position = address(page.section_index, paragraph, &[])?;
+            Host::note(position, control, step.into_iter())
+        };
+        page.footnotes
+            .iter()
+            .map(|note| host(&note.source))
+            .collect()
+    }
+
+    /// 미주 문단은 구역 본문 뒤의 가상 순번으로 그린다. 그 순번에서 원래 미주를 찾는다.
+    fn endnote_host(&self, node: &RenderNode) -> Option<Host> {
+        let (section, drawn) = match &node.node_type {
+            RenderNodeType::TextLine(line) => (line.section_index?, line.para_index?),
+            RenderNodeType::Table(table) => (table.section_index?, table.para_index?),
+            _ => {
+                let path = doc_path_for_node(node)?;
+                (*path.first()? as usize, *path.get(1)? as usize)
+            }
+        };
+        let body = self.core.document().sections.get(section)?.paragraphs.len();
+        let sources = &self.core.pagination.get(section)?.endnote_para_sources;
+        let source = sources.get(drawn.checked_sub(body)?)?;
+        let steps = source.cell_path.iter();
+        let host = Host::note(
+            address(source.section_index, source.para_index, &[])?,
+            source.control_index,
+            steps.map(|step| (step.cell_index, step.cell_para_index, step.control_index)),
+        )?;
+        Some(Host {
+            drawn: Some((drawn, source.note_para_index)),
+            ..host
+        })
+    }
+
     fn endnote(&mut self, node: &RenderNode, clip: BoundingBox) -> bool {
         self.page_region(PageTextRegionKind::Endnotes, node, clip)
     }
@@ -525,7 +674,8 @@ impl<'a> Regions<'a> {
         // PDF 태그는 글상자 하나로 묶으므로 양식도 그 안의 글로 둔다.
         self.story = source
             .filter(|_| !self.record)
-            .and_then(|(section, cell)| address(section, cell.parent_para_index, &cell.path));
+            .and_then(|(section, cell)| address(section, cell.parent_para_index, &cell.path))
+            .map(Host::from);
         let items = self.flatten(node, clip);
         self.story = None;
         let anchor = owner.and_then(|(position, control)| self.anchor(&position, control));
@@ -753,7 +903,7 @@ impl<'a> Regions<'a> {
         node: &RenderNode,
         clip: BoundingBox,
         form: &FormObjectNode,
-        host: &NativeTextPosition,
+        host: &Host,
     ) -> bool {
         let found = self.control_in(host, form.para_index, form.control_index, |_, _, found| {
             draws(form, found).then_some(())
@@ -766,11 +916,7 @@ impl<'a> Regions<'a> {
     }
 
     /// `host`의 문단들에서 화면의 표를 찾는다.
-    fn table_in(
-        &mut self,
-        host: &NativeTextPosition,
-        table: &TableNode,
-    ) -> Option<(NativeTextPosition, u32)> {
+    fn table_in(&mut self, host: &Host, table: &TableNode) -> Option<(NativeTextPosition, u32)> {
         let core = self.core;
         let (paragraph, control) = (table.para_index?, table.control_index?);
         let (.., (position, control)) =
@@ -781,37 +927,68 @@ impl<'a> Regions<'a> {
     }
 
     /// `host`의 문단에 놓인 글상자의 주소. 화면이 알려 준 자리가 글상자가 아니면 없다.
-    fn textbox_in(
-        &self,
-        host: &NativeTextPosition,
-        source: &CellContext,
-    ) -> Option<NativeTextPosition> {
-        let (own, outer) = source.path.split_last()?;
-        let paragraph = outer
-            .last()
-            .map_or(source.parent_para_index, |step| step.cell_para_index);
-        let mut position = host.clone();
-        position.cell_path.last_mut()?.paragraph =
-            u32::try_from(story_paragraph(paragraph)).ok()?;
-        position.cell_path.push(NativeCellPathEntry {
-            control: u32::try_from(own.control_index).ok()?,
-            cell: u32::try_from(own.cell_index).ok()?,
-            paragraph: 0,
-        });
-        resolve(self.core, &position).map(|_| position)
+    fn textbox_in(&self, host: &Host, source: &CellContext) -> Option<Host> {
+        let (own, paragraph) = innermost(source)?;
+        let host = Host::below(host.at(paragraph)?, own.control_index, own.cell_index)?;
+        resolve(self.core, &host.position).map(|_| host)
+    }
+
+    /// 캡션 줄이면 그 캡션의 문단 목록. 캡션을 단 개체는 `host`에 있고, `host`가 없으면 본문에 있다.
+    fn caption_in(&self, host: Option<&Host>, line: &RenderNode) -> Option<Host> {
+        let RenderNodeType::TextLine(node) = &line.node_type else {
+            return None;
+        };
+        let context = line_context(line).map(|(_, context)| context);
+        let paragraph = match (
+            context.and_then(|context| context.path.last()),
+            node.caption_owner,
+        ) {
+            (Some(own), _) => own.cell_para_index,
+            (None, Some(owner)) => owner.caption_ordinal,
+            _ => return None,
+        };
+        let (position, control) = match host {
+            None => caption_owner(line)?,
+            Some(host) => {
+                let (paragraph, control) = match (context.and_then(innermost), node.caption_owner) {
+                    (Some((own, paragraph)), owner)
+                        if owner.is_some() || own.cell_index == TABLE_CAPTION_CELL_SENTINEL =>
+                    {
+                        (paragraph, own.control_index)
+                    }
+                    (None, Some(owner)) => (owner.para_idx, owner.control_idx),
+                    _ => return None,
+                };
+                (host.at(paragraph)?, control)
+            }
+        };
+        let cell = match resolve(self.core, &position)?
+            .paragraph
+            .controls
+            .get(control)?
+        {
+            Control::Table(_) | Control::Shape(_) => TABLE_CAPTION_CELL_SENTINEL,
+            _ => 0,
+        };
+        let host = Host::below(position, control, cell)?;
+        // 캡션의 문단은 모두 순번 0으로 그린다.
+        resolve(self.core, &host.position).map(|_| Host {
+            drawn: Some((0, paragraph)),
+            ..host
+        })
     }
 
     /// 화면이 알려 준 자리의 컨트롤, 맞지 않으면 아직 쓰지 않은 첫 컨트롤.
     fn control_in<T>(
         &mut self,
-        host: &NativeTextPosition,
+        host: &Host,
         paragraph: usize,
         control: usize,
         accept: impl Fn(&NativeTextPosition, usize, &Control) -> Option<T>,
     ) -> Option<(NativeTextPosition, usize, T)> {
-        let paragraph = story_paragraph(paragraph);
+        let paragraph = host.paragraph(paragraph);
         let at = |paragraph: usize| {
-            let mut position = host.clone();
+            let mut position = host.position.clone();
             position.cell_path.last_mut()?.paragraph = u32::try_from(paragraph).ok()?;
             let found = resolve(self.core, &position)?.paragraph;
             Some((super::address_key(&position), position, found))
@@ -1118,6 +1295,17 @@ impl<'a> Regions<'a> {
         Some((host, control))
     }
 
+    /// 각주 영역의 글줄·표·글상자가 속한 각주.
+    fn note_of(&self, node: &RenderNode) -> Option<Host> {
+        let index = match (&node.node_type, &node.textbox_source) {
+            (RenderNodeType::TextLine(line), _) => line.section_index?,
+            (RenderNodeType::Table(table), _) => table.section_index?,
+            (_, Some((index, _))) => *index,
+            _ => return None,
+        };
+        self.notes.get(index)?.clone()
+    }
+
     /// 영역에 그린 글을 그린 순서의 문단으로 묶는다.
     fn flatten(&mut self, root: &RenderNode, clip: BoundingBox) -> Vec<PageTextRegionItem> {
         let mut flat = Flat::default();
@@ -1126,7 +1314,7 @@ impl<'a> Regions<'a> {
             self.cap(MAX_PAGE_TEXT_BYTES),
         );
         // 양식을 찾을 문단 목록들. 글상자나 머리말에서 시작해 표의 칸을 만날 때마다 늘어난다.
-        let mut hosts: Vec<NativeTextPosition> = self.story.iter().cloned().collect();
+        let mut hosts: Vec<Host> = self.story.iter().cloned().collect();
         let start = (!hosts.is_empty()).then_some(0);
         // (자식, 클립, 감싼 글줄, 문단 목록, 감싼 표)
         let mut pending = vec![(root, clip, None::<NodeId>, start, None)];
@@ -1142,15 +1330,26 @@ impl<'a> Regions<'a> {
             let mut inner = clip;
             let mut inner_line = line;
             let (mut inner_host, mut inner_table) = (host, table);
-            if let (Some((_, source)), Some(at)) = (&node.textbox_source, host) {
-                inner_host = self.textbox_in(&hosts[at], source).map(|position| {
-                    hosts.push(position);
+            if let Some(note) = self.note_of(node).filter(|_| host.is_none()) {
+                hosts.push(note);
+                inner_host = Some(hosts.len() - 1);
+            }
+            let in_body = node.id == root.id && self.notes.is_empty();
+            if inner_host.is_some() || (in_body && !self.record) {
+                if let Some(caption) = self.caption_in(inner_host.map(|at| &hosts[at]), node) {
+                    hosts.push(caption);
+                    inner_host = Some(hosts.len() - 1);
+                }
+            }
+            if let (Some((_, source)), Some(at)) = (&node.textbox_source, inner_host) {
+                inner_host = self.textbox_in(&hosts[at], source).map(|own| {
+                    hosts.push(own);
                     hosts.len() - 1
                 });
             }
             match &node.node_type {
                 RenderNodeType::Table(own) => {
-                    inner_table = host.and_then(|host| self.table_in(&hosts[host], own));
+                    inner_table = inner_host.and_then(|host| self.table_in(&hosts[host], own));
                     inner_host = None;
                 }
                 RenderNodeType::TableCell(cell) => {
@@ -1161,7 +1360,7 @@ impl<'a> Regions<'a> {
                             cell,
                             paragraph: 0,
                         });
-                        hosts.push(position);
+                        hosts.push(position.into());
                         hosts.len() - 1
                     });
                 }
@@ -1267,13 +1466,79 @@ fn unwrapped_table(
     (position.cell_path.len() <= NATIVE_CELL_PATH_MAX_DEPTH).then_some((position, control))
 }
 
-/// 머리말·꼬리말의 레이아웃은 글줄에 놓인 개체의 문단을 거꾸로 센 값으로 준다.
-fn story_paragraph(paragraph: usize) -> usize {
-    if paragraph >= usize::MAX - 1024 {
-        usize::MAX - paragraph
-    } else {
-        paragraph
+/// 양식을 찾을 문단 목록. 주소의 마지막 단계의 문단은 정해지지 않았다.
+#[derive(Clone)]
+struct Host {
+    position: NativeTextPosition,
+    /// 화면에 그린 문단 순번과 이 목록에서의 순번. 둘이 다를 때만 있다.
+    drawn: Option<(usize, usize)>,
+}
+
+impl From<NativeTextPosition> for Host {
+    fn from(position: NativeTextPosition) -> Self {
+        Self {
+            position,
+            drawn: None,
+        }
     }
+}
+
+impl Host {
+    /// `position`의 문단에 놓인 컨트롤의 `cell`번째 문단 목록.
+    fn below(mut position: NativeTextPosition, control: usize, cell: usize) -> Option<Self> {
+        position.cell_path.push(NativeCellPathEntry {
+            control: u32::try_from(control).ok()?,
+            cell: u32::try_from(cell).ok()?,
+            paragraph: 0,
+        });
+        (position.cell_path.len() <= NATIVE_CELL_PATH_MAX_DEPTH).then(|| position.into())
+    }
+
+    /// 표의 칸이나 글상자를 `steps`(칸, 문단, 컨트롤)만큼 지나 놓인 각주·미주.
+    fn note(
+        mut position: NativeTextPosition,
+        mut control: usize,
+        steps: impl Iterator<Item = (usize, usize, usize)>,
+    ) -> Option<Self> {
+        for (cell, paragraph, next) in steps {
+            position = Self::below(position, control, cell)?.at(paragraph)?;
+            control = next;
+        }
+        Self::below(position, control, 0)
+    }
+
+    /// 화면의 문단 순번을 이 목록의 순번으로 바꾼다. 머리말·바탕쪽·각주의 글줄은 거꾸로 센 값이다.
+    fn paragraph(&self, drawn: usize) -> usize {
+        const NOTE: usize = usize::MAX - 2000;
+        match self.drawn {
+            Some((from, to)) if from == drawn => to,
+            _ if drawn >= usize::MAX - 1024 => usize::MAX - drawn,
+            _ if (NOTE - 1024..=NOTE).contains(&drawn) => NOTE - drawn,
+            _ => drawn,
+        }
+    }
+
+    fn at(&self, drawn: usize) -> Option<NativeTextPosition> {
+        let mut position = self.position.clone();
+        position.cell_path.last_mut()?.paragraph = u32::try_from(self.paragraph(drawn)).ok()?;
+        Some(position)
+    }
+}
+
+/// 경로의 마지막 단계와 그 컨트롤이 놓인 문단.
+fn innermost(context: &CellContext) -> Option<(&CellPathEntry, usize)> {
+    let (own, outer) = context.path.split_last()?;
+    let paragraph = (outer.last()).map_or(context.parent_para_index, |step| step.cell_para_index);
+    Some((own, paragraph))
+}
+
+/// 캡션 안의 양식이면 캡션을 단 개체의 순서와 캡션 안의 순서로 나눈다.
+fn caption_split(anchor: &PageTextAnchor) -> (Vec<u32>, Option<Vec<u32>>) {
+    let mut owner: Vec<u32> = order(&anchor.position).chain([anchor.control]).collect();
+    let path = &anchor.position.cell_path;
+    let caption = (path.iter()).position(|step| step.cell as usize == TABLE_CAPTION_CELL_SENTINEL);
+    let inside = caption.map(|step| owner.split_off(3 + 3 * step));
+    (owner, inside)
 }
 
 fn draws(form: &FormObjectNode, control: &Control) -> bool {
@@ -1437,19 +1702,22 @@ fn line_address(line: &RenderNode) -> Option<NativeTextPosition> {
     })
 }
 
+/// 글줄의 글이 놓인 구역과 셀 경로.
+fn line_context(line: &RenderNode) -> Option<(usize, &CellContext)> {
+    line.children
+        .iter()
+        .find_map(|child| match &child.node_type {
+            RenderNodeType::TextRun(run) => Some((run.section_index?, run.cell_context.as_ref()?)),
+            _ => None,
+        })
+}
+
 /// 캡션 줄이면 캡션을 소유한 문단과 컨트롤.
 fn caption_owner(line: &RenderNode) -> Option<(NativeTextPosition, usize)> {
     let RenderNodeType::TextLine(node) = &line.node_type else {
         return None;
     };
-    let context = line
-        .children
-        .iter()
-        .find_map(|child| match &child.node_type {
-            RenderNodeType::TextRun(run) => Some((run.section_index?, run.cell_context.as_ref()?)),
-            _ => None,
-        });
-    if let Some((section, cell)) = context {
+    if let Some((section, cell)) = line_context(line) {
         let (last, host) = cell.path.split_last()?;
         if node.caption_owner.is_some() || last.cell_index == TABLE_CAPTION_CELL_SENTINEL {
             let position = address(section, cell.parent_para_index, host)?;

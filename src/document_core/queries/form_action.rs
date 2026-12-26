@@ -1,8 +1,10 @@
 //! Bounded form action sources and addressed updates shared by Native/WASM hosts.
-use crate::document_core::helpers::get_textbox_at;
+use crate::document_core::helpers::form_hosts;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
-use crate::model::{control::Control, form_script::scripts, paragraph::Paragraph};
+use crate::model::{
+    control::Control, document::Section, form_script::scripts, paragraph::Paragraph,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -22,6 +24,7 @@ pub struct FormAddress {
 }
 
 fn collect(
+    section: &Section,
     paragraph: &Paragraph,
     address: FormAddress,
     out: &mut Vec<Value>,
@@ -54,34 +57,15 @@ fn collect(
                     "text":form.text,"caption":form.caption,"value":form.value,"enabled":form.enabled,
                     "items": form.properties.get("_rhwp_items").and_then(|s| serde_json::from_str::<Vec<String>>(s).ok()).unwrap_or_default()}));
             }
-            Control::Table(table) => {
-                for (cell_index, cell) in table.cells.iter().enumerate() {
-                    for (para_index, child) in cell.paragraphs.iter().enumerate() {
+            _ => {
+                for (cell, _, paragraphs) in form_hosts(section, control) {
+                    for (at, child) in paragraphs.iter().enumerate() {
                         let mut target = address.clone();
-                        target.cell_path.push((index, cell_index, para_index));
-                        collect(child, target, out, visited, bytes_left)?;
+                        target.cell_path.push((index, cell, at));
+                        collect(section, child, target, out, visited, bytes_left)?;
                     }
                 }
             }
-            Control::Shape(shape) => {
-                let textboxes = (0..).map_while(|nth| Some((nth, get_textbox_at(shape, nth)?)));
-                for (nth, textbox) in textboxes {
-                    for (para_index, child) in textbox.paragraphs.iter().enumerate() {
-                        let mut target = address.clone();
-                        target.cell_path.push((index, nth, para_index));
-                        collect(child, target, out, visited, bytes_left)?;
-                    }
-                }
-            }
-            Control::Header(_) | Control::Footer(_) => {
-                let paragraphs = control.header_footer_paragraphs().into_iter().flatten();
-                for (para_index, child) in paragraphs.enumerate() {
-                    let mut target = address.clone();
-                    target.cell_path.push((index, 0, para_index));
-                    collect(child, target, out, visited, bytes_left)?;
-                }
-            }
-            _ => {}
         }
     }
     Ok(())
@@ -122,6 +106,7 @@ impl DocumentCore {
         for (section, data) in self.document.sections.iter().enumerate() {
             for (para, paragraph) in data.paragraphs.iter().enumerate() {
                 collect(
+                    data,
                     paragraph,
                     FormAddress {
                         section,
@@ -183,22 +168,10 @@ impl DocumentCore {
             let _ = form;
             prepared.push(update);
         }
-        let mut sections = std::collections::BTreeSet::new();
+        let mut edited = Vec::new();
         for update in prepared {
             let address = update.address;
-            let paragraph = if address.cell_path.is_empty() {
-                self.document
-                    .sections
-                    .get_mut(address.section)
-                    .and_then(|s| s.paragraphs.get_mut(address.para))
-                    .ok_or_else(invalid)?
-            } else {
-                self.get_cell_paragraph_mut_by_path(
-                    address.section,
-                    address.para,
-                    &address.cell_path,
-                )?
-            };
+            let paragraph = self.form_paragraph_mut(&address)?;
             let Control::Form(form) = &mut paragraph.controls[address.control] else {
                 return Err(invalid());
             };
@@ -212,12 +185,9 @@ impl DocumentCore {
                     serde_json::to_string(&update.items).map_err(|_| invalid())?,
                 );
             }
-            sections.insert(address.section);
+            edited.push(address);
         }
-        for section in sections {
-            self.document.sections[section].raw_stream = None;
-            self.recompose_section(section);
-        }
+        self.finish_form_edits(&edited);
         Ok(())
     }
 }

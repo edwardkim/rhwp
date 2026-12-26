@@ -125,4 +125,21 @@ runTest('양식 개체 키보드 조작 (#10643)', async ({ page }) => {
   await press(page, 'Space');
   const changed = await focused(page);
   assert(cell.address.cellPath.length > 0 && changed.state.value !== cell.state.value, '셀 안 선택 상자를 바꾼다');
+
+  setTestCase('한 표의 칸마다 놓인 양식을 Tab으로 빠짐없이 지난다');
+  await loadHwpFile(page, 'hwpx/form-002.hwpx');
+  await clickEditArea(page);
+  const [visited, expected] = await page.evaluate(() => {
+    const handler = window.__inputHandler;
+    const all = window.__wasm.getFormControls().filter(item => item.enabled && item.tabStop);
+    handler.focusFormControl(all[0]);
+    const order = [JSON.stringify(handler.forms.address)];
+    for (let step = 1; step < all.length; step++) {
+      handler.moveToAdjacentFormField(1, handler.forms.address);
+      order.push(JSON.stringify(handler.forms.address));
+    }
+    return [order, all.map(item => JSON.stringify(item.address))];
+  });
+  assert(expected.length > 100 && visited.join() === expected.join(),
+    `문서 순서로 모두 멈춘다 (${new Set(visited).size}/${expected.length})`);
 });
