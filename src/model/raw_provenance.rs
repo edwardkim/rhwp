@@ -146,6 +146,8 @@ pub fn doc_info_model_digest(doc_info: &DocInfo, doc_props: &DocProperties) -> [
         memo_shape_count,
         track_change_count,
         track_change_author_count,
+        // 저장 손실 보고에만 쓰는 원본 경로는 DocInfo 바이트에 영향을 주지 않는다.
+        discarded_viewtext_sections: _,
         memo_properties_xml,
         distribute_doc_data_removed: _,
         raw_stream_dirty: _,

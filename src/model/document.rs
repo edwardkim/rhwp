@@ -268,6 +268,10 @@ pub struct DocInfo {
     /// ID_MAPPINGS의 변경 추적 정의·작성자 개수 (원본 보존).
     pub track_change_count: u32,
     pub track_change_author_count: u32,
+    /// 변경 기록이 없어 ViewText 대신 BodyText를 연 HWP5 원본 구역 번호.
+    /// 저장할 수 없는 검토 이력을 보고하기 위한 정보다. 편집 후 구역 번호와는 별개이며
+    /// DocInfo 레코드로 내보내거나 검토 내용을 현행 본문으로 복원하는 데 쓰지 않는다.
+    pub discarded_viewtext_sections: Vec<u32>,
     /// HWPX 헤더 `<hh:refList>` 안의 `<hh:memoProperties>...</hh:memoProperties>`
     /// (또는 자기닫힘) 블록을 원본 그대로 보존한다. `extra_records`의
     /// HWPTAG_MEMO_SHAPE 바이너리는 hwpx→hwp5 변환 전용이라 hwpx→hwpx

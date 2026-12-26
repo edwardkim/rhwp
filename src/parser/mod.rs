@@ -528,7 +528,7 @@ fn parse_hwp_with_cfb(
         &file_header.flags,
         password,
         &mut decompression_budget,
-        &doc_info,
+        &mut doc_info,
     )?;
 
     // 5-7. 미리보기, BinData, 추가 스트림
@@ -981,7 +981,7 @@ fn select_plain_section(
     read_body: impl FnOnce() -> Result<Vec<u8>, cfb_reader::CfbError>,
     index: u32,
     flags: &header::FileHeaderFlags,
-    info: &crate::model::document::DocInfo,
+    info: &mut crate::model::document::DocInfo,
     budget: &mut Hwp5DocumentOpenDecompressionBudget,
 ) -> Result<(Vec<u8>, bool), ParseError> {
     let decode_body =
@@ -1023,7 +1023,11 @@ fn select_plain_section(
         {
             budget.consume(view.len()).map_err(ParseError::CfbError)?;
             match stale {
-                StaleView::Tracking(id) => eprintln!("경고: ViewText/Section{index} 변경 추적 ID {id}의 기록이 DocInfo에 없음. BodyText/Section{index} 사용"),
+                StaleView::Tracking(id) => {
+                    // 선택한 raw_stream은 BodyText다. 버린 이력의 원본 구역만 별도로 기억한다.
+                    info.discarded_viewtext_sections.push(index);
+                    eprintln!("경고: ViewText/Section{index} 변경 추적 ID {id}의 기록이 DocInfo에 없음. BodyText/Section{index} 사용");
+                }
                 StaleView::CharShape(id) => eprintln!("경고: ViewText/Section{index} 미등록 글자 모양 ID {id} (등록 {count}개). BodyText/Section{index} 사용"),
             }
             return Ok((body, false));
@@ -1044,7 +1048,7 @@ fn parse_sections_strict(
     flags: &header::FileHeaderFlags,
     password: Option<&[u8]>,
     decompression_budget: &mut Hwp5DocumentOpenDecompressionBudget,
-    doc_info: &crate::model::document::DocInfo,
+    doc_info: &mut crate::model::document::DocInfo,
 ) -> Result<Vec<crate::model::document::Section>, ParseError> {
     let compressed = flags.compressed;
     let distribution = flags.distribution;
@@ -1266,7 +1270,7 @@ fn parse_hwp_with_lenient(
                 || lenient.read_body_text_section_raw_limited(i, section_raw_limit),
                 i,
                 &file_header.flags,
-                &doc_info,
+                &mut doc_info,
                 &mut decompression_budget,
             )?;
             from_viewtext = is_view;

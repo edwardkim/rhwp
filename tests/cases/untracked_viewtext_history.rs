@@ -1,9 +1,11 @@
 //! 관계형 — 변경 추적이 꺼진 HWP는 과거 이력이 남은 ViewText 대신 현행 BodyText를 연다.
-//! 주석 갱신: 2026-12-26 05:14 KST (UTC+09:00).
-//! 측정일 2026-12-26, `scripts/visual_sweep.py --silhouette-only`의 색상 경계 보정 전 2px 실루엣 일치율, 96 DPI.
+//! 주석 갱신: 2026-12-26T10:59:17+09:00. 직전 변경 2026-12-25T20:14:12+00:00, c279a558227dc33db446b6e88c2ec451c50210ba.
+//! 원 기여의 측정일 2026-12-26, `scripts/visual_sweep.py --silhouette-only`의 색상 경계 보정 전 2px 실루엣 일치율, 96 DPI.
 //! 시험 입력의 1~4쪽: Native 99.41/99.37/99.45/99.40%, fresh WASM 99.11/99.23/99.24/99.10%.
 //! 전체 4쪽(기준 PDF와 같음) 최저 Native 99.37% / fresh WASM 99.10%.
 //! 근거: `mydocs/pr/assets/untracked-viewtext-history/README.md`.
+//! 저장 이력 보완은 표시 본문과 별개인 CFB 스트림 및 손실 보고 계약을 검사한다.
+//! 공개 서식과 직접 인쇄한 근거는 `mydocs/pr/assets/pr10863/README.md`에 기록한다.
 //!
 //! 입력: `samples/docs1270/17560425.hwp`(법정 서식)의 ViewText만 바꾼 합성 문서. 한컴이 저장한
 //! 원본은 재배포할 수 없어, 그 문서의 저장 상태(속성 bit 14 꺼짐, TRACK_CHANGE 없음, ViewText에만
@@ -233,4 +235,97 @@ fn viewtext_is_kept_where_its_history_can_be_resolved_or_does_not_exist() {
         body_range: Some(0x11),
         ..LEFTOVER
     })));
+}
+
+fn assert_history_loss(saved: &rhwp::serializer::SerializedDocument, expected: &[&str]) {
+    use rhwp::serializer::{ContentLossCode, ContentLossSubject};
+
+    let paths: Vec<_> = saved
+        .content_loss()
+        .losses()
+        .iter()
+        .filter(|loss| loss.subject == ContentLossSubject::ReviewHistory)
+        .map(|loss| {
+            assert_eq!(loss.code, ContentLossCode::MetadataReduced);
+            loss.path.as_str()
+        })
+        .collect();
+    assert_eq!(paths, expected);
+}
+
+#[test]
+fn current_body_reports_discarded_history_only_until_reopened() {
+    let input = include_bytes!("../../samples/pr10863/untracked-viewtext-form.hwp");
+    const VIEW: &str = "/ViewText/Section0";
+    assert!(cfb::CompoundFile::open(Cursor::new(input))
+        .unwrap()
+        .is_stream(VIEW));
+    for edit in [false, true] {
+        let mut doc = DocumentCore::from_bytes(input).unwrap();
+        assert!(shows_current(&doc));
+        let mut expected = text(&doc);
+        if edit {
+            doc.insert_text_native(0, 0, 0, "확인").unwrap();
+            expected.insert_str(0, "확인");
+        }
+        let first = doc.export_hwp_with_adapter_snapshot_with_report().unwrap();
+        assert_history_loss(&first, &[VIEW]);
+        assert!(!cfb::CompoundFile::open(Cursor::new(first.bytes()))
+            .unwrap()
+            .exists(VIEW));
+        let reopened = DocumentCore::from_bytes(first.bytes()).unwrap();
+        assert_eq!(text(&reopened), expected);
+        let second = reopened
+            .export_hwp_with_adapter_snapshot_with_report()
+            .unwrap();
+        assert_history_loss(&second, &[]);
+        assert_eq!(
+            text(&DocumentCore::from_bytes(second.bytes()).unwrap()),
+            expected
+        );
+    }
+}
+
+#[test]
+fn strict_and_lenient_report_only_the_section_with_unresolved_tracking() {
+    use rhwp::parser::cfb_reader::CfbReader;
+
+    // 첫 구역은 정상 ViewText, 둘째 구역에만 기록 없는 변경 범위를 둔다.
+    let mut file = cfb::CompoundFile::open(Cursor::new(document(Input {
+        view_range: None,
+        ..LEFTOVER
+    })))
+    .unwrap();
+    let body = read_stream(&mut file, "/BodyText/Section0");
+    let view = read_stream(&mut file, "/ViewText/Section0");
+    write_stream(&mut file, "/BodyText/Section1", &body);
+    write_stream(
+        &mut file,
+        "/ViewText/Section1",
+        &with_range(&view, 0x11, 416),
+    );
+    let mut info = read_stream(&mut file, "/DocInfo");
+    // 첫 DOCUMENT_PROPERTIES 레코드의 첫 필드는 구역 수다.
+    assert_eq!(
+        u32::from_le_bytes(info[..4].try_into().unwrap()) & 0x3ff,
+        0x10
+    );
+    info[4..6].copy_from_slice(&2u16.to_le_bytes());
+    write_stream(&mut file, "/DocInfo", &info);
+    let mut bytes = file.into_inner().into_inner();
+    for lenient in [false, true] {
+        if lenient {
+            // 기존 #7674 검사처럼 CFB 바이트 순서 표지만 바꿔 복구 읽기를 강제한다.
+            bytes[28..30].fill(0);
+        }
+        assert_eq!(CfbReader::open(&bytes).is_err(), lenient);
+        let doc = DocumentCore::from_bytes(&bytes).unwrap();
+        assert_eq!(doc.document().sections.len(), 2);
+        let saved = doc.export_hwp_with_adapter_snapshot_with_report().unwrap();
+        assert_history_loss(&saved, &["/ViewText/Section1"]);
+        let mut result = cfb::CompoundFile::open(Cursor::new(saved.bytes().to_vec())).unwrap();
+        assert_eq!(read_stream(&mut result, "/ViewText/Section0"), view);
+        assert!(!result.exists("/ViewText/Section1"));
+        assert_eq!(read_stream(&mut result, "/BodyText/Section1"), body);
+    }
 }

@@ -224,6 +224,10 @@ where
         };
     let mut form_id_allocator = None;
     let mut content_loss = ContentLossReport::new(SerializedFormat::Hwp);
+    // 현재 구역 순서나 raw 캐시 재사용 여부와 무관하게 원본 이력 손실을 한 번씩 알린다.
+    for &index in &doc.doc_info.discarded_viewtext_sections {
+        record_viewtext_loss(&mut content_loss, index as usize, storage)?;
+    }
     let memos =
         crate::model::section_tail::collect(&doc.sections, storage).map_err(storage_error)?;
     for (section_idx, section) in doc.sections.iter().enumerate() {
