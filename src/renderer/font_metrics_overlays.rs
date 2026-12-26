@@ -291,6 +291,11 @@ pub(crate) fn declared_hft_glyph_advance_em(
     character: char,
 ) -> Option<f64> {
     match (face, bold, italic, character) {
+        // 문화재 보존관리 권고문 13·19쪽 굵은 한양중고딕의 반각 사각형.
+        // 2020 Print T14와 2024 Print T16 모두 ToUnicode 01=FFED,
+        // Widths 1000, FontMatrix .001. 뒤 공백을 포함해 첫 글자까지 24.6px.
+        // 23쪽 일반체도 2020 T7의 00과 2024 T5의 03이 FFED이며 같은 전각이다.
+        ("한양중고딕", _, false, '\u{FFED}') => Some(1.0),
         // #8481 재해병사 보고서 한컴 2024 Print 2쪽 T3(19 0 R).
         // ToUnicode와 Widths, 각 CharProc의 d1 및 FontMatrix 0.001이
         // 일치하는 보통체 글자만 사용한다. 공백은 문서의 공백 설정을 따른다.

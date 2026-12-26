@@ -23,6 +23,11 @@
 
 use std::process::Command;
 
+use rhwp::{
+    renderer::render_tree::{RenderNode, RenderNodeType},
+    DocumentCore,
+};
+
 const SAMPLE: &str = "samples/issue10874/cultural_heritage_recommendation.hwp";
 
 fn rhwp_bin() -> String {
@@ -85,4 +90,63 @@ fn tac_title_line_moves_to_the_page_its_successor_encodes() {
         1,
         "제목 문단은 한 번만 놓인다"
     );
+}
+
+fn find_node(
+    node: &RenderNode,
+    matches: impl Fn(&RenderNode) -> bool + Copy,
+) -> Option<&RenderNode> {
+    if matches(node) {
+        return Some(node);
+    }
+    node.children
+        .iter()
+        .find_map(|child| find_node(child, matches))
+}
+
+#[test]
+fn page_top_footnote_keeps_the_stored_before_space() {
+    let mut core =
+        DocumentCore::from_bytes(&std::fs::read(repo_root().join(SAMPLE)).unwrap()).unwrap();
+    core.set_hangul2024_compat(true);
+    let tree = core.build_page_render_tree(16).unwrap();
+    let body = find_node(&tree.root, |node| {
+        matches!(node.node_type, RenderNodeType::Body { .. })
+    })
+    .unwrap();
+    let first = find_node(body, |node| {
+        matches!(&node.node_type, RenderNodeType::TextLine(line) if line.para_index == Some(189))
+    }).unwrap();
+    // 한컴 2024 Print 17쪽, 본문 시작 132.3px + 앞 간격 1000 HU.
+    let offset = first.bbox.y - body.bbox.y;
+    assert!(
+        (offset - 1000.0 / 75.0).abs() < 0.1,
+        "각주 참조 문단의 앞 간격: {offset}"
+    );
+}
+
+#[test]
+fn junggothic_square_and_space_keep_the_printed_title_origin() {
+    let mut core =
+        DocumentCore::from_bytes(&std::fs::read(repo_root().join(SAMPLE)).unwrap()).unwrap();
+    for compat in [false, true] {
+        core.set_hangul2024_compat(compat);
+        for (page, title, expected) in
+            [(12, "문화재 지정신청", 24.6), (22, "매장문화재 보호", 23.2)]
+        {
+            let tree = core.build_page_render_tree(page).unwrap();
+            let square = find_node(&tree.root, |node| {
+                matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.starts_with('￭'))
+            }).unwrap();
+            let text = find_node(&tree.root, |node| {
+                matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.starts_with(title))
+            }).unwrap();
+            let advance = text.bbox.x - square.bbox.x;
+            assert!(
+                (advance - expected).abs() < 0.5,
+                "{}쪽 기호와 공백의 폭: {advance}",
+                page + 1
+            );
+        }
+    }
 }
