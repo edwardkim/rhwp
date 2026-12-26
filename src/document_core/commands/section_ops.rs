@@ -139,22 +139,11 @@ impl DocumentCore {
             &from.paragraphs[first..end],
             source_start,
         )?;
-        // Inserting into an existing multi-paragraph field would change its contents.
-        let invalid_anchor = |paragraphs: &[Paragraph], boundary: usize| {
-            let begins: std::collections::HashSet<_> = paragraphs[..boundary]
-                .iter()
-                .flat_map(|p| &p.controls)
-                .filter_map(|c| match c {
-                    Control::Field(field) => Some(field.field_id),
-                    _ => None,
-                })
-                .collect();
-            paragraphs[boundary..]
-                .iter()
-                .flat_map(|p| &p.orphan_field_ends)
-                .any(|end| end.begin_id_ref == 0 || begins.contains(&end.begin_id_ref))
-        };
-        if invalid_anchor(&from.paragraphs, first) || invalid_anchor(&to.paragraphs, before) {
+        // 구역 경계를 넘어 열린 필드 안에 다른 문단을 끼워 넣거나, 그 안의
+        // 문단만 빼내지 않는다. 이동 묶음 자체의 양 끝은 위에서 검사했다.
+        if field_at_boundary(&self.document.sections, source, first)
+            || field_at_boundary(&self.document.sections, target, before)
+        {
             return Err(HwpError::RenderError(
                 "필드 범위를 가로지르는 구역 간 이동입니다.".to_string(),
             ));
@@ -664,6 +653,38 @@ impl DocumentCore {
     }
 }
 
+/// 표·각주 등과 달리 최상위 본문은 구역이 달라도 하나의 필드 목록이다.
+/// 파서와 같이 이전 문단의 필드를 먼저 닫고 문단 내에서 끝나지 않은 것만 연다.
+fn field_at_boundary(sections: &[Section], section: usize, boundary: usize) -> bool {
+    let current = &sections[section].paragraphs;
+    let mut open = std::collections::HashSet::new();
+    for p in sections[..section]
+        .iter()
+        .flat_map(|s| &s.paragraphs)
+        .chain(&current[..boundary])
+    {
+        for end in &p.orphan_field_ends {
+            open.remove(&end.begin_id_ref);
+        }
+        for (index, c) in p.controls.iter().enumerate() {
+            if let Control::Field(field) = c {
+                if !p
+                    .field_ranges
+                    .iter()
+                    .any(|range| range.control_idx == index)
+                {
+                    open.insert(field.field_id);
+                }
+            }
+        }
+    }
+    !open.is_empty()
+        || current[boundary..]
+            .iter()
+            .flat_map(|p| &p.orphan_field_ends)
+            .any(|end| end.begin_id_ref == 0)
+}
+
 fn unsupported_tail() -> HwpError {
     HwpError::RenderError(
         "바탕쪽·메모 목록을 원본 그대로 저장하는 구역은 아직 나누거나 합칠 수 없습니다".to_string(),
@@ -680,4 +701,44 @@ fn insert_leading_control_at(para: &mut Paragraph, at: usize, control: Control) 
     }
     para.char_count += EXTENDED_CONTROL_UNITS;
     para.control_mask |= SECTION_COLUMN_DEF_MASK;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::control::Field;
+    use crate::model::paragraph::OrphanFieldEnd;
+
+    #[test]
+    fn reject_both_directions_of_a_move_inside_a_cross_section_field() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        let mut begin = Paragraph::new_empty();
+        begin.controls.push(Control::Field(Field {
+            field_id: 23,
+            ..Default::default()
+        }));
+        let mut close = Paragraph::new_empty();
+        close.orphan_field_ends.push(OrphanFieldEnd {
+            begin_id_ref: 23,
+            ..Default::default()
+        });
+        let next = Section {
+            paragraphs: vec![Paragraph::new_empty(), close, Paragraph::new_empty()],
+            ..Default::default()
+        };
+        core.document.sections[0].paragraphs = vec![Paragraph::new_empty(), begin];
+        core.document.sections.push(next);
+        assert!(field_at_boundary(&core.document.sections, 1, 0));
+        assert!(field_at_boundary(&core.document.sections, 1, 1));
+        assert!(!field_at_boundary(&core.document.sections, 1, 2));
+        assert!(core
+            .move_paragraphs_between_sections_native(0, 0, 1, 1, 1)
+            .is_err());
+        assert!(core
+            .move_paragraphs_between_sections_native(1, 0, 1, 0, 0)
+            .is_err());
+        assert_eq!(core.document.sections[0].paragraphs.len(), 2);
+        assert_eq!(core.document.sections[1].paragraphs.len(), 3);
+    }
 }
