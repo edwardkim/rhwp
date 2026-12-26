@@ -222,6 +222,10 @@ enum Request {
         expected_revision: u64,
         page: u32,
     },
+    Watermark {
+        expected_revision: u64,
+        page: u32,
+    },
     PageSetup {
         expected_revision: u64,
         page: Option<u32>,
@@ -772,6 +776,9 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             } => {
                 json!({"ok":true,"kind":"pageBorderFill","target":target,"borderFill":border_fill})
             }
+            NativeRuntimeOutput::Watermark { target, watermark } => {
+                json!({"ok":true,"kind":"watermark","target":target,"watermark":watermark})
+            }
             NativeRuntimeOutput::PageSetup { target, page_setup } => {
                 json!({"ok":true,"kind":"pageSetup","target":target,"pageSetup":page_setup})
             }
@@ -1133,6 +1140,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageBorderFill"] = true.into();
+        capabilities["watermarkEdit"] = true.into();
         capabilities["pageSetup"] = true.into();
         capabilities["workerClearCaches"] = true.into();
         capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
@@ -1278,6 +1286,10 @@ pub unsafe extern "C" fn rhwp_session_request(
                 Request::PageBorderFill { expected_revision, page } => {
                     let border_fill = session.page_border_fill(expected_revision, page)?;
                     Ok(json!({"ok":true,"kind":"pageBorderFill","revision":expected_revision,"borderFill":border_fill}))
+                },
+                Request::Watermark { expected_revision, page } => {
+                    let watermark = session.watermark(expected_revision, page)?;
+                    Ok(json!({"ok":true,"kind":"watermark","revision":expected_revision,"watermark":watermark}))
                 },
                 Request::PageSetup { expected_revision, page, section } => {
                     let page_setup = session.page_setup(expected_revision, page, section)?;

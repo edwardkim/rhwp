@@ -51,6 +51,7 @@ pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;
 mod viewport;
+pub mod watermark_edit;
 
 use std::marker::PhantomData;
 use std::rc::Rc;

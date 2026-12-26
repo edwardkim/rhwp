@@ -297,6 +297,11 @@ pub enum NativeEditCommand {
         rows: u16,
         columns: u16,
     },
+    /// Set one section's printable text watermark, or clear it with empty text.
+    SetWatermark {
+        section: u32,
+        text: String,
+    },
     /// Apply full paper settings to one explicit, zero-based section.
     SetPageBorderFill {
         section: u32,
@@ -524,6 +529,9 @@ impl NativeEditor {
                 section,
                 properties,
             } => self.set_page_border_fill(expected_revision, section, properties)?,
+            NativeEditCommand::SetWatermark { section, text } => {
+                self.set_watermark(expected_revision, section, &text)?
+            }
             NativeEditCommand::SetPageSetup { section, settings } => {
                 self.set_page_setup(expected_revision, section, settings)?
             }

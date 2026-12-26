@@ -340,6 +340,12 @@ fn execute(
                 border_fill,
             })
         }
+        C::Watermark { target, page } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let watermark = doc.session().watermark(target.revision, page)?;
+            Ok(O::Watermark { target, watermark })
+        }
         C::PageSetup {
             target,
             page,
