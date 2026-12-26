@@ -1,6 +1,7 @@
 // 비시각 검사. [#10821] PWA manifest의 앱 주소(start_url·scope·file_handlers의 action)는 빌드 base를 따른다.
 // 기대값은 빌드에 준 `--base` 그 자체다. Pages 배포가 쓰는 `/rhwp/`의 결과는 고치기 전과 같아야 한다.
 import assert from 'node:assert/strict';
+import { isolatedPwa, type IsolatedPwaOptions } from '../build/isolated-pwa.ts';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -57,4 +58,19 @@ test('the Pages base keeps the deployed PWA manifest app URLs', t => {
 test('a build without a base uses the root for the PWA manifest app URLs', t => {
   const { manifest } = builtManifest(t);
   assert.deepEqual(appUrls(manifest), { start_url: '/', scope: '/', actions: ['/'] });
+});
+
+test('resolving the same PWA twice keeps only explicit handler actions', () => {
+  const manifest: NonNullable<IsolatedPwaOptions['manifest']> = {
+    file_handlers: [
+      { accept: { 'application/x-hwp': ['.hwp'] } },
+      { action: '/manual/', accept: { 'application/x-hwpx': ['.hwpx'] } },
+    ],
+  };
+  const plugin = isolatedPwa({ manifest }).find(p => p.name === 'rhwp:pwa-base-file-handlers');
+  assert.ok(plugin && typeof plugin.configResolved === 'function');
+  for (const base of ['/first/', '/second/']) {
+    Reflect.apply(plugin.configResolved, plugin, [{ base }]);
+    assert.deepEqual(manifest.file_handlers?.map(handler => handler.action), [base, '/manual/']);
+  }
 });

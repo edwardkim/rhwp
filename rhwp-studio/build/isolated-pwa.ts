@@ -20,6 +20,8 @@ export type IsolatedPwaOptions = Omit<Partial<VitePWAOptions>, 'manifest'> & {
 };
 
 export function isolatedPwa(options: IsolatedPwaOptions) {
+  // 같은 플러그인을 다시 설정해도 앞 빌드에서 채운 action을 명시값으로 쓰지 않는다.
+  const handlers = options.manifest?.file_handlers;
   const plugins = VitePWA(options as Partial<VitePWAOptions>);
   const buildPlugin = plugins.find(plugin => plugin.name === 'vite-plugin-pwa:build');
   if (!buildPlugin?.closeBundle) throw new Error('Missing vite-plugin-pwa build hook');
@@ -31,8 +33,11 @@ export function isolatedPwa(options: IsolatedPwaOptions) {
     configResolved(resolved) {
       const manifest = options.manifest;
       // action을 앞에 두어 `/rhwp/` 빌드의 manifest가 고치기 전과 바이트까지 같게 한다.
-      if (manifest?.file_handlers) {
-        manifest.file_handlers = manifest.file_handlers.map(handler => ({ action: resolved.base, ...handler }));
+      if (manifest && handlers) {
+        manifest.file_handlers = handlers.map(({ action, ...handler }) => ({
+          action: action ?? resolved.base,
+          ...handler,
+        }));
       }
     },
   });
