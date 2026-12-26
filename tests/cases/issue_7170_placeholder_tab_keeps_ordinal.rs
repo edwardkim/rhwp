@@ -1,3 +1,10 @@
+//! 검사 유형 관계형. HWP와 HWPX를 거쳐도 폭이 없는 탭과 명시한 0폭 탭의 순번과 뒤 탭의 속성이 보존된다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T19:20:32+09:00 (`525025bf70e11dea8e56ce5425d04d2297a2d745`).
+//! 합성 문단에서 탭 확장 레코드의 폭·종류·점끌기를 검사한다. 페이지를 그리지 않아 시각 일치율은 해당하지 않는다.
+//! 표식 판별은 `src/model/paragraph.rs`의 `tab_ext_is_placeholder`를 따른다.
+//! 저장 형식별 근거 `mydocs/pr/assets/integration_10838_10875_20261226/analysis.md`.
+//!
 //! [#7170] 저장 데이터가 없는 탭이 있어도 **뒤 탭의 확장이 밀리지 않는다.**
 //!
 //! `Paragraph::tab_extended` 는 문단 안 `'\t'` 순번으로 소비된다(서식기는 n 번째 탭에
@@ -136,4 +143,24 @@ fn placeholder_is_not_a_stored_width() {
     assert!(tab_ext_is_placeholder(&[0, 0, 0x0100, 0, 0, 0, 0]));
     assert!(!tab_ext_is_placeholder(&SECOND_TAB));
     assert!(!tab_ext_is_placeholder(&THIRD_TAB));
+}
+
+#[test]
+fn explicit_zero_width_and_missing_width_keep_distinct_ordinals_across_formats() {
+    let mut doc = document_with_placeholder_first_tab();
+    let para = &mut doc.sections[0].paragraphs[0];
+    // 일반 HWP5 탭의 예약 세 칸은 공백이다. XML에는 width·leader·type만 나간다.
+    para.tab_extended[1] = [0, 0, 0, 32, 32, 32, 9];
+    let xml = rhwp::serializer::hwpx::serialize_hwpx(&doc).expect("HWPX 직렬화");
+    let parsed = rhwp::parser::hwpx::parse_hwpx(&xml).expect("HWPX 재파싱");
+    let (_, binary_tabs) = roundtrip_tab_extended(&parsed);
+    for tabs in [&parsed.sections[0].paragraphs[0].tab_extended, &binary_tabs] {
+        assert_eq!(tabs.len(), 3);
+        assert!(tab_ext_is_placeholder(&tabs[0]));
+        assert!(!tab_ext_is_placeholder(&tabs[1]));
+        assert_eq!(tabs[1][0], 0);
+        assert_eq!(tabs[1][6], 9);
+        assert_eq!(tabs[2], THIRD_TAB);
+    }
+    assert!(tab_ext_is_placeholder(&[0; 7]));
 }

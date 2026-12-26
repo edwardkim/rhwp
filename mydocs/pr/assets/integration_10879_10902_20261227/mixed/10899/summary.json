@@ -1,0 +1,274 @@
+{
+  "base": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+  "head": "522adfc95ff05c14b349e5016c218e225236168a",
+  "source": "fce2bb6415c64f4a49ffc4d6da1829a673769c9b",
+  "node": "v24.15.0",
+  "builds": {
+    "base": {
+      "default": {
+        "urls": [
+          "/rhwp/",
+          "/rhwp/",
+          "/rhwp/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "5cc99dadb082b52e918dfd2987f9180a5a25d312aa8e8f4993014b79fc8ca15e",
+          "manifest.webmanifest": "4325b16fbd58d402adeeabe43e38eddc173a08140fdc7d3474183923747bd697",
+          "registerSW.js": "9742073ef7fc795e7673d98f272992843298426a0ffd8cb3507784df5143608b",
+          "sw.js": "2f9c3f03638a9541a3380d5822686d969a566f09e214d702481ac3fc13594135",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      },
+      "hwp": {
+        "urls": [
+          "/rhwp/",
+          "/rhwp/",
+          "/rhwp/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "9d969d31e361b66aaadf5952ea9d605508054ce6fb776388aab86df16eb5627f",
+          "manifest.webmanifest": "4325b16fbd58d402adeeabe43e38eddc173a08140fdc7d3474183923747bd697",
+          "registerSW.js": "f4e1e248acadde57cc870ccaf4e7f02cf9f2094b00a3b5acd979aef38579b35f",
+          "sw.js": "ae07869c139f3f2f5cdaa15b76e348991c095d25e82e59be83d2a3042ccef4f0",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      },
+      "docs": {
+        "urls": [
+          "/rhwp/",
+          "/rhwp/",
+          "/rhwp/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "b7966cc3a552443e8b01ac612fed0a3b0e010030c9f724881af60749d8dcd88c",
+          "manifest.webmanifest": "4325b16fbd58d402adeeabe43e38eddc173a08140fdc7d3474183923747bd697",
+          "registerSW.js": "45f7f3d62d6558a0b57f54b67471dabc69737874aed385863ff27275218ac777",
+          "sw.js": "fb4792700f9fbbbe77cca2a33eeacf85932fb5006a9b02d9c68c540900a350f8",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      },
+      "pages": {
+        "urls": [
+          "/rhwp/",
+          "/rhwp/",
+          "/rhwp/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "73788906f2081cee3be0196706ae8c64308687059028abb7c060807f2b39a15d",
+          "manifest.webmanifest": "4325b16fbd58d402adeeabe43e38eddc173a08140fdc7d3474183923747bd697",
+          "registerSW.js": "a070f35a6d7dc3973d61f0922101e4c5fe6454654995c5936aff8ac9584e7788",
+          "sw.js": "07f0ade9aa088528eae4385f0afb57b73d759cf818339bc30db894b543fef216",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      }
+    },
+    "candidate": {
+      "default": {
+        "urls": [
+          "/",
+          "/",
+          "/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "5cc99dadb082b52e918dfd2987f9180a5a25d312aa8e8f4993014b79fc8ca15e",
+          "manifest.webmanifest": "136acf46b9135b2c2f1b873b8c4508db59dae403ce6b46bfc357fa11337f208b",
+          "registerSW.js": "9742073ef7fc795e7673d98f272992843298426a0ffd8cb3507784df5143608b",
+          "sw.js": "7bd57d1c38106fc454f69b4a1e1353f063b6c40b94b35a7e5a7fe5ededbb1c73",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      },
+      "hwp": {
+        "urls": [
+          "/hwp/",
+          "/hwp/",
+          "/hwp/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "9d969d31e361b66aaadf5952ea9d605508054ce6fb776388aab86df16eb5627f",
+          "manifest.webmanifest": "dc29ed543dd7285167a397669efbc07c4944bc0d17ee0cf83345e0fee686cb07",
+          "registerSW.js": "f4e1e248acadde57cc870ccaf4e7f02cf9f2094b00a3b5acd979aef38579b35f",
+          "sw.js": "fa4aa34da5c8795722711762936610945b09a6df4956fccc61114b43932c8ea3",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      },
+      "docs": {
+        "urls": [
+          "/docs/editor/",
+          "/docs/editor/",
+          "/docs/editor/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "b7966cc3a552443e8b01ac612fed0a3b0e010030c9f724881af60749d8dcd88c",
+          "manifest.webmanifest": "fed209f6136755e2e1d381a0eb54914e3cc4ceb74b87342c2fc1239f67c12435",
+          "registerSW.js": "45f7f3d62d6558a0b57f54b67471dabc69737874aed385863ff27275218ac777",
+          "sw.js": "4201f948849815a2388ce69ce9d5a0fac55fb9a0e525c4c8b3759bb85d1b4c23",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      },
+      "pages": {
+        "urls": [
+          "/rhwp/",
+          "/rhwp/",
+          "/rhwp/"
+        ],
+        "accept": {
+          "application/x-hwp": [
+            ".hwp"
+          ],
+          "application/hwp+zip": [
+            ".hwpx"
+          ],
+          "application/xml": [
+            ".hml"
+          ],
+          "text/xml": [
+            ".hml"
+          ]
+        },
+        "hashes": {
+          "index.html": "73788906f2081cee3be0196706ae8c64308687059028abb7c060807f2b39a15d",
+          "manifest.webmanifest": "4325b16fbd58d402adeeabe43e38eddc173a08140fdc7d3474183923747bd697",
+          "registerSW.js": "a070f35a6d7dc3973d61f0922101e4c5fe6454654995c5936aff8ac9584e7788",
+          "sw.js": "07f0ade9aa088528eae4385f0afb57b73d759cf818339bc30db894b543fef216",
+          "workbox-dcde9eb3.js": "046096e76e8c6584babb03f8d76fa963d0ccfa195f0b7de847276fa0eaf92eda"
+        }
+      }
+    }
+  },
+  "source_hash": {
+    "base": {
+      "vite.config.ts": "8ef5dd3dc7860861abf6b895daab35d7711c969cfe49c29966c9157bc1c67fa1",
+      "package.json": "19912128859fbcf5a332c50bf23a346599c113f94b358dc0ed49242e33b280dd",
+      "build/isolated-pwa.ts": "510e0f775e8c92d4ecc48d4e9dd9d1cb580a91266fdea511c57749d07617e056",
+      "build/pwa-worker.mjs": "80fc09e194ac86344388f8cc0a92a4cd60d6c3648d48a7fa54017864a3c7884e"
+    },
+    "candidate": {
+      "vite.config.ts": "8d5ff042450f91b5fd58836f8d4e94cb7a0ac90eaf774620d840f48822815d0a",
+      "package.json": "19912128859fbcf5a332c50bf23a346599c113f94b358dc0ed49242e33b280dd",
+      "build/isolated-pwa.ts": "06dcecc0971c35d40ea89b8f43a21d8eb809b25c21069a8004fb1975db8c3624",
+      "build/pwa-worker.mjs": "80fc09e194ac86344388f8cc0a92a4cd60d6c3648d48a7fa54017864a3c7884e",
+      "tests/pwa-manifest-base.test.ts": "b8e9961069d108b94d4dc9097377e24e1e83099d1503f6b43c5d58b726d2766e"
+    }
+  },
+  "errors": [],
+  "vite": "8.4.4",
+  "vite-plugin-pwa": "2.0.0",
+  "workbox-build": "7.4.1",
+  "matches_source": {
+    "vite.config.ts": true,
+    "package.json": true,
+    "build/isolated-pwa.ts": false,
+    "build/pwa-worker.mjs": true,
+    "tests/pwa-manifest-base.test.ts": false
+  },
+  "node_test_exit": 0,
+  "same_config_reused_diagnostic": [
+    [
+      "/a/",
+      "/override/"
+    ],
+    [
+      "/b/",
+      "/override/"
+    ]
+  ],
+  "pages_bytes_equal": true
+}

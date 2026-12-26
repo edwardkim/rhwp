@@ -15,7 +15,7 @@ use resvg::{tiny_skia, usvg};
     )
 )]
 #[path = "../renderer/pdf_synthetic_bold.rs"]
-mod synthetic_bold;
+pub(crate) mod synthetic_bold;
 #[cfg_attr(
     not(target_arch = "wasm32"),
     expect(

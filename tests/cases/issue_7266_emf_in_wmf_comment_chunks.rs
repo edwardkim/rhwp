@@ -1,3 +1,19 @@
+//! 검사 유형 관계형·고정형. 복원한 EMF와 원본 바이트의 일치, 인쇄용 격자의 개수·선폭·점선 주기를 검사한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T22:23:47+09:00 (`dde47a17086df912b8a014b82730ae6909b6158c`).
+//! 합성 WMF·EMF의 추출과 좌표 변환에는 실문서 일치율을 적용하지 않는다. 아래는 Excel 차트가 든 보고서의 측정이다.
+//! 2026-12-26 측정. 96 DPI, PDFium, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본 `samples/issue8677/1411000-201000007_final_report.hwp`.
+//! 독립 인쇄본 `pdf/integration_10838_10875_20261226/1411000-201000007_final_report-2024.pdf`.
+//! 17쪽 Native 99.96% / fresh WASM 99.96%.
+//! 20쪽 Native 99.98% / fresh WASM 99.99%.
+//! 22쪽 Native 99.98% / fresh WASM 99.98%.
+//! 23쪽 Native 99.98% / fresh WASM 99.98%.
+//! 25쪽 Native 100.00% / fresh WASM 100.00%.
+//! 전체 111쪽 최저 Native 99.38%(109쪽) / fresh WASM 99.38%(109쪽).
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/fin/native/silhouette.tsv`.
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/fin/wasm/silhouette.tsv`.
+//!
 //! [Issue #7266] `OlePres000` 이 EMF-in-WMF 면 주석 청크 헤더가 EMF 안에 박힌다.
 //!
 //! ## 개체 안 구조 (2817919 실측)
@@ -355,4 +371,75 @@ fn device_geometry(svg: &str) -> (f32, f32, f32, f32) {
     assert_eq!(boxes.len(), 1, "합성 사각형이 누락되거나 중복됐다");
     let rect = boxes[0];
     (rect.x(), rect.y(), rect.width(), rect.height())
+}
+
+use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile};
+use rhwp::DocumentCore;
+
+fn chart_svg(layer: &LayerNode) -> Option<&str> {
+    match &layer.kind {
+        LayerNodeKind::Group { children, .. } => children.iter().find_map(chart_svg),
+        LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+            chart_svg(child)
+        }
+        LayerNodeKind::Leaf { ops } => ops.iter().find_map(|op| match op {
+            PaintOp::RawSvg { raw, .. } if raw.emf_source.is_some() => Some(raw.svg.as_str()),
+            _ => None,
+        }),
+    }
+}
+
+// 독립 한컴 2024 PDF의 Excel.Chart.8 벡터 격자는 17·20·22·23쪽 0.749pt,
+// 25쪽은 0.452pt다. 문서에서 축소한 차트도 PS_DOT의 선과 공백은 2.88pt다.
+#[test]
+fn excel_chart_preview_print_keeps_reference_pen_and_physical_dots() {
+    let bytes = std::fs::read("samples/issue8677/1411000-201000007_final_report.hwp").unwrap();
+    let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+    core.set_hangul2024_compat(true);
+    for page in [17, 20, 22, 23, 25] {
+        let print = core
+            .build_page_layer_tree_with_profile(page - 1, RenderProfile::Print)
+            .unwrap();
+        let svg = chart_svg(&print.root).expect("Excel 차트");
+        let doc = roxmltree::Document::parse(svg).unwrap();
+        let grid = doc
+            .descendants()
+            .filter(|n| {
+                n.has_tag_name("path") && n.attribute("data-rhwp-emf-device-stroke") == Some("1")
+            })
+            .filter(|n| {
+                n.attribute("d")
+                    .is_some_and(|s| s.matches('L').count() == 1)
+            })
+            .take(5)
+            .collect::<Vec<_>>();
+        assert_eq!(grid.len(), 5, "{page}쪽 가로 격자");
+        let expected_width = if page == 25 { 0.452 } else { 0.749 };
+        for line in grid {
+            let pt = line
+                .attribute("stroke-width")
+                .unwrap()
+                .parse::<f64>()
+                .unwrap()
+                * 72.0
+                / 96.0;
+            assert!(
+                (pt - expected_width).abs() < 0.003,
+                "{page}쪽 격자 폭 {pt}pt"
+            );
+            let dots = line.attribute("stroke-dasharray");
+            if page == 17 {
+                assert!(dots.is_none(), "17쪽 실선");
+            } else {
+                let lengths = dots
+                    .expect("PS_DOT")
+                    .split_whitespace()
+                    .map(|v| v.parse::<f64>().unwrap() * 72.0 / 96.0)
+                    .collect::<Vec<_>>();
+                assert_eq!(lengths.len(), 2);
+                assert!(lengths.iter().all(|len| (len - 2.88).abs() < 0.001));
+                assert_eq!(line.attribute("stroke-linecap"), Some("round"));
+            }
+        }
+    }
 }

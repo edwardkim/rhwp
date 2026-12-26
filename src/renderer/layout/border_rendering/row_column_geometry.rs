@@ -38,6 +38,33 @@ impl RowColumnGeometry {
             + (self.spacing * (end - start) as f64 - cell_spacing)
     }
 
+    /// 모든 행에서 마지막 열 안에 새 오른쪽 경계가 놓일 때만 그 열의
+    /// 여백을 줄인다. 행별 실제 셀 폭과 괘선이 같은 새 경계를 쓴다.
+    pub(crate) fn fit_empty_last_column(&mut self, target: f64) -> bool {
+        if self.positions.iter().any(|row| {
+            let [.., start, end] = row.as_slice() else {
+                return true;
+            };
+            !(start + self.spacing < target && target <= *end)
+        }) {
+            return false;
+        }
+        for (r, row) in self.positions.iter_mut().enumerate() {
+            let last = row.len() - 1;
+            let excess = row[last] - target;
+            row[last] = target;
+            self.widths[r][last - 1] -= excess;
+            if let Some(cells) = self.cell_widths.get_mut(r) {
+                for (_, end, width) in cells {
+                    if *end == last {
+                        *width -= excess;
+                    }
+                }
+            }
+        }
+        true
+    }
+
     /// 부모 안쪽 폭에 맞추는 배율은 경계와 그 경계를 생산한 폭에 함께 적용한다.
     pub(crate) fn scale(&mut self, factor: f64) {
         for row in &mut self.positions {

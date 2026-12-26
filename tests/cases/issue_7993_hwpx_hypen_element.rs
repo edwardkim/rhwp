@@ -1,3 +1,15 @@
+//! 검사 유형 관계형·고정형. 기존 제어 하이픈과 달리 추가 문서의 리터럴 U+00AD는 인쇄본의 전진 폭과 대조한다.
+//! 주석 갱신 2026-12-26T23:28:34+09:00.
+//! 직전 파일 변경 2026-12-26T20:04:54+09:00 (`d69464ad48a250cc15dc6477e2d064b64d74568a`).
+//! 2026-12-26 측정. 96 DPI, PDFium, 색상 경계 보정 전 2px 이웃 raw 실루엣 일치율.
+//! 원본 `samples/hwpx/rural-administration/rda-administration-2026.hwpx`.
+//! 독립 인쇄본 `pdf/hwpx/rural-administration/rda-administration-2026-hwpx-2020.pdf`.
+//! 13쪽 Native 98.07% / fresh WASM 98.14%.
+//! 전체 63쪽 최저 Native 98.07%(13쪽) / fresh WASM 98.14%(13쪽).
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/rda/native/silhouette.tsv`.
+//! 근거 `mydocs/pr/assets/integration_10838_10875_20261226/claims/rda/wasm/silhouette.tsv`.
+//! 이하 기존 제어 하이픈 검사와 두 원본의 측정 이력.
+//!
 //! 검사 유형: 관계형.
 //! 주석 갱신: 2026-11-03T04:02:37+09:00; 직전 파일 커밋: 2026-11-03T02:38:34+09:00 (159a0df0465db71c25f653016286b3dc2da074d6).
 //! 2026-11-03, 96 DPI, 2px raw 실루엣, 독립 한컴 2024 Print: HWP 1쪽 Native 99.99638%·fresh WASM 100.00000%, HWPX 1쪽 Native 99.40819%·fresh WASM 99.40478%. 두 입력 모두 전체 1쪽이며 최저값은 해당 1쪽 수치다.
@@ -19,6 +31,7 @@ use std::io::{Cursor, Read};
 
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::composer::{effective_text_for_metrics, ComposedTextRun};
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
 use serde_json::Value;
 
@@ -164,4 +177,26 @@ fn soft_hyphen_control_is_drawn_only_at_line_end() {
         (5..=24).contains(&line_end_breaks),
         "한/글이 소프트 하이픈에서 끊은 줄 수가 범위를 벗어났다: {line_end_breaks}"
     );
+}
+
+#[test]
+fn literal_soft_hyphen_in_hft_uses_the_print_supplier_advance() {
+    fn find_run(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text == "본청\u{00AD}소속")
+        {
+            return Some(node);
+        }
+        node.children.iter().find_map(find_run)
+    }
+    let bytes = read("samples/hwpx/rural-administration/rda-administration-2026.hwpx");
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let tree = core.build_page_render_tree(12).unwrap();
+    let text = find_run(&tree.root).unwrap();
+    let RenderNodeType::TextRun(run) = &text.node_type else {
+        unreachable!()
+    };
+    use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
+    let positions = EmbeddedTextMeasurer.compute_char_positions(&run.text, &run.style);
+    let width = positions[3] - positions[2];
+    assert!((width - 7.2).abs() < 0.2, "U+00AD 전진 폭: {width}");
 }

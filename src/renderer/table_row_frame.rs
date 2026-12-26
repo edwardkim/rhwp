@@ -264,12 +264,16 @@ pub(crate) fn normalized_empty_control_frame(
 }
 
 pub(crate) fn clean_single_saved_line(para: &Paragraph) -> Option<&LineSeg> {
+    clean_saved_line_in_column(para, ColumnBreakType::None)
+}
+
+fn clean_saved_line_in_column(para: &Paragraph, column: ColumnBreakType) -> Option<&LineSeg> {
     let [line] = para.line_segs.as_slice() else {
         return None;
     };
     (!para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
-        && para.column_type == ColumnBreakType::None
+        && para.column_type == column
         && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         && line.text_start == 0
         && line.vertical_pos >= 0
@@ -312,6 +316,10 @@ fn saved_single_line_ladder_end(
 
 /// The host line owns the child's complete painted box, including outside margins.
 pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
+    stored_inline_table_fits_line(para, false)
+}
+
+fn stored_inline_table_fits_line(para: &Paragraph, multirow: bool) -> bool {
     let [Control::Table(child)] = para.controls.as_slice() else {
         return false;
     };
@@ -323,9 +331,11 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
         || !child.common.treat_as_char
         || !child.common.flow_with_text
         || child.caption.is_some()
-        || child.row_count != 1
+        || child.row_count == 0
+        || (child.row_count > 1) != multirow
         || child.cells.is_empty()
-        || child.cells.len() != usize::from(child.col_count)
+        || (!multirow && child.cells.len() != usize::from(child.col_count))
+        || (multirow && child.cell_spacing != 0)
         || child.cell_spacing < 0
         || child.common.width > i32::MAX as u32
         || height == 0
@@ -347,19 +357,39 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
         return false;
     }
 
+    // 여러 행은 행마다 열 주소와 칸 너비가 닫히고, 각 행의 선언 및 실제 글줄 하한을
+    // 합친 높이가 안쪽 표 상자와 정확히 같아야 한다. 행을 가로지르는 병합은 제외한다.
     let mut width = u64::from(child.cell_spacing as u16) * (child.cells.len() - 1) as u64;
-    for (col, cell) in child.cells.iter().enumerate() {
-        let Some(content_end) = saved_single_line_ladder_end(&cell.paragraphs, false) else {
+    let (mut row, mut col) = (0u16, 0u16);
+    let (mut row_height, mut total) = (0i64, 0i64);
+    for cell in &child.cells {
+        // 여러 행의 자식 표 안에서 유일한 문단이 한 단을 선언하면 파서는
+        // MultiColumn을 기록한다. 실제로 나뉠 단도, 앞서 이어진 문단도 없다.
+        // 다른 쪽·구역·단 나누기는 종전대로 저장 높이의 근거에서 제외한다.
+        let end = match cell.paragraphs.as_slice() {
+            [p] if multirow
+                && p.column_type == ColumnBreakType::MultiColumn
+                && matches!(p.controls.as_slice(), [Control::ColumnDef(def)] if def.column_count == 1) =>
+            {
+                clean_saved_line_in_column(p, ColumnBreakType::MultiColumn)
+                    .map(|line| i64::from(line.vertical_pos) + i64::from(line.line_height))
+            }
+            paragraphs => saved_single_line_ladder_end(paragraphs, false),
+        };
+        let Some(content_end) = end else {
             return false;
         };
         let padding = cell.effective_padding(&child.padding);
         let inside_width =
             i64::from(cell.width) - i64::from(padding.left) - i64::from(padding.right);
         if cell.dirty_flag
-            || cell.row != 0
-            || usize::from(cell.col) != col
+            || cell.row != row
+            || cell.col != col
             || cell.row_span != 1
-            || cell.col_span != 1
+            || cell.col_span == 0
+            || cell.col_span > child.col_count - col
+            || (!multirow && cell.col_span != 1)
+            || (multirow && (cell.text_direction != 0 || cell.line_wrap != 0 || child.physical_cell_width_hu(cell) != cell.width))
             || cell.width == 0
             || cell.height > child.common.height
             || [padding.left, padding.right, padding.top, padding.bottom]
@@ -367,7 +397,9 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
                 .any(|&value| value < 0)
             || cell.paragraphs.iter().any(|paragraph| {
                 let line = &paragraph.line_segs[0];
-                !paragraph.controls.is_empty()
+                paragraph.controls.iter().any(|ctrl| {
+                    !(multirow && matches!(ctrl, Control::ColumnDef(def) if def.column_count == 1))
+                })
                     // 음수 문단 여백으로 왼쪽에 나간 줄도 칸 안 여백을 벗어나지 않으면 칸 안이다.
                     || i64::from(line.column_start) + i64::from(padding.left) < 0
                     || i64::from(line.column_start) + i64::from(line.segment_width) > inside_width
@@ -378,8 +410,77 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
             return false;
         }
         width += u64::from(cell.width);
+        col += cell.col_span;
+        row_height = row_height
+            .max(i64::from(cell.height))
+            .max(content_end + i64::from(padding.top) + i64::from(padding.bottom));
+        if col == child.col_count {
+            if width != u64::from(child.common.width) || row >= child.row_count {
+                return false;
+            }
+            total += row_height;
+            row += 1;
+            col = 0;
+            width = 0;
+            row_height = 0;
+        }
     }
-    width == u64::from(child.common.width)
+    col == 0 && row == child.row_count && (!multirow || total == height)
+}
+
+/// 여러 행의 인라인 표를 담은 칸은 표 앞뒤와 문단 안의 모든 저장 줄이 같은
+/// 세로 좌표에서 이어져야 한다. 음수 간격은 잉크가 없는 공백 줄만 허용한다.
+/// 공백 줄도 자체 상자 끝까지 포함하고, 뒤 글줄의 저장 시작을 따로 확인한다.
+fn closed_multirow_tail_end(paragraphs: &[Paragraph]) -> Option<i64> {
+    let (mut next, mut end) = (None, 0i64);
+    for para in paragraphs {
+        if para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || para.column_type != ColumnBreakType::None
+            || para.line_segs.first()?.text_start != 0
+            || para
+                .source_line_seg_vertical_pos
+                .as_ref()
+                .is_some_and(|source| {
+                    !source
+                        .iter()
+                        .copied()
+                        .eq(para.line_segs.iter().map(|s| s.vertical_pos))
+                })
+            || !matches!(
+                para.controls.as_slice(),
+                [] | [Control::PageHide(_)] | [Control::Table(_)]
+            )
+        {
+            return None;
+        }
+        let mut previous = None;
+        for line in &para.line_segs {
+            let top = i64::from(line.vertical_pos);
+            if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.text_height <= 0
+                || line.text_height > line.line_height
+                || line.segment_width <= 0
+                || top < 0
+                || next.is_some_and(|expected| expected != top)
+                || previous.is_some_and(|start| start >= line.text_start)
+                || (line.line_spacing < 0
+                    && (!crate::renderer::is_single_blank_line_text(&para.text)
+                        || !para.controls.is_empty()))
+            {
+                return None;
+            }
+            let bottom = top + i64::from(line.line_height);
+            let advance = bottom + i64::from(line.line_spacing);
+            if advance <= top {
+                return None;
+            }
+            end = end.max(bottom);
+            next = Some(advance);
+            previous = Some(line.text_start);
+        }
+    }
+    Some(end)
 }
 
 /// 칸 문단에 앵커된 자리차지(TopAndBottom) 개체의 저장 아래끝(HU) 최댓값.
@@ -543,6 +644,7 @@ pub(crate) fn declared_tail_row_height(
             return None;
         }
         let mut cell_has_inline_tail_table = false;
+        let mut multirow = false;
         for paragraph in &cell.paragraphs {
             if !paragraph
                 .controls
@@ -551,13 +653,18 @@ pub(crate) fn declared_tail_row_height(
             {
                 continue;
             }
-            if cell.dirty_flag || !stored_inline_tail_table_fits_line(paragraph) {
+            let multiple =
+                matches!(paragraph.controls.as_slice(), [Control::Table(t)] if t.row_count > 1);
+            if cell.dirty_flag || !stored_inline_table_fits_line(paragraph, multiple) {
                 return None;
             }
+            multirow |= multiple;
             has_inline_tail_table = true;
             cell_has_inline_tail_table = true;
         }
-        let content_hu = if cell_has_inline_tail_table {
+        let content_hu = if multirow {
+            closed_multirow_tail_end(&cell.paragraphs)?
+        } else if cell_has_inline_tail_table {
             saved_single_line_ladder_end(&cell.paragraphs, true)?
         } else {
             cell.paragraphs

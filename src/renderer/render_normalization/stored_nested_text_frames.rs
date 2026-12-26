@@ -28,8 +28,6 @@ pub(crate) struct StoredTextFrame {
 pub(crate) struct StoredNestedTextFrames {
     pub units: Vec<StoredTextFrameUnit>,
     pub frames: Vec<StoredTextFrame>,
-    /// 부모 선언이 자식 첫 프레임과 부모 상하 안 여백을 함께 닫는다.
-    pub parent_opening_owns_bottom_padding: bool,
 }
 
 impl StoredNestedTextFrames {
@@ -275,11 +273,7 @@ pub(crate) fn prove_with_storage<S: crate::storage::Storage>(
                 )?;
             }
         }
-        Some(StoredNestedTextFrames {
-            units,
-            frames,
-            parent_opening_owns_bottom_padding: false,
-        })
+        Some(StoredNestedTextFrames { units, frames })
     })
 }
 
@@ -374,11 +368,7 @@ pub(crate) fn prove_parent_closed_with_storage<S: crate::storage::Storage>(
         }) {
             return None;
         }
-        Some(StoredNestedTextFrames {
-            units,
-            frames,
-            parent_opening_owns_bottom_padding: true,
-        })
+        Some(StoredNestedTextFrames { units, frames })
     })
 }
 

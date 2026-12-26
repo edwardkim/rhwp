@@ -55,6 +55,7 @@ impl TypesetEngine {
         engine.set_render_normalization_overlay(std::sync::Arc::clone(&self.render_normalization));
         engine.native_stored_table_has_intra_paragraph_frames(table, styles)
             || engine.native_stored_table_has_cross_paragraph_frames(table)
+            || engine.native_stored_table_has_split_child(table)
             || (0..usize::from(table.row_count))
                 .any(|row| engine.native_saved_two_line_row_frame(table, row, styles))
     }
@@ -426,15 +427,21 @@ impl TypesetEngine {
         host_spacing_before: f64,
         styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     ) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
+        let para = paragraphs.get(para_idx)?;
+        let next = paragraphs.get(para_idx + 1)?;
+        // 다른 문단만 편집했으면 이 표를 둘러싼 저장 줄과 표는 원본 그대로이므로 프레임이 유효하다.
         if st.col_count != 1
             || !(st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
-            || st.profile.session_edited()
+            || (st.profile.session_edited()
+                && !(crate::renderer::float_placement::stored_line_origins_are_current(para)
+                    && crate::renderer::float_placement::stored_line_origins_are_current(next)
+                    && crate::renderer::float_placement::stored_complete_table_source_is_current(
+                        table,
+                    )))
             || self.render_normalization.table_text_reflowed(table)
         {
             return None;
         }
-        let para = paragraphs.get(para_idx)?;
-        let next = paragraphs.get(para_idx + 1)?;
         let opening = (st.current_items.is_empty()
             && st.current_height == 0.0
             && st.current_zone_y_offset == 0.0)
@@ -571,6 +578,14 @@ impl TypesetEngine {
         placement.stored_successor_line_origin = placement
             .stored_successor_line_origin
             .map(|end| end - origin);
+        // 앞 문단의 편집으로 흐름이 저장 줄의 자리에서 벗어났으면 저장 프레임도 이 자리의 것이
+        // 아니다. 글줄을 쌓으며 생기는 반올림 차이만 허용한다.
+        const STORED_ANCHOR_ROUNDING_PX: f64 = 1.0;
+        if st.profile.session_edited()
+            && (st.current_height - placement.anchor_y).abs() > STORED_ANCHOR_ROUNDING_PX
+        {
+            return None;
+        }
         (placement.table_top >= 0.0).then_some(placement)
     }
 

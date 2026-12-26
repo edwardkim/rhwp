@@ -23,6 +23,31 @@ use crate::renderer::float_placement::{
 /// 102 HU 이상이면 받았다. 첫 조각도 같은 한계다(남은 높이 93 HU 넘김, 103 HU 받음).
 const CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 100;
 
+/// 행에서 시작하는 칸이 편집되지 않은 원본 글줄만 가진다(표·그림 등 개체 없음).
+fn stored_row_owns_only_text_lines(table: &crate::model::table::Table, row: usize) -> bool {
+    let mut owners = table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == row)
+        .peekable();
+    owners.peek().is_some()
+        && owners.all(|cell| {
+            !cell.dirty_flag
+                && cell.paragraphs.iter().all(|para| {
+                    para.controls
+                        .iter()
+                        .all(crate::renderer::composer::control_is_width_neutral_marker)
+                        && !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && !para.line_segs.is_empty()
+                        && para
+                            .line_segs
+                            .iter()
+                            .all(|line| !is_synthetic_line_seg(line))
+                })
+        })
+}
+
 impl TypesetEngine {
     fn stored_baseline_caption_placement(
         &self,
@@ -1764,6 +1789,59 @@ impl TypesetEngine {
                 stored_row_heights[row] = stored_row_heights[row].max(height);
             }
         }
+        const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
+        // 직접 저장한 HWPX에서 반복 제목을 둔 문단 기준 표의 개체 높이는
+        // 저장 당시 첫 조각의 흔적일 수 있다. 현재 단에 더 담을 수 있는데
+        // 저장 행과 측정 행 어느 쪽의 경계도 아닌 곳에서 병합 칸을 자르면,
+        // 이를 행 끝과 칸 내부 분할 양쪽의 확정 예산으로 사용하지 않는다.
+        let saved_first_fragment_source_frame =
+            saved_first_fragment_source_frame.filter(|&(height, bottom)| {
+                if !st.profile.hwpx_stored_layout()
+                    || st.profile.hwp5_origin_hwpx()
+                    || st.profile.session_edited()
+                    || !table.repeat_header
+                    || signed_hwpunit(table.common.vertical_offset) <= 0
+                    || self.render_normalization.table_text_reflowed(table)
+                    || !table_footnotes.is_empty()
+                    || st.current_footnote_height > 0.0
+                    || bottom >= table_available
+                {
+                    return true;
+                }
+                // 행 경계와 달라도 비끝 조각의 실제 닫는 선에 닿은 저장 상자는
+                // 유효하다. 단순한 문단 원점 대신 세로 오프셋과 여백을 반영한
+                // 가용 높이를 쓴다. 첫 조각의 임시 빈 호스트 예약은 아래와 같이 돌려놓는다.
+                let page_gap = crate::renderer::px_to_hwpunit(
+                    page_avail + empty_host_first_fragment_reserve - height,
+                    self.dpi,
+                )
+                .saturating_sub(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                );
+                if (0..=HANCOM_FRAME_ROUNDING_HU).contains(&page_gap) {
+                    return true;
+                }
+                let mut measured = 0.0;
+                let mut stored = 0.0;
+                let mut crossed = None;
+                for (r, (&row, &raw)) in cut_row_h.iter().zip(&stored_row_heights).enumerate() {
+                    let gap = if r == 0 { 0.0 } else { cs };
+                    measured += gap + row;
+                    stored += gap + raw;
+                    if (measured - height).abs() <= 1.0 || (stored - height).abs() <= 1.0 {
+                        return true;
+                    }
+                    if crossed.is_none() && measured > height {
+                        crossed = Some(r);
+                    }
+                }
+                !crossed.is_some_and(|row| {
+                    prepared.layout_engine.spanning_cells(table).any(|cell| {
+                        let begin = cell.row as usize;
+                        begin <= row && row < begin + cell.row_span as usize
+                    })
+                })
+            });
         let source_first_fragment_row_end =
             saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
                 nearest_saved_rowbreak_frame_row_end(
@@ -2180,6 +2258,36 @@ impl TypesetEngine {
             let rows_height =
                 cut_row_h.iter().take(row_end).sum::<f64>() + cs * row_end.saturating_sub(1) as f64;
             ((rows_height - frame_height).abs() <= 1.0).then_some(rows_height.max(frame_height))
+        });
+        // 표 앞쪽 행의 중첩 개체는 온전히 수용한 행이므로 끊기는 자리의 줄 예산과 무관하다.
+        // 개체 높이가 첫 조각임은 두 저장값 중 하나로 확인한다: 저장 행 높이의 합이 그 높이를
+        // 넘거나, 그 높이의 끝이 쪽을 채운 조각의 바닥(본문 아래 − 바깥 여백 − 100HU, #7095)에
+        // 놓인다. 온전한 행들이 그 안에 들고 다음 행이 원본 글줄만 가지면, 다음 행의 첫 줄도
+        // 이 높이를 넘어 받지 않는다. 남는 빈 띠는 마지막으로 받은 행이 소유한다.
+        // HWPX 는 한/글이 열 때 표를 다시 나눠 저장 높이보다 많은 행을 담을 수 있으므로
+        // (docs1269/3203501 13쪽: 선언 419px, 인쇄 476px) HWP5 저장 배치에만 적용한다.
+        let accepted_source_frame_limit = accepted_source_frame_limit.or_else(|| {
+            if !st.profile.hwp5_stored_pagination_layout() {
+                return None;
+            }
+            let (frame_height, flow_bottom) = saved_first_fragment_source_frame?;
+            let row_end = source_first_fragment_row_end?;
+            let rows_height =
+                cut_row_h.iter().take(row_end).sum::<f64>() + cs * row_end.saturating_sub(1) as f64;
+            let page_gap = crate::renderer::px_to_hwpunit(table_available - flow_bottom, self.dpi)
+                - i32::from(table.outer_margin_top)
+                - i32::from(table.outer_margin_bottom)
+                - crate::renderer::float_placement::SINGLE_CELL_PAGE_FRAGMENT_BOTTOM_INSET_HU;
+            let is_first_fragment = prepared
+                .layout_engine
+                .indexed_stored_row_boxes_exceed_object_frame(table)
+                || (0..=HANCOM_FRAME_ROUNDING_HU).contains(&page_gap);
+            (is_first_fragment
+                && row_end < row_count
+                && rows_height <= frame_height
+                && frame_height <= avail_for_rows
+                && stored_row_owns_only_text_lines(table, row_end))
+            .then_some(frame_height)
         });
         let avail_for_rows =
             accepted_source_frame_limit.map_or(avail_for_rows, |height| avail_for_rows.min(height));

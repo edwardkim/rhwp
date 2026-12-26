@@ -379,18 +379,14 @@ fn prepare_glyph_effects(
     }
     let style = &run.paint_style;
     let fill = fill_paint(colorref_to_skia(style.color, 1.0));
-    let highlight = fill_paint(Color::WHITE);
     let mut passes = Vec::with_capacity(3);
-    if style.emboss || style.engrave {
-        let offset = (style.font_size as f32 / 20.0).max(1.0);
-        let relief_shadow = fill_paint(Color::from_rgb(0x80, 0x80, 0x80));
-        let (upper, lower) = if style.emboss {
-            (highlight, relief_shadow)
-        } else {
-            (relief_shadow, highlight)
-        };
-        passes.push((upper, (-offset, -offset)));
-        passes.push((lower, (offset, offset)));
+    if let Some(relief) =
+        crate::paint::text_relief::passes(style.emboss, style.engrave, style.font_size)
+    {
+        for (offset, color) in relief {
+            let offset = offset as f32;
+            passes.push((fill_paint(colorref_to_skia(color, 1.0)), (offset, offset)));
+        }
         passes.push((fill, (0.0, 0.0)));
     } else {
         if style.shadow_type > 0 {

@@ -36,7 +36,9 @@ use rhwp_core::native_host::table_cell_selection::{
 use rhwp_core::native_host::view::{
     NativePagePoint, NativeView, NativeViewConfig, NativeViewPoint, NativeViewRect, NativeViewState,
 };
-use rhwp_core::native_host::{NativeDocumentSession, NativeHostError, MAX_DOCUMENT_BYTES};
+use rhwp_core::native_host::{
+    NativeDocumentSession, NativeHostError, NativePdfImportLayout, MAX_DOCUMENT_BYTES,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -431,6 +433,7 @@ enum HostRequest {
         worker: u64,
         replace: Option<NativeRuntimeTarget>,
         password: Option<Vec<u8>>,
+        pdf_layout: Option<NativePdfImportLayout>,
     },
     WorkerOpenViewport {
         worker: u64,
@@ -557,10 +560,10 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
                 Ok(worker_submit_result(runtime.try_submit(command)))
             }),
-            HostRequest::WorkerOpen { worker,replace,password } => HOST.with(|host| {
+            HostRequest::WorkerOpen { worker,replace,password,pdf_layout } => HOST.with(|host| {
                 let mut host=host.borrow_mut();
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
-                Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::Open {replace,bytes:data.to_vec(),password})))
+                Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::Open {replace,bytes:data.to_vec(),password,pdf_layout})))
             }),
             HostRequest::WorkerOpenViewport { worker, replace, password } => HOST.with(|host| {
                 let mut host = host.borrow_mut();
@@ -1110,6 +1113,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
             "available": cfg!(all(feature = "native-skia-metal", any(target_os = "macos", target_os = "ios")))
         });
         capabilities["renderPatch"] = cfg!(feature = "native-skia").into();
+        // Accepted workerOpen `pdfLayout` values. Empty when PDF import is not built in.
+        capabilities["pdfImportLayouts"] = json!(rhwp_core::native_host::pdf_import_layouts());
         capabilities["maxPatchDimension"] = rhwp_core::native_host::MAX_PATCH_DIMENSION.into();
         capabilities["maxPatchPixels"] = rhwp_core::native_host::MAX_PATCH_PIXELS.into();
         capabilities["tableCellParagraphSelection"] = true.into();
@@ -1123,6 +1128,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["exportRecoverySnapshot"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
+        capabilities["accessibilityPageTextRanges"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();
         capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();

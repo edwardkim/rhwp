@@ -45,6 +45,8 @@ pub mod injection_scan;
 pub mod navigation;
 /// 각주·미주·머리말·꼬리말 글의 찾기와 모두 바꾸기.
 mod note_search;
+/// [#10643] 접근성 어댑터가 읽는 쪽별 본문 텍스트 범위.
+pub mod page_text;
 /// [#3719 §6-11] 공개 전 개인정보 탐지 — 읽기 전용 판정(마스킹은 CLI 의 치환 경로).
 pub mod pii_scan;
 pub(crate) mod search_query;

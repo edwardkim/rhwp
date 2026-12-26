@@ -1,0 +1,26 @@
+{
+  "r1": "522adfc95ff05c14b349e5016c218e225236168a",
+  "r3": "6096e6082f93aadc783a1d126e02be64b4176329",
+  "changed": [
+    "mydocs/pr/assets/integration_10879_10902_20261227/analysis.md",
+    "mydocs/pr/assets/integration_10879_10902_20261227/regulatory-frame.md",
+    "src/renderer/layout/table_layout.rs",
+    "src/renderer/layout/table_layout/stored_mixed_opening_frame.rs",
+    "src/renderer/typeset/table/continuation/fragment/budget.rs",
+    "tests/cases/issue_10862_split_single_cell_child.rs",
+    "tests/cases/issue_7765_current_source_frames.rs"
+  ],
+  "r3_tools": {
+    "rhwp": "df0b9f769e93df4b7a625867f3cb49a37dfadcba1c76e6c63157a626985bc80e",
+    "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+    "pkg/rhwp_bg.wasm": "4c263fa1286a2fb8e31b4567fdde979607f9d3973732c91dc082215d267ea67a"
+  },
+  "reused_studio_inputs": {
+    "rhwp-studio/package.json": "19912128859fbcf5a332c50bf23a346599c113f94b358dc0ed49242e33b280dd",
+    "rhwp-studio/vite.config.ts": "8d5ff042450f91b5fd58836f8d4e94cb7a0ac90eaf774620d840f48822815d0a",
+    "rhwp-studio/build/isolated-pwa.ts": "06dcecc0971c35d40ea89b8f43a21d8eb809b25c21069a8004fb1975db8c3624",
+    "rhwp-studio/build/pwa-worker.mjs": "80fc09e194ac86344388f8cc0a92a4cd60d6c3648d48a7fa54017864a3c7884e",
+    "rhwp-studio/tests/pwa-manifest-base.test.ts": "b8e9961069d108b94d4dc9097377e24e1e83099d1503f6b43c5d58b726d2766e"
+  },
+  "scope": "Unchanged Studio source and PWA settings. Full application build and Node suite executed on r1 only."
+}

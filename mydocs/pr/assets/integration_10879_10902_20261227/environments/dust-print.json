@@ -1,0 +1,40 @@
+{
+  "id": "print-dust-hbatang-symbol",
+  "preserveSourceMetrics": true,
+  "substitutions": {
+    "HCI Poppy": "HCI Poppy",
+    "HY신명조": "HYSinMyeongJo-Medium",
+    "HY헤드라인M": "HYHeadLine-Medium",
+    "KoPub바탕체 Light": "KoPubBatang Light",
+    "굴림": "Gulim",
+    "맑은 고딕": "Malgun Gothic",
+    "명조": "Myeongjo",
+    "바탕": "Batang",
+    "바탕체": "BatangChe",
+    "한양신명조": "HY Sinmyeongjo",
+    "한양중고딕": "HY Junggothic",
+    "한컴바탕": "Haansoft Batang",
+    "휴먼명조": "휴먼명조"
+  },
+  "trueTypeFaces": [
+    "Batang",
+    "BatangChe",
+    "Gulim",
+    "HYHeadLine-Medium",
+    "HYSinMyeongJo-Medium",
+    "Haansoft Batang",
+    "KoPubBatang Light",
+    "Malgun Gothic",
+    "휴먼명조"
+  ],
+  "documentGlyphFallbacks": [
+    {
+      "source": "한양신명조",
+      "languageSlot": 5,
+      "fontId": 8,
+      "faces": [
+        "Haansoft Batang"
+      ]
+    }
+  ]
+}

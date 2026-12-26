@@ -149,6 +149,15 @@ pub(crate) fn source_descent_em(name: &str, bold: bool, italic: bool) -> Option<
     }
 }
 
+/// EMF의 TA_TOP용 상승량. 일반 문단의 줄 상자나 글자 하강량에는 적용하지 않는다.
+pub(crate) fn emf_ascent_em(name: &str, bold: bool, italic: bool) -> Option<f64> {
+    // #8677 최종보고서 17쪽 한컴 2020 Print의 ArialMT hhea.
+    if name == "Arial" && !bold && !italic {
+        return Some(1854.0 / 2048.0);
+    }
+    source_descent_em(name, bold, italic).map(|descent| 1.0 - descent)
+}
+
 #[derive(Debug)]
 pub struct LatinRange {
     pub start: u32,

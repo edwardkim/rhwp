@@ -2139,6 +2139,204 @@
       "pages": 1,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/oldest-batch34-20261225/README.md"
+    },
+    {
+      "sample": "samples/docs1172/156436026.hwp",
+      "source_sha256": "e64c871950f80cfeb5167ce6e3c44b9be34073dab25d2deddee865c27cc5ab5e",
+      "pdf": "pdf/docs1172/156436026-2020.pdf",
+      "pdf_sha256": "85d8bdf178488294898478c543ad4c5190f6b216b9fa0ea4c64e2a572d8b5e2e",
+      "pages": 15,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10875_review.md"
+    },
+    {
+      "sample": "samples/docs1295/21914167.hwpx",
+      "source_sha256": "24c25ddfbc1356696a43cecf30aac5cb5a74aa5876bdbca08cb672e7b843f6be",
+      "pdf": "pdf/docs1264/bond_21914167-2020.pdf",
+      "pdf_sha256": "d1f9f34194ac5d2e7a68f95b77141176c95ca72b5125552d0253d9a7c3f9db72",
+      "pages": 11,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10870_review.md"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-before.hwp",
+      "source_sha256": "2d0f92ab5f3cbb2a49fb5734c95779759ab618b81e94922eaa1067c8e66e2089",
+      "pdf": "pdf/integration_10838_10875_20261226/form-before-2020.pdf",
+      "pdf_sha256": "803e77ee9dcab3c8bc25a4895582a69d8236ce95a7a59a6004711ebc3c6c344d",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-long.hwp",
+      "source_sha256": "d5b765794347553c8d2ba5368943a9aeb3277aaad671ae7a433e7815bbd87608",
+      "pdf": "pdf/integration_10838_10875_20261226/form-long-2020.pdf",
+      "pdf_sha256": "60ce8e53688188291b490a75f67341e0a22939466ab11635e513376944280f17",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-split.hwp",
+      "source_sha256": "a8784804998bf1a858a9c1e68b2e8bf829f8daec6cb50e4b70e322cda7d567ba",
+      "pdf": "pdf/integration_10838_10875_20261226/form-split-2020.pdf",
+      "pdf_sha256": "6720bb0e826aecb38a6a7ccd4cf418a3ef4ea6da59284b0887479b12f7766875",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-type.hwp",
+      "source_sha256": "10e4a18daf2d368a2b9dbdf6b211d499b072151fc6d941d0982ebd3e2a4caec4",
+      "pdf": "pdf/integration_10838_10875_20261226/form-type-2020.pdf",
+      "pdf_sha256": "c0019790eb0d701f59a01a41857119655ed16af8ede8c6c26e16b40f0544c7b8",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/form-undo.hwp",
+      "source_sha256": "f3d185934c021c85f5a3f5e1f36ab37ce4d806140591400052153cd6bb374c7a",
+      "pdf": "pdf/integration_10838_10875_20261226/form-undo-2020.pdf",
+      "pdf_sha256": "c9ed24a6d3956f459ebbe63fcdd005bed66788d4d9c0ca7478b1c7e3eafdfa46",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/integration_10838_10875_20261226/press-undo.hwp",
+      "source_sha256": "a57ae0a8c217d5eaa414980f2981aff9356b7cbf73800a6ebbcb2e0e77d044ae",
+      "pdf": "pdf/integration_10838_10875_20261226/press-undo-2020.pdf",
+      "pdf_sha256": "7d16da13497a99d47b4db95e12b7e40f5cece6aabd241aaf620b35a3839324e5",
+      "pages": 9,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10838_10875_20261226/print-references.tsv"
+    },
+    {
+      "sample": "samples/issue10869/design_service_capability_eval.hwpx",
+      "source_sha256": "2326ee9ec4aba6f9529fdf8e1dc842b1f7283182cecb9ad327805c40ecaf2b2b",
+      "pdf": "pdf/issue10869/design_service_capability_eval-2020.pdf",
+      "pdf_sha256": "4c6f96136a4173d853821360ad9f5236927691b7eb6c114c866708a2fe4672b6",
+      "pages": 26,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10873_review.md"
+    },
+    {
+      "sample": "samples/issue10874/cultural_heritage_recommendation.hwp",
+      "source_sha256": "9bc0927dada4425eb793c3706e030defe38a980584ff0c330e4f429b559c0e7b",
+      "pdf": "pdf/issue10874/cultural_heritage_recommendation-2020.pdf",
+      "pdf_sha256": "ab4aa1da9f512cfce2fbd0c3648d33c17a1b962a433b4f578af23f3662329377",
+      "pages": 24,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_10876_review.md"
+    },
+    {
+      "sample": "samples/docs1262/police_gender_equality_plan.hwp",
+      "source_sha256": "61c8d42467bcb9a62ec54659e7189115f360cabb50eb703535ff0a86243d933c",
+      "pdf": "pdf/docs1262/police_gender_equality_plan-2020.pdf",
+      "pdf_sha256": "e1bb0312f4e74a3ecca606e1631bc64195c82db6e021d198e61ba13b6634808d",
+      "pages": 264,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/docs1269/3203501.hwpx",
+      "source_sha256": "359af9d27ebb4032aa8ae00b3d25247bd187e70e8983957b7ce6d6d0d9809996",
+      "pdf": "pdf/integration_10879_10902_20261227/3203501-2020.pdf",
+      "pdf_sha256": "db196b5378d598e00a89606f890a9c69a73e5f3a4be31f55ff0f4e099aa65e8e",
+      "pages": 20,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/fullpage-square-picture-host/final-host-line.hwp",
+      "source_sha256": "5ebd02f1cc177a4df09f345b2559b206aa6993771ff2964f5733395b91cca2a3",
+      "pdf": "pdf/fullpage-square-picture-host/final-host-line.pdf",
+      "pdf_sha256": "45f59d1d610c684b9551d57f77f9fa53106b11c2b40f985832de5c27368e2cb2",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/hwpx/21761835_jeonjik_exemption_table.hwpx",
+      "source_sha256": "53b33bfca8d8a80534f27564ecee86403c6d1e3dc83cf405c7d6d158ae9625d2",
+      "pdf": "pdf/integration_10879_10902_20261227/21761835_jeonjik_exemption_table-2020.pdf",
+      "pdf_sha256": "d09993a642a0896cd84dad69c979c4a749fe57ca6d1e66528fbff150ce6e82f8",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10836/memo_removed_footnote_overlap.hwp",
+      "source_sha256": "227ace95f5b2470cf166a2c97cf552208495c67eba9caa80e0243d31cbec9d25",
+      "pdf": "pdf/issue10836/memo_removed_footnote_overlap-hwp-2020.pdf",
+      "pdf_sha256": "baf0d1425218d0f94ca0c03ab1f94ad36bd4d834697f423505260e16a52b1363",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10836/memo_removed_footnote_overlap.hwpx",
+      "source_sha256": "46afa69c724807bd0ca4ac9f05ac5b9a1522c828a2bd6e8a9f77ebcb3dcaa80f",
+      "pdf": "pdf/issue10836/memo_removed_footnote_overlap-hwpx-2020.pdf",
+      "pdf_sha256": "e4f67cfa7477a77f65b7911012c389e891fe4952424cb254f9aab943eb5fcdb1",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10862/fugitive-dust-impact-analysis.hwp",
+      "source_sha256": "637a2463bd7b883776a805bbdac8d7161b215a8b2e6e23c66504d376652fa4a3",
+      "pdf": "pdf/issue10862/fugitive-dust-impact-analysis-2020.pdf",
+      "pdf_sha256": "a43b993f6a670eadef462c5eb019942e8057d3cfca097fe2448a55d51fb8a5c8",
+      "pages": 71,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10880/work_status_register.hwpx",
+      "source_sha256": "b184aa93d4ceb0872c31e809ff6e4191872911d68b28af593caa4e8a8f4ba099",
+      "pdf": "pdf/issue10880/work_status_register-2020.pdf",
+      "pdf_sha256": "9ed35558368228bcc88299c9de08a3b39ea08624768bbfec498674a0f1ee7656",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue6551/113424_evaluation_guideline.hwpx",
+      "source_sha256": "21cf24446bcf558c62b715965a62e8d656e9dcd64e8b071b110f571cc3fb81e0",
+      "pdf": "pdf/integration_10879_10902_20261227/113424_evaluation_guideline-2024.pdf",
+      "pdf_sha256": "5c5088b916a15d5249de2ad313456a3933f84453ab2d1284c40de0fa644f90e7",
+      "pages": 46,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue8677/1411000-201000007_final_report.hwp",
+      "source_sha256": "b4f0c87e841834c4b73e2b0377b8ec38e1d598a360300906ce6052c780e323a0",
+      "pdf": "pdf/integration_10879_10902_20261227/1411000-201000007_final_report-2024.pdf",
+      "pdf_sha256": "2d8601114b249ab53fa1485a37272bc1e3ff541e3589500d686915a0c0c65856",
+      "pages": 111,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/pdf-export/synthetic-repeated-images.hwpx",
+      "source_sha256": "d34db324ae91e08ec41734abf41b370bb08f49d3852fddfa6874aa324cc5bac6",
+      "pdf": "pdf/synthetic-repeated-images-2020.pdf",
+      "pdf_sha256": "70b22a6b643343779b2f6c889a38461fe103778542d17a9eb51ba801781aa076",
+      "pages": 24,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/pr10736/3068005-han.hwp",
+      "source_sha256": "8e41a49072245e5218dace8f1b5e15778efb2c9ba64db0c6907c97d972678fa6",
+      "pdf": "pdf/integration_10879_10902_20261227/3068005-han-2024.pdf",
+      "pdf_sha256": "7acb87fe904dcb0fa95f1a801f342a9129e03ba9c509b98e65a5495fa61deb19",
+      "pages": 104,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
     }
   ]
 }

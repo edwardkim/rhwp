@@ -7955,11 +7955,18 @@ impl TypesetEngine {
 
     /// 문단에 블록 표 컨트롤이 있는지 감지
     fn paragraph_has_table(&self, para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
-        use crate::renderer::height_measurer::is_tac_table_inline_in_styled_para;
+        use crate::renderer::height_measurer::{
+            is_tac_table_inline_in_styled_para, stored_line_shares_visible_text,
+        };
         let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
         // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다.
+        // 글자처럼 취급 표가 보이는 글과 저장 줄 하나를 나눠 쓰면 `flowWithText` 가 거짓이라
+        // attr 비트가 비어 있어도 글줄 안의 표다. 배치·그리기는 이미 이 증거로 한 줄에 놓으므로
+        // 여기서 블록으로 세면 표와 글이 줄을 두 번 전진한다 (문서 #1264).
         para.controls.iter().any(|c| {
             matches!(c, Control::Table(t) if (t.attr & 0x01 == 0
+                    && !(t.common.treat_as_char
+                        && stored_line_shares_visible_text(t, para, Some(styles)))
                     && !crate::renderer::height_measurer::decoration_table_beside_inline_row(
                         t, seg_width, para, styles,
                     ))
@@ -9323,6 +9330,7 @@ mod tests {
             page_index: 0,
             page_number: 0,
             page_number_restarted: false,
+            page_number_parity: None,
             section_index: 0,
             layout: PageLayoutInfo::from_page_def(
                 &a4_page_def(),

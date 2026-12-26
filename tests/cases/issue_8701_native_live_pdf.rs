@@ -94,6 +94,7 @@ fn selected_pdf_uses_unsaved_revision_and_does_not_mutate_the_document() {
             replace: None,
             bytes: source.export_hwpx_native().unwrap(),
             password: None,
+            pdf_layout: None,
         },
     );
     assert_eq!(opened.page_count, 2);

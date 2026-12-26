@@ -1947,6 +1947,14 @@ fn write_text_style(buf: &mut String, style: &TextStyle) {
         style.shadow_type,
         style.continuous_shadow.as_ref(),
     );
+    super::text_relief::write_json(
+        buf,
+        style.emboss,
+        style.engrave,
+        style
+            .script_metrics
+            .font_size(style.font_size, style.superscript, style.subscript),
+    );
     buf.push('}');
 }
 
@@ -1997,6 +2005,14 @@ fn write_paint_text_style(buf: &mut String, style: &PaintTextStyle) {
         buf,
         style.shadow_type,
         style.continuous_shadow.as_ref(),
+    );
+    super::text_relief::write_json(
+        buf,
+        style.emboss,
+        style.engrave,
+        style
+            .script_metrics
+            .font_size(style.font_size, style.superscript, style.subscript),
     );
     buf.push('}');
 }

@@ -79,10 +79,19 @@ pub(super) fn image_payload(
 
 pub(super) fn raw_svg(
     raw: &RawSvgNode,
+    layout_dpi: f64,
     device_pixel_width: Option<f64>,
     print: bool,
 ) -> RawSvgNode {
     let mut output = raw.clone();
+    if print && raw.print_reference_emf {
+        if let Some(svg) = raw.emf_source.as_ref().and_then(|source| {
+            crate::emf::converter::Player::print_reference_chart(source, layout_dpi)
+        }) {
+            output.svg = svg;
+        }
+        return output;
+    }
     let source = print
         .then_some(raw.print_emf_source.as_ref())
         .flatten()

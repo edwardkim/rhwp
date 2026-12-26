@@ -8125,6 +8125,34 @@ impl LayoutEngine {
                     })
             });
             let object_baseline = stored_shape_center.unwrap_or(object_baseline);
+            // 한컴 2024 인쇄는 쪽 번호 등의 제어 문자에만 큰 글자 모양이 붙어
+            // 저장 줄이 높아진 경우, 높이 없는 인라인 선을 실제 글자 상자의
+            // 기준선에 놓고 남은 높이는 위아래에 절반씩 나눈다.
+            let object_baseline = if styles.hangul2024_layout
+                && !source_metrics_reflowed
+                && runs_all_whitespace
+                && max_fs > 0.0
+                && max_fs < raw_text_height
+                && para_style.is_some_and(|s| s.vertical_alignment == 0)
+                && para.is_some_and(|p| {
+                    matches!(p.controls.first(), Some(Control::Shape(shape))
+                        if matches!(shape.as_ref(), crate::model::shape::ShapeObject::Line(_))
+                            && shape.common().treat_as_char
+                            && shape.common().height == 0)
+                        && p.controls.len() > 1
+                        && p.controls[1..].iter().all(|c| {
+                            matches!(
+                                c,
+                                Control::PageNumberPos(_)
+                                    | Control::PageHide(_)
+                                    | Control::NewNumber(_)
+                            )
+                        })
+                }) {
+                max_fs * 0.85 + (raw_text_height - max_fs) * 0.5
+            } else {
+                object_baseline
+            };
             let text_center = stored_equation_center
                 .or(stored_shape_center.filter(|_| !runs_all_whitespace && max_fs > 0.0))
                 .or(stored_picture_center.filter(|_| !runs_all_whitespace && max_fs > 0.0));
@@ -8350,7 +8378,22 @@ impl LayoutEngine {
                 && self.cell_has_square_float.get()
                 && comp_line.column_start > 0
                 && comp_line.segment_width > 0
-                && comp_line.segment_width < col_area_w_hu;
+                && comp_line.segment_width < col_area_w_hu
+                // 셀에 어울림 개체가 있어도 양 끝이 문단 여백과 같은 전폭 줄은
+                // 배제 영역이 아니다. 저장 시작점과 여백을 두 번 더하지 않는다.
+                && !para.is_some_and(|source| {
+                    stored_wrap_frame::is_full_paragraph_row(
+                        source,
+                        line_idx,
+                        comp_line.column_start,
+                        comp_line.segment_width,
+                        &crate::renderer::composer::ParagraphBox::content_for_style(
+                            col_area.width,
+                            para_style,
+                            self.dpi,
+                        ),
+                    )
+                });
             // [#6175] 문단 **전체**가 개체 옆에 들어가면 같은 문단 안에 넓은 줄이
             // 없어 `precomputed_body_wrap_line`(혼합 폭)이 발화하지 않는다. 그때는
             // 문서에 실재하는 같은 세로 band의 어울림 개체가 증거다 — 저장 행이 남긴

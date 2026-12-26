@@ -4309,17 +4309,20 @@ impl WebCanvasRenderer {
         };
 
         // 양각/음각 (상호 배타적, 다른 효과보다 우선)
-        if style.emboss || style.engrave {
-            let offset = (font_size / 20.0).max(1.0);
-            // 양각: ↗밝은색 → ↘어두운색 → 원본
-            // 음각: ↗어두운색 → ↘밝은색 → 원본
-            let (first_color, second_color) = if style.emboss {
-                ("#ffffff", "#808080")
-            } else {
-                ("#808080", "#ffffff")
-            };
-            render_pass(&self.ctx, -offset, -offset, first_color, false, "", 0.0);
-            render_pass(&self.ctx, offset, offset, second_color, false, "", 0.0);
+        if let Some(relief) =
+            crate::paint::text_relief::passes(style.emboss, style.engrave, font_size)
+        {
+            for (offset, color) in relief {
+                render_pass(
+                    &self.ctx,
+                    offset,
+                    offset,
+                    &color_to_css(color),
+                    false,
+                    "",
+                    0.0,
+                );
+            }
             render_pass(&self.ctx, 0.0, 0.0, &text_color_css, false, "", 0.0);
             return;
         }

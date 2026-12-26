@@ -1165,3 +1165,47 @@ samples/issue10774/nested_tac_picture_followed_by_text.hwpx	1	1
 samples/issue8114/8114-new.hwp	2	2
 # 검증한 과거 경로: pdf/tail-inline-table/tail-inline-table-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/tail-inline-table/tail-inline-table.hwpx	1	1
+# 검증한 과거 경로: pdf/docs1172/156436026-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1172/156436026.hwp	15	15
+# 검증한 과거 경로: pdf/docs1264/bond_21914167-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1295/21914167.hwpx	11	11
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-before-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-before.hwp	3	3
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-long-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-long.hwp	3	3
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-split-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-split.hwp	2	2
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-type-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-type.hwp	2	2
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/form-undo-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/form-undo.hwp	2	2
+# 검증한 과거 경로: pdf/integration_10838_10875_20261226/press-undo-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/integration_10838_10875_20261226/press-undo.hwp	9	9
+# 검증한 과거 경로: pdf/issue10869/design_service_capability_eval-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10869/design_service_capability_eval.hwpx	26	26
+# 검증한 과거 경로: pdf/issue10874/cultural_heritage_recommendation-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10874/cultural_heritage_recommendation.hwp	24	24
+# 검증한 과거 경로: pdf/docs1262/police_gender_equality_plan-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1262/police_gender_equality_plan.hwp	264	264
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/3203501-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1269/3203501.hwpx	20	20
+# 검증한 과거 경로: pdf/fullpage-square-picture-host/final-host-line.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/fullpage-square-picture-host/final-host-line.hwp	4	4
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/21761835_jeonjik_exemption_table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/hwpx/21761835_jeonjik_exemption_table.hwpx	6	6
+# 검증한 과거 경로: pdf/issue10836/memo_removed_footnote_overlap-hwp-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10836/memo_removed_footnote_overlap.hwp	1	1
+# 검증한 과거 경로: pdf/issue10836/memo_removed_footnote_overlap-hwpx-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10836/memo_removed_footnote_overlap.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10862/fugitive-dust-impact-analysis-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10862/fugitive-dust-impact-analysis.hwp	71	71
+# 검증한 과거 경로: pdf/issue10880/work_status_register-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10880/work_status_register.hwpx	2	2
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/113424_evaluation_guideline-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue6551/113424_evaluation_guideline.hwpx	46	46
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/1411000-201000007_final_report-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8677/1411000-201000007_final_report.hwp	111	111
+# 검증한 과거 경로: pdf/synthetic-repeated-images-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/pdf-export/synthetic-repeated-images.hwpx	24	24
+# 검증한 과거 경로: pdf/integration_10879_10902_20261227/3068005-han-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/pr10736/3068005-han.hwp	104	104

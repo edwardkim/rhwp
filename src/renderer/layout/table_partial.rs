@@ -6811,6 +6811,26 @@ cell_y + pad_top + match cell.vertical_align {
                         para_y = para_y_before_compose + advance;
                     }
                 }
+                // 쪽을 넘은 자식의 마지막 조각 바로 아래에 저장된 문단은 앞 간격을 따로 갖지
+                // 않는다. 뒤 문단의 배치가 더할 몫을 빼서 유닛 높이와 같은 원점에 둔다.
+                if mixed_nested_split.is_some()
+                    && self.stored_split_child_owns_successor_spacing(cell, cp_idx + 1)
+                    && cut_units.is_none_or(|(_, end)| {
+                        self.cell_units(cell, table, styles)
+                            .iter()
+                            .take(end)
+                            .any(|unit| unit.para_idx == cp_idx + 1)
+                    })
+                {
+                    para_y -= crate::renderer::cell_paragraph_spacing_before(
+                        &cell.paragraphs[cp_idx + 1],
+                        cp_idx + 1,
+                        styles
+                            .para_styles
+                            .get(cell.paragraphs[cp_idx + 1].para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before),
+                    );
+                }
                 let wrap_successor = collapse_stored_wrap_spacers
                     .then(|| stored_nested_table_wrap_successor(cell, cp_idx))
                     .flatten()
@@ -8170,8 +8190,27 @@ cell_y + pad_top + match cell.vertical_align {
                     // 기반이어야 하고, rowspan 가시분은 아래 블록-합 보정이 채운다
                     // (교육부 r3: rs=1 셀 2개 전체 소비 17.1px 인데 선언 max 로
                     // 2107.1 유지 → 셀 bbox 2354.6 → valign 이 페이지 밖으로).
+                    // 시작 블록 안에서 이 조각이 처음 여는 행(그 행에서 시작하는 칸이 아직 한
+                    // 유닛도 소비하지 않음)은 온전한 행이다. 한/글은 이 행을 선언 행 높이로
+                    // 그린다. 내용 높이로 줄이면 뒤 행이 위로 당겨진다.
+                    let opened_whole_row = start_cut_is_block
+                        && in_start
+                        && !in_end
+                        && !has_row_cut
+                        && start_block.is_some_and(|(bs, be)| {
+                            r > bs
+                                && table.cells.iter().filter(|c| c.row as usize == r).all(|c| {
+                                    block_cut_index(table, bs, be, c)
+                                        .and_then(|i| start_cut.get(i).copied())
+                                        .unwrap_or(0)
+                                        == 0
+                                })
+                        });
                     let h = if !has_visible_range {
                         0.0
+                    } else if opened_whole_row {
+                        self.row_cut_content_height(table, r, &[], &[], styles)
+                            .max(resolved_row_heights[r])
                     } else if has_row_cut || in_start || in_end {
                         self.row_cut_content_height(table, r, &per_start, &per_end, styles)
                     } else {
@@ -8488,10 +8527,13 @@ cell_y + pad_top + match cell.vertical_align {
                     first_height
                 };
                 let extra = target - current;
+                // 끝 조각은 저장 칸 높이에서 앞 조각 상자를 뺀 나머지 그대로다. 이 조각이 처음 여는
+                // 행이 선언 높이를 쓰면 나머지보다 클 수 있어 줄이는 쪽도 맞춘다(#10869).
                 if declared > content + 8.0
                     && first_height > 0.0
                     && final_height > 0.0
-                    && extra > 0.5
+                    && (extra > 0.5 || (is_continuation && extra < -0.5))
+                    && row_heights[end_row - 1] + extra > 0.0
                     && extra <= declared - content + 1.0
                     && (is_continuation || (first_table_y - y_start).abs() < 1.0)
                 {
