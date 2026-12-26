@@ -1,5 +1,11 @@
 # PR #10832 검토 — 표 칸 오른쪽 정렬과 공개 글꼴의 기호 대체
 
+## 최종 판정
+
+**승인** — [통합 PR #10912](https://github.com/edwardkim/rhwp/pull/10912)에 포함한 범위다. 통합본에서 메인테이너가 보정한 범위까지 검증했다. 통합 코드 후보의 [CI](https://github.com/edwardkim/rhwp/actions/runs/52002660451/attempts/2)와 [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/52002660402/attempts/2)가 재실행에서 통과했다. [통합 검토](pr_10912_review.md)에 따라 최종 문서 커밋의 검사와 원 head를 확인한 뒤 통합본을 병합한다. 원 PR은 통합 반영 내역을 게시하고 닫는다.
+
+## 접수 정보
+
 [원 PR](https://github.com/edwardkim/rhwp/pull/10832)의 작성자는 jwgo이며 최초 검토 head는 `af6f3650c5263789632fb4b4cac68de1aa1ba73e`, 최종 검토 head는 `f984d1bcfd6ee05a4066870471f83a4ff359d047`이다.
 [조판 11건 통합](../assets/layout11-20261226/README.md)의 1번째 PR이다. 기여자의 커밋을 충돌 없이 적용했다.
 별도 선행 PR을 요구하는 변경은 확인되지 않았다. 겹치는 조판 경로는 전체 적용 뒤 `6bdb7cfe106b`에서 검증했다.
@@ -47,4 +53,14 @@ jwgo의 [후속 커밋](https://github.com/edwardkim/rhwp/commit/f984d1bcfd6ee05
 
 ## Merge 후 contributor PR comment 계획
 
-통합 PR 병합 뒤 원 PR #10832에 기여자의 head와 병합 SHA, CI, [대표 이미지](../assets/right-aligned-ideographic-tail/labor-p018-native-review.png)와 위 전쪽 결과를 연결한다. 메인테이너 보정과 남은 차이를 구분해 설명하고 리뷰 요청과 원 PR의 종료 상태를 확인한다.
+[Visual Sweep 정본](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/verification/visual_sweep_guide.md#github-merge-comment)에 따라 독립 한컴 Print와 비교한 다음 쪽을 게시한다. 쪽 번호는 출력과 인쇄 순이며 픽셀 일치율과 내용 보조값은 Native의 자동 측정값이다. 자동 검토 후보는 2/3건이다.
+
+| 문서·인쇄 연도 | 출력/인쇄 쪽 | 실루엣 Native·WASM (%) | 픽셀 일치율 (%) | 내용 보조값 (%) | 검토 신호 |
+| --- | --- | ---: | ---: | ---: | --- |
+| 10832-2024 | [1/1](../assets/layout11-20261226/closing/10832-2024-native-001.png) | 99.99 · 99.91 | 98.33533 | 62.06094 | none |
+| 10832-2024 | [18/18](../assets/layout11-20261226/closing/10832-2024-native-018.png) | 99.98 · 100.00 | 91.08454 | 35.76472 | line_order_overlap, column_line_band_drift |
+| 10832-2024 | [28/28](../assets/layout11-20261226/closing/10832-2024-native-028.png) | 99.89 · 99.92 | 89.57736 | 39.88878 | line_order_overlap |
+
+18·28쪽은 표 제목과 단위가 같은 높이에서 가로로 분리돼 있다. 18쪽의 표 열과 본문 줄도 인쇄본과 함께 확인했다. 실제 겹침·누락은 없으며 원 head와 PNG가 같다. [편람 기호 비교](../assets/right-aligned-ideographic-tail/handbook-symbols-pdf-before-after.png)도 함께 게시하고 공개 글꼴의 모양 차이와 별도 실행한 두 검사를 설명한다.
+
+위 판독 결과와 남은 차이, 원 head와 반영 커밋, 병합 SHA와 [CI](https://github.com/edwardkim/rhwp/actions/runs/52002660451/attempts/2)와 [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/52002660402/attempts/2) 링크를 한국어 존댓말로 안내한다. 이미지 주소는 `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/`에 위 파일의 상대 경로를 붙인다. PNG 해시를 대조하고 `gh pr review --comment --body-file`로 게시한 뒤 API 본문·화면 표시와 리뷰 요청 해소를 확인한다.
