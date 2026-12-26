@@ -818,12 +818,17 @@ impl PathExtractor {
                 // values: 0.28065 and 0.28049 straddle a rounding boundary.
                 let width_x = state.line_width * scale2.sqrt();
                 let width_y = state.line_width * (m.c * m.c + m.d * m.d).sqrt();
+                // Round the inclusive upper bound once to the precision of the
+                // CTM. Subtracting two already rounded widths in f64 would
+                // reject 1.0 and 1.001 pt, but accept 0.999 and 1.0 pt.
+                let max_width = (f64::from(width_x.min(width_y)) + 0.001) as f32;
                 if !scale2.is_finite()
                     || scale2 <= 0.0
                     || m.c * m.c + m.d * m.d <= 0.0
                     || (m.a * m.c + m.b * m.d).abs() > scale2 * 1e-6
+                    || !width_x.is_finite()
                     || !width_y.is_finite()
-                    || (f64::from(width_x) - f64::from(width_y)).abs() * 1000.0 > 1.0
+                    || width_x.max(width_y) > max_width
                     || !state.line_width.is_finite()
                     || state.line_width < 0.0
                     || !state.miter_limit.is_finite()

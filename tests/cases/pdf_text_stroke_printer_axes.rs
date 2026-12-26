@@ -3,7 +3,7 @@
 //! 한컴 PDF 프린터는 `[0.119935 0 0 -0.119869]`처럼 두 축을 따로 반올림한 배율을 쓴다.
 //! 획 폭의 축 간 차이가 저장 단위(1/1000pt) 하나를 넘지 않으면 표현할 수 있다.
 //! 독립 기대값: 원본 PDF의 연산자(`w`, `cm`, `Tr`)로 계산한 획 폭과 PDF 판독기가 추출한 본문.
-//! 검사 유형: 관계형.
+//! 검사 유형: 관계형. 2026-12-27 KST에 정확히 한 저장 단위인 두 축과 바로 밖의 반례를 추가했다.
 
 #![cfg(feature = "pdf-import")]
 
@@ -116,6 +116,11 @@ fn stroke_axes_within_one_stored_unit_are_accepted_across_a_rounding_boundary() 
         (1.0, 1.00001, 1.715),
         // 0.9단위.
         (1.0, 1.0009, 1.0),
+        // 한 단위와 같은 경계는 큰 축의 방향과 관계없이 포함한다.
+        (1.0, 1.001, 1.0),
+        (1.001, 1.0, 1.0),
+        (0.999, 1.0, 1.0),
+        (1.0, 0.999, 1.0),
     ] {
         let core = open(&stroked_pdf(x, y, width), PdfImportLayout::Editable)
             .unwrap_or_else(|error| panic!("{x} {y} {width}: {error}"));
@@ -131,6 +136,8 @@ fn stroke_axes_within_one_stored_unit_are_accepted_across_a_rounding_boundary() 
 #[test]
 fn stroke_axes_more_than_one_stored_unit_apart_are_still_refused() {
     for (x, y, width) in [
+        (1.0, 1.00101, 1.0),
+        (1.00101, 1.0, 1.0),
         (1.0, 1.0011, 1.0),
         (0.119935, 0.119869, 20.0),
         (2.0, 1.0, 1.715),
