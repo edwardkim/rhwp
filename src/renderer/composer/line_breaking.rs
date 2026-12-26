@@ -4561,6 +4561,14 @@ pub(super) fn supports_cached_body_frame_controls(para: &Paragraph) -> bool {
 /// 자기 줄을 못 얻어 앞 글자 뒤에 붙는다(`distribution_doc.hwpx` 3쪽). TAC 표는 fill 이
 /// 인라인 토큰으로 폭을 계상하므로 그림과 같은 축이다.
 pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
+    tac_table_band_count(para).is_some_and(|tables| {
+        tables == 1 || (tables > 1 && crate::renderer::para_has_no_stored_line_segs(para))
+    })
+}
+
+/// 글자처럼 취급한 표를 줄 구성이 함께 놓을 수 있는 문단이면 그 표의 수. 다른 배치가 소유하는
+/// 컨트롤이 있으면 `None`.
+fn tac_table_band_count(para: &Paragraph) -> Option<usize> {
     let mut tac_tables = 0usize;
     for control in &para.controls {
         match control {
@@ -4571,10 +4579,10 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
             // 소비하지 않으므로 NO_LS 인라인 표의 줄 구성에서 사양할 이유가 없다.
             Control::Header(_) | Control::Footer(_) => {}
             other if control_is_width_neutral_marker(other) => {}
-            _ => return false,
+            _ => return None,
         }
     }
-    tac_tables == 1 || (tac_tables > 1 && crate::renderer::para_has_no_stored_line_segs(para))
+    Some(tac_tables)
 }
 
 /// [#10183] 첫 TAC 표 앞이 공백뿐이고 그 앞에 다른 글자처럼 취급 개체가 없는지.
@@ -4753,6 +4761,10 @@ fn inline_control_requires_own_line(
     styles: &ResolvedStyleSet,
     space_metric: SpaceMetric,
 ) -> Option<(usize, u32, i32, bool)> {
+    // 표가 둘 이상이면 표마다 줄이 달라질 수 있다. 줄 전체를 다시 나누는 쪽에 맡긴다.
+    if tac_table_band_count(para).is_some_and(|tables| tables > 1) {
+        return None;
+    }
     let text_len = para.text.chars().count();
     let mut candidates = occupied_controls
         .iter()
@@ -4860,53 +4872,58 @@ fn inline_table_row_overflows(
     styles: &ResolvedStyleSet,
     space_metric: SpaceMetric,
 ) -> bool {
-    let table_position = para
+    let tables = para
         .controls
         .iter()
         .zip(para.control_text_positions())
-        .find_map(|(control, position)| {
-            matches!(control, Control::Table(table) if table.common.treat_as_char)
-                .then_some(position)
-        });
-    let Some((line_idx, line)) = table_position.and_then(|position| {
-        line_breaks
+        .filter(
+            |(control, _)| matches!(control, Control::Table(table) if table.common.treat_as_char),
+        )
+        .map(|(_, position)| position)
+        .collect::<Vec<_>>();
+    // 마지막 글자 뒤의 개체도 마지막 줄에 놓인다. 표가 하나이고 글 끝에 있으면 위의 개체 줄 판정이
+    // 이미 다뤘다.
+    let several = tables.len() > 1;
+    let on_line = |line: &LineBreakResult, position: usize| {
+        (line.start_idx..line.end_idx).contains(&position)
+            || (several && position == text_chars.len() && line.end_idx == text_chars.len())
+    };
+    line_breaks.iter().enumerate().any(|(line_idx, line)| {
+        if !tables.iter().any(|&position| on_line(line, position)) {
+            return false;
+        }
+        // 줄 끝 공백은 줄을 넘기지 않는다.
+        let text_end = (line.start_idx..line.end_idx)
+            .rfind(|&index| !text_chars[index].is_whitespace())
+            .map_or(line.start_idx, |index| index + 1);
+        let scope = ParagraphMetricScope::new(text_chars, styles)
+            .with_space_metric(space_metric)
+            .with_source_scalars(SourceScalars::of(para));
+        let text: String = text_chars[line.start_idx..text_end].iter().collect();
+        let text_width = to_hwp(measure_token_width(
+            &scope,
+            &text,
+            line.start_idx,
+            &para.char_offsets,
+            &para.char_shapes,
+            styles,
+            0,
+            &[],
+        ));
+        let object_width: i32 = occupied_controls
             .iter()
-            .enumerate()
-            .find(|(_, line)| line.start_idx <= position && position < line.end_idx)
-    }) else {
-        return false;
-    };
-    // 줄 끝 공백은 줄을 넘기지 않는다.
-    let text_end = (line.start_idx..line.end_idx)
-        .rfind(|&index| !text_chars[index].is_whitespace())
-        .map_or(line.start_idx, |index| index + 1);
-    let scope = ParagraphMetricScope::new(text_chars, styles)
-        .with_space_metric(space_metric)
-        .with_source_scalars(SourceScalars::of(para));
-    let text: String = text_chars[line.start_idx..text_end].iter().collect();
-    let text_width = to_hwp(measure_token_width(
-        &scope,
-        &text,
-        line.start_idx,
-        &para.char_offsets,
-        &para.char_shapes,
-        styles,
-        0,
-        &[],
-    ));
-    let object_width: i32 = occupied_controls
-        .iter()
-        .filter(|(position, ..)| (line.start_idx..line.end_idx).contains(position))
-        .map(|(_, _, width, _)| width)
-        .sum();
-    let indent = if line_idx == 0 {
-        indent_px.max(0.0)
-    } else {
-        (-indent_px).max(0.0)
-    };
-    let available = to_hwp((available_width_px - indent).max(1.0));
-    text_width.saturating_add(object_width)
-        > available.saturating_add(line_break_tolerance_hwp(available))
+            .filter(|(position, ..)| on_line(line, *position))
+            .map(|(_, _, width, _)| width)
+            .sum();
+        let indent = if line_idx == 0 {
+            indent_px.max(0.0)
+        } else {
+            (-indent_px).max(0.0)
+        };
+        let available = to_hwp((available_width_px - indent).max(1.0));
+        text_width.saturating_add(object_width)
+            > available.saturating_add(line_break_tolerance_hwp(available))
+    })
 }
 
 fn char_index_to_utf16_offset(para: &Paragraph, char_index: usize) -> u32 {
@@ -7983,7 +8000,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // 표 앵커에서 물리 줄을 발행한다. 배치도 그 줄을 소유 줄로 사용한다 (#7491).
     // 기존 셀 분할 경로와 달리 저장본에서 들여쓰지 않은 본문 표 호스트는 새로
     // 발행할 bit20 기록과 같은 폭을 사용한다 (#6190 편집 후 한컴 PDF).
-    let edited_tac_table = supports_tac_table_band_frame_controls(para);
+    let edited_tac_table = tac_table_band_count(para).is_some_and(|tables| tables > 0);
     let table_indent_px = if edited_tac_table
         && reflow_indentation_pattern(para_style, &original_line_segs, seg_width_hwp)
             == (false, false)

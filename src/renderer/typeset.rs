@@ -7956,11 +7956,24 @@ impl TypesetEngine {
     // ========================================================
 
     /// 문단에 블록 표 컨트롤이 있는지 감지
-    fn paragraph_has_table(&self, para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    ///
+    /// 줄 기록이 없으면 단 폭으로 잰다. 배치도 같은 폭으로 재므로, 폭을 0으로 두면 배치가 글줄에 둘
+    /// 표를 여기서만 블록으로 보아 표 줄의 글을 내보내지 않는다.
+    fn paragraph_has_table(
+        &self,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        column_width: i32,
+    ) -> bool {
         use crate::renderer::height_measurer::{
             is_tac_table_inline_in_styled_para, stored_line_shares_visible_text,
         };
-        let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
+        let seg_width = para
+            .line_segs
+            .first()
+            .map(|s| s.segment_width)
+            .filter(|&width| width > 0)
+            .unwrap_or(column_width);
         // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다.
         // 글자처럼 취급 표가 보이는 글과 저장 줄 하나를 나눠 쓰면 `flowWithText` 가 거짓이라
         // attr 비트가 비어 있어도 글줄 안의 표다. 배치·그리기는 이미 이 증거로 한 줄에 놓으므로
