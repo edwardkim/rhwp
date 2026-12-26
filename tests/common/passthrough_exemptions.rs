@@ -41,6 +41,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "최상위 표의 셀 영역 편집을 Native 경로 함수에 위임한다. 위임 함수가 구역 원본 스트림을 무효화한다.",
     ),
     (
+        "queries/form_action.rs",
+        "apply_form_action_updates_native",
+        Exempt::DelegatesTo("finish_form_edits"),
+        "양식 동작이 바꾼 주소를 모아 해당 구역의 원본 스트림을 비우고 바탕쪽 사본을 맞춘다.",
+    ),
+    (
+        "queries/form_control.rs",
+        "apply_form_control_values_native",
+        Exempt::DelegatesTo("finish_form_edits"),
+        "양식 값을 바꾼 뒤 변경된 주소를 공통 처리에 넘겨 해당 구역의 원본 스트림을 비운다.",
+    ),
+    (
         "queries/memo_query.rs",
         "remove_memo",
         Exempt::DelegatesTo("remove_memo_only"),
