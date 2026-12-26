@@ -46,11 +46,20 @@ class NativePageSemantics extends StatefulWidget {
 }
 
 class _PageText {
-  _PageText(this.source, this.nodes, {this.incomplete = false});
+  _PageText(
+    this.source,
+    this.nodes, {
+    this.regions = const [],
+    this.incomplete = false,
+  });
 
   /// Revision and font generation; a selection change keeps the text valid.
   final (int, int, int) source;
   final List<Map> nodes;
+
+  /// Headers, notes, text boxes, captions, pictures and equations in reading
+  /// order. `nodeIndex` is the number of [nodes] read before each of them.
+  final List<Map> regions;
   final bool incomplete;
 }
 
@@ -146,7 +155,7 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
     int page,
     (int, int, int) source,
   ) async {
-    final nodes = <Map>[];
+    final nodes = <Map>[], regions = <Map>[];
     var incomplete = false, offset = 0;
     try {
       for (var batch = 0; ; batch++) {
@@ -155,6 +164,9 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
             'page': page,
             'nodeOffset': offset,
             'includeCellLayout': true,
+            if (document.transport.capabilities['accessibilitySemantics'] ==
+                true)
+              'includeSemantics': true,
             'geometry': false,
             'maxNodes': _maxNodes,
             'maxTextBytes': _maxTextBytes,
@@ -164,6 +176,7 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
         }, document.info);
         final snapshot = result['snapshot']! as Map;
         nodes.addAll((snapshot['nodes']! as List).cast<Map>());
+        regions.addAll((snapshot['regions'] as List? ?? const []).cast<Map>());
         incomplete |= nodes.any((node) => node['textComplete'] == false);
         final next = snapshot['nextNodeOffset'] as int?;
         incomplete |= (snapshot['limitations'] as List? ?? const []).any(
@@ -183,7 +196,7 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
       // what was read and tell the reader that it is not the whole page.
       incomplete = true;
     }
-    return _PageText(source, nodes, incomplete: incomplete);
+    return _PageText(source, nodes, regions: regions, incomplete: incomplete);
   }
 
   @override
@@ -230,6 +243,48 @@ class _NativePageSemanticsState extends State<NativePageSemantics> {
     );
   }
 }
+
+const _regionNames = {
+  'masterPage': '바탕쪽',
+  'header': '머리말',
+  'footer': '꼬리말',
+  'footnotes': '각주',
+  'endnotes': '미주',
+  'noteReference': '주석 번호',
+  'textBox': '글상자',
+  'caption': '캡션',
+  'table': '표 설명',
+  'picture': '그림',
+  'equation': '수식',
+  'drawing': '그리기 개체',
+  'object': '개체',
+};
+
+String _address(Map position) =>
+    '${position['section']}/${position['paragraph']}/'
+    '${[for (final entry in (position['cellPath'] as List).cast<Map>()) '${entry['control']}.${entry['cell']}.${entry['paragraph']}'].join('/')}';
+
+/// Speaks equations, pictures and note numbers where they stand in a line.
+String _spoken(Map node, List<Map> inlines) {
+  final text = (node['text']! as String).runes.toList();
+  final start = (node['start'] as Map?)?['scalarOffset'] as int? ?? 0;
+  final buffer = StringBuffer();
+  if (node['marker'] case final String marker) buffer.write('$marker ');
+  var from = 0;
+  inlines.sort((a, b) => _offset(a).compareTo(_offset(b)));
+  for (final region in inlines) {
+    final to = (_offset(region) - start).clamp(from, text.length);
+    buffer.write(String.fromCharCodes(text, from, to));
+    final label = region['label'] ?? _regionNames[region['kind']];
+    buffer.write(region['kind'] == 'noteReference' ? label : ' $label ');
+    from = to;
+  }
+  buffer.write(String.fromCharCodes(text, from));
+  return buffer.toString();
+}
+
+int _offset(Map region) =>
+    ((region['anchor'] as Map)['position'] as Map)['scalarOffset']! as int;
 
 class _PageSemanticsPainter extends CustomPainter {
   _PageSemanticsPainter(
@@ -295,17 +350,86 @@ class _PageSemanticsPainter extends CustomPainter {
           onDidGainAccessibilityFocus: _reveal(top, viewport),
         ),
       );
+      final hosts = <String>{
+        if (content.regions.isNotEmpty)
+          for (final node in content.nodes) _address(node['start']! as Map),
+      };
+      final inlines = <String, List<Map>>{};
+      final blocks = <Map>[];
+      for (final region in content.regions) {
+        final anchor = region['anchor'] as Map?;
+        final host = anchor == null
+            ? null
+            : _address(anchor['position']! as Map);
+        if (host != null &&
+            anchor!['inline'] == true &&
+            (region['items']! as List).isEmpty &&
+            region['kind'] != 'table' &&
+            hosts.contains(host)) {
+          (inlines[host] ??= []).add(region);
+        } else {
+          blocks.add(region);
+        }
+      }
+      var block = 0;
+      // Regions that precede node [index], or all that remain.
+      void addRegions([int? index]) {
+        for (; block < blocks.length; block++) {
+          final region = blocks[block];
+          if (index != null && (region['nodeIndex']! as int) > index) return;
+          final name = _regionNames[region['kind']] ?? '개체';
+          final items = (region['items']! as List).cast<Map>();
+          void entry(String key, String? label, Object? bounds, bool image) {
+            final rect = _union(placement, bounds);
+            if (rect == null) return;
+            add(
+              'region-$page-${region['key']}$key',
+              rect,
+              SemanticsProperties(
+                sortKey: next(),
+                textDirection: direction,
+                image: image,
+                label: label ?? name,
+                hint: label == null ? null : name,
+                hidden: !viewport.overlaps(rect),
+                onDidGainAccessibilityFocus: _reveal(rect, viewport),
+              ),
+            );
+          }
+
+          final label = region['label'] as String?;
+          if (items.isEmpty || label != null) {
+            entry(
+              '',
+              label,
+              region['pageBounds'],
+              items.isEmpty && region['kind'] != 'table',
+            );
+          }
+          for (final (at, item) in items.indexed) {
+            final picture = item['kind'] == 'picture';
+            final text = item['text']! as String;
+            entry(
+              '/$at',
+              text.isEmpty ? _regionNames['picture'] : text,
+              item['pageBounds'],
+              picture,
+            );
+          }
+        }
+      }
+
       for (final (index, node) in content.nodes.indexed) {
-        final label = node['text']! as String;
-        final regions = (node['pageBounds'] as List? ?? const [])
-            .cast<Map>()
-            .where((b) => (b['width']! as num) > 0 && (b['height']! as num) > 0)
-            .toList();
-        if (label.trim().isEmpty || regions.isEmpty) continue;
-        final rect = regions
-            .map(placement.rectangle)
-            .reduce((a, b) => a.expandToInclude(b));
-        final first = regions.first;
+        addRegions(index);
+        final label = _spoken(
+          node,
+          content.regions.isEmpty
+              ? []
+              : inlines[_address(node['start']! as Map)] ?? [],
+        );
+        final rect = _union(placement, node['pageBounds']);
+        if (label.trim().isEmpty || rect == null) continue;
+        final first = _visible(node['pageBounds']).first;
         final cell = node['cellLayout'] as Map?;
         add(
           'text-$page-$index',
@@ -313,6 +437,7 @@ class _PageSemanticsPainter extends CustomPainter {
           SemanticsProperties(
             sortKey: next(),
             textDirection: direction,
+            header: node['headingLevel'] != null ? true : null,
             label: label,
             hint: cell == null
                 ? null
@@ -330,6 +455,7 @@ class _PageSemanticsPainter extends CustomPainter {
           ),
         );
       }
+      addRegions();
       if (content.incomplete) {
         final bottom = Rect.fromLTWH(
           bounds.left,
@@ -344,13 +470,22 @@ class _PageSemanticsPainter extends CustomPainter {
             sortKey: next(),
             textDirection: direction,
             hidden: !viewport.overlaps(bottom),
-            label: '이 쪽에는 머리말, 각주, 글상자처럼 아직 읽어 드리지 못하는 내용이 더 있습니다.',
+            label: '이 쪽에는 양식 개체처럼 아직 읽어 드리지 못하는 내용이 더 있습니다.',
             onDidGainAccessibilityFocus: _reveal(bottom, viewport),
           ),
         );
       }
     }
     return result;
+  }
+
+  static Iterable<Map> _visible(Object? bounds) => (bounds as List? ?? const [])
+      .cast<Map>()
+      .where((b) => (b['width']! as num) > 0 && (b['height']! as num) > 0);
+
+  static Rect? _union(NativePageViewport placement, Object? bounds) {
+    final parts = _visible(bounds).map(placement.rectangle);
+    return parts.isEmpty ? null : parts.reduce((a, b) => a.expandToInclude(b));
   }
 
   VoidCallback? _reveal(Rect rect, Rect viewport) =>

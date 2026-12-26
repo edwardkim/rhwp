@@ -144,7 +144,8 @@ Unicode scalar 위치로 변환하며 역방향 선택도 유지한다.
 `NativePagedDocumentView`는 `editable` 값과 관계없이 화면에 보이는 쪽의 문단과 표 셀을 Semantics 트리에
 제공한다. `NativePageSemantics`가 `accessibilityPageTextRanges`를 지원하는 Native에서 쪽별로 128개 노드,
 64 KiB씩 최대 16번 이어 읽는다. 한도에 걸려 남은 글이 있거나 한 노드가 잘리면 일부만 제공됐음을 알린다. 보조 기술이 켜진 동안에만 조회하고 편집이 잠시 멈추면 갱신한다. 세로 스크롤
-동작으로 다음 화면에 갈 수 있으며, 편집 뷰에서 문단을 활성화하면 그 위치에 caret을 두고 입력을 연다.
+동작으로 다음 화면에 갈 수 있다. `accessibilitySemantics`를 지원하는 Native에서는 제목·번호, 머리말·각주·글상자·캡션·그림도
+읽는 순서에 넣고, 글줄 안의 수식과 각주 번호는 문장 속 제자리에서 읽는다. 편집 뷰에서 문단을 활성화하면 그 위치에 caret을 두고 입력을 연다.
 실기기의 TalkBack·VoiceOver 발화는 별도로 확인해야 한다.
 
 본문이나 같은 표 셀의 여러 문단에 걸친 선택은 Native 접근성 조회(최대 64개 노드, 32 KiB)에서

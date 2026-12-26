@@ -21,12 +21,17 @@ class PageTextTransport extends PagedTransport {
     ['셋째 쪽'],
   ];
   int batch = 100;
+
+  /// Regions of the first page and per-paragraph metadata.
+  List<Map<String, Object?>>? semantics;
+  Map<int, Map<String, Object?>> structure = {};
   final reads = <Map>[];
 
   @override
   Map<String, Object?> get capabilities => {
     ...super.capabilities,
     if (supported) 'accessibilityPageTextRanges': true,
+    if (semantics != null) 'accessibilitySemantics': true,
   };
 
   @override
@@ -55,6 +60,13 @@ class PageTextTransport extends PagedTransport {
           for (var i = start; i < end; i++)
             {
               'text': all[i],
+              'start': {
+                'section': 0,
+                'paragraph': i,
+                'scalarOffset': 0,
+                'cellPath': <Object?>[],
+              },
+              if (page == 0) ...?structure[i],
               'textComplete': true,
               'pageBounds': [
                 {
@@ -74,6 +86,8 @@ class PageTextTransport extends PagedTransport {
                 },
             },
         ],
+        if (page == 0 && start == 0 && options['includeSemantics'] == true)
+          'regions': semantics,
         'limitations': [if (end < all.length) 'nodeLimit'],
         if (end < all.length) 'nextNodeOffset': end,
       },
@@ -251,5 +265,82 @@ void main() {
     expect(transport.reads, isEmpty);
     expect(find.byType(NativePagedDocumentView), findsOneWidget);
     await close(tester, document);
+  });
+
+  testWidgets('regions are read in order and inline objects inside the line', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    Map<String, Object?> region(
+      String kind,
+      int nodeIndex, {
+      String? label,
+      List<String> items = const [],
+      (int, int)? inline,
+    }) {
+      final bounds = [
+        {'x': 20.0, 'y': 5.0, 'width': 50.0, 'height': 10.0},
+      ];
+      return {
+        'kind': kind,
+        'key': '$kind:$nodeIndex',
+        'nodeIndex': nodeIndex,
+        'label': ?label,
+        'pageBounds': bounds,
+        'items': [
+          for (final text in items)
+            {'kind': 'paragraph', 'text': text, 'pageBounds': bounds},
+        ],
+        if (inline != null)
+          'anchor': {
+            'position': {
+              'section': 0,
+              'paragraph': inline.$1,
+              'scalarOffset': inline.$2,
+              'cellPath': <Object?>[],
+            },
+            'control': 0,
+            'inline': true,
+          },
+      };
+    }
+
+    final (transport, _, _) = await show(
+      tester,
+      configure: (transport) => transport
+        ..body = [
+          ['제목', '가😀나다'],
+        ]
+        ..structure = {
+          0: {'headingLevel': 1, 'marker': '1.'},
+        }
+        ..semantics = [
+          region('header', 0, items: ['머리글']),
+          region('picture', 1, label: '월별 매출'),
+          region('equation', 2, label: 'x over y', inline: (1, 2)),
+          region('noteReference', 2, label: '1)', inline: (1, 4)),
+          region('footer', 2, items: ['- 1 -']),
+        ],
+    );
+    expect(transport.reads.first['includeSemantics'], isTrue);
+    final read = labels(tester);
+    final start = read.indexOf('머리글');
+    expect(read.sublist(start, start + 5), [
+      '머리글',
+      '1. 제목',
+      '월별 매출',
+      '가😀 x over y 나다1)',
+      '- 1 -',
+    ]);
+    final all = nodes(tester);
+    expect(
+      all.firstWhere((node) => node.label == '월별 매출').getSemanticsData(),
+      isSemantics(isImage: true, hint: '그림'),
+    );
+    expect(
+      all.firstWhere((node) => node.label == '1. 제목').getSemanticsData(),
+      isSemantics(isHeader: true),
+    );
+    handle.dispose();
   });
 }
