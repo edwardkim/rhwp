@@ -1,0 +1,5 @@
+build	renderer	chrome	node	detected_local_faces	console_messages	blocked_external_origins
+base	canvas2d	Chrome/159.0.8154.113	v24.15.0	1635	0	0
+base	canvaskit	Chrome/159.0.8154.113	v24.15.0	1635	0	0
+candidate	canvas2d	Chrome/159.0.8154.113	v24.15.0	1635	0	0
+candidate	canvaskit	Chrome/159.0.8154.113	v24.15.0	1635	0	0
