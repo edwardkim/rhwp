@@ -1789,6 +1789,45 @@ impl TypesetEngine {
                 stored_row_heights[row] = stored_row_heights[row].max(height);
             }
         }
+        // 직접 저장한 HWPX에서 반복 제목을 둔 문단 기준 표의 개체 높이는
+        // 저장 당시 첫 조각의 흔적일 수 있다. 현재 단에 더 담을 수 있는데
+        // 저장 행과 측정 행 어느 쪽의 경계도 아닌 곳에서 병합 칸을 자르면,
+        // 이를 행 끝과 칸 내부 분할 양쪽의 확정 예산으로 사용하지 않는다.
+        let saved_first_fragment_source_frame =
+            saved_first_fragment_source_frame.filter(|&(height, bottom)| {
+                if !st.profile.hwpx_stored_layout()
+                    || st.profile.hwp5_origin_hwpx()
+                    || st.profile.session_edited()
+                    || !table.repeat_header
+                    || signed_hwpunit(table.common.vertical_offset) <= 0
+                    || self.render_normalization.table_text_reflowed(table)
+                    || !table_footnotes.is_empty()
+                    || st.current_footnote_height > 0.0
+                    || bottom >= table_available
+                {
+                    return true;
+                }
+                let mut measured = 0.0;
+                let mut stored = 0.0;
+                let mut crossed = None;
+                for (r, (&row, &raw)) in cut_row_h.iter().zip(&stored_row_heights).enumerate() {
+                    let gap = if r == 0 { 0.0 } else { cs };
+                    measured += gap + row;
+                    stored += gap + raw;
+                    if (measured - height).abs() <= 1.0 || (stored - height).abs() <= 1.0 {
+                        return true;
+                    }
+                    if crossed.is_none() && measured > height {
+                        crossed = Some(r);
+                    }
+                }
+                !crossed.is_some_and(|row| {
+                    prepared.layout_engine.spanning_cells(table).any(|cell| {
+                        let begin = cell.row as usize;
+                        begin <= row && row < begin + cell.row_span as usize
+                    })
+                })
+            });
         let source_first_fragment_row_end =
             saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
                 nearest_saved_rowbreak_frame_row_end(

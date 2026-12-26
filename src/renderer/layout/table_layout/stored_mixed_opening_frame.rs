@@ -18,6 +18,123 @@ pub(in crate::renderer::layout) struct StoredMixedOpeningFrame {
 }
 
 impl LayoutEngine {
+    /// 앞 글줄과 자리차지 표가 한 칸짜리 래퍼에 함께 든 경우다. 첫 자식 컷이
+    /// 원본 조각 높이를 닫고, 다음 쪽으로 넘긴 줄 뒤 전진을 빼야 래퍼 선언과
+    /// 정확히 일치할 때만 첫 물리 상자를 복구한다. 호스트 원점은 이동하지 않는다.
+    pub(super) fn prefixed_wrapper_opening_height(
+        &self,
+        table: &Table,
+        start: &[usize],
+        end: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let [end] = end else { return None };
+        let [cell] = table.cells.as_slice() else {
+            return None;
+        };
+        if !self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().session_edited()
+            || start.iter().any(|n| *n != 0)
+            || table.common.treat_as_char
+            || table.caption.is_some()
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || cell.dirty_flag
+            || cell.text_direction != 0
+            || cell.paragraphs.len() < 2
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return None;
+        }
+        let (host, prefix) = cell.paragraphs.split_last()?;
+        let [Control::Table(child)] = host.controls.as_slice() else {
+            return None;
+        };
+        let [origin] = host.line_segs.as_slice() else {
+            return None;
+        };
+        if !original(host)
+            || !host.text.trim().is_empty()
+            || origin.vertical_pos <= 0
+            || child.row_count <= 1
+            || child.col_count != 1
+            || child.caption.is_some()
+            || child.common.treat_as_char
+            || !child.common.flow_with_text
+            || child.common.allow_overlap
+            || child.common.vertical_offset > i32::MAX as u32
+            || child.common.text_wrap != crate::model::shape::TextWrap::TopAndBottom
+            || child.common.vert_rel_to != crate::model::shape::VertRelTo::Para
+            || child.layout_page_break() != TablePageBreak::RowBreak
+            || prefix
+                .iter()
+                .any(|p| !original(p) || !p.controls.is_empty())
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+        {
+            return None;
+        }
+        let units = self.cell_units(cell, table, styles);
+        let restart = units.get(*end)?;
+        if !restart.page_frame_reset_before || !restart.hard_break_before {
+            return None;
+        }
+        let split =
+            self.nested_table_split_from_cut_units(cell, table, styles, 0, *end, prefix.len())?;
+        let cut = split.recursive_cut.as_ref()?;
+        let [last] = cut.end_cut.as_slice() else {
+            return None;
+        };
+        let row = cut.end_row.checked_sub(1)?;
+        if split.terminal
+            || cut.start_row != 0
+            || !cut.start_cut.is_empty()
+            || cut.is_block_split
+            || cut.start_cut_is_block
+            || child.cells.len() != usize::from(child.row_count)
+        {
+            return None;
+        }
+        let inner = child.cells.get(row)?;
+        let source = self.cell_units(inner, child, styles);
+        let selected = source.get(last.checked_sub(1)?)?;
+        let line = inner
+            .paragraphs
+            .get(selected.para_idx)?
+            .line_segs
+            .get(selected.vis_end.checked_sub(1)?)?;
+        if inner.dirty_flag
+            || inner.row_span != 1
+            || usize::from(inner.row) != row
+            || !source.get(*last)?.page_frame_reset_before
+            || selected.reflowed_line_slot
+            || line.line_spacing <= 0
+            || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        {
+            return None;
+        }
+        let measured = self.nested_cut_physical_height(child, cut, styles);
+        let expected = hwpunit_to_px(i32::try_from(child.common.height).ok()?, self.dpi);
+        if !measured.is_finite() || (measured - expected).abs() > hwpunit_to_px(1, self.dpi) / 2.0 {
+            return None;
+        }
+        let padding = cell.effective_padding(&table.padding);
+        let closed = i64::from(padding.top)
+            + i64::from(origin.vertical_pos)
+            + i64::from(child.common.vertical_offset)
+            + i64::from(child.outer_margin_top)
+            + i64::from(child.common.height)
+            + i64::from(child.outer_margin_bottom)
+            + i64::from(padding.bottom)
+            - i64::from(line.line_spacing);
+        let height = i32::try_from(table.common.height).ok()?;
+        (height > 0 && closed == i64::from(height)).then(|| hwpunit_to_px(height, self.dpi))
+    }
+
     /// 셀 선언 예산에 정확히 수용되는 source 컷이 자식의 첫 저장 프레임을
     /// 닫을 때, 예약 높이와 정렬 점유를 함께 반환한다. 전체 내용이 훨씬 큰
     /// page wrapper의 선언 높이를 현재 조각의 정렬 상자로 가져오지 않는다.
@@ -32,7 +149,12 @@ impl LayoutEngine {
         let profile = self.profile.get();
         if start != 0
             || end == 0
-            || cell.height == 0
+            || (cell.height == 0
+                && (!profile.hwp5_stored_pagination_layout()
+                    || parent.layout_page_break() != TablePageBreak::RowBreak
+                    || cell.paragraphs.len() != 1
+                    || cell.paragraphs[0].controls.len() != 1
+                    || cell.vertical_align != crate::model::table::VerticalAlign::Top))
             || cell.height > i32::MAX as u32
             || cell.row_span != 1
             || cell.text_direction != 0
@@ -103,6 +225,35 @@ impl LayoutEngine {
         let cut = split.recursive_cut.as_ref()?;
         if cut.start_row != 0 || cut.start_cut.iter().any(|n| *n != 0) || cut.end_cut.len() != 1 {
             return None;
+        }
+        // 손자 표가 닫는 별도 첫 상자라면 자식의 전체 cell.height는 첫 쪽
+        // 크기가 아니다. 부모 첫 조각 선언도 같은 컷을 증명할 때만 반영한다.
+        if child.common.vertical_offset == 0
+            && child.common.flow_with_text
+            && next.hard_break_before
+            && next.stored_frame_break_before
+            && self
+                .prefixed_wrapper_opening_height(child, &cut.start_cut, &cut.end_cut, styles)
+                .is_some()
+        {
+            let padding = cell.effective_padding(&parent.padding);
+            let content = i64::from(host.line_segs.first()?.vertical_pos)
+                + i64::from(child.outer_margin_top)
+                + i64::from(child.common.height)
+                + i64::from(child.outer_margin_bottom);
+            let physical = content + i64::from(padding.top) + i64::from(padding.bottom);
+            let rows = self.indexed_raw_row_heights(parent);
+            let preceding = rows
+                .get(..usize::from(cell.row))?
+                .iter()
+                .map(|n| i64::from(*n) + i64::from(parent.cell_spacing))
+                .sum::<i64>();
+            if physical > 0 && physical + preceding == i64::from(parent.common.height) {
+                return Some(StoredMixedOpeningFrame {
+                    physical_height: hwpunit_to_px(i32::try_from(physical).ok()?, self.dpi),
+                    content_height: hwpunit_to_px(i32::try_from(content).ok()?, self.dpi),
+                });
+            }
         }
         let child_end = cut.end_cut[0];
         let child_units = self.cell_units(child_cell, child, styles);
@@ -175,6 +326,44 @@ impl LayoutEngine {
         let source_origin = hwpunit_to_px(host.line_segs.first()?.vertical_pos, self.dpi);
         let physical_height = hwpunit_to_px(cell.height as i32, self.dpi);
         let (_, _, top, bottom) = self.resolve_stored_nested_cell_padding(cell, parent, styles);
+        // 부모 칸에 선언 높이가 없더라도 글 앞에 둔 표의 양수 오프셋은
+        // 첫 조각에 남는다. 같은 자식 문단의 실제 줄 되감김과 첫 개체 높이가
+        // 함께 닫힐 때만 그리기와 같은 원점과 여백으로 점유를 계산한다.
+        if cell.height == 0 {
+            if !child_resets
+                || !next.stored_frame_break_before
+                || child_last.para_idx != child_next.para_idx
+                || child_last.vis_end != child_next.vis_start
+                || child_last.vis_end == 0
+                || child_cell
+                    .paragraphs
+                    .get(child_next.para_idx)?
+                    .line_segs
+                    .get(child_next.vis_start)?
+                    .vertical_pos
+                    != 0
+                || closed_height_hu != i64::from(child.common.height)
+                || child.caption.is_some()
+                || parent.common.treat_as_char
+                || child.common.vertical_offset == 0
+                || child.common.vertical_offset > i32::MAX as u32
+            {
+                return None;
+            }
+            let content_height = ParagraphFloatPlacement::from_stored_head_host(
+                host,
+                child,
+                0,
+                source_origin,
+                hwpunit_to_px(child.common.height as i32, self.dpi),
+                self.dpi,
+            )?
+            .occupied_bottom;
+            return Some(StoredMixedOpeningFrame {
+                physical_height: top + content_height + bottom,
+                content_height,
+            });
+        }
         if !child_resets {
             // HWPX는 같은 저장 줄을 쪽마다 되감지 않고 하나의 연속 사다리로
             // 보관할 수 있다. 이때 child 전체 캐시를 첫 조각 높이로 쓰지 않는다.

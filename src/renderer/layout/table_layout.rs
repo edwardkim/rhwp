@@ -33008,6 +33008,49 @@ content_cell_y + pad_top + match cell.vertical_align {
                 row_heights[last] = limit.max(0.0);
             }
         }
+        // 반복 제목과 앞 행의 꼬리를 함께 놓는 중첩 조각. 마지막 행이 잘리면
+        // 저장 줄은 다음 쪽에서 원점으로 돌아가고, 이번 쪽은 그 직전 줄의
+        // 끝 간격까지 쓴다. 선언 상자에 그 간격이 들어가고 남는 영역이
+        // 아래 안 여백 이내일 때만 같은 컷의 물리 높이로 포함한다.
+        if !has_measurement
+            && is_continuation
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && table.repeat_header
+            && table.cell_spacing == 0
+            && table.caption.is_none()
+            && start_row > 0
+            && end_row > start_row + 1
+            && end_row < row_count
+            && !start_cut.is_empty()
+            && !end_cut.is_empty()
+            && end_row_height_override.is_none()
+            && straddle_row_relief.is_empty()
+            && straddle_page_bands.is_empty()
+            && self.row_cut_ends_at_original_plain_text_reset(
+                table,
+                split_last_row,
+                &[],
+                end_cut,
+                styles,
+            )
+        {
+            let advance =
+                self.stored_page_break_closing_advance(table, split_last_row, end_cut, styles);
+            let headers = table.leading_header_rows();
+            if advance > 0.0 && !headers.is_empty() && headers.iter().all(|&h| h < start_row) {
+                let used = headers.into_iter().map(|h| row_heights[h]).sum::<f64>()
+                    + row_heights[start_row..end_row].iter().sum::<f64>();
+                if let Ok(height) = i32::try_from(table.common.height) {
+                    let rest = hwpunit_to_px(height, self.dpi) - used - advance;
+                    if (0.0..=hwpunit_to_px(i32::from(table.padding.bottom), self.dpi))
+                        .contains(&rest)
+                    {
+                        row_heights[split_last_row] += advance;
+                    }
+                }
+            }
+        }
         if !has_measurement
             && start_row == 0
             && end_row == row_count
@@ -33343,6 +33386,11 @@ content_cell_y + pad_top + match cell.vertical_align {
             {
                 return height;
             }
+            if let Some(height) =
+                self.prefixed_wrapper_opening_height(table, start_cut, end_cut, styles)
+            {
+                return height;
+            }
             if let Some(frame) =
                 self.stored_wrapper_opening_frame(table, start_cut, end_cut, styles)
             {
@@ -33509,7 +33557,13 @@ content_cell_y + pad_top + match cell.vertical_align {
             let owns_line_box = units[su..eu]
                 .iter()
                 .any(|unit| self.empty_unit_owns_flow_line_box(cell, table, unit, styles));
-            let pad_cell = if is_whole_row || has_visible_cut || owns_line_box {
+            // 이미 나뉜 행이 새 쪽의 원본 빈 줄 하나로 끝나면 그 줄에도 셀 여백이 있다.
+            // 빈 줄 때문에 새 쪽을 만들거나 앞 조각의 수용 범위를 바꾸지는 않는다.
+            let closes_reset_line = end_cut.is_empty()
+                && su == 1
+                && self.reset_line_closes_nested_cell(table, cell, &units);
+            let pad_cell = if is_whole_row || has_visible_cut || owns_line_box || closes_reset_line
+            {
                 // 각 물리 조각이 실제 paint에서 쓰는 안 여백이다.
                 // 같은 행의 다른 조각이 그림을 소유한다는 이유로 지우지 않는다.
                 pad_top + pad_bottom

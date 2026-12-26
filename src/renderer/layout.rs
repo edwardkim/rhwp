@@ -20066,6 +20066,17 @@ impl LayoutEngine {
                             table,
                             px_to_hwpunit(para_style.spacing_after, self.dpi),
                         ));
+                    let host_after_stays_on_head_page = host_after_stays_on_head_page
+                        || (is_continuation
+                            && self.profile.get().hwpx_stored_layout()
+                            && !self.profile.get().session_edited()
+                            && crate::renderer::float_placement::split_hwpx_heading_owns_after(
+                                para,
+                                paragraphs.get(para_index + 1),
+                                paragraphs.get(para_index + 2),
+                                (para_style.spacing_before, para_style.spacing_after),
+                                self.dpi,
+                            ));
                     if let Some(gap) = source_terminal_gap {
                         y_offset += gap;
                     } else if para_style.spacing_after > 0.0
