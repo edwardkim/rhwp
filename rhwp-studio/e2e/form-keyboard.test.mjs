@@ -28,7 +28,7 @@ const focused = page => page.evaluate(() => {
 
 const focusFirst = async (page, type) => page.evaluate(kind => {
   const entry = window.__wasm.getFormControls().find(item => item.type === kind && item.enabled);
-  return entry ? window.__inputHandler.focusFormControl(entry.address, entry.charOffset) : null;
+  return entry ? window.__inputHandler.focusFormControl(entry) : null;
 }, type);
 
 runTest('양식 개체 키보드 조작 (#10643)', async ({ page }) => {

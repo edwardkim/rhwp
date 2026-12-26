@@ -88,8 +88,8 @@ pub struct PageTextAnchor {
     pub control: u32,
     /// 글줄 안에 글자처럼 놓였는지. 거짓이면 문단 글 뒤에 읽는다.
     pub inline: bool,
-    /// `position.cell_path`와 같은 순서의 셀 위치. 글상자 안의 양식은 경로의 마지막 단계가
-    /// 글상자이므로 하나 적다.
+    /// `position.cell_path`와 같은 순서의 셀 위치. 경로가 글상자나 머리말·꼬리말을 지나면
+    /// 그 앞의 표까지만 있다.
     pub cell_layouts: Vec<PageTextCellLayout>,
 }
 
@@ -169,8 +169,8 @@ pub(super) struct Regions<'a> {
     /// 묶음 전체를 그림 하나로 전달했으므로 그 안의 그림을 다시 전달하지 않는 깊이.
     grouped: Option<usize>,
     textbox: Option<(usize, CellContext)>,
-    /// 지금 읽는 글상자의 문단을 가리키는 주소. 마지막 단계의 문단은 정해지지 않았다.
-    textbox_forms: Option<NativeTextPosition>,
+    /// 지금 읽는 글상자나 머리말·꼬리말을 가리키는 주소. 마지막 단계의 문단은 정해지지 않았다.
+    story: Option<NativeTextPosition>,
     used_controls: HashSet<(String, usize)>,
     line: Option<(usize, NativeTextPosition)>,
     work: usize,
@@ -178,6 +178,8 @@ pub(super) struct Regions<'a> {
     pub(super) limits: Vec<PageTextLimitation>,
     record: bool,
     pub(super) drawn_cells: Vec<DrawnCell>,
+    /// 머리말·꼬리말에 놓인 양식의 이름과 그 영역.
+    outside: HashMap<String, PageTextRegionKind>,
 }
 
 impl<'a> Regions<'a> {
@@ -192,7 +194,7 @@ impl<'a> Regions<'a> {
             tables: Vec::new(),
             grouped: None,
             textbox: None,
-            textbox_forms: None,
+            story: None,
             used_controls: HashSet::new(),
             line: None,
             work: 0,
@@ -200,6 +202,7 @@ impl<'a> Regions<'a> {
             limits: Vec::new(),
             record,
             drawn_cells: Vec::new(),
+            outside: HashMap::new(),
         }
     }
 
@@ -383,17 +386,31 @@ impl<'a> Regions<'a> {
         }
         self.items
             .retain(|region| !region.items.is_empty() || region.anchor.is_some());
+        // 머리말·꼬리말의 양식은 주소가 있어도 본문이 아니라 그 영역 바로 뒤에서 읽는다.
+        let outside = std::mem::take(&mut self.outside);
+        let rank = |region: &PageTextRegion| match outside.get(&region.key) {
+            Some(PageTextRegionKind::Footer) => 6,
+            Some(_) => 1,
+            None => rank(region),
+        };
+        let placed = |region: &PageTextRegion| {
+            let anchor = region.anchor.clone();
+            anchor.filter(|_| !outside.contains_key(&region.key))
+        };
         self.items
-            .sort_by(|left, right| match (&left.anchor, &right.anchor) {
+            .sort_by(|left, right| match (&placed(left), &placed(right)) {
                 (Some(a), Some(b)) => order(&a.position)
                     .chain([a.control])
                     .cmp(order(&b.position).chain([b.control]))
                     // 캡션은 자기 개체 바로 뒤에 읽는다.
                     .then_with(|| is_caption(left).cmp(&is_caption(right))),
-                _ => rank(left).cmp(&rank(right)),
+                _ => rank(left).cmp(&rank(right)).then_with(|| {
+                    let form = |region: &PageTextRegion| outside.contains_key(&region.key);
+                    form(left).cmp(&form(right))
+                }),
             });
         for region in &mut self.items {
-            region.node_index = match &region.anchor {
+            region.node_index = match &placed(region) {
                 Some(anchor) => nodes.partition_point(|node| {
                     order(node).lt(order(&anchor.position).chain([anchor.control]))
                 }),
@@ -408,7 +425,7 @@ impl<'a> Regions<'a> {
     /// 표를 담은 문단과 그 안의 컨트롤 순번.
     fn table_host(&self, table: &TableNode) -> Option<(NativeTextPosition, usize)> {
         let section = table.section_index?;
-        let own = |mut position: NativeTextPosition, mut control: usize| {
+        let own = |position: NativeTextPosition, control: usize| {
             // 바로 바깥 표를 가리키면 이 표의 주소가 아니다.
             let outer = self.tables.last().and_then(|(_, outer)| outer.as_ref());
             let outer = outer.is_some_and(|(host, outer)| {
@@ -417,34 +434,7 @@ impl<'a> Regions<'a> {
             if outer {
                 return None;
             }
-            let found = resolve(self.core, &position)?.paragraph;
-            let Control::Table(found) = found.controls.get(control)? else {
-                return None;
-            };
-            let mut found = found.as_ref();
-            // 펼친 투명 래퍼는 래퍼의 주소로 안쪽 표를 그린다. 칸의 글은 안쪽 주소를 쓴다.
-            while (found.row_count, found.col_count) != (table.row_count, table.col_count) {
-                let (1, 1, [cell]) = (found.row_count, found.col_count, found.cells.as_slice())
-                else {
-                    return None;
-                };
-                position.cell_path.push(NativeCellPathEntry {
-                    control: control.try_into().ok()?,
-                    cell: 0,
-                    paragraph: 0,
-                });
-                (control, found) = cell
-                    .paragraphs
-                    .first()?
-                    .controls
-                    .iter()
-                    .enumerate()
-                    .find_map(|(index, control)| match control {
-                        Control::Table(nested) => Some((index, nested.as_ref())),
-                        _ => None,
-                    })?;
-            }
-            (position.cell_path.len() <= NATIVE_CELL_PATH_MAX_DEPTH).then_some((position, control))
+            unwrapped_table(self.core, position, control, table)
         };
         // 셀 안의 표는 경로의 마지막 단계가 표 자신이다.
         if let Some(context) = &table.cell_context {
@@ -487,7 +477,23 @@ impl<'a> Regions<'a> {
         node: &RenderNode,
         clip: BoundingBox,
     ) -> bool {
+        self.story = (node.header_footer_source.as_ref())
+            .filter(|_| !self.record)
+            .and_then(|(section, source)| {
+                let mut position = address(*section, source.outer_para_index, &[])?;
+                position.cell_path.push(NativeCellPathEntry {
+                    control: u32::try_from(source.outer_control_index).ok()?,
+                    cell: 0,
+                    paragraph: 0,
+                });
+                Some(position)
+            });
+        let before = self.items.len();
         let mut items = self.flatten(node, clip);
+        self.story = None;
+        let forms = self.items[before..].iter();
+        self.outside
+            .extend(forms.map(|region| (region.key.clone(), kind)));
         if kind == PageTextRegionKind::MasterPage {
             // 바탕쪽의 설명 없는 그림은 배경이다.
             items.retain(|item| !item.text.is_empty());
@@ -517,11 +523,11 @@ impl<'a> Regions<'a> {
             Some((position, last.control_index))
         });
         // PDF 태그는 글상자 하나로 묶으므로 양식도 그 안의 글로 둔다.
-        self.textbox_forms = source
+        self.story = source
             .filter(|_| !self.record)
             .and_then(|(section, cell)| address(section, cell.parent_para_index, &cell.path));
         let items = self.flatten(node, clip);
-        self.textbox_forms = None;
+        self.story = None;
         let anchor = owner.and_then(|(position, control)| self.anchor(&position, control));
         let label = anchor.as_ref().and_then(|anchor| self.label(anchor));
         if items.is_empty() && label.is_none() {
@@ -741,29 +747,92 @@ impl<'a> Regions<'a> {
         self.push(kind, "object", anchor, label, node, clip);
     }
 
-    /// 거짓이면 글상자 문단의 양식인지 확인하지 못했다.
-    fn textbox_form(
+    /// `host`의 문단들에서 화면의 양식을 찾아 전달한다. 거짓이면 찾지 못했다.
+    fn story_form(
         &mut self,
         node: &RenderNode,
         clip: BoundingBox,
         form: &FormObjectNode,
+        host: &NativeTextPosition,
     ) -> bool {
-        let Some(mut position) = self.textbox_forms.clone() else {
+        let found = self.control_in(host, form.para_index, form.control_index, |_, _, found| {
+            draws(form, found).then_some(())
+        });
+        let Some((position, control, ())) = found else {
             return false;
         };
-        if let (Some(last), Ok(paragraph)) = (
-            position.cell_path.last_mut(),
-            u32::try_from(form.para_index),
-        ) {
-            last.paragraph = paragraph;
-        }
-        let found = resolve(self.core, &position)
-            .and_then(|found| found.paragraph.controls.get(form.control_index))
-            .is_some_and(|found| draws(form, found));
-        if found {
-            self.form_region(node, clip, Some((position, form.control_index)));
-        }
-        found
+        self.form_region(node, clip, Some((position, control)));
+        true
+    }
+
+    /// `host`의 문단들에서 화면의 표를 찾는다.
+    fn table_in(
+        &mut self,
+        host: &NativeTextPosition,
+        table: &TableNode,
+    ) -> Option<(NativeTextPosition, u32)> {
+        let core = self.core;
+        let (paragraph, control) = (table.para_index?, table.control_index?);
+        let (.., (position, control)) =
+            self.control_in(host, paragraph, control, |position, control, _| {
+                unwrapped_table(core, position.clone(), control, table)
+            })?;
+        Some((position, control.try_into().ok()?))
+    }
+
+    /// `host`의 문단에 놓인 글상자의 주소. 화면이 알려 준 자리가 글상자가 아니면 없다.
+    fn textbox_in(
+        &self,
+        host: &NativeTextPosition,
+        source: &CellContext,
+    ) -> Option<NativeTextPosition> {
+        let (own, outer) = source.path.split_last()?;
+        let paragraph = outer
+            .last()
+            .map_or(source.parent_para_index, |step| step.cell_para_index);
+        let mut position = host.clone();
+        position.cell_path.last_mut()?.paragraph =
+            u32::try_from(story_paragraph(paragraph)).ok()?;
+        position.cell_path.push(NativeCellPathEntry {
+            control: u32::try_from(own.control_index).ok()?,
+            cell: u32::try_from(own.cell_index).ok()?,
+            paragraph: 0,
+        });
+        resolve(self.core, &position).map(|_| position)
+    }
+
+    /// 화면이 알려 준 자리의 컨트롤, 맞지 않으면 아직 쓰지 않은 첫 컨트롤.
+    fn control_in<T>(
+        &mut self,
+        host: &NativeTextPosition,
+        paragraph: usize,
+        control: usize,
+        accept: impl Fn(&NativeTextPosition, usize, &Control) -> Option<T>,
+    ) -> Option<(NativeTextPosition, usize, T)> {
+        let paragraph = story_paragraph(paragraph);
+        let at = |paragraph: usize| {
+            let mut position = host.clone();
+            position.cell_path.last_mut()?.paragraph = u32::try_from(paragraph).ok()?;
+            let found = resolve(self.core, &position)?.paragraph;
+            Some((super::address_key(&position), position, found))
+        };
+        let free = |key: &String, index: usize| !self.used_controls.contains(&(key.clone(), index));
+        let direct = at(paragraph).and_then(|(key, position, found)| {
+            let value = accept(&position, control, found.controls.get(control)?)?;
+            free(&key, control).then_some((key, position, control, value))
+        });
+        let (key, position, control, value) = direct.or_else(|| {
+            (0..).map_while(at).find_map(|(key, position, found)| {
+                let mut controls = found.controls.iter().enumerate();
+                let (index, value) = controls.find_map(|(index, found)| {
+                    Some((index, accept(&position, index, found)?))
+                        .filter(|(index, _)| free(&key, *index))
+                })?;
+                Some((key, position, index, value))
+            })
+        })?;
+        self.used_controls.insert((key, control));
+        Some((position, control, value))
     }
 
     fn form(&mut self, node: &RenderNode, clip: BoundingBox, form: &FormObjectNode) {
@@ -1056,9 +1125,12 @@ impl<'a> Regions<'a> {
             self.cap(MAX_PAGE_TEXT_WORK_ITEMS),
             self.cap(MAX_PAGE_TEXT_BYTES),
         );
-        // (자식, 클립, 감싼 글줄, 표 안인지)
-        let mut pending = vec![(root, clip, None::<NodeId>, false)];
-        while let Some((node, clip, line, table)) = pending.pop() {
+        // 양식을 찾을 문단 목록들. 글상자나 머리말에서 시작해 표의 칸을 만날 때마다 늘어난다.
+        let mut hosts: Vec<NativeTextPosition> = self.story.iter().cloned().collect();
+        let start = (!hosts.is_empty()).then_some(0);
+        // (자식, 클립, 감싼 글줄, 문단 목록, 감싼 표)
+        let mut pending = vec![(root, clip, None::<NodeId>, start, None)];
+        while let Some((node, clip, line, host, table)) = pending.pop() {
             if !node.visible || node.editor_only {
                 continue;
             }
@@ -1069,10 +1141,34 @@ impl<'a> Regions<'a> {
             self.work += 1;
             let mut inner = clip;
             let mut inner_line = line;
-            let mut inner_table = table;
+            let (mut inner_host, mut inner_table) = (host, table);
+            if let (Some((_, source)), Some(at)) = (&node.textbox_source, host) {
+                inner_host = self.textbox_in(&hosts[at], source).map(|position| {
+                    hosts.push(position);
+                    hosts.len() - 1
+                });
+            }
+            match &node.node_type {
+                RenderNodeType::Table(own) => {
+                    inner_table = host.and_then(|host| self.table_in(&hosts[host], own));
+                    inner_host = None;
+                }
+                RenderNodeType::TableCell(cell) => {
+                    let found = inner_table.take().zip(cell.model_cell_index);
+                    inner_host = found.map(|((mut position, control), cell)| {
+                        position.cell_path.push(NativeCellPathEntry {
+                            control,
+                            cell,
+                            paragraph: 0,
+                        });
+                        hosts.push(position);
+                        hosts.len() - 1
+                    });
+                }
+                _ => {}
+            }
             match &node.node_type {
                 RenderNodeType::TextLine(_) => inner_line = Some(node.id),
-                RenderNodeType::Table(_) => inner_table = true,
                 RenderNodeType::TableCell(cell) if cell.clip => {
                     let Some(cell) = clip_box(clip, node.bbox) else {
                         continue;
@@ -1098,11 +1194,12 @@ impl<'a> Regions<'a> {
                         flat.ink(self.record, node.id, None);
                     }
                 }
-                // 글상자 안의 양식은 글상자 바로 뒤에 따로 읽는다.
+                // 주소를 아는 양식은 글상자나 머리말 바로 뒤에 따로 읽는다.
                 RenderNodeType::FormObject(form)
-                    if !table && self.textbox_form(node, clip, form) => {}
+                    if host.is_some_and(|host| self.story_form(node, clip, form, &hosts[host])) => {
+                }
                 RenderNodeType::FormObject(form) => {
-                    // 머리말이나 글상자 속 표의 양식은 글만 읽는다. 조작할 주소가 없음을 알린다.
+                    // 바탕쪽처럼 주소가 없는 곳의 양식은 글만 읽고, 조작할 수 없음을 알린다.
                     self.limit(PageTextLimitation::OtherControlSemantics);
                     if let Some(bounds) = clip_box(node.bbox, clip) {
                         let text = [form.caption.trim(), form.display_or_text().trim()]
@@ -1127,10 +1224,55 @@ impl<'a> Regions<'a> {
                 node.children
                     .iter()
                     .rev()
-                    .map(|child| (child, inner, inner_line, inner_table)),
+                    .map(|child| (child, inner, inner_line, inner_host, inner_table.clone())),
             );
         }
         flat.finish()
+    }
+}
+
+/// 이 주소의 표가 화면의 표인지 확인한다. 펼친 래퍼면 안쪽 표의 주소를 준다.
+fn unwrapped_table(
+    core: &DocumentCore,
+    mut position: NativeTextPosition,
+    mut control: usize,
+    table: &TableNode,
+) -> Option<(NativeTextPosition, usize)> {
+    let found = resolve(core, &position)?.paragraph;
+    let Control::Table(found) = found.controls.get(control)? else {
+        return None;
+    };
+    let mut found = found.as_ref();
+    // 펼친 투명 래퍼는 래퍼의 주소로 안쪽 표를 그린다. 칸의 글은 안쪽 주소를 쓴다.
+    while (found.row_count, found.col_count) != (table.row_count, table.col_count) {
+        let (1, 1, [cell]) = (found.row_count, found.col_count, found.cells.as_slice()) else {
+            return None;
+        };
+        position.cell_path.push(NativeCellPathEntry {
+            control: control.try_into().ok()?,
+            cell: 0,
+            paragraph: 0,
+        });
+        (control, found) = cell
+            .paragraphs
+            .first()?
+            .controls
+            .iter()
+            .enumerate()
+            .find_map(|(index, control)| match control {
+                Control::Table(nested) => Some((index, nested.as_ref())),
+                _ => None,
+            })?;
+    }
+    (position.cell_path.len() <= NATIVE_CELL_PATH_MAX_DEPTH).then_some((position, control))
+}
+
+/// 머리말·꼬리말의 레이아웃은 글줄에 놓인 개체의 문단을 거꾸로 센 값으로 준다.
+fn story_paragraph(paragraph: usize) -> usize {
+    if paragraph >= usize::MAX - 1024 {
+        usize::MAX - paragraph
+    } else {
+        paragraph
     }
 }
 

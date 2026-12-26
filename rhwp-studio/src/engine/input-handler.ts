@@ -71,7 +71,7 @@ import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { CellBlockLetterImeGuard } from '@/command/contextual-shortcut';
 import { ImeNavigationGuard } from './ime-navigation-guard';
 import { atOtherSelectedField, fieldInfoAt, positionOfPlace, selectedFieldAt, type F11Field } from './control-place';
-import { FormControlFocus, sameFormAddress, type FormControlTarget } from './form-controls.ts';
+import { FormControlFocus, sameFormAddress, type FormControlEntry, type FormControlTarget } from './form-controls.ts';
 import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -759,7 +759,7 @@ export class InputHandler {
     this.eventBus.on('form-control-activate', payload => {
       const { address, page } = payload as { address: FormAddress; page: number };
       const entry = this.wasm.getFormControls().find(control => sameFormAddress(control.address, address));
-      if (entry && !this.focusFormControl(entry.address, entry.charOffset, true)) {
+      if (entry && !this.focusFormControl(entry, page, true)) {
         console.warn(`[InputHandler] ${page + 1}쪽 양식 개체를 찾지 못함`);
       }
     });
@@ -5296,7 +5296,8 @@ export class InputHandler {
       .filter(control => (control.enabled && control.tabStop) || (from && sameFormAddress(control.address, from)))
       .map(control => {
         const { section, para, cellPath } = control.address;
-        const pos = positionOfPlace({ section, para, cellPath: cellPath as ControlPlace['cellPath'] }, control.charOffset);
+        const pos = positionOfPlace({ section, para, cellPath: cellPath as ControlPlace['cellPath'] },
+          control.charOffset, control.inTextBox ? ['textBox'] : []);
         return { control, field: null, pos, key: [...this.formFieldSortKey(pos), control.address.control] };
       });
     const fields = (this.editMode === 'form' ? this.wasm.getFieldList() : [])
@@ -5328,7 +5329,7 @@ export class InputHandler {
 
     if (!target) return false;
     const { control } = target as any;
-    if (control) return this.focusFormControl(control.address, control.charOffset);
+    if (control) return this.focusFormControl(control);
     this.cursor.clearSelection();
     this.cursor.moveTo(target.pos);
     this.cursor.resetPreferredX();
@@ -6965,8 +6966,8 @@ export class InputHandler {
     const target = this.wasm.getPageFormControls(pageIdx).find(({ bounds }) =>
       x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height);
     if (formHit.formType === 'PushButton') {
-      // 글상자 안의 단추처럼 쪽의 글 조회에 없는 단추도 누를 수 있다.
-      if (target?.state.enabled !== false) this.pressFormButton(formHit, pageIdx);
+      // 바탕쪽의 단추처럼 쪽의 글 조회에 없는 단추도 누를 수 있다.
+      if (target?.state.enabled !== false) this.pressFormButton(formHit, pageIdx, target?.address);
       return;
     }
     if (!target) return;
@@ -6978,9 +6979,9 @@ export class InputHandler {
     }
   }
 
-  private pressFormButton(hit: FormObjectHitResult, pageIdx: number): void {
+  private pressFormButton(hit: FormObjectHitResult, pageIdx: number, address?: FormAddress): void {
     void executeFormButton({ owner: this, wasm: this.wasm, eventBus: this.eventBus,
-      executePlan: plan => this.executeFormActionPlan(plan) }, hit, pageIdx)
+      executePlan: plan => this.executeFormActionPlan(plan) }, hit, pageIdx, address)
       .catch(error => showToast({ message: String(error) }));
   }
 
@@ -6996,9 +6997,8 @@ export class InputHandler {
         this.afterEdit();
       },
       press: ({ address, page, bounds, label }) => {
-        const [step] = address.cellPath;
         const hit = this.wasm.getFormObjectAt(page, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-        if (hit.found && (!step || hit.inCell)) this.pressFormButton(hit, page);
+        if (hit.found) this.pressFormButton(hit, page, address);
         else console.warn('[InputHandler] 단추를 찾지 못함:', label);
       },
       reread: target => this.findFormControl(target.address, target.page),
@@ -7020,6 +7020,14 @@ export class InputHandler {
     });
   }
 
+  private pageOfParagraph({ section, para }: FormAddress): number {
+    try {
+      return this.wasm.getCursorRect(section, para, 0).pageIndex;
+    } catch {
+      return 0;
+    }
+  }
+
   /** 문단이 놓인 쪽과 바로 앞뒤 쪽에서 개체를 찾는다. */
   private findFormControl(address: FormAddress, page: number): FormControlTarget | null {
     for (const at of [page, page + 1, page - 1]) {
@@ -7030,15 +7038,25 @@ export class InputHandler {
   }
 
   /** 캐럿을 양식 개체 자리로 옮기고 키보드 포커스를 준다. */
-  focusFormControl(address: FormAddress, charOffset: number, activate = false): boolean {
+  focusFormControl(
+    { address, charOffset, inTextBox, inHeaderFooter }: Pick<FormControlEntry, 'address' | 'charOffset'> & Partial<FormControlEntry>,
+    page?: number, activate = false,
+  ): boolean {
     this.cursor.clearSelection();
-    this.cursor.moveTo(positionOfPlace({
-      section: address.section, para: address.para, cellPath: address.cellPath as ControlPlace['cellPath'],
-    }, charOffset));
-    this.cursor.resetPreferredX();
+    if (inHeaderFooter) {
+      // 여러 쪽에 나오므로 지금 쪽에서 먼저 찾는다. 본문 캐럿은 그대로 둔다.
+      page ??= this.cursor.getRect()?.pageIndex ?? 0;
+    } else {
+      this.cursor.moveTo(positionOfPlace({
+        section: address.section, para: address.para, cellPath: address.cellPath as ControlPlace['cellPath'],
+      }, charOffset, inTextBox ? ['textBox'] : []));
+      this.cursor.resetPreferredX();
+      page = this.cursor.getRect()?.pageIndex ?? page ?? 0;
+    }
     this.active = true;
     this.updateCaret();
-    const target = this.findFormControl(address, this.cursor.getRect()?.pageIndex ?? 0);
+    const target = this.findFormControl(address, page)
+      ?? (inHeaderFooter ? this.findFormControl(address, this.pageOfParagraph(address)) : null);
     if (!target) return false;
     this.forms.focus(target);
     if (activate) this.forms.activate();

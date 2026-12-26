@@ -1,4 +1,5 @@
 //! Bounded form action sources and addressed updates shared by Native/WASM hosts.
+use crate::document_core::helpers::get_textbox_at;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::{control::Control, form_script::scripts, paragraph::Paragraph};
@@ -63,13 +64,21 @@ fn collect(
                 }
             }
             Control::Shape(shape) => {
-                if let Some(textbox) = crate::document_core::helpers::get_textbox_from_shape(shape)
-                {
+                let textboxes = (0..).map_while(|nth| Some((nth, get_textbox_at(shape, nth)?)));
+                for (nth, textbox) in textboxes {
                     for (para_index, child) in textbox.paragraphs.iter().enumerate() {
                         let mut target = address.clone();
-                        target.cell_path.push((index, 0, para_index));
+                        target.cell_path.push((index, nth, para_index));
                         collect(child, target, out, visited, bytes_left)?;
                     }
+                }
+            }
+            Control::Header(_) | Control::Footer(_) => {
+                let paragraphs = control.header_footer_paragraphs().into_iter().flatten();
+                for (para_index, child) in paragraphs.enumerate() {
+                    let mut target = address.clone();
+                    target.cell_path.push((index, 0, para_index));
+                    collect(child, target, out, visited, bytes_left)?;
                 }
             }
             _ => {}

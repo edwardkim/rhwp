@@ -390,30 +390,39 @@ fn resolve<'a>(core: &'a DocumentCore, position: &NativeTextPosition) -> Option<
         .get(position.paragraph as usize)?;
     let mut cell_layouts = Vec::with_capacity(position.cell_path.len());
     let mut in_repeatable_header = false;
+    let mut only_tables = true;
     for entry in &position.cell_path {
         let table = match paragraph.controls.get(entry.control as usize)? {
             Control::Table(table) => table,
-            // 글상자는 표가 아니므로 셀 위치가 없다.
-            Control::Shape(shape) => {
-                paragraph = get_textbox_at(shape, entry.cell as usize)?
-                    .paragraphs
-                    .get(entry.paragraph as usize)?;
+            // 글상자·머리말·꼬리말은 표가 아니므로 셀 위치가 없다.
+            own => {
+                let paragraphs = match own {
+                    Control::Shape(shape) => {
+                        &get_textbox_at(shape, entry.cell as usize)?.paragraphs
+                    }
+                    Control::Header(header) if entry.cell == 0 => &header.paragraphs,
+                    Control::Footer(footer) if entry.cell == 0 => &footer.paragraphs,
+                    _ => return None,
+                };
+                paragraph = paragraphs.get(entry.paragraph as usize)?;
+                only_tables = false;
                 continue;
             }
-            _ => return None,
         };
         let cell = table.cells.get(entry.cell as usize)?;
         paragraph = cell.paragraphs.get(entry.paragraph as usize)?;
         // 제목행 셀 안의 중첩 표도 바깥 제목행과 함께 다시 그려진다.
         in_repeatable_header |= table.repeat_header && (cell.is_header || cell.row == 0);
-        cell_layouts.push(PageTextCellLayout {
-            row: cell.row,
-            column: cell.col,
-            row_span: cell.row_span,
-            column_span: cell.col_span,
-            row_count: table.row_count,
-            column_count: table.col_count,
-        });
+        if only_tables {
+            cell_layouts.push(PageTextCellLayout {
+                row: cell.row,
+                column: cell.col,
+                row_span: cell.row_span,
+                column_span: cell.col_span,
+                row_count: table.row_count,
+                column_count: table.col_count,
+            });
+        }
     }
     Some(Resolved {
         paragraph,

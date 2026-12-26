@@ -97,6 +97,8 @@ pub struct FormControlEntry {
     pub tab_stop: bool,
     /// 표의 칸이 아니라 글상자 안에 바로 놓였는지.
     pub in_text_box: bool,
+    /// 머리말·꼬리말에 놓였는지. 쪽마다 그리므로 본문 캐럿을 둘 자리가 없다.
+    pub in_header_footer: bool,
     /// 이름을 붙인 라디오 단추 묶음.
     #[serde(skip)]
     group: Option<String>,
@@ -164,7 +166,7 @@ fn walk(
     address: &mut FormAddress,
     visited: &mut usize,
     out: &mut Vec<FormControlEntry>,
-    in_text_box: bool,
+    (in_text_box, in_header_footer): (bool, bool),
 ) -> Result<(), HwpError> {
     *visited += 1;
     if *visited > MAX_FORM_PARAGRAPHS || address.cell_path.len() > MAX_FORM_DEPTH {
@@ -190,6 +192,7 @@ fn walk(
                     enabled: form.enabled,
                     tab_stop: flag(form, "TabStop") != Some(false),
                     in_text_box,
+                    in_header_footer,
                     group: (form.form_type == FormType::RadioButton)
                         .then(|| radio_group(form))
                         .filter(|name| !name.is_empty())
@@ -200,7 +203,7 @@ fn walk(
                 for (cell_index, cell) in table.cells.iter().enumerate() {
                     for (at, child) in cell.paragraphs.iter().enumerate() {
                         address.cell_path.push((index, cell_index, at));
-                        walk(child, address, visited, out, false)?;
+                        walk(child, address, visited, out, (false, in_header_footer))?;
                         address.cell_path.pop();
                     }
                 }
@@ -212,9 +215,21 @@ fn walk(
                 {
                     for (at, child) in textbox.paragraphs.iter().enumerate() {
                         address.cell_path.push((index, nth, at));
-                        walk(child, address, visited, out, true)?;
+                        walk(child, address, visited, out, (true, in_header_footer))?;
                         address.cell_path.pop();
                     }
+                }
+            }
+            Control::Header(_) | Control::Footer(_) => {
+                for (at, child) in control
+                    .header_footer_paragraphs()
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                {
+                    address.cell_path.push((index, 0, at));
+                    walk(child, address, visited, out, (false, true))?;
+                    address.cell_path.pop();
                 }
             }
             _ => {}
@@ -236,7 +251,13 @@ impl DocumentCore {
                     control: 0,
                     cell_path: Vec::new(),
                 };
-                walk(paragraph, &mut address, &mut visited, &mut entries, false)?;
+                walk(
+                    paragraph,
+                    &mut address,
+                    &mut visited,
+                    &mut entries,
+                    (false, false),
+                )?;
             }
         }
         Ok(entries)

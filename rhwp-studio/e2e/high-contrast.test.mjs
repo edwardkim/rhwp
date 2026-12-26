@@ -92,7 +92,7 @@ async function check(page, scheme) {
   await loadHwpFile(page, 'form-01.hwp');
   await page.evaluate(() => {
     const entry = window.__wasm.getFormControls().find(item => item.type === 'checkBox');
-    window.__inputHandler.focusFormControl(entry.address, entry.charOffset);
+    window.__inputHandler.focusFormControl(entry);
   });
   await settle(page);
   const ring = await pixels(page, await box(page, '.form-control-focus', 5));

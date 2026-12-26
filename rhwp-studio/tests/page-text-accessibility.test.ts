@@ -90,6 +90,18 @@ test('중첩 표는 바깥 셀 안에 놓이고 행·열은 번호 순서를 따
   assert.ok(leaf.kind === 'paragraph' && leaf.node.text === '왼쪽 이름');
 });
 
+test('글상자 안의 양식은 표를 만들지 않고 글상자가 놓인 칸에서 읽는다', () => {
+  const position = { section: 0, paragraph: 0, scalarOffset: 0,
+    cellPath: [{ control: 0, cell: 0, paragraph: 0 }, { control: 1, cell: 0, paragraph: 0 }] };
+  const blocks = buildPageTextTree([node('칸', 0, [[0, 0, 0]], [layout(0, 0)])], [{
+    kind: 'form', key: 'form', nodeIndex: 1, items: [], pageBounds: [],
+    anchor: { position, control: 0, inline: true, cellLayouts: [layout(0, 0)] },
+  }]);
+  assert.equal(blocks.length, 1);
+  assert.ok(blocks[0].kind === 'table');
+  assert.deepEqual(blocks[0].rows[0].cells[0].blocks.map(block => block.kind), ['paragraph', 'region']);
+});
+
 test('구조 비교는 글이 아니라 표 구성과 빈 문단 여부만 본다', () => {
   const shape = (nodes: PageTextNode[]) => pageTextShape(buildPageTextTree(nodes));
   const cell = (text: string, extra = {}) => node(text, 0, [[0, 0, 0]], [layout(0, 0, extra)]);

@@ -80,8 +80,10 @@ export function buildPageTextTree(
   const containerOf = (position: PageTextPosition, layouts: readonly PageTextCellLayout[]): PageTextBlock[] => {
     let blocks = root;
     let key = `s${position.section}:p${position.paragraph}`;
-    position.cellPath.forEach((entry, depth) => {
+    for (const [depth, entry] of position.cellPath.entries()) {
       const layout = layouts[depth];
+      // 글상자는 표가 아니다. 그 안의 개체는 글상자가 놓인 곳에서 읽는다.
+      if (!layout) break;
       key += `:t${entry.control}`;
       let owner = tables.get(key);
       if (!owner) {
@@ -111,7 +113,7 @@ export function buildPageTextTree(
       }
       blocks = cell.blocks;
       key += `:c${entry.cell}:p${entry.paragraph}`;
-    });
+    }
     return blocks;
   };
 
