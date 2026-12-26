@@ -405,6 +405,10 @@ pub enum NativeEditCommand {
     EditMemo {
         action: super::memo_edit::NativeMemoAction,
     },
+    /// Section settings and footnote or endnote shapes.
+    EditSection {
+        action: super::section_edit::NativeSectionAction,
+    },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
         properties: NativeTableObjectPropertyChanges,
@@ -626,6 +630,9 @@ impl NativeEditor {
                 self.edit_reference(expected_revision, action)?
             }
             NativeEditCommand::EditMemo { action } => self.edit_memo(expected_revision, action)?,
+            NativeEditCommand::EditSection { action } => {
+                self.edit_section(expected_revision, action)?
+            }
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?
             }
