@@ -242,13 +242,6 @@ function isRustTestInputPath(filename) {
   );
 }
 
-function isGymBenchmarkPath(filename) {
-  return (
-    filename.startsWith('gym/')
-    || /^scripts\/tests\/test_gym_.*\.py$/.test(filename)
-  );
-}
-
 function isStudioKnownNonRenderSource(filename) {
   return (
     filename.startsWith('rhwp-studio/src/command/')
@@ -377,11 +370,6 @@ function classifyChanges(input = {}) {
 
     if (isAllowedReviewReferenceFile(file)) {
       reviewOnlyCount += 1;
-      continue;
-    }
-
-    if (isGymBenchmarkPath(filename)) {
-      reasons.add('gym-benchmark');
       continue;
     }
 

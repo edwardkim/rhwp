@@ -11,6 +11,7 @@ use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::event::DocumentEvent;
 use crate::model::image::Picture;
+use crate::model::memo_shape::{memo_shapes, set_memo_shapes};
 use crate::model::paragraph::{CharShapeRef, ColumnBreakType, Paragraph};
 use crate::model::shape::ShapeObject;
 use crate::model::style::HeadType;
@@ -675,18 +676,18 @@ fn merge_foreign_doc_info(
         }
     }
 
-    // ⑨ 메모 모양 — 모델에 목록이 없고 개수와 원본 XML 블록만 보존한다.
-    // 개수는 큰 쪽을 쓰고, 현재 문서에 블록이 없을 때만 외부 블록을 받아 둔다
-    // (두 블록을 합치려면 XML 을 파싱해야 하는데 그건 이 경로의 범위 밖이다).
-    current.doc_info.memo_shape_count = current
-        .doc_info
-        .memo_shape_count
-        .max(foreign.doc_info.memo_shape_count);
-    if current.doc_info.memo_properties_xml.is_none() {
-        current
-            .doc_info
-            .memo_properties_xml
-            .clone_from(&foreign.doc_info.memo_properties_xml);
+    // ⑨ 메모 모양 — 붙인 메모는 자리한 구역의 모양을 따르므로 번호를 옮길 곳이 없다.
+    // 현재 문서에 모양이 없을 때만 외부 모양을 받는다. ID_MAPPINGS 의 개수와 MEMO_SHAPE
+    // 레코드 수가 다르면 한/글이 빈 문서로 열므로 개수·레코드·원본 XML 을 함께 옮긴다.
+    if memo_shapes(&current.doc_info).is_empty() {
+        let shapes = memo_shapes(&foreign.doc_info);
+        if !shapes.is_empty() {
+            set_memo_shapes(&mut current.doc_info, &shapes);
+            current
+                .doc_info
+                .memo_properties_xml
+                .clone_from(&foreign.doc_info.memo_properties_xml);
+        }
     }
 
     map

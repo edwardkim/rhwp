@@ -1,7 +1,8 @@
 //! #10790 관계형. 글자처럼 취급한 도형과 첫 글자는 각각 독립된 줄 채움 단위다.
-//! 주석 갱신: 2026-12-25T07:49:00+09:00.
+//! 주석 갱신: 2026-12-25T13:46:25+09:00. 직전 변경: 29f95a59bd114c15d4f4f183825c37807e52ce99 2026-12-25T08:48:05+09:00.
 //! 독립 근거: pdf/issue10790/wide-inline-shape-before-2024.pdf 한컴 2024 Print 1쪽.
 //! 본문 폭 42520 HU, 도형 폭 41800·42300 HU에는 첫 글자가 들어가지 않고 41000 HU에는 한 글자가 들어간다.
+//! 편집 직후 저장 줄의 시작과 높이를 HWP와 HWPX 재열기 후에도 보존한다.
 
 use rhwp::DocumentCore;
 use serde_json::Value;
@@ -102,11 +103,22 @@ fn a_leading_inline_shape_does_not_carry_an_overflowing_character() {
         )
         .unwrap();
         check(&core, expected);
+        let row_boundaries = |doc: &DocumentCore| {
+            doc.document().sections[0].paragraphs[0]
+                .line_segs
+                .iter()
+                .map(|line| (line.text_start, line.line_height))
+                .collect::<Vec<_>>()
+        };
+        let edited = row_boundaries(&core);
+        assert!(!edited.is_empty());
         for bytes in [
             core.export_hwp_native().unwrap(),
             core.export_hwpx_native().unwrap(),
         ] {
-            check(&DocumentCore::from_bytes(&bytes).unwrap(), expected);
+            let reopened = DocumentCore::from_bytes(&bytes).unwrap();
+            assert_eq!(row_boundaries(&reopened), edited, "도형 폭 {width}");
+            check(&reopened, expected);
         }
     }
 }

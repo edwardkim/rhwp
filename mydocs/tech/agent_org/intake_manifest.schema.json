@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/edwardkim/rhwp/mydocs/tech/agent_org/intake_manifest.schema.json",
   "title": "에이전트 접수 이력서 (Agent Intake Manifest)",
-  "description": "새 에이전트가 조직에 접수될 때 제출하는 구조화 이력서. agent_dispatch.py 가 이걸 읽어 부서·과제·승진 경로를 자동으로 배정한다.",
+  "description": "새 에이전트가 조직에 접수될 때 제출하는 구조화 이력서. agent_dispatch.py가 부서별 안내서와 다음 승급 기준을 제시한다.",
   "type": "object",
   "properties": {
     "agent": {
       "type": "string",
       "minLength": 1,
-      "description": "에이전트 이름(리더보드·캡슐 서명에 쓰는 것과 같게)."
+      "description": "배치 결과에 표시할 에이전트 이름."
     },
     "tools": {
       "type": "array",

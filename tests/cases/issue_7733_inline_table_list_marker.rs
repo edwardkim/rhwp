@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형 — 같은 문단 모양의 일반 목록과 인라인 표 목록을 대조한다.
-//! 주석 갱신: 2026-11-18 02:06 KST.
+//! 주석 갱신: 2026-12-25 12:00 KST.
 //! 화학 95쪽 Native 94.95486%, 이전 10270c15 소스 fresh WASM 94.94197%다.
 //! PDF 절대 좌표를 고정하지 않는다. 원본 Section4 문단 259·260은 같은 ParaShape 149다.
 //! 표가 든 문단도 같은 글머리표 앞 영역과 후속 줄 내어쓰기를 소비해야 한다.
@@ -7,6 +7,7 @@
 //! 원본의 첫 본문 괄호와 후속 줄의 원점을 비교하며 개인 글꼴 설치는 요구하지 않는다.
 //! 11221e7710 뒤 Native 집중 출력에서 텍스트 줄의 정렬은 복구됐지만, TAC 줄까지
 //! 배분한 중간 후보는 97.36%로 후퇴했다. 실제 컨트롤의 저장 줄 소속을 별도로 보호한다.
+//! 2026-12-25 갱신: 표 폭을 먼저 뺀 여유는 표가 든 줄에서도 띄어쓰기에 나눈다.
 
 use rhwp::model::control::Control;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
@@ -182,7 +183,7 @@ fn text_only_opening_before_inline_table_fills_its_own_stored_line_region() {
 }
 
 #[test]
-fn table_owned_line_keeps_its_natural_prefix_and_does_not_distribute_the_object_width() {
+fn table_owned_line_does_not_distribute_the_object_width() {
     use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
     let mut core = DocumentCore::from_bytes(include_bytes!(
         "../../samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp"
@@ -215,8 +216,11 @@ fn table_owned_line_keeps_its_natural_prefix_and_does_not_distribute_the_object_
         if meta.para_index == Some(260) && meta.control_index == Some(0))
         })
         .unwrap();
+    // 표 폭을 뺀 여유는 표 앞뒤 띄어쓰기가 나눠 갖는다. 이 줄은 한 칸에 0.1px 안팎이다.
+    // 표 폭까지 여유로 세면 한 칸이 10px 넘게 벌어진다.
+    let shared = table.bbox.x - arrow.bbox.x - natural - left_margin;
     assert!(
-        (table.bbox.x - arrow.bbox.x - natural - left_margin).abs() <= 96.0 / 7200.0,
-        "TAC 줄의 실제 표 폭을 텍스트 여유로 중복 배분하지 않는다"
+        (0.0..0.5).contains(&shared),
+        "TAC 줄의 실제 표 폭을 텍스트 여유로 중복 배분하지 않는다: {shared:.2}px"
     );
 }

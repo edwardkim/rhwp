@@ -1,13 +1,13 @@
 ---
 kind: working
-status: active
-canonical: gym/docs/checks.md
+status: historical
+canonical: mydocs/working/archives/gym_core_checks.md
 last_verified: 2026-08-18
 ---
 
 # gym 코어 지목 채점 연산자 — 작업 기록 (#5205)
 
-정본 목록은 [`gym/docs/checks.md`](../../../gym/docs/checks.md) 다. 이 문서는
+정본 목록은 [`gym/docs/checks.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/checks.md) 다. 이 문서는
 왜 그 어휘가 생겼는지, 어떤 예외를 실패로 고정했는지, 단위시험이 무엇을
 재현하는지를 남긴다. pack 과제 JSON 은 여기서 바꾸지 않는다.
 

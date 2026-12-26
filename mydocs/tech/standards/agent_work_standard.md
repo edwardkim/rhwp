@@ -2,7 +2,7 @@
 kind: reference
 status: active
 canonical: mydocs/tech/standards/agent_work_standard.md
-last_verified: 2026-08-13
+last_verified: 2026-12-25
 ---
 
 # 에이전트 작업 표준 (Agent Work Standard, AWS) 1.0
@@ -54,9 +54,7 @@ last_verified: 2026-08-13
 
 `rhwp`가 이 표준의 **레퍼런스 구현이자 first-mover**다 — 검증 사다리 1~10년 축
 (영수증→감사 표준)으로 다섯 레벨을 먼저 실물로 구현했다([좌표 #4463](https://github.com/edwardkim/rhwp/issues/4463)).
-이는 실측이지 광고가 아니다: 다섯 레벨의 명령·봉투·계약이 저장소에 있고 gym 이
-과제로 소비한다. 표준을 먼저 세운 쪽이 레퍼런스가 되는 것은 자연스럽다 — 그러나
-표준의 **준거는 검증 사다리이지 특정 도구·기여자가 아니다.**
+[부서 배치기](../../../tools/agent_dispatch.py)는 이 표준의 다섯 레벨에 맞춰 승급 조건을 안내한다.
 
 ## 합법성·투명성 (트랙 L 헌법 승계)
 
@@ -73,7 +71,7 @@ last_verified: 2026-08-13
 
 - [`AGENTS.md` 작업 증빙 절](../../../AGENTS.md) — 규약 정본(22종 도구 파일이 가리킴)
 - 이 문서(사람용) + [`agent_work_standard.json`](agent_work_standard.json)(기계용)
-- [`gym/PARK.md`](../../../gym/PARK.md) — 표준을 과제로 소비하는 운동장
+- [부서 안내](../agent_org/README.md) — 직급별 작업 증빙과 승급 조건
 - [트랙 L 채택 중력](../agent_roadmap/track_l_adoption_gravity.md) — 표면별 채택 지도
 
 ## 판(version) 규약

@@ -87,6 +87,8 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     );
     styles.word_compat_target =
         compatibility.target == crate::model::document_compatibility::CompatibilityTarget::MsWord;
+    styles.word_cell_trailing_spacing =
+        styles.word_compat_target && compatibility.flags[1] & (1 << 7) != 0;
     styles.word_spacing =
         word_compat::WordSpacing::for_document(compatibility, profile.hangul2024_layout());
     if document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
@@ -1006,6 +1008,7 @@ fn try_resolve_styles_with_variant<S: storage::Storage>(
         source_hwp3_native: false,
         legacy_body_symbols: false,
         word_compat_target: false,
+        word_cell_trailing_spacing: false,
         word_spacing: Default::default(),
         source_program_projection_slots: Default::default(),
         script_metrics: Default::default(),

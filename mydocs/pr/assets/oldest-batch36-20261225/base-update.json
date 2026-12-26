@@ -1,0 +1,13 @@
+{
+  "base": "dd02c9d02b92115294c81d1a57dc735cced24d2e",
+  "measured_base": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+  "difference": " 1504 files changed, 733 insertions(+), 503 deletions(-)",
+  "changes": [
+    "#10811: fuzz installation and policy test",
+    "#10815 and #10816: review and daily records",
+    "#10822: archived reports, test paths and references"
+  ],
+  "scoped_policy_tests": "LinuxRunnerBaselineWorkflowTests: 8 passed on #10811 and initial simulation",
+  "retained": "same render sources, protected inputs, fonts, and PDFs",
+  "withdrawn": "10803 and 10804 closed by contributor, commits dropped. #10790 storage fix independently reproduced on devel."
+}

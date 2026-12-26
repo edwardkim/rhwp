@@ -27,7 +27,7 @@
 //! 58.05pt — 12쪽 표 좌단 x 가 **한 값뿐**이다.
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 fn rhwp_bin() -> String {
@@ -41,35 +41,16 @@ fn sample() -> String {
         .into_owned()
 }
 
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-6298-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 /// 12쪽(0-base 11) render tree 의 `Table` 노드 (x, x+w) 목록.
 fn page12_table_extents() -> Vec<(f64, f64)> {
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-6298-").expect("출력 폴더 생성");
     let out = Command::new(rhwp_bin())
-        .args([
-            "export-render-tree",
-            &sample(),
-            "-p",
-            "11",
-            "-o",
-            &dir.to_string_lossy(),
-        ])
+        .args(["export-render-tree", &sample(), "-p", "11", "-o"])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())

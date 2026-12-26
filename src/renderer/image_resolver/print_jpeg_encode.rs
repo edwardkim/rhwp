@@ -44,6 +44,7 @@ fn print_jpeg_plan<'a>(
     dpi: f64,
     print_png_rgb555: Option<bool>,
     print_bmp_full_color: bool,
+    jpeg_bands: bool,
 ) -> Option<PrintJpegPlan<'a>> {
     if image.effect != ImageEffect::RealPic
         || image.brightness != 0
@@ -69,7 +70,7 @@ fn print_jpeg_plan<'a>(
         // 회전·반전 그림의 Print는 먼저 장치 표면을 그린다. 원본 RGB 래스터를
         // 축 정렬 JPEG로 다시 압축하면 회전한 장치 표면에 손실이 중복된다.
         "image/jpeg"
-            if !image.hancom2024_print_bitmap
+            if (!image.hancom2024_print_bitmap || jpeg_bands)
                 // #8480 전체 영역 맞춤 JPEG 채움도 원본 RGB를 인쇄 폭에 맞춰
                 // 재압축한다. 잘린 창과 반복 채움은 이 계약에 포함하지 않는다.
                 && (image.fill_mode.is_none()
@@ -178,7 +179,14 @@ pub(crate) fn print_jpeg_payload(
         transfer,
         source_window,
         ..
-    } = print_jpeg_plan(image, bbox, dpi, print_png_rgb555, print_bmp_full_color)?;
+    } = print_jpeg_plan(
+        image,
+        bbox,
+        dpi,
+        print_png_rgb555,
+        print_bmp_full_color,
+        false,
+    )?;
     let bytes = if mime == "image/jpeg" {
         // 한컴 2020 Print에서 원본 JPEG의 RGB를 유지하며 출력 폭으로 다시 압축한다.
         let mut bytes = super::print_fill_jpeg::recompress_original_rgb(data, quality)?;
@@ -228,7 +236,7 @@ pub(crate) fn print_bottom_cropped_bmp(
     if detect_image_mime_type(data) != "image/bmp" || !is_rgb_bmp(data, 24) {
         return None;
     }
-    let plan = print_jpeg_plan(image, bbox, dpi, None, true)?;
+    let plan = print_jpeg_plan(image, bbox, dpi, None, true, false)?;
     let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
     let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
     let height_ratio = f64::from(rows) / visible_rows;
@@ -253,13 +261,14 @@ pub(crate) fn print_bottom_cropped_bmp(
     ))
 }
 
-/// 원본 RGB를 유지하는 한컴 Print는 큰 PNG와 24비트 BMP를 JPEG 띠로 전송한다.
+/// 한컴 Print의 전송 방식에 따라 큰 비트맵을 JPEG 띠로 나눈다.
 pub(crate) fn print_jpeg_bands(
     image: &ImageNode,
     bbox: BoundingBox,
     dpi: f64,
     print_png_rgb555: Option<bool>,
     frame: PrintRasterFrame,
+    master_page: bool,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     let source = image.data.as_deref()?;
     let format = match detect_image_mime_type(source) {
@@ -271,7 +280,9 @@ pub(crate) fn print_jpeg_bands(
     if image.hancom2024_print_bitmap && format == image::ImageFormat::Png && image.crop.is_some() {
         return cropped_print_png_bands(image, bbox, dpi, frame);
     }
-    if image.hancom2024_print_bitmap
+    // 한컴 2024는 큰 본문 JPEG는 띠로 보내고, 바탕쪽 JPEG는 여러 쪽에서
+    // 같은 원본 한 장을 재사용한다. 잘린 PNG의 별도 처리는 위에서 마친다.
+    if (image.hancom2024_print_bitmap && (master_page || format != image::ImageFormat::Jpeg))
         || image.transform.has_transform()
         || image.fill_mode.is_some()
         || image.source_rect.is_some()
@@ -286,9 +297,9 @@ pub(crate) fn print_jpeg_bands(
         transfer,
         source_window,
         ..
-    } = print_jpeg_plan(image, bbox, dpi, print_png_rgb555, false).or_else(|| {
+    } = print_jpeg_plan(image, bbox, dpi, print_png_rgb555, false, true).or_else(|| {
         (format == image::ImageFormat::Bmp)
-            .then(|| print_jpeg_plan(image, bbox, dpi, None, true))
+            .then(|| print_jpeg_plan(image, bbox, dpi, None, true, false))
             .flatten()
     })?;
     let (first_column, first_source_row, end_source_row, draw, frame) =
@@ -329,7 +340,7 @@ pub(crate) fn print_jpeg_bands(
                 draw,
                 frame.with_image_draw_rect(bbox, draw)?,
             )
-        } else if transfer == PrintJpegTransfer::Direct {
+        } else if transfer == PrintJpegTransfer::Direct || format == image::ImageFormat::Jpeg {
             (0, 0, height, bbox, frame)
         } else {
             return None;

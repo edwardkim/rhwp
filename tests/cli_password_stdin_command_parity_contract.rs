@@ -123,9 +123,9 @@ fn password_protected_documents_open_via_global_password_flag_for_every_wired_co
         return;
     }
     let path = fixture.to_str().expect("UTF-8 fixture path");
-    let out_dir = tempfile_dir();
+    let out_dir = tempfile::tempdir().expect("임시 출력 디렉터리 생성 실패");
 
-    for (label, args) in regression_commands(path, &out_dir) {
+    for (label, args) in regression_commands(path, out_dir.path()) {
         // 비밀번호 없이: 암호 문서이므로 실패해야 한다 (EXIT_USAGE=2).
         let mut no_pw_args: Vec<&str> = args.iter().map(String::as_str).collect();
         let no_pw = run(&no_pw_args);
@@ -222,17 +222,4 @@ fn every_password_capable_mcp_tool_declares_the_password_stdin_contract() {
             "{name}: inputSchema.properties.password.writeOnly 누락 — {tool}"
         );
     }
-}
-
-fn tempfile_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-password-stdin-parity-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or_default()
-    ));
-    std::fs::create_dir_all(&dir).expect("임시 출력 디렉터리 생성 실패");
-    dir
 }

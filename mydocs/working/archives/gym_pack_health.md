@@ -1,13 +1,13 @@
 ---
 kind: working
-status: active
-canonical: gym/docs/pack_health.md
+status: historical
+canonical: mydocs/working/archives/gym_pack_health.md
 last_verified: 2026-08-18
 ---
 
 # gym pack 건강 감사 — 작업 기록 (#5215)
 
-정본 목록은 [`gym/docs/pack_health.md`](../../../gym/docs/pack_health.md) 다. 이
+정본 목록은 [`gym/docs/pack_health.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/pack_health.md) 다. 이
 문서는 왜 그 층이 생겼는지, 1차와 2차가 무엇을 갈랐는지, 어떤 오탐을 거절했는지,
 단위시험이 무엇을 재현하는지를 남긴다. pack 과제 JSON 은 여기서 바꾸지 않는다.
 
@@ -183,6 +183,6 @@ python gym/tools/audit.py
 - #5215 — pack 건강 감사 도구
 - #4653 — gym 4부 pack 구조
 - #4600 — 편집 과제 전역 훑기 금지
-- [`gym/docs/pack_health.md`](../../../gym/docs/pack_health.md) — 코드 표 정본
-- [`gym/tools/audit.py`](../../../gym/tools/audit.py) — 정합 층
-- [`gym/core/schema.py`](../../../gym/core/schema.py) — 스키마
+- [`gym/docs/pack_health.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/pack_health.md) — 코드 표 정본
+- [`gym/tools/audit.py`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/tools/audit.py) — 정합 층
+- [`gym/core/schema.py`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/core/schema.py) — 스키마

@@ -234,6 +234,11 @@ pub(super) fn list_marker_geometry_for(
         advance_changed: !nominal_bullet && style.hangul2024_layout && text == "•" && {
             let mut old = style.clone();
             old.hangul2024_layout = false;
+            // #8483 저장 줄과 비교할 때는 이번에 공급한 한컴바탕 폭을
+            // 양쪽에 적용하지 않는다. 문서 자체의 대체 선언은 유지한다.
+            if old.explicit_batang_symbol_supplier() {
+                old.glyph_fallback_advance_explicit = false;
+            }
             marker_text_width(text, &old) != glyph_px
         },
     }

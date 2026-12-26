@@ -125,11 +125,15 @@ class WorkflowPromotionEvidenceTests(unittest.TestCase):
             "executionMode": "contracts-only",
         })
         inventory["entries"].append(second)
+        inventory["entries"].append({
+            **second, "path": ".github/workflows/retired.yml", "status": "deleted",
+            "before": {"sha256": "e" * 64}, "after": None,
+        })
         evidence = self.module.collect_evidence(inventory, source)
-        self.assertEqual(len(evidence["runs"]), 2)
+        self.assertEqual(len(evidence["runs"]), 3)
         self.assertEqual(
             {(run["workflowSha256"], run["executionMode"]) for run in evidence["runs"]},
-            {("c" * 64, "direct"), ("d" * 64, "contracts-only")},
+            {("c" * 64, "direct"), ("d" * 64, "contracts-only"), ("e" * 64, "contracts-only")},
         )
         for run in evidence["runs"]:
             self.assertEqual(run["id"], 42)

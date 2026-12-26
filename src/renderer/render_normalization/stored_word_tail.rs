@@ -90,6 +90,50 @@ fn try_rejoin_right_tab_field<S: crate::storage::Storage>(
     Ok(Some(projected))
 }
 
+// 한컴 2020 인쇄에서도 휴먼명조를 TrueType으로 공급하면 굵은 한글의
+// 전진이 1.05em에서 1em으로 줄어든다. 저장 원문은 유지하고 화면·인쇄
+// 공통 사본에서만 표의 점유 폭을 포함해 줄 경계를 다시 구한다.
+fn uses_resupplied_bold_human(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    if styles.hangul2024_layout
+        || para.line_segs.len() < 2
+        || para.controls.is_empty()
+        || crate::renderer::composer::stored_rows_cross_physical_frame(para)
+    {
+        return false;
+    }
+    // 표 슬롯과 영문에만 지정된 굵은 글자 모양은 한글 전진에 관여하지 않는다.
+    let mut chars = para.text.chars().zip(&para.char_offsets).peekable();
+    for (index, run) in para.char_shapes.iter().enumerate() {
+        let selected = styles
+            .char_styles
+            .get(run.char_shape_id as usize)
+            .is_some_and(|cs| {
+                cs.bold
+                    && !cs.italic
+                    && cs.source_hft_for_lang(0)
+                    && !cs.hft_fullwidth_dot_for_lang(0)
+                    && cs.font_metric_trusted_for_lang(0)
+                    && matches!(
+                        crate::renderer::style_resolver::primary_font_name(
+                            cs.font_family_for_lang(0)
+                        )
+                        .trim_matches(['\'', '"']),
+                        "휴먼명조" | "HumanMyeongJo"
+                    )
+            });
+        let end = para
+            .char_shapes
+            .get(index + 1)
+            .map_or(u32::MAX, |next| next.start_pos);
+        while let Some((ch, offset)) = chars.next_if(|(_, offset)| **offset < end) {
+            if selected && *offset >= run.start_pos && ('가'..='힣').contains(&ch) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn uniform_column_width(page: &PageDef, columns: &ColumnDef, dpi: f64) -> Option<f64> {
     let layout = PageLayoutInfo::from_page_def(page, columns, dpi);
     let width = layout.column_areas.first()?.width;
@@ -561,6 +605,14 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                     ParagraphBox::content_for_style(width, style, dpi)
                 };
                 if body_page.is_some() {
+                    if refresh_markers && uses_resupplied_bold_human(&paragraph, styles) {
+                        changed |= crate::storage::optional(
+                            crate::renderer::composer::refresh_inline_table_row_boundaries_with_storage(
+                                &mut paragraph, &box_, styles, dpi, storage,
+                            ),
+                            failure,
+                        )?;
+                    }
                     if let Some(rejoined) = crate::storage::optional(
                         try_rejoin_right_tab_field(&paragraph, &box_, styles, dpi, storage),
                         failure,

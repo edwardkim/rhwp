@@ -47,11 +47,10 @@ fn issue_1914_parse_document_sniffs_content_for_all_formats() {
 #[test]
 fn issue_1914_roundtrip_gates_classify_masqueraded_files_as_format_skip() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let tmp = std::env::temp_dir().join("issue_1914_gate_probe");
-    fs::create_dir_all(&tmp).expect("temp dir");
+    let tmp = tempfile::TempDir::with_prefix("issue_1914_gate_probe-").expect("temp dir");
 
     // HWP5(OLE) 실체 → .hwpx 확장자 (10k 서베이 49건 클래스)
-    let masq_hwpx = tmp.join("ole_as.hwpx");
+    let masq_hwpx = tmp.path().join("ole_as.hwpx");
     fs::copy(
         repo_root.join("samples/hwpers_test4_complex_table.hwp"),
         &masq_hwpx,
@@ -61,7 +60,7 @@ fn issue_1914_roundtrip_gates_classify_masqueraded_files_as_format_skip() {
     let hwp3_as_hwp = repo_root.join("samples/issue1892_hwp3_drawing_group_roundtrip.hwp");
 
     let exe = rhwp_bin();
-    let out_dir = tmp.join("out");
+    let out_dir = tmp.path().join("out");
 
     let run = |args: &[&str]| -> (String, bool) {
         let output = Command::new(&exe).args(args).output().expect("run rhwp");

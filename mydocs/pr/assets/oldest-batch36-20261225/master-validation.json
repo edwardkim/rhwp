@@ -1,0 +1,508 @@
+{
+  "build": {
+    "head": "98c2bbd5265079526bf6f8769fd5e1ef85eec23a",
+    "source": "e58c3756bccc88846cb3f651694162fbf7d03418",
+    "files": {
+      "rhwp": "8bcbeed4c415792af4d672700fe270906bb1f68b2dfc9210ddeb0828ef8ae583",
+      "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "pkg/rhwp_bg.wasm": "e694d3a909dccf234bd38bcc2cbcf40a31e6f1a6c45e16048db6b6b9ee809f33",
+      "no-opt/rhwp_bg.wasm": "fea4763da698a19219089c2ec68f4ddbab0c886b8c54753b32aed731f758fde9"
+    },
+    "native": "cargo build --locked --profile release-test --features native-skia --lib --bin rhwp -v",
+    "wasm": "scripts/wasm-pack-locked.sh --target web --out-dir no-opt --no-opt",
+    "optimization": "wasm-opt 130 -O",
+    "optimizer_sha256": "fa49ec32a92b72b368b66f8f19d84e9adffeef002449e6a07cd95a3ed2612b41"
+  },
+  "initial_code": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+  "initial_head": "49f15c2aee5652572cc9a18b9aae45ed48adfee4",
+  "analysis": "32b2b7cc2c3508c7f4a43014de63ec96ac99d43f",
+  "failed_gate": "https://github.com/edwardkim/rhwp/actions/runs/51805450739/job/160158317773",
+  "checks": {
+    "browser": 30,
+    "public_webfonts": {
+      "baseline_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+      "backend_checks": 8
+    },
+    "focus-final": {
+      "passed": 236,
+      "skipped": 15934
+    },
+    "full-final": {
+      "passed": 16127,
+      "skipped": 43
+    },
+    "skia": {
+      "lib": 3855,
+      "modules": 21,
+      "module_tests": 220,
+      "device": 7,
+      "legacy": 5
+    },
+    "other": [
+      "check-prepare",
+      "fresh-font",
+      "check-manifest",
+      "check-tiers",
+      "fmt",
+      "clippy",
+      "clippy-wasm",
+      "workspace-build",
+      "workspace-clippy",
+      "docs",
+      "policy"
+    ]
+  },
+  "before": {
+    "page": 140,
+    "tiles_per_image": [
+      9,
+      1,
+      1,
+      1
+    ],
+    "master_page": [
+      true,
+      true,
+      false,
+      false
+    ],
+    "unmatched": [
+      0,
+      0
+    ]
+  },
+  "after": {
+    "page": 140,
+    "tiles_per_image": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "master_page": [
+      true,
+      true,
+      false,
+      false
+    ],
+    "unmatched": [
+      0,
+      0
+    ]
+  },
+  "browser_test": "scripts/tests/visual-sweep-canvas-fonts.browser.mjs",
+  "browser_oracle_sha256": "3328e395689d1a6fa27203249755d8af4088b8d78f7fa4b532e0a567b25eb697",
+  "identical_rasters": {
+    "native": [
+      {
+        "key": "1480000-201900042-chemical-product-labeling-study",
+        "pages": 103,
+        "min_raw": 99.4,
+        "rhwp_png_sha256": "6bddd44cd9a17a9d0e1375969d74a0e43f084147fb2f74b0ea2fa60401b54621",
+        "pdf_png_sha256": "33fab2572242e7f9e0bd5ce84c2f496117ddc2cf247fc0198b975eda110d4856"
+      },
+      {
+        "key": "156562368_inline_tac_table_line_advance",
+        "pages": 12,
+        "min_raw": 99.06,
+        "rhwp_png_sha256": "6114725731e74a6457d6303968854cd2fdf10b530c2d27036f10c40bfa0df28f",
+        "pdf_png_sha256": "7b73a7b9c6d9e8e92e475dbb73276c5269fd8f6ac1097474e1a8ad757e51c8b0"
+      },
+      {
+        "key": "156745974_tac_object_line_spacing",
+        "pages": 13,
+        "min_raw": 99.68,
+        "rhwp_png_sha256": "4f46849918779335244038f06952316ed272adbc6552fedcab895512ab392e02",
+        "pdf_png_sha256": "62958b1f17372067eb7f65e0374e797da8378f91c951a903a3be12433f900e1e"
+      },
+      {
+        "key": "20618283",
+        "pages": 2,
+        "min_raw": 99.61,
+        "rhwp_png_sha256": "881676ad090ebe88ff12b6902571d21ab159288160b19ad7f3d0c12f10cd27c4",
+        "pdf_png_sha256": "893067dab0c91c7dfe278c4d74dec8efb71a229b15877d5c17199db13f5ed3b1"
+      },
+      {
+        "key": "22012409",
+        "pages": 1,
+        "min_raw": 99.96,
+        "rhwp_png_sha256": "63735c483f18e80c595763e972d9cf7fa919b7d1b3449acca630002b9ddcce1c",
+        "pdf_png_sha256": "ccde675a7f9de64437904290a3f053356711d2045588dec939c7d53c49c25d5d"
+      },
+      {
+        "key": "3106121",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "db798ad73f473dfaeb03ae8940b06b0e0931406be67cc994b26cc59d1c3abd87",
+        "pdf_png_sha256": "b51b64bb238016a8f8972134c395347bfbb329d93c3f4a184eca8da492b9c15c"
+      },
+      {
+        "key": "3211645",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "8a70fd011c936bba26ab0fd20df11b0f165ded1113ce8e6c201a7f703ce085b3",
+        "pdf_png_sha256": "62649463eb11a11e6d3f115b6594838e7a8fe451ab1ba1aa20bca369a033a948"
+      },
+      {
+        "key": "chemical-labeling",
+        "pages": 103,
+        "min_raw": 99.65,
+        "rhwp_png_sha256": "2f8adf11d06305330d7fc12c879e09a620f80fff2360aac2cac7da9ac2482982",
+        "pdf_png_sha256": "da8705b27ace7a66baadbc25721545ed815b53d6525a7fd7518bf259449091e7"
+      },
+      {
+        "key": "child_policy_top_caption_charts",
+        "pages": 34,
+        "min_raw": 99.35,
+        "rhwp_png_sha256": "8157a859d1581d705cb77be5836cac51b40aa87155107cdc179c40181866c769",
+        "pdf_png_sha256": "249e99c6eb6c93d896275165e58a1305ba4d7a9ed2ceb45a4580cdaecea9d2b0"
+      },
+      {
+        "key": "docs1290-22012403-2020",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "505d1b9f03d987b2f5bd8a5f88dfdbfdee17e5415611b0b2143b5b926a3ad67c",
+        "pdf_png_sha256": "2aef2d7d7ac232adc47fbef3dcdbf5bd428350c1594de6a695794d4ebf385083"
+      },
+      {
+        "key": "docs1290-22012403-2024",
+        "pages": 1,
+        "min_raw": 99.97,
+        "rhwp_png_sha256": "d7ea53a80b8bf4208594e2c1a33b440f0660c0ccfc54d0271ab1893ae80c2bcc",
+        "pdf_png_sha256": "f6365b13fdb51825ddc31681b1ae81e4178a2eb2a7e8d4676dfa39256561ca08"
+      },
+      {
+        "key": "docs1290-22012513-2020",
+        "pages": 1,
+        "min_raw": 99.78,
+        "rhwp_png_sha256": "e12f2bc6af4573011a2ec3325acbef2b06cc2f22e09c338ef12934d7b6a6e68a",
+        "pdf_png_sha256": "707dd362ca94947456ea35d5bebd244b1e8d5d27f8ee662f23021e6082896f4c"
+      },
+      {
+        "key": "docs1290-22012513-2024",
+        "pages": 1,
+        "min_raw": 99.75,
+        "rhwp_png_sha256": "dcbe6c73093f18b71ac854cf445f130cd1938b55864e9f7b6d29fbecb8a5cdae",
+        "pdf_png_sha256": "f47e75601be79926626763ecb2ab1081abf25e2a0982581a5f4b6cb14d7bca1e"
+      },
+      {
+        "key": "inline-table-row-width",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "4d3e7b05f65496e5ee49249b4a298eacad9f2203ee5ef8a8f0f7d9e9219225b0",
+        "pdf_png_sha256": "794c942d541d78c184c9904985098df5f4c28819ddb7ca89e7394dab5b4ae596"
+      },
+      {
+        "key": "justified-inline-table-row",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "761a79b234c3fe3e1b13a512bbed616c96914d38eab147bc8ba1630f5bbf167c",
+        "pdf_png_sha256": "ff50930a71873e9f30a2f9b3654130f591b43f4dd879f2cb2b80e76fa44026e8"
+      },
+      {
+        "key": "s28-linehead-X7_body_narrow_long",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "58a895435a7242d616d2b5e6d56c27cdaa7c8124e136aede6a4adbfa6418d80f",
+        "pdf_png_sha256": "8360fbc2b63ba7ad8758f073d8d68974bc19d06365c8556818db97f1df119d45"
+      },
+      {
+        "key": "tac-case-002",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "eefe0a868bfdf46dbeb57b72c2544005ca3753c4d947576ae33c1029a4e2dbdb",
+        "pdf_png_sha256": "bbb461baf5ea3be46271b05d42b800f4aaede39c6fb5427f08a53d6928a6be51"
+      },
+      {
+        "key": "tac-case-003",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "42d85be0c8a5ac58ccdc2ccb23850a835c3a3c7186ac9b5f376cc2c06d6e3dcc",
+        "pdf_png_sha256": "e1d1a843763ce92d0a5fd95ce024b39c5ec89c379d78195e99a38281e1ed1e6c"
+      },
+      {
+        "key": "tac-case-004",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "70fe508e2de6456cbfe8be86113240da23d662671167b67601edbfd81e71b61e",
+        "pdf_png_sha256": "219350aa4441b92f47b865309d61dfa74a425c2f40c4184ea3ad33a3a7f8ea66"
+      },
+      {
+        "key": "tac-case-005",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "7f219476938edb2e9c3b2f3d949fc3d6cdedf7dd7f8783c802464005af322674",
+        "pdf_png_sha256": "017a3541940b24d3d885ce46ef459ce083253b6e6054324d3c2bb8bffe0362d8"
+      },
+      {
+        "key": "1480000-201900042-chemical-product-labeling-study-2024",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "93df9f7fb65bb605ec093575712a6b5ac7e8e2b400c21c7f441f75bd7c0ce69b",
+        "pdf_png_sha256": "0c16746c791322b9a333abe8b91b93102af0787d7bbbeb7f2e7dbb9409e06fce"
+      },
+      {
+        "key": "156562368_inline_tac_table_line_advance-2020",
+        "pages": 12,
+        "min_raw": 99.93,
+        "rhwp_png_sha256": "e92c2b9c3ae807b6338a53cc33d1069385495009276d6e94475dfbb7765295ac",
+        "pdf_png_sha256": "5fa48dd39cb61643a80a06b43f5978e1fc3541ed28ab2466253ba16d9d62f1e4"
+      },
+      {
+        "key": "child_policy_top_caption_charts-2024",
+        "pages": 34,
+        "min_raw": 99.16,
+        "rhwp_png_sha256": "bced24a76713777024677c4cf82a0e6e7a66320a185d663d4be720f190e918b1",
+        "pdf_png_sha256": "52faf570ce0bb9d2b879259ead645f275f4635432cd7b8dddd92392d45757094"
+      },
+      {
+        "key": "issue8483",
+        "pages": 116,
+        "min_raw": 98.21,
+        "rhwp_png_sha256": "3a835174bdea3b0fb47498a9ddde4650d96e14edfa90f185a81b4795d159ae4d",
+        "pdf_png_sha256": "7b67c3af4d03de631906876524fb116729c3f3a1fa0c7f1448dfd39d63646843"
+      }
+    ],
+    "wasm": [
+      {
+        "key": "1480000-201900042-chemical-product-labeling-study",
+        "pages": 103,
+        "min_raw": 98.61,
+        "rhwp_png_sha256": "d4c0cedba12bfffca0ae1aee88a91d890025f58ec3666f69192af3f6a3f6f9be",
+        "pdf_png_sha256": "33fab2572242e7f9e0bd5ce84c2f496117ddc2cf247fc0198b975eda110d4856"
+      },
+      {
+        "key": "156562368_inline_tac_table_line_advance",
+        "pages": 12,
+        "min_raw": 99.05,
+        "rhwp_png_sha256": "639766a748b8af6fdf3ef69f42ead06c6b72be98a1597fb87d467e1aba233c5e",
+        "pdf_png_sha256": "7b73a7b9c6d9e8e92e475dbb73276c5269fd8f6ac1097474e1a8ad757e51c8b0"
+      },
+      {
+        "key": "156745974_tac_object_line_spacing",
+        "pages": 13,
+        "min_raw": 99.76,
+        "rhwp_png_sha256": "34688b960a9d64bd5ff05a2422d3f8f60974e3c3dc95b9188efc0470c8ae8a1f",
+        "pdf_png_sha256": "62958b1f17372067eb7f65e0374e797da8378f91c951a903a3be12433f900e1e"
+      },
+      {
+        "key": "20618283",
+        "pages": 2,
+        "min_raw": 99.62,
+        "rhwp_png_sha256": "ffefdb6b2b894cd099cbb8b626b2c80410ed96436cd51980032e88804df5fe5f",
+        "pdf_png_sha256": "893067dab0c91c7dfe278c4d74dec8efb71a229b15877d5c17199db13f5ed3b1"
+      },
+      {
+        "key": "22012409",
+        "pages": 1,
+        "min_raw": 99.98,
+        "rhwp_png_sha256": "f1099ddd063144ea4ed18e224e93be82a174728776c6f135d1f7832c4c3c66e6",
+        "pdf_png_sha256": "ccde675a7f9de64437904290a3f053356711d2045588dec939c7d53c49c25d5d"
+      },
+      {
+        "key": "3106121",
+        "pages": 1,
+        "min_raw": 99.96,
+        "rhwp_png_sha256": "05c8e6f78ec21f5e417fe2a5c8cced57ae16759747e4a9a688f5a7527d2958e4",
+        "pdf_png_sha256": "b51b64bb238016a8f8972134c395347bfbb329d93c3f4a184eca8da492b9c15c"
+      },
+      {
+        "key": "3211645",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "a7398041eeba0766640a2036fed22d08250bf2e7ab17014e85ea45e9fdb9c3f0",
+        "pdf_png_sha256": "62649463eb11a11e6d3f115b6594838e7a8fe451ab1ba1aa20bca369a033a948"
+      },
+      {
+        "key": "chemical-labeling",
+        "pages": 103,
+        "min_raw": 98.61,
+        "rhwp_png_sha256": "3e4e36b251906db61a9c1bffda9569695bef2ff0b7409c674be9665f4b66d613",
+        "pdf_png_sha256": "da8705b27ace7a66baadbc25721545ed815b53d6525a7fd7518bf259449091e7"
+      },
+      {
+        "key": "child_policy_top_caption_charts",
+        "pages": 34,
+        "min_raw": 99.3,
+        "rhwp_png_sha256": "4a8d7b22be6cb145fdf4a724c44b71a538385db77d8fe24bc207f33df412b042",
+        "pdf_png_sha256": "249e99c6eb6c93d896275165e58a1305ba4d7a9ed2ceb45a4580cdaecea9d2b0"
+      },
+      {
+        "key": "docs1290-22012403-2020",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "d0c6981251773441a87231f7e9e49d6aff8f3410fdf164c158188a370d874cac",
+        "pdf_png_sha256": "2aef2d7d7ac232adc47fbef3dcdbf5bd428350c1594de6a695794d4ebf385083"
+      },
+      {
+        "key": "docs1290-22012403-2024",
+        "pages": 1,
+        "min_raw": 99.97,
+        "rhwp_png_sha256": "4b4505f2887a042f4af8caf5870fbbbc46cae302683c51a33f5300ae74e5e2a5",
+        "pdf_png_sha256": "f6365b13fdb51825ddc31681b1ae81e4178a2eb2a7e8d4676dfa39256561ca08"
+      },
+      {
+        "key": "docs1290-22012513-2020",
+        "pages": 1,
+        "min_raw": 99.78,
+        "rhwp_png_sha256": "9fbf25eee077e747bb5cdffe79923aa8c554cc72909c8f07a251a8230e6a85d0",
+        "pdf_png_sha256": "707dd362ca94947456ea35d5bebd244b1e8d5d27f8ee662f23021e6082896f4c"
+      },
+      {
+        "key": "docs1290-22012513-2024",
+        "pages": 1,
+        "min_raw": 99.79,
+        "rhwp_png_sha256": "ee671be24acbe04a35d68e5263c1bbbb73e57946dd6b75f30bdc491b80582814",
+        "pdf_png_sha256": "f47e75601be79926626763ecb2ab1081abf25e2a0982581a5f4b6cb14d7bca1e"
+      },
+      {
+        "key": "inline-table-row-width",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "b759b097805097245a5dc48bac7cc0c069993bdb8a84e4e7d486741dfda202cc",
+        "pdf_png_sha256": "794c942d541d78c184c9904985098df5f4c28819ddb7ca89e7394dab5b4ae596"
+      },
+      {
+        "key": "justified-inline-table-row",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "5fee967dd90cfa67929c1c6b2416e2c533f5715d895c6051abad632a2d043025",
+        "pdf_png_sha256": "ff50930a71873e9f30a2f9b3654130f591b43f4dd879f2cb2b80e76fa44026e8"
+      },
+      {
+        "key": "s28-linehead-X7_body_narrow_long",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "b5fb95c3067b19f35db91609b27d2535c236c3b11bd28f62b9241f46b49a81b4",
+        "pdf_png_sha256": "8360fbc2b63ba7ad8758f073d8d68974bc19d06365c8556818db97f1df119d45"
+      },
+      {
+        "key": "tac-case-002",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "a2ab99186915cf6f769c5f03caf50266ffb6e4bc8ee8bd8e52a11a174e6aa9b4",
+        "pdf_png_sha256": "bbb461baf5ea3be46271b05d42b800f4aaede39c6fb5427f08a53d6928a6be51"
+      },
+      {
+        "key": "tac-case-003",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "3068f542e0b3ca3087ee72c7181e1465837a9dbdf8d2c3c30da4028e18a01cb1",
+        "pdf_png_sha256": "e1d1a843763ce92d0a5fd95ce024b39c5ec89c379d78195e99a38281e1ed1e6c"
+      },
+      {
+        "key": "tac-case-004",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "1babac44b37194b541587d49e47a214c5ddc254c4cbb1805843852115eb159f0",
+        "pdf_png_sha256": "219350aa4441b92f47b865309d61dfa74a425c2f40c4184ea3ad33a3a7f8ea66"
+      },
+      {
+        "key": "tac-case-005",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "9704d91fa7cf3eb5fb69eeb07be0977899c90519dc2a95914d5eb19132c8da47",
+        "pdf_png_sha256": "017a3541940b24d3d885ce46ef459ce083253b6e6054324d3c2bb8bffe0362d8"
+      },
+      {
+        "key": "1480000-201900042-chemical-product-labeling-study-2024",
+        "pages": 1,
+        "min_raw": 100.0,
+        "rhwp_png_sha256": "b01e141a0dacb19b02ffa4d70cb3fe68056f094b5c86a48eb22e7f2b6861a469",
+        "pdf_png_sha256": "0c16746c791322b9a333abe8b91b93102af0787d7bbbeb7f2e7dbb9409e06fce"
+      },
+      {
+        "key": "156562368_inline_tac_table_line_advance-2020",
+        "pages": 12,
+        "min_raw": 99.92,
+        "rhwp_png_sha256": "37668982aac24884cf0867cd383339034267245c20bfe0e11fa1468829f9f8de",
+        "pdf_png_sha256": "5fa48dd39cb61643a80a06b43f5978e1fc3541ed28ab2466253ba16d9d62f1e4"
+      },
+      {
+        "key": "child_policy_top_caption_charts-2024",
+        "pages": 34,
+        "min_raw": 99.17,
+        "rhwp_png_sha256": "03dc161c74da92875c719cd55eaa6aa9ad403941141197622d9bd760bc6cc39d",
+        "pdf_png_sha256": "52faf570ce0bb9d2b879259ead645f275f4635432cd7b8dddd92392d45757094"
+      },
+      {
+        "key": "issue8483",
+        "pages": 116,
+        "min_raw": 98.2,
+        "rhwp_png_sha256": "de82f0b9da1608a29371994a824225cdc1250369fad927ce0f5b0a4fde8678b1",
+        "pdf_png_sha256": "7b67c3af4d03de631906876524fb116729c3f3a1fa0c7f1448dfd39d63646843"
+      }
+    ]
+  },
+  "protected": {
+    "native": {
+      "documents": 24,
+      "pages": 2632,
+      "minimum": 98.81,
+      "raised": 0
+    },
+    "wasm": {
+      "documents": 24,
+      "pages": 2632,
+      "minimum": 98.82,
+      "raised": 0
+    }
+  },
+  "protected_tsv_sha256": "959ab520b0828c2bf33670dda61cac27cbf443e11197f6424064ade6919d3fa6",
+  "base_sync": {
+    "commit": "af2b32b48c1c597a985a5c6146e204f218627fcf",
+    "tree": "2da00636406c01fc30e8e5fd90d665447b181bd7",
+    "prior": "15a3eb77d2b487ac5af96bdea0e809982eb4d738",
+    "base": "d1591e736366abac04131f93d351fcc5980575d9",
+    "code": "98c2bbd5265079526bf6f8769fd5e1ef85eec23a",
+    "files": [
+      "mydocs/orders/20261225.md",
+      "mydocs/orders/20261226.md",
+      "mydocs/plans/task_m100_10852_impl.md",
+      "mydocs/pr/archives/pr_10855_review.md",
+      "mydocs/report/task_m100_10852_report.md",
+      "mydocs/working/task_m100_10852_stage1.md",
+      "rhwp-studio/build/isolated-pwa.ts",
+      "rhwp-studio/build/pwa-worker.mjs",
+      "rhwp-studio/tests/build-temp-lifetime.test.ts",
+      "rhwp-studio/tests/cell-flow-boundary.test.ts",
+      "rhwp-studio/tests/deferred-pagination-runner.test.ts",
+      "rhwp-studio/tests/helpers/load-compiled-engine.ts",
+      "rhwp-studio/vite.config.ts",
+      "tests/cases/issue_3587_import_plan.rs",
+      "tests/cases/issue_3587_template_plan.rs",
+      "tests/cases/issue_6494_cell_float_stays_in_its_cell.rs",
+      "tests/cases/issue_6757_pdf_font_observation.rs",
+      "tests/doclang_export.rs",
+      "tests/helpers/cli_temp.rs",
+      "tests/run_plan_cas_contract.rs"
+    ],
+    "regression": {
+      "passed": 16127,
+      "skipped": 43
+    },
+    "validation": [
+      "check-prepare",
+      "check-manifest",
+      "check-tiers",
+      "fmt",
+      "full-final",
+      "workspace-clippy"
+    ],
+    "studio": {
+      "node_wasm_sha256": "fea4763da698a19219089c2ec68f4ddbab0c886b8c54753b32aed731f758fde9",
+      "passed": 3081,
+      "skipped": 0,
+      "steps": [
+        "tsc",
+        "unit",
+        "hwpjson-paste-in-cell-issue7943",
+        "hwpjson-footer-issue9172",
+        "memo-ui-issue9011",
+        "memo-delete-undo",
+        "undo-contracts",
+        "vite"
+      ]
+    }
+  }
+}

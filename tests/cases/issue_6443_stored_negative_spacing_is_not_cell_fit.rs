@@ -40,7 +40,7 @@
 //! 괘선은 `535.76`(rhwp) / `535.39`(한글)이다.
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 /// 8쪽 산출내역 열의 오른쪽 괘선 (pt).
@@ -59,35 +59,16 @@ fn sample() -> String {
         .into_owned()
 }
 
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-6443-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 /// 8쪽 render tree JSON.
 fn page8_render_tree() -> String {
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-6443-").expect("출력 폴더 생성");
     let out = Command::new(rhwp_bin())
-        .args([
-            "export-render-tree",
-            &sample(),
-            "-p",
-            "7",
-            "-o",
-            &dir.to_string_lossy(),
-        ])
+        .args(["export-render-tree", &sample(), "-p", "7", "-o"])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())

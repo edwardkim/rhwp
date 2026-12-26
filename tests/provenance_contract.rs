@@ -29,6 +29,7 @@ use std::sync::OnceLock;
 use rhwp::model::control::Control;
 use rhwp::wasm_api::HwpDocument;
 use serde_json::Value;
+use tempfile::TempDir;
 
 /// 본문·표·개요가 모두 있는 기본 샘플 (cli_json_contract 와 같은 문서).
 const SAMPLE: &str = "samples/hwp3-sample.hwp";
@@ -77,10 +78,8 @@ fn first_body_form(path: &Path) -> (usize, usize, usize) {
     panic!("본문 양식 컨트롤이 없습니다");
 }
 
-fn tmp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("rhwp-provenance-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+fn tmp_dir() -> TempDir {
+    TempDir::with_prefix("rhwp-provenance-").expect("출처 검사 임시 폴더 생성")
 }
 
 fn run(args: &[String]) -> Output {
@@ -90,9 +89,8 @@ fn run(args: &[String]) -> Output {
         .expect("rhwp 실행 실패")
 }
 
-fn run_with_stdin(args: &[String], body: &str) -> Output {
-    let mut child = Command::new(rhwp_bin())
-        .args(args)
+fn run_with_stdin(mut command: Command, body: &str) -> Output {
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -514,8 +512,7 @@ fn s(v: &str) -> String {
     v.to_string()
 }
 
-fn recipes() -> Vec<Recipe> {
-    let dir = tmp_dir();
+fn recipes(dir: &Path) -> Vec<Recipe> {
     let main = sample(SAMPLE);
     let table = sample(TABLE_SAMPLE);
     let field = sample(FIELD_SAMPLE);
@@ -656,7 +653,6 @@ fn recipes() -> Vec<Recipe> {
     .to_string();
 
     let keygen_out = dir.join("prov-keygen.key.json");
-    let _ = std::fs::remove_file(&keygen_out);
 
     // audit 캡슐 폴더 — 고의로 깨진 캡슐 1개. 실패 회계 봉투(failed[])가 문서
     // 문자열 없이 캡슐 이름·사유만 실음을 실측으로 고정한다 (실패 존재 → exit 3).
@@ -733,7 +729,6 @@ fn recipes() -> Vec<Recipe> {
     // 가공이다: 검증 숫자(mod 11)를 통과하는 실재 인물 무관 주민번호, 하이픈 형태
     // 전화번호. 이 값들이 본문에 들어가야 오라클이 findings[].raw 를 잡는다.
     let pii = PathBuf::from(out("prov-pii.hwp"));
-    let _ = std::fs::remove_file(&pii);
     let pii_args = vec![
         s("edit"),
         s("fill-fields"),
@@ -779,7 +774,7 @@ fn recipes() -> Vec<Recipe> {
     let fill_rows_path = PathBuf::from(out("prov-fill-rows.jsonl"));
     std::fs::write(&fill_rows_path, "{\"작성자\":\"홍길동 제안\"}\n").expect("fill rows 쓰기");
     let fill_out_dir = dir.join("prov-fill-out");
-    let _ = std::fs::create_dir_all(&fill_out_dir);
+    std::fs::create_dir(&fill_out_dir).expect("채우기 출력 폴더 생성");
 
     vec![
         Recipe {
@@ -1957,7 +1952,9 @@ static SWEEP: OnceLock<Sweep> = OnceLock::new();
 
 fn sweep() -> &'static Sweep {
     SWEEP.get_or_init(|| {
-        let recipes = recipes();
+        // CLI와 오라클이 모두 끝나면 임시 폴더를 정리하고 결과만 공유한다.
+        let dir = tmp_dir();
+        let recipes = recipes(dir.path());
         let mut envelopes: BTreeMap<&'static str, Vec<Value>> = BTreeMap::new();
         let mut oracles: BTreeMap<PathBuf, DocOracle> = BTreeMap::new();
         for r in &recipes {
@@ -1967,7 +1964,7 @@ fn sweep() -> &'static Sweep {
             envelopes
                 .entry(r.command)
                 .or_default()
-                .extend(run_recipe(r));
+                .extend(run_recipe(r, dir.path()));
             if let Some(doc) = &r.doc {
                 if !oracles.contains_key(doc) {
                     oracles.insert(doc.clone(), oracle(doc));
@@ -1990,10 +1987,17 @@ fn envelopes_of(command: &str) -> &'static [Value] {
 }
 
 /// 레시피를 실행해 봉투들을 얻는다(NDJSON 이면 여러 개).
-fn run_recipe(r: &Recipe) -> Vec<Value> {
+fn run_recipe(r: &Recipe, dir: &Path) -> Vec<Value> {
+    // CAS 잠금 파일도 같은 스윕의 자식 프로세스끼리만 공유한다.
+    let mut command = Command::new(rhwp_bin());
+    command
+        .args(&r.args)
+        .env("TMPDIR", dir)
+        .env("TMP", dir)
+        .env("TEMP", dir);
     let out = match &r.stdin {
-        Some(body) => run_with_stdin(&r.args, body),
-        None => run(&r.args),
+        Some(body) => run_with_stdin(command, body),
+        None => command.output().expect("rhwp 실행 실패"),
     };
     assert_eq!(
         out.status.code(),
@@ -2422,7 +2426,8 @@ fn schema_version_stays_1_0_because_the_flag_is_additive() {
 /// 드리프트를 막는다.
 #[test]
 fn sweep_exempt_envelopes_still_carry_provenance_marks() {
-    let dir = tmp_dir();
+    let temp = tmp_dir();
+    let dir = temp.path();
     let ingest = dir.join("prov-exempt-ingest.json");
     std::fs::write(&ingest, r#"{"version":"1","questions":[]}"#).expect("ingest 픽스처");
     let ingest_out = dir.join("prov-exempt-ingest.hwpx");

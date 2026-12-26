@@ -43,7 +43,7 @@
 //! 재다가 "크롭 미적용" 이라 오진해 `#6518` 을 잘못 등록했다(정정·철회).
 #![cfg(not(target_arch = "wasm32"))]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 /// 재현 문서. 저장소 밖(10k 코퍼스)이라 없으면 시험을 건너뛴다.
@@ -51,19 +51,6 @@ const DOC: &str = "C:/Users/planet/hwpdocs/korea_downloads/환경부/156489219_�
 
 fn rhwp_bin() -> String {
     std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
-}
-
-fn temp_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp-6494-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
 }
 
 /// 5쪽 render tree 에서 `(칸 상자, 그 칸 안 그림들)` 을 모은다 (px).
@@ -74,20 +61,14 @@ fn page5_cell_and_images() -> Option<(f64, f64, Vec<(f64, f64)>)> {
     if !Path::new(DOC).exists() {
         return None;
     }
-    let dir = temp_dir();
+    let dir = tempfile::TempDir::with_prefix("rhwp-6494-").unwrap();
     let out = Command::new(rhwp_bin())
-        .args([
-            "export-render-tree",
-            DOC,
-            "-p",
-            "4",
-            "-o",
-            &dir.to_string_lossy(),
-        ])
+        .args(["export-render-tree", DOC, "-p", "4", "-o"])
+        .arg(dir.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    let path = std::fs::read_dir(&dir)
+    let path = std::fs::read_dir(dir.path())
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.path())

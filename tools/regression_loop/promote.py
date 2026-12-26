@@ -3,8 +3,7 @@
 
 ## 왜 있는가 (닫히지 않은 고리)
 
-이 저장소는 결함을 **찾는** 장치가 여럿이다: `gym/tools/fuzz_corpus.py`(퍼즈 발견),
-`tools/fde/triage.py`(고객 증상 트리아지), `tools/crash_minimizer.py`(최소 재현체).
+`tools/fde/triage.py`로 고객 증상을 분류하고 `tools/crash_minimizer.py`로 재현 문서를 줄인다.
 고치는 경로도 있다. 그런데 **고친 뒤 그 사건이 영구 시험으로 남는 경로가 없다.**
 
 지금의 회귀 스위트(`tests/security_corpus_regression.rs`·

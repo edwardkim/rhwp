@@ -895,9 +895,6 @@ const DOC_RESOURCES: &[DocResource] = &[
         mime_type: "text/markdown",
         text: include_str!("../mydocs/manual/recipes/06_visual_regression_before_after.md"),
     },
-    // [트랙 L L4] 축 리소스 2종 — 프로젝트가 어디로 가는지(로드맵)와 실력을 어떻게
-    // 재는지(gym)를 MCP resources/read 로 직접 읽게 노출한다. 순수 DOC_RESOURCES
-    // 추가이므로 served_resources()/read_resource() 가 자동으로 목록·읽기한다.
     DocResource {
         uri: "rhwp://docs/roadmap",
         name: "roadmap-atlas",
@@ -910,10 +907,9 @@ const DOC_RESOURCES: &[DocResource] = &[
         uri: "rhwp://docs/gym",
         name: "gym-readme",
         title: "rhwp 에이전트 운동장 (gym)",
-        description: "선택적 Gym 평가 도구 안내 — 제품 실행에는 Gym 설치가 필요하지 않습니다.",
+        description: "Gym 운영 종료와 과거 자료 안내입니다.",
         mime_type: "text/markdown",
-        // #6916: URI는 보존하되 제품 빌드가 선택적 Gym 자산을 요구하지 않게 한다.
-        // 제품 소유 안내만 내장하며 Gym README 복제·런타임 파일/네트워크 조회는 하지 않는다.
+        // #6916, #10828. 기존 URI에서 종료 안내만 오프라인으로 제공한다.
         text: include_str!("../mydocs/manual/gym_optional_tool.md"),
     },
 ];

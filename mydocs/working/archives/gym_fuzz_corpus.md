@@ -1,11 +1,13 @@
 ---
 kind: investigation
-status: active
-canonical: gym/docs/fuzz_corpus.md
+status: historical
+canonical: mydocs/working/archives/gym_fuzz_corpus.md
 last_verified: 2026-08-18
 ---
 
 # gym 코퍼스 퍼징 발견 엔진 — 결정적 변형·예외 경로 보강
+
+[당시 운영 문서](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/fuzz_corpus.md)
 
 Issue: #5256
 Branch: `feat/gym-fuzz-corpus-hardening`

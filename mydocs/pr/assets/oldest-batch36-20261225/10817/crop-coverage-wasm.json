@@ -1,0 +1,35 @@
+{
+  "before": "dc00456a1547fa6e8cf59a2fcd10f9f0704f1845",
+  "before_mode": "native",
+  "after": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+  "after_mode": "wasm",
+  "regions": [
+    {
+      "page": 19,
+      "x": 445,
+      "right": 481,
+      "y": 348,
+      "bottom": 370,
+      "before": 851,
+      "after": 0
+    },
+    {
+      "page": 19,
+      "x": 427,
+      "right": 462,
+      "y": 741,
+      "bottom": 766,
+      "before": 936,
+      "after": 0
+    },
+    {
+      "page": 30,
+      "x": 447,
+      "right": 483,
+      "y": 515,
+      "bottom": 552,
+      "before": 1406,
+      "after": 0
+    }
+  ]
+}

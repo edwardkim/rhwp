@@ -23,8 +23,7 @@ last_verified: 2026-10-28
 | crates.io Rust/CLI/WASM 소비·초회 수동 게시·부분 실패 복구 | [crates.io 가이드](crates_io_guide.md) | [배포 가이드](publish_guide.md), [패키지 README](../../packaging/crates-io/README_PACKAGE.md) |
 | 로컬 빌드, 테스트, WASM 검증 | [개발 환경 가이드](dev_environment_guide.md) | [CLI 명령어 매뉴얼](cli_commands.md) |
 | 보안 때문에 제한되는 기능·자원 한도·일반 미지원 구분 | [보안 제한과 기능 사용 범위](security_feature_limits.md) | [CLI 명령어 매뉴얼](cli_commands.md), [에이전트 보안 매뉴얼](agent_codex/60_보안.md) |
-| 제품에서 선택적 Gym 평가 도구로 이동 | [선택적 Gym 안내](gym_optional_tool.md) | [Gym 벤치마크 운영 매뉴얼](gym_benchmark_operations.md) |
-| Gym 구조 계약·전수 벤치마크·증적 보고를 사람이 수동 실행 | [Gym 벤치마크 수동 운영 매뉴얼](gym_benchmark_operations.md) | [Gym 증적 seal·HTML 규약](../../gym/docs/evidence_report.md), [Gym 범위 AI 에이전트 지침](../../gym/AGENTS.md), [Gym 참가자 안내](../../gym/README.md) |
+| 기존 MCP 주소 `rhwp://docs/gym` 확인 | [Gym 운영 종료 안내](gym_optional_tool.md) | [에이전트 지식 지도](agent_knowledge_map.md) |
 | 문서 이동·정보구조의 링크 검사 | [문서 링크와 메타데이터 로컬 검사](markdown_link_check_guide.md) | [문서와 Git 워크플로우](codex/docs_and_git_workflow.md) |
 | 신규 기여자 시작 | [온보딩 가이드](onboarding_guide.md) | [문서와 Git 워크플로우](codex/docs_and_git_workflow.md) |
 | 에이전트가 rhwp 참조 문서를 처음 탐색 | [에이전트 지식 지도](agent_knowledge_map.md) | 루트 [`llms.txt`](../../llms.txt), [CLI 명령어 매뉴얼](cli_commands.md) |

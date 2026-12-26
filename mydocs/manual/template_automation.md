@@ -8,7 +8,7 @@ last_verified: 2026-09-13
 # 템플릿 복제·채우기 API (#3587)
 
 고정 양식의 명시 영역에 값을 쓰거나 원형을 복제한 뒤 복사본별로 값을 채운다.
-Gym 없이 native·WASM·CLI `run`·MCP `hwp_run_plan`에서 같은 문서 코어를 사용한다.
+native·WASM·CLI `run`·MCP `hwp_run_plan`에서 같은 문서 코어를 사용한다.
 한컴 조판 결과를 맞추려고 표 높이·글꼴·빈 문단을 바꾸는 기능이 아니다.
 
 ## 연산과 주소
@@ -94,7 +94,7 @@ CLI/MCP는 아래 `import_paragraph_block` 단독 계획 경로를 사용한다.
 - 다음 `fill_template` 계획은 저장 결과를 input으로, 앞 `outputSha256`을 대상 CAS로 사용한다.
   `copies[].mappings.destination`의 첫 paragraph 인덱스에서 `inserted.start`를 빼면
   C의 scope 상대 경로가 된다. 각 계획은 별도 저장이며 두 호출 전체 rollback은 없다.
-- MCP는 동일 계획을 기존 `hwp_run_plan`에 전달한다. 새 서비스나 Gym은 필요 없다.
+- MCP는 동일 계획을 기존 `hwp_run_plan`에 전달한다.
   캡슐의 계획에는 source 경로/지문이 포함되지만 외부 source 파일 자체를 자동 포장하지 않는다.
   재실행 환경에도 같은 원본 바이트가 필요하다.
 
@@ -224,4 +224,4 @@ const applied = JSON.parse(target.importParagraphBlock(source, JSON.stringify({r
 출력 구조·저장 성공과 Studio의 재편집 조판은 별도 판정이다. 현재 알려진
 [#7065](https://github.com/edwardkim/rhwp/issues/7065) 재편집 페이지네이션과
 [#7084](https://github.com/edwardkim/rhwp/issues/7084) 이모티콘 폭 문제는 이 API로 해결했다고
-간주하지 않는다. 후속 Gym 평가는 별도 단계다.
+간주하지 않는다.

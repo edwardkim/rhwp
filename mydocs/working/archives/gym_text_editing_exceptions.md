@@ -1,7 +1,7 @@
 ---
 kind: investigation
-status: active
-canonical: gym/packs/text-editing/README.md
+status: historical
+canonical: mydocs/working/archives/gym_text_editing_exceptions.md
 last_verified: 2026-08-18
 ---
 
@@ -9,7 +9,7 @@ last_verified: 2026-08-18
 
 이 문서는 본문 편집 과제가 **일부러 박제하지 않는 값**과, 현장에서
 반복되는 가장자리 실패를 기록한다. 여정 지도는
-[gym/packs/text-editing/README.md](../../../gym/packs/text-editing/README.md),
+[gym/packs/text-editing/README.md](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/packs/text-editing/README.md),
 작업 계보는 [gym_text_editing.md](gym_text_editing.md).
 
 값은 표본 개정·검색 구현·문단 분할에 흔들린다. 그래서 과제 JSON에

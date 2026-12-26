@@ -1,0 +1,216 @@
+{
+  "status": "passed",
+  "baseline": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+  "baseline_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "52ee61fe7201e36b/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "52ee61fe7201e36b/native/review_001.png",
+        "overlay": "52ee61fe7201e36b/native/overlay_001.png"
+      },
+      "pdf": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "52ee61fe7201e36b/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "52ee61fe7201e36b/wasm/review_001.png",
+        "overlay": "52ee61fe7201e36b/wasm/overlay_001.png"
+      },
+      "pdf": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "59f6ab1155623bda/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "59f6ab1155623bda/native/review_001.png",
+        "overlay": "59f6ab1155623bda/native/overlay_001.png"
+      },
+      "pdf": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "59f6ab1155623bda/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "59f6ab1155623bda/wasm/review_001.png",
+        "overlay": "59f6ab1155623bda/wasm/overlay_001.png"
+      },
+      "pdf": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "tsv": "cdacd874b6e6ac66/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "cdacd874b6e6ac66/native/review_001.png",
+        "overlay": "cdacd874b6e6ac66/native/overlay_001.png"
+      },
+      "pdf": "pdf/pic-crop-01-2022.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "tsv": "cdacd874b6e6ac66/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "cdacd874b6e6ac66/wasm/review_001.png",
+        "overlay": "cdacd874b6e6ac66/wasm/overlay_001.png"
+      },
+      "pdf": "pdf/pic-crop-01-2022.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "d03a9dde3d5dc7ac/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "d03a9dde3d5dc7ac/native/review_001.png",
+        "overlay": "d03a9dde3d5dc7ac/native/overlay_001.png"
+      },
+      "pdf": "pdf/shape-group-02-hwp-2020.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "d03a9dde3d5dc7ac/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "d03a9dde3d5dc7ac/wasm/review_001.png",
+        "overlay": "d03a9dde3d5dc7ac/wasm/overlay_001.png"
+      },
+      "pdf": "pdf/shape-group-02-hwp-2020.pdf",
+      "compat": "2022",
+      "font_sha256": {
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+        "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+        "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+      }
+    }
+  ],
+  "catalog_sha256": "086d3d0155623a6e40f1f26f2e24457a9aaa97fc19faf5f727b33a741d38f604",
+  "script_sha256": "fcf442459840bbe50c3be809d4f31f71678c36829981335371846ba85a8dc7b5",
+  "binary": {
+    "configured": "rhwp",
+    "path": "rhwp",
+    "sha256": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "pkg/rhwp.js",
+        "sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184"
+      },
+      {
+        "path": "pkg/rhwp_bg.wasm",
+        "sha256": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad"
+      }
+    ],
+    "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
+    "font_registration_sha256": null,
+    "comparison_profile": "print",
+    "font_policy": "same-input native export-svg --font-style --profile print; font-face CSS only",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "execution": "scripts/visual_sweep_contributor.py --public-webfonts --page-workers 2 --rhwp-bin candidate/rhwp --wasm-pkg candidate/pkg --out common"
+}

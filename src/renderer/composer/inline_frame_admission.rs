@@ -170,6 +170,106 @@ pub(crate) fn reflow_overfull_terminal_inline_table(
     true
 }
 
+/// 표가 있는 양쪽 정렬 문단에서 줄에 들어가는 글자를 표의 바깥 폭까지 포함해 다시 확인한다.
+/// 같은 본문 폭에서 줄 수와 표 소속이 유지될 때만 가로 경계를 교체한다.
+pub(crate) fn refresh_inline_table_row_boundaries(
+    para: &mut Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    match refresh_inline_table_row_boundaries_with_storage(
+        para,
+        paragraph_box,
+        styles,
+        dpi,
+        &crate::storage::Unbounded,
+    ) {
+        Ok(changed) => changed,
+        Err(never) => match never {},
+    }
+}
+
+pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage::Storage>(
+    para: &mut Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    use crate::model::style::Alignment;
+
+    let extent = paragraph_box.effective();
+    if para.line_segs.len() < 2
+        || !paragraph_box.origin_is_derivable()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para.hwpx_axis_shift != 0
+        || styles.source_hwp3_native
+        || para.text.contains(['\t', '\n'])
+        || !styles.para_styles.get(para.para_shape_id as usize)
+            .is_some_and(|style| style.alignment == Alignment::Justify)
+        || para.controls.is_empty()
+        || !para.controls.iter().all(|control| {
+            matches!(control, Control::Table(table) if table.common.treat_as_char && table.caption.is_none())
+        })
+        || para.line_segs.iter().any(|line| {
+            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.line_height <= 0
+                || line.column_start != extent.start
+                || line.segment_width != extent.end - extent.start
+        })
+        || para.line_segs.windows(2).any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
+    {
+        return Ok(false);
+    }
+    let mut input = storage.clone_paragraph(para)?;
+    input.line_segs.clear();
+    let mut frame = paragraph_box.frame(para.line_segs[0].vertical_pos);
+    let Some(rows) = line_breaking::layout_paragraph_in_frame_with_storage(
+        &input, &mut frame, styles, dpi, storage,
+    )?
+    else {
+        return Ok(false);
+    };
+    if rows.len() != para.line_segs.len()
+        || rows
+            .iter()
+            .zip(&para.line_segs)
+            .all(|(new, old)| new.text_start == old.text_start)
+        || para
+            .control_utf16_positions_with_storage(storage)?
+            .iter()
+            .any(|slot| {
+                let owner =
+                    |lines: &[LineSeg]| lines.partition_point(|line| line.text_start <= *slot);
+                owner(&rows) != owner(&para.line_segs)
+            })
+    {
+        return Ok(false);
+    }
+    // 표가 한 개라면 줄 앞의 표만 이 경로에 속한다. 문장 중간에 이미
+    // 자리 잡은 표의 다음 단어를 다시 끌어오면 저장된 줄의 간격이 흔들린다.
+    if para.controls.len() == 1 {
+        let prefix = para.try_control_text_positions(storage)?[0];
+        if para
+            .text
+            .chars()
+            .take(prefix)
+            .filter(|ch| !ch.is_whitespace())
+            .count()
+            > 1
+        {
+            return Ok(false);
+        }
+    }
+    // 저장한 세로 치수와 쪽 경계는 그대로 둔다.
+    for (stored, new) in para.line_segs.iter_mut().zip(rows) {
+        stored.text_start = new.text_start;
+    }
+    Ok(true)
+}
+
 pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
     if !crate::renderer::para_has_no_stored_line_segs(para) {
         return false;

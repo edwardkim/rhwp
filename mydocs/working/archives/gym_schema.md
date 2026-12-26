@@ -1,13 +1,13 @@
 ---
 kind: working
-status: active
-canonical: gym/docs/schema.md
+status: historical
+canonical: mydocs/working/archives/gym_schema.md
 last_verified: 2026-08-18
 ---
 
 # gym 코어 스키마 검증 고도화 — 작업 기록 (#5279)
 
-정본 규약은 [`gym/docs/schema.md`](../../../gym/docs/schema.md) 다. 이 문서는
+정본 규약은 [`gym/docs/schema.md`](https://github.com/edwardkim/rhwp/blob/dd02c9d02b92115294c81d1a57dc735cced24d2e/gym/docs/schema.md) 다. 이 문서는
 왜 그 칸이 생겼는지, 어떤 예외를 실패로 고정했는지, 단위시험이 무엇을
 재현하는지를 남긴다. pack JSON 과 `checks.REGISTRY` 는 여기서 바꾸지 않는다.
 

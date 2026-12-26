@@ -491,6 +491,9 @@ def apply_execution_policy(
     workflow_policies = policy.get("workflows")
     if not isinstance(workflow_policies, Mapping):
         raise PromotionPolicyError("invalid-workflow-policy:workflows")
+    retired = policy.get("retiredWorkflows", {})
+    if not isinstance(retired, Mapping) or set(retired).intersection(workflow_policies):
+        raise PromotionPolicyError("invalid-workflow-policy:retiredWorkflows")
 
     enriched = copy.deepcopy(dict(inventory))
     entries = enriched.get("entries")
@@ -508,11 +511,28 @@ def apply_execution_policy(
         if not isinstance(changed_axes, list):
             raise PromotionPolicyError("invalid-inventory:risk-axes")
         entry["changedAxes"] = list(changed_axes)
+        path = str(entry.get("path", ""))
+        config = workflow_policies.get(path)
+        # A retired workflow cannot run on the candidate. Its replacement
+        # evidence applies only to deletion of the reviewed blob, never a rename.
+        if path in retired or str(entry.get("oldPath", "")) in retired:
+            config = retired.get(path)
+            before = entry.get("before")
+            if (
+                not isinstance(config, Mapping)
+                or entry.get("status") != "deleted"
+                or entry.get("classification") != "executable"
+                or entry.get("after") is not None
+                or "oldPath" in entry
+                or not isinstance(before, Mapping)
+                or not _FULL_SHA256.fullmatch(str(config.get("beforeSha256", "")))
+                or before.get("sha256") != config["beforeSha256"]
+            ):
+                violations.add(f"invalid-workflow-retirement:{path}")
+                continue
         if entry.get("classification") == "comment-only":
             continue
 
-        path = str(entry.get("path", ""))
-        config = workflow_policies.get(path)
         if not isinstance(config, Mapping):
             violations.add(f"missing-workflow-policy:{path or '<missing-path>'}")
             continue
