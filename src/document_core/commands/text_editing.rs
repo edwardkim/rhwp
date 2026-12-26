@@ -6076,21 +6076,56 @@ impl DocumentCore {
         let hwp3 = self.document.layout_profile().hwp3_layout();
         let section = &mut self.document.sections[section_idx];
         section.raw_stream = None;
+        section.raw_provenance = None;
         let start = leading.map(|n| SectionStart::take(&mut section.paragraphs[0], n));
+        // 첫 문단은 앞 문단에서 시작 위치를 구할 수 없으므로 두 좌표의 원점을 각각 보존한다.
+        let origin = (first == 0).then(|| {
+            let p = &section.paragraphs[0];
+            (
+                p.line_segs
+                    .first()
+                    .map(|line| line.vertical_pos)
+                    .unwrap_or(0),
+                p.source_line_seg_vertical_pos
+                    .as_deref()
+                    .and_then(|v| v.first())
+                    .copied()
+                    .unwrap_or(0),
+            )
+        });
         section.paragraphs[first..end].rotate_left(middle - first);
         if let Some(start) = start {
             start.attach(&mut section.paragraphs[0]);
         }
-        crate::renderer::composer::recalculate_section_vpos(
-            &mut section.paragraphs,
-            first,
-            Some(first..end),
-            None,
-            &self.styles,
-            self.dpi,
-            hwp3,
-        );
-        self.rebuild_derived_state();
+        if let Some((render, saved)) = origin {
+            let p = &mut section.paragraphs[0];
+            if let Some(first) = p.line_segs.first() {
+                let delta = render.saturating_sub(first.vertical_pos);
+                for line in &mut p.line_segs {
+                    line.vertical_pos = line.vertical_pos.saturating_add(delta);
+                }
+            }
+            if let Some(positions) = &mut p.source_line_seg_vertical_pos {
+                if let Some(first) = positions.first() {
+                    let delta = saved.saturating_sub(*first);
+                    for pos in positions {
+                        *pos = pos.saturating_add(delta);
+                    }
+                }
+            }
+        }
+        Self::reconnect_line_frames(&mut section.paragraphs, first, |paragraphs| {
+            crate::renderer::composer::recalculate_section_vpos(
+                paragraphs,
+                first,
+                Some(first..end),
+                None,
+                &self.styles,
+                self.dpi,
+                hwp3,
+            );
+        });
+        self.rebuild_after_paragraph_move(section_idx, section_idx, first..end);
         self.event_log.push(DocumentEvent::ParagraphRangesSwapped {
             section: section_idx,
             first,
@@ -8370,6 +8405,57 @@ mod tests {
     use super::*;
     use crate::document_core::helpers::removed_para_meta_of;
     use crate::model::paragraph::{CharShapeRef, ColumnBreakType, NumberingRestart};
+
+    #[test]
+    fn swapping_paragraphs_relinks_saved_and_display_coordinates_separately() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.insert_text_native(0, 0, 0, "앞뒤").unwrap();
+        core.split_paragraph_native(0, 0, 1, None).unwrap();
+        for (index, p) in core.document.sections[0].paragraphs.iter_mut().enumerate() {
+            let mut seg = p.line_segs[0].clone();
+            seg.vertical_pos = 10000 + index as i32 * 1600;
+            p.line_segs = vec![seg];
+            p.source_line_seg_vertical_pos = Some(vec![index as i32 * 1600]);
+        }
+
+        core.swap_paragraph_ranges_native(0, 0, 1, 2).unwrap();
+        let paragraphs = &core.document.sections[0].paragraphs;
+        assert_eq!(paragraphs[0].text, "뒤");
+        assert_eq!(paragraphs[0].line_segs[0].vertical_pos, 10000);
+        assert_eq!(
+            paragraphs[0].source_line_seg_vertical_pos.as_ref().unwrap()[0],
+            0
+        );
+        assert!(paragraphs[1].line_segs[0].vertical_pos > 10000);
+        let saved = paragraphs[1].source_line_seg_vertical_pos.as_ref().unwrap()[0];
+        assert!(saved > 0);
+        assert_eq!(paragraphs[1].line_segs[0].vertical_pos - saved, 10000);
+    }
+
+    #[test]
+    fn swapping_notes_renumbers_each_kind_in_reading_order() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.insert_text_native(0, 0, 0, "첫줄끝줄").unwrap();
+        core.split_paragraph_native(0, 0, 2, None).unwrap();
+        for i in 0..2 {
+            core.insert_endnote_native(0, i, 2).unwrap();
+            core.insert_footnote_native(0, i, 1).unwrap();
+        }
+        core.swap_paragraph_ranges_native(0, 0, 1, 2).unwrap();
+        for (i, p) in core.document.sections[0].paragraphs.iter().enumerate() {
+            let expected = (i + 1) as u16;
+            assert!(p
+                .controls
+                .iter()
+                .any(|c| matches!(c, Control::Footnote(n) if n.number == expected)));
+            assert!(p
+                .controls
+                .iter()
+                .any(|c| matches!(c, Control::Endnote(n) if n.number == expected)));
+        }
+    }
 
     #[test]
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {

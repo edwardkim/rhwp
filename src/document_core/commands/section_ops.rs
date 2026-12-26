@@ -218,7 +218,7 @@ impl DocumentCore {
             self.document.sections[index].raw_stream = None;
             self.document.sections[index].raw_provenance = None;
         }
-        self.rebuild_derived_state();
+        self.rebuild_after_paragraph_move(source, target, before..before + end - first);
         self.event_log.push(
             crate::model::event::DocumentEvent::ParagraphRangeTransferred {
                 source,
@@ -559,6 +559,36 @@ impl DocumentCore {
         )))
     }
 
+    /// 이동한 본문과 그 안의 표·글상자에 주석이 있을 때만 번호를 다시 매긴다.
+    pub(super) fn rebuild_after_paragraph_move(
+        &mut self,
+        source: usize,
+        target: usize,
+        moved: std::ops::Range<usize>,
+    ) {
+        let mut footnotes = false;
+        let mut endnotes = false;
+        let paragraphs = &mut self.document.sections[target].paragraphs[moved];
+        let _ = crate::model::identity::walk::walk(paragraphs, |node| {
+            if let crate::model::identity::walk::Node::Control(control) = node {
+                footnotes |= matches!(**control, Control::Footnote(_));
+                endnotes |= matches!(**control, Control::Endnote(_));
+            }
+            Ok(())
+        });
+        if endnotes {
+            self.refresh_endnote_numbers(target);
+        }
+        self.rebuild_derived_state();
+        // 쪽마다 다시 매기는 각주 번호는 새 쪽 배정 뒤에야 확정할 수 있다.
+        if footnotes {
+            self.refresh_footnote_numbers(source.min(target));
+            if source != target {
+                self.refresh_footnote_numbers(source.max(target));
+            }
+        }
+    }
+
     /// 옮긴 `start` 문단부터 저장 줄 위치(쪽 안 좌표)를 다시 잇는다. `page_top`이면 `start` 문단의
     /// 줄을 새 쪽 맨 위(0)부터 차례로 다시 쌓고, 원래 쪽이 바뀌던 자리(저장 끝보다 앞선 시작)는 그대로
     /// 둔다. 아니면 `start` 문단의 저장 위치를 쪽 바뀜으로 읽지 않고 앞 글에 잇는다.
@@ -566,6 +596,17 @@ impl DocumentCore {
     /// 파일에서 읽은 원래 좌표(`source_line_seg_vertical_pos`, HWPX 저장이 쓰는 값)가 있으면 같은
     /// 규칙으로 그 좌표도 옮긴다. 메모리의 좌표는 구역 누적일 수 있어 저장에 쓰면 안 된다(#5847).
     fn reconnect_moved_lines(&self, paragraphs: &mut [Paragraph], start: usize, page_top: bool) {
+        Self::reconnect_line_frames(paragraphs, start, |paragraphs| {
+            self.relink_lines(paragraphs, start, page_top);
+        });
+    }
+
+    /// 화면과 저장 좌표에 같은 이동을 적용하되 두 좌표의 원점은 섞지 않는다.
+    pub(super) fn reconnect_line_frames(
+        paragraphs: &mut [Paragraph],
+        start: usize,
+        relink: impl Fn(&mut [Paragraph]),
+    ) {
         let swap_source = |paragraphs: &mut [Paragraph]| {
             for para in paragraphs.iter_mut() {
                 let Some(source) = para.source_line_seg_vertical_pos.as_mut() else {
@@ -584,10 +625,10 @@ impl DocumentCore {
         {
             // 앞 글도 파일 좌표로 맞춰 둔다. 바뀌는 것은 `start`부터다.
             swap_source(paragraphs);
-            self.relink_lines(paragraphs, start, page_top);
+            relink(paragraphs);
             swap_source(paragraphs);
         }
-        self.relink_lines(paragraphs, start, page_top);
+        relink(paragraphs);
     }
 
     fn relink_lines(&self, paragraphs: &mut [Paragraph], start: usize, page_top: bool) {
