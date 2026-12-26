@@ -1,0 +1,88 @@
+//! 관계형·고정형 — TAC 위아래 개체 제목 줄은 다음 쪽 첫 줄 저장 증거를 따른다(#10874). 쪽 소속은 관계형, 전체 쪽수는 고정형.
+//! 주석 갱신: 2026-12-26 15:06 KST
+//!
+//! 측정일 2026-12-26, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
+//! 판정값 `silhouette_raw_match_percent`. 원본
+//! `samples/issue10874/cultural_heritage_recommendation.hwp`(국민권익위원회 권고문 「문화재
+//! 보존관리 업무의 주요 문제점 개선방안」, 공개 행정 문서, HWP 5.0.2.4 저장 제품 미기록, 24쪽),
+//! 기준 `pdf/issue10874/cultural_heritage_recommendation-2020.pdf`(한컴 2020 Print, 24쪽),
+//! 보조 `pdf/issue10874/cultural_heritage_recommendation-2024.pdf`(한컴 2024 Print, 24쪽).
+//!
+//! - 수정 전 Native(stream/devel 23039c5b26, 한컴 2020): 23쪽 77.21, 24쪽 14.35, 24/24쪽.
+//! - 수정 후 Native(한컴 2020): 23쪽 98.16, 24쪽 99.92, 24/24쪽(전쪽 최저 29.83, 4쪽).
+//! - 수정 후 fresh WASM(한컴 2020): 23쪽 98.19, 24쪽 99.94, 24/24쪽(전쪽 최저 29.69, 4쪽).
+//! - 13쪽(97.85)·19쪽(96.46) 은 수정 전후 같은 기존 차이다.
+//! - 4쪽은 한컴 2020 이 목차 줄을 다시 나눠 쪽 번호를 다음 줄로 넘긴 차이로 수정 전후 같다.
+//!   같은 원본의 한컴 2024 Print 와 저장 LineSeg 는 한 줄이며 rhwp 와 일치한다(2024 기준 4쪽 99.99).
+//! - 증거: `mydocs/pr/assets/issue_10874/` 의 Native·fresh WASM TSV 와 PNG.
+//!
+//! 문단 238 은 TAC 위아래 개체 둘만 가진 한 줄 제목(lh 3370, ls 900)이다. 다음 문단 239 의
+//! 저장 vpos 5270 = 3370 + 900 + 239 앞 간격 1000 이고, 한/글은 쪽 첫 줄을 vpos 0 으로 저장하므로
+//! 저장본은 238 을 다음 쪽 맨 위에 두었다. 기대값은 이 저장 흐름과 한컴 Print 에서 정했다.
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::process::Command;
+
+const SAMPLE: &str = "samples/issue10874/cultural_heritage_recommendation.hwp";
+
+fn rhwp_bin() -> String {
+    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+}
+
+fn repo_root() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// dump-pages 출력에서 쪽별 FullParagraph 문단 번호 목록을 얻는다.
+fn pages() -> Vec<Vec<usize>> {
+    let out = Command::new(rhwp_bin())
+        .current_dir(repo_root())
+        .args(["dump-pages", SAMPLE])
+        .output()
+        .expect("rhwp 실행");
+    assert!(out.status.success(), "dump-pages 실패");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut pages: Vec<Vec<usize>> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with("=== 페이지 ") {
+            pages.push(Vec::new());
+        } else if let Some(rest) = line.trim_start().strip_prefix("FullParagraph  pi=") {
+            let pi: usize = rest
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse().ok())
+                .expect("문단 번호");
+            pages.last_mut().expect("쪽 머리 뒤 문단").push(pi);
+        }
+    }
+    pages
+}
+
+#[test]
+fn tac_title_line_moves_to_the_page_its_successor_encodes() {
+    let pages = pages();
+    assert_eq!(pages.len(), 24, "한컴 2020·2024 Print 는 24쪽이다");
+    let p23 = &pages[22];
+    let p24 = &pages[23];
+    assert_eq!(p23.last(), Some(&237), "23쪽은 문단 237 로 끝난다: {p23:?}");
+    assert!(
+        !p23.contains(&238),
+        "제목 문단 238 은 23쪽에 남지 않는다: {p23:?}"
+    );
+    assert_eq!(
+        p24.first(),
+        Some(&238),
+        "24쪽은 제목 문단 238 로 시작한다: {p24:?}"
+    );
+    assert_eq!(
+        p24.get(1),
+        Some(&239),
+        "문단 239 는 제목 바로 뒤에 온다: {p24:?}"
+    );
+    let all: Vec<usize> = pages.iter().flatten().copied().collect();
+    assert_eq!(
+        all.iter().filter(|&&pi| pi == 238).count(),
+        1,
+        "제목 문단은 한 번만 놓인다"
+    );
+}
