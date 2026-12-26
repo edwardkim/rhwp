@@ -3,13 +3,13 @@
 ## 최종 판정
 
 **승인**. [수용 PR #10872](https://github.com/edwardkim/rhwp/pull/10872)의 제출본 `8219ed10913b81ea070151dba13acb5671885a12`에서
-본문 선택과 저장 보고를 함께 검증했다. 기록만 추가한 커밋의 CI와 최신 기준 병합 검사를 거쳐 일반 병합한다.
+본문 선택과 저장 보고를 함께 검증했다. 기록만 추가한 커밋의 CI와 최신 기준 병합 검사를 거쳐 일반 병합했다.
 
 ## 범위와 근거
 
 - `edwardkim`이 [원 PR #10863](https://github.com/edwardkim/rhwp/pull/10863)의 `jwgo` 님 커밋
   `c279a558227dc33db446b6e88c2ec451c50210ba`을 보존해 제출했다. 별도 리뷰어 요청은 없다.
-  [원안의 판정과 반례](https://github.com/edwardkim/rhwp/blob/8219ed10913b81ea070151dba13acb5671885a12/mydocs/pr/pr_10863_review.md)를 확인했다.
+  [원안의 판정과 반례](pr_10863_review.md)를 확인했다.
 - 변경 추적이 꺼지고 기록도 없는데 변경 범위가 남은 구역에서는 현행 본문의 첫 레코드, 글자 모양 참조, 변경 범위를 검사한다.
   변경 추적이 켜졌거나 기록이 있거나 현행 본문이 유효하지 않으면 기존 선택을 유지한다. 조판·분할 및 출력 알고리즘은 그대로다.
 - 원안에서는 선택하지 않은 검토 이력을 HWP 저장 시 버리면서도 손실로 보고하지 않았다.
@@ -65,3 +65,17 @@ Chrome 저장·재열기 12건이 통과했다. HWP 출력 16쌍에서 원안과
 위 자동 수치와 판독 결과를 구분하고 병합 커밋의 공개 서식 1쪽 Native·WASM 비교 및 겹침 그림을 첨부한다.
 한국은행 문서는 원본과 화면의 재배포 제한에 따라 [쪽별 수치](../assets/pr10863/measurements.tsv)를 연결한다.
 관련 [#5169](https://github.com/edwardkim/rhwp/issues/5169)와 [#9248](https://github.com/edwardkim/rhwp/issues/9248)은 이미 닫혔다.
+
+## 최종 커밋과 병합
+
+- 셀프 리뷰와 오늘할일만 담은 `c8825617fe2ef2e630d28bd7020d593e30545723`에서 [필수 검사](https://github.com/edwardkim/rhwp/actions/runs/51894019049)와
+  [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/51894018967)이 모두 제출본 `8219ed1091`의 성공을 재사용했다.
+  커밋 검사 12건 성공, 25건 조건부 생략으로 집계됐다.
+- 정책 및 이전 실행 정리의 `pull_request_target` 실행은 시작 단계에서 중단됐다.
+  [PR 이벤트의 정리 작업](https://github.com/edwardkim/rhwp/actions/runs/51894018951)과 [완료 후 정책 감사](https://github.com/edwardkim/rhwp/actions/runs/51894134825)는 성공했다.
+- `23039c5b26`과의 모의 병합에서 공백, 상대 링크와 기존 작업 기록 보존을 확인했다.
+  GitHub 임시 병합과 [일반 병합 커밋](https://github.com/edwardkim/rhwp/commit/45ad5b9694fed200f98200524644e9bf12cdf176)의
+  트리 `03b02ff057163c379dea347f4ad1295539c5d756`는 로컬 모의 병합과 일치했다.
+  [셀프 리뷰](https://github.com/edwardkim/rhwp/pull/10872#pullrequestreview-6512251471)를 게시하고 병합 후 원 기여 커밋이 `devel`에 포함된 것을 확인했다.
+- [nextest 실행 시간 자료 갱신](https://github.com/edwardkim/rhwp/actions/runs/51894322773/job/160442801883)에서 병합 커밋과 `sourceMergeSha`가 일치했다.
+  후속 문서 반영 전에 `published=true`와 [게시 커밋 `f969d6718b`](https://github.com/edwardkim/rhwp/commit/f969d6718bd606954f349f35867e969f213cb5f3)을 확인했다.
