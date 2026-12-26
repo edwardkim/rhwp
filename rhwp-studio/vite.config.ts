@@ -159,11 +159,9 @@ export default defineConfig({
         theme_color: '#2b6cb0',
         background_color: '#ffffff',
         display: 'standalone',
-        start_url: '/rhwp/',
-        scope: '/rhwp/',
+        // start_url·scope·file_handlers의 action은 적지 않는다. 빌드 base(`--base`)를 따른다.
         file_handlers: [
           {
-            action: '/rhwp/',
             accept: {
               'application/x-hwp': ['.hwp'],
               'application/hwp+zip': ['.hwpx'],

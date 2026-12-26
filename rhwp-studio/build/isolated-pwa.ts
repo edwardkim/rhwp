@@ -3,16 +3,39 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { ResolvedConfig } from 'vite';
-import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
+import { VitePWA, type ManifestOptions, type VitePWAOptions } from 'vite-plugin-pwa';
 
 // Workbox가 generateSW 중 만든 임시 sw.js는 빌드가 끝나도 남는다.
 // HTML과 manifest는 기존 플러그인에서 처리하고 SW 생성만 전용 임시 경로에서 실행한다.
 // 현재 설정은 워커로 복제 가능한 generateSW 옵션만 사용한다. 함수형 옵션이나
 // pwaAssets를 추가할 때는 전달 방식과 closeBundle의 자산 생성 순서를 함께 확인한다.
-export function isolatedPwa(options: Partial<VitePWAOptions>) {
-  const plugins = VitePWA(options);
+//
+// 앱 주소(start_url·scope·file_handlers의 action)는 빌드 base를 따른다. start_url과 scope는
+// 비워 두면 vite-plugin-pwa가 base로 채우고, action은 여기서 채운다.
+type FileHandler = NonNullable<ManifestOptions['file_handlers']>[number];
+export type IsolatedPwaOptions = Omit<Partial<VitePWAOptions>, 'manifest'> & {
+  manifest?: Omit<Partial<ManifestOptions>, 'file_handlers'> & {
+    file_handlers?: (Omit<FileHandler, 'action'> & { action?: string })[];
+  };
+};
+
+export function isolatedPwa(options: IsolatedPwaOptions) {
+  const plugins = VitePWA(options as Partial<VitePWAOptions>);
   const buildPlugin = plugins.find(plugin => plugin.name === 'vite-plugin-pwa:build');
   if (!buildPlugin?.closeBundle) throw new Error('Missing vite-plugin-pwa build hook');
+
+  // vite-plugin-pwa는 configResolved에서 options를 읽으므로 그보다 먼저 실행한다.
+  plugins.unshift({
+    name: 'rhwp:pwa-base-file-handlers',
+    enforce: 'pre',
+    configResolved(resolved) {
+      const manifest = options.manifest;
+      // action을 앞에 두어 `/rhwp/` 빌드의 manifest가 고치기 전과 바이트까지 같게 한다.
+      if (manifest?.file_handlers) {
+        manifest.file_handlers = manifest.file_handlers.map(handler => ({ action: resolved.base, ...handler }));
+      }
+    },
+  });
 
   let config: ResolvedConfig;
   plugins.push({
