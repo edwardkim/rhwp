@@ -119,6 +119,39 @@ class NativeAccessibilityContracts(unittest.TestCase):
                 self.assertGreaterEqual(cell_layout["columnSpan"], 1)
             self.assertEqual(snapshot({}), baseline)
 
+    def test_worker_page_text_is_the_visible_range_and_joins_without_loss(self):
+        text = "".join(f"가{index:04d}나다라 " for index in range(600))
+        with NativeWorker(self.library) as worker:
+            self.assertIs(worker.host.call("capabilities")["accessibilityPageTextRanges"], True)
+            info = self.worker_call(worker, {"op": "new"})["info"]
+            target = {key: info[key] for key in ("documentId", "revision")}
+            self.worker_call(worker, {"op": "beginEdit", "target": target,
+                                      "selection": collapsed(body_position())})
+            self.worker_call(worker, {"op": "replace", "target": target, "text": text})
+            info = self.worker_call(worker, {"op": "info"})["info"]
+            target = {key: info[key] for key in ("documentId", "revision")}
+            self.assertGreater(info["pageCount"], 1)
+            joined, end = "", 0
+            for page in range(info["pageCount"]):
+                offset, pieces = 0, []
+                while offset is not None:
+                    snapshot = self.worker_call(worker, {
+                        "op": "accessibility", "target": target,
+                        "request": {"page": page, "nodeOffset": offset},
+                    })["snapshot"]
+                    self.assertNotIn("headersFooters", snapshot["limitations"])
+                    pieces += snapshot["nodes"]
+                    offset = snapshot.get("nextNodeOffset")
+                self.assertEqual(len(pieces), 1)
+                node = pieces[0]
+                self.assertEqual(node["start"]["scalarOffset"], end)
+                self.assertEqual(node["pageFragment"]["paragraphLength"], len(text))
+                self.assertEqual(node["pageFragment"]["continuesOnNextPage"],
+                                 page + 1 < info["pageCount"])
+                end = node["end"]["scalarOffset"]
+                joined += node["text"]
+            self.assertEqual(joined, text)
+
     def test_worker_matches_sync_and_rejects_stale_revision(self):
         self.edit()
         expected = self.snapshot()

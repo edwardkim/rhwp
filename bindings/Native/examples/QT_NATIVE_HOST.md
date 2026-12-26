@@ -129,7 +129,7 @@ state handoff는 [QPainter](https://doc.qt.io/qt-6/qpainter.html#beginNativePain
 
 - `native_accessibility.py`는 문서 Canvas에 `QAccessibleWidget` + `QAccessibleTextInterface` factory를 등록한다.
   Qt 제목·도구 막대의 기본 접근성과 별개로 본문을 `QAccessible.Role.Document`의 text interface로 노출한다.
-  PySide6 6.10.2에서 Python subclass·factory·Qt `textInterface()` 호출을 실제로 검사한다.
+  PySide6 6.12.1에서 Python subclass·factory·Qt `textInterface()` 호출을 실제로 검사한다.
 - 기존 worker `accessibility` 명령으로 최대 256개 node·64 KiB UTF-8 텍스트·깊이 8·geometry query 64개·선택
   rect 64개인 snapshot을 비동기로 받는다. 문서 세대·document ID·revision·font generation·선택에 묶고,
   늦은 응답을 폐기한다. 같은 revision의 선택 이동은 텍스트를 지우지 않고 선택만 알 수 없는 상태로 두었다가
@@ -147,7 +147,7 @@ state handoff는 [QPainter](https://doc.qt.io/qt-6/qpainter.html#beginNativePain
   조회 시 native 호출 없이 완료된 NativeView의 page placement·zoom을 화면 좌표로 변환한다.
 - Qt query는 native worker/파일 I/O를 동기로 호출하지 않는다. `offsetAtPoint`는 캐시된 문자 geometry만
   사용한다. Char boundary는 Qt grapheme finder, Paragraph boundary는 구조적 문단 경계를 사용한다.
-  실제 조판 line·word·sentence 경계는 미지원으로 반환한다. PySide6 6.10.2의 기본 boundary method를
+  실제 조판 line·word·sentence 경계는 미지원으로 반환한다. PySide6의 기본 boundary method를
   Python에서 base-call할 때 생기는 out-parameter 바인딩 오류를 unsafe 포인터로 우회하지 않는다.
 - Qt는 위젯 생성 도중 서로 다른 `QMetaObject`마다 접근성 interface를 캐시에 등록할 수 있다.
   adapter는 실제 metaobject별로 다른 interface를 만들고 같은 metaobject의 조회만 재사용한다.
@@ -156,8 +156,15 @@ state handoff는 [QPainter](https://doc.qt.io/qt-6/qpainter.html#beginNativePain
   실제 GL 검사에는 접근성 텍스트 조회, 세 번의 위젯 파괴·재생성, cache ID 무효화와 Python UI wrapper
   회수를 포함한다. 구현 근거는 [Qt 6.10.2 접근성 캐시](https://github.com/qt/qtbase/blob/v6.10.2/src/gui/accessible/qaccessiblecache.cpp)와
   [PySide 6.10.2 factory glue](https://github.com/pyside/pyside-setup/blob/v6.10.2/sources/pyside6/PySide6/glue/qtgui.cpp)다.
-- 이 검사는 실제 Qt 접근성 interface/event API 연결의 근거다. 실물 OS의 accessibility bridge와
-  screen reader qualification은 별도이며, offscreen 검사만으로 완료했다고 주장하지 않는다.
+- Qt bridge는 `interface_cast`를 거쳐 text interface를 얻는다. 이 가상 함수의 반환형은 `void*`라서
+  `self`를 반환하면 PySide가 첫 번째 기반(`QAccessibleWidget`)의 주소로 바꾸고, `None`을 반환하면
+  shiboken이 null 타입을 읽다가 프로세스를 종료시킨다. adapter는 text 기반의 실제 주소를 `VoidPtr`로
+  반환하고, 지원하지 않는 interface에는 명시적인 null `VoidPtr`를 반환한다. PySide6 6.10.2는
+  `textAtOffset`과 `attributes`의 출력 인자도 잘못 전달하므로 6.12.1 이상이 필요하다.
+- `native_atspi_smoke.py`는 별도 프로세스에서 Linux AT-SPI로 창을 읽는다. 신청서 예제의 본문과 두
+  `생년월일`, 지원하지 않는 interface의 조회를 확인한 뒤에도 창이 입력에 응답하고 정상 종료하는지 검사한다.
+  offscreen 플랫폼에는 bridge가 없으므로 X 서버와 D-Bus 세션이 필요하다.
+  Orca 발화, Windows·macOS의 bridge와 screen reader qualification은 별도다.
 
 ## 표시와 입력 범위
 
@@ -207,7 +214,12 @@ QT_QPA_PLATFORM=offscreen .venv-qt/bin/python -B bindings/Native/tests/native_gp
 QT_QPA_PLATFORM=offscreen .venv-qt/bin/python -B bindings/Native/tests/native_window_smoke.py \
   --library /absolute/path/to/librhwp_native_ffi.so \
   --screenshot /new/path/qt-window.png
+xvfb-run -a dbus-run-session -- .venv-qt/bin/python -B bindings/Native/tests/native_atspi_smoke.py \
+  --library /absolute/path/to/librhwp_native_ffi.so --atspi-python /usr/bin/python3
 ```
+
+`native_atspi_smoke.py`의 `--atspi-python`에는 PyGObject와 Atspi 2.0 typelib(`python3-gi`, `gir1.2-atspi-2.0`)이
+있는 Python을 지정한다.
 
 GL 실제 검사는 Native GL 기능을 포함한 라이브러리와 xcb/X 서버가 필요하다. headless 환경에서는
 별도로 실행한 Xvfb의 display를 지정한다. 아래 명령은 synthetic controller 검사 뒤 실제 GL 창에서

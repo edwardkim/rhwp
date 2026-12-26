@@ -1,0 +1,86 @@
+{
+  "role": "base",
+  "code": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+  "wasm_sha256": "869f43b8a2aaf5c0b6636099ed65355c1f9c5edbee31be7b452b787a8c3df2c6",
+  "js_sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+  "node": "v24.15.0",
+  "cases": [
+    {
+      "src": "fuzz/corpus/parse_hml/aligns.hml",
+      "sha256": "c0f05b2ff380ce2f64fce41c8c318d1c94b6d5caf395ac6ff2a7681adc8a1708",
+      "body_sha256": "0f4943cd391c2a669450c1f70fe3dbcfdb6af3f79c9f54769f28c49966a1dfb5",
+      "cleanSavable": true,
+      "masterPageState": {
+        "hmlSavable": true,
+        "blockers": []
+      },
+      "saved": true,
+      "silentlyDropped": true,
+      "hwpx_sha256": "049f5c32fc49db5a28dc52b0f2437299bdbb2db1cdeaf4c963eec3a646d02057",
+      "masterCountAfterHwpx": 1,
+      "savedMasterXml": [
+        "Contents/masterpage0.xml"
+      ],
+      "removedSavable": true,
+      "body_identical": true
+    },
+    {
+      "src": "fuzz/corpus/parse_hml/exambank_math_equations_min.hml",
+      "sha256": "b51be49cde780d39b92f42cfd1cbd58474900c46c12c4df971f79bd511c7045a",
+      "body_sha256": "e04f769a1ce615ef16aad4622b014a8a4e58d7f65e816b539e4940a546bb3a4b",
+      "cleanSavable": true,
+      "masterPageState": {
+        "hmlSavable": true,
+        "blockers": []
+      },
+      "saved": true,
+      "silentlyDropped": true,
+      "hwpx_sha256": "c735ee17cd72b83916c232dc9091e491691bfbe3f0c723163dde49b74c583f8d",
+      "masterCountAfterHwpx": 1,
+      "savedMasterXml": [
+        "Contents/masterpage0.xml"
+      ],
+      "removedSavable": true,
+      "body_identical": true
+    },
+    {
+      "src": "fuzz/corpus/parse_hml/formatting_table.hml",
+      "sha256": "177b93de7c79462bef7850e15b018dbc8138fbe713b9c7e045b6125cc7527d35",
+      "body_sha256": "c0358266f7b3e40712b7734fcf6cbfaa86df88648ba7b9e6f309a7768e976fdb",
+      "cleanSavable": true,
+      "masterPageState": {
+        "hmlSavable": true,
+        "blockers": []
+      },
+      "saved": true,
+      "silentlyDropped": true,
+      "hwpx_sha256": "f71660eb1eefb31999e30f74821ec196c02538362db552184ffb7d5089035cb5",
+      "masterCountAfterHwpx": 1,
+      "savedMasterXml": [
+        "Contents/masterpage0.xml"
+      ],
+      "removedSavable": true,
+      "body_identical": true
+    },
+    {
+      "src": "fuzz/corpus/parse_hml/var_align_center.hml",
+      "sha256": "06da4e24178723be78587a230c59e96e9c52e232438be51ff4efdd27ec72a329",
+      "body_sha256": "14cb5a69e9c3cb9592950817a04906f91dc40f8378d1195990ddd051308ed073",
+      "cleanSavable": true,
+      "masterPageState": {
+        "hmlSavable": true,
+        "blockers": []
+      },
+      "saved": true,
+      "silentlyDropped": true,
+      "hwpx_sha256": "94f96f1e8f584474453134de2da984c61aeb1351da0fb948e4f56263b8f23b77",
+      "masterCountAfterHwpx": 1,
+      "savedMasterXml": [
+        "Contents/masterpage0.xml"
+      ],
+      "removedSavable": true,
+      "body_identical": true
+    }
+  ],
+  "errors": []
+}

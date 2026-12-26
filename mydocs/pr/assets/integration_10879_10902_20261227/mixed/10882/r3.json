@@ -1,0 +1,710 @@
+{
+  "code": "6096e6082f93aadc783a1d126e02be64b4176329",
+  "source": "f773f629ef5d9b4d1dfc8f1c6ece7be292740077",
+  "node": "v24.15.0",
+  "js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+  "wasm": "4c263fa1286a2fb8e31b4567fdde979607f9d3973732c91dc082215d267ea67a",
+  "synthetic": [
+    {
+      "kinds": [
+        "overlap"
+      ],
+      "expectedPositions": [
+        2
+      ],
+      "states": {
+        "edited": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwpx1": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwpx2": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwp1": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwp2": {
+          "controlsMatch": true,
+          "svgMatch": true
+        }
+      },
+      "withMemo": {
+        "start": {
+          "text": "가나다라마",
+          "controls": [
+            0,
+            0,
+            1,
+            4
+          ],
+          "memo": [
+            [
+              1,
+              3
+            ]
+          ],
+          "pages": 1,
+          "svg": "3d6df3653a58e35f5970829c1a56fc572abdce5f8303c5618ced344c0aa5a1e4"
+        },
+        "edited": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwpx1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwpx2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwp1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwp2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        }
+      },
+      "withoutMemo": {
+        "start": {
+          "text": "가나다라마",
+          "controls": [
+            0,
+            0,
+            4
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "3d6df3653a58e35f5970829c1a56fc572abdce5f8303c5618ced344c0aa5a1e4"
+        },
+        "edited": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwpx1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwpx2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwp1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        },
+        "hwp2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "76bcf15cd21717029ef6eda3b98162c26def863e967b3d96179d4785e6382d06"
+        }
+      }
+    },
+    {
+      "kinds": [
+        "footnote",
+        "overlap"
+      ],
+      "expectedPositions": [
+        2,
+        3
+      ],
+      "states": {
+        "edited": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwpx1": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwpx2": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwp1": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwp2": {
+          "controlsMatch": true,
+          "svgMatch": true
+        }
+      },
+      "withMemo": {
+        "start": {
+          "text": "가나다라마바",
+          "controls": [
+            0,
+            0,
+            1,
+            4,
+            5
+          ],
+          "memo": [
+            [
+              1,
+              3
+            ]
+          ],
+          "pages": 1,
+          "svg": "58406ee82818f701927bb9c176c3a09a766f73d7ea18d84e838c841ed8efc63f"
+        },
+        "edited": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        }
+      },
+      "withoutMemo": {
+        "start": {
+          "text": "가나다라마바",
+          "controls": [
+            0,
+            0,
+            4,
+            5
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "58406ee82818f701927bb9c176c3a09a766f73d7ea18d84e838c841ed8efc63f"
+        },
+        "edited": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        }
+      }
+    },
+    {
+      "kinds": [
+        "footnote"
+      ],
+      "expectedPositions": [
+        2
+      ],
+      "states": {
+        "edited": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwpx1": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwpx2": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwp1": {
+          "controlsMatch": true,
+          "svgMatch": true
+        },
+        "hwp2": {
+          "controlsMatch": true,
+          "svgMatch": true
+        }
+      },
+      "withMemo": {
+        "start": {
+          "text": "가나다라마",
+          "controls": [
+            0,
+            0,
+            1,
+            4
+          ],
+          "memo": [
+            [
+              1,
+              3
+            ]
+          ],
+          "pages": 1,
+          "svg": "36a71525c59999dce53dca47f6d39fd810ab7f8353c221ea239bed9f3ea68f24"
+        },
+        "edited": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwpx1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwpx2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwp1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwp2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        }
+      },
+      "withoutMemo": {
+        "start": {
+          "text": "가나다라마",
+          "controls": [
+            0,
+            0,
+            4
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "36a71525c59999dce53dca47f6d39fd810ab7f8353c221ea239bed9f3ea68f24"
+        },
+        "edited": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwpx1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwpx2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwp1": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        },
+        "hwp2": {
+          "text": "가라마",
+          "controls": [
+            0,
+            0,
+            2
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "91be00fde2928f745261c6fe1a5b5595e416d713aa7a7f1676b779b3b40a6b26"
+        }
+      }
+    }
+  ],
+  "savedInputs": [
+    {
+      "path": "samples/issue10836/memo_removed_footnote_overlap.hwp",
+      "sha256": "227ace95f5b2470cf166a2c97cf552208495c67eba9caa80e0243d31cbec9d25",
+      "steps": {
+        "opened": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        }
+      }
+    },
+    {
+      "path": "samples/issue10836/memo_removed_footnote_overlap.hwpx",
+      "sha256": "46afa69c724807bd0ca4ac9f05ac5b9a1522c828a2bd6e8a9f77ebcb3dcaa80f",
+      "steps": {
+        "opened": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwpx2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp1": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        },
+        "hwp2": {
+          "text": "가라마바",
+          "controls": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "memo": [],
+          "pages": 1,
+          "svg": "b87aa76dbe43c61158206f85dc2360ab7c3f1f1f21e184e2e4bdfd3e6fa68017"
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "partial": {
+    "start": {
+      "text": "가나다라마",
+      "controls": [
+        0,
+        0,
+        1,
+        4
+      ],
+      "memo": [
+        [
+          1,
+          3
+        ]
+      ],
+      "pages": 1,
+      "svg": "3d6df3653a58e35f5970829c1a56fc572abdce5f8303c5618ced344c0aa5a1e4"
+    },
+    "edited": {
+      "text": "가다라마",
+      "controls": [
+        0,
+        0,
+        1,
+        3
+      ],
+      "memo": [
+        [
+          1,
+          2
+        ]
+      ],
+      "pages": 1,
+      "svg": "ce7b7edde486d9bcf794302da5db7ce73aeac247a692ca219ad0bf470e38d890"
+    }
+  }
+}

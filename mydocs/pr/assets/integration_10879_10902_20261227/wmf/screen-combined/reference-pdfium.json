@@ -1,0 +1,16 @@
+{
+  "density": {
+    "improved": 29,
+    "unchanged": 1,
+    "worse": 0
+  },
+  "mae": {
+    "improved": 25,
+    "unchanged": 1,
+    "worse": 4
+  },
+  "matches": 13,
+  "samples": 30,
+  "profile": "screen",
+  "reference": "pypdfium2.PdfPage.render(scale=96/72)"
+}

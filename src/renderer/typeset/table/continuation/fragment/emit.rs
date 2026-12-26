@@ -985,6 +985,22 @@ impl TypesetEngine {
                         crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
                     }),
             );
+        let host_after_stays_on_head_page = host_after_stays_on_head_page
+            || (is_continuation
+                && st.profile.hwpx_stored_layout()
+                && !st.profile.session_edited()
+                && styles
+                    .para_styles
+                    .get(input.source.paragraph.para_shape_id as usize)
+                    .is_some_and(|style| {
+                        crate::renderer::float_placement::split_hwpx_heading_owns_after(
+                            input.source.paragraph,
+                            input.source.paragraphs_all.get(para_idx + 1),
+                            input.source.paragraphs_all.get(para_idx + 2),
+                            (style.spacing_before, style.spacing_after),
+                            self.dpi,
+                        )
+                    }));
         let host_spacing_after_only = if host_after_stays_on_head_page {
             terminal_flow_outer_bottom
         } else {

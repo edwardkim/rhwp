@@ -6811,6 +6811,26 @@ cell_y + pad_top + match cell.vertical_align {
                         para_y = para_y_before_compose + advance;
                     }
                 }
+                // 쪽을 넘은 자식의 마지막 조각 바로 아래에 저장된 문단은 앞 간격을 따로 갖지
+                // 않는다. 뒤 문단의 배치가 더할 몫을 빼서 유닛 높이와 같은 원점에 둔다.
+                if mixed_nested_split.is_some()
+                    && self.stored_split_child_owns_successor_spacing(cell, cp_idx + 1)
+                    && cut_units.is_none_or(|(_, end)| {
+                        self.cell_units(cell, table, styles)
+                            .iter()
+                            .take(end)
+                            .any(|unit| unit.para_idx == cp_idx + 1)
+                    })
+                {
+                    para_y -= crate::renderer::cell_paragraph_spacing_before(
+                        &cell.paragraphs[cp_idx + 1],
+                        cp_idx + 1,
+                        styles
+                            .para_styles
+                            .get(cell.paragraphs[cp_idx + 1].para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before),
+                    );
+                }
                 let wrap_successor = collapse_stored_wrap_spacers
                     .then(|| stored_nested_table_wrap_successor(cell, cp_idx))
                     .flatten()

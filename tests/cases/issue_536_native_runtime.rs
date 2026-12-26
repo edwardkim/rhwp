@@ -116,6 +116,7 @@ fn runtime_input_contract_is_strict_and_debug_redacts_owned_payloads() {
         replace: None,
         bytes: b"private-document".to_vec(),
         password: Some(b"private-password".to_vec()),
+        pdf_layout: None,
     };
     assert!(!format!("{command:?}").contains("private"));
 }
@@ -179,6 +180,7 @@ fn completion_credit_and_input_byte_capacity_reject_without_losing_input() {
             replace: None,
             bytes,
             password: None,
+            pdf_layout: None,
         })
         .unwrap_err();
     assert_eq!(rejected.error, NativeRuntimeError::ByteCapacity);
@@ -205,6 +207,7 @@ fn open_timings_follow_the_successful_request_and_skip_info_and_cancellation() {
             replace: None,
             bytes: data.clone(),
             password: None,
+            pdf_layout: None,
         })
         .unwrap();
     let query = runtime.try_submit(Command::Info {}).unwrap();
@@ -229,6 +232,7 @@ fn open_timings_follow_the_successful_request_and_skip_info_and_cancellation() {
             replace: Some(initial.target()),
             bytes: data,
             password: None,
+            pdf_layout: None,
         })
         .unwrap();
     let cancellation = runtime.cancel(replace);
@@ -258,6 +262,7 @@ fn failed_open_and_failed_begin_edit_preserve_the_previous_owner() {
             replace: Some(original.target()),
             bytes: b"not-a-document".to_vec(),
             password: None,
+            pdf_layout: None,
         })
         .unwrap();
     assert!(next(&mut runtime).result.is_err());
@@ -549,6 +554,7 @@ fn open_cancellation_reports_the_outcome_of_document_replacement() {
                     replace: Some(target),
                     bytes: bytes.clone(),
                     password: None,
+                    pdf_layout: None,
                 }
             }
         };

@@ -1,0 +1,35 @@
+{
+  "documents": 14,
+  "pages": 30,
+  "which": "r3",
+  "independent": true,
+  "base_sha": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+  "source_head": "9f777b4033d966d963172291de1c6cea5fb9a3b1",
+  "raw_below_98": [],
+  "full": {
+    "density": {
+      "improved": 16,
+      "unchanged": 13,
+      "worse": 1
+    },
+    "mae": {
+      "improved": 17,
+      "unchanged": 13,
+      "worse": 0
+    }
+  },
+  "region": {
+    "density": {
+      "improved": 17,
+      "unchanged": 13,
+      "worse": 0
+    },
+    "mae": {
+      "improved": 17,
+      "unchanged": 13,
+      "worse": 0
+    }
+  },
+  "without_rectangle": 13,
+  "five_values_match": 0
+}

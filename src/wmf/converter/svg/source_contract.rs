@@ -43,6 +43,9 @@ impl SourceContract {
             self.polygon_seen = true;
         }
         if element.has_name("text") {
+            if font.pitch_and_family.pitch == crate::wmf::parser::PitchFont::FIXED_PITCH {
+                element = element.set("data-rhwp-wmf-fixed-pitch", "1");
+            }
             element = window(element, &context.window)
                 .set("data-rhwp-wmf-polygon-seen", u8::from(self.polygon_seen))
                 .set("data-rhwp-wmf-map-mode", context.map_mode as u16)

@@ -430,6 +430,7 @@ impl PaginationState {
             page_index: self.pages.len() as u32,
             page_number: 0,
             page_number_restarted: false,
+            page_number_parity: None,
             section_index: self.section_index,
             layout: crate::storage::try_clone(&self.layout, storage)?,
             column_contents,

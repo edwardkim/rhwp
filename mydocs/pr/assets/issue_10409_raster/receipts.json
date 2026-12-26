@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/pdf-export/synthetic-repeated-images.hwpx",
+      "input_sha256": "d34db324ae91e08ec41734abf41b370bb08f49d3852fddfa6874aa324cc5bac6",
+      "pdf": "pdf/synthetic-repeated-images-2020.pdf",
+      "pdf_sha256": "70b22a6b643343779b2f6c889a38461fe103778542d17a9eb51ba801781aa076",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "4e43bb3d-5eb5-456c-a8d8-57b909f7eac6",
+        "request_options": {
+          "timeout_seconds": 900
+        },
+        "print_result": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 24,
+          "input_preprocess": "none",
+          "bytes": 459893,
+          "job_id": "4e43bb3d-5eb5-456c-a8d8-57b909f7eac6"
+        },
+        "download_result": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 24,
+          "input_preprocess": "none",
+          "size": 459893,
+          "sha256": "70b22a6b643343779b2f6c889a38461fe103778542d17a9eb51ba801781aa076",
+          "job_id": "4e43bb3d-5eb5-456c-a8d8-57b909f7eac6"
+        }
+      }
+    }
+  ]
+}

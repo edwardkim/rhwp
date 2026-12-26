@@ -12216,6 +12216,113 @@ pub(crate) fn split_float_successor_spacing_before(
         .then(|| float_pushed_line_spacing_before(column_top, spacing_before, fragment_bottom))
 }
 
+/// HWPX 안의 첫 조각 높이로는 마지막 쪽의 외곽을 계산할 수 없다.
+/// 저장된 빈 줄이 첫 상자 안으로 돌아가지만 실제 이월 끝보다 훨씬 뒤에 있고,
+/// 빈 줄에서 다음 본문까지 문단 간격을 포함한 온전한 한 줄이 저장되어 있다면
+/// 새 단의 점유 끝을 그 빈 줄 원점으로 삼는다. 같은 값으로 페이지 분배와
+/// 출력 양쪽에서 기준을 잡아 빈 줄 간격을 다시 더하지 않도록 한다.
+pub(crate) fn split_hwpx_blank_successor_spacing(
+    host: &Paragraph,
+    blank: &Paragraph,
+    following: &Paragraph,
+    column_top: f64,
+    spacing: (f64, f64),
+    fragment_bottom: f64,
+    dpi: f64,
+) -> Option<f64> {
+    let limit = stored_blank_start_limit(host, blank, following, spacing, dpi)?;
+    let end = super::px_to_hwpunit(fragment_bottom - column_top, dpi);
+    (end < limit).then(|| float_pushed_line_spacing_before(column_top, spacing.0, fragment_bottom))
+}
+
+/// 저장된 다음 줄과 일치하는 온전한 빈 줄 앞의 경계(HU).
+fn stored_blank_start_limit(
+    host: &Paragraph,
+    blank: &Paragraph,
+    following: &Paragraph,
+    spacing: (f64, f64),
+    dpi: f64,
+) -> Option<i32> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let [Control::Table(table)] = host.controls.as_slice() else {
+        return None;
+    };
+    let ([anchor], [gap], [next]) = (
+        host.line_segs.as_slice(),
+        blank.line_segs.as_slice(),
+        following.line_segs.as_slice(),
+    ) else {
+        return None;
+    };
+    let (spacing_before, spacing_after) = spacing;
+    let heading = host.column_type == ColumnBreakType::Page
+        && !host.text.trim().is_empty()
+        && anchor.vertical_pos == 0
+        && anchor.segment_width == gap.segment_width
+        && signed_hwpunit(table.common.vertical_offset) > 0
+        && host.para_shape_id == blank.para_shape_id
+        && spacing_before == 0.0
+        && spacing_after > 0.0;
+    let empty = host.column_type == ColumnBreakType::None
+        && host.text.trim().is_empty()
+        && anchor.segment_width == 0
+        && spacing_before > 0.0
+        && spacing_after == 0.0;
+    if !(empty || heading)
+        || !is_para_topbottom_float(&table.common)
+        || !table.repeat_header
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || !blank.text.trim().is_empty()
+        || !blank.controls.is_empty()
+        || following.text.trim().is_empty()
+        || !following.controls.is_empty()
+        || blank.para_shape_id != following.para_shape_id
+        || gap.segment_width <= 0
+        || gap.segment_width != next.segment_width
+        || gap.line_height <= 0
+        || gap.line_spacing <= 0
+        || blank.column_type != ColumnBreakType::None
+        || following.column_type != ColumnBreakType::None
+        || [host, blank, following].iter().any(|p| {
+            p.cell_format_vpos_dirty
+                || p.stored_text_partition_is_dirty()
+                || p.line_segs[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        })
+    {
+        return None;
+    }
+    let paragraph_spacing = super::px_to_hwpunit(spacing_before + spacing_after, dpi);
+    let step = gap
+        .line_height
+        .checked_add(gap.line_spacing)?
+        .checked_add(paragraph_spacing)?;
+    if anchor.vertical_pos < gap.vertical_pos
+        && gap.vertical_pos < stored_float_box_end(host, table)?
+        && gap.vertical_pos.checked_add(step)? == next.vertical_pos
+    {
+        gap.vertical_pos.checked_sub(step)
+    } else {
+        None
+    }
+}
+
+/// 이월된 표의 제목 줄과 그 문단의 뒤 간격은 첫 쪽에서 이미 소비했다.
+/// 그 뒤 빈 줄이 원래 제목과 같은 문단 모양과 온전한 줄 전진을 유지한 경우만 적용한다.
+pub(crate) fn split_hwpx_heading_owns_after(
+    host: &Paragraph,
+    blank: Option<&Paragraph>,
+    following: Option<&Paragraph>,
+    spacing: (f64, f64),
+    dpi: f64,
+) -> bool {
+    let (Some(blank), Some(following)) = (blank, following) else {
+        return false;
+    };
+    spacing.1 > 0.0
+        && stored_blank_start_limit(host, blank, following, spacing, dpi)
+            .is_some_and(|limit| limit > 0)
+}
+
 /// 저장된 문단 기준 표의 바깥 상자와 바로 뒤 글줄이 같은 경계에서 만나는지 확인한다.
 pub(crate) fn stored_float_successor_at_box_end(
     host: &Paragraph,
