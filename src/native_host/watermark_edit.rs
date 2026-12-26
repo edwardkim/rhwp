@@ -16,6 +16,13 @@ pub struct NativeWatermark {
     bounds: NativeInteractionBounds,
 }
 
+impl NativeWatermark {
+    pub(super) fn retained_bytes(&self) -> usize {
+        // page_setup only returns top-level positions with an empty cell path.
+        self.text.capacity()
+    }
+}
+
 impl NativeDocumentSession {
     pub fn watermark(&self, revision: u64, page: u32) -> Result<NativeWatermark, NativeHostError> {
         let setup = self.page_setup(revision, Some(page), None)?;
