@@ -2211,8 +2211,13 @@ impl TypesetEngine {
         // 넘거나, 그 높이의 끝이 쪽을 채운 조각의 바닥(본문 아래 − 바깥 여백 − 100HU, #7095)에
         // 놓인다. 온전한 행들이 그 안에 들고 다음 행이 원본 글줄만 가지면, 다음 행의 첫 줄도
         // 이 높이를 넘어 받지 않는다. 남는 빈 띠는 마지막으로 받은 행이 소유한다.
+        // HWPX 는 한/글이 열 때 표를 다시 나눠 저장 높이보다 많은 행을 담을 수 있으므로
+        // (docs1269/3203501 13쪽: 선언 419px, 인쇄 476px) HWP5 저장 배치에만 적용한다.
         let accepted_source_frame_limit = accepted_source_frame_limit.or_else(|| {
             const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
+            if !st.profile.hwp5_stored_pagination_layout() {
+                return None;
+            }
             let (frame_height, flow_bottom) = saved_first_fragment_source_frame?;
             let row_end = source_first_fragment_row_end?;
             let rows_height =
