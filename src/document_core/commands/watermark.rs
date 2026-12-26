@@ -22,7 +22,7 @@ use crate::parser::FileFormat;
 const EXISTING_MASTER: &str = "rhwp:print-watermark:v1:existing";
 const GENERATED_MASTER: &str = "rhwp:print-watermark:v1:generated";
 const RECTANGLE: u32 = u32::from_be_bytes(*b"$rec");
-const WATERMARK_COLOR: u32 = 0x00c4_c4_c4;
+const WATERMARK_COLOR: u32 = 0x00c4_c4c4;
 
 fn error(message: &str) -> HwpError {
     HwpError::RenderError(message.to_owned())
