@@ -9,18 +9,27 @@ use crate::model::{
 use crate::renderer::{hwpunit_to_px, px_to_hwpunit, style_resolver::ResolvedStyleSet};
 
 /// 다음 실제 줄의 원점이 증언하는 정상 저장 부동 개체 호스트 예약.
+///
+/// 구역의 마지막 문단(`next == None`)은 뒤따르는 저장 원점이 없어 줄 상자를 반박할
+/// 증거도 없다. 저장 줄이 단 전체 폭을 차지해 어떤 부동 개체도 줄 옆 차선을 만들지 않았으면
+/// (`column_start == 0` 이고 `segment_width` 가 단 폭과 같다) 닫힌 줄 상자
+/// (`줄 높이 + 줄간격 > 0`)가 그대로 흐름을 점유한다. 개체 옆 차선에 놓인 줄(`cs > 0` 또는
+/// 좁은 `sw`)은 흐름이 아니라 차선 안내 줄이므로 뒤 문단의 원점 증언 없이는 계획하지 않는다.
 pub(crate) fn plan_stored_empty_square_host(
     host: &Paragraph,
-    next: &Paragraph,
+    next: Option<&Paragraph>,
+    column_width_hu: i32,
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> Option<InlineFlowPlan> {
     if host.text.chars().any(|c| c > '\u{001f}' && c != '\u{fffc}')
         || host.stored_text_partition_is_dirty()
         || host.cell_format_vpos_dirty
-        || next.stored_text_partition_is_dirty()
-        || next.cell_format_vpos_dirty
-        || !matches!(next.column_type, ColumnBreakType::None)
+        || next.is_some_and(|next| {
+            next.stored_text_partition_is_dirty()
+                || next.cell_format_vpos_dirty
+                || !matches!(next.column_type, ColumnBreakType::None)
+        })
     {
         return None;
     }
@@ -49,10 +58,21 @@ pub(crate) fn plan_stored_empty_square_host(
         return None;
     }
     let first = host.line_segs.first()?;
-    let following = next.line_segs.first()?;
+    let following = match next {
+        Some(next) => Some(next.line_segs.first()?),
+        None => None,
+    };
+    // 저장 반올림(HWPUNIT)만 허용한다. 단 폭에서 10 HU(0.035mm) 이상 좁은 줄은 차선 줄이다.
+    if following.is_none()
+        && host.line_segs.iter().any(|s| {
+            s.column_start != 0 || i64::from(s.segment_width) + 10 < i64::from(column_width_hu)
+        })
+    {
+        return None;
+    }
     let synthetic = LineSeg::TAG_IMPLEMENTATION_PROPERTY;
-    if following.tag & synthetic != 0
-        || following.line_height <= 0
+    if following
+        .is_some_and(|following| following.tag & synthetic != 0 || following.line_height <= 0)
         || first.line_height <= 0
         || host.line_segs.iter().any(|s| {
             s.tag & synthetic != 0
@@ -69,20 +89,27 @@ pub(crate) fn plan_stored_empty_square_host(
         return None;
     }
     let style = styles.para_styles.get(host.para_shape_id as usize)?;
-    let following_style = styles.para_styles.get(next.para_shape_id as usize)?;
-    if following_style.page_break_before {
+    let following_style = match next {
+        Some(next) => Some(styles.para_styles.get(next.para_shape_id as usize)?),
+        None => None,
+    };
+    if following_style.is_some_and(|following_style| following_style.page_break_before) {
         return None;
     }
     let mut row = first.clone();
     row.line_height = host.line_segs.iter().map(|s| s.line_height).max()?;
     row.line_spacing = host.line_segs.iter().map(|s| s.line_spacing).max()?;
-    let delta = i64::from(following.vertical_pos) - i64::from(first.vertical_pos);
-    let expected = i64::from(row.line_height)
-        + i64::from(row.line_spacing)
-        + i64::from(px_to_hwpunit(style.spacing_after, dpi))
-        + i64::from(px_to_hwpunit(following_style.spacing_before, dpi));
-    // HWPUNIT 변환의 저장 반올림만 허용한다. 위치를 px 범위로 골라내지 않는다.
-    if delta <= 0 || (delta - expected).abs() > 1 {
+    if let (Some(following), Some(following_style)) = (following, following_style) {
+        let delta = i64::from(following.vertical_pos) - i64::from(first.vertical_pos);
+        let expected = i64::from(row.line_height)
+            + i64::from(row.line_spacing)
+            + i64::from(px_to_hwpunit(style.spacing_after, dpi))
+            + i64::from(px_to_hwpunit(following_style.spacing_before, dpi));
+        // HWPUNIT 변환의 저장 반올림만 허용한다. 위치를 px 범위로 골라내지 않는다.
+        if delta <= 0 || (delta - expected).abs() > 1 {
+            return None;
+        }
+    } else if i64::from(row.line_height) + i64::from(row.line_spacing) <= 0 {
         return None;
     }
     row.vertical_pos = 0;
