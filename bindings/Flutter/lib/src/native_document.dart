@@ -818,6 +818,7 @@ class NativeDocument {
           'firstPage': firstPage,
           'pageCount': pageCount,
           'maxOutputBytes': limit,
+          if (caps['taggedPdf'] == true) 'tagged': true,
         };
       }, pdf: (snapshot, firstPage, pageCount, limit)),
     ).then((value) => value! as Uint8List);

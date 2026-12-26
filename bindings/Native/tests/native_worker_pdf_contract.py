@@ -15,6 +15,7 @@ def run(library, native_skia):
         capabilities = worker.host.call("capabilities")
         assert capabilities["abiVersion"] == 1
         assert capabilities["livePdfExport"] is native_skia
+        assert capabilities["taggedPdf"] is native_skia
         info = worker.wait(worker.submit({"op": "new"}))["info"]
         target = {"documentId": info["documentId"], "revision": info["revision"]}
         command = {

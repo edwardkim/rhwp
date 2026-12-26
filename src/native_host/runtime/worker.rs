@@ -624,6 +624,7 @@ fn execute(
             first_page,
             page_count,
             max_output_bytes,
+            tagged,
         } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -639,9 +640,9 @@ fn execute(
                         "complete the active composition before exporting PDF".into(),
                     ));
                 }
-                let bytes = doc
-                    .session()
-                    .export_pdf(first_page, page_count, max_output_bytes)?;
+                let bytes =
+                    doc.session()
+                        .export_pdf(first_page, page_count, tagged, max_output_bytes)?;
                 Ok(O::ExportedPdf {
                     target,
                     font_generation,
@@ -652,7 +653,7 @@ fn execute(
             }
             #[cfg(not(feature = "native-skia"))]
             {
-                let _ = (first_page, page_count, max_output_bytes);
+                let _ = (first_page, page_count, max_output_bytes, tagged);
                 Err(NativeHostError::FeatureDisabled)
             }
         }
