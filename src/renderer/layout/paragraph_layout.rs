@@ -4912,9 +4912,32 @@ impl LayoutEngine {
                 .rev()
                 .find(|i| para.line_seg_text_start(*i) <= pos)?;
             let seg = para.line_segs.get(idx)?;
+            // 첫 글자모양이 이 줄의 글자보다 크면 그 크기로 기준선을 내리지 않는다. 내리면 작은
+            // 글자 줄이 줄 상자 아래로 밀려 다음 줄이나 다음 문단과 겹친다.
+            let line_start = para.line_seg_text_start(idx);
+            let line_end = if idx + 1 < para.line_segs.len() {
+                para.line_seg_text_start(idx + 1)
+            } else {
+                u32::MAX
+            };
+            let line_max_font_size = para
+                .char_shapes
+                .iter()
+                .enumerate()
+                .filter(|(order, shape)| {
+                    shape.start_pos < line_end
+                        && para
+                            .char_shapes
+                            .get(order + 1)
+                            .is_none_or(|next| next.start_pos > line_start)
+                })
+                .map(|(_, shape)| {
+                    resolved_to_text_style(styles, shape.char_shape_id, 0).effective_font_size()
+                })
+                .fold(0.0, f64::max);
             Some(ensure_min_baseline(
                 hwpunit_to_px(seg.baseline_distance, self.dpi),
-                para_max_font_size,
+                para_max_font_size.min(line_max_font_size),
             ))
         };
         let baseline_dist = if let Some(ls) = table_seg {
