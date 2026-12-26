@@ -2329,7 +2329,7 @@ impl DocumentCore {
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page_num in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
-            let svg = self.render_layer_tree_svg(&tree)?;
+            let svg = self.render_layer_tree_svg_for_pdf(&tree)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
             drop(tree);
