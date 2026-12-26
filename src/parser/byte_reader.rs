@@ -114,7 +114,18 @@ impl<'a> ByteReader<'a> {
     /// U+FFFD 로 치환되고 문서 로드는 계속된다. 엄격 실패로 DocInfo 전체를
     /// 버리는 종전 동작은 한글 대비 과잉 거부였다.
     pub fn read_utf16_string(&mut self, char_count: usize) -> io::Result<String> {
-        let byte_count = char_count * 2;
+        // `char_count * 2` can overflow on hostile input, and `read_bytes`
+        // allocates the full buffer before checking the remaining bytes.
+        // Validate both here so an oversized length is rejected up front.
+        let byte_count = char_count
+            .checked_mul(2)
+            .filter(|&n| n <= self.remaining())
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "UTF-16 string length exceeds remaining bytes",
+                )
+            })?;
         let bytes = self.read_bytes(byte_count)?;
 
         let utf16: Vec<u16> = bytes
@@ -192,6 +203,24 @@ mod tests {
             .read_utf16_string(3)
             .expect("#1932: lone surrogate 는 lossy 디코딩으로 수용되어야 함");
         assert_eq!(s, "A\u{FFFD}B");
+    }
+
+    #[test]
+    fn test_read_utf16_string_rejects_length_overflow() {
+        let data = [0x41u8, 0x00];
+        let mut reader = ByteReader::new(&data);
+        let err = reader.read_utf16_string(usize::MAX).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(reader.remaining(), 2);
+    }
+
+    #[test]
+    fn test_read_utf16_string_rejects_length_past_end() {
+        let data = [0x41u8, 0x00];
+        let mut reader = ByteReader::new(&data);
+        let err = reader.read_utf16_string(2).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(reader.remaining(), 2);
     }
 
     #[test]
