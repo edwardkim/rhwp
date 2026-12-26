@@ -362,6 +362,14 @@ fn floating_forms_use_their_own_page_margins_in_layout_and_in_the_ruler() {
     // 첫 쪽은 6750 HU × 96 dpi / 7200 = 90 px, 마지막 쪽은 7600 HU.
     assert_eq!(pages[0]["columns"][0]["x"], 90.0);
     assert_eq!(pages[0]["bodyLeft"], 90.0);
+    // 인쇄본 7~8쪽은 같은 별지다. 처리절차 아래의 부동 꼬리가 놓이는
+    // 8쪽까지 별지 여백을 유지하고 9쪽의 신·구조문대비표에서 바꾼다.
+    for page in &pages[6..8] {
+        assert_eq!(page["marginLeft"], 73.5);
+        assert_eq!(page["marginBottom"], 0.0);
+    }
+    assert_eq!(pages[8]["marginLeft"], 101.3);
+    assert_eq!(pages[8]["marginBottom"], 39.1);
     let mut actual: Vec<_> = pages
         .iter()
         .map(|page| {

@@ -386,8 +386,7 @@ impl TypesetEngine {
         dpi: f64,
     ) -> bool {
         let body_bottom_abs = layout.body_area.y + layout.body_area.height;
-        let mut saw_overlay = false;
-        let mut overflows = false;
+        let mut tail_bottom = 0.0_f64;
         let mut idx = para_idx + 1;
 
         while let Some(para) = paragraphs.get(idx) {
@@ -402,7 +401,26 @@ impl TypesetEngine {
                     para.column_type,
                     ColumnBreakType::Page | ColumnBreakType::Section
                 );
-                return saw_overlay && overflows && follows_explicit_page_break;
+                if !follows_explicit_page_break || tail_bottom == 0.0 {
+                    return false;
+                }
+                if tail_bottom > body_bottom_abs + 1.0 {
+                    return true;
+                }
+                // #10833. 아래 여백 없이 용지 끝까지 쓰는 별지가 일반 용지로
+                // 돌아가는 경계에서는 마지막 단의 부동 개체에만 이어지는 본문의
+                // 하단을 적용한다. 용지 크기나 방향이 바뀌면 절대 좌표를 견줄 수 없다.
+                // 넘긴 쪽은 여전히 별지의 크기와 여백을 쓴다.
+                if layout.page_def.margin_bottom != 0 || layout.page_def.margin_footer != 0 {
+                    return false;
+                }
+                return crate::model::document::page_def_at_break(para).is_some_and(|next| {
+                    if next.layout_paper_size() != layout.page_def.layout_paper_size() {
+                        return false;
+                    }
+                    let frame = crate::model::page::PageAreas::from_page_def(next);
+                    tail_bottom > hwpunit_to_px(frame.body_area.bottom, dpi) + 1.0
+                });
             }
 
             if para.text.trim().is_empty() && para.controls.is_empty() {
@@ -413,11 +431,8 @@ impl TypesetEngine {
                 return false;
             }
 
-            saw_overlay = true;
-            if paper_overlay_object_bottom_abs_px(para, dpi)
-                .is_some_and(|bottom| bottom > body_bottom_abs + 1.0)
-            {
-                overflows = true;
+            if let Some(bottom) = paper_overlay_object_bottom_abs_px(para, dpi) {
+                tail_bottom = tail_bottom.max(bottom);
             }
             idx += 1;
         }
