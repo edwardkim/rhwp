@@ -528,7 +528,7 @@ fn parse_hwp_with_cfb(
         &file_header.flags,
         password,
         &mut decompression_budget,
-        &doc_info,
+        &mut doc_info,
     )?;
 
     // 5-7. 미리보기, BinData, 추가 스트림
@@ -925,14 +925,28 @@ fn parse_visible_section(
 
 // HWP 5.0 rev 1.3의 FileHeader 속성 bit 14는 변경 추적 문서를 뜻한다.
 // 변경 이력은 ViewText에만 남을 수 있으므로 #5169의 표시 투영을 유지한다.
-fn untracked_shape_refs(data: &[u8], count: usize) -> Option<Result<(), u32>> {
+/// 글자 모양 참조가 모두 등록 범위 안인지 확인한다. 받아들일 수 없는 범위 표식이
+/// 있거나 참조를 확인할 수 없으면 `None`이다.
+fn untracked_shape_refs(
+    data: &[u8],
+    count: usize,
+    accept_range: impl Fn(u32) -> bool,
+) -> Option<Result<(), u32>> {
     let records = record::Record::read_all(data).ok()?;
     let mut found = false;
     let mut invalid = None;
     for record in records {
         match record.tag_id {
-            // 범위 표식이 있는 경우 원래 선택을 유지한다.
-            tags::HWPTAG_PARA_RANGE_TAG => return None,
+            tags::HWPTAG_PARA_RANGE_TAG => {
+                let ranges = record.data.chunks_exact(12);
+                if !ranges.remainder().is_empty()
+                    || !ranges
+                        .map(|range| u32::from_le_bytes(range[8..].try_into().unwrap()))
+                        .all(&accept_range)
+                {
+                    return None;
+                }
+            }
             tags::HWPTAG_PARA_CHAR_SHAPE => {
                 let entries = record.data.chunks_exact(8);
                 if !entries.remainder().is_empty() {
@@ -952,6 +966,14 @@ fn untracked_shape_refs(data: &[u8], count: usize) -> Option<Result<(), u32>> {
     found.then(|| invalid.map_or(Ok(()), Err))
 }
 
+/// 변경 추적이 꺼진 문서에서 ViewText를 현행 본문으로 볼 수 없는 이유.
+enum StaleView {
+    /// 변경 추적 범위는 있지만 표시 여부를 정할 DocInfo TRACK_CHANGE가 없다.
+    Tracking(u32),
+    /// DocInfo에 없는 글자 모양을 참조한다.
+    CharShape(u32),
+}
+
 /// 암호·배포용이 아닌 문서에서만 두 스트림을 비교한다. 한글의 변경 추적이 없는
 /// 문서에는 현재 DocInfo로 해석할 수 없는 과거 ViewText가 남기도 한다.
 fn select_plain_section(
@@ -959,7 +981,7 @@ fn select_plain_section(
     read_body: impl FnOnce() -> Result<Vec<u8>, cfb_reader::CfbError>,
     index: u32,
     flags: &header::FileHeaderFlags,
-    info: &crate::model::document::DocInfo,
+    info: &mut crate::model::document::DocInfo,
     budget: &mut Hwp5DocumentOpenDecompressionBudget,
 ) -> Result<(Vec<u8>, bool), ParseError> {
     let decode_body =
@@ -980,7 +1002,11 @@ fn select_plain_section(
         return Ok((view, true));
     }
     let count = info.char_shapes.len();
-    let Some(Err(id)) = untracked_shape_refs(&view, count) else {
+    let stale = if let Some(id) = tracked_viewtext::first_tracking_id(&view) {
+        StaleView::Tracking(id)
+    } else if let Some(Err(id)) = untracked_shape_refs(&view, count, |_| false) {
+        StaleView::CharShape(id)
+    } else {
         return Ok((view, true));
     };
     // 호출자가 선택된 스트림을 차감한다. 비교에만 쓴 스트림도 누적 상한에 포함한다.
@@ -988,15 +1014,42 @@ fn select_plain_section(
         .max_stream_output_bytes
         .min(budget.remaining.saturating_sub(view.len()));
     if let Ok(body) = decode_body(limit) {
-        if starts_with_paragraph_header(&body) && untracked_shape_refs(&body, count) == Some(Ok(()))
+        // 형광펜 같은 일반 범위 표식은 변경 이력과 무관하므로 본문 선택을 막지 않는다.
+        let accept_range = |tag| {
+            matches!(stale, StaleView::Tracking(_)) && !tracked_viewtext::is_tracking_range(tag)
+        };
+        if starts_with_paragraph_header(&body)
+            && untracked_shape_refs(&body, count, accept_range) == Some(Ok(()))
         {
             budget.consume(view.len()).map_err(ParseError::CfbError)?;
-            eprintln!("경고: ViewText/Section{index} 미등록 글자 모양 ID {id} (등록 {count}개). BodyText/Section{index} 사용");
+            match stale {
+                StaleView::Tracking(id) => {
+                    // 선택한 raw_stream은 BodyText다. 버린 이력의 원본 구역만 별도로 기억한다.
+                    info.source_viewtext_sections.push(index);
+                    eprintln!("경고: ViewText/Section{index} 변경 추적 ID {id}의 기록이 DocInfo에 없음. BodyText/Section{index} 사용");
+                }
+                StaleView::CharShape(id) => eprintln!("경고: ViewText/Section{index} 미등록 글자 모양 ID {id} (등록 {count}개). BodyText/Section{index} 사용"),
+            }
             return Ok((body, false));
         }
         budget.consume(body.len()).map_err(ParseError::CfbError)?;
     }
     Ok((view, true))
+}
+
+// 이력의 원본 번호는 문서에 남기고, 실제로 읽은 이력 바이트의 출처는 구역에 표시한다.
+// 편집으로 구역 자체가 사라져도 재사용하지 못한 원본 스트림을 보고할 수 있다.
+fn register_viewtext_source(
+    section: &mut crate::model::document::Section,
+    info: &mut crate::model::document::DocInfo,
+    index: u32,
+) {
+    info.source_viewtext_sections.push(index);
+    section.seal_raw_provenance();
+    if let Some(seal) = &mut section.raw_provenance {
+        seal.from_viewtext = true;
+        seal.viewtext_source_section = Some(index);
+    }
 }
 
 /// CfbReader로 섹션들 파싱
@@ -1010,7 +1063,7 @@ fn parse_sections_strict(
     flags: &header::FileHeaderFlags,
     password: Option<&[u8]>,
     decompression_budget: &mut Hwp5DocumentOpenDecompressionBudget,
-    doc_info: &crate::model::document::DocInfo,
+    doc_info: &mut crate::model::document::DocInfo,
 ) -> Result<Vec<crate::model::document::Section>, ParseError> {
     let compressed = flags.compressed;
     let distribution = flags.distribution;
@@ -1094,10 +1147,7 @@ fn parse_sections_strict(
                 // 원본 BodyText 스트림 보존 (라운드트립용)
                 section.raw_stream = Some(section_data);
                 if from_viewtext {
-                    section.seal_raw_provenance();
-                    if let Some(seal) = &mut section.raw_provenance {
-                        seal.from_viewtext = true;
-                    }
+                    register_viewtext_source(&mut section, doc_info, i);
                 }
                 sections.push(section);
             }
@@ -1232,7 +1282,7 @@ fn parse_hwp_with_lenient(
                 || lenient.read_body_text_section_raw_limited(i, section_raw_limit),
                 i,
                 &file_header.flags,
-                &doc_info,
+                &mut doc_info,
                 &mut decompression_budget,
             )?;
             from_viewtext = is_view;
@@ -1252,10 +1302,7 @@ fn parse_hwp_with_lenient(
             Ok(mut section) => {
                 section.raw_stream = Some(section_data);
                 if from_viewtext {
-                    section.seal_raw_provenance();
-                    if let Some(seal) = &mut section.raw_provenance {
-                        seal.from_viewtext = true;
-                    }
+                    register_viewtext_source(&mut section, &mut doc_info, i);
                 }
                 sections.push(section);
             }

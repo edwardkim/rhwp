@@ -1,6 +1,6 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -787,8 +787,9 @@ test('devtools websocket counts only applied patches toward the accumulation', a
 });
 
 /** 매니페스트·잠금 파일 한 쌍을 담은 임시 저장소 뿌리를 만든다. */
-function fakeRepository(pin: string, locked: string): string {
+function fakeRepository(t: TestContext, pin: string, locked: string): string {
   const root = mkdtempSync(path.join(tmpdir(), 'rhwp-dx-version-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(
     path.join(root, 'Cargo.toml'),
     `[dependencies]\nsubsecond = { version = "${pin}", optional = true }\n`,
@@ -824,19 +825,19 @@ test('the dioxus-cli version is derived from the crate, so it cannot drift', asy
   assert.ok(installScript.includes('scripts/dioxus-cli-version.mjs'), installScript);
 });
 
-test('a drifted or loose pin stops the install instead of fetching the wrong dx', async () => {
+test('a drifted or loose pin stops the install instead of fetching the wrong dx', async (t) => {
   const { dioxusCliVersion } = await import('../../scripts/dioxus-cli-version.mjs');
 
-  assert.equal(dioxusCliVersion(fakeRepository('=1.2.3', '1.2.3')), '1.2.3');
+  assert.equal(dioxusCliVersion(fakeRepository(t, '=1.2.3', '1.2.3')), '1.2.3');
 
   // 핀과 잠금이 갈라진 상태. 그대로 설치하면 어느 쪽과도 맞지 않는 dx 가 깔린다.
   assert.throws(
-    () => dioxusCliVersion(fakeRepository('=1.2.3', '1.2.4')),
+    () => dioxusCliVersion(fakeRepository(t, '=1.2.3', '1.2.4')),
     /Cargo\.toml: 1\.2\.3[\s\S]*Cargo\.lock: 1\.2\.4/,
   );
 
   // 느슨한 핀이면 잠금이 언제든 앞서 나갈 수 있어 유도 자체가 성립하지 않는다.
-  assert.throws(() => dioxusCliVersion(fakeRepository('1.2', '1.2.9')), /정확 핀이 아니다/);
+  assert.throws(() => dioxusCliVersion(fakeRepository(t, '1.2', '1.2.9')), /정확 핀이 아니다/);
 });
 
 /**

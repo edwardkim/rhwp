@@ -573,7 +573,7 @@ export const insertCommands: CommandDef[] = [
       const ih = services.getInputHandler();
       if (!ih) return;
       const ref = ih.getSelectedPictureRef();
-      if (!ref || ref.type !== 'shape') return;
+      if (!canChangeZOrder(ref)) return;
       changeZOrder(ih, ref, 'front');
     },
   },
@@ -585,7 +585,7 @@ export const insertCommands: CommandDef[] = [
       const ih = services.getInputHandler();
       if (!ih) return;
       const ref = ih.getSelectedPictureRef();
-      if (!ref || ref.type !== 'shape') return;
+      if (!canChangeZOrder(ref)) return;
       changeZOrder(ih, ref, 'forward');
     },
   },
@@ -597,7 +597,7 @@ export const insertCommands: CommandDef[] = [
       const ih = services.getInputHandler();
       if (!ih) return;
       const ref = ih.getSelectedPictureRef();
-      if (!ref || ref.type !== 'shape') return;
+      if (!canChangeZOrder(ref)) return;
       changeZOrder(ih, ref, 'backward');
     },
   },
@@ -609,7 +609,7 @@ export const insertCommands: CommandDef[] = [
       const ih = services.getInputHandler();
       if (!ih) return;
       const ref = ih.getSelectedPictureRef();
-      if (!ref || ref.type !== 'shape') return;
+      if (!canChangeZOrder(ref)) return;
       changeZOrder(ih, ref, 'back');
     },
   },
@@ -770,6 +770,22 @@ function recordObjectMutation(
  * 최종 상태(선택 해제까지 끝난) 기준 한 번만 그린다.
  */
 const DEFER_REFRESH_TO_EXIT = { refresh: 'none' } as const;
+
+type SelectedObjectRef = ReturnType<InputHandler['getSelectedPictureRef']>;
+
+/**
+ * 본문의 도형과 그림은 한 줄로 겹쳐 순서를 바꿀 수 있다. 순서 명령은 본문 주소만 받으므로
+ * 셀·각주·미주·머리말·꼬리말 안의 그림은 제외한다.
+ */
+function canChangeZOrder(ref: SelectedObjectRef): ref is NonNullable<SelectedObjectRef> {
+  if (!ref) return false;
+  if (ref.type === 'shape') return true;
+  return ref.type === 'image'
+    && ref.cellIdx === undefined
+    && !ref.cellPath?.length
+    && !ref.noteRef
+    && !ref.headerFooter;
+}
 
 /**
  * [Task #2370 클러스터 A → #5769 후속] z순서 변경 — 스냅샷 대신 역연산 커맨드로 기록한다.

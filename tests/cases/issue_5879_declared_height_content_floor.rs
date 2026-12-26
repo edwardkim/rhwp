@@ -25,23 +25,12 @@ const SAMPLE: &str = "samples/issue4514/sample1-repro.hwp";
 /// 정답지가 20쪽 머리에 두는 문장. 19쪽에 있으면 clip 아래로 밀려 사라진 상태다.
 const SEAM: &str = "타 행정정보 시스템과의 연계";
 
-fn out_dir(tag: &str) -> std::path::PathBuf {
-    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let nth = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "rhwp_issue_5879_{tag}_{}_{}",
-        std::process::id(),
-        nth
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("출력 디렉토리 생성");
-    dir
-}
-
-fn run(args: &[&str]) {
+fn run(args: &[&str], out: &std::path::Path) {
     let done = Command::new(rhwp_bin())
         .current_dir(repo_root())
         .args(args)
+        .arg("-o")
+        .arg(out)
         .output()
         .expect("rhwp 실행");
     assert!(
@@ -68,11 +57,11 @@ fn page_text(dir: &std::path::Path, page: usize) -> String {
 
 #[test]
 fn page19_ends_at_the_oracle_seam_and_the_rest_moves_to_page20() {
-    let dir = out_dir("text");
-    run(&["export-text", SAMPLE, "-o", dir.to_str().expect("경로")]);
+    let dir = tempfile::TempDir::with_prefix("rhwp_issue_5879_text_").expect("출력 폴더 생성");
+    run(&["export-text", SAMPLE], dir.path());
 
-    let p19 = page_text(&dir, 19);
-    let p20 = page_text(&dir, 20);
+    let p19 = page_text(dir.path(), 19);
+    let p20 = page_text(dir.path(), 20);
 
     assert!(
         !p19.contains(SEAM),
@@ -86,16 +75,17 @@ fn page19_ends_at_the_oracle_seam_and_the_rest_moves_to_page20() {
 
 #[test]
 fn page19_draws_nothing_below_the_body_area() {
-    let dir = out_dir("tree");
-    run(&[
-        "export-render-tree",
-        SAMPLE,
-        "-p",
-        "18", // 0 기준 — 문서 19쪽
-        "-o",
-        dir.to_str().expect("경로"),
-    ]);
-    let tree_path = std::fs::read_dir(&dir)
+    let dir = tempfile::TempDir::with_prefix("rhwp_issue_5879_tree_").expect("출력 폴더 생성");
+    run(
+        &[
+            "export-render-tree",
+            SAMPLE,
+            "-p",
+            "18", // 0 기준 — 문서 19쪽
+        ],
+        dir.path(),
+    );
+    let tree_path = std::fs::read_dir(dir.path())
         .expect("출력 디렉토리")
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())

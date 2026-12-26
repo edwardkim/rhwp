@@ -454,6 +454,8 @@ sha2 = "0.11"
 # [#5382] M04-3 HWP5 왕복 property. 기존 run step 만 조합한다. 왕복 본체는 통합 시험.
 # [#5388] M04-4 왕복 property CI 배선. 문서 IrDiff-0 본체는 M04-2/3.
 proptest = "1.6"
+# [#10839] CLI와 통합 검사가 직접 생성한 임시 폴더의 수명을 관리한다.
+tempfile = "3.27"
 
 # ── Clippy 린트 정책 ──
 # 리팩토링(타스크 142) 각 단계 완료 시 allow → warn → deny 전환

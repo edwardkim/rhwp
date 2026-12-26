@@ -26,21 +26,11 @@ fn repo_root() -> std::path::PathBuf {
 const SAMPLE: &str = "samples/task2137/156618554_petfood_press.hwp";
 
 fn render_page_svg() -> String {
-    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let nth = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("rhwp_issue_5855_{}_{}", std::process::id(), nth));
-    let _ = std::fs::remove_dir_all(&out);
-    std::fs::create_dir_all(&out).expect("출력 디렉토리 생성");
+    let out = tempfile::TempDir::with_prefix("rhwp_issue_5855_").expect("출력 폴더 생성");
     let done = Command::new(rhwp_bin())
         .current_dir(repo_root())
-        .args([
-            "export-svg",
-            SAMPLE,
-            "-p",
-            "0",
-            "-o",
-            out.to_str().expect("출력 경로"),
-        ])
+        .args(["export-svg", SAMPLE, "-p", "0", "-o"])
+        .arg(out.path())
         .output()
         .expect("rhwp export-svg 실행");
     assert!(
@@ -48,7 +38,7 @@ fn render_page_svg() -> String {
         "export-svg 실패: {}",
         String::from_utf8_lossy(&done.stderr)
     );
-    let svg = std::fs::read_dir(&out)
+    let svg = std::fs::read_dir(out.path())
         .expect("출력 디렉토리")
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())

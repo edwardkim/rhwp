@@ -282,25 +282,21 @@ fn scan_is_deterministic() {
 
 // ── CLI 봉투·출처 표지 계약 (실제 바이너리) ─────────────────────────────────
 
-fn run_cli(path: &std::path::Path, args: &[&str]) -> (i32, String) {
-    let mut full = vec!["threat-scan", path.to_str().unwrap()];
-    full.extend_from_slice(args);
+fn run_cli(name: &str, bytes: &[u8], args: &[&str]) -> (i32, String) {
+    let dir = tempfile::TempDir::with_prefix("rhwp_threat_").expect("임시 작업 폴더 생성");
+    let path = dir.path().join(name);
+    std::fs::write(&path, bytes).expect("픽스처 쓰기");
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_rhwp"))
-        .args(&full)
+        .arg("threat-scan")
+        .arg(&path)
+        .args(args)
         .output()
         .expect("rhwp 실행");
+    dir.close().expect("임시 작업 폴더 정리");
     (
         out.status.code().unwrap_or(-1),
         String::from_utf8_lossy(&out.stdout).into_owned(),
     )
-}
-
-fn temp_write(name: &str, bytes: &[u8]) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("rhwp_threat_{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("작업 폴더");
-    let path = dir.join(name);
-    std::fs::write(&path, bytes).expect("픽스처 쓰기");
-    path
 }
 
 #[test]
@@ -313,9 +309,7 @@ fn cli_json_envelope_carries_provenance_flag_without_doc_strings() {
         ("/BinData/BIN0002.OLE", fake_pe_bytes()),
     ];
     streams.push(("/BinData/BIN0001.bmp", b"BM benign".to_vec()));
-    let path = temp_write("pe.hwp", &build_hwp5(&streams));
-
-    let (code, stdout) = run_cli(&path, &["--json"]);
+    let (code, stdout) = run_cli("pe.hwp", &build_hwp5(&streams), &["--json"]);
     assert_eq!(code, 0, "스캔 성공은 exit 0(판정은 봉투 데이터): {stdout}");
     let env: serde_json::Value = serde_json::from_str(&stdout).expect("봉투 JSON");
     assert_eq!(env["schemaVersion"], "1.0");
@@ -331,7 +325,6 @@ fn cli_json_envelope_carries_provenance_flag_without_doc_strings() {
         "실행체 신고에는 문서 파생 문자열이 없다: {env}"
     );
     assert_eq!(env["untrustedFields"], serde_json::json!([]));
-    let _ = std::fs::remove_file(&path);
 }
 
 #[test]
@@ -342,9 +335,7 @@ fn cli_json_envelope_marks_external_reference_detail_untrusted() {
         ("mimetype", b"application/hwp+zip".to_vec()),
         ("Contents/content.hpf", manifest.as_bytes().to_vec()),
     ]);
-    let path = temp_write("ext.hwpx", &hwpx);
-
-    let (code, stdout) = run_cli(&path, &["--json"]);
+    let (code, stdout) = run_cli("ext.hwpx", &hwpx, &["--json"]);
     assert_eq!(code, 0, "{stdout}");
     let env: serde_json::Value = serde_json::from_str(&stdout).expect("봉투 JSON");
     assert_eq!(
@@ -356,5 +347,4 @@ fn cli_json_envelope_marks_external_reference_detail_untrusted() {
         serde_json::json!(["findings[].detail"]),
         "출처 표지는 findings[].detail 을 가리켜야 한다: {env}"
     );
-    let _ = std::fs::remove_file(&path);
 }

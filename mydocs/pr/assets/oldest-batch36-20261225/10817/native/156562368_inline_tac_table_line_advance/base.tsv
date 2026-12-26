@@ -1,0 +1,13 @@
+page	tolerant_content_match_percent	below_90	silhouette_raw_match_percent	silhouette_boundary_reconciled_pixels
+1	99.96	0	99.96	0
+2	91.29	0	91.29	0
+3	97.38	0	97.38	0
+4	89.09	1	89.09	0
+5	97.58	0	95.35	3108
+6	88.20	1	88.20	0
+7	98.26	0	98.26	0
+8	92.60	0	92.60	0
+9	87.91	1	87.91	0
+10	96.11	0	96.11	0
+11	92.74	0	92.74	0
+12	100.00	1	88.99	19436

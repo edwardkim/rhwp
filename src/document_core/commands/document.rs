@@ -644,6 +644,7 @@ impl DocumentCore {
         // 로드 경로의 모델 보정 차이로 죽는다(honbo-save imgDim 실측). 이 지점
         // 이후 본문 변경은 편집 명령(raw_stream 무효화 동반) 또는 공개 모델 직접
         // 변경(봉인이 잡아야 할 대상)뿐이다.
+        grown_table_heights::mark_loaded_cell_lines(&mut doc.document);
         doc.document.seal_body_raw_provenance();
         doc.capture_loaded_source_frames_with_storage(storage)
             .map_err(storage_error)?;
@@ -894,6 +895,61 @@ impl DocumentCore {
         }
     }
 
+    /// 로드 뒤 호환 세대를 바꾸면 본문 글자의 전진폭도 바뀐다.
+    /// 이전 세대의 줄 경계를 새 글꼴 폭에 그대로 적용하지 않는다.
+    pub(crate) fn refresh_inline_rows_after_compat_change(&mut self) -> bool {
+        let profile = self.document.layout_profile();
+        if profile.session_edited()
+            || !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+        {
+            return false;
+        }
+        let mut changed = false;
+        for section in &mut self.document.sections {
+            if section.section_def.cell_grid().is_some() {
+                continue;
+            }
+            let mut columns = crate::model::page::ColumnDef::default();
+            for para in &mut section.paragraphs {
+                for control in &para.controls {
+                    if let Control::ColumnDef(def) = control {
+                        columns = def.clone();
+                    }
+                }
+                if columns.column_count > 1
+                    || para.line_segs.len() < 2
+                    || !para
+                        .controls
+                        .iter()
+                        .any(|ctrl| matches!(ctrl, Control::Table(_)))
+                {
+                    continue;
+                }
+                let layout = PageLayoutInfo::from_page_def(
+                    &section.section_def.page_def,
+                    &columns,
+                    self.dpi,
+                );
+                let width = layout
+                    .column_areas
+                    .first()
+                    .map_or(layout.body_area.width, |c| c.width);
+                let frame = ParagraphBox::body_for_style(
+                    width,
+                    self.styles.para_styles.get(para.para_shape_id as usize),
+                    self.dpi,
+                );
+                changed |= crate::renderer::composer::refresh_inline_table_row_boundaries(
+                    para,
+                    &frame,
+                    &self.styles,
+                    self.dpi,
+                );
+            }
+        }
+        changed
+    }
+
     /// lineSegArray가 없는(line_height=0) 문단에 대해 합성 LineSeg를 생성한다.
     ///
     /// HWPX 파일에서 `<hp:lineSegArray>`가 누락된 문단은 모든 LineSeg 필드가 0으로
@@ -1141,6 +1197,14 @@ impl DocumentCore {
                     }
                     changed_body_lines[pi] = true;
                     reflowed_paras.insert(pi);
+                } else if source_table_frames && current_single_column && cell_grid.is_none() {
+                    // 가로 경계만 바뀌면 같은 쪽의 저장 세로 원점을 다시 계산하지 않는다.
+                    crate::renderer::composer::refresh_inline_table_row_boundaries(
+                        para,
+                        &paragraph_box,
+                        styles,
+                        dpi,
+                    );
                 }
 
                 // HWPX: TAC 표가 있는 문단의 LINE_SEG lh 보정
@@ -2176,9 +2240,12 @@ impl DocumentCore {
         {
             return false;
         }
-        let height = i64::from(shape.layout_base_size()) * i64::from(relative) / 100;
+        // 한/글은 상대크기가 100보다 작아도 줄 높이에 기준 크기를 적는다(16pt·94% 글의 줄은 1600).
+        let base = i64::from(shape.layout_base_size());
+        let height = base.max(base * i64::from(relative) / 100);
+        let line_height = i64::from(line.line_height);
         // 정수 HWPUNIT 변환의 반올림 한 단위만 허용한다.
-        line.text_height == line.line_height && i64::from(line.line_height) > height + 1
+        line.is_em_box() && line.text_height == line.line_height && line_height > height + 1
     }
 
     /// [#4898] `section_has_sized_lineseg` 는 **이 구역의 lineseg 가 배치 권위를 갖는가**다.

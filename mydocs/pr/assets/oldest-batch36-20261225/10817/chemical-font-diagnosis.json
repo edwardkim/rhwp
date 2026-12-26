@@ -1,0 +1,438 @@
+{
+  "status": "diagnostic only",
+  "input": "1480000-201900042-chemical-product-labeling-study.hwp",
+  "script_sha256": "4b143a8c8751ed27fd48e43a7147389105aa4af7936deb1b6ecb6d70ef888871",
+  "pdfium": {
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030"
+  },
+  "dpi": 96,
+  "backend": "Native",
+  "f13_identical_cid_sequences": [
+    19,
+    20,
+    21
+  ],
+  "controls": [
+    "Original PDFium RGB and unchanged in-memory serialization both matched cached PDF PNG for every tested page.",
+    "Removing F13 text blocks in memory removes ink in 2020 and changes zero RGB pixels in the damaged 2024 export.",
+    "Diagnostic 2024 relink only: link the existing 1570 descriptor, 1572 embedded TrueType and 1575 CMap to 189/1574. Use Identity-H, Identity CIDToGIDMap and widths from that same TrueType hmtx. Never copy a glyph from another PDF.",
+    "2024 page content streams unchanged in relink trial. After removing F13, relinked and original views have identical RGB.",
+    "Only the unmodified PDF scores count. No derived PDF or PNG is written. The 2020 child font dictionary declares Type1; ink confirmation uses PDFium, not a claim of PDF conformance."
+  ],
+  "prints": {
+    "2020": {
+      "pdf": "1480000-201900042-chemical-product-labeling-study-2020.pdf",
+      "pdf_sha256": "5ca49943db6f422b1c5f84c5f921602453d06952b822e42596f986552b6e5a22",
+      "source_sha256": "398d03a5d5e4d6e857086be532d6d9ed0cec9c8ad06f95c17bbb7f83056ae860",
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pdf_print_method": 0,
+      "renderer": "a6161a372e4c21a541b6faf8177b468934e767997b3d48c15ef2ee22d8924963",
+      "source_commit": "39a5c6a04c62a4956e392a12b0af5d68133b072c",
+      "compat": "2022",
+      "silhouette_tsv_sha256": "e10cf4848f2b39d8971db03944f814aebc6346158ca5b66acf720f3340668d51",
+      "f13_xref": 189,
+      "font_dictionary": "<<\n  /Type /Font\n  /Subtype /Type0\n  /Name /F13\n  /BaseFont /HCI#20Poppy\n  /Encoding /Identity-H\n  /DescendantFonts [ 1578 0 R ]\n  /ToUnicode 1579 0 R\n>>",
+      "child_dictionary": "<<\n  /Type /Font\n  /BaseFont /HCI#20Poppy\n  /CIDToGIDMap /Identity\n  /Subtype /Type1\n  /CIDSystemInfo <<\n    /Registry (Adobe)\n    /Ordering (UCS)\n    /Supplement 0\n  >>\n  /FontDescriptor 1574 0 R\n  /W [ 0 [ 1000 1000 1000 625 333 625 574 625 375 574 574 574\n        574 699 710 645 595 769 574 625 636 717 269 574 574 574\n        375 375 730 574 632 333 1000 333 605 875 500 500 333 ] ]\n>>",
+      "descriptor_xref": 1574,
+      "descriptor_font_name": "/INPILL+Gulim",
+      "fontfile2_xref": 1576,
+      "fontfile2_sha256": "df48176b502335d3bc1f5b3c535c75a8c295f2a931836763e337289cead01521",
+      "to_unicode_xref": 1579,
+      "to_unicode_sha256": "0bab894478c7d826cda349ca7e6613e348ed47730aa0025b3db5a7efbef63818",
+      "descriptor_and_cmap_reachable_from_f13": true,
+      "pages": {
+        "19": {
+          "images": 0,
+          "content_stream_sha256": "04e9a9f1c191b507aa9b9495bcf5a9da03a58318477bf5ed33e4f853d4345344",
+          "f13_runs": 107,
+          "f13_cid_count": 1358,
+          "f13_cid_sha256": "494de26c6a3c439a32433430d8d2a5e3db5b0be906c2ee74e969d6208b47fd6e",
+          "f13_text_from_cmap_sha256": "12de13bc32b0e77861af2905bae61eb68dd473c5e32a7eb2b0257b1b8e24c8dd",
+          "f13_first_codes": "<1-1> ···························4<1-2>  ························",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 99.4,
+            "unmatched_pixels": 375,
+            "union_pixels": 62521,
+            "reference_ink_pixels": 50277
+          },
+          "without_f13_changed_rgb_pixels": 17462,
+          "without_f13_lost_ink_pixels": 13884,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 76.07,
+            "unmatched_pixels": 13476,
+            "union_pixels": 56305,
+            "reference_ink_pixels": 36393
+          }
+        },
+        "20": {
+          "images": 0,
+          "content_stream_sha256": "c9190d050ea8a1dd2a5dd4d58064a3a203167b43061b4d1594bd07b738227488",
+          "f13_runs": 25,
+          "f13_cid_count": 472,
+          "f13_cid_sha256": "b2ff765138d5ce8c294a958d69aa7c531c4f1ce7a5f448ee879a38a5092333f6",
+          "f13_text_from_cmap_sha256": "cc8457a59f6cbb9ab9ea5f6ca1088cdd2b9ea9f4ff0a36802c2413bd6dc7c570",
+          "f13_first_codes": "<3-9> ·······················49<3-10> ···························",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 99.91,
+            "unmatched_pixels": 12,
+            "union_pixels": 13205,
+            "reference_ink_pixels": 11062
+          },
+          "without_f13_changed_rgb_pixels": 5171,
+          "without_f13_lost_ink_pixels": 3922,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 66.5,
+            "unmatched_pixels": 3890,
+            "union_pixels": 11611,
+            "reference_ink_pixels": 7140
+          }
+        },
+        "21": {
+          "images": 0,
+          "content_stream_sha256": "6737032d84c5ba5be691eef3b99112d4a0ad4581ce8dac3abd646b3e4bed87c3",
+          "f13_runs": 87,
+          "f13_cid_count": 748,
+          "f13_cid_sha256": "f1d655b371a4940a5baeb4661ef8efb1c4080aea56ce18961868cd06599aeb6a",
+          "f13_text_from_cmap_sha256": "3943e16eb645d707eb6f01125861056027131ea778b9bb1f7b01d582a99c78c5",
+          "f13_first_codes": "<1-1> CISS ··························3<1-2> ·····················",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 99.96,
+            "unmatched_pixels": 18,
+            "union_pixels": 47185,
+            "reference_ink_pixels": 39298
+          },
+          "without_f13_changed_rgb_pixels": 11739,
+          "without_f13_lost_ink_pixels": 9183,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 80.79,
+            "unmatched_pixels": 8290,
+            "union_pixels": 43163,
+            "reference_ink_pixels": 30115
+          }
+        },
+        "91": {
+          "images": 1,
+          "content_stream_sha256": "3f0bfa23a13a81fd184c57e27c073e4ed26882fc559481e733bbeb005e6a4954",
+          "f13_runs": 46,
+          "f13_cid_count": 68,
+          "f13_cid_sha256": "c56f20a6d111a41a56d1d555dd7477361ceddd04007ff1e75a3685c87fe2d2ad",
+          "f13_text_from_cmap_sha256": "695ad1117e8ad8eb90eea439c32351ef20e0dbd510db0e8068336ada19e43efb",
+          "f13_first_codes": " 10675.  ② 16 () , ()  ,  ,    -- 300g 5%[, ()], , , 1. .2. ,  .3",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 1,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 100.0,
+            "unmatched_pixels": 0,
+            "union_pixels": 67863,
+            "reference_ink_pixels": 65011
+          },
+          "without_f13_changed_rgb_pixels": 1402,
+          "without_f13_lost_ink_pixels": 1077,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 98.81,
+            "unmatched_pixels": 802,
+            "union_pixels": 67413,
+            "reference_ink_pixels": 63934
+          }
+        },
+        "92": {
+          "images": 3,
+          "content_stream_sha256": "5cc2eddcba874743137cc2342feb88c63fc6367dff08336e9a71f8b79f939c9a",
+          "f13_runs": 37,
+          "f13_cid_count": 47,
+          "f13_cid_sha256": "2e0da02f5b6b59c035e88aebfb9e8658d4bdfa59d4f0eda9e631fdb05ecf45f0",
+          "f13_text_from_cmap_sha256": "078fcaded8be71c07b74fa3f694a7dcc89bc1d61b49b050b60fc82e33545ea5f",
+          "f13_first_codes": ": 0000::::::::::, , ::, :, , : : : : : :       ",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 99.87,
+            "unmatched_pixels": 79,
+            "union_pixels": 62603,
+            "reference_ink_pixels": 60033
+          },
+          "without_f13_changed_rgb_pixels": 609,
+          "without_f13_lost_ink_pixels": 474,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 99.27,
+            "unmatched_pixels": 455,
+            "union_pixels": 62373,
+            "reference_ink_pixels": 59559
+          }
+        }
+      },
+      "original_below_98": {},
+      "original_min": 99.4
+    },
+    "2024": {
+      "pdf": "1480000-201900042-chemical-product-labeling-study-2024.pdf",
+      "pdf_sha256": "b508d7fb5ed424dd9e0e732341616858b3d9b01826ea105f2addb3b3b422e8c4",
+      "source_sha256": "398d03a5d5e4d6e857086be532d6d9ed0cec9c8ad06f95c17bbb7f83056ae860",
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pdf_print_method": null,
+      "renderer": "a6161a372e4c21a541b6faf8177b468934e767997b3d48c15ef2ee22d8924963",
+      "source_commit": "39a5c6a04c62a4956e392a12b0af5d68133b072c",
+      "compat": "2024",
+      "silhouette_tsv_sha256": "351a32e08bbfad29857916d54be1be6ae4db57bf03d4523619474e5abacadaea",
+      "f13_xref": 189,
+      "font_dictionary": "<<\n  /BaseFont /HCI\n  /Name /F13\n  /Subtype /Type0\n  /Type /Font\n>>",
+      "child_dictionary": "<<\n  /BaseFont /HCI\n  /Type /Font\n>>",
+      "descriptor_xref": 1570,
+      "descriptor_font_name": "/INPILL+Gulim",
+      "fontfile2_xref": 1572,
+      "fontfile2_sha256": "f636517bfa0a9417669ddb6251fde1bab69501452ec6cef023dba86774d7afa4",
+      "to_unicode_xref": 1575,
+      "to_unicode_sha256": "7ed6d97f07fa2c550f09782c0d42602016376691d912d6d057144c5f1b7ed524",
+      "descriptor_and_cmap_reachable_from_f13": false,
+      "pages": {
+        "19": {
+          "images": 0,
+          "content_stream_sha256": "d7089535c2a79e0059487b2055c1aaf5b1bc6c1e59f2d1845c3dc1799749cb41",
+          "f13_runs": 107,
+          "f13_cid_count": 1358,
+          "f13_cid_sha256": "494de26c6a3c439a32433430d8d2a5e3db5b0be906c2ee74e969d6208b47fd6e",
+          "f13_text_from_cmap_sha256": "12de13bc32b0e77861af2905bae61eb68dd473c5e32a7eb2b0257b1b8e24c8dd",
+          "f13_first_codes": "<1-1> ···························4<1-2>  ························",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 71.89,
+            "unmatched_pixels": 17076,
+            "union_pixels": 60748,
+            "reference_ink_pixels": 36528
+          },
+          "without_f13_changed_rgb_pixels": 0,
+          "without_f13_lost_ink_pixels": 0,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 71.89,
+            "unmatched_pixels": 17076,
+            "union_pixels": 60748,
+            "reference_ink_pixels": 36528
+          },
+          "relinked_f13_diagnostic_only": {
+            "raw_percent": 99.12,
+            "unmatched_pixels": 580,
+            "union_pixels": 66092,
+            "reference_ink_pixels": 49932,
+            "added_ink_pixels": 13404,
+            "ink_difference_bbox_px": [
+              95,
+              258,
+              701,
+              1009
+            ],
+            "added_ink_within_2px_of_candidate": 13282
+          }
+        },
+        "20": {
+          "images": 0,
+          "content_stream_sha256": "15bf26870812537e668c87031ff525d4d494d14a06bd375651f93ced1476f578",
+          "f13_runs": 25,
+          "f13_cid_count": 472,
+          "f13_cid_sha256": "b2ff765138d5ce8c294a958d69aa7c531c4f1ce7a5f448ee879a38a5092333f6",
+          "f13_text_from_cmap_sha256": "cc8457a59f6cbb9ab9ea5f6ca1088cdd2b9ea9f4ff0a36802c2413bd6dc7c570",
+          "f13_first_codes": "<3-9> ·······················49<3-10> ···························",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 61.07,
+            "unmatched_pixels": 4986,
+            "union_pixels": 12806,
+            "reference_ink_pixels": 7164
+          },
+          "without_f13_changed_rgb_pixels": 0,
+          "without_f13_lost_ink_pixels": 0,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 61.07,
+            "unmatched_pixels": 4986,
+            "union_pixels": 12806,
+            "reference_ink_pixels": 7164
+          },
+          "relinked_f13_diagnostic_only": {
+            "raw_percent": 99.72,
+            "unmatched_pixels": 40,
+            "union_pixels": 14408,
+            "reference_ink_pixels": 11077,
+            "added_ink_pixels": 3913,
+            "ink_difference_bbox_px": [
+              95,
+              142,
+              701,
+              322
+            ],
+            "added_ink_within_2px_of_candidate": 3886
+          }
+        },
+        "21": {
+          "images": 0,
+          "content_stream_sha256": "66401b67c7bb9cef66bb6ee62b75d8540b83d722444228565e2d14117d476bc8",
+          "f13_runs": 87,
+          "f13_cid_count": 748,
+          "f13_cid_sha256": "f1d655b371a4940a5baeb4661ef8efb1c4080aea56ce18961868cd06599aeb6a",
+          "f13_text_from_cmap_sha256": "3943e16eb645d707eb6f01125861056027131ea778b9bb1f7b01d582a99c78c5",
+          "f13_first_codes": "<1-1> CISS ··························3<1-2> ·····················",
+          "f13_circled_digits": {
+            "①": 0,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 78.03,
+            "unmatched_pixels": 10068,
+            "union_pixels": 45831,
+            "reference_ink_pixels": 30098
+          },
+          "without_f13_changed_rgb_pixels": 0,
+          "without_f13_lost_ink_pixels": 0,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 78.03,
+            "unmatched_pixels": 10068,
+            "union_pixels": 45831,
+            "reference_ink_pixels": 30098
+          },
+          "relinked_f13_diagnostic_only": {
+            "raw_percent": 99.83,
+            "unmatched_pixels": 85,
+            "union_pixels": 49385,
+            "reference_ink_pixels": 39090,
+            "added_ink_pixels": 8992,
+            "ink_difference_bbox_px": [
+              95,
+              252,
+              701,
+              771
+            ],
+            "added_ink_within_2px_of_candidate": 8939
+          }
+        },
+        "91": {
+          "images": 1,
+          "content_stream_sha256": "8d88c3a2e1593a4a2eba51269666aef46e160be5561eb78fc2260ee636e09f08",
+          "f13_runs": 66,
+          "f13_cid_count": 113,
+          "f13_cid_sha256": "acd073e952aed303b818065128033230197b8663ab4e04ccb66408a3481d08bf",
+          "f13_text_from_cmap_sha256": "692bd79f99ff26d2e1a91d93b0de6c9695603efe008168cc1d3df648d624ab9b",
+          "f13_first_codes": " ① 10675.  ② 16.  ③ 341341.  () , () ○○○ ○○○○○○,  , ○○○ ○○○ ○○○○○",
+          "f13_circled_digits": {
+            "①": 1,
+            "②": 1,
+            "③": 1
+          },
+          "original": {
+            "raw_percent": 96.51,
+            "unmatched_pixels": 2458,
+            "union_pixels": 70345,
+            "reference_ink_pixels": 62068
+          },
+          "without_f13_changed_rgb_pixels": 0,
+          "without_f13_lost_ink_pixels": 0,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 96.51,
+            "unmatched_pixels": 2458,
+            "union_pixels": 70345,
+            "reference_ink_pixels": 62068
+          },
+          "relinked_f13_diagnostic_only": {
+            "raw_percent": 99.84,
+            "unmatched_pixels": 113,
+            "union_pixels": 71667,
+            "reference_ink_pixels": 65011,
+            "added_ink_pixels": 2943,
+            "ink_difference_bbox_px": [
+              142,
+              349,
+              687,
+              932
+            ],
+            "added_ink_within_2px_of_candidate": 2943
+          }
+        },
+        "92": {
+          "images": 3,
+          "content_stream_sha256": "955db4a7a0d6a1f261b7a5be10dd40e3b73c71271511e812a62e9e8904e900f9",
+          "f13_runs": 40,
+          "f13_cid_count": 50,
+          "f13_cid_sha256": "80b9008405e555951c1699e6d523dbe9cf414f210c4f17c2418922c881ba6d1e",
+          "f13_text_from_cmap_sha256": "cc623c4a1ddea7a1503fc53723c1765ec7d2954c5c35c9d0fea2080c3eb51cef",
+          "f13_first_codes": ": 0000::::::::::, , ::, :, , : : : : : :     ① ① ①",
+          "f13_circled_digits": {
+            "①": 3,
+            "②": 0,
+            "③": 0
+          },
+          "original": {
+            "raw_percent": 98.98,
+            "unmatched_pixels": 643,
+            "union_pixels": 62814,
+            "reference_ink_pixels": 59322
+          },
+          "without_f13_changed_rgb_pixels": 0,
+          "without_f13_lost_ink_pixels": 0,
+          "without_f13_diagnostic_only": {
+            "raw_percent": 98.98,
+            "unmatched_pixels": 643,
+            "union_pixels": 62814,
+            "reference_ink_pixels": 59322
+          },
+          "relinked_f13_diagnostic_only": {
+            "raw_percent": 99.88,
+            "unmatched_pixels": 76,
+            "union_pixels": 63080,
+            "reference_ink_pixels": 60020,
+            "added_ink_pixels": 698,
+            "ink_difference_bbox_px": [
+              167,
+              226,
+              463,
+              559
+            ],
+            "added_ink_within_2px_of_candidate": 695
+          }
+        }
+      },
+      "unpacked_original_objects": {
+        "2310:189": "<</BaseFont/HCI/Name/F13/Subtype/Type0/Type/Font>>",
+        "2311:1574": "<</BaseFont/HCI/Type/Font>>"
+      },
+      "original_below_98": {
+        "19": 71.89,
+        "20": 61.07,
+        "21": 78.03,
+        "91": 96.51
+      },
+      "original_min": 61.07
+    }
+  }
+}

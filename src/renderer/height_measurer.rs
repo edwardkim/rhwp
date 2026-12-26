@@ -4540,6 +4540,15 @@ let body_height=match nested_body_heights
                 storage,
             )?;
             measured.unwrapped_table_depth += 1;
+            // 자식 행은 그대로 쓰되, 외곽 표의 위·아래 캡션은 독립된 띠로 남긴다.
+            if let Some(caption) = &table.caption {
+                let height = self.measure_caption_with_storage(&table.caption, styles, storage)?;
+                if height > 0.0 {
+                    let band = height + hwpunit_to_px(caption.spacing as i32, self.dpi);
+                    measured.caption_height += height;
+                    measured.total_height += band;
+                }
+            }
             return Ok(measured);
         }
 

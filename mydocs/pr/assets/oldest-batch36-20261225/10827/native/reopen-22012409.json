@@ -1,0 +1,20 @@
+[
+  {
+    "input": "tests/fixtures/docs1271/22012409-1.hwpx",
+    "sha256": "a429961c5fd79cc1f223cbb801430e68a3da02deeb8d85f4d2a23613797dd414",
+    "pdf": "pdf/docs1271/22012409-2020.pdf",
+    "pdf_sha256": "cb731f7e57db775f91279d5261c70b4c5f984f2b8feecdac9584f0363d966fbf",
+    "original_png_sha256": "bfddf4d5c140613baf6120b05bb12c4a41cca535cf54d04d3525523afdf62e11",
+    "saved_png_sha256": "bfddf4d5c140613baf6120b05bb12c4a41cca535cf54d04d3525523afdf62e11",
+    "raw": 99.95764
+  },
+  {
+    "input": "tests/fixtures/docs1271/22012409-2.hwpx",
+    "sha256": "a429961c5fd79cc1f223cbb801430e68a3da02deeb8d85f4d2a23613797dd414",
+    "pdf": "pdf/docs1271/22012409-2020.pdf",
+    "pdf_sha256": "cb731f7e57db775f91279d5261c70b4c5f984f2b8feecdac9584f0363d966fbf",
+    "original_png_sha256": "bfddf4d5c140613baf6120b05bb12c4a41cca535cf54d04d3525523afdf62e11",
+    "saved_png_sha256": "bfddf4d5c140613baf6120b05bb12c4a41cca535cf54d04d3525523afdf62e11",
+    "raw": 99.95764
+  }
+]

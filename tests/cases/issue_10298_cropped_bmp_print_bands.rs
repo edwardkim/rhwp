@@ -171,6 +171,34 @@ fn cropped_png_uses_only_the_opaque_window_for_print_bands() {
     }
 }
 
+// #10814. 한컴 2024 Print 5·12쪽의 JPEG는 원본 너비를 유지한다.
+// 각 띠의 행 수 합은 원본 세로 크기와 같고 화면은 원본 그림을 유지한다.
+#[test]
+fn large_jpeg_uses_complete_bands_in_2024_print_only() {
+    let mut doc = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue6181/156562368_inline_tac_table_line_advance.hwpx"
+    ))
+    .unwrap();
+    doc.set_hangul2024_compat(true);
+    for (page, width, height, count) in [(4, 1854, 1205, 3), (11, 2480, 3508, 9)] {
+        let print = doc
+            .build_page_layer_tree_with_profile(page, RenderProfile::Print)
+            .unwrap();
+        let mut bands = Vec::new();
+        collect_jpeg_bands(&print.root, &mut bands);
+        assert_eq!(bands.len(), count);
+        assert!(bands.iter().all(|&(w, _)| w == width));
+        assert_eq!(bands.iter().map(|&(_, h)| h).sum::<u32>(), height);
+        assert!(bands.windows(2).all(|pair| pair[0].1 >= pair[1].1));
+        let screen = doc
+            .build_page_layer_tree_with_profile(page, RenderProfile::Screen)
+            .unwrap();
+        let mut screen_bands = Vec::new();
+        collect_jpeg_bands(&screen.root, &mut screen_bands);
+        assert!(screen_bands.is_empty());
+    }
+}
+
 // #10739. 공개 문서의 이미지 한 개만 합성 격자로 교체한 견본이다.
 // 한컴 2020 인쇄의 5쪽에는 같은 폭의 네 띠가 있다. 앞 세 띠와 마지막
 // 띠의 색 수가 다르므로 양자화 표도 다르다. 화면의 원래 BMP는 유지한다.
