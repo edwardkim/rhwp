@@ -4350,9 +4350,21 @@ impl LayoutEngine {
                                             } else {
                                                 pic_h
                                             };
+                                            let (margin_t, margin_b) =
+                                                super::table_inline_picture_origin::stored_line_picture_margins(
+                                                    para,
+                                                    empty_tac_current_line,
+                                                    pic,
+                                                )
+                                                .map_or((0.0, 0.0), |(top, bottom)| {
+                                                    (
+                                                        hwpunit_to_px(top, self.dpi),
+                                                        hwpunit_to_px(bottom, self.dpi),
+                                                    )
+                                                });
                                             let pic_area = LayoutRect {
                                                 x: stored_picture_left.unwrap_or(empty_tac_x),
-                                                y: empty_tac_y,
+                                                y: empty_tac_y + margin_t,
                                                 width: clamped_w,
                                                 height: clamped_h,
                                             };
@@ -4373,7 +4385,12 @@ impl LayoutEngine {
                                                 wrapped_tac_flow_bottom = Some(
                                                     wrapped_tac_flow_bottom
                                                         .unwrap_or(f64::MIN)
-                                                        .max(empty_tac_y + clamped_h),
+                                                        .max(
+                                                            empty_tac_y
+                                                                + margin_t
+                                                                + clamped_h
+                                                                + margin_b,
+                                                        ),
                                                 );
                                             }
                                             empty_tac_x += clamped_w;
@@ -4466,7 +4483,19 @@ impl LayoutEngine {
                                                     self.dpi,
                                                 )
                                             } else {
-                                                (0.0, 0.0, 0.0, 0.0)
+                                                super::table_inline_picture_origin::stored_line_picture_margins(
+                                                    para,
+                                                    inline_tac_line,
+                                                    pic,
+                                                )
+                                                .map_or((0.0, 0.0, 0.0, 0.0), |(top, bottom)| {
+                                                    (
+                                                        0.0,
+                                                        0.0,
+                                                        hwpunit_to_px(top, self.dpi),
+                                                        hwpunit_to_px(bottom, self.dpi),
+                                                    )
+                                                })
                                             };
                                         // [#4068] `#2004` 정규화가 부동 그림 스택을 인라인으로
                                         // 재분류하며 버린 `horzOffset` 을 되살린다.

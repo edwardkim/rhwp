@@ -9932,19 +9932,36 @@ impl LayoutEngine {
                                 // height here moves a full-line frame down by the leftover
                                 // leading. Keep the stored-line test in the unscaled coordinate
                                 // system (#7333 p31 print-dialog screenshot).
+                                // 저장 줄이 바깥 여백까지 담은 그림은 여백을 포함한 상자를 줄에 앉힌다.
+                                let line_seg = para.line_segs.get(target_line);
+                                let stored_margins =
+                                    super::table_inline_picture_origin::stored_line_picture_margins(
+                                        para,
+                                        target_line,
+                                        pic,
+                                    );
+                                let (outer_t, outer_b) =
+                                    stored_margins.map_or((0.0, 0.0), |(top, bottom)| {
+                                        (
+                                            hwpunit_to_px(top, self.dpi),
+                                            hwpunit_to_px(bottom, self.dpi),
+                                        )
+                                    });
+                                let margins_seated = stored_margins.is_some()
+                                    || (pic.common.margin.top == 0
+                                        && pic.common.margin.bottom == 0);
                                 let full_stored_line_picture = pic.caption.is_none()
-                                    && pic.common.margin.top == 0
-                                    && pic.common.margin.bottom == 0
-                                    && para.line_segs.get(target_line).is_some_and(|seg| {
-                                        (hwpunit_to_px(seg.text_height, self.dpi) - pic_h).abs()
+                                    && margins_seated
+                                    && line_seg.is_some_and(|seg| {
+                                        (hwpunit_to_px(seg.text_height, self.dpi)
+                                            - (pic_h + outer_t + outer_b))
+                                            .abs()
                                             <= 4.0
                                     });
                                 let baseline_offset = if full_stored_line_picture {
                                     0.0
                                 } else {
-                                    para
-                                    .line_segs
-                                    .get(target_line)
+                                    line_seg
                                     .filter(|seg| {
                                         seg.tag
                                             & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
@@ -9953,13 +9970,13 @@ impl LayoutEngine {
                                             && seg.baseline_distance > 0
                                             && seg.baseline_distance <= seg.text_height
                                             && pic.caption.is_none()
-                                            && pic.common.margin.top == 0
-                                            && pic.common.margin.bottom == 0
+                                            && margins_seated
                                     })
                                     .map(|seg| {
                                         let text_h = hwpunit_to_px(seg.text_height, self.dpi);
+                                        let box_h = clamped_h + outer_t + outer_b;
                                         hwpunit_to_px(seg.baseline_distance, self.dpi)
-                                            * (1.0 - clamped_h / text_h).max(0.0)
+                                            * (1.0 - box_h / text_h).max(0.0)
                                     })
                                     .unwrap_or(0.0)
                                 };
@@ -9986,7 +10003,7 @@ impl LayoutEngine {
                                             self.dpi,
                                         )
                                     } else {
-                                        (0.0, 0.0, 0.0, 0.0)
+                                        (0.0, 0.0, outer_t, outer_b)
                                     };
                                 let picture_y = tac_img_y + baseline_offset + margin_t;
                                 if std::env::var("RHWP_6313_DBG").is_ok() && tac_img_y > 700.0 {
