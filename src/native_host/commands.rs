@@ -27,7 +27,7 @@ use crate::model::{
 #[path = "cell_appearance.rs"]
 mod cell_appearance;
 pub(crate) use cell_appearance::property_bytes;
-pub(super) use cell_appearance::with_batch;
+pub(super) use cell_appearance::{border_edge, color, integer, with_batch};
 pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
@@ -283,6 +283,10 @@ pub enum NativeEditCommand {
         columns: u16,
     },
     /// Apply full paper settings to one explicit, zero-based section.
+    SetPageBorderFill {
+        section: u32,
+        properties: serde_json::Map<String, serde_json::Value>,
+    },
     SetPageSetup {
         section: u32,
         settings: NativePageSetupSettings,
@@ -461,6 +465,10 @@ impl NativeEditor {
             NativeEditCommand::CreateTable { rows, columns } => {
                 self.create_table(expected_revision, rows, columns)?
             }
+            NativeEditCommand::SetPageBorderFill {
+                section,
+                properties,
+            } => self.set_page_border_fill(expected_revision, section, properties)?,
             NativeEditCommand::SetPageSetup { section, settings } => {
                 self.set_page_setup(expected_revision, section, settings)?
             }
