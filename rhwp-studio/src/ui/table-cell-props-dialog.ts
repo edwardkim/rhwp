@@ -26,6 +26,15 @@ function mmToHwp16(mm: number): number {
   return Math.round(mm * HWPUNIT_PER_MM);
 }
 
+/**
+ * 안 여백 입력값 → HWP16. 표시는 0.1mm 단위라 141HU를 다시 바꾸면 142HU가 된다.
+ * 손대지 않은 여백까지 바뀐 값으로 보내면 표의 모든 칸을 다시 짜므로 원래 값을 보낸다.
+ */
+function paddingFromInput(input: HTMLInputElement, original: number): number {
+  const mm = parseFloat(input.value) || 0;
+  return mm === hwp16ToMm(original) ? original : mmToHwp16(mm);
+}
+
 const DOC_PAPER_COLOR = 'var(--doc-paper)';
 const PREVIEW_GUIDE_STROKE = 'var(--ui-border-light)';
 const LINE_SAMPLE_STROKE = 'currentColor';
@@ -1370,10 +1379,10 @@ export class TableCellPropsDialog extends ModalDialog {
     }
     newCellProps.applyInnerMargin = this.cellPaddingCheck.checked;
     if (this.cellPaddingCheck.checked) {
-      newCellProps.paddingLeft = mmToHwp16(parseFloat(this.cellPaddingInputs['left'].value) || 0);
-      newCellProps.paddingRight = mmToHwp16(parseFloat(this.cellPaddingInputs['right'].value) || 0);
-      newCellProps.paddingTop = mmToHwp16(parseFloat(this.cellPaddingInputs['top'].value) || 0);
-      newCellProps.paddingBottom = mmToHwp16(parseFloat(this.cellPaddingInputs['bottom'].value) || 0);
+      newCellProps.paddingLeft = paddingFromInput(this.cellPaddingInputs['left'], this.cellProps.paddingLeft);
+      newCellProps.paddingRight = paddingFromInput(this.cellPaddingInputs['right'], this.cellProps.paddingRight);
+      newCellProps.paddingTop = paddingFromInput(this.cellPaddingInputs['top'], this.cellProps.paddingTop);
+      newCellProps.paddingBottom = paddingFromInput(this.cellPaddingInputs['bottom'], this.cellProps.paddingBottom);
     }
     const activeVAlign = this.cellVAlignBtns.findIndex(b => b.classList.contains('active'));
     if (activeVAlign >= 0) newCellProps.verticalAlign = activeVAlign;
@@ -1421,10 +1430,10 @@ export class TableCellPropsDialog extends ModalDialog {
       keepWithAnchor: this.keepWithAnchorCheck.checked,
       pageBreak: pbValue,
       repeatHeader: this.tableRepeatHeaderCheck.checked,
-      paddingLeft: mmToHwp16(parseFloat(this.tablePaddingInputs['left'].value) || 0),
-      paddingRight: mmToHwp16(parseFloat(this.tablePaddingInputs['right'].value) || 0),
-      paddingTop: mmToHwp16(parseFloat(this.tablePaddingInputs['top'].value) || 0),
-      paddingBottom: mmToHwp16(parseFloat(this.tablePaddingInputs['bottom'].value) || 0),
+      paddingLeft: paddingFromInput(this.tablePaddingInputs['left'], this.tableProps.paddingLeft),
+      paddingRight: paddingFromInput(this.tablePaddingInputs['right'], this.tableProps.paddingRight),
+      paddingTop: paddingFromInput(this.tablePaddingInputs['top'], this.tableProps.paddingTop),
+      paddingBottom: paddingFromInput(this.tablePaddingInputs['bottom'], this.tableProps.paddingBottom),
       cellSpacing: this.borderCellSpacingInput ? mmToHwp16(parseFloat(this.borderCellSpacingInput.value) || 0) : this.tableProps.cellSpacing,
       // 바깥 여백
       outerLeft: mmToHwp16(parseFloat(this.marginOuterInputs['left'].value) || 0),
