@@ -81,3 +81,35 @@ fn saving_and_reopening_keeps_the_next_paragraph_in_place() {
         }
     }
 }
+
+/// 첫 글자가 큰 문단에서도 작은 글자 줄은 자기 줄 상자 안에 있다. 다음 문단이 바로 뒤에서
+/// 시작하므로, 줄이 아래로 밀리면 두 문단의 글이 겹친다.
+#[test]
+fn small_rows_stay_inside_their_own_line() {
+    let doc = HwpDocument::new(SIZES).unwrap();
+    let mut checked = 0;
+    for page in 0..doc.page_count() {
+        let layout = doc.get_page_text_layout_native(page).unwrap();
+        let layout: serde_json::Value = serde_json::from_str(&layout).unwrap();
+        let runs: Vec<_> = layout["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|run| !run["text"].as_str().unwrap().trim().is_empty())
+            .map(|run| {
+                let value = |key: &str| run[key].as_f64().unwrap();
+                (run["paraIdx"].as_u64(), value("y"), value("y") + value("h"))
+            })
+            .collect();
+        for pair in runs.windows(2).filter(|pair| pair[0].0 != pair[1].0) {
+            checked += 1;
+            assert!(
+                pair[0].2 <= pair[1].1 + 0.1,
+                "{page}쪽: 앞 문단 끝 {:.1}, 다음 문단 {:.1}",
+                pair[0].2,
+                pair[1].1
+            );
+        }
+    }
+    assert!(checked >= 14, "확인한 경계 {checked}개");
+}
