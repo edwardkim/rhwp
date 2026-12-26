@@ -2125,10 +2125,14 @@ impl DocumentCore {
         renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
         for (family, bytes) in &embedded_fonts {
-            let _ = renderer
-                .inner_mut()
-                .source_font_coverage
-                .register(family, bytes, 0);
+            let svg = renderer.inner_mut();
+            let _registration = svg.source_font_coverage.register(family, bytes, 0);
+            #[cfg(target_arch = "wasm32")]
+            if _registration.is_ok()
+                && crate::renderer::equation::hancom_glyphs::source_family(family).is_some()
+            {
+                svg.embedded_equation_fonts.insert(family.clone());
+            }
         }
         if let Some((maximum, reservation)) = limit {
             renderer.inner_mut().bound_output(maximum, reservation);

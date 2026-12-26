@@ -213,6 +213,10 @@ pub struct SvgRenderer {
     /// 추가 폰트 탐색 경로
     pub font_paths: Vec<std::path::PathBuf>,
     pub(crate) source_font_coverage: super::pua_glyph::FontCoverage,
+    /// WASM의 SVG는 화면의 FontFaceSet을 공유하지 않는 인쇄 창에서도 열린다.
+    /// 내장 글꼴의 CSS 이름과 실제 공급 범위를 함께 확인한다.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) embedded_equation_fonts: std::collections::BTreeSet<String>,
     #[cfg(not(target_arch = "wasm32"))]
     source_font_coverage_requests: std::collections::HashSet<(String, bool, bool)>,
     /// 사용된 폰트별 codepoint 수집 (font_family → codepoints)
@@ -316,6 +320,14 @@ pub(super) struct LayerDebugOverlayProjection {
 }
 
 impl SvgRenderer {
+    #[cfg(target_arch = "wasm32")]
+    fn embedded_equation_font_name(&self, family: &str) -> Option<&str> {
+        self.embedded_equation_fonts
+            .iter()
+            .find(|name| name.eq_ignore_ascii_case(family))
+            .map(String::as_str)
+    }
+
     /// 선 투명도를 뺀 직선 그리기(`draw_line`이 투명도 묶음으로 감싼다).
     fn draw_line_opaque(&mut self, x1: f64, y1: f64, x2: f64, y2: f64, style: &LineStyle) {
         let color = color_to_svg(style.color);
@@ -434,6 +446,8 @@ impl SvgRenderer {
             font_embed_mode: FontEmbedMode::None,
             font_paths: Vec::new(),
             source_font_coverage: Default::default(),
+            #[cfg(target_arch = "wasm32")]
+            embedded_equation_fonts: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             source_font_coverage_requests: Default::default(),
             font_codepoints: std::collections::HashMap::new(),
@@ -1278,7 +1292,13 @@ impl SvgRenderer {
                     &eq.layout_box,
                     &eq.color_str,
                     eq.font_size,
-                    &|family, glyph| self.source_font_coverage.covers(family, glyph),
+                    &|family, glyph| {
+                        #[cfg(target_arch = "wasm32")]
+                        if self.embedded_equation_font_name(family).is_none() {
+                            return false;
+                        }
+                        self.source_font_coverage.covers(family, glyph)
+                    },
                 );
                 self.output.push_str(&equation_svg);
                 self.output.push_str("</g>\n");
@@ -1307,8 +1327,12 @@ impl SvgRenderer {
                                         "Latin Modern Math"
                                     }
                                 });
+                            // HYhwpEQ와 HyhwpEQ처럼 표기가 달라도 CSS에 넣는 이름과 일치시킨다.
+                            #[cfg(target_arch = "wasm32")]
+                            let family = self.embedded_equation_font_name(family).unwrap_or(family);
+                            let name = family.to_string();
                             self.font_codepoints
-                                .entry(family.to_string())
+                                .entry(name)
                                 .or_default()
                                 .extend(text.chars());
                         }
