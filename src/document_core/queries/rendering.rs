@@ -2317,7 +2317,7 @@ impl DocumentCore {
             ));
         }
 
-        use crate::renderer::pdf::{svg2pdf_to_chunk, SvgPdfPages};
+        use crate::renderer::pdf::{SvgPdfPages, PDF_FONT_SNAPSHOT_BYTES};
 
         // Validate the entire selection before starting PDF conversion.
         for &page in page_nums {
@@ -2325,16 +2325,40 @@ impl DocumentCore {
         }
 
         let mut pages = SvgPdfPages::new(page_nums.len(), options, fontdb);
+        // Keep the working set of short or reordered selections available for reuse.
+        let one_pass =
+            page_nums.len() >= 64 && page_nums.windows(2).all(|pair| pair[0] + 1 == pair[1]);
+        // Avoid concurrent file-backed font copies until a font is cached.
+        if one_pass && !options.font_paths.is_empty() {
+            pages.enable_text_workers();
+        }
+        let mut released = 0usize;
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page_num in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
+            // Print may consult the previous tree for paint order. Release it only
+            // after building its successor, without invalidating page generations.
+            let before = released;
+            if one_pass && page_num != page_nums[0] {
+                let previous = (page_num - 1) as usize;
+                released = released
+                    .saturating_add(self.page_tree_cache.borrow_mut().evict_bytes(previous));
+                released = released.saturating_add(
+                    self.page_layer_tree_cache
+                        .borrow_mut()
+                        .evict_bytes(previous),
+                );
+            }
+            // Offer a single snapshot only once the evictions cover its cost.
+            let snapshot_font =
+                before < PDF_FONT_SNAPSHOT_BYTES && released >= PDF_FONT_SNAPSHOT_BYTES;
             let svg = self.render_layer_tree_svg_for_pdf(&tree)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
             drop(tree);
             pages
-                .push(&svg, &mut svg2pdf_to_chunk, None)
+                .queue_document_page(svg, snapshot_font)
                 .map_err(HwpError::RenderError)?;
         }
         let outline = self.pdf_outline_for_pages(page_nums);

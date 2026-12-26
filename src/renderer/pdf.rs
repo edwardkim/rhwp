@@ -1755,7 +1755,11 @@ fn create_fontdb(options: &PdfExportOptions) -> usvg::fontdb::Database {
     // 제거했다 — 서버·컨테이너에서 무의미하고 /mnt/c 는 #2268 간헐 행의 원인이었다.
     crate::renderer::font_paths::load_into_fontdb(&mut fontdb, &options.font_paths);
     if !options.font_paths.is_empty() {
-        fontdb = snapshot_explicit_pdf_fonts(&fontdb, &options.font_paths);
+        fontdb = snapshot_pdf_fonts(
+            &fontdb,
+            &options.font_paths,
+            crate::renderer::font_paths::MAX_NATIVE_CUSTOM_FONT_BYTES,
+        );
     }
     fontdb.set_serif_family(options.fallback_serif.as_str());
     fontdb.set_sans_serif_family(options.fallback_sans.as_str());
@@ -1787,18 +1791,20 @@ fn create_fontdb(options: &PdfExportOptions) -> usvg::fontdb::Database {
     fontdb
 }
 
-/// Copy the explicitly supplied file programs once per export. The font database
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PDF_FONT_SNAPSHOT_BYTES: usize = 16 * 1024 * 1024;
+
+/// Copy selected file programs once per export. The font database
 /// otherwise opens and maps a `Source::File` at each glyph lookup. Keep face
 /// order, TTC indices and generic family choices. A bounded owned buffer avoids
 /// an unsafe long-lived mapping of a file that another process could replace.
 #[cfg(not(target_arch = "wasm32"))]
-fn snapshot_explicit_pdf_fonts(
+fn snapshot_pdf_fonts(
     original: &usvg::fontdb::Database,
     paths: &[std::path::PathBuf],
+    mut remaining: u64,
 ) -> usvg::fontdb::Database {
-    use crate::renderer::font_paths::{
-        MAX_NATIVE_CUSTOM_FONT_BYTES, MAX_NATIVE_CUSTOM_FONT_FILE_BYTES,
-    };
+    use crate::renderer::font_paths::MAX_NATIVE_CUSTOM_FONT_FILE_BYTES;
     use std::io::Read;
     use usvg::fontdb::{Family, Source};
 
@@ -1806,7 +1812,6 @@ fn snapshot_explicit_pdf_fonts(
         .iter()
         .filter_map(|path| path.canonicalize().ok())
         .collect();
-    let mut remaining = MAX_NATIVE_CUSTOM_FONT_BYTES;
     let mut sources = std::collections::HashMap::new();
     let mut database = usvg::fontdb::Database::new();
     database.set_serif_family(original.family_name(&Family::Serif));
@@ -1829,7 +1834,7 @@ fn snapshot_explicit_pdf_fonts(
                 if size == 0 || size > limit {
                     return None;
                 }
-                let mut data = Vec::new();
+                let mut data = Vec::with_capacity(size as usize + 1);
                 file.take(size + 1).read_to_end(&mut data).ok()?;
                 if data.len() as u64 != size {
                     return None;
@@ -1843,6 +1848,49 @@ fn snapshot_explicit_pdf_fonts(
         database.push_face_info(face);
     }
     database
+}
+
+// Match svg2pdf's fill_fonts traversal, including fonts selected inside
+// subroots (e.g. masks) and fallback glyphs within a single text run.
+#[cfg(not(target_arch = "wasm32"))]
+fn find_text_font(
+    group: &usvg::Group,
+    matches: &mut impl FnMut(usvg::fontdb::ID) -> bool,
+) -> Option<usvg::fontdb::ID> {
+    group.children().iter().find_map(|node| {
+        let mut found = match node {
+            usvg::Node::Group(group) => find_text_font(group, matches),
+            usvg::Node::Text(text) => text
+                .layouted()
+                .iter()
+                .flat_map(|span| &span.positioned_glyphs)
+                .map(|glyph| glyph.font)
+                .find(|&id| matches(id)),
+            _ => None,
+        };
+        node.subroots(|subroot| {
+            if found.is_none() {
+                found = find_text_font(subroot, matches);
+            }
+        });
+        found
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn needs_font_copy(tree: &usvg::Tree) -> bool {
+    let mut previous = None;
+    find_text_font(tree.root(), &mut |id| {
+        if previous == Some(id) {
+            return false;
+        }
+        previous = Some(id);
+        !matches!(
+            tree.fontdb().face(id).map(|face| &face.source),
+            Some(usvg::fontdb::Source::Binary(_))
+        )
+    })
+    .is_some()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2772,7 +2820,7 @@ where
     }
     let mut pages = SvgPdfPages::new(svg_pages.len(), export_options, reusable_fontdb);
     for svg in svg_pages {
-        pages.push(svg, &mut to_chunk, observer.as_deref_mut())?;
+        pages.push(svg, &mut to_chunk, observer.as_deref_mut(), false)?;
     }
     pages.finish(links, destinations, outline)
 }
@@ -2786,13 +2834,23 @@ struct PageData {
     source_index: usize,
 }
 
-/// Converts each SVG as it is produced and retains only its PDF chunk and page metadata.
+#[cfg(not(target_arch = "wasm32"))]
+struct PdfPageResult {
+    page: PageData,
+    status: SvgPdfPageStatus,
+    font: Option<std::path::PathBuf>,
+}
+
+/// Retain PDF chunks and metadata, plus at most one small text SVG per worker.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct SvgPdfPages<'a> {
     options: usvg::Options<'static>,
     export_options: &'a PdfExportOptions,
     pages: Vec<PageData>,
     reports: Vec<SvgPdfPageReport>,
+    start_on_text: bool,
+    pool: Option<rayon::ThreadPool>,
+    pending: Vec<String>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2807,14 +2865,127 @@ impl<'a> SvgPdfPages<'a> {
             export_options,
             pages: Vec::with_capacity(page_count),
             reports: Vec::with_capacity(page_count),
+            start_on_text: false,
+            pool: None,
+            pending: Vec::new(),
         }
     }
 
-    pub(crate) fn push<F>(
+    pub(crate) fn enable_text_workers(&mut self) {
+        // A supplied path or an attempted snapshot is not proof that a file
+        // fitted in the budget. Avoid starting a pool with nothing to share.
+        self.start_on_text = self
+            .options
+            .fontdb
+            .faces()
+            .any(|face| matches!(face.source, usvg::fontdb::Source::Binary(_)));
+    }
+
+    fn start_text_workers(&mut self) {
+        self.start_on_text = false;
+        let limit = std::env::var("RHWP_PDF_WORKERS")
+            .ok()
+            .and_then(|n| n.parse::<usize>().ok())
+            .unwrap_or(4)
+            .clamp(1, 4);
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(limit));
+        if workers > 1 {
+            self.pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(workers)
+                .build()
+                .ok();
+        }
+    }
+
+    pub(crate) fn queue_document_page(
+        &mut self,
+        svg: String,
+        snapshot: bool,
+    ) -> Result<(), String> {
+        // A font inventory change is a barrier. Images and filters can expand
+        // far beyond their input size, so keep them on the caller thread.
+        // Bound the combined SVG input as well as the task count. If a page
+        // would consume more than half a batch, convert it on its own.
+        const BATCH_BYTES: usize = 512 * 1024;
+        if (self.start_on_text || self.pool.is_some())
+            && !snapshot
+            && svg.len() <= BATCH_BYTES / 2
+            && !["<image", ":image", "<filter", ":filter", "data:"]
+                .iter()
+                .any(|marker| svg.contains(marker))
+        {
+            if self.start_on_text {
+                self.start_text_workers();
+            }
+            if let Some(workers) = self.pool.as_ref().map(|pool| pool.current_num_threads()) {
+                let queued: usize = self.pending.iter().map(String::len).sum();
+                if queued + svg.len() > BATCH_BYTES {
+                    self.flush()?;
+                }
+                self.pending.push(svg);
+                if self.pending.len() == workers {
+                    self.flush()?;
+                }
+                return Ok(());
+            }
+        }
+        self.flush()?;
+        self.push(&svg, &mut svg2pdf_to_chunk, None, snapshot)
+    }
+
+    fn flush(&mut self) -> Result<(), String> {
+        use rayon::prelude::*;
+        let Some(pool) = self.pool.as_ref().filter(|_| !self.pending.is_empty()) else {
+            return Ok(());
+        };
+        // A fallback may select a file outside the snapshot. Defer its entire
+        // embedding to the caller so only one page owns copied fonts at a time.
+        // Keep the shaped tree to avoid parsing the same input twice.
+        enum Page {
+            Ready(Option<PdfPageResult>),
+            Deferred(Box<usvg::Tree>),
+        }
+        let first = self.reports.len();
+        let results: Vec<_> = pool.install(|| {
+            self.pending
+                .par_iter()
+                .enumerate()
+                .map(|(i, svg)| {
+                    let index = first + i;
+                    let tree =
+                        compatibility_tree(svg, self.export_options, &self.options, index, false)?;
+                    if self.export_options.embed_text && needs_font_copy(&tree) {
+                        return Ok(Page::Deferred(Box::new(tree)));
+                    }
+                    self.convert(index, tree, &mut svg2pdf_to_chunk, None, false)
+                        .map(Page::Ready)
+                })
+                .collect()
+        });
+        self.pending.clear();
+        // Consume both kinds in input order, including skipped pages and errors.
+        for result in results {
+            let page = match result? {
+                Page::Ready(page) => page,
+                Page::Deferred(tree) => self.convert(
+                    self.reports.len(),
+                    *tree,
+                    &mut svg2pdf_to_chunk,
+                    None,
+                    false,
+                )?,
+            };
+            self.append(page);
+        }
+        Ok(())
+    }
+
+    fn push<F>(
         &mut self,
         svg: &str,
         to_chunk: &mut F,
         observer: Option<&mut font_observation::Observer>,
+        snapshot_first_font: bool,
     ) -> Result<(), String>
     where
         F: FnMut(
@@ -2822,15 +2993,39 @@ impl<'a> SvgPdfPages<'a> {
             bool,
         ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
     {
-        let page_index = self.reports.len();
-        let observing = observer.is_some();
         let tree = compatibility_tree(
             svg,
             self.export_options,
             &self.options,
-            page_index,
-            observing,
+            self.reports.len(),
+            observer.is_some(),
         )?;
+        let result = self.convert(
+            self.reports.len(),
+            tree,
+            to_chunk,
+            observer,
+            snapshot_first_font,
+        )?;
+        self.append(result);
+        Ok(())
+    }
+
+    fn convert<F>(
+        &self,
+        page_index: usize,
+        tree: usvg::Tree,
+        to_chunk: &mut F,
+        observer: Option<&mut font_observation::Observer>,
+        snapshot_first_font: bool,
+    ) -> Result<Option<PdfPageResult>, String>
+    where
+        F: FnMut(
+            &usvg::Tree,
+            bool,
+        ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
+    {
+        let observing = observer.is_some();
         if let Some(observer) = observer {
             observer.record(page_index, &tree)?;
         }
@@ -2847,19 +3042,8 @@ impl<'a> SvgPdfPages<'a> {
             if observing {
                 return Err("글꼴 관측 중 페이지가 누락됐습니다.".into());
             }
-            self.reports.push(SvgPdfPageReport {
-                request_index: page_index,
-                output_index: None,
-                status: SvgPdfPageStatus::SkippedSubsetError,
-            });
-            return Ok(());
+            return Ok(None);
         };
-        self.reports.push(SvgPdfPageReport {
-            request_index: page_index,
-            output_index: Some(self.pages.len()),
-            status,
-        });
-
         let dpi_ratio = 72.0 / 96.0; // 96 DPI → 72 pt
         let w = tree.size().width() * dpi_ratio;
         let h = tree.size().height() * dpi_ratio;
@@ -2867,22 +3051,63 @@ impl<'a> SvgPdfPages<'a> {
         if observing && status != SvgPdfPageStatus::EmbeddingEnabled {
             return Err("글꼴 관측 중 PDF 글꼴 임베딩이 변경됐습니다.".into());
         }
-        self.pages.push(PageData {
-            chunk,
-            svg_ref,
-            width: w,
-            height: h,
-            source_index: page_index,
+        let font = if snapshot_first_font && !observing && self.export_options.font_paths.is_empty()
+        {
+            match find_text_font(tree.root(), &mut |_| true)
+                .and_then(|id| tree.fontdb().face_source(id))
+            {
+                Some((usvg::fontdb::Source::File(path), _)) => Some(path),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        Ok(Some(PdfPageResult {
+            page: PageData {
+                chunk,
+                svg_ref,
+                width: w,
+                height: h,
+                source_index: page_index,
+            },
+            status,
+            font,
+        }))
+    }
+
+    fn append(&mut self, result: Option<PdfPageResult>) {
+        let (output_index, status) = if let Some(result) = result {
+            self.pages.push(result.page);
+            if let Some(path) = result.font {
+                let database = std::sync::Arc::new(snapshot_pdf_fonts(
+                    &self.options.fontdb,
+                    &[path],
+                    PDF_FONT_SNAPSHOT_BYTES as u64,
+                ));
+                self.options = compatibility_options(self.export_options, Some(&database));
+                self.enable_text_workers();
+            }
+            (Some(self.pages.len() - 1), result.status)
+        } else {
+            (None, SvgPdfPageStatus::SkippedSubsetError)
+        };
+        self.reports.push(SvgPdfPageReport {
+            request_index: self.reports.len(),
+            output_index,
+            status,
         });
-        Ok(())
     }
 
     pub(crate) fn finish(
-        self,
+        mut self,
         links: &[Vec<super::hyperlinks::PdfLink>],
         destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
         outline: &[PdfOutlineEntry],
     ) -> Result<SvgPdfExport, String> {
+        self.flush()?;
+        drop(self.pool);
+        // The PDF chunks own their subsets. Release the original fonts before assembly.
+        drop(self.options);
         if links.len() != self.reports.len() {
             return Err("PDF 페이지와 링크 목록의 길이가 다릅니다".into());
         }
@@ -3565,6 +3790,44 @@ endbfchar <DB80DEB1>";
         assert_run(&tree, "heading", "KTX 소요시간", "Noto Sans KR");
         assert_run(&tree, "named", "한글", "RHWP Public Batang");
         assert!(svg2pdf_to_chunk(&tree, true).is_ok());
+
+        // #10848: the first run is shared, but the second run still requires
+        // a file copy. Only after both files are cached may workers embed it.
+        let path = font_dir.join("NotoSansKR-Regular.ttf");
+        let partial = snapshot_pdf_fonts(&fontdb, &[path], PDF_FONT_SNAPSHOT_BYTES as u64);
+        let mixed = find_glyphs(&partial, default_serif_family());
+        assert!(needs_font_copy(&mixed));
+        let complete = snapshot_pdf_fonts(&fontdb, &[font_dir], PDF_FONT_SNAPSHOT_BYTES as u64);
+        let shared = find_glyphs(&complete, default_serif_family());
+        assert!(!needs_font_copy(&shared));
+
+        // A worker may finish a later page first. Mix file-backed text
+        // between two distinct shared pages, including a partial last batch.
+        let fonts = std::sync::Arc::new(partial);
+        let heading = svg.replace("RHWP Public Batang", "Noto Sans KR");
+        let last = heading.replace("KTX", "SRT");
+        let export = |parallel: bool| {
+            let options = PdfExportOptions::default();
+            let mut pages = SvgPdfPages::new(3, &options, Some(&fonts));
+            if parallel {
+                pages.pool = Some(
+                    rayon::ThreadPoolBuilder::new()
+                        .num_threads(2)
+                        .build()
+                        .unwrap(),
+                );
+            }
+            for input in [heading.as_str(), svg, last.as_str()] {
+                pages.queue_document_page(input.to_owned(), false).unwrap();
+            }
+            pages
+                .finish(&[vec![], vec![], vec![]], &[vec![], vec![], vec![]], &[])
+                .unwrap()
+        };
+        let sequential = export(false);
+        let parallel = export(true);
+        assert_eq!(parallel.pages, sequential.pages);
+        assert!(parallel.bytes == sequential.bytes);
 
         let explicit = find_glyphs(&fontdb, "RHWP Public Batang");
         assert_run(&explicit, "heading", "KTX 소요시간", "RHWP Public Batang");

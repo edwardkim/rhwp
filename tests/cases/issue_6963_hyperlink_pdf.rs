@@ -536,3 +536,47 @@ fn nested_cell_block_and_point_bookmarks_share_the_same_print_position() {
         (destinations[1].x, destinations[1].y),
     );
 }
+
+mod pages {
+    include!("../support/raster_page_core.rs");
+}
+
+#[test]
+fn long_pdf_preserves_link_order_across_a_picture_and_partial_text_batch() {
+    let mut core = pages::core(67, "ABC");
+    // Page 4 interrupts the first text batch. The last batch is incomplete.
+    core.insert_picture_native(
+        0,
+        7,
+        1,
+        &[],
+        include_bytes!("../../assets/logo/logo-16.png"),
+        4000,
+        3000,
+        16,
+        16,
+        "png",
+        "inline",
+        None,
+        None,
+    )
+    .unwrap();
+    let mut expected = vec![Vec::<String>::new(); 67];
+    for page in [0, 2, 3, 4, 65, 66] {
+        let uri = format!("https://example.com/page/{page}");
+        core.insert_hyperlink_native(&HyperlinkTarget::body(0, 2 * page), 0, 5, &uri)
+            .unwrap();
+        expected[page].push(uri);
+    }
+    let options = PdfExportOptions {
+        font_paths: vec![
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/native-skia")
+        ],
+        ..Default::default()
+    };
+    let pdf = core
+        .render_document_pdf_native_with_options(&options)
+        .unwrap();
+    assert_eq!(page_uris(&pdf), expected);
+    assert!(String::from_utf8_lossy(&pdf).contains("/Subtype /Image"));
+}

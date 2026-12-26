@@ -33,7 +33,8 @@ const SYSTEM_INFO: SystemInfo = SystemInfo {
 pub fn write_font(chunk: &mut Chunk, alloc: &mut RefAllocator, font: &mut Font) -> Result<()> {
     // We've already parsed all fonts when creating the font objects, so each font
     // should be valid.
-    let ttf = Face::parse(&font.face_data, font.face_index).map_err(|_| InvalidFont(font.id))?;
+    let face_data = font.face_data.as_ref().as_ref();
+    let ttf = Face::parse(face_data, font.face_index).map_err(|_| InvalidFont(font.id))?;
     let units_per_em = ttf.units_per_em();
 
     let type0_ref = font.reference;
@@ -162,7 +163,7 @@ pub fn write_font(chunk: &mut Chunk, alloc: &mut RefAllocator, font: &mut Font) 
         .writing_mode(WMode::Horizontal);
 
     // Subset and write the font's bytes.
-    let data = subset_font(&font.face_data, font.face_index, glyph_remapper, font.id)?;
+    let data = subset_font(face_data, font.face_index, glyph_remapper, font.id)?;
 
     let mut stream = chunk.stream(data_ref, &data);
     stream.filter(Filter::FlateDecode);
@@ -520,7 +521,7 @@ pub struct Font {
     pub glyph_set: BTreeMap<u16, String>,
     pub glyph_remapper: GlyphRemapper,
     pub reference: Ref,
-    pub face_data: Arc<Vec<u8>>,
+    pub face_data: Arc<dyn AsRef<[u8]> + Send + Sync>,
     pub units_per_em: u16,
     pub face_index: u32,
 }
@@ -545,7 +546,12 @@ pub fn fill_fonts(group: &Group, ctx: &mut Context, fontdb: &fontdb::Database) -
                                         return Some(Font {
                                             id: g.font,
                                             reference,
-                                            face_data: Arc::new(Vec::from(data)),
+                                            // Share an owned font program across PDF pages. A
+                                            // file-backed slice is valid only inside this callback.
+                                            face_data: match &fontdb.face(g.font)?.source {
+                                                fontdb::Source::Binary(bytes) => Arc::clone(bytes),
+                                                _ => Arc::new(Vec::from(data)),
+                                            },
                                             units_per_em: ttf.units_per_em(),
                                             glyph_set,
                                             glyph_remapper,

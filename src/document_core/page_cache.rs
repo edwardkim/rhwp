@@ -86,6 +86,14 @@ impl<T> PageCache<T> {
         Some(slot.value)
     }
 
+    /// Return the estimated charge removed from this cache, not process RSS.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn evict_bytes(&mut self, page: usize) -> usize {
+        let before = self.retained;
+        self.remove(page);
+        before - self.retained
+    }
+
     pub(crate) fn remove_from(&mut self, from: usize) {
         while let Some((&page, _)) = self.slots.last_key_value() {
             if page < from {

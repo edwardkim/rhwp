@@ -2257,6 +2257,7 @@ dependencies = [
  "proptest",
  "quick-xml 0.42.0",
  "rand_core",
+ "rayon",
  "read-fonts 0.47.0",
  "resvg 0.47.0",
  "rhwp-codec-resource",
@@ -2449,7 +2450,7 @@ dependencies = [
 
 [[package]]
 name = "rhwp-svg2pdf"
-version = "0.13.0-rhwp.1"
+version = "0.13.0-rhwp.2"
 dependencies = [
  "fontdb",
  "image",
