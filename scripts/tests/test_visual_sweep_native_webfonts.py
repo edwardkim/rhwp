@@ -1,5 +1,5 @@
 """관계형: Native 글꼴 공급 우선순위와 실제 웹폰트 대체 계약을 검증한다."""
-# 주석 갱신: 2026-11-20T10:33:21+09:00 (Asia/Seoul); 직전 파일 커밋: 2026-11-15T09:43:19+09:00 (f39e2f3b876df7774bdab2d23701a5d3633aaaea)
+# 주석 갱신 2026-12-26T20:09:38+09:00 · 직전 파일 커밋 2026-12-11T04:17:54+09:00 (62bafd0d853ad51cbeea2ec8947f534c305098e7)
 # 합성 요청·응답을 사용하는 공급 경로 관계 검사이며 시각 일치율을 고정하지 않는다.
 import json
 import shutil
@@ -254,6 +254,28 @@ class NativeWebfontTests(unittest.TestCase):
             {'languageSlot': 5, 'fontId': 3, 'source': 'Local', 'faces': ['WebExactPS']},
         ])
         self.assertEqual(env['substitutions'], {})
+
+    def test_kopub_dotum_light_uses_the_same_public_face_for_hangul_and_symbols(self):
+        self.registry.write_text(json.dumps({'rules': [{
+            'status': 'active', 'sourceFace': '한컴바탕', 'supply': {
+                'kind': 'canvas2d-webfont', 'sourceUrl': web.HANCOM_BATANG_WEB,
+                'unicodeRange': None}}]}))
+        # U+FF65 belongs to the symbol slot. The Latin slot keeps its own fallback.
+        request = {'source': 'KoPub돋움체 Light', 'primary': ['KoPubDotumLight'],
+                   'substitute': ['한컴바탕']}
+        plan = {'embeddedFamilies': [], 'requests': [request], 'scopedRequests': [
+            dict(request, languageSlot=slot, fontId=2) for slot in (0, 1, 5)]}
+        installed = {web._normal(face) for face in ('KoPubDotumLight', 'Noto Sans KR ExtraLight')}
+        with patch.object(web, '_installed_names', return_value=installed), \
+                patch.object(web, '_postscript_aliases', return_value={}), \
+                patch.object(web, '_resource', side_effect=self.resource), \
+                patch.object(web, '_run', side_effect=[plan, {'fontEnvironment': None}]):
+            result = web.prepare(self.root, self.hwp, 'rhwp', [], None, '2024', 96)
+        env = json.loads(result['font_environment'].read_text())
+        faces = {entry['languageSlot']: entry['faces'] for entry in env['documentGlyphFallbacks']}
+        self.assertEqual(faces[0], ['Noto Sans KR ExtraLight', 'WebGenericPS'])
+        self.assertEqual(faces[5], faces[0])
+        self.assertEqual(faces[1], ['WebGenericPS'])
 
     def test_kopub_public_fallback_is_scoped_and_installed_substitute_wins(self):
         self.registry.write_text(json.dumps({'rules': [{
