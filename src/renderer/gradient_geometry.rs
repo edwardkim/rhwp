@@ -91,6 +91,15 @@ pub(crate) fn mirrored_sweep_stops(gradient: &super::GradientFillInfo) -> (Vec<u
     (colors, positions)
 }
 
+pub(crate) fn square_corners(cx: f64, cy: f64, radius: f64, cos: f64, sin: f64) -> [(f64, f64); 4] {
+    [(1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0)].map(|(u, v)| {
+        (
+            cx + radius * (u * cos - v * sin),
+            cy + radius * (u * sin + v * cos),
+        )
+    })
+}
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) struct SquareGradientBand {
     pub(crate) color: u32,
@@ -148,12 +157,7 @@ pub(crate) fn square_gradient_bands(
             let r = radius * stops[1];
             SquareGradientBand {
                 color: colors[0],
-                corners: [(1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0)].map(|(u, v)| {
-                    (
-                        (cx + r * (u * cos - v * sin)) as f32,
-                        (cy + r * (u * sin + v * cos)) as f32,
-                    )
-                }),
+                corners: square_corners(cx, cy, r, cos, sin).map(|(x, y)| (x as f32, y as f32)),
             }
         });
 

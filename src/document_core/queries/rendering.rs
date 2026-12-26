@@ -7441,17 +7441,40 @@ impl DocumentCore {
                 .or(stored_equation_ladder.as_deref())
                 .or(cached_frames.as_deref())
                 .unwrap_or(relative_source);
-            let caption_spacing = if profile.hwp5_stored_pagination_layout()
+            let tac_spacing = if profile.hwp5_stored_pagination_layout()
                 && !profile.session_edited()
                 && matches!(self.document.provenance.hancom_save_major, Some(7..=9))
             {
                 crate::renderer::render_normalization::stored_tac_rows::normalize_caption_spacing_with_storage(
                     tac_source, &self.document.doc_info, storage,
                 )?
+            } else if profile.hwpx_container()
+                && profile.hwpx_stored_layout()
+                && !profile.session_edited()
+                && !profile.legacy_hwp3_stored_geometry()
+            {
+                crate::renderer::render_normalization::stored_tac_rows::normalize_spacing_with_storage(
+                    tac_source,
+                    |index, paragraph| {
+                        crate::renderer::height_measurer::omitted_inline_table_spacing_hu(
+                            paragraph,
+                            &self.styles,
+                            self.dpi,
+                        )
+                        .or_else(|| {
+                            crate::renderer::render_normalization::stored_tac_rows::excess_inline_shape_spacing_hu(
+                                tac_source,
+                                index,
+                                &self.document.doc_info,
+                            )
+                        })
+                    },
+                    storage,
+                )?
             } else {
                 None
             };
-            let source_paragraphs = caption_spacing.as_deref().unwrap_or(tac_source);
+            let source_paragraphs = tac_spacing.as_deref().unwrap_or(tac_source);
             let body_area = PageAreas::from_page_def(pd).body_area;
             let body_h_hu = body_area.height();
             let body_bottom_hu = body_area.bottom;
@@ -7575,7 +7598,7 @@ impl DocumentCore {
                 || cached_frames.is_some()
                 || stored_equation_ladder.is_some()
                 || stored_tac_rows.is_some()
-                || caption_spacing.is_some()
+                || tac_spacing.is_some()
                 || stored_word_tails.is_some()
                 || math_textboxes.is_some()
                 || math_tables.is_some();

@@ -418,6 +418,7 @@ impl DocumentCore {
             },
         )
         .map_err(storage_error)?;
+        crate::renderer::style_resolver::apply_original_hft_spaces(&document, &mut styles);
         // [#7051] 계보 신호가 없는 저장본은 저장 줄 사다리로 HFT ASCII 반각 조판을 판정한다.
         // 편집 중 판정이 흔들리지 않도록 로드 시 한 번만 내린다.
         if !styles.hft_ascii_halfwidth {

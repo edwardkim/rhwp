@@ -634,6 +634,9 @@ pub struct RawSvgNode {
     /// 화면용 차트 모델과 함께 보존한 저장 OLE의 인쇄 장치 이미지.
     #[serde(skip)]
     pub(crate) print_emf_source: Option<crate::emf::EmfReplaySource>,
+    /// 인쇄 시 참조 장치의 선 폭을 보존하는 벡터 프레젠테이션.
+    #[serde(skip)]
+    pub(crate) print_reference_emf: bool,
     /// 삽입할 SVG 조각 (유효한 `<g>...</g>` 또는 개별 요소)
     pub svg: String,
     /// 원본 개체 참조. OLE RawSvg 선택/속성 진입에 사용한다.
@@ -651,6 +654,7 @@ impl RawSvgNode {
         Self {
             emf_source: None,
             print_emf_source: None,
+            print_reference_emf: false,
             svg,
             control_ref: None,
             cell_context: None,
@@ -667,6 +671,7 @@ impl RawSvgNode {
         Self {
             emf_source: None,
             print_emf_source: None,
+            print_reference_emf: false,
             svg,
             control_ref: Some(ObjectControlRef::ole(
                 section_index,

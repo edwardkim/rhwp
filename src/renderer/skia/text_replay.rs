@@ -1065,12 +1065,19 @@ impl SkiaTextReplay<'_> {
                             None,
                         );
                     }
-                    if style.emboss {
-                        draw_text_pass(Color::WHITE, None, Some([-1.0, -1.0]));
-                        draw_text_pass(Color::from_argb(255, 96, 96, 96), None, Some([1.0, 1.0]));
-                    } else if style.engrave {
-                        draw_text_pass(Color::from_argb(255, 96, 96, 96), None, Some([-1.0, -1.0]));
-                        draw_text_pass(Color::WHITE, None, Some([1.0, 1.0]));
+                    for (offset, color) in crate::paint::text_relief::passes(
+                        style.emboss,
+                        style.engrave,
+                        f64::from(font_size),
+                    )
+                    .into_iter()
+                    .flatten()
+                    {
+                        draw_text_pass(
+                            colorref_to_skia(color, 1.0),
+                            None,
+                            Some([offset as f32; 2]),
+                        );
                     }
                     if let Some(explicit) = style.text_paint {
                         let p = explicit.paint;

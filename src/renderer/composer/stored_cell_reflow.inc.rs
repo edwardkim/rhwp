@@ -1018,14 +1018,24 @@ pub(crate) fn stored_minimum_cell_row_width(
     let style = style?;
     let minimum = HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT;
     // 문서 #1293: HWP5에서 내보낸 HWPX도 같은 저장 행의 시작점과 폭을 가진다.
-    // 일반 HWPX와 다시 조판할 줄에는 이 상자를 적용하지 않는다.
-    ((policy.hwp5_stored_rows || policy.hwp3_native)
+    let narrowed_by_margin = (policy.hwp5_stored_rows || policy.hwp3_native)
+        && style.margin_left > 0.0
+        && crate::renderer::px_to_hwpunit(content_width, dpi) >= minimum
+        && ParagraphBox::content_for_style(content_width, Some(style), dpi).width_hwp() < minimum;
+    // HWPX의 좁은 칸에서는 안 여백을 뺀 폭을 이미 최소 폭까지 넓혔다.
+    // 여러 줄 모두 그 폭으로 저장됐으면 음수 오른쪽 여백으로 다시 넓히지 않는다.
+    // 여유가 있는 칸은 음수 여백을 포함한 문단 폭을 그대로 쓴다.
+    let floored_before_margin = policy.hwpx_cell_geometry
+        && style.margin_left == 0.0
+        && style.margin_right < 0.0
+        && style.indent == 0.0
+        && !paragraph.cell_format_vpos_dirty
+        && paragraph.line_segs.len() > 1
+        && crate::renderer::px_to_hwpunit(content_width, dpi) == minimum;
+    ((narrowed_by_margin || floored_before_margin)
         && !policy.requires_realign
         && (style.indent == 0.0 || (policy.hwp3_native && style.indent > 0.0))
-        && style.margin_left > 0.0
         && matches!(style.head_type, crate::model::style::HeadType::None)
-        && crate::renderer::px_to_hwpunit(content_width, dpi) >= minimum
-        && ParagraphBox::content_for_style(content_width, Some(style), dpi).width_hwp() < minimum
         && paragraph.controls.is_empty()
         && !paragraph.stored_text_partition_is_dirty()
         && !paragraph.line_segs.is_empty()
