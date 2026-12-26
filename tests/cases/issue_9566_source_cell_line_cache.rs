@@ -25,6 +25,10 @@
 //! 칸 여백을 편집한 뒤 뒤 문단의 위치와, 칸 안에 넣은 조직도의 행을 본문의 같은 표와 비교한다.
 //! 칸을 편집한 조직도의 높이와 다음 표까지의 간격, 표가 놓인 줄의 높이를 편집 직후와 다시 연 저장본에서 비교한다.
 //!
+//! 주석 갱신 2026-12-26T22:55:57+09:00. 직전 파일 커밋 2026-12-22T19:42:25+00:00 e895c06140447516d946b08792a6e91e4f056a33.
+//! 표의 기본 안 여백을 물려받는 칸만 다시 조판하는지 확인한다. 파생본의 칸 높이와 다음 표 간격은
+//! 편집 전후와 HWP·HWPX로 저장하고 다시 연 결과를 비교한다. 독립 인쇄 좌표를 고정하지 않는다.
+//!
 //! #9566: rewriting a Hancom section must not transfer its cell metrics to rhwp.
 use rhwp::{
     diagnostics::render_geom_diff::diff_render_geometry,
@@ -456,6 +460,93 @@ fn check_fitted_chart(adjust: fn(&mut Table)) {
         doc.export_hwpx_native().unwrap(),
     ] {
         check(&DocumentCore::from_bytes(&bytes).unwrap());
+    }
+}
+
+/// 표 기본 안 여백을 바꾸면 그 값을 쓰는 칸만 다시 짠다. 다시 짠 기록이 없으면 자란 행이
+/// 저장되지 않아, 다시 열 때 표가 예전 높이로 줄고 다음 표가 겹친다.
+#[test]
+fn table_padding_rewraps_only_the_cells_that_inherit_it() {
+    fn chart(doc: &DocumentCore) -> &Table {
+        match &doc.document().sections[0].paragraphs[19].controls[0] {
+            Control::Table(table) => table,
+            other => panic!("조직도가 아님: {other:?}"),
+        }
+    }
+    fn rewrapped(doc: &DocumentCore) -> Vec<usize> {
+        let cells = chart(doc).cells.iter().enumerate();
+        cells
+            .filter(|(_, cell)| cell.paragraphs.iter().any(|p| p.cell_lines_edited))
+            .map(|(index, _)| index)
+            .collect()
+    }
+
+    // 원본의 칸은 모두 자기 안 여백을 쓴다. 한 칸만 표 기본 여백을 따르게 저장한다.
+    for index in [11, 88] {
+        let mut source =
+            DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+        let mut state = source.document().clone();
+        state.sections[0].raw_stream = None;
+        let table = chart_mut(&mut state);
+        assert!(table.cells.iter().all(|cell| cell.apply_inner_margin));
+        table.cells[index].set_apply_inner_margin(false);
+        let address = (table.cells[index].row, table.cells[index].col);
+        source.set_document(state);
+        let source = source.export_hwp_native().unwrap();
+
+        for side in ["paddingTop", "paddingBottom"] {
+            let mut doc = DocumentCore::from_bytes(&source).unwrap();
+            let geometry = |doc: &DocumentCore| {
+                let page = doc.build_page_render_tree(1).unwrap();
+                let (chart, next) = chart_and_following_table(&page.root);
+                let target = chart.children.iter().find(|node| {
+                    matches!(&node.node_type, RenderNodeType::TableCell(c) if (c.row, c.col) == address)
+                }).unwrap();
+                (
+                    target.bbox.height,
+                    next.bbox.y - (chart.bbox.y + chart.bbox.height),
+                )
+            };
+            let (initial, _) = geometry(&doc);
+            let declared = chart(&doc).common.height;
+
+            // 대화상자는 고치지 않은 여백도 함께 보낸다. 같은 값이면 어느 칸도 다시 짜지 않는다.
+            let padding = chart(&doc).padding;
+            let same = serde_json::json!({
+                "paddingLeft": padding.left, "paddingRight": padding.right,
+                "paddingTop": padding.top, "paddingBottom": padding.bottom,
+            });
+            doc.set_table_properties_native(0, 19, 0, &same.to_string())
+                .unwrap();
+            assert_eq!(rewrapped(&doc), Vec::<usize>::new());
+
+            let grown = serde_json::json!({ side: 2400 });
+            doc.set_table_properties_native(0, 19, 0, &grown.to_string())
+                .unwrap();
+            assert_eq!(rewrapped(&doc), [index], "{side}");
+
+            let mut fresh = DocumentCore::new_empty();
+            fresh.set_document(doc.document().clone());
+            let hwp = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+            let hwpx = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+            assert!(
+                chart(&hwp).common.height > declared,
+                "칸 {index} {side}: 자란 표 높이를 저장한다"
+            );
+            for (step, doc) in [
+                ("편집 직후", &doc),
+                ("새 조판", &fresh),
+                ("HWP", &hwp),
+                ("HWPX", &hwpx),
+            ] {
+                let (height, gap) = geometry(doc);
+                assert!(
+                    height > initial,
+                    "{step} 칸 {index} {side} 높이 {initial} → {height}"
+                );
+                assert!(gap >= -1e-6, "{step} 칸 {index} {side} 표 사이 간격 {gap}");
+            }
+        }
     }
 }
 
