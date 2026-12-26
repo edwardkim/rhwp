@@ -638,7 +638,8 @@ fn prepare_with_inventory(
                 faces.insert(0, "Noto Serif".into());
             }
         } else if url == HANCOM_BATANG
-            && slot == 0
+            // 한글(0)과 기호(5)에서 같은 원본은 같은 획 굵기의 고딕을 앞에 둔다.
+            && matches!(slot, 0 | 5)
             && matches!(
                 normalized(&request.source).as_str(),
                 "kopub돋움체light" | "kopubdotumlight"

@@ -255,3 +255,76 @@ fn missing_serif_uses_a_pinned_serif_program_and_keeps_font_selection_precedence
         SANS_POSTSCRIPT
     );
 }
+
+/// 관계형: KoPub돋움체 Light 원본에 없는 글자는 한글과 기호 어느 언어의 글자라도 같은 획 굵기의
+/// 고딕에서 먼저 찾는다. 다른 언어와 다른 굵기는 문서가 선언한 대체 글꼴만 쓴다.
+/// 행정업무운영 편람 258쪽 제목의 `･`(U+FF65)가 기호 글꼴로 옮겨진 뒤 작은 점으로 그려지던 원인이다.
+/// 2026-12-27(KST) Native 편람 검사 383쪽에서 258쪽이 99.99%에서 100.00%가 됐다.
+///
+/// 저장소의 공개 글꼴을 검증된 캐시로 넣어 내려받기와 시스템 글꼴 설치에 기대지 않는다.
+#[test]
+fn kopub_dotum_light_fills_missing_hangul_and_symbols_with_the_same_light_sans() {
+    const LIGHT: &str = "KoPub돋움체 Light";
+    const KOPUB: &str = "https://cdn.jsdelivr.net/gh/fonts-archive/KoPubDotum@295e0fc83931fda749f129b6690c0fa93f798007";
+    const SANS: &str = "https://cdn.jsdelivr.net/gh/edwardkim/rhwp@7d06d5c706f1d89f1662e739abf2b1b25d2a98e4/assets/fonts/NotoSansKR-ExtraLight.woff2";
+    let work = Scratch::new();
+    let cache = work.0.join("cache");
+    let supply = |url: &str, source_sha256: &str, program: &[u8]| {
+        let folder = cache.join(sha256(url.as_bytes()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("font.otf"), program).unwrap();
+        let receipt = json!({
+            "url": url,
+            "sourceSha256": source_sha256,
+            "nativeSha256": sha256(program),
+            "nativeBytes": program.len(),
+        });
+        std::fs::write(folder.join("resource.json"), receipt.to_string()).unwrap();
+    };
+    // 원본과 한컴바탕의 자리에는 이름이 다른 시험 글꼴을 둔다. 고르는 차례만 보므로 모양은 상관없다.
+    let latin = include_bytes!("../fixtures/fonts/source-sans-3/SourceSans3-3.052-Regular.otf");
+    let equation = include_bytes!("../fixtures/fonts/RHWPEquationLatinOnly.ttf");
+    for (name, sha) in [
+        (
+            "Light",
+            "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d",
+        ),
+        (
+            "Medium",
+            "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7",
+        ),
+    ] {
+        supply(&format!("{KOPUB}/KoPubDotum-{name}.ttf"), sha, latin);
+    }
+    supply(
+        "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+        "",
+        equation,
+    );
+    let sans = decode_font(include_bytes!(
+        "../../assets/fonts/NotoSansKR-ExtraLight.woff2"
+    ))
+    .unwrap();
+    supply(SANS, "", &sans);
+
+    for (face, same_weight) in [(LIGHT, true), ("KoPub돋움체 Medium", false)] {
+        let document = work.document("kopub", face, Some("한컴바탕"));
+        let report = work.export("svg", &document, &cache, &[]);
+        let fallbacks = report["nativeFontSupply"]["glyphFallbacks"]
+            .as_array()
+            .unwrap();
+        for slot in [0, 5, 1] {
+            let entry = fallbacks
+                .iter()
+                .find(|entry| entry["languageSlot"] == slot && entry["source"] == face)
+                .unwrap_or_else(|| panic!("{face} 언어 {slot}의 대체 글꼴: {report}"));
+            let faces = entry["faces"].as_array().unwrap();
+            if same_weight && slot != 1 {
+                assert_eq!(faces.len(), 2, "{face} 언어 {slot}");
+                assert_eq!(faces[0], "NotoSansKRExtraLight", "{face} 언어 {slot}");
+            } else {
+                assert_eq!(faces.len(), 1, "{face} 언어 {slot}");
+            }
+        }
+    }
+}

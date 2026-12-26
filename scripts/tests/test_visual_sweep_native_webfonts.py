@@ -289,6 +289,32 @@ class NativeWebfontTests(unittest.TestCase):
         resource_mock.assert_not_called()
         self.assertIsNone(result['font_environment'])
 
+    def test_kopub_dotum_light_uses_the_same_light_sans_for_hangul_and_symbols(self):
+        light = 'fonts/NotoSansKR-ExtraLight.woff2'
+        self.registry.write_text(json.dumps({'rules': [
+            {'status': 'active', 'sourceFace': face, 'supply': {
+                'kind': 'canvas2d-webfont', 'sourceUrl': url, 'unicodeRange': None}}
+            for face, url in (('한컴바탕', web.HANCOM_BATANG_WEB), ('Noto Sans KR ExtraLight', light))]}))
+        source = {'source': 'KoPub돋움체 Light', 'primary': ['KoPubDotumLight'], 'substitute': ['한컴바탕']}
+        plan = {'embeddedFamilies': [], 'requests': [source], 'scopedRequests': [
+            {'languageSlot': slot, 'fontId': 10, **source} for slot in (0, 5, 1)]}
+
+        def resource(root, cache, url):
+            face = 'NotoSansKRExtraLight' if url == light else 'HCRBatang'
+            return {'url': url, 'native_path': str(cache / face / 'font.ttf'),
+                    'native_face': face, 'source_sha256': 'source', 'native_sha256': 'native'}
+        with patch.object(web, '_installed_names', return_value={'kopubdotumlight'}), \
+                patch.object(web, '_postscript_aliases', return_value={}), \
+                patch.object(web, '_resource', side_effect=resource), \
+                patch.object(web, '_run', side_effect=[plan, {'fontEnvironment': None}]):
+            result = web.prepare(self.root, self.hwp, 'rhwp', [], None, '2024', 96)
+        env = json.loads(result['font_environment'].read_text())
+        self.assertEqual({entry['languageSlot']: entry['faces'] for entry in env['documentGlyphFallbacks']}, {
+            0: ['NotoSansKRExtraLight', 'HCRBatang'],
+            5: ['NotoSansKRExtraLight', 'HCRBatang'],
+            1: ['HCRBatang'],
+        })
+
     def test_ambiguous_postscript_names_are_not_used_as_aliases(self):
         fixtures = Path(__file__).resolve().parents[2] / 'tests/fixtures'
         paths = [
