@@ -2943,7 +2943,7 @@ impl<'a> SvgPdfPages<'a> {
         // Keep the shaped tree to avoid parsing the same input twice.
         enum Page {
             Ready(Option<PdfPageResult>),
-            Deferred(usvg::Tree),
+            Deferred(Box<usvg::Tree>),
         }
         let first = self.reports.len();
         let results: Vec<_> = pool.install(|| {
@@ -2955,7 +2955,7 @@ impl<'a> SvgPdfPages<'a> {
                     let tree =
                         compatibility_tree(svg, self.export_options, &self.options, index, false)?;
                     if self.export_options.embed_text && needs_font_copy(&tree) {
-                        return Ok(Page::Deferred(tree));
+                        return Ok(Page::Deferred(Box::new(tree)));
                     }
                     self.convert(index, tree, &mut svg2pdf_to_chunk, None, false)
                         .map(Page::Ready)
@@ -2967,9 +2967,13 @@ impl<'a> SvgPdfPages<'a> {
         for result in results {
             let page = match result? {
                 Page::Ready(page) => page,
-                Page::Deferred(tree) => {
-                    self.convert(self.reports.len(), tree, &mut svg2pdf_to_chunk, None, false)?
-                }
+                Page::Deferred(tree) => self.convert(
+                    self.reports.len(),
+                    *tree,
+                    &mut svg2pdf_to_chunk,
+                    None,
+                    false,
+                )?,
             };
             self.append(page);
         }
@@ -3796,6 +3800,34 @@ endbfchar <DB80DEB1>";
         let complete = snapshot_pdf_fonts(&fontdb, &[font_dir], PDF_FONT_SNAPSHOT_BYTES as u64);
         let shared = find_glyphs(&complete, default_serif_family());
         assert!(!needs_font_copy(&shared));
+
+        // A worker may finish a later page first. Mix file-backed text
+        // between two distinct shared pages, including a partial last batch.
+        let fonts = std::sync::Arc::new(partial);
+        let heading = svg.replace("RHWP Public Batang", "Noto Sans KR");
+        let last = heading.replace("KTX", "SRT");
+        let export = |parallel: bool| {
+            let options = PdfExportOptions::default();
+            let mut pages = SvgPdfPages::new(3, &options, Some(&fonts));
+            if parallel {
+                pages.pool = Some(
+                    rayon::ThreadPoolBuilder::new()
+                        .num_threads(2)
+                        .build()
+                        .unwrap(),
+                );
+            }
+            for input in [heading.as_str(), svg, last.as_str()] {
+                pages.queue_document_page(input.to_owned(), false).unwrap();
+            }
+            pages
+                .finish(&[vec![], vec![], vec![]], &[vec![], vec![], vec![]], &[])
+                .unwrap()
+        };
+        let sequential = export(false);
+        let parallel = export(true);
+        assert_eq!(parallel.pages, sequential.pages);
+        assert!(parallel.bytes == sequential.bytes);
 
         let explicit = find_glyphs(&fontdb, "RHWP Public Batang");
         assert_run(&explicit, "heading", "KTX 소요시간", "RHWP Public Batang");
