@@ -467,3 +467,23 @@ fn floating_form_draws_paper_line_origins_only_once() {
         );
     }
 }
+
+#[test]
+fn floating_form_keeps_the_process_heading_and_all_columns_on_one_page() {
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let doc = DocumentCore::from_bytes(bytes).unwrap();
+    assert_eq!(doc.page_count(), 18);
+    let form = form_textbox_positions(&doc, 6);
+    let process = form_textbox_positions(&doc, 7);
+    // 두 한컴 인쇄본 모두 본문의 '중소벤처기업부장관 귀하'는 7쪽,
+    // '처리절차'와 두 단 구분자 뒤의 화살표·처리기관·용지 규격은 8쪽이다.
+    for index in [115, 116] {
+        assert!(form.contains_key(&index) && !process.contains_key(&index));
+    }
+    for index in [117].into_iter().chain(119..=127).chain(129..=137) {
+        assert!(
+            !form.contains_key(&index) && process.contains_key(&index),
+            "문단 {index}는 8쪽 별지 꼬리에 한 번만 배치해야 한다"
+        );
+    }
+}

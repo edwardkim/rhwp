@@ -335,7 +335,15 @@ impl TypesetEngine {
             == ColumnBreakType::Column
             && Self::upcoming_paper_overlay_tail_overflows_page(
                 para_idx, paragraphs, &st.layout, self.dpi,
-            );
+            )
+            // 표 뒤 글상자 묶음을 이미 넘겼으면 그 안의 마지막 단을 다시 나누지 않는다.
+            && !Self::paper_table_tail_start(para_idx, paragraphs, &st.layout, self.dpi)
+                .is_some_and(|start| {
+                    st.pages.last().is_some_and(|page| {
+                        page.column_contents.iter().find_map(|column| column.items.first())
+                            .is_some_and(|item| item.para_index() == start)
+                    })
+                });
 
         // [Task #853] 새 zone 이 현재 페이지 하단 가까이(여유 ≲ 헤더 띠 1개 높이)에서 시작하면
         // 그 zone 의 콘텐츠(헤더 띠 ~47px 또는 본문 줄들)가 body 하단을 넘어 렌더되므로 다음
@@ -371,6 +379,115 @@ impl TypesetEngine {
             }
         }
     }
+
+    /// 아래 여백 없이 용지를 채운 별지에서 본문 표의 실제 하단이 끝난 뒤
+    /// 용지 기준 글상자와 빈 단 구분자만 남으면 이들은 한 묶음이다. 마지막
+    /// 단이 다음 구역 본문 하단을 넘는 경우에만 그 묶음 전체를 넘긴다.
+    pub(super) fn paper_table_tail_start(
+        para_idx: usize,
+        paragraphs: &[Paragraph],
+        layout: &PageLayoutInfo,
+        dpi: f64,
+    ) -> Option<usize> {
+        use crate::model::shape::{CommonObjAttr, SizeCriterion, TextWrap, VertAlign, VertRelTo};
+        use crate::renderer::float_placement::signed_hwpunit;
+        use crate::renderer::typeset::para_is_columndef_only_separator;
+
+        if layout.page_def.margin_bottom != 0 || layout.page_def.margin_footer != 0 {
+            return None;
+        }
+        let page_break = |para: &Paragraph| {
+            matches!(
+                para.column_type,
+                ColumnBreakType::Page | ColumnBreakType::Section
+            )
+        };
+        let start = paragraphs[..=para_idx]
+            .iter()
+            .rposition(page_break)
+            .unwrap_or(0);
+        let end = start + 1 + paragraphs[start + 1..].iter().position(page_break)?;
+        let next = crate::model::document::page_def_at_break(&paragraphs[end])?;
+        if next.layout_paper_size() != layout.page_def.layout_paper_size() {
+            return None;
+        }
+        let last_column = start
+            + paragraphs[start..end]
+                .iter()
+                .rposition(|p| p.column_type == ColumnBreakType::Column)?;
+        if !para_is_columndef_only_separator(&paragraphs[last_column])
+            || !Self::upcoming_paper_overlay_tail_overflows_page(
+                last_column,
+                paragraphs,
+                layout,
+                dpi,
+            )
+        {
+            return None;
+        }
+        // 같은 단 정의를 반복한 구분자는 단 전환을 일으키지 않는다.
+        let column = |p: &Paragraph| {
+            p.controls.iter().find_map(|control| match control {
+                Control::ColumnDef(cd) => Some((cd.column_count.max(1), cd.column_type)),
+                _ => None,
+            })
+        };
+        if column(&paragraphs[last_column])?
+            == paragraphs[start..last_column]
+                .iter()
+                .rev()
+                .find_map(column)?
+        {
+            return None;
+        }
+        let fixed_overlay = |common: &CommonObjAttr| {
+            !common.treat_as_char
+                && common.text_wrap == TextWrap::Through
+                && common.vert_rel_to == VertRelTo::Paper
+                && common.vert_align == VertAlign::Top
+                && common.height_criterion == SizeCriterion::Absolute
+        };
+        let table_bottom = paragraphs[start..last_column]
+            .iter()
+            .flat_map(|p| &p.controls)
+            .filter_map(|control| match control {
+                Control::Table(table) if fixed_overlay(&table.common) => {
+                    let attr = &table.common;
+                    signed_hwpunit(attr.vertical_offset)
+                        .checked_add(i32::try_from(attr.height).ok()?)?
+                        .checked_add(i32::from(attr.margin.bottom))
+                }
+                _ => None,
+            })
+            .max()?;
+        let next_bottom = crate::model::page::PageAreas::from_page_def(next)
+            .body_area
+            .bottom;
+        if table_bottom <= 0 || table_bottom > next_bottom {
+            return None;
+        }
+        let mut first = None;
+        for index in (start..end).rev() {
+            let p = &paragraphs[index];
+            if p.column_type == ColumnBreakType::Column && para_is_columndef_only_separator(p) {
+                continue;
+            }
+            if p.column_type != ColumnBreakType::None
+                || !p.text.trim().is_empty()
+                || p.controls.is_empty()
+                || !p.controls.iter().all(|control| {
+                    matches!(control, Control::Shape(shape) if fixed_overlay(shape.common())
+                        && shape.drawing().is_some_and(|drawing| drawing.text_box.is_some())
+                        && signed_hwpunit(shape.common().vertical_offset) >= table_bottom)
+                })
+            {
+                break;
+            }
+            first = Some(index);
+        }
+        first.filter(|&index| index < last_column)
+    }
+
     /// [#2019 v3] 명시 단나누기 뒤에 이어지는 Paper-overlay footer band 가
     /// body frame 하단을 넘고, 곧 명시 쪽나누기가 이어지면 그 band 는 현재 쪽
     /// 꼬리에 억지로 붙이지 않고 다음 물리 쪽에 배치한다.
