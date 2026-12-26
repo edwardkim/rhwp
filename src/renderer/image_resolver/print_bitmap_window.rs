@@ -117,6 +117,14 @@ pub(crate) fn payload(
                 visible
             };
             if print_2024 && rgb555 {
+                // 작은 PNG의 색상 격자에서 마스크를 이진화하면 확대 시
+                // 가장자리 한 칸 전체가 사라진다. 출력 격자까지 덮임 비율을 유지한다.
+                if resample
+                    && format == image::ImageFormat::Png
+                    && resized.as_raw().len() / 4 * 3 < print_codec::MIN_JPEG_RGB_BYTES
+                {
+                    return print_alpha::encode_masked_png(resized);
+                }
                 return print_alpha::encode_planes(resized, quality, |channel, _| channel);
             }
             // 불투명 그림은 선택한 색상 정책을 적용한 장치 창을 JPEG로 보낸다.

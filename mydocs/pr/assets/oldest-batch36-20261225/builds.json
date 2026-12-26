@@ -1,0 +1,30 @@
+{
+  "base": {
+    "head": "71f96fa3be0e5d4ac35aa5a41e615138d39b0ad8",
+    "source": "b38d7f65cf70797b34e28e80aca603836a2aebda",
+    "files": {
+      "rhwp": "635a4134527eb740c5380c9acd656d9ac4d832f30dcd6cc3be30bbc74b4cce7f",
+      "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "pkg/rhwp_bg.wasm": "60688d741500b524d2e582f1b81e2e8bce884fc19e2fb8ffbcc888e52455e5c3",
+      "no-opt/rhwp_bg.wasm": "6ae3e6572bafc624e10338723d1176623b6c8aff3ea49f4cb60b333235bce06a"
+    },
+    "native": "cargo build --locked --profile release-test --features native-skia --lib --bin rhwp -v",
+    "wasm": "scripts/wasm-pack-locked.sh --target web --out-dir no-opt --no-opt",
+    "optimization": "wasm-opt 130 -O",
+    "optimizer_sha256": "fa49ec32a92b72b368b66f8f19d84e9adffeef002449e6a07cd95a3ed2612b41"
+  },
+  "candidate": {
+    "head": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "source": "848bd91cdaa3bb3035202cc8aba62002adbc80cb",
+    "files": {
+      "rhwp": "ead22505dc21dd8ea3944fefa843079f1caec95f5c2b95c01e7566bebd5d785d",
+      "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "pkg/rhwp_bg.wasm": "36b280b0bf32e0c4fdf3a15ca1bc2e5b7779d60c729a87c4f59068ab05cfe0ad",
+      "no-opt/rhwp_bg.wasm": "c9c8fb5fad260c12dd4743fd64ce84d919303e26032888b84c2b0ae2ddc70c93"
+    },
+    "native": "cargo build --locked --profile release-test --features native-skia --lib --bin rhwp -v",
+    "wasm": "scripts/wasm-pack-locked.sh --target web --out-dir no-opt --no-opt",
+    "optimization": "wasm-opt 130 -O",
+    "optimizer_sha256": "fa49ec32a92b72b368b66f8f19d84e9adffeef002449e6a07cd95a3ed2612b41"
+  }
+}

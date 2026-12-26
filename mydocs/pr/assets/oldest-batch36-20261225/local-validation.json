@@ -1,0 +1,324 @@
+{
+  "code": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+  "base": "dd02c9d02b92115294c81d1a57dc735cced24d2e",
+  "inputs": "1f5eab5dee0e177b134220b25730a0a861625bc0",
+  "os": "macOS arm64",
+  "focused": {
+    "passed": 236,
+    "skipped": 15934
+  },
+  "full": {
+    "passed": 16127,
+    "skipped": 43
+  },
+  "skia": {
+    "lib": 3855,
+    "lib_ignored": 11,
+    "modules": 21,
+    "module_tests": 220,
+    "module_ignored": 0,
+    "names": [
+      "cli_exit_codes_native",
+      "issue_1144_native",
+      "issue_2225_missing_picture_placeholder",
+      "render_p37_direct_pdf_export",
+      "issue_7950_pdf_paint",
+      "issue_2083_hide_fill_page_background",
+      "issue_2292_chart_png_clip",
+      "issue_2293_chart_png_text",
+      "issue_7820_sixel_contract",
+      "issue_8150_kitty_contract",
+      "issue_4961_font_decision_trace",
+      "issue_7902_original_frame_and_content",
+      "issue_8160_hwp2022_paragraph_relations",
+      "native_fractional_glyph_origin",
+      "skia_native_glyph_replay",
+      "issue_8153_opaque_mixed_axis_image_sampling",
+      "issue_8153_print_glyph_geometry",
+      "issue_8153_symbol_fallback",
+      "issue_536_native_region_cache",
+      "skia_region_plan",
+      "skia_host_surface"
+    ],
+    "native_output_device_surface": 7
+  },
+  "studio": {
+    "pass": 3077,
+    "skipped": 2
+  },
+  "editor": {
+    "pass": 40,
+    "skipped": 0
+  },
+  "frontend": {
+    "pass": 7,
+    "skipped": 0
+  },
+  "hwpctrl": {
+    "pass": 36,
+    "skipped": 0
+  },
+  "policy": {
+    "pass": 38,
+    "skipped": 0
+  },
+  "studio_e2e": [
+    "hwpjson-paste-in-cell-issue7943",
+    "hwpjson-footer-issue9172",
+    "memo-ui-issue9011",
+    "memo-delete-undo",
+    "undo-contracts",
+    "office-clipboard-objects"
+  ],
+  "other_checks": [
+    "TypeScript",
+    "HwpCtrl gate",
+    "fmt",
+    "clippy",
+    "clippy wasm32",
+    "workspace build and clippy",
+    "doc tests",
+    "manifest and unit tiers",
+    "font preflight",
+    "native-skia-ci verify"
+  ],
+  "commands": [
+    "bash <isolated> node scripts/rust-test-suite-manifest.mjs --prepare",
+    "bash <isolated> python3 scripts/review_font_preflight.py isolated --blocked-font <blocked>/mmrtext.ttf --target-dir target/pr-review",
+    "bash <isolated> cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --no-fail-fast --status-level pass -E 'test(/inserted_cells_copy_picked_line/) | test(/issue_7998_pdf_retained_border_structure/) | test(/issue_6181/) | test(/issue_8483_captioned_picture_band/) | test(/issue_6180/) | test(/issue_6284/) | test(/issue_6757/) | test(/docs1271_unedited_table_height/) | test(/pdf_word_spaces/) | test(/issue_10814/) | test(/issue_7733/) | test(/issue_10298_cropped_bmp_print_bands/) | test(/issue_8315_symbol_slot_advance/) | test(/cell_split_borders/) | test(/issue_10790/) | test(/issue_10789/) | test(/issue_10788/) | test(/memo_shape_and_replies/) | test(/picture_stack_order/) | test(/issue_7503/) | test(/issue_8556/) | test(/issue_10462/) | test(/issue_9146/) | test(/issue_9867/) | test(/issue_9803/) | test(/issue_10348/) | test(/issue_3798/) | test(/equation_completed_document_boundaries/) | test(/issue_7174/) | test(/issue_7873/)'",
+    "bash <isolated> cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --no-fail-fast --status-level pass",
+    "bash <isolated> node scripts/rust-test-suite-manifest.mjs --check --base-ref upstream/devel",
+    "bash <isolated> node scripts/rust-unit-test-tiers.mjs --check --base-ref upstream/devel",
+    "cargo fmt --all -- --check",
+    "bash <isolated> cargo clippy --locked -- -D warnings",
+    "bash <isolated> cargo clippy --locked -p rhwp --lib --target wasm32-unknown-unknown -- -D warnings",
+    "bash <isolated> cargo build --locked --workspace",
+    "bash <isolated> cargo clippy --locked --workspace --all-targets -- -D warnings",
+    "bash <isolated> cargo test --locked --profile release-test --doc",
+    "node --test scripts/tests/rust-test-suite-manifest.test.mjs scripts/tests/native-skia-ci.test.mjs scripts/tests/rust-unit-test-tiers.test.mjs",
+    "bash \"$d/native-skia.sh\""
+  ],
+  "protected_workers": 2,
+  "visual": "Native Skia and fresh WASM PNG, print profile, 96 dpi, raw 2px; original Hancom Print PDFs, supplied fonts as recorded in inputs.json",
+  "studio_screen": [
+    {
+      "id": "issue10790",
+      "backend": "canvas2d",
+      "pages": 1,
+      "zoom": "1",
+      "svg": "8d7d99ba17ee541777de64eca583b5f0b874636fb958ece13739b577d813227b",
+      "png": "4ec2680d0693a48c46238615632a524a7d55f476bc9d5d39127f50dbf6c8b5cf",
+      "scope": "Studio 100% composite capture, Canvas2D with substitute fonts; geometry only, separate from print scores"
+    }
+  ],
+  "base_sync": {
+    "base": "15a3eb77d2b487ac5af96bdea0e809982eb4d738",
+    "head": "95718da278b5db11d2c6bc089050b023a5bc8985",
+    "tree": "25db0cb0957b3a6dfc8579f18f279b8e84043f7c",
+    "inputs": "1f5eab5dee0e177b134220b25730a0a861625bc0",
+    "test": "tests/cases/issue_6284_picture_top_caption_rendered.rs",
+    "code": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+    "resolution_sha256": "1f0dea59c4b34a7b2d2bfd6bb76dcec57e990f209e4361b6c067c198fa74786f",
+    "lint_fix": "cda6296284e7522275f5a8ba237410c80516d24d",
+    "tests": {
+      "check-prepare": "passed",
+      "check-manifest": "passed",
+      "check-tiers": "passed",
+      "fmt": "passed",
+      "studio-temp": "passed",
+      "check-6284": {
+        "passed": 4,
+        "skipped": 16166
+      },
+      "temp-hygiene": "passed",
+      "full-final": {
+        "passed": 16127,
+        "skipped": 43
+      },
+      "clippy": "passed",
+      "clippy-wasm": "passed",
+      "workspace-build": "passed",
+      "workspace-clippy": "passed",
+      "docs": "passed",
+      "policy": "passed"
+    },
+    "reason": "Resolved the single test-helper conflict by preserving the variable page index and using tempfile::TempDir. The full incoming diff outside this helper and the integrated changes outside it are each byte-identical to their respective parent changes. Rendering code, document, print and font inputs for visual checks are unchanged."
+  },
+  "issue_8483_captioned_picture_band": {
+    "focus-final": [
+      "first_line_picture_does_not_repeat_successor_spacing",
+      "last_line_picture_clears_text_and_preserves_caption",
+      "skipped_outline_level_keeps_numbering_across_pages",
+      "resupplied_outline_preserves_text_across_printed_pages",
+      "print_symbol_supplier_positions_outline_and_literal_dots"
+    ],
+    "full-final": [
+      "first_line_picture_does_not_repeat_successor_spacing",
+      "last_line_picture_clears_text_and_preserves_caption",
+      "skipped_outline_level_keeps_numbering_across_pages",
+      "resupplied_outline_preserves_text_across_printed_pages",
+      "print_symbol_supplier_positions_outline_and_literal_dots"
+    ]
+  },
+  "corrections_by_topic": {
+    "10790": [
+      {
+        "analysis": "a2a81c2fd1a770430c36dc80aa315687ae6435b3",
+        "fix": "cc1a5e77e4bb8265822117ae6acb057821cf0279",
+        "subject": "수정: #10790 도형 편집 후 HWPX에서 기존 저장 줄의 경계 유지"
+      }
+    ],
+    "10817": [
+      {
+        "analysis": "3b41c3a7c91ce5efbaa05e19373c98a26f339a9e",
+        "fix": "051d4262dd301ae2ad6a2fd75f0b49409658e9ce",
+        "subject": "보정: #10814 인라인 표의 줄 경계와 중첩 표의 캡션·기호 전진 보존"
+      },
+      {
+        "analysis": "701d8fc98ab86457f72d63df065fd534a5cff5f0",
+        "fix": "a27fc0bf41a7ffbbc5656aef095096362e35f43a",
+        "subject": "보정: #10814 한글 호환 세대 전환 시 인라인 표 문단의 줄 경계 갱신"
+      },
+      {
+        "analysis": "80b2e951fcc8acce544e44ae099d5ceb1b311aef",
+        "fix": "e15b5263f4687e2a1008bb820ed6432a7dc5cbf6",
+        "subject": "보정: #10814 한글 2024 인쇄에서도 큰 원본 JPEG를 띠 단위로 전송"
+      },
+      {
+        "analysis": "7278328e4d18eb3fc5dc922d3ecda2b38292b4b1",
+        "fix": "0a46c3a08fe8aebf124c5fc5b1fd3ea964caaa8c",
+        "subject": "보정: #10814 휴먼명조 굵기 혼용 본문의 저장 줄 경계 유지"
+      },
+      {
+        "analysis": "13dbeaf1fa5fc2bbce92b3fc5d26f2e28920308f",
+        "fix": "b6a523c33e148aea6c27ace00f93e35896eee7a1",
+        "subject": "보정: #10817 셀 그림과 출처를 한 문단에 둔 경우 캡션 띠의 저장 위치 유지"
+      },
+      {
+        "analysis": "cb549e0bc8cbf8f4e864258b0d6ca48085223716",
+        "fix": "39a5c6a04c62a4956e392a12b0af5d68133b072c",
+        "subject": "보정: 한컴 2020의 굵은 대시와 명시된 한컴바탕 글머리표 전진 및 잉크 반영"
+      },
+      {
+        "analysis": "eec3c709c94aa677d2b9cc3bfa29469d7ba95a3c",
+        "fix": "dc00456a1547fa6e8cf59a2fcd10f9f0704f1845",
+        "subject": "보정: #10817 휴먼명조 교체 시 표 문단 줄을 갱신하고 작은 PNG의 인쇄 마스크 보존"
+      },
+      {
+        "analysis": "31e54c591a16d9fc7767b9fd075e35ffd8afe844",
+        "fix": "6f594292f1fd7f52a67014fbf09fb4d0b755bfdb",
+        "subject": "보정: #10817 작은 그림의 연속 마스크를 출력 해상도까지 유지"
+      },
+      {
+        "analysis": "dc361c6128c47b88d3e7c52501923b5d959317a5",
+        "fix": "0ea7474847f139aba9ab5eb4295aedbf98a7e65b",
+        "subject": "보정: #8483 저장된 개요 폭 비교에서 현재 한컴바탕 공급을 분리"
+      }
+    ],
+    "10827": [
+      {
+        "analysis": "b626ab5af5a478c5f21969b6db9172738504cdfa",
+        "fix": "7f868acdf5b19249a12144866f7010c24fb45b37",
+        "subject": "보정: #10827 워드 호환 가운데 정렬에서 말미 금칙 기호의 폭 제외"
+      }
+    ]
+  },
+  "protected": {
+    "native": {
+      "documents": 24,
+      "pages": 2632,
+      "minimum": 98.81,
+      "raised": 0
+    },
+    "wasm": {
+      "documents": 24,
+      "pages": 2632,
+      "minimum": 98.82,
+      "raised": 0
+    }
+  },
+  "visual_claims": {
+    "10817": {
+      "native": {
+        "documents": 12,
+        "pages": 272,
+        "minimum": 99.06
+      },
+      "wasm": {
+        "documents": 12,
+        "pages": 272,
+        "minimum": 98.61
+      }
+    },
+    "10827": {
+      "native": {
+        "documents": 8,
+        "pages": 9,
+        "minimum": 99.61
+      },
+      "wasm": {
+        "documents": 8,
+        "pages": 9,
+        "minimum": 99.62
+      }
+    }
+  },
+  "supplementary": {
+    "native": {
+      "156562368_inline_tac_table_line_advance-2020": {
+        "pages": 12,
+        "minimum": 99.93
+      },
+      "child_policy_top_caption_charts-2024": {
+        "pages": 34,
+        "minimum": 99.16
+      },
+      "1480000-201900042-chemical-product-labeling-study-2024": {
+        "pages": 1,
+        "minimum": 100.0
+      }
+    },
+    "wasm": {
+      "156562368_inline_tac_table_line_advance-2020": {
+        "pages": 12,
+        "minimum": 99.92
+      },
+      "child_policy_top_caption_charts-2024": {
+        "pages": 34,
+        "minimum": 99.17
+      },
+      "1480000-201900042-chemical-product-labeling-study-2024": {
+        "pages": 1,
+        "minimum": 100.0
+      }
+    }
+  },
+  "coverage_from_native": {
+    "native": [
+      851,
+      936,
+      1406
+    ],
+    "wasm": [
+      851,
+      936,
+      1406
+    ]
+  },
+  "chemical": {
+    "native": {
+      "official": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2020.pdf",
+      "diagnostic": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2024.pdf",
+      "pages": 103,
+      "minimum": 99.4,
+      "diagnostic_p95": 100.0
+    },
+    "wasm": {
+      "official": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2020.pdf",
+      "diagnostic": "pdf/issue10814/1480000-201900042-chemical-product-labeling-study-2024.pdf",
+      "pages": 103,
+      "minimum": 98.61,
+      "diagnostic_p95": 100.0
+    }
+  }
+}

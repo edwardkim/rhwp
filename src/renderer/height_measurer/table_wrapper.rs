@@ -8,7 +8,7 @@ use crate::renderer::float_placement::signed_hwpunit;
 use crate::renderer::hwpunit_to_px;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
-/// 빈 글자만 있어도 셀 채움과 자식 문단의 가로 프레임은 독립적인 소유자다.
+/// 캡션, 셀 채움과 자식 문단의 가로 프레임은 독립적인 소유자다.
 /// 펼침에서 원점을 다시 추측하지 않고 일반 셀·문단 배치가 이 정보를 소비한다.
 pub(crate) fn wrapper_owns_paint_or_horizontal_frame(
     table: &Table,
@@ -17,6 +17,19 @@ pub(crate) fn wrapper_owns_paint_or_horizontal_frame(
     let Some(cell) = table.cells.first() else {
         return false;
     };
+    // 캡션과 함께 있는 선행 공백은 안쪽 표의 원점을 결정한다.
+    if table.caption.is_some() && cell.paragraphs.iter().any(|p| !p.text.is_empty()) {
+        return true;
+    }
+    if table.caption.as_ref().is_some_and(|caption| {
+        matches!(
+            caption.direction,
+            crate::model::shape::CaptionDirection::Left
+                | crate::model::shape::CaptionDirection::Right
+        )
+    }) {
+        return true;
+    }
     let has_fill = |id: u16| {
         id.checked_sub(1)
             .and_then(|index| styles.border_styles.get(usize::from(index)))

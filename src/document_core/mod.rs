@@ -763,7 +763,11 @@ impl DocumentCore {
             }
             self.hangul2024_compat = enabled;
             let equation_frames_changed = self.rebuild_resolved_styles();
-            if equation_frames_changed || previous_script_metrics != self.styles.script_metrics {
+            let inline_rows_changed = self.refresh_inline_rows_after_compat_change();
+            if equation_frames_changed
+                || previous_script_metrics != self.styles.script_metrics
+                || inline_rows_changed
+            {
                 self.recompose_all_with_horizontal_shaping();
             }
             // 조판 세대가 바뀌면 저장 줄의 재사용 여부도 달라진다. 구역만

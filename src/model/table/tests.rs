@@ -1409,8 +1409,10 @@ fn insert_column_inherits_shape_when_row_has_only_merged_cells() {
     let mut table = row_merged_table(2);
     table.insert_column(1, true).unwrap();
 
-    let new_cells: Vec<&Cell> = table.cells.iter().filter(|c| c.row_span == 1).collect();
-    assert!(!new_cells.is_empty(), "새 열 셀이 생성되어야 한다");
+    // 기준 열이 2줄을 합친 셀이면 새 열도 한컴처럼 2줄짜리 셀 하나다.
+    let new_cells: Vec<&Cell> = table.cells.iter().filter(|c| c.col == 2).collect();
+    assert_eq!(new_cells.len(), 1, "새 열에 합친 셀 1개");
+    assert_eq!((new_cells[0].row_span, new_cells[0].height), (2, 2000));
     for cell in new_cells {
         assert_inherited(cell, "insert_column");
     }

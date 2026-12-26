@@ -848,6 +848,7 @@ impl LayerBuilder {
                             self.layout_dpi,
                             self.print_png_rgb555,
                             device_frame,
+                            node.layer.as_ref().is_some_and(|layer| layer.master_page),
                         )
                     }) {
                         image_band_bounds = Some(frame);
@@ -1125,6 +1126,14 @@ impl LayerBuilder {
                                 device,
                                 self.layout_dpi,
                             )
+                            .or_else(|| {
+                                crate::renderer::image_resolver::window_transfer_frame(
+                                    &image,
+                                    resolved.as_ref(),
+                                    device,
+                                    self.layout_dpi,
+                                )
+                            })
                         }) {
                             image_fill_clip = Some(frame);
                             frame = transfer;

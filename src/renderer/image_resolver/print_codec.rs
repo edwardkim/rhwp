@@ -9,6 +9,8 @@ use crate::model::image::ImageEffect;
 use crate::paint::{ResolvedImageKind, ResolvedImagePayload};
 use crate::renderer::render_tree::ImageNode;
 
+pub(super) const MIN_JPEG_RGB_BYTES: usize = 4000;
+
 /// 기본 Print 압축의 고색수 품질 판정은 원본 팔레트와 요청 품질을 소비한다.
 /// 사전 RGB555 변환이나 다른 인코더 진입점이 이 판정을 대신하지 않는다.
 pub(super) fn quality_for_palette(quality: u8, source_colors: usize) -> u8 {
@@ -235,7 +237,9 @@ fn encode(payload: &ResolvedImagePayload, quality: u8) -> Option<Vec<u8>> {
         _ => return None,
     };
     let (rgba, _) = super::print_tone::decode_transfer_pixels(&payload.data, format, None)?;
-    if rgba.as_raw().len() / 4 * 3 < 4000 || rgba.pixels().any(|pixel| pixel[3] != 255) {
+    if rgba.as_raw().len() / 4 * 3 < MIN_JPEG_RGB_BYTES
+        || rgba.pixels().any(|pixel| pixel[3] != 255)
+    {
         return None;
     }
     encode_rgb(image::DynamicImage::ImageRgba8(rgba).to_rgb8(), quality)
@@ -273,7 +277,7 @@ pub(super) fn encode_rgb(rgb: image::RgbImage, quality: u8) -> Option<Vec<u8>> {
         u16::try_from(rgb.width()).ok()?,
         u16::try_from(rgb.height()).ok()?,
     );
-    if rgb.as_raw().len() < 4000 || palette_len(&rgb) < 32 {
+    if rgb.as_raw().len() < MIN_JPEG_RGB_BYTES || palette_len(&rgb) < 32 {
         return None;
     }
     let mut data = Vec::new();

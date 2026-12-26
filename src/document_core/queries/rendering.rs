@@ -2091,7 +2091,16 @@ impl DocumentCore {
     }
 
     fn render_layer_tree_svg(&self, layer_tree: &PageLayerTree) -> Result<String, HwpError> {
-        self.render_layer_tree_svg_with_limit(layer_tree, None)
+        self.render_layer_tree_svg_with_limit(layer_tree, None, false)
+    }
+
+    /// 호환 PDF의 중간 SVG. 화면과 잉크는 같고 낱말 사이 공백을 글자층에 남긴다.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn render_layer_tree_svg_for_pdf(
+        &self,
+        layer_tree: &PageLayerTree,
+    ) -> Result<String, HwpError> {
+        self.render_layer_tree_svg_with_limit(layer_tree, None, true)
     }
 
     pub(crate) fn render_page_svg_bounded(
@@ -2101,13 +2110,14 @@ impl DocumentCore {
         reservation: std::sync::Arc<dyn crate::storage::Reservation>,
     ) -> Result<String, HwpError> {
         let tree = self.build_page_layer_tree_shared_with_profile(page, RenderProfile::Screen)?;
-        self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)))
+        self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)), false)
     }
 
     fn render_layer_tree_svg_with_limit(
         &self,
         layer_tree: &PageLayerTree,
         limit: Option<(usize, std::sync::Arc<dyn crate::storage::Reservation>)>,
+        pdf_text_layer: bool,
     ) -> Result<String, HwpError> {
         let profile = layer_tree.profile;
 
@@ -2127,6 +2137,7 @@ impl DocumentCore {
         // embedded-only 경로가 담당하므로 시스템 font file I/O는 발생하지 않는다.
         renderer.inner_mut().font_embed_mode = crate::renderer::svg::FontEmbedMode::Style;
         renderer.inner_mut().annotate_metric_font = self.annotate_metric_font;
+        renderer.inner_mut().pdf_text_layer = pdf_text_layer;
         renderer.render_page(layer_tree)?;
 
         // [#2524/#3126] print/profile SVG도 브라우저가 문서 내장 폰트를 직접
@@ -2261,7 +2272,7 @@ impl DocumentCore {
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page, profile)?;
-            svgs.push(self.render_layer_tree_svg(&tree)?);
+            svgs.push(self.render_layer_tree_svg_for_pdf(&tree)?);
             if !prepare {
                 links.push(self.pdf_links_in_layer_tree(&tree)?);
                 destinations.push(self.bookmarks_in_layer_tree(&tree)?);
@@ -2311,7 +2322,7 @@ impl DocumentCore {
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page_num in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
-            svg_pages.push(self.render_layer_tree_svg(&tree)?);
+            svg_pages.push(self.render_layer_tree_svg_for_pdf(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }

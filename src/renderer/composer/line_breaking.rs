@@ -3860,6 +3860,22 @@ pub(crate) fn word_compat_reframe(
     })
 }
 
+/// 워드 호환 문서의 저장된 칸 줄도 [`word_compat_reframe`] 처럼 줄 간격을 줄 상자에 담는다.
+///
+/// 한/글 문서의 칸 높이는 마지막 줄 뒤 간격을 부호와 관계없이 뺀다. 워드 호환 문서는 더한다.
+/// 한컴 2020 인쇄에서 줄 1561·간격 −312인 칸의 행은 1561 − 312 + 여백 282 = 1531 HU이고, 같은
+/// 문서의 호환 대상만 HWP201X로 바꾸면 1843 HU다. 간격 168인 칸도 그만큼 다르다. 기준선과
+/// 다음 줄까지의 전진은 바뀌지 않는다.
+pub(crate) fn word_compat_stored_cell_lines(lines: &mut [super::ComposedLine]) {
+    for line in lines {
+        let height = line.line_height + line.line_spacing;
+        if height > 0 {
+            line.line_height = height;
+            line.line_spacing = 0;
+        }
+    }
+}
+
 /// [#8582] 워드 호환 문서에서 글자처럼 취급한 개체가 높이를 정한 줄.
 ///
 /// 개체 아래끝이 기준선이고, 그 아래에 문단 끝 표지의 아래쪽(한 줄 높이의 1/4)이 붙는다
@@ -7366,9 +7382,15 @@ fn try_reflow_line_segs_impl<S: Storage>(
         available_width_px
     };
 
+    let has_valid_orig = para
+        .line_segs
+        .iter()
+        .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+    let inline_shape_host =
+        super::inline_frame_admission::supports_inline_shape_frame_controls(para);
     if !split_stale_cell_reflow
         && (supports_inline_picture_frame_controls(para)
-            || super::inline_frame_admission::supports_inline_shape_frame_controls(para)
+            || inline_shape_host
             || supports_inline_form_frame_controls(para))
     {
         // An edit invalidates the old text/control partition together. Project
@@ -7378,7 +7400,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         let mut input = storage.clone_record(para)?;
         input.line_segs.clear();
         let mut frame = paragraph_box.frame(orig.as_ref().map_or(0, |line| line.vertical_pos));
-        if let Some(lines) = try_layout_paragraph_in_frame_impl(
+        if let Some(mut lines) = try_layout_paragraph_in_frame_impl(
             &input,
             &mut frame,
             styles,
@@ -7388,6 +7410,13 @@ fn try_reflow_line_segs_impl<S: Storage>(
             FramePurpose::Body,
             storage,
         )? {
+            // #10790. 새 줄의 위치는 프레임이 결정하되, 기존 저장 줄의 출처는 유지한다.
+            // 임시 입력의 줄을 비웠다는 이유로 HWPX에서 실제 편집 결과를 누락하지 않는다.
+            if inline_shape_host && orig.is_some() && has_valid_orig {
+                for line in &mut lines {
+                    line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                }
+            }
             para.replace_line_segs_with_space_metrics(
                 lines,
                 frame.try_project_space_metrics_since(0, storage)?,
@@ -7824,9 +7853,6 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // LINE_SEG가 가진 line-height와, 0에서 시작해 엄격히 증가하는 start가 모두
     // 있어야 prefix를 권위 경계로 채택한다. 범위 삭제는 삭제된 여러 줄을 같은
     // start로 접을 수 있으므로 duplicate/역행 경계는 full reflow가 안전하다.
-    let has_valid_orig = original_line_segs
-        .iter()
-        .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
     let authoritative_line_seg_prefix = has_valid_orig
         && original_line_segs
             .first()
