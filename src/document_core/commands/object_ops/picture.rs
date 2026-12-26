@@ -1727,7 +1727,7 @@ impl DocumentCore {
     /// [#4347] 확장 컨트롤이 끼어들 `controls` 자리 — **글자 차례**를 따른다.
     ///
     /// 끝에 붙이면 자리표가 뒤죽박죽이 된다. 새 번호·수식·각주 경로가 쓰는 규약과 같다.
-    fn control_insert_index(
+    pub(super) fn control_insert_index(
         paragraph: &crate::model::paragraph::Paragraph,
         char_offset: usize,
     ) -> usize {
