@@ -320,6 +320,22 @@ fn next_textless_para_float_host(next: &Paragraph, next_table: &Table) -> bool {
         && next.text.trim().is_empty()
 }
 
+/// 글자 없이 자리차지 표와 글자처럼 취급한 그림만 차례로 든 문단. 그림이 든 줄은 글줄과 같이
+/// 표 바깥 상자 아래에 저장된다(07148 문단 123 안쪽 문단 2: 앞 줄 끝 3250 + 표 141 + 2750 + 141
+/// = 그림 줄 6282, 줄 끝 7932 = 다음 문단).
+pub(crate) fn inline_pictures_follow_table(para: &Paragraph) -> bool {
+    let Some((Control::Table(table), rest)) = para.controls.split_first() else {
+        return false;
+    };
+    para.text.is_empty()
+        && para.line_segs.len() == 1
+        && !rest.is_empty()
+        && is_para_topbottom_float(&table.common)
+        && rest.iter().all(
+            |control| matches!(control, Control::Picture(picture) if picture.common.treat_as_char),
+        )
+}
+
 fn stored_table_between_host_frames(
     paragraphs: &[Paragraph],
     para_index: usize,
@@ -348,6 +364,12 @@ fn stored_table_between_host_frames(
         [host, .., last] if visible_host => (host, last),
         _ => return None,
     };
+    let picture_line = visible_host && inline_pictures_follow_table(para);
+    let only_inline_pictures = |para: &Paragraph| {
+        para.controls.iter().all(
+            |control| matches!(control, Control::Picture(picture) if picture.common.treat_as_char),
+        )
+    };
     if !dpi.is_finite()
         || dpi <= 0.0
         || !origin.is_finite()
@@ -363,11 +385,12 @@ fn stored_table_between_host_frames(
         || (table.common.vertical_offset as i32) < 0
         || (!visible_host && !para.text.trim().is_empty())
         || (visible_host
-            && (!para
-                .text
-                .chars()
-                .any(|ch| !ch.is_whitespace() && !ch.is_control())
-                || para.char_offsets.is_empty()
+            && ((!picture_line
+                && (!para
+                    .text
+                    .chars()
+                    .any(|ch| !ch.is_whitespace() && !ch.is_control())
+                    || para.char_offsets.is_empty()))
                 // 줄이 하나면 앵커가 글자 뒤에 있어도 표는 문단 위에서 자리를 잡는다. 표가 그
                 // 줄 앞에 있다는 근거는 아래 등식이다.
                 || (para.line_segs.len() > 1
@@ -377,8 +400,11 @@ fn stored_table_between_host_frames(
                 || table.outer_margin_top < 0
                 || table.outer_margin_bottom < 0))
         || control_index != 0
-        || !matches!(para.controls.as_slice(), [Control::Table(_)])
-        || previous.is_some_and(|previous| !previous.controls.is_empty())
+        || !(picture_line || matches!(para.controls.as_slice(), [Control::Table(_)]))
+        // 글자처럼 취급한 그림은 제 줄 안에 있어 앞 문단의 저장 줄 끝을 바꾸지 않는다.
+        || previous.is_some_and(|previous| {
+            !(previous.controls.is_empty() || picture_line && only_inline_pictures(previous))
+        })
         || !(next.controls.is_empty()
             || (next.line_segs.len() == 1
                 && match next.controls.as_slice() {

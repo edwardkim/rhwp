@@ -68,9 +68,9 @@ mod stored_nested_terminal_line;
 mod stored_padded_line;
 mod stored_row_picture_frame;
 pub(crate) use stored_nested_before_host::{
-    stored_nested_before_host_placement, stored_opening_table_before_host_frame,
-    stored_table_before_host_frame, stored_table_before_page_closing_host_frame,
-    stored_visible_table_before_host_frame,
+    inline_pictures_follow_table, stored_nested_before_host_placement,
+    stored_opening_table_before_host_frame, stored_table_before_host_frame,
+    stored_table_before_page_closing_host_frame, stored_visible_table_before_host_frame,
 };
 pub(crate) use stored_nested_closing_host::stored_nested_host_closes_after_previous_line;
 pub(crate) use stored_nested_terminal_line::stored_nested_terminal_host_line_height_hu;
@@ -2626,18 +2626,32 @@ pub(crate) fn reflow_block_table_host_occupied_height(
     has_table.then_some(line_height.max(table_height))
 }
 
+/// 문단에서 자리를 차지하는 유일한 컨트롤인 표. 책갈피와 책갈피 필드는 글자 위치만 표시하고
+/// 줄·띠를 점유하지 않으므로 세지 않는다(#10914: 표 + 공백 + `%bmk` 필드).
+fn sole_occupying_table(para: &Paragraph) -> Option<&Table> {
+    let mut occupying = para.controls.iter().filter(|control| {
+        !matches!(control, Control::Bookmark(_))
+            && !matches!(control, Control::Field(field)
+                if field.field_type == crate::model::control::FieldType::Bookmark)
+    });
+    match (occupying.next(), occupying.next()) {
+        (Some(Control::Table(table)), None) => Some(table.as_ref()),
+        _ => None,
+    }
+}
+
 /// Literal whitespace after a paragraph-relative block object still owns a
 /// text line. Its saved line slot follows the object's outer box; a zero-text
 /// anchor owns only the object band. Inline, wrapping and multiple-object hosts
 /// require their own composed text/object ordering.
-pub(crate) fn block_table_trailing_whitespace_line_hu(
+fn block_table_trailing_whitespace_line_hu(
     para: &Paragraph,
     table: &Table,
     control_index: usize,
 ) -> Option<i32> {
     if para.text.is_empty()
         || !para.text.chars().all(char::is_whitespace)
-        || para.controls.len() != 1
+        || !sole_occupying_table(para).is_some_and(|sole| std::ptr::eq(sole, table))
         || !table.common.flow_with_text
         || !is_para_topbottom_float(&table.common)
         || table.common.vert_align != VertAlign::Top
@@ -2660,8 +2674,8 @@ pub(crate) fn block_table_trailing_whitespace_line_hu(
 /// 첫 개체 뒤의 한 줄 공백도 실제 글줄이다. 빈 개체 앵커와 달리
 /// 자리차지 표 뒤에서 자신의 줄 상자를 소비한다. 여러 줄·캡션·별도 앵커는
 /// 각각의 기존 줄 구성과 개체 상자 계약을 유지한다.
-pub(crate) fn whitespace_follows_block_table(para: &Paragraph) -> bool {
-    let [Control::Table(table)] = para.controls.as_slice() else {
+fn whitespace_follows_block_table(para: &Paragraph) -> bool {
+    let Some(table) = sole_occupying_table(para) else {
         return false;
     };
     !para.text.is_empty()
@@ -2674,6 +2688,53 @@ pub(crate) fn whitespace_follows_block_table(para: &Paragraph) -> bool {
         && table.common.vert_align == VertAlign::Top
         && table.common.vertical_offset == 0
         && table.caption.is_none()
+}
+
+/// 표는 다음 쪽 맨 위로 넘어가고 공백 줄은 앞쪽 끝에 남은 저장 배치. 되감긴 뒤 문단의 첫 줄이
+/// 새 쪽에서 표 바깥 상자 하나만큼만 내려와 있으면 그 사이에 공백 줄이 없다(07148 문단 123 안쪽
+/// 문단 60: 줄 64216, 표 141 + 1582 + 141 = 뒤 문단 줄 1864).
+fn whitespace_line_stays_on_previous_page(paragraphs: &[Paragraph], index: usize) -> bool {
+    let (Some(para), Some(next)) = (paragraphs.get(index), paragraphs.get(index + 1)) else {
+        return false;
+    };
+    let (Some(table), [host], Some(after)) = (
+        sole_occupying_table(para),
+        para.line_segs.as_slice(),
+        next.line_segs.first(),
+    ) else {
+        return false;
+    };
+    let synthetic = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    !para.stored_text_partition_is_dirty()
+        && !next.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && !next.cell_format_vpos_dirty
+        && host.tag & synthetic == 0
+        && after.tag & synthetic == 0
+        && after.vertical_pos < host.vertical_pos
+        && i64::from(after.vertical_pos)
+            == i64::from(table.common.height)
+                + i64::from(table.outer_margin_top)
+                + i64::from(table.outer_margin_bottom)
+}
+
+/// 문단 목록 안에서 `whitespace_follows_block_table` 의 공백 줄이 표와 같은 흐름에 있는가.
+pub(crate) fn whitespace_line_follows_block_table(paragraphs: &[Paragraph], index: usize) -> bool {
+    paragraphs
+        .get(index)
+        .is_some_and(whitespace_follows_block_table)
+        && !whitespace_line_stays_on_previous_page(paragraphs, index)
+}
+
+/// 문단 목록 안에서 `block_table_trailing_whitespace_line_hu` 의 줄 전진을 소비하는가.
+pub(crate) fn trailing_whitespace_line_in_flow_hu(
+    paragraphs: &[Paragraph],
+    index: usize,
+    table: &Table,
+    control_index: usize,
+) -> Option<i32> {
+    block_table_trailing_whitespace_line_hu(paragraphs.get(index)?, table, control_index)
+        .filter(|_| !whitespace_line_stays_on_previous_page(paragraphs, index))
 }
 
 /// 글자 없는 host 의 문단 기준 자리차지 표와 그림이 바깥 상자째 차례로 쌓여 저장 줄에 닿는다.
@@ -10808,7 +10869,8 @@ pub(crate) fn stored_block_cell_flow_with_storage<S: crate::storage::Storage>(
             }
             for (ci, control) in para.controls.iter().enumerate() {
                 if let Control::Table(table) = control {
-                    if let Some(advance) = block_table_trailing_whitespace_line_hu(para, table, ci)
+                    if let Some(advance) =
+                        trailing_whitespace_line_in_flow_hu(paragraphs, pi, table, ci)
                     {
                         cursor += hwpunit_to_px(advance, dpi);
                     }

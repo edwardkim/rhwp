@@ -6627,7 +6627,7 @@ cell_y + pad_top + match cell.vertical_align {
                                                     split.end_row == usize::from(nested_table.row_count)
                                                         && split.terminal
                                                 }))
-                                            .then(|| crate::renderer::float_placement::block_table_trailing_whitespace_line_hu(para, nested_table, ctrl_idx))
+                                            .then(|| crate::renderer::float_placement::trailing_whitespace_line_in_flow_hu(&cell.paragraphs, cp_idx, nested_table, ctrl_idx))
                                             .flatten();
                                             // 반환된 표 높이는 바깥여백까지 소유한다.
                                             // 호스트 글줄만 더하고 아래 여백을 다시 소비하지 않는다.

@@ -7588,12 +7588,15 @@ impl LayoutEngine {
         let mut last_line_border_bottom: Option<f64> = None;
         let mut paragraph_fill_bands = Vec::new();
         let mut last_line_consumed = false;
-        let click_here_positions: Vec<_> = para
+        // 필드 시작 제어문자는 종류와 관계없이 줄 요소다. 그 뒤 공백은 줄 머리 들여쓰기가
+        // 아니라 본문 배분 공백이다(07148 하이퍼링크 ` 22.1 to`: 앞 공백과 낱말 사이에
+        // 같은 19.7px씩 배분).
+        let field_start_positions: Vec<_> = para
             .filter(|paragraph| {
-                paragraph.controls.iter().any(|control| {
-                    matches!(control, Control::Field(field)
-                        if field.field_type == crate::model::control::FieldType::ClickHere)
-                })
+                paragraph
+                    .controls
+                    .iter()
+                    .any(|control| matches!(control, Control::Field(_)))
             })
             .map(|paragraph| {
                 paragraph
@@ -7601,9 +7604,7 @@ impl LayoutEngine {
                     .iter()
                     .zip(paragraph.control_text_positions())
                     .filter_map(|(control, position)| {
-                        matches!(control, Control::Field(field)
-                            if field.field_type == crate::model::control::FieldType::ClickHere)
-                        .then_some(position)
+                        matches!(control, Control::Field(_)).then_some(position)
                     })
                     .collect()
             })
@@ -9331,7 +9332,7 @@ impl LayoutEngine {
                 .chain(floating_anchors.iter().copied())
                 .chain(composed.footnote_positions.iter().map(|(pos, _, _)| *pos))
                 .chain(note_line.positions.iter().map(|(pos, _, _)| *pos))
-                .chain(click_here_positions.iter().copied())
+                .chain(field_start_positions.iter().copied())
                 .filter(|pos| *pos >= comp_line.char_start)
                 .min();
             let mut first_inline_pos = if needs_justify
