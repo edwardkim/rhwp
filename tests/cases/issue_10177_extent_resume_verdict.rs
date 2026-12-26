@@ -264,3 +264,28 @@ fn a_section_empties_both_resume_stores_before_it_typesets_its_endnotes() {
         );
     }
 }
+
+#[test]
+fn accepted_single_line_candidate_must_still_match_when_the_column_grows() {
+    let kept = replay();
+    // 앞의 두 항목까지 놓은 상태라면 세 번째와 마지막 후보도 같은지 확인한다.
+    let at = kept.items.len() - 2;
+    let mut grown = replay();
+    grown.items.push(PageItem::FullParagraph { para_index: 5 });
+    grown.slots.push((5, 104, Some(15)));
+    grown.sources.push(source(4));
+    assert_eq!(extent_replay_verdict(at, &kept, &grown), Ok(()));
+
+    grown.col_area.width -= 1.0;
+    assert!(extent_replay_verdict(at, &kept, &grown).is_err());
+    grown.col_area.width = kept.col_area.width;
+    grown.slots[3].2 = Some(16);
+    assert!(extent_replay_verdict(at, &kept, &grown).is_err());
+    grown.slots[3].2 = kept.slots[3].2;
+    grown.items[3] = PageItem::PartialParagraph {
+        para_index: 4,
+        start_line: 0,
+        end_line: 1,
+    };
+    assert!(extent_replay_verdict(at, &kept, &grown).is_err());
+}

@@ -109,6 +109,35 @@ pub(super) fn stored_endnote_column_cut(
     Some(cut)
 }
 
+/// 한 줄짜리 미주 문단은 더 짧은 앞 조각으로 다시 재지 않는다. 다음 미주와의
+/// 간격 보정으로 판이 바뀔 수 있는 끝 문단은 기존처럼 후보를 빼고 남긴다.
+fn single_line_before_note_tail(
+    st: &TypesetState,
+    paragraphs: &[Paragraph],
+    candidate: Option<&PageItem>,
+) -> bool {
+    let Some(PageItem::FullParagraph { para_index }) = candidate else {
+        return false;
+    };
+    let Some(index) = para_index.checked_sub(paragraphs.len()) else {
+        return false;
+    };
+    let Some(source) = st.endnote_para_sources.get(index) else {
+        return false;
+    };
+    if source.section_index != st.section_index || !source.cell_path.is_empty() {
+        return false;
+    }
+    let owner = paragraphs
+        .get(source.para_index)
+        .and_then(|p| p.controls.get(source.control_index));
+    matches!(owner, Some(Control::Endnote(note)) if source.note_para_index + 1 < note.paragraphs.len())
+        && st
+            .endnote_paragraphs
+            .get(index)
+            .is_some_and(|p| p.line_segs.len() == 1)
+}
+
 impl TypesetEngine {
     /// [#6574] 현재 단 항목 뒤에 `en_para_idx` 를 붙여 렌더 경로로 그렸을 때 글줄 잉크
     /// 하단이 단 하단(`available`)을 넘는지 판정한다. 넘으면 앞 줄부터 다시 그려 단 안에
@@ -569,9 +598,15 @@ impl TypesetEngine {
         });
         let scratch = new_scratch();
         let mut resume_store = self.endnote_extent_replay_resume.take();
-        // 후보를 뺀 자리에 남긴다.
-        let capture_position =
-            super::replay_resume::capture_position(local_items.len() - candidate_count);
+        // 한 줄 후보까지 두 항목의 선행 확인 범위에 넣으면, 그 문단이 그대로
+        // 방출된 다음 재생은 앞 항목 하나를 덜 놓는다. 후보의 판이나 소유자,
+        // 분할·단 배치가 달라지면 기존 resume_from 판정이 이어 가기를 거부한다.
+        let stable_len = if single_line_before_note_tail(st, paragraphs, extra_item) {
+            local_items.len()
+        } else {
+            local_items.len() - candidate_count
+        };
+        let capture_position = super::replay_resume::capture_position(stable_len);
         let restore = resume_inputs.as_ref().and_then(|inputs| {
             resume_store.resume_from(inputs, &local_sources, capture_position)
         });
