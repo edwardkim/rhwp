@@ -28,6 +28,7 @@ fn body(paragraph: u32, scalar_offset: u32) -> NativeTextPosition {
         paragraph,
         scalar_offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 

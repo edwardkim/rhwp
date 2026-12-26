@@ -29,6 +29,7 @@ fn selection(cell: u32, scalar_offset: u32) -> NativeTextSelection {
                 paragraph: 0,
             },
         ],
+        inline_affinity: 0,
     };
     NativeTextSelection {
         anchor: point.clone(),

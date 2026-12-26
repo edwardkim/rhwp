@@ -1399,6 +1399,55 @@ pub struct TableNode {
     pub cell_context: Option<CellContext>,
 }
 
+impl TableNode {
+    /// Resolve the model owner for both inline and recursive nested table layout.
+    pub(crate) fn model_address<'a>(
+        &'a self,
+        node: &RenderNode,
+    ) -> Option<(usize, usize, usize, &'a [super::layout::CellPathEntry])> {
+        let section = self.section_index?;
+        let paragraph = self.para_index?;
+        let control = self.control_index?;
+        let Some(context) = &self.cell_context else {
+            return Some((section, paragraph, control, &[]));
+        };
+        if context.in_textbox || context.path.is_empty() {
+            return None;
+        }
+        let (entry, preceding) = context.path.split_last()?;
+        // Recursive block layout adds a placeholder for the nested table itself.
+        // Inline layout keeps the host cell path, even when its indices happen
+        // to equal the placeholder. A direct text run disambiguates that case.
+        let recursive = entry.cell_index == 0
+            && entry.cell_para_index == 0
+            && context.nested_table_meta() == Some((paragraph, control))
+            && !node
+                .children
+                .iter()
+                .filter(|child| matches!(child.node_type, RenderNodeType::TableCell(_)))
+                .any(|cell| has_inline_table_text(cell, context, control));
+        let parents = if recursive { preceding } else { &context.path };
+        Some((section, context.parent_para_index, control, parents))
+    }
+}
+
+fn has_inline_table_text(node: &RenderNode, host: &CellContext, control: usize) -> bool {
+    match &node.node_type {
+        RenderNodeType::Table(_) | RenderNodeType::TextBox => false,
+        RenderNodeType::TextRun(run) => run.cell_context.as_ref().is_some_and(|context| {
+            !context.in_textbox
+                && context.parent_para_index == host.parent_para_index
+                && context.path.split_last().is_some_and(|(leaf, parents)| {
+                    parents == host.path && leaf.control_index == control
+                })
+        }),
+        _ => node
+            .children
+            .iter()
+            .any(|child| has_inline_table_text(child, host, control)),
+    }
+}
+
 /// 표 셀 노드
 #[derive(Debug, Clone, Serialize)]
 pub struct TableCellNode {

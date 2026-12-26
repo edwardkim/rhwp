@@ -129,17 +129,20 @@ frame의 `revision`과 `fontGeneration`을 함께 보관하고 `isFrameCurrent`�
 
 ## 입력 위치와 좌표 (P54)
 
-위치는 `{section, paragraph, scalarOffset, cellPath}`다. section/paragraph는 0부터 시작하고
+위치는 `{section, paragraph, scalarOffset, cellPath, inlineAffinity}`다. section/paragraph는 0부터 시작하고
 scalarOffset은 Unicode scalar 수이며 UTF-8 byte나 UTF-16 code unit 수가 아니다.
 cellPath의 `{control, cell, paragraph}` 항목은 바깥 문단에서 안쪽 표 셀까지 차례로 내려간다.
+글상자 안의 글은 셀 번호가 0인 같은 경로로 가리킨다. inlineAffinity는 같은 글자 위치에 글자처럼 취급한
+개체가 있을 때 커서가 몇 번째 개체 뒤에 있는지를 나타낸다. 생략하면 0이며 개체 앞이다. 받은 위치를 다시
+보낼 때 이 값을 그대로 돌려주어야 개체 뒤의 커서가 유지된다.
 선택은 `{anchor: position, focus: position}`이며 역방향도 보존한다.
 
 `hitTest{page,x,y}`, `caret{position}`, `selectionRects{selection}`은 기존 core의 페이지 좌표를
 반환한다. `moveVertical{position,direction:"up"|"down",preferredX}`는 다음 위치와 preferredX를
 반환한다. 화면 위치는 P52 원점/scale 식으로 먼저 페이지 좌표로 변환한다. 유효한 위치만 있고
 실제 caret geometry가 없으면 null이며, 임의의 (0,0) 사각형을 만들어내지 않는다.
-본문·중첩 표 셀을 조회하며 textbox/caption/note/header/footer, inline control affinity와
-서로 다른 container를 가로지르는 선택은 명시적으로 unsupported 오류를 반환한다.
+본문·중첩 표 셀·글상자를 조회하며 caption/note/header/footer와 서로 다른 container를
+가로지르는 선택은 명시적으로 unsupported 오류를 반환한다.
 
 ## 본문 편집, IME와 undo (P55)
 
@@ -155,8 +158,8 @@ compositionId, documentChanged/historyChanged가 있다.
 `focusLost{policy:"commit"|"cancel",expectedRevision}`로 앱의 focus 정책을 명시한다.
 조합 중 선택 이동·일반 편집·undo·폰트 교체는 먼저 commit/cancel해야 한다.
 
-이 단계는 본문 scalar 텍스트만 편집한다. 셀 편집·inline object affinity·줄/문단 삽입·탭은
-별도 명령이 필요하며 거절한다. history는 기본 16작업의 snapshot pair이고 caller의 기존
+텍스트 편집은 글자처럼 취급한 개체 앞뒤에서도 받고, 개체를 넘는 선택을 지우면 그 개체도 함께 지운다.
+잠긴 개체나 편집할 수 없는 컨트롤이 들어간 선택은 거절한다. history는 기본 16작업의 snapshot pair이고 caller의 기존
 snapshot을 지우지 않는다. snapshot 수 제한은 전체 메모리 상한이 아니다. core의 event log
 정책은 유지하며 OS 키보드/IME 후보창은 앱이 caret geometry를 이용해 연결한다.
 
@@ -335,7 +338,7 @@ worker 조회는 `target`, 동기 세션 조회는 `expectedRevision`을 받으�
 
 capabilities의 `tableCellTextClipboard`가 `true`면 표 셀은 중첩 경로를 포함해 같은 셀의 한 문단에서 텍스트를 복사하거나 잘라낼 수 있으며 `html:null`을 반환합니다. `pasteText`는 한 줄을 지원합니다. 셀에서 여러 문단이나 HTML을 붙여넣으면 `unsupported`를 반환합니다. 보호된 셀의 텍스트는 읽을 수 있으며 잘라내기와 붙여넣기는 편집 권한을 확인합니다.
 
-P61의 텍스트 편집·clipboard는 전체 대상 문단에 floating object나 필드/책갈피 등 semantic control이 있으면 명시적으로 거절합니다(구조용 SectionDef/ColumnDef는 예외). 문단 합치기와 IME에도 같은 guard를 적용하며 선택 조회와 동일 텍스트 no-op는 보존합니다. HTML은 lexical preflight로 객체 태그를 거절하고 주석을 제거한 뒤 기존 importer에 전달합니다. 일반 HTML sanitizer나 객체/필드 복사 기능은 아닙니다.
+한 문단 안의 텍스트 편집은 그 문단에 있는 개체와 책갈피를 지킵니다. 여러 문단에 걸친 범위의 편집·clipboard는 대상 문단에 floating object나 필드/책갈피 등 semantic control이 있으면 명시적으로 거절합니다(구조용 SectionDef/ColumnDef는 예외). 문단 합치기에도 같은 guard를 적용하며 선택 조회와 동일 텍스트 no-op는 보존합니다. HTML은 lexical preflight로 객체 태그를 거절하고 주석을 제거한 뒤 기존 importer에 전달합니다. 일반 HTML sanitizer나 객체/필드 복사 기능은 아닙니다.
 
 
 ### Native 파일 저장·복구 예제 (P62)

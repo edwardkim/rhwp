@@ -19,6 +19,7 @@ fn body(paragraph: u32, scalar_offset: u32) -> NativeTextPosition {
         paragraph,
         scalar_offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 
@@ -63,6 +64,7 @@ fn find_text(core: &DocumentCore, text: &str) -> NativeTextPosition {
                     paragraph: paragraph as u32,
                     scalar_offset: 0,
                     cell_path,
+                    inline_affinity: 0,
                 };
             }
         }
@@ -216,7 +218,7 @@ fn malformed_cell_paths_are_not_flattened_or_defaulted() {
 }
 
 #[test]
-fn inline_object_affinity_is_explicitly_unsupported() {
+fn inline_object_affinity_addresses_both_sides_and_rejects_missing_slots() {
     let mut core = blank();
     core.create_table_native(0, 0, 0, 1, 1).unwrap();
     let mut document = core.document().clone();
@@ -238,14 +240,27 @@ fn inline_object_affinity_is_explicitly_unsupported() {
     core.set_document(document);
     let position = body(paragraph, 0);
     core.validate_native_text_position(&position).unwrap();
-    assert!(matches!(
-        core.check_native_interaction_support(&position),
-        Err(NativeInteractionError::Unsupported(_))
-    ));
-    assert!(matches!(
-        core.native_caret_rect(&position),
-        Err(NativeInteractionError::Unsupported(_))
-    ));
+    core.check_native_interaction_support(&position).unwrap();
+    let before = core.native_caret_rect(&position).unwrap();
+    let mut after = position.clone();
+    after.inline_affinity = 1;
+    core.validate_native_text_position(&after).unwrap();
+    let trailing = core.native_caret_rect(&after).unwrap();
+    assert_ne!(before, trailing);
+    let selected = core
+        .native_selection_rects(&NativeTextSelection {
+            anchor: position.clone(),
+            focus: after.clone(),
+        })
+        .unwrap();
+    assert!(!selected.is_empty());
+    after.inline_affinity = 2;
+    assert!(core.validate_native_text_position(&after).is_err());
+    let wire = serde_json::to_value(position).unwrap();
+    assert!(
+        wire.get("inlineAffinity").is_none(),
+        "legacy scalar requests keep their wire representation"
+    );
 }
 
 #[test]

@@ -340,6 +340,7 @@ pub(super) fn position_in_cell(
     let cell = table.cells.get(index)?;
     let mut position = template.clone();
     position.scalar_offset = 0;
+    position.inline_affinity = 0;
     let mut first = None;
     for paragraph in 0..cell.paragraphs.len() {
         let leaf = position.cell_path.last_mut()?;
@@ -664,6 +665,7 @@ impl<'a> LayoutTableAddress<'a> {
             paragraph: self.paragraph.try_into().ok()?,
             scalar_offset: 0,
             cell_path: path,
+            inline_affinity: 0,
         })
     }
 }

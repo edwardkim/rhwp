@@ -5,7 +5,8 @@ use super::super::helpers::{
     is_treat_as_char_object_control, navigable_text_len, utf16_pos_to_char_idx, LineInfoResult,
 };
 use crate::document_core::native_interaction::{
-    legacy_cell_path, NativeInteractionBounds, NativeSelectionRect, NativeTextPosition,
+    legacy_cell_path, NativeInteractionBounds, NativeInteractionError, NativeSelectionRect,
+    NativeTextPosition,
 };
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
@@ -151,6 +152,42 @@ impl SelectionCellTarget<'_> {
             | Self::Path {
                 parent_para_idx, ..
             } => parent_para_idx,
+        }
+    }
+
+    fn owns_path(
+        self,
+        parent: usize,
+        actual: &[crate::renderer::layout::CellPathEntry],
+        cpi: usize,
+    ) -> bool {
+        if self.parent_para_idx() != parent {
+            return false;
+        }
+        match self {
+            Self::Flat {
+                control_idx,
+                cell_idx,
+                ..
+            } => matches!(actual, [entry]
+                if entry.control_index == control_idx && entry.cell_index == cell_idx && entry.cell_para_index == cpi),
+            Self::Path { path, .. } => {
+                actual.len() == path.len()
+                    && actual
+                        .iter()
+                        .zip(path)
+                        .enumerate()
+                        .all(|(index, (entry, expected))| {
+                            entry.control_index == expected.0
+                                && entry.cell_index == expected.1
+                                && entry.cell_para_index
+                                    == if index + 1 == path.len() {
+                                        cpi
+                                    } else {
+                                        expected.2
+                                    }
+                        })
+            }
         }
     }
 }
@@ -2054,7 +2091,7 @@ impl DocumentCore {
         &self,
         start: &NativeTextPosition,
         end: &NativeTextPosition,
-    ) -> Result<Vec<NativeSelectionRect>, HwpError> {
+    ) -> Result<Vec<NativeSelectionRect>, NativeInteractionError> {
         let path = legacy_cell_path(&start.cell_path);
         let target = (!path.is_empty()).then_some(SelectionCellTarget::Path {
             parent_para_idx: start.paragraph as usize,
@@ -2063,12 +2100,13 @@ impl DocumentCore {
         self.get_selection_rects_for_target_native(
             start.section as usize,
             start.leaf_paragraph() as usize,
-            start.scalar_offset as usize,
+            self.native_layout_offset(start)?,
             end.leaf_paragraph() as usize,
-            end.scalar_offset as usize,
+            self.native_layout_offset(end)?,
             target,
             None,
         )
+        .map_err(Into::into)
     }
 
     fn get_selection_rects_for_target_native(
@@ -2155,7 +2193,7 @@ impl DocumentCore {
                 {
                     Some(form.control_index)
                 }
-                _ => None,
+                _ => graphic_control_index(node, section, paragraph, None, source),
             }
         }
 
@@ -2181,6 +2219,12 @@ impl DocumentCore {
                 bias: CursorBias,
                 best: &mut Option<((usize, u8), CursorHit)>,
             ) {
+                if node.node_type.is_page_area()
+                    || matches!(node.node_type, RenderNodeType::FootnoteArea)
+                    || matches!(&node.node_type, RenderNodeType::TextLine(line) if line.caption_owner.is_some())
+                {
+                    return;
+                }
                 if let Some(&pos) = body_cursor_control_index(node, sec, para, render_para)
                     .and_then(|index| control_positions.get(index))
                 {
@@ -2322,60 +2366,57 @@ impl DocumentCore {
                 } else {
                     line_context
                 };
-                if let RenderNodeType::FormObject(form) = &node.node_type {
-                    let matches_cell = line_context.is_some_and(|ctx| match target {
-                        SelectionCellTarget::Flat {
-                            parent_para_idx,
-                            control_idx,
-                            cell_idx,
-                        } => {
-                            flat_cell_ctx_matches(ctx, parent_para_idx, control_idx, cell_idx, cpi)
-                        }
-                        SelectionCellTarget::Path {
-                            parent_para_idx,
-                            path,
-                        } => path_cell_ctx_matches(ctx, parent_para_idx, path, cpi),
-                    });
-                    if matches_line
-                        && matches_cell
-                        && form.section_index == section
-                        && form.para_index == cpi
-                        && form.cell_location.is_some()
-                        && render_para
-                            .controls
-                            .get(form.control_index)
-                            .is_some_and(Control::is_treat_as_char_object)
-                    {
-                        if let Some(position) = control_positions.get(form.control_index).copied() {
-                            let end = position + 1;
-                            let hit_offset = if required_line.is_some()
-                                && matches!(bias, CursorBias::Trailing)
-                            {
+                let inline_control =
+                    graphic_control_index(node, section, cpi, Some(target), render_para).or_else(
+                        || {
+                            let RenderNodeType::FormObject(form) = &node.node_type else {
+                                return None;
+                            };
+                            let matches_cell = line_context.is_some_and(|ctx| {
+                                target.owns_path(ctx.parent_para_index, &ctx.path, cpi)
+                            });
+                            (matches_cell
+                                && form.section_index == section
+                                && form.para_index == cpi
+                                && form.cell_location.is_some()
+                                && render_para
+                                    .controls
+                                    .get(form.control_index)
+                                    .is_some_and(Control::is_treat_as_char_object))
+                            .then_some(form.control_index)
+                        },
+                    );
+                if let Some(position) =
+                    inline_control.and_then(|control| control_positions.get(control).copied())
+                {
+                    if matches_line {
+                        let end = position + 1;
+                        let hit_offset =
+                            if required_line.is_some() && matches!(bias, CursorBias::Trailing) {
                                 offset.min(end)
                             } else {
                                 offset
                             };
-                            if hit_offset == position || hit_offset == end {
-                                update_best_cursor(
-                                    best,
-                                    (
-                                        offset - hit_offset,
-                                        cursor_score(hit_offset, position, 1, bias),
-                                    ),
-                                    CursorHit {
-                                        page,
-                                        x: node.bbox.x
-                                            + if hit_offset == position {
-                                                0.0
-                                            } else {
-                                                node.bbox.width
-                                            },
-                                        y: node.bbox.y,
-                                        h: node.bbox.height.max(10.0),
-                                        line_id,
-                                    },
-                                );
-                            }
+                        if hit_offset == position || hit_offset == end {
+                            update_best_cursor(
+                                best,
+                                (
+                                    offset - hit_offset,
+                                    cursor_score(hit_offset, position, 1, bias),
+                                ),
+                                CursorHit {
+                                    page,
+                                    x: node.bbox.x
+                                        + if hit_offset == position {
+                                            0.0
+                                        } else {
+                                            node.bbox.width
+                                        },
+                                    y: node.bbox.y,
+                                    h: node.bbox.height.max(10.0),
+                                    line_id,
+                                },
+                            );
                         }
                     }
                 }
@@ -2563,6 +2604,10 @@ impl DocumentCore {
                     .filter_map(|child| {
                         let index = if target.is_none() {
                             body_cursor_control_index(child, sec, para, render_para)?
+                        } else if let Some(index) =
+                            graphic_control_index(child, sec, para, target, render_para)
+                        {
+                            index
                         } else {
                             let RenderNodeType::FormObject(form) = &child.node_type else {
                                 return None;
@@ -3002,11 +3047,55 @@ impl DocumentCore {
     }
 }
 
-/// [#2651] `get_selection_rects_native` 의 셀 매칭 술어. `cell_ctx` 는 평면
-/// 3-튜플(parent_para_idx, control_idx, cell_idx)이라 애초에 중첩 셀을 정확히
-/// 지정할 수 없다 — `path.len() == 1` 가드 없이 `path[0]` 만 비교하면, 중첩
-/// 표 내부(depth>=2) run 이 그 중첩 표를 품은 바깥 셀과 동일한 `path[0]` 을
-/// 가져 잘못 매칭된다(같은 클래스의 이미 고친 `cursor_rect.rs` 버그와 동형).
+// Table and picture slots can own the entire line, with no TextRun on
+// either side. Resolve their painted frame against the full model owner.
+fn graphic_control_index(
+    node: &crate::renderer::render_tree::RenderNode,
+    section: usize,
+    paragraph: usize,
+    target: Option<SelectionCellTarget<'_>>,
+    source: &Paragraph,
+) -> Option<usize> {
+    use crate::renderer::render_tree::RenderNodeType;
+    let (s, parent, control, path) = match &node.node_type {
+        RenderNodeType::Table(table) => table.model_address(node)?,
+        RenderNodeType::Image(image)
+            if image.fill_mode.is_none() && image.header_footer_ref.is_none() =>
+        {
+            let (parent, path) = match &image.cell_context {
+                Some(ctx) => (ctx.parent_para_index, ctx.path.as_slice()),
+                None if image.cell_index.is_none() => (image.para_index?, &[][..]),
+                None => return None,
+            };
+            (image.section_index?, parent, image.control_index?, path)
+        }
+        RenderNodeType::Placeholder(placeholder) => {
+            let location = placeholder
+                .control_ref
+                .as_ref()
+                .filter(|r| r.kind == "picture")?;
+            let (owner, path) = placeholder
+                .cell_context
+                .as_ref()
+                .map_or((location.para_index, &[][..]), |ctx| {
+                    (ctx.parent_para_index, ctx.path.as_slice())
+                });
+            (location.section_index, owner, location.control_index, path)
+        }
+        _ => return None,
+    };
+    let owns = target.map_or(path.is_empty() && parent == paragraph, |cell| {
+        cell.owns_path(parent, path, paragraph)
+    });
+    (s == section
+        && owns
+        && source
+            .controls
+            .get(control)
+            .is_some_and(Control::is_treat_as_char_object))
+    .then_some(control)
+}
+
 /// Project a logical selection over the actual text runs and inline object owners.
 struct InlineObjectSelection<'a> {
     section: usize,
@@ -3053,33 +3142,9 @@ impl InlineObjectSelection<'_> {
         if node.node_type.is_page_area() || matches!(node.node_type, RenderNodeType::FootnoteArea) {
             return;
         }
-        let object = match &node.node_type {
-            RenderNodeType::Table(table)
-                if self.owns(
-                    table.section_index,
-                    table.para_index,
-                    table.cell_context.as_ref(),
-                ) =>
-            {
-                table.control_index
-            }
-            RenderNodeType::Image(image)
-                if self.owns(
-                    image.section_index,
-                    image.para_index,
-                    image.cell_context.as_ref(),
-                ) =>
-            {
-                image.control_index
-            }
-            _ => None,
-        };
-        if let Some(index) = object.filter(|index| {
-            self.source
-                .controls
-                .get(*index)
-                .is_some_and(Control::is_treat_as_char_object)
-        }) {
+        if let Some(index) =
+            graphic_control_index(node, self.section, self.para, self.target, self.source)
+        {
             if self
                 .control_positions
                 .get(index)
@@ -3131,6 +3196,11 @@ impl InlineObjectSelection<'_> {
     }
 }
 
+/// [#2651] `get_selection_rects_native` 의 셀 매칭 술어. `cell_ctx` 는 평면
+/// 3-튜플(parent_para_idx, control_idx, cell_idx)이라 애초에 중첩 셀을 정확히
+/// 지정할 수 없다 — `path.len() == 1` 가드 없이 `path[0]` 만 비교하면, 중첩
+/// 표 내부(depth>=2) run 이 그 중첩 표를 품은 바깥 셀과 동일한 `path[0]` 을
+/// 가져 잘못 매칭된다(같은 클래스의 이미 고친 `cursor_rect.rs` 버그와 동형).
 fn flat_cell_ctx_matches(
     ctx: &crate::renderer::layout::CellContext,
     ppi: usize,
@@ -3138,13 +3208,12 @@ fn flat_cell_ctx_matches(
     cei: usize,
     cpi: usize,
 ) -> bool {
-    ctx.path.len() == 1
-        && ctx.path.first().is_some_and(|entry| {
-            ctx.parent_para_index == ppi
-                && entry.control_index == ci
-                && entry.cell_index == cei
-                && entry.cell_para_index == cpi
-        })
+    SelectionCellTarget::Flat {
+        parent_para_idx: ppi,
+        control_idx: ci,
+        cell_idx: cei,
+    }
+    .owns_path(ctx.parent_para_index, &ctx.path, cpi)
 }
 
 /// 전체 중첩 경로가 같은 셀 컨테이너의 현재 문단을 가리키는지 확인한다.
@@ -3158,23 +3227,11 @@ fn path_cell_ctx_matches(
     path: &[(usize, usize, usize)],
     cpi: usize,
 ) -> bool {
-    ctx.parent_para_index == parent_para_idx
-        && ctx.path.len() == path.len()
-        && ctx
-            .path
-            .iter()
-            .zip(path.iter())
-            .enumerate()
-            .all(|(index, (actual, expected))| {
-                actual.control_index == expected.0
-                    && actual.cell_index == expected.1
-                    && actual.cell_para_index
-                        == if index + 1 == path.len() {
-                            cpi
-                        } else {
-                            expected.2
-                        }
-            })
+    SelectionCellTarget::Path {
+        parent_para_idx,
+        path,
+    }
+    .owns_path(ctx.parent_para_index, &ctx.path, cpi)
 }
 
 #[cfg(test)]

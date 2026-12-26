@@ -19,6 +19,7 @@ fn position(paragraph: u32, scalar_offset: u32) -> NativeTextPosition {
         paragraph,
         scalar_offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 
@@ -78,12 +79,14 @@ fn cell_editor(protected: bool, bookmark: bool) -> (NativeEditor, NativeTextSele
         })
         .unwrap();
     table.cells[0].set_cell_protect(protected);
-    if bookmark {
-        table.cells[0].paragraphs[0]
-            .controls
-            .push(Control::Bookmark(Default::default()));
-    }
     core.set_document(document);
+    if bookmark {
+        let place = serde_json::from_value(serde_json::json!({
+            "section": 0, "para": paragraph, "cellPath": [[control, 0, 0]]
+        }))
+        .unwrap();
+        core.add_bookmark_at_native(&place, 0, "셀 위치").unwrap();
+    }
     let mut anchor = position(paragraph, 2);
     anchor.cell_path.push(NativeCellPathEntry {
         control,
@@ -143,7 +146,7 @@ fn native_clipboard_cell_text_is_read_only_or_one_undoable_edit() {
 }
 
 #[test]
-fn native_clipboard_protected_cell_allows_copy_and_cell_controls_refuse_copy() {
+fn native_clipboard_protected_cell_refuses_edits_and_marked_cell_keeps_its_bookmark() {
     for (protected, bookmark) in [(true, false), (false, true)] {
         let (mut editor, range) = cell_editor(protected, bookmark);
         let before = document(&editor);
@@ -157,14 +160,65 @@ fn native_clipboard_protected_cell_allows_copy_and_cell_controls_refuse_copy() {
             editor.cut_selection(0),
             Err(NativeHostError::Unsupported(_))
         ));
-        assert!(matches!(
-            editor.paste_text(0, "replacement"),
-            Err(NativeHostError::Unsupported(_))
-        ));
-        assert_eq!(editor.selection(), &range);
-        assert_eq!(document(&editor), before);
-        assert_eq!(editor.session().revision(), 0);
-        assert!(!editor.can_undo());
+        if protected {
+            assert!(matches!(
+                editor.paste_text(0, "replacement"),
+                Err(NativeHostError::Unsupported(_))
+            ));
+            assert_eq!(editor.selection(), &range);
+            assert_eq!(document(&editor), before);
+            assert_eq!(editor.session().revision(), 0);
+            assert!(!editor.can_undo() && !editor.can_redo());
+        } else {
+            let paste = editor.paste_text(0, "replacement").unwrap();
+            assert!(paste.document_changed && editor.can_undo());
+        }
+        for format in [
+            rhwp::native_host::save::NativeSaveFormat::Hwp,
+            rhwp::native_host::save::NativeSaveFormat::Hwpx,
+        ] {
+            let saved = editor.prepare_save(format).unwrap();
+            let reopened = DocumentCore::from_bytes(saved.bytes()).unwrap();
+            let first = reopened.document().sections[0]
+                .paragraphs
+                .iter()
+                .flat_map(|p| &p.controls)
+                .find_map(|c| match c {
+                    Control::Table(table) => Some(&table.cells[0]),
+                    _ => None,
+                })
+                .unwrap();
+            assert_eq!(first.cell_protect(), protected);
+            assert_eq!(
+                first.paragraphs[0].text,
+                if protected {
+                    "가😀나"
+                } else {
+                    "가replacement나"
+                }
+            );
+            if bookmark {
+                let marks: serde_json::Value =
+                    serde_json::from_str(&reopened.get_bookmarks_native().unwrap()).unwrap();
+                assert_eq!(marks[0]["name"], "셀 위치");
+                assert_eq!(marks[0]["start"], 0);
+            }
+            assert_eq!(
+                first.paragraphs[0]
+                    .controls
+                    .iter()
+                    .any(|c| matches!(c, Control::Bookmark(mark) if mark.name == "셀 위치")),
+                bookmark
+            );
+        }
+        if !protected {
+            assert_eq!(
+                editor.undo(editor.session().revision()).unwrap().selection,
+                range
+            );
+            assert_eq!(document(&editor), before);
+            assert!(!editor.can_undo());
+        }
     }
 }
 

@@ -103,6 +103,7 @@ fn selected_pdf_uses_unsaved_revision_and_does_not_mutate_the_document() {
         paragraph: 1,
         scalar_offset: 0,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     };
     info(
         &mut runtime,

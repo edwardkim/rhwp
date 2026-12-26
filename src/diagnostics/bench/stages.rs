@@ -200,6 +200,7 @@ fn first_body_caret(
                 paragraph: paragraph as u32,
                 scalar_offset: 0,
                 cell_path: Vec::new(),
+                inline_affinity: 0,
             };
             // native_caret_rect가 먼저 check_native_interaction_support를 호출한다.
             match core.native_caret_rect(&position) {

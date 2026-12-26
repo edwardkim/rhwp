@@ -30,6 +30,7 @@ fn position(offset: u32) -> NativeTextPosition {
         paragraph: 0,
         scalar_offset: offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 
@@ -245,6 +246,7 @@ fn hwp_save_with_cell_focus_preserves_stored_caret_and_keeps_live_edits() {
             cell: 0,
             paragraph: 0,
         }],
+        inline_affinity: 0,
     };
     let caret = |core: &DocumentCore| {
         let properties = &core.document().doc_properties;

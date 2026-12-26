@@ -1,8 +1,8 @@
 //! Bounded body and cell text clipboard adapters; the OS clipboard belongs to the host.
 //!
 //! HTML uses the core's existing formatting importer/exporter, not a browser or
-//! a general HTML sanitizer. Objects/tables and scalar/logical inline affinity
-//! are outside this surface. Cells support plain text copy and cut across
+//! a general HTML sanitizer. Plain-text paste uses the editor's inline edges when
+//! splitting body paragraphs. Cells support plain text copy and cut across
 //! paragraphs, and paste accepts a single line.
 //! Empty body HTML and empty text preserve selection/history.
 
@@ -127,7 +127,7 @@ impl NativeEditor {
                 "clipboard paragraph limit exceeded".into(),
             ));
         }
-        let (start, end) = selection.ordered();
+        let (_, end) = selection.ordered();
         // The comparison allocates selected text only after its byte bound is
         // known; replacing a larger selection with a small payload is allowed.
         if clipboard_selection_size(self.session().document(), &selection)
@@ -144,35 +144,31 @@ impl NativeEditor {
             );
         }
         self.edit_transaction(expected_revision, |core| {
+            let mut caret = Self::replacement_end(&selection, lines[0])?;
             Self::apply_replacement(core, &selection, lines[0])?;
-            let mut focus = start.clone();
-            focus.scalar_offset = focus
-                .scalar_offset
-                .checked_add(lines[0].chars().count() as u32)
-                .ok_or_else(clipboard_limit)?;
             for line in &lines[1..] {
+                let mut next = caret.focus;
+                let offset = core.native_layout_offset(&next)?;
                 core.split_paragraph_native(
-                    focus.section as usize,
-                    focus.paragraph as usize,
-                    focus.scalar_offset as usize,
+                    next.section as usize,
+                    next.paragraph as usize,
+                    offset,
                     None,
                 )?;
-                focus.paragraph = focus.paragraph.checked_add(1).ok_or_else(clipboard_limit)?;
-                focus.scalar_offset = 0;
+                // The following line is inserted before any objects carried into the new paragraph.
+                next.paragraph = next.paragraph.checked_add(1).ok_or_else(clipboard_limit)?;
+                next.scalar_offset = 0;
+                next.inline_affinity = 0;
+                caret = NativeTextSelection {
+                    anchor: next.clone(),
+                    focus: next,
+                };
                 if !line.is_empty() {
-                    core.insert_text_native(
-                        focus.section as usize,
-                        focus.paragraph as usize,
-                        0,
-                        line,
-                    )?;
+                    Self::apply_replacement(core, &caret, line)?;
+                    caret = Self::replacement_end(&caret, line)?;
                 }
-                focus.scalar_offset = line.chars().count() as u32;
             }
-            Ok(NativeTextSelection {
-                anchor: focus.clone(),
-                focus,
-            })
+            Ok(caret)
         })
     }
 

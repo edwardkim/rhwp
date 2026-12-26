@@ -33,7 +33,7 @@ pub(crate) fn navigable_text_len(para: &Paragraph) -> usize {
 /// 논리적 오프셋: 텍스트 문자 + 인라인 컨트롤을 각각 1로 세는 위치.
 /// 반환: (텍스트 char_offset, 컨트롤 직후 여부)
 pub(crate) fn logical_to_text_offset(para: &Paragraph, logical_offset: usize) -> (usize, bool) {
-    let ctrl_positions = find_control_text_positions(para);
+    let ctrl_positions = para.control_scalar_positions();
     if ctrl_positions.is_empty() {
         return (logical_offset, false);
     }
@@ -81,7 +81,7 @@ pub(crate) fn logical_to_text_offset(para: &Paragraph, logical_offset: usize) ->
 /// 텍스트 오프셋 → 논리적 오프셋 변환.
 /// text_offset 위치 앞에 있는 컨트롤 수만큼 논리적 위치가 밀림.
 pub(crate) fn text_to_logical_offset(para: &Paragraph, text_offset: usize) -> usize {
-    let ctrl_positions = find_control_text_positions(para);
+    let ctrl_positions = para.control_scalar_positions();
     if ctrl_positions.is_empty() {
         return text_offset;
     }

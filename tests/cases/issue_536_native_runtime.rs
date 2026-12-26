@@ -60,6 +60,7 @@ fn selection(offset: u32) -> NativeTextSelection {
         paragraph: 0,
         scalar_offset: offset,
         cell_path: vec![],
+        inline_affinity: 0,
     };
     NativeTextSelection {
         anchor: position.clone(),

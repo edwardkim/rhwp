@@ -21,6 +21,7 @@ fn position(paragraph: u32, scalar_offset: u32) -> NativeTextPosition {
         paragraph,
         scalar_offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 
@@ -392,12 +393,15 @@ fn native_commands_select_all_is_limited_to_the_current_body_section() {
 }
 
 #[test]
-fn native_commands_unsupported_adjacent_inline_target_preserves_document_and_history() {
+fn native_commands_navigate_adjacent_inline_paragraph_and_refuse_unsafe_join() {
     let mut core = core(&["가", "나"]);
     let mut document = core.document().clone();
     document.sections[0].paragraphs[1]
         .controls
-        .push(Control::CharOverlap(Default::default()));
+        .push(Control::CharOverlap(rhwp::model::control::CharOverlap {
+            chars: vec!['①', '나'],
+            ..Default::default()
+        }));
     core.set_document(document);
     let mut editor =
         NativeEditor::new(NativeDocumentSession::from_core(core), caret(0, 1)).unwrap();
@@ -405,25 +409,39 @@ fn native_commands_unsupported_adjacent_inline_target_preserves_document_and_his
     editor.undo(1).unwrap();
     let revision = editor.session().revision();
     let before = format!("{:?}", editor.session().document().document());
-    for command in [
-        Command::DeleteForward {},
+    assert!(matches!(
+        editor.execute_command(revision, Command::DeleteForward {}),
+        Err(NativeHostError::Unsupported(_))
+    ));
+    assert_eq!(editor.selection(), &caret(0, 1));
+    run(
+        &mut editor,
         Command::MoveRight {
             extend_selection: false,
         },
-        Command::SelectAll {},
-    ] {
-        assert!(matches!(
-            editor.execute_command(revision, command),
-            Err(NativeHostError::Unsupported(_))
-        ));
-        assert_eq!(editor.selection(), &caret(0, 1));
-        assert_eq!(editor.session().revision(), revision);
-        assert!(editor.can_redo());
-    }
+    );
+    assert_eq!(editor.selection(), &caret(1, 0));
+    run(&mut editor, Command::SelectAll {});
+    let end = NativeTextPosition {
+        inline_affinity: 1,
+        ..position(1, 1)
+    };
+    let all = selected(position(0, 0), end);
+    assert_eq!(editor.selection(), &all);
+    assert!(matches!(
+        editor.replace_selection(revision, ""),
+        Err(NativeHostError::Unsupported(_))
+    ));
+    assert_eq!(editor.selection(), &all);
     assert_eq!(
         format!("{:?}", editor.session().document().document()),
         before
     );
+    assert_eq!(editor.session().revision(), revision);
+    assert!(editor.can_redo());
+    assert!(!editor.can_undo());
+    editor.redo(revision).unwrap();
+    assert_eq!(texts(&editor), ["가x", "나"]);
 }
 
 #[test]
@@ -536,7 +554,7 @@ fn native_commands_join_checks_previous_paragraph_outside_collapsed_selection() 
 }
 
 #[test]
-fn native_commands_split_at_semantic_paragraph_caret_preserves_redo() {
+fn native_commands_split_a_bookmarked_paragraph_in_one_undo_step() {
     let mut core = core(&["A", "B"]);
     let mut document = core.document().clone();
     document.sections[0].paragraphs[1]
@@ -544,29 +562,31 @@ fn native_commands_split_at_semantic_paragraph_caret_preserves_redo() {
         .push(Control::Bookmark(Default::default()));
     core.set_document(document);
     let mut editor =
-        NativeEditor::new(NativeDocumentSession::from_core(core), caret(0, 0)).unwrap();
-    editor.replace_selection(0, "x").unwrap();
-    editor.undo(1).unwrap();
-    let revision = editor.session().revision();
-    let range = caret(1, 1);
-    select(&mut editor, range.clone());
+        NativeEditor::new(NativeDocumentSession::from_core(core), caret(1, 1)).unwrap();
     let before = format!("{:?}", editor.session().document().document());
-    assert!(matches!(
-        editor.execute_command(revision, Command::SplitParagraph {}),
-        Err(NativeHostError::Unsupported(_))
-    ));
+    editor
+        .execute_command(0, Command::SplitParagraph {})
+        .unwrap();
+    let paragraphs = &editor.session().document().document().sections[0].paragraphs;
+    let texts: Vec<_> = paragraphs.iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(texts, ["A", "B", ""]);
+    let marks = paragraphs
+        .iter()
+        .flat_map(|p| &p.controls)
+        .filter(|control| matches!(control, Control::Bookmark(_)))
+        .count();
+    assert_eq!(marks, 1);
+    assert_eq!(editor.selection(), &caret(2, 0));
+    editor.undo(1).unwrap();
     assert_eq!(
         format!("{:?}", editor.session().document().document()),
         before
     );
-    assert_eq!(editor.selection(), &range);
-    assert_eq!(editor.session().revision(), revision);
-    assert!(editor.can_redo());
     assert!(!editor.can_undo());
 }
 
 #[test]
-fn native_commands_semantic_control_paragraph_allows_selection_and_identical_text() {
+fn native_commands_bookmarked_paragraph_edits_text_and_keeps_the_mark() {
     let mut core = core(&["A"]);
     let mut document = core.document().clone();
     document.sections[0].paragraphs[0]
@@ -585,16 +605,19 @@ fn native_commands_semantic_control_paragraph_allows_selection_and_identical_tex
         },
     );
     assert_eq!(editor.selection(), &caret(0, 0));
-    assert!(matches!(
-        editor.replace_selection(0, "B"),
-        Err(NativeHostError::Unsupported(_))
-    ));
+    select(&mut editor, selected(position(0, 0), position(0, 1)));
+    assert!(editor.replace_selection(0, "B").unwrap().document_changed);
+    let paragraph = &editor.session().document().document().sections[0].paragraphs[0];
+    assert_eq!(paragraph.text, "B");
+    assert!(paragraph
+        .controls
+        .iter()
+        .any(|control| matches!(control, Control::Bookmark(_))));
+    editor.undo(1).unwrap();
     assert_eq!(
         format!("{:?}", editor.session().document().document()),
         before
     );
-    assert_eq!(editor.session().revision(), 0);
-    assert!(!editor.can_undo());
 }
 
 #[test]

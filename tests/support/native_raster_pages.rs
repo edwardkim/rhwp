@@ -12,6 +12,7 @@ pub(super) fn body_point(page: u32) -> NativeTextSelection {
         paragraph: page * 2 + 1,
         scalar_offset: 1,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     };
     NativeTextSelection {
         anchor: point.clone(),
