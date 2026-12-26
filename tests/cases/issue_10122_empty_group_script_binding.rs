@@ -36,15 +36,16 @@ fn restored_lower_scripts_keep_their_order_and_baselines() {
         .filter(|g| !g.is_empty())
         .collect();
     assert_eq!(formulas.len(), 10);
+    // controls-2024.pdf의 HYhwpEQ U+E046은 원 글꼴이 없는 SVG에서 빼기 기호(U+2212)로 표시된다.
     for (index, expected) in [
-        (0, "a1+b-72c12"),
-        (1, "a1+b2-72c"),
-        (2, "36x12-72b"),
+        (0, "a1+b−72c12"),
+        (1, "a1+b2−72c"),
+        (2, "36x12−72b"),
         (5, "36x+9y12"),
-        (6, "36x1y2-72b"),
-        (7, "36x-72b+3c12"),
-        (8, "36x-72b15z2"),
-        (9, "36x-72b+5z12"),
+        (6, "36x1y2−72b"),
+        (7, "36x−72b+3c12"),
+        (8, "36x−72b15z2"),
+        (9, "36x−72b+5z12"),
     ] {
         let glyphs = &formulas[index];
         assert_eq!(

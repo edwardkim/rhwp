@@ -175,7 +175,11 @@ fn print_svg_keeps_the_minus_of_an_embedded_legacy_face() {
             )
         };
         assert_eq!(minuses(&[]), (1, 0), "{profile:?}: 원 face 없음");
-        assert_eq!(minuses(&[fonts.0.clone()]), (0, 1), "{profile:?}: 원 face");
+        assert_eq!(
+            minuses(std::slice::from_ref(&fonts.0)),
+            (0, 1),
+            "{profile:?}: 원 face"
+        );
     }
 }
 
