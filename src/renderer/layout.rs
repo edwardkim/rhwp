@@ -16479,6 +16479,16 @@ impl LayoutEngine {
                 };
                 // [#9274] host 줄이 닿지 않는 쪽·종이 기준 자리차지 표는 밴드다 — 흐름은 표가
                 // 놓인 host 줄만큼만 전진한다(조판 `page_band_below_host` 와 같은 전진량).
+                // 조판은 host 줄 전진을 문단의 첫·마지막 배치 표일 때만 쓴다(`order.rs`
+                // first/last_placed_table). 쪽 기준 표는 흐름에 참여하는 다른 표가 있으면
+                // 첫 배치 표가 아니고, 둘 이상이면 첫·마지막을 겸하지 못한다. 이때 밴드는
+                // 흐름을 내리지 않고, host 줄은 그 줄을 소유한 표(TAC 줄 등)가 소비한다.
+                let sole_placed_table = para
+                    .controls
+                    .iter()
+                    .filter(|c| matches!(c, Control::Table(_)))
+                    .count()
+                    == 1;
                 let page_band_below_host = if is_tac {
                     None
                 } else {
@@ -16517,7 +16527,7 @@ impl LayoutEngine {
                             .2 = true;
                     }
                     table_y_before
-                        + if host_line_item_follows {
+                        + if host_line_item_follows || !sole_placed_table {
                             0.0
                         } else {
                             line_advance
