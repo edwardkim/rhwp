@@ -437,15 +437,20 @@ fn prepare(base: &Props, patch: &Props) -> Option<String> {
             changes.insert(key.clone(), after);
         }
     }
-    if changes.is_empty() {
-        return None;
-    }
-    if changes
+    // A dialog can include the last colour alongside an explicit "none".
+    // That instruction still applies when this run was already unfilled.
+    if patch.get("fillType").is_some_and(|kind| kind == "none") {
+        for key in ["fillColor", "patternColor", "patternType"] {
+            changes.remove(key);
+        }
+    } else if changes
         .keys()
         .any(|k| matches!(k.as_str(), "fillColor" | "patternColor" | "patternType"))
-        && !changes.contains_key("fillType")
     {
         changes.insert("fillType".into(), json!("solid"));
+    }
+    if changes.is_empty() {
+        return None;
     }
     if changes
         .keys()
