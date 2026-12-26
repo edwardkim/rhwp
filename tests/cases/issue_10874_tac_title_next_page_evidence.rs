@@ -226,3 +226,21 @@ fn page_controls_do_not_lower_the_last_inline_rule_in_2024_print() {
         assert!((y(58) - y(56) - stored_distance - extra_height * ascent).abs() < 0.02);
     }
 }
+
+#[test]
+fn repeated_periods_do_not_change_numbered_headings() {
+    let bytes = std::fs::read(repo_root().join("samples/docs1264/weekly_work_plan.hwpx")).unwrap();
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let tree = core.build_page_render_tree(18).unwrap();
+    let title = find_node(
+        &tree.root,
+        |node| matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text == "1. "),
+    )
+    .unwrap();
+    let year = find_node(
+        &tree.root,
+        |node| matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text == "2024"),
+    )
+    .unwrap();
+    assert!((year.bbox.x - title.bbox.x - 25.8).abs() < 0.3);
+}

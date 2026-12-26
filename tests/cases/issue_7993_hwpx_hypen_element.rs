@@ -19,6 +19,7 @@ use std::io::{Cursor, Read};
 
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::composer::{effective_text_for_metrics, ComposedTextRun};
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
 use serde_json::Value;
 
@@ -164,4 +165,26 @@ fn soft_hyphen_control_is_drawn_only_at_line_end() {
         (5..=24).contains(&line_end_breaks),
         "한/글이 소프트 하이픈에서 끊은 줄 수가 범위를 벗어났다: {line_end_breaks}"
     );
+}
+
+#[test]
+fn literal_soft_hyphen_in_hft_uses_the_print_supplier_advance() {
+    fn find_run(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text == "본청\u{00AD}소속")
+        {
+            return Some(node);
+        }
+        node.children.iter().find_map(find_run)
+    }
+    let bytes = read("samples/hwpx/rural-administration/rda-administration-2026.hwpx");
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let tree = core.build_page_render_tree(12).unwrap();
+    let text = find_run(&tree.root).unwrap();
+    let RenderNodeType::TextRun(run) = &text.node_type else {
+        unreachable!()
+    };
+    use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
+    let positions = EmbeddedTextMeasurer.compute_char_positions(&run.text, &run.style);
+    let width = positions[3] - positions[2];
+    assert!((width - 7.2).abs() < 0.2, "U+00AD 전진 폭: {width}");
 }

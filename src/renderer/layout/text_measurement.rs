@@ -2681,7 +2681,17 @@ fn measure_scalar_advance<'a>(
                 .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
         .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
         .flatten();
+        // HFT 한양신명조에는 U+00AD가 없다. 농촌행정 13쪽의 2020 인쇄본은
+        // 본문 리터럴만 한컴바탕으로 공급하며 줄 끝 제어는 별도로 처리한다.
+        let literal_hyphen_supplier = (c == '\u{00AD}'
+            && sinmyeongjo_symbol
+            && !style.hangul2024_layout
+            && !style.bold
+            && !style.glyph_fallback_advance_explicit)
+            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+            .flatten();
         let glyph_supplier = hft_bullet_fallback
+            .or(literal_hyphen_supplier)
             .or(dash_supplier)
             .or(hancom2024_glyph_supplier)
             .or(kopub_circle_supplier);
@@ -2903,6 +2913,9 @@ fn measure_scalar_advance<'a>(
             && !style.bold
             && !style.italic
             && is_headline_print_face(measured_family)
+            && (chars.len() == 1
+                || i.checked_sub(1).and_then(|previous| chars.get(previous)) == Some(&'.')
+                || chars.get(i + 1) == Some(&'.'))
         {
             let em = 248.0 / 1024.0;
             embedded.width_px = Some(quantize_hwp_px(font_size * em));
@@ -3349,7 +3362,7 @@ fn measure_scalar_advance<'a>(
         width_source,
         "measuredOriginalGlyph" | "implicitSymbolProgram" | "verifiedSourcePua"
     ) || (width_source == "metricGlyphFallback"
-        && matches!(c, '\u{2022}' | '\u{26AA}' | '`'))
+        && matches!(c, '\u{2022}' | '\u{26AA}' | '\u{00AD}' | '`'))
         || (style.source_font_is_hft
             && character_match == "hit"
             && width_source == "embeddedMetric"
