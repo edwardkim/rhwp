@@ -1,0 +1,25 @@
+sample	page	profile	supply	baseline	target	mode	passed	ink_px	ink_ratio	max_ratio	non_ink_px	solid_ink_px	exact_diff_px
+paragraph-line-basic	1	screen	six	canvas2d	canvaskit-compat	software	True	525	0.0005887881282369328	0.008	0	0	10617
+paragraph-line-basic	1	screen	six	canvas2d	canvaskit-default	software	True	525	0.0005887881282369328	0.008	0	0	10617
+paragraph-line-basic	1	print	six	canvas2d	canvaskit-compat	software	True	523	0.0005870678933354885	0.008	0	0	10364
+paragraph-line-basic	1	print	six	canvas2d	canvaskit-default	software	True	523	0.0005870678933354885	0.008	0	0	10364
+paragraph-basic	1	screen	six	canvas2d	canvaskit-compat	software	False	2056	0.002305806460295493	0.002	0	0	40429
+paragraph-basic	1	screen	six	canvas2d	canvaskit-default	software	False	2056	0.002305806460295493	0.002	0	0	40429
+paragraph-basic	1	print	six	canvas2d	canvaskit-compat	software	False	2062	0.002314596550779689	0.002	0	0	40176
+paragraph-basic	1	print	six	canvas2d	canvaskit-default	software	False	2062	0.002314596550779689	0.002	0	0	40176
+table-core	1	screen	six	canvas2d	canvaskit-compat	software	True	7185	0.008057986097871166	0.0185	0	0	25608
+table-core	1	screen	six	canvas2d	canvaskit-default	software	True	7185	0.008057986097871166	0.0185	0	0	25608
+table-core	1	print	six	canvas2d	canvaskit-compat	software	True	7240	0.008126905445026648	0.0185	0	0	23760
+table-core	1	print	six	canvas2d	canvaskit-default	software	True	7240	0.008126905445026648	0.0185	0	0	23760
+image-crop	1	screen	six	canvas2d	canvaskit-compat	software	True	1071	0.001201127781603343		0	2335	38788
+image-crop	1	screen	six	canvas2d	canvaskit-default	software	True	1071	0.001201127781603343		0	2335	38788
+image-crop	1	print	six	canvas2d	canvaskit-compat	software	True	175	0.0001964376316132132		0	37	38018
+image-crop	1	print	six	canvas2d	canvaskit-default	software	True	175	0.0001964376316132132		0	37	38018
+shape-group	1	screen	six	canvas2d	canvaskit-compat	software	True	346	0.0003880394140380548	0.002	0	3289	11178
+shape-group	1	screen	six	canvas2d	canvaskit-default	software	True	346	0.0003880394140380548	0.002	0	3289	11178
+shape-group	1	print	six	canvas2d	canvaskit-compat	software	True	349	0.00039175276247435084	0.002	0	3290	10929
+shape-group	1	print	six	canvas2d	canvaskit-default	software	True	349	0.00039175276247435084	0.002	0	3290	10929
+equation-inline	1	screen	eq	canvas2d	canvaskit-compat	software	False	4131	0.0046329214433271804	0.002	0	0	43955
+equation-inline	1	screen	eq	canvas2d	canvaskit-default	software	False	4131	0.0046329214433271804	0.002	0	0	43955
+equation-inline	1	print	eq	canvas2d	canvaskit-compat	software	False	4131	0.004637050606823906	0.002	0	0	43865
+equation-inline	1	print	eq	canvas2d	canvaskit-default	software	False	4131	0.004637050606823906	0.002	0	0	43865
