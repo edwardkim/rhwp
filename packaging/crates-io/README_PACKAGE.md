@@ -6,6 +6,9 @@ HWP/HWPX 문서의 파싱·편집·저장·렌더링을 Rust 애플리케이션�
 아래 예제는 `rhwp 0.9.3`과 Rust 1.93.1 이상을 기준으로 합니다.
 [릴리즈 노트와 소스](https://github.com/edwardkim/rhwp/releases/tag/v0.9.3)에서 변경 사항을 확인하세요.
 
+배포 패키지에는 저장소 전용 테스트 모듈과 수식 회귀 자료가 포함되지 않습니다.
+엔진의 단위 테스트와 회귀 검사는 해당 버전의 Git 저장소에서 실행하세요.
+
 ## 0.9.2에서 이전할 때
 
 `rhwp::renderer::render_tree::EquationNode`를 직접 만들면 `svg_content`와 `layout_box`의 초기값에

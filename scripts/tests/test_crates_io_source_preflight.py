@@ -15,6 +15,39 @@ from pathlib import Path
 from scripts.crates_io_source_preflight import PreflightError, build_report, select_files
 
 
+class PackageExclusionTests(unittest.TestCase):
+    def test_remove_only_the_named_file_and_exact_subtree(self):
+        tree = dict.fromkeys(["Cargo.toml", "src/lib.rs", "src/tests.rs",
+                              "src/other/tests.rs", "src/check/x/y", "src/checked/x"],
+                             ("100644", "oid"))
+        spec = {"source": ".", "include": [
+            "Cargo.toml", "src/**", "!/src/tests.rs", "!/src/check/**",
+        ]}
+        self.assertEqual(set(select_files(spec, tree)),
+                         {"Cargo.toml", "src/lib.rs", "src/other/tests.rs", "src/checked/x"})
+
+    def test_exclusions_are_package_relative_and_allow_later_includes(self):
+        tree = dict.fromkeys(["leaf/Cargo.toml", "leaf/src/tests.rs", "leaf/src/lib.rs",
+                              "src/tests.rs"], ("100644", "oid"))
+        spec = {"source": "leaf", "include": [
+            "Cargo.toml", "src/**", "!/src/**", "src/lib.rs",
+        ]}
+        self.assertEqual(select_files(spec, tree),
+                         {"Cargo.toml": "leaf/Cargo.toml", "src/lib.rs": "leaf/src/lib.rs"})
+
+    def test_missing_unsafe_or_ambiguous_exclusions_fail(self):
+        tree = dict.fromkeys(["Cargo.toml", "src/lib.rs"], ("100644", "oid"))
+        for error, patterns in (
+            ("unmatched exclusion", ["!/src/missing.rs", "!/src/missing/**"]),
+            ("unsafe", ["!/../src/lib.rs", "!//src/lib.rs", "!/src/./lib.rs"]),
+            ("unsupported exclusion", ["!src/lib.rs", "!/src/*.rs", "!/src/**/tests.rs"]),
+            ("manifest omitted", ["!/Cargo.toml"]),
+        ):
+            for pattern in patterns:
+                with self.subTest(pattern=pattern), self.assertRaisesRegex(PreflightError, error):
+                    select_files({"source": ".", "include": ["Cargo.toml", "src/**", pattern]}, tree)
+
+
 class CargoReservedFileTests(unittest.TestCase):
     def test_cargo_generated_root_names_cannot_be_selected_as_source(self):
         for name in ("Cargo.toml.orig", ".cargo_vcs_info.json"):
