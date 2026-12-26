@@ -1527,6 +1527,7 @@ const catalog = {
   "dialog.pageSetup.label.label.x8e03a1": "Length",
   "dialog.pageSetup.label.label.xb1824b": "Apply to",
   "dialog.pageSetup.matchesPaperPreset.title": "Page Setup",
+  "dialog.pageSetup.show.message": "Could not read the paper settings for the current section. Check the document and try again.",
   "dialog.paraShape.buildExtendedPanel.label": "Phrase",
   "dialog.paraShape.buildExtendedPanel.label.x300e3a": "Numbered paragraph(M)",
   "dialog.paraShape.buildExtendedPanel.label.x55b22e": "Center",

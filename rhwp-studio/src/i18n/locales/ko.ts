@@ -1527,6 +1527,7 @@ const catalog = {
   "dialog.pageSetup.label.label.x8e03a1": "길이",
   "dialog.pageSetup.label.label.xb1824b": "적용 범위",
   "dialog.pageSetup.matchesPaperPreset.title": "편집 용지",
+  "dialog.pageSetup.show.message": "현재 구역의 용지 설정을 읽을 수 없어요. 문서를 확인한 뒤 다시 열어 주세요.",
   "dialog.paraShape.buildExtendedPanel.label": "어절",
   "dialog.paraShape.buildExtendedPanel.label.x300e3a": "번호 문단(M)",
   "dialog.paraShape.buildExtendedPanel.label.x55b22e": "가운데",

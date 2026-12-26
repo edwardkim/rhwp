@@ -80,8 +80,14 @@ export class PageSetupDialog extends ModalDialog {
   }
 
   show(): void {
+    try {
+      this.pageDef = this.wasm.getPageDef(this.sectionIdx);
+    } catch (err) {
+      console.warn('[PageSetupDialog] 편집 용지 설정을 읽지 못했습니다:', err);
+      alert(i18nText('dialog.pageSetup.show.message'));
+      return;
+    }
     super.show(); // build() → createBody() 호출
-    this.pageDef = this.wasm.getPageDef(this.sectionIdx);
     this.populateFields();
   }
 
