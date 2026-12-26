@@ -150,3 +150,30 @@ fn junggothic_square_and_space_keep_the_printed_title_origin() {
         }
     }
 }
+
+#[test]
+fn mixed_weight_footnote_paragraph_keeps_the_stored_line_break() {
+    let mut core =
+        DocumentCore::from_bytes(&std::fs::read(repo_root().join(SAMPLE)).unwrap()).unwrap();
+    core.set_hangul2024_compat(true);
+    let tree = core.build_page_render_tree(18).unwrap();
+    let body = find_node(&tree.root, |node| {
+        matches!(node.node_type, RenderNodeType::Body { .. })
+    })
+    .unwrap();
+    let second = find_node(body, |node| {
+        matches!(&node.node_type, RenderNodeType::TextLine(line) if line.para_index == Some(213) && line.line_index == Some(1))
+    }).unwrap();
+    // 2024 Print 19쪽에서 각주 11을 담은 첫 줄의 다음 줄은 '산출하기'로 시작한다.
+    let text = find_node(second, |node| {
+        matches!(&node.node_type, RenderNodeType::TextRun(run) if !run.text.trim().is_empty())
+    }).unwrap();
+    let RenderNodeType::TextRun(run) = &text.node_type else {
+        unreachable!()
+    };
+    assert!(
+        run.text.starts_with("산출하기"),
+        "둘째 줄 첫 글자: {:?}",
+        run.text
+    );
+}
