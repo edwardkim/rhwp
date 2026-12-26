@@ -1,5 +1,5 @@
 //! 관계형 검사. 합성 WMF의 창과 비트맵 배치·반복 자원 직렬화를 대조한다.
-//! 주석 갱신 2026-12-27 02:06 KST. 직전 파일 변경 2026-10-25T22:58:32+09:00 3e02fe2749866a8453af3eb3901b9c1a674cccaf.
+//! 주석 갱신 2026-12-27 02:37 KST. 직전 파일 변경 2026-12-27T02:19:23+09:00 62bc65ffcfeef0965bd48e7e816a91d8a6da5834.
 //! 글꼴·문서 좌표에 의존하지 않는 합성 레코드 검사다. 문서 시각 일치는 별도 Print로 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -160,6 +160,15 @@ fn font_diagram(face: &[u8], charset: u8) -> String {
 
 /// `pitch_and_family`: LOGFONT 상위 니블이 FamilyFont(0x10 ROMAN, 0x20 SWISS, 0x30 MODERN).
 fn font_diagram_with_family(face: &[u8], charset: u8, pitch_and_family: u8) -> String {
+    font_diagram_with_player(face, charset, pitch_and_family, SVGPlayer::new())
+}
+
+fn font_diagram_with_player(
+    face: &[u8],
+    charset: u8,
+    pitch_and_family: u8,
+    player: SVGPlayer,
+) -> String {
     let mut bytes = header();
     let mut font = Vec::new();
     for value in [-12i16, 0, 0, 0, 400] {
@@ -178,12 +187,27 @@ fn font_diagram_with_family(face: &[u8], charset: u8, pitch_and_family: u8) -> S
     }
     record(0x0521, &text, &mut bytes);
     record(0, &[], &mut bytes);
-    String::from_utf8(
-        WMFConverter::new(bytes.as_slice(), SVGPlayer::new())
-            .run()
-            .unwrap(),
-    )
-    .unwrap()
+    String::from_utf8(WMFConverter::new(bytes.as_slice(), player).run().unwrap()).unwrap()
+}
+
+#[test]
+fn wmf_only_explicit_fixed_pitch_reaches_the_print_contract() {
+    let marked = |pitch, print| {
+        let player = if print {
+            SVGPlayer::new().with_source_contract()
+        } else {
+            SVGPlayer::new()
+        };
+        let svg = font_diagram_with_player(b"Test", 0, pitch, player);
+        let doc = roxmltree::Document::parse(&svg).unwrap();
+        let text = doc.descendants().find(|n| n.has_tag_name("text")).unwrap();
+        text.attribute("data-rhwp-wmf-fixed-pitch") == Some("1")
+    };
+    assert!(marked(0x31, true));
+    assert!(!marked(0x31, false)); // 일반 SVG
+    assert!(!marked(0x30, true)); // DEFAULT_PITCH
+    assert!(!marked(0x32, true)); // VARIABLE_PITCH
+    assert!(!marked(0x33, true)); // 미정의 값은 DEFAULT_PITCH로 처리
 }
 
 #[test]
