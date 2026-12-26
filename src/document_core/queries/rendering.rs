@@ -2317,25 +2317,30 @@ impl DocumentCore {
             ));
         }
 
-        let mut svg_pages = Vec::with_capacity(page_nums.len());
+        use crate::renderer::pdf::{svg2pdf_to_chunk, SvgPdfPages};
+
+        // Validate the entire selection before starting PDF conversion.
+        for &page in page_nums {
+            self.find_page(page)?;
+        }
+
+        let mut pages = SvgPdfPages::new(page_nums.len(), options, fontdb);
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page_num in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
-            svg_pages.push(self.render_layer_tree_svg_for_pdf(&tree)?);
+            let svg = self.render_layer_tree_svg_for_pdf(&tree)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
+            drop(tree);
+            pages
+                .push(&svg, &mut svg2pdf_to_chunk, None)
+                .map_err(HwpError::RenderError)?;
         }
         let outline = self.pdf_outline_for_pages(page_nums);
-        crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
-            &svg_pages,
-            &page_links,
-            &destinations,
-            &outline,
-            options,
-            fontdb,
-        )
-        .map_err(HwpError::RenderError)
+        pages
+            .finish(&page_links, &destinations, &outline)
+            .map_err(HwpError::RenderError)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
