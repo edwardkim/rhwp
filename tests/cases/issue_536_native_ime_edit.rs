@@ -28,6 +28,7 @@ fn position(offset: u32) -> NativeTextPosition {
         paragraph: 0,
         scalar_offset: offset,
         cell_path: vec![],
+        inline_affinity: 0,
     }
 }
 
@@ -605,7 +606,7 @@ fn native_ime_snapshot_budget_rejection_preserves_live_composition() {
 }
 
 #[test]
-fn native_ime_context_rejects_semantic_paragraphs_and_mixed_selection_scopes() {
+fn native_ime_context_reads_bookmarked_paragraphs_and_rejects_mixed_scopes() {
     let mut core = core("AB");
     let mut document = core.document().clone();
     document.sections[0].paragraphs[0]
@@ -613,10 +614,7 @@ fn native_ime_context_rejects_semantic_paragraphs_and_mixed_selection_scopes() {
         .push(Control::Bookmark(Default::default()));
     core.set_document(document);
     let editor = NativeEditor::new(NativeDocumentSession::from_core(core), selected(0, 0)).unwrap();
-    assert!(matches!(
-        editor.ime_edit_context(0),
-        Err(NativeHostError::Unsupported(_))
-    ));
+    assert_eq!(editor.ime_edit_context(0).unwrap().context.text, "AB");
     let mut editor = self::editor("AB");
     let mut context = editor.ime_edit_context(0).unwrap();
     context.selection.focus.cell_path.push(NativeCellPathEntry {

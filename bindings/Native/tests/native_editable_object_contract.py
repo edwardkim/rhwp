@@ -215,8 +215,10 @@ def run(library):
             return xml[:marker] + xml[xml.index("</hp:p>", marker) + len("</hp:p>"):]
 
         reopen(rewrite_section(shape_files["rectangle"], only_first_body_paragraph), begin_edit=False)
-        assert accepted(op="pageSetup", target=target, section=0)["pageSetup"]["startPosition"] is None
-        assert not locate("shape", origin)[2]["editable"]
+        # 도형만 있는 문단에도 커서를 둘 수 있으므로 편집을 시작할 자리를 준다.
+        start = accepted(op="pageSetup", target=target, section=0)["pageSetup"]["startPosition"]
+        assert start == {"section": 0, "paragraph": 0, "scalarOffset": 0, "cellPath": []}, start
+        assert locate("shape", origin)[2]["editable"]
 
         def group_rectangle(xml):
             def group(match):

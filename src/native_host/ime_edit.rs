@@ -498,6 +498,7 @@ impl NativeEditor {
                 selection_before: committed_selection,
                 replacement_range: preview.range,
                 original_text: preview.original,
+                original_contains_inline: false,
                 preview_text: Some(preview.text),
                 changed: preview.changed,
             });
@@ -727,6 +728,11 @@ fn native_position(
         .absolute_start_scalar
         .checked_add(u32::try_from(local).map_err(|_| limit("IME scalar position overflow"))?)
         .ok_or_else(|| limit("IME scalar position overflow"))?;
+    position.inline_affinity = if local == 0 {
+        expected.context.start_inline_affinity
+    } else {
+        0
+    };
     Ok(position)
 }
 

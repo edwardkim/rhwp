@@ -127,6 +127,7 @@ impl NativeDocumentSession {
                 paragraph: u32::try_from(index).ok()?,
                 scalar_offset: 0,
                 cell_path: Vec::new(),
+                inline_affinity: 0,
             };
             self.core
                 .check_native_interaction_support(&position)
