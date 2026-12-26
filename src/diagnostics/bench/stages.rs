@@ -10,6 +10,7 @@ use crate::document_core::native_interaction::{
     NativeCaretRect, NativeInteractionError, NativeTextPosition,
 };
 use crate::document_core::DocumentCore;
+use crate::model::control::Control;
 use crate::paint::RenderProfile;
 
 use super::{median, ms_since};
@@ -194,7 +195,12 @@ fn first_body_caret(
     core: &DocumentCore,
 ) -> BenchResult<Option<(NativeTextPosition, NativeCaretRect)>> {
     for (section, body) in core.document().sections.iter().enumerate() {
-        for paragraph in 0..body.paragraphs.len() {
+        for (paragraph, para) in body.paragraphs.iter().enumerate() {
+            // #10231은 글자 위치만으로 편집할 수 있는 문단을 측정한다.
+            // 편집기가 인라인 개체 앞뒤를 구분해도 벤치의 비교 대상은 유지한다.
+            if para.controls.iter().any(Control::is_logical_inline) {
+                continue;
+            }
             let position = NativeTextPosition {
                 section: section as u32,
                 paragraph: paragraph as u32,
@@ -202,7 +208,6 @@ fn first_body_caret(
                 cell_path: Vec::new(),
                 inline_affinity: 0,
             };
-            // native_caret_rect가 먼저 check_native_interaction_support를 호출한다.
             match core.native_caret_rect(&position) {
                 Ok(caret) => return Ok(Some((position, caret))),
                 Err(NativeInteractionError::Unsupported(_)) => continue,
