@@ -748,6 +748,13 @@ pub(crate) fn is_tac_table_inline_in_styled_para(
         return true;
     }
 
+    // 글 옆에 놓인 다른 표가 있는 문단은 글줄이 흐름을 소유한다. 줄 폭을 채우는 표를 블록으로
+    // 빼면 쪽 배치가 표만 차례로 내보내고 글을 내보내지 않는다. 한/글은 그 표에 자기 줄을 주고
+    // 글과 작은 표는 글줄에 둔다.
+    if shares_paragraph_with_text_row_table(table, seg_width, para) {
+        return true;
+    }
+
     // [#2322] 저장 LINE_SEG 가 이 표를 자기 줄(후행 줄, 높이 = 표높이+outer 여백)
     // 로 인코딩한 **전면급(≥30000HU≈417px)** 표는 인라인이 아니다 — 텍스트-host
     // 전면 서식 표(예: 20862337 851px/866px TAC 표 2장)가 폭 기준으로 인라인
@@ -764,12 +771,42 @@ pub(crate) fn is_tac_table_inline_in_styled_para(
             .line_segs
             .iter()
             .skip(1)
-            .any(|ls| (ls.line_height as i64 - tbl_line_h).abs() <= 75);
+            .any(|ls| (ls.line_height as i64 - tbl_line_h).abs() <= 75)
+        && !has_row_of_tables(para);
     if own_line_evidence {
         return false;
     }
 
     is_tac_table_inline(table, seg_width, &para.text, &para.controls)
+}
+
+/// 글자처럼 취급 표 둘 이상을 나란히 담은 줄이 있는가. 그런 문단의 줄 높이는 표 하나의 줄이라는
+/// 증거가 아니다.
+fn has_row_of_tables(para: &Paragraph) -> bool {
+    let mut previous = None;
+    para.controls.iter().enumerate().any(|(index, control)| {
+        if !matches!(control, Control::Table(table) if table.common.treat_as_char) {
+            return false;
+        }
+        let line = crate::renderer::layout::control_line_seg_index(para, index);
+        line.is_some() && std::mem::replace(&mut previous, line) == line
+    })
+}
+
+/// 이 표 말고도 글줄 안에 놓이는 글자처럼 취급 표가 있고, 문단에 보이는 글이 있는가.
+fn shares_paragraph_with_text_row_table(table: &Table, seg_width: i32, para: &Paragraph) -> bool {
+    para.text.chars().any(|ch| {
+        !ch.is_whitespace()
+            && ch > '\u{001F}'
+            && ch != '\u{FFFC}'
+            && !('\u{E000}'..='\u{F8FF}').contains(&ch)
+            && (ch as u32) < 0xF0000
+    }) && para.controls.iter().any(|control| {
+        matches!(control, Control::Table(other)
+            if other.common.treat_as_char
+                && !std::ptr::eq(other.as_ref(), table)
+                && is_tac_table_inline(other, seg_width, &para.text, &para.controls))
+    })
 }
 
 fn empty_paragraph_fallback_line_metrics(
