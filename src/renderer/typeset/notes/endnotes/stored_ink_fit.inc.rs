@@ -116,6 +116,8 @@ fn single_line_before_note_tail(
     paragraphs: &[Paragraph],
     candidate: Option<&PageItem>,
 ) -> bool {
+    use crate::model::control::Control;
+
     let Some(PageItem::FullParagraph { para_index }) = candidate else {
         return false;
     };
