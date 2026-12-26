@@ -31,6 +31,9 @@ if (mode === 'print') {
       painted.push({profile, active});
       if (fail) throw Error('실제 paint 실패 대역');
     },
+    renderPagePatchToCanvasFilteredWithProfile(...args) {
+      this.renderPageToCanvasFilteredWithProfile(...args);
+    },
   };
   for (const profile of ['screen', 'print', 'screen']) {
     bridge.renderPageToCanvasFiltered(0, {}, 1, 'all', profile);
@@ -40,5 +43,13 @@ if (mode === 'print') {
   fail = true;
   assert.throws(() => bridge.renderPageToCanvasFiltered(0, {}, 1, 'all', 'print'), /paint 실패/);
   assert.equal(active, true, '인쇄 실패 뒤에도 화면 상태를 복원한다');
+  const renderPatch = profile => bridge.renderPagePatchToCanvasFiltered(
+    0, {}, 1, 'flow', {x: 10, y: 5, width: 120, height: 50}, profile,
+  );
+  assert.throws(() => renderPatch('print'), /paint 실패/);
+  assert.equal(active, true, '부분 인쇄 실패 뒤에도 화면 상태를 복원한다');
+  fail = false;
+  renderPatch('screen');
+  assert.deepEqual(painted.slice(-2), [{profile: 'print', active: false}, {profile: 'screen', active: true}]);
 } else throw Error('알 수 없는 검사 모드');
 console.log(`${mode}: PASS`);

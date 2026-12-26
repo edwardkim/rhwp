@@ -240,6 +240,18 @@ test('Hancom equation glyphs request their actual regular host face without read
     assert.equal(collectHostFontRequests(tree)[0]?.hostReference?.face.id, 'equation',
       '첨자가 없는 극한도 이름이 소비하는 실제 face를 요청한다');
     assert.equal(f.reads(), 0, '이름의 요청 수집도 글꼴 바이트를 읽지 않는다');
+    const percent: LayerEquationLayoutBox = { ...bounds, baseline: 10,
+      kind: { type: 'fontGlyph', text: '\ue042', fontFamily: 'HYhwpEQ, Host Only, serif' } };
+    const color: LayerEquationLayoutBox = { ...bounds, baseline: 10,
+      kind: { type: 'color', color: '#123456', body: percent } };
+    tree.root = { kind: 'leaf', bounds, ops: [
+      { type: 'equation', bbox: bounds, layoutBox: color },
+    ] };
+    assert.deepEqual(collectHostFontRequests(tree).map(record => record.hostReference?.face.id),
+      ['equation'], '색상 안의 백분율은 첫 수식 글꼴만 요청한다');
+    percent.kind = { type: 'fontGlyph', text: '\ue042', fontFamily: 'HYhwpEQ',
+      outlineGeometry: { pathData: 'M0 0L2 1Z', strokeWidth: 0 } };
+    assert.equal(collectHostFontRequests(tree).length, 0, '자체 윤곽이 있는 기호는 글꼴 요청을 생략한다');
     tree.root = { kind: 'leaf', bounds, ops: [
       { type: 'equation', bbox: bounds, layoutBox: plain },
       { type: 'equation', bbox: bounds, svgContent: '<svg/>' },
