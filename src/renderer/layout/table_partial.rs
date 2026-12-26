@@ -96,19 +96,16 @@ fn partial_cell_intersects_diagonal_zone(
 /// 인라인 배치는 그 값을 보지 않아 쪼갠 그림이 전부 셀 왼끝에 겹친다
 /// (issue2004 5~8쪽: 한글 대비 −19~−28px).
 ///
-/// 저장 글자처럼 원문 inline 그림에는 위치값을 일반 적용하지 않는다. 문단 기준
-/// offset은 `reclassify_cell_floating_stacks`가 만든 합성 줄에서만 복원한다.
+/// 원래 글자처럼 취급한 그림의 `horzOffset` 은 한/글이 쓰지 않는다. 문단 기준 offset 은
+/// 그 정규화가 쪼개 만든 문단(`Paragraph::layout_object_projection`)에서만 복원한다.
+/// 합성 줄 표지(`TAG_IMPLEMENTATION_PROPERTY`)는 저장 줄 없는 문단을 다시 조판한 줄에도
+/// 붙고, 어울림 속성은 원래 글자처럼 취급한 그림에도 남으므로 쪼갠 더미의 근거가 아니다.
 pub(super) fn inline_para_horizontal_offset_px(
     common: &CommonObjAttr,
-    synthetic_reclassified_stack: bool,
+    para: &Paragraph,
     dpi: f64,
 ) -> f64 {
-    // 저장 줄 없는 인라인 그림도 합성 줄에 놓인다. 더미를 나눠 만든
-    // 어울림 그림만 원래의 문단 기준 오프셋을 복원한다.
-    if !synthetic_reclassified_stack
-        || !matches!(common.horz_rel_to, HorzRelTo::Para)
-        || !matches!(common.text_wrap, crate::model::shape::TextWrap::Square)
-    {
+    if !para.layout_object_projection || !matches!(common.horz_rel_to, HorzRelTo::Para) {
         return 0.0;
     }
     hwpunit_to_px(common.horizontal_offset as i32, dpi)
@@ -4474,17 +4471,10 @@ impl LayoutEngine {
                                         // [#4068] `#2004` 정규화가 부동 그림 스택을 인라인으로
                                         // 재분류하며 버린 `horzOffset` 을 되살린다.
                                         let pic_area = LayoutRect {
-                                            x: stored_picture_left
-                                                .unwrap_or(inline_x + margin_l)
+                                            x: stored_picture_left.unwrap_or(inline_x + margin_l)
                                                 + inline_para_horizontal_offset_px(
                                                     &pic.common,
-                                                    para.line_segs
-                                                        .get(inline_tac_line)
-                                                        .is_some_and(|segment| {
-                                                            segment.tag
-                                                                & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                                                != 0
-                                                        }),
+                                                    para,
                                                     self.dpi,
                                                 ),
                                             y: inline_tac_y + margin_t,
@@ -5648,6 +5638,65 @@ cell_y + pad_top + match cell.vertical_align {
                                         self.dpi,
                                         owns_nested_start,
                                     );
+                                    // 저장 줄 하나를 다른 글자처럼 취급 표가 소유하면 이 표는 그 표의
+                                    // 기준선에 앉는다. 온전한 칸과 본문 글줄이 쓰는 규칙과 같다.
+                                    // 바깥 위 여백은 표 배치가 다시 더하므로 여기서는 뺀다.
+                                    let nested_y = if nested_table.common.treat_as_char
+                                        && table_host_line_only_fragment
+                                        && owns_paragraph_entry
+                                    {
+                                        let host_line =
+                                            super::control_line_seg_index(para, ctrl_idx);
+                                        host_line
+                                            .and_then(|line| para.line_segs.get(line))
+                                            .filter(|line| {
+                                                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                                            })
+                                            .and_then(|line| {
+                                                super::stored_tac_frame::line_table_owner(
+                                                    para.controls.iter().enumerate().filter_map(
+                                                        |(index, control)| match control {
+                                                            Control::Table(other)
+                                                                if index != ctrl_idx
+                                                                    && other.common.treat_as_char
+                                                                    && super::control_line_seg_index(
+                                                                        para, index,
+                                                                    ) == host_line =>
+                                                            {
+                                                                Some(other.as_ref())
+                                                            }
+                                                            _ => None,
+                                                        },
+                                                    ),
+                                                    hwpunit_to_px(line.line_height, self.dpi),
+                                                    styles,
+                                                    self.dpi,
+                                                )
+                                            })
+                                            .map_or(nested_y, |(owner_h, owner_om_top)| {
+                                                (super::stored_tac_frame::companion_table_top(
+                                                    nested_y,
+                                                    owner_h,
+                                                    owner_om_top,
+                                                    // 중첩 표 높이에는 자신의 위아래 바깥 여백이 들어 있다.
+                                                    nested_h
+                                                        - hwpunit_to_px(
+                                                            i32::from(nested_table.outer_margin_top)
+                                                                + i32::from(
+                                                                    nested_table
+                                                                        .outer_margin_bottom,
+                                                                ),
+                                                            self.dpi,
+                                                        ),
+                                                ) - hwpunit_to_px(
+                                                    i32::from(nested_table.outer_margin_top),
+                                                    self.dpi,
+                                                ))
+                                                .max(nested_y)
+                                            })
+                                    } else {
+                                        nested_y
+                                    };
                                     let available_h =
                                         (inner_area.height - (nested_y - inner_area.y)).max(0.0);
                                     // TAC(글자처럼 취급) 표: 앞 텍스트 너비만큼 x 오프셋 적용.
@@ -6922,6 +6971,13 @@ cell_y + pad_top + match cell.vertical_align {
                                             styles.para_styles.get(next_para.para_shape_id as usize)
                                                 .map_or(0.0, |style| style.spacing_before),
                                             styles, self.dpi,
+                                        ).is_some())
+                                    // 저장 줄의 전진 등식이 다음 문단의 앞 간격까지 정확히 닫으면
+                                    // 저장 vpos 에 그 간격이 이미 들어 있다.
+                                    || (!self.profile.get().session_edited()
+                                        && !self.render_normalization.borrow().cell_frame_reflowed(table, cell)
+                                        && crate::renderer::float_placement::stored_inline_table_successor_advance(
+                                            para, next_para, styles, self.dpi,
                                         ).is_some())
                                 {
                                     styles

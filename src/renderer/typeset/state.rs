@@ -750,6 +750,32 @@ impl TypesetState {
         Ok(false)
     }
 
+    /// 표의 바로 앞 조각이 첫 조각인가. 확정된 단에서 가장 최근 조각만 본다.
+    pub(super) fn previous_table_fragment_is_opening(
+        &self,
+        para_idx: usize,
+        table_control: usize,
+    ) -> bool {
+        self.data
+            .pages
+            .iter()
+            .rev()
+            .flat_map(|page| page.column_contents.iter().rev())
+            .flat_map(|column| column.items.iter().rev())
+            .find_map(|item| match item {
+                PageItem::PartialTable {
+                    para_index,
+                    control_index,
+                    is_continuation,
+                    ..
+                } if *para_index == para_idx && *control_index == table_control => {
+                    Some(!*is_continuation)
+                }
+                _ => None,
+            })
+            .unwrap_or(false)
+    }
+
     /// 단/쪽 전환 뒤 현재 페이지에 항목을 추가하고 기존 우선순위대로 높이를 반영한다.
     pub(super) fn commit_table_host_shape(
         &mut self,

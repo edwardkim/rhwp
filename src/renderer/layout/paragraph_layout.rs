@@ -2309,6 +2309,8 @@ fn right_tab_block_width_with_tac(
 struct VisibleTextLineMeasure {
     automatic_width: f64,
     inherited_decoration_tail: bool,
+    /// 말미에서 전각 공백을 실제로 걷어냈다.
+    trimmed_ideographic_tail: bool,
     runs: Vec<(String, TextStyle)>,
     char_count: usize,
 }
@@ -2355,6 +2357,7 @@ impl VisibleTextLineMeasure {
             .filter(|run| !run.inserted_control_text && run.display_text.is_none())
             .and_then(|run| styles.char_styles.get(run.char_style_id as usize));
         let mut inherited_decoration_tail = false;
+        let mut trimmed_ideographic_tail = false;
         let mut coherent_tail_style = true;
         for (run, (text, style)) in line.runs.iter().zip(&mut runs).rev() {
             let painted_border = styles
@@ -2385,7 +2388,7 @@ impl VisibleTextLineMeasure {
                 coherent_tail_style = false;
                 break;
             }
-            // 표 셀의 가운데 정렬 끝 줄에서는 전각 공백도 가시 글줄의 폭에
+            // 표 셀의 가운데·오른쪽 정렬 끝 줄에서는 전각 공백도 가시 글줄의 폭에
             // 포함하지 않는다. 밑줄이나 취소선이 그려지는 전각 공백은 남긴다.
             let trim_ideographic_space = trim_ideographic_tail
                 && style.underline == crate::renderer::UnderlineType::None
@@ -2399,6 +2402,7 @@ impl VisibleTextLineMeasure {
             inherited_decoration_tail |= end != text.len()
                 && continuing_style
                 && (style.underline != crate::renderer::UnderlineType::None || style.strikethrough);
+            trimmed_ideographic_tail |= text[end..].contains('\u{3000}');
             text.truncate(end);
             if !text.is_empty() {
                 break;
@@ -2417,6 +2421,7 @@ impl VisibleTextLineMeasure {
                 runs,
                 char_count,
                 automatic_width,
+                trimmed_ideographic_tail,
                 inherited_decoration_tail: inherited_decoration_tail && coherent_tail_style,
             })
     }
@@ -4947,9 +4952,32 @@ impl LayoutEngine {
                 .rev()
                 .find(|i| para.line_seg_text_start(*i) <= pos)?;
             let seg = para.line_segs.get(idx)?;
+            // 첫 글자모양이 이 줄의 글자보다 크면 그 크기로 기준선을 내리지 않는다. 내리면 작은
+            // 글자 줄이 줄 상자 아래로 밀려 다음 줄이나 다음 문단과 겹친다.
+            let line_start = para.line_seg_text_start(idx);
+            let line_end = if idx + 1 < para.line_segs.len() {
+                para.line_seg_text_start(idx + 1)
+            } else {
+                u32::MAX
+            };
+            let line_max_font_size = para
+                .char_shapes
+                .iter()
+                .enumerate()
+                .filter(|(order, shape)| {
+                    shape.start_pos < line_end
+                        && para
+                            .char_shapes
+                            .get(order + 1)
+                            .is_none_or(|next| next.start_pos > line_start)
+                })
+                .map(|(_, shape)| {
+                    resolved_to_text_style(styles, shape.char_shape_id, 0).effective_font_size()
+                })
+                .fold(0.0, f64::max);
             Some(ensure_min_baseline(
                 hwpunit_to_px(seg.baseline_distance, self.dpi),
-                para_max_font_size,
+                para_max_font_size.min(line_max_font_size),
             ))
         };
         let baseline_dist = if let Some(ls) = table_seg {
@@ -5179,6 +5207,7 @@ impl LayoutEngine {
         let mut max_table_bottom = y; // 표의 최대 하단 y (표 높이를 줄 높이로 사용하기 위함)
         let mut max_table_outer_bottom = y;
         let realign_stored_row = self.profile.get().hwp3_external_realign();
+        let mut stored_row = None; // `current_y` 를 상단으로 정한 저장 줄
         let mut wrapped_below_table = false; // 텍스트가 표 아래로 줄바꿈되었는지
                                              // [Task #518] 다음 break 인덱스 (line_break_char_indices 안에서)
         let mut next_break: usize = 0;
@@ -5448,6 +5477,7 @@ impl LayoutEngine {
                             if let Some(offset) = stored_top {
                                 current_y = y + offset;
                                 wrapped_below_table = true;
+                                stored_row = stored_break_seg;
                             } else if !wrapped_below_table && max_table_bottom > y {
                                 // 첫 번째 줄바꿈 시 표 아래로 이동
                                 // HWP: 표 너비로 인한 텍스트 오버플로우에는 줄간격 미적용
@@ -5460,6 +5490,9 @@ impl LayoutEngine {
                                 wrapped_below_table = true;
                             } else {
                                 current_y += line_step;
+                            }
+                            if stored_top.is_none() {
+                                stored_row = None;
                             }
                             // 저장 줄이면 그 줄의 글자와 표를 함께 문단 정렬에 맞춘다.
                             let aligned_row = stored_break_seg.filter(|_| {
@@ -5601,6 +5634,7 @@ impl LayoutEngine {
                 ) && !Self::tac_stored_band_is_outer_box(para, tbl)
                     && stored_outer_top.is_none();
                 if table_wrapped {
+                    stored_row = None;
                     current_y += line_step;
                     inline_x = continuation_line_start_x;
                 }
@@ -5616,6 +5650,7 @@ impl LayoutEngine {
                     .and_then(|line| inline_table_stored_line_top_offset_px(para, line, self.dpi))
                 {
                     current_y = y + offset;
+                    stored_row = stored_row_start;
                     if shares_row_with_text {
                         next_break += 1;
                     }
@@ -5836,11 +5871,19 @@ impl LayoutEngine {
 
         // 텍스트가 줄바꿈된 경우 텍스트 하단 고려
         // 줄바꿈된 텍스트는 텍스트 줄 높이 기준, 아니면 표 줄 높이 기준
-        let text_bottom = if wrapped_below_table {
-            current_y + text_line_height + line_spacing
-        } else {
-            current_y + line_height + line_spacing
+        // 다만 높이와 줄간격은 문단에 하나뿐인 대표값이라, 표가 두 줄 이상에 놓이거나 줄마다 글자
+        // 크기가 다르면 마지막 줄의 값이 아닐 수 있다. 마지막 줄의 상단을 저장 줄로 정했으면 그 줄의
+        // 높이와 줄간격으로 끝낸다.
+        let stored_last_line = stored_row.and_then(|row: usize| para.line_segs.get(row));
+        let (text_line_height, last_line_height, last_line_spacing) = match stored_last_line {
+            Some(seg) => {
+                let height = hwpunit_to_px(seg.line_height, self.dpi);
+                (height, height, hwpunit_to_px(seg.line_spacing, self.dpi))
+            }
+            None if wrapped_below_table => (text_line_height, text_line_height, line_spacing),
+            None => (text_line_height, line_height, line_spacing),
         };
+        let text_bottom = current_y + last_line_height + last_line_spacing;
         // [#4599] 저장 줄 하나가 문단 전체이고 표가 그 줄 상자(`lh`) 안에 들어가면,
         // 흐름 전진은 저장 줄 전진(`lh + ls`)이다 — 조판(`FullParagraph h`)이 이미 그
         // 값을 쓴다. 음수 줄간격이면 표 바닥이 다음 줄 위쪽과 겹치는 것이 저장 사다리
@@ -5856,13 +5899,9 @@ impl LayoutEngine {
             && max_table_bottom <= y + line_height + 0.5;
         // 재정렬된 줄은 실제 개체 바깥여백을 포함한 점유 뒤에 줄간격을 잇는다.
         // 작은 원본 줄높이와 표의 보이는 바닥만 비교하면 바깥여백·줄간격이 빠진다.
-        let recomputed_line_box_bottom = max_table_outer_bottom.max(if wrapped_below_table {
-            current_y + text_line_height
-        } else {
-            current_y + line_height
-        });
+        let recomputed_line_box_bottom = max_table_outer_bottom.max(current_y + last_line_height);
         let flow_bottom = if realign_stored_row {
-            recomputed_line_box_bottom + line_spacing + spacing_after
+            recomputed_line_box_bottom + last_line_spacing + spacing_after
         } else if stored_single_line_owns_tables {
             text_bottom.max(y + line_height + line_spacing) + spacing_after
         } else {
@@ -5880,11 +5919,7 @@ impl LayoutEngine {
             line_box_bottom: if realign_stored_row {
                 recomputed_line_box_bottom
             } else {
-                max_table_bottom.max(if wrapped_below_table {
-                    current_y + text_line_height
-                } else {
-                    current_y + line_height
-                })
+                max_table_bottom.max(current_y + last_line_height)
             },
         }
     }
@@ -9260,9 +9295,10 @@ impl LayoutEngine {
                 && line_tac_offsets_for_width.is_empty()
                 && note_line.positions.is_empty()
             {
-                let trim_ideographic_tail = alignment == Alignment::Center
-                    && is_last_line_of_para
-                    && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
+                let trim_ideographic_tail =
+                    matches!(alignment, Alignment::Center | Alignment::Right)
+                        && is_last_line_of_para
+                        && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
                 VisibleTextLineMeasure::new(
                     comp_line,
                     styles,
@@ -9818,12 +9854,19 @@ impl LayoutEngine {
                     x_base + inline_offset + num_x_offset + align_offset
                 }
                 Alignment::Right => {
+                    // 칸 안 `0　`·`-　`처럼 전각 공백으로 끝나는 줄도 한/글은 가시 글자의
+                    // 끝을 오른쪽에 맞춘다. 그 밖의 줄은 종전 폭 계산을 그대로 쓴다.
+                    let occupied_width = visible_line_measure
+                        .as_ref()
+                        .filter(|measure| measure.trimmed_ideographic_tail)
+                        .map_or(
+                            effective_text_width - trailing_ws_width - terminal_tracking_width,
+                            |measure| measure.width(extra_char_sp),
+                        );
                     x_base
                         + inline_offset
                         + num_x_offset
-                        + (available_width
-                            - (effective_text_width - trailing_ws_width - terminal_tracking_width))
-                            .max(0.0)
+                        + (available_width - occupied_width).max(0.0)
                 }
                 _ => x_base + inline_offset + num_x_offset, // Left, Justify, Split, Distribute(분배중)
             };
@@ -14162,11 +14205,7 @@ impl LayoutEngine {
                                 + margin_left
                                 + super::table_partial::inline_para_horizontal_offset_px(
                                     &pic.common,
-                                    p.line_segs.get(vars.line_idx).is_some_and(|segment| {
-                                        segment.tag
-                                            & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                            != 0
-                                    }),
+                                    p,
                                     self.dpi,
                                 );
                             let bin_data_id = pic.image_attr.bin_data_id;

@@ -258,6 +258,14 @@ impl TypesetEngine {
         let empty_square_outer_top =
             crate::renderer::float_placement::square_float_outer_margin_top_hu(table)
                 .filter(|_| !crate::renderer::typeset::para_has_visible_text(para));
+        // 글 앞·글 뒤 표의 첫 조각도 바깥 상자를 문단 위끝에 맞춘다. 아래에서 만든 원점을
+        // 어울림 표처럼 컷 예산과 최종 배치가 함께 소비한다.
+        let overlay_first_outer_top = (!is_continuation
+            && start_cut.is_empty()
+            && !detached_child_fragment
+            && std::ptr::eq(row_geometry_table, table))
+        .then(|| crate::renderer::float_placement::overlay_first_fragment_outer_top_hu(para, table))
+        .flatten();
         // 저장 HWPX의 독립 호스트 줄 아래에서 흐름을 따르는 어울림 표는
         // 첫 조각과 이어받기 모두 단의 바깥 상자를 기준으로 연다.
         let stored_square_fragment_margins =
@@ -411,6 +419,7 @@ impl TypesetEngine {
             );
         let host_before_overhead = host_before_overhead
             + stored_square_fragment_margins.map_or(0.0, |(_, top)| top)
+            + overlay_first_outer_top.map_or(0.0, |margin| hwpunit_to_px(margin, self.dpi))
             + if is_continuation {
                 empty_square_outer_top.map_or(0.0, |margin| hwpunit_to_px(margin, self.dpi))
             } else {
@@ -631,7 +640,15 @@ impl TypesetEngine {
             && start_cut.is_empty()
             && st.current_items.is_empty()
             && st.current_height < 1.0;
-        let vert_offset_overhead = if is_continuation
+        // 먼저 선언된 어울림 표에 밀려 새 쪽을 여는 표는 문단 거리 대신 바깥 위 여백만 연다.
+        let sibling_carried_table = anchor_offset_already_spent
+            && !st.profile.session_edited()
+            && crate::renderer::typeset::controls::order::square_table_follows_overlapping_sibling(
+                para, ctrl_idx,
+            );
+        let vert_offset_overhead = if sibling_carried_table {
+            hwpunit_to_px(i32::from(table.outer_margin_top).max(0), self.dpi)
+        } else if is_continuation
             || para_offset_consumed_by_page_break
             || anchor_offset_already_spent
             || deferred_anchor_consumed
@@ -716,7 +733,13 @@ impl TypesetEngine {
             && !para_has_non_whitespace_text(para);
         let is_stored_coanchored_square = !is_continuation
             && crate::renderer::float_placement::stored_coanchored_square_suffix(para, table);
-        let uses_para_anchor = is_empty_host_column_float || is_stored_coanchored_square;
+        let shares_para_origin_below_sibling = !is_continuation
+            && crate::renderer::typeset::controls::order::square_table_shares_para_origin_below_sibling(
+                para, table,
+            );
+        let uses_para_anchor = is_empty_host_column_float
+            || is_stored_coanchored_square
+            || shares_para_origin_below_sibling;
         // A preceding inline control advances flow but does not change the
         // paragraph-relative float anchor. Both capacity boundaries below must
         // consume this same origin, as partial paint's paragraph anchor does.
@@ -1057,6 +1080,24 @@ impl TypesetEngine {
                 host_before_overhead,
                 vert_offset_overhead,
             )
+        });
+        // 위쪽 어울림 표와 문단 원점을 함께 쓰는 첫 조각도 예산의 원점을 배치에 그대로 전달한다.
+        let fragment_placement = fragment_placement.or_else(|| {
+            ((shares_para_origin_below_sibling || sibling_carried_table)
+                && cursor_row == 0
+                && start_cut.is_empty())
+            .then(|| {
+                let top = fragment_flow_origin + host_before_overhead + vert_offset_overhead;
+                crate::renderer::float_placement::ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                    anchor_y: fragment_flow_origin,
+                    stored_host_origin: None,
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: top,
+                    occupied_bottom: top,
+                }
+            })
         });
         let fragment_placement = fragment_placement.or_else(|| {
             (!is_continuation
@@ -2588,7 +2629,7 @@ impl TypesetEngine {
                     })
                 })
                 .or_else(|| {
-                    empty_square_outer_top.map(|_| {
+                    empty_square_outer_top.or(overlay_first_outer_top).map(|_| {
                         let top = st.current_height
                             + caption_extra
                             + host_before_overhead

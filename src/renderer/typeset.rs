@@ -7414,7 +7414,9 @@ impl TypesetEngine {
                 let origin = st.current_height - fmt.line_advance(owner) - fmt.spacing_after;
                 let existing = st.inline_placements.get(&(para_idx, ctrl_idx)).copied();
                 let first_zero = line.vertical_pos == 0
-                    && origin == 0.0
+                    // 흐름 누적(줄 높이 + 줄 간격)과 줄 전진을 따로 더해 빼면 0 이 아니라
+                    // 반올림 잔차(-7e-15)가 남는다. 아래 저장 pen 비교와 같은 1HU 안에서 본다(#10853).
+                    && origin.abs() <= self.dpi / 7200.0
                     && st.vpos_col_anchor == 0.0
                     && matches!(st.current_items.first(), Some(PageItem::Table { para_index, control_index })
                         if *para_index == para_idx && *control_index == ctrl_idx);

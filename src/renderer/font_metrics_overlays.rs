@@ -97,6 +97,16 @@ static ORIGINAL_GLYPH_METRICS: &[OriginalGlyphMetric] = &[
         advance_units: 1000,
         em_units: 1000,
     },
+    // 규제영향분석서 39191 9쪽의 독립 한컴2020 Print: 같은 선언의 U+2266 네 개는 모두
+    // 17.33px·자간 -5%에서 다음 글자를 16.48px 뒤에 둔다. 자연 전진은 1em이다.
+    OriginalGlyphMetric {
+        face: "한양신명조",
+        bold: false,
+        italic: false,
+        character: '≦',
+        advance_units: 1000,
+        em_units: 1000,
+    },
     // 80168 구판 HWPX의 한컴2020 Print 30쪽 T10(Type3, xref348):
     // ToUnicode1630의 code79→00B7, Widths1629=384, FontMatrix.001.
     // 대체 TTF가 실제 선택되지 않은 type1도 이 원본 기호 폭을 유지한다.

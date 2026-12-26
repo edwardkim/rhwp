@@ -358,6 +358,21 @@ impl TypesetEngine {
                 }
                 found
             };
+        // 다음 문단의 저장 쪽 경계를 글 앞·뒤 표의 조각이 이미 열었으면, 이 빈 줄은 이어진
+        // 쪽에 일괄 배치하지 않고 줄 자체의 저장 위치에 따라 표 조각에 거둔다.
+        if let Some(anchor_pi) = st.behind_float_table_para.filter(|_| {
+            para.text.trim().is_empty()
+                && para.controls.is_empty()
+                && crate::renderer::typeset::controls::overlay_blank_run::boundary_already_open(
+                    st,
+                    paragraphs,
+                    para_idx + 1,
+                )
+        }) {
+            st.defer_behind_wrap_absorption(anchor_pi, para_idx, paragraphs, self.dpi, storage)?;
+            return Ok(true);
+        }
+
         if empty_tail_bridge_to_reset {
             st.hide_empty_paragraph_with_storage(para_idx, storage)?;
             st.append_item_with_storage(
@@ -702,7 +717,7 @@ impl TypesetEngine {
         // [#1955] 글뒤로/글앞으로 표 직후의 빈 후행 문단 흡수.
         // 이 wrap 은 본문 플로우를 소비하지 않아야 하나(한글 시멘틱) 현재
         // 페이지네이션은 fragment 로 플로우를 소비하므로, 최소한 빈 후행 문단은
-        // anchor 첫 fragment 단에 소급 기록하여 pi-page 정합을 복원한다.
+        // 저장 쪽에 소급 기록한다. 쪽 경계의 근거가 없으면 첫 조각에 둔다.
         // (조례 [별표] 서식: 표 끝 쪽으로 밀리던 후행 빈 문단 — pi 9쪽 이탈)
         if let Some(anchor_pi) = st.behind_float_table_para {
             if !has_table {
@@ -714,14 +729,21 @@ impl TypesetEngine {
                 if is_empty_para {
                     // 표 fragment 가 지연 flush 라 지금은 anchor 단을 특정할 수
                     // 없다 — 보류 목록에 넣고 페이지 확정 후 일괄 부착.
-                    st.defer_behind_wrap_absorption(crate::renderer::pagination::WrapAroundPara {
-                        para_index: para_idx,
-                        table_para_index: anchor_pi,
-                        has_text: false,
-                        start_line: 0,
-                        end_line: usize::MAX,
-                    });
+                    st.defer_behind_wrap_absorption(
+                        anchor_pi, para_idx, paragraphs, self.dpi, storage,
+                    )?;
                     return Ok(true);
+                }
+                // 표 밑 빈 줄이 표의 이어진 쪽까지 내려왔으면 본문은 그 저장 위치에서 잇는다.
+                let resume =
+                    crate::renderer::typeset::controls::overlay_blank_run::stored_resume_top(
+                        st, paragraphs, para_idx, self.dpi,
+                    )
+                    .filter(|top| *top > st.current_height);
+                if let Some(top) = resume {
+                    st.align_flow_to(top);
+                    // 그리기도 표 끝 조각 뒤 흐름을 같은 저장 위치에서 잇는다.
+                    st.record_stored_paragraph_flow_end_with_storage(anchor_pi, top, storage)?;
                 }
                 st.finish_behind_float_absorption();
             } else {

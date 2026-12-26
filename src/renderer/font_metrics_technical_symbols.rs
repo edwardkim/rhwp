@@ -247,6 +247,8 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
             // H2HDRM.TTF e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831:
             // 원 프로그램 cmap의 확인된 결측이다. 폭 표의 미수집을 뜻하지 않는다.
             ("HYHeadLine-Medium", 1024, false, false) if ch == '\u{2024}' => return Some(false),
+            // H2GTRM.TTF 0b18f81f9d46… regular cmap 의 확인된 결측이다. U+2024 만 해소한다.
+            ("HYGothic-Medium", 1024, false, false) if ch == '\u{2024}' => return Some(false),
             // [#8419] batang.ttc 51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8:
             // Batang regular cmap에 U+2024·U+2027이 모두 없다. 후자의 공급자도
             // 화학 원본 27쪽의 독립 Print xref28·glyph7(178/1024em)로 확인했다.

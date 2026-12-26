@@ -167,11 +167,25 @@ impl TypesetState {
     ) {
         self.data.wrap_synth_rects.extend(rects);
     }
-    pub(in crate::renderer::typeset) fn defer_behind_wrap_absorption(
+    pub(in crate::renderer::typeset) fn defer_behind_wrap_absorption<S: crate::storage::Storage>(
         &mut self,
-        para: crate::renderer::pagination::WrapAroundPara,
-    ) {
-        self.data.behind_pending_absorbs.push(para);
+        anchor: usize,
+        para_index: usize,
+        paragraphs: &[Paragraph],
+        dpi: f64,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        let origin = crate::renderer::typeset::controls::overlay_blank_run::stored_blank(
+            self, paragraphs, para_index, dpi,
+        );
+        let wrap = crate::renderer::pagination::WrapAroundPara {
+            para_index,
+            table_para_index: anchor,
+            has_text: false,
+            start_line: 0,
+            end_line: usize::MAX,
+        };
+        storage.push(&mut self.data.behind_pending_absorbs, (wrap, origin))
     }
     /// 겹침 불허 그림 무리에서 다음 새 쪽 맨 위로 옮길 그림을 줄 세운다.
     pub(in crate::renderer::typeset) fn queue_cascaded_pile_picture(
@@ -1294,27 +1308,75 @@ impl TypesetState {
         })
     }
 
-    /// Attach to the anchored first fragment, including previews of settled
-    /// pages. The last-column fallback belongs only to the completed section.
-    pub(in crate::renderer::typeset) fn behind_anchor_in_pages(
+    /// 미리보기와 최종 배치가 같은 표 조각을 선택한다. 저장 근거가 없으면
+    /// 기존처럼 첫 조각에 붙이고 미리보기 범위 밖인 조각은 다음 확정까지 기다린다.
+    pub(in crate::renderer::typeset) fn attach_behind_blank<S: crate::storage::Storage>(
         pages: &mut [super::PageContent],
-        anchor: usize,
-    ) -> Option<&mut crate::renderer::pagination::ColumnContent> {
-        pages.iter_mut().find_map(|page| {
-            let col = Self::behind_anchor_column(page, anchor)?;
-            page.column_contents.get_mut(col)
-        })
-    }
-
-    pub(in crate::renderer::typeset) fn attach_pending_behind_absorptions(&mut self) {
-        for wrap in std::mem::take(&mut self.data.behind_pending_absorbs) {
-            let pages = &mut self.data.pages;
-            if let Some(col) = Self::behind_anchor_in_pages(pages, wrap.table_para_index) {
-                col.wrap_around_paras.push(wrap);
-            } else if let Some(col) = pages.last_mut().and_then(|p| p.column_contents.last_mut()) {
-                col.wrap_around_paras.push(wrap);
+        wrap: crate::renderer::pagination::WrapAroundPara,
+        origin: Option<crate::renderer::typeset::controls::overlay_blank_run::StoredBlank>,
+        complete: bool,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        let anchor = wrap.table_para_index;
+        let first = pages
+            .iter()
+            .enumerate()
+            .find_map(|(pi, page)| Self::behind_anchor_column(page, anchor).map(|ci| (pi, ci)));
+        let Some((first_page, first_col)) = first else {
+            if complete {
+                if let Some(col) = pages.last_mut().and_then(|p| p.column_contents.last_mut()) {
+                    storage.push(&mut col.wrap_around_paras, wrap)?;
+                }
+            }
+            return Ok(());
+        };
+        let mut owner = (first_page, first_col);
+        if let Some(line) = origin {
+            let page = first_page + line.page_offset;
+            if page >= pages.len() && !complete {
+                return Ok(());
+            }
+            let column = if line.page_offset == 0 {
+                Some(first_col)
+            } else {
+                pages.get(page).and_then(|p| {
+                    p.column_contents.iter().position(|col| {
+                        col.items.iter().any(|item| {
+                            matches!(
+                                item,
+                                PageItem::PartialTable {
+                                    para_index,
+                                    is_continuation: true,
+                                    ..
+                                } if *para_index == anchor
+                            )
+                        })
+                    })
+                })
+            };
+            if let Some(ci) = column {
+                owner = (page, ci);
+                storage.insert_map(
+                    &mut pages[page].column_contents[ci].page_band_flow_starts,
+                    wrap.para_index,
+                    line.top,
+                )?;
             }
         }
+        let col = &mut pages[owner.0].column_contents[owner.1];
+        storage.push(&mut col.wrap_around_paras, wrap)
+    }
+
+    pub(in crate::renderer::typeset) fn attach_pending_behind_absorptions<
+        S: crate::storage::Storage,
+    >(
+        &mut self,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        for (wrap, origin) in std::mem::take(&mut self.data.behind_pending_absorbs) {
+            Self::attach_behind_blank(&mut self.data.pages, wrap, origin, true, storage)?;
+        }
+        Ok(())
     }
     pub(in crate::renderer::typeset) fn into_result(
         self,
