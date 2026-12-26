@@ -353,9 +353,9 @@ impl TypesetEngine {
             st.finish_behind_float_absorption();
         }
 
-        if (force_page_break || para_style_break || variant_vpos_reset_break)
-            && !st.current_items.is_empty()
-        {
+        let open_page = (force_page_break || para_style_break || variant_vpos_reset_break)
+            && !st.current_items.is_empty();
+        if open_page {
             st.force_new_page_with_storage(storage)?;
             // [#8471] 앞 문단의 넘긴 표가 이 쪽을 차지했으면 쪽 나누기는 그다음 쪽에서 시작한다.
             if force_page_break || para_style_break {
@@ -376,18 +376,38 @@ impl TypesetEngine {
                     st.force_new_page_with_storage(storage)?;
                 }
             }
-            // [Task #702] 쪽나누기 + 새 ColumnDef = 새 페이지에서 col 정의 적용.
-            // 단 수·종류가 같아도 단 너비·방향·구분선이 바뀐 정의는 새 쪽부터 그 배치를 쓴다.
-            let new_page_columns = new_col_def_opt.as_ref().and_then(|cd| {
-                let layout = PageLayoutInfo::from_page_def_for_page(
+        }
+        // 이미 다음 쪽이 열렸거나 단 수가 그대로여도 새 용지의 높이·여백을 적용한다.
+        let paper_changed = force_page_break
+            && !crate::model::document::same_source_page(page_def, &st.layout.page_def);
+        if open_page || paper_changed {
+            let columns = new_col_def_opt.as_ref().or_else(|| {
+                // 새 단 정의가 없으면 직전 구역·단에서 쓰던 폭과 방향을 잇는다.
+                paper_changed.then(|| {
+                    paragraphs[..para_idx]
+                        .iter()
+                        .rev()
+                        .flat_map(|p| p.controls.iter().rev())
+                        .find_map(|control| match control {
+                            Control::ColumnDef(cd) => Some(cd),
+                            _ => None,
+                        })
+                        .unwrap_or(column_def)
+                })
+            });
+            let new_page_columns = if let Some(cd) = columns {
+                let layout = PageLayoutInfo::from_page_def_for_page_with_storage(
                     page_def,
                     cd,
                     self.dpi,
                     st.pages.len() as u32,
-                );
-                (has_diff_col_def || !same_zone_columns(&layout, &st.layout))
+                    storage,
+                )?;
+                (paper_changed || has_diff_col_def || !same_zone_columns(&layout, &st.layout))
                     .then_some((cd, layout))
-            });
+            } else {
+                None
+            };
             if let Some((cd, new_layout)) = new_page_columns {
                 st.enter_column_definition(cd.column_count.max(1));
                 st.install_page_start_layout(new_layout, cd.column_type);

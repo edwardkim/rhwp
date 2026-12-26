@@ -8426,6 +8426,7 @@ impl LayoutEngine {
         // 실렌더처럼 미주 출처가 없게 한다(HWP3 본문 흐름 규칙이 미주 판정에 걸린다).
         self.set_endnote_para_sources(source_base, sources);
         let layout_info = PageLayoutInfo {
+            page_def: Default::default(),
             page_width: col_area.width,
             page_height: col_area.y + col_area.height,
             header_area: *col_area,

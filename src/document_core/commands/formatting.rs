@@ -120,13 +120,14 @@ pub(super) fn cell_para_shape_affects_vpos(
 fn body_paragraph_box_for_para_shape(
     core: &DocumentCore,
     sec_idx: usize,
+    para_idx: usize,
     para_shape_id: u16,
     styles: &ResolvedStyleSet,
 ) -> ParagraphBox {
     let Some(section) = core.document.sections.get(sec_idx) else {
         return ParagraphBox::content(0..1);
     };
-    let page_def = &section.section_def.page_def;
+    let page_def = section.page_def_for_paragraph(para_idx);
     let column_def = DocumentCore::find_initial_column_def(&section.paragraphs);
     let layout = PageLayoutInfo::from_page_def(page_def, &column_def, core.dpi);
     let col_width = layout
@@ -205,8 +206,11 @@ impl DocumentCore {
             .clone()
             .map(|para_idx| {
                 let column_def = Self::find_column_def_for_paragraph(&section.paragraphs, para_idx);
-                let layout =
-                    PageLayoutInfo::from_page_def(&section.section_def.page_def, &column_def, dpi);
+                let layout = PageLayoutInfo::from_page_def(
+                    section.page_def_for_paragraph(para_idx),
+                    &column_def,
+                    dpi,
+                );
                 let col_idx = self
                     .para_column_map
                     .get(sec_idx)
@@ -1234,7 +1238,7 @@ impl DocumentCore {
         if char_shape_mods_affect_text_flow(&mods) {
             let styles = self.resolve_render_styles();
             let section = &self.document.sections[sec_idx];
-            let page_def = &section.section_def.page_def;
+            let page_def = section.page_def_for_paragraph(para_idx);
             let column_def = DocumentCore::find_initial_column_def(&section.paragraphs);
             let layout = PageLayoutInfo::from_page_def(page_def, &column_def, self.dpi);
             let col_width = layout
@@ -1311,7 +1315,7 @@ impl DocumentCore {
         let styles = self.resolve_render_styles();
         let available_box = {
             let section = &self.document.sections[sec_idx];
-            let page_def = &section.section_def.page_def;
+            let page_def = section.page_def_for_paragraph(para_idx);
             let column_def = DocumentCore::find_initial_column_def(&section.paragraphs);
             let layout = PageLayoutInfo::from_page_def(page_def, &column_def, self.dpi);
             let col_width = layout
@@ -1820,7 +1824,7 @@ impl DocumentCore {
         if para_shape_mods_affect_text_flow(&mods) {
             let styles = self.resolve_render_styles();
             let section = &self.document.sections[sec_idx];
-            let page_def = &section.section_def.page_def;
+            let page_def = section.page_def_for_paragraph(para_idx);
             let column_def = DocumentCore::find_initial_column_def(&section.paragraphs);
             let layout = PageLayoutInfo::from_page_def(page_def, &column_def, self.dpi);
             let col_width = layout
@@ -1903,7 +1907,7 @@ impl DocumentCore {
         let styles = self.resolve_render_styles();
         let available_box = {
             let section = &self.document.sections[sec_idx];
-            let page_def = &section.section_def.page_def;
+            let page_def = section.page_def_for_paragraph(para_idx);
             let column_def = DocumentCore::find_initial_column_def(&section.paragraphs);
             let layout = PageLayoutInfo::from_page_def(page_def, &column_def, self.dpi);
             let col_width = layout
@@ -2336,7 +2340,7 @@ impl DocumentCore {
         };
         let styles = self.resolve_render_styles();
         let paragraph_box =
-            body_paragraph_box_for_para_shape(self, sec_idx, para_shape_id, &styles);
+            body_paragraph_box_for_para_shape(self, sec_idx, para_idx, para_shape_id, &styles);
         let stored_end = paragraph_flow_end(&self.document.sections[sec_idx].paragraphs[para_idx]);
         if let Some(para) = self
             .document
@@ -2420,11 +2424,20 @@ impl DocumentCore {
     pub(crate) fn reflow_body_paragraphs(&mut self, sec_idx: usize, range: std::ops::Range<usize>) {
         let styles = self.resolve_render_styles();
         let dpi = self.dpi;
-        let wrap_width = self.body_wrap_width(sec_idx);
+        let widths = self.page_wrap_widths(sec_idx);
         let Some(section) = self.document.sections.get_mut(sec_idx) else {
             return;
         };
-        for para in &mut section.paragraphs[range.clone()] {
+        let mut boundary = 0;
+        for idx in range.clone() {
+            while widths
+                .get(boundary + 1)
+                .is_some_and(|(start, _)| *start <= idx)
+            {
+                boundary += 1;
+            }
+            let wrap_width = widths[boundary].1;
+            let para = &mut section.paragraphs[idx];
             // 영역 폭에서 그 문단의 좌우 여백을 빼는 일은
             // `ParagraphBox::body_for_style` 하나가 소유한다 — 여기서 같은 뺄셈을
             // 다시 하면 본문 상자의 주인이 둘이 된다. 폭이 남지 않는 문단은
@@ -2437,9 +2450,36 @@ impl DocumentCore {
             para.line_segs.clear();
             reflow_line_segs(para, paragraph_box, &styles, dpi);
         }
-        for para_idx in range {
-            self.fit_cell_grid(sec_idx, para_idx, &styles);
+        if section.section_def.cell_grid().is_some() {
+            for para_idx in range {
+                self.fit_cell_grid(sec_idx, para_idx, &styles);
+            }
         }
+    }
+
+    /// 첫 쪽과 문단에 지정한 용지가 바뀌는 자리의 본문 폭. 문단마다 구역 앞쪽을
+    /// 다시 훑지 않고 한 번 순회하여 쪽 설정 변경 전후를 비교하거나 본문을 다시 접는다.
+    pub(crate) fn page_wrap_widths(&self, sec_idx: usize) -> Vec<(usize, f64)> {
+        let Some(section) = self.document.sections.get(sec_idx) else {
+            return Vec::new();
+        };
+        let mut columns = Self::find_initial_column_def(&section.paragraphs);
+        let mut widths = vec![(
+            0,
+            Self::paper_wrap_width(section.first_page_def_for_export(), &columns, self.dpi),
+        )];
+        for (index, para) in section.paragraphs.iter().enumerate().skip(1) {
+            if let Some(page) = crate::model::document::page_def_at_break(para) {
+                if let Some(def) = para.controls.iter().find_map(|control| match control {
+                    crate::model::control::Control::ColumnDef(cd) => Some(cd),
+                    _ => None,
+                }) {
+                    columns = def.clone();
+                }
+                widths.push((index, Self::paper_wrap_width(page, &columns, self.dpi)));
+            }
+        }
+        widths
     }
 
     /// 이 구역의 본문 문단이 접히는 폭 (px) — 단이 나뉘어 있으면 첫 단 폭, 아니면 본문 상자 폭.
@@ -2453,8 +2493,15 @@ impl DocumentCore {
             return 0.0;
         };
         let column_def = DocumentCore::find_initial_column_def(&section.paragraphs);
-        let layout =
-            PageLayoutInfo::from_page_def(&section.section_def.page_def, &column_def, self.dpi);
+        Self::paper_wrap_width(&section.section_def.page_def, &column_def, self.dpi)
+    }
+
+    fn paper_wrap_width(
+        page: &crate::model::page::PageDef,
+        columns: &crate::model::page::ColumnDef,
+        dpi: f64,
+    ) -> f64 {
+        let layout = PageLayoutInfo::from_page_def(page, columns, dpi);
         layout
             .column_areas
             .first()

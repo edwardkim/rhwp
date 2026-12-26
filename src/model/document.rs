@@ -431,8 +431,27 @@ impl Section {
     }
 
     pub(crate) fn first_page_def_for_export(&self) -> &PageDef {
+        // 첫 정의와 유효값이 같은 보통 구역은 편집할 때마다 뒤 문단을 훑을 필요가 없다.
+        let effective = &self.section_def.page_def;
+        if self
+            .paragraphs
+            .first()
+            .and_then(|p| source_page_defs(p).next())
+            .is_some_and(|page| same_source_page(page, effective))
+        {
+            return effective;
+        }
         self.first_source_page_def()
             .unwrap_or(&self.section_def.page_def)
+    }
+
+    /// 문단 편집과 조판이 같은 용지를 쓴다. 구역 첫 문단에는 직접 고친
+    /// 구역 용지가 우선하며 뒤쪽에서는 마지막 쪽 나누기의 정의를 이어 쓴다.
+    pub(crate) fn page_def_for_paragraph(&self, index: usize) -> &PageDef {
+        self.paragraphs
+            .get(1..=index)
+            .and_then(|body| body.iter().rev().find_map(page_def_at_break))
+            .unwrap_or_else(|| self.first_page_def_for_export())
     }
 
     /// `removed` 문단을 지워 유효 용지를 주던 정의가 본문에서 모두 사라지면, 저장본을
@@ -486,9 +505,25 @@ fn source_page_defs(paragraph: &Paragraph) -> impl Iterator<Item = &PageDef> {
         })
 }
 
+/// 문단 앞 쪽·구역 나누기로 시작한 용지. 한 문단에 여러 정의가 겹치면
+/// 저장 때와 같이 모호한 중간 정의를 적용하지 않는다.
+pub(crate) fn page_def_at_break(paragraph: &Paragraph) -> Option<&PageDef> {
+    use super::paragraph::ColumnBreakType;
+    if !matches!(
+        paragraph.column_type,
+        ColumnBreakType::Page | ColumnBreakType::Section
+    ) {
+        return None;
+    }
+    let mut pages = source_page_defs(paragraph);
+    let page = pages.next()?;
+    (pages.next().is_none() && page.layout_stored_size() == (page.width, page.height))
+        .then_some(page)
+}
+
 /// 두 용지의 저장 설정이 같은지 본다. 방향은 landscape로 비교하고 조판 전용
 /// 하단 허용치는 비교하지 않는다.
-fn same_source_page(a: &PageDef, b: &PageDef) -> bool {
+pub(crate) fn same_source_page(a: &PageDef, b: &PageDef) -> bool {
     a.width == b.width
         && a.height == b.height
         && a.margin_left == b.margin_left

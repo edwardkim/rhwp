@@ -345,3 +345,71 @@ fn splitting_a_single_definition_section_continues_the_edited_page() {
     doc.split_section_native(0, 2, 0).unwrap();
     check_saved_margins(&doc, [9200, 9200], false);
 }
+
+/// #10833. 한컴 2020 인쇄본은 18쪽이다. 원본 section0.xml의 열 개 secPr는
+/// 쪽 나누기 문단에 있으며, 같은 여백으로 이어지는 쪽을 합쳐서 비교한다.
+#[test]
+fn floating_forms_use_their_own_page_margins_in_layout_and_in_the_ruler() {
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/samples/hwpx/issue2019_floating_form_74312.hwpx"
+    ))
+    .unwrap();
+    let doc = DocumentCore::from_bytes(&bytes).unwrap();
+    let pages: Vec<serde_json::Value> =
+        serde_json::from_str(&doc.get_all_page_info_native()).unwrap();
+    assert_eq!(pages.len(), 18);
+    // 첫 쪽은 6750 HU × 96 dpi / 7200 = 90 px, 마지막 쪽은 7600 HU.
+    assert_eq!(pages[0]["columns"][0]["x"], 90.0);
+    assert_eq!(pages[0]["bodyLeft"], 90.0);
+    let mut actual: Vec<_> = pages
+        .iter()
+        .map(|page| {
+            assert_eq!(page["bodyLeft"], page["marginLeft"]);
+            page["marginLeft"].as_f64().unwrap()
+        })
+        .collect();
+    actual.dedup();
+    // getPageInfo는 0.1 px로 반올림하므로 7595·7600 HU가 둘 다 101.3 px다.
+    assert_eq!(actual, [90.0, 90.5, 90.0, 73.5, 101.3, 101.1, 101.3]);
+}
+
+#[test]
+fn wrapped_body_text_keeps_the_width_at_its_own_definition() {
+    let mut doc = varied_margins();
+    insert_body_text(&mut doc, 1, "첫 용지에서 입력");
+    insert_body_text(&mut doc, 3, "둘째 용지에서 입력");
+    let width = |doc: &DocumentCore, index: usize| {
+        doc.document().sections[0].paragraphs[index].line_segs[0].segment_width
+    };
+    assert!(width(&doc, 1) > width(&doc, 3));
+    // 마지막 정의의 폭은 그대로여도 앞 세 용지는 새 본문 폭으로 접어야 한다.
+    doc.set_page_def_native(0, r#"{"marginRight":8900}"#)
+        .unwrap();
+    assert_eq!(width(&doc, 1), width(&doc, 3));
+}
+
+#[test]
+fn changing_paper_orientation_on_one_page_does_not_rotate_other_pages() {
+    let mut doc = varied_margins();
+    let second = &mut doc.document_mut().sections[0].paragraphs[1];
+    for control in &mut second.controls {
+        if let Control::SectionDef(def) = control {
+            def.page_def.landscape = true;
+            def.page_def.attr |= 1;
+        }
+    }
+    let saved = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    let pages: Vec<serde_json::Value> =
+        serde_json::from_str(&saved.get_all_page_info_native()).unwrap();
+    assert_eq!(pages.len(), 4);
+    assert_eq!(pages[1]["width"], pages[0]["height"]);
+    assert_eq!(pages[1]["height"], pages[0]["width"]);
+    assert_eq!(pages[2]["width"], pages[0]["width"]);
+    assert_eq!(pages[3]["height"], pages[0]["height"]);
+    let margins: Vec<_> = pages
+        .iter()
+        .map(|page| page["marginRight"].as_f64().unwrap())
+        .collect();
+    assert_eq!(margins, [114.7, 116.0, 117.3, 118.7]);
+}

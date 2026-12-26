@@ -1370,9 +1370,9 @@ fn update_master_page_carry_from_section(
     }
 }
 
-fn apply_page_number_layouts_for_section(result: &mut PaginationResult, section: &Section) {
-    let page_def = &section.section_def.page_def;
+fn apply_page_number_layouts_for_section(result: &mut PaginationResult) {
     for page in &mut result.pages {
+        let page_def = &page.layout.page_def.clone();
         page.layout
             .apply_page_number_margins(page_def, page.page_number);
         for column in &mut page.column_contents {
@@ -1762,12 +1762,10 @@ impl DocumentCore {
             .print_job_context
             .as_ref()
             .filter(|_| profile == RenderProfile::Print && self.document.print_auto_footer())
-            .and_then(|job| {
-                let section = self.document.sections.get(print_page.section_index)?;
+            .map(|job| {
                 let layout = &print_page.layout;
-                let bottom_margin =
-                    f64::from(section.section_def.page_def.margin_bottom) * self.dpi / 7200.0;
-                Some(crate::paint::automatic_print_footer::AutomaticPrintFooter {
+                let bottom_margin = f64::from(layout.page_def.margin_bottom) * self.dpi / 7200.0;
+                crate::paint::automatic_print_footer::AutomaticPrintFooter {
                     file_name: job.file_name(),
                     local_date_time: job.local_date_time(),
                     page_number: print_page.page_number,
@@ -1775,7 +1773,7 @@ impl DocumentCore {
                     left: layout.body_area.x,
                     right: layout.body_area.x + layout.body_area.width,
                     bottom_margin_top: layout.page_height - bottom_margin,
-                })
+                }
             });
         let _overflows = self.layout_engine.take_overflows();
         let idx = page_num as usize;
@@ -3856,7 +3854,7 @@ impl DocumentCore {
         .output_size();
         let sec_idx = page_content.section_index;
         let section_def = &self.document.sections[sec_idx].section_def;
-        let page_def = &section_def.page_def;
+        let page_def = &page_content.layout.page_def;
         let page_border_fill = &section_def.page_border_fill;
         let ml = hwpunit_to_px(page_def.margin_left as i32, self.dpi);
         let mr = hwpunit_to_px(page_def.margin_right as i32, self.dpi);
@@ -4441,7 +4439,7 @@ impl DocumentCore {
         // 같은 함수로 다시 재어 비교한다 — 필드를 손으로 나열하면 용지 높이처럼 줄바꿈과
         // 무관한 필드가 섞여 쓸데없이 전 구역을 다시 접고, 제본 여백·가로세로 뒤바꿈 규칙이
         // 두 벌이 된다.
-        let wrap_width_before = self.body_wrap_width(section_idx);
+        let wrap_width_before = self.page_wrap_widths(section_idx);
         let section = &mut self.document.sections[section_idx];
         use super::super::helpers::{json_bool, json_u32};
 
@@ -4524,7 +4522,7 @@ impl DocumentCore {
         //
         // 범위는 이 구역의 본문 문단뿐이다 — 표 셀 폭은 용지 여백이 아니라 표 자신이 정하므로
         // 셀 문단의 저장 분할은 여전히 유효하다.
-        let wrap_changed = self.body_wrap_width(section_idx) != wrap_width_before;
+        let wrap_changed = self.page_wrap_widths(section_idx) != wrap_width_before;
         if wrap_changed {
             self.reflow_body_paragraphs_in_section(section_idx);
         }
@@ -5999,7 +5997,7 @@ impl DocumentCore {
                     page_count: self.page_count(),
                 };
             };
-            apply_page_number_layouts_for_section(&mut result, section);
+            apply_page_number_layouts_for_section(&mut result);
             assign_master_pages_for_section(&mut result, section_index, section, &None, &None);
             result
         };
@@ -6526,6 +6524,13 @@ impl DocumentCore {
                 .get(idx)
                 .and_then(|section| section.as_ref())
                 .filter(|section| section.source_revision == source_revision);
+            let initial_paper = &crate::model::page::PageDef {
+                pagination_bottom_tolerance: section
+                    .section_def
+                    .page_def
+                    .pagination_bottom_tolerance,
+                ..section.first_page_def_for_export().clone()
+            };
             let para_src: &[Paragraph] = match norm {
                 Some(normalized) => &normalized.paragraphs[..],
                 None => &section.paragraphs[..],
@@ -6548,7 +6553,7 @@ impl DocumentCore {
                 let columns = Self::find_initial_column_def(para_src);
                 let frame =
                     crate::renderer::page_layout::PageLayoutInfo::from_page_def_with_storage(
-                        &section.section_def.page_def,
+                        initial_paper,
                         &columns,
                         self.dpi,
                         storage,
@@ -6592,7 +6597,7 @@ impl DocumentCore {
                 let column_def_sel = Self::find_initial_column_def(para_src);
                 let layout_sel =
                     crate::renderer::page_layout::PageLayoutInfo::from_page_def_with_storage(
-                        &section.section_def.page_def,
+                        initial_paper,
                         &column_def_sel,
                         self.dpi,
                         storage,
@@ -6615,7 +6620,7 @@ impl DocumentCore {
                 let column_def_pre = Self::find_initial_column_def(para_src);
                 let layout_pre =
                     crate::renderer::page_layout::PageLayoutInfo::from_page_def_with_storage(
-                        &section.section_def.page_def,
+                        initial_paper,
                         &column_def_pre,
                         self.dpi,
                         storage,
@@ -6661,7 +6666,7 @@ impl DocumentCore {
                 paginator.paginate_with_measured_profile_with_storage(
                     para_src,
                     &measured,
-                    &section.section_def.page_def,
+                    initial_paper,
                     &column_def,
                     idx,
                     &self.styles.para_styles,
@@ -6751,7 +6756,7 @@ impl DocumentCore {
                     paragraphs: para_src,
                     composed,
                     styles: &self.styles,
-                    page_def: &section.section_def.page_def,
+                    page_def: initial_paper,
                     column_def: &column_def,
                     section_index: idx,
                     measured_tables: &measured.tables,
@@ -6992,7 +6997,7 @@ impl DocumentCore {
             }
 
             // 맞쪽 편집 layout 은 구역 간 쪽번호 carry 이후 최종 page_number 기준으로 갱신한다.
-            apply_page_number_layouts_for_section(&mut result, section);
+            apply_page_number_layouts_for_section(&mut result);
 
             // 바탕쪽 선택은 구역 간 쪽번호 carry 보정 이후 최종 page_number 기준으로 수행한다.
             assign_master_pages_for_section(
