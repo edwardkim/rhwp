@@ -51,8 +51,7 @@ fn stored_table_source_is_current(table: &Table, include_nested_tables: bool) ->
 }
 
 fn stored_cell_lines_are_current(paragraph: &Paragraph) -> bool {
-    !paragraph.stored_text_partition_is_dirty()
-        && !paragraph.cell_format_vpos_dirty
+    stored_line_origins_are_current(paragraph)
         && !paragraph.line_segs.is_empty()
         && paragraph.line_segs.iter().all(|line| {
             line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
@@ -60,6 +59,12 @@ fn stored_cell_lines_are_current(paragraph: &Paragraph) -> bool {
                 && line.line_height > 0
                 && line.line_spacing >= 0
         })
+}
+
+/// 문단의 저장 줄이 연 뒤 그대로인지 확인한다. 다른 문단만 편집했으면 참이다.
+pub(crate) fn stored_line_origins_are_current(paragraph: &Paragraph) -> bool {
+    !paragraph.stored_text_partition_is_dirty()
+        && !paragraph.cell_format_vpos_dirty
         && paragraph
             .source_line_seg_vertical_pos
             .as_ref()
