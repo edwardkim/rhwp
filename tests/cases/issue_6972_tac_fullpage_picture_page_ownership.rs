@@ -90,6 +90,7 @@ fn page_with_paragraph_fragment(start_line: usize, end_line: usize) -> PageConte
         page_index: 0,
         page_number: 1,
         page_number_restarted: false,
+        page_number_parity: None,
         section_index: 0,
         layout: PageLayoutInfo::from_page_def(&a4_page_def(), &ColumnDef::default(), 96.0),
         column_contents: vec![ColumnContent {
