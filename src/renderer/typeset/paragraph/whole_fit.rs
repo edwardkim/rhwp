@@ -5,9 +5,9 @@ use super::super::{
     para_controls_only_topbottom_floats, para_has_visible_text, paragraph_page_end_fit_height,
     paragraph_text_looks_like_list_continuation_tail, preceding_stored_line_span,
     saved_bounds_fit_at_flow_tail, saved_flow_marks_page_last, single_line_visible_bounds_px,
-    stored_rewind_boundary_matches_current_flow, stored_vpos_restarts_near_body_top,
-    stored_vpos_rewinds, stored_vpos_rewinds_after, VisibleFloatExclusion,
-    STORED_VPOS_REWIND_MIN_FILL,
+    stored_rewind_boundary_matches_current_flow, stored_vpos_restarts_after_topbottom_float,
+    stored_vpos_restarts_near_body_top, stored_vpos_rewinds, stored_vpos_rewinds_after,
+    VisibleFloatExclusion, STORED_VPOS_REWIND_MIN_FILL,
 };
 use super::metrics::FormattedParagraph;
 use crate::model::{paragraph::Paragraph, provenance::LayoutCompatibilityProfile};
@@ -392,7 +392,11 @@ pub(super) fn inspect(
     // (`pr8036_stored_tall_line/zero.hwpx`).
     let stored_vpos_rewind_overflow_break = stored_rewind_owner
         && !stale_continuous_text_reset
-        && stored_vpos_rewinds_after(preceding_line, para)
+        && (stored_vpos_rewinds_after(preceding_line, para)
+            || stored_vpos_restarts_after_topbottom_float(
+                para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
+                para,
+            ))
         && page.current_height + page_end_fit_height > available;
     // [compat 2024] 앵커 줄 회수분이 있거나 앞선 경계를 이미 덮은 상태에서
     // 이 문단의 첫 줄이 (회수 보너스 포함) 들어가면 저장 되감김(=2022 조판의
