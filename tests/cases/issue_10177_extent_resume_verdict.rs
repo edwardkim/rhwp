@@ -282,6 +282,13 @@ fn accepted_single_line_candidate_must_still_match_when_the_column_grows() {
     grown.slots[3].2 = Some(16);
     assert!(extent_replay_verdict(at, &kept, &grown).is_err());
     grown.slots[3].2 = kept.slots[3].2;
+    grown.sources[3].control_index += 1;
+    assert_eq!(
+        extent_replay_verdict(at, &kept, &grown),
+        Err("미주 소유자가 다르다")
+    );
+    grown.sources[3].control_index = kept.sources[3].control_index;
+    assert_eq!(extent_replay_verdict(at, &kept, &grown), Ok(()));
     grown.items[3] = PageItem::PartialParagraph {
         para_index: 4,
         start_line: 0,
