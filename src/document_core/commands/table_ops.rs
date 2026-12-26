@@ -4233,6 +4233,7 @@ impl DocumentCore {
         if let Some(v) = json_i16(json, "cellSpacing") {
             table.cell_spacing = v;
         }
+        let previous_padding = table.padding;
         if let Some(v) = json_i16(json, "paddingLeft") {
             table.padding.left = v;
         }
@@ -4554,6 +4555,43 @@ impl DocumentCore {
                     _ => crate::model::shape::CaptionVertAlign::Top,
                 };
                 caption_changed = true;
+            }
+        }
+        // 셀 자체 여백은 축마다 표 기본값을 따를 수 있다. 실제 좌우 여백이나
+        // 상하 여백의 합이 달라진 셀만 골라서 다시 짜기 전의 문단 위치를 보존한다.
+        let mut repadded_cells = Vec::new();
+        if previous_padding != table.padding {
+            for (index, cell) in table.cells.iter().enumerate() {
+                let insets = |padding: &crate::model::Padding| {
+                    let p = cell.effective_padding(padding);
+                    (p.left, p.right, i32::from(p.top) + i32::from(p.bottom))
+                };
+                if insets(&previous_padding) != insets(&table.padding) {
+                    let flow = super::text_editing::stored_cell_flow(&cell.paragraphs);
+                    repadded_cells.push((index, flow));
+                }
+            }
+        }
+        // 칸 여백을 직접 바꿀 때처럼 글 상자가 달라진 칸만 다시 짠다. 저장 줄을 그대로 두면
+        // 늘어난 행이 이 편집의 결과로 기록되지 않아 표 높이가 옛값으로 저장된다.
+        if !repadded_cells.is_empty() {
+            let cells: Vec<_> = repadded_cells
+                .iter()
+                .map(|(cell_idx, flow)| (*cell_idx, flow.len()))
+                .collect();
+            self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &cells);
+            let styles = self.resolve_render_styles();
+            let dpi = self.dpi;
+            let is_hwp3_variant = self.document.layout_profile().hwp3_layout();
+            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            for (cell_idx, flow) in &repadded_cells {
+                super::text_editing::relink_reflowed_cell(
+                    &mut table.cells[*cell_idx].paragraphs,
+                    flow,
+                    &styles,
+                    dpi,
+                    is_hwp3_variant,
+                );
             }
         }
         // BorderFill 변경 — 표 테두리/배경/대각선 변경 시 모든 셀에도 동일 적용
