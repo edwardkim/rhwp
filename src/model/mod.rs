@@ -33,6 +33,7 @@ pub mod raw_provenance;
 pub mod section_tail;
 pub mod shape;
 pub mod style;
+pub(crate) mod style_inheritance;
 pub mod table;
 pub(crate) mod table_row_grid;
 pub mod text_clip;

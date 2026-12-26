@@ -9866,7 +9866,7 @@ impl HwpDocument {
 
     /// 특정 스타일의 CharShape/ParaShape 속성을 상세 조회한다.
     ///
-    /// 반환값: JSON { charProps: {...}, paraProps: {...} }
+    /// 반환값은 charProps, paraProps와 상속한 경우에만 부모 번호 baseStyleId를 담는다.
     #[wasm_bindgen(js_name = getStyleDetail)]
     pub fn get_style_detail(&self, style_id: u32) -> String {
         let styles = &self.core.document.doc_info.styles;
@@ -9883,10 +9883,14 @@ impl HwpDocument {
         let effective_psid =
             self.find_effective_para_shape_for_style(style_id, style.para_shape_id);
         let para_json = self.core.build_para_properties_json(effective_psid, 0);
-        format!(
-            "{{\"charProps\":{},\"paraProps\":{}}}",
-            char_json, para_json
-        )
+        let links = crate::model::style_inheritance::Links::read(&self.core.document);
+        let parent = links
+            .parent(&style.local_name)
+            .and_then(|name| crate::model::style_inheritance::unique(styles, name));
+        let relationship = parent
+            .map(|id| format!(",\"baseStyleId\":{id}"))
+            .unwrap_or_default();
+        format!("{{\"charProps\":{char_json},\"paraProps\":{para_json}{relationship}}}")
     }
 
     /// 스타일의 실효 ParaShape ID를 찾는다.
@@ -9932,14 +9936,36 @@ impl HwpDocument {
     /// json: {"name":"...", "englishName":"...", "nextStyleId":0}
     #[wasm_bindgen(js_name = updateStyle)]
     pub fn update_style(&mut self, style_id: u32, json: &str) -> bool {
-        use crate::document_core::helpers::json_i32;
-        let styles = &mut self.core.document.doc_info.styles;
-        let style = match styles.get_mut(style_id as usize) {
-            Some(s) => s,
+        use crate::model::style_inheritance::{valid_name, Links};
+        let styles = &self.core.document.doc_info.styles;
+        let style = match styles.get(style_id as usize) {
+            Some(style) => style,
             None => return false,
         };
-        // 이름 파싱
-        if let Some(name) = crate::document_core::helpers::json_str(json, "name") {
+        // 기준 스타일 변경 시 기존 재정의의 처리 규칙이 없으므로 생성 시에만 연결한다.
+        if serde_json::from_str::<serde_json::Value>(json)
+            .is_ok_and(|v| v.get("parentStyleId").is_some())
+        {
+            return false;
+        }
+        let name = crate::document_core::helpers::json_str(json, "name");
+        if let Some(new_name) = name.as_ref().filter(|n| *n != &style.local_name) {
+            let mut links = Links::read(&self.core.document);
+            if links.uses(new_name) {
+                return false;
+            }
+            if links.uses(&style.local_name) {
+                if !valid_name(new_name) || styles.iter().any(|s| &s.local_name == new_name) {
+                    return false;
+                }
+                links.rename(&style.local_name, new_name);
+                if !links.write(&mut self.core.document) {
+                    return false;
+                }
+            }
+        }
+        let style = &mut self.core.document.doc_info.styles[style_id as usize];
+        if let Some(name) = name {
             style.local_name = name;
         }
         if let Some(en) = crate::document_core::helpers::json_str(json, "englishName") {
@@ -9948,11 +9974,7 @@ impl HwpDocument {
         if let Some(v) = crate::document_core::helpers::json_u8(json, "nextStyleId") {
             style.next_style_id = v;
         }
-        // raw_data 무효화 (수정됨)
         style.raw_data = None;
-        // DocInfo 스트림 무효화. serialize_doc_info 는 raw_stream_dirty 가 false 이면
-        // 원본 스트림을 그대로 반환하고(레코드 raw_data 는 그 이전에 단락됨), 이름/nextStyleId
-        // 변경이 .hwp 저장에서 유실된다. 형제 update_style_shapes 는 이미 이 플래그를 세운다.
         self.core.document.doc_info.raw_stream_dirty = true;
         true
     }
@@ -9962,6 +9984,57 @@ impl HwpDocument {
     /// charMods/paraMods는 기존 parse_char_shape_mods/parse_para_shape_mods와 동일한 JSON 형식
     #[wasm_bindgen(js_name = updateStyleShapes)]
     pub fn update_style_shapes(
+        &mut self,
+        style_id: u32,
+        char_mods_json: &str,
+        para_mods_json: &str,
+    ) -> bool {
+        use crate::model::style_inheritance::{modifications, Links};
+        if style_id as usize >= self.core.document.doc_info.styles.len() {
+            return false;
+        }
+        let mut links = Links::read(&self.core.document);
+        let updates = links.updates(
+            &self.core.document.doc_info.styles,
+            style_id as usize,
+            modifications(char_mods_json),
+            modifications(para_mods_json),
+        );
+        // 모양 번호는 16비트다. 자식까지 전파하기 전에 양쪽 테이블의 여유를 검사한다.
+        let info = &self.core.document.doc_info;
+        let changes = |json: &str| !json.is_empty() && json != "{}";
+        let count = |is_char: bool| {
+            usize::from(changes(if is_char {
+                char_mods_json
+            } else {
+                para_mods_json
+            })) + updates
+                .iter()
+                .filter(|(_, chars, paras)| changes(if is_char { chars } else { paras }))
+                .count()
+        };
+        let capacity = usize::from(u16::MAX) + 1;
+        if count(true) > capacity.saturating_sub(info.char_shapes.len())
+            || count(false) > capacity.saturating_sub(info.para_shapes.len())
+            || !links.write(&mut self.core.document)
+            || !self.apply_style_shapes(style_id, char_mods_json, para_mods_json)
+        {
+            return false;
+        }
+        for (child, chars, paras) in updates {
+            if !self.apply_style_shapes(child, &chars, &paras) {
+                return false;
+            }
+        }
+        // 스타일 캐시 무효화 + 전체 리빌드
+        let num_sections = self.core.document.sections.len();
+        for sec_idx in 0..num_sections {
+            self.core.rebuild_section(sec_idx);
+        }
+        true
+    }
+
+    fn apply_style_shapes(
         &mut self,
         style_id: u32,
         char_mods_json: &str,
@@ -10128,17 +10201,14 @@ impl HwpDocument {
             }
         }
 
-        // 스타일 캐시 무효화 + 전체 리빌드
-        let num_sections = self.core.document.sections.len();
-        for sec_idx in 0..num_sections {
-            self.core.rebuild_section(sec_idx);
-        }
         true
     }
 
     /// 새 스타일을 생성한다.
     ///
     /// json: {"name":"...", "englishName":"...", "type":0, "nextStyleId":0, "index":3}
+    /// `parentStyleId`를 주면 생성 전 목록에서 같은 종류의 기준 스타일을 찾는다.
+    /// 이후 기준 스타일을 고칠 때 자식이 직접 고치지 않은 항목만 따라 바뀐다.
     /// `index`를 주면 그 자리에 끼워 넣고, 그 자리부터 뒤 스타일을 가리키던 모든 참조(문단·덧말·
     /// 바탕쪽·메모·다른 스타일의 다음 스타일)를 한 칸씩 민다. 한컴은 고른 스타일 바로 뒤에 새 스타일을 둔다.
     /// `nextStyleId`는 끼워 넣은 뒤의 번호다. 없으면 목록 끝에 붙인다.
@@ -10169,7 +10239,40 @@ impl HwpDocument {
 
         // 한컴 스타일 추가 흐름은 현재 문단의 모양을 기본값으로 삼는다.
         // 호출자가 base ID를 넘기지 않으면 기존 호환성을 위해 바탕글을 사용한다.
-        let base_style = self.core.document.doc_info.styles.first();
+        let styles = &self.core.document.doc_info.styles;
+        let mut links = crate::model::style_inheritance::Links::read(&self.core.document);
+        if links.uses(&name) {
+            return -1;
+        }
+        let request = serde_json::from_str::<serde_json::Value>(json).ok();
+        let parent = if let Some(id) = request.as_ref().and_then(|v| v.get("parentStyleId")) {
+            let Some(base) = id
+                .as_u64()
+                .and_then(|id| usize::try_from(id).ok())
+                .and_then(|i| styles.get(i))
+            else {
+                return -1;
+            };
+            if base.style_type != style_type
+                || style_type > 1
+                || !crate::model::style_inheritance::valid_name(&name)
+                || !crate::model::style_inheritance::valid_name(&base.local_name)
+                || count >= 256
+                || styles.iter().any(|s| s.local_name == name)
+                || crate::model::style_inheritance::unique(styles, &base.local_name).is_none()
+                || json_i32(json, "baseCharShapeId")
+                    .is_some_and(|i| i != i32::from(base.char_shape_id))
+                || json_i32(json, "baseParaShapeId")
+                    .is_some_and(|i| i != i32::from(base.para_shape_id))
+            {
+                return -1;
+            }
+            Some(base)
+        } else {
+            None
+        };
+        let parent_name = parent.map(|p| p.local_name.clone());
+        let base_style = parent.or_else(|| styles.first());
         let (fallback_char_shape_id, fallback_para_shape_id) = match base_style {
             Some(s) => (s.char_shape_id, s.para_shape_id),
             None => (0, 0),
@@ -10192,6 +10295,12 @@ impl HwpDocument {
             char_shape_id,
             lock_form: false,
         };
+        if let Some(parent_name) = parent_name {
+            links.link(&new_style.local_name, &parent_name);
+            if !links.write(&mut self.core.document) {
+                return -1;
+            }
+        }
         if index < count {
             self.remap_style_ids(|id| if id >= index as u16 { id + 1 } else { id });
         }
@@ -10213,6 +10322,11 @@ impl HwpDocument {
         }
         let styles = &self.core.document.doc_info.styles;
         if style_id as usize >= styles.len() {
+            return false;
+        }
+        let mut links = crate::model::style_inheritance::Links::read(&self.core.document);
+        links.remove(&styles[style_id as usize].local_name);
+        if !links.write(&mut self.core.document) {
             return false;
         }
         let sid = style_id as u16;
