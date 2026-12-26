@@ -274,6 +274,29 @@ impl TypesetEngine {
                                 st.available_height(),
                                 self.dpi,
                             ));
+                // 쪽 첫 줄의 저장 vpos 는 그 문단의 앞 간격 전체다. 간격의 크기나 앞쪽이 찬 정도는
+                // 증거가 아니다 — 되감긴 좌표가 앞 간격과 정확히 같고, 앞 줄의 저장 끝이 지금 흐름
+                // 자리와 맞으면 사다리가 끊은 바로 그 자리다(#10877: 앞 간격 10000HU 인 제목이
+                // 저장 끝 53190HU 뒤에서 vpos 10000 으로 되감긴다).
+                let native_near_top_reset = native_near_top_reset
+                    || (!hwp3_origin_page_tolerance
+                        && st.col_count == 1
+                        && profile.hwp5_stored_pagination_layout()
+                        && !profile.session_edited()
+                        && para_sb_hu_for_reset > 0
+                        && (cv - para_sb_hu_for_reset).abs() <= 1
+                        // 앞 줄보다 아래면 되감긴 것이 아니다. 줄 전진이 0 인 문단 뒤에서는
+                        // 같은 쪽 둘째 문단도 자기 앞 간격에 놓인다.
+                        && cv < pv
+                        && !has_table_control
+                        && para_has_visible_text(para)
+                        && crate::renderer::typeset::stored_rewind_boundary_matches_current_flow(
+                            paragraphs,
+                            para_idx,
+                            &st.current_items,
+                            st.current_height,
+                            self.dpi,
+                        ));
                 let next_heading_after_top_content_reset =
                     paragraphs.get(para_idx + 1).is_some_and(|next_para| {
                         let next_sb_hu = styles

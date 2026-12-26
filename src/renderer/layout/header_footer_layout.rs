@@ -502,9 +502,27 @@ impl LayoutEngine {
                                     styles,
                                 );
                             }
-                            let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
-                            y_offset += pic_h;
+                            // 글 뒤로·글 앞으로 그림은 흐름을 차지하지 않는다(#10878). 문단은
+                            // 아래에서 자기 저장 줄만큼만 전진한다.
+                            if pic.common.treat_as_char
+                                || !matches!(
+                                    pic.common.text_wrap,
+                                    TextWrap::BehindText | TextWrap::InFrontOfText
+                                )
+                            {
+                                y_offset += hwpunit_to_px(pic.common.height as i32, self.dpi);
+                            }
                         }
+                    }
+                    if let (Some(first), Some(last)) =
+                        (para.line_segs.first(), para.line_segs.last())
+                    {
+                        let advance = last
+                            .vertical_pos
+                            .saturating_sub(first.vertical_pos)
+                            .saturating_add(last.line_height)
+                            .saturating_add(last.line_spacing);
+                        y_offset = y_offset.max(text_y + hwpunit_to_px(advance, self.dpi));
                     }
                     if let Some((band_hu, line_advance_hu)) = stored_band {
                         // 줄 상자는 글자가 없어도 띠 아래에서 저장 높이와 줄 간격을 차지한다.
