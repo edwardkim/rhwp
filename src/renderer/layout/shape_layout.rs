@@ -4337,7 +4337,24 @@ impl LayoutEngine {
                     Some(Some((row.segment_width, row.vertical_pos)))
                 })
                 .is_some();
-        let reflowed_textbox_paragraphs = if let Some(title) = refolded_legacy_title {
+        let refolded_leaders = (text_direction == 0
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && !styles.hangul2024_layout
+            && text_box.paint_clip.is_none()
+            && text_box.vertical_align == crate::model::table::VerticalAlign::Center)
+            .then(|| {
+                textbox_reflow::refold_print_leaders(
+                    &text_box.paragraphs,
+                    inner_area.width,
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten();
+        let reflowed_textbox_paragraphs = if let Some(paragraphs) = refolded_leaders {
+            Some(paragraphs)
+        } else if let Some(title) = refolded_legacy_title {
             Some(vec![title])
         } else if reflows_matrix_lines || reflows_hidden_guide_rows {
             let mut paragraphs = text_box.paragraphs.clone();

@@ -1919,6 +1919,13 @@ fn measure_char_width_embedded_decision<'a>(
     )
 }
 
+pub(super) fn is_headline_print_face(family: &str) -> bool {
+    matches!(
+        css_primary_face(family),
+        "HY헤드라인M" | "HYHeadLine-Medium" | "HYHeadLine M"
+    )
+}
+
 /// CSS 글꼴 체인의 첫 face 이름(따옴표·앞뒤 공백 제외).
 ///
 /// 글자마다 불리므로 대부분인 단일 이름은 그대로 돌려준다. 결과는 분리·다듬기와 같다.
@@ -2888,6 +2895,19 @@ fn measure_scalar_advance<'a>(
             };
             embedded.character_match = "hit";
             measurement_character = Some(glyph);
+        }
+        // H2HDRM 6.00의 마침표는 248/1024em이다. 같은 이름의 1.00 버전은
+        // 213/1024em이며 2024 Print는 이 폭을 쓴다. 줄 채움과 그리기에 같은 폭을 쓴다.
+        if !style.hangul2024_layout
+            && c == '.'
+            && !style.bold
+            && !style.italic
+            && is_headline_print_face(measured_family)
+        {
+            let em = 248.0 / 1024.0;
+            embedded.width_px = Some(quantize_hwp_px(font_size * em));
+            embedded.em_fraction = Some(em);
+            embedded.width_source = "headlinePrintPeriod";
         }
         if let Some(em) = contextual_advance {
             // 기본 cmap 글자의 hmtx가 아닌 실제 GSUB 결합형·합자의 전진을 소비한다.

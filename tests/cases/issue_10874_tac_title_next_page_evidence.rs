@@ -177,3 +177,32 @@ fn mixed_weight_footnote_paragraph_keeps_the_stored_line_break() {
         run.text
     );
 }
+
+#[test]
+fn toc_leaders_wrap_only_with_the_wider_print_period() {
+    let bytes = std::fs::read(repo_root().join(SAMPLE)).unwrap();
+    for compat in [false, true] {
+        let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+        core.set_hangul2024_compat(compat);
+        let tree = core.build_page_render_tree(3).unwrap();
+        let run = |text: &str| {
+            find_node(&tree.root, |node| {
+                matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.trim() == text)
+            }).unwrap().bbox
+        };
+        let title = run("추진배경 및 경과");
+        let number = run("1");
+        if compat {
+            assert!(number.x > title.x + title.width);
+            assert!((number.y - title.y).abs() < title.height);
+        } else {
+            assert!(number.x < title.x);
+            assert!(number.y > title.y + title.height);
+            let next = run("제도운영 현황");
+            // 재조판한 두 줄의 높이와 문단 사이의 저장 간격을 모두 보존한다.
+            let stored_distance = 5100.0 / 75.0;
+            let extra_line = 2.0 * number.height;
+            assert!((next.y - title.y - stored_distance - extra_line).abs() < 0.5);
+        }
+    }
+}
