@@ -5441,6 +5441,22 @@ impl DocumentCore {
         self.mark_paragraph_dirty(section_idx, para_idx);
     }
 
+    /// 컨트롤 번호가 밀린 문단의 줄 구성을 새로 한다.
+    ///
+    /// 문서 모델에 문단을 직접 더해 줄 구성이 문단 수와 맞지 않으면 그 문단의 줄 구성이 없거나
+    /// 다른 문단의 것이다. 그때는 구역 전체를 구성한다.
+    pub(crate) fn recompose_moved_controls(&mut self, section_idx: usize, para_idx: usize) {
+        let paragraphs = self.document.sections[section_idx].paragraphs.len();
+        match self.composed.get(section_idx) {
+            // 구역도 직접 더했다. 구성해 둔 것이 없으니 고칠 옛 번호도 없다.
+            None => self.mark_section_dirty(section_idx),
+            Some(composed) if self.viewport_layout.is_none() && composed.len() != paragraphs => {
+                self.recompose_section(section_idx)
+            }
+            Some(_) => self.recompose_paragraph(section_idx, para_idx),
+        }
+    }
+
     pub(crate) fn recompose_body_paragraph_on_page(
         &mut self,
         section_idx: usize,
