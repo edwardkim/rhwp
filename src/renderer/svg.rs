@@ -1327,9 +1327,6 @@ impl SvgRenderer {
                                         "Latin Modern Math"
                                     }
                                 });
-                            // HYhwpEQ와 HyhwpEQ처럼 표기가 달라도 CSS에 넣는 이름과 일치시킨다.
-                            #[cfg(target_arch = "wasm32")]
-                            let family = self.embedded_equation_font_name(family).unwrap_or(family);
                             let name = family.to_string();
                             self.font_codepoints
                                 .entry(name)
@@ -5613,9 +5610,13 @@ fn font_style_requests(
     let mut requests = std::collections::BTreeMap::<String, FontStyleRequest>::new();
     for (chain, chars) in renderer.font_codepoints() {
         let members = super::internal_font_family_members(chain);
-        for face in &members {
+        for &face in &members {
+            // 본문과 수식이 서로 다른 대소문자로 같은 내장 face를 요청할 수 있다.
+            // 문자 수집과 CSS 임베딩 모두 글리프를 확인한 프로그램의 이름을 쓴다.
+            #[cfg(target_arch = "wasm32")]
+            let face = renderer.embedded_equation_font_name(face).unwrap_or(face);
             let request = requests
-                .entry((*face).to_string())
+                .entry(face.to_string())
                 .or_insert_with(|| FontStyleRequest {
                     chars: std::collections::HashSet::new(),
                     #[cfg(not(target_arch = "wasm32"))]
