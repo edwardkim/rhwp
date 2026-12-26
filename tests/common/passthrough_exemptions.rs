@@ -5,6 +5,12 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/style_ops.rs",
+        "delete_style_native",
+        Exempt::DelegatesTo("remap_style_ids"),
+        "스타일을 지우기 전 참조 번호를 옮기는 함수에서 각 구역과 DocInfo 원본 스트림을 무효화한다.",
+    ),
+    (
         "commands/foreign_paste.rs",
         "paste_foreign_document_native",
         Exempt::DelegatesTo("paste_foreign_document_impl"),

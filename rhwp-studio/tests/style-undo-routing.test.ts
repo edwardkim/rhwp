@@ -93,11 +93,13 @@ test('스타일 생성·수정은 모양 적용까지 한 스냅샷으로 원자
 
 test('기존 스타일 갱신 API는 없는 ID에 false를 반환한다', () => {
   const wasmApi = source('../src/wasm_api.rs');
-  const updateStyle = slice(wasmApi, 'pub fn update_style', '\n    /// 스타일의 CharShape/ParaShape를 수정한다.');
-  const updateStyleShapes = slice(wasmApi, 'pub fn update_style_shapes', '\n    /// 새 스타일을 생성한다.');
-
-  assert.match(updateStyle, /None => return false/, '없는 기존 스타일은 updateStyle=false');
-  assert.match(updateStyleShapes, /None => return false/, '없는 기존 스타일은 updateStyleShapes=false');
+  const core = source('../src/document_core/commands/style_ops.rs');
+  for (const name of ['update_style', 'update_style_shapes']) {
+    const api = functionBodyFrom(wasmApi, `pub fn ${name}(`);
+    const native = functionBodyFrom(core, `pub fn ${name}_native(`);
+    assert.match(api, new RegExp(String.raw`self\.core\s*\.${name}_native\(style_id,`), '요청한 스타일 ID를 코어로 전달');
+    assert.match(native, /None => return false/, `${name}은 없는 스타일에 false를 반환`);
+  }
   // 생성·삽입·실패 시 문서 보존은 inserted_style_keeps_references.rs의 실제 API 검사로 보호한다.
   // Vec의 push/insert나 반환 지역 변수 이름을 생성 계약의 대용으로 고정하지 않는다.
 });
