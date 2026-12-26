@@ -1,4 +1,6 @@
-//! 실제 WMF 재생 경로의 SVG 자원 직렬화 계약이다. 문서 시각 일치는 별도 Print로 대조한다.
+//! 관계형 검사. 합성 WMF의 창과 비트맵 배치·반복 자원 직렬화를 대조한다.
+//! 주석 갱신 2026-12-27 02:06 KST. 직전 파일 변경 2026-10-25T22:58:32+09:00 3e02fe2749866a8453af3eb3901b9c1a674cccaf.
+//! 글꼴·문서 좌표에 의존하지 않는 합성 레코드 검사다. 문서 시각 일치는 별도 Print로 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::wmf::converter::{SVGPlayer, WMFConverter};
@@ -237,4 +239,172 @@ fn wmf_latin_only_face_falls_back_by_logfont_family() {
     let roman = families_of(font_diagram_with_family(b"Cambria", 0, 0x12));
     assert_eq!(roman.first().map(String::as_str), Some("'Cambria'"));
     assert_eq!(roman.last().map(String::as_str), Some("'serif'"));
+}
+
+// SaveDC 안에서 명시한 단일 DIB 창은 복원하지 않고 끝낸 같은 그림의 창과 같다.
+// 바깥 창을 명시한 경우에는 바깥 창이 그림보다 넓어도 그대로 두어야 한다.
+#[test]
+fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
+    fn frame(save: bool, outer: bool, contract: bool) -> Vec<String> {
+        let mut bytes = header()[22..].to_vec(); // Placeable 경계가 없는 표준 WMF.
+        let outer_extent = [88i16.to_le_bytes(), 301i16.to_le_bytes()].concat();
+        let (width, height) = (149i16, 41i16);
+        if outer {
+            record(0x020C, &outer_extent, &mut bytes);
+        }
+        if save {
+            record(0x001E, &[], &mut bytes);
+        }
+        record(0x020B, &[0; 4], &mut bytes);
+        record(
+            0x020C,
+            &[height.to_le_bytes(), width.to_le_bytes()].concat(),
+            &mut bytes,
+        );
+        let mut dib = 0x00CC_0020u32.to_le_bytes().to_vec();
+        for value in [0i16, 2, 2, 0, 0, height, width, 0, 0] {
+            dib.extend_from_slice(&value.to_le_bytes());
+        }
+        for value in [40u32, 2, 2] {
+            dib.extend_from_slice(&value.to_le_bytes());
+        }
+        dib.extend_from_slice(&1u16.to_le_bytes());
+        dib.extend_from_slice(&24u16.to_le_bytes());
+        dib.extend_from_slice(&[0; 24]);
+        dib.extend_from_slice(&[80; 16]);
+        record(0x0f43, &dib, &mut bytes); // StretchDIB, SRCCOPY
+        if save {
+            record(0x0127, &(-1i16).to_le_bytes(), &mut bytes);
+        } else if outer {
+            record(0x020C, &outer_extent, &mut bytes);
+        }
+        record(0, &[], &mut bytes);
+        let words = (bytes.len() / 2) as u32;
+        bytes[6..10].copy_from_slice(&words.to_le_bytes());
+        bytes[12..16].copy_from_slice(&(3 + dib.len() as u32 / 2).to_le_bytes());
+
+        let player = if contract {
+            SVGPlayer::new().with_source_contract()
+        } else {
+            SVGPlayer::new()
+        };
+        let svg = WMFConverter::new(bytes.as_slice(), player).run().unwrap();
+        let doc = roxmltree::Document::parse(std::str::from_utf8(&svg).unwrap()).unwrap();
+        let root = doc.root_element();
+        let bitmap = root
+            .children()
+            .find(|node| node.has_tag_name("image"))
+            .unwrap();
+        let mut result: Vec<String> = ["width", "height", "viewBox"]
+            .map(|key| root.attribute(key).unwrap().to_owned())
+            .into();
+        if !outer {
+            for key in ["width", "height"] {
+                assert_eq!(root.attribute(key), bitmap.attribute(key));
+            }
+        }
+        if contract {
+            result.push(root.attribute("data-rhwp-wmf-window").unwrap().to_owned());
+        }
+        result
+    }
+    for contract in [false, true] {
+        let inner = frame(false, false, contract);
+        assert_eq!(frame(true, false, contract), inner);
+        let outer = frame(false, true, contract);
+        assert_ne!(outer, inner);
+        assert_eq!(frame(true, true, contract), outer);
+    }
+}
+
+fn standard_polygon_wmf(pen: Option<(i16, i16)>) -> Vec<u8> {
+    let mut bytes = header()[22..].to_vec();
+    let words = |values: &[i16]| {
+        values
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<u8>>()
+    };
+    record(0x020C, &words(&[240, 320]), &mut bytes);
+    if let Some((style, width)) = pen {
+        record(0x02FA, &words(&[style, width, 0, 0, 0]), &mut bytes); // CreatePenIndirect
+        record(0x012D, &words(&[0]), &mut bytes);
+    }
+    record(0x0324, &words(&[3, 10, 50, 200, 100, 30, 220]), &mut bytes);
+    record(0, &[], &mut bytes);
+    let length = (bytes.len() / 2) as u32;
+    bytes[6..10].copy_from_slice(&length.to_le_bytes());
+    bytes[12..16].copy_from_slice(&10u32.to_le_bytes());
+    bytes
+}
+
+#[test]
+fn wmf_stock_and_zero_width_inked_polygon_need_a_device_pixel_in_print_replay() {
+    let marked = |pen, contract: bool| {
+        let bytes = standard_polygon_wmf(pen);
+        let player = if contract {
+            SVGPlayer::new().with_source_contract()
+        } else {
+            SVGPlayer::new()
+        };
+        let svg = WMFConverter::new(bytes.as_slice(), player).run().unwrap();
+        let doc = roxmltree::Document::parse(std::str::from_utf8(&svg).unwrap()).unwrap();
+        let polygon = doc
+            .descendants()
+            .find(|n| n.has_tag_name("polygon"))
+            .unwrap();
+        polygon.attribute("data-rhwp-wmf-cosmetic") == Some("1")
+    };
+    assert!(marked(None, true)); // 기본 BLACK_PEN
+    assert!(!marked(None, false));
+    assert!(marked(Some((0, 0)), true));
+    assert!(!marked(Some((0, 0)), false)); // 일반 SVG
+    assert!(!marked(Some((0, 1)), true)); // 폭 1과 폭 0은 장치 의미가 다르다.
+    assert!(!marked(Some((5, 0)), true)); // PS_NULL
+}
+
+#[test]
+fn wmf_partial_crop_selects_the_corresponding_declared_window() {
+    use rhwp::renderer::{
+        render_tree::{BoundingBox, ImageNode, PageRenderTree, RenderNode, RenderNodeType},
+        svg::SvgRenderer,
+    };
+    let crop_window = |crop, declared| {
+        let mut img = ImageNode::new(1, Some(standard_polygon_wmf(Some((0, 1)))));
+        img.crop = Some(crop);
+        img.original_size_hu = declared;
+        let mut page = PageRenderTree::new(0, 640., 480.);
+        page.root.children.push(RenderNode::new(
+            1,
+            RenderNodeType::Image(img),
+            BoundingBox::new(30., 30., 160., 120.),
+        ));
+        let mut renderer = SvgRenderer::new();
+        renderer.render_tree(&page);
+        let doc = roxmltree::Document::parse(renderer.output()).unwrap();
+        let image = doc.descendants().find(|n| n.has_tag_name("image")).unwrap();
+        image
+            .parent()
+            .unwrap()
+            .attribute("viewBox")
+            .unwrap()
+            .to_owned()
+    };
+    // 320×240 WMF 창을 96 dpi에서 HWPUNIT으로 환산한다.
+    let natural = Some((320 * 75, 240 * 75));
+    let normalized = Some((15000, 15000));
+    let inside = (300, 450, 21000, 17000);
+    let ordinary = (300, 450, 14000, 13000);
+    let outside = (300, 450, 24500, 17000);
+    // 명시 크기는 항상 우선하며 미지정 추론은 두 모델이 구분되는 경우에만 허용한다.
+    assert_ne!(
+        crop_window(inside, natural),
+        crop_window(inside, normalized)
+    );
+    assert_eq!(crop_window(inside, None), crop_window(inside, natural));
+    assert_eq!(
+        crop_window(ordinary, None),
+        crop_window(ordinary, normalized)
+    );
+    assert_eq!(crop_window(outside, None), crop_window(outside, normalized));
 }
