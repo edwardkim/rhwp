@@ -9509,6 +9509,7 @@ mod tests {
             table_available: 100.0,
             layout_engine: crate::renderer::layout::LayoutEngine::new(DEFAULT_DPI),
             rowspan_touched: vec![false; 3],
+            splittable_rows: vec![false; 3],
             cut_row_heights: vec![10.0; 3],
             whole_row_fit_heights: vec![10.0; 3],
             stored_rewinding_rowbreak_uses_painted_row_footprint: false,

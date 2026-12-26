@@ -7,6 +7,7 @@ use crate::renderer::typeset::{MIN_TOP_KEEP_PX, TERMINAL_ROW_BOTTOM_SQUEEZE_TOLE
 
 pub(in crate::renderer::typeset) struct RowScanQuery<'a> {
     pub(in crate::renderer::typeset) rows: &'a RowBlockQuery<'a>,
+    pub(in crate::renderer::typeset) measured_splittable: bool,
     pub(in crate::renderer::typeset) r: usize,
     pub(in crate::renderer::typeset) cursor_row: usize,
     pub(in crate::renderer::typeset) start_cut: &'a [usize],
@@ -133,6 +134,7 @@ impl RowScanQuery<'_> {
             start_cut,
             start_cut_is_block,
             start_row_height_override,
+            ..
         } = *self;
         let RowBlockQuery {
             layout_engine,

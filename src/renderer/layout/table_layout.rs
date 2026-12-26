@@ -7336,10 +7336,8 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
         row: usize,
     ) -> bool {
-        table
-            .cells
-            .iter()
-            .filter(|cell| cell.row as usize == row && cell.row_span == 1)
+        self.cells_starting_on_row(table, row)
+            .filter(|cell| cell.row_span == 1)
             .any(|cell| {
                 cell.paragraphs.iter().any(|para| {
                     para.line_segs.windows(2).any(|pair| {
@@ -7911,7 +7909,7 @@ impl LayoutEngine {
             &mut content_row_floor,
             self.dpi,
         );
-        let initial_span_rows = row_heights.clone();
+        let mut initial_span_rows = row_heights.clone();
         let mut span_content_requirements = Vec::new();
         // 2단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
         {
@@ -8065,6 +8063,7 @@ impl LayoutEngine {
         crate::renderer::height_measurer::keep_size_protected_declared_rows(
             table,
             &mut row_heights,
+            &mut initial_span_rows,
             self.dpi,
         );
         // [#6442] 쓰이지 않는 안 여백 필드(`apply_inner_margin=false`)의 쓰레기값이
@@ -27802,12 +27801,7 @@ impl LayoutEngine {
         start_cut: &[usize],
         styles: &ResolvedStyleSet,
     ) -> Option<RowCutResult> {
-        let mut row_cells: Vec<&crate::model::table::Cell> = table
-            .cells
-            .iter()
-            .filter(|cell| cell.row as usize == row && cell.row_span == 1)
-            .collect();
-        row_cells.sort_by_key(|cell| cell.col);
+        let row_cells = self.indexed_row_cut_cell_order(table, row);
         if row_cells.is_empty() {
             return None;
         }
@@ -27819,7 +27813,8 @@ impl LayoutEngine {
         let frame_height = row_cells
             .iter()
             .enumerate()
-            .filter_map(|(cell_idx, cell)| {
+            .filter_map(|(cell_idx, &index)| {
+                let cell = &table.cells[index];
                 let units = self.cell_units(cell, table, styles);
                 let start = start_cut
                     .get(cell_idx)
@@ -27844,7 +27839,8 @@ impl LayoutEngine {
         let mut end_cut = Vec::with_capacity(row_cells.len());
         let mut consumed_height = 0.0f64;
         let mut fully_consumed = true;
-        for (cell_idx, cell) in row_cells.iter().enumerate() {
+        for (cell_idx, &index) in row_cells.iter().enumerate() {
+            let cell = &table.cells[index];
             let units = self.cell_units(cell, table, styles);
             let start = start_cut
                 .get(cell_idx)
@@ -27889,12 +27885,7 @@ impl LayoutEngine {
         base_end_cut: &[usize],
         styles: &ResolvedStyleSet,
     ) -> Option<RowCutResult> {
-        let mut row_cells: Vec<&crate::model::table::Cell> = table
-            .cells
-            .iter()
-            .filter(|cell| cell.row as usize == row && cell.row_span == 1)
-            .collect();
-        row_cells.sort_by_key(|cell| cell.col);
+        let row_cells = self.indexed_row_cut_cell_order(table, row);
         if row_cells.is_empty() {
             return None;
         }
@@ -27903,7 +27894,8 @@ impl LayoutEngine {
         let mut consumed_height = 0.0f64;
         let mut fully_consumed = true;
         let mut extended = false;
-        for (cell_idx, cell) in row_cells.iter().enumerate() {
+        for (cell_idx, &index) in row_cells.iter().enumerate() {
+            let cell = &table.cells[index];
             let units = self.cell_units(cell, table, styles);
             let start = start_cut
                 .get(cell_idx)
@@ -35595,10 +35587,13 @@ impl LayoutEngine {
             // (resolve_row_heights) 유지. 단 RowBreak 의 큰 rowspan 블록 내부
             // 행을 typeset 이 per-row cut 으로 분할한 split boundary 에서는
             // 렌더러도 같은 cut 높이를 적용해야 한다.
-            let has_single_row_cells = self
-                .cells_starting_on_row(table, r)
-                .any(|c| c.row_span == 1);
-            if rowspan_touched && su.is_empty() && eu.is_empty() && !has_single_row_cells {
+            if rowspan_touched
+                && su.is_empty()
+                && eu.is_empty()
+                && !self
+                    .cells_starting_on_row(table, r)
+                    .any(|c| c.row_span == 1)
+            {
                 continue;
             }
             // [#2287 후속/1.hwpx p14] 컷 없는(whole-row) **순수 텍스트**
@@ -35968,9 +35963,9 @@ impl LayoutEngine {
     ) -> Option<f64> {
         // 병합 밴드의 일반 셀 내용이 모두 끝났으면 기존 밴드가 행을 닫는다.
         // 미소비 유닛이 있는 실제 분할만 독립 셀의 최소 높이를 이어받는다.
-        if self.row_has_prior_rowspan_cover(table, row)
-            && accepted_cut.is_some_and(|cut| {
-                cut.is_empty()
+        if accepted_cut.is_some_and(|cut| {
+            self.row_has_prior_rowspan_cover(table, row)
+                && (cut.is_empty()
                     || self
                         .indexed_row_cut_cell_order(table, row)
                         .iter()
@@ -35979,9 +35974,8 @@ impl LayoutEngine {
                             cut.get(slot).is_none_or(|&end| {
                                 end >= self.cell_units(&table.cells[index], table, styles).len()
                             })
-                        })
-            })
-        {
+                        }))
+        }) {
             return None;
         }
         self.cells_starting_on_row(table, row)
@@ -38247,11 +38241,59 @@ mod row_cut_tests {
         }
     }
 
+    /// 같은 컷과 행별 프레임을 원본 순회, 행 색인 사용 중, 색인 해제 후에 각각 확인한다.
+    fn assert_row_index_parity<T: PartialEq + std::fmt::Debug>(
+        engine: &LayoutEngine,
+        table: &Table,
+        read: impl Fn() -> T,
+    ) -> T {
+        let unindexed = read();
+        {
+            let _rows = engine.table_rows_scope(table);
+            assert_eq!(read(), unindexed);
+            assert!(engine
+                .indexed_row_cut_cell_order(table, usize::from(table.row_count))
+                .is_empty());
+        }
+        assert_eq!(read(), unindexed);
+        unindexed
+    }
+
     /// [Task #1025] 단일 비-rowspan 행에서 advance_row_block_cut == advance_row_cut (회귀 0).
     #[test]
     fn test_block_cut_single_row_parity() {
         let eng = LayoutEngine::new(96.0);
         let styles = ResolvedStyleSet::default();
+        // 마지막 행을 자를 때 저장 프레임도 컷과 같은 셀 순서와 높이를 사용해야 한다.
+        let check_frame = |t: &Table, heights: &[f64], end_cut: &[usize], order: &[usize]| {
+            let row = heights.len() - 1;
+            let frame = assert_row_index_parity(&eng, t, || {
+                (
+                    eng.indexed_row_cut_cell_order(t, row),
+                    eng.native_stored_row_has_text_frame_boundary(t, row, &styles),
+                    eng.row_has_declared_stored_frame(t, row),
+                    eng.row_stored_zero_origin_cut(t, row, &styles),
+                    eng.stored_span_fragment_minimum(t, 0, 1, heights, 72.0, None, 1.0),
+                    eng.ordinary_rowbreak_fragment_heights(
+                        t,
+                        heights,
+                        0,
+                        heights.len(),
+                        &[],
+                        end_cut,
+                        false,
+                        None,
+                        None,
+                        &[],
+                        &[],
+                        true,
+                        &styles,
+                    ),
+                )
+            });
+            assert_eq!(frame.0, order);
+            assert_eq!(frame.5.len(), heights.len());
+        };
         let t = table(vec![
             cell(0, 0, vec![text_para(3, 0)]),
             cell(0, 1, vec![text_para(6, 0)]),
@@ -38266,7 +38308,19 @@ mod row_cut_tests {
                 (a.consumed_height - b.consumed_height).abs() < 0.5,
                 "avail={avail}"
             );
+            check_frame(&t, &[96.0], &a.end_cut, &[0, 1]);
         }
+
+        // 앞 행에서 시작한 병합 칸은 이번 행의 컷 순서에서 제외한다.
+        let t = table(vec![
+            rscell(1, 2, 1, vec![text_para(1, 0)]),
+            rscell(0, 0, 2, vec![text_para(1, 0)]),
+            rscell(1, 1, 1, vec![text_para(2, 0)]),
+            rscell(0, 1, 1, vec![text_para(1, 0)]),
+            // Equal column numbers retain their order even on a malformed row.
+            rscell(1, 2, 1, vec![text_para(3, 0)]),
+        ]);
+        check_frame(&t, &[48.0, 64.0], &[1, 1, 2], &[2, 0, 4]);
     }
 
     /// [Task #1025] rowspan 블록(rows 0-1)에서 거대 row_span==1 셀이 줄 단위로 분할.
@@ -38276,6 +38330,25 @@ mod row_cut_tests {
     fn test_block_cut_rowspan_giant_split() {
         let eng = LayoutEngine::new(96.0);
         let styles = ResolvedStyleSet::default();
+        let row_minimums = |t: &Table, heights: &[f64]| {
+            assert_row_index_parity(&eng, t, || {
+                heights
+                    .iter()
+                    .enumerate()
+                    .map(|(r, &height)| {
+                        (
+                            eng.cells_starting_on_row(t, r)
+                                .map(|cell| cell.col)
+                                .collect::<Vec<_>>(),
+                            eng.row_has_prior_rowspan_cover(t, r),
+                            eng.row_has_continuing_reflow_minimum(t, r, heights, &styles),
+                            eng.reflow_row_physical_minimum(t, r, height, None, &styles),
+                            eng.reflow_row_physical_minimum(t, r, height, Some(&[]), &styles),
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            })
+        };
         let t = table(vec![
             rscell(0, 0, 2, vec![text_para(2, 0)]), // 라벨 (rows 0-1 걸침)
             cell(0, 1, vec![text_para(2, 0)]),      // row 0 일반 셀
@@ -38290,6 +38363,25 @@ mod row_cut_tests {
         let cont = eng.advance_row_block_cut(&t, 0, 2, &first.end_cut, 500.0, &styles);
         assert_eq!(cont.end_cut, vec![2, 2, 10], "cont: {:?}", cont.end_cut);
         assert!(cont.fully_consumed);
+        // 라벨은 다음 행까지 걸치지만 그 행에서 시작하는 칸은 big뿐이다.
+        let rows = row_minimums(&t, &[32.0, 160.0]);
+        assert_eq!(rows[1].0, [1]);
+        assert!(rows[1].1);
+
+        // The last row ends a span. Source order is deliberately not row order.
+        let mut t = table(vec![
+            rscell(2, 1, 1, vec![text_para(1, 0)]),
+            rscell(1, 2, 1, vec![Paragraph::default()]),
+            rscell(0, 0, 3, vec![Paragraph::default()]),
+            rscell(0, 2, 1, vec![text_para(1, 0)]),
+            rscell(1, 1, 1, vec![text_para(1, 0)]),
+        ]);
+        for cell in &mut t.cells {
+            cell.height = 9000;
+        }
+        let rows = row_minimums(&t, &[40.0, 40.0, 40.0]);
+        assert_eq!(rows[1], (vec![2, 1], true, true, Some(40.0), None));
+        assert!(!rows[0].1 && !rows[2].2);
     }
 
     /// [Issue #2214 Stage 3] 실제 deferred insert 호출부가 edited cell만 제거하는지

@@ -2314,6 +2314,7 @@ impl TypesetEngine {
             source_closed_predecessor_opening_height,
             source_row_frames,
             rowspan_touched,
+            splittable_rows: mt.splittable_rows(),
             cut_row_heights: cut_row_h,
             whole_row_fit_heights: whole_row_fit_h,
             stored_rewinding_rowbreak_uses_painted_row_footprint,

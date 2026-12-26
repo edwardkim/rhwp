@@ -175,6 +175,7 @@ pub(in crate::renderer::typeset) struct BlockTableContinuationPreparedState {
     pub(in crate::renderer::typeset) table_available: f64,
     pub(in crate::renderer::typeset) layout_engine: crate::renderer::layout::LayoutEngine,
     pub(in crate::renderer::typeset) rowspan_touched: Vec<bool>,
+    pub(in crate::renderer::typeset) splittable_rows: Vec<bool>,
     pub(in crate::renderer::typeset) cut_row_heights: Vec<f64>,
     /// 행 전체가 fragment에 남는지 판정할 때의 paint footprint. RowBreak의 실제
     /// intra-row cut 계산은 `cut_row_heights`를 계속 사용한다.

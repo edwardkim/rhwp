@@ -123,10 +123,9 @@ impl LayoutEngine {
         row: usize,
     ) -> Option<SavedZeroOriginWitness> {
         let mut found = None;
-        for cell in table
-            .cells
-            .iter()
-            .filter(|cell| cell.row as usize == row && cell.row_span == 1)
+        for cell in self
+            .cells_starting_on_row(table, row)
+            .filter(|cell| cell.row_span == 1)
         {
             for para in &cell.paragraphs {
                 for lines in para.line_segs.windows(2) {
