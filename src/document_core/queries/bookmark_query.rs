@@ -106,7 +106,7 @@ impl DocumentCore {
         }
         let insert_idx = insert_point_bookmark(paragraph, offset, name);
         self.shift_active_field(place, insert_idx, true);
-        self.bookmark_edited(place);
+        self.bookmark_edited(place, Some(insert_idx + 1));
         Ok(r#"{"ok":true}"#.to_string())
     }
 
@@ -155,7 +155,7 @@ impl DocumentCore {
         });
         let index = insert_point_control(paragraph, offset, control, None);
         self.shift_active_field(&place, index, true);
-        self.bookmark_edited(&place);
+        self.bookmark_edited(&place, Some(index + 1));
         Ok(serde_json::json!({"ok": true, "controlIndex": index}).to_string())
     }
 
@@ -197,7 +197,7 @@ impl DocumentCore {
         };
         remove_point_control(paragraph, index)?;
         self.shift_active_field(&place, index, false);
-        self.bookmark_edited(&place);
+        self.bookmark_edited(&place, Some(index));
         Ok(r#"{"ok":true}"#.to_string())
     }
 
@@ -420,7 +420,7 @@ impl DocumentCore {
             last.invalidate_layout_inputs();
         }
         self.shift_active_field(place, insert_idx, true);
-        self.bookmark_edited(place);
+        self.bookmark_edited(place, Some(insert_idx + 1));
         Ok(r#"{"ok":true}"#.to_string())
     }
 
@@ -455,7 +455,7 @@ impl DocumentCore {
                 return Ok(r#"{"ok":false,"error":"해당 컨트롤이 책갈피가 아닙니다."}"#.to_string())
             }
         }
-        self.bookmark_edited(place);
+        self.bookmark_edited(place, None);
         Ok(r#"{"ok":true}"#.to_string())
     }
 
@@ -498,7 +498,7 @@ impl DocumentCore {
             }
         }
         self.shift_active_field(place, ctrl_idx, false);
-        self.bookmark_edited(place);
+        self.bookmark_edited(place, Some(ctrl_idx));
         Ok(r#"{"ok":true}"#.to_string())
     }
 
@@ -611,7 +611,8 @@ impl DocumentCore {
     }
 
     /// 책갈피 편집 뒤 저장 원본을 버리고 다시 조판한다.
-    fn bookmark_edited(&mut self, place: &BookmarkPlace) {
+    /// `moved_from`은 번호가 밀린 첫 컨트롤 자리다. 이름만 바꾸면 `None`이다.
+    fn bookmark_edited(&mut self, place: &BookmarkPlace, moved_from: Option<usize>) {
         let section = place.section;
         match place.header_footer {
             Some(hf) if master_page_slot(hf.apply_to).is_some() => {
@@ -630,7 +631,25 @@ impl DocumentCore {
         }
         // 원본 스트림 무효화 — 비우지 않으면 저장기가 원본 바이트를 그대로 내 편집이 사라진다.
         self.document.sections[section].raw_stream = None;
+        let moved = moved_from.is_some_and(|from| {
+            self.bookmark_list_mut(place)
+                .is_ok_and(|(list, idx)| list.get(idx).is_some_and(|p| has_placed_control(p, from)))
+        });
+        if moved && place.header_footer.is_none() {
+            self.refresh_moved_controls(section, place.para);
+            return;
+        }
         self.recompose_section(section);
+        if moved {
+            self.paginate_if_needed();
+        }
+    }
+
+    /// 번호가 밀린 개체가 있는 본문 문단의 줄 구성과 쪽 배치를 새로 한다.
+    /// 다른 문단은 바뀌지 않았으므로 다시 재지 않는다. 다시 재면 쪽이 달라지는 문서가 있다.
+    fn refresh_moved_controls(&mut self, section: usize, para: usize) {
+        self.recompose_moved_controls(section, para);
+        self.paginate_if_needed();
     }
 
     /// 책갈피 추가
@@ -668,6 +687,7 @@ impl DocumentCore {
             .ok_or_else(|| HwpError::RenderError("문단 범위 초과".into()))?;
 
         let insert_idx = insert_point_bookmark(paragraph, char_offset, name);
+        let moved = has_placed_control(paragraph, insert_idx + 1);
         if let Some(active) = self.active_field.as_mut() {
             if active.section_idx == sec
                 && active.para_idx == para
@@ -685,7 +705,11 @@ impl DocumentCore {
         if let Some(s) = self.document.sections.get_mut(sec) {
             s.raw_stream = None;
         }
-        self.recompose_section(sec);
+        if moved {
+            self.refresh_moved_controls(sec, para);
+        } else {
+            self.recompose_section(sec);
+        }
 
         Ok(r#"{"ok":true}"#.to_string())
     }
@@ -729,6 +753,7 @@ impl DocumentCore {
             ));
         }
         remove_point_control(paragraph, ctrl_idx)?;
+        let moved = has_placed_control(paragraph, ctrl_idx);
         if let Some(active) = self.active_field.as_mut() {
             if active.section_idx == sec
                 && active.para_idx == para
@@ -743,7 +768,11 @@ impl DocumentCore {
         if let Some(s) = self.document.sections.get_mut(sec) {
             s.raw_stream = None;
         }
-        self.recompose_section(sec);
+        if moved {
+            self.refresh_moved_controls(sec, para);
+        } else {
+            self.recompose_section(sec);
+        }
 
         Ok(r#"{"ok":true}"#.to_string())
     }
@@ -1099,6 +1128,28 @@ fn crosses(
     let outer = start <= new_start && end > new_end;
     let inner = start > new_start && end < new_end;
     !(apart || outer || inner)
+}
+
+/// `from`부터의 컨트롤에 쪽 배치가 번호로 찾는 것이 있는가.
+///
+/// 표지를 넣거나 빼면 뒤 컨트롤의 번호가 밀린다. 이런 컨트롤이 있으면 쪽을 다시 나눠야 그
+/// 개체·머리말·주석이 사라지지 않는다. 감추기나 쪽 번호 위치처럼 값으로 옮겨 둔 것과 필드는
+/// 번호를 쓰지 않는다. 표지는 자리를 차지하지 않으므로 그때는 나눠 둔 쪽을 그대로 쓴다.
+fn has_placed_control(paragraph: &Paragraph, from: usize) -> bool {
+    paragraph.controls.iter().skip(from).any(|control| {
+        matches!(
+            control,
+            Control::Table(_)
+                | Control::Shape(_)
+                | Control::Picture(_)
+                | Control::Equation(_)
+                | Control::Form(_)
+                | Control::Header(_)
+                | Control::Footer(_)
+                | Control::Footnote(_)
+                | Control::Endnote(_)
+        )
+    })
 }
 
 /// 문단의 글자 자리에 보통 책갈피를 넣고 그 컨트롤 번호를 돌려준다. 같은 자리의 개체·각주 뒤에 든다.
