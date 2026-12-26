@@ -260,6 +260,9 @@ impl DocumentCore {
         };
         let paragraphs = &self.document.sections[section].paragraphs;
         let mut column = Self::find_column_def_for_paragraph(paragraphs, start);
+        let width_changed = column.column_count != columns
+            || !column.same_width
+            || (columns > 1 && column.spacing != spacing as i16);
         column.column_count = columns;
         column.same_width = true;
         column.spacing = spacing as i16;
@@ -296,12 +299,16 @@ impl DocumentCore {
                 p.raw_break_type = match p.column_type {
                     ColumnBreakType::Section => 1,
                     ColumnBreakType::Page if !p.page_break_synthesized => 4,
-                    ColumnBreakType::Column => 8,
                     _ => 0,
                 };
             }
-            p.raw_break_type |= 2;
-            if p.column_type == ColumnBreakType::None {
+            // 새 다단 영역은 기존의 다음 단 이동을 대신한다. 두 비트를 함께 쓰면
+            // 저장본을 열 때 단 나누기가 우선하여 새 간격만 바꾼 정의를 놓친다.
+            p.raw_break_type = (p.raw_break_type & !8) | 2;
+            if matches!(
+                p.column_type,
+                ColumnBreakType::None | ColumnBreakType::Column
+            ) {
                 p.column_type = ColumnBreakType::MultiColumn;
             }
         }
@@ -311,6 +318,9 @@ impl DocumentCore {
         }
         self.document.sections[section].raw_stream = None;
         self.rebuild_section(section);
+        if width_changed {
+            self.reflow_body_footnotes(section);
+        }
         Ok(json_ok_with(&format!(
             "\"paragraph\":{start},\"columns\":{columns},\"spacing\":{spacing}"
         )))
@@ -708,6 +718,32 @@ mod tests {
     use super::*;
     use crate::model::control::Field;
     use crate::model::paragraph::OrphanFieldEnd;
+
+    #[test]
+    fn changing_only_spacing_replaces_an_existing_column_break() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.insert_text_native(0, 0, 0, "앞뒤").unwrap();
+        core.start_column_region_native(0, 0, 0, 2, 500).unwrap();
+        core.insert_column_break_native(0, 0, 1).unwrap();
+        let p = &core.document.sections[0].paragraphs[1];
+        assert_eq!(p.column_type, ColumnBreakType::Column);
+        core.start_column_region_native(0, 1, 0, 2, 1300).unwrap();
+        let paragraphs = &core.document.sections[0].paragraphs;
+        assert_eq!(paragraphs[1].column_type, ColumnBreakType::MultiColumn);
+        assert_eq!(
+            ColumnBreakType::from_raw_break_type(paragraphs[1].raw_break_type),
+            ColumnBreakType::MultiColumn
+        );
+        assert_eq!(
+            DocumentCore::find_column_def_for_paragraph(paragraphs, 0).spacing,
+            500
+        );
+        assert_eq!(
+            DocumentCore::find_column_def_for_paragraph(paragraphs, 1).spacing,
+            1300
+        );
+    }
 
     #[test]
     fn reject_both_directions_of_a_move_inside_a_cross_section_field() {
