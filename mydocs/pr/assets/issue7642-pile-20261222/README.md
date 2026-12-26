@@ -5,7 +5,7 @@
 ## 시험지
 
 - `tests/fixtures/verified_exam_source_pages.tsv`의 all-13은 `samples/3-10월_교육_통합_2022.hwpx`와 `pdf/issue7642-equation-print/equation-12-3-10월_교육_통합_2022-hwpx-print-2024.pdf`의 18쪽을 연결한다. 원본 해시는 `f37246219339c8900b19f3da65afc105fbf6823afe5f2bb357a7e4c2b14b0314`, PDF 해시는 `a0cd2d828682a4eb6baae60d7d9d1409b04c7665213030063ccf1ae1a6d135ce`다.
-- `mydocs/working/task_m100_7642_stage78.md`에 이 PDF의 한컴 2024 Print 경로가 기록돼 있다. 해당 PDF의 출력 제품 빌드 번호는 확인되지 않았다.
+- `mydocs/working/archives/task_m100_7642_stage78.md`에 이 PDF의 한컴 2024 Print 경로가 기록돼 있다. 해당 PDF의 출력 제품 빌드 번호는 확인되지 않았다.
 - 16쪽 오른쪽 30번의 원본 수식 ID는 `1117228478`이다. 9pt D01에 같은 수식 문자열과 글꼴 HYhwpEQ, Equation Version 60, BaseUnit 900, 저장 폭 17542, 높이 2460, 기준선 65를 사용했다. 시험지에서 첫 대괄호와 첨자를 포함하는 19자 구간은 한 번만 나온다.
 
 ## 한컴에서 독립 인쇄한 합성 대조식
@@ -32,9 +32,7 @@
 
 ## 좌표 재확인
 
-이 디렉터리에서 다음 명령으로 인쇄본의 문자별 원점을 읽을 수 있다.
-
-저장소 루트에서 실행한다.
+저장소 루트에서 다음 명령으로 인쇄본의 문자별 원점을 읽을 수 있다.
 
 ```bash
 for size in 9pt 18pt

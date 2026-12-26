@@ -4,7 +4,7 @@
 //! 삽입·편집·HML 저장이 남기는 개체 높이와 미리보기 높이도 표시와 같은 행 수를 갖는지 대조한다.
 //! 합성 수식의 배치 규칙을 비교하므로 실문서의 쪽별 실루엣 수치를 이 입력의 측정값으로 쓰지 않는다.
 //! 끝이 빈 PILE을 포함한 실문서는 `tests/fixtures/verified_exam_source_pages.tsv`의 all-13이며
-//! 해당 원본과 한컴 2024 Print의 해시는 `mydocs/working/task_m100_7642_stage78.md`에 있다.
+//! 해당 원본과 한컴 2024 Print의 해시는 `mydocs/working/archives/task_m100_7642_stage78.md`에 있다.
 
 use rhwp::model::control::{Control, Equation};
 use rhwp::renderer::equation::ast::EqNode;
