@@ -362,6 +362,16 @@ fn has_monochrome_source_outline(font: &Font) -> bool {
     })
 }
 
+/// 한 글자를 PDF 문자 없이 그릴 때 쓰는 윤곽. 비트맵만 있는 glyph에는 없다.
+pub(super) fn cluster_outline(font: &Font, text: &str) -> Option<skia_safe::Path> {
+    let mut characters = text.chars();
+    let character = characters.next().filter(|_| characters.next().is_none())?;
+    let mut font = font.clone();
+    font.set_hinting(skia_safe::FontHinting::None);
+    font.set_baseline_snap(false);
+    font.get_path(font.unichar_to_glyph(character as i32))
+}
+
 /// Print의 독립 glyph는 실제 선택한 Font의 윤곽을 기존 paint·원점에 재생한다.
 /// 여러 scalar의 shaping과 path가 없는 glyph는 원래 텍스트 재생에 맡긴다.
 pub(super) fn draw_positioned_cluster(

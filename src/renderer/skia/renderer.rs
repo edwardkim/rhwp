@@ -2234,6 +2234,7 @@ impl SkiaLayerRenderer {
                             };
                             text_replay.draw_text(
                                 run.metric_or_display_text(),
+                                Some(&run.text),
                                 bbox,
                                 style,
                                 run.baseline,
@@ -2266,6 +2267,7 @@ impl SkiaLayerRenderer {
                             let style = marker.paint_style();
                             text_replay.draw_text(
                                 &marker.text,
+                                None,
                                 *bbox,
                                 &style,
                                 marker.baseline,
@@ -2290,8 +2292,8 @@ impl SkiaLayerRenderer {
                                 ..Default::default()
                             };
                             text_replay.draw_text(
-                                label, *bbox, &style, 10.0, 0.0, false, None, false, false, false,
-                                None, 0, false, false,
+                                label, None, *bbox, &style, 10.0, 0.0, false, None, false, false,
+                                false, None, 0, false, false,
                             );
                         }
                         PaintOp::Line { bbox, line } => {

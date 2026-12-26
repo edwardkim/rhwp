@@ -339,6 +339,21 @@ impl TypefaceCatalog {
         result
     }
 
+    /// A symbol may be in a different language slot from its surrounding
+    /// text. Break ties by family, then supply order, never by hash order.
+    pub(super) fn symbol_fallback(&self, suitable: impl Fn(&Typeface) -> bool) -> Option<Typeface> {
+        self.families
+            .iter()
+            .filter_map(|(family, faces)| {
+                faces
+                    .iter()
+                    .find(|face| suitable(face))
+                    .map(|face| (family, face))
+            })
+            .min_by(|(a, _), (b, _)| a.cmp(b))
+            .map(|(_, face)| face.clone())
+    }
+
     pub fn program_order(&self, face: &Typeface) -> Option<u8> {
         self.program_orders.get(&face.unique_id()).copied()
     }
