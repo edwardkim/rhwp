@@ -173,8 +173,8 @@ impl<'a> PageNumberAssigner<'a> {
 fn parity_mismatch(want: crate::model::control::PageStartsOn, number: u32) -> bool {
     use crate::model::control::PageStartsOn;
     match want {
-        PageStartsOn::Odd => number % 2 == 0,
-        PageStartsOn::Even => number % 2 == 1,
+        PageStartsOn::Odd => number.is_multiple_of(2),
+        PageStartsOn::Even => !number.is_multiple_of(2),
         _ => false,
     }
 }
