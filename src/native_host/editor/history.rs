@@ -58,6 +58,17 @@ impl Checkpoint {
         }
     }
 
+    /// Cancelling an ordinary body preedit has the same scope as undoing
+    /// its commit, even when this restores the first HWP5 edit's raw stream.
+    /// Keep the original fallback for cells and whole-document checkpoints.
+    pub(super) fn restore_preedit(&self, core: &mut DocumentCore) -> Result<(), NativeHostError> {
+        let section = match self {
+            Self::Text(point) => point.body_section(),
+            Self::Document { .. } => None,
+        };
+        self.restore(core, section)
+    }
+
     pub(super) fn restore(
         &self,
         core: &mut DocumentCore,

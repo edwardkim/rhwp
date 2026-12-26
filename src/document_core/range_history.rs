@@ -82,6 +82,13 @@ impl TextCheckpoint {
             && same_paragraph(&self.position, &selection.focus)
     }
 
+    pub(crate) fn body_section(&self) -> Option<usize> {
+        self.position
+            .cell_path
+            .is_empty()
+            .then_some(self.position.section as usize)
+    }
+
     pub(crate) fn recapture(&self, core: &DocumentCore) -> Result<Self, HwpError> {
         // 삭제 후에는 편집 전 오프셋이 새 문단의 끝을 넘을 수 있다.
         self.check_structure(core)?;
@@ -192,7 +199,7 @@ impl TextCheckpoint {
             raw[range].copy_from_slice(bytes);
         }
         core.restore_text_reflowed_tables_from_snapshot(&self.reflowed_tables);
-        // Body undo/redo already has the section-only restore contract of
+        // Body undo/redo and IME cancellation use the section-only restore contract of
         // restore_snapshot_sections_native. Rebuilding unrelated sections
         // can move existing runs when the first HWP5 edit is undone.
         if (text_section == Some(section_idx) || profile == core.effective_layout_profile())

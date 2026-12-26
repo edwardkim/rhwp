@@ -426,3 +426,132 @@ fn oversized_direct_preview_is_rejected_before_editing() {
     }
     live.cancel_composition(0, id).unwrap();
 }
+
+#[test]
+fn first_hwp_body_preedit_restores_pages_without_retypesetting_earlier_sections() {
+    use rhwp::native_host::editor::ime_edit::{
+        NativeImeEdit, NativeImePreedit, NativeImeReplacement, NativeImeUtf16Range,
+    };
+
+    // A reopened HWP5 toggles session_edited on its first edit. A fresh
+    // synthetic document alone would never exercise the profile transition.
+    let mut source = DocumentCore::new_empty();
+    source.create_blank_document_native().unwrap();
+    let body = "가나다라마바사 ".repeat(15);
+    for (i, text) in [
+        "첫 구역",
+        "앞 문단",
+        "둘째 구역",
+        body.as_str(),
+        "뒤 문단",
+        "셋째 구역",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i > 0 {
+            source.insert_paragraph_native(0, i).unwrap();
+        }
+        source.insert_text_native(0, i, 0, text).unwrap();
+    }
+    source.split_section_native(0, 5, 0).unwrap();
+    source.split_section_native(0, 2, 0).unwrap();
+    let bytes = source.export_hwp_with_adapter_snapshot().unwrap();
+    let mut selected = selection(1, &[]);
+    selected.anchor.section = 1;
+    selected.anchor.scalar_offset = 1;
+    selected.focus = selected.anchor.clone();
+    let replace = |start, end, text: &str| NativeImeReplacement {
+        range: NativeImeUtf16Range { start, end },
+        text: text.into(),
+    };
+    let pages = |core: &DocumentCore| {
+        (0..core.page_count())
+            .map(|page| core.render_page_svg_native(page).unwrap())
+            .collect::<Vec<_>>()
+    };
+
+    for finish in ["cancel", "continue", "commit"] {
+        let mut counts = Vec::new();
+        // An external snapshot forces the full-document reference path.
+        for reserve in [false, true] {
+            let mut ed = editor(
+                DocumentCore::from_bytes(&bytes).unwrap(),
+                &selected,
+                reserve,
+            );
+            let core = ed.session().document();
+            assert!(!core.document().layout_profile().session_edited());
+            let original = pages(core);
+            let caret = core.native_caret_rect(&selected.focus).unwrap();
+            let text = ed.ime_edit_context(0).unwrap().context.text;
+            let id = if finish == "cancel" {
+                let id = ed.begin_composition(0).unwrap().composition_id.unwrap();
+                ed.update_composition(0, id, "ㅎ").unwrap();
+                id
+            } else {
+                let ctx = ed.ime_edit_context(0).unwrap();
+                ed.apply_ime_edit(
+                    0,
+                    &ctx,
+                    NativeImeEdit::Commit {
+                        replacement: replace(1, 1, ""),
+                        selection: None,
+                        preedit: Some(NativeImePreedit {
+                            replacement: replace(1, 1, "ㅎ"),
+                            selection: None,
+                        }),
+                    },
+                )
+                .unwrap()
+                .composition_id
+                .unwrap()
+            };
+            let rev = ed.session().revision();
+            let ctx = ed.ime_edit_context(rev).unwrap();
+            assert!(ed
+                .session()
+                .document()
+                .document()
+                .layout_profile()
+                .session_edited());
+            assert_ne!(ctx.context.text, text);
+            let start = WorkCounters::current();
+            let result = match finish {
+                "cancel" => ed.cancel_composition(rev, id),
+                "continue" => ed.apply_ime_edit(
+                    rev,
+                    &ctx,
+                    NativeImeEdit::Continue {
+                        replacement: replace(1, 2, ""),
+                        selection: None,
+                    },
+                ),
+                _ => ed.apply_ime_edit(
+                    rev,
+                    &ctx,
+                    NativeImeEdit::Commit {
+                        replacement: replace(1, 2, ""),
+                        selection: None,
+                        preedit: None,
+                    },
+                ),
+            }
+            .unwrap();
+            counts.push(WorkCounters::current().since(start).typeset_paragraphs);
+            assert!(result.document_changed && !result.history_changed);
+            assert_eq!(result.selection, selected);
+            assert_eq!(result.composition_id, (finish == "continue").then_some(id));
+            assert_eq!(
+                ed.ime_edit_context(result.revision).unwrap().context.text,
+                text
+            );
+            let restored = ed.session().document();
+            assert!(!restored.document().layout_profile().session_edited());
+            assert_eq!(restored.native_caret_rect(&selected.focus).unwrap(), caret);
+            assert!(pages(restored) == original, "{finish}, reserve={reserve}");
+            assert!(!ed.can_undo() && !ed.can_redo());
+        }
+        assert!(counts[0] < counts[1], "{finish}: {counts:?}");
+    }
+}
