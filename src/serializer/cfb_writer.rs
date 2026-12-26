@@ -224,13 +224,21 @@ where
         };
     let mut form_id_allocator = None;
     let mut content_loss = ContentLossReport::new(SerializedFormat::Hwp);
+    // 구역을 나누면 같은 출처가 복제되고, 합치면 한쪽 출처가 사라질 수 있다.
+    // 실제로 내보낸 원본 이력만 제외해야 편집 전 경로별로 한 번씩 보고할 수 있다.
+    let mut lost_viewtext: std::collections::BTreeSet<_> = doc
+        .doc_info
+        .source_viewtext_sections
+        .iter()
+        .copied()
+        .collect();
     let memos =
         crate::model::section_tail::collect(&doc.sections, storage).map_err(storage_error)?;
     for (section_idx, section) in doc.sections.iter().enumerate() {
         let source_viewtext = section
             .raw_provenance
             .as_ref()
-            .is_some_and(|seal| seal.from_viewtext);
+            .filter(|seal| seal.from_viewtext);
         let tail: &[_] = if section_idx + 1 == doc.sections.len() {
             &memos
         } else {
@@ -268,7 +276,7 @@ where
             if prepared.raw_provenance_permits_reuse() {
                 let visible = crate::parser::tracked_viewtext::project(&bytes, &doc.doc_info)
                     .map_err(|error| SerializeError::UnsupportedInput(error.to_string()))?;
-                if source_viewtext || visible.is_some() {
+                if source_viewtext.is_some() || visible.is_some() {
                     // An unedited review stream belongs in ViewText. Reusing it
                     // as BodyText alone loses the distinction between current
                     // content and review history in a Hancom round trip.
@@ -284,12 +292,17 @@ where
                         Some(visible) => visible,
                         None => storage.copy_slice(&bytes).map_err(storage_error)?,
                     };
+                    if let Some(index) =
+                        source_viewtext.and_then(|seal| seal.viewtext_source_section)
+                    {
+                        lost_viewtext.remove(&index);
+                    }
                     viewtext_history.push((section_bytes_list.len(), bytes));
                     section_bytes_list.push(visible);
                     continue;
                 }
             }
-            if source_viewtext {
+            if source_viewtext.is_some_and(|seal| seal.viewtext_source_section.is_none()) {
                 record_viewtext_loss(&mut content_loss, section_idx, storage)?;
             }
             record_section_metadata(
@@ -302,7 +315,7 @@ where
             section_bytes_list.push(bytes);
             continue;
         }
-        if source_viewtext {
+        if source_viewtext.is_some_and(|seal| seal.viewtext_source_section.is_none()) {
             record_viewtext_loss(&mut content_loss, section_idx, storage)?;
         }
         let mut starts = Vec::with_capacity(split_starts.len() + 1);
@@ -354,6 +367,10 @@ where
             );
             section_bytes_list.push(bytes);
         }
+    }
+
+    for index in lost_viewtext {
+        record_viewtext_loss(&mut content_loss, index as usize, storage)?;
     }
 
     // 2. DocInfo 직렬화 — DOCUMENT_PROPERTIES.section_count 는 **실제로 방출한

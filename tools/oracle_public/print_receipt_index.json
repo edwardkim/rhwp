@@ -230,6 +230,11 @@
       "path": "mydocs/pr/assets/issues-oldest-batch20-20261222/10662/print-receipts.json",
       "sha256": "de5f2c0d5783487d61e32664ed7630ddc3ca869109c4d6783f0f49c507c6f02b",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/pr10863/print-receipt.json",
+      "sha256": "68f569198a868d78f1ae0246d37c4f80784d5ddec37aa4f9e7841534ffd8dca4",
+      "format": "cases-v1"
     }
   ]
 }
