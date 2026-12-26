@@ -27,8 +27,8 @@ export function nextSearchPosition(ih: InputHandler) {
  * 표 셀 매치는 `cellContext` 가 셀 안 문단을 지목한다. 이때 `paragraphIndex` 는 표가
  * 놓인 바깥 문단이고, 실제 캐럿 위치는 `cellIndex` 계열 필드가 정한다.
  */
-export function navigateToSearchHit(ih: ReturnType<CommandServices['getInputHandler']>, hit: SearchResult): void {
-  if (!ih || !hit.found) return;
+export function navigateToSearchHit(ih: ReturnType<CommandServices['getInputHandler']>, hit: SearchResult): boolean {
+  if (!ih || !hit.found) return false;
 
   const cell = hit.cellContext;
   const startPos = cell
@@ -56,8 +56,9 @@ export function navigateToSearchHit(ih: ReturnType<CommandServices['getInputHand
     // rhwpDev.goto 가 이미 쓰는 경로다.
     cursor?.clearSelection();
     cursor?.moveTo(startPos);
-  } else {
-    ih.moveCursorTo(startPos);
+  } else if (!ih.moveCursorTo(startPos)) {
+    // 이동하지 못한 매치 위에서 바꾸면 엉뚱한 위치가 치환된다 — 실패를 알려 준다.
+    return false;
   }
   if (cursor) {
     cursor.setAnchor();
@@ -65,6 +66,7 @@ export function navigateToSearchHit(ih: ReturnType<CommandServices['getInputHand
   }
   // 캐럿 갱신 + 스크롤
   (ih as any).updateCaret?.();
+  return true;
 }
 
 /**
@@ -100,6 +102,7 @@ export class FindDialog {
   /** [Task #2339] history-jumped 구독 해제 핸들 (열려 있는 동안만 구독). */
   private historyJumpOff: (() => void) | null = null;
   private documentMutationOff: (() => void) | null = null;
+  private documentReplacedOff: (() => void) | null = null;
 
   constructor(services: CommandServices, mode: FindMode) {
     this.services = services;
@@ -130,6 +133,13 @@ export class FindDialog {
       this.statusLabel.textContent = '';
       this.refreshMatchCount();
     });
+    // 다른 문서를 열면 이전 문서의 검색 결과 위치는 의미가 없다.
+    this.documentReplacedOff = this.services.eventBus.on('document-replaced', () => {
+      this.currentHit = null;
+      this.searchedQuery = null;
+      this.clearMatchCount();
+      this.statusLabel.textContent = '';
+    });
     this.focusInput();
   }
 
@@ -144,6 +154,8 @@ export class FindDialog {
     this.historyJumpOff = null;
     this.documentMutationOff?.();
     this.documentMutationOff = null;
+    this.documentReplacedOff?.();
+    this.documentReplacedOff = null;
     this.wrap?.remove();
   }
 
@@ -438,13 +450,19 @@ export class FindDialog {
     );
 
     if (result.found) {
+      if (!this.navigateToHit(result)) {
+        this.currentHit = null;
+        this.clearMatchCount();
+        this.statusLabel.dataset.state = '';
+        localizeText(this.statusLabel, 'dialog.find.statusLabel.message');
+        return;
+      }
       this.currentHit = result;
       if (typeof result.totalMatchCount === 'number') {
         this.showMatchCount(result.totalMatchCount);
       } else {
         this.clearMatchCount();
       }
-      this.navigateToHit(result);
       const wrapped = result.wrapped && hadHit;
       this.statusLabel.dataset.state = wrapped ? 'wrapped' : '';
       if (wrapped) {
@@ -483,11 +501,15 @@ export class FindDialog {
     this.matchCountLabel.hidden = true;
   }
 
-  private navigateToHit(hit: SearchResult): void {
-    navigateToSearchHit(this.services.getInputHandler(), hit);
+  private navigateToHit(hit: SearchResult): boolean {
+    return navigateToSearchHit(this.services.getInputHandler(), hit);
   }
 
   private doReplace(): void {
+    // 찾을 글자가 바뀐 뒤에는 이전 검색 위치에서 바꾸지 않는다.
+    if (this.searchedQuery !== this.queryInput.value) {
+      this.currentHit = null;
+    }
     if (!this.currentHit || !this.currentHit.found) {
       this.doSearch(true);
       return;

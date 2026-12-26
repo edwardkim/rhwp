@@ -1611,6 +1611,8 @@ async function initializeDocument(
 ): Promise<void> {
   const msg = options.preserveStatus ? null : sbMessage();
   const displayName = renderDisplayName();
+  // 문서를 새로 열거나 새 문서를 만들면 이전 문서 기준 파생 상태를 무효화한다.
+  eventBus.emit('document-replaced');
   try {
     signal.throwIfAborted();
     // 이미 승인된 snapshot을 권한 prompt 없이 준비한 뒤 프로그램을 선택한다.
