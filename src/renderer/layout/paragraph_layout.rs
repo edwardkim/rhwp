@@ -4507,6 +4507,38 @@ impl LayoutEngine {
             .map(|c| c.para_style_id as usize)
             .unwrap_or(para.para_shape_id as usize);
         let para_style = styles.para_styles.get(para_style_id);
+        // 아래 배치는 줄 나눔·줄 높이·줄 간격을 줄 기록에서 읽는다. 책갈피처럼 줄 기록 없이
+        // 저장되는 문단은 문서를 열 때 줄을 새로 만들고, 그 줄에는 합성 표식이 붙는다. 이 함수는
+        // 합성 표식이 붙은 줄의 세로 자리를 쓰지 않으므로, 뒤 줄이 표 높이만큼 내려오지 않고 다음
+        // 문단이 표에 붙는다. 지금 글과 표로 만든 줄이므로 표식을 걷어 넘긴다. 줄이 없으면 만든다.
+        let own_lines = para.line_segs.iter().all(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        });
+        let lined;
+        let para = if !para.text.is_empty() && (own_lines || para.stored_text_partition_is_dirty())
+        {
+            let mut rebuilt = para.clone();
+            if rebuilt.line_segs.is_empty() {
+                crate::renderer::composer::reflow_line_segs(
+                    &mut rebuilt,
+                    crate::renderer::composer::ParagraphBox::body_for_style(
+                        col_area.width,
+                        para_style,
+                        self.dpi,
+                    ),
+                    styles,
+                    self.dpi,
+                );
+            }
+            for line in &mut rebuilt.line_segs {
+                line.tag &= !crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+            }
+            rebuilt.stored_text_partition_dirty = false;
+            lined = rebuilt;
+            &lined
+        } else {
+            para
+        };
         let margin_left = para_style.map(|s| s.margin_left).unwrap_or(0.0);
         let margin_right = para_style.map(|s| s.margin_right).unwrap_or(0.0);
         let spacing_before = crate::renderer::hwp3_variant_flow_spacing_before(

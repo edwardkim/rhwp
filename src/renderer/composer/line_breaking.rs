@@ -4592,6 +4592,9 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
             // 머리말/꼬리말은 본문 바깥의 별도 프레임이다. 본문 줄의 너비·높이를
             // 소비하지 않으므로 NO_LS 인라인 표의 줄 구성에서 사양할 이유가 없다.
             Control::Header(_) | Control::Footer(_) => {}
+            // 각주·미주 내용은 따로 놓이고 참조 번호만 줄 폭을 쓴다. 사양하면 같은 줄의 표가
+            // 줄 높이에서 빠져 뒤 문단이 표와 겹친다.
+            Control::Footnote(_) | Control::Endnote(_) => {}
             other if control_is_width_neutral_marker(other) => {}
             _ => return false,
         }
@@ -8043,7 +8046,6 @@ fn try_reflow_line_segs_impl<S: Storage>(
             .flatten();
     // 위 채움은 표 폭을 모른다(#3211). 표 옆 글이 줄을 넘으면 저장 줄이 없는 표 문단과
     // 같은 채움(#7160)으로 다시 나눈다. 표 폭도 줄 폭에 들어가 남은 자리만큼만 담는다.
-    // 저장 줄이 없는 문단은 그릴 때 그 채움으로 다시 나누므로 여기서 고칠 것이 없다.
     // 폭을 채우는 표가 새 줄을 차지해도 그 뒤의 글은 같은 채움이 줄을 정해야 한다.
     // 표 앞에서 한 번 자르기만 하면 표 뒤 공백이 모두 다음 줄로 밀리거나 모두
     // 표에 붙어, 뒤 글줄의 시작 위치와 글자 모양이 입력 길이에 따라 바뀐다.
@@ -8053,11 +8055,27 @@ fn try_reflow_line_segs_impl<S: Storage>(
             .any(|&(at, _, width, _)| at == position && width >= to_hwp(available_width_px))
             && text_chars[position..].iter().any(|ch| !ch.is_whitespace())
     });
+    // 줄 기록이 없는 문단은 표가 글 옆에 놓일 때만 배치가 이 줄을 쓴다. 줄 폭을 거의 채우는
+    // 표는 배치가 블록으로 따로 놓으므로 글 줄을 그대로 둔다.
+    let had_stored_lines = orig
+        .as_ref()
+        .is_some_and(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+    let tables_share_rows = || {
+        para.controls.iter().all(|control| match control {
+            Control::Table(table) if table.common.treat_as_char => {
+                crate::renderer::height_measurer::is_tac_table_inline(
+                    table,
+                    seg_width_hwp,
+                    &para.text,
+                    &para.controls,
+                )
+            }
+            _ => true,
+        })
+    };
     if edited_tac_table
+        && (had_stored_lines || tables_share_rows())
         && !split_stale_cell_reflow
-        && orig
-            .as_ref()
-            .is_some_and(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
         && (full_row_with_tail
             || (forced_inline_line.is_none()
                 && inline_table_row_overflows(
@@ -8086,8 +8104,11 @@ fn try_reflow_line_segs_impl<S: Storage>(
         )? {
             // 위 채움처럼 원래 줄의 표시를 잇는다. 채움이 붙인 구현 표시를 그대로 두면
             // 저장되던 줄이 HWPX에서 빠지고, 그릴 때 줄을 다시 나눠 기록과 어긋난다.
-            for line in &mut lines {
-                line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+            // 저장된 줄이 없던 문단에는 그 표시를 남긴다.
+            if had_stored_lines {
+                for line in &mut lines {
+                    line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                }
             }
             para.replace_line_segs_with_space_metrics(
                 lines,
@@ -8293,8 +8314,34 @@ fn try_reflow_line_segs_impl<S: Storage>(
             }
             width = width.saturating_add(object_width);
         }
-    } else if forced_inline_line.is_none() && inline_controls.is_empty() {
-        for &(position, _, _, height_hwp) in &occupied_controls {
+    } else if forced_inline_line.is_none() {
+        // 표는 글 흐름 목록(`inline_controls`)에 없다. 그 목록에 그림·수식·각주가 있어도 같은
+        // 줄의 표 높이는 여기서 싣는다. 빠지면 줄이 표보다 낮아 뒤 문단이 위로 붙는다.
+        let mut row_heights = Vec::new();
+        if inline_controls.is_empty() {
+            storage.reserve(&mut row_heights, occupied_controls.len())?;
+            row_heights.extend(
+                occupied_controls
+                    .iter()
+                    .map(|&(position, _, _, height)| (position, height)),
+            );
+        } else {
+            for (control, position) in para
+                .controls
+                .iter()
+                .zip(para.try_control_text_positions(storage)?)
+            {
+                if !matches!(control, Control::Table(_)) {
+                    continue;
+                }
+                if let Some((_, height)) =
+                    inline_control_occupied_size_hwp_with_storage(control, styles, dpi, storage)?
+                {
+                    storage.push(&mut row_heights, (position, height))?;
+                }
+            }
+        }
+        for (position, height_hwp) in row_heights {
             // 명시적 개행으로 정해진 개체 줄에 높이를 싣는다. 최초 줄에 일괄
             // 적용하면 표 앞 제목이 표 줄로 오인되어 표 뒤로 재배치된다.
             let line_index = line_breaks
