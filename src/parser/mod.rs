@@ -1025,7 +1025,7 @@ fn select_plain_section(
             match stale {
                 StaleView::Tracking(id) => {
                     // 선택한 raw_stream은 BodyText다. 버린 이력의 원본 구역만 별도로 기억한다.
-                    info.discarded_viewtext_sections.push(index);
+                    info.source_viewtext_sections.push(index);
                     eprintln!("경고: ViewText/Section{index} 변경 추적 ID {id}의 기록이 DocInfo에 없음. BodyText/Section{index} 사용");
                 }
                 StaleView::CharShape(id) => eprintln!("경고: ViewText/Section{index} 미등록 글자 모양 ID {id} (등록 {count}개). BodyText/Section{index} 사용"),
@@ -1035,6 +1035,21 @@ fn select_plain_section(
         budget.consume(body.len()).map_err(ParseError::CfbError)?;
     }
     Ok((view, true))
+}
+
+// 이력의 원본 번호는 문서에 남기고, 실제로 읽은 이력 바이트의 출처는 구역에 표시한다.
+// 편집으로 구역 자체가 사라져도 재사용하지 못한 원본 스트림을 보고할 수 있다.
+fn register_viewtext_source(
+    section: &mut crate::model::document::Section,
+    info: &mut crate::model::document::DocInfo,
+    index: u32,
+) {
+    info.source_viewtext_sections.push(index);
+    section.seal_raw_provenance();
+    if let Some(seal) = &mut section.raw_provenance {
+        seal.from_viewtext = true;
+        seal.viewtext_source_section = Some(index);
+    }
 }
 
 /// CfbReader로 섹션들 파싱
@@ -1132,10 +1147,7 @@ fn parse_sections_strict(
                 // 원본 BodyText 스트림 보존 (라운드트립용)
                 section.raw_stream = Some(section_data);
                 if from_viewtext {
-                    section.seal_raw_provenance();
-                    if let Some(seal) = &mut section.raw_provenance {
-                        seal.from_viewtext = true;
-                    }
+                    register_viewtext_source(&mut section, doc_info, i);
                 }
                 sections.push(section);
             }
@@ -1290,10 +1302,7 @@ fn parse_hwp_with_lenient(
             Ok(mut section) => {
                 section.raw_stream = Some(section_data);
                 if from_viewtext {
-                    section.seal_raw_provenance();
-                    if let Some(seal) = &mut section.raw_provenance {
-                        seal.from_viewtext = true;
-                    }
+                    register_viewtext_source(&mut section, &mut doc_info, i);
                 }
                 sections.push(section);
             }

@@ -1,5 +1,5 @@
 //! 관계형 — 변경 추적이 꺼진 HWP는 과거 이력이 남은 ViewText 대신 현행 BodyText를 연다.
-//! 주석 갱신: 2026-12-26T10:59:17+09:00. 직전 변경 2026-12-25T20:14:12+00:00, c279a558227dc33db446b6e88c2ec451c50210ba.
+//! 주석 갱신: 2026-12-26T11:10:43+09:00. 직전 변경 2026-12-26T11:00:46+09:00, 3ff511db2a22bf4452471685eaf39b8606a0fd05.
 //! 원 기여의 측정일 2026-12-26, `scripts/visual_sweep.py --silhouette-only`의 색상 경계 보정 전 2px 실루엣 일치율, 96 DPI.
 //! 시험 입력의 1~4쪽: Native 99.41/99.37/99.45/99.40%, fresh WASM 99.11/99.23/99.24/99.10%.
 //! 전체 4쪽(기준 PDF와 같음) 최저 Native 99.37% / fresh WASM 99.10%.
@@ -286,11 +286,8 @@ fn current_body_reports_discarded_history_only_until_reopened() {
     }
 }
 
-#[test]
-fn strict_and_lenient_report_only_the_section_with_unresolved_tracking() {
-    use rhwp::parser::cfb_reader::CfbReader;
-
-    // 첫 구역은 정상 ViewText, 둘째 구역에만 기록 없는 변경 범위를 둔다.
+// 정상 ViewText와 기록이 없는 이력을 한 문서에 둔다.
+fn mixed_history(unresolved: usize) -> Vec<u8> {
     let mut file = cfb::CompoundFile::open(Cursor::new(document(Input {
         view_range: None,
         ..LEFTOVER
@@ -299,9 +296,10 @@ fn strict_and_lenient_report_only_the_section_with_unresolved_tracking() {
     let body = read_stream(&mut file, "/BodyText/Section0");
     let view = read_stream(&mut file, "/ViewText/Section0");
     write_stream(&mut file, "/BodyText/Section1", &body);
+    write_stream(&mut file, "/ViewText/Section1", &view);
     write_stream(
         &mut file,
-        "/ViewText/Section1",
+        &format!("/ViewText/Section{unresolved}"),
         &with_range(&view, 0x11, 416),
     );
     let mut info = read_stream(&mut file, "/DocInfo");
@@ -312,7 +310,17 @@ fn strict_and_lenient_report_only_the_section_with_unresolved_tracking() {
     );
     info[4..6].copy_from_slice(&2u16.to_le_bytes());
     write_stream(&mut file, "/DocInfo", &info);
-    let mut bytes = file.into_inner().into_inner();
+    file.into_inner().into_inner()
+}
+
+#[test]
+fn strict_and_lenient_report_only_the_section_with_unresolved_tracking() {
+    use rhwp::parser::cfb_reader::CfbReader;
+
+    let mut bytes = mixed_history(1);
+    let mut original = cfb::CompoundFile::open(Cursor::new(bytes.clone())).unwrap();
+    let view = read_stream(&mut original, "/ViewText/Section0");
+    let body = read_stream(&mut original, "/BodyText/Section1");
     for lenient in [false, true] {
         if lenient {
             // 기존 #7674 검사처럼 CFB 바이트 순서 표지만 바꿔 복구 읽기를 강제한다.
@@ -327,5 +335,41 @@ fn strict_and_lenient_report_only_the_section_with_unresolved_tracking() {
         assert_eq!(read_stream(&mut result, "/ViewText/Section0"), view);
         assert!(!result.exists("/ViewText/Section1"));
         assert_eq!(read_stream(&mut result, "/BodyText/Section1"), body);
+    }
+}
+
+#[test]
+fn history_loss_paths_follow_original_sections_through_split_and_merge() {
+    const BOTH: &[&str] = &["/ViewText/Section0", "/ViewText/Section1"];
+    for stale in [0, 1] {
+        let bytes = mixed_history(stale);
+        // 두 구역을 합치면 어느 순서로 읽었든 두 검토 스트림을 모두 잃는다.
+        let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+        doc.merge_section_native(1).unwrap();
+        let merged = doc.export_hwp_with_adapter_snapshot_with_report().unwrap();
+        assert_history_loss(&merged, BOTH);
+
+        // 정상 이력을 분할해도 원본 경로를 한 번씩만 보고한다.
+        let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+        doc.split_section_native(1 - stale, 0, 0).unwrap();
+        let split = doc.export_hwp_with_adapter_snapshot_with_report().unwrap();
+        assert_history_loss(&split, BOTH);
+
+        // 폐기 대상만 나누면 정상 이력은 출력 번호가 바뀌어도 그대로 남는다.
+        let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+        doc.split_section_native(stale, 0, 0).unwrap();
+        let split = doc.export_hwp_with_adapter_snapshot_with_report().unwrap();
+        assert_history_loss(&split, &[BOTH[stale]]);
+        let mut original = cfb::CompoundFile::open(Cursor::new(bytes)).unwrap();
+        let mut saved = cfb::CompoundFile::open(Cursor::new(split.bytes().to_vec())).unwrap();
+        let path = if stale == 0 {
+            "/ViewText/Section2"
+        } else {
+            BOTH[0]
+        };
+        assert_eq!(
+            read_stream(&mut saved, path),
+            read_stream(&mut original, BOTH[1 - stale])
+        );
     }
 }
