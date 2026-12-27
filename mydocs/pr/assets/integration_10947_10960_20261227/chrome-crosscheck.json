@@ -1,0 +1,55 @@
+{
+  "latest": {
+    "source_sha": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+    "wasm_sha256": "4cb4f80d8abca35c7c1c13ae99c1ca9b04222d84b63dc262aee86336a97b55b8",
+    "verified_receipts": 5,
+    "stock_ctrl_arrow_right_on_mac": {
+      "expected": 6,
+      "actual": 8,
+      "passed": false
+    },
+    "explicit_other_ctrl_passed": true,
+    "platform_body_cell_emoji_cases_passed": 4,
+    "node_wasm_word_runner_passed": true,
+    "undo_selection_assertions_passed": 14,
+    "undo_selection_cursor_warning_count": 2,
+    "delete_then_word_move": [
+      "BASELINE landing other 본문 {\"text\":\"가나다라 마바\",\"offset\":4,\"inPlace\":false,\"pictures\":0,\"selected\":false}",
+      "BASELINE landing other 표 칸 {\"text\":\"가나다라 마바\",\"offset\":0,\"inPlace\":false,\"pictures\":0,\"selected\":false}",
+      "BASELINE landing other 표 안의 표 {\"text\":\"가나다라 마바\",\"offset\":0,\"inPlace\":false,\"pictures\":0,\"selected\":false}",
+      "BASELINE landing mac 본문 {\"text\":\"가나다라 마바\",\"offset\":4,\"inPlace\":false,\"pictures\":0,\"selected\":false}",
+      "BASELINE landing mac 표 칸 {\"text\":\"가나다라 마바\",\"offset\":0,\"inPlace\":false,\"pictures\":0,\"selected\":false}",
+      "BASELINE landing mac 표 안의 표 {\"text\":\"가나다라 마바\",\"offset\":0,\"inPlace\":false,\"pictures\":0,\"selected\":false}"
+    ]
+  },
+  "candidate": {
+    "source_sha": "de57376f03a5334741283321bf12b5bebf47db56",
+    "wasm_sha256": "9a154eefb188f5531bf9407e980a0f0493979acf9f795c89f4b7c2eb3dcbaaf1",
+    "verified_receipts": 4,
+    "stock_ctrl_arrow_right_on_mac": {
+      "expected": 6,
+      "actual": 8,
+      "passed": false
+    },
+    "explicit_other_ctrl_passed": true,
+    "platform_body_cell_emoji_cases_passed": 4,
+    "node_wasm_word_runner_passed": true,
+    "undo_selection_assertions_passed": 14,
+    "undo_selection_cursor_warning_count": 2,
+    "delete_then_word_move": [
+      "PASS other 본문 delete 2→5 undo 2→6→8→6→0 redo 2→5",
+      "PASS other 표 칸 delete 2→5 undo 2→6→8→6→0 redo 2→5",
+      "PASS other 표 안의 표 delete 2→5 undo 2→6→8→6→0 redo 2→5",
+      "PASS mac 본문 delete 2→5 undo 2→6→8→6→0 redo 2→5",
+      "PASS mac 표 칸 delete 2→5 undo 2→6→8→6→0 redo 2→5",
+      "PASS mac 표 안의 표 delete 2→5 undo 2→6→8→6→0 redo 2→5"
+    ]
+  },
+  "test_sha256": {
+    "word-move-inline-objects": "369ca61b6f756426d2dd2139f7c6b876c5f1c145fe079c2edc45232fcded3eb2",
+    "extra-platform": "65554dabc0075b9603537940705c5d01305357ed1df5e1f7fe2fcee97fd38584",
+    "extra-10935": "f373ced1980eb40e3f0e73a57f8165cd57ad22a20232fbb298f4e6c71fc527f8",
+    "extra-combo": "ce1c5a3430d65744efa862528f56c46791f76e1bda9515b880c82e8f900c76ce",
+    "undo-object-selection": "0ddfb9e237026c87a502339521da83004571391e9f31d18b6cd89a6c8f8b435d"
+  }
+}

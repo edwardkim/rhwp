@@ -1,6 +1,6 @@
 /**
- * 주석 갱신: 2026-12-27 10:38 KST. 새 파일이라 직전 변경이 없다.
- * 글자처럼 취급한 그림이 있는 문단에서 Ctrl+←/→ 와 Ctrl+Backspace/Delete 가 단어 경계를 지키는지 실제 키로 검사한다.
+ * 주석 갱신: 2026-12-27 23:37 KST. 직전 변경 2026-12-27 10:38 KST.
+ * 글자처럼 취급한 그림이 있는 문단에서 플랫폼별 이동·삭제 단축키가 단어 경계를 지키는지 실제 키로 검사한다.
  * 멈추는 자리는 한/글 2022 에서 잰 값이다(그림 한 개 = 한 칸).
  */
 import assert from 'node:assert/strict';
@@ -45,10 +45,13 @@ const placeCaret = (page, charOffset) => page.evaluate(offset => {
   input.focus();
 }, charOffset);
 
-const ctrl = async (page, key) => {
-  await page.keyboard.down('Control');
-  await page.keyboard.press(key);
-  await page.keyboard.up('Control');
+const pressWordKey = async (page, modifier, key) => {
+  await page.keyboard.down(modifier);
+  try {
+    await page.keyboard.press(key);
+  } finally {
+    await page.keyboard.up(modifier);
+  }
 };
 
 const caret = page => page.evaluate(() => window.__inputHandler.cursor.getPosition().charOffset);
@@ -62,28 +65,34 @@ const read = page => page.evaluate(() => {
 });
 
 runTest('글자처럼 취급한 그림이 있는 문단의 단어 이동과 단어 지우기', async ({ page }) => {
-  for (const inCell of [false, true]) {
-    const place = inCell ? '칸' : '본문';
+  for (const platform of ['other', 'mac']) {
+    await page.evaluate(kind => { window.__rhwpTestPlatformKind = kind; }, platform);
+    const modifier = platform === 'mac' ? 'Alt' : 'Control';
+    for (const inCell of [false, true]) {
+      const place = platform + (inCell ? ' 칸' : ' 본문');
+      // macOS 표 칸의 Option+Delete는 행 삭제이므로 단어 삭제에는 Ctrl을 쓴다.
+      const deleteModifier = inCell ? 'Control' : modifier;
 
-    await createNewDocument(page);
-    await prepare(page, '가나P다라 마바', inCell);
-    await placeCaret(page, 0);
-    for (const expected of [6, 8]) {
-      await ctrl(page, 'ArrowRight');
-      assert.equal(await caret(page), expected, `${place} Ctrl+→`);
-    }
-    for (const expected of [6, 0]) {
-      await ctrl(page, 'ArrowLeft');
-      assert.equal(await caret(page), expected, `${place} Ctrl+←`);
-    }
-    await placeCaret(page, 8);
-    await ctrl(page, 'Backspace');
-    assert.equal(await read(page), '가나다라 ', `${place} Ctrl+Backspace 는 끝 단어만 지운다`);
+      await createNewDocument(page);
+      await prepare(page, '가나P다라 마바', inCell);
+      await placeCaret(page, 0);
+      for (const expected of [6, 8]) {
+        await pressWordKey(page, modifier, 'ArrowRight');
+        assert.equal(await caret(page), expected, `${place} ${modifier}+→`);
+      }
+      for (const expected of [6, 0]) {
+        await pressWordKey(page, modifier, 'ArrowLeft');
+        assert.equal(await caret(page), expected, `${place} ${modifier}+←`);
+      }
+      await placeCaret(page, 8);
+      await pressWordKey(page, modifier, 'Backspace');
+      assert.equal(await read(page), '가나다라 ', `${place} ${modifier}+Backspace 는 끝 단어만 지운다`);
 
-    await createNewDocument(page);
-    await prepare(page, 'P가나 다라', inCell);
-    await placeCaret(page, 1);
-    await ctrl(page, 'Delete');
-    assert.equal(await read(page), '다라', `${place} Ctrl+Delete 는 다음 단어 앞까지 지운다`);
+      await createNewDocument(page);
+      await prepare(page, 'P가나 다라', inCell);
+      await placeCaret(page, 1);
+      await pressWordKey(page, deleteModifier, 'Delete');
+      assert.equal(await read(page), '다라', `${place} ${deleteModifier}+Delete 는 다음 단어 앞까지 지운다`);
+    }
   }
 });
