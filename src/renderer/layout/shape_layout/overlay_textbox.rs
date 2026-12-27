@@ -310,7 +310,7 @@ pub(super) fn prepare(
 
 /// 용지 기준 글상자의 저장 줄도 용지 좌표일 때 렌더용 사본만 상자 안으로 옮긴다.
 /// 첫 줄의 높이가 상자 안에 있으면 세로 오프셋만으로는 안 여백과 구분할 수 없다.
-/// 두 축에서 모두 넘침이 확인되고 상자 원점을 빼면 모든 줄이 들어와야 한다.
+/// 세로 원점이 모호하면 두 축 모두 넘침이 확인되고 보정한 모든 줄이 상자에 들어와야 한다.
 pub(super) fn localize_paper_lines(
     common: &crate::model::shape::CommonObjAttr,
     drawing: &crate::model::shape::DrawingObjAttr,
@@ -371,8 +371,17 @@ pub(super) fn localize_paper_lines(
             if line.vertical_pos < top
                 || line.column_start < left
                 || line.segment_width <= 0
-                || (line.column_start - left).checked_add(line.segment_width)? > width
-                || (localize_y && line.vertical_pos - top >= height)
+                || line.segment_width > width
+            {
+                return None;
+            }
+            // 첫 줄이 상자의 용지 좌표와 일치하고 세로 좌표가 상자 높이 밖이면
+            // 뒤의 들여쓴 줄은 시작점과 폭이 각각 유효한지 본다. 저장 폭에는
+            // 들여쓰기가 반영되지 않아 오른쪽 끝이 상자 밖일 수 있다.
+            let x = line.column_start - left;
+            if x >= width
+                || (localize_y
+                    && (line.segment_width > width - x || line.vertical_pos - top >= height))
             {
                 return None;
             }
@@ -436,6 +445,47 @@ mod tests {
         assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
         drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs = vec![line(2000, 4000, 1000)];
         assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
+    }
+
+    #[test]
+    fn anchored_paper_lines_allow_an_indented_segment_to_overhang() {
+        let common = CommonObjAttr {
+            horizontal_offset: 2000,
+            vertical_offset: 4000,
+            width: 3000,
+            height: 1000,
+            ..Default::default()
+        };
+        let drawing = |start, width| DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    line_segs: vec![
+                        LineSeg {
+                            column_start: 2000,
+                            vertical_pos: 4000,
+                            segment_width: 2000,
+                            ..Default::default()
+                        },
+                        LineSeg {
+                            column_start: start,
+                            vertical_pos: 4600,
+                            segment_width: width,
+                            ..Default::default()
+                        },
+                    ],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let source = drawing(2400, 2700);
+        let localized = localize_paper_lines(&common, &source, Some(4000)).unwrap();
+        let row = &localized[0].line_segs[1];
+        assert_eq!((row.column_start, row.segment_width), (400, 2700));
+        for invalid in [drawing(5000, 300), drawing(2400, 3001)] {
+            assert!(localize_paper_lines(&common, &invalid, Some(4000)).is_none());
+        }
     }
 
     #[test]

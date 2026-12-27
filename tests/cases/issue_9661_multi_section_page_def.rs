@@ -542,6 +542,20 @@ fn floating_form_draws_paper_line_origins_only_once() {
 }
 
 #[test]
+fn floating_form_keeps_paper_origins_when_indented_segments_overhang() {
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let doc = DocumentCore::from_bytes(bytes).unwrap();
+    let saved = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    // 2쪽 '타'와 7쪽 '월'. 들여쓴 다음 줄의 저장 폭이 각각 365HU, 5HU 넘친다.
+    for document in [&doc, &saved] {
+        for (page, index, left) in [(2, 36, 13720.0), (7, 112, 47710.0)] {
+            let (x, _) = form_textbox_positions(document, page - 1)[&index];
+            assert!((x * 75.0 - left).abs() < 1.0, "{page}쪽 문단 {index} x={x}");
+        }
+    }
+}
+
+#[test]
 fn floating_form_keeps_the_process_heading_and_all_columns_on_one_page() {
     let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
     let doc = DocumentCore::from_bytes(bytes).unwrap();
