@@ -8,6 +8,7 @@ on:
       - 'AGENTS.md'
       - 'CLAUDE.md'
       - 'Cargo.toml'
+      - 'crates/rhwp-cli/Cargo.toml'
       - 'Cargo.lock'
       - 'src/paint/**'
       - 'src/model/**'
@@ -15,9 +16,12 @@ on:
       - 'src/document_core/queries/rendering.rs'
       # [#3789] export-pdf와 native raster가 공유하는 CLI 문서 입력 경계.
       - 'src/cli/document_io.rs'
+      - 'crates/rhwp-cli/src/cli/document_io.rs'
       # [#5776] PDF report가 native CLI export-pdf와 shared output helper를 직접 소비한다.
       - 'src/cli/outputs/mod.rs'
+      - 'crates/rhwp-cli/src/cli/outputs/mod.rs'
       - 'src/cli/outputs/pdf.rs'
+      - 'crates/rhwp-cli/src/cli/outputs/pdf.rs'
       - 'src/wasm_api.rs'
       - 'assets/fonts/**'
       - 'ttfs/**'
