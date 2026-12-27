@@ -12,6 +12,8 @@ use crate::document_core::native_interaction::{
     legacy_cell_path, NativeCellPathEntry, NativeInteractionBounds, NativeTextPosition,
     NATIVE_CELL_PATH_MAX_DEPTH,
 };
+use crate::document_core::queries::object_description::DescribedObjectAddress;
+use crate::document_core::queries::page_text::author_description;
 use crate::model::{
     control::Control,
     image::Picture,
@@ -111,6 +113,9 @@ pub struct NativePictureObjectProperties {
     pub treat_as_char: bool,
     pub size_protect: bool,
     pub locked: bool,
+    /// Author-written alternative text. Generated type names and file details are left out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub placement: NativeObjectPlacement,
 }
 
@@ -182,6 +187,7 @@ pub struct NativePictureObject {
     pub properties: NativePictureObjectProperties,
     pub can_delete: bool,
     pub can_resize: bool,
+    pub can_describe: bool,
 }
 
 /// Original embedded file bytes, with no scaling, preview transcoding or recompression.
@@ -399,17 +405,22 @@ fn find_picture(
             original_height: picture.shape_attr.original_height,
             treat_as_char: picture.common.treat_as_char,
             size_protect: picture.common.size_protect,
-            locked: !owner_editable || picture.common.locked || picture.lock,
+            locked: !owner_editable || is_locked(picture),
+            description: author_description(&picture.common),
             placement: (&picture.common).into(),
         },
         can_delete,
         can_resize: owner_editable && can_resize(picture),
+        can_describe: owner_editable && !is_locked(picture),
     })
 }
 
+fn is_locked(picture: &Picture) -> bool {
+    picture.common.locked || picture.lock
+}
+
 fn can_resize(picture: &Picture) -> bool {
-    !picture.common.locked
-        && !picture.lock
+    !is_locked(picture)
         && !picture.common.size_protect
         && picture.common.width_criterion == SizeCriterion::Absolute
         && picture.common.height_criterion == SizeCriterion::Absolute
@@ -529,6 +540,7 @@ impl NativeEditor {
         width: Option<u32>,
         height: Option<u32>,
         placement: Option<NativeObjectPlacement>,
+        description: Option<&str>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let (picture, owner_editable) =
             address.resolve(self.session().document()).ok_or_else(|| {
@@ -539,7 +551,15 @@ impl NativeEditor {
                 "picture owner is locked".into(),
             ));
         }
-        if (width.is_some() || height.is_some() || placement.is_none()) && !can_resize(picture) {
+        if description.is_some() && is_locked(picture) {
+            return Err(NativeHostError::Unsupported(
+                "a locked picture cannot be described".into(),
+            ));
+        }
+        let width = width.filter(|v| *v != picture.common.width);
+        let height = height.filter(|v| *v != picture.common.height);
+        let resizes = width.is_some() || height.is_some();
+        if (resizes || (placement.is_none() && description.is_none())) && !can_resize(picture) {
             return Err(NativeHostError::Unsupported(
                 "picture resizing requires an unprotected picture with absolute dimensions".into(),
             ));
@@ -553,26 +573,44 @@ impl NativeEditor {
                 "picture dimensions must be 1..={MAX_PICTURE_SIZE} HWPUNIT"
             )));
         }
-        if placement.is_some() && (picture.common.locked || picture.lock) {
+        let described = description.filter(|text| {
+            author_description(&picture.common)
+                .as_deref()
+                .unwrap_or_default()
+                != text.trim()
+        });
+        if placement.is_some() && is_locked(picture) {
             return Err(NativeHostError::Unsupported("picture is locked".into()));
         }
         let mut fields = placement
             .map(|p| p.changes(&picture.common))
             .transpose()?
             .unwrap_or_default();
-        if let Some(w) = width.filter(|v| *v != picture.common.width) {
+        if let Some(w) = width {
             fields.insert("width".into(), w.into());
         }
-        if let Some(h) = height.filter(|v| *v != picture.common.height) {
+        if let Some(h) = height {
             fields.insert("height".into(), h.into());
         }
-        if fields.is_empty() {
+        if fields.is_empty() && described.is_none() {
             return Ok(self.outcome(false, false));
         }
         let selection = self.selection().clone();
-        let properties = serde_json::Value::Object(fields).to_string();
+        let properties =
+            (!fields.is_empty()).then(|| serde_json::Value::Object(fields).to_string());
         self.edit_explicit_ranges_transaction(revision, |core| {
-            address.set_properties(core, &properties)?;
+            if let Some(properties) = &properties {
+                address.set_properties(core, properties)?;
+            }
+            if let Some(text) = described {
+                let address = DescribedObjectAddress {
+                    section: address.section as usize,
+                    para: address.paragraph as usize,
+                    control: address.control as usize,
+                    cell_path: legacy_cell_path(&address.cell_path),
+                };
+                core.set_object_description_native(&address, text)?;
+            }
             Ok(selection)
         })
     }

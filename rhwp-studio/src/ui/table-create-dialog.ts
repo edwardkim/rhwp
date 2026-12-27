@@ -233,7 +233,9 @@ export class TableCreateDialog {
       const cell = this.cells[i];
       const r = parseInt(cell.dataset.row!, 10);
       const c = parseInt(cell.dataset.col!, 10);
-      if (this.hoverRow >= 0 && r <= this.hoverRow && c <= this.hoverCol) {
+      const picked = this.hoverRow >= 0 && r <= this.hoverRow && c <= this.hoverCol;
+      cell.toggleAttribute('data-table-grid-picked', picked);
+      if (picked) {
         cell.style.background = 'var(--color-accent-bg-light)';
         cell.style.borderColor = 'var(--color-primary)';
       } else {

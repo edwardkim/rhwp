@@ -7442,7 +7442,7 @@ impl LayoutEngine {
                             });
                             let target_node = temp_parent.as_mut().unwrap_or(&mut mp_node);
                             match ctrl {
-                                Control::Shape(_) | Control::Equation(_) => {
+                                Control::Shape(_) | Control::Equation(_) | Control::Form(_) => {
                                     self.layout_shape(
                                         tree.frame_mut(),
                                         target_node,
@@ -7588,9 +7588,14 @@ impl LayoutEngine {
                     }
                     // 글이 있는 문단과 빈 문단은 글 영역에 vpos 기준으로 놓는다. 개체만 든 문단은
                     // 글을 그리지 않고, 글자처럼 취급한 개체가 든 문단은 위 개체 배치가 맡는다.
+                    // 글자처럼 취급한 양식은 글줄만 그리므로 글 배치에 맡긴다.
                     let lays_text = if has_controls {
-                        !para.text.is_empty()
-                            && !para.controls.iter().any(Control::is_treat_as_char_object)
+                        let mut inline = (para.controls.iter())
+                            .filter(|control| control.is_treat_as_char_object())
+                            .peekable();
+                        let has_inline = inline.peek().is_some();
+                        let only_forms = inline.all(|control| matches!(control, Control::Form(_)));
+                        only_forms && (has_inline || !para.text.is_empty())
                     } else {
                         true
                     };

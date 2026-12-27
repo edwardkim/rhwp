@@ -1157,6 +1157,14 @@ pre.dialog-pdf-import-json { margin: 0; max-height: 160px; overflow: auto; }
   height: 140px;
   overflow-y: auto;
 }
+.goto-heading-list {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+.goto-heading-status { min-height: 16px; margin-top: 4px; font-size: 11px; color: var(--color-text-muted); }
 .goto-bookmark-item {
   padding: 4px 8px;
   font-size: var(--font-size-sm);

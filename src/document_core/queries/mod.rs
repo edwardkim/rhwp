@@ -22,11 +22,13 @@ pub mod field_query;
 mod font_decision;
 mod font_metric_coverage;
 pub mod form_action;
+pub mod form_control;
 mod form_query;
 pub mod hwpctrl_sets;
 pub mod hyperlink_geometry;
 pub(crate) mod memo_query;
 mod memo_shape_query;
+pub mod object_description;
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub mod png_export;
 pub mod rendering;

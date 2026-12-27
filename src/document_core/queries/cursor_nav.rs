@@ -1122,6 +1122,17 @@ impl DocumentCore {
                         ))
                     })?
                 }
+                Some(Control::SectionDef(_)) if i == 0 => {
+                    let masters = &self.document.sections[sec].section_def.master_pages;
+                    (masters
+                        .get(cell_idx)
+                        .and_then(|own| own.paragraphs.get(cell_para_idx)))
+                    .ok_or_else(|| {
+                        HwpError::RenderError(format!(
+                            "경로[0]: 바탕쪽 {cell_idx}의 문단 {cell_para_idx}이 없습니다"
+                        ))
+                    })?
+                }
                 // 셀 65534는 그 도형의 캡션이다(가변 경로 해석기와 같은 꼴).
                 Some(Control::Shape(shape))
                     if cell_idx == crate::document_core::TABLE_CAPTION_CELL_SENTINEL =>

@@ -1,0 +1,128 @@
+/* ================================================================
+   고대비 (Windows 강제 색상, macOS '대비 증가')
+
+   쪽은 문서의 색을 그대로 지키는 그림이라 시스템 색으로 바뀌지 않는다. 그 위에 얹는 표시를
+   시스템 색으로 그리면 흰 종이 위의 흰 커서처럼 사라질 수 있으므로, 종이 위에서는
+   종이 색을 뒤집거나 검정과 흰색을 함께 쓴다. 나머지 화면은 시스템 색을 따른다.
+   ================================================================ */
+
+@media (forced-colors: active) {
+  /* 종이와 그 위의 표시. 상속되므로 대화상자처럼 화면에 속하는 요소는 아래에서 되돌린다. */
+  #scroll-content,
+  .viewport-document-page { forced-color-adjust: none; }
+
+  .form-combo-dropdown,
+  .form-edit-input,
+  .memo-margin,
+  .memo-margin-cards,
+  .memo-inline-editor { forced-color-adjust: auto; }
+
+  /* 켜진 단추. 아이콘이 그림이므로 바탕색 대신 테두리로 나타낸다. */
+  :is(.sb-btn, .cs-icon-btn, .ps-align-btn, .pp-wrap-btn, .pp-preset-btn, .tcp-diag-btn, .tcp-line-type-item,
+    .tcp-caption-item, .dialog-tab, .nd-tab, .goto-tab-btn, .font-picker-category, .md-item).active,
+  .dialog-btn-group button.active,
+  .style-picker-list button.active,
+  .menu-item.open > .menu-title,
+  :is(.icon-radio-card, .sb-hl-swatch, .nd-bullet-cell, .sym-cell, .skin-onboarding-card).selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* 고른 줄 */
+  :is(.bm-item, .fs-list-item, .history-entry, .goto-bookmark-item, .sym-block-item, .form-combo-item).selected,
+  .ps-tab-table tr.selected,
+  :is(.sb-dropdown-item, .compare-result-item).active,
+  [role="option"][aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* 배경색으로 그린 아이콘과 막대. 배경은 바탕색으로 바뀌므로 글자색을 직접 준다. */
+  .sb-align,
+  .sb-strike::after {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  /* 모르는 선택자가 하나라도 있으면 브라우저가 묶음 전체를 버리므로 따로 쓴다. */
+  .stb-zoom-range::-webkit-slider-runnable-track {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+  .stb-zoom-range::-moz-range-track {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  /* 문서에 쓸 색을 보여 주는 칸은 그 색을 그대로 둔다. */
+  #color-bar,
+  #highlight-bar,
+  .sb-hl-swatch,
+  .tcp-bg-preview,
+  .ps-preview,
+  .skin-onboarding-preview { forced-color-adjust: none; }
+
+  #color-bar,
+  #highlight-bar { outline: 1px solid ButtonText; }
+
+  /* 표 만들기에서 고른 칸 */
+  [data-table-grid-picked] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+  }
+
+  /* 그림자는 강제 색상에서 사라진다. 떠 있는 상자는 테두리로 구분한다. */
+  .menu-dropdown,
+  .md-sub-panel,
+  .sb-dropdown-menu,
+  .form-combo-dropdown { border: 1px solid CanvasText; }
+}
+
+/* 그림 아이콘은 시스템 색을 따르지 않는다. 앱 테마와 관계없이 시스템 바탕에 맞는 그림을 쓴다. */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  :root:root:root {
+    --ui-align-icon-filter: invert(1) brightness(1.6);
+    --ui-icon-sprite-url: url(/images/icon_small_ko_dark.svg);
+  }
+}
+
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  :root:root:root {
+    --ui-align-icon-filter: none;
+    --ui-icon-sprite-url: url(/images/icon_small_ko.svg);
+  }
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  /* 여러 요소가 배경색이나 그림자로 포커스를 나타낸다. 그 표시가 사라져도 보이게 한다. */
+  :focus-visible:not([contenteditable]) {
+    outline: 2px solid Highlight !important;
+    outline-offset: 1px;
+  }
+
+  /* 선택한 글과 셀은 검정과 흰색을 뒤집는다. 합성은 겹친 사각형이 서로를 뒤집지 않도록 층에 건다. */
+  .selection-layer,
+  .cell-selection-layer { mix-blend-mode: difference; }
+
+  .selection-highlight,
+  .cell-selection-highlight { background: #fff !important; }
+
+  .cell-selection-phase-marker {
+    border-color: #000;
+    background: #fff;
+    outline: 2px solid #fff;
+  }
+
+  .caret,
+  .viewport-document-caret {
+    width: 3px !important;
+    background: #fff !important;
+    mix-blend-mode: difference;
+  }
+
+  #scroll-content .form-control-focus {
+    outline: 3px solid #000 !important;
+    box-shadow: 0 0 0 6px #fff;
+  }
+}

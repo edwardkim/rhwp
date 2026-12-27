@@ -915,6 +915,18 @@ export interface DocumentPosition {
   cursorRect?: CursorRect;
 }
 
+/** 개요 문단. 표 셀 안이면 `paragraph`는 표를 품은 문단이고 `cellPath`가 셀 안 문단을 가리킨다. */
+export interface OutlineEntry {
+  level: number;
+  number: string;
+  title: string;
+  /** 1부터 센 쪽 번호 */
+  page: number;
+  section: number;
+  paragraph: number;
+  cellPath?: CellPathEntry[];
+}
+
 /** 컨트롤이 든 문단 주소 (`getBookmarks`의 `place` 꼴). cellPath는 본문 문단에서 시작하는 [컨트롤, 셀, 문단] 경로다. */
 export interface ControlPlace {
   section: number;
@@ -924,7 +936,7 @@ export interface ControlPlace {
 
 /** findNearestControlAt 결과. 필드면 fieldId·start·end(그 문단의 글자 범위)가 있다. */
 export interface NearestControl {
-  type: 'none' | 'table' | 'picture' | 'shape' | 'equation' | 'field' | 'bookmark';
+  type: 'none' | 'table' | 'picture' | 'shape' | 'equation' | 'form' | 'field' | 'bookmark';
   sec: number;
   para: number;
   ci: number;
@@ -2079,4 +2091,22 @@ export interface CharShapeRun {
   startOffset: number;
   endOffset: number;
   charShapeId: number;
+}
+
+/** 본문 문단에서 [컨트롤, 셀·글상자, 문단]을 따라 내려가는 개체 주소. 머리말·각주 안도 가리킨다. */
+export interface DescribedObjectAddress {
+  section: number;
+  para: number;
+  control: number;
+  cellPath: [number, number, number][];
+}
+
+/** 설명을 적을 수 있는 개체 (`getDescribedObjects`). */
+export interface DescribedObject {
+  address: DescribedObjectAddress;
+  kind: 'picture' | 'chart' | 'ole' | 'group';
+  /** 개체가 딸린 문단이 시작하는 쪽(0부터). */
+  page: number;
+  /** 작성자가 쓴 설명. 프로그램이 채운 글은 오지 않는다. */
+  description?: string;
 }

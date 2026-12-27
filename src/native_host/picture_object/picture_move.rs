@@ -164,8 +164,14 @@ impl NativeEditor {
                 || source.section != dest.section);
         if !inline && !relocate {
             let placement = drag_placement(&source_picture, left, top, core.dpi)?;
-            let edit =
-                self.update_picture_object(revision, source.clone(), None, None, Some(placement))?;
+            let edit = self.update_picture_object(
+                revision,
+                source.clone(),
+                None,
+                None,
+                Some(placement),
+                None,
+            )?;
             return Ok((edit, source));
         }
         // A selection inside another cell can refer to a sibling control that changes index.

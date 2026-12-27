@@ -34,6 +34,7 @@ pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
 use super::editor::{NativeEditOutcome, NativeEditor};
+use super::form_control::{NativeFormControlAddress, NativeFormControlChange};
 use super::page_setup::NativePageSetupSettings;
 use super::picture_object::{NativeObjectPlacement, NativePictureObjectAddress};
 use super::table_object::{NativeTableObjectAddress, NativeTableObjectPropertyChanges};
@@ -345,6 +346,12 @@ pub enum NativeEditCommand {
         equation: NativeObjectAddress,
         properties: NativeEquationPatch,
     },
+    /// Check, choose, or fill a form control as a user would. The address is the
+    /// anchor of a `form` region in an accessibility page snapshot.
+    SetFormControl {
+        form: NativeFormControlAddress,
+        change: NativeFormControlChange,
+    },
     DeletePictureObject {
         picture: NativePictureObjectAddress,
     },
@@ -363,10 +370,13 @@ pub enum NativeEditCommand {
         height: Option<u32>,
         placement: Option<NativeObjectPlacement>,
     },
+    /// Change the size and alternative text of a picture as one undo step.
+    /// An omitted or null field is kept; an empty description removes it.
     ResizePictureObject {
         picture: NativePictureObjectAddress,
         width: Option<u32>,
         height: Option<u32>,
+        description: Option<String>,
     },
     /// Join the focus paragraph into its predecessor. Requires a collapsed
     /// selection and places the caret at the join. Backspace/Delete instead
@@ -657,6 +667,9 @@ impl NativeEditor {
                 equation,
                 properties,
             } => self.update_equation_object(expected_revision, equation, properties)?,
+            NativeEditCommand::SetFormControl { form, change } => {
+                self.set_form_control(expected_revision, &form, &change)?
+            }
             NativeEditCommand::DeletePictureObject { picture } => {
                 self.delete_picture_object(expected_revision, picture)?
             }
@@ -664,7 +677,15 @@ impl NativeEditor {
                 picture,
                 width,
                 height,
-            } => self.update_picture_object(expected_revision, picture, width, height, None)?,
+                description,
+            } => self.update_picture_object(
+                expected_revision,
+                picture,
+                width,
+                height,
+                None,
+                description.as_deref(),
+            )?,
             NativeEditCommand::MovePictureObject {
                 picture,
                 source_page,
@@ -690,9 +711,14 @@ impl NativeEditor {
                 width,
                 height,
                 placement,
-            } => {
-                self.update_picture_object(expected_revision, picture, width, height, placement)?
-            }
+            } => self.update_picture_object(
+                expected_revision,
+                picture,
+                width,
+                height,
+                placement,
+                None,
+            )?,
             NativeEditCommand::JoinPreviousParagraph {} => {
                 if self.selection().anchor != self.selection().focus {
                     return Err(NativeHostError::InvalidArgument(

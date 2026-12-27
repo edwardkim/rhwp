@@ -86,8 +86,10 @@ pub(crate) mod paint_order;
 pub(crate) mod partial_replay;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf;
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) mod pdf_accessibility;
 #[cfg(not(target_arch = "wasm32"))]
-mod pdf_outline;
+pub(crate) mod pdf_outline;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf_raster_fidelity;
 mod physical_units;
