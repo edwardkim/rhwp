@@ -180,6 +180,26 @@ pub struct NativeCharacterFormatting {
     pub shade_color: Option<String>,
 }
 
+impl NativeCharacterFormatting {
+    /// Keep the previously requested properties when a toolbar changes one value.
+    fn overlay(&mut self, patch: Self) {
+        self.bold = patch.bold.or(self.bold);
+        self.italic = patch.italic.or(self.italic);
+        self.underline = patch.underline.or(self.underline);
+        self.strikethrough = patch.strikethrough.or(self.strikethrough);
+        self.font_size = patch.font_size.or(self.font_size);
+        self.font_name = patch.font_name.or_else(|| self.font_name.take());
+        self.text_color = patch.text_color.or_else(|| self.text_color.take());
+        self.shade_color = patch.shade_color.or_else(|| self.shade_color.take());
+    }
+
+    pub(super) fn properties(&self) -> Result<String, NativeHostError> {
+        serde_json::to_string(self).map_err(|error| {
+            NativeHostError::InvalidArgument(format!("invalid character formatting: {error}"))
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "command",
@@ -264,8 +284,8 @@ pub enum NativeEditCommand {
         unit: NativeTextUnit,
         position: NativeTextPosition,
     },
-    /// Change at least one character property within a nonempty selection in one
-    /// plain paragraph. Font size is in HWPUNIT (100 units per point).
+    /// Format selected text in one paragraph or reserve the next input at a
+    /// body caret. Font size is in HWPUNIT (100 units per point).
     FormatCharacters(NativeCharacterFormatting),
     /// Align the paragraph that owns the selection. A collapsed caret is valid.
     SetParagraphAlignment {
@@ -614,7 +634,33 @@ impl NativeEditor {
                 .map(|run| run.char_shape_id)
                 .collect()
         };
-        shape_formatting(doc_info, paragraph, ids)
+        let mut result = shape_formatting(doc_info, paragraph, ids)?;
+        if let Some(patch) = &self.pending_character {
+            use NativeFormattingValue::Uniform;
+            for (value, property) in [
+                (patch.bold, &mut result.bold),
+                (patch.italic, &mut result.italic),
+                (patch.underline, &mut result.underline),
+                (patch.strikethrough, &mut result.strikethrough),
+            ] {
+                if let Some(value) = value {
+                    *property = Uniform(value);
+                }
+            }
+            if let Some(size) = patch.font_size {
+                result.font_size = Uniform(size);
+            }
+            if let Some(name) = &patch.font_name {
+                result.font_names.fill(Uniform(Some(name.clone())));
+            }
+            if let Some(rgb) = patch.text_color.as_deref().and_then(css_color_to_bgr) {
+                result.text_color = Uniform(Some(color_ref_to_css(rgb)));
+            }
+            if let Some(rgb) = patch.shade_color.as_deref().and_then(css_color_to_bgr) {
+                result.shade_color = Uniform(highlight_color(rgb).map(color_ref_to_css));
+            }
+        }
+        Ok(result)
     }
 
     fn format_characters(
@@ -680,9 +726,15 @@ impl NativeEditor {
         let paragraph = self.formatting_paragraph()?;
         let (start, end) = self.selection().ordered();
         let range = start.scalar_offset as usize..end.scalar_offset as usize;
+        if start == end && start.cell_path.is_empty() {
+            self.pending_character
+                .get_or_insert_with(Default::default)
+                .overlay(formatting);
+            return Ok(self.outcome(false, false));
+        }
         if range.is_empty() {
             return Err(NativeHostError::InvalidArgument(
-                "formatCharacters requires a nonempty text selection".into(),
+                "formatCharacters requires a nonempty cell selection".into(),
             ));
         }
         let doc_info = &self.session().document().document().doc_info;
@@ -714,10 +766,7 @@ impl NativeEditor {
         if !changes_style {
             return Ok(self.outcome(false, false));
         }
-        let properties = serde_json::to_string(&formatting).map_err(|error| {
-            NativeHostError::InvalidArgument(format!("invalid character formatting: {error}"))
-        })?;
-        self.apply_format(revision, Some(range), &properties)
+        self.apply_format(revision, Some(range), &formatting.properties()?)
     }
 
     fn set_paragraph_alignment(
