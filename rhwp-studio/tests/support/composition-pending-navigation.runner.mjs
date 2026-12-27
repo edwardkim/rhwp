@@ -54,6 +54,7 @@ function createHandler(mode = 'body') {
     getParagraphCount: () => 8,
     getParagraphLength: () => 80,
     getTextRange: (_sec, _para, offset, count) => bodyText.slice(offset, offset + count),
+    getCaretText: (_sec, _para, offset, count) => bodyText.slice(offset, offset + count),
     getLineInfo: () => ({ lineIndex: 0, lineCount: 1, charStart: 0, charEnd: 80 }),
     getCursorRectOnLine: () => rect,
     getCursorRect: () => rect,

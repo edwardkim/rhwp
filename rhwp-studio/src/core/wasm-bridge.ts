@@ -2009,6 +2009,28 @@ export class WasmBridge {
     return this.doc.logicalToTextOffset(sec, para, offset);
   }
 
+  /**
+   * 캐럿 자리 `start`부터 `count`칸을 읽는다. 글자처럼 취급한 개체는 한 칸이므로 U+FFFC 한 글자로 돌려준다.
+   * `cellPath`를 주면 본문 문단 `para`에 놓인 표의 칸 문단을 읽는다.
+   */
+  getCaretText(sec: number, para: number, start: number, count: number, cellPath?: string): string {
+    const hasSlots = cellPath === undefined
+      ? this.hasBodyInlineCaretSlots(sec, para)
+      : this.cellHasInlineCaretSlots(sec, para, cellPath);
+    const read = (offset: number, length: number) => cellPath === undefined
+      ? this.getTextRange(sec, para, offset, length)
+      : this.getTextInCellByPath(sec, para, cellPath, offset, length);
+    if (!hasSlots) return read(start, count);
+    let text = '';
+    let offset = this.textOffsetAtCaret(sec, para, start, cellPath);
+    for (let caret = start + 1; caret <= start + count; caret++) {
+      const next = this.textOffsetAtCaret(sec, para, caret, cellPath);
+      text += next === offset ? '\uFFFC' : read(offset, next - offset);
+      offset = next;
+    }
+    return text;
+  }
+
   insertTextInCell(sec: number, parentPara: number, controlIdx: number, cellIdx: number, cellParaIdx: number, charOffset: number, text: string, atCaret = false): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     const path = this.cellCaretPathIfInline(sec, parentPara, controlIdx, cellIdx, cellParaIdx, atCaret);
