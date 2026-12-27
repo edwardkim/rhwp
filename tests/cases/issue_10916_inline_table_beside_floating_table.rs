@@ -1,4 +1,4 @@
-//! 검사 유형: 관계형. 떠 있는 표와 글자처럼 취급한 표가 한 문단에 있을 때 글이 모두 그려지는지 본다.
+//! 검사 유형: 관계형. 떠 있는 표와 글자처럼 취급한 표가 한 문단에 있을 때 글과 표가 모두 한 번씩 그려지는지 본다.
 //! 주석 갱신 2026-12-27T00:00:00+09:00. 새 파일.
 //! 기대값은 문단에 넣은 글이다. 표를 넣은 차례와 떠 있는 표의 배치, 저장 형식이 달라도 글자는
 //! 한 번씩 그려져야 한다.
@@ -48,6 +48,46 @@ fn drawn_text(doc: &HwpDocument) -> String {
         .collect()
 }
 
+/// 그린 표의 컨트롤 번호. 한 표를 두 번 그리면 번호가 되풀이된다.
+fn drawn_tables(doc: &HwpDocument) -> Vec<u64> {
+    let mut tables = Vec::new();
+    for page in 0..doc.page_count() {
+        let layout = doc.get_page_control_layout_native(page).unwrap();
+        let layout: serde_json::Value = serde_json::from_str(&layout).unwrap();
+        for control in layout["controls"].as_array().unwrap() {
+            if control["type"] == "table" {
+                tables.push(control["controlIdx"].as_u64().unwrap());
+            }
+        }
+    }
+    tables.sort_unstable();
+    tables
+}
+
+/// 자리차지 표가 쪽 아래에 남고 글은 다음 쪽으로 넘어가도 글 속 표는 글과 함께 한 번만 그린다.
+#[test]
+fn a_table_is_drawn_once_across_a_page_break() {
+    for lines_above in 28..46 {
+        let mut doc = HwpDocument::create_empty();
+        doc.create_blank_document_native().unwrap();
+        doc.insert_text_native(0, 0, 0, TWO_LINES).unwrap();
+        insert_floating_table(&mut doc, "TopAndBottom");
+        insert_table(&mut doc, 5, 3000);
+        for _ in 0..lines_above {
+            doc.split_paragraph_native(0, 0, 0, None).unwrap();
+        }
+        let hwp = HwpDocument::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+        for (name, doc) in [("편집", &doc), ("HWP", &hwp)] {
+            assert_eq!(drawn_tables(doc).len(), 2, "앞 {lines_above}줄, {name}");
+            assert_eq!(
+                drawn_text(doc).chars().count(),
+                TWO_LINES.chars().filter(|ch| !ch.is_whitespace()).count(),
+                "앞 {lines_above}줄, {name}"
+            );
+        }
+    }
+}
+
 #[test]
 fn every_character_is_drawn_once() {
     for text in [ONE_LINE, TWO_LINES] {
@@ -77,6 +117,11 @@ fn every_character_is_drawn_once() {
                         drawn_text(doc),
                         expected,
                         "{wrap}, 글 속 표 먼저 {inline_first}, {name}"
+                    );
+                    let tables = drawn_tables(doc);
+                    assert!(
+                        tables.len() == 2 && tables[0] != tables[1],
+                        "{wrap}, 글 속 표 먼저 {inline_first}, {name}: {tables:?}"
                     );
                 }
             }

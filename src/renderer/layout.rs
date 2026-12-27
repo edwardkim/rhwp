@@ -19456,6 +19456,18 @@ impl LayoutEngine {
                         continue;
                     }
                     if let Control::Table(inline_t) = ctrl {
+                        // 글줄이 소유한 표는 그 글줄이 그린다. 글줄이 다음 쪽으로 넘어가도 같다(#10916).
+                        if composed.get(para_index).is_some_and(|host| {
+                            crate::renderer::typeset::table_rides_float_host_text(
+                                para,
+                                inline_t,
+                                host.lines.len(),
+                                seg_width,
+                                styles,
+                            )
+                        }) {
+                            continue;
+                        }
                         if inline_t.common.treat_as_char
                             && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
                                 inline_t,
