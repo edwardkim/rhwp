@@ -26,6 +26,8 @@ export class ColumnSettingsDialog extends ModalDialog {
   private typeSelect!: HTMLSelectElement;
   private sameWidthCheck!: HTMLInputElement;
   private spacingInput!: HTMLInputElement;
+  private feedback!: HTMLParagraphElement;
+  private original: ReturnType<WasmBridge['getColumnDef']> | null = null;
 
   constructor(wasm: WasmBridge, eventBus: EventBus, sectionIdx: number, private services?: CommandServices) {
     super(t('dialog.columnSettings.mmToHwpunit.title'), 360);
@@ -89,37 +91,81 @@ export class ColumnSettingsDialog extends ModalDialog {
     this.spacingInput.style.cssText = 'width:80px;padding:4px 6px;font-size:13px;';
     spacingRow.appendChild(this.spacingInput);
 
+    this.feedback = document.createElement('p');
+    this.feedback.setAttribute('role', 'alert');
+    body.appendChild(this.feedback);
     return body;
   }
 
   private populateFields(): void {
+    this.original = null;
+    this.feedback.textContent = '';
     try {
       const def = this.wasm.getColumnDef(this.sectionIdx);
+      this.original = def;
       this.countInput.value = String(Math.max(def.columnCount, 1));
       this.typeSelect.value = String(def.columnType);
       this.sameWidthCheck.checked = def.sameWidth;
+      // 소수 1자리 표시는 미리보기일 뿐이다. 수정하지 않았다면 원본 HU를 그대로 보존한다.
       this.spacingInput.value = String(hwpunitToMm(def.spacing));
-    } catch {
+    } catch (err) {
+      console.warn('[ColumnSettingsDialog] 다단 설정을 읽지 못했습니다:', err);
       this.countInput.value = '1';
       this.typeSelect.value = '0';
       this.sameWidthCheck.checked = true;
-      this.spacingInput.value = '8';
+      this.spacingInput.value = '';
+      this.feedback.textContent = t('dialog.columnSettings.populateFields.message');
     }
   }
 
   protected onConfirm(): boolean {
-    const count = Math.max(1, Math.min(8, parseInt(this.countInput.value, 10) || 1));
-    const type = Math.max(0, Math.min(2, parseInt(this.typeSelect.value, 10) || 0));
-    const sameWidth = this.sameWidthCheck.checked ? 1 : 0;
-    const spacingHu = Math.max(0, Math.min(32767, mmToHwpunit(parseFloat(this.spacingInput.value) || 0)));
+    const original = this.original;
+    if (!original) return false;
+
+    const count = this.countInput.valueAsNumber;
+    const type = Number(this.typeSelect.value);
+    const sameWidth = this.sameWidthCheck.checked;
+    const mm = this.spacingInput.valueAsNumber;
+    const keepsOriginalSpacing = mm === hwpunitToMm(original.spacing);
+    const spacingHu = keepsOriginalSpacing ? original.spacing : mmToHwpunit(mm);
+    // 입력값 자체를 먼저 검증한다 — 새로 넣은 음수 간격이 저장된 0 간격으로 반올림되어
+    // "변경 없음"으로 오인되지 않게 한다.
+    if (!Number.isFinite(mm) || (!keepsOriginalSpacing && (mm < 0 || spacingHu > 32767))) {
+      this.feedback.textContent = t('dialog.columnSettings.onConfirm.message.spacing');
+      this.spacingInput.focus();
+      return false;
+    }
+    if (count === Math.max(original.columnCount, 1) && type === original.columnType &&
+        sameWidth === original.sameWidth && spacingHu === original.spacing) {
+      return true;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > 8) {
+      this.feedback.textContent = t('dialog.columnSettings.onConfirm.message.count');
+      this.countInput.focus();
+      return false;
+    }
+    // 이 창에는 단별 너비·간격 입력이 없다. 입력할 수 없는 너비를 필요로 하거나
+    // 새 간격을 말없이 버리는 설정은 적용하지 않는다.
+    if (!sameWidth && count > 1 &&
+        (original.sameWidth || count !== original.columnCount || !keepsOriginalSpacing)) {
+      this.feedback.textContent = t('dialog.columnSettings.onConfirm.message.widths');
+      this.sameWidthCheck.focus();
+      return false;
+    }
     // [다단 설정 이관] snapshot 으로 라우팅(#2077 동형). services 미주입 시 직접 적용 fallback.
-    const apply = () => this.wasm.setColumnDef(this.sectionIdx, count, type, sameWidth, spacingHu);
+    const apply = () => this.wasm.setColumnDef(this.sectionIdx, count, type, sameWidth ? 1 : 0, spacingHu);
     return applyThroughRouter({
       services: this.services,
       label: 'ColumnSettingsDialog',
       operationType: 'columnSettings',
       operation: (ih) => { apply(); return ih.getCursorPosition(); },
       fallback: () => { apply(); this.eventBus.emit('document-changed'); },
-    });
+    }) || this.reportApplyFailure();
+  }
+
+  /** 적용에 실패하면 다이얼로그를 닫지 않고 입력을 유지한 채 이유를 보여 준다. */
+  private reportApplyFailure(): false {
+    this.feedback.textContent = t('dialog.columnSettings.onConfirm.message.apply');
+    return false;
   }
 }
