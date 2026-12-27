@@ -2731,7 +2731,7 @@ function classifyChar(ch: string): CharClass {
 }
 
 /** `text[from]`부터 `step` 방향으로 같은 단어가 끝나는 자리. 개체는 낱말을 끊지 않고 붙어 있는 낱말에 든다. */
-function skipWord(text: string, from: number, step: -1 | 1): number {
+function skipWord(text: readonly string[], from: number, step: -1 | 1): number {
   let wordClass = CharClass.InlineObject;
   let i = from;
   for (; i >= 0 && i < text.length; i += step) {
@@ -2743,7 +2743,9 @@ function skipWord(text: string, from: number, step: -1 | 1): number {
   return i;
 }
 
-function findWordBoundaryForward(text: string): number {
+// WASM 캐럿 한 칸은 유니코드 스칼라 한 개 또는 인라인 개체 하나다.
+function findWordBoundaryForward(value: string): number {
+  const text = Array.from(value);
   if (text.length === 0) return 0;
   let i = skipWord(text, 0, 1);
   // Also skip trailing spaces
@@ -2751,7 +2753,8 @@ function findWordBoundaryForward(text: string): number {
   return i;
 }
 
-function findWordBoundaryBackward(text: string): number {
+function findWordBoundaryBackward(value: string): number {
+  const text = Array.from(value);
   if (text.length === 0) return 0;
   let i = text.length;
   // Skip trailing spaces

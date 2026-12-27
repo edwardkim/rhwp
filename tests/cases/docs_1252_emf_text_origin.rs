@@ -1,5 +1,5 @@
 //! 관계형·고정형. 문서 #1252의 EMF 그림 속 글자 기준점과 글꼴 이름이 없는 옛 수식을 검사한다.
-//! 주석 갱신 2026-12-27T07:56:18+09:00.
+//! 주석 갱신 2026-12-27 16:34 KST · 직전 변경 da81b92b52c7 2026-12-27 12:38:32 +0900
 //! 고정형은 실물 5·32·80쪽의 한글 2020 인쇄본 좌표(±2px)이고, 21쪽 세로 글과 합성 EMF의 정렬·회전·현재 위치는 관계형이다.
 //! 측정 2026-12-27, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! industrial-activity-201103.hwp: 전체 82쪽(한글 2020 인쇄본과 같음).
@@ -142,6 +142,14 @@ fn record(out: &mut Vec<u8>, kind: u32, payload: &[u8]) {
 
 /// 글자 크기 100의 Arial로 (500, 400)에 폭 90의 `abc`를 두 번 쓴다.
 fn text_tags(align: u32, height: i32, escapement: i32) -> Vec<String> {
+    let svg = three_unit_emf(align, height, escapement, "Arial", "abc");
+    svg.match_indices(">abc<")
+        .map(|(end, _)| svg[svg[..end].rfind('<').unwrap()..end].to_owned())
+        .collect()
+}
+
+fn three_unit_emf(align: u32, height: i32, escapement: i32, family: &str, run: &str) -> String {
+    assert_eq!(run.encode_utf16().count(), 3);
     let mut emf = Vec::new();
     let mut header = Vec::new();
     for value in [0i32, 0, 1000, 1000, 0, 0, 26458, 26458] {
@@ -158,7 +166,7 @@ fn text_tags(align: u32, height: i32, escapement: i32) -> Vec<String> {
         font.extend(value.to_le_bytes());
     }
     font.extend([0u8; 8]);
-    let mut face: Vec<u16> = "Arial".encode_utf16().collect();
+    let mut face: Vec<u16> = family.encode_utf16().collect();
     face.resize(32, 0);
     font.extend(face.iter().flat_map(|unit| unit.to_le_bytes()));
     record(&mut emf, 0x52, &font);
@@ -175,17 +183,27 @@ fn text_tags(align: u32, height: i32, escapement: i32) -> Vec<String> {
         for value in [500i32, 400, 3, 76, 0, 0, 0, -1, -1, 84] {
             text.extend(value.to_le_bytes());
         }
-        text.extend("abc\0".encode_utf16().flat_map(u16::to_le_bytes));
+        text.extend(run.encode_utf16().chain([0]).flat_map(u16::to_le_bytes));
         for advance in [30u32; 3] {
             text.extend(advance.to_le_bytes());
         }
         record(&mut emf, 0x54, &text);
     }
     record(&mut emf, 0x0E, &[0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0]);
-    let svg = convert_to_svg(&emf, (0.0, 0.0, 1000.0, 1000.0)).expect("convert");
-    svg.match_indices(">abc<")
-        .map(|(end, _)| svg[svg[..end].rfind('<').unwrap()..end].to_owned())
-        .collect()
+    convert_to_svg(&emf, (0.0, 0.0, 1000.0, 1000.0)).expect("convert")
+}
+
+#[test]
+fn wingdings_keeps_the_symbol_mapping_and_the_recorded_word_origins() {
+    let arrows = "\u{f0e0} \u{f0df}";
+    let svg = three_unit_emf(0, -100, 0, "Wingdings", arrows);
+    assert!(
+        svg.contains(r#"<tspan x="500">→ </tspan><tspan x="560">←</tspan>"#),
+        "{svg}"
+    );
+    assert!(!svg.contains(['\u{f0e0}', '\u{f0df}']));
+    let plain = three_unit_emf(0, -100, 0, "Arial", arrows);
+    assert!(plain.contains('\u{f0e0}') && plain.contains('\u{f0df}'));
 }
 
 fn at(tag: &str) -> (f64, f64) {

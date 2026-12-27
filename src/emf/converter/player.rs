@@ -17,7 +17,12 @@ use base64::Engine;
 
 /// SVG가 연속 공백을 합치거나 대체 글꼴의 공백 폭을 사용해도 뒤의 단어는
 /// 저장된 셀에서 시작해야 한다. 단어 안의 글리프 조합과 커닝은 유지한다.
-fn text_with_word_positions(t: &ExtTextOut, dc: &DeviceContext, start: i32) -> Option<String> {
+fn text_with_word_positions(
+    t: &ExtTextOut,
+    dc: &DeviceContext,
+    start: i32,
+    family: &str,
+) -> Option<String> {
     if t.dx.is_empty()
         || !t.text.trim_end_matches(' ').contains(' ')
         || dc.text_align & text_origin::TA_RTLREADING != 0
@@ -31,7 +36,12 @@ fn text_with_word_positions(t: &ExtTextOut, dc: &DeviceContext, start: i32) -> O
         if part == " " {
             spans.push(' ');
         } else {
-            write!(spans, "<tspan x=\"{x}\">{}</tspan>", escape_xml(part)).ok()?;
+            write!(
+                spans,
+                "<tspan x=\"{x}\">{}</tspan>",
+                escape_xml(&text_origin::display_text(part, family))
+            )
+            .ok()?;
         }
         // OutputDx의 단위는 UTF-16 코드 단위다. 서로게이트 쌍은 두 칸을 소비한다.
         for _ in part.encode_utf16() {
@@ -308,11 +318,10 @@ impl Player {
             ),
             None => ("sans-serif", "normal", "normal"),
         };
-        let text = text_origin::display_text(&t.text, family);
         let origin = text_origin::resolve(t, dc, dc.font.as_ref());
-        let (space, text) = match text_with_word_positions(t, dc, origin.x) {
+        let (space, text) = match text_with_word_positions(t, dc, origin.x, family) {
             Some(spans) => (" xml:space=\"preserve\"", spans),
-            None => ("", escape_xml(&text)),
+            None => ("", escape_xml(&text_origin::display_text(&t.text, family))),
         };
         let mut placement = String::new();
         if let Some(anchor) = origin.anchor {

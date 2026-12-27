@@ -1,5 +1,5 @@
 // 실제 WASM 과 Studio 커서로, 글자처럼 취급한 그림이 있는 문단의 단어 이동을 확인한다.
-// 주석 갱신: 2026-12-27 10:38 KST. 새 파일이라 직전 변경이 없다.
+// 주석 갱신 2026-12-27 16:34 KST · 직전 변경 6f66beffc76f 2026-12-27 12:38:37 +0900
 // 기대값은 한/글 2022 에서 같은 글을 만들어 MoveNextWord·MovePrevWord 로 잰 자리다(그림 한 개 = 한 칸).
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -28,7 +28,9 @@ const { CursorState } = await import(pathToFileURL(join(src, 'engine/cursor.ts')
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC', 'base64');
 
 // P = 글자처럼 취급한 그림. next = 처음부터 오른쪽으로, prev = 끝에서 왼쪽으로 갈 때 멈춘 캐럿 자리.
+// 보조 평면 문자도 그림처럼 캐럿 한 칸이다. 뒤 단어가 온전히 남는지 함께 확인한다.
 const CASES = [
+  ['P😀 다음', [3, 5], [3, 0]],
   ['가나 다라 마바', [3, 6, 8], [6, 3, 0]],
   ['가나 P다라 마바', [3, 7, 9], [7, 3, 0]],
   ['가나P 다라 마바', [4, 7, 9], [7, 4, 0]],
@@ -102,6 +104,17 @@ for (const place of ['본문', '칸', '표 안의 표 칸']) {
       ['←', walk(length, -1, prev.length), prev],
     ]) {
       if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${place} "${line}" ${name} ${got} (한/글 ${want})`);
+    }
+    if (line === 'P😀 다음') {
+      const end = walk(0, 1, 1)[0];
+      if (place === '본문') {
+        wasm.deleteRange(0, 0, 0, 0, end, true);
+        assert.equal(wasm.getTextRange(0, 0, 0, 2), '다음');
+      } else {
+        const path = JSON.stringify(start.cellPath);
+        wasm.deleteRangeInCellByPath(0, start.parentParaIndex, path, 0, 0, 0, end, true);
+        assert.equal(wasm.getTextInCellByPath(0, start.parentParaIndex, path, 0, 2), '다음');
+      }
     }
     doc.free();
   }

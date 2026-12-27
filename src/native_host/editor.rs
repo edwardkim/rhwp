@@ -742,7 +742,7 @@ impl NativeEditor {
         Ok(())
     }
 
-    fn selection_has_inline_objects(
+    pub(super) fn selection_has_inline_objects(
         core: &DocumentCore,
         selection: &NativeTextSelection,
     ) -> Result<bool, NativeHostError> {

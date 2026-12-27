@@ -1,6 +1,6 @@
 //! 관계형. 글자처럼 취급한 개체의 앞뒤 위치를 이동·입력·조합·지우기·실행 취소가 같은 좌표로
 //! 다루는지, 개체 앞과 뒤에 넣은 글이 두 번 저장하고 열어도 제자리에 있는지 검사한다.
-//! 주석 갱신 2026-12-24T06:19:22+09:00.
+//! 주석 갱신 2026-12-27 16:34 KST · 직전 변경 fb38aa042176 2026-12-27 12:38:16 +0900
 //! 합성 문서의 글과 컨트롤 순서만 본다. 절대 좌표·쪽수를 고정하지 않으므로 한컴 PDF 대비
 //! Native·fresh WASM raw 시각 측정은 비해당이다.
 #![cfg(not(target_arch = "wasm32"))]
@@ -230,4 +230,36 @@ fn adjacent_inline_slots_keep_a_distinct_gap_for_text_and_selection() {
     command(&mut editor, NativeEditCommand::DeleteForward {});
     editor.undo(editor.session().revision()).unwrap();
     assert_eq!(editor.selection().focus.inline_affinity, 1);
+}
+
+/// 텍스트 클립보드에 담지 못하는 표는 잘라내기에서도 보존한다.
+#[test]
+fn cutting_inline_table_alone_or_with_text_cannot_lose_it() {
+    for prefix in ["", "앞"] {
+        let mut editor = fixture(false, false);
+        let anchor = editor.selection().anchor.clone();
+        if !prefix.is_empty() {
+            editor.replace_selection(0, prefix).unwrap();
+        }
+        right(&mut editor);
+        let revision = editor.session().revision();
+        let focus = editor.selection().focus.clone();
+        assert_eq!(focus.inline_affinity, 1);
+        let selection = NativeTextSelection { anchor, focus };
+        editor.set_selection(revision, selection.clone()).unwrap();
+        assert!(matches!(
+            editor.copy_selection(revision),
+            Err(NativeHostError::Unsupported(_))
+        ));
+        assert!(matches!(
+            editor.cut_selection(revision),
+            Err(NativeHostError::Unsupported(_))
+        ));
+        assert_eq!(editor.session().revision(), revision);
+        assert_eq!(editor.selection(), &selection);
+        let para = &editor.session().document().document().sections[0].paragraphs
+            [selection.anchor.paragraph as usize];
+        assert_eq!(para.text, prefix);
+        assert!(para.controls.iter().any(|c| matches!(c, Control::Table(_))));
+    }
 }
