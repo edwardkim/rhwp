@@ -387,11 +387,9 @@ impl EqLayout {
             EqNode::Quoted(s) => self.layout_literal_text(s, fs),
             // 선택 문자열을 생략한 HWP5 분수도 같은 구형 분수 프레임을 쓴다(한글 2020 인쇄본의
             // 분수선 길이·분모 원점: 숫자 폭 + 5/6em, 양 끝 1/8em 안쪽).
-            EqNode::Fraction { numer, denom } if self.implicit_legacy_font => legacy::fraction(
-                self.layout_node(numer, fs),
-                self.layout_node(denom, fs),
-                fs,
-            ),
+            EqNode::Fraction { numer, denom } if self.implicit_legacy_font => {
+                legacy::fraction(self.layout_node(numer, fs), self.layout_node(denom, fs), fs)
+            }
             EqNode::Fraction { numer, denom } => self.layout_fraction(numer, denom, fs),
             EqNode::Atop { top, bottom } => self.layout_atop(top, bottom, fs),
             EqNode::Binomial { top, bottom } => self.layout_binomial(top, bottom, fs),

@@ -5598,6 +5598,19 @@ impl LayoutEngine {
                                 ),
                         )
                     }
+                    // 본문의 떠 있는 표도 캡션은 흐름 원점이 아니라 본체에 붙는다(문서 #861 83쪽:
+                    // 바깥 위 여백 283HU·세로 오프셋 68HU 인 표에서 한글 캡션 아래끝부터 표 위
+                    // 끝까지가 저장 간격 850HU 이다).
+                    CaptionDirection::Top if depth == 0 && !table.common.treat_as_char => (
+                        table_x,
+                        table_width,
+                        table_y
+                            - top_caption_flow_extra(
+                                &table.caption,
+                                caption_height,
+                                caption_spacing,
+                            ),
+                    ),
                     CaptionDirection::Top => (table_x, table_width, y_start),
                     CaptionDirection::Bottom => (
                         table_x,

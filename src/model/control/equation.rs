@@ -117,17 +117,25 @@ impl Equation {
             && self.font_size > 0
             && self.common.width > 0
             && self.common.width <= i32::MAX as u32
-            && self.common.height >= self.font_size
             && self.common.height <= i32::MAX as u32
             && (1..=100).contains(&self.baseline)
             && !self.script.trim().is_empty();
+        const PIXEL_HU: u64 = 75;
+        let height = u64::from(self.common.height);
+        let font_size = u64::from(self.font_size);
         self.legacy_source_frame_seal =
-            (valid && self.uses_legacy_display()).then(|| self.declared_frame_signature());
-        self.implicit_source_frame =
-            (valid && self.uses_implicit_legacy_font()).then(|| DeclaredEquationFrameSource {
-                signature: self.declared_frame_signature(),
-                legacy_layout: true,
-            });
+            (valid && height >= font_size && self.uses_legacy_display())
+                .then(|| self.declared_frame_signature());
+        // 수식 편집기는 글줄 높이를 75HU(96DPI 한 픽셀) 격자로 저장하므로 글자 크기보다
+        // 한 칸까지 작을 수 있다(7pt 675, 10pt 975, 16pt 1575HU). 한글 2020 은 그 상자를 그대로
+        // 줄에 놓는다(문서 #861 83쪽: 10pt `x` 600×975HU, 줄 높이 1000HU).
+        self.implicit_source_frame = (valid
+            && height + PIXEL_HU > font_size
+            && self.uses_implicit_legacy_font())
+        .then(|| DeclaredEquationFrameSource {
+            signature: self.declared_frame_signature(),
+            legacy_layout: true,
+        });
     }
 
     /// 내용·크기·범위가 편집된 개체에는 이전 저장 상자를 적용하지 않는다.

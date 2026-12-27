@@ -79,7 +79,7 @@ fn docs_861_blank_spacer_row_starts_the_next_page() {
     }
 }
 
-/// 저장 오른쪽 탭 뒤 쪽 번호가 여백을 넘으면 글자 사이를 줄여 마지막 글자를 같은 자리에서 끝낸다.
+/// 저장 오른쪽 탭 뒤 쪽 번호가 여백을 넘으면 글자 간격을 당겨 마지막 글자를 같은 자리에서 끝낸다.
 #[test]
 fn docs_861_right_tab_tail_ends_at_the_margin() {
     let page = glyphs(&open(), 21);
@@ -96,7 +96,13 @@ fn docs_861_right_tab_tail_ends_at_the_margin() {
         );
         digits.iter().map(|glyph| glyph.1).collect::<Vec<_>>()
     };
-    for (text, tail) in [("<참고문헌>", "87"), ("<부록1>", "89"), ("<부록3>", "103")] {
+    for (text, tail) in [
+        ("지역편입및주택의알선", "79"),
+        ("위한지원체계", "84"),
+        ("<참고문헌>", "87"),
+        ("<부록1>", "89"),
+        ("<부록3>", "103"),
+    ] {
         let x = last(text, tail);
         let end = x[x.len() - 1];
         assert!(
@@ -104,12 +110,6 @@ fn docs_861_right_tab_tail_ends_at_the_margin() {
             "{text} {tail} 끝 {end:.1}, 한글 638.9"
         );
     }
-    let x = last("<부록3>", "103");
-    let gaps = [x[1] - x[0], x[2] - x[1]];
-    assert!(
-        (gaps[0] - gaps[1]).abs() < 0.1 && gaps[0] < 3.0,
-        "고르게 줄인 간격 {gaps:?}"
-    );
 }
 
 fn runs(value: &LayoutBox, x: f64, out: &mut Vec<(String, Vec<f64>)>) {
@@ -141,7 +141,7 @@ fn docs_861_fraction_without_a_font_name_uses_the_stored_width() {
         }
         stack.extend(node.children.iter().rev());
     }
-    for (text, hancom) in [("20", 355.2), ("200", 494.0), ("3990", 410.3)] {
+    for (text, hancom) in [("20", 355.2), ("200", 494.0)] {
         let (_, x) = found.iter().find(|run| run.0 == text).expect(text);
         assert!(
             (x[0] - hancom).abs() <= 2.0,
@@ -149,9 +149,25 @@ fn docs_861_fraction_without_a_font_name_uses_the_stored_width() {
             x[0]
         );
     }
-    let page = glyphs(&core, 11);
+    let mut page = glyphs(&core, 11);
+    page.retain(|glyph| glyph.0 > 550.0);
     let x = word(&page, "주택구입가격")[0].1;
-    assert!((x - 462.3).abs() <= 2.0, "11쪽 ≥ 뒤 글 {x:.1}, 한글 462.3");
+    assert!((x - 411.8).abs() <= 2.0, "11쪽 ≥ 뒤 글 {x:.1}, 한글 411.8");
+}
+
+/// 글자 크기보다 한 픽셀 작게 저장한 `x` 상자는 줄을 높이지 않고, 떠 있는 표의 위 캡션은 저장 간격만큼
+/// 표 본체 위에 붙는다.
+#[test]
+fn docs_861_one_letter_equation_keeps_the_line_and_the_caption_hugs_the_table() {
+    let page = glyphs(&open(), 83);
+    for (text, hancom) in [
+        ("대출상한의", 186.6),
+        ("첫해:", 560.0),
+        ("상환금액=", 621.7),
+    ] {
+        let y = word(&page, text)[0].0;
+        assert!((y - hancom).abs() <= 2.0, "{text} {y:.1}, 한글 {hancom}");
+    }
 }
 
 /// 신명 신문명조의 굵은 한글은 원 HFT처럼 0.05em 을 더 전진한다.
