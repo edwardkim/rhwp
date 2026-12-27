@@ -128,6 +128,32 @@ runTest('표 안의 표에서도 계산식과 블록 합계·평균·곱이 그 
         await chord(page, ['Control', 'KeyZ']);
         await check(start, `${label} 되돌리기`);
       }
+
+      if (merged) continue;
+      // A2에서 선택을 시작해도 결과 칸 C2가 보호되어 있으면 값을 쓰지 않는다.
+      await page.evaluate(async () => {
+        const { para, path } = window.__formula;
+        const wasm = window.__wasm;
+        wasm.setCellPropertiesByPath(0, para, path, 5, { cellProtect: true });
+        await window.__canvasView.loadDocument();
+      });
+      await moveTo(page, 'A2');
+      for (const action of ['F5', 'F5', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(action);
+      await settle(page);
+      const state = await page.evaluate(() => {
+        const { para, path } = window.__formula;
+        return {
+          range: window.__inputHandler.cursor.getSelectedCellRange(),
+          protected: window.__wasm.getCellPropertiesByPath(0, para, JSON.stringify(path), 5).cellProtect,
+        };
+      });
+      assert.deepEqual(state.range, { startRow: 1, endRow: 1, startCol: 0, endCol: 2 });
+      assert.ok(state.protected);
+      for (const key of ['KeyS', 'KeyA', 'KeyP']) {
+        await chord(page, ['Control', 'Shift', key]);
+        await check(start, `보호된 C2에 ${key} 결과를 쓰지 않는다`);
+      }
+      await page.keyboard.press('Escape');
     }
   }
 });

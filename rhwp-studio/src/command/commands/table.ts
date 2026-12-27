@@ -69,12 +69,14 @@ function isTableCellEmpty(
   return true;
 }
 
+type CalculationCell = BlockCalculationCellState & { cellIdx: number };
+
 function selectedBlockCalculationCells(
   wasm: CommandServices['wasm'],
   table: BlockCalculationTable,
   range: CellRange,
   dims: TableDimensions,
-): BlockCalculationCellState[][] | null {
+): CalculationCell[][] | null {
   if (range.startRow < 0 || range.startCol < 0 ||
       range.endRow >= dims.rowCount || range.endCol >= dims.colCount) return null;
 
@@ -95,14 +97,15 @@ function selectedBlockCalculationCells(
     });
   }
 
-  const cells: BlockCalculationCellState[][] = [];
+  const cells: CalculationCell[][] = [];
   for (let row = range.startRow; row <= range.endRow; row += 1) {
-    const cellRow: BlockCalculationCellState[] = [];
+    const cellRow: CalculationCell[] = [];
     for (let col = range.startCol; col <= range.endCol; col += 1) {
       const cell = byCoordinate.get(`${row}:${col}`);
       // 병합 셀이 덮은 비-anchor 좌표도 여기서 빠지므로 fail-closed한다.
       if (!cell) return null;
       cellRow.push({
+        cellIdx: cell.cellIdx,
         empty: isTableCellEmpty(wasm, table, cell.cellIdx),
         rowSpan: cell.rowSpan,
         colSpan: cell.colSpan,
@@ -177,6 +180,12 @@ function blockCalcCommand(
           hasExcludedCells: false,
         });
         if (!plan) return;
+        // 편집 가능한 칸에서 시작한 블록에도 보호된 결과 칸이 섞일 수 있다.
+        // 결과 하나라도 쓸 수 없으면 계산 전에 전체 작업을 중단한다.
+        for (const { targetRow, targetCol } of plan.jobs) {
+          const { cellIdx } = cells[targetRow - range.startRow][targetCol - range.startCol];
+          if (services.wasm.getCellPropertiesByPath(sec, ppi, tablePathJson, cellIdx).cellProtect) return;
+        }
 
         const evaluate = (
           wasm: CommandServices['wasm'],
