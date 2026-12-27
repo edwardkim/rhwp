@@ -7127,6 +7127,19 @@ impl LayoutEngine {
                     width: hwpunit_to_px(mp.text_width as i32, self.dpi),
                     height: hwpunit_to_px(mp.text_height as i32, self.dpi),
                 };
+                // [바탕쪽 col_area] 바탕쪽에는 단(column)·문단 흐름이 없다. `Para`/`Column` 기준
+                // 가로 위치는 물리 용지가 아니라 본문 텍스트 영역을 기준으로 해석해야 한다
+                // (한컴 정합). 용지 영역을 그대로 넘기면 Para-Left 개체가 용지 좌단(x=0),
+                // Para-Right 개체가 용지 우단에 붙어 좌우 여백 밖으로 튄다. 도형·그림·표가
+                // 같은 기준을 쓴다(문서 이슈 #867: 문단 기준 바탕쪽 표가 83.1px 왼쪽에 놓였다).
+                // 세로 기준은 용지 y/height 를 유지하고, 가로(x/width)만 본문 영역으로 둔다.
+                // `Paper`/`Page` 기준은 paper_area/body_area 를 직접 써 영향받지 않는다.
+                let master_col_area = LayoutRect {
+                    x: body_area.x,
+                    y: paper_area.y,
+                    width: body_area.width,
+                    height: paper_area.height,
+                };
                 let mut mp_y_offset = text_area.y;
                 for (pi, para) in mp.paragraphs.iter().enumerate() {
                     let has_controls = !para.controls.is_empty();
@@ -7149,23 +7162,6 @@ impl LayoutEngine {
                             let target_node = temp_parent.as_mut().unwrap_or(&mut mp_node);
                             match ctrl {
                                 Control::Shape(_) | Control::Equation(_) => {
-                                    // [바탕쪽 col_area] 바탕쪽에는 단(column)·문단 흐름이
-                                    // 없다. `Para`/`Column` 기준 가로 위치는 물리 용지가
-                                    // 아니라 본문 텍스트 영역을 기준으로 해석해야 한다
-                                    // (한컴 정합). col_area 로 paper_area 를 그대로 넘기면
-                                    // Para-Left 개체가 용지 좌단(x=0), Para-Right 개체가
-                                    // 용지 우단(x=용지폭)에 붙어 좌우 여백 밖으로 튄다
-                                    // (머리말 쪽번호/홀수형 상자). 세로 기준은 기존 동작을
-                                    // 보존하기 위해 용지 y/height 를 유지하고, 가로(x/width)
-                                    // 만 본문 영역으로 교정한다. `Paper`/`Page` 기준은
-                                    // compute_object_position 에서 paper_area/body_area 를
-                                    // 직접 쓰므로 이 값에 영향받지 않는다.
-                                    let master_col_area = LayoutRect {
-                                        x: body_area.x,
-                                        y: paper_area.y,
-                                        width: body_area.width,
-                                        height: paper_area.height,
-                                    };
                                     self.layout_shape(
                                         tree.frame_mut(),
                                         target_node,
@@ -7196,8 +7192,8 @@ impl LayoutEngine {
                                         &pic.common,
                                         pic_w,
                                         pic_h,
-                                        &physical_paper_area,
-                                        &physical_paper_area,
+                                        &master_col_area,
+                                        &master_col_area,
                                         body_area,
                                         &paper_area,
                                         mp_y_offset,
@@ -7242,6 +7238,14 @@ impl LayoutEngine {
                                         .unwrap_or(Alignment::Left);
                                     // 바탕쪽 표: PAPER 기준은 paper_area, PAGE 기준은 위에서 설정한
                                     // current_body_area를 통해 본문 영역으로 계산된다.
+                                    // 용지 기준 표는 넘긴 영역의 폭으로 용지 폭을 정하므로 물리 용지를 준다.
+                                    let table_area = if !t.common.treat_as_char
+                                        && t.common.horz_rel_to == HorzRelTo::Paper
+                                    {
+                                        &physical_paper_area
+                                    } else {
+                                        &master_col_area
+                                    };
                                     self.layout_table(
                                         tree.frame_mut(),
                                         target_node,
@@ -7249,7 +7253,7 @@ impl LayoutEngine {
                                         section_index,
                                         styles,
                                         0,
-                                        &physical_paper_area,
+                                        table_area,
                                         0.0,
                                         bin_data_content,
                                         None,

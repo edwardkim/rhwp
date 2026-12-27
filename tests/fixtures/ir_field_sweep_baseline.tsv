@@ -40,6 +40,10 @@ hwp5rb	biz_plan.hwp	sections[].paragraphs[].controls[].cells[].list_header_width
 hwp5rb	byeolpyo1.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	25
 hwp5rb	byeolpyo4.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	142
 hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
+hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
+hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
+hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38
+hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	19
 hwp5rb	docs1199/venue-register.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs1199/venue-register.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs871/marine-gifted-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	6
