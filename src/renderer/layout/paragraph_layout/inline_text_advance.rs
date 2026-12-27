@@ -238,6 +238,7 @@ impl InlineTextAdvance {
                 available,
                 paragraph_style.default_tab_width,
                 paragraph_style.condense_min_space,
+                false,
                 &mut dash_plan,
                 0,
             );

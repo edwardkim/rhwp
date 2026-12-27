@@ -117,6 +117,58 @@ fn left_aligned_leaders_keep_the_existing_compressed_advances() {
     );
 }
 
+/// #10833. 한컴 인쇄본 18쪽의 오른쪽 글상자는 첫 줄에서 두 글꼴을 섞고,
+/// 다음 줄들은 여백을 채우지 않고 같은 글꼴의 단일 하이픈 간격을 유지한다.
+#[test]
+fn stored_left_textbox_restores_dashes_per_run_without_stretching_short_rows() {
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let core = DocumentCore::from_bytes(bytes).unwrap();
+    let saved = DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap();
+    for doc in [&core, &saved] {
+        let tree = doc.build_page_render_tree(17).unwrap();
+        let mut rows = vec![];
+        collect(&tree.root, &mut rows);
+        let counts: Vec<_> = rows
+            .iter()
+            .map(|run| run.text.matches('-').count())
+            .collect();
+        assert_eq!(
+            counts,
+            [6, 11, 24, 24, 24, 20],
+            "오른쪽 열의 대시 순서와 개수"
+        );
+        for (index, run) in rows.iter().enumerate() {
+            assert!(run
+                .cell_context
+                .as_ref()
+                .is_some_and(|ctx| ctx.in_textbox && ctx.parent_para_index == 395));
+            let mut style = run.style.clone();
+            style.extra_dash_advance = 0.0;
+            let single = EmbeddedTextMeasurer.compute_char_positions("-", &style)[1];
+            let compressed = EmbeddedTextMeasurer.compute_char_positions("---", &style)[1];
+            let positions = run.layout_positions.clone().unwrap_or_else(|| {
+                EmbeddedTextMeasurer.compute_char_positions(&run.text, &run.style)
+            });
+            assert_eq!(positions.len(), run.text.chars().count() + 1);
+            for (ch, pair) in run.text.chars().zip(positions.windows(2)) {
+                if ch != '-' {
+                    continue;
+                }
+                let advance = pair[1] - pair[0];
+                assert!(
+                    advance <= single + 1.0 / 75.0,
+                    "자연 폭 초과: {advance} > {single}"
+                );
+                if index >= 2 || single <= compressed {
+                    assert!((advance - single).abs() <= 1.0 / 75.0);
+                } else {
+                    assert!(advance > compressed, "첫 줄의 대시 복원 누락: {advance}");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn source_page707_keeps_the_independent_print_regular_run_and_last_dash_origins() {
     fn owned<'a>(node: &'a RenderNode, out: &mut Vec<(&'a RenderNode, &'a TextRunNode)>) {
