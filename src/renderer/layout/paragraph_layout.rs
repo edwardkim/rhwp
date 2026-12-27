@@ -3141,6 +3141,8 @@ fn compute_line_extra_spacing_with_dash_plan(
             .filter(|c| **c == ' ')
             .count();
         let leader_dashes = count_dash_leaders(&all_chars[..visible_count]);
+        // 고정한 탭 앞 구간의 대시는 남는 폭을 받지 않는다.
+        let body_leader_dashes = count_dash_leaders(&all_chars[leading_spaces..visible_count]);
         // 후행 공백 폭 계산
         let trailing_width = measured.trailing_width;
         if interior_spaces > 0 {
@@ -3262,8 +3264,8 @@ fn compute_line_extra_spacing_with_dash_plan(
                 // **공백만** 벌린다. 공백 없는 줄(영문 문서번호 등)에 양수 slack 을
                 // 자간으로 살포하면 글자가 전체 폭으로 흩어지므로 자연 폭 유지.
                 (0.0, 0.0, 0.0)
-            } else if leader_dashes > 0 && slack > 0.0 {
-                (0.0, 0.0, slack / leader_dashes as f64)
+            } else if body_leader_dashes > 0 && slack > 0.0 {
+                (0.0, 0.0, slack / body_leader_dashes as f64)
             } else if suppress_cell_overflow_spacing && slack < 0.0 {
                 // 셀의 좁은 내부 폭은 줄바꿈 기준일 뿐, 숫자/문자를 수평 압축하지 않는다.
                 (0.0, 0.0, 0.0)
@@ -9505,10 +9507,38 @@ impl LayoutEngine {
             // 저장 왼쪽 탭이 있으면 정렬과 실제 배치 모두 그 전진폭을 사용한다.
             let auto_left_tab_position =
                 auto_left_tab_position.filter(|_| saved_left_tabs.is_none());
+            // 넘치는 줄은 탭 앞뒤를 함께 압축하는 기존 계약(#9756)을 유지한다.
+            let tab_prefix_keeps_natural_width = has_tabs
+                && needs_justify
+                && needs_justify_spacing
+                && justification_spacing::measure(
+                    &leading_space_plan,
+                    styles,
+                    total_text_width,
+                    available_width,
+                    tab_width,
+                    trailing_space_limit,
+                    if terminal_tracking_for_fit == 0.0 {
+                        0.0
+                    } else {
+                        terminal_tracking_for_distribution(comp_line, styles, trailing_space_limit)
+                    },
+                )
+                .slack
+                    > 0.0;
             let unjustified_leading_spaces = if let Some(tabs) = saved_left_tabs {
                 fixed_tab_prefix_by_run(&leading_space_plan.line, tabs)
             } else if needs_justify_spacing && has_tabs && auto_left_tab_position.is_some() {
                 fixed_tab_prefix_by_run(&leading_space_plan.line, 1)
+            } else if tab_prefix_keeps_natural_width {
+                // 탭 앞은 이미 탭 위치로 자리가 정해진 내용이다. 저장 줄이 없어도
+                // 남는 폭은 마지막 탭 뒤 구간에만 나눈다.
+                let tabs = comp_line
+                    .runs
+                    .iter()
+                    .map(|run| effective_text_for_metrics(run).matches('\t').count())
+                    .sum();
+                fixed_tab_prefix_by_run(&leading_space_plan.line, tabs)
             } else if needs_justify_spacing
                 && !is_hancom_company_pua_logo_line
                 && !justify_prefix_before_saved_table
