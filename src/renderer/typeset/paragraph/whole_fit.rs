@@ -53,6 +53,8 @@ pub(in crate::renderer::typeset) struct WholeFitPage<'a> {
     pub body_height: f64,
     pub visible_float_exclusions: &'a [VisibleFloatExclusion],
     pub hangul2024_reclaimed: f64,
+    /// 빈 줄 감추기로 높이 없이 놓인 문단.
+    pub hidden_empty_paras: &'a std::collections::HashSet<usize>,
 }
 
 pub(super) struct WholeFitEvidence {
@@ -104,6 +106,7 @@ pub(super) fn inspect(
     para: &Paragraph,
     fmt: &FormattedParagraph,
     paragraphs: &[Paragraph],
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     strict_after_empty_host_float: bool,
     forced_page_break_line: Option<usize>,
     current_page_vpos_base: Option<i32>,
@@ -317,7 +320,9 @@ pub(super) fn inspect(
             let flow = crate::renderer::px_to_hwpunit(page.current_height, dpi);
             Some((flow, flow))
         } else {
-            preceding_stored_line_span(paragraphs, para_idx)
+            hidden_blank_flow_position(paragraphs, para_idx, page.hidden_empty_paras, styles, dpi)
+                .map(|flow| (flow, flow))
+                .or_else(|| preceding_stored_line_span(paragraphs, para_idx))
         };
     let stored_vpos_rewind_base =
         stored_rewind_owner && stored_vpos_rewinds(preceding_line.map(|(start, _)| start), para);
@@ -433,6 +438,29 @@ pub(super) fn inspect(
         stored_vpos_rewind_overflow_break,
         hangul2024_rewind_override,
     }
+}
+
+/// 앞 저장 줄이 빈 줄 감추기로 감춘 문단의 것이면 흐름이 놓인 자리(그 문단 윗변, HWPUNIT).
+///
+/// 감춘 문단은 줄 높이도 문단 간격도 차지하지 않지만 저장 vpos 에는 제 문단 앞 간격이 얹혀 있다.
+/// 그 줄을 그대로 앞 줄로 삼으면 같은 자리에서 이어지는 문단이 앞 간격만큼 되감긴 것으로 읽힌다
+/// (1051000-201200058 문단 95~97: 감춘 두 문단 66803 = 65803 + 앞 간격 1000, 뒤 문단 65803).
+fn hidden_blank_flow_position(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    hidden_empty_paras: &std::collections::HashSet<usize>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let (owner, line) = super::super::preceding_stored_line(paragraphs, para_idx)?;
+    if !hidden_empty_paras.contains(&owner) {
+        return None;
+    }
+    let spacing_before = styles
+        .para_styles
+        .get(paragraphs[owner].para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before.max(0.0));
+    Some(line.vertical_pos - crate::renderer::px_to_hwpunit(spacing_before, dpi))
 }
 
 /// 되감김 비교의 앞 값(`preceding_stored_vpos`)을 낸 문단의 줄이 이 쪽에 없는가.

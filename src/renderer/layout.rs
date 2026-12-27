@@ -12568,6 +12568,18 @@ impl LayoutEngine {
                         spacing_after,
                     )
                 });
+                let closed_stack_lift = ((self.profile.get().hwp5_stored_pagination_layout()
+                    || self.profile.get().hwpx_stored_layout())
+                    && !self.profile.get().session_edited())
+                .then(|| {
+                    crate::renderer::stored_float_anchor::closed_stack_paragraph_end_lift_px(
+                        paragraphs.get(item_para)?,
+                        paragraphs.get(item_para + 1),
+                        styles,
+                        self.dpi,
+                    )
+                })
+                .flatten();
                 // [#10692] 저장 그림의 끝은 앞 값을 덮는다. 한 문단의 그림이 둘 이상이면 맵 순회 순서에
                 // 따라 뒤 글의 자리가 실행마다 달라지므로, 가장 아래 끝을 먼저 한 번만 적용한다.
                 if let Some(end) = col_content
@@ -12621,7 +12633,11 @@ impl LayoutEngine {
                             spacing_after
                         };
                         new_y = col_area.y
-                            + placement.paragraph_end(new_y - col_area.y, closing_spacing);
+                            + placement.paragraph_end_before_successor(
+                                new_y - col_area.y,
+                                closing_spacing,
+                                closed_stack_lift,
+                            );
                         owns_flow_floor = true;
                     }
                 }

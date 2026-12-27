@@ -1505,6 +1505,7 @@ impl TypesetState {
         &mut self,
         para_idx: usize,
         spacing_after: f64,
+        closed_stack_lift: Option<f64>,
     ) {
         let data = &mut *self.data;
         for (&(owner, _), placement) in &data.paragraph_float_placements {
@@ -1525,7 +1526,11 @@ impl TypesetState {
                         | crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost
                 )
             {
-                data.current_height = placement.paragraph_end(data.current_height, spacing_after);
+                data.current_height = placement.paragraph_end_before_successor(
+                    data.current_height,
+                    spacing_after,
+                    closed_stack_lift,
+                );
                 data.ladder_band_floor = data.ladder_band_floor.max(data.current_height);
             }
         }
