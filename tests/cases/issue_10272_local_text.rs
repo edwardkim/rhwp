@@ -126,6 +126,7 @@ fn long_native_body_insert_keeps_the_single_line_only_when_it_still_fits() {
         paragraph: 3,
         scalar_offset: 1,
         cell_path: vec![],
+        inline_affinity: 0,
     };
     compare_insert(pages::core(3, "가나다"), start.clone(), "123456789한", true);
     compare_insert(pages::core(3, "가나다"), start, &"한".repeat(120), false);
@@ -150,6 +151,7 @@ fn plain_table_cell_insert_rechecks_the_row_before_reusing_pagination() {
             cell: 0,
             paragraph: 0,
         }],
+        inline_affinity: 0,
     };
     let mut second = DocumentCore::new_empty();
     second.set_document(core.document().clone());

@@ -106,7 +106,7 @@ class _ObjectHitTransport extends SelectionCaretTransport {
 
 void main() {
   testWidgets(
-    'a Native text-box hit leaves no error and a body tap still opens the IME',
+    'a Native text-box tap edits its text and a body tap returns to the body',
     (tester) async {
       final document = (await tester.runAsync(() async {
         final bytes = await File(
@@ -121,7 +121,6 @@ void main() {
         return opened;
       }))!;
       NativeEditorController? editor;
-      var pagePoints = 0;
       try {
         const size = Size(500, 320);
         await tester.pumpWidget(
@@ -133,7 +132,6 @@ void main() {
                   document: document,
                   touchNavigation: true,
                   onControllerChanged: (value) => editor = value,
-                  onPagePoint: (page, x, y) => pagePoints++,
                 ),
               ),
             ),
@@ -151,24 +149,15 @@ void main() {
         final origin = tester.getTopLeft(find.byType(NativeEditorView));
         Offset point(double x, double y) =>
             origin + transform.origin + Offset(x, y) * transform.zoom;
-        await tester.runAsync(
-          () => expectLater(
-            document.request('hitTest', {'page': 0, 'x': 144, 'y': 138}),
-            throwsA(
-              isA<NativeCallException>().having(
-                (error) => error.code,
-                'code',
-                'unsupported',
-              ),
-            ),
-          ),
-        );
-        final selection = document.info!.selection;
         await tester.tapAt(point(144, 138));
-        await pumpUntil(tester, () => pagePoints == 1 && editor!.pending == 0);
+        await pumpUntil(
+          tester,
+          () => editor!.pending == 0 && tester.testTextInput.isVisible,
+        );
         expect(editor!.error, isNull);
-        expect(document.info!.selection, selection);
-        expect(tester.testTextInput.isVisible, isFalse);
+        final inside = document.info!.selection!['focus'] as Map;
+        expect(inside['paragraph'], 0);
+        expect(inside['cellPath'], hasLength(1));
 
         await tester.tapAt(point(85, 220));
         await pumpUntil(
@@ -176,7 +165,9 @@ void main() {
           () => editor!.pending == 0 && tester.testTextInput.isVisible,
         );
         expect(editor!.error, isNull);
-        expect((document.info!.selection!['focus'] as Map)['paragraph'], 1);
+        final outside = document.info!.selection!['focus'] as Map;
+        expect(outside['paragraph'], 1);
+        expect(outside['cellPath'], isEmpty);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 50));
