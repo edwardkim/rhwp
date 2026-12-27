@@ -64,7 +64,9 @@ fn saved_opening_frame_carries_the_reset_line_in_both_directions() {
 
 #[test]
 fn hwp_export_keeps_the_blank_restart_and_the_next_project_on_their_pages() {
-    let bytes = original().export_hwp_native().expect("원본을 HWP로 저장");
+    let bytes = original()
+        .export_hwp_with_adapter_snapshot()
+        .expect("원본을 HWP로 저장");
     let core = DocumentCore::from_bytes(&bytes).expect("변환한 HWP 다시 열기");
     let pages = core.dump_page_items_json(None);
     let opening = partial_table(&pages[5], 10).expect("6쪽 앞 조각");
