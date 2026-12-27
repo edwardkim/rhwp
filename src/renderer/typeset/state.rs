@@ -85,6 +85,15 @@ impl TypesetState {
                 .all(|item| matches!(item, PageItem::Shape { .. }))
     }
 
+    /// 항목은 있지만 흐름을 조금도 쓰지 않았고 예약한 자리도 없는 단. 새 단과 높이가 같으므로
+    /// 단보다 큰 개체를 다음 단으로 넘겨도 넓어지지 않고 빈 쪽만 남는다.
+    pub(super) fn current_column_is_unspent(&self) -> bool {
+        self.data.current_height <= 0.5
+            && self.data.visible_float_exclusions.is_empty()
+            && self.data.page_start_stored_frames.is_empty()
+            && self.available_height() + 0.5 >= self.base_available_height()
+    }
+
     /// 지연 그림 조회의 불변 관측값. 가용 높이는 이 snapshot에 넣지 않는다.
     pub(super) fn deferred_picture_page(
         &self,
@@ -991,6 +1000,7 @@ impl TypesetState {
             current_items: &self.data.current_items,
             carried_frame: !self.data.page_start_stored_frames.is_empty()
                 && self.data.current_height > 0.0,
+            column_is_unspent: self.current_column_is_unspent(),
         }
     }
 
