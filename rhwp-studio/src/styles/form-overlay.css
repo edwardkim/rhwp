@@ -41,3 +41,14 @@
   border: 1px solid var(--color-primary);
   outline: none;
 }
+
+/* 키보드 포커스를 받은 양식 개체. 모양은 쪽 그림에 있으므로 테두리만 그린다. */
+.form-control-focus {
+  position: absolute;
+  z-index: 15;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

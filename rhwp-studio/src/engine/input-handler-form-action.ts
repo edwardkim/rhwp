@@ -46,13 +46,13 @@ export function applyFormActionPlan(wasm: WasmBridge, plan: FormActionPlan, init
   return cursor;
 }
 
-export async function executeFormButton(self: { owner: object; wasm: WasmBridge; eventBus: EventBus; executePlan(plan: FormActionPlan): void }, hit: FormObjectHitResult, pageIndex: number): Promise<void> {
+export async function executeFormButton(self: { owner: object; wasm: WasmBridge; eventBus: EventBus; executePlan(plan: FormActionPlan): void }, hit: FormObjectHitResult, pageIndex: number, known?: FormAddress): Promise<void> {
   assertFormActionsEnabled();
   if (active.has(self.owner)) throw new Error('FORM_ACTION_BUSY: 다른 단추 작업이 진행 중입니다.');
   if (hit.sec === undefined || hit.para === undefined || hit.ci === undefined) throw new Error('FORM_ACTION_TARGET');
-  const address: FormAddress = { section: hit.sec, para: hit.para, control: hit.ci,
+  const address: FormAddress = known ?? { section: hit.sec, para: hit.para, control: hit.ci,
     cellPath: hit.inCell ? [[hit.tableCi!, hit.cellIdx!, hit.cellPara!]] : [] };
-  if (hit.inCell && hit.bbox) {
+  if (!known && hit.inCell && hit.bbox) {
     const point = self.wasm.hitTest(pageIndex, hit.bbox.x + hit.bbox.w / 2, hit.bbox.y + hit.bbox.h / 2);
     if (point.cellPath?.length) {
       address.para = point.parentParaIndex ?? hit.para;

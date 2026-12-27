@@ -67,9 +67,7 @@ function scheduleBackground(): void {
   }, 32);
 }
 
-async function publish(pageIndex: number, includeNext: boolean, view?: number, retained?: ViewportPaintAck, signal?: AbortSignal) {
-  const doc = documentOwner();
-  const through = includeNext ? pageIndex + 1 : pageIndex;
+async function advanceThrough(doc: ViewportDocumentOwner, through: number, view?: number): Promise<void> {
   while (!doc.progress.complete && doc.progress.readyPages <= through) {
     if (view !== undefined && view !== viewGeneration) throw new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');
     doc.advanceSlice(through);
@@ -78,6 +76,11 @@ async function publish(pageIndex: number, includeNext: boolean, view?: number, r
       await new Promise<void>(resolve => setTimeout(resolve, 0));
     }
   }
+}
+
+async function publish(pageIndex: number, includeNext: boolean, view?: number, retained?: ViewportPaintAck, signal?: AbortSignal) {
+  const doc = documentOwner();
+  await advanceThrough(doc, includeNext ? pageIndex + 1 : pageIndex, view);
   if (!doc.canReuse(pageIndex, includeNext, retained)) {
     await fonts?.prepare(doc.doc, pageIndex, doc.pageEnd(pageIndex, includeNext), signal);
   }
@@ -153,6 +156,15 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
         activeView = undefined;
       }
     }
+    case 'text': {
+      const { readyPages, complete } = doc.progress;
+      await advanceThrough(doc, command.pageIndex + 1, view);
+      if (view !== viewGeneration) throw new DOMException('다른 요청으로 대체되었습니다.', 'AbortError');
+      if (doc.progress.readyPages !== readyPages || doc.progress.complete !== complete) {
+        scope.postMessage({ progress: doc.progress, revision: doc.revision, layoutRevision: doc.layoutRevision });
+      }
+      return doc.pageText(command.pageIndex);
+    }
     case 'hit': {
       const cursor = doc.hitTest(command.pageIndex, command.x, command.y, command.revision, command.layoutRevision, command.published);
       doc.doc.setViewportEditingPage(command.pageIndex);
@@ -205,7 +217,8 @@ scope.onmessage = ({ data }) => {
     return;
   }
   const { id, command } = data;
-  if (command.type !== 'background' && command.type !== 'open') {
+  // 글 조회는 화면을 바꾸지 않으므로 진행 중인 쪽 요청을 밀어내지 않는다.
+  if (command.type !== 'background' && command.type !== 'open' && command.type !== 'text') {
     viewGeneration++;
     if (activeView) {
       const error = new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');

@@ -409,6 +409,9 @@ pub enum NativeRuntimeCommand {
         first_page: u32,
         page_count: u32,
         max_output_bytes: usize,
+        /// Include structure tags and the reading order.
+        #[serde(default)]
+        tagged: bool,
     },
     /// Synchronous compatibility export. Limited to MAX_LIVE_PDF_PAGES.
     ExportPdf {
@@ -417,6 +420,9 @@ pub enum NativeRuntimeCommand {
         first_page: u32,
         page_count: u32,
         max_output_bytes: usize,
+        /// Include structure tags and the reading order.
+        #[serde(default)]
+        tagged: bool,
     },
     RenderRegion {
         target: NativeRuntimeTarget,
@@ -635,10 +641,20 @@ impl NativeRuntimeCommand {
             Self::ExecuteCommand {
                 command:
                     NativeEditCommand::UpdatePictureObject { picture, .. }
-                    | NativeEditCommand::DeletePictureObject { picture }
-                    | NativeEditCommand::ResizePictureObject { picture, .. },
+                    | NativeEditCommand::DeletePictureObject { picture },
                 ..
             } => Some(picture.retained_bytes()),
+            Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::ResizePictureObject {
+                        picture,
+                        description,
+                        ..
+                    },
+                ..
+            } => picture
+                .retained_bytes()
+                .checked_add(description.as_ref().map_or(0, String::capacity)),
             Self::TableCellSelection {
                 summary_only,
                 anchor,
@@ -738,6 +754,12 @@ impl NativeRuntimeCommand {
                     },
                 ..
             } => Some(script.capacity()),
+            Self::ExecuteCommand {
+                command: NativeEditCommand::SetFormControl { form, change },
+                ..
+            } => form
+                .retained_bytes()
+                .checked_add(change.text.as_ref().map_or(0, String::capacity)),
             Self::ExecuteCommand {
                 command: NativeEditCommand::SetWatermark { text, .. },
                 ..

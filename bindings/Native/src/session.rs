@@ -13,12 +13,13 @@ use rhwp_core::document_core::native_interaction::{
 use rhwp_core::native_host::accessibility::NativeAccessibilityRequest;
 use rhwp_core::native_host::clipboard::{MAX_FRAGMENT_BYTES, MAX_HTML_OBJECT_BYTES};
 use rhwp_core::native_host::commands::{
-    MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
+    NativeEditCommand, MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
     MAX_EQUATION_FONT_SIZE, MAX_EQUATION_SCRIPT_BYTES, MAX_SHAPE_SIZE, MIN_EQUATION_FONT_SIZE,
     MIN_SHAPE_SIZE,
 };
 use rhwp_core::native_host::editor::ime_edit::{NativeImeEdit, NativeImeEditContext};
 use rhwp_core::native_host::editor::{NativeCompositionFocusLoss, NativeEditOutcome, NativeEditor};
+use rhwp_core::native_host::form_control::form_edit_selection;
 use rhwp_core::native_host::picture_object::{
     NativePictureObjectAddress, NativePictureOriginal, MAX_PICTURE_BYTES, MAX_PICTURE_SIZE,
 };
@@ -1187,6 +1188,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["gpuMetal"] = json!({
             "available": cfg!(all(feature = "native-skia-metal", any(target_os = "macos", target_os = "ios")))
         });
+        capabilities["taggedPdf"] = cfg!(feature = "native-skia").into();
         capabilities["renderPatch"] = cfg!(feature = "native-skia").into();
         // Accepted workerOpen `pdfLayout` values. Empty when PDF import is not built in.
         capabilities["pdfImportLayouts"] = json!(rhwp_core::native_host::pdf_import_layouts());
@@ -1227,6 +1229,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
         capabilities["accessibilityPageTextRanges"] = true.into();
+        capabilities["formControls"] = true.into();
+        capabilities["accessibilitySemantics"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();
         capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();
@@ -1258,6 +1262,10 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["movePictureObject"] = true.into();
         capabilities["shapePlacement"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
+        capabilities["pictureObjectDescription"] = true.into();
+        capabilities["maxPictureDescriptionUtf16"] =
+            rhwp_core::document_core::queries::object_description::MAX_OBJECT_DESCRIPTION_CHARS
+                .into();
         Ok(capabilities)
     })
 }
@@ -1333,6 +1341,13 @@ pub unsafe extern "C" fn rhwp_session_request(
             }
             if let Request::BeginEdit { selection, expected_revision } = request {
                 return host.begin_edit(handle, expected_revision, selection);
+            }
+            // A form control is changed without a caret, so it may be the first edit.
+            if let Request::ExecuteCommand { command: NativeEditCommand::SetFormControl { form, .. }, expected_revision } = &request {
+                if let Some(ManagedSession::View(session)) = host.sessions.get(&handle) {
+                    let selection = form_edit_selection(session, form)?;
+                    host.begin_edit(handle, *expected_revision, selection)?;
+                }
             }
             let record = host.sessions.get_mut(&handle).ok_or_else(invalid_handle)?;
             let session = record.session();

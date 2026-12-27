@@ -216,9 +216,15 @@ class NativeEditorController extends ChangeNotifier {
         point = setup is Map ? setup['startPosition'] : null;
       }
       if (point != null) {
-        await document.request('beginEdit', {
-          'selection': {'anchor': point, 'focus': point},
-        });
+        try {
+          await document.request('beginEdit', {
+            'selection': {'anchor': point, 'focus': point},
+          });
+        } on NativeCallException catch (error) {
+          // The first paragraph may hold an inline object and so no caret.
+          // Editing then starts at the first point or form control chosen.
+          if (error.code != 'unsupported') rethrow;
+        }
       }
     }
     await _synchronize();
@@ -587,6 +593,22 @@ class NativeEditorController extends ChangeNotifier {
     }
     await _synchronize();
   });
+
+  /// Changes a form control delivered by the page accessibility snapshot as one
+  /// undoable edit. The text selection stays where it is.
+  Future<void> setFormControl(Map anchor, Map<String, Object?> change) =>
+      _run(() async {
+        await _settleComposition();
+        final position = anchor['position']! as Map;
+        await document.request('executeCommand', {
+          'command': {
+            'command': 'setFormControl',
+            'form': {'position': position, 'control': anchor['control']},
+            'change': change,
+          },
+        });
+        await _synchronize();
+      });
 
   Future<void> _settleComposition({bool cancel = false}) async {
     final id = document.info?.compositionId;

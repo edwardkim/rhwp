@@ -1,4 +1,5 @@
 import type { WasmDocumentExport } from './export-content-loss';
+import { readWholePageText, type PageText } from './page-text.ts';
 import type { CursorRect, HitTestResult, PageInfo } from './types';
 import type {
   ViewportCursor, ViewportEdit, ViewportFrame, ViewportPosition, ViewportProgress, ViewportReplacement, ViewportPagePaint, ViewportPaintAck,
@@ -19,6 +20,8 @@ export interface ViewportWasmDocument {
   renderViewportPageToCanvas(page: number, canvas: OffscreenCanvas, scale: number): void;
   getCursorRect(section: number, paragraph: number, offset: number): string;
   hitTest(page: number, x: number, y: number): string;
+  getPageTextRanges(page: number, nodeOffset: number): string;
+  getCaretParagraphText(section: number, paragraph: number, path: string): string;
   getParagraphLength(section: number, paragraph: number): number;
   logicalToTextOffset(section: number, paragraph: number, offset: number): number;
   replaceText(section: number, paragraph: number, offset: number, length: number, text: string): string;
@@ -129,6 +132,13 @@ export class ViewportDocumentOwner {
       for (const page of pages) page.bitmap?.close();
       throw error;
     }
+  }
+
+  /** 다음 쪽까지 조판된 뒤에 부른다. 그래야 쪽을 넘는 문단의 끝을 정할 수 있다. */
+  pageText(pageIndex: number): PageText {
+    checkPageIndex(pageIndex);
+    if (pageIndex >= this.progress.readyPages) throw new Error('현재 문서에 해당 쪽이 없습니다.');
+    return readWholePageText(offset => JSON.parse(this.doc.getPageTextRanges(pageIndex, offset)));
   }
 
   hitTest(page: number, x: number, y: number, revision: number, layoutRevision: number, published = true): ViewportCursor {
@@ -302,6 +312,7 @@ export class ViewportDocumentOwner {
 
   private cursor(position: ViewportPosition): ViewportCursor {
     const caret: CursorRect = JSON.parse(this.doc.getCursorRect(position.sectionIndex, position.paragraphIndex, position.charOffset));
-    return { position, caret };
+    const text = this.doc.getCaretParagraphText(position.sectionIndex, position.paragraphIndex, '');
+    return { position, caret, text };
   }
 }

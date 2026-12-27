@@ -1,6 +1,7 @@
 import type { ViewportImagePlacement } from './viewport-document-images';
 import type { ViewportHelperCount } from './viewport-font-preparation';
 import type { DocumentExportArtifact } from './export-content-loss';
+import type { PageText } from './page-text';
 import type { CursorRect, HitTestResult, PageInfo } from './types';
 
 export interface ViewportFont { family: string; bytes: ArrayBuffer; postscriptName?: string }
@@ -18,6 +19,8 @@ export type ViewportPosition = Pick<HitTestResult, 'sectionIndex' | 'paragraphIn
 export interface ViewportCursor {
   position: ViewportPosition;
   caret: CursorRect;
+  /** 캐럿이 있는 문단의 글. `position.charOffset`과 같은 축이다. */
+  text: string;
 }
 
 export type ViewportPagePaint = { bitmap: ImageBitmap; svg?: never } | { svg: string; bitmap?: never };
@@ -55,6 +58,7 @@ export interface ViewportReplacement {
 export type ViewportCommand =
   | { type: 'open'; fileName: string; bytes: Uint8Array; rendering: ViewportRendering; scale: number; supplyFonts: boolean; helperCount?: ViewportHelperCount }
   | { type: 'view'; pageIndex: number }
+  | { type: 'text'; pageIndex: number }
   | { type: 'hit'; pageIndex: number; x: number; y: number; published: boolean; revision: number; layoutRevision: number }
   | { type: 'edit'; pageIndex: number; edits: ViewportEdit[]; includeNext?: boolean; retained?: ViewportPaintAck }
   | { type: 'save'; format: 'hwp' | 'hwpx' }
@@ -62,7 +66,7 @@ export type ViewportCommand =
   | { type: 'finish' }
   | { type: 'background'; enabled: boolean };
 
-export type ViewportResult = ViewportFrame | ViewportProgress | ViewportCursor | DocumentExportArtifact | ViewportReplacement[] | undefined;
+export type ViewportResult = ViewportFrame | ViewportProgress | ViewportCursor | PageText | DocumentExportArtifact | ViewportReplacement[] | undefined;
 export interface ViewportRequest { id: number; command: ViewportCommand }
 export type ViewportFontReply =
   | { fontRequest: number; fonts: ViewportFont[] }

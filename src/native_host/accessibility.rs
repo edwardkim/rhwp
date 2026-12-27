@@ -20,6 +20,7 @@ pub use crate::document_core::queries::page_text::{
     PageTextCellLayout as NativeAccessibilityCellLayout,
     PageTextFragment as NativeAccessibilityPageFragment,
     PageTextLimitation as NativeAccessibilityLimitation,
+    PageTextRegion as NativeAccessibilityRegion, PageTextStructure as NativeAccessibilityStructure,
 };
 use crate::model::{control::Control, paragraph::Paragraph};
 
@@ -61,6 +62,10 @@ pub struct NativeAccessibilityRequest {
     /// Follow headers, footers, notes and text boxes from their body anchors.
     /// Only structural walks support it; a page request reports them as omitted.
     pub include_stories: bool,
+    /// Page snapshots only. Adds outline/list metadata to nodes and returns
+    /// headers, notes, text boxes, captions, pictures, equations and form controls
+    /// in `regions`.
+    pub include_semantics: bool,
     pub max_nodes: usize,
     pub max_text_bytes: usize,
     /// Zero requests body paragraphs only; skipped table subtrees are reported.
@@ -78,6 +83,7 @@ impl Default for NativeAccessibilityRequest {
             geometry: false,
             include_cell_layout: false,
             include_stories: false,
+            include_semantics: false,
             max_nodes: MAX_ACCESSIBILITY_NODES,
             max_text_bytes: MAX_ACCESSIBILITY_TEXT_BYTES,
             max_depth: MAX_ACCESSIBILITY_DEPTH,
@@ -132,6 +138,9 @@ pub struct NativeAccessibilityNode {
     /// Present only for page snapshots.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub page_fragment: Option<NativeAccessibilityPageFragment>,
+    /// Empty unless the request includes semantics.
+    #[serde(flatten)]
+    pub structure: NativeAccessibilityStructure,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -163,6 +172,10 @@ pub struct NativeAccessibilitySnapshot {
     /// More paragraphs remain on the requested page after a node/text limit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_node_offset: Option<usize>,
+    /// Reading-order regions outside body/table text. Their text is what the page
+    /// shows and cannot be used as an editing position. First response only.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub regions: Vec<NativeAccessibilityRegion>,
 }
 
 impl NativeDocumentSession {
@@ -219,6 +232,7 @@ impl NativeDocumentSession {
                 truncated: false,
                 limitations: Vec::new(),
                 next_node_offset: None,
+                regions: Vec::new(),
             },
             remaining_text: request.max_text_bytes,
             work: 0,
@@ -341,6 +355,7 @@ impl SnapshotWalk<'_> {
             cell_layout,
             page_bounds: Vec::new(),
             page_fragment: None,
+            structure: Default::default(),
         });
         if !text_complete {
             self.note(NativeAccessibilityLimitation::TextLimit);
@@ -451,6 +466,7 @@ impl SnapshotWalk<'_> {
                 max_text_bytes: self.request.max_text_bytes,
                 max_depth: self.request.max_depth,
                 node_offset: self.request.node_offset,
+                semantics: self.request.include_semantics,
             },
         )?;
         for node in text.nodes {
@@ -475,11 +491,13 @@ impl SnapshotWalk<'_> {
                     .copied()
                     .filter(|_| self.request.include_cell_layout),
                 page_fragment: Some(node.fragment),
+                structure: node.structure,
             });
         }
         for limitation in text.limitations {
             self.note(limitation);
         }
+        self.snapshot.regions = text.regions;
         self.snapshot.next_node_offset = text.next_node_offset;
         Ok(())
     }

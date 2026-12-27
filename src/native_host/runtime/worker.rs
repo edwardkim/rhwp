@@ -1,6 +1,7 @@
 //! Native worker가 소유하는 문서·명령 실행과 completion 수명 처리.
 
 use super::*;
+use crate::native_host::form_control::form_edit_selection;
 
 #[path = "background.rs"]
 mod background;
@@ -14,6 +15,31 @@ struct OwnedDocument {
     id: NativeRequestId,
     owner: DocumentOwner,
 }
+/// Turns the viewer into an editor. The document stays as it was on failure.
+fn begin_edit(
+    owner: &mut Option<OwnedDocument>,
+    selection: NativeTextSelection,
+) -> Result<(), NativeHostError> {
+    let doc = document(owner)?;
+    if matches!(&doc.owner, DocumentOwner::Editor(_)) {
+        return Err(invalid("editor already active"));
+    }
+    doc.finish_layout();
+    let OwnedDocument { id, owner: viewer } = owner.take().expect("validated document");
+    let DocumentOwner::Viewer(session) = viewer else {
+        unreachable!("validated viewer");
+    };
+    let (next, result) = match NativeEditor::try_new(*session, selection) {
+        Ok(editor) => (DocumentOwner::Editor(Box::new(editor)), Ok(())),
+        Err(failed) => {
+            let (session, error) = *failed;
+            (DocumentOwner::Viewer(Box::new(session)), Err(error))
+        }
+    };
+    *owner = Some(OwnedDocument { id, owner: next });
+    result
+}
+
 impl OwnedDocument {
     fn session(&self) -> &NativeDocumentSession {
         match &self.owner {
@@ -232,7 +258,15 @@ fn execute(
         C::ExecuteCommand { target, command } => {
             let doc = document(owner)?;
             doc.check(target)?;
-            let (result, moved) = doc
+            // A form control is changed without a caret, so it may be the first edit.
+            if let NativeEditCommand::SetFormControl { form, .. } = &command {
+                if matches!(&doc.owner, DocumentOwner::Viewer(_)) {
+                    doc.finish_layout();
+                    let selection = form_edit_selection(doc.session(), form)?;
+                    begin_edit(owner, selection)?;
+                }
+            }
+            let (result, moved) = document(owner)?
                 .editor()?
                 .execute_command_with_picture(target.revision, command)?;
             Ok(match moved {
@@ -696,6 +730,7 @@ fn execute(
             first_page,
             page_count,
             max_output_bytes,
+            tagged,
         } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -711,9 +746,9 @@ fn execute(
                         "complete the active composition before exporting PDF".into(),
                     ));
                 }
-                let bytes = doc
-                    .session()
-                    .export_pdf(first_page, page_count, max_output_bytes)?;
+                let bytes =
+                    doc.session()
+                        .export_pdf(first_page, page_count, tagged, max_output_bytes)?;
                 Ok(O::ExportedPdf {
                     target,
                     font_generation,
@@ -724,7 +759,7 @@ fn execute(
             }
             #[cfg(not(feature = "native-skia"))]
             {
-                let _ = (first_page, page_count, max_output_bytes);
+                let _ = (first_page, page_count, max_output_bytes, tagged);
                 Err(NativeHostError::FeatureDisabled)
             }
         }
@@ -833,33 +868,9 @@ fn execute(
             }
         }
         C::BeginEdit { target, selection } => {
-            let doc = document(owner)?;
-            doc.check(target)?;
-            if matches!(&doc.owner, DocumentOwner::Editor(_)) {
-                return Err(invalid("editor already active"));
-            }
-            doc.finish_layout();
-            let doc = owner.take().expect("validated document");
-            let DocumentOwner::Viewer(session) = doc.owner else {
-                unreachable!("validated viewer");
-            };
-            match NativeEditor::try_new(*session, selection) {
-                Ok(editor) => {
-                    *owner = Some(OwnedDocument {
-                        id: doc.id,
-                        owner: DocumentOwner::Editor(Box::new(editor)),
-                    });
-                    Ok(O::Info(document(owner)?.info()))
-                }
-                Err(failed) => {
-                    let (session, error) = *failed;
-                    *owner = Some(OwnedDocument {
-                        id: doc.id,
-                        owner: DocumentOwner::Viewer(Box::new(session)),
-                    });
-                    Err(error)
-                }
-            }
+            document(owner)?.check(target)?;
+            begin_edit(owner, selection)?;
+            Ok(O::Info(document(owner)?.info()))
         }
         C::SetSelection { target, selection } => {
             let doc = document(owner)?;

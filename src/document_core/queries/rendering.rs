@@ -2501,45 +2501,6 @@ impl DocumentCore {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
-    fn direct_pdf_figure_description(
-        &self,
-        image: &crate::renderer::render_tree::ImageNode,
-    ) -> Option<String> {
-        if image.fill_mode.is_some()
-            || image.header_footer_ref.is_some()
-            || image.external_path.is_some()
-            || image.cell_context.is_some()
-            || image.cell_index.is_some()
-            || image.cell_para_index.is_some()
-            || image.outer_table_control_index.is_some()
-        {
-            return None;
-        }
-        let section = self.document.sections.get(image.section_index?)?;
-        let para = section.paragraphs.get(image.para_index?)?;
-        let Control::Picture(picture) = para.controls.get(image.control_index?)? else {
-            return None;
-        };
-        if picture.image_attr.bin_data_id != image.bin_data_id {
-            return None;
-        }
-
-        // Do not turn source paths, generated file metadata or control
-        // characters embedded in an object description into alternative text.
-        let description = picture.common.description.trim();
-        if description.is_empty()
-            || description.len() > 4096
-            || description.contains(['/', '\\'])
-            || description.chars().any(char::is_control)
-            || description.starts_with("원본 그림의 이름")
-            || description.starts_with("그림의 이름")
-        {
-            return None;
-        }
-        Some(description.to_owned())
-    }
-
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     fn render_pages_pdf_direct_with_source_diagnostic<E>(
         &self,
         page_nums: &[u32],
@@ -2551,16 +2512,44 @@ impl DocumentCore {
         let mut layer_trees = Vec::with_capacity(page_nums.len());
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
+        let mut tags = options
+            .wants_tags()
+            .then(|| super::page_text::PdfStructureBuilder::new(self, profile));
         for (index, &page_num) in page_nums.iter().enumerate() {
             let prepare_error = |error| page_error(index, page_num, error);
             let tree = self
                 .build_page_layer_tree_shared_with_profile(page_num, profile)
                 .map_err(prepare_error)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
-            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
+            let links = self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?;
+            if let Some(tags) = &mut tags {
+                tags.page(page_num, &links).map_err(prepare_error)?;
+            }
+            page_links.push(links);
             layer_trees.push(tree);
         }
         let outline = self.pdf_outline_for_pages(page_nums);
+        let structure = tags.map(|tags| {
+            let structure = tags.finish(&outline, &destinations);
+            let omitted = &structure.omissions;
+            if options.pdf_ua {
+                // 빠진 것이 있으면 기록기가 이유를 모아 거절한다.
+                return structure;
+            }
+            if omitted.undescribed > 0 {
+                eprintln!(
+                    "경고: 설명이 없는 그림·수식 등 {}개에는 PDF 태그를 붙이지 못했습니다.",
+                    omitted.undescribed
+                );
+            }
+            if omitted.limited_pages > 0 {
+                eprintln!(
+                    "경고: 내용이 너무 많은 {}쪽은 PDF 태그가 일부 빠졌습니다.",
+                    omitted.limited_pages
+                );
+            }
+            structure
+        });
         crate::renderer::pdf::layer_trees_to_pdf_with_document_navigation(
             &layer_trees,
             &page_links,
@@ -2568,7 +2557,7 @@ impl DocumentCore {
                 destinations: &destinations,
                 outline: &outline,
                 source_pages: page_nums,
-                figure_alt: Some(&|image| self.direct_pdf_figure_description(image)),
+                structure: structure.as_ref(),
             },
             options,
         )
