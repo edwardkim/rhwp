@@ -1,5 +1,13 @@
-//! 검사 유형: 관계형. 글자처럼 취급한 표가 둘 이상인 문단의 글과 표 자리를 본다.
-//! 주석 갱신 2026-12-26T00:00:00+09:00. 새 파일.
+//! 검사 유형: 관계형·고정형. 글자처럼 취급한 표가 둘 이상인 문단의 글과 표 자리를 본다.
+//! 주석 갱신 2026-12-28T04:20:26+09:00. 직전 파일 변경 2026-12-28T02:01:06+09:00 (cdc86f69ad6cfd6f5d5b27d7377f55751843be02).
+//! 2026-12-28 독립 한컴 Print 대조. 96 DPI, 색상 경계 보정 전 2px 실루엣 일치율, Native / fresh WASM 순.
+//! mixed-inline-tables 1쪽(전쪽 최저) 100.00/100.00%.
+//! para-table 전 3쪽 최저 99.73/99.98%. 1쪽 99.73/99.98%, 2쪽 99.99/100.00%, 3쪽 100.00/99.98%.
+//! tail-line 전 2쪽 최저 98.82/98.39%. 1쪽 98.82/98.39%, 2쪽 99.30/99.36%.
+//! growth 전 2쪽 최저 99.79/99.78%. 1쪽 99.79/99.78%, 2쪽 99.90/99.93%.
+//! nested-float 전 2쪽 최저 99.79/99.79%. 1쪽 99.79/99.79%, 2쪽 99.90/99.92%.
+//! 원본별 수치와 인쇄본 경로는 mydocs/pr/assets/layout9-20261228/{source-pages,inputs}.tsv 참조.
+//! 인쇄 대조는 저장된 실물로 수행했다. 편집 조합은 아래 동작 검사로 별도 확인한다.
 //! 문단의 글은 모두 그려지고, 줄 폭을 거의 채우는 표는 자기 줄을 가지며, 표는 단 폭을 넘지 않고,
 //! 뒤 문단은 마지막 줄 아래에서 시작한다. 편집 직후와 저장해 다시 연 문서에서 모두 확인한다.
 //! 수정 전에는 넓은 표와 작은 표가 함께 있으면 문단의 글이 그려지지 않았다.
@@ -189,6 +197,95 @@ fn tall_tables_in_one_row_stay_side_by_side() {
         for pair in tables.windows(2) {
             assert_eq!(pair[0][1], pair[1][1], "{state}: 같은 줄이 아님");
             assert!(pair[1][0] >= pair[0][0] + pair[0][2], "{state}: 겹침");
+        }
+    }
+}
+
+/// 본문과 같은 줄의 표를 개별 표로도 조판하면, 글줄 일부가 사라지거나 표가 중복된다.
+#[test]
+fn inserted_inline_table_and_floating_sibling_keep_the_outer_text_once() {
+    for (bytes, para) in [
+        (
+            include_bytes!("../../samples/hwpx/20260909-para-table.hwpx").as_slice(),
+            1,
+        ),
+        (
+            include_bytes!("../../samples/issue6184/156489124_tail_line_before_deferred_table.hwp")
+                .as_slice(),
+            38,
+        ),
+    ] {
+        let mut doc = HwpDocument::from_bytes(bytes).unwrap();
+        let compact = |text: &str| text.split_whitespace().collect::<String>();
+        let expected = compact(&doc.document().sections[0].paragraphs[para].text);
+        assert!(!expected.is_empty());
+        insert_tables(&mut doc, para, &[(0, SMALL)]);
+        for (state, doc) in states(doc) {
+            let mut drawn = String::new();
+            let mut indices = Vec::new();
+            for page in 0..doc.page_count() {
+                let layout = json(doc.get_page_text_layout_native(page).unwrap());
+                for run in layout["runs"].as_array().unwrap() {
+                    if run["secIdx"] == 0
+                        && run["paraIdx"] == para
+                        && run["cellPath"].as_array().is_none_or(Vec::is_empty)
+                    {
+                        drawn.push_str(run["text"].as_str().unwrap());
+                    }
+                }
+                let layout = json(doc.get_page_control_layout_native(page).unwrap());
+                for item in layout["controls"].as_array().unwrap() {
+                    if item["secIdx"] == 0 && item["paraIdx"] == para && item["type"] == "table" {
+                        indices.push(item["controlIdx"].as_u64().unwrap());
+                    }
+                }
+            }
+            indices.sort_unstable();
+            assert_eq!(indices, [0, 1], "{state}, 문단 {para}");
+            assert_eq!(compact(&drawn), expected, "{state}, 문단 {para}");
+        }
+    }
+}
+
+/// 마지막 두 빈 문단은 같은 저장 줄을 공유한다. 한 번 이월된 뒤 그 줄이나
+/// 원래 표 앞 쪽 경계를 중복으로 예약하면 마지막 표의 한 행이 뒤로 밀린다.
+#[test]
+fn shifted_paragraph_and_unsplit_following_table_share_the_next_page() {
+    for bytes in [
+        include_bytes!("../../samples/issue6882/synth_cell_enter_table_growth.hwp").as_slice(),
+        include_bytes!("../../samples/issue7012/synth_cell_nested_float_lead_center.hwp")
+            .as_slice(),
+    ] {
+        let mut doc = HwpDocument::from_bytes(bytes).unwrap();
+        insert_tables(&mut doc, 1, &[(0, SMALL)]);
+        for (state, doc) in states(doc) {
+            assert_eq!(doc.page_count(), 2, "{state}");
+            let layout = json(doc.get_page_control_layout_native(0).unwrap());
+            let host: Vec<_> = layout["controls"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|c| c["secIdx"] == 0 && c["paraIdx"] == 1 && c["type"] == "table")
+                .collect();
+            assert_eq!(host.len(), 2, "{state}");
+            assert_eq!(host[0]["controlIdx"], 0);
+            assert_eq!(host[1]["controlIdx"], 1);
+            assert!(
+                host[0]["y"].as_f64().unwrap() + host[0]["h"].as_f64().unwrap()
+                    <= host[1]["y"].as_f64().unwrap(),
+                "{state}"
+            );
+            let pages = doc.dump_page_items_json(None);
+            let items = pages[1]["columns"][0]["items"].as_array().unwrap();
+            let order: Vec<_> = items
+                .iter()
+                .map(|item| item["paraIndex"].as_u64().unwrap())
+                .collect();
+            assert_eq!(order, [4, 5, 6, 7], "{state}");
+            let table = items.last().unwrap();
+            assert_eq!(table["kind"], "table");
+            assert_eq!(table["table"]["rowCount"], 4);
+            assert_eq!(table["table"]["colCount"], 2);
         }
     }
 }
