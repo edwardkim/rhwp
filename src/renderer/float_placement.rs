@@ -92,8 +92,10 @@ pub(crate) use stored_span_opening::{
 };
 mod stored_span_content_frame;
 pub(crate) use stored_span_content_frame::stored_continuous_span_prefixes_hu;
+mod overlay_anchor;
 mod picture_anchor;
 mod square_lane;
+pub(crate) use overlay_anchor::overlay_anchor_line_offset_hu;
 pub(crate) use picture_anchor::stored_picture_anchor_delta;
 pub(crate) use square_lane::{
     flanking_successor_host_advance_hu, square_successor_starts_beside_table,

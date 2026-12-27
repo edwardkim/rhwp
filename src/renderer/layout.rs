@@ -20837,6 +20837,38 @@ impl LayoutEngine {
                             preceding_topbottom_band_height_px(para, *control_index, self.dpi)
                         })
                         .unwrap_or(0.0);
+                // 글 앞·뒤 개체는 달린 줄에서 오프셋을 잰다(문서 이슈 #827).
+                let para_y = para_y
+                    + paragraphs
+                        .get(*para_index)
+                        .filter(|_| {
+                            accepted_shape_origin.is_none()
+                                && deferred_ole_origin.is_none()
+                                && shared_inline_origin.is_none()
+                        })
+                        .and_then(|para| {
+                            let common =
+                                Self::control_common_attr(para.controls.get(*control_index)?)?;
+                            let start_line = col_content
+                                .items
+                                .iter()
+                                .find_map(|it| match it {
+                                    PageItem::PartialParagraph {
+                                        para_index: q,
+                                        start_line,
+                                        ..
+                                    } if q == para_index => Some(*start_line),
+                                    _ => None,
+                                })
+                                .unwrap_or(0);
+                            crate::renderer::float_placement::overlay_anchor_line_offset_hu(
+                                para,
+                                common,
+                                *control_index,
+                                start_line,
+                            )
+                        })
+                        .map_or(0.0, |hu| hwpunit_to_px(hu, self.dpi));
                 let comp = composed.get(*para_index);
                 let para_style_id = if let Some(para) = paragraphs.get(*para_index) {
                     comp.map(|c| c.para_style_id as usize)
