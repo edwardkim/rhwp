@@ -11848,6 +11848,30 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 한글 클립보드 문서모델(hwpjson)을 cellPath 가 가리키는 셀 문단의 논리 캐럿에 서식째 붙인다.
+    ///
+    /// 반환: `{"ok":true,"cellParaIdx":N,"charOffset":M}`(M 도 논리 캐럿). 붙일 내용이 표 하나뿐이면
+    /// 문서를 바꾸지 않고 `{"ok":false,"error":"table only"}`.
+    #[wasm_bindgen(js_name = pasteHwpJsonInCellByPath)]
+    pub fn paste_hwp_json_in_cell_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        logical_offset: u32,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.paste_hwp_json_in_cell_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            logical_offset as usize,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// HTML 문자열을 파싱하여 캐럿 위치에 삽입한다 (본문).
     ///
     /// `char_offset` 과 반환 `charOffset` 은 논리 위치(`insertTextLogical` 과 같은 축)다.

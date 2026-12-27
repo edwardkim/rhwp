@@ -23,7 +23,8 @@ import { atOtherSelectedField, controlPlaceOf, positionOfPlace, selectedFieldAt 
 import type { WasmBridge } from '@/core/wasm-bridge';
 import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
-import { unsupportedHwpJsonControls } from './hwpjson-paste-guard';
+import { pasteHwpJsonInCell } from './hwpjson-cell-paste';
+import { isTableOnlyHwpJson, unsupportedHwpJsonControls } from './hwpjson-paste-guard';
 import { prepareOfficeHtmlForCore } from './office-html-sanitize';
 import { dropInvisibleColors } from './office-html-colors';
 import { userSettings } from '@/core/user-settings';
@@ -2562,22 +2563,25 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
     console.debug('[paste] 문서모델에 코어가 모르는 개체가 있어 HTML 경로로:', unsupported ?? 'JSON 아님');
     return false;
   }
-  // 표 칸 안은 아직 HTML 경로가 담당한다(코어에 셀 진입점이 없다). 스냅샷을 열기 전에 건너뛴다 —
-  // 스냅샷 안에서 `undefined` 를 돌려주면 `SnapshotCommand` 가 무변경(`null`)으로 보지 않고
-  // 빈 위치를 작업 뒤 커서로 써서, 이어지는 HTML 붙여넣기가 칸 밖 본문에 들어갔다(#7943).
-  if (this.cursor.getPosition().parentParaIndex !== undefined) return false;
+  // 표 칸에 표만 붙이면 칸별로 나눠 넣는 HTML 경로가, 글상자 안도 HTML 경로가 담당한다.
+  // 스냅샷을 열기 전에 건너뛴다(#7943).
+  const { parentParaIndex, isTextBox } = this.cursor.getPosition();
+  if (parentParaIndex !== undefined && (isTextBox || isTableOnlyHwpJson(model))) return false;
   let ok = false;
   try {
     this.executeOperation({
       kind: 'snapshot',
       operationType: 'pasteHwpJson',
       operation: (wasm: WasmBridge) => {
-        const p = this.cursor.getPosition();
         if (hasSelection) this.deleteSelection({ deferRecord: true });
-        const result = wasm.pasteHwpJson(p.sectionIndex, p.paragraphIndex, p.charOffset, model);
+        const p = this.cursor.getPosition();
+        const result = p.parentParaIndex === undefined
+          ? wasm.pasteHwpJson(p.sectionIndex, p.paragraphIndex, p.charOffset, model)
+          : pasteHwpJsonInCell(wasm, p, model);
         console.debug('[paste] pasteHwpJson 결과:', String(result).slice(0, 200));
         const parsed = JSON.parse(result);
-        if (!parsed.ok) return undefined;
+        // 던져야 위에서 지운 선택까지 함께 되돌아간다.
+        if (!parsed.ok) throw new Error(parsed.error ?? 'pasteHwpJson 거절');
         ok = true;
         return positionAfterPasteResult(p, parsed);
       },

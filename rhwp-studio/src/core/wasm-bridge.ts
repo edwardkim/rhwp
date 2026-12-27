@@ -3798,6 +3798,12 @@ export class WasmBridge {
     return fn.call(this.doc, sec, para, charOffset, json);
   }
 
+  /** 한글 클립보드 문서모델을 표 칸의 캐럿에 붙인다. 표 하나뿐이면 문서를 바꾸지 않고 `ok:false`. */
+  pasteHwpJsonInCellByPath(sec: number, parentPara: number, pathJson: string, charOffset: number, json: string): string {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.pasteHwpJsonInCellByPath(sec, parentPara, pathJson, charOffset, json);
+  }
+
   pasteHtml(sec: number, para: number, charOffset: number, html: string): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return this.doc.pasteHtml(sec, para, charOffset, html);
