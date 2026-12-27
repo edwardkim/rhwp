@@ -1,8 +1,10 @@
 //! 관계형·고정형. 빈 쪽이 하나 더 생기던 세 배치의 쪽 소속(#10970, #10971, #10972).
-//! 주석 갱신: @TIME@ KST (새 파일)
+//! 주석 갱신: 2026-12-27 22:44 KST (새 파일)
 //! 측정: 2026-12-27, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. `Native / fresh WASM` 순서다.
-//! @SCORES@
+//! - `picture-line-over-control-line.hwp`(전체 1쪽) 최저 100.00 / 100.00 (수정 전 Native 13.43): 1쪽 100.00 / 100.00
+//! - `oversized-table-after-zero-height-line.hwp`(전체 1쪽) 최저 100.00 / 100.00 (수정 전 Native 0.00): 1쪽 100.00 / 100.00
+//! - `overlap-allowed-shape-behind-table.hwp`(전체 3쪽) 최저 100.00 / 99.99 (수정 전 Native 99.87): 1쪽 100.00 / 99.99, 2쪽 100.00 / 100.00, 3쪽 100.00 / 100.00
 //!
 //! 증거: `mydocs/pr/assets/issue_10970/{native,wasm,base}/`.
 //!
