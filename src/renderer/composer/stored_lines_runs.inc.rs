@@ -225,7 +225,13 @@ fn try_compose_lines<S: crate::storage::Storage>(
                         && (0..para.controls.len()).any(|ci| {
                             stored_owned_tac_line(para, ci)
                                 .is_some_and(|(owner, _)| owner == line_idx)
-                        })))
+                        }))
+                    // 글자와 한 줄에 놓인 표를 그 저장 줄이 모두 품으면 표만의 줄은 없다.
+                    // 줄 끝 개행 뒤에 표 줄을 따로 만들면 빈 줄이 하나 늘어난다(문서 이슈 #359).
+                    || (post_text.is_empty()
+                        && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(
+                            para,
+                        )))
                 // The first stored row also owns its terminating break.
                 // Requiring a previous row creates an extra empty row before
                 // the already stored next table row (#7165).

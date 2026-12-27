@@ -5510,6 +5510,27 @@ cell_y + pad_top + match cell.vertical_align {
                                 {
                                     continue;
                                 }
+                                // 글줄 배치가 글자와 함께 이미 그린 표는 온전한 칸과 같이
+                                // 다시 그리지 않는다. 그 줄의 전진이 표의 자리를 담는다.
+                                if nested_table.common.treat_as_char
+                                    && tree
+                                        .get_inline_shape_position(
+                                            section_index,
+                                            cp_idx,
+                                            ctrl_idx,
+                                            cell_context_opt.as_ref(),
+                                        )
+                                        .is_some()
+                                {
+                                    inline_x += hwpunit_to_px(
+                                        i32::from(nested_table.outer_margin_left)
+                                            + nested_table.common.width as i32
+                                            + i32::from(nested_table.outer_margin_right),
+                                        self.dpi,
+                                    );
+                                    has_preceding_text = true;
+                                    continue;
+                                }
                                 let nested_h = self.calc_nested_table_height(nested_table, styles);
                                 let stored_line_holds_table = !self.profile.get().session_edited()
                                     && self.profile.get().hwp5_stored_pagination_layout()
