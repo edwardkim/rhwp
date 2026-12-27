@@ -10734,6 +10734,35 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// `evaluateTableFormula` 의 경로판. 표 안의 표에서 쓴다.
+    ///
+    /// `path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다. 결과 셀은
+    /// target_row·target_col 로 정한다.
+    #[wasm_bindgen(js_name = evaluateTableFormulaByPath)]
+    pub fn evaluate_table_formula_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        target_row: u32,
+        target_col: u32,
+        formula: &str,
+        write_result: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(path_json).map_err(JsValue::from)?;
+        self.core
+            .evaluate_table_formula_by_path_native(
+                section_idx as usize,
+                parent_para_idx as usize,
+                &path,
+                target_row as usize,
+                target_col as usize,
+                formula,
+                write_result,
+            )
+            .map_err(|e| e.into())
+    }
+
     /// `evaluateTableFormula` 의 options object 변형 (#1413).
     ///
     /// options JSON 키: `{ sectionIdx, parentParaIdx, controlIdx, targetRow, targetCol,

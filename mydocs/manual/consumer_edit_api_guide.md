@@ -142,7 +142,7 @@ Studio는 이를 편집 라우터로 처리한다. 직접 WASM 호출은 Studio�
   `deleteTableColumnByPath`, `mergeTableCellsByPath`, `splitTableCellByPath`,
   `splitTableCellIntoByPath`, `splitTableCellsInRangeByPath`, `setCellPropertiesByPath`,
   `getCellOwnPropertiesByPath`, `setCellZonePropertiesByPath`, `applyCellBorderFillIdsByPath`,
-  `getTablePropertiesByPath`, `setTablePropertiesByPath`)는 마지막 단계에
+  `getTablePropertiesByPath`, `setTablePropertiesByPath`), 계산식 `evaluateTableFormulaByPath`는 마지막 단계에
   `controlIndex`만 있으면 된다. 마지막 단계의 `cellIndex`·`cellParaIndex`는 생략할 수 있고,
   주어져도 쓰지 않는다. 바깥 칸을 지나는 앞 단계는 세 필드가 모두 필요하다.
 

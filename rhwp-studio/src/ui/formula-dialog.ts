@@ -12,13 +12,14 @@ import { ModalDialog } from './dialog';
 import { makeOption } from './dom-utils';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
+import type { CellPathEntry } from '@/core/types';
 
 import { t } from '../i18n/index.ts';
 interface FormulaContext {
   sec: number;
   ppi: number;
-  ci: number;
-  cellIndex: number;
+  /** 계산 결과가 들어갈 셀까지의 경로. 본문 표이면 한 단계, 표 안의 표이면 여러 단계다. */
+  cellPath: CellPathEntry[];
 }
 
 const FUNCTIONS = [
@@ -186,21 +187,15 @@ export class FormulaDialog extends ModalDialog {
     }
 
     try {
-      let colCount = 1;
-      try {
-        const props = this.wasm.getTableProperties(this.ctx.sec, this.ctx.ppi, this.ctx.ci);
-        colCount = props.colCount || props.cols || 1;
-      } catch {
-        colCount = Math.max(1, this.ctx.cellIndex + 1);
-      }
-      const row = Math.floor(this.ctx.cellIndex / colCount);
-      const col = this.ctx.cellIndex % colCount;
+      const { sec, ppi, cellPath } = this.ctx;
+      const pathJson = JSON.stringify(cellPath.map((entry, i) => (
+        i === cellPath.length - 1 ? { ...entry, cellParaIndex: 0 } : entry
+      )));
+      // 병합 셀이 있으면 셀 번호 ÷ 열 수가 실제 줄·칸과 다르므로 셀이 놓인 자리를 묻는다.
+      const { row, col } = this.wasm.getCellInfoByPath(sec, ppi, pathJson);
 
       // 먼저 검증 (write_result=false)
-      const validateResult = this.wasm.evaluateTableFormula(
-        this.ctx.sec, this.ctx.ppi, this.ctx.ci,
-        row, col, formula, false,
-      );
+      const validateResult = this.wasm.evaluateTableFormulaByPath(sec, ppi, pathJson, row, col, formula, false);
       const validated = JSON.parse(validateResult);
 
       if (!validated.ok) {
@@ -227,30 +222,16 @@ export class FormulaDialog extends ModalDialog {
       // 셀 문자 수 변화로 후속 undo 오프셋이 오염된다(#2344 계열) → 하나의 snapshot 으로
       // 원자화해 라우팅(#2077 동형). services 미주입 시 직접 적용 fallback.
       const commit = () => {
-        this.wasm.evaluateTableFormula(
-          this.ctx.sec, this.ctx.ppi, this.ctx.ci,
-          row, col, formula, true,
-        );
+        this.wasm.evaluateTableFormulaByPath(sec, ppi, pathJson, row, col, formula, true);
         if (formatted !== null) {
           try {
-            // [#2367] 위 evaluateTableFormula(write_result=true) 가 이미 원시 결과를 셀에
+            // [#2367] 위 계산(write_result=true) 가 이미 원시 결과를 셀에
             // 기록했다. 지우지 않고 offset 0 에 삽입하면 두 값이 겹쳐 남는다
             // ("6,912" + "6912" → "6,9126912"). #2344 계열과 동형으로 delete 후 insert 한다.
             // 같은 commit() 안이라 두 뮤테이션은 하나의 snapshot 으로 원자화된다.
-            const len = this.wasm.getCellParagraphLength(
-              this.ctx.sec, this.ctx.ppi, this.ctx.ci,
-              this.ctx.cellIndex, 0,
-            );
-            if (len > 0) {
-              this.wasm.deleteTextInCell(
-                this.ctx.sec, this.ctx.ppi, this.ctx.ci,
-                this.ctx.cellIndex, 0, 0, len,
-              );
-            }
-            this.wasm.insertTextInCell(
-              this.ctx.sec, this.ctx.ppi, this.ctx.ci,
-              this.ctx.cellIndex, 0, 0, formatted,
-            );
+            const len = this.wasm.getCellParagraphLengthByPath(sec, ppi, pathJson);
+            if (len > 0) this.wasm.deleteTextInCellByPath(sec, ppi, pathJson, 0, len);
+            this.wasm.insertTextInCellByPath(sec, ppi, pathJson, 0, formatted);
           } catch { /* 쉼표 포맷 기록 실패 시 기본값 유지 */ }
         }
       };
