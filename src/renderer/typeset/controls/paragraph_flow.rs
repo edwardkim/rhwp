@@ -520,7 +520,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     let host_width_hu = crate::renderer::px_to_hwpunit(host_col_w, engine.dpi);
     let rides_host_text = |ctrl_idx: usize| {
         matches!(&para.controls[ctrl_idx], Control::Table(table)
-            if controls::order::table_rides_float_host_text(para, table, &fmt, host_width_hu, styles))
+            if controls::order::table_rides_float_host_text(para, table, fmt.line_heights.len(), host_width_hu, styles))
     };
     let host_text_owns_tac = ctrl_order.iter().any(|&index| rides_host_text(index));
     if host_text_owns_tac {

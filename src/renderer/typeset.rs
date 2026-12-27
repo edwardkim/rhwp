@@ -3769,6 +3769,7 @@ pub(crate) struct DumpFormattedParagraphHeight {
 crate::storage::clone_copy!(DumpFormattedParagraphHeight);
 
 mod controls;
+pub(crate) use controls::order::table_rides_float_host_text;
 #[path = "typeset/inline_flow.rs"]
 mod inline_flow;
 mod notes;
@@ -6968,7 +6969,7 @@ impl TypesetEngine {
             .iter()
             .filter(|c| {
                 matches!(c, Control::Table(t) if self.is_effective_tac_table(para, t, fmt)
-                    && !controls::order::table_rides_float_host_text(para, t, fmt, col_w_hu, styles))
+                    && !controls::order::table_rides_float_host_text(para, t, fmt.line_heights.len(), col_w_hu, styles))
             })
             .count();
         let stored_owned_table_line = (!st.profile.session_edited()
