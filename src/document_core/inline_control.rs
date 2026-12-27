@@ -430,6 +430,7 @@ fn sync_markpen_marks(para: &mut Paragraph, extras: Vec<MarkpenMark>) {
 }
 
 /// 문단에서 뗀 8유닛 컨트롤 슬롯. 글자 모양·영역은 슬롯 시작 기준 좌표다.
+#[derive(Clone)]
 pub(crate) struct Slot {
     pub(crate) control: Control,
     pub(crate) data: Option<Vec<u8>>,
@@ -855,6 +856,125 @@ impl DocumentCore {
         } else {
             apply(self)?;
         }
+        self.finish_inline_control_edit(flow_starts);
+        let address = InlineControlAddress {
+            owner: destination.owner.with_address(&destination_address),
+            control_index: ci,
+        };
+        self.event_log
+            .push(crate::model::event::DocumentEvent::InlineControlMoved {
+                source: source.clone(),
+                destination: address.clone(),
+            });
+        Ok(InlineControlMoveResult {
+            changed: true,
+            address,
+            char_offset,
+        })
+    }
+
+    /// 글자처럼 취급하는 개체와 같은 개체를 캐럿 자리에 하나 더 넣는다. 원본은 그대로 둔다.
+    /// 복제본에서 넣을 자리를 모두 검증한 뒤 문서를 바꾸고, 사본의 식별 번호는 새로 매긴다.
+    /// 옮기기와 달리 원본을 빼지 않으므로 표를 자기 칸 안에 복사할 수 있다.
+    pub fn copy_inline_control_native(
+        &mut self,
+        source: &InlineControlAddress,
+        destination: &InlineControlCaret,
+    ) -> Result<InlineControlMoveResult, HwpError> {
+        if self.document.header.distribution {
+            return Err(invalid("배포용 문서의 개체를 복사할 수 없습니다"));
+        }
+        let source_address = source.owner.resolve(self)?;
+        let destination_address = destination.owner.resolve(self)?;
+        let missing = || invalid("구역 주소가 잘못되었습니다");
+        let sections = &self.document.sections;
+        let mut source_section = sections
+            .get(source_address.section)
+            .ok_or_else(missing)?
+            .clone();
+        let mut destination_section = sections
+            .get(destination_address.section)
+            .ok_or_else(missing)?
+            .clone();
+        let source_para = paragraph_mut(&mut source_section, &source_address, true)?;
+        let control = source_para
+            .controls
+            .get(source.control_index)
+            .ok_or_else(|| invalid("개체 주소가 잘못되었습니다"))?;
+        if locked(control) {
+            return Err(invalid("잠긴 개체를 복사할 수 없습니다"));
+        }
+        if !control.is_treat_as_char_object() {
+            return Err(invalid(
+                "글자처럼 취급하는 표·그림·도형·수식만 복사할 수 있습니다",
+            ));
+        }
+        caret_slot(source_para, 0)?;
+        // 글자 모양·영역까지 한 슬롯으로 떼어 옮기기와 같은 규칙으로 넣는다.
+        let (mut slot, _) = remove_slot(source_para, source.control_index)?;
+        let mut staged = [Paragraph {
+            controls: vec![slot.control],
+            ctrl_data_records: vec![slot.data],
+            ..Default::default()
+        }];
+        super::commands::clone_identity::reidentify_clipboard(&self.document, &mut staged)?;
+        let [Paragraph {
+            mut controls,
+            mut ctrl_data_records,
+            ..
+        }] = staged;
+        slot.control = controls.remove(0);
+        slot.data = ctrl_data_records.remove(0);
+
+        let destination_para = paragraph_mut(&mut destination_section, &destination_address, true)?;
+        let (raw, ci) = caret_slot(destination_para, destination.char_offset)?;
+        insert_slot(destination_para, raw, ci, slot.clone())?;
+        let actual = control_stream_slots(destination_para)[ci]
+            .ok_or_else(|| invalid("복사한 개체 슬롯을 검증할 수 없습니다"))?
+            .0;
+        if actual != raw {
+            return Err(invalid("대상 캐럿에 개체 슬롯을 보존할 수 없습니다"));
+        }
+
+        let Address { section, root, .. } = destination_address;
+        let paragraph = &self.document.sections[section].paragraphs[root];
+        let flow_end = crate::renderer::composer::paragraph_flow_end(paragraph);
+        let apply = |core: &mut Self| {
+            let para = paragraph_mut(
+                &mut core.document.sections[section],
+                &destination_address,
+                false,
+            )
+            .expect("검증한 대상 주소");
+            insert_slot(para, raw, ci, slot).expect("검증한 대상 슬롯");
+            core.document.sections[section].raw_stream = None;
+            core.reflow_inline_control_owner(&destination_address);
+            Ok(())
+        };
+        if destination_address.path.is_empty() {
+            apply(self)?;
+        } else {
+            self.with_path_heights(section, root, &destination_address.path, apply)?;
+        }
+        self.finish_inline_control_edit(vec![(section, root, flow_end)]);
+        let address = InlineControlAddress {
+            owner: destination.owner.clone(),
+            control_index: ci,
+        };
+        self.event_log
+            .push(crate::model::event::DocumentEvent::InlineControlCopied {
+                source: source.clone(),
+                destination: address.clone(),
+            });
+        Ok(InlineControlMoveResult {
+            changed: true,
+            address,
+            char_offset: destination.char_offset,
+        })
+    }
+
+    /// 개체 슬롯을 바꾼 구역마다 `(구역, 첫 문단, 바꾸기 전 줄 끝)`부터 흐름을 다시 잡는다.
+    fn finish_inline_control_edit(&mut self, flow_starts: Vec<(usize, usize, Option<i32>)>) {
         let hwp3 = self.document.layout_profile().hwp3_layout();
         for (section_index, root, old_end) in flow_starts {
             crate::renderer::composer::recalculate_section_vpos(
@@ -871,19 +991,5 @@ impl DocumentCore {
         self.active_field = None;
         self.paginate_if_needed();
         self.invalidate_page_tree_cache();
-        let address = InlineControlAddress {
-            owner: destination.owner.with_address(&destination_address),
-            control_index: ci,
-        };
-        self.event_log
-            .push(crate::model::event::DocumentEvent::InlineControlMoved {
-                source: source.clone(),
-                destination: address.clone(),
-            });
-        Ok(InlineControlMoveResult {
-            changed: true,
-            address,
-            char_offset,
-        })
     }
 }

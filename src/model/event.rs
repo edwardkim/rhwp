@@ -11,6 +11,11 @@ pub enum DocumentEvent {
         source: crate::document_core::inline_control::InlineControlAddress,
         destination: crate::document_core::inline_control::InlineControlAddress,
     },
+    /// 개체와 같은 개체를 하나 더 넣은 뒤 사본의 소유 주소를 알린다.
+    InlineControlCopied {
+        source: crate::document_core::inline_control::InlineControlAddress,
+        destination: crate::document_core::inline_control::InlineControlAddress,
+    },
     /// Atomic fixed-form fill; paragraph indices are section-local owning roots.
     TemplateFilled {
         section: usize,
@@ -186,6 +191,7 @@ impl DocumentEvent {
     pub fn to_json(&self) -> String {
         match self {
             DocumentEvent::InlineControlMoved { source, destination } => serde_json::json!({"type": "InlineControlMoved", "source": source, "destination": destination}).to_string(),
+            DocumentEvent::InlineControlCopied { source, destination } => serde_json::json!({"type": "InlineControlCopied", "source": source, "destination": destination}).to_string(),
             DocumentEvent::HyperlinkChanged {
                 section,
                 para,

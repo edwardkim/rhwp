@@ -8647,6 +8647,23 @@ impl HwpDocument {
         serde_json::to_string(&result).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// 인라인 개체와 같은 개체를 논리적 캐럿 위치에 하나 더 넣는다. 반환 형식은 `moveInlineControl` 과 같다.
+    #[wasm_bindgen(js_name = copyInlineControl)]
+    pub fn copy_inline_control_api(
+        &mut self,
+        source_json: &str,
+        destination_json: &str,
+    ) -> Result<String, JsValue> {
+        let source =
+            serde_json::from_str(source_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let destination = serde_json::from_str(destination_json)
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let result = self
+            .copy_inline_control_native(&source, &destination)
+            .map_err(JsValue::from)?;
+        serde_json::to_string(&result).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
     /// 개체를 한 걸음 옮긴다 — 웹한글컨트롤 `ShapeObjMove*`(걸음 56 HWPUNIT).
     #[wasm_bindgen(js_name = moveControlAt)]
     pub fn move_control_at_api(
