@@ -21148,8 +21148,11 @@ content_cell_y + pad_top + match cell.vertical_align {
                     let target_h = if stored_before_visible_host.is_some()
                         || (!text_reflowed
                             && !self.profile.get().session_edited()
-                            && self.profile.get().hwp5_stored_pagination_layout()
-                            && crate::renderer::float_placement::stored_line_holds_inline_table(p))
+                            && ((self.profile.get().hwp5_stored_pagination_layout()
+                                && crate::renderer::float_placement::stored_line_holds_inline_table(p))
+                                || ((self.profile.get().hwp5_stored_pagination_layout()
+                                    || self.profile.get().hwpx_stored_layout())
+                                    && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p))))
                     {
                         // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
                         0.0
