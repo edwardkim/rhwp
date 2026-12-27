@@ -1234,6 +1234,7 @@ const catalog = {
   "dialog.find.findLabel.text": "찾을 내용:",
   "dialog.find.matchCountLabel.text": "검색 결과 {p1}개",
   "dialog.find.replaceLabel.text": "바꿀 내용:",
+  "dialog.find.statusLabel.message": "찾은 위치로 이동할 수 없어 바꾸지 않았습니다.",
   "dialog.find.statusLabel.text": "처음으로 돌아왔습니다.",
   "dialog.find.statusLabel.text.x2dd4d3": "끝으로 돌아왔습니다.",
   "dialog.find.statusLabel.text.x88cec1": "검색 결과 없음",

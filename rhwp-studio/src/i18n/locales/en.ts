@@ -1234,6 +1234,7 @@ const catalog = {
   "dialog.find.findLabel.text": "Find what:",
   "dialog.find.matchCountLabel.text": "{p1} matches",
   "dialog.find.replaceLabel.text": "Replace with:",
+  "dialog.find.statusLabel.message": "Could not move to the found match, so nothing was replaced.",
   "dialog.find.statusLabel.text": "Wrapped to the beginning.",
   "dialog.find.statusLabel.text.x2dd4d3": "Wrapped to the end.",
   "dialog.find.statusLabel.text.x88cec1": "No results",
