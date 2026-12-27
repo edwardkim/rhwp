@@ -168,7 +168,9 @@ impl NativeEditor {
     }
 
     pub(super) fn checkpoint(&mut self, range: Option<&NativeTextSelection>) -> Checkpoint {
-        let range = range.filter(|_| !self.has_external_snapshots);
+        // Character formatting can register fonts and shapes outside the edited paragraph.
+        let range =
+            range.filter(|_| !self.has_external_snapshots && self.pending_character.is_none());
         if let Some(last) = self
             .undo
             .back()
