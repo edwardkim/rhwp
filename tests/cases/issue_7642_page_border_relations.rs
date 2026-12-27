@@ -12,8 +12,7 @@ fn number(tag: &str, name: &str) -> f64 {
 
 fn check(basis: &str) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     for kind in ["solid", "double"] {
         // 독립 Print의 실제 stroke 값. renderer 분해 helper나 폭 표를 호출하지 않는다.
         for (index, single_pt, double_pt) in [(1, 0.36, 0.12), (6, 1.079, 0.24), (10, 2.878, 0.72)]

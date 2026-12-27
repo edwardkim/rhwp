@@ -7,8 +7,7 @@ use std::process::Command;
 
 #[test]
 fn set_cell_verifies_the_reopened_value_after_collapsing_page_numbers() {
-    let bin =
-        std::env::var_os("CARGO_BIN_EXE_rhwp").unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    let bin = std::ffi::OsString::from(test_cli!("rhwp"));
     let input = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("samples/issue6465/press_release_footer_logos.hwpx");
     let out = std::env::temp_dir().join(format!(

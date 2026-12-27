@@ -2,8 +2,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 fn run(args: &[&str]) -> std::process::Output {
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let bin = test_cli!("rhwp").to_owned();
     std::process::Command::new(bin).args(args).output().unwrap()
 }
 

@@ -149,8 +149,7 @@ fn fixture_doc_info(name: &str) -> rhwp::model::document::DocInfo {
 #[test]
 fn form_with_selection_rule_exports_through_the_cli() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let work = std::env::temp_dir().join(format!("rhwp-8692-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let output = std::process::Command::new(binary)

@@ -74,8 +74,7 @@ fn issue7642_reflow_cell_preserves_source_padding_pdf_wraps_and_paragraph_owners
     let environment = scratch.0.join("font-environment.json");
     std::fs::write(&environment, FONT_ENVIRONMENT).unwrap();
     // 같은 검사를 보존한 수정 전 CLI에도 실행해 결함 검출을 확인한다.
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-render-tree")
         .arg(&input)

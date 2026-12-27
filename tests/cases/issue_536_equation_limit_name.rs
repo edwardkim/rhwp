@@ -68,8 +68,7 @@ fn hancom_limit_name_keeps_print_face_em_and_scalar_order() {
     let body_font_size = f64::from(equations[0].font_size) * 96.0 / 7200.0;
 
     let output = temporary_output();
-    let executable = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let executable = test_cli!("rhwp").to_owned();
     let result = Command::new(executable)
         .arg("export-svg")
         .arg(&source)

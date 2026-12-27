@@ -15,7 +15,7 @@ use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::DocumentCore;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn with_equation(tag: &str, script: &str) -> PathBuf {

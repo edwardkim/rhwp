@@ -107,8 +107,7 @@ fn cli_export_reports_persisted_size_without_exposing_output_credentials() {
     for (command, extension) in [("convert", "hwp"), ("export-hwpx", "hwpx")] {
         for encrypted in [false, true] {
             let path = directory.join(format!("document-{encrypted}.{extension}"));
-            let binary = std::env::var_os("CARGO_BIN_EXE_rhwp")
-                .unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+            let binary = std::ffi::OsString::from(test_cli!("rhwp"));
             let mut cli = Command::new(binary);
             if encrypted {
                 cli.arg("--output-password-stdin");

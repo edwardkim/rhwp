@@ -286,7 +286,7 @@ fn run_cli(name: &str, bytes: &[u8], args: &[&str]) -> (i32, String) {
     let dir = tempfile::TempDir::with_prefix("rhwp_threat_").expect("임시 작업 폴더 생성");
     let path = dir.path().join(name);
     std::fs::write(&path, bytes).expect("픽스처 쓰기");
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = std::process::Command::new(test_cli!("rhwp"))
         .arg("threat-scan")
         .arg(&path)
         .args(args)

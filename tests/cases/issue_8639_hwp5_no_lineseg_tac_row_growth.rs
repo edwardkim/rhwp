@@ -36,7 +36,7 @@ fn render_tree_pages() -> Vec<Value> {
         Outputs(std::env::temp_dir().join(format!("rhwp-8639-{}-{stamp}", std::process::id())));
     fs::create_dir(&out.0).unwrap();
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(SOURCE);
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .arg("export-render-tree")
         .arg(&source)
         .arg("-o")

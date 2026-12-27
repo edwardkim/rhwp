@@ -8,8 +8,7 @@ include!(concat!(
 use std::process::{Command, Output};
 
 fn run(args: &[&str]) -> Output {
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string());
+    let binary = test_cli!("rhwp-q").to_owned();
     Command::new(binary)
         .args(args)
         .output()

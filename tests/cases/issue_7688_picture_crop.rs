@@ -27,8 +27,7 @@ impl Drop for OutputDir {
 
 #[test]
 fn right_bottom_crop_keeps_the_selected_source_rows() {
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary = test_cli!("rhwp").to_owned();
     let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/pic-crop-01.hwp");
     for profile in ["screen", "print"] {
         let output_dir = OutputDir::new(profile);

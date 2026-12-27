@@ -52,7 +52,7 @@ const BODY_RIGHT_PT: f64 = 538.59;
 const HANGUL_XY_PT: [(f64, f64); 2] = [(375.40, 602.94), (443.88, 596.35)];
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn sample() -> String {

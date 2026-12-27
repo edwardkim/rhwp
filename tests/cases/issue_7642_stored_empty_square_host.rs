@@ -31,8 +31,7 @@ fn check(kind: &str, following: usize) {
             .as_nanos()
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let output = Command::new(binary)
         .args([
             "export-render-tree",

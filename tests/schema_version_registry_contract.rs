@@ -29,10 +29,10 @@ use rhwp::capabilities_schema::CAPABILITIES_SCHEMA_VERSION;
 use rhwp::ir_schema::IR_SCHEMA_VERSION;
 use rhwp::plan_schema::PLAN_SCHEMA_VERSION;
 
-/// nextest 가 런타임에 재매핑해 주입하는 CARGO_BIN_EXE_rhwp 를 우선한다
+/// 테스트 실행기가 현재 빌드에서 확인한 CLI 경로를 사용한다.
 /// (cli_json_contract.rs 와 같은 처리).
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn run(args: &[&str]) -> Output {

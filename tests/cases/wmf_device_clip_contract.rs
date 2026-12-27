@@ -30,8 +30,7 @@ fn cover() -> &'static Cover {
                 .as_nanos()
         ));
         fs::create_dir_all(&out).unwrap();
-        let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+        let binary = test_cli!("rhwp").to_owned();
         let input =
             root.join("samples/issue6764/1613000-202200037-air-traffic-controller-cbta.hwp");
         let export = |command: &str, folder: &str| {

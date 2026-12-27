@@ -40,8 +40,7 @@ fn invalid_font_scope_fails_closed_preserves_output_and_next_request_recovers() 
     )
     .unwrap();
     std::fs::write(&target, b"KEEP").unwrap();
-    let bin =
-        std::env::var_os("CARGO_BIN_EXE_rhwp").unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    let bin = std::ffi::OsString::from(test_cli!("rhwp"));
     let run = |invalid: bool| {
         let mut command = Command::new(&bin);
         command

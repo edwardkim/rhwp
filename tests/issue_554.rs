@@ -121,8 +121,7 @@ fn hwp3_sample_hwp5_16p() {
             .join(format!("converted16-{}-{stamp}", std::process::id())),
     );
     fs::create_dir_all(&out.0).expect("검사 소유 output 디렉터리");
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let result = Command::new(bin)
         .arg("export-render-tree")
         .arg(&source)

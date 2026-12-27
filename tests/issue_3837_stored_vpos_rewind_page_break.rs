@@ -32,7 +32,7 @@ fn sample() -> PathBuf {
 }
 
 fn dump_pages() -> String {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .args(["dump-pages", sample().to_str().unwrap()])
         .output()
         .expect("rhwp 실행 실패");

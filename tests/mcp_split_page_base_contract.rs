@@ -23,7 +23,7 @@ fn sample() -> PathBuf {
 }
 
 fn manifest() -> serde_json::Value {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .expect("capabilities 실행 실패");
@@ -77,7 +77,7 @@ fn declared_minimum_is_the_page_the_cli_actually_accepts() {
     let run = |from: i64| {
         let out = tmp.join(format!("rhwp_split_base_{from}.hwp"));
         let _ = std::fs::remove_file(&out);
-        let r = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let r = Command::new(test_cli!("rhwp"))
             .args([
                 "extract-pages",
                 &p.to_string_lossy(),

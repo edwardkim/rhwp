@@ -15,8 +15,7 @@ fn compatibility_font_observation_is_bound_to_the_written_pdf() {
     doc.create_blank_document_native().unwrap();
     doc.insert_text_native(0, 0, 0, "가나다라").unwrap();
     fs::write(&source, doc.export_hwpx_native().unwrap()).unwrap();
-    let bin =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let bin = test_cli!("rhwp").to_owned();
     let run = |args: &[&str]| {
         Command::new(&bin)
             .current_dir(dir)

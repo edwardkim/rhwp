@@ -67,6 +67,7 @@ const NATIVE_SKIA_RUST_FILES = new Set([
   'tests/issue_2293_chart_png_text.rs',
   'tests/render_p37_direct_pdf_export.rs',
   'tests/support/cli_exit_code_support.rs',
+  'tests/support/test_cli.rs',
   'tests/support/issue_1144_support.rs',
 ]);
 

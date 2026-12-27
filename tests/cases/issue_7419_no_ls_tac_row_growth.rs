@@ -34,8 +34,7 @@ fn export(name: &str, command: &str, extension: &str) -> Vec<String> {
     let out =
         Outputs(std::env::temp_dir().join(format!("rhwp-7419-{}-{stamp}", std::process::id())));
     fs::create_dir(&out.0).unwrap();
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let result = Command::new(bin)
         .arg(command)
         .arg(source_path(name))

@@ -125,7 +125,7 @@ fn export() -> (SourceContent, OutputDir, Vec<String>) {
     std::fs::create_dir(&dir.0).unwrap();
     // 수정 전 증명에서도 동일 검사로 실제 그 코드의 CLI 출력을 검사한다.
     let binary = std::env::var("RHWP_METAFILE_RELATIONS_BIN")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+        .unwrap_or_else(|_| test_cli!("rhwp").to_owned());
     let output = std::process::Command::new(binary)
         .arg("export-svg")
         .arg(&sample)

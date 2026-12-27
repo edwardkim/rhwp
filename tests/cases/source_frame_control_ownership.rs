@@ -69,8 +69,7 @@ fn page(name: &str, index: u32) -> Value {
 
 fn page_for_compat(name: &str, index: u32, compat: &str) -> Value {
     let tmp = ExportDir::new();
-    let binary =
-        std::env::var_os("CARGO_BIN_EXE_rhwp").unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = std::ffi::OsString::from(test_cli!("rhwp"));
     let output = Command::new(binary)
         .arg("export-render-tree")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(name))
@@ -504,8 +503,7 @@ fn repeated_hyphen_runs_remain_visible_and_owned_by_cells() {
         }
         let source_dashes: usize = runs.iter().map(|run| text(run).matches('-').count()).sum();
         let tmp = ExportDir::new();
-        let binary = std::env::var_os("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+        let binary = std::ffi::OsString::from(test_cli!("rhwp"));
         let output = Command::new(binary)
             .arg("export-svg")
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(input))

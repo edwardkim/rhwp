@@ -17,7 +17,7 @@ fn sample() -> PathBuf {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행")
@@ -1120,7 +1120,7 @@ fn flip_case(s: &str) -> String {
 /// `mcp-serve` 에 프레임을 순서대로 보내고 같은 수의 응답을 읽는다.
 fn mcp_call(frames: &[serde_json::Value]) -> Vec<serde_json::Value> {
     use std::io::{BufRead, BufReader, Write};
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())

@@ -206,6 +206,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         build = step_body(self.builder, "Build default-feature test archive")
         self.assertIn('"${cargo_target_args[@]}" > "$RUNNER_TEMP/integration-args"', build)
         run = step_body(self.builder, "Run integration tests in the build checkout")
+        self.assertIn("node scripts/with-test-cli.mjs cargo nextest run --package rhwp", run)
         self.assertIn("mapfile -d '' -t targets < \"$RUNNER_TEMP/integration-args\"", run)
         self.assertIn('"${targets[@]}" --profile ci-duration-observation', run)
         self.assertIn("--filterset 'all()' --partition 'hash:1/1' --no-tests fail", run)

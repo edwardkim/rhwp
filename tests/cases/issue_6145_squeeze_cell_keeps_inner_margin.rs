@@ -45,7 +45,7 @@ use std::process::Command;
 const DECLARED_INNER_MARGIN_PX: f64 = 283.0 / 7200.0 * 96.0;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn sample() -> String {

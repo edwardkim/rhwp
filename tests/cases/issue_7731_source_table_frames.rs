@@ -41,8 +41,7 @@ impl Drop for TemporaryTree {
 fn table_frame(page: usize, paragraph: u64) -> (Value, f64, f64) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let temporary = TemporaryTree::new(page);
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-render-tree")
         .arg(root.join("mydocs/pr/assets/issue7445/hwpctl_API_v2.4.hwp"))

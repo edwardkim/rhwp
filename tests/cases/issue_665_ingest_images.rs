@@ -316,8 +316,7 @@ fn issue665_cli_resolves_relative_files_and_rejects_escape() {
     let local = dir.path().join("ingest.json");
     std::fs::copy(json, &local).unwrap();
     let output = dir.path().join("result.hwpx");
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(&binary)
         .arg("build-from-ingest")
         .arg(&local)

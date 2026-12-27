@@ -6,6 +6,10 @@
 //! 본 테스트가 다루지 않는다 — `tests/issue_1638_convert_verify_gate.rs` 참조.
 #![cfg(not(target_arch = "wasm32"))]
 
+#[macro_use]
+#[path = "support/test_cli.rs"]
+mod test_cli;
+
 #[path = "support/cli_exit_code_support.rs"]
 mod cli_exit_code_support;
 
@@ -225,10 +229,9 @@ fn page_write_failure_is_counted_and_reported() {
 
 // --- 손상 입력 DoS 패닉 방어 (writer/convert 경로) -----------------------
 
-/// CARGO_BIN_EXE_rhwp(런타임 우선, #3289) 로 rhwp 를 실행해 Output 을 돌려준다.
+/// 테스트 실행기가 현재 빌드에서 확인한 CLI 경로를 사용한다.
 fn run_cli(args: &[&str]) -> std::process::Output {
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let bin = test_cli!("rhwp").to_owned();
     std::process::Command::new(bin)
         .args(args)
         .output()

@@ -21,8 +21,7 @@ pub fn pages(input: &str) -> Vec<String> {
         std::process::id()
     )));
     fs::create_dir(&output.0).expect("검사 전용 출력 디렉터리");
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-svg")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(input))

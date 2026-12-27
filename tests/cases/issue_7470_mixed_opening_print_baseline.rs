@@ -160,8 +160,7 @@ fn original_mixed_opening_cli_baseline_matches_independent_print() {
         std::process::id()
     )));
     std::fs::create_dir_all(&out.0).unwrap();
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = std::process::Command::new(binary)
         .arg("export-svg")
         .arg(root.join("samples/rowbreak-problem-pages.hwp"))
