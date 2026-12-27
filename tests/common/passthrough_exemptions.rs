@@ -9,6 +9,12 @@
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
         "commands/style_ops.rs",
+        "update_style_shapes_native",
+        Exempt::DelegatesTo("apply_style_shapes"),
+        "기준 스타일과 각 자식의 모양을 적용할 때 DocInfo와 해당 구역의 원본 스트림을 무효화한다.",
+    ),
+    (
+        "commands/style_ops.rs",
         "delete_style_native",
         Exempt::DelegatesTo("remap_style_ids"),
         "스타일을 지우기 전 참조 번호를 옮기는 함수에서 각 구역과 DocInfo 원본 스트림을 무효화한다.",
