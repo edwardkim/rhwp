@@ -3558,8 +3558,9 @@ impl LayoutEngine {
                                     let b64 = base64::engine::general_purpose::STANDARD
                                         .encode(&*render_bytes);
                                     let href = format!("data:{};base64,{}", render_mime, b64);
+                                    // 비트맵 표현도 메타파일처럼 OLE extent 전체를 채운다.
                                     let svg_fragment = format!(
-                                    "<image x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" preserveAspectRatio=\"xMidYMid meet\" xlink:href=\"{}\" href=\"{}\"/>",
+                                    "<image x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" preserveAspectRatio=\"none\" xlink:href=\"{}\" href=\"{}\"/>",
                                     render_x, render_y, render_w, render_h, href, href
                                 );
                                     push_ole_raw_svg_render_node(
@@ -3769,7 +3770,7 @@ impl LayoutEngine {
                                             .encode(&*render_bytes);
                                         let href = format!("data:{};base64,{}", render_mime, b64);
                                         let svg_fragment = format!(
-                                            "<image x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" preserveAspectRatio=\"xMidYMid meet\" xlink:href=\"{}\" href=\"{}\"/>",
+                                            "<image x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" preserveAspectRatio=\"none\" xlink:href=\"{}\" href=\"{}\"/>",
                                             render_x, render_y, render_w, render_h, href, href
                                         );
                                         push_ole_raw_svg_render_node(

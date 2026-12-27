@@ -19,10 +19,10 @@ impl LayoutEngine {
             || start
                 .checked_sub(1)
                 .is_some_and(|i| units[i].para_idx == first.para_idx)
-            || !cell
-                .paragraphs
-                .get(first.para_idx)
-                .is_some_and(crate::renderer::float_placement::whitespace_follows_block_table)
+            || !crate::renderer::float_placement::whitespace_line_follows_block_table(
+                &cell.paragraphs,
+                first.para_idx,
+            )
         {
             return false;
         }
@@ -48,11 +48,10 @@ impl LayoutEngine {
         para_index: usize,
         cut: Option<(usize, usize)>,
     ) -> Option<f64> {
-        if !cell
-            .paragraphs
-            .get(para_index)
-            .is_some_and(crate::renderer::float_placement::whitespace_follows_block_table)
-        {
+        if !crate::renderer::float_placement::whitespace_line_follows_block_table(
+            &cell.paragraphs,
+            para_index,
+        ) {
             return None;
         }
         let units = self.cell_units(cell, table, styles);
@@ -84,11 +83,10 @@ impl LayoutEngine {
         para_index: usize,
         cut: Option<(usize, usize)>,
     ) -> f64 {
-        if !cell
-            .paragraphs
-            .get(para_index)
-            .is_some_and(crate::renderer::float_placement::whitespace_follows_block_table)
-        {
+        if !crate::renderer::float_placement::whitespace_line_follows_block_table(
+            &cell.paragraphs,
+            para_index,
+        ) {
             return 0.0;
         }
         let units = self.cell_units(cell, table, styles);
