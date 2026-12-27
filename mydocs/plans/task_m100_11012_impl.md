@@ -1,6 +1,6 @@
 # #11012 엔진 크레이트 분리 설계 계획
 
-2026-12-28 · [이슈 #11012](https://github.com/edwardkim/rhwp/issues/11012) · [CLI 분리 설계](../report/task_m100_10883_report.md) · [CLI 분리 구현 #10991](https://github.com/edwardkim/rhwp/issues/10991)
+Issue: #11012 · 2026-12-28 · [이슈 #11012](https://github.com/edwardkim/rhwp/issues/11012) · [CLI 분리 설계](../report/task_m100_10883_report.md) · [CLI 분리 구현 #10991](https://github.com/edwardkim/rhwp/issues/10991)
 
 ## 결정할 문제
 
