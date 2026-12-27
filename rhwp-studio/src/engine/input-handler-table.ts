@@ -328,6 +328,27 @@ export function updateResizeDrag(this: any, e: MouseEvent): void {
   );
 }
 
+/**
+ * 표 안쪽 가로선을 옮긴다. 두 줄의 높이 합은 그대로이고, 줄어드는 줄은 그 줄의 내용 높이에서 멈춘다.
+ * 선언 높이만 줄이면 내용이 가득한 줄은 그대로인데 이웃 줄만 커져 표가 늘어난다.
+ */
+function moveRowBoundary(this: any, state: any, cellIdx: number, delta: number): void {
+  const { sec, ppi, ci, path } = state.tableRef as TableRef;
+  const tablePath = path?.length ? path : [{ controlIndex: ci, cellIndex: 0, cellParaIndex: 0 }];
+  const lastCol = Math.max(...state.bboxes.map((b: CellBbox) => b.col + b.colSpan)) - 1;
+  try {
+    this.executeOperation({
+      kind: 'snapshot',
+      operationType: 'resizeTableCells',
+      operation: (wasm: any) => wasm.moveTableCellEdgeByPath(
+        sec, ppi, tablePath, cellIdx, 0, lastCol, 'height', delta,
+      ).changed ? this.cursor.getPosition() : null,
+    });
+  } catch (err) {
+    console.warn('[InputHandler] moveTableCellEdgeByPath 실패:', err);
+  }
+}
+
 export function finishResizeDrag(this: any, e: MouseEvent): void {
   if (!this.resizeDragState || !this.tableResizeRenderer) {
     this.cleanupResizeDrag();
@@ -417,6 +438,15 @@ export function finishResizeDrag(this: any, e: MouseEvent): void {
       neighborCellIdxs: findResizeCompensationNeighbors(state.edge, bbox, state.bboxes)
         .map(neighbor => neighbor.cellIdx),
     }));
+    const rowPair = state.edge.type === 'row'
+      ? pairs.find(pair => pair.neighborCellIdxs.length > 0)
+      : undefined;
+    if (rowPair) {
+      moveRowBoundary.call(this, state, rowPair.targetCellIdx, deltaHwpUnit);
+      if (inCellSel) this.updateCellSelection();
+      this.cleanupResizeDrag();
+      return;
+    }
     const delta = clampCompensatedResizeDelta(
       this.wasm,
       state.tableRef,
