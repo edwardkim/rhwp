@@ -1708,6 +1708,12 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         e.preventDefault();
         return;
       }
+      // 평균·곱은 선택을 해제하기 전에 계산할 칸을 읽어야 한다. 합계는 Ctrl+Shift+S에서 처리한다.
+      if (cmdId === 'table:block-avg' || cmdId === 'table:block-product') {
+        e.preventDefault();
+        if (!this.cursor.isProtectedCellSelectionMode()) this.dispatcher?.dispatch(cmdId);
+        return;
+      }
       if (e.altKey && !e.ctrlKey && !e.metaKey && cmdId === 'edit:format-copy') {
         e.preventDefault();
         this.dispatcher?.dispatch(cmdId);

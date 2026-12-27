@@ -1,8 +1,8 @@
 /**
  * 주석 갱신: 2026-12-27 KST. 새 파일이라 직전 변경이 없다.
- * 본문 표와 표 안의 표에서 [계산식] 창과 블록 합계를 실제 입력으로 실행하고, 결과가 커서가 있는 표의 셀에만
+ * 본문 표와 표 안의 표에서 [계산식] 창과 블록 합계·평균·곱을 실제 입력으로 실행하고, 결과가 커서가 있는 표의 셀에만
  * 들어가는지, 되돌리기로 사라지는지 검사한다.
- * 기대값은 한/글 2022 에서 같은 모양의 표에 같은 조작을 하고 저장한 문서에서 읽었다.
+ * 계산식과 합계 기대값은 한/글 2022에서 저장한 문서에서 읽었다. 평균과 곱은 10과 20으로 계산했다.
  */
 import assert from 'node:assert/strict';
 import { runTest, createNewDocument, screenshot } from './helpers.mjs';
@@ -83,7 +83,7 @@ const formula = async (page, text) => {
   assert.equal(await page.$('.formula-input'), null, `${text}: 계산한 뒤 창이 닫힌다`);
 };
 
-runTest('표 안의 표에서도 계산식과 블록 합계가 그 표를 계산한다', async ({ page }) => {
+runTest('표 안의 표에서도 계산식과 블록 합계·평균·곱이 그 표를 계산한다', async ({ page }) => {
   for (const nested of [false, true]) {
     for (const merged of [false, true]) {
       const label = `${nested ? '표 안의 표' : '본문 표'}${merged ? '(합친 칸)' : ''}`;
@@ -111,19 +111,23 @@ runTest('표 안의 표에서도 계산식과 블록 합계가 그 표를 계산
         await check(start, `${cell} ${text} 되돌리기`);
       }
 
-      // A2:C2 를 셀 블록으로 잡고 블록 합계
-      await moveTo(page, 'A2');
-      await page.keyboard.press('F5');
-      await page.keyboard.press('F5');
-      await page.keyboard.press('ArrowRight');
-      await page.keyboard.press('ArrowRight');
-      await settle(page);
-      await chord(page, ['Control', 'Shift', 'KeyS']);
-      await check({ ...start, C2: '30' }, 'A2:C2 블록 합계');
-      if (nested) await screenshot(page, `nested-table-formula${merged ? '-merged' : ''}`);
-      await page.keyboard.press('Escape');
-      await chord(page, ['Control', 'KeyZ']);
-      await check(start, '블록 합계 되돌리기');
+      // A2:C2를 선택한 상태로 계산해야 C2에만 결과가 들어간다.
+      for (const [key, label, result] of [
+        ['KeyS', '블록 합계', '30'], ['KeyA', '블록 평균', '15'], ['KeyP', '블록 곱', '200'],
+      ]) {
+        await moveTo(page, 'A2');
+        await page.keyboard.press('F5');
+        await page.keyboard.press('F5');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowRight');
+        await settle(page);
+        await chord(page, ['Control', 'Shift', key]);
+        await check({ ...start, C2: result }, `A2:C2 ${label}`);
+        if (nested && key === 'KeyS') await screenshot(page, `nested-table-formula${merged ? '-merged' : ''}`);
+        await page.keyboard.press('Escape');
+        await chord(page, ['Control', 'KeyZ']);
+        await check(start, `${label} 되돌리기`);
+      }
     }
   }
 });
