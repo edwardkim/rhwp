@@ -3,7 +3,9 @@
 //! 측정 2026-12-27, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! marine-gifted-report.hwp: 전체 209쪽(한글 2020 인쇄본과 같음).
 //!   대상 쪽 Native / fresh WASM: 26쪽 100.00 / 100.00, 146쪽 100.00 / 100.00, 147쪽 100.00 / 100.00.
-//!   전쪽 최저: Native 91.87(60쪽), fresh WASM 91.93(60쪽).
+//!   원 PR 전쪽 최저: Native 91.87(60쪽), fresh WASM 91.93(60쪽).
+//!   통합 조판 후보 aed2453208 전쪽 최저: Native 98.24, fresh WASM 98.45.
+//!   60쪽 99.93 / 99.95, 53쪽 99.83 / 99.91. mydocs/pr/assets/integration_10947_10960_20261227/
 //! 합성 WMF는 MS-WMF의 픽셀 연산 계약만 보며 시각 측정 대상이 아니다.
 //! 증거: mydocs/pr/assets/issue_871_xor_gradient/
 #![cfg(not(target_arch = "wasm32"))]
@@ -182,7 +184,13 @@ fn docs_871_group_label_fills_first_row_before_hanging_indent() {
             visit(child, lines);
         }
     }
-    let core = open();
+    // 인쇄 대조와 같은 문서 글꼴 대응표로 대체 글꼴의 전진폭을 고정한다.
+    let mut core = open();
+    let environment = rhwp::renderer::font_environment::FontEnvironment::from_json(include_str!(
+        "../../mydocs/pr/assets/issue_871_xor_gradient/font-environment.json"
+    ))
+    .expect("원 PR의 인쇄 글꼴 대응표");
+    core.set_font_environment(Some(environment)).unwrap();
     let tree = core.build_page_render_tree(59).expect("60쪽");
     let mut lines = Vec::new();
     visit(&tree.root, &mut lines);

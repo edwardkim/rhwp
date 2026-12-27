@@ -4,7 +4,9 @@
 //! 측정 2026-12-27, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! self-evaluation-index.hwp: 전체 103쪽(한글 2020 인쇄본과 같음).
 //!   대상 쪽 Native / fresh WASM: 10쪽 100.00 / 100.00, 30쪽 99.96 / 99.99, 31쪽 99.92 / 99.92, 61쪽 99.98 / 99.97, 72쪽 99.98 / 99.98, 97쪽 99.74 / 99.74, 98쪽 99.88 / 99.88.
-//!   전쪽 최저: Native 96.54(103쪽), fresh WASM 96.48(103쪽).
+//!   원 PR 전쪽 최저: Native 96.54(103쪽), fresh WASM 96.48(103쪽).
+//!   통합 조판 후보 aed2453208 전쪽 최저: Native 99.62, fresh WASM 99.34.
+//!   103쪽 99.97 / 99.92. mydocs/pr/assets/integration_10947_10960_20261227/
 //! 증거: mydocs/pr/assets/issue_897_cell_chart/
 #![cfg(not(target_arch = "wasm32"))]
 
