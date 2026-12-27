@@ -127,7 +127,7 @@ where
     Ok(writer.into_inner())
 }
 
-/// HWP5에서 저장 줄을 물려받은 HWPX의 appVersion은 원본 요약에서 가져온다.
+/// HWP5에서 HWPX로 내보낼 때는 HWPX로 시작한 왕복 저장도 요약의 버전을 따른다.
 /// xmlVersion은 내보내는 OWPML의 판본이므로 서식 그대로 두고, 플랫폼은 추정하지 않는다.
 fn version_xml(doc: &Document) -> std::borrow::Cow<'_, [u8]> {
     use static_assets::VERSION_XML;
@@ -135,7 +135,8 @@ fn version_xml(doc: &Document) -> std::borrow::Cow<'_, [u8]> {
         return original.into();
     }
     if doc.provenance.format == crate::model::provenance::SourceFormat::Hwp5
-        && doc.hwpx_aux_entry(HWP5_ORIGIN_HWPX_MARKER_PATH).is_some()
+        && (doc.provenance.hwpx_lineage
+            || doc.hwpx_aux_entry(HWP5_ORIGIN_HWPX_MARKER_PATH).is_some())
     {
         let version = crate::parser::hwp_summary::last_saved_with(&doc.extra_streams)
             .map(|v| v.version.replace('.', ", "))

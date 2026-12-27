@@ -204,5 +204,13 @@ fn hwpx_summary_keeps_recorded_version_after_title_edit() {
         assert!(has_hwpx_lineage_marker(&back));
         assert_eq!(back.document_summary().title.as_deref(), Some("제목 교체"));
         assert_eq!(summary_version(&back).as_deref(), expected, "{raw}");
+        let roundtrip = reopen_as_hwpx(&back);
+        let saved =
+            rhwp::parser::hwp_summary::hwpx_last_saved_with(&roundtrip.document().hwpx_aux_entries);
+        assert_eq!(
+            saved.as_ref().map(|v| v.version.as_str()),
+            expected,
+            "{raw}"
+        );
     }
 }
