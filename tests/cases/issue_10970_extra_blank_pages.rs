@@ -16,7 +16,7 @@
 use rhwp::model::control::{Control, CTRL_CHAR_CODE_UNITS};
 use rhwp::model::document::Document;
 use rhwp::model::paragraph::{CharShapeRef, Paragraph};
-use rhwp::model::shape::{Caption, CaptionDirection, ShapeObject};
+use rhwp::model::shape::{Caption, CaptionDirection, RectangleShape, ShapeObject, TextBox};
 use rhwp::wasm_api::HwpDocument;
 use serde_json::Value;
 
@@ -83,6 +83,35 @@ fn picture_line_starting_inside_the_control_line_shares_its_page() {
     assert_eq!((lines.len(), pictures.len()), (2, 1));
     assert!(lines[0].1 <= pictures[0].0, "{lines:?} {pictures:?}");
     assert!((lines[1].0 - pictures[0].0).abs() < 1.0);
+
+    assert_textbox_keeps_guide_line_origin(lines[0].0, lines[1].0);
+}
+
+/// #10970: 같은 크기의 글자처럼 취급하는 사각형 글상자도 저장된 둘째 줄에서 시작한다.
+fn assert_textbox_keeps_guide_line_origin(guide_y: f64, object_y: f64) {
+    let doc = edited(PICTURE, |document| {
+        let control = &mut document.sections[0].paragraphs[0].controls[3];
+        let Control::Picture(picture) = control else {
+            panic!("전면 그림");
+        };
+        assert!(picture.common.treat_as_char);
+        let mut rect = RectangleShape {
+            common: picture.common.clone(),
+            ..Default::default()
+        };
+        rect.drawing.text_box = Some(TextBox {
+            max_width: rect.common.width,
+            paragraphs: vec![Paragraph::new_empty()],
+            ..Default::default()
+        });
+        *control = Control::Shape(Box::new(ShapeObject::Rectangle(rect)));
+    });
+    assert_eq!(doc.page_count(), 1);
+    let lines = boxes(&doc, 1, "TextLine", 0);
+    let frames = matching_boxes(&doc, 1, |node| node["type"] == "TextBox");
+    assert_eq!(frames.len(), 1);
+    assert!((lines[0].0 - guide_y).abs() < 1.0, "{lines:?}");
+    assert!((frames[0].0 - object_y).abs() < 1.0, "{frames:?}");
 }
 
 /// 반례: 쪽 맨 위로 되감긴 전면 그림 줄은 다음 쪽에 놓인다(#2006).
