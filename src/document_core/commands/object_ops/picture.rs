@@ -1346,7 +1346,10 @@ impl DocumentCore {
             .and_then(|section| {
                 Self::resolve_cell_paragraph_mut(section, src_para, src_cell_path)
             })?;
-        if !matches!(source.controls.get(src_control), Some(Control::Picture(_))) {
+        let source_control = source.controls.get(src_control);
+        if !matches!(source_control, Some(Control::Picture(_)))
+            && !matches!(source_control, Some(Control::Shape(shape)) if matches!(shape.as_ref(), ShapeObject::Picture(_)))
+        {
             return Err(HwpError::RenderError(
                 "지정된 컨트롤이 그림이 아닙니다".to_string(),
             ));
@@ -1419,26 +1422,34 @@ impl DocumentCore {
                 HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", src_section))
             })?;
             let para = Self::resolve_cell_paragraph_mut(section, src_para, src_cell_path)?;
-            match para.controls.get(src_control) {
-                Some(Control::Picture(pic)) if !pic.common.treat_as_char => {}
-                Some(Control::Table(table)) if !table.common.treat_as_char => {}
-                Some(Control::Picture(_) | Control::Table(_)) => {
-                    return Err(HwpError::RenderError(
-                        "글자처럼 취급하는 개체는 옮겨 붙일 수 없습니다".to_string(),
-                    ))
+            let common = match para.controls.get(src_control) {
+                Some(Control::Table(table)) => &table.common,
+                Some(Control::Picture(pic)) => &pic.common,
+                Some(Control::Shape(shape))
+                    if matches!(shape.as_ref(), ShapeObject::Picture(_)) =>
+                {
+                    shape.common()
                 }
                 _ => {
                     return Err(HwpError::RenderError(
                         "지정된 컨트롤이 그림이나 표가 아닙니다".to_string(),
                     ))
                 }
+            };
+            if common.treat_as_char {
+                return Err(HwpError::RenderError(
+                    "글자처럼 취급하는 개체는 옮겨 붙일 수 없습니다".to_string(),
+                ));
             }
             // 표 이름처럼 컨트롤에 딸린 기록도 함께 옮긴다.
-            let record = para.ctrl_data_records.get(src_control).cloned().flatten();
+            let ctrl_data = para
+                .ctrl_data_records
+                .get_mut(src_control)
+                .and_then(Option::take);
             let removed = para.remove_control(src_control);
             Self::reflow_paragraph_line_segs_after_control_delete(para, &self.styles, self.dpi);
             section.raw_stream = None;
-            (removed, record)
+            (removed, ctrl_data)
         };
         if src_cell_path.is_empty() {
             if let Some(active) = self.active_field.as_mut() {
@@ -1459,6 +1470,7 @@ impl DocumentCore {
         let common = match &mut control {
             Control::Picture(pic) => &mut pic.common,
             Control::Table(table) => &mut table.common,
+            Control::Shape(shape) => shape.common_mut(),
             _ => unreachable!("그림·표만 위에서 통과한다"),
         };
         common.horizontal_offset = horz_offset as u32;
@@ -1494,7 +1506,7 @@ impl DocumentCore {
             target.align_ctrl_data_records();
             target.controls.insert(new_ctrl_idx, control);
             target.ctrl_data_records.insert(new_ctrl_idx, ctrl_data);
-            target.shift_for_inline_control_insert(new_ctrl_idx, dst_char_offset);
+            Self::leave_coordinate_trace(target, new_ctrl_idx, dst_char_offset);
             target.control_mask |= 0x00000800;
             new_ctrl_idx
         };

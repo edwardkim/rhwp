@@ -43,6 +43,7 @@ use super::commands::{
 use super::editable_object::{NativeEditableObject, NativeEquationPatch, NativeObjectAddress};
 use super::editor::ime_edit::{NativeImeEdit, NativeImeEditContext, NativeImeReplacement};
 use super::editor::{NativeEditOutcome, NativeEditor};
+use super::page_border_fill::NativePageBorderFill;
 use super::page_setup::NativePageSetup;
 use super::paragraph_style::NativeParagraphStyles;
 use super::picture_object::{NativePictureObject, NativePictureObjectAddress, MAX_PICTURE_BYTES};
@@ -55,13 +56,15 @@ use super::table_cell_selection::{
     CELL_SELECTION_RESERVATION, CELL_SUMMARY_RESERVATION,
 };
 use super::table_object::NativeTableObject;
+use super::watermark_edit::NativeWatermark;
 use super::NativePageSize;
 use super::{
     NativeDocumentSession, NativeFrame, NativeHostError, NativePdfImportLayout, MAX_DOCUMENT_BYTES,
     MAX_FRAME_PIXELS,
 };
 use crate::document_core::native_interaction::{
-    NativeCaretRect, NativeHitTest, NativeSelectionRect, NativeTextPosition, NativeTextSelection,
+    NativeCaretRect, NativeCellPathEntry, NativeHitTest, NativeSelectionRect, NativeTextPosition,
+    NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
 };
 use crate::renderer::raster_pixels::RasterRegion;
 use crate::serializer::ContentLossReport;
@@ -229,6 +232,14 @@ pub enum NativeRuntimeCommand {
     DocumentQuery {
         target: NativeRuntimeTarget,
         query: super::document_query::NativeDocumentQuery,
+    },
+    PageBorderFill {
+        target: NativeRuntimeTarget,
+        page: u32,
+    },
+    Watermark {
+        target: NativeRuntimeTarget,
+        page: u32,
     },
     PageSetup {
         target: NativeRuntimeTarget,
@@ -543,14 +554,16 @@ impl NativeRuntimeCommand {
             return Ok(0);
         }
         if let Self::ExportPictureOriginal {
-            max_output_bytes, ..
+            max_output_bytes,
+            address,
+            ..
         } = self
         {
             if !(1..=MAX_DOCUMENT_BYTES).contains(&max_output_bytes.unwrap_or(MAX_DOCUMENT_BYTES)) {
                 return Err(NativeRuntimeError::InvalidArgument);
             }
-            // The worker reserves the embedded resource's byte bound before loading it.
-            return Ok(0);
+            // The worker grows this reservation before loading the embedded bytes.
+            return Ok(address.retained_bytes());
         }
         if let Self::ExportPdfBackground {
             first_page,
@@ -605,7 +618,27 @@ impl NativeRuntimeCommand {
                     crate::document_core::native_interaction::NativeCellPathEntry,
                 >())
         };
+        // A move can change a body address to a cell path. Cover the result before
+        // mutating the document, even when the caller supplied an empty path.
+        let picture_path_bytes =
+            NATIVE_CELL_PATH_MAX_DEPTH * std::mem::size_of::<NativeCellPathEntry>();
         let bytes = match self {
+            Self::PictureObjectAt { .. } => Some(picture_path_bytes),
+            Self::PictureObject { address, .. }
+            | Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::MovePictureObject {
+                        picture: address, ..
+                    },
+                ..
+            } => Some(address.retained_bytes().max(picture_path_bytes)),
+            Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::UpdatePictureObject { picture, .. }
+                    | NativeEditCommand::DeletePictureObject { picture }
+                    | NativeEditCommand::ResizePictureObject { picture, .. },
+                ..
+            } => Some(picture.retained_bytes()),
             Self::TableCellSelection {
                 summary_only,
                 anchor,
@@ -635,6 +668,10 @@ impl NativeRuntimeCommand {
                         })
                     })
             }
+            Self::ExecuteCommand {
+                command: NativeEditCommand::SetPageBorderFill { properties, .. },
+                ..
+            } => Some(super::commands::property_bytes(properties)),
             Self::TextShape {
                 selection, cells, ..
             }
@@ -701,7 +738,11 @@ impl NativeRuntimeCommand {
                     },
                 ..
             } => Some(script.capacity()),
-            Self::Replace { text, .. }
+            Self::ExecuteCommand {
+                command: NativeEditCommand::SetWatermark { text, .. },
+                ..
+            }
+            | Self::Replace { text, .. }
             | Self::UpdateComposition { text, .. }
             | Self::PasteText { text, .. } => Some(text.capacity()),
             Self::PasteHtml { html, .. } => Some(html.capacity()),
@@ -928,6 +969,10 @@ impl NativeRuntimePreparedSave {
 pub enum NativeRuntimeOutput {
     Info(NativeRuntimeInfo),
     CommandExecuted(NativeCommandOutcome),
+    PictureMoved {
+        result: NativeCommandOutcome,
+        address: NativePictureObjectAddress,
+    },
     SelectionFormatting {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -942,6 +987,14 @@ pub enum NativeRuntimeOutput {
     DocumentQuery {
         target: NativeRuntimeTarget,
         data: String,
+    },
+    PageBorderFill {
+        target: NativeRuntimeTarget,
+        border_fill: NativePageBorderFill,
+    },
+    Watermark {
+        target: NativeRuntimeTarget,
+        watermark: NativeWatermark,
     },
     PageSetup {
         target: NativeRuntimeTarget,
@@ -1089,8 +1142,11 @@ impl fmt::Debug for NativeRuntimeOutput {
         f.write_str(match self {
             Self::Info(_) => "Info",
             Self::CommandExecuted(_) => "CommandExecuted",
+            Self::PictureMoved { .. } => "PictureMoved",
             Self::SelectionFormatting { .. } => "SelectionFormatting",
             Self::ParagraphStyles { .. } => "ParagraphStyles",
+            Self::PageBorderFill { .. } => "PageBorderFill",
+            Self::Watermark { .. } => "Watermark",
             Self::PageSetup { .. } => "PageSetup",
             Self::DocumentQuery { .. } => "DocumentQuery",
             Self::TableObject { .. } => "TableObject",

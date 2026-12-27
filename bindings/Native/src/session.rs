@@ -219,6 +219,14 @@ enum Request {
         expected_revision: u64,
         selection: NativeTextSelection,
     },
+    PageBorderFill {
+        expected_revision: u64,
+        page: u32,
+    },
+    Watermark {
+        expected_revision: u64,
+        page: u32,
+    },
     PageSetup {
         expected_revision: u64,
         page: Option<u32>,
@@ -777,6 +785,9 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             NativeRuntimeOutput::CommandExecuted(result) => {
                 json!({"ok":true,"kind":"command","outcome":result.outcome,"preferredX":result.preferred_x,"object":result.object})
             }
+            NativeRuntimeOutput::PictureMoved { result, address } => {
+                json!({"ok":true,"kind":"command","outcome":result.outcome,"preferredX":result.preferred_x,"movedPicture":address})
+            }
             NativeRuntimeOutput::SelectionFormatting {
                 target,
                 font_generation,
@@ -793,6 +804,15 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             } => {
                 json!({"ok":true,"kind":"paragraphStyles","target":target,"selection":selection,
                     "currentStyleId":paragraph_styles.current_style_id,"styles":paragraph_styles.styles})
+            }
+            NativeRuntimeOutput::PageBorderFill {
+                target,
+                border_fill,
+            } => {
+                json!({"ok":true,"kind":"pageBorderFill","target":target,"borderFill":border_fill})
+            }
+            NativeRuntimeOutput::Watermark { target, watermark } => {
+                json!({"ok":true,"kind":"watermark","target":target,"watermark":watermark})
             }
             NativeRuntimeOutput::PageSetup { target, page_setup } => {
                 json!({"ok":true,"kind":"pageSetup","target":target,"pageSetup":page_setup})
@@ -1176,6 +1196,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["maxClipboardFragmentBytes"] = MAX_FRAGMENT_BYTES.into();
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
+        capabilities["pageBorderFill"] = true.into();
+        capabilities["watermarkEdit"] = true.into();
         capabilities["pageSetup"] = true.into();
         capabilities["storyTextEditing"] = true.into();
         capabilities["documentQuery"] = true.into();
@@ -1210,6 +1232,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();
         capabilities["minEquationFontSize"] = MIN_EQUATION_FONT_SIZE.into();
         capabilities["maxEquationFontSize"] = MAX_EQUATION_FONT_SIZE.into();
+        capabilities["equationColor"] = true.into();
         capabilities["characterFontColorFormatting"] = true.into();
         capabilities["characterDecorationFormatting"] = true.into();
         capabilities["characterHighlightFormatting"] = true.into();
@@ -1231,6 +1254,9 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["deleteTableAndPictureObjects"] = true.into();
         capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
+        capabilities["picturePlacement"] = true.into();
+        capabilities["movePictureObject"] = true.into();
+        capabilities["shapePlacement"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
         Ok(capabilities)
     })
@@ -1318,7 +1344,12 @@ pub unsafe extern "C" fn rhwp_session_request(
                     });
                     Ok(json!({"ok":true,"snapshot":session.accessibility_snapshot(&request, selection)?}))
                 }
-                Request::ExecuteCommand {command,expected_revision}=>{let result=record.editor_mut()?.execute_command(expected_revision,command)?;Ok(json!({"ok":true,"outcome":result.outcome,"preferredX":result.preferred_x,"object":result.object}))},
+                Request::ExecuteCommand {command,expected_revision}=>{
+                    let (result,moved)=record.editor_mut()?.execute_command_with_picture(expected_revision,command)?;
+                    let mut reply=json!({"ok":true,"outcome":result.outcome,"preferredX":result.preferred_x,"object":result.object});
+                    if let Some(address)=moved {reply["movedPicture"]=json!(address);}
+                    Ok(reply)
+                },
                 Request::SelectionFormatting {expected_revision, font_generation, selection}=>{
                     let formatting=record.editor_mut()?.selection_formatting(expected_revision,font_generation,&selection)?;
                     Ok(json!({"ok":true,"kind":"selectionFormatting","revision":expected_revision,
@@ -1328,6 +1359,14 @@ pub unsafe extern "C" fn rhwp_session_request(
                     let styles = record.editor_mut()?.paragraph_styles(expected_revision, &selection)?;
                     Ok(json!({"ok":true,"kind":"paragraphStyles","revision":expected_revision,
                         "selection":selection,"currentStyleId":styles.current_style_id,"styles":styles.styles}))
+                },
+                Request::PageBorderFill { expected_revision, page } => {
+                    let border_fill = session.page_border_fill(expected_revision, page)?;
+                    Ok(json!({"ok":true,"kind":"pageBorderFill","revision":expected_revision,"borderFill":border_fill}))
+                },
+                Request::Watermark { expected_revision, page } => {
+                    let watermark = session.watermark(expected_revision, page)?;
+                    Ok(json!({"ok":true,"kind":"watermark","revision":expected_revision,"watermark":watermark}))
                 },
                 Request::PageSetup { expected_revision, page, section } => {
                     let page_setup = session.page_setup(expected_revision, page, section)?;

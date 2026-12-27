@@ -232,9 +232,13 @@ fn execute(
         C::ExecuteCommand { target, command } => {
             let doc = document(owner)?;
             doc.check(target)?;
-            doc.editor()?
-                .execute_command(target.revision, command)
-                .map(O::CommandExecuted)
+            let (result, moved) = doc
+                .editor()?
+                .execute_command_with_picture(target.revision, command)?;
+            Ok(match moved {
+                Some(address) => O::PictureMoved { result, address },
+                None => O::CommandExecuted(result),
+            })
         }
         C::InsertPicture { target, bytes } => {
             let doc = document(owner)?;
@@ -334,6 +338,21 @@ fn execute(
             doc.finish_layout();
             let data = doc.session().document_query(target.revision, query)?;
             Ok(O::DocumentQuery { target, data })
+        }
+        C::PageBorderFill { target, page } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let border_fill = doc.session().page_border_fill(target.revision, page)?;
+            Ok(O::PageBorderFill {
+                target,
+                border_fill,
+            })
+        }
+        C::Watermark { target, page } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let watermark = doc.session().watermark(target.revision, page)?;
+            Ok(O::Watermark { target, watermark })
         }
         C::PageSetup {
             target,
@@ -1152,6 +1171,8 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
             NativeRuntimeCommand::ExportRenderSnapshot { .. }
                 | NativeRuntimeCommand::ParagraphStyles { .. }
                 | NativeRuntimeCommand::TextShape { .. }
+                | NativeRuntimeCommand::PageBorderFill { .. }
+                | NativeRuntimeCommand::Watermark { .. }
                 | NativeRuntimeCommand::TableCellAppearance { .. }
         );
         let mut open_timings = None;
@@ -1204,8 +1225,17 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 NativeRuntimeOutput::ExportedPdf { bytes, .. }
                 | NativeRuntimeOutput::RecoverySnapshot { bytes, .. },
             ) => bytes.len(),
-            Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
-                object.as_ref().map_or(0, |o| o.retained_bytes())
+            Ok(NativeRuntimeOutput::EditableObject {
+                object,
+                picture_address,
+                ..
+            }) => object
+                .as_ref()
+                .map_or(0, |o| o.retained_bytes())
+                .saturating_add(picture_address.as_ref().map_or(0, |a| a.retained_bytes())),
+            Ok(NativeRuntimeOutput::PictureMoved { address, .. }) => address.retained_bytes(),
+            Ok(NativeRuntimeOutput::PictureObject { picture, .. }) => {
+                picture.as_ref().map_or(0, |p| p.address.retained_bytes())
             }
             Ok(NativeRuntimeOutput::PreparedSave { prepared, .. }) => prepared.bytes.len(),
             Ok(NativeRuntimeOutput::SelectionRects { rects, .. }) => rects
@@ -1216,6 +1246,9 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 accessibility_retained_bytes(snapshot)
             }
             Ok(NativeRuntimeOutput::TextShape { values, .. }) => values.retained_bytes(),
+            Ok(NativeRuntimeOutput::PageBorderFill { border_fill, .. }) => {
+                border_fill.retained_bytes()
+            }
             Ok(NativeRuntimeOutput::TableCellAppearance { appearance, .. }) => {
                 appearance.retained_bytes()
             }
@@ -1240,6 +1273,7 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 })
             }
             Ok(NativeRuntimeOutput::SearchText { result, .. }) => result.retained_bytes(),
+            Ok(NativeRuntimeOutput::Watermark { watermark, .. }) => watermark.retained_bytes(),
             Ok(NativeRuntimeOutput::ParagraphStyles {
                 paragraph_styles, ..
             }) => paragraph_styles.retained_bytes(),

@@ -7,7 +7,7 @@ use super::commands::{
     MAX_EQUATION_SCRIPT_BYTES, MAX_SHAPE_SIZE, MIN_SHAPE_SIZE,
 };
 use super::editor::{NativeEditOutcome, NativeEditor};
-use super::picture_object::{picture_address, NativePictureObjectAddress};
+use super::picture_object::{picture_address, NativeObjectPlacement, NativePictureObjectAddress};
 use super::{NativeDocumentSession, NativeHostError};
 use crate::document_core::native_interaction::NativeInteractionBounds;
 use crate::model::control::Control;
@@ -88,6 +88,7 @@ impl NativeEditableObject {
 enum ObjectProperties {
     Shape {
         shape_type: NativeSimpleShape,
+        placement: NativeObjectPlacement,
         width: u32,
         height: u32,
     },
@@ -106,6 +107,8 @@ pub struct NativeShapeSizePatch {
     width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    placement: Option<NativeObjectPlacement>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -299,6 +302,7 @@ fn top_object(
                     c,
                     ObjectProperties::Shape {
                         shape_type: kind,
+                        placement: c.into(),
                         width: c.width,
                         height: c.height,
                     },
@@ -438,9 +442,26 @@ impl NativeEditor {
                 "shape dimensions are outside the supported range".into(),
             ));
         }
-        if properties.width.is_none_or(|v| v == c.width)
-            && properties.height.is_none_or(|v| v == c.height)
-        {
+        let mut fields = properties
+            .placement
+            .map(|p| p.changes(c))
+            .transpose()?
+            .unwrap_or_default();
+        // The shape setter consumes raw u32 offsets, unlike the signed picture setter.
+        for key in ["horzOffset", "vertOffset"] {
+            if let Some(value) = fields.get_mut(key) {
+                if let Some(offset) = value.as_i64() {
+                    *value = (offset as u32).into();
+                }
+            }
+        }
+        if let Some(width) = properties.width.filter(|v| *v != c.width) {
+            fields.insert("width".into(), width.into());
+        }
+        if let Some(height) = properties.height.filter(|v| *v != c.height) {
+            fields.insert("height".into(), height.into());
+        }
+        if fields.is_empty() {
             return Ok(self.outcome(false, false));
         }
         let selection = self.selection().clone();
@@ -449,7 +470,7 @@ impl NativeEditor {
                 address.section as usize,
                 address.paragraph as usize,
                 address.control as usize,
-                &json!(properties).to_string(),
+                &serde_json::Value::Object(fields).to_string(),
             )?;
             Ok(selection)
         })

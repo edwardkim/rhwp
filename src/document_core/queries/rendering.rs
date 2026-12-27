@@ -4354,6 +4354,14 @@ impl DocumentCore {
             sd.hide_fill = hide_first;
         }
 
+        if let Some(value) = json_bool(json, "firstPageBorder") {
+            sd.first_page_border = value;
+            sd.flags = (sd.flags & !0x0100) | (u32::from(value) << 8);
+        }
+        if let Some(value) = json_bool(json, "firstPageFill") {
+            sd.first_page_fill = value;
+            sd.flags = (sd.flags & !0x0200) | (u32::from(value) << 9);
+        }
         let flags = &mut sd.flags;
         if pbf.ui_basis == PageBorderUiBasis::Page {
             pbf.attr |= 0x01;
@@ -4381,6 +4389,8 @@ impl DocumentCore {
                     ctrl_sd.page_border_fill = updated_sd.page_border_fill.clone();
                     ctrl_sd.hide_border = updated_sd.hide_border;
                     ctrl_sd.hide_fill = updated_sd.hide_fill;
+                    ctrl_sd.first_page_border = updated_sd.first_page_border;
+                    ctrl_sd.first_page_fill = updated_sd.first_page_fill;
                     ctrl_sd.flags = updated_sd.flags;
                     break;
                 }

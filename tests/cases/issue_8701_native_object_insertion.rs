@@ -132,6 +132,7 @@ fn an_inline_equation_stays_in_its_sentence() {
             script: "x over 2".into(),
             font_size: None,
             inline: true,
+            color: Some(0x0012_3456),
         },
     );
     let revision = editor.session().revision();
@@ -142,7 +143,7 @@ fn an_inline_equation_stays_in_its_sentence() {
     let place = paragraphs[0]
         .controls
         .iter()
-        .position(|control| matches!(control, Control::Equation(_)))
+        .position(|control| matches!(control, Control::Equation(eq) if eq.color == 0x0012_3456))
         .expect("수식이 같은 문단에 있어야 한다");
     // 수식은 "앞" 바로 뒤에 있고, 이어 쓴 글은 그 뒤에 온다.
     assert_eq!(paragraphs[0].control_text_positions()[place], 1);
