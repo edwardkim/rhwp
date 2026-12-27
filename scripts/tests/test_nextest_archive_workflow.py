@@ -812,7 +812,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
     def test_required_check_and_release_artifact_contracts_stay_stable(self) -> None:
         self.assertIn("|| 'Build & Test' }}", self.ci)
         self.assertIn(
-            "cargo build --locked --release --bin rhwp --features native-skia "
+            "cargo build --locked --release -p rhwp-cli --bin rhwp --features native-skia "
             "--target ${{ matrix.target }}",
             self.release_binary,
         )

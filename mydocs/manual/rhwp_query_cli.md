@@ -8,6 +8,7 @@ last_verified: 2026-10-17
 # rhwp-q — HWP/HWPX 문서 조회·진단 CLI
 
 `rhwp-q`는 HWP/HWPX의 텍스트·서식·개체·글꼴·페이지 배치를 조회하는 실행 파일이다.
+[rhwp-cli](../../crates/rhwp-cli/README.md)의 [조회 도구](../../crates/rhwp-cli/src/bin/rhwp-q/)다.
 기존 `rhwp-q-*` 실행 파일 23개의 기능을 `rhwp-q <명령>`으로 묶었다.
 문서 편집·저장을 수행하지 않으며, 출력은 터미널용 텍스트 또는 스크립트용 JSON이다.
 
@@ -24,7 +25,7 @@ Rust/Cargo가 설치된 환경에서 저장소 루트로 이동한다. 아래 �
 
 ```bash
 cd /home/tsjang/rhwp
-cargo build --locked --release --target-dir /home/tsjang/rhwp/target/pr-review --bin rhwp-q
+cargo build --locked --release -p rhwp-cli --target-dir /home/tsjang/rhwp/target/pr-review --bin rhwp-q
 
 # 이 셸에서 사용할 실행 파일 경로
 rhwp_q=/home/tsjang/rhwp/target/pr-review/release/rhwp-q
@@ -46,7 +47,7 @@ rhwp_q=/home/tsjang/rhwp/target/pr-review/release/rhwp-q
 ```powershell
 Set-Location C:\Users\admin\rhwp
 $rhwpReviewTarget = 'C:\Users\admin\rhwp\target\pr-review'
-cargo build --locked --release --target-dir $rhwpReviewTarget --bin rhwp-q
+cargo build --locked --release -p rhwp-cli --target-dir $rhwpReviewTarget --bin rhwp-q
 if ($LASTEXITCODE -ne 0) { throw 'rhwp-q 빌드 실패' }
 $rhwpQ = Join-Path $rhwpReviewTarget 'release\rhwp-q.exe'
 & $rhwpQ --help
@@ -664,9 +665,10 @@ JSON의 `tool` 값은 호환성을 위해 예전 이름을 유지한다. 예전 
 
 ## 10. 빌드 결과와 참고 문서
 
-Cargo의 루트 bin은 `rhwp`, `rhwp-q`, `rhwp-agent`, `font-metric-gen` 네 개다.
-`font-metric-gen`은 저장소 개발 도구이며 `--features dev-tools`를 명시해야 빌드·설치된다.
-주 CLI만 설치하려면 `cargo install rhwp --bin rhwp`로 대상을 선택한다.
+루트 `rhwp`는 라이브러리를 제공한다. `rhwp-cli`에서 `rhwp`, `rhwp-q`, `rhwp-agent`를 설치한다.
+조회 도구만 설치하려면 저장소 루트에서 `cargo install --locked --path crates/rhwp-cli --bin rhwp-q`를 실행한다.
+개발용 `font-metric-gen`은 별도 비게시 패키지다. `cargo build --locked -p font-metric-gen --features dev-tools`로 빌드한다.
+
 `rhwp-q`는 하위 명령 adapter를 직접 호출하며 예전 실행 파일을 subprocess로 띄우지 않는다.
 기존 CLI 계약 검사도 단일 실행 파일을 사용한다.
 
@@ -679,6 +681,6 @@ Cargo가 관리하는 의존성·테스트 파일이 계속 존재한다. 공용
 - 빌드·공용 target·디스크 정리: [dev_environment_guide.md](dev_environment_guide.md)
 - 에이전트용 다른 도구: [agent_toolkit_cli.md](agent_toolkit_cli.md)
 - 시각 비교: [visual_sweep_guide.md](verification/visual_sweep_guide.md)
-- 단일 실행 파일 진입점: [src/bin/rhwp-q/main.rs](../../src/bin/rhwp-q/main.rs)
-- 기존 kit 명령 정의: [kit/main.rs](../../src/bin/rhwp-q/kit/main.rs)
-- more / pack 정의: [more/main.rs](../../src/bin/rhwp-q/more/main.rs), [pack/main.rs](../../src/bin/rhwp-q/pack/main.rs)
+- 단일 실행 파일 진입점: [rhwp-q/main.rs](../../crates/rhwp-cli/src/bin/rhwp-q/main.rs)
+- 기존 kit 명령 정의: [kit/main.rs](../../crates/rhwp-cli/src/bin/rhwp-q/kit/main.rs)
+- more / pack 정의: [more/main.rs](../../crates/rhwp-cli/src/bin/rhwp-q/more/main.rs), [pack/main.rs](../../crates/rhwp-cli/src/bin/rhwp-q/pack/main.rs)

@@ -21,7 +21,7 @@ python tools/inspect_msec/test_msec_fixtures.py
 - `src/document_core/queries/hidden_text.rs`
 - `src/document_core/queries/injection_scan.rs`
 - `src/document_core/text_security.rs`
-- `src/main.rs` `inspect_command`
+- `crates/rhwp-cli/src/main.rs` `inspect_command`
 - `tests/hidden_text_contract.rs`
 - `tests/injection_scan_contract.rs`
 - `tests/unicode_deception_contract.rs`

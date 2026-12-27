@@ -586,7 +586,7 @@ Rust integration test source를 변경한 경우에는 배정 규칙의 계약 �
 분할·이어받기 변경은 전체 integration 회귀 전에 작은 경계 검사와 영향 페이지의
 [Visual Sweep](mydocs/manual/verification/visual_sweep_guide.md)을 먼저 확인합니다.
 필요한 Native CLI는 같은 검증 worktree·SHA에서
-`cargo build --locked --profile release-test --target-dir "${rhwp_review_target_dir:?}" --bin rhwp`로 만듭니다.
+`cargo build --locked --profile release-test -p rhwp-cli --target-dir "${rhwp_review_target_dir:?}" --bin rhwp`로 만듭니다.
 이 선행 Native 진단과 아래 최종 fresh WASM 시각 검증을 구분해 기록하세요.
 
 범위 표에서 전체 integration 회귀가 필요한 변경은 다음도 실행합니다.
@@ -596,7 +596,7 @@ Rust integration test source를 변경한 경우에는 배정 규칙의 계약 �
   set -eu
   cd "${rhwp_review_dir:?먼저 1번 준비 블록을 실행하세요}"
   test "$(git rev-parse HEAD)" = "${rhwp_review_sha:?}"
-  cargo nextest run --locked \
+  node scripts/with-test-cli.mjs cargo nextest run --locked \
     --cargo-profile release-test --target-dir "${rhwp_review_target_dir:?}" --tests --no-fail-fast
 )
 ```
@@ -605,7 +605,9 @@ Rust integration test source를 변경한 경우에는 배정 규칙의 계약 �
 - nextest는 현재 host에 맞는 기본 동시성을 사용합니다. 기본값을 먼저 쓰고, CPU·메모리·동시 작업을
   확인해 조정할 때만 `--test-threads <현재 환경에 맞는 값>`을 추가하세요. 문서의 고정 수치를 복사하지
   마세요.
-- `cargo test --lib` 만으로는 통합 테스트 회귀를 잡지 못합니다 — `--tests` 를 포함해주세요.
+- CLI를 쓰는 통합 검사는 `node scripts/run-rust-test.mjs <case>`로 실행하세요. 전체 실행도 위의
+  `with-test-cli.mjs`가 필요합니다. 새 검사에서는 `test_cli!("rhwp")`처럼 실제 명령 이름으로 경로를 읽습니다.
+- `cargo test --lib`만으로는 통합 테스트 회귀를 잡지 못합니다 — `--tests` 를 포함해주세요.
 
 Rust renderer/layout/typeset/WASM 변경은 같은 worktree에서 Native Skia 3종을 추가합니다.
 
@@ -1123,7 +1125,7 @@ PR 본문에 제출하고, 실행 실패·누락·쪽수 차이·정본 표시�
 렌더링 영향 변경의 검증 기준 (각 항목의 실제 실행 범위는 [체크리스트](#pr-전-체크리스트) 적용):
 
 1. **결정적 자동 검증** (필수):
-   - Rust 렌더링 source 변경은 위 Rust lint·전체 `cargo nextest run`·Native Skia 회귀
+   - Rust 렌더링 source 변경은 위 Rust lint·전체 `node scripts/with-test-cli.mjs cargo nextest run`·Native Skia 회귀
    - SVG snapshot은 전체 integration 회귀에 포함되며, 실패 원인 확인·결정성 확인 시 준비된 worktree에서
      `node scripts/run-rust-test.mjs svg_snapshot -- --cargo-profile release-test --target-dir "${rhwp_review_target_dir:?}"`로 선택 실행
    - Studio 렌더링 UI 변경은 해당 frontend·E2E 회귀와 fresh WASM 검증
