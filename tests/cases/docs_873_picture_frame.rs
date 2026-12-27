@@ -87,3 +87,34 @@ fn docs_873_caption_starts_at_the_picture_inside_its_padding() {
         assert!((caption - x).abs() <= 1.0, "캡션 {caption:.2}, 그림 {x:.2}");
     }
 }
+
+/// 관계형. 한컴 2020 인쇄본에서 첫 글머리표와 다음 글자의 간격은
+/// 11pt 한 칸의 절반보다 작다. 대체 글꼴의 폭에 원본 장평과 자간도 적용해야 한다.
+#[test]
+fn docs_873_bullet_uses_batang_advance_before_the_body() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    fn runs<'a>(node: &'a RenderNode, out: &mut Vec<(&'a str, f64, f64)>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            out.push((&run.text, node.bbox.x, node.bbox.y));
+        }
+        for child in &node.children {
+            runs(child, out);
+        }
+    }
+    let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(ROAD)).unwrap();
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let tree = core.build_page_render_tree(14).unwrap();
+    let mut text = Vec::new();
+    runs(&tree.root, &mut text);
+    let pair = text
+        .windows(2)
+        .find(|pair| pair[0].0 == "•" && pair[1].0.starts_with("고속도로에"))
+        .expect("첫 글머리표 바로 뒤의 본문");
+    let advance = pair[1].1 - pair[0].1;
+    let em = 11.0 * 96.0 / 72.0;
+    assert!((pair[0].2 - pair[1].2).abs() < 0.1);
+    assert!(
+        (0.44..0.49).contains(&(advance / em)),
+        "본문 전진 {advance}"
+    );
+}
