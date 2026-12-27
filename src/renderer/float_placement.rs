@@ -9240,6 +9240,9 @@ impl ParagraphFloatPlacement {
                     .filter(|origin| (origin - applied_spacing_before - self.anchor_y).abs() <= 0.5)
                     .unwrap_or(self.anchor_y + applied_spacing_before),
             )
+        } else if self.anchor_y > paragraph_top + applied_spacing_before + 0.5 {
+            // 둘째 줄부터는 앞 간격을 갖지 않는다. 그 줄에 앵커한 표의 기준은 줄 윗변이다.
+            (self.anchor_y, self.anchor_y)
         } else {
             (self.anchor_y - applied_spacing_before, self.anchor_y)
         };
