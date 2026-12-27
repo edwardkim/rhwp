@@ -505,8 +505,8 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     )?;
     let controls::order::ControlPlacementOrder {
         ctrl_order,
-        first_placed_table,
-        last_placed_table,
+        mut first_placed_table,
+        mut last_placed_table,
     } = controls::order::for_paragraph_with_storage(
         para,
         &fmt,
@@ -516,6 +516,20 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         &rowbreak_stacks,
         storage,
     )?;
+
+    let host_width_hu = crate::renderer::px_to_hwpunit(host_col_w, engine.dpi);
+    let rides_host_text = |ctrl_idx: usize| {
+        matches!(&para.controls[ctrl_idx], Control::Table(table)
+            if controls::order::table_rides_float_host_text(para, table, &fmt, host_width_hu, styles))
+    };
+    let host_text_owns_tac = ctrl_order.iter().any(|&index| rides_host_text(index));
+    if host_text_owns_tac {
+        let mut placed = ctrl_order.iter().copied().filter(|&index| {
+            matches!(para.controls[index], Control::Table(_)) && !rides_host_text(index)
+        });
+        first_placed_table = placed.next();
+        last_placed_table = placed.last().or(first_placed_table);
+    }
 
     // [#703 잔여] 데코레이션(글앞/글뒤) 표 단축은 표만 방출하고 흐름을 0
     // 소비했다. host 문단에 제목 등 가시 텍스트가 있으면 그 텍스트가
@@ -527,6 +541,24 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     for (order_pos, ctrl_idx) in ctrl_order.iter().copied().enumerate() {
         let ctrl = &para.controls[ctrl_idx];
         match ctrl {
+            Control::Table(table) if host_text_owns_tac && rides_host_text(ctrl_idx) => {
+                // 표는 글줄과 함께 그린다. 칸 안의 각주만 등록한다.
+                notes::register_unqueued_table_cells(
+                    st,
+                    table,
+                    para_idx,
+                    ctrl_idx,
+                    |st, footnote, source| {
+                        engine.register_unqueued_table_footnote(
+                            st,
+                            footnote,
+                            source,
+                            paragraphs_all,
+                            styles,
+                        );
+                    },
+                );
+            }
             Control::Table(table) => {
                 if table.common.treat_as_char {
                     if let Some(line_top) = offset_line_top.take().filter(|_| {
@@ -765,6 +797,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     // 모르므로 cap 이 측정 높이(예: 858px)를 텍스트 줄합(34.7px)으로 되감아
     // 서식 문서 과소분할을 만든다 (20544835 r15 재검증 −1 계열).
     if has_tac
+        && !host_text_owns_tac
         && fmt.total_height > 0.0
         && !para.line_segs.is_empty()
         && st.flow_table_page_count() == page_count_before
