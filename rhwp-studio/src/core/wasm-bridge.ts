@@ -3088,6 +3088,13 @@ export class WasmBridge {
     return this.doc.evaluateTableFormula(sec, parentPara, controlIdx, targetRow, targetCol, formula, writeResult);
   }
 
+  /** `evaluateTableFormula` 의 경로판 — `pathJson` 마지막 항목의 표에서 계산한다(표 안의 표). */
+  evaluateTableFormulaByPath(sec: number, parentPara: number, pathJson: string,
+    targetRow: number, targetCol: number, formula: string, writeResult: boolean): string {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.evaluateTableFormulaByPath(sec, parentPara, pathJson, targetRow, targetCol, formula, writeResult);
+  }
+
   /**
    * 커서 위치에 그림을 삽입한다.
    *

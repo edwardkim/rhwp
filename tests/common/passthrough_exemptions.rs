@@ -30,6 +30,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     ),
     (
         "commands/table_ops.rs",
+        "evaluate_table_formula_by_path_native",
+        Exempt::DelegatesTo("apply_cell_text_range"),
+        "결과를 쓸 때만 문서가 바뀌고, 그 쓰기를 맡은 셀 글자 바꾸기가 구역 원본 스트림을 무효화한다.",
+    ),
+    (
+        "commands/table_ops.rs",
         "set_cell_properties_native",
         Exempt::DelegatesTo("set_cell_properties_at_path_native"),
         "최상위 셀을 Native 경로 편집으로 전달한다. 위임 함수가 구역 원본 스트림을 무효화한다.",

@@ -48,6 +48,7 @@ export const MUTATING_METHODS: readonly string[] = [
   'applyCellBorderFillIds', 'applyCellBorderFillIdsByPath', 'removeBorderFillTails',
   'pasteTableCellsTransposed', 'transposeTableCellsInPlace', 'pasteTableCellsTransposedAsTable',
   'evaluateTableFormula',
+  'evaluateTableFormulaByPath',
   // 그림/도형/수식 개체
   'insertPicture', 'insertPictureInCell', 'relocateFloatingPicture', 'copyInlineControl',
   'assignPictureImage', 'setPictureProperties',

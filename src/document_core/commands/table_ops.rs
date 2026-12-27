@@ -4952,71 +4952,29 @@ impl DocumentCore {
         formula: &str,
         write_result: bool,
     ) -> Result<String, HwpError> {
-        // 표 가져오기
-        let section = self
+        let table = match self
             .document
             .sections
             .get(section_idx)
-            .ok_or_else(|| HwpError::RenderError("구역 초과".into()))?;
-        let para = section
+            .ok_or_else(|| HwpError::RenderError("구역 초과".into()))?
             .paragraphs
             .get(parent_para_idx)
-            .ok_or_else(|| HwpError::RenderError("문단 초과".into()))?;
-        let table = match para.controls.get(control_idx) {
+            .ok_or_else(|| HwpError::RenderError("문단 초과".into()))?
+            .controls
+            .get(control_idx)
+        {
             Some(Control::Table(t)) => t,
             _ => return Err(HwpError::RenderError("표 컨트롤이 아님".into())),
         };
-
-        let row_count = table.row_count as usize;
-        let col_count = table.col_count as usize;
-
-        // 셀 값 조회 함수: 셀의 첫 문단 텍스트를 숫자로 파싱한다. 병합 뒤에는 비주 셀이
-        // 제거되어 cells 배열 인덱스와 row * col_count + col이 일치하지 않으므로, 저장된
-        // 논리 좌표로 찾아야 한다. 병합 셀이 덮는 비-anchor 좌표는 별도 셀이 아니어서
-        // 값 없음으로 처리한다.
-        let cells = &table.cells;
-        let get_cell = |col: usize, row: usize| -> Option<f64> {
-            cells
-                .iter()
-                .find(|cell| cell.row as usize == row && cell.col as usize == col)
-                .and_then(|cell| cell.paragraphs.first())
-                .and_then(|p| parse_cell_number(&p.text))
-        };
-        let target_cell_idx = cells
-            .iter()
-            .position(|cell| cell.row as usize == target_row && cell.col as usize == target_col);
-
-        let ctx = crate::document_core::table_calc::TableContext {
-            row_count,
-            col_count,
-            current_row: target_row,
-            current_col: target_col,
-        };
-
-        let result = crate::document_core::table_calc::evaluate_formula(formula, &ctx, &get_cell)
-            .map_err(|e| HwpError::RenderError(format!("계산식 오류: {}", e)))?;
+        let (result, target_cell) =
+            evaluate_formula_in_table(table, target_row, target_col, formula)?;
 
         // 결과를 셀에 기록
         if write_result {
-            let cell_idx = target_cell_idx.ok_or_else(|| {
-                HwpError::RenderError(format!(
-                    "결과 셀을 찾을 수 없음: row={target_row}, col={target_col}"
-                ))
-            })?;
-            let old_len = self
-                .get_cell_paragraph_ref(section_idx, parent_para_idx, control_idx, cell_idx, 0)
-                .ok_or_else(|| HwpError::RenderError("결과 셀 문단을 찾을 수 없음".into()))?
-                .text
-                .chars()
-                .count();
-            // 정수이면 정수로, 아니면 소수점 표시한다. 직접 text 필드만 덮으면 표의
-            // 측정 캐시와 문단 layout 입력이 남아 두 자릿수 결과의 마지막 글자가 보이지
-            // 않을 수 있으므로, 일반 셀 텍스트 교체 경로로 모든 불변식을 함께 갱신한다.
-            let text = if result == result.trunc() && result.abs() < 1e15 {
-                format!("{}", result as i64)
-            } else {
-                format!("{}", result)
-            };
+            let (cell_idx, old_len) = target_cell?;
+            // 직접 text 필드만 덮으면 표의 측정 캐시와 문단 layout 입력이 남아 두 자릿수
+            // 결과의 마지막 글자가 보이지 않을 수 있으므로, 일반 셀 텍스트 교체 경로로
+            // 모든 불변식을 함께 갱신한다.
             self.replace_text_in_cell_native_impl(
                 section_idx,
                 parent_para_idx,
@@ -5025,16 +4983,48 @@ impl DocumentCore {
                 0,
                 0,
                 old_len,
-                &text,
+                &formula_result_text(result),
                 true,
             )?;
         }
 
-        Ok(format!(
-            "{{\"ok\":true,\"result\":{},\"formula\":{}}}",
-            result,
-            json_escape(formula)
-        ))
+        Ok(formula_result_json(result, formula))
+    }
+
+    /// `evaluate_table_formula` 의 경로판 — 표 안의 표에서 쓴다.
+    ///
+    /// `path` 의 마지막 항목이 계산할 표를 가리킨다. 그 항목의 셀·문단 번호는 쓰지 않고
+    /// `target_row`·`target_col` 로 결과 셀을 정한다.
+    pub fn evaluate_table_formula_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        target_row: usize,
+        target_col: usize,
+        formula: &str,
+        write_result: bool,
+    ) -> Result<String, HwpError> {
+        let table = self.resolve_table_by_path(section_idx, parent_para_idx, path)?;
+        let (result, target_cell) =
+            evaluate_formula_in_table(table, target_row, target_col, formula)?;
+        if write_result {
+            let (cell_idx, old_len) = target_cell?;
+            let mut target = path.to_vec();
+            if let Some(last) = target.last_mut() {
+                (last.1, last.2) = (cell_idx, 0);
+            }
+            self.replace_text_in_cell_by_path(
+                section_idx,
+                parent_para_idx,
+                &target,
+                0,
+                old_len,
+                &formula_result_text(result),
+                true,
+            )?;
+        }
+        Ok(formula_result_json(result, formula))
     }
 
     /// 표의 칸 크기를 한 걸음 바꾼다 — 웹한글컨트롤 `Run("TableResize*")` 계열 열둘.
@@ -5285,6 +5275,69 @@ pub(super) fn parse_cell_number(text: &str) -> Option<f64> {
         return None;
     }
     cleaned.parse::<f64>().ok()
+}
+
+/// 한 표 안에서 계산식을 계산한다. 결과값과, 결과를 쓸 셀의 (배열 번호, 첫 문단 글자 수)를 준다.
+///
+/// 셀 값은 첫 문단 텍스트를 숫자로 파싱한다. 병합 뒤에는 비주 셀이 제거되어 cells 배열 인덱스와
+/// row * col_count + col이 일치하지 않으므로, 저장된 논리 좌표로 찾아야 한다. 병합 셀이 덮는
+/// 비-anchor 좌표는 별도 셀이 아니어서 값 없음으로 처리한다.
+fn evaluate_formula_in_table(
+    table: &crate::model::table::Table,
+    target_row: usize,
+    target_col: usize,
+    formula: &str,
+) -> Result<(f64, Result<(usize, usize), HwpError>), HwpError> {
+    let cell_at = |row: usize, col: usize| {
+        table
+            .cells
+            .iter()
+            .position(|cell| cell.row as usize == row && cell.col as usize == col)
+    };
+    let get_cell = |col: usize, row: usize| -> Option<f64> {
+        cell_at(row, col)
+            .and_then(|index| table.cells[index].paragraphs.first())
+            .and_then(|para| parse_cell_number(&para.text))
+    };
+    let ctx = crate::document_core::table_calc::TableContext {
+        row_count: table.row_count as usize,
+        col_count: table.col_count as usize,
+        current_row: target_row,
+        current_col: target_col,
+    };
+    let result = crate::document_core::table_calc::evaluate_formula(formula, &ctx, &get_cell)
+        .map_err(|e| HwpError::RenderError(format!("계산식 오류: {}", e)))?;
+    let target = cell_at(target_row, target_col)
+        .ok_or_else(|| {
+            HwpError::RenderError(format!(
+                "결과 셀을 찾을 수 없음: row={target_row}, col={target_col}"
+            ))
+        })
+        .and_then(|index| {
+            let para = table.cells[index]
+                .paragraphs
+                .first()
+                .ok_or_else(|| HwpError::RenderError("결과 셀 문단을 찾을 수 없음".into()))?;
+            Ok((index, para.text.chars().count()))
+        });
+    Ok((result, target))
+}
+
+/// 셀에 쓰는 계산 결과 — 정수이면 정수로, 아니면 소수점 표시한다.
+fn formula_result_text(result: f64) -> String {
+    if result == result.trunc() && result.abs() < 1e15 {
+        format!("{}", result as i64)
+    } else {
+        format!("{}", result)
+    }
+}
+
+fn formula_result_json(result: f64, formula: &str) -> String {
+    format!(
+        "{{\"ok\":true,\"result\":{},\"formula\":{}}}",
+        result,
+        json_escape(formula)
+    )
 }
 
 fn json_escape(s: &str) -> String {
