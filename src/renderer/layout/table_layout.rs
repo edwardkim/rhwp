@@ -3637,9 +3637,10 @@ impl LayoutEngine {
         cut: Option<(usize, usize)>,
         para_index: usize,
     ) -> Option<f64> {
-        crate::renderer::float_placement::reflow_picture_host_advance(
-            cell.paragraphs.get(para_index)?,
-            self.dpi,
+        let para = cell.paragraphs.get(para_index)?;
+        // 차트 같은 자리차지 도형의 띠도 그림 띠와 같은 장부를 쓴다(docs#897).
+        crate::renderer::float_placement::reflow_picture_host_advance(para, self.dpi).or_else(
+            || crate::renderer::float_placement::deferred_picture_band_height(para, self.dpi),
         )?;
         let units = self.cell_units(cell, table, styles);
         let first = units.iter().position(|unit| unit.para_idx == para_index)?;
@@ -29620,8 +29621,12 @@ content_cell_y + pad_top + match cell.vertical_align {
                 return true;
             }
             let units = self.cell_units(cell, table, styles);
+            // 이월된 띠와 그 아래에서 시작하는 저장 줄은 한 프레임이다.
+            let first = self
+                .deferred_band_frame_start(cell, &units, start)
+                .unwrap_or(start);
             start <= units.len()
-                && units.iter().skip(start.saturating_add(1)).all(|unit| {
+                && units.iter().skip(first.saturating_add(1)).all(|unit| {
                     !unit.hard_break_before
                         && !unit.stored_frame_break_before
                         && !unit.page_frame_reset_before

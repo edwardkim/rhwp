@@ -1868,6 +1868,14 @@ impl LayoutEngine {
                 })
                 .and_then(|(start, end)| {
                     self.displaced_cell_cut_content_height(cell, table, styles, start, end)
+                        .or_else(|| {
+                            self.opening_height_before_deferred_band(
+                                cell,
+                                table,
+                                styles,
+                                (start, end),
+                            )
+                        })
                 });
             let frame_owns_alignment = stored_nested_block_frame.is_some()
                 || displaced_cut_content.is_some()
@@ -5297,7 +5305,24 @@ cell_y + pad_top + match cell.vertical_align {
                                         ctrl_idx,
                                     ));
                                     let mut shape_for_layout = shape.clone();
-                                    if cut_units.is_some() && visible_non_inline_controls {
+                                    if self.cell_cut_owns_deferred_picture_band(
+                                        cell, table, styles, cut_units, cp_idx,
+                                    ) {
+                                        // 이월된 띠는 새 조각의 원점에서 시작한다. 앞쪽 문단의
+                                        // 세로 오프셋은 그 쪽에서 소비했다(그림과 같은 규칙).
+                                        shape_for_layout.common_mut().vertical_offset = 0;
+                                    }
+                                    // 원본 저장 줄을 가진 자리차지 도형은 자기 가로 위치를 쓴다.
+                                    let keeps_stored_position = matches!(
+                                        shape.common().text_wrap,
+                                        crate::model::shape::TextWrap::TopAndBottom
+                                    ) && !para
+                                        .stored_text_partition_is_dirty()
+                                        && !crate::renderer::para_has_no_stored_line_segs(para);
+                                    if cut_units.is_some()
+                                        && visible_non_inline_controls
+                                        && !keeps_stored_position
+                                    {
                                         shape_for_layout.common_mut().horizontal_offset = 0;
                                         shape_for_layout.common_mut().horz_align =
                                             crate::model::shape::HorzAlign::Center;
@@ -6923,6 +6948,10 @@ cell_y + pad_top + match cell.vertical_align {
                         .render_normalization
                         .borrow()
                         .cell_frame_reflowed(table, cell)
+                    // 이월된 띠의 다음 문단은 앞 조각에 있다. 그 저장 좌표로 이 조각을 밀지 않는다.
+                    && !self.cell_cut_owns_deferred_picture_band(
+                        cell, table, styles, cut_units, cp_idx,
+                    )
                 {
                     // LINE_SEG vpos 기반으로 para_y 보정.
                     let is_last_para = cp_idx + 1 == cell.paragraphs.len();
