@@ -7,6 +7,10 @@ import { getLocalFontState, hasHostFontProvider, loadLocalFontBytes } from './lo
  */
 export const EQUATION_SOURCE_FAMILIES: readonly string[] = ['HyhwpEQ', 'HancomEQN'];
 
+export function equationSourceFamily(primary: string): string | undefined {
+  return EQUATION_SOURCE_FAMILIES.find(name => name.toLowerCase() === primary.toLowerCase());
+}
+
 export interface EquationSourceFontDocument {
   registerTextFontGlyphCoverage?(family: string, bytes: Uint8Array, faceIndex: number): unknown;
   clearTextFontFamily?(family: string): unknown;

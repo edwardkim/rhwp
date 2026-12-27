@@ -1,0 +1,5 @@
+mode	target	pixels	max_ink_diff_px	canvas2d_ink	canvaskit_ink	unavoidable_ink_difference_px	ink_diff_px	ink_diff_percent	either_ink_further_than_1px	max_distance_px	solid_ink_diff_px	non_ink_diff_px
+screen	canvaskit-compat	891662	1783	33321	31415	1906	2056	0.23058	0	1	0	0
+screen	canvaskit-default	891662	1783	33321	31415	1906	2056	0.23058	0	1	0	0
+print	canvaskit-compat	890868	1781	33157	31245	1912	2062	0.23146	0	1	0	0
+print	canvaskit-default	890868	1781	33157	31245	1912	2062	0.23146	0	1	0	0

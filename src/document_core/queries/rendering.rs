@@ -2126,10 +2126,14 @@ impl DocumentCore {
         renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
         for (family, bytes) in &embedded_fonts {
-            let _ = renderer
-                .inner_mut()
-                .source_font_coverage
-                .register(family, bytes, 0);
+            let svg = renderer.inner_mut();
+            let _registration = svg.source_font_coverage.register(family, bytes, 0);
+            #[cfg(target_arch = "wasm32")]
+            if _registration.is_ok()
+                && crate::renderer::equation::hancom_glyphs::source_family(family).is_some()
+            {
+                svg.embedded_equation_fonts.insert(family.clone());
+            }
         }
         if let Some((maximum, reservation)) = limit {
             renderer.inner_mut().bound_output(maximum, reservation);
@@ -2617,8 +2621,18 @@ impl DocumentCore {
             MAX_EMBEDDED_FONT_BYTES_PER_PAGE,
         );
         let mut map = std::collections::HashMap::new();
+        // CSS와 글리프 검사 모두 수식 face 이름의 대소문자를 구별하지 않는다.
+        // 이름이 겹치면 문서 순서상 첫 프로그램을 두 경로에서 함께 사용한다.
+        #[cfg(target_arch = "wasm32")]
+        let mut equation_families = std::collections::HashSet::new();
         for (name, id) in name_id {
             if let Some(bytes) = bytes_by_id.get(&id) {
+                #[cfg(target_arch = "wasm32")]
+                if let Some(key) = crate::renderer::equation::hancom_glyphs::source_family(&name) {
+                    if !equation_families.insert(key) {
+                        continue;
+                    }
+                }
                 map.entry(name).or_insert_with(|| bytes.clone());
             }
         }

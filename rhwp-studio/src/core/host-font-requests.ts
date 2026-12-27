@@ -2,6 +2,7 @@ import type { LayerEquationLayoutBox, LayerNode, LayerTextStyle, PageLayerTree }
 import { resolveRendererLocalFont, resolveRendererLocalFontCandidates, localFontFaceKey, type LocalFontRecord } from './local-fonts.ts';
 import { enclosedPua, enclosedPuaHasMetrics, enclosedPuaMetrics } from './enclosed-pua.ts';
 import { ordinaryTextFontFamilies, parseCssFontFamilyList } from './font-substitution.ts';
+import { equationSourceFamily } from './equation-source-font-session.ts';
 
 export function hostFontStyle(style?: LayerTextStyle): { weight: number; slant: 'normal' | 'italic' } {
   return { weight: style?.bold ? 700 : 400, slant: style?.italic ? 'italic' : 'normal' };
@@ -86,6 +87,12 @@ function hancomEquationFamilies(root: LayerEquationLayoutBox | undefined): Set<s
     const kind = box.kind;
     switch (kind.type) {
       case 'hancomGlyphs': families.add(kind.fontFamily ?? 'HyhwpEQ'); break;
+      case 'fontGlyph': {
+        // % 등 낱글자도 글리프 런과 같은 원 face를 사용한다. 공개 윤곽은 글꼴이 필요 없다.
+        const family = equationSourceFamily(primaryHostFontFamily(kind.fontFamily));
+        if (family && !kind.outlineGeometry) families.add(family);
+        break;
+      }
       case 'row': stack.push(...kind.children); break;
       case 'fraction': stack.push(kind.numer, kind.denom); break;
       case 'atop': stack.push(kind.top, kind.bottom); break;
@@ -114,6 +121,7 @@ function hancomEquationFamilies(root: LayerEquationLayoutBox | undefined): Set<s
         for (const row of kind.rows) stack.push(row.left, row.right);
         break;
       case 'paren':
+      case 'color':
       case 'decoration':
       case 'fontStyle': stack.push(kind.body); break;
     }

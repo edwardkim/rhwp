@@ -1,5 +1,11 @@
 // 관계형·고정형: Canvas2D 수식의 원 face 글리프 선택. 등록된 실제 프로그램의 cmap에 없는 PUA만
 // 공개 수식 글꼴의 의미 문자로 그리고, 조건과 무관하게 같은 원점·기준선·크기를 쓴다.
+// #7688. equation-prime-width-diagnostic-2020.hwp의 인용 작은따옴표와 미분 기호를 구분한다.
+// 2026-12-27 KST, pdf/equation-font-metrics/equation-prime-width-diagnostic-print-2020.pdf.
+// 96 DPI, 색상 경계 보정 전 2px 실루엣. 전 3쪽 최저 Native PNG 99.96%, Native SVG 98.91%,
+// fresh WASM SVG 98.91%. 3쪽 작은따옴표의 모양 차이는 보고서에서 별도로 판독했다.
+// 주석 갱신 2026-12-27T00:57:18+09:00. 직전 변경 2026-12-12T21:46:03+09:00 4e8ecea27d917e76b268c92ee181e4c0f53e5471.
+// 근거 mydocs/report/assets/issue7688-equation-print/visual.tsv, mydocs/report/task_m100_7688_report.md
 // 주석 갱신: 2026-12-12T21:42:53+09:00, 관계 화살표 조각(59쪽 카탈로그) 조건 추가.
 // 입력은 한컴 저장본 samples/hml/exambank_math_equations_min.hwpx(HYhwpEQ, 수식 x²+1 둘과 3 둘)와
 // samples/issue8927/a4-inserted-HancomEQN.hwp(HancomEQN), 그리고 현대 수식의 %를 원 face의 낱 글리프 상자로
@@ -32,6 +38,7 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     ['/rhwp.js', ['application/javascript', readFileSync(join(pkg, 'rhwp.js'))]],
     ['/rhwp_bg.wasm', ['application/wasm', readFileSync(join(pkg, 'rhwp_bg.wasm'))]],
     ['/hy.hwpx', asset('samples/hml/exambank_math_equations_min.hwpx')],
+    ['/prime.hwp', asset('tests/fixtures/equation-font-metrics/equation-prime-width-diagnostic-2020.hwp')],
     ['/eqn.hwp', asset('samples/issue8927/a4-inserted-HancomEQN.hwp')],
     ['/pct.hwpx', asset('mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx')],
     // 한컴 저장 수식 카탈로그. 59쪽에 원 face 조각(몸통 U+E059·오른쪽 머리 U+E05A)으로 된 오른쪽 화살표가 둘 있다.
@@ -85,9 +92,25 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
         return {registered, requests, fills, all: calls, glyphs: calls.filter(glyphRun), others: calls.filter(call => !glyphRun(call))};
       } finally { doc.free(); }
     };
+    // #7688. 같은 문서에서 인용한 작은따옴표와 미분 기호를 구분한다.
+    const prime = await bytes('/prime.hwp');
+    const standaloneText = profile => {
+      const doc = new wasm.HwpDocument(prime);
+      try {
+        doc.registerTextFontGlyphCoverage('HyhwpEQ', full, 0);
+        return Array.from({length: doc.pageCount()}, (_, page) => {
+          const svg = doc.renderPageSvgWithProfile(page, profile);
+          const xml = new DOMParser().parseFromString(svg, 'image/svg+xml');
+          return [...xml.querySelectorAll('text')].map(node => node.textContent).join('');
+        });
+      } finally { doc.free(); }
+    };
     const rows = {};
     for (const profile of ['screen', 'print']) {
       rows[profile] = {
+        quoteMissing: render(prime, profile, null),
+        quoteFull: render(prime, profile, full),
+        quoteSvg: standaloneText(profile),
         missing: render(hy, profile, null),
         full: render(hy, profile, full),
         partial: render(hy, profile, partial),
@@ -114,6 +137,19 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
   const place = call => JSON.stringify([call.x, call.y, call.matrix, size(call)]);
   for (const profile of ['screen', 'print']) {
     const {missing, full, partial, eqnMissing, eqnFull, pctMissing, pctFull, arrowMissing, arrowFull} = result[profile];
+    const {quoteMissing, quoteFull} = result[profile];
+    const quoted = (row, mark) => row.all.filter(call => call.text === mark).map(place);
+    const apostrophes = quoted(quoteFull, '\ue050');
+    assert.ok(apostrophes.length > 0, profile);
+    assert.deepEqual(quoted(quoteMissing, "'"), apostrophes, profile);
+    assert.deepEqual(quoted(quoteMissing, '\ue050'), [], profile);
+    const primes = quoted(quoteFull, '′');
+    assert.ok(primes.length > 0, profile);
+    assert.deepEqual(quoted(quoteMissing, '′'), primes, profile);
+    const pages = result[profile].quoteSvg;
+    assert.deepEqual(pages.map(s => (s.match(/'/gu) ?? []).length), [3, 2, 1], profile);
+    assert.deepEqual(pages.map(s => (s.match(/′/gu) ?? []).length), [27, 27, 0], profile);
+    assert.doesNotMatch(pages.join(''), /\ue050/u, profile);
     // 공급 없음: 한컴 Print와 같은 문자를 공개 수식 글꼴로 그린다. 변수 x만 기울인다.
     assert.equal(text(missing), 'x2+1x2+133', `${profile}: 원 face 없음`);
     assert.ok(missing.glyphs.every(glyph => glyph.font.includes('Latin Modern Math')

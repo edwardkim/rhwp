@@ -1,0 +1,7 @@
+sample	supplied	backend	ck_local_faces	silhouette_raw_match_percent	png_sha256	same_as_original_supply
+table-core	HANYGO230.ttf	canvas2d	-	98.03989	6d49d94968235bc6fa3327b3b5c6f49851af2ea08172d052583837a39b987520	True
+table-core	HANYGO230.ttf	canvaskit-compat	1	98.37265	8f77f86cf0db68fae73edf6532ea639373cb2ac2a7246962dc93e7a75ad1def4	False
+table-core	HANYGO230.ttf	canvaskit-default	1	98.37265	8f77f86cf0db68fae73edf6532ea639373cb2ac2a7246962dc93e7a75ad1def4	False
+equation-inline	HYHWPEQ.TTF + HBATANG.TTF	canvas2d	-	99.92824	0f6c54402507fa36d4af4f3c4e7d762103fc3098398ec43766da61c93a630b03	True
+equation-inline	HYHWPEQ.TTF + HBATANG.TTF	canvaskit-compat	1	98.67227	37e6ce345b79056ed9f046d78eb1055b2e4c240b51ab5e7cea5161cd1d23f810	True
+equation-inline	HYHWPEQ.TTF + HBATANG.TTF	canvaskit-default	1	98.67227	37e6ce345b79056ed9f046d78eb1055b2e4c240b51ab5e7cea5161cd1d23f810	True

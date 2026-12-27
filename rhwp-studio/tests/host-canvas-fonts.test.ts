@@ -38,6 +38,31 @@ async function fixture(inspect?: FontSymbolInspector, bytes = Uint8Array.of(1, 2
     async dispose() { session.reset(); await setHostFontProvider(null); Object.assign(globalThis, { document: oldDocument, FontFace: oldFontFace }); } };
 }
 
+test('인쇄에서는 수식의 첫 face만 연결하며 본문과 대체 글꼴의 순서를 보존한다', async () => {
+  const f = await fixture();
+  const faces = ['HyhwpEQ', 'HancomEQN', 'Body'].map(family => ({
+    id: family, family, fullName: family, postscriptName: family,
+    style: 'Regular', weight: 400, slant: 'normal' as const,
+  }));
+  try {
+    await setHostFontProvider({ ...f.provider, async getSnapshot() { return { revision: 'print', faces }; } });
+    await f.session.prepare(faces.map(({family}) =>
+      resolveRendererLocalFont(family, { weight: 400, slant: 'normal' })!));
+    const print = (name: string) => f.session.resolve('16px ' + name, 'print');
+    assert.ok(f.session.resolve('16px Body')?.includes('__rhwp_host_face_'));
+    assert.equal(print('Body'), null);
+    assert.equal(print('Body, HyhwpEQ'), null);
+    for (const name of ['HYhwpEQ', 'HancomEQN']) {
+      const resolved = print(name + ', Body, serif')!;
+      assert.equal(resolved.match(/__rhwp_host_face_/g)?.length, 1);
+      assert.ok(resolved.includes(name) && resolved.includes('Body'));
+    }
+    assert.notEqual(print('HyhwpEQ'), print('HancomEQN'));
+    f.session.reset();
+    assert.equal(print('HyhwpEQ'), null);
+  } finally { await f.dispose(); }
+});
+
 test('분할 OTF는 준비된 순서대로 Canvas family 사다리에 포함한다', async () => {
   const f = await fixture();
   const font = readFileSync(new URL('../../tests/fixtures/fonts/RHWPHftOutline.otf', import.meta.url));

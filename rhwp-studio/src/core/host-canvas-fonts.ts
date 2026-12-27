@@ -4,6 +4,7 @@ import { getHostFontState, localFontFaceKey, loadRendererLocalFont,
 import { parseCssFontFamilyList, formatCssFontFamilyList } from './font-substitution.ts';
 import { ordinaryTextFontFaceData, type OrdinaryTextFontSource } from './ordinary-text-font.ts';
 import { fontSymbolDescriptors, type FontSymbolInspector } from './font-symbol-coverage.ts';
+import { equationSourceFamily } from './equation-source-font-session.ts';
 
 interface CanvasHostFace {
   alias: string;
@@ -58,10 +59,11 @@ function canvasHostOrder(faces: Array<CanvasHostFace | null | undefined>, source
     ? Number(isCff(a)) - Number(isCff(b)) : Number(isCff(b)) - Number(isCff(a)));
 }
 let nextSession = 0;
-let currentSession: HostCanvasFontSession | null = null;
+export type HostCanvasFontResolver = Pick<HostCanvasFontSession, 'resolve'>;
+let currentSession: HostCanvasFontResolver | null = null;
 
 /** Synchronous, nested scope: never hold an active document across an await. */
-export function withHostCanvasFonts<T>(session: HostCanvasFontSession | null, operation: () => T): T {
+export function withHostCanvasFonts<T>(session: HostCanvasFontResolver | null, operation: () => T): T {
   const previous = currentSession;
   currentSession = session;
   try { return operation(); } finally { currentSession = previous; }
@@ -315,7 +317,7 @@ export class HostCanvasFontSession {
     }
   }
 
-  resolve(cssFont: string): string | null {
+  resolve(cssFont: string, profile: 'screen' | 'print' = 'screen'): string | null {
     const state = getHostFontState();
     if (this.generation !== state.generation || !state.active) return null;
     // Engine paint and supplemental metric requests both use px descriptors.
@@ -327,9 +329,13 @@ export class HostCanvasFontSession {
     const slant = tokens.includes('italic') ? 'italic' : tokens.includes('oblique') ? 'oblique' : 'normal';
     const families = parseCssFontFamilyList(match[3]);
     if (this.aliases.has(families[0])) return cssFont;
+    // 인쇄 본문은 portable 글꼴을 유지한다. 수식 전용 코드만 등록된 원 face로 보낸다.
+    // 낱글자 뒤의 일반 대체 글꼴까지 호스트 별칭으로 치환하지 않는다.
+    if (profile === 'print' && !equationSourceFamily(families[0] ?? '')) return null;
     const intrinsic = families[0] ? intrinsicCanvasSourceFamily(families[0]) : null;
     const prepared: string[] = [];
     for (const [index, family] of families.entries()) {
+      if (profile === 'print' && index > 0) break;
       const ttfPrefix = '__rhwp_ttf__';
       const sourceTtf = family.startsWith(ttfPrefix);
       const requested = sourceTtf ? family.slice(ttfPrefix.length) : index === 0 ? intrinsic ?? family : family;

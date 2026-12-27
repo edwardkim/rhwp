@@ -1,0 +1,9 @@
+source	path	page	chars	PUA	equal	plus	minus	percent	text_sha256
+baseline	pdf-with	1	737	12	0	0	0	2	84417e93ec653222b1a2c0bdfa0fc66cc23bfb1e8578ddeaf5248b4d707802f9
+baseline	pdf-without	1	747	0	2	1	2	6	cb948da170dfdc1af2198d6ec29bc604ca3782f9c93dc525e44ba907f2e5f367
+baseline	preview-with	1	737	12	0	0	0	2	84417e93ec653222b1a2c0bdfa0fc66cc23bfb1e8578ddeaf5248b4d707802f9
+baseline	preview-without	1	747	0	2	1	2	6	cb948da170dfdc1af2198d6ec29bc604ca3782f9c93dc525e44ba907f2e5f367
+after	pdf-with	1	747	0	2	1	2	6	cb948da170dfdc1af2198d6ec29bc604ca3782f9c93dc525e44ba907f2e5f367
+after	pdf-without	1	747	0	2	1	2	6	cb948da170dfdc1af2198d6ec29bc604ca3782f9c93dc525e44ba907f2e5f367
+after	preview-with	1	747	0	2	1	2	6	cb948da170dfdc1af2198d6ec29bc604ca3782f9c93dc525e44ba907f2e5f367
+after	preview-without	1	747	0	2	1	2	6	cb948da170dfdc1af2198d6ec29bc604ca3782f9c93dc525e44ba907f2e5f367

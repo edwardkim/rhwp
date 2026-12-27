@@ -1,0 +1,17 @@
+source	document	page	output	supplied	PUA	apostrophe	prime
+before	eq-01.hwp	1	preview	with	18	-	-
+before	eq-01.hwp	1	preview	without	0	-	-
+before	prime-width	1	wasm	none	3	0	27
+before	prime-width	2	wasm	none	2	0	27
+before	prime-width	3	wasm	none	1	0	0
+before	prime-width	1	native-svg	local	3	0	27
+before	prime-width	2	native-svg	local	2	0	27
+before	prime-width	3	native-svg	local	1	0	0
+after	eq-01.hwp	1	preview	with	0	-	-
+after	eq-01.hwp	1	preview	without	0	-	-
+after	prime-width	1	wasm	none	0	3	27
+after	prime-width	2	wasm	none	0	2	27
+after	prime-width	3	wasm	none	0	1	0
+after	prime-width	1	native-svg	local	0	3	27
+after	prime-width	2	native-svg	local	0	2	27
+after	prime-width	3	native-svg	local	0	1	0
