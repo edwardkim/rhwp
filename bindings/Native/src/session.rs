@@ -1198,9 +1198,9 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["maxClipboardFragmentBytes"] = MAX_FRAGMENT_BYTES.into();
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
+        capabilities["pageSetup"] = true.into();
         capabilities["pageBorderFill"] = true.into();
         capabilities["watermarkEdit"] = true.into();
-        capabilities["pageSetup"] = true.into();
         capabilities["storyTextEditing"] = true.into();
         capabilities["documentQuery"] = true.into();
         capabilities["referenceEditing"] = true.into();
