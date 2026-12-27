@@ -478,7 +478,7 @@ impl NativeEditor {
                     old_before
                         .as_ref()
                         .expect("restoring composition")
-                        .restore(core, None)?;
+                        .restore_preedit(core)?;
                 } else if let Some(breaks) = &breaks {
                     breaks.apply(core, &committed.range)?;
                     check_structured_window(core, &committed_selection, None)?;

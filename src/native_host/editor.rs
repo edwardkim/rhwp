@@ -679,7 +679,7 @@ impl NativeEditor {
         let before = composition.before.clone();
         if changed {
             self.check_mutation_capacity()?;
-            before.restore(&mut self.session.core, None)?;
+            before.restore_preedit(&mut self.session.core)?;
             self.session.did_mutate()?;
         }
         let composition = self.composition.take().expect("validated composition");
@@ -1231,7 +1231,7 @@ impl NativeEditor {
     ) -> Result<(), NativeHostError> {
         self.check_mutation_capacity()?;
         let Some(text) = text else {
-            before.restore(&mut self.session.core, None)?;
+            before.restore_preedit(&mut self.session.core)?;
             self.session.did_mutate()?;
             return Ok(());
         };

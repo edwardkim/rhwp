@@ -1,0 +1,11 @@
+studio	locale	action	delta_from_swap_ms	replace_signal_ms	result	dirty	hwp	hwpx
+devel	ko	control	297.9	n/a	X data alpha	True	X data alpha	X data alpha
+devel	ko	live	3.1	n/a	X data alpha	False	X data alpha	X data alpha
+10932	en	control	293.2	56.5	other data alpha	False	other data alpha	other data alpha
+10932	en	live	3.4	59.4	X data alpha	False	X data alpha	X data alpha
+10932	ko	control	295.6	57.7	other data alpha	False	other data alpha	other data alpha
+10932	ko	live	4.6	56.1	X data alpha	False	X data alpha	X data alpha
+combined	en	control	295.4	58.5	other data alpha	False	other data alpha	other data alpha
+combined	en	live	14.6	87.2	X data alpha	False	X data alpha	X data alpha
+combined	ko	control	307.6	53.8	other data alpha	False	other data alpha	other data alpha
+combined	ko	live	16.1	103.7	X data alpha	False	X data alpha	X data alpha

@@ -6,6 +6,7 @@ import {
   type HtmlExportFormat,
 } from '@/command/export-html';
 import { PageSetupDialog } from '@/ui/page-setup-dialog';
+import { pageSetupSectionIndex } from '../open-page-setup';
 import { AboutDialog } from '@/ui/about-dialog';
 import { showSaveAs } from '@/ui/save-as-dialog';
 import { showConfirm } from '@/ui/confirm-dialog';
@@ -923,8 +924,9 @@ export const fileCommands: CommandDef[] = [
     shortcutLabel: 'F7',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
-      const dialog = new PageSetupDialog(services.wasm, services.eventBus, 0, services);
-      dialog.show();
+      const sectionIndex = pageSetupSectionIndex(services);
+      if (sectionIndex === null) return;
+      new PageSetupDialog(services.wasm, services.eventBus, sectionIndex, services).show();
     },
   },
   {

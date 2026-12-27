@@ -67,3 +67,54 @@ fn hwpx_opening_line_reuses_page_ownership_until_wrap() {
         false,
     );
 }
+
+#[test]
+fn typing_before_existing_text_does_not_replay_unchanged_endnotes() {
+    use rhwp::diagnostics::perf_counters::{
+        thread_endnote_extent_replay_paragraphs_placed, thread_endnote_replay_paragraphs_placed,
+    };
+
+    let bytes = include_bytes!("../../samples/3-11월_실전_통합_2022.hwp");
+    let mut edited = DocumentCore::from_bytes(bytes).unwrap();
+    let mut full = DocumentCore::from_bytes(bytes).unwrap();
+    let placed = || {
+        thread_endnote_replay_paragraphs_placed() + thread_endnote_extent_replay_paragraphs_placed()
+    };
+    let before = placed();
+    // 원본 첫 자리는 미주·수식과 맞닿는다. 첫 입력은 편집 정책도 바꾼다.
+    edited.insert_text_native(0, 0, 0, "가").unwrap();
+    assert!(placed() > before);
+    full.insert_text_native(0, 0, 0, "가").unwrap();
+
+    let before = placed();
+    edited.insert_text_native(0, 0, 0, "나").unwrap();
+    assert_eq!(
+        placed(),
+        before,
+        "같은 한 줄의 앞쪽 입력은 미주를 다시 놓지 않는다"
+    );
+    full.begin_batch_native().unwrap();
+    full.insert_text_native(0, 0, 0, "나").unwrap();
+    full.end_batch_native().unwrap();
+    assert!(
+        placed() > before,
+        "전체 조판 대조군은 미주를 다시 놓아야 한다"
+    );
+    assert_eq!(edited.page_count(), full.page_count());
+    assert_eq!(
+        edited.dump_page_items_json(None),
+        full.dump_page_items_json(None)
+    );
+    for page in 0..edited.page_count() {
+        assert!(
+            edited.render_page_svg_native(page).unwrap()
+                == full.render_page_svg_native(page).unwrap(),
+            "{}쪽의 배치가 전체 조판과 다르다",
+            page + 1
+        );
+    }
+    assert!(
+        edited.export_hwpx_native().unwrap() == full.export_hwpx_native().unwrap(),
+        "전체 조판 대조군과 저장본이 다르다"
+    );
+}

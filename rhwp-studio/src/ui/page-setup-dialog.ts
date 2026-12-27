@@ -4,6 +4,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import type { PageDef } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
+import { restorePageSetupFocus } from '@/command/open-page-setup';
 import { applyThroughRouter } from './dialog-apply';
 import { pageBodyViolation } from '@/core/page-body-limits';
 
@@ -62,15 +63,20 @@ export class PageSetupDialog extends ModalDialog {
   private eventBus: EventBus;
   private sectionIdx: number;
   private pageDef!: PageDef;
+  // Dimensions in the document's orientation-independent order, from the original or a chosen preset.
+  private referenceWidth = 0;
+  private referenceHeight = 0;
 
   // 입력 필드 참조
   private paperSelect!: HTMLSelectElement;
   private widthInput!: HTMLInputElement;
   private heightInput!: HTMLInputElement;
+  private dimensionError!: HTMLParagraphElement;
+  private marginError!: HTMLParagraphElement;
+  private applyError!: HTMLParagraphElement;
   private landscapeRadios!: HTMLInputElement[];
   private bindingRadios!: HTMLInputElement[];
   private marginInputs!: Record<string, HTMLInputElement>;
-  private scopeSelect!: HTMLSelectElement;
 
   constructor(wasm: WasmBridge, eventBus: EventBus, sectionIdx: number, private services?: CommandServices) {
     super(i18nText('dialog.pageSetup.matchesPaperPreset.title'), 440);
@@ -80,8 +86,15 @@ export class PageSetupDialog extends ModalDialog {
   }
 
   show(): void {
+    try {
+      this.pageDef = this.wasm.getPageDef(this.sectionIdx);
+    } catch (err) {
+      console.warn('[PageSetupDialog] 편집 용지 설정을 읽지 못했습니다:', err);
+      alert(i18nText('dialog.pageSetup.show.message'));
+      restorePageSetupFocus(this.services);
+      return;
+    }
     super.show(); // build() → createBody() 호출
-    this.pageDef = this.wasm.getPageDef(this.sectionIdx);
     this.populateFields();
   }
 
@@ -121,6 +134,10 @@ export class PageSetupDialog extends ModalDialog {
 
     paperSection.appendChild(paperRow);
     paperSection.appendChild(dimRow);
+    this.dimensionError = document.createElement('p');
+    this.dimensionError.setAttribute('role', 'alert');
+    this.dimensionError.hidden = true;
+    paperSection.appendChild(this.dimensionError);
     body.appendChild(paperSection);
 
     // ── 용지 방향 + 제본 (가로 배치) ──
@@ -186,49 +203,76 @@ export class PageSetupDialog extends ModalDialog {
       }
     }
     marginSection.appendChild(marginGrid);
+    this.marginError = document.createElement('p');
+    this.marginError.setAttribute('role', 'alert');
+    this.marginError.hidden = true;
+    marginSection.appendChild(this.marginError);
     body.appendChild(marginSection);
 
     // ── 적용 범위 ──
     const scopeRow = this.row();
     scopeRow.appendChild(this.label(i18nText('dialog.pageSetup.label.label.xb1824b')));
-    this.scopeSelect = document.createElement('select');
-    this.scopeSelect.className = 'dialog-select';
-    this.scopeSelect.style.width = '120px';
-    for (const [val, text] of [['all', i18nText('dialog.pageSetup.createBody.label')], ['new-section', i18nText('dialog.pageSetup.createBody.label.x3c151b')]] as const) {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = text;
-      this.scopeSelect.appendChild(opt);
-    }
-    scopeRow.appendChild(this.scopeSelect);
+    const scope = document.createElement('span');
+    scope.textContent = i18nText('dialog.pageSetup.createBody.scope', { p1: this.sectionIdx + 1 });
+    scopeRow.appendChild(scope);
     scopeRow.style.marginTop = '4px';
     body.appendChild(scopeRow);
+    this.applyError = document.createElement('p');
+    this.applyError.setAttribute('role', 'alert');
+    this.applyError.tabIndex = -1;
+    this.applyError.hidden = true;
+    body.appendChild(this.applyError);
 
     return body;
   }
 
   protected onConfirm(): boolean {
-    // mm → HWPUNIT 변환
+    const original = this.pageDef;
+    this.dimensionError.hidden = true;
+    this.marginError.hidden = true;
+    this.applyError.hidden = true;
     const landscape = this.landscapeRadios[1].checked;
-    let w = mmToHwpunit(parseFloat(this.widthInput.value) || 0);
-    let h = mmToHwpunit(parseFloat(this.heightInput.value) || 0);
-
+    // The one-decimal display is only a preview; do not turn unchanged values back into coarser units.
+    const read = (input: HTMLInputElement, exact: number) => {
+      const shown = input.valueAsNumber;
+      return shown === hwpunitToMm(exact) ? exact : mmToHwpunit(shown);
+    };
     // landscape는 PageDef에서 원본(세로) 크기로 저장
-    if (landscape) { [w, h] = [h, w]; }
-
+    const [w, h] = landscape ? [this.heightInput, this.widthInput] : [this.widthInput, this.heightInput];
+    const width = read(w, this.referenceWidth);
+    const height = read(h, this.referenceHeight);
+    const validDimension = (value: number) => Number.isInteger(value) && value > 0 && value <= 0xffffffff;
+    const invalid = !validDimension(width) ? w : !validDimension(height) ? h : null;
+    if (invalid) {
+      this.dimensionError.hidden = false;
+      this.dimensionError.textContent = i18nText('dialog.pageSetup.onConfirm.message.dimension');
+      invalid.focus();
+      return false;
+    }
     const newDef: PageDef = {
-      width: w,
-      height: h,
-      marginLeft: mmToHwpunit(parseFloat(this.marginInputs['marginLeft'].value) || 0),
-      marginRight: mmToHwpunit(parseFloat(this.marginInputs['marginRight'].value) || 0),
-      marginTop: mmToHwpunit(parseFloat(this.marginInputs['marginTop'].value) || 0),
-      marginBottom: mmToHwpunit(parseFloat(this.marginInputs['marginBottom'].value) || 0),
-      marginHeader: mmToHwpunit(parseFloat(this.marginInputs['marginHeader'].value) || 0),
-      marginFooter: mmToHwpunit(parseFloat(this.marginInputs['marginFooter'].value) || 0),
-      marginGutter: mmToHwpunit(parseFloat(this.marginInputs['marginGutter'].value) || 0),
+      width,
+      height,
+      marginLeft: read(this.marginInputs['marginLeft'], original.marginLeft),
+      marginRight: read(this.marginInputs['marginRight'], original.marginRight),
+      marginTop: read(this.marginInputs['marginTop'], original.marginTop),
+      marginBottom: read(this.marginInputs['marginBottom'], original.marginBottom),
+      marginHeader: read(this.marginInputs['marginHeader'], original.marginHeader),
+      marginFooter: read(this.marginInputs['marginFooter'], original.marginFooter),
+      marginGutter: read(this.marginInputs['marginGutter'], original.marginGutter),
       landscape,
       binding: parseInt(this.bindingRadios.find(r => r.checked)?.value ?? '0'),
     };
+    for (const key of ['marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHeader', 'marginFooter', 'marginGutter'] as const) {
+      const value = newDef[key];
+      const input = this.marginInputs[key];
+      if (!(input.valueAsNumber >= 0) || !Number.isInteger(value) || value > 0xffffffff) {
+        this.marginError.textContent = i18nText('dialog.pageSetup.onConfirm.message.margin');
+        this.marginError.hidden = false;
+        input.focus();
+        return false;
+      }
+    }
+    if ((Object.keys(newDef) as (keyof PageDef)[]).every(key => newDef[key] === original[key])) return true;
 
     // [#4973] 본문이 소멸하는 여백은 받지 않는다. 렌더러가 용지 5% 여백으로 폴백해
     // (Rust model/page.rs [Task #1583]) 화면은 멀쩡한데 저장값만 쓸 수 없게 되므로,
@@ -241,18 +285,36 @@ export class PageSetupDialog extends ModalDialog {
 
     // [편집 용지 이관] 쪽 정의 변경을 snapshot 으로 라우팅해 undo 가능(#2077 수식 속성 동형).
     // services 미주입 환경(구 호출부)에서만 직접 적용 fallback.
-    const apply = () => this.wasm.setPageDef(this.sectionIdx, newDef);
+    let saved = false;
+    const apply = () => {
+      try {
+        saved = this.wasm.setPageDef(this.sectionIdx, newDef).ok === true;
+      } catch (error) {
+        // Keep the form open when the document engine rejects the change.
+        console.warn('[PageSetupDialog] 용지 설정 적용 실패:', error);
+        saved = false;
+      }
+    };
     return applyThroughRouter({
       services: this.services,
       label: 'PageSetupDialog',
       operationType: 'pageSetup',
-      operation: (ih) => { apply(); return ih.getCursorPosition(); },
-      fallback: () => { if (apply().ok) this.eventBus.emit('document-changed'); },
-    });
+      operation: (ih) => { apply(); return saved ? ih.getCursorPosition() : null; },
+      fallback: () => { apply(); if (saved) this.eventBus.emit('document-changed'); },
+    }) && saved || this.reportApplyFailure();
+  }
+
+  private reportApplyFailure(): false {
+    this.applyError.textContent = i18nText('dialog.pageSetup.onConfirm.message.apply');
+    this.applyError.hidden = false;
+    this.applyError.focus();
+    return false;
   }
 
   private populateFields(): void {
     const pd = this.pageDef;
+    this.referenceWidth = pd.width;
+    this.referenceHeight = pd.height;
     // 용지 종류 매칭
     let w = pd.width;
     let h = pd.height;
@@ -291,6 +353,8 @@ export class PageSetupDialog extends ModalDialog {
     const val = this.paperSelect.value;
     const preset = PAPER_PRESETS.find(([name]) => name === val);
     if (preset) {
+      this.referenceWidth = preset[1];
+      this.referenceHeight = preset[2];
       const landscape = this.landscapeRadios[1].checked;
       const [w, h] = landscape ? [preset[2], preset[1]] : [preset[1], preset[2]];
       this.widthInput.value = hwpunitToMm(w).toFixed(1);
@@ -353,18 +417,8 @@ export class PageSetupDialog extends ModalDialog {
     inp.className = 'dialog-input';
     inp.step = '0.1';
     inp.min = '0';
-    // HTML min 속성은 .value 를 자동으로 clamp 하지 않는다(브라우저는 checkValidity()에서만
-    // 검사) — 음수·비정상 값이 그대로 parseFloat 되어 wasm.setPageDef 로 전달되는 것을 막는다.
-    // (#2838 번호매기기 시작 번호 clamp 누락과 동일 패턴)
-    inp.addEventListener('change', () => {
-      if (inp.value === '') return;
-      const min = inp.min !== '' ? parseFloat(inp.min) : -Infinity;
-      const max = inp.max !== '' ? parseFloat(inp.max) : Infinity;
-      const v = parseFloat(inp.value);
-      if (!Number.isFinite(v)) return;
-      const clamped = Math.min(max, Math.max(min, v));
-      if (clamped !== v) inp.value = String(clamped);
-    });
+    // 확인 버튼의 click 전에 change가 발생한다. 음수를 0으로 바꾸면 사용자가
+    // 직접 입력한 0과 구분할 수 없으므로 원 입력을 onConfirm에서 검증한다.
     return inp;
   }
 

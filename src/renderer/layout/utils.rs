@@ -63,6 +63,34 @@ pub(crate) fn picture_data_is_unusable(data: Option<&[u8]>) -> bool {
     }
 }
 
+/// 그림의 위·아래 캡션이 놓이는 가로 구간 (왼쪽, 폭).
+///
+/// 한/글은 캡션을 안쪽 여백을 뺀 그림 폭에 놓고 저장 캡션 줄 폭도 그 값으로 적는다
+/// (docs#873 52쪽: 틀 34350, 좌우 안쪽 여백 2835씩, 저장 줄 폭 28680HU). '여백 부분까지
+/// 너비 확대'면 틀에서 왼쪽·오른쪽 바깥 여백까지 넓힌다(한컴 12.30).
+pub(crate) fn picture_caption_span(
+    picture: &Picture,
+    caption: &crate::model::shape::Caption,
+    frame_x: f64,
+    frame_width: f64,
+    dpi: f64,
+) -> (f64, f64) {
+    if !caption.include_margin {
+        let [left, _, right, _] = picture_content_inset(picture).unwrap_or_default();
+        return (
+            frame_x + frame_width * left,
+            frame_width * (1.0 - left - right),
+        );
+    }
+    let px = |value: i32| crate::renderer::hwpunit_to_px(value, dpi);
+    let left = px(caption.margin_extension_left(&picture.common.margin) as i32);
+    let extra = px(
+        caption.text_width(picture.common.width, &picture.common.margin) as i32
+            - picture.common.width as i32,
+    );
+    (frame_x - left, frame_width + extra.max(0.0))
+}
+
 /// Picture의 렌더 표시 크기(HWPUNIT)를 반환한다.
 ///
 /// 일부 HWP5 그림은 `CommonObjAttr.width/height`보다

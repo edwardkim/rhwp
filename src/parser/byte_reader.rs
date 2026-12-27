@@ -114,7 +114,18 @@ impl<'a> ByteReader<'a> {
     /// U+FFFD 로 치환되고 문서 로드는 계속된다. 엄격 실패로 DocInfo 전체를
     /// 버리는 종전 동작은 한글 대비 과잉 거부였다.
     pub fn read_utf16_string(&mut self, char_count: usize) -> io::Result<String> {
-        let byte_count = char_count * 2;
+        // `char_count * 2` can overflow on hostile input, and `read_bytes`
+        // allocates the full buffer before checking the remaining bytes.
+        // Validate both here so an oversized length is rejected up front.
+        let byte_count = char_count
+            .checked_mul(2)
+            .filter(|&n| n <= self.remaining())
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "UTF-16 string length exceeds remaining bytes",
+                )
+            })?;
         let bytes = self.read_bytes(byte_count)?;
 
         let utf16: Vec<u16> = bytes
