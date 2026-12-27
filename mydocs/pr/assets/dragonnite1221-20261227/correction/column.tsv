@@ -1,0 +1,41 @@
+locale	operation	passed
+ko	unchanged, 2288 HU displays as 8.1 mm	True
+ko	count only	True
+ko	count only HWP/HWPX reopen	True
+ko	undo	True
+ko	redo	True
+ko	"rejected {""count"":0}"	True
+ko	"rejected {""count"":9}"	True
+ko	"rejected {""count"":1.5}"	True
+ko	"rejected {""count"":""""}"	True
+ko	"rejected {""spacing"":""""}"	True
+ko	"rejected {""spacing"":-0.0001}"	True
+ko	"rejected {""spacing"":116}"	True
+ko	"rejected {""same"":false}"	True
+ko	cancel	True
+ko	type only	True
+ko	spacing only	True
+ko	spacing and type HWP/HWPX reopen	True
+ko	simulated read failure	True
+ko	simulated setter failure	True
+ko	retry after failure	True
+en	unchanged, 2288 HU displays as 8.1 mm	True
+en	count only	True
+en	count only HWP/HWPX reopen	True
+en	undo	True
+en	redo	True
+en	"rejected {""count"":0}"	True
+en	"rejected {""count"":9}"	True
+en	"rejected {""count"":1.5}"	True
+en	"rejected {""count"":""""}"	True
+en	"rejected {""spacing"":""""}"	True
+en	"rejected {""spacing"":-0.0001}"	True
+en	"rejected {""spacing"":116}"	True
+en	"rejected {""same"":false}"	True
+en	cancel	True
+en	type only	True
+en	spacing only	True
+en	spacing and type HWP/HWPX reopen	True
+en	simulated read failure	True
+en	simulated setter failure	True
+en	retry after failure	True

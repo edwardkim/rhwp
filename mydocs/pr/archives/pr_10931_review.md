@@ -2,6 +2,13 @@
 
 ## 최종 판정
 
+**메인터너 보정 후 수용 가능**. 기여자의 간격 보존 경로를 유지하고 검사 근거를 보완했다. 한국어·영어 40건에서 설정을 그대로 확인하거나 단 수만 변경하면 기존 간격을 보존하고, 직접 변경한 간격은 HWP·HWPX에 두 차례 저장한 뒤에도 유지했다.
+
+- 누적 순서 5/7. 원 커밋 `a80c54dc80a83e9e0d251682ba0ca5054c557055`을 `8bab7024b2674bfcdd6d77f5b47bb23918221ed5`에 병합해 보존했다. 일곱 원본은 개별 적용이 가능하다. #10933 통합 시 #10929와 겹친 한국어·영어 카탈로그에서 두 변경을 모두 유지했다.
+- 보완 커밋 `cb2899fdb1d7914484a806466b6fa20221a891c6`. [보완 계획](dragonnite1221_20261227_review_impl.md)과 [최종 로컬 검증](../assets/dragonnite1221-20261227/correction/README.md)에 원본과 수정 결과를 구분했다. 수용 대상은 보완을 포함한 통합본이다.
+
+## 보완 전 원 PR 판정
+
 **머지 보류 — 다단 설정 기능은 통과했다. 새 검사 파일의 입력과 검증 근거를 첫머리에 보완해야 한다.**
 
 ## 접수 정보
@@ -25,11 +32,11 @@
 
 ## 증거와 보완 조건
 
-- [검토본과 실행 결과](assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
-- [비시각 검사 기록 규칙](../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `rhwp-studio/tests/column-settings-confirm.test.ts` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
+- [검토본과 실행 결과](../assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](../assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
+- [비시각 검사 기록 규칙](../../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `rhwp-studio/tests/column-settings-confirm.test.ts` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
 - 검토 과정에서 기여자 브랜치를 수정하지 않았다. 보완 후에는 이 PR의 동작과 변경 범위에 맞는 회귀 검사를 새 커밋에서 재확인한다.
 
-## 원격 상태와 다음 절차
+## 최초 검토 시점의 원격 상태
 
 - 제출 SHA의 [CI](https://github.com/edwardkim/rhwp/actions/runs/52062346781)와 [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/52062346740)이 성공했다. `Build & Test`와 `CI Impact Policy`의 최종 상태도 성공이다. 프런트엔드 Canvas 검사 대상이다. Rust 전체 회귀를 실행한 것으로 집계하지 않았다.
 - 초기 `pull_request_target` 실행에 `startup_failure` 기록이 남아 있다. 판정 근거는 현재 원 커밋에 게시된 [정책 감사 결과](https://github.com/edwardkim/rhwp/actions/runs/52064820005)다.

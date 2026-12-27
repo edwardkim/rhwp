@@ -2,6 +2,13 @@
 
 ## 최종 판정
 
+**메인터너 보정 후 수용 가능**. 파일 메뉴에서 용지 조회에 실패한 뒤 편집기로 포커스를 돌려 F7 재호출을 복원했다. 다른 대화상자가 열렸을 때는 포커스를 빼앗지 않는다. 두 언어에서 재시도와 저장 오류 처리를 확인했다.
+
+- 누적 순서 4/7. 원 커밋 `21920e31455cb4bd3f9467b21bdbd9b875723489`을 `b37cbd6585146552ac00eff397771bc79aa37bf2`에 병합해 보존했다. 일곱 원본은 개별 적용이 가능하다. #10933 통합 시 #10929와 겹친 한국어·영어 카탈로그에서 두 변경을 모두 유지했다.
+- 보완 커밋 `76bc452427de13deee801c4dd78dbaa4fc153927`. [보완 계획](dragonnite1221_20261227_review_impl.md)과 [최종 로컬 검증](../assets/dragonnite1221-20261227/correction/README.md)에 원본과 수정 결과를 구분했다. 수용 대상은 보완을 포함한 통합본이다.
+
+## 보완 전 원 PR 판정
+
 **머지 보류 — 읽기 실패 안내를 닫고 바로 F7을 눌러 다시 열 수 있도록 입력 포커스 복원을 확인해야 한다.**
 
 ## 접수 정보
@@ -25,11 +32,11 @@
 
 ## 증거와 보완 조건
 
-- [검토본과 실행 결과](assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
-- [비시각 검사 기록 규칙](../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `rhwp-studio/tests/page-setup-dialog-show.test.ts` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
+- [검토본과 실행 결과](../assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](../assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
+- [비시각 검사 기록 규칙](../../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `rhwp-studio/tests/page-setup-dialog-show.test.ts` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
 - 검토 과정에서 기여자 브랜치를 수정하지 않았다. 보완 후에는 이 PR의 동작과 변경 범위에 맞는 회귀 검사를 새 커밋에서 재확인한다.
 
-## 원격 상태와 다음 절차
+## 최초 검토 시점의 원격 상태
 
 - 제출 SHA의 [CI](https://github.com/edwardkim/rhwp/actions/runs/52038584102)와 [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/52038584181)이 성공했다. `Build & Test`와 `CI Impact Policy`의 최종 상태도 성공이다. 프런트엔드 Canvas 검사 대상이다. Rust 전체 회귀를 실행한 것으로 집계하지 않았다. 두 편집 용지 PR을 합칠 때 한국어와 영어 카탈로그의 같은 위치에 문구를 추가해 충돌했다. 검토본에서 두 PR의 키와 번역을 모두 유지했다. 병합 순서에 따라 뒤에 남은 PR을 최신 기준에 맞춰 재검증해야 한다.
 - 초기 `pull_request_target` 실행에 `startup_failure` 기록이 남아 있다. 판정 근거는 현재 원 커밋에 게시된 [정책 감사 결과](https://github.com/edwardkim/rhwp/actions/runs/52041047616)다.

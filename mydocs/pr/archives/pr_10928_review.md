@@ -2,6 +2,13 @@
 
 ## 최종 판정
 
+**메인터너 보정 후 수용 가능**. 기여자의 콘텐츠 스크립트를 유지하고 미리보기 출처별 관측과 검사 근거를 기록했다. Node 4건을 다시 실행했다. WKWebView 검증은 동일한 제품 코드에 대한 최초 검토 결과를 사용했다.
+
+- 누적 순서 3/7. 원 커밋 `4a0ec805e64889c92cfccce6d0f29654155373cb`을 `27be5d526de06c40db4c334b3c25817720bfcba5`에 병합해 보존했다. 일곱 원본은 개별 적용이 가능하다. #10933 통합 시 #10929와 겹친 한국어·영어 카탈로그에서 두 변경을 모두 유지했다.
+- 보완 커밋 `cb2899fdb1d7914484a806466b6fa20221a891c6`. [보완 계획](dragonnite1221_20261227_review_impl.md)과 [최종 로컬 검증](../assets/dragonnite1221-20261227/correction/README.md)에 원본과 수정 결과를 구분했다. 수용 대상은 보완을 포함한 통합본이다.
+
+## 보완 전 원 PR 판정
+
 **머지 보류 — 미리보기 표시와 캐시 재사용은 통과했다. 새 검사 파일의 입력과 검증 근거를 첫머리에 보완해야 한다.**
 
 ## 접수 정보
@@ -25,11 +32,11 @@
 
 ## 증거와 보완 조건
 
-- [검토본과 실행 결과](assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
-- [비시각 검사 기록 규칙](../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `rhwp-safari/src/content-script-security.test.js` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
+- [검토본과 실행 결과](../assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](../assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
+- [비시각 검사 기록 규칙](../../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `rhwp-safari/src/content-script-security.test.js` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
 - 검토 과정에서 기여자 브랜치를 수정하지 않았다. 보완 후에는 이 PR의 동작과 변경 범위에 맞는 회귀 검사를 새 커밋에서 재확인한다.
 
-## 원격 상태와 다음 절차
+## 최초 검토 시점의 원격 상태
 
 - 제출 SHA의 [CI](https://github.com/edwardkim/rhwp/actions/runs/52038582266)와 [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/52038582227)이 성공했다. `Build & Test`와 `CI Impact Policy`의 최종 상태도 성공이다. 프런트엔드 패키지 검사 대상이다. Rust 엔진 변경은 없다.
 - 초기 `pull_request_target` 실행에 `startup_failure` 기록이 남아 있다. 판정 근거는 현재 원 커밋에 게시된 [정책 감사 결과](https://github.com/edwardkim/rhwp/actions/runs/52040656007)다.

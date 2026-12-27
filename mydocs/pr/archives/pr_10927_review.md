@@ -2,6 +2,13 @@
 
 ## 최종 판정
 
+**메인터너 보정 후 수용 가능**. 오류 길이 두 건에서 읽기 위치를 유지했고, 올바른 네 문자열은 끝까지 읽었다. 검사 유형과 길이의 단위, 입력 바이트와 반환값을 명시했다.
+
+- 누적 순서 1/7. 원 커밋 `cc552c2673141d33d70d405d83e90d49ab88cc3d`을 `c8271ea80bb363515c476e87093265fd15c95e84`에 병합해 보존했다. 일곱 원본은 개별 적용이 가능하다. #10933 통합 시 #10929와 겹친 한국어·영어 카탈로그에서 두 변경을 모두 유지했다.
+- 보완 커밋 `cb2899fdb1d7914484a806466b6fa20221a891c6`. [보완 계획](dragonnite1221_20261227_review_impl.md)과 [최종 로컬 검증](../assets/dragonnite1221-20261227/correction/README.md)에 원본과 수정 결과를 구분했다. 수용 대상은 보완을 포함한 통합본이다.
+
+## 보완 전 원 PR 판정
+
 **머지 보류 — UTF-16 길이 검사는 통과했다. 새 검사 파일의 입력과 검증 근거를 첫머리에 보완해야 한다.**
 
 ## 접수 정보
@@ -24,11 +31,11 @@
 
 ## 증거와 보완 조건
 
-- [검토본과 실행 결과](assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
-- [비시각 검사 기록 규칙](../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `tests/cases/parser_utf16_length_overflow.rs` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
+- [검토본과 실행 결과](../assets/dragonnite1221-20261227/README.md)와 [공개 입력의 출처·SHA-256](../assets/dragonnite1221-20261227/inputs.tsv)을 대조했다. 합성 입력은 위 재현 절차를 따른다.
+- [비시각 검사 기록 규칙](../../manual/pr_review/visual_fixture_evidence.md#회귀-테스트-파일-첫머리의-측정-근거)에 따라 `tests/cases/parser_utf16_length_overflow.rs` 첫머리에 검사 유형, 갱신 일시, 입력과 기대 동작의 근거, 쪽별 실루엣 측정을 적용하지 않는 이유를 기록한다. 다른 문서의 점수는 인용하지 않는다.
 - 검토 과정에서 기여자 브랜치를 수정하지 않았다. 보완 후에는 이 PR의 동작과 변경 범위에 맞는 회귀 검사를 새 커밋에서 재확인한다.
 
-## 원격 상태와 다음 절차
+## 최초 검토 시점의 원격 상태
 
 - 제출 SHA의 [CI](https://github.com/edwardkim/rhwp/actions/runs/52054988658)와 [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/52054988623)이 성공했다. `Build & Test`와 `CI Impact Policy`의 최종 상태도 성공이다. GitHub가 원 커밋에 실행한 Rust 검사 결과를 확인했다. 같은 전체 Rust 회귀는 중복 실행하지 않고 변경 경로를 로컬에서 집중 검증했다.
 - 초기 `pull_request_target` 실행에 `startup_failure` 기록이 남아 있다. 판정 근거는 현재 원 커밋에 게시된 [정책 감사 결과](https://github.com/edwardkim/rhwp/actions/runs/52057911382)다.
