@@ -589,6 +589,47 @@ impl TypesetEngine {
         (placement.table_top >= 0.0).then_some(placement)
     }
 
+    /// 앞 문단의 저장 줄 끝에서 되감긴 host 가 쪽을 여는 표 아래의 글줄을 저장했는지 확인한다.
+    /// 되감김은 원본이 이 문단에서 새 쪽을 열었다는 근거이고, 표 바깥 상자·host 줄·다음 줄이
+    /// 닫는 등식은 그 쪽 위끝부터 표 전체가 놓였다는 근거다(문서 이슈 #867 76쪽).
+    pub(super) fn stored_opening_host_frame_restarts_page(
+        &self,
+        st: &TypesetState,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        para_idx: usize,
+        ctrl_idx: usize,
+        table: &crate::model::table::Table,
+        effective_height: f64,
+    ) -> bool {
+        let Some([previous, para, next]) = para_idx
+            .checked_sub(1)
+            .and_then(|start| paragraphs.get(start..start + 3))
+        else {
+            return false;
+        };
+        let (Some(line), Some(before)) = (para.line_segs.first(), previous.line_segs.last()) else {
+            return false;
+        };
+        st.col_count == 1
+            && st.current_height > 0.5
+            && !st.current_items.is_empty()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !st.profile.session_edited()
+            && !self.render_normalization.table_text_reflowed(table)
+            && !is_synthetic_line_seg(before)
+            && line.vertical_pos < before.vertical_pos.saturating_add(before.line_height)
+            && effective_height <= st.base_available_height()
+            && crate::renderer::float_placement::stored_opening_table_before_host_frame(
+                para,
+                next,
+                table,
+                ctrl_idx,
+                effective_height,
+                self.dpi,
+            )
+            .is_some()
+    }
+
     /// 폭0 개체 앵커는 표·캡션 바깥 상자를 소유한다. 선언된 표 높이만으로
     /// 본문 예산을 넘는 캡션을 수용할 수 없다.
     pub(in crate::renderer::typeset) fn query_captioned_column_rowbreak_placement(
