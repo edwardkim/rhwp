@@ -1140,14 +1140,26 @@ impl TypesetEngine {
             .para_styles
             .get(para.para_shape_id as usize)
             .map_or(0.0, |style| style.spacing_after);
+        let stored_ladder_is_source = (st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited();
         let spacing_after = crate::renderer::float_placement::paragraph_float_closing_spacing_after(
-            (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-                && !st.profile.session_edited(),
+            stored_ladder_is_source,
             para,
             paragraphs.get(para_idx + 1),
             spacing_after,
         );
-        st.finish_paragraph_float_flow(para_idx, spacing_after);
+        let closed_stack_lift = stored_ladder_is_source
+            .then(|| {
+                crate::renderer::stored_float_anchor::closed_stack_paragraph_end_lift_px(
+                    para,
+                    paragraphs.get(para_idx + 1),
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten();
+        st.finish_paragraph_float_flow(para_idx, spacing_after, closed_stack_lift);
 
         Ok(())
     }

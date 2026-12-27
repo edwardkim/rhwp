@@ -9181,6 +9181,20 @@ impl ParagraphFloatPlacement {
         }
     }
 
+    /// [`Self::paragraph_end`] 와 같되, 저장 사다리가 뒤 빈 앵커의 줄을 이 표의 바깥 상자
+    /// 아래끝에 두었으면(`closed_stack_lift`) 흐름은 상자 아래끝이 아니라 뒤 문단 윗변에서 끝난다.
+    pub fn paragraph_end_before_successor(
+        self,
+        text_flow_end: f64,
+        spacing_after: f64,
+        closed_stack_lift: Option<f64>,
+    ) -> f64 {
+        match (self.flow, closed_stack_lift) {
+            (ParagraphFloatFlow::NextLine, Some(lift)) => self.occupied_bottom - lift,
+            _ => self.paragraph_end(text_flow_end, spacing_after),
+        }
+    }
+
     /// 남은 폭이 부족하면 배제 프레임을 흐름으로 전환한다. 이미 다른 소유
     /// 규칙이 확정한 흐름은 폭이 남는다는 이유로 배제 프레임으로 되돌리지 않는다.
     pub fn with_tail_line_space(

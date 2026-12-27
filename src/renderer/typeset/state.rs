@@ -1021,6 +1021,7 @@ impl TypesetState {
             body_height: self.base_available_height(),
             visible_float_exclusions: &self.data.visible_float_exclusions,
             hangul2024_reclaimed: self.data.hangul2024_reclaimed,
+            hidden_empty_paras: &self.data.hidden_empty_paras,
         }
     }
 
