@@ -4577,6 +4577,36 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
     tac_tables == 1 || (tac_tables > 1 && crate::renderer::para_has_no_stored_line_segs(para))
 }
 
+/// [#10968] 글자처럼 취급한 표와 글줄 폭을 차지하지 않는 떠 있는 개체가 함께 있는 문단.
+///
+/// 떠 있는 개체는 줄을 나누는 데 관여하지 않으므로, 편집한 줄은 표만 있을 때와 같은 채움으로
+/// 나눈다. 「어울림」 개체는 줄 폭을 바꾸므로 들지 않는다.
+fn has_inline_table_beside_width_neutral_floats(para: &Paragraph) -> bool {
+    use crate::model::shape::TextWrap;
+    let mut inline_tables = 0usize;
+    let mut floats = 0usize;
+    for control in &para.controls {
+        match control {
+            Control::Table(table) if table.common.treat_as_char => inline_tables += 1,
+            Control::Table(table)
+                if matches!(
+                    table.common.text_wrap,
+                    TextWrap::TopAndBottom | TextWrap::BehindText | TextWrap::InFrontOfText
+                ) =>
+            {
+                floats += 1;
+            }
+            other if control_is_line_width_neutral_float_object(other) => floats += 1,
+            Control::Picture(picture) if picture.common.treat_as_char => {}
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            Control::Header(_) | Control::Footer(_) => {}
+            other if control_is_width_neutral_marker(other) => {}
+            _ => return false,
+        }
+    }
+    inline_tables > 0 && floats > 0
+}
+
 /// [#10183] 첫 TAC 표 앞이 공백뿐이고 그 앞에 다른 글자처럼 취급 개체가 없는지.
 fn leading_tac_table_follows_only_blank_text(para: &Paragraph, text_chars: &[char]) -> bool {
     let positions = para.control_text_positions();
@@ -5619,6 +5649,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || supports_overlay_shape_frame_controls(para)
                 || no_ls_inline_object_host_fill(para)
         }
+        FramePurpose::EditedInlineTable => has_inline_table_beside_width_neutral_floats(para),
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
         FramePurpose::StoredNumberedNoteReflow => supports_numbered_note_text_frame(para),
     };
@@ -5631,9 +5662,11 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         FrameStart::Scalar(index) => char_index_to_utf16_offset(para, index),
         FrameStart::SourceUtf16(offset) => offset,
     };
+    let fills_inline_tables = para.line_segs.is_empty()
+        && (purpose == FramePurpose::EditedInlineTable
+            || supports_tac_table_band_frame_controls(para));
     let projected = if (para.line_segs.is_empty()
-        && (supports_tac_table_band_frame_controls(para)
-            || supports_inline_form_frame_controls(para)))
+        && (fills_inline_tables || supports_inline_form_frame_controls(para)))
         || no_ls_inline_object_host_fill(para)
         || remeasured_equation_start_row(para).is_some()
     {
@@ -5711,7 +5744,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         inline_control_flow::measured_flow_controls(para, styles, storage, false)?
     } else if let Some((_, controls)) = projected.as_ref() {
         storage.copy_slice(controls)?
-    } else if para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para) {
+    } else if fills_inline_tables {
         // [#7160] 저장 줄이 없는 TAC 표 host 는 표 폭까지 줄 경계 판정에 넣는다.
         flow_inline_controls_with_tac_tables_with_storage(para, styles, dpi, storage)?
     } else {
@@ -6315,7 +6348,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         }
         // [#7160] 저장 줄이 없는 TAC 표 host 에서만 말미 공백 줄을 앞 줄이 흡수한다 —
         // 표가 자기 줄을 얻으면서 그 앞에 남던 공백 줄이 한/글에는 없다.
-        if para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para) {
+        if fills_inline_tables {
             frame.try_absorb_whitespace_only_rows(&para.text, first_row, storage)?;
         }
         // 실제 행에 확정한 플래그를 그대로 투영한다. 평탄화한 segment 번호로
@@ -7992,6 +8025,30 @@ fn try_reflow_line_segs_impl<S: Storage>(
     } else {
         indent_px
     };
+    // [#10968] 떠 있는 개체가 함께 있는 표 문단도 표만 있는 문단과 같은 판정으로 나눈다.
+    // 글 속 개체를 모두 놓고 글자 하나가 들어갈 자리도 없으면 표가 글과 줄을 나눠 쓰지 못한다. 개체 자리
+    // 글자가 글에 든 HWP3 문단은 그 글자의 폭까지 센다. 둘 다 기존 줄 나눔에 둔다.
+    let beside_floats = has_inline_table_beside_width_neutral_floats(para)
+        && !text_chars.contains(&'\u{FFFC}')
+        && {
+            let objects: i32 = para
+                .controls
+                .iter()
+                .filter_map(|control| inline_control_occupied_size_hwp(control, styles, dpi))
+                .map(|(width, _)| width)
+                .sum();
+            let letter = to_hwp(paragraph_font_size_px(para, styles).unwrap_or(12.0));
+            objects.saturating_add(letter) <= to_hwp(available_width_px)
+        };
+    let edited_tac_table = edited_tac_table || beside_floats;
+    let table_indent_px = if beside_floats
+        && reflow_indentation_pattern(para_style, &original_line_segs, seg_width_hwp)
+            == (false, false)
+    {
+        0.0
+    } else {
+        table_indent_px
+    };
     // 실제 측정한 표 본체와 바깥 여백을 줄 폭과 줄 높이에서 함께 사용한다.
     // 개체 줄은 개체 자신의 원시 위치에서 시작한다. 뒤 글자 위치(`char_offsets`)로
     // 시작하면 저장 줄 경계가 개체 뒤에 놓여 개체가 앞 줄 끝에 남는다.
@@ -8077,7 +8134,11 @@ fn try_reflow_line_segs_impl<S: Storage>(
             dpi,
             true,
             FrameStart::Scalar(0),
-            FramePurpose::Body,
+            if beside_floats {
+                FramePurpose::EditedInlineTable
+            } else {
+                FramePurpose::Body
+            },
             storage,
         )? {
             // 위 채움처럼 원래 줄의 표시를 잇는다. 채움이 붙인 구현 표시를 그대로 두면
