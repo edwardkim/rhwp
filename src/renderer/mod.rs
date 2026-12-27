@@ -2799,8 +2799,8 @@ fn para_text_is_picture_only_host(para: &crate::model::paragraph::Paragraph) -> 
     })
 }
 
-/// 원본의 다음 줄 원점이 닫는 안내 줄 슬롯. 문단 전체 그림 높이를
-/// 앞 안내 줄의 소유로 취급하지 않는다. 같은 text_start의 그림 줄과
+/// 원본의 다음 줄 원점이 닫는 안내 줄 슬롯. 다음 줄 그림·도형의 높이를
+/// 앞 안내 줄의 소유로 취급하지 않는다. 같은 text_start의 개체 줄과
 /// 재조판 줄은 이 계약으로 축소하지 않는다.
 pub(crate) fn stored_picture_guide_line_height_px(
     para: &crate::model::paragraph::Paragraph,
@@ -2842,26 +2842,30 @@ fn picture_guide_height_for_lines(
     {
         return None;
     }
-    let mut next_picture_owns_height = false;
+    if next.line_height != line.line_height {
+        return None;
+    }
+    let mut next_owns_height = false;
     for (index, control) in para.controls.iter().enumerate() {
-        let owner = layout::control_line_seg_index(para, index);
-        let inline = match control {
-            Control::Picture(picture) => picture.common.treat_as_char,
-            Control::Shape(shape) => shape.common().treat_as_char,
-            Control::Table(table) => table.common.treat_as_char,
-            _ => false,
+        // 전면 개체의 쪽 분할과 마찬가지로 그림과 글상자 등 도형을 함께 본다.
+        let common = match control {
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            Control::Table(table) => &table.common,
+            _ => continue,
         };
-        if inline && owner == Some(line_index) {
+        if !common.treat_as_char {
+            continue;
+        }
+        let owner = layout::control_line_seg_index(para, index);
+        if owner == Some(line_index) {
             return None;
         }
-        if let Control::Picture(picture) = control {
-            next_picture_owns_height |= picture.common.treat_as_char
-                && owner == Some(line_index + 1)
-                && i64::from(picture.common.height) == i64::from(line.line_height)
-                && next.line_height == line.line_height;
-        }
+        next_owns_height |= owner == Some(line_index + 1)
+            && !matches!(control, Control::Table(_))
+            && i64::from(common.height) == i64::from(line.line_height);
     }
-    next_picture_owns_height.then(|| hwpunit_to_px(line.text_height, dpi))
+    next_owns_height.then(|| hwpunit_to_px(line.text_height, dpi))
 }
 
 /// 쪽 분할 칸의 그림-only 문단에서, 합성 줄이 담은 TAC 그림의 흐름 높이.
