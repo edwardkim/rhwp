@@ -2565,10 +2565,11 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
   }
   // 표 칸에 표만 붙이면 칸별로 나눠 넣는 HTML 경로가, 글상자 안도 HTML 경로가 담당한다.
   // 스냅샷을 열기 전에 건너뛴다(#7943).
-  const { parentParaIndex, isTextBox } = this.cursor.getPosition();
-  if (parentParaIndex !== undefined && (isTextBox || isTableOnlyHwpJson(model))) return false;
   let ok = false;
   try {
+    // 유효한 JSON이라도 문단이나 글자 배열의 형식이 다르면 선택을 지우기 전에 HTML로 복귀한다.
+    const { parentParaIndex, isTextBox } = this.cursor.getPosition();
+    if (parentParaIndex !== undefined && (isTextBox || isTableOnlyHwpJson(model))) return false;
     this.executeOperation({
       kind: 'snapshot',
       operationType: 'pasteHwpJson',

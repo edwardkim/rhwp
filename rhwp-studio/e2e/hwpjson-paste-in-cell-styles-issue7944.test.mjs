@@ -93,6 +93,14 @@ runTest('Issue 7944: Hangul clipboard keeps its styles inside a table cell', asy
   await page.evaluate(() => window.__inputHandler.performUndo());
   assert.deepEqual((await readCell(page, over, over.plain)).texts, ['앞지울글뒤']);
 
+  // 한컴 문서 모델의 배열 형식이 깨졌어도 HTML과 선택 영역은 사용할 수 있다.
+  const malformed = await setup(page);
+  const broken = JSON.stringify({ ro: { hp: 'p', p: { ru: {} } } });
+  await pasteAt(page, malformed, malformed.plain, '앞지울글뒤', 1, 4, htmlOf(broken));
+  assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞HTML 경로뒤']);
+  await page.evaluate(() => window.__inputHandler.performUndo());
+  assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞지울글뒤']);
+
   // 본문에서도 고른 글을 지운 자리에 붙는다.
   await createNewDocument(page);
   const body = await page.evaluate((html) => {
