@@ -235,7 +235,7 @@ const fn single(code: u32, widths: &'static [u16]) -> LatinRange {
     }
 }
 
-pub(super) static METRICS: [FontMetric; 11] = [
+pub(super) static METRICS: [FontMetric; 12] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -298,6 +298,18 @@ pub(super) static METRICS: [FontMetric; 11] = [
         latin_ranges: &super::SINMYEONG_JUNGMYEONGJO_LATIN_RANGES,
         hangul: None,
     },
+    // 새터민 주거지원 보고서(문서 #861) 2쪽의 한/글 2020 Print 는 HFT `신명 신문명조` 를
+    // Type3 로 그린다. 굵은 한글은 1em 에 약 0.05em 을 더 전진하고(14.5·15·16pt, 장평
+    // 95·97%, 자간 -3% 다섯 줄), 낱말 공백은 0.5em 이다. 표시 대체(HY신명조)로 재면 굵기
+    // 전진이 빠진다. 다른 로마자·숫자는 인쇄본에 없어 넣지 않는다.
+    FontMetric {
+        name: "신명 신문명조 (HFT)",
+        bold: false,
+        italic: false,
+        em_size: 1000,
+        latin_ranges: &[single(0x0020, &[500])],
+        hangul: None,
+    },
     // [#8480] 한컴 Print의 한양견고딕 굵은 제목(17pt, 장평 90%)에서
     // 한글 원점 간격은 21.36px, 공백은 10.2px다. 원래 폭은 유지하고
     // 다른 HFT와 같이 공백을 제외한 전진에만 굵기 간격을 적용한다.
@@ -325,6 +337,7 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 중고딕" => Some("신명 중고딕 (HFT)"),
         "신명 순명조" => Some("신명 순명조 (HFT)"),
         "신명 중명조" => Some("신명 중명조 (HFT)"),
+        "신명 신문명조" => Some("신명 신문명조 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),
         "HCI Hollyhock" => Some("HCI Hollyhock (HFT)"),
