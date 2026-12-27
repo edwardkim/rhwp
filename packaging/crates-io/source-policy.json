@@ -15,7 +15,11 @@
         "README.md"
       ],
       "extra_repository_files": {},
-      "local_dependencies": []
+      "local_dependencies": [],
+      "published_origin": {
+        "source_sha": "d29161a12171a8dab4982089752b25414fd2bd4f",
+        "archive_sha256": "362560babeba04d93353ddda5a5dbee0e51224c006af585c57604d3fccba6cc1"
+      }
     },
     {
       "source": "crates/rhwp-ooxml-chart",

@@ -1,16 +1,32 @@
 // #7952, #10991 자동 발견, 이름·경로 교체와 개발 도구의 게시를 막는다.
 fn assert_root_binary_contract(cargo: &str) {
-    assert_binary_contracts(cargo, include_str!("../../crates/rhwp-cli/Cargo.toml"), include_str!("../../tools/font-metric-gen/Cargo.toml"));
+    assert_binary_contracts(
+        cargo,
+        include_str!("../../crates/rhwp-cli/Cargo.toml"),
+        include_str!("../../tools/font-metric-gen/Cargo.toml"),
+    );
 }
 
 fn assert_binary_contracts(core: &str, cli: &str, dev: &str) {
     check_binaries(core, &[], true);
-    check_binaries(cli, &[
-        ("rhwp", "src/main.rs", "wasm-api"),
-        ("rhwp-agent", "src/bin/rhwp-agent/main.rs", ""),
-        ("rhwp-q", "src/bin/rhwp-q/main.rs", ""),
-    ], true);
-    check_binaries(dev, &[("font-metric-gen", "src/tools/font_metric_gen.rs", "dev-tools")], false);
+    check_binaries(
+        cli,
+        &[
+            ("rhwp", "src/main.rs", "wasm-api"),
+            ("rhwp-agent", "src/bin/rhwp-agent/main.rs", ""),
+            ("rhwp-q", "src/bin/rhwp-q/main.rs", ""),
+        ],
+        true,
+    );
+    check_binaries(
+        dev,
+        &[(
+            "font-metric-gen",
+            "src/tools/font_metric_gen.rs",
+            "dev-tools",
+        )],
+        false,
+    );
 }
 
 fn check_binaries(cargo: &str, expected: &[(&str, &str, &str)], published: bool) {
@@ -42,13 +58,16 @@ fn check_binaries(cargo: &str, expected: &[(&str, &str, &str)], published: bool)
         };
         let key = key.trim();
         let value = value.split('#').next().unwrap().trim();
-        if in_package && key == "publish" { publish = Some(value); }
+        if in_package && key == "publish" {
+            publish = Some(value);
+        }
         if in_package && key == "autobins" {
             autobins = Some(value);
         }
         if let Some(fields) = bin.as_mut() {
             if key == "required-features" {
-                let flags: Vec<String> = serde_json::from_str(value).expect("required-features 목록");
+                let flags: Vec<String> =
+                    serde_json::from_str(value).expect("required-features 목록");
                 fields.insert(key.to_owned(), flags.join(","));
             } else if matches!(key, "name" | "path") {
                 fields.insert(
@@ -64,7 +83,17 @@ fn check_binaries(cargo: &str, expected: &[(&str, &str, &str)], published: bool)
         "승인되지 않은 bin의 자동 발견 금지"
     );
     targets.sort();
-    assert_eq!(publish,Some(if published {r#"["crates-io"]"#} else {"false"}));
-    let expected: Vec<_> = expected.iter().map(|&(name, path, features)| (name.to_owned(),path.to_owned(),features.to_owned())).collect();
+    assert_eq!(
+        publish,
+        Some(if published {
+            r#"["crates-io"]"#
+        } else {
+            "false"
+        })
+    );
+    let expected: Vec<_> = expected
+        .iter()
+        .map(|&(name, path, features)| (name.to_owned(), path.to_owned(), features.to_owned()))
+        .collect();
     assert_eq!(targets, expected, "승인된 CLI 이름·진입점·기능 집합과 다름");
 }
