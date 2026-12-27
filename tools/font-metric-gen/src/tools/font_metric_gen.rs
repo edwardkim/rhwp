@@ -607,7 +607,7 @@ fn compute_axis_averages(
     };
 
     let mut avgs = vec![0.0; count];
-    for idx in 0..count {
+    for (idx, average) in avgs.iter_mut().enumerate() {
         let mut sum = 0u64;
         let mut cnt = 0u32;
         for cho in 0..CHO_COUNT as usize {
@@ -626,7 +626,7 @@ fn compute_axis_averages(
                 }
             }
         }
-        avgs[idx] = if cnt > 0 {
+        *average = if cnt > 0 {
             sum as f64 / cnt as f64
         } else {
             0.0
