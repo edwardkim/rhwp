@@ -2723,6 +2723,9 @@ fn measure_scalar_advance<'a>(
         let saved_round_marker_em = (sinmyeongjo_symbol
             && round_marker
             && style.preserve_hwp2007_hft_round_marker
+            // 본문에 붙인 표지와 달리 뒤에 띄어쓰기가 있는 독립 기호는
+            // 2020 인쇄의 한컴바탕 반각 폭을 따른다(기호와 공백 합계 한 칸).
+            && chars.get(i + 1) != Some(&' ')
             && style.letter_spacing < 0.0)
             .then_some(1.0);
         let hangul2024_square_em = if style.hangul2024_layout {

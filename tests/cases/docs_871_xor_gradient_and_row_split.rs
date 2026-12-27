@@ -160,3 +160,42 @@ fn docs_871_split_row_text_stays_in_the_first_fragment() {
         assert!(!opening.contains(part), "146쪽: {part}");
     }
 }
+
+/// 2020 인쇄본 60쪽. 묶음 도형 뒤의 내어쓰기 목록에서 첫 줄의 마지막
+/// 음절과 둘째 줄의 첫 음절을 함께 대조해 중복과 누락을 막는다.
+#[test]
+fn docs_871_group_label_fills_first_row_before_hanging_indent() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    fn visit(node: &RenderNode, lines: &mut Vec<String>) {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            let text: String = node
+                .children
+                .iter()
+                .filter_map(|n| match &n.node_type {
+                    RenderNodeType::TextRun(run) => Some(run.text.as_str()),
+                    _ => None,
+                })
+                .collect();
+            lines.push(text.trim().to_owned());
+        }
+        for child in &node.children {
+            visit(child, lines);
+        }
+    }
+    let core = open();
+    let tree = core.build_page_render_tree(59).expect("60쪽");
+    let mut lines = Vec::new();
+    visit(&tree.root, &mut lines);
+    for (head, end, next) in [
+        ("영재학교 :", "소수 정", "예 학생의"),
+        ("영재교육원 :", "통합교육 및", "분야별"),
+        ("영재학급 :", "통합교육 위주", "의 영재교육"),
+    ] {
+        assert!(
+            lines.windows(2).any(|pair| pair[0].starts_with(head)
+                && pair[0].ends_with(end)
+                && pair[1].starts_with(next)),
+            "{head} {lines:?}"
+        );
+    }
+}

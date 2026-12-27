@@ -89,3 +89,46 @@ fn docs_897_text_follows_the_opening_picture_and_the_carried_chart() {
         );
     }
 }
+
+/// 2020 인쇄본 103쪽. 앞의 '∙ '는 두 반각이고 뒤 한글 한 칸과 같은 폭이다.
+#[test]
+fn docs_897_separated_round_marker_and_space_share_one_cell() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    fn visit(node: &RenderNode, labels: &mut Vec<(String, f64)>) {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            for pair in node.children.windows(2) {
+                let (RenderNodeType::TextRun(mark), RenderNodeType::TextRun(body)) =
+                    (&pair[0].node_type, &pair[1].node_type)
+                else {
+                    continue;
+                };
+                if mark.text.trim_start() != "∙ " || !body.text.starts_with("발행") {
+                    continue;
+                }
+                if mark.text == "∙ " {
+                    let span = pair[1].bbox.x - pair[0].bbox.x;
+                    // 발행일과 그 뒤의 반각 공백 두 개는 네 칸이다.
+                    assert_eq!(body.text, "발행일  ");
+                    let cell = pair[1].bbox.width / 4.0;
+                    assert!((span - cell).abs() < 0.5, "{span} != {cell}");
+                }
+                labels.push((
+                    body.text.split_whitespace().next().unwrap().to_owned(),
+                    pair[1].bbox.x,
+                ));
+            }
+        }
+        for child in &node.children {
+            visit(child, labels);
+        }
+    }
+    let tree = open().build_page_render_tree(102).expect("103쪽");
+    let mut labels = Vec::new();
+    visit(&tree.root, &mut labels);
+    assert_eq!(labels.len(), 2);
+    assert_eq!(
+        (labels[0].0.as_str(), labels[1].0.as_str()),
+        ("발행일", "발행인")
+    );
+    assert!((labels[0].1 - labels[1].1).abs() < 0.5);
+}
