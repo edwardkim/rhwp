@@ -1,0 +1,89 @@
+locale	operation	passed	observed
+ko	wasm sha256	True	0e772f81630f3fb53b9e29ad5298b07479768ebc7b6c89cc1e4d7cb66245cea1
+ko	two-section input	True	—
+ko	second section selected	True	—
+ko	#10929 actual out-of-range read	True	—
+ko	immediate F7 after File read failure	True	TEXTAREA
+ko	#10929 retry File	True	—
+ko	immediate F7 after File success + cancel	True	—
+ko	#10929 retry F7	True	—
+ko	F7 retry after F7 failure	True	—
+ko	F7 after invalid section index	True	—
+ko	retains another modal focus	True	—
+ko	original no-op via Page menu	True	—
+ko	original negative via actual File menu	True	-1 → 5668 HWPUNIT → 여백에는 0 이상의 숫자를 입력해 주세요. 여백을 없애려면 0을 입력해 주세요.
+ko	original reopen F7	True	—
+ko	exact HU seeded	True	—
+ko	no-op	True	—
+ko	cancel	True	—
+ko	write throw	True	—
+ko	write false	True	—
+ko	file command save exact HU	True	—
+ko	open via page command	True	—
+ko	undo	True	—
+ko	landscape	True	—
+ko	portrait	True	—
+ko	custom width	True	—
+ko	A3 preset HU	True	—
+ko	undo both size changes	True	—
+ko	empty width	True	—
+ko	zero height	True	—
+ko	negative width	True	—
+ko	empty margin	True	—
+ko	excess margin	True	—
+ko	negative margin	True	—
+ko	reopen negative	True	—
+ko	exact unit fixture negative -0.001 left margin	True	—
+ko	negative marginBottom	True	—
+ko	negative marginRight	True	—
+ko	negative marginHeader	True	—
+ko	negative marginFooter	True	—
+ko	negative marginGutter	True	—
+ko	wrong input retained before correction	True	—
+ko	explicit zero margin	True	—
+ko	HWP + HWPX roundtrip	True	—
+ko	unhandled errors	True	—
+en	wasm sha256	True	0e772f81630f3fb53b9e29ad5298b07479768ebc7b6c89cc1e4d7cb66245cea1
+en	two-section input	True	—
+en	second section selected	True	—
+en	#10929 actual out-of-range read	True	—
+en	immediate F7 after File read failure	True	TEXTAREA
+en	#10929 retry File	True	—
+en	immediate F7 after File success + cancel	True	—
+en	#10929 retry F7	True	—
+en	F7 retry after F7 failure	True	—
+en	F7 after invalid section index	True	—
+en	retains another modal focus	True	—
+en	original no-op via Page menu	True	—
+en	original negative via actual File menu	True	-1 → 5668 HWPUNIT → Enter zero or a positive number for each margin. Enter 0 to remove a margin.
+en	original reopen F7	True	—
+en	exact HU seeded	True	—
+en	no-op	True	—
+en	cancel	True	—
+en	write throw	True	—
+en	write false	True	—
+en	file command save exact HU	True	—
+en	open via page command	True	—
+en	undo	True	—
+en	landscape	True	—
+en	portrait	True	—
+en	custom width	True	—
+en	A3 preset HU	True	—
+en	undo both size changes	True	—
+en	empty width	True	—
+en	zero height	True	—
+en	negative width	True	—
+en	empty margin	True	—
+en	excess margin	True	—
+en	negative margin	True	—
+en	reopen negative	True	—
+en	exact unit fixture negative -0.001 left margin	True	—
+en	negative marginBottom	True	—
+en	negative marginRight	True	—
+en	negative marginHeader	True	—
+en	negative marginFooter	True	—
+en	negative marginGutter	True	—
+en	wrong input retained before correction	True	—
+en	explicit zero margin	True	—
+en	HWP + HWPX roundtrip	True	—
+en	unhandled errors	True	—
