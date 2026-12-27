@@ -4116,7 +4116,7 @@ pub(crate) fn inline_control_size_hwp_with_storage<S: crate::storage::Storage>(
 
 /// 줄의 점유 상자는 표 본체와 바깥 여백을 함께 포함한다.
 /// 별도 줄의 너비 판정과 같은 줄의 높이 발행이 동일한 메트릭을 소비한다.
-fn inline_control_occupied_size_hwp(
+pub(crate) fn inline_control_occupied_size_hwp(
     control: &Control,
     styles: &ResolvedStyleSet,
     dpi: f64,
