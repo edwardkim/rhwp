@@ -767,7 +767,9 @@ impl TextStyle {
     /// 구형 원본에서 한컴바탕으로 대체하는 보통체 한양신명조 글머리표.
     /// 조판 전진과 모든 출력 backend의 잉크가 같은 공급 계약을 소비한다.
     pub(crate) fn legacy_batang_bullet(&self) -> bool {
-        (self.early_batang_bullet
+        // 같은 혼합 글꼴이라도 자간을 늘리지 않은 #8856의 축소 장평은
+        // 원본 전각을 유지한다. 양의 자간을 함께 준 경우만 대체 폭을 쓴다.
+        ((self.early_batang_bullet && self.ratio < 1.0 && self.letter_spacing > 0.0)
             || (self.legacy_hft_symbol_point
                 && self.ratio == 1.0
                 && self.letter_spacing == 0.0
