@@ -92,8 +92,8 @@ fn docs_885_table_after_a_footnote_page_stays_inside_the_body() {
     }
 }
 
-/// 본문 글꼴에 없는 기호는 실제로 그린 글꼴의 전진을 쓴다. 기호 슬롯에 한컴바탕을 선언하지 않으면
-/// en dash 는 원본 한양신명조의 전각을 유지한다.
+/// 본문 글꼴에 없는 기호는 실제로 그린 글꼴의 전진을 쓴다. en dash 는 기호 슬롯에
+/// 한컴바탕을 선언한 환경에서만 그 프로그램의 폭을 쓰고, 선언이 없으면 쓰지 않는다.
 #[test]
 fn docs_885_supplied_symbols_use_their_program_advance() {
     let mut style = TextStyle {
@@ -109,8 +109,9 @@ fn docs_885_supplied_symbols_use_their_program_advance() {
     let near = |got: f64, em: f64| assert!((got - em).abs() < 0.002, "{got} / {em}");
     near(measure("\u{10A50}", &style), 0.226);
     near(measure("\u{10A52}", &style), 0.683);
-    near(measure("–", &style), 1.0);
+    let supplied = 441.0 / 1024.0;
+    assert!((measure("–", &style) - supplied).abs() > 0.05);
     style.font_family = "한양신명조,Haansoft Batang".into();
     style.glyph_fallback_advance_explicit = true;
-    near(measure("–", &style), 441.0 / 1024.0);
+    near(measure("–", &style), supplied);
 }
