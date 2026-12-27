@@ -371,3 +371,77 @@ fn a_paragraph_added_to_the_model_takes_pictures_and_marks() {
         );
     }
 }
+
+/// 책갈피는 자리를 차지하지 않으므로 뒤에 개체가 있어 쪽을 다시 나눠도, 저장해 다시 열어도 쪽 수가
+/// 그대로여야 한다. 책갈피를 넣어 저장한 파일을 한글 2024로 인쇄해도 이 쪽 수다.
+#[test]
+fn a_mark_before_an_object_keeps_the_page_count() {
+    for (name, para, pages) in [
+        ("issue7840/156465345_footer_tac_logos.hwp", 8, 9),
+        ("issue6132/156482639_startup_ir_contest.hwp", 119, 10),
+        (
+            "issue8926/6540000-202500049-post-table-line-stored-page-reset.hwp",
+            0,
+            2,
+        ),
+        (
+            "issue8715/20579561_sangju_ltc_designation_criteria.hwp",
+            1,
+            8,
+        ),
+        ("issue1510_coanchored_float_tables.hwp", 0, 1),
+        ("issue7012/synth_cell_nested_float_lead_center.hwp", 1, 2),
+        ("issue6882/synth_cell_enter_table_growth.hwp", 1, 2),
+    ] {
+        let path = format!("{}/samples/{name}", env!("CARGO_MANIFEST_DIR"));
+        let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let check = |doc: &HwpDocument, step: &str| {
+            let hwp = HwpDocument::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+            assert_eq!(doc.page_count(), pages, "{name}: {step} 편집 화면");
+            assert_eq!(hwp.page_count(), pages, "{name}: {step} 다시 열기");
+        };
+        check(&doc, "연 직후");
+        doc.add_bookmark_native(0, para, 1, "첫째").unwrap();
+        check(&doc, "하나 넣음");
+        doc.add_bookmark_native(0, para, 1, "둘째").unwrap();
+        check(&doc, "둘 넣음");
+        let marks: serde_json::Value =
+            serde_json::from_str(&doc.get_bookmarks_native().unwrap()).unwrap();
+        let index = marks
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|mark| mark["name"] == "첫째")
+            .unwrap()["ctrlIdx"]
+            .as_u64()
+            .unwrap() as usize;
+        doc.delete_bookmark_native(0, para, index).unwrap();
+        check(&doc, "하나 지움");
+    }
+}
+
+/// 어울림 수식을 비켜 놓인 글과, 다음 줄로 내려가지 않는 줄 기록을 가진 문서도 책갈피를 넣은 직후의
+/// 화면과 저장해 다시 연 화면이 같아야 한다.
+#[test]
+fn rows_that_cannot_be_kept_are_broken_again() {
+    for name in [
+        "issue9670/equation-square.hwp",
+        "hml/exambank_math_equations_min.hwp",
+    ] {
+        let path = format!("{}/samples/{name}", env!("CARGO_MANIFEST_DIR"));
+        let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        doc.add_bookmark_native(0, 0, 1, "표지").unwrap();
+        let expected = doc.render_page_svg_native(0).unwrap();
+        for bytes in [
+            doc.export_hwp_native().unwrap(),
+            doc.export_hwpx_native().unwrap(),
+        ] {
+            let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+            assert_eq!(
+                reopened.render_page_svg_native(0).unwrap(),
+                expected,
+                "{name}"
+            );
+        }
+    }
+}
