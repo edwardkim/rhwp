@@ -49,7 +49,8 @@ pub(in crate::renderer::typeset) fn stored_restart_counts_preceding_lines(
     if restart <= crate::renderer::px_to_hwpunit(spacing_before, dpi) {
         return false;
     }
-    let mut counted = 0;
+    let restart = i64::from(restart);
+    let mut counted = 0_i64;
     let mut below: Option<i32> = None;
     for line in paragraphs[..para_idx]
         .iter()
@@ -62,7 +63,7 @@ pub(in crate::renderer::typeset) fn stored_restart_counts_preceding_lines(
         if !stored(&line) || advance <= 0 || below.is_some_and(|top| top != end) {
             return false;
         }
-        counted += advance;
+        counted += i64::from(advance);
         if counted >= restart {
             return counted == restart;
         }

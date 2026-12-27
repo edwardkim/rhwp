@@ -2438,6 +2438,15 @@
       "pages": 2,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10956/restart-counts-preceding-lines.hwp",
+      "source_sha256": "18dbcd57bf225c13f843a2b5b368ee58955e6f401ab9fff08901e7fa974d58fa",
+      "pdf": "pdf/issue10956/restart-counts-preceding-lines-2020.pdf",
+      "pdf_sha256": "cb6301963588f600b936229d06f648940739d177a5eb92f723e708af257d2377",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
     }
   ]
 }

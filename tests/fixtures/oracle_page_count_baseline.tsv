@@ -1227,3 +1227,5 @@ samples/issue10926/justified_tab_words.hwpx	1	1
 samples/issue10926/recruitment_plan_review.hwpx	9	9
 # 검증한 과거 경로: pdf/issue10945/negative-offset-captioned-table-stack-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue10945/negative-offset-captioned-table-stack.hwp	2	2
+# 검증한 과거 경로: pdf/issue10956/restart-counts-preceding-lines-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10956/restart-counts-preceding-lines.hwp	6	6
