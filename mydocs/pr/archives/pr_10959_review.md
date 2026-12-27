@@ -13,9 +13,9 @@
 | 원 PR | [#10959](https://github.com/edwardkim/rhwp/pull/10959) · @planet6897 · `task/10926-justify-after-last-tab` |
 | 접수 | 일반 PR, MERGEABLE, 리뷰어 미지정 확인 후 jangster77 지정 |
 | 원 head | `20c4b19692c5c6addcede8184bb55fe956476b5c` |
-| 원 base · 통합 devel | `63b45df711f4c6dd42805ca0a313eba2854337f6` · `184c850965972c15de82a46ee42c17d6eea30fbf` |
-| 인쇄 조판 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
-| 최종 코드 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
+| 원 base · 통합 devel | `63b45df711f4c6dd42805ca0a313eba2854337f6` · `459b81bd16e189cff2e0bf623b572d94583b47c7` |
+| 인쇄 조판 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
+| 최종 코드 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
 | 관련 이슈 | Closes [#10926](https://github.com/edwardkim/rhwp/issues/10926) |
 | [원 CI](https://github.com/edwardkim/rhwp/actions/runs/52083024953) | 성공 31, 생략 8, 중립 1 |
 
@@ -29,7 +29,7 @@
 
 - [issue_10926_justify_after_last_tab](../../../tests/cases/issue_10926_justify_after_last_tab.rs)
 
-[로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
+[#10981 반영 후 교차 검증](../assets/integration_10947_10960_20261227/overlap.md) · [로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
 검증 중 로그 위치는 `output/pr-review/integration-20261227-1848/logs/`다.
 
 ## 시각 증적과 남은 차이

@@ -679,8 +679,8 @@
       }
     }
   },
-  "studio-independent": {
-    "commit": "d23ea43f31ffb3a693e03d26d67177525106b46f",
+  "studio-post": {
+    "commit": "de57376f03a5334741283321bf12b5bebf47db56",
     "local_fonts": true,
     "results": {
       "canvaskit": {
@@ -710,7 +710,7 @@
           "reason": "explicitCanvasKit",
           "error": null,
           "screenshots": {
-            "1": "bfdeec639e1699975a7f0c0fd6924a930b9fec0574f850b6bc944b578a0edf17"
+            "1": "52f90d5ac9b18ecfa58b6339c4e91b12171c709736076d8c6c11b9db069859ed"
           }
         },
         "marine-gifted-report": {
@@ -754,7 +754,7 @@
           "reason": "explicitCanvasKit",
           "error": null,
           "screenshots": {
-            "1": "e929be3938053af753a8f4fe0447d88abb5e5a6d38d9c533c44d0affc5c2f425",
+            "1": "a5e486d0cff2254869a3219bde9b983d45141ebbe507dd4f7a86d83bdaeae843",
             "6": "b67230772eed1e1517b63545c1e072c1253e0d34bc69f6ab9b1ce090d4388550"
           }
         },
@@ -804,7 +804,7 @@
           "reason": "explicitCanvas2d",
           "error": null,
           "screenshots": {
-            "1": "311b41179e415ce59477911583f1365e653a8d6be5a09f4d9b70d1753cceea91"
+            "1": "315d7ca953e57e64628b10b2b0f069a2ce7e9f8466a4c53b93797d75e3d3085c"
           }
         },
         "marine-gifted-report": {
@@ -828,7 +828,7 @@
           "reason": "explicitCanvas2d",
           "error": null,
           "screenshots": {
-            "1": "61d3b32ca517d5c94fce31d399632c2fbbbb6706556d768335b7c172250c913c",
+            "1": "55e93c4ef6d37de8e7aec45ce927c991376b6adec8da50a386b961adbfadf5de",
             "2": "1e7cf8453148b11e637637a84c68a759f23553c1c88f4765cc2298ea2a3cdbb1"
           }
         },
@@ -848,7 +848,7 @@
           "reason": "explicitCanvas2d",
           "error": null,
           "screenshots": {
-            "1": "48f03f9546f9046e9c22798487a755b3de0c2047d5c75657754176b45fcfd12f",
+            "1": "643164fc948fa30f155af8124ab39cc63c580f08013de56b6ba15a6918e09878",
             "6": "2189d40d91e29a0383c62adfbfdc1932438df1bcdf79ef865ee2d0b78dc21f11"
           }
         },

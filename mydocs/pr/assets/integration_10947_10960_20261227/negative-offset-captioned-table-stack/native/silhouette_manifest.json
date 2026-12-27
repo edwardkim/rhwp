@@ -11,23 +11,23 @@
     2
   ],
   "missing_pages": [],
-  "tsv": "run/seven-all/native/negative-offset-captioned-table-stack/silhouette.tsv",
+  "tsv": "run/post-all/native/negative-offset-captioned-table-stack/silhouette.tsv",
   "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
   "dpi": 96,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "run/seven-all/native/negative-offset-captioned-table-stack/rhwp_png/rhwp_001.png",
+      "rhwp_png": "run/post-all/native/negative-offset-captioned-table-stack/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "f53a45e48fe78bc8496771bdaba7cdc4c7c7b2c5f4fde355a54d4adb194bcdc4",
-      "pdf_png": "run/seven-all/native/negative-offset-captioned-table-stack/pdf_png/pdf-001.png",
+      "pdf_png": "run/post-all/native/negative-offset-captioned-table-stack/pdf_png/pdf-001.png",
       "pdf_sha256": "3f8f2d3044cdcb6aaa161392cb04cb1a26f575262451bdcd90022d134850d126"
     },
     {
       "page": 2,
-      "rhwp_png": "run/seven-all/native/negative-offset-captioned-table-stack/rhwp_png/rhwp_002.png",
+      "rhwp_png": "run/post-all/native/negative-offset-captioned-table-stack/rhwp_png/rhwp_002.png",
       "rhwp_sha256": "d57a72ef3fc1fa10405aa3ed7d089ce6fb7bb6cc60731542f4e1958b56ea3a7a",
-      "pdf_png": "run/seven-all/native/negative-offset-captioned-table-stack/pdf_png/pdf-002.png",
+      "pdf_png": "run/post-all/native/negative-offset-captioned-table-stack/pdf_png/pdf-002.png",
       "pdf_sha256": "ad399fabcc2291d5949af2a38a92cd62b27660919368bfbffb129724dc8125b1"
     }
   ],
@@ -85,7 +85,7 @@
       "path": "run/inputs/pdf/issue10945/negative-offset-captioned-table-stack-2020.pdf",
       "sha256": "84d118801d27f6003a81fcd402c6946beb7d9bc58bee856c515a0183d4ac29ae"
     },
-    "git_head": "d23ea43f31ffb3a693e03d26d67177525106b46f",
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -124,9 +124,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "run/seven/rhwp",
-      "path": "run/seven/rhwp",
-      "sha256": "27e9c1bed28e4d5bc5af7f8018cd59e76bc014d7e271d78866e1484799229900"
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
     },
     "native_webfont_fallback": {
       "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
@@ -224,5 +224,5 @@
       ]
     }
   },
-  "checkpoint": "run/seven-all/native/negative-offset-captioned-table-stack/silhouette-checkpoint.json"
+  "checkpoint": "run/post-all/native/negative-offset-captioned-table-stack/silhouette-checkpoint.json"
 }

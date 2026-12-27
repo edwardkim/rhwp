@@ -13,30 +13,30 @@
     3
   ],
   "missing_pages": [],
-  "tsv": "run/seven-all/wasm/hidden-blank-lines-page-end/silhouette.tsv",
+  "tsv": "run/post-all/wasm/hidden-blank-lines-page-end/silhouette.tsv",
   "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
   "dpi": 96,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "run/seven-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_001.png",
+      "rhwp_png": "run/post-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "fe6586ad3be334267f1386684b4271e5969b0779f69e8f51ca045524dd19b35b",
-      "pdf_png": "run/seven-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-001.png",
+      "pdf_png": "run/post-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-001.png",
       "pdf_sha256": "f27429122546ee6c3dc5c262e7e908dfa7b5de61ca048561af117cf60bf961c4"
     },
     {
       "page": 2,
-      "rhwp_png": "run/seven-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_002.png",
+      "rhwp_png": "run/post-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_002.png",
       "rhwp_sha256": "f8552b48244867b9af040c4995f588f2511eda00d8f5ab329ca8624e7dcfb297",
-      "pdf_png": "run/seven-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-002.png",
+      "pdf_png": "run/post-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-002.png",
       "pdf_sha256": "ac7568fcc97fb973c266a4648c1ad4b4ff8894dbe2f256059e54028cd7f86c94"
     },
     {
       "page": 3,
-      "rhwp_png": "run/seven-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_003.png",
+      "rhwp_png": "run/post-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_003.png",
       "rhwp_sha256": "2de8a59b58ab33d225df31f3b05497e550622f44ae42b0f5838d5c0eb0fffbac",
-      "pdf_png": "run/seven-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-003.png",
+      "pdf_png": "run/post-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-003.png",
       "pdf_sha256": "762ea6ec4d61807c355f0dde76c89256f3038e1d1c6e9a032380be883391141e"
     }
   ],
@@ -104,7 +104,7 @@
       "path": "run/inputs/pdf/issue10924/hidden-blank-lines-page-end-2020.pdf",
       "sha256": "b95f64331113e310d580bd5f374a7618188fdb76a56938b9566f086e7e806e44"
     },
-    "git_head": "d23ea43f31ffb3a693e03d26d67177525106b46f",
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -143,9 +143,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "run/seven/rhwp",
-      "path": "run/seven/rhwp",
-      "sha256": "27e9c1bed28e4d5bc5af7f8018cd59e76bc014d7e271d78866e1484799229900"
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
     },
     "raster_backend": "wasm-canvas2d",
     "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
@@ -153,12 +153,12 @@
     "wasm": {
       "files": [
         {
-          "path": "run/seven/pkg/rhwp.js",
+          "path": "run/post/pkg/rhwp.js",
           "sha256": "0290d87f74ab328d4ad45d2b57f15e5837d0cebb190f5a4f72d142e4330ed169"
         },
         {
-          "path": "run/seven/pkg/rhwp_bg.wasm",
-          "sha256": "d83a9c9febccd0bf4cf13dd64dba90589b760e2ee224d5244f8d5dfe0a073b9f"
+          "path": "run/post/pkg/rhwp_bg.wasm",
+          "sha256": "9a154eefb188f5531bf9407e980a0f0493979acf9f795c89f4b7c2eb3dcbaaf1"
         }
       ],
       "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
@@ -222,5 +222,5 @@
       ]
     }
   },
-  "checkpoint": "run/seven-all/wasm/hidden-blank-lines-page-end/silhouette-checkpoint.json"
+  "checkpoint": "run/post-all/wasm/hidden-blank-lines-page-end/silhouette-checkpoint.json"
 }

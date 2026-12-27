@@ -13,9 +13,9 @@
 | 원 PR | [#10954](https://github.com/edwardkim/rhwp/pull/10954) · @planet6897 · `task/10924-hidden-blank-rewind` |
 | 접수 | 일반 PR, MERGEABLE, 리뷰어 미지정 확인 후 jangster77 지정 |
 | 원 head | `d331063543c72ec760ca0bc28295061dc211bb25` |
-| 원 base · 통합 devel | `5b180ce8d7772227a3bf285ff3c542149c748371` · `184c850965972c15de82a46ee42c17d6eea30fbf` |
-| 인쇄 조판 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
-| 최종 코드 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
+| 원 base · 통합 devel | `5b180ce8d7772227a3bf285ff3c542149c748371` · `459b81bd16e189cff2e0bf623b572d94583b47c7` |
+| 인쇄 조판 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
+| 최종 코드 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
 | 관련 이슈 | Closes [#10924](https://github.com/edwardkim/rhwp/issues/10924) · Closes [#10945](https://github.com/edwardkim/rhwp/issues/10945) |
 | [원 CI](https://github.com/edwardkim/rhwp/actions/runs/52078917127) | 성공 34, 생략 7, 중립 0 |
 
@@ -30,7 +30,7 @@
 - [issue_10924_hidden_blank_rewind](../../../tests/cases/issue_10924_hidden_blank_rewind.rs)
 - [issue_10945_captioned_table_stack](../../../tests/cases/issue_10945_captioned_table_stack.rs)
 
-[로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
+[#10981 반영 후 교차 검증](../assets/integration_10947_10960_20261227/overlap.md) · [로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
 검증 중 로그 위치는 `output/pr-review/integration-20261227-1848/logs/`다.
 
 ## 시각 증적과 남은 차이

@@ -13,9 +13,9 @@
 | 원 PR | [#10951](https://github.com/edwardkim/rhwp/pull/10951) · @anthem82 · `task/10949-deleted-object-caret` |
 | 접수 | 일반 PR, MERGEABLE, 리뷰어 미지정 확인 후 jangster77 지정 |
 | 원 head | `9e094c7be872c273cc1280d848642ca3fb714572` |
-| 원 base · 통합 devel | `5b180ce8d7772227a3bf285ff3c542149c748371` · `184c850965972c15de82a46ee42c17d6eea30fbf` |
-| 인쇄 조판 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
-| 최종 코드 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
+| 원 base · 통합 devel | `5b180ce8d7772227a3bf285ff3c542149c748371` · `459b81bd16e189cff2e0bf623b572d94583b47c7` |
+| 인쇄 조판 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
+| 최종 코드 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
 | 관련 이슈 | Closes [#10949](https://github.com/edwardkim/rhwp/issues/10949) |
 | [원 CI](https://github.com/edwardkim/rhwp/actions/runs/52075756537) | 성공 33, 생략 7, 중립 0 |
 
@@ -29,7 +29,7 @@
 
 - [deleted-object-caret](../../../rhwp-studio/e2e/deleted-object-caret.test.mjs)
 
-[로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
+[#10981 반영 후 교차 검증](../assets/integration_10947_10960_20261227/overlap.md) · [로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
 검증 중 로그 위치는 `output/pr-review/integration-20261227-1848/logs/`다.
 
 
@@ -40,3 +40,7 @@
 ## 조판 원칙 준수 검토와 검증 입력 커밋 확인
 
 개체 삭제와 붙여넣기 뒤의 입력 위치를 변경한다. 조판 규칙 변경은 없다. 실제 Chrome 테스트에서 문서를 생성하므로 외부 입력 파일이 필요 없다.
+
+## Merge 후 contributor PR comment 계획
+
+원 PR head와 반영 범위, 편집 결과, 검증한 통합 PR과 CI 링크를 정식 Comment 리뷰로 전달한다. 요청 목록을 다시 확인하고 원 PR을 종료한다.

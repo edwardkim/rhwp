@@ -15,9 +15,9 @@
 | 원 PR | [#10947](https://github.com/edwardkim/rhwp/pull/10947) · @planet6897 · `task/871-xor-gradient-and-row-split` |
 | 접수 | 일반 PR, MERGEABLE, 리뷰어 미지정 확인 후 jangster77 지정 |
 | 원 head | `703f3505418a4b4dc9f1ed99e4c79c8d04e3d22b` |
-| 원 base · 통합 devel | `5b180ce8d7772227a3bf285ff3c542149c748371` · `184c850965972c15de82a46ee42c17d6eea30fbf` |
-| 인쇄 조판 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
-| 최종 코드 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
+| 원 base · 통합 devel | `5b180ce8d7772227a3bf285ff3c542149c748371` · `459b81bd16e189cff2e0bf623b572d94583b47c7` |
+| 인쇄 조판 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
+| 최종 코드 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
 | 관련 이슈 | Refs planet6897/rhwp-issue-docs#871 |
 | [원 CI](https://github.com/edwardkim/rhwp/actions/runs/52069688615) | 성공 34, 생략 7, 중립 0 |
 
@@ -31,7 +31,7 @@ WMF의 짝을 이룬 XOR 띠만 검은 도형 내부에서 칠한다. 짝이 없
 
 - [docs_871_xor_gradient_and_row_split](../../../tests/cases/docs_871_xor_gradient_and_row_split.rs)
 
-[로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
+[#10981 반영 후 교차 검증](../assets/integration_10947_10960_20261227/overlap.md) · [로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
 검증 중 로그 위치는 `output/pr-review/integration-20261227-1848/logs/`다.
 
 ## 시각 증적과 남은 차이
@@ -68,7 +68,7 @@ WMF의 짝을 이룬 XOR 띠만 검은 도형 내부에서 칠한다. 짝이 없
 
 ## 조판 원칙 준수 검토와 검증 입력 커밋 확인
 
-원본과 인쇄본은 위 경로와 해시로 검토 커밋에 포함했다. 저장 줄과 개체 소유 범위를 확인하고 문서명·쪽 번호에 따른 분기가 없는지 검토했다. [전쪽 수치와 동일 환경의 원 PR 비교](../assets/integration_10947_10960_20261227/README.md#전쪽-대조)를 함께 확인했다.
+원본과 인쇄본은 위 경로와 해시로 검토 커밋에 포함했다. 저장 줄과 개체 소유 범위를 확인하고 문서명·쪽 번호에 따른 분기가 없는지 검토했다. [전쪽 수치와 동일 환경의 원 PR 비교](../assets/integration_10947_10960_20261227/README.md#전쪽-대조)를 함께 확인했다. [머리말과 표 그림 17쪽](../assets/integration_10947_10960_20261227/picture-check/README.md)도 추가로 대조했다.
 
 ## Merge 후 contributor PR comment 계획
 
@@ -76,5 +76,9 @@ WMF의 짝을 이룬 XOR 띠만 검은 도형 내부에서 칠한다. 짝이 없
 
 - [marine-gifted-report 26쪽](../../../mydocs/pr/assets/integration_10947_10960_20261227/marine-gifted-report/native/after/review_026.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/marine-gifted-report/native/after/review_026.png`
 - [marine-gifted-report 60쪽](../../../mydocs/pr/assets/integration_10947_10960_20261227/marine-gifted-report/native/after/review_060.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/marine-gifted-report/native/after/review_060.png`
+- pic-in-head-01-native-p017 · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-native-p017-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-native-p017-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-native-p017-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-native-p017-overlay.png`
+- pic-in-head-01-wasm-p017 · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-wasm-p017-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-wasm-p017-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-wasm-p017-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-head-01-wasm-p017-overlay.png`
+- pic-in-table-01-native-p017 · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-native-p017-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-native-p017-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-native-p017-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-native-p017-overlay.png`
+- pic-in-table-01-wasm-p017 · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-wasm-p017-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-wasm-p017-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-wasm-p017-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/picture-check/pic-in-table-01-wasm-p017-overlay.png`
 
 최종 head 병합과 devel에서의 파일 확인 뒤 고정 URL을 포함해 `--body-file`로 게시한다. API로 다시 읽어 본문과 이미지 표시를 확인한다.

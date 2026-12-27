@@ -25,72 +25,72 @@
     9
   ],
   "missing_pages": [],
-  "tsv": "run/seven-all/native/recruitment_plan_review/silhouette.tsv",
+  "tsv": "run/post-all/native/recruitment_plan_review/silhouette.tsv",
   "tsv_sha256": "c16aa8c7028f8915d9e7b164ed7264d0c04257d8cccce4d93ae663980013a231",
   "dpi": 96,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_001.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "0460cd91a58ff463d1aeb945b0e315e417d483cfcb1347702e113cb7b8984c82",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-001.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-001.png",
       "pdf_sha256": "caf44126a60cb4d20cb8df4b2f939986871117ee196b35c514795e09aaf9dad4"
     },
     {
       "page": 2,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_002.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_002.png",
       "rhwp_sha256": "95204a562b176fd7df710dccdd065d6917a8156edeaff32d3d663a7a477a3fd8",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-002.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-002.png",
       "pdf_sha256": "4059f3f1e4d1bf848f36e789986725ebffeff69ede39948b0593c6e9fca1b5e6"
     },
     {
       "page": 3,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_003.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_003.png",
       "rhwp_sha256": "30659e8fb8e2a55ae191142d1ea3565e043848beecebea2dc82eed5d58757167",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-003.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-003.png",
       "pdf_sha256": "615da5d40732fd7b3e8eba399ff1f73114157199bb4e1b31c3247bde98692c58"
     },
     {
       "page": 4,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_004.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_004.png",
       "rhwp_sha256": "42e1f6c1f70fbb3479939241f4745eced359999bb1cfe9941b22315b71f65f4c",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-004.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-004.png",
       "pdf_sha256": "50b7ff273b7de537046ce9e3d0896aef3bd0b7972b3097d56059d57b9f13937f"
     },
     {
       "page": 5,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_005.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_005.png",
       "rhwp_sha256": "a1877893868a017343a0c236015243d11dc6ba714d95a99021e74607df42e749",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-005.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-005.png",
       "pdf_sha256": "edc41013c4b7093d7f80e4c787f14a7e7be8e976d6b243481c05349bef34ae32"
     },
     {
       "page": 6,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_006.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_006.png",
       "rhwp_sha256": "49232ef0ede5eb7a4c6bd328cab92cbe8c094f2ee2fb1d1c3fc707d0f3e84759",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-006.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-006.png",
       "pdf_sha256": "f2d02f9d63fb70140eab1da75d24f3b7237d2e9a8853bfaa87789239c71b9da1"
     },
     {
       "page": 7,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_007.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_007.png",
       "rhwp_sha256": "b30457080cdca5aeb2a0edf7a5a591b558c6ec3ff8aae01301e09a0f428574c5",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-007.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-007.png",
       "pdf_sha256": "be96feac7ef65467b1b0bca87599a1f6879f14322b1eb38857078d7878c1b938"
     },
     {
       "page": 8,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_008.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_008.png",
       "rhwp_sha256": "fc46425182518011fa180c61f0490b14912f0e47b3c846363558a23d5f7dba79",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-008.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-008.png",
       "pdf_sha256": "52702b002965d0006a2b48653802d4477bbef5627b05882ac86755f7ba4638ec"
     },
     {
       "page": 9,
-      "rhwp_png": "run/seven-all/native/recruitment_plan_review/rhwp_png/rhwp_009.png",
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_009.png",
       "rhwp_sha256": "793985dcbb166660192f9fb94576dcf7c96006bf7f42e6922825f9bdebc0301f",
-      "pdf_png": "run/seven-all/native/recruitment_plan_review/pdf_png/pdf-009.png",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-009.png",
       "pdf_sha256": "eb51a6454fd78a8a8409a0a54202140807826b99259794a6c577f61c196b895d"
     }
   ],
@@ -218,7 +218,7 @@
       "path": "run/inputs/pdf/issue10926/recruitment_plan_review-2020.pdf",
       "sha256": "004804020996b3663c839f1f2fd0bc23b7f1fdde56cbbe8479461edd9bb2af7c"
     },
-    "git_head": "d23ea43f31ffb3a693e03d26d67177525106b46f",
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -257,9 +257,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "run/seven/rhwp",
-      "path": "run/seven/rhwp",
-      "sha256": "27e9c1bed28e4d5bc5af7f8018cd59e76bc014d7e271d78866e1484799229900"
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
     },
     "native_webfont_fallback": {
       "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
@@ -329,5 +329,5 @@
       ]
     }
   },
-  "checkpoint": "run/seven-all/native/recruitment_plan_review/silhouette-checkpoint.json"
+  "checkpoint": "run/post-all/native/recruitment_plan_review/silhouette-checkpoint.json"
 }

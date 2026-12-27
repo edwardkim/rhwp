@@ -19,51 +19,51 @@
     6
   ],
   "missing_pages": [],
-  "tsv": "run/seven-all/native/restart-counts-preceding-lines/silhouette.tsv",
+  "tsv": "run/post-all/native/restart-counts-preceding-lines/silhouette.tsv",
   "tsv_sha256": "326d184c55f1123a32142be0a978942d4cef5f6ad71ed77c987e565d1f743f5f",
   "dpi": 96,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "run/seven-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_001.png",
+      "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "1101a7e4c699a874b311b9994e4e35a1c1ddb725b22ef240a4ba3c9a5b76de2e",
-      "pdf_png": "run/seven-all/native/restart-counts-preceding-lines/pdf_png/pdf-001.png",
+      "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-001.png",
       "pdf_sha256": "4260affd386db16ecce885edd92c4fe6a88fe2fd6e0b2b0aa6669c2df466fc40"
     },
     {
       "page": 2,
-      "rhwp_png": "run/seven-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_002.png",
+      "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_002.png",
       "rhwp_sha256": "40595a95823c66b62be3f09b129cfe80e5dd202aaf9f34b1f97ac68d90155b66",
-      "pdf_png": "run/seven-all/native/restart-counts-preceding-lines/pdf_png/pdf-002.png",
+      "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-002.png",
       "pdf_sha256": "11bbd9e0e0b72f60eaa52abce3845951cb985ba3b18071ad3ad0e31687e36097"
     },
     {
       "page": 3,
-      "rhwp_png": "run/seven-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_003.png",
+      "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_003.png",
       "rhwp_sha256": "d1c4d5a6b232b7c7ac55c6cc184111bc9480d5f3aae6251f3666c9c0651b27cc",
-      "pdf_png": "run/seven-all/native/restart-counts-preceding-lines/pdf_png/pdf-003.png",
+      "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-003.png",
       "pdf_sha256": "c731111f5f8bf584fdfcab30294f837e747cad0ac811a2e8fef5e52dd02b2ec6"
     },
     {
       "page": 4,
-      "rhwp_png": "run/seven-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_004.png",
+      "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_004.png",
       "rhwp_sha256": "7cd54504125cbebc3e47a82d6f88a1440b82ea23a7ce4529d64d49323d5f1618",
-      "pdf_png": "run/seven-all/native/restart-counts-preceding-lines/pdf_png/pdf-004.png",
+      "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-004.png",
       "pdf_sha256": "b8a791f4ea6640e59e014d20c82b3ed7fe475bb66a6732556deb06af654bbfd4"
     },
     {
       "page": 5,
-      "rhwp_png": "run/seven-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_005.png",
+      "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_005.png",
       "rhwp_sha256": "834af819321d2ed6074c9f26bbb0bc10b92b17abb5e493a56e880dc66f2d6f37",
-      "pdf_png": "run/seven-all/native/restart-counts-preceding-lines/pdf_png/pdf-005.png",
+      "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-005.png",
       "pdf_sha256": "ebdfa299e6335b4a28be409995b4e140bf5708cecdc27f26682646aa090f8b58"
     },
     {
       "page": 6,
-      "rhwp_png": "run/seven-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_006.png",
+      "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_006.png",
       "rhwp_sha256": "6d94f87c925911f5cd5ab3b3628ae4d35dc4490b361f6a6db5a8759d6ba2f9f9",
-      "pdf_png": "run/seven-all/native/restart-counts-preceding-lines/pdf_png/pdf-006.png",
+      "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-006.png",
       "pdf_sha256": "bb0f83287beb754f24a20f8241fe7de64ff2505028fae9730377c8b9b8625ff5"
     }
   ],
@@ -161,7 +161,7 @@
       "path": "pdf/issue10956/restart-counts-preceding-lines-2020.pdf",
       "sha256": "cb6301963588f600b936229d06f648940739d177a5eb92f723e708af257d2377"
     },
-    "git_head": "d23ea43f31ffb3a693e03d26d67177525106b46f",
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -200,9 +200,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "run/seven/rhwp",
-      "path": "run/seven/rhwp",
-      "sha256": "27e9c1bed28e4d5bc5af7f8018cd59e76bc014d7e271d78866e1484799229900"
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
     },
     "native_webfont_fallback": {
       "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
@@ -272,5 +272,5 @@
       ]
     }
   },
-  "checkpoint": "run/seven-all/native/restart-counts-preceding-lines/silhouette-checkpoint.json"
+  "checkpoint": "run/post-all/native/restart-counts-preceding-lines/silhouette-checkpoint.json"
 }

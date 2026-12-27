@@ -13,9 +13,9 @@
 | 원 PR | [#10967](https://github.com/edwardkim/rhwp/pull/10967) · @planet6897 · `task/10956-restart-counts-lines` |
 | 접수 | 추가 요청 PR, MERGEABLE, 리뷰어 미지정 확인 후 jangster77 지정 |
 | 원 head | `f548b710a72c7a6dab89a2f50ffcb419cf0b65cc` |
-| 원 base · 통합 devel | `184c850965972c15de82a46ee42c17d6eea30fbf` · `184c850965972c15de82a46ee42c17d6eea30fbf` |
-| 인쇄 조판 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
-| 최종 코드 후보 | `d23ea43f31ffb3a693e03d26d67177525106b46f` |
+| 원 base · 통합 devel | `184c850965972c15de82a46ee42c17d6eea30fbf` · `459b81bd16e189cff2e0bf623b572d94583b47c7` |
+| 인쇄 조판 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
+| 최종 코드 후보 | `de57376f03a5334741283321bf12b5bebf47db56` |
 | 관련 이슈 | Closes [#10956](https://github.com/edwardkim/rhwp/issues/10956) · Closes [#10957](https://github.com/edwardkim/rhwp/issues/10957) |
 | [원 CI](https://github.com/edwardkim/rhwp/actions/runs/52101476425) | 성공 32, 생략 8, 중립 1 |
 
@@ -29,7 +29,7 @@
 
 - [issue_10956_restart_counts_preceding_lines](../../../tests/cases/issue_10956_restart_counts_preceding_lines.rs)
 
-[로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
+[#10981 반영 후 교차 검증](../assets/integration_10947_10960_20261227/overlap.md) · [로컬 검증 결과](../assets/integration_10947_10960_20261227/local.md) · [보호 기준 대조](../assets/integration_10947_10960_20261227/protected.tsv) · [통합 검증과 미검증 범위](../assets/integration_10947_10960_20261227/README.md).
 검증 중 로그 위치는 `output/pr-review/integration-20261227-1848/logs/`다.
 
 ## 시각 증적과 남은 차이
@@ -68,5 +68,11 @@
 
 - [restart-counts-preceding-lines 1쪽](../../../mydocs/pr/assets/integration_10947_10960_20261227/restart-counts-preceding-lines/native/after/review_001.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/restart-counts-preceding-lines/native/after/review_001.png`
 - [restart-counts-preceding-lines 6쪽](../../../mydocs/pr/assets/integration_10947_10960_20261227/restart-counts-preceding-lines/native/after/review_006.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/restart-counts-preceding-lines/native/after/review_006.png`
+- 148733091-briefing-stenographic-record-native-36-after · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-native-36-after-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-native-36-after-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-native-36-after-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-native-36-after-overlay.png`
+- 148733091-briefing-stenographic-record-wasm-1-after · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-wasm-1-after-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-wasm-1-after-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-wasm-1-after-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/148733091-briefing-stenographic-record-wasm-1-after-overlay.png`
+- 251926-native-1-after · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-native-1-after-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-native-1-after-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-native-1-after-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-native-1-after-overlay.png`
+- 251926-wasm-1-after · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-wasm-1-after-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-wasm-1-after-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-wasm-1-after-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/251926-wasm-1-after-overlay.png`
+- native_hwp5_low_style_ratio-native-19-after · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-native-19-after-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-native-19-after-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-native-19-after-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-native-19-after-overlay.png`
+- native_hwp5_low_style_ratio-wasm-19-after · [대조](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-wasm-19-after-review.png) · [겹침](../../../mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-wasm-19-after-overlay.png) · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-wasm-19-after-review.png` · `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10947_10960_20261227/additional/native_hwp5_low_style_ratio-wasm-19-after-overlay.png`
 
 최종 head 병합과 devel에서의 파일 확인 뒤 고정 URL을 포함해 `--body-file`로 게시한다. API로 다시 읽어 본문과 이미지 표시를 확인한다.

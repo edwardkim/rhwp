@@ -9,16 +9,16 @@
     1
   ],
   "missing_pages": [],
-  "tsv": "run/seven-all/native/justified_tab_edges/silhouette.tsv",
+  "tsv": "run/post-all/native/justified_tab_edges/silhouette.tsv",
   "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
   "dpi": 96,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "run/seven-all/native/justified_tab_edges/rhwp_png/rhwp_001.png",
+      "rhwp_png": "run/post-all/native/justified_tab_edges/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "4fa53dbfbab6f774c7d263520865cdba0e0446616c24de008053043bcdc13adc",
-      "pdf_png": "run/seven-all/native/justified_tab_edges/pdf_png/pdf-001.png",
+      "pdf_png": "run/post-all/native/justified_tab_edges/pdf_png/pdf-001.png",
       "pdf_sha256": "4168138db8de5ebd595b94d2e78d47ff158a2e4403770a52fbfacac2be1bc72a"
     }
   ],
@@ -66,7 +66,7 @@
       "path": "run/inputs/pdf/issue10926/justified_tab_edges-2020.pdf",
       "sha256": "765ea2493b475c4c41f001f008a06ae65b4092b6a5cdcb9415c69069ba08718c"
     },
-    "git_head": "d23ea43f31ffb3a693e03d26d67177525106b46f",
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -105,9 +105,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "run/seven/rhwp",
-      "path": "run/seven/rhwp",
-      "sha256": "27e9c1bed28e4d5bc5af7f8018cd59e76bc014d7e271d78866e1484799229900"
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
     },
     "native_webfont_fallback": {
       "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
@@ -177,5 +177,5 @@
       ]
     }
   },
-  "checkpoint": "run/seven-all/native/justified_tab_edges/silhouette-checkpoint.json"
+  "checkpoint": "run/post-all/native/justified_tab_edges/silhouette-checkpoint.json"
 }
