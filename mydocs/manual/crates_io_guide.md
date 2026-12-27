@@ -14,6 +14,10 @@ last_verified: 2026-12-26
 설치 경로와 선택 기능을 확인한다. 기존 0.9.3 사용자는 `cargo install rhwp --version '=0.9.3' --locked`로
 버전을 고정하면 세 명령을 유지할 수 있다. 개발판은 별도 `--root`에 설치한다.
 
+분리 전 `rhwp` 의존성의 `features` 목록에 `dev-tools`를 지정했다면 새 엔진으로 전환할 때 그 항목을 제거한다.
+글꼴 메트릭을 생성할 때는 저장소 루트에서 `cargo build --locked -p font-metric-gen --features dev-tools`로
+[개발 도구](../../tools/font-metric-gen/Cargo.toml)를 직접 빌드한다.
+
 1. [정책](../../packaging/crates-io/source-policy.json)의 패키지 버전·원본·해시를 확인한다.
    `rhwp-contracts 0.1.1`처럼 게시본과 같은 패키지는 그 아카이브를 사용한다.
    `rhwp-ooxml-chart`는 게시된 0.1.3 이후 소스가 바뀌어 새 버전이 필요하다.
