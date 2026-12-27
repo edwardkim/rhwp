@@ -55,3 +55,9 @@ export RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/cargo"
 - MCP는 JSON-RPC 요청 한 줄씩을 보내고 stdin을 닫는다. `initialize`는 `2025-06-18`, 빈 `capabilities`, `clientInfo` 이름 `lab`과 버전 `1`을 사용한다.
   첫 응답 직후 `notifications/initialized` 알림을 포함한다. [요청 순서](mcp.tsv)에 따라 0부터 ID를 매겨 응답 수·순서와 EOF 정상 종료를 확인한다.
   목록은 응답 한 줄 전체에서 줄 끝을 뺀 해시다. 읽기는 `contents[0].text`의 UTF-8 해시이며, 문서 11개는 원문과 비교하고 IR 스키마는 JSON으로 파싱한다.
+
+## 전환 검증
+
+- [외부 Rust·WASM 소비와 패키지 검사](consumption.md)에서 독립 프로젝트와 기능별 검사를 재현할 수 있다.
+- [소스 경로와 CI 선택 조건](paths.md)은 제품 코드와 개발 도구를 옮기기 전에 바꿔야 하는 참조를 정리한다.
+- [기존 차트 소스와 새 버전 구분](../../../working/task_m100_10883_stage3.md)에서 공식 배포본과 시제품을 나눠 검증한 순서를 확인할 수 있다.
