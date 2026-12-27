@@ -193,3 +193,33 @@ fn missing_cell_is_an_error_and_leaves_the_document_alone() {
         .is_err());
     assert_eq!(doc.document().doc_info.char_shapes.len(), before);
 }
+
+#[test]
+fn invalid_logical_caret_does_not_import_foreign_formats() {
+    for target in 0..2 {
+        let (mut doc, paths) = document();
+        let path = &paths[target];
+        let info = &doc.document().doc_info;
+        let before = (
+            info.char_shapes.len(),
+            info.para_shapes.len(),
+            info.raw_stream_dirty,
+        );
+
+        // '앞뒤'의 끝은 2다. 범위 밖을 거절하면서 문서 서식도 바꾸지 않아야 한다.
+        assert!(doc
+            .paste_hwp_json_in_cell_by_path_native(0, 0, path, 3, TWO_PARAGRAPHS)
+            .is_err());
+        let info = &doc.document().doc_info;
+        assert_eq!(
+            (
+                info.char_shapes.len(),
+                info.para_shapes.len(),
+                info.raw_stream_dirty
+            ),
+            before
+        );
+        assert_eq!(cell(&doc, path).len(), 1);
+        assert_eq!(cell(&doc, path)[0].text, "앞뒤");
+    }
+}

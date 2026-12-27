@@ -346,8 +346,10 @@ impl crate::document_core::DocumentCore {
         let tail = self
             .get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
             .get(cell_para_idx)
-            .map(|para| logical_paragraph_length(para).saturating_sub(logical_offset))
-            .ok_or_else(|| HwpError::RenderError(format!("셀 문단 {cell_para_idx} 범위 초과")))?;
+            .map(logical_paragraph_length)
+            .ok_or_else(|| HwpError::RenderError(format!("셀 문단 {cell_para_idx} 범위 초과")))?
+            .checked_sub(logical_offset)
+            .ok_or_else(|| HwpError::RenderError("붙일 캐럿 위치를 확인해 주세요".into()))?;
 
         super::clone_identity::reidentify_clipboard(&self.document, &mut foreign_paras)?;
         self.import_foreign_formats(section_idx, &foreign, &mut foreign_paras, true, false);
