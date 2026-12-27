@@ -17,6 +17,13 @@ from scripts.crates_io_source_preflight import PreflightError, build_report, sel
 
 
 class CliDistributionTests(unittest.TestCase):
+    def test_offline_reference_sources_follow_the_cli(self):
+        from tools.cli_source_inventory import SOURCE, cli_commands, stateless_tools
+
+        self.assertTrue((SOURCE / "agent_profiles.rs").is_file())
+        self.assertIn("info", {cmd["name"] for cmd in cli_commands()})
+        self.assertIn("hwp_info", {tool["name"] for tool in stateless_tools()})
+
     def test_standalone_cli_matches_root_and_embedded_resources(self):
         from scripts.sync_cli_resources import PACKAGE, ROOT, resources, sync
         sync(ROOT)

@@ -22,6 +22,6 @@
 | Node·Python workflow 계약, suite·실행 정책 검사 | 각 240건·379건·45건 통과 |
 | 형식·suite 구성·단위 검사 상한·변경 workflow 구문 | 통과 |
 
-변경한 Rust 검사 파일 440개의 기존 `#[test]` 함수 2,290개를 정적으로 대조했다. 경로 부재 시 건너뛰던
+변경한 Rust 검사 파일 440개의 기존 `#[test]` 함수 2,297개를 정적으로 대조했다. 경로 부재 시 건너뛰던
 `live_export_provenance_map_matches_fixture_when_binary_available`의 이름에서 마지막 조건만 제거했다.
 플랫폼·기능별 실제 실행 결과와 패키지 경계는 이관 뒤 확인한다. 되돌릴 때는 제품 이관과 테스트 경로 전환을 먼저 복구하고 CI 판정을 마지막에 되돌린다.
