@@ -1,0 +1,290 @@
+studio	pr	locale	contract	passed
+combined	10929,10933	ko	wasm sha256	True
+combined	10929,10933	ko	two-section input	True
+combined	10929,10933	ko	second section selected	True
+combined	10929	ko	#10929 actual out-of-range read	True
+combined	10929	ko	immediate F7 after File read failure	False
+combined	10929	ko	#10929 retry File	True
+combined	10929	ko	immediate F7 after File success + cancel	True
+combined	10929	ko	#10929 retry F7	True
+combined	10933	ko	original no-op via Page menu	True
+combined	10933	ko	original negative via actual File menu	False
+combined	10933	ko	original reopen F7	False
+combined	10933	ko	exact HU seeded	True
+combined	10933	ko	no-op	True
+combined	10933	ko	cancel	True
+combined	10933	ko	write throw	True
+combined	10933	ko	write false	True
+combined	10933	ko	file command save exact HU	True
+combined	10933	ko	open via page command	True
+combined	10933	ko	undo	True
+combined	10933	ko	landscape	True
+combined	10933	ko	portrait	True
+combined	10933	ko	custom width	True
+combined	10933	ko	A3 preset HU	True
+combined	10933	ko	undo both size changes	True
+combined	10933	ko	empty width	True
+combined	10933	ko	zero height	True
+combined	10933	ko	negative width	True
+combined	10933	ko	empty margin	True
+combined	10933	ko	excess margin	True
+combined	10933	ko	negative margin	False
+combined	10933	ko	reopen negative	False
+combined	10933	ko	exact unit fixture negative -0.001 left margin	False
+combined	10933	ko	negative marginBottom	False
+combined	10933	ko	negative marginRight	False
+combined	10933	ko	negative marginHeader	False
+combined	10933	ko	negative marginFooter	False
+combined	10933	ko	negative marginGutter	False
+combined	10933	ko	explicit zero margin	True
+combined	10933	ko	HWP + HWPX roundtrip	True
+combined	10929,10933	ko	unhandled errors	True
+combined	10929,10933	en	wasm sha256	True
+combined	10929,10933	en	two-section input	True
+combined	10929,10933	en	second section selected	True
+combined	10929	en	#10929 actual out-of-range read	True
+combined	10929	en	immediate F7 after File read failure	False
+combined	10929	en	#10929 retry File	True
+combined	10929	en	immediate F7 after File success + cancel	True
+combined	10929	en	#10929 retry F7	True
+combined	10933	en	original no-op via Page menu	True
+combined	10933	en	original negative via actual File menu	False
+combined	10933	en	original reopen F7	False
+combined	10933	en	exact HU seeded	True
+combined	10933	en	no-op	True
+combined	10933	en	cancel	True
+combined	10933	en	write throw	True
+combined	10933	en	write false	True
+combined	10933	en	file command save exact HU	True
+combined	10933	en	open via page command	True
+combined	10933	en	undo	True
+combined	10933	en	landscape	True
+combined	10933	en	portrait	True
+combined	10933	en	custom width	True
+combined	10933	en	A3 preset HU	True
+combined	10933	en	undo both size changes	True
+combined	10933	en	empty width	True
+combined	10933	en	zero height	True
+combined	10933	en	negative width	True
+combined	10933	en	empty margin	True
+combined	10933	en	excess margin	True
+combined	10933	en	negative margin	False
+combined	10933	en	reopen negative	False
+combined	10933	en	exact unit fixture negative -0.001 left margin	False
+combined	10933	en	negative marginBottom	False
+combined	10933	en	negative marginRight	False
+combined	10933	en	negative marginHeader	False
+combined	10933	en	negative marginFooter	False
+combined	10933	en	negative marginGutter	False
+combined	10933	en	explicit zero margin	True
+combined	10933	en	HWP + HWPX roundtrip	True
+combined	10929,10933	en	unhandled errors	True
+10933	10933	ko	wasm sha256	True
+10933	10933	ko	two-section input	True
+10933	10933	ko	second section selected	True
+10933	10933	ko	original no-op via Page menu	True
+10933	10933	ko	original negative via actual File menu	False
+10933	10933	ko	original reopen F7	False
+10933	10933	ko	exact HU seeded	True
+10933	10933	ko	no-op	True
+10933	10933	ko	cancel	True
+10933	10933	ko	write throw	True
+10933	10933	ko	write false	True
+10933	10933	ko	file command save exact HU	True
+10933	10933	ko	open via page command	True
+10933	10933	ko	undo	True
+10933	10933	ko	landscape	True
+10933	10933	ko	portrait	True
+10933	10933	ko	custom width	True
+10933	10933	ko	A3 preset HU	True
+10933	10933	ko	undo both size changes	True
+10933	10933	ko	empty width	True
+10933	10933	ko	zero height	True
+10933	10933	ko	negative width	True
+10933	10933	ko	empty margin	True
+10933	10933	ko	excess margin	True
+10933	10933	ko	negative margin	False
+10933	10933	ko	reopen negative	False
+10933	10933	ko	exact unit fixture negative -0.001 left margin	False
+10933	10933	ko	negative marginBottom	False
+10933	10933	ko	negative marginRight	False
+10933	10933	ko	negative marginHeader	False
+10933	10933	ko	negative marginFooter	False
+10933	10933	ko	negative marginGutter	False
+10933	10933	ko	explicit zero margin	True
+10933	10933	ko	HWP + HWPX roundtrip	True
+10933	10933	ko	unhandled errors	True
+10933	10933	en	wasm sha256	True
+10933	10933	en	two-section input	True
+10933	10933	en	second section selected	True
+10933	10933	en	original no-op via Page menu	True
+10933	10933	en	original negative via actual File menu	False
+10933	10933	en	original reopen F7	False
+10933	10933	en	exact HU seeded	True
+10933	10933	en	no-op	True
+10933	10933	en	cancel	True
+10933	10933	en	write throw	True
+10933	10933	en	write false	True
+10933	10933	en	file command save exact HU	True
+10933	10933	en	open via page command	True
+10933	10933	en	undo	True
+10933	10933	en	landscape	True
+10933	10933	en	portrait	True
+10933	10933	en	custom width	True
+10933	10933	en	A3 preset HU	True
+10933	10933	en	undo both size changes	True
+10933	10933	en	empty width	True
+10933	10933	en	zero height	True
+10933	10933	en	negative width	True
+10933	10933	en	empty margin	True
+10933	10933	en	excess margin	True
+10933	10933	en	negative margin	False
+10933	10933	en	reopen negative	False
+10933	10933	en	exact unit fixture negative -0.001 left margin	False
+10933	10933	en	negative marginBottom	False
+10933	10933	en	negative marginRight	False
+10933	10933	en	negative marginHeader	False
+10933	10933	en	negative marginFooter	False
+10933	10933	en	negative marginGutter	False
+10933	10933	en	explicit zero margin	True
+10933	10933	en	HWP + HWPX roundtrip	True
+10933	10933	en	unhandled errors	True
+10929	10929	ko	wasm sha256	True
+10929	10929	ko	two-section input	True
+10929	10929	ko	second section selected	True
+10929	10929	ko	#10929 actual out-of-range read	True
+10929	10929	ko	immediate F7 after File read failure	False
+10929	10929	ko	#10929 retry File	True
+10929	10929	ko	immediate F7 after File success + cancel	True
+10929	10929	ko	#10929 retry F7	True
+10929	10929	ko	F7 retry after F7 failure	True
+10929	10929	ko	unhandled errors	True
+10929	10929	en	wasm sha256	True
+10929	10929	en	two-section input	True
+10929	10929	en	second section selected	True
+10929	10929	en	#10929 actual out-of-range read	True
+10929	10929	en	immediate F7 after File read failure	False
+10929	10929	en	#10929 retry File	True
+10929	10929	en	immediate F7 after File success + cancel	True
+10929	10929	en	#10929 retry F7	True
+10929	10929	en	F7 retry after F7 failure	True
+10929	10929	en	unhandled errors	True
+devel	10929,10933	ko	wasm sha256	True
+devel	10929,10933	ko	two-section input	True
+devel	10929,10933	ko	second section selected	True
+devel	10933	ko	devel no-op preserved	False
+devel	10933	ko	devel negative refused	False
+devel	10933	ko	devel File section 2	False
+devel	10929	ko	devel read error avoids empty modal	False
+10931	10931	ko	unchanged, 2288 HU displays as 8.1 mm	True
+10931	10931	ko	count only	True
+10931	10931	ko	count only HWP/HWPX reopen	True
+10931	10931	ko	undo	True
+10931	10931	ko	redo	True
+10931	10931	ko	rejected {"count":0}	True
+10931	10931	ko	rejected {"count":9}	True
+10931	10931	ko	rejected {"count":1.5}	True
+10931	10931	ko	rejected {"count":""}	True
+10931	10931	ko	rejected {"spacing":""}	True
+10931	10931	ko	rejected {"spacing":-0.0001}	True
+10931	10931	ko	rejected {"spacing":116}	True
+10931	10931	ko	rejected {"same":false}	True
+10931	10931	ko	cancel	True
+10931	10931	ko	type only	True
+10931	10931	ko	spacing only	True
+10931	10931	ko	spacing and type HWP/HWPX reopen	True
+10931	10931	ko	simulated read failure	True
+10931	10931	ko	simulated setter failure	True
+10931	10931	ko	retry after failure	True
+10931	10931	ko	10074 unchanged SVG and column settings	True
+10931	10931	en	unchanged, 2288 HU displays as 8.1 mm	True
+10931	10931	en	count only	True
+10931	10931	en	count only HWP/HWPX reopen	True
+10931	10931	en	undo	True
+10931	10931	en	redo	True
+10931	10931	en	rejected {"count":0}	True
+10931	10931	en	rejected {"count":9}	True
+10931	10931	en	rejected {"count":1.5}	True
+10931	10931	en	rejected {"count":""}	True
+10931	10931	en	rejected {"spacing":""}	True
+10931	10931	en	rejected {"spacing":-0.0001}	True
+10931	10931	en	rejected {"spacing":116}	True
+10931	10931	en	rejected {"same":false}	True
+10931	10931	en	cancel	True
+10931	10931	en	type only	True
+10931	10931	en	spacing only	True
+10931	10931	en	spacing and type HWP/HWPX reopen	True
+10931	10931	en	simulated read failure	True
+10931	10931	en	simulated setter failure	True
+10931	10931	en	retry after failure	True
+10931	10931	en	10074 unchanged SVG and column settings	True
+combined	10931	ko	unchanged, 2288 HU displays as 8.1 mm	True
+combined	10931	ko	count only	True
+combined	10931	ko	count only HWP/HWPX reopen	True
+combined	10931	ko	undo	True
+combined	10931	ko	redo	True
+combined	10931	ko	rejected {"count":0}	True
+combined	10931	ko	rejected {"count":9}	True
+combined	10931	ko	rejected {"count":1.5}	True
+combined	10931	ko	rejected {"count":""}	True
+combined	10931	ko	rejected {"spacing":""}	True
+combined	10931	ko	rejected {"spacing":-0.0001}	True
+combined	10931	ko	rejected {"spacing":116}	True
+combined	10931	ko	rejected {"same":false}	True
+combined	10931	ko	cancel	True
+combined	10931	ko	type only	True
+combined	10931	ko	spacing only	True
+combined	10931	ko	spacing and type HWP/HWPX reopen	True
+combined	10931	ko	simulated read failure	True
+combined	10931	ko	simulated setter failure	True
+combined	10931	ko	retry after failure	True
+combined	10932	ko	body two hits	True
+combined	10932	ko	query changed without input callback	True
+combined	10932	ko	second Replace uses current query	True
+combined	10932	ko	HWP and HWPX reopen	True
+combined	10932	ko	undo	True
+combined	10932	ko	undo clears hit	True
+combined	10932	ko	case option clears hit	True
+combined	10932	ko	simulated unavailable cursor rectangle	True
+combined	10932	ko	failed move clears hit	True
+combined	10932	ko	close reopens without previous hit	True
+combined	10932	ko	File New clears result	True
+combined	10932	ko	actual file input clears hit	True
+combined	10932	ko	first Replace on new file only searches	True
+combined	10932	ko	second Replace on new file	True
+combined	10931	ko	10074 unchanged SVG and column settings	True
+combined	10931	en	unchanged, 2288 HU displays as 8.1 mm	True
+combined	10931	en	count only	True
+combined	10931	en	count only HWP/HWPX reopen	True
+combined	10931	en	undo	True
+combined	10931	en	redo	True
+combined	10931	en	rejected {"count":0}	True
+combined	10931	en	rejected {"count":9}	True
+combined	10931	en	rejected {"count":1.5}	True
+combined	10931	en	rejected {"count":""}	True
+combined	10931	en	rejected {"spacing":""}	True
+combined	10931	en	rejected {"spacing":-0.0001}	True
+combined	10931	en	rejected {"spacing":116}	True
+combined	10931	en	rejected {"same":false}	True
+combined	10931	en	cancel	True
+combined	10931	en	type only	True
+combined	10931	en	spacing only	True
+combined	10931	en	spacing and type HWP/HWPX reopen	True
+combined	10931	en	simulated read failure	True
+combined	10931	en	simulated setter failure	True
+combined	10931	en	retry after failure	True
+combined	10932	en	body two hits	True
+combined	10932	en	query changed without input callback	True
+combined	10932	en	second Replace uses current query	True
+combined	10932	en	HWP and HWPX reopen	True
+combined	10932	en	undo	True
+combined	10932	en	undo clears hit	True
+combined	10932	en	case option clears hit	True
+combined	10932	en	simulated unavailable cursor rectangle	True
+combined	10932	en	failed move clears hit	True
+combined	10932	en	close reopens without previous hit	True
+combined	10932	en	File New clears result	True
+combined	10932	en	actual file input clears hit	True
+combined	10932	en	first Replace on new file only searches	True
+combined	10932	en	second Replace on new file	True
+combined	10931	en	10074 unchanged SVG and column settings	True
