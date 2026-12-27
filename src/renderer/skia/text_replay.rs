@@ -109,6 +109,23 @@ impl SkiaTextReplay<'_> {
             })
     }
 
+    fn style_candidates(
+        &self,
+        style: &TextStyle,
+        font_style: FontStyle,
+    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
+        self.font_selection.for_style(style, font_style, || {
+            text_typeface_candidates_for_style(
+                self.font_mgr,
+                self.system_families,
+                self.custom_typefaces,
+                self.bundled_typefaces,
+                style,
+            )
+            .1
+        })
+    }
+
     pub(super) fn draw_text(
         &self,
         text: &str,
@@ -154,16 +171,7 @@ impl SkiaTextReplay<'_> {
                 //
                 // 모든 후보를 chain 으로 보존 — char 단위 fallback 에 사용.
                 // 후보와 glyph 선택은 opt-in font decision trace도 그대로 사용한다.
-                let typeface_chain = self.font_selection.for_style(style, font_style, || {
-                    text_typeface_candidates_for_style(
-                        self.font_mgr,
-                        self.system_families,
-                        self.custom_typefaces,
-                        self.bundled_typefaces,
-                        style,
-                    )
-                    .1
-                });
+                let typeface_chain = self.style_candidates(style, font_style);
                 let hft_outline_family = (self.hft_outline_enabled
                     && crate::renderer::legacy_font_outline::supports_style(style))
                 .then(|| {
