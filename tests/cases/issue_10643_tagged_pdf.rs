@@ -563,6 +563,7 @@ fn issue_10643_a_native_export_can_ask_for_tags() {
     let NativeRuntimeOutput::Info(info) = run(Command::Open {
         bytes: std::fs::read("samples/hwpers_test4_complex_table.hwp").unwrap(),
         password: None,
+        pdf_layout: None,
         replace: None,
     }) else {
         panic!("문서를 열지 못했다");
