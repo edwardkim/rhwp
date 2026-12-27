@@ -1,0 +1,33 @@
+locale	action	click_after_swap_ms	initialize_after_swap_ms	text	dirty	hwp	hwpx	hwp_2	hwpx_2	passed
+ko	live	5.3	59.4	other data alpha	False	other data alpha	other data alpha	other data alpha	other data alpha	True
+ko	control	296.4	59.9	other data alpha	False	other data alpha	other data alpha	other data alpha	other data alpha	True
+ko	body two hits			alpha beta alpha						True
+ko	query changed without input callback			alpha beta alpha						True
+ko	second Replace uses current query			alpha X alpha						True
+ko	HWP and HWPX reopen					alpha X alpha	alpha X alpha	alpha X alpha	alpha X alpha	True
+ko	undo			alpha beta alpha						True
+ko	undo clears hit			alpha beta alpha						True
+ko	case option clears hit			alpha beta alpha						True
+ko	simulated unavailable cursor rectangle			alpha beta alpha						True
+ko	failed move clears hit			alpha beta alpha						True
+ko	close reopens without previous hit			alpha beta alpha						True
+ko	File New clears result									True
+ko	actual file input clears hit			other data alpha						True
+ko	first Replace on new file only searches			other data alpha						True
+ko	second Replace on new file			other data X						True
+en	live	4.9	58.8	other data alpha	False	other data alpha	other data alpha	other data alpha	other data alpha	True
+en	control	293.7	56.7	other data alpha	False	other data alpha	other data alpha	other data alpha	other data alpha	True
+en	body two hits			alpha beta alpha						True
+en	query changed without input callback			alpha beta alpha						True
+en	second Replace uses current query			alpha X alpha						True
+en	HWP and HWPX reopen					alpha X alpha	alpha X alpha	alpha X alpha	alpha X alpha	True
+en	undo			alpha beta alpha						True
+en	undo clears hit			alpha beta alpha						True
+en	case option clears hit			alpha beta alpha						True
+en	simulated unavailable cursor rectangle			alpha beta alpha						True
+en	failed move clears hit			alpha beta alpha						True
+en	close reopens without previous hit			alpha beta alpha						True
+en	File New clears result									True
+en	actual file input clears hit			other data alpha						True
+en	first Replace on new file only searches			other data alpha						True
+en	second Replace on new file			other data X						True

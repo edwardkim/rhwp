@@ -68,6 +68,34 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     styles.legacy_hft_symbol_point = document.provenance.format
         == crate::model::provenance::SourceFormat::Hwp5
         && matches!(document.provenance.hancom_save_major, Some(7..=9));
+    // 한글 5.x 저장본의 혼합 HFT에서 한컴 2020 Print는 기호 슬롯의 •만
+    // 한컴바탕으로 대체한다. 전각 원본 대신 이 프로그램 폭에 장평·자간을 적용한다.
+    // 원본 슬롯을 대조하여 설치된 대체 글꼴과 다른 기호(‧ 등)는 판정에서 제외한다.
+    if document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+        && document.provenance.hancom_save_major == Some(5)
+    {
+        for (style, shape) in styles
+            .char_styles
+            .iter_mut()
+            .zip(&document.doc_info.char_shapes)
+        {
+            style.early_batang_bullet = [(0, "휴먼명조"), (1, "HCI Poppy"), (5, "한양신명조")]
+                .into_iter()
+                .all(|(slot, name)| {
+                    document
+                        .doc_info
+                        .font_faces
+                        .get(slot)
+                        .and_then(|faces| faces.get(shape.font_ids[slot] as usize))
+                        .is_some_and(|face| {
+                            face.name == name
+                                && face.alt_type == 2
+                                && !face.is_embedded
+                                && face.subst_font.is_none()
+                        })
+                });
+        }
+    }
     styles.preserve_hwp2007_hft_round_marker = document.provenance.format
         == crate::model::provenance::SourceFormat::Hwp5
         && document.provenance.hancom_save_major == Some(7);
@@ -1504,6 +1532,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
     Ok(ResolvedCharStyle {
         font_family,
         font_families,
+        early_batang_bullet: false,
         hangul_declares_batang_substitute: doc_info
             .font_faces
             .first()

@@ -1,0 +1,11 @@
+UTF-16 exact lengths 4 passed
+body 1: saved header(tags=1,lines=0) actual_tags=1
+memo 1: saved header(tags=0,lines=0) header(tags=1,lines=0) actual_tags=1
+body 65535: saved header(tags=65535,lines=0) actual_tags=65535
+memo 65535: saved header(tags=0,lines=0) header(tags=65535,lines=0) actual_tags=65535
+body 65536: UnsupportedInput("paragraph range_tags count 65536 exceeds HWP u16 limit 65535")
+memo 65536: UnsupportedInput("paragraph range_tags count 65536 exceeds HWP u16 limit 65535")
+raw writer rows=3 header_lines=3 actual_lines=3
+two chars, 3 cached rows: saved header(tags=0,lines=3) actual_lines=3
+raw writer rows=65536 header_lines=4 actual_lines=4
+two chars, 65536 cached rows: saved header(tags=0,lines=4) actual_lines=4

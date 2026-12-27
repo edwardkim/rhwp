@@ -66,27 +66,26 @@ pub(crate) fn serialize_section_for_version(section: &Section, version: u32) -> 
 }
 
 fn serialize_section_inner(section: &Section, version: Option<u32>) -> Vec<u8> {
-    match try_serialize_section_inner(section, version, None, &crate::storage::Unbounded) {
-        Ok(bytes) => bytes,
+    match prepare_section(section, version, None, &crate::storage::Unbounded) {
+        Ok(SectionData::Preserved(bytes)) => bytes,
+        Ok(SectionData::Rebuilt(records)) => write_records(&records),
         Err(never) => match never {},
     }
 }
 
-pub(crate) fn try_serialize_section_for_version<S: crate::storage::Storage>(
-    section: &Section,
-    version: u32,
-    memos: &[(u32, &[Paragraph])],
-    storage: &S,
-) -> Result<Vec<u8>, S::Error> {
-    try_serialize_section_inner(section, Some(version), Some(memos), storage)
+/// 보존하는 원본 바이트와 모델에서 새로 만든 레코드를 구분한다.
+/// CFB 저장기는 새 레코드의 실제 항목 수를 검사한 뒤 스트림을 만든다.
+pub(super) enum SectionData {
+    Preserved(Vec<u8>),
+    Rebuilt(Vec<Record>),
 }
 
-fn try_serialize_section_inner<S: crate::storage::Storage>(
+pub(super) fn prepare_section<S: crate::storage::Storage>(
     section: &Section,
     version: Option<u32>,
     document_memos: Option<&[(u32, &[Paragraph])]>,
     storage: &S,
-) -> Result<Vec<u8>, S::Error> {
+) -> Result<SectionData, S::Error> {
     // 원본 스트림이 있으면 그대로 반환 (완벽한 라운드트립).
     //
     // [#4488] 다만 공개 모델 직접 변경은 raw_stream 을 무효화하지 않으므로,
@@ -112,7 +111,7 @@ fn try_serialize_section_inner<S: crate::storage::Storage>(
     };
     if memo_raw_matches && section.raw_provenance_permits_reuse() {
         if let Some(ref raw) = section.raw_stream {
-            return storage.copy_slice(raw);
+            return storage.copy_slice(raw).map(SectionData::Preserved);
         }
     }
 
@@ -257,7 +256,7 @@ fn try_serialize_section_inner<S: crate::storage::Storage>(
         }
     }
     super::shadow_margin_metadata::finish_section(&records);
-    super::record_writer::try_write_records(&records, storage)
+    Ok(SectionData::Rebuilt(records))
 }
 
 /// 구역 정의(secd)의 대표Language 다음 UINT16에 구역 끝에 실제로 쓴 바탕쪽 목록 수를 적는다.

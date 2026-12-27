@@ -1976,20 +1976,23 @@ impl DocumentCore {
         // #9663, #10385. 구역 첫 줄의 미주와 수식은 본문 문자 위치만 달라질 수 있다.
         // 이 경우에도 기존 쪽 소유, 줄 전체와 다음 문단의 원점을 함께 확인한다.
         let section_opening = matches!(para.controls.first(), Some(Control::SectionDef(_)));
-        if section_opening
-            && (para_idx != 0
+        if section_opening {
+            let positions = para.control_text_positions();
+            // 첫 문자 앞 입력도 정의·머리말 뒤, 미주·수식 앞의 본문 안에서만 허용한다.
+            // 첫 자리에 개체가 붙어 있으면 캐럿의 앞뒤 소속에 따라 결과가 달라진다.
+            let ambiguous_start = char_offset == 0
+                && !matches!(positions.as_slice(), [0, 0, 0, note, equation]
+                    if *note > 0 && *equation > 0);
+            if para_idx != 0
                 || para.column_type != ColumnBreakType::Section
                 || delete_count != 0
-                || char_offset == 0
+                || ambiguous_start
                 || char_offset >= para.text.chars().count()
                 || text.chars().any(|ch| !ch.is_alphanumeric())
-                || para
-                    .control_text_positions()
-                    .iter()
-                    .skip(3)
-                    .any(|&pos| pos < char_offset))
-        {
-            return None;
+                || positions.iter().skip(3).any(|&pos| pos < char_offset)
+            {
+                return None;
+            }
         }
         let edit_end = char_offset.checked_add(delete_count)?;
         if page_number_reset.is_some()

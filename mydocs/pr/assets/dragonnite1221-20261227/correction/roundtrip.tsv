@@ -1,0 +1,13 @@
+input	method	cycle	pages_before	pages_after	text_equal	bytes
+samples/semanticist21-20261123/merged-grid-column.hwp	exportHwp	1	1	1	True	6656
+samples/semanticist21-20261123/merged-grid-column.hwp	exportHwp	2	1	1	True	6656
+samples/semanticist21-20261123/merged-grid-column.hwp	exportHwpx	1	1	1	True	8245
+samples/semanticist21-20261123/merged-grid-column.hwp	exportHwpx	2	1	1	True	8245
+samples/semanticist21-20261123/merged-grid-column.hwpx	exportHwp	1	1	1	True	7168
+samples/semanticist21-20261123/merged-grid-column.hwpx	exportHwp	2	1	1	True	7168
+samples/semanticist21-20261123/merged-grid-column.hwpx	exportHwpx	1	1	1	True	8150
+samples/semanticist21-20261123/merged-grid-column.hwpx	exportHwpx	2	1	1	True	8150
+samples/issue10074/10074-2col-same.hwpx	exportHwp	1	1	1	True	11776
+samples/issue10074/10074-2col-same.hwpx	exportHwp	2	1	1	True	11776
+samples/issue10074/10074-2col-same.hwpx	exportHwpx	1	1	1	True	12903
+samples/issue10074/10074-2col-same.hwpx	exportHwpx	2	1	1	True	12903

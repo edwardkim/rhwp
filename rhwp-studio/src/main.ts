@@ -1,5 +1,6 @@
 import { installMemoMarkers } from '@/ui/memo-markers';
 import { DocumentOpenSession } from './core/document-open-session';
+import { waitForNextPaint } from './core/next-paint';
 import { setLinkHostHandler } from './core/link-navigation';
 import { RecoveryCipher, sameRecoveryDraft } from './recovery/recovery-crypto';
 import { setFormActionsEnabled } from './core/form-action-policy';
@@ -553,19 +554,6 @@ function formatBytes(bytes: number): string {
   const kib = bytes / 1024;
   if (kib < 1024) return `${kib.toFixed(1)} KiB`;
   return `${(kib / 1024).toFixed(1)} MiB`;
-}
-
-function waitForNextPaint(): Promise<void> {
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      resolve();
-    };
-    window.setTimeout(finish, 50);
-    requestAnimationFrame(() => requestAnimationFrame(finish));
-  });
 }
 
 const supersededOpen = new Error('새 문서 열기가 시작되었습니다.');
@@ -1611,6 +1599,8 @@ async function initializeDocument(
 ): Promise<void> {
   const msg = options.preserveStatus ? null : sbMessage();
   const displayName = renderDisplayName();
+  // 문서를 새로 열거나 새 문서를 만들면 이전 문서 기준 파생 상태를 무효화한다.
+  eventBus.emit('document-replaced');
   try {
     signal.throwIfAborted();
     // 이미 승인된 snapshot을 권한 prompt 없이 준비한 뒤 프로그램을 선택한다.

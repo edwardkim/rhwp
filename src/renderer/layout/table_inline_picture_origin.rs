@@ -127,3 +127,26 @@ fn rendered_line_origin(
         .then_some(node.bbox.y)
     })
 }
+
+/// 저장 줄이 그림과 위아래 바깥 여백을 함께 담으면 그 여백(HWPUNIT)을 돌려준다.
+///
+/// 한/글은 여백을 포함한 상자를 줄에 앉히고 그림을 위 여백 안쪽에 그린다(#6603의 본문
+/// 규칙과 같다). 줄 상자가 여백을 담지 않으면 저장 조판이 여백을 세지 않은 것이다.
+pub(super) fn stored_line_picture_margins(
+    para: &Paragraph,
+    line_index: usize,
+    picture: &crate::model::image::Picture,
+) -> Option<(i32, i32)> {
+    use crate::model::paragraph::LineSeg;
+    let line = para.line_segs.get(line_index)?;
+    let (top, bottom) = (
+        i32::from(picture.common.margin.top),
+        i32::from(picture.common.margin.bottom),
+    );
+    let outer = i64::from(picture.common.height) + i64::from(top) + i64::from(bottom);
+    (line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && picture.caption.is_none()
+        && (top != 0 || bottom != 0)
+        && outer <= i64::from(line.text_height))
+    .then_some((top, bottom))
+}

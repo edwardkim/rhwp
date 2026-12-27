@@ -736,6 +736,34 @@ impl LayoutEngine {
         split
     }
 
+    /// 한 칸 표의 첫 조각이 `available` 안에서 자리차지 중첩 표만 든 문단으로 끝나고
+    /// 뒤에 내용이 남는가. 이 유닛은 뒤 줄간격 없이 표 바깥 상자만 소유한다.
+    pub(crate) fn first_fragment_ends_with_nested_table_box(
+        &self,
+        table: &Table,
+        available: f64,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let [cell] = table.cells.as_slice() else {
+            return false;
+        };
+        let (cut, _) = self.advance_row_cut_for_physical_band(table, 0, &[], available, styles);
+        let end = cut.end_cut.first().copied().unwrap_or(0);
+        let units = self.cell_units(cell, table, styles);
+        if end >= units.len() {
+            return false;
+        }
+        end.checked_sub(1)
+            .and_then(|index| cell.paragraphs.get(units[index].para_idx))
+            .is_some_and(|para| {
+                para.text.is_empty()
+                    && matches!(para.controls.as_slice(), [Control::Table(child)]
+                        if !child.common.treat_as_char
+                            && child.common.text_wrap
+                                == crate::model::shape::TextWrap::TopAndBottom)
+            })
+    }
+
     /// 실제 칸별 안여백과 같은 컷의 내용 점유로 물리 밴드 안의 유닛을 고른다.
     /// 안여백이 같아도 논리 전진 예산으로 되돌아가지 않는다.
     pub(crate) fn advance_row_cut_for_physical_band(

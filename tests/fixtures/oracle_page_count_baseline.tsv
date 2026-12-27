@@ -1209,3 +1209,7 @@ samples/issue8677/1411000-201000007_final_report.hwp	111	111
 samples/pdf-export/synthetic-repeated-images.hwpx	24	24
 # 검증한 과거 경로: pdf/integration_10879_10902_20261227/3068005-han-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/pr10736/3068005-han.hwp	104	104
+# 검증한 과거 경로: pdf/docs873/road-hierarchy-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs873/road-hierarchy.hwp	96	96
+# 검증한 과거 경로: pdf/issue10914/one-cell-row-list-table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10914/one-cell-row-list-table.hwp	10	10
