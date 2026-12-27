@@ -434,6 +434,13 @@ export class InputHandler {
     reorderStandalone?: boolean;
     beforePara?: number;
     hasMoved?: boolean;
+    /** 끌기를 시작한 쪽과 그때의 표 상자(px). 다른 쪽에 놓을 때 자리를 셈한다. */
+    startPageIndex: number;
+    startBox: { x: number; y: number; width: number; height: number };
+    /** 표 안의 표는 놓은 쪽으로 옮겨 붙이지 않는다. */
+    nested: boolean;
+    /** 마우스가 다른 쪽에 있으면 그 쪽과 표 왼쪽 위가 놓일 자리(px). */
+    drop?: { pageIndex: number; x: number; y: number };
   } | null = null;
 
   /**
