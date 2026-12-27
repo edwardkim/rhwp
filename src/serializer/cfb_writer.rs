@@ -16,7 +16,6 @@ use crate::model::document::{Document, Preview};
 use crate::model::document_compatibility::DocumentCompatibility;
 use crate::password_crypto::{encrypt_hwp5_stream, HWP5_ENCRYPT_VERSION};
 
-use super::body_text::serialize_section_for_version;
 use super::content_loss::{
     ContentLoss, ContentLossCode, ContentLossReason, ContentLossReport, ContentLossSubject,
     SerializedDocument, SerializedFormat,
@@ -111,11 +110,6 @@ where
 {
     crate::model::section_tail::validate_preservation(doc)
         .map_err(SerializeError::UnsupportedInput)?;
-    // A PARA_HEADER count is u16. Reject before serializing any section so the
-    // lower-level writer cannot silently truncate excess metadata.
-    for section in &doc.sections {
-        validate::validate_section(section)?;
-    }
     let storage_error = |error| SerializeError::CfbError(format!("{error}"));
     storage
         .bytes(
@@ -273,13 +267,7 @@ where
                 super::form_identity::prepare_section(section, doc, &mut form_id_allocator)?;
             let prepared = super::hwpx_lineage_lines::prepare_section(prepared, doc);
             let shadow_capture = super::shadow_margin_metadata::Capture::start();
-            let bytes = super::body_text::try_serialize_section_for_version(
-                &prepared,
-                output_version,
-                tail,
-                storage,
-            )
-            .map_err(storage_error)?;
+            let bytes = validate::serialize_section(&prepared, output_version, tail, storage)?;
             if prepared.raw_provenance_permits_reuse() {
                 let visible = crate::parser::tracked_viewtext::project(&bytes, &doc.doc_info)
                     .map_err(|error| SerializeError::UnsupportedInput(error.to_string()))?;
@@ -358,13 +346,12 @@ where
                 super::form_identity::prepare_section(&sub, doc, &mut form_id_allocator)?;
             let prepared = super::hwpx_lineage_lines::prepare_section(prepared, doc);
             let shadow_capture = super::shadow_margin_metadata::Capture::start();
-            let bytes = super::body_text::try_serialize_section_for_version(
+            let bytes = validate::serialize_section(
                 &prepared,
                 output_version,
                 if k + 1 == starts.len() { tail } else { &[] },
                 storage,
-            )
-            .map_err(storage_error)?;
+            )?;
             record_section_metadata(
                 &sub,
                 section_idx,
