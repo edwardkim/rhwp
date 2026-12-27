@@ -381,3 +381,5 @@ issue10739/press-single-row-rowbreak.hwpx	1
 issue10831/public_data_open_plan.hwp	1
 # #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
 issue8114/8114-new.hwp	1
+# 문서 #885: 198쪽 표는 수정 전(69efa59271)과 후가 같은 11.45px 넘침이다. 독립 한컴 2020 Print 도 마지막 괘선을 974px(본문 바닥 963.8px)에 인쇄하고, 198쪽 raw 는 Native 99.99 / fresh WASM 100.00 이다.
+docs885/enterprise-budget-report.hwp	1
