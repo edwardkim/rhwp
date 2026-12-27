@@ -109,6 +109,7 @@ fn edit_exam(viewport: bool) -> (Vec<PageOutput>, Vec<PageOutput>, Box<[u8]>) {
             replace: None,
             bytes,
             password: None,
+            pdf_layout: None,
         }
     };
     let opened = info(&mut worker, open);

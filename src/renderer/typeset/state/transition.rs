@@ -1743,6 +1743,7 @@ impl TypesetState {
             page_index: self.data.pages.len() as u32,
             page_number: 0,
             page_number_restarted: false,
+            page_number_parity: None,
             section_index: self.data.section_index,
             layout: crate::storage::try_clone(&self.data.layout, storage)?,
             column_contents,

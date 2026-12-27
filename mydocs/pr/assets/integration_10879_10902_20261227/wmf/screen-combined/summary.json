@@ -1,0 +1,20 @@
+{
+  "docs": 14,
+  "pages": 30,
+  "profile": "screen",
+  "pad": 6,
+  "rendered_equal": 1,
+  "source_density_pair_matches": 15,
+  "source_all_five_matches": 1,
+  "font_deltas": [],
+  "density": {
+    "improved": 29,
+    "unchanged": 1,
+    "worse": 0
+  },
+  "mae": {
+    "improved": 26,
+    "unchanged": 1,
+    "worse": 3
+  }
+}

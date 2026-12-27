@@ -84,6 +84,19 @@ pub(crate) fn rasterize(
         return None;
     }
     for node in document.descendants().filter(|node| node.is_element()) {
+        if node.has_tag_name("polygon")
+            && node.attribute("data-rhwp-wmf-cosmetic") == Some("1")
+            && !node.has_attribute("transform")
+        {
+            let unit = 2.0 / (root_matrix[0] + root_matrix[1]);
+            if unit.is_finite() && unit > 0.0 {
+                edits.extend(xml::attributes(
+                    source,
+                    node,
+                    &[("stroke-width", unit.to_string())],
+                )?);
+            }
+        }
         if let Some(marker) = node.attribute(device_coverage::ATTRIBUTE) {
             let sampled = device_coverage::sampled_path(node, marker, matrix, root_matrix)?;
             edits.push((node.range(), sampled));

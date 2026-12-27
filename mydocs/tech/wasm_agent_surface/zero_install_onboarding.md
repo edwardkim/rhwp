@@ -89,8 +89,9 @@ devOptions: { enabled: false },
 - **dev 서버에서는 SW 가 꺼져 있다**(`devOptions.enabled: false`). 오프라인 검증은
   `vite build` + `preview` 로만 가능하다.
 
-매니페스트(`vite.config.ts:102` 이후)는 `start_url`/`scope` 가 `/rhwp/` 이고(110행),
-`file_handlers` 로 `.hwp`·`.hwpx`·`.hml` 을 등록한다(112행) — **설치형 PWA 로 OS 파일
+매니페스트(`vite.config.ts` 의 `isolatedPwa` 설정)는 `start_url`/`scope` 와 `file_handlers` 의
+`action` 이 빌드 base 를 따른다(Pages 배포는 `--base=/rhwp/`, [#10821](https://github.com/edwardkim/rhwp/issues/10821)).
+`file_handlers` 로 `.hwp`·`.hwpx`·`.hml` 을 등록한다 — **설치형 PWA 로 OS 파일
 연결까지 잡는다.**
 
 ### 1.3 무엇이 이미 "설치 0"이고 무엇이 아닌가

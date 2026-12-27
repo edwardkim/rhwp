@@ -1,0 +1,33 @@
+{
+  "id": "print-9817-unm-haansoft-batang-arial-2020",
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [
+    "-소망B",
+    "-윤고딕330",
+    "HY울릉도L"
+  ],
+  "substitutions": {
+    "-소망B": "Haansoft Batang",
+    "-윤고딕330": "Haansoft Batang",
+    "Arial Black": "Arial Black",
+    "HCI Poppy": "HCI Poppy",
+    "HY울릉도L": "한컴바탕",
+    "가는각진제목체": "SHeadG",
+    "돋움": "Dotum",
+    "맑은 고딕": "Malgun Gothic",
+    "명조": "Myeongjo",
+    "바탕": "Batang",
+    "한양신명조": "HY Sinmyeongjo",
+    "한컴바탕": "Haansoft Batang",
+    "휴먼명조": "휴먼명조"
+  },
+  "trueTypeFaces": [
+    "Arial Black",
+    "Batang",
+    "Dotum",
+    "Haansoft Batang",
+    "Malgun Gothic",
+    "SHeadG",
+    "휴먼명조"
+  ]
+}

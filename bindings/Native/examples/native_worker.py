@@ -40,10 +40,12 @@ class NativeWorker:
         return self.host.host_request(op="workerSubmit", worker=self.worker,
                                       command=command)["requestId"]
 
-    def open_bytes(self, data, replace=None):
+    def open_bytes(self, data, replace=None, pdf_layout=None):
+        """Open document bytes. ``pdf_layout`` is "fidelity" or "editable" for a PDF."""
         self._check_open()
+        options = {} if pdf_layout is None else {"pdfLayout": pdf_layout}
         return self.host.host_request(op="workerOpen", worker=self.worker,
-                                      replace=replace, data=data)["requestId"]
+                                      replace=replace, data=data, **options)["requestId"]
 
     def open_viewport_bytes(self, data, replace=None):
         """Open the first available page. Query info until pageCountComplete."""

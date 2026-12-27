@@ -10,6 +10,61 @@ use crate::model::{
 use crate::renderer::hwpunit_to_px;
 
 impl LayoutEngine {
+    /// 완전한 자리차지 자식 뒤에서 원점으로 돌아온 빈 줄만 별도 조각으로
+    /// 넘어왔다. 이전 조각이 차지한 자식 높이까지 일치할 때만 여백을 연다.
+    pub(super) fn reset_line_closes_nested_cell(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        units: &[CellUnit],
+    ) -> bool {
+        let [atom, tail] = units else { return false };
+        let [host, blank] = cell.paragraphs.as_slice() else {
+            return false;
+        };
+        // 단일 단 정의는 그리거나 높이를 차지하는 개체가 아니다.
+        let child = match host.controls.as_slice() {
+            [Control::Table(child)] => child,
+            [Control::ColumnDef(col), Control::Table(child)] if col.column_count == 1 => child,
+            _ => return false,
+        };
+        self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && !table.common.treat_as_char
+            && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+            && !cell.dirty_flag
+            && cell.row_span == 1
+            && atom.para_idx == 0
+            && tail.para_idx == 1
+            && tail.page_frame_reset_before
+            && !tail.reflowed_line_slot
+            && blank.controls.is_empty()
+            && blank.text.trim().is_empty()
+            && host.text.trim().is_empty()
+            && [host, blank].iter().all(|p| {
+                !p.stored_text_partition_is_dirty()
+                    && !p.cell_format_vpos_dirty
+                    && matches!(p.line_segs.as_slice(), [line]
+                        if line.vertical_pos == 0
+                            && line.line_height > 0
+                            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+            })
+            && !child.common.treat_as_char
+            && child.common.flow_with_text
+            && child.common.text_wrap == TextWrap::TopAndBottom
+            && child.common.vert_rel_to == VertRelTo::Para
+            && child.common.vert_align == VertAlign::Top
+            && child.common.vertical_offset == 0
+            && child.caption.is_none()
+            && child.outer_margin_top == 0
+            && child.outer_margin_bottom == 0
+            && i32::try_from(child.common.height).is_ok_and(|height| {
+                height > 0
+                    && (atom.height - hwpunit_to_px(height, self.dpi)).abs()
+                        < hwpunit_to_px(1, self.dpi) / 2.0
+            })
+    }
+
     /// 개체 host의 placeholder 줄 높이 대신 실제 자식 종료 상자로 뒤 줄 소유를 증명한다.
     /// 같은 자식 RowCut을 예약과 배치가 소비하므로 내용을 다시 추측하거나 합산하지 않는다.
     pub(super) fn closed_nested_frame_owns_following_empty_line(

@@ -825,7 +825,30 @@ impl HeightCursor {
                             self.col_area_y,
                             spacing_before,
                             y_offset,
-                        ),
+                        )
+                        .or_else(|| {
+                            if !self.suppress_hwpx_stale_forward
+                                || self.session_edited
+                                || prev_pi + 1 != item_para
+                            {
+                                return None;
+                            }
+                            crate::renderer::float_placement::split_hwpx_blank_successor_spacing(
+                                host,
+                                para,
+                                paragraphs.get(item_para + 1)?,
+                                self.col_area_y,
+                                (
+                                    spacing_before,
+                                    styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)?
+                                        .spacing_after,
+                                ),
+                                y_offset,
+                                self.dpi,
+                            )
+                        }),
                     ) {
                         let line_top = y_offset + spacing;
                         self.vpos_lazy_base = Some(

@@ -527,6 +527,9 @@ pub struct PageContent {
     /// (Issue #6206 — 표 셀 안 `newNum` 이 carry 판정에서도 누락돼 재시작 값에 carry 가
     /// 얹혔다).
     pub page_number_restarted: bool,
+    /// 이 쪽에 걸린 홀/짝수 조정과, 구역 안 번호로 판정해 번호를 하나 건너뛰었는지.
+    /// 앞 구역의 번호를 이을 때 최종 번호로 다시 판정한다.
+    pub page_number_parity: Option<PageNumberParity>,
     /// 쪽 번호 위치 (None이면 쪽 번호 표시 안 함)
     pub page_number_pos: Option<crate::model::control::PageNumberPos>,
     /// 감추기 설정 (None이면 감추기 없음)
@@ -543,7 +546,16 @@ pub struct PageContent {
     /// 판정이 갈라지지 않도록 신호를 명시 전달한다(tac-img-02 비대칭 발동 실측).
     pub ladder_band_tables: Vec<(usize, usize)>,
 }
-crate::storage::clone_fields!(PageContent, {page_index, page_number, section_index, layout, column_contents, active_header, active_footer, page_number_restarted, page_number_pos, page_hide, footnotes, active_master_page, extra_master_pages, ladder_band_tables});
+/// 한 쪽에 걸린 홀/짝수 조정.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PageNumberParity {
+    /// 요구하는 시작 쪽 홀짝.
+    pub want: crate::model::control::PageStartsOn,
+    /// 구역 안 번호로 판정해 번호를 하나 건너뛰었는지.
+    pub skipped: bool,
+}
+crate::storage::clone_copy!(PageNumberParity);
+crate::storage::clone_fields!(PageContent, {page_index, page_number, section_index, layout, column_contents, active_header, active_footer, page_number_restarted, page_number_parity, page_number_pos, page_hide, footnotes, active_master_page, extra_master_pages, ladder_band_tables});
 
 /// 바탕쪽 참조
 #[derive(Debug, Clone)]
@@ -2106,6 +2118,7 @@ impl PaginationResult {
                 page_index: old_page.page_index,
                 page_number: old_page.page_number,
                 page_number_restarted: old_page.page_number_restarted,
+                page_number_parity: old_page.page_number_parity,
                 section_index: old_page.section_index,
                 layout: old_page.layout.clone(),
                 column_contents: old_page

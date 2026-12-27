@@ -1,0 +1,594 @@
+{
+  "base": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+  "before_correction_tree": "326e51a88c253b5544036a99a9d68b826b18bb73",
+  "candidate_code": "62bc65ffcfeef0965bd48e7e816a91d8a6da5834",
+  "native_source_export_sha256": "5122ed8cb695026d93da2d8a3451c46fa456b572ebf8d10c7d5624fc526e71e7",
+  "candidate_native_build_input_changes_sha256": {
+    "bindings/Flutter/README.md": "a4a9c6eb4657f7df3b2ff6d335a77e170d5ffa4999915065c21c514649fb2f72",
+    "src/document_core/queries/page_text.rs": "bb606cc5c4fa11e0f666d300e474f3e1ad04f71e9108b2dc50921460433feccd",
+    "src/native_host/runtime/worker.rs": "1f9ca769d8ab5a7df629670142f59d9926f63fab1c29e11ee018ded787139004",
+    "src/paint/metafile_print/replay.rs": "481de17e25ee3f035feb7a0da83df08efa13df1e630956d67c89e1ef6a9d2e12",
+    "src/renderer/float_placement.rs": "adcd8a14ae68f60113c70785acb55ebfcf63a7803c8face66cda8fcf2a907115",
+    "src/renderer/height_cursor.rs": "ce1066caa1ce1219b3a9a3093a4d721234f24c5220b2af53bf7fafab2d269ad3",
+    "src/renderer/layout.rs": "27029c0ebd1897b5e7bdc38a2259e6dd34406c1c38815f816519ea95339d02fc",
+    "src/renderer/layout/header_footer_layout.rs": "ee048690fb331f4d85524c50b33a51533c3dbbe381399b5b3d60bb5533683545",
+    "src/renderer/layout/table_layout.rs": "1868f37f5db3026d22ea9193b8d3aa9110a76358a0738b29d5929ab420859014",
+    "src/renderer/layout/table_layout/nested_empty_line_flow.rs": "e30bd252171c60c2d5dafaea283c91dd5fbceeeacb1ac6a87cbdf30f05aee68c",
+    "src/renderer/layout/table_layout/split_block_host_successor.rs": "924e43adb58d4f7258d9aa7836e64c45978ccc142e4d140657e6b8583a49dfa4",
+    "src/renderer/layout/table_layout/stored_mixed_opening_frame.rs": "b113300c59e456fec546a94186c3f911d92fb157ea48513ef15755518eaaa09e",
+    "src/renderer/metafile_geometry.rs": "16ae6da746baf8e7784a7c367084814363f7ab5db1f19c076e3599ea05a53520",
+    "src/renderer/typeset/paragraph.rs": "a30492485affa29858d2b56cf3163507ab6806c93ddd1973854541ee4e2d38c3",
+    "src/renderer/typeset/table/continuation/fragment/budget.rs": "69a749ac50131831ddcfdf223b388ca7fa2ee8ca5e1bf38849d601255bddf19e",
+    "src/renderer/typeset/table/continuation/fragment/emit.rs": "968d9c9fb5bf60ccb7ecfb6aa80b415cc4c522d9443bcbff62d1f0917d99cd5e",
+    "src/renderer/typeset/table/continuation/fragment/scan.rs": "f27fd4cbcd0ac2c082276122d6083a8cd7c48e8ce981338bc27ef9f587a459c5",
+    "src/renderer/typeset/table/scan/runner/row_step.rs": "124f8e4e08ec02aab3db78a008577ac07a4b1548bacdda96a018fa91e19e1abb",
+    "src/wmf/converter/graphics_object.rs": "557bf81f7c9aacbd1e8def0c7fed43186359e0dbc7e2c9ca03095a551a1e4554",
+    "src/wmf/converter/svg/mod.rs": "7e9d2cfca5c2441036020156b96cecc4b80237cef9e47000e6986a92a9295b89",
+    "vendor/rhwp-pdf-import-backend/RHWP_PATCHES.md": "c0f5a0fff3d5cdad4dd5aee50b900f856802dd94d2a77931367e1e114d56177c",
+    "vendor/rhwp-pdf-import-backend/src/extractors/paths.rs": "bf41a599b96cb058c85d3fae8e2bcbc86599c5ea887c162bd35dc3c3aaccb5fc"
+  },
+  "input_sha256": {
+    "saved/blank2010.hwp": "43f472751fafefb8c66b0f831660ebed51e443a46bebe44c75bba918154ce4c9",
+    "samples/issue5599_oracle/3191107_leave_request_form.hwpx": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
+    "pdf/issue2164/의견제출서(양식)-hwp-2020.pdf": "043f061ec473461ad15a8584d66cab0fc25f3ef318eb511a5a32791da94c7847",
+    "pdf/hwp_table_test-hwp-2020.pdf": "6882cd330ab51b3c037cd7df1d7390a41befb433f091adf4f0444b85f5f170cc"
+  },
+  "baseline": {
+    "ffi_sha256": "f8153d4fc9f19df1bd88cc4c58943483608192db1a4fb9444088d4e0e5a87eb2",
+    "workerOpen": [
+      {
+        "mode": "base",
+        "pdfImportLayouts": null,
+        "pageText": null,
+        "renderPatch": true
+      },
+      {
+        "input": "printed",
+        "layout": "omitted",
+        "ok": false,
+        "code": "documentError",
+        "reason": "유효하지 않은 파일: PDF 오류: PDF_TEXT_UNSUPPORTED: PDF text paint is unsupported or invalid"
+      },
+      {
+        "status": "base-confirmed"
+      }
+    ],
+    "accessibility": [
+      {
+        "page": 1,
+        "start": 0,
+        "end": 5400,
+        "complete": true,
+        "limitations": [
+          "headersFooters"
+        ],
+        "bounds": 533
+      },
+      {
+        "page": 2,
+        "start": 0,
+        "end": 5400,
+        "complete": true,
+        "limitations": [
+          "headersFooters"
+        ],
+        "bounds": 533
+      },
+      {
+        "page": 3,
+        "start": 0,
+        "end": 5400,
+        "complete": true,
+        "limitations": [
+          "headersFooters"
+        ],
+        "bounds": 166
+      },
+      {
+        "sourceLen": 5400,
+        "pages": 3,
+        "joinedLen": 16200,
+        "joinedMatches": false
+      }
+    ],
+    "external_atspi": "SIGSEGV with original Qt adapter",
+    "external_atspi_with_replaced_adapter": {
+      "qt": "6.12.1",
+      "platform": "xcb",
+      "interfaces": [
+        "Accessible",
+        "Collection",
+        "Component",
+        "Text"
+      ],
+      "characters": 668,
+      "labels": 2,
+      "closed": true
+    }
+  },
+  "originalIntegration": {
+    "ffi_sha256": "9520f9f1012bc73e8649f93e07c92847dc3f6059e8ca4e6dd43a982b099e0415",
+    "ffi_no_default_features_sha256": "ffe6ec3a5343fcd6ccd3704818c774fdae6f493badd7958ca70fb229fc0a3cf4",
+    "workerOpen": [
+      {
+        "mode": "enabled",
+        "pdfImportLayouts": [
+          "fidelity",
+          "editable"
+        ],
+        "pageText": true,
+        "renderPatch": true
+      },
+      {
+        "input": "printed",
+        "layout": null,
+        "pages": 1,
+        "ok": true
+      },
+      {
+        "input": "printed",
+        "layout": "fidelity",
+        "pages": 1,
+        "ok": true
+      },
+      {
+        "input": "printed",
+        "layout": "editable",
+        "pages": 1,
+        "ok": true
+      },
+      {
+        "input": "table",
+        "layout": null,
+        "pages": 3,
+        "ok": true
+      },
+      {
+        "input": "table",
+        "layout": "fidelity",
+        "pages": 3,
+        "ok": true
+      },
+      {
+        "input": "table",
+        "layout": "editable",
+        "pages": 3,
+        "ok": true
+      },
+      {
+        "input": "body",
+        "layout": "fidelity",
+        "matchCount": 0
+      },
+      {
+        "input": "body",
+        "layout": "editable",
+        "matchCount": 24
+      },
+      {
+        "rejected": "wrong-format",
+        "code": "invalidArgument",
+        "unchanged": true
+      },
+      {
+        "rejected": "bad-pdf",
+        "code": "documentError",
+        "unchanged": true
+      },
+      {
+        "rejected": "invalid-layout",
+        "code": "invalidArgument",
+        "unchanged": true
+      },
+      {
+        "rejected": "empty",
+        "code": "invalidArgument",
+        "unchanged": true
+      },
+      {
+        "replaced": true,
+        "pages": 3
+      },
+      {
+        "input": "stroke",
+        "scale": "1.0009",
+        "ok": true,
+        "error": null
+      },
+      {
+        "input": "stroke",
+        "scale": "1.001",
+        "ok": false,
+        "error": "유효하지 않은 파일: PDF 오류: PDF_TEXT_UNSUPPORTED: PDF text paint is unsupported or invalid"
+      },
+      {
+        "input": "stroke",
+        "scale": "1.0011",
+        "ok": false,
+        "error": "유효하지 않은 파일: PDF 오류: PDF_TEXT_UNSUPPORTED: PDF text paint is unsupported or invalid"
+      },
+      {
+        "input": "stroke",
+        "scale": "0.999",
+        "ok": true,
+        "error": null
+      },
+      {
+        "input": "stroke",
+        "scale": "0.9989",
+        "ok": false,
+        "error": "유효하지 않은 파일: PDF 오류: PDF_TEXT_UNSUPPORTED: PDF text paint is unsupported or invalid"
+      },
+      {
+        "status": "boundary-failure",
+        "exactMilliPointFailures": [
+          "1.001"
+        ]
+      }
+    ],
+    "workerOpenNoDefaultFeatures": [
+      {
+        "mode": "disabled",
+        "pdfImportLayouts": [],
+        "pageText": true,
+        "renderPatch": false
+      },
+      {
+        "input": "printed",
+        "layout": "fidelity",
+        "ok": false,
+        "code": "unsupported"
+      },
+      {
+        "input": "printed",
+        "layout": "editable",
+        "ok": false,
+        "code": "unsupported"
+      },
+      {
+        "status": "pass"
+      }
+    ],
+    "strokeBoundaryFailures": [
+      [
+        "1",
+        "1.001",
+        "1",
+        "fidelity"
+      ],
+      [
+        "1",
+        "1.001",
+        "1",
+        "editable"
+      ],
+      [
+        "1.001",
+        "1",
+        "1",
+        "fidelity"
+      ],
+      [
+        "1.001",
+        "1",
+        "1",
+        "editable"
+      ]
+    ],
+    "accessibility": [
+      {
+        "page": 1,
+        "start": 0,
+        "end": 2336,
+        "complete": true,
+        "limitations": [],
+        "bounds": 533
+      },
+      {
+        "page": 2,
+        "start": 2336,
+        "end": 4672,
+        "complete": true,
+        "limitations": [],
+        "bounds": 533
+      },
+      {
+        "page": 3,
+        "start": 4672,
+        "end": 5400,
+        "complete": true,
+        "limitations": [],
+        "bounds": 166
+      },
+      {
+        "sourceLen": 5400,
+        "pages": 3,
+        "joinedLen": 5400,
+        "joinedMatches": true
+      },
+      {
+        "truncatedBytes": 5,
+        "truncatedScalars": 3,
+        "next": 1,
+        "retryFull": true
+      }
+    ],
+    "external_atspi": {
+      "qt": "6.12.1",
+      "platform": "xcb",
+      "interfaces": [
+        "Accessible",
+        "Collection",
+        "Component",
+        "Text"
+      ],
+      "characters": 668,
+      "labels": 2,
+      "closed": true
+    },
+    "qt_offscreen": {
+      "ok": true,
+      "qtOffscreen": true,
+      "nativeRender": true,
+      "syntheticKoreanIME": true,
+      "clipboard": true,
+      "multiPage": true,
+      "caretVisible": true,
+      "saveReopen": true,
+      "dirtyCloseCancel": true,
+      "saveEditRacePreserved": true,
+      "newDocumentDiscard": true,
+      "externalConflictPreserved": true,
+      "osIMEVerified": false,
+      "tiledViewport": true,
+      "clientTileReuse": true,
+      "renderCancellation": true,
+      "compositionUndo": true,
+      "standardActions": true,
+      "dragAutoscroll": true,
+      "qtAccessibleTextAPI": true,
+      "nativeSemanticSnapshot": true,
+      "accessibleCharacterGeometry": true,
+      "screenReaderVerified": false
+    },
+    "qt_offscreen_test_count": 78,
+    "python_contract_tests": 14,
+    "python_transport": {
+      "ok": true,
+      "contract": "native-accessibility-transport",
+      "tests": 6,
+      "osAccessibilityRegistered": false
+    },
+    "flutter_widget": 6,
+    "flutter_integration": 3
+  },
+  "withMaintainerCorrections": {
+    "ffi_sha256": "87d0f54d93138e41411231e721ca66850ac820513258988b80f67f0d7101f94b",
+    "ffi_no_default_features_sha256": "2823b9eb438226b14d2941654775cbd97251c4645f4ce8fe6163c832208c9c12",
+    "workerOpen": [
+      {
+        "mode": "enabled",
+        "pdfImportLayouts": [
+          "fidelity",
+          "editable"
+        ],
+        "pageText": true,
+        "renderPatch": true
+      },
+      {
+        "input": "printed",
+        "layout": null,
+        "pages": 1,
+        "ok": true
+      },
+      {
+        "input": "printed",
+        "layout": "fidelity",
+        "pages": 1,
+        "ok": true
+      },
+      {
+        "input": "printed",
+        "layout": "editable",
+        "pages": 1,
+        "ok": true
+      },
+      {
+        "input": "table",
+        "layout": null,
+        "pages": 3,
+        "ok": true
+      },
+      {
+        "input": "table",
+        "layout": "fidelity",
+        "pages": 3,
+        "ok": true
+      },
+      {
+        "input": "table",
+        "layout": "editable",
+        "pages": 3,
+        "ok": true
+      },
+      {
+        "input": "body",
+        "layout": "fidelity",
+        "matchCount": 0
+      },
+      {
+        "input": "body",
+        "layout": "editable",
+        "matchCount": 24
+      },
+      {
+        "rejected": "wrong-format",
+        "code": "invalidArgument",
+        "unchanged": true
+      },
+      {
+        "rejected": "bad-pdf",
+        "code": "documentError",
+        "unchanged": true
+      },
+      {
+        "rejected": "invalid-layout",
+        "code": "invalidArgument",
+        "unchanged": true
+      },
+      {
+        "rejected": "empty",
+        "code": "invalidArgument",
+        "unchanged": true
+      },
+      {
+        "replaced": true,
+        "pages": 3
+      },
+      {
+        "input": "stroke",
+        "scale": "1.0009",
+        "ok": true,
+        "error": null
+      },
+      {
+        "input": "stroke",
+        "scale": "1.001",
+        "ok": true,
+        "error": null
+      },
+      {
+        "input": "stroke",
+        "scale": "1.0011",
+        "ok": false,
+        "error": "유효하지 않은 파일: PDF 오류: PDF_TEXT_UNSUPPORTED: PDF text paint is unsupported or invalid"
+      },
+      {
+        "input": "stroke",
+        "scale": "0.999",
+        "ok": true,
+        "error": null
+      },
+      {
+        "input": "stroke",
+        "scale": "0.9989",
+        "ok": false,
+        "error": "유효하지 않은 파일: PDF 오류: PDF_TEXT_UNSUPPORTED: PDF text paint is unsupported or invalid"
+      },
+      {
+        "status": "pass",
+        "exactMilliPointFailures": []
+      }
+    ],
+    "workerOpenNoDefaultFeatures": [
+      {
+        "mode": "disabled",
+        "pdfImportLayouts": [],
+        "pageText": true,
+        "renderPatch": false
+      },
+      {
+        "input": "printed",
+        "layout": "fidelity",
+        "ok": false,
+        "code": "unsupported"
+      },
+      {
+        "input": "printed",
+        "layout": "editable",
+        "ok": false,
+        "code": "unsupported"
+      },
+      {
+        "status": "pass"
+      }
+    ],
+    "strokeBoundaryFailures": [],
+    "accessibility": [
+      {
+        "page": 1,
+        "start": 0,
+        "end": 2336,
+        "complete": true,
+        "limitations": [],
+        "bounds": 533
+      },
+      {
+        "page": 2,
+        "start": 2336,
+        "end": 4672,
+        "complete": true,
+        "limitations": [],
+        "bounds": 533
+      },
+      {
+        "page": 3,
+        "start": 4672,
+        "end": 5400,
+        "complete": true,
+        "limitations": [],
+        "bounds": 166
+      },
+      {
+        "sourceLen": 5400,
+        "pages": 3,
+        "joinedLen": 5400,
+        "joinedMatches": true
+      },
+      {
+        "truncatedBytes": 5,
+        "truncatedScalars": 3,
+        "next": 1,
+        "retryFull": true
+      }
+    ],
+    "external_atspi": {
+      "qt": "6.12.1",
+      "platform": "xcb",
+      "interfaces": [
+        "Accessible",
+        "Collection",
+        "Component",
+        "Text"
+      ],
+      "characters": 668,
+      "labels": 2,
+      "closed": true
+    },
+    "qt_offscreen": {
+      "ok": true,
+      "qtOffscreen": true,
+      "nativeRender": true,
+      "syntheticKoreanIME": true,
+      "clipboard": true,
+      "multiPage": true,
+      "caretVisible": true,
+      "saveReopen": true,
+      "dirtyCloseCancel": true,
+      "saveEditRacePreserved": true,
+      "newDocumentDiscard": true,
+      "externalConflictPreserved": true,
+      "osIMEVerified": false,
+      "tiledViewport": true,
+      "clientTileReuse": true,
+      "renderCancellation": true,
+      "compositionUndo": true,
+      "standardActions": true,
+      "dragAutoscroll": true,
+      "qtAccessibleTextAPI": true,
+      "nativeSemanticSnapshot": true,
+      "accessibleCharacterGeometry": true,
+      "screenReaderVerified": false
+    },
+    "qt_offscreen_test_count": 78,
+    "python_contract_tests": 14,
+    "python_transport": {
+      "ok": true,
+      "contract": "native-accessibility-transport",
+      "tests": 6,
+      "osAccessibilityRegistered": false
+    },
+    "flutter_widget": 6,
+    "flutter_integration": 3
+  }
+}

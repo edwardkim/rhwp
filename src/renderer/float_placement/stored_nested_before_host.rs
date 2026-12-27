@@ -30,7 +30,17 @@ fn original_lines_with_signed_spacing(para: &Paragraph) -> bool {
         })
 }
 
-fn original_line_metrics_with(para: &Paragraph, spacing: impl Fn(&LineSeg) -> bool) -> bool {
+/// 문단 안에서 쪽을 넘겨 되감긴 줄도 받는다. 줄이 원본이고 전진이 양수인지만 확인한다.
+fn original_line_sources(para: &Paragraph) -> bool {
+    para.raw_break_type == 0
+        && original_line_boxes_with(para, |line| {
+            line.line_height
+                .checked_add(line.line_spacing)
+                .is_some_and(|advance| advance > 0)
+        })
+}
+
+fn original_line_boxes_with(para: &Paragraph, spacing: impl Fn(&LineSeg) -> bool) -> bool {
     !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
         && !para.line_segs.is_empty()
@@ -40,6 +50,10 @@ fn original_line_metrics_with(para: &Paragraph, spacing: impl Fn(&LineSeg) -> bo
                 && line.line_height > 0
                 && spacing(line)
         })
+}
+
+fn original_line_metrics_with(para: &Paragraph, spacing: impl Fn(&LineSeg) -> bool) -> bool {
+    original_line_boxes_with(para, spacing)
         && para
             .line_segs
             .windows(2)
@@ -245,6 +259,7 @@ pub(crate) fn stored_table_before_host_frame(
         control_index,
         origin,
         table_height,
+        0.0,
         styles,
         dpi,
         false,
@@ -266,11 +281,14 @@ pub(crate) fn stored_table_before_host_frame(
 /// 글 있는 호스트 줄 앞에 저장된 표는 앞뒤 줄이 바깥 상자를 닫을 때만 같은 흐름을 쓴다. 칸의 첫
 /// 문단이면 앞 줄 대신 칸 내용 위(0)가 표 바깥 상자의 시작이다(문서 이슈 #1172 10쪽: 바깥 위
 /// 141 + 표 8720 + 바깥 아래 141 = 글줄 9002, 글줄 끝 10322 = 다음 문단).
+/// 위쪽 캡션은 바깥 위 여백과 표 본체 사이를 차지하므로 `caption_extent`(캡션 + 간격)로
+/// 같은 상자에 넣는다. 반환하는 `table_top` 은 캡션을 포함한 상자의 위끝이다.
 pub(crate) fn stored_visible_table_before_host_frame(
     cell: &Cell,
     para_index: usize,
     table: &Table,
     table_height: f64,
+    caption_extent: f64,
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
@@ -284,6 +302,7 @@ pub(crate) fn stored_visible_table_before_host_frame(
         0,
         0.0,
         table_height,
+        caption_extent,
         styles,
         dpi,
         true,
@@ -308,6 +327,7 @@ fn stored_table_between_host_frames(
     control_index: usize,
     origin: f64,
     table_height: f64,
+    caption_extent: f64,
     styles: &ResolvedStyleSet,
     dpi: f64,
     visible_host: bool,
@@ -333,7 +353,11 @@ fn stored_table_between_host_frames(
         || !origin.is_finite()
         || !table_height.is_finite()
         || table.common.height > i32::MAX as u32
-        || table.caption.is_some()
+        || !caption_extent.is_finite()
+        || caption_extent < 0.0
+        || table.caption.as_ref().is_some_and(|caption| {
+            !visible_host || caption.direction != crate::model::shape::CaptionDirection::Top
+        })
         || !is_para_topbottom_float(&table.common)
         || !table.common.flow_with_text
         || (table.common.vertical_offset as i32) < 0
@@ -391,6 +415,9 @@ fn stored_table_between_host_frames(
             original_lines(paragraph)
                 // host 앞 문단들의 음수 줄간격은 아래 단조 vpos 검사가 받치는 저장 전진이다.
                 || (index < para_index && original_lines_with_signed_spacing(paragraph))
+                // 앞 문단보다 먼저 쪽을 넘긴 문단은 그 안에서 되감긴다. 이 표의 앞뒤 줄은 모두
+                // 되감긴 뒤의 축에 있으므로 줄의 출처만 확인한다.
+                || (index + 1 < para_index && original_line_sources(paragraph))
                 || (visible_host
                     && index == 0
                     && paragraph.raw_break_type == 0x02
@@ -424,7 +451,7 @@ fn stored_table_between_host_frames(
     let lead = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
     let tail = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let offset = hwpunit_to_px(table.common.vertical_offset as i32, dpi);
-    let outer = offset + lead + table_height + tail;
+    let outer = offset + lead + caption_extent + table_height + tail;
     let previous_end = match previous {
         Some(previous) => {
             let line = previous.line_segs.last()?;

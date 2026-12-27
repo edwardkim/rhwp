@@ -510,6 +510,12 @@ impl LayoutEngine {
                         // 줄 상자는 글자가 없어도 띠 아래에서 저장 높이와 줄 간격을 차지한다.
                         text_y += hwpunit_to_px(band_hu, self.dpi);
                         y_offset = text_y + hwpunit_to_px(line_advance_hu, self.dpi);
+                    } else if !is_header && i == 0 && (list_attr >> 21) & 3 == 2 {
+                        if let Some(advance) =
+                            stored_footer_overlay_advance_hu(source_paragraphs, band_height_hu)
+                        {
+                            y_offset = text_y + hwpunit_to_px(advance, self.dpi);
+                        }
                     }
                     let has_page_auto_number = para.controls.iter().any(|ctrl| {
                         matches!(
@@ -1070,6 +1076,47 @@ fn stored_picture_band_line(paragraphs: &[Paragraph], index: usize) -> Option<(i
         .checked_add(i32::from(common.margin.bottom))?;
     let advance = line.line_height.checked_add(line.line_spacing)?;
     (band > 0 && line.vertical_pos.checked_sub(expected_vpos)? == band).then_some((band, advance))
+}
+
+/// 아래 정렬 꼬리말의 첫 그림이 글 뒤에 있고 뒤따르는 공백 줄이 연속된 저장 줄
+/// 사다리를 이룬다면 줄 진행은 그림 높이와 무관하다. 그림까지 줄 상자 안에 닫히는
+/// 경우만 사용한다. 그림 원점의 부호 있는 오프셋과 꼬리말 아래 정렬은 그대로 둔다.
+fn stored_footer_overlay_advance_hu(paragraphs: &[Paragraph], band_height_hu: u32) -> Option<i32> {
+    let host = paragraphs.first()?;
+    let [Control::Picture(pic)] = host.controls.as_slice() else {
+        return None;
+    };
+    let c = &pic.common;
+    if paragraphs.len() < 2
+        || c.treat_as_char
+        || c.text_wrap != TextWrap::BehindText
+        || c.vert_rel_to != VertRelTo::Paper
+        || c.vert_align != VertAlign::Top
+        || pic.caption.is_some()
+        || paragraphs.iter().skip(1).any(|p| !p.controls.is_empty())
+    {
+        return None;
+    }
+    let mut expected = 0;
+    let mut bottom = 0;
+    for p in paragraphs {
+        let [line] = p.line_segs.as_slice() else {
+            return None;
+        };
+        if para_has_visible_text(p)
+            || line.vertical_pos != expected
+            || line.line_height <= 0
+            || line.line_spacing < 0
+        {
+            return None;
+        }
+        bottom = expected.checked_add(line.line_height)?;
+        expected = bottom.checked_add(line.line_spacing)?;
+    }
+    let offset = signed_hwpunit(c.vertical_offset);
+    let picture_bottom = offset.checked_add(i32::try_from(c.height).ok()?)?;
+    (picture_bottom > 0 && picture_bottom <= bottom && bottom as u32 <= band_height_hu)
+        .then_some(paragraphs[1].line_segs[0].vertical_pos)
 }
 
 /// 저장 줄을 다시 만드는 문단에서 자리차지 사각형의 바깥 상자가 차지하는 띠.

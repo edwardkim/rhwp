@@ -33,6 +33,10 @@ pub(crate) mod metafile_picture;
 pub(crate) mod metafile_print;
 mod metafile_print_coverage;
 mod metafile_surface;
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use metafile_surface::synthetic_bold::{
+    prepare_svg_with_device_bold, prepare_svg_with_synthetic_bold,
+};
 mod paint_bounds;
 pub mod paint_op;
 pub(crate) mod paper_viewport;

@@ -1,0 +1,21 @@
+{
+  "base": {
+    "code": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+    "binary_sha256": "94aa973a6fff5c68f2e0eef7f0e37ee526dc03625952c78739962f56424ad9bc"
+  },
+  "candidate": {
+    "code": "522adfc95ff05c14b349e5016c218e225236168a",
+    "binary_sha256": "0091063fcdfd3c316e9b6661f2c9e9f2652281e8ce5a6fa9ebe14fa666056fc8"
+  },
+  "combined": {
+    "code": "3d6da7db1ed08de2e99be0ec0af61a4fd4b8f456",
+    "binary_sha256": "3d1067031a467b253ba56b4fdf44ae36925a2830361ef75c6054ab95b3fa43ac"
+  },
+  "profile": "96dpi",
+  "original": "9f777b4033d966d963172291de1c6cea5fb9a3b1",
+  "input_3068005_environment_sha256": "e3a536dfce7543dbb8992940188fcd5133153ebd3eab89ef6d7fd2414b131662",
+  "r3": {
+    "code": "6096e6082f93aadc783a1d126e02be64b4176329",
+    "binary_sha256": "df0b9f769e93df4b7a625867f3cb49a37dfadcba1c76e6c63157a626985bc80e"
+  }
+}

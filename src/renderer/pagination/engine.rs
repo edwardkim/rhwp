@@ -3233,6 +3233,7 @@ impl Paginator {
             let page_num_u32 = assigner.assign_with_storage(page, storage)?;
             page.page_number = page_num_u32;
             page.page_number_restarted = assigner.last_restarted();
+            page.page_number_parity = assigner.last_parity();
 
             let (active_header, active_footer) =
                 active_hf.active_with_storage(page_num_u32, storage)?;

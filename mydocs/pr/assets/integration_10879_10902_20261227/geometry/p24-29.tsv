@@ -1,0 +1,7 @@
+page	native_before	wasm_before	native_scratch_after	native_changed_pixels	native_delta_bounds_px_inclusive
+24	99.96	99.96	99.96	0	""
+25	100.00	100.00	100.00	0	""
+26	100.00	100.00	100.00	0	""
+27	98.00	97.91	100.00	2202	77,556..712,1039
+28	100.00	99.96	100.00	0	""
+29	100.00	100.00	100.00	0	""

@@ -54,7 +54,7 @@ mod viewport;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{DocumentCore, HwpError};
 
@@ -66,6 +66,26 @@ pub const MAX_PATCH_PIXELS: u64 = 1024 * 1024;
 pub const MAX_PATCH_DIMENSION: i32 = 4096;
 pub const MAX_RENDER_CACHE_ENTRIES: usize = 64;
 pub const MAX_RENDER_CACHE_BYTES: usize = 8 * 1024 * 1024;
+
+/// Placement of recognized PDF body text, requested explicitly by a host.
+/// Omitting it keeps the format auto-detection and the importer's default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NativePdfImportLayout {
+    /// Positioned text boxes that keep the source page geometry.
+    Fidelity,
+    /// Recognized body paragraphs become the section's editable text flow.
+    Editable,
+}
+
+/// The `pdfLayout` spellings this build accepts; empty without `pdf-import`.
+pub fn pdf_import_layouts() -> &'static [&'static str] {
+    if cfg!(feature = "pdf-import") {
+        &["fidelity", "editable"]
+    } else {
+        &[]
+    }
+}
 
 #[derive(Debug)]
 pub enum NativeHostError {
@@ -254,6 +274,62 @@ impl NativeDocumentSession {
         let mut session = Self::from_core(core);
         session.saved_revision = Some(0);
         Ok(session)
+    }
+
+    /// Import a PDF with an explicit body layout. The input must carry the PDF
+    /// signature: a host that names a layout never falls back to another format.
+    /// The source PDF is not a save target, so the host chooses a new path.
+    pub fn open_pdf_bytes(
+        bytes: &[u8],
+        password: Option<&[u8]>,
+        layout: NativePdfImportLayout,
+    ) -> Result<Self, NativeHostError> {
+        if bytes.is_empty() {
+            return Err(NativeHostError::InvalidArgument("empty document".into()));
+        }
+        if bytes.len() > MAX_DOCUMENT_BYTES || password.is_some_and(|p| p.len() > 4096) {
+            return Err(NativeHostError::LimitExceeded(
+                "document or password exceeds limit".into(),
+            ));
+        }
+        if crate::parser::detect_format(bytes) != crate::parser::FileFormat::Pdf {
+            return Err(NativeHostError::InvalidArgument(
+                "pdfLayout requires a PDF document".into(),
+            ));
+        }
+        #[cfg(feature = "pdf-import")]
+        {
+            let password = password
+                .map(|bytes| {
+                    std::str::from_utf8(bytes).map(str::to_owned).map_err(|_| {
+                        NativeHostError::InvalidArgument("PDF password must be UTF-8".into())
+                    })
+                })
+                .transpose()?;
+            let options = crate::parser::pdf::PdfImportOptions {
+                password,
+                layout: match layout {
+                    NativePdfImportLayout::Fidelity => {
+                        crate::parser::pdf::PdfImportLayout::Fidelity
+                    }
+                    NativePdfImportLayout::Editable => {
+                        crate::parser::pdf::PdfImportLayout::Editable
+                    }
+                },
+                ..Default::default()
+            };
+            let core = DocumentCore::from_pdf_bytes(bytes, &options)?;
+            let mut session = Self::from_core(core);
+            session.saved_revision = Some(0);
+            Ok(session)
+        }
+        #[cfg(not(feature = "pdf-import"))]
+        {
+            let _ = layout;
+            Err(NativeHostError::Unsupported(
+                "PDF import is not included in this build".into(),
+            ))
+        }
     }
 
     /// Open an explicitly chosen recovery payload as an unsaved document.

@@ -94,6 +94,83 @@ impl LayoutEngine {
                 .any(|unit| unit.para_idx == host_idx + 1)
     }
 
+    /// 앞 표가 쪽을 넘어 닫힌 다음 같은 칸에서 두 번째 표가 시작하는 경우.
+    /// 뒤 문단의 저장 원점이 두 번째 표의 바깥 상자 끝과 같으면 앞 간격은
+    /// 배치 때와 같이 그 상자 안에서 소비한다. 원점이 다른 조각은 연결하지 않는다.
+    fn consecutive_block_cut_pull(
+        &self,
+        cell: &Cell,
+        styles: &ResolvedStyleSet,
+        units: &[super::CellUnit],
+    ) -> Option<f64> {
+        let first = units.first()?;
+        if !self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().session_edited()
+            || cell.dirty_flag
+            || cell.row_span != 1
+            || !first.hard_break_before
+            || !first.stored_frame_break_before
+            || first.vis_start == 0
+        {
+            return None;
+        }
+        let host_index = first.para_idx.checked_add(1)?;
+        let last = cell.paragraphs.get(first.para_idx)?;
+        let host = cell.paragraphs.get(host_index)?;
+        let next = cell.paragraphs.get(host_index + 1)?;
+        let [Control::Table(carry)] = last.controls.as_slice() else {
+            return None;
+        };
+        let [Control::Table(block)] = host.controls.as_slice() else {
+            return None;
+        };
+        if carry.common.treat_as_char
+            || carry.common.text_wrap != TextWrap::TopAndBottom
+            || !last.text.trim().is_empty()
+            || last.stored_text_partition_is_dirty()
+            || !next.controls.is_empty()
+            || block.common.vertical_offset != 0
+            || block.caption.is_some()
+            || units.iter().any(|u| u.reflowed_line_slot)
+        {
+            return None;
+        }
+        let [anchor] = host.line_segs.as_slice() else {
+            return None;
+        };
+        let top = next.line_segs.first()?.vertical_pos;
+        let extent = i32::try_from(block.common.height)
+            .ok()?
+            .checked_add(i32::from(block.outer_margin_top))?
+            .checked_add(i32::from(block.outer_margin_bottom))?;
+        if anchor.vertical_pos <= 0
+            || anchor.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || anchor.vertical_pos.checked_add(extent)? != top
+        {
+            return None;
+        }
+        let pos = units.iter().position(|u| u.para_idx == host_index)?;
+        let cursor = units[..pos].iter().map(|u| u.height).sum::<f64>();
+        let tolerance = hwpunit_to_px(1, self.dpi) / 2.0;
+        if (cursor - hwpunit_to_px(anchor.vertical_pos, self.dpi)).abs() >= tolerance
+            || (units[pos].height - hwpunit_to_px(extent, self.dpi)).abs() >= tolerance
+            || units.get(pos + 1)?.para_idx != host_index + 1
+        {
+            return None;
+        }
+        let spacing = styles
+            .para_styles
+            .get(next.para_shape_id as usize)?
+            .spacing_before;
+        Some(self.split_block_host_successor_pull(
+            host,
+            next,
+            styles,
+            cursor + units[pos].height + spacing,
+            hwpunit_to_px(top, self.dpi),
+        ))
+    }
+
     /// 행 컷 높이용: 칸 유닛 `[su, eu)` 조각이 쪽을 넘은 빈 블록 표 host 의 마지막 프레임을
     /// 열고 뒤 문단을 담으면 그 문단 앞 간격 중 흡수되는 몫. 흐름 줄 위는 이어받는 자식 표의
     /// 위 띠(`nested_continuation_header_height`)와 앞 유닛, 뒤 문단 앞 간격의 합이다.
@@ -110,6 +187,11 @@ impl LayoutEngine {
             return 0.0;
         };
         if !self.fragment_opens_split_block_host_frame(cell, table, styles, (su, eu), host_idx) {
+            if su > 0 && eu == units.len() {
+                return self
+                    .consecutive_block_cut_pull(cell, styles, &units[su..])
+                    .unwrap_or(0.0);
+            }
             return 0.0;
         }
         let (Some(host), Some(next)) = (

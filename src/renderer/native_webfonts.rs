@@ -638,7 +638,8 @@ fn prepare_with_inventory(
                 faces.insert(0, "Noto Serif".into());
             }
         } else if url == HANCOM_BATANG
-            && slot == 0
+            // 한글과 함께 쓰는 U+FF65도 기호 슬롯에서 같은 공개 대체 글꼴을 쓴다.
+            && matches!(slot, 0 | 5)
             && matches!(
                 normalized(&request.source).as_str(),
                 "kopub돋움체light" | "kopubdotumlight"

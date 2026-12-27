@@ -6,7 +6,8 @@
 /// imgDim이 없고 자르기가 메타파일의 원래 크기 전체(`wmf_natural_extent_hu`)와 같으면
 /// 그림 전체를 고른 것이므로 그 크기가 기준이다 — 원본 개체 크기와 자르기가 같은 전체 창을
 /// 기준으로 인정하는 `Picture::crop_reference_size` 와 같은 계약이다(#9379, 한/글 2020 Print 는
-/// 이 그림을 자르지 않고 틀 전체에 그린다). 그 밖의 WMF 자르기는 가로·세로 각각 15000 범위다
+/// 이 그림을 자르지 않고 틀 전체에 그린다). 부분 선택도 15000 창을 벗어나면서
+/// 원본 HU 범위 안에 온전히 들어가면 원래 크기를 쓴다. 그 밖의 WMF는 두 축 모두 15000이다
 /// (#6469). 비트맵의 HU/픽셀 폴백이나 shape orgSz로 대신하지 않는다.
 pub(crate) fn wmf_crop_reference(
     declared: Option<(u32, u32)>,
@@ -18,11 +19,19 @@ pub(crate) fn wmf_crop_reference(
         Some(
             natural
                 .filter(|&(w, h)| {
-                    crop.is_some_and(|crop| {
-                        i64::from(crop.0) == 0
-                            && i64::from(crop.1) == 0
-                            && i64::from(crop.2) == i64::from(w)
-                            && i64::from(crop.3) == i64::from(h)
+                    crop.is_some_and(|(left, top, right, bottom)| {
+                        let full = left == 0
+                            && top == 0
+                            && i64::from(right) == i64::from(w)
+                            && i64::from(bottom) == i64::from(h);
+                        let partial = (right > 15000 || bottom > 15000)
+                            && left >= 0
+                            && top >= 0
+                            && left < right
+                            && top < bottom
+                            && i64::from(right) <= i64::from(w)
+                            && i64::from(bottom) <= i64::from(h);
+                        full || partial
                     })
                 })
                 .unwrap_or((15000, 15000)),

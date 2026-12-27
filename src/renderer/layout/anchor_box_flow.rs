@@ -72,7 +72,7 @@ pub(super) fn offset_table_has_stored_outer_box(
 /// (심결제도 연구보고서 108쪽 pi=968: 800 + 1500 + 1052 + 1000 = 4352,
 /// 4352 + 141 + 37329 + 141 = 41963, 한/글 2024 Print 위 괘선 191.5px).
 pub(super) fn pushed_host_line_proves_outer_box(
-    native_hwp5_layout: bool,
+    stored_layout: bool,
     previous: Option<(&Paragraph, f64)>,
     para: &Paragraph,
     table: &Table,
@@ -83,7 +83,7 @@ pub(super) fn pushed_host_line_proves_outer_box(
         .controls
         .iter()
         .filter(|control| !matches!(control, Control::PageNumberPos(_)));
-    if !native_hwp5_layout
+    if !stored_layout
         || para_has_non_whitespace_text(para)
         || !matches!(objects.next(), Some(Control::Table(object)) if std::ptr::eq(object.as_ref(), table))
         || objects.next().is_some()

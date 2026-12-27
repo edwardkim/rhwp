@@ -1,0 +1,120 @@
+{
+  "base_sha": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+  "candidate_sha": "522adfc95ff05c14b349e5016c218e225236168a",
+  "source": "64b05db043904a9924d7d4bb417351d04d9f65a2",
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "tools": {
+    "base": "94aa973a6fff5c68f2e0eef7f0e37ee526dc03625952c78739962f56424ad9bc",
+    "candidate": "0091063fcdfd3c316e9b6661f2c9e9f2652281e8ce5a6fa9ebe14fa666056fc8"
+  },
+  "offline": true,
+  "cases": {
+    "repeat": {
+      "input": "samples/pdf-export/synthetic-repeated-images.hwpx",
+      "input_sha256": "d34db324ae91e08ec41734abf41b370bb08f49d3852fddfa6874aa324cc5bac6",
+      "pages": 24,
+      "compat": 2022,
+      "runs": 6,
+      "candidate_input_match": true,
+      "bytes_equal": true,
+      "base": {
+        "sha256": "eb92f5c43ec138f926dd76fd818cab519b378ac23aab4f9a6f5b2dc1ed2fed22",
+        "median_s": 9.72527,
+        "median_rss_mib": 105.438,
+        "objects": {
+          "title_ok": 24,
+          "images": 40,
+          "masks": 20,
+          "jpeg": 20
+        }
+      },
+      "candidate": {
+        "sha256": "eb92f5c43ec138f926dd76fd818cab519b378ac23aab4f9a6f5b2dc1ed2fed22",
+        "median_s": 10.03755,
+        "median_rss_mib": 101.82,
+        "objects": {
+          "title_ok": 24,
+          "images": 40,
+          "masks": 20,
+          "jpeg": 20
+        }
+      },
+      "different_metadata_pages": []
+    },
+    "hwp": {
+      "input": "samples/pdf-export/synthetic-repeated-images.hwp",
+      "input_sha256": "9bef6a8f33e4328ca1a2db1547aafa9932a76eed8fa40d0afb3bf432e3ecdaa9",
+      "pages": 24,
+      "compat": 2022,
+      "runs": 1,
+      "candidate_input_match": true,
+      "bytes_equal": true,
+      "base": {
+        "sha256": "eb92f5c43ec138f926dd76fd818cab519b378ac23aab4f9a6f5b2dc1ed2fed22",
+        "median_s": 10.07385,
+        "median_rss_mib": 105.109,
+        "objects": {
+          "title_ok": 24,
+          "images": 40,
+          "masks": 20,
+          "jpeg": 20
+        }
+      },
+      "candidate": {
+        "sha256": "eb92f5c43ec138f926dd76fd818cab519b378ac23aab4f9a6f5b2dc1ed2fed22",
+        "median_s": 10.90834,
+        "median_rss_mib": 100.984,
+        "objects": {
+          "title_ok": 24,
+          "images": 40,
+          "masks": 20,
+          "jpeg": 20
+        }
+      },
+      "different_metadata_pages": []
+    },
+    "handbook": {
+      "input": "samples/2025 행정업무운영 편람(최종).hwpx",
+      "input_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+      "pages": 383,
+      "compat": 2024,
+      "runs": 1,
+      "candidate_input_match": true,
+      "bytes_equal": true,
+      "base": {
+        "sha256": "f6c90cc36d53e2d2b2d86b13cdd5443694475b518260cd57d1050ac0e7e534ee",
+        "median_s": 593.28911,
+        "median_rss_mib": 413.281
+      },
+      "candidate": {
+        "sha256": "f6c90cc36d53e2d2b2d86b13cdd5443694475b518260cd57d1050ac0e7e534ee",
+        "median_s": 169.75169,
+        "median_rss_mib": 594.891
+      },
+      "different_metadata_pages": []
+    },
+    "text": {
+      "input": "tests/fixtures/issue_10409_pdf_export/issue10409-long-text-reference.hwpx",
+      "input_sha256": "0397a3d2e2ff6ff12304f4cf649b4876e1aa3ec048584710d5279fa77193794d",
+      "pages": 384,
+      "compat": 2022,
+      "runs": 1,
+      "candidate_input_match": true,
+      "bytes_equal": true,
+      "base": {
+        "sha256": "ccf13cfb011de1b3355e95d0886c940a157989054d70eb85b41baf6557ec8e53",
+        "median_s": 132.25397,
+        "median_rss_mib": 139.656
+      },
+      "candidate": {
+        "sha256": "ccf13cfb011de1b3355e95d0886c940a157989054d70eb85b41baf6557ec8e53",
+        "median_s": 160.25743,
+        "median_rss_mib": 141.078
+      },
+      "different_metadata_pages": []
+    }
+  },
+  "errors": [],
+  "synthetic_pdfs_identical": true,
+  "scope": "18 successful exports. First handbook attempt exceeded time limit. 14 repeat-image files reused by SHA-256 and exit status."
+}

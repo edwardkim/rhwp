@@ -2229,6 +2229,114 @@
       "pages": 24,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/archives/pr_10876_review.md"
+    },
+    {
+      "sample": "samples/docs1262/police_gender_equality_plan.hwp",
+      "source_sha256": "61c8d42467bcb9a62ec54659e7189115f360cabb50eb703535ff0a86243d933c",
+      "pdf": "pdf/docs1262/police_gender_equality_plan-2020.pdf",
+      "pdf_sha256": "e1bb0312f4e74a3ecca606e1631bc64195c82db6e021d198e61ba13b6634808d",
+      "pages": 264,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/docs1269/3203501.hwpx",
+      "source_sha256": "359af9d27ebb4032aa8ae00b3d25247bd187e70e8983957b7ce6d6d0d9809996",
+      "pdf": "pdf/integration_10879_10902_20261227/3203501-2020.pdf",
+      "pdf_sha256": "db196b5378d598e00a89606f890a9c69a73e5f3a4be31f55ff0f4e099aa65e8e",
+      "pages": 20,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/fullpage-square-picture-host/final-host-line.hwp",
+      "source_sha256": "5ebd02f1cc177a4df09f345b2559b206aa6993771ff2964f5733395b91cca2a3",
+      "pdf": "pdf/fullpage-square-picture-host/final-host-line.pdf",
+      "pdf_sha256": "45f59d1d610c684b9551d57f77f9fa53106b11c2b40f985832de5c27368e2cb2",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/hwpx/21761835_jeonjik_exemption_table.hwpx",
+      "source_sha256": "53b33bfca8d8a80534f27564ecee86403c6d1e3dc83cf405c7d6d158ae9625d2",
+      "pdf": "pdf/integration_10879_10902_20261227/21761835_jeonjik_exemption_table-2020.pdf",
+      "pdf_sha256": "d09993a642a0896cd84dad69c979c4a749fe57ca6d1e66528fbff150ce6e82f8",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10836/memo_removed_footnote_overlap.hwp",
+      "source_sha256": "227ace95f5b2470cf166a2c97cf552208495c67eba9caa80e0243d31cbec9d25",
+      "pdf": "pdf/issue10836/memo_removed_footnote_overlap-hwp-2020.pdf",
+      "pdf_sha256": "baf0d1425218d0f94ca0c03ab1f94ad36bd4d834697f423505260e16a52b1363",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10836/memo_removed_footnote_overlap.hwpx",
+      "source_sha256": "46afa69c724807bd0ca4ac9f05ac5b9a1522c828a2bd6e8a9f77ebcb3dcaa80f",
+      "pdf": "pdf/issue10836/memo_removed_footnote_overlap-hwpx-2020.pdf",
+      "pdf_sha256": "e4f67cfa7477a77f65b7911012c389e891fe4952424cb254f9aab943eb5fcdb1",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10862/fugitive-dust-impact-analysis.hwp",
+      "source_sha256": "637a2463bd7b883776a805bbdac8d7161b215a8b2e6e23c66504d376652fa4a3",
+      "pdf": "pdf/issue10862/fugitive-dust-impact-analysis-2020.pdf",
+      "pdf_sha256": "a43b993f6a670eadef462c5eb019942e8057d3cfca097fe2448a55d51fb8a5c8",
+      "pages": 71,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10880/work_status_register.hwpx",
+      "source_sha256": "b184aa93d4ceb0872c31e809ff6e4191872911d68b28af593caa4e8a8f4ba099",
+      "pdf": "pdf/issue10880/work_status_register-2020.pdf",
+      "pdf_sha256": "9ed35558368228bcc88299c9de08a3b39ea08624768bbfec498674a0f1ee7656",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue6551/113424_evaluation_guideline.hwpx",
+      "source_sha256": "21cf24446bcf558c62b715965a62e8d656e9dcd64e8b071b110f571cc3fb81e0",
+      "pdf": "pdf/integration_10879_10902_20261227/113424_evaluation_guideline-2024.pdf",
+      "pdf_sha256": "5c5088b916a15d5249de2ad313456a3933f84453ab2d1284c40de0fa644f90e7",
+      "pages": 46,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue8677/1411000-201000007_final_report.hwp",
+      "source_sha256": "b4f0c87e841834c4b73e2b0377b8ec38e1d598a360300906ce6052c780e323a0",
+      "pdf": "pdf/integration_10879_10902_20261227/1411000-201000007_final_report-2024.pdf",
+      "pdf_sha256": "2d8601114b249ab53fa1485a37272bc1e3ff541e3589500d686915a0c0c65856",
+      "pages": 111,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/pdf-export/synthetic-repeated-images.hwpx",
+      "source_sha256": "d34db324ae91e08ec41734abf41b370bb08f49d3852fddfa6874aa324cc5bac6",
+      "pdf": "pdf/synthetic-repeated-images-2020.pdf",
+      "pdf_sha256": "70b22a6b643343779b2f6c889a38461fe103778542d17a9eb51ba801781aa076",
+      "pages": 24,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/pr10736/3068005-han.hwp",
+      "source_sha256": "8e41a49072245e5218dace8f1b5e15778efb2c9ba64db0c6907c97d972678fa6",
+      "pdf": "pdf/integration_10879_10902_20261227/3068005-han-2024.pdf",
+      "pdf_sha256": "7acb87fe904dcb0fa95f1a801f342a9129e03ba9c509b98e65a5495fa61deb19",
+      "pages": 104,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
     }
   ]
 }

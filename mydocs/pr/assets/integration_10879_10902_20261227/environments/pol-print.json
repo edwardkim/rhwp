@@ -1,0 +1,50 @@
+{
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [
+    "-아이리스M",
+    "-윤고딕130",
+    "-윤명조140",
+    "Vijaya",
+    "고도 M",
+    "청소년서체"
+  ],
+  "substitutions": {
+    "-아이리스M": "한컴바탕",
+    "-윤고딕130": "한컴바탕",
+    "-윤명조140": "한컴바탕",
+    "HCI Tulip": "HCI Tulip",
+    "KoPub돋움체 Bold": "KoPubDotum Bold",
+    "KoPub돋움체 Light": "KoPubDotum Light",
+    "KoPub돋움체 Medium": "KoPubDotum Medium",
+    "KoPub바탕체 Bold": "KoPubBatang Bold",
+    "KoPub바탕체 Light": "KoPubBatang Light",
+    "KoPub바탕체 Medium": "KoPubBatang Medium",
+    "Vijaya": "한컴바탕",
+    "고도 M": "한컴바탕",
+    "굴림": "Gulim",
+    "명조": "Myeongjo",
+    "청소년서체": "한컴바탕",
+    "한겨레결체": "Haansoft Batang",
+    "한양신명조": "HY Sinmyeongjo",
+    "한양중고딕": "HY Junggothic",
+    "한컴바탕": "Haansoft Batang",
+    "함초롬돋움": "HCR Dotum",
+    "휴먼명조": "휴먼명조",
+    "휴먼모음T": "MoeumT R"
+  },
+  "trueTypeFaces": [
+    "Gulim",
+    "HCR Dotum",
+    "Haansoft Batang",
+    "KoPubBatang Bold",
+    "KoPubBatang Light",
+    "KoPubBatang Medium",
+    "KoPubDotum Bold",
+    "KoPubDotum Light",
+    "KoPubDotum Medium",
+    "MoeumT R",
+    "한겨레결체",
+    "휴먼명조"
+  ],
+  "id": "print-1262-pol-haansoft-batang-2020"
+}

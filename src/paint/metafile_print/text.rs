@@ -58,6 +58,7 @@ pub(super) fn prepare(
     let database = fonts.database();
     let mut edits = Vec::new();
     let mut markers = Vec::new();
+    let mut half_width_ascii = std::collections::HashMap::new();
     let user_clips: std::collections::HashSet<_> = xml
         .descendants()
         .filter(|node| {
@@ -134,6 +135,7 @@ pub(super) fn prepare(
             .collect::<Option<Vec<_>>>();
         let selected = database.with_face_data(face_id, |bytes, index| {
             let face = ttf_parser::Face::parse(bytes, index).ok()?;
+            let text = contents(node);
             // writer가 별도 defs에 보관하는 색 글꼴·가변 윤곽은 아직 이
             // 부분 추출 계약이 아니다. 다른 face의 누락 glyph도 혼합하지 않는다.
             if face.is_variable()
@@ -143,7 +145,7 @@ pub(super) fn prepare(
                         .table(ttf_parser::Tag::from_bytes(tag))
                         .is_some()
                 })
-                || contents(node)
+                || text
                     .chars()
                     .filter(|ch| !ch.is_control() && !ch.is_whitespace())
                     .any(|ch| !face.glyph_index(ch).is_some_and(|glyph| glyph.0 != 0))
@@ -155,13 +157,34 @@ pub(super) fn prepare(
                 if node.attribute("data-rhwp-wmf-text-align") != Some("start auto 0") {
                     return None;
                 }
+                let positions = positions.as_ref()?;
+                // 일부 구형 한글 글꼴은 post.isFixedPitch가 0이다. 고정폭 요청과
+                // 전각 한글 run, 반각 ASCII 전체가 함께 확인된 경우에만 인정한다.
+                let fixed_hangul = !face.is_monospaced()
+                    && node.attribute("data-rhwp-wmf-fixed-pitch") == Some("1")
+                    && positions.len() >= 2
+                    && !text.is_empty()
+                    && text.chars().all(|ch| {
+                        ('가'..='힣').contains(&ch)
+                            && face.glyph_index(ch).and_then(|g| face.glyph_hor_advance(g))
+                                == Some(face.units_per_em())
+                    })
+                    && *half_width_ascii.entry(face_id).or_insert_with(|| {
+                        (' '..='~').all(|ch| {
+                            face.glyph_index(ch)
+                                .filter(|g| g.0 != 0)
+                                .and_then(|g| face.glyph_hor_advance(g))
+                                .and_then(|width| width.checked_mul(2))
+                                == Some(face.units_per_em())
+                        })
+                    });
                 let metrics = FontMetrics::new(
                     bytes,
                     index,
                     source_font,
                     frame.device_scale((window[2], window[3]))?,
+                    fixed_hangul,
                 )?;
-                let positions = positions.as_ref()?;
                 spans
                     .iter()
                     .zip(positions.windows(2))

@@ -231,13 +231,16 @@ impl TypesetEngine {
             // HWPX/원본 HWP3는 같은 출처 봉인이 없으므로 이 저장 증언 경로에 넣지 않는다.
             // 편집 중 복제한 줄을 정상 저장 원점으로 믿지 않고 기존 소유자에 남긴다.
             if let Some(plan) = (st.profile.hwp5_container() && !st.profile.session_edited())
-                .then(|| paragraphs.get(para_idx + 1))
-                .flatten()
-                .and_then(|next| {
+                .then(|| {
                     crate::renderer::inline_flow::plan_stored_empty_square_host(
-                        para, next, styles, self.dpi,
+                        para,
+                        paragraphs.get(para_idx + 1),
+                        st.host_wrap_column_width_hu(),
+                        styles,
+                        self.dpi,
                     )
                 })
+                .flatten()
             {
                 formatted.use_square_host_plan(plan, self.dpi);
             }

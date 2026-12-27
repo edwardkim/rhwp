@@ -31,6 +31,8 @@ pub struct SVGPlayer {
     brush_only_rop_sequence: BrushOnlyRopSequence,
     source_rop_pair: Option<source_rop_pair::PendingSourcePair>,
     elements: Vec<Node>,
+    /// SaveDC 안에서 명시한 창을 가득 채운 단일 비트맵의 출력 범위.
+    bitmap_window: Option<device_context::Window>,
     object_selected: SelectedGraphicsObject,
     current_clip_id: Option<String>,
     clip_bounds: BTreeMap<String, Vec<clipping::DeviceClipBounds>>,
@@ -105,6 +107,25 @@ impl SVGPlayer {
             element = element.set("clip-path", format!("url(#{clip_id})"));
         }
 
+        // RestoreDC는 이후 그리기의 좌표계를 복원한다. 이미 그린 비트맵의
+        // 창을 EOF의 미지정 기본 창으로 키우면 그 내용이 왼쪽 위로 축소된다.
+        let window = &self.context_current.window;
+        if self.elements.is_empty()
+            && !self.context_stack.is_empty()
+            && window.ext_explicitly_set
+            && window.viewport.is_none()
+            && window.x > 0
+            && window.y > 0
+            && element.has_name("image")
+            && element.attr("clip-path").is_none()
+            && element.attr("transform").is_none()
+            && element.attr("x") == Some("0")
+            && element.attr("y") == Some("0")
+            && element.attr("width").and_then(|v| v.parse::<i16>().ok()) == Some(window.x)
+            && element.attr("height").and_then(|v| v.parse::<i16>().ok()) == Some(window.y)
+        {
+            self.bitmap_window = Some(window.clone());
+        }
         self.elements.push(element);
     }
 
@@ -153,7 +174,8 @@ impl crate::wmf::converter::Player for SVGPlayer {
     ))]
     fn generate(self) -> Result<Vec<u8>, PlayError> {
         let Self {
-            context_current,
+            mut context_current,
+            bitmap_window,
             definitions,
             brush_only_rop_sequence,
             elements,
@@ -175,7 +197,18 @@ impl crate::wmf::converter::Player for SVGPlayer {
         // 때의 보정이라 [Task #864] 이후 원점 상대 좌표에서는 걸릴 일이 없었고, y-up 창의
         // 음수 높이 DIB 를 논리 부호로 정규화해 생긴 가짜 음수 y 에만 걸려 viewBox 를 세로
         // 두 배로 만들었다(bitmap.hwp, 156462405). 장치 좌표에서는 그 음수가 생기지 않는다.
-        let (raw_vb_x, raw_vb_y, mut vb_w, mut vb_h) = context_current.window.as_view_box();
+        if !fixed_window
+            && destination_extent.is_none()
+            && !context_current.window.ext_explicitly_set
+            && context_current.window.viewport.is_none()
+            && elements.len() == 1
+        {
+            // Print의 source contract와 일반 SVG가 같은 창을 소비한다.
+            if let Some(window) = bitmap_window {
+                context_current.window = window;
+            }
+        }
+        let (raw_vb_x, raw_vb_y, vb_w, vb_h) = context_current.window.as_view_box();
         let vb_x = i32::from(raw_vb_x);
         let vb_y = i32::from(raw_vb_y);
         let mut vb_w_i32 = i32::from(vb_w);
@@ -200,8 +233,6 @@ impl crate::wmf::converter::Player for SVGPlayer {
         }
         vb_w_i32 = vb_right.saturating_sub(vb_x);
         vb_h_i32 = vb_bottom.saturating_sub(vb_y);
-        // 사용 안 함 (호환성)
-        let _ = (&mut vb_w, &mut vb_h);
 
         let mut document = Node::new("svg")
             .set("xmlns", "http://www.w3.org/2000/svg")
@@ -1525,7 +1556,17 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("fill", fill.as_str())
             .set("fill-rule", fill_rule.as_str())
             .set("points", points.join(" "));
-        let polygon = stroke.set_props(polygon);
+        let mut polygon = stroke.set_props(polygon);
+        // WMF 폭 0은 원본 그림 좌표의 한 칸이 아니라 출력 장치의 한 픽셀이다.
+        // 실제 장치 배율은 인쇄 재생 시점에만 결정된다.
+        if self.source_contract.is_some()
+            && self.selected_pen().width.x == 0
+            && polygon
+                .attr("stroke")
+                .is_some_and(|stroke| stroke != "none")
+        {
+            polygon = polygon.set("data-rhwp-wmf-cosmetic", "1");
+        }
 
         self.push_element(record_number, polygon);
 

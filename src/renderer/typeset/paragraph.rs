@@ -756,6 +756,23 @@ pub(super) fn place_fitted_paragraph_with_storage<S: crate::storage::Storage>(
                 fmt.spacing_before,
                 st.current_height,
             )
+            .or_else(|| {
+                if !st.profile.hwpx_stored_layout()
+                    || st.profile.session_edited()
+                    || *para_index + 1 != para_idx
+                {
+                    return None;
+                }
+                crate::renderer::float_placement::split_hwpx_blank_successor_spacing(
+                    host,
+                    para,
+                    paragraphs.get(para_idx + 1)?,
+                    st.current_start_height,
+                    (fmt.spacing_before, fmt.spacing_after),
+                    st.current_height,
+                    dpi,
+                )
+            })
         }),
         _ => None,
     };

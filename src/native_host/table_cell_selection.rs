@@ -7,7 +7,7 @@ use crate::document_core::native_interaction::{
     NATIVE_CELL_PATH_MAX_DEPTH,
 };
 use crate::model::table::{Cell, Table};
-use crate::renderer::layout::{CellContext, CellPathEntry};
+use crate::renderer::layout::CellPathEntry;
 use crate::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType, TableNode};
 use crate::DocumentCore;
 
@@ -593,37 +593,12 @@ pub(super) struct LayoutTableAddress<'a> {
 
 impl<'a> LayoutTableAddress<'a> {
     pub(super) fn from_node(node: &'a RenderNode, table: &'a TableNode) -> Option<Self> {
-        let section = table.section_index?;
-        let paragraph = table.para_index?;
-        let control = table.control_index?;
-        let Some(context) = &table.cell_context else {
-            return Some(Self {
-                section,
-                paragraph,
-                control,
-                parents: &[],
-            });
-        };
-        if context.in_textbox || context.path.is_empty() {
-            return None;
-        }
-        let (entry, preceding) = context.path.split_last()?;
-        // Recursive block layout adds a placeholder for the nested table itself.
-        // Inline layout keeps the host cell path, even when its indices happen
-        // to equal the placeholder. A direct text run disambiguates that case.
-        let recursive = entry.cell_index == 0
-            && entry.cell_para_index == 0
-            && context.nested_table_meta() == Some((paragraph, control))
-            && !node
-                .children
-                .iter()
-                .filter(|child| matches!(child.node_type, RenderNodeType::TableCell(_)))
-                .any(|cell| has_inline_table_text(cell, context, control));
+        let (section, paragraph, control, parents) = table.model_address(node)?;
         Some(Self {
             section,
-            paragraph: context.parent_para_index,
+            paragraph,
             control,
-            parents: if recursive { preceding } else { &context.path },
+            parents,
         })
     }
 
@@ -825,21 +800,4 @@ pub(super) fn walk_table_cells(
         .iter()
         .rev()
         .all(|child| walk_table_cells(child, clip, visitor))
-}
-
-fn has_inline_table_text(node: &RenderNode, host: &CellContext, control: usize) -> bool {
-    match &node.node_type {
-        RenderNodeType::Table(_) | RenderNodeType::TextBox => false,
-        RenderNodeType::TextRun(run) => run.cell_context.as_ref().is_some_and(|context| {
-            !context.in_textbox
-                && context.parent_para_index == host.parent_para_index
-                && context.path.split_last().is_some_and(|(leaf, parents)| {
-                    parents == host.path && leaf.control_index == control
-                })
-        }),
-        _ => node
-            .children
-            .iter()
-            .any(|child| has_inline_table_text(child, host, control)),
-    }
 }

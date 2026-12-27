@@ -362,6 +362,132 @@ fn declared_float_table_band(ctrl: &Control) -> Option<(i64, i64)> {
     }
 }
 
+/// 문단 위쪽을 기준으로 놓는 어울림 표의 선언 상자(바깥 여백 포함, HWPUNIT).
+fn declared_square_table_band(ctrl: &Control) -> Option<(i64, i64)> {
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let Control::Table(table) = ctrl else {
+        return None;
+    };
+    let common = &table.common;
+    let offset = i64::from(signed_hwpunit(common.vertical_offset));
+    (!common.treat_as_char
+        && common.text_wrap == TextWrap::Square
+        && common.vert_rel_to == VertRelTo::Para
+        && common.vert_align == VertAlign::Top
+        && !common.allow_overlap
+        && offset >= 0
+        && common.height > 0
+        && common.height < 0x8000_0000)
+        .then(|| {
+            (
+                offset - i64::from(table.outer_margin_top),
+                offset + i64::from(common.height) + i64::from(table.outer_margin_bottom),
+            )
+        })
+}
+
+/// 같은 기준에서 왼쪽 정렬된 두 표가 좌우로 떨어져 나란히 놓이는가.
+fn declared_tables_stand_apart(first: &Control, second: &Control) -> bool {
+    let (Control::Table(first), Control::Table(second)) = (first, second) else {
+        return false;
+    };
+    let span = |table: &crate::model::table::Table| {
+        let left = i64::from(signed_hwpunit(table.common.horizontal_offset));
+        (left, left + i64::from(table.common.width))
+    };
+    let (a, b) = (span(first), span(second));
+    first.common.horz_rel_to == second.common.horz_rel_to
+        && [first, second]
+            .iter()
+            .all(|table| table.common.horz_align == crate::model::shape::HorzAlign::Left)
+        && (a.1 <= b.0 || b.1 <= a.0)
+}
+
+/// 이 어울림 표의 선언 상자 위쪽에 같은 문단의 다른 어울림 표가 온전히 놓이는가.
+/// 그러면 두 표는 같은 문단 원점에서 각자의 세로 오프셋으로 놓이고, 위 표가 전진시킨
+/// 흐름은 아래 표의 원점이 아니다.
+pub(in crate::renderer::typeset) fn square_table_shares_para_origin_below_sibling(
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+) -> bool {
+    if para.line_segs.len() > 1 {
+        return false;
+    }
+    let Some(at) = para.controls.iter().position(
+        |ctrl| matches!(ctrl, Control::Table(other) if std::ptr::eq(other.as_ref(), table)),
+    ) else {
+        return false;
+    };
+    let Some(own) = declared_square_table_band(&para.controls[at]) else {
+        return false;
+    };
+    let bands = |controls: &[Control]| -> Vec<(i64, i64)> {
+        controls
+            .iter()
+            .filter_map(declared_square_table_band)
+            .collect()
+    };
+    let (earlier, later) = (bands(&para.controls[..at]), bands(&para.controls[at + 1..]));
+    // 앞에 선언된 표와 겹치면 이 표가 밀린다. 뒤에 선언된 표와 겹치면 그 표가 밀린다.
+    earlier.iter().chain(&later).any(|band| band.1 <= own.0)
+        && !earlier.iter().any(|band| band.0 < own.1 && own.0 < band.1)
+}
+
+/// 이 어울림 표의 선언 상자가 같은 문단에서 먼저 선언된 어울림 표와 겹치는가.
+/// 겹치면 한/글은 이 표를 앞 표 뒤로 민다. 그 밀림이 다음 쪽까지 이어지면 문단 기준
+/// 세로 오프셋은 앞 쪽에서 쓰인 거리이고, 새 쪽의 표는 본문 위끝에서 바깥 위 여백만 연다.
+pub(in crate::renderer::typeset) fn square_table_follows_overlapping_sibling(
+    para: &Paragraph,
+    control_index: usize,
+) -> bool {
+    para.line_segs.len() <= 1
+        && para
+            .controls
+            .get(control_index)
+            .and_then(declared_square_table_band)
+            .is_some_and(|own| {
+                para.controls[..control_index].iter().any(|earlier| {
+                    declared_square_table_band(earlier)
+                        .is_some_and(|band| band.0 < own.1 && own.0 < band.1)
+                        && !declared_tables_stand_apart(earlier, &para.controls[control_index])
+                })
+            })
+}
+
+/// 같은 줄에 고정된 어울림 표가 앞 컨트롤 표의 위쪽 빈 자리에 온전히 들어가면 먼저 놓는다.
+///
+/// 세로 위치는 선언 순서가 아니라 문단 기준 오프셋이 정한다. 앞 표가 여러 쪽으로 나뉘면
+/// 선언 순서로 놓은 뒤 표는 문단이 있는 쪽이 아니라 마지막 조각 뒤로 밀린다(18248495:
+/// 6933 에서 시작하는 18행 표가 먼저, 1940..6182 의 제목 표가 뒤에 선언됐고 한/글 Print 는
+/// 제목을 1쪽 표 위에 그린다). 앞 표와 선언 상자가 겹치는 표는 종전 순서를 지킨다.
+fn move_square_tables_into_gap_above(para: &Paragraph, order: &mut Vec<usize>) {
+    if para.line_segs.len() > 1 {
+        return;
+    }
+    for pos in 1..order.len() {
+        let Some(band) = declared_square_table_band(&para.controls[order[pos]]) else {
+            continue;
+        };
+        let earlier: Vec<_> = order[..pos]
+            .iter()
+            .enumerate()
+            .filter_map(|(at, &ci)| {
+                declared_square_table_band(&para.controls[ci]).map(|frame| (at, frame))
+            })
+            .collect();
+        if earlier
+            .iter()
+            .any(|(_, frame)| frame.0 < band.1 && band.0 < frame.1)
+        {
+            continue;
+        }
+        if let Some(&(at, _)) = earlier.iter().find(|(_, frame)| band.1 <= frame.0) {
+            let moved = order.remove(pos);
+            order.insert(at, moved);
+        }
+    }
+}
+
 /// 이 컨트롤의 선언 상자가 앞 컨트롤 중 하나의 선언 상자와 겹치는가. 겹치면 한/글은
 /// 이 표를 선언 위치가 아니라 앞 표 아래로 민다 — 세로 오프셋은 그 밀림에 소비된다.
 pub(in crate::renderer::typeset) fn declared_float_band_overlaps_preceding(
@@ -658,6 +784,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
             pos += 1;
         }
     }
+    move_square_tables_into_gap_above(para, &mut ctrl_order);
     for stack in rowbreak_stacks_in_storage_order {
         let mut declared = stack.iter().copied();
         for control in &mut ctrl_order {

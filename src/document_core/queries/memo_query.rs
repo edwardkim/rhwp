@@ -667,6 +667,8 @@ pub(crate) fn delete_text_at_keeping_memos(
 }
 
 fn drop_memo_control_fallback(para: &mut Paragraph, control_idx: usize) {
+    // 자리는 메모를 빼기 전에 센다. 뺀 뒤에는 메모가 쓰던 빈 슬롯이 다음 컨트롤의 것으로 세어진다.
+    let mut positions = para.control_text_positions();
     para.field_ranges
         .retain(|range| range.control_idx != control_idx);
     for range in &mut para.field_ranges {
@@ -676,11 +678,13 @@ fn drop_memo_control_fallback(para: &mut Paragraph, control_idx: usize) {
     }
     if control_idx < para.controls.len() {
         para.controls.remove(control_idx);
+        if control_idx < positions.len() {
+            positions.remove(control_idx);
+        }
     }
     if control_idx < para.ctrl_data_records.len() {
         para.ctrl_data_records.remove(control_idx);
     }
-    let positions = para.control_text_positions();
     para.rebuild_char_offsets(&positions);
     para.invalidate_layout_inputs();
 }
@@ -697,6 +701,13 @@ pub(crate) fn drop_memo_fields(paragraphs: &mut [Paragraph]) {
                 .map(|ctrl| matches!(ctrl, Control::Field(field) if is_memo_field(field)))
                 .collect();
             if remove.iter().any(|drop| *drop) {
+                // 자리는 메모를 빼기 전에 센다(`drop_memo_control_fallback` 과 같은 이유).
+                let positions: Vec<usize> = para
+                    .control_text_positions()
+                    .into_iter()
+                    .zip(&remove)
+                    .filter_map(|(position, drop)| (!*drop).then_some(position))
+                    .collect();
                 let old_controls = std::mem::take(&mut para.controls);
                 let old_records = std::mem::take(&mut para.ctrl_data_records);
                 let mut index_map = vec![None; old_controls.len()];
@@ -720,7 +731,6 @@ pub(crate) fn drop_memo_fields(paragraphs: &mut [Paragraph]) {
                         Some(range)
                     })
                     .collect();
-                let positions = para.control_text_positions();
                 para.rebuild_char_offsets(&positions);
                 para.invalidate_layout_inputs();
             }

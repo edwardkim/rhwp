@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형·고정형.
-//! 주석 갱신: 2026-11-15 02:14:08 KST. 직전 변경: 2026-11-09T21:28:27+09:00, c64b647b6e5924b9dda2e2788e5b81ce8a048f18.
+//! 주석 갱신: 2026-12-26T23:54:32+09:00. 직전 변경: 2026-11-24T21:27:09+09:00, dda1776d9015f47313f0964ae9ade7162e75f639.
 //! 새 합성 기울임 선택은 MIT RHWPHftOutline.otf 두 face만 공급하는 관계형 font-only 계약이다.
 //! 시스템 선택·글리프 소유와 명시 공급의 실제 raster를 비교하며 문서 좌표·설치 글꼴에 의존하지 않는다.
 //! 실제 원인과 반례: mydocs/pr/assets/issue_9060/native-synthetic-slant-family-analysis.md.
@@ -13,6 +13,10 @@
 //! 합성 글리프 검사는 독립 원본 문서가 없는 raster 격자 검사다.
 //! 근거: mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/original-floatfix-native-comparison.json,
 //! mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/original-floatfix-wasm-comparison.json.
+//! 그림 속 굵은 글자(문서 이슈 #1259, docs_1259_picture_bold)는 보통 굵기와 잉크·글자 범위를 비교하는 관계형 합성 검사다.
+//! 2026-12-26 측정 raw(96dpi, PDFium): issue10577/ip_statistics_final_report.hwp 151쪽 Native 99.93% / fresh WASM 99.91%; 전202쪽 최저 98.58% / 98.99%.
+//! issue9817/unmunsan_ch5.hwp 21쪽 Native 98.75% / fresh WASM 98.20%; 전21쪽 최저 98.16% / 98.20%.
+//! 151쪽 그림 글자 평균 농도(0~255): 한글 인쇄본 34.35, 수정 전 22.68, 수정 후 30.00. 근거: mydocs/pr/assets/issue_1259_wmf_font_weight/
 
 #![cfg(feature = "native-skia")]
 
@@ -933,5 +937,94 @@ mod synthetic_slant_family_coverage {
                 "최종 raster의 같은 공개 프로그램 공급: bold={bold}"
             );
         }
+    }
+}
+
+/// 문서 #1259: WMF·OLE 그림 속 굵은 글자의 합성 굵기.
+mod docs_1259_picture_bold {
+    use base64::Engine as _;
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::layer_renderer::{LayerRasterRenderer, RasterRenderOptions};
+    use rhwp::renderer::render_tree::{BoundingBox, ImageNode};
+    use rhwp::renderer::skia::SkiaLayerRenderer;
+
+    /// 저장소가 함께 두는 글꼴이라 어느 환경에나 있고, 굵은 face 는 없다.
+    const FAMILY: &str = "RHWP Public Batang";
+
+    /// WMF 를 옮긴 SVG 그림 속 글자. 굵기만 다르고 나머지는 같다.
+    fn picture(weight: u32) -> String {
+        format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40"><text x="6" y="28" font-family="{FAMILY}" font-size="20" font-weight="{weight}">가나다라</text></svg>"#
+        )
+    }
+
+    /// OLE 미리보기처럼 그림 안에 다시 들어간 SVG 그림.
+    fn nested(weight: u32) -> String {
+        let inner = base64::engine::general_purpose::STANDARD.encode(picture(weight));
+        format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40"><image width="120" height="40" href="data:image/svg+xml;base64,{inner}"/></svg>"#
+        )
+    }
+
+    /// 그린 그림의 (잉크 합, 잉크가 있는 가로 범위).
+    fn ink(svg: String, scale: f64, profile: RenderProfile) -> (f64, [u32; 2]) {
+        let bounds = BoundingBox::new(0.0, 0.0, 120.0, 40.0);
+        let op = PaintOp::image(bounds, ImageNode::new(1, Some(svg.into_bytes())), None);
+        let mut page = PageLayerTree::new(120.0, 40.0, LayerNode::leaf(bounds, None, vec![op]));
+        page.profile = profile;
+        let output = SkiaLayerRenderer::new()
+            .render_raster(
+                &page,
+                RasterRenderOptions {
+                    scale,
+                    ..Default::default()
+                },
+            )
+            .expect("그림 출력");
+        let image = image::load_from_memory(&output.bytes)
+            .expect("PNG")
+            .to_rgba8();
+        let mut sum = 0.0;
+        let mut range = [u32::MAX, 0];
+        for (x, _, pixel) in image.enumerate_pixels() {
+            let dark = (255.0 - f64::from(pixel[0])) / 255.0 * f64::from(pixel[3]) / 255.0;
+            sum += dark;
+            if dark > 0.5 {
+                range = [range[0].min(x), range[1].max(x)];
+            }
+        }
+        (sum, range)
+    }
+
+    fn check(make: fn(u32) -> String, kind: &str) {
+        for profile in [RenderProfile::Print, RenderProfile::Screen] {
+            for scale in [1.0, 4.0] {
+                let (regular, regular_range) = ink(make(400), scale, profile);
+                let (bold, bold_range) = ink(make(700), scale, profile);
+                assert!(regular > 0.0, "{kind} {profile:?} {scale}배: 글자가 없다");
+                assert!(
+                    bold > regular * 1.08,
+                    "{kind} {profile:?} {scale}배: 굵은 글자 잉크 {bold:.1}, 보통 {regular:.1}"
+                );
+                // 획만 두꺼워지고 글자 자리는 그대로다.
+                for (bold, regular) in bold_range.into_iter().zip(regular_range) {
+                    assert!(
+                        bold.abs_diff(regular) <= scale as u32 + 1,
+                        "{kind} {profile:?} {scale}배: 글자 범위 {bold_range:?}, 보통 {regular_range:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// 굵은 face 가 없는 글꼴도 그림에 적힌 굵기대로 굵게 그린다.
+    #[test]
+    fn bold_picture_text_is_drawn_bold_without_a_bold_face() {
+        check(picture, "그림");
+    }
+
+    #[test]
+    fn bold_text_in_a_nested_picture_is_drawn_bold() {
+        check(nested, "그림 속 그림");
     }
 }

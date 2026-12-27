@@ -1,0 +1,48 @@
+{
+  "source": "64b05db043904a9924d7d4bb417351d04d9f65a2",
+  "dpi": 96,
+  "compat": 2022,
+  "profile": "print",
+  "input": {
+    "synthetic-repeated-images.hwpx": "d34db324ae91e08ec41734abf41b370bb08f49d3852fddfa6874aa324cc5bac6",
+    "synthetic-repeated-images.hwp": "9bef6a8f33e4328ca1a2db1547aafa9932a76eed8fa40d0afb3bf432e3ecdaa9",
+    "2025 행정업무운영 편람(최종).hwpx": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "issue10409-long-text-reference.hwpx": "0397a3d2e2ff6ff12304f4cf649b4876e1aa3ec048584710d5279fa77193794d",
+    "synthetic-repeated-images-2020.pdf": "70b22a6b643343779b2f6c889a38461fe103778542d17a9eb51ba801781aa076"
+  },
+  "tools": {
+    "base": {
+      "code": "ca070aaf74a2d591e860f52517308f9d2e35627d",
+      "rhwp": "94aa973a6fff5c68f2e0eef7f0e37ee526dc03625952c78739962f56424ad9bc",
+      "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "pkg/rhwp_bg.wasm": "869f43b8a2aaf5c0b6636099ed65355c1f9c5edbee31be7b452b787a8c3df2c6"
+    },
+    "candidate": {
+      "code": "522adfc95ff05c14b349e5016c218e225236168a",
+      "rhwp": "0091063fcdfd3c316e9b6661f2c9e9f2652281e8ce5a6fa9ebe14fa666056fc8",
+      "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "pkg/rhwp_bg.wasm": "2e3f514bdae35d366b5ddfd5304e455e66a275279601b1823d0756ef251a1876"
+    }
+  },
+  "fonts": {
+    "HBATANG.TTF": {
+      "installed_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    "HDOTUM.TTF": {
+      "installed_sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+    }
+  },
+  "pdfium": {
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0"
+  },
+  "script": {
+    "scripts/visual_sweep.py": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "scripts/visual_sweep_pdf.py": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "scripts/export-wasm-png-for-sweep.mjs": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab"
+  }
+}

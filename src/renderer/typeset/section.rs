@@ -223,12 +223,14 @@ impl SectionLayoutCursor {
         for page in &st.pages[..count] {
             pages.push(try_clone(page, storage)?);
         }
-        for wrap in &st.behind_pending_absorbs {
-            if let Some(col) =
-                TypesetState::behind_anchor_in_pages(&mut pages, wrap.table_para_index)
-            {
-                storage.push(&mut col.wrap_around_paras, try_clone(wrap, storage)?)?;
-            }
+        for (wrap, origin) in &st.behind_pending_absorbs {
+            TypesetState::attach_behind_blank(
+                &mut pages,
+                try_clone(wrap, storage)?,
+                *origin,
+                false,
+                storage,
+            )?;
         }
         super::state::finalize::finalize_pages_with_storage(
             &mut pages,
@@ -1167,10 +1169,8 @@ impl TypesetEngine {
         }
         st.ensure_page_with_storage(storage)?;
 
-        // [#1955] 글뒤로 표 후행 빈 문단 보류 흡수 부착 — 페이지 확정 후
-        // anchor 표의 첫 fragment 가 있는 단에 소급 기록 (한글: 글뒤로 표는
-        // 플로우를 소비하지 않으므로 후행 문단이 anchor 쪽에 남음).
-        st.attach_pending_behind_absorptions();
+        // 표의 모든 조각이 확정된 뒤 저장 줄을 소유한 단에 편집 문단을 연결한다.
+        st.attach_pending_behind_absorptions(storage)?;
 
         // 한컴은 문서의 마지막에 남은 빈 문단 묶음 때문에 별도 빈 쪽을 만들지
         // 않는다. 일반 흐름에서는 이 문단들이 앞 쪽의 tail로 흡수되지만, 큰 표의

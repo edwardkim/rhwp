@@ -1,0 +1,120 @@
+{
+  "tested": "62bc65ffcfeef0965bd48e7e816a91d8a6da5834",
+  "candidate": "6096e6082f93aadc783a1d126e02be64b4176329",
+  "diff": [
+    "mydocs/pr/assets/integration_10879_10902_20261227/analysis.md",
+    "mydocs/pr/assets/integration_10879_10902_20261227/regulatory-frame.md",
+    "src/paint/metafile_print/metrics.rs",
+    "src/paint/metafile_print/text.rs",
+    "src/renderer/layout/table_layout.rs",
+    "src/renderer/layout/table_layout/stored_mixed_opening_frame.rs",
+    "src/renderer/typeset/table/continuation/fragment/budget.rs",
+    "src/wmf/converter/svg/source_contract.rs",
+    "tests/cases/issue_10862_split_single_cell_child.rs",
+    "tests/cases/issue_7140_nested_row_unit_paint_height.rs",
+    "tests/cases/issue_7765_current_source_frames.rs",
+    "tests/cases/wmf_shared_bitmap_serialization.rs"
+  ],
+  "unchanged_sha256": {
+    "saved/blank2010.hwp": "43f472751fafefb8c66b0f831660ebed51e443a46bebe44c75bba918154ce4c9",
+    "samples/issue5599_oracle/3191107_leave_request_form.hwpx": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
+    "pdf/issue2164/의견제출서(양식)-hwp-2020.pdf": "043f061ec473461ad15a8584d66cab0fc25f3ef318eb511a5a32791da94c7847",
+    "pdf/hwp_table_test-hwp-2020.pdf": "6882cd330ab51b3c037cd7df1d7390a41befb433f091adf4f0444b85f5f170cc",
+    "src/native_host/runtime/worker.rs": "1f9ca769d8ab5a7df629670142f59d9926f63fab1c29e11ee018ded787139004",
+    "src/document_core/queries/page_text.rs": "bb606cc5c4fa11e0f666d300e474f3e1ad04f71e9108b2dc50921460433feccd",
+    "vendor/rhwp-pdf-import-backend/src/extractors/paths.rs": "bf41a599b96cb058c85d3fae8e2bcbc86599c5ea887c162bd35dc3c3aaccb5fc",
+    "Cargo.lock": "27826cac1412aa35d97e597e8000e5d6b45aa9096df4233c8d198569f6496b0f"
+  },
+  "results": "Ubuntu에서 실행한 62bc65ffcf의 Native 접근성·PDF 가져오기 결과만 재사용한다. 6096e6082f의 Ubuntu 재실행 결과로 집계하지 않았다.",
+  "scope": [
+    "#10897의 PDF 불러오기와 #10898의 접근성 응답, Qt·AT-SPI·Flutter 경로, Cargo.lock과 실물 입력 네 개가 동일하다.",
+    "중첩 표 추가 분기는 HWP5 저장 쪽 나눔·최종 행·글자처럼 취급하지 않는 두 표가 필요하다. 빈 HWP와 긴 문단 검사에 중첩 표가 없다. HWPX 양식은 네 표 모두 글자처럼 취급하며 외부 표의 pageBreak는 NONE, 내부 표 3개의 pageBreak는 CELL이다.",
+    "저장 쪽 나눔과 하위 표 행을 검사하는 한 칸 표 보정의 전제는 쪽별 읽기 회귀의 91행 2열 반복 제목 표와도 다르다. 해당 회귀는 중첩 없는 CELL 분할이다.",
+    "직접 저장한 HWPX의 첫 조각 높이를 판단하는 추가 분기는 세로 오프셋이 양수여야 한다. 실물 신청서의 표 네 개 모두 저장값이 0이다. 빈 HWP와 PDF 열기는 직접 저장한 HWPX 첫 조각이 아니다.",
+    "메타파일 인쇄 전용 변경은 WMF 고정폭 한글과 글꼴 너비를 다룬다. HWPX 양식에 BinData가 없고 PDF 불러오기 및 합성 경계 검사에서는 WMF 인쇄를 호출하지 않는다.",
+    "이 재사용 판정은 Native PDF 가져오기와 접근성 연동에 한정한다. 중첩 표와 WMF 정확도는 해당 PR의 별도 검증 대상이다."
+  ],
+  "unchanged_git_tree_or_blob": {
+    "bindings/Native": "5e0eeb423972fbf3039dd14c96aa466778b330bf",
+    "bindings/Flutter": "f8145733c99196155c9016381b24bc81362471ab",
+    "src/native_host": "75338c6fcb2e2128d50e7d9947ad195d38f607f2",
+    "src/parser/pdf": "e5edd47236c7ad4d4626dd6d33acd5ca38ef78b4",
+    "src/document_core": "4be49870052e0cf773f023c24ea3b057def4fea6",
+    "vendor/rhwp-pdf-import-backend": "d618600ff6eba22d6536daed5b8d8acb40c8c73f",
+    "Cargo.toml": "e23adea2e16b116eb8c7e541a65c7ae914b5068d",
+    "Cargo.lock": "0c5b03debb90d4285a64987dc881ad93d63a4024",
+    "tests/cases/issue_10643_page_text.rs": "2bef179a61e4e40ba0ecb8bd776ca0b9154ad31f",
+    "tests/cases/native_pdf_open_layout.rs": "0a2a692ef32c530d0e43d2fe5815bd695934e124",
+    "tests/cases/pdf_text_stroke_printer_axes.rs": "292874e2aca705ec278a3af0cd66954d8fb2eb5d"
+  },
+  "evidence_sha256": {
+    "observations.json": "8bd0712e66617386ffdef89882566e73282e7827769f0ee11e350afac076e324",
+    "boundary.tsv": "57caf3619c4737f0bc7c860c5a32a1c9b59d285610467b890f7ca20218e567c8"
+  },
+  "candidate_focused_rust": {
+    "profile": "release-test",
+    "features": "default",
+    "head": "6096e6082f93aadc783a1d126e02be64b4176329",
+    "passed": 517,
+    "skipped": 15754,
+    "passed_selected_tests": {
+      "native_pdf_open_layout": [
+        "edited_pdf_text_survives_undo_redo_and_a_new_hwpx",
+        "layouts_are_advertised_with_the_cli_spelling_and_parse_from_the_transport",
+        "editable_layout_makes_recognized_body_text_editable",
+        "rejected_open_keeps_the_current_document",
+        "pdf_without_body_flow_opens_every_page_in_both_layouts"
+      ],
+      "pdf_text_stroke_printer_axes": [
+        "stroke_axes_more_than_one_stored_unit_apart_are_still_refused",
+        "stroke_axes_within_one_stored_unit_are_accepted_across_a_rounding_boundary",
+        "hancom_printed_text_stroke_opens_in_both_layouts_and_keeps_its_width"
+      ],
+      "issue_10643_page_text": [
+        "issue_10643_document_snapshot_keeps_whole_paragraph_contract",
+        "issue_10643_form_page_keeps_both_cells_in_reading_order",
+        "issue_10643_inline_objects_keep_text_offsets_separate_from_edit_offsets",
+        "issue_10643_long_paragraph_pages_join_to_the_original_exactly_once",
+        "issue_10643_node_limit_continues_without_repeating_or_skipping",
+        "issue_10643_only_real_header_content_is_reported_as_omitted",
+        "issue_10643_page_ranges_follow_reflow_after_an_edit",
+        "issue_10643_split_table_cells_join_and_repeated_headers_are_marked"
+      ]
+    },
+    "scope": "통합 후보에서 실행한 선택 회귀 중 이 두 PR의 검사만 나열했다. Ubuntu 외부 연동과 native-skia 전용 PDF 내보내기는 이 목록에 포함하지 않았다."
+  },
+  "form_tables": [
+    {
+      "rowCnt": "2",
+      "colCnt": "1",
+      "pageBreak": "NONE",
+      "repeatHeader": "1",
+      "treatAsChar": "1",
+      "vertOffset": "0"
+    },
+    {
+      "rowCnt": "2",
+      "colCnt": "4",
+      "pageBreak": "CELL",
+      "repeatHeader": "1",
+      "treatAsChar": "1",
+      "vertOffset": "0"
+    },
+    {
+      "rowCnt": "3",
+      "colCnt": "4",
+      "pageBreak": "CELL",
+      "repeatHeader": "1",
+      "treatAsChar": "1",
+      "vertOffset": "0"
+    },
+    {
+      "rowCnt": "2",
+      "colCnt": "2",
+      "pageBreak": "CELL",
+      "repeatHeader": "1",
+      "treatAsChar": "1",
+      "vertOffset": "0"
+    }
+  ]
+}

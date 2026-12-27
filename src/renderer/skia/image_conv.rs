@@ -243,7 +243,11 @@ fn draw_vector_svg(
                 } else {
                     text
                 };
-                super::svg_vector::record(document, &svg_parse_options())
+                let options = svg_parse_options();
+                match crate::paint::prepare_svg_with_synthetic_bold(document, &options) {
+                    Ok((document, _)) => super::svg_vector::record(&document, &options),
+                    Err(_) => super::svg_vector::record(document, &options),
+                }
             });
             if let Some(key) = key {
                 let cost = picture.as_ref().map_or(0, |(p, _, _)| {
@@ -1280,8 +1284,7 @@ fn rasterize_svg_document_to_png(
         return None;
     }
 
-    let options = svg_parse_options();
-    let tree = usvg::Tree::from_data(bytes, &options).ok()?;
+    let tree = parse_svg_with_synthetic_bold(bytes, (raster_width as f32, raster_height as f32))?;
     let size = tree.size();
     if !(size.width() > 0.0 && size.height() > 0.0) {
         return None;
@@ -1427,8 +1430,7 @@ fn rasterize_svg_document_in_device_window(
     if bytes.is_empty() || bytes.len() > MAX_SVG_DOCUMENT_BYTES {
         return None;
     }
-    let options = svg_parse_options();
-    let tree = usvg::Tree::from_data(bytes, &options).ok()?;
+    let tree = parse_svg_with_synthetic_bold(bytes, (window.device_width, window.device_height))?;
     let size = tree.size();
     if !(size.width() > 0.0 && size.height() > 0.0) {
         return None;
@@ -1495,8 +1497,7 @@ fn rasterize_svg_fragment_to_png(
     let svg = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{output_width:.2}\" height=\"{output_height:.2}\" viewBox=\"{src_x:.2} {src_y:.2} {width:.2} {height:.2}\">{svg_fragment}</svg>"
     );
-    let options = svg_parse_options();
-    let tree = usvg::Tree::from_str(&svg, &options).ok()?;
+    let tree = parse_svg_with_synthetic_bold(svg.as_bytes(), (output_width, output_height))?;
     let size = tree.size().to_int_size();
     let pixels = u64::from(size.width()).checked_mul(u64::from(size.height()))?;
     if pixels == 0 || pixels > MAX_SVG_RASTER_PIXELS {
@@ -1550,6 +1551,45 @@ fn rasterize_svg_with_mask_coverage(
     // PNG 인코더가 마지막에만 알파를 되돌린다. Lanczos의 작은 overshoot도
     // premultiplied 불변식(R/G/B <= A) 안으로 제한한다.
     super::svg_bitmap_mask::encode_reduced(&pixmap, width, height)
+}
+
+/// 굵은 글자에 굵은 face 가 없으면 PDF 출력과 같은 규칙으로 획을 덧그려 해석한다(문서 #1259).
+///
+/// resvg 는 굵기를 합성하지 않아 WMF 의 weight 700 글자(굴림·돋움체)가 보통 굵기로 그려졌다.
+/// `size` 는 그릴 픽셀 크기다. 합성 획은 인쇄 재생기와 같이 0.02em 과 1픽셀 중 큰 쪽을 쓴다.
+/// 합성할 수 없는 글자는 원래 모양을 유지하고, 준비에 실패하면 원본 SVG 를 그대로 해석한다.
+fn parse_svg_with_synthetic_bold(bytes: &[u8], size: (f32, f32)) -> Option<usvg::Tree> {
+    fn prepare<'a>(
+        bytes: &'a [u8],
+        options: &usvg::Options<'_>,
+        size: (f32, f32),
+    ) -> std::borrow::Cow<'a, [u8]> {
+        let prepared = std::str::from_utf8(bytes)
+            .ok()
+            .and_then(|svg| crate::paint::prepare_svg_with_device_bold(svg, options, size).ok());
+        match prepared {
+            Some((std::borrow::Cow::Owned(svg), _)) => svg.into_bytes().into(),
+            _ => bytes.into(),
+        }
+    }
+
+    let mut options = svg_parse_options();
+    let bytes = prepare(bytes, &options, size);
+    // OLE 미리보기 WMF 는 조각 안의 SVG 그림이라 바깥 문서만 준비하면 글자에 닿지 않는다.
+    // 그림이 조각보다 작으면 배율을 크게 보아 획 하한이 1픽셀보다 가늘 뿐 굵어지지 않는다.
+    let load = usvg::ImageHrefResolver::default_data_resolver();
+    options.image_href_resolver.resolve_data = Box::new(move |mime, data, nested| {
+        let data = if mime == "image/svg+xml" {
+            match prepare(&data, &svg_parse_options(), size) {
+                std::borrow::Cow::Owned(svg) => Arc::new(svg),
+                std::borrow::Cow::Borrowed(_) => Arc::clone(&data),
+            }
+        } else {
+            data
+        };
+        load(mime, data, nested)
+    });
+    usvg::Tree::from_data(&bytes, &options).ok()
 }
 
 fn svg_parse_options() -> usvg::Options<'static> {

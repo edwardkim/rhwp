@@ -601,6 +601,9 @@ impl TypesetEngine {
                     && !boundary.reconsider_synthetic_break
                     && !reset_consumed_by_empty_prefix
                     && !st.stored_paragraph_boundary_already_open(paragraphs, para_idx)
+                    && !crate::renderer::typeset::controls::overlay_blank_run::boundary_already_open(
+                        st, paragraphs, para_idx,
+                    )
                     && !st.stored_boundary_crossed_by_overflow(paragraphs, para_idx, self.dpi)
                     && !stored_boundary_invalidated_by_reflow
                     && !crate::renderer::typeset::paragraph::stored_lines::stored_blank_prefix_fits_reduced_frame(

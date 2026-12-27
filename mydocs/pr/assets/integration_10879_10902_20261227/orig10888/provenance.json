@@ -1,0 +1,57 @@
+{
+  "pr_head": "b3db55fd84023c9d63fa7d8b3a34359a8021924d",
+  "candidate_head": "6096e6082f93aadc783a1d126e02be64b4176329",
+  "documents": {
+    "1240000-201200013": {
+      "hwp": "7a7de439a7a76e6968ea86a90bd6acb9993b4eec1c2597a9d0b7038f92c37e28",
+      "pdf": "aef7e22d63fce55f989e1345c11a40bed1d8a318da4efe8e9aa2a3804c36dde5",
+      "dpi": 96,
+      "file_count": 54,
+      "font_list": "4b39f3ac4867491d1e8bc716bd2849244758acedb99f7f8c601d00eac1948ea6",
+      "font_environment": "8186f112d5762e7b3ed43c390d8ec60184d1a68399e9b7cc0c378c1a6bf44b0f",
+      "compat": "2022",
+      "profile": "print",
+      "raster": "native-skia",
+      "sweep": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+      "pdfium": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "pdf_script": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "pr_binary": "5fbe60d26fd60d6cf9b3cbe3f1317c8e691f3d4cc58d1f5c4d5481f602b5956f",
+      "comparison_binary": "df0b9f769e93df4b7a625867f3cb49a37dfadcba1c76e6c63157a626985bc80e",
+      "comparison": "r3"
+    },
+    "86712": {
+      "hwp": "ee82c7755617003cb972ba398da9cffadfed24ac0fa068eee1a5347da7658a88",
+      "pdf": "ac34bb60492e3749a53183cfb63c814f86379895937dd1309d3bc3d2d1b8126a",
+      "dpi": 96,
+      "file_count": 1060,
+      "font_list": "e781db023ce6548c559a6ca7fd28dcab2094016b7fa70839b5807eaaafbb0f97",
+      "font_environment": null,
+      "compat": "2024",
+      "profile": "print",
+      "raster": "native-skia",
+      "sweep": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+      "pdfium": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "pdf_script": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "pr_binary": "5fbe60d26fd60d6cf9b3cbe3f1317c8e691f3d4cc58d1f5c4d5481f602b5956f",
+      "comparison_binary": "df0b9f769e93df4b7a625867f3cb49a37dfadcba1c76e6c63157a626985bc80e",
+      "comparison": "r3"
+    },
+    "dust": {
+      "hwp": "637a2463bd7b883776a805bbdac8d7161b215a8b2e6e23c66504d376652fa4a3",
+      "pdf": "a43b993f6a670eadef462c5eb019942e8057d3cfca097fe2448a55d51fb8a5c8",
+      "dpi": 96,
+      "file_count": 44,
+      "font_list": "a47c87d58a16f6ce663c340bb159ff9e7386e5487437e7a04afa49afcfbe0241",
+      "font_environment": "f2d3b2c98f7a400076a3ea51e87f1fb44908144fe82a12b9a8a20d5eacc8289f",
+      "compat": "2022",
+      "profile": "print",
+      "raster": "native-skia",
+      "sweep": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+      "pdfium": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "pdf_script": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "pr_binary": "5fbe60d26fd60d6cf9b3cbe3f1317c8e691f3d4cc58d1f5c4d5481f602b5956f",
+      "comparison_binary": "df0b9f769e93df4b7a625867f3cb49a37dfadcba1c76e6c63157a626985bc80e",
+      "comparison": "r3"
+    }
+  }
+}

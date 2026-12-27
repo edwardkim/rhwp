@@ -1,0 +1,3 @@
+group	name	status
+focused	rhwp renderer::pdf::tests::repeated_raster_images_preserve_pdf_bytes	PASS
+vendor	vendor/svg2pdf render::image::raster_cache_tests::cache_admits_repeated_content_and_accounts_for_the_mask	PASS

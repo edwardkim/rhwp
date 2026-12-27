@@ -1948,10 +1948,37 @@ pub(crate) fn stored_inline_table_successor_advance(
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     dpi: f64,
 ) -> Option<f64> {
-    if !matches!(host.controls.as_slice(), [Control::Table(_)]) {
+    if matches!(host.controls.as_slice(), [Control::Table(_)]) {
+        return stored_tac_line_successor_advance(host, 0, next, styles, dpi);
+    }
+    // 저장 줄 하나에 나란히 놓인 표들은 그 줄을 나눠 쓴다. 줄 높이는 가장 높은 표의 바깥
+    // 상자이고, 표마다 높이를 더하지 않는다. 폭 합이 줄보다 넓으면 한 줄에 놓인 것이 아니다.
+    let [line] = host.line_segs.as_slice() else {
+        return None;
+    };
+    let mut width = 0_i64;
+    let mut tallest = None;
+    for (index, control) in host.controls.iter().enumerate() {
+        let Control::Table(table) = control else {
+            return None;
+        };
+        if !table.common.treat_as_char || table.common.height == 0 || table.caption.is_some() {
+            return None;
+        }
+        width += i64::from(table.common.width)
+            + i64::from(table.outer_margin_left)
+            + i64::from(table.outer_margin_right);
+        let outer = i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        if tallest.is_none_or(|(_, height)| outer > height) {
+            tallest = Some((index, outer));
+        }
+    }
+    if width > i64::from(line.segment_width) {
         return None;
     }
-    stored_tac_line_successor_advance(host, 0, next, styles, dpi)
+    stored_table_line_successor_advance(host, tallest?.0, next, styles, dpi)
 }
 
 /// A sole inline table may share its source slot with metadata and wrapping
@@ -1964,13 +1991,6 @@ pub(crate) fn stored_tac_line_successor_advance(
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     dpi: f64,
 ) -> Option<f64> {
-    use crate::model::paragraph::LineSeg;
-    let Control::Table(table) = host.controls.get(control_index)? else {
-        return None;
-    };
-    let [line] = host.line_segs.as_slice() else {
-        return None;
-    };
     if host.controls.iter().enumerate().any(|(index, control)| {
         index != control_index
             && match control {
@@ -1989,6 +2009,25 @@ pub(crate) fn stored_tac_line_successor_advance(
     }) {
         return None;
     }
+    stored_table_line_successor_advance(host, control_index, next, styles, dpi)
+}
+
+/// 줄 높이를 정한 표 `control_index` 와 다음 문단의 저장 위치로 그 줄의 전진량을 확인한다.
+/// 같은 줄에 다른 흐름 소유자가 없는지는 호출자가 먼저 확인한다.
+fn stored_table_line_successor_advance(
+    host: &Paragraph,
+    control_index: usize,
+    next: &Paragraph,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
+    let Control::Table(table) = host.controls.get(control_index)? else {
+        return None;
+    };
+    let [line] = host.line_segs.as_slice() else {
+        return None;
+    };
     let successor = next.line_segs.first()?;
     if !table.common.treat_as_char
         || table.common.height == 0
@@ -5573,6 +5612,13 @@ pub(crate) fn stored_rowbreak_closing_frame_height(
     use crate::model::paragraph::LineSeg;
     let before = host.line_segs.first()?;
     let after = successor.line_segs.first()?;
+    // 뒤 문단이 첫 조각의 아래끝보다 위에서 시작하면 같은 쪽에 이어진 문단이 아니다. 종료
+    // 조각이 길면 새 쪽의 원점도 호스트보다 클 수 있어 두 vpos 의 크기만으로는 알 수 없다.
+    let starts_above_first_frame_end = i64::from(after.vertical_pos)
+        < i64::from(before.vertical_pos)
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
     if host.stored_text_partition_is_dirty()
         || successor.stored_text_partition_is_dirty()
         || host
@@ -5582,7 +5628,7 @@ pub(crate) fn stored_rowbreak_closing_frame_height(
             .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
         || !successor.controls.is_empty()
         || after.vertical_pos <= 0
-        || before.vertical_pos <= after.vertical_pos
+        || !starts_above_first_frame_end
         || table.common.treat_as_char
         || !is_para_topbottom_float(&table.common)
         || table.layout_page_break() != TablePageBreak::RowBreak
@@ -5853,7 +5899,7 @@ pub(crate) fn stored_terminal_rowbreak_outer_margin_with_consumed_host_px(
         || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || line.vertical_pos <= 0
         || table.common.treat_as_char
-        || !is_para_topbottom_float(&table.common)
+        || !(is_para_topbottom_float(&table.common) || empty_square_fragment_box(host, table))
         || table.layout_page_break() != TablePageBreak::RowBreak
         || table.outer_margin_bottom == 0
     {
@@ -12091,6 +12137,32 @@ pub(crate) fn terminal_table_outer_bottom_flow_px(table: &Table, dpi: f64) -> f6
     }
 }
 
+/// 빈 host 의 문단 기준 어울림 표인가. 통째로 든 표처럼 조각도 바깥 여백까지 자기 상자다.
+pub(crate) fn empty_square_fragment_box(para: &Paragraph, table: &Table) -> bool {
+    square_float_outer_margin_top_hu(table).is_some() && !para_has_non_whitespace_text(para)
+}
+
+/// 빈 host 의 문단 기준 글 앞·글 뒤 표가 첫 조각 위에 여는 바깥 위 여백(HU).
+///
+/// 이런 표도 바깥 상자를 문단 위끝에 맞추므로 괘선은 그만큼 아래에서 시작한다. 문서 #1265
+/// 68쪽: 저장 줄 19179HU + 바깥 위 141HU, 한/글 2020·2024 Print 의 위 괘선과 같다.
+///
+/// 쪽 영역 안으로 제한한 글 앞 RowBreak 표는 [`paragraph_following_overlay_rowbreak_frame`]
+/// 계약이 모든 조각에서 같은 여백을 이미 연다. 여기서 다시 열지 않는다.
+pub(crate) fn overlay_first_fragment_outer_top_hu(para: &Paragraph, table: &Table) -> Option<i32> {
+    (matches!(
+        table.common.text_wrap,
+        TextWrap::InFrontOfText | TextWrap::BehindText
+    ) && !table.common.treat_as_char
+        && matches!(table.common.vert_rel_to, VertRelTo::Para)
+        && matches!(table.common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && table.outer_margin_top > 0
+        && table.caption.is_none()
+        && !paragraph_following_overlay_rowbreak_frame(table)
+        && !para_has_non_whitespace_text(para))
+    .then(|| i32::from(table.outer_margin_top))
+}
+
 /// [#8836] 비공백 글이 있는 host 의 쪽·용지 기준 자리차지 표 — 띠가 같은 문단의 첫 글줄을
 /// 밀어 내리는 형상이다. 문단 기준 표와 같은 `#7330` 앞 간격 규칙을 따른다.
 ///
@@ -12214,6 +12286,113 @@ pub(crate) fn split_float_successor_spacing_before(
     }
     stored_float_successor_at_box_end(fragment_host, table, successor)
         .then(|| float_pushed_line_spacing_before(column_top, spacing_before, fragment_bottom))
+}
+
+/// HWPX 안의 첫 조각 높이로는 마지막 쪽의 외곽을 계산할 수 없다.
+/// 저장된 빈 줄이 첫 상자 안으로 돌아가지만 실제 이월 끝보다 훨씬 뒤에 있고,
+/// 빈 줄에서 다음 본문까지 문단 간격을 포함한 온전한 한 줄이 저장되어 있다면
+/// 새 단의 점유 끝을 그 빈 줄 원점으로 삼는다. 같은 값으로 페이지 분배와
+/// 출력 양쪽에서 기준을 잡아 빈 줄 간격을 다시 더하지 않도록 한다.
+pub(crate) fn split_hwpx_blank_successor_spacing(
+    host: &Paragraph,
+    blank: &Paragraph,
+    following: &Paragraph,
+    column_top: f64,
+    spacing: (f64, f64),
+    fragment_bottom: f64,
+    dpi: f64,
+) -> Option<f64> {
+    let limit = stored_blank_start_limit(host, blank, following, spacing, dpi)?;
+    let end = super::px_to_hwpunit(fragment_bottom - column_top, dpi);
+    (end < limit).then(|| float_pushed_line_spacing_before(column_top, spacing.0, fragment_bottom))
+}
+
+/// 저장된 다음 줄과 일치하는 온전한 빈 줄 앞의 경계(HU).
+fn stored_blank_start_limit(
+    host: &Paragraph,
+    blank: &Paragraph,
+    following: &Paragraph,
+    spacing: (f64, f64),
+    dpi: f64,
+) -> Option<i32> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let [Control::Table(table)] = host.controls.as_slice() else {
+        return None;
+    };
+    let ([anchor], [gap], [next]) = (
+        host.line_segs.as_slice(),
+        blank.line_segs.as_slice(),
+        following.line_segs.as_slice(),
+    ) else {
+        return None;
+    };
+    let (spacing_before, spacing_after) = spacing;
+    let heading = host.column_type == ColumnBreakType::Page
+        && !host.text.trim().is_empty()
+        && anchor.vertical_pos == 0
+        && anchor.segment_width == gap.segment_width
+        && signed_hwpunit(table.common.vertical_offset) > 0
+        && host.para_shape_id == blank.para_shape_id
+        && spacing_before == 0.0
+        && spacing_after > 0.0;
+    let empty = host.column_type == ColumnBreakType::None
+        && host.text.trim().is_empty()
+        && anchor.segment_width == 0
+        && spacing_before > 0.0
+        && spacing_after == 0.0;
+    if !(empty || heading)
+        || !is_para_topbottom_float(&table.common)
+        || !table.repeat_header
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || !blank.text.trim().is_empty()
+        || !blank.controls.is_empty()
+        || following.text.trim().is_empty()
+        || !following.controls.is_empty()
+        || blank.para_shape_id != following.para_shape_id
+        || gap.segment_width <= 0
+        || gap.segment_width != next.segment_width
+        || gap.line_height <= 0
+        || gap.line_spacing <= 0
+        || blank.column_type != ColumnBreakType::None
+        || following.column_type != ColumnBreakType::None
+        || [host, blank, following].iter().any(|p| {
+            p.cell_format_vpos_dirty
+                || p.stored_text_partition_is_dirty()
+                || p.line_segs[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        })
+    {
+        return None;
+    }
+    let paragraph_spacing = super::px_to_hwpunit(spacing_before + spacing_after, dpi);
+    let step = gap
+        .line_height
+        .checked_add(gap.line_spacing)?
+        .checked_add(paragraph_spacing)?;
+    if anchor.vertical_pos < gap.vertical_pos
+        && gap.vertical_pos < stored_float_box_end(host, table)?
+        && gap.vertical_pos.checked_add(step)? == next.vertical_pos
+    {
+        gap.vertical_pos.checked_sub(step)
+    } else {
+        None
+    }
+}
+
+/// 이월된 표의 제목 줄과 그 문단의 뒤 간격은 첫 쪽에서 이미 소비했다.
+/// 그 뒤 빈 줄이 원래 제목과 같은 문단 모양과 온전한 줄 전진을 유지한 경우만 적용한다.
+pub(crate) fn split_hwpx_heading_owns_after(
+    host: &Paragraph,
+    blank: Option<&Paragraph>,
+    following: Option<&Paragraph>,
+    spacing: (f64, f64),
+    dpi: f64,
+) -> bool {
+    let (Some(blank), Some(following)) = (blank, following) else {
+        return false;
+    };
+    spacing.1 > 0.0
+        && stored_blank_start_limit(host, blank, following, spacing, dpi)
+            .is_some_and(|limit| limit > 0)
 }
 
 /// 저장된 문단 기준 표의 바깥 상자와 바로 뒤 글줄이 같은 경계에서 만나는지 확인한다.
@@ -13223,10 +13402,29 @@ fn next_text_paragraph_vpos(next_para: Option<&Paragraph>) -> Option<i32> {
     let next = next_para?;
     // 빈 앵커 스택의 뒤 문단은 개체-개체 간격이라 증거가 아니다. 개체 없는 빈 문단은
     // 글자가 없어도 자기 줄 상자로 흐름을 잇는 저장 줄이므로 증거가 된다.
-    if !para_has_non_whitespace_text(next) && !next.controls.is_empty() {
+    // 글자처럼 취급한 개체만 있는 문단도 그 개체가 자기 저장 줄에 놓이므로 증거가 된다.
+    if !para_has_non_whitespace_text(next)
+        && !next.controls.is_empty()
+        && !holds_only_inline_objects(next)
+    {
         return None;
     }
     next_stored_paragraph_vpos(Some(next))
+}
+
+/// 문단의 표·그림·도형이 하나 이상이고 모두 글자처럼 취급되는가.
+fn holds_only_inline_objects(para: &Paragraph) -> bool {
+    let mut objects = para
+        .controls
+        .iter()
+        .filter_map(|control| match control {
+            Control::Table(table) => Some(&table.common),
+            Control::Picture(picture) => Some(&picture.common),
+            Control::Shape(shape) => Some(shape.common()),
+            _ => None,
+        })
+        .peekable();
+    objects.peek().is_some() && objects.all(|common| common.treat_as_char)
 }
 
 fn next_stored_paragraph_vpos(next_para: Option<&Paragraph>) -> Option<i32> {

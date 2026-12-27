@@ -1,0 +1,55 @@
+{
+  "studio": "522adfc95ff05c14b349e5016c218e225236168a",
+  "wasmCode": "522adfc95ff05c14b349e5016c218e225236168a",
+  "js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+  "wasm": "2e3f514bdae35d366b5ddfd5304e455e66a275279601b1823d0756ef251a1876",
+  "node": "v24.15.0",
+  "vite": "8.4.4",
+  "typescript": "7.1.2",
+  "lock": "806e8c08bd41701ee049e90a6f6b4a41d998277cb1b45a09ad3b52e7cfcde02d",
+  "base": "/",
+  "checks": {
+    "tsc": 0,
+    "vite": 0,
+    "tests": 0
+  },
+  "errors": [],
+  "urls": [
+    "/",
+    "/",
+    "/"
+  ],
+  "accept": {
+    "application/x-hwp": [
+      ".hwp"
+    ],
+    "application/hwp+zip": [
+      ".hwpx"
+    ],
+    "application/xml": [
+      ".hml"
+    ],
+    "text/xml": [
+      ".hml"
+    ]
+  },
+  "appHashes": {
+    "index.html": "8f2eed6190cb0f53bd919f2ad3192e8e77f82992cd67b91aab9d5dd923cbf731",
+    "manifest.webmanifest": "136acf46b9135b2c2f1b873b8c4508db59dae403ce6b46bfc357fa11337f208b",
+    "sw.js": "b9c7a5be42c2a3ebc84b65d853bd1b77ce5c0513c5fde4890663ed43d8c2e059",
+    "registerSW.js": "9742073ef7fc795e7673d98f272992843298426a0ffd8cb3507784df5143608b"
+  },
+  "testStats": {
+    "tests": 3085,
+    "suites": 0,
+    "pass": 3083,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 2,
+    "todo": 0
+  },
+  "skips": [
+    "﹣ #6788 실제 WASM + Studio 혼합 모양 적용/Undo/Redo (1.907584ms) # fresh Node WASM 필요: scripts/wasm-pack-locked.sh --target nodejs --out-dir pkg-node --no-opt",
+    "﹣ 굵게/색/캐럿 대기 서식이 실제 문서에 반영된다 (자식 프로세스 + wasm 왕복) (1.949334ms) # pkg-node 빌드가 없어 wasm 왕복 테스트 skip (wasm-pack --target nodejs)"
+  ]
+}

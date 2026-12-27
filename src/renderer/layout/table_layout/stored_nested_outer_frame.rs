@@ -84,7 +84,13 @@ impl LayoutEngine {
                                     )
                                 })
                                 .is_some();
-                        if saved_frame_owns_margin {
+                        // 뒤 문단의 저장 줄이 인증한 마지막 조각은 유닛 합이 양쪽 여백을 소유한다.
+                        let closing_frame_owns_margin = self
+                            .stored_split_child_closing_height(
+                                cell, child, units, lo, hi, para_index,
+                            )
+                            .is_some();
+                        if saved_frame_owns_margin || closing_frame_owns_margin {
                             run_start = run_end;
                             continue;
                         }

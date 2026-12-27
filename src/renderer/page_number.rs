@@ -13,7 +13,7 @@
 
 use std::collections::HashSet;
 
-use crate::renderer::pagination::{PageContent, PageItem};
+use crate::renderer::pagination::{PageContent, PageItem, PageNumberParity};
 
 /// 쪽번호를 1회성 NewNumber 적용 + 단조 증가로 계산하는 어시스턴트.
 pub(crate) struct PageNumberAssigner<'a> {
@@ -31,6 +31,8 @@ pub(crate) struct PageNumberAssigner<'a> {
     /// 직전 [`assign`](Self::assign) 호출에서 NewNumber 가 발화했는지 여부.
     /// 구역 간 carry 를 재시작 지점 앞에서 멈추는 데 쓴다 (Issue #6206).
     last_restarted: bool,
+    /// 직전 [`assign`](Self::assign) 호출의 쪽에 걸린 홀/짝수 조정과, 그 때문에 번호를 건너뛰었는지.
+    last_parity: Option<PageNumberParity>,
 }
 
 impl<'a> PageNumberAssigner<'a> {
@@ -45,6 +47,7 @@ impl<'a> PageNumberAssigner<'a> {
             page_ordinal: 0,
             numbering_started: false,
             last_restarted: false,
+            last_parity: None,
         }
     }
 
@@ -81,6 +84,7 @@ impl<'a> PageNumberAssigner<'a> {
         storage: &S,
     ) -> Result<u32, S::Error> {
         self.last_restarted = false;
+        self.last_parity = None;
         for (idx, &(nn_pi, nn_num)) in self.new_page_numbers.iter().enumerate() {
             if self.consumed.contains(&idx) {
                 continue;
@@ -102,19 +106,16 @@ impl<'a> PageNumberAssigner<'a> {
         // 두고 번호만 넘긴다(독일의 법령체계 264쪽: 제3장 시작 쪽 140 → 141, 쪽 수 같음).
         // 같은 쪽의 새 번호 지정 뒤에 본다.
         if self.targets_are_pages {
-            use crate::model::control::PageStartsOn;
             let want = self
                 .parity_adjusts
                 .iter()
                 .rev()
                 .find(|(page, _)| *page == self.page_ordinal)
                 .map(|(_, want)| *want);
-            let odd = self.counter % 2 == 1;
-            if matches!(
-                (want, odd),
-                (Some(PageStartsOn::Odd), false) | (Some(PageStartsOn::Even), true)
-            ) {
-                self.counter += 1;
+            if let Some(want) = want {
+                let skipped = parity_mismatch(want, self.counter);
+                self.counter += u32::from(skipped);
+                self.last_parity = Some(PageNumberParity { want, skipped });
             }
         }
         let assigned = self.counter;
@@ -128,6 +129,11 @@ impl<'a> PageNumberAssigner<'a> {
     /// 재시작 값은 절대값이므로 그 페이지부터는 구역 carry 를 더하면 안 된다 (Issue #6206).
     pub fn last_restarted(&self) -> bool {
         self.last_restarted
+    }
+
+    /// 직전 [`assign`](Self::assign) 의 쪽에 걸린 홀/짝수 조정.
+    pub fn last_parity(&self) -> Option<PageNumberParity> {
+        self.last_parity
     }
 
     /// 다음 페이지에 적용될 카운터 값 (구역 carry 용).
@@ -160,6 +166,38 @@ impl<'a> PageNumberAssigner<'a> {
                 PageItem::EndnoteSeparator { .. } => false,
             })
         })
+    }
+}
+
+/// 쪽 번호가 홀/짝수 조정이 요구한 홀짝과 다른가.
+fn parity_mismatch(want: crate::model::control::PageStartsOn, number: u32) -> bool {
+    use crate::model::control::PageStartsOn;
+    match want {
+        PageStartsOn::Odd => number.is_multiple_of(2),
+        PageStartsOn::Even => !number.is_multiple_of(2),
+        _ => false,
+    }
+}
+
+/// 구역 안에서 1부터 매긴 쪽 번호에 앞 구역에서 이어 온 번호 `carried` 를 더한다.
+///
+/// 홀/짝수 조정은 구역 안 번호로 먼저 판정돼 있으므로, 이어진 번호로 다시 판정한다. 이어 온
+/// 번호가 홀수면 홀짝이 뒤집혀, 건너뛰지 않아야 할 번호를 건너뛰거나 그 반대가 된다(문서 #1262:
+/// 222쪽 다음의 홀수 쪽 시작이 223 이 아니라 224 가 됐다). `새 번호로 시작` 값은 절대값이라
+/// 그 쪽부터는 더하지 않는다(#6206).
+pub(crate) fn continue_page_numbers(pages: &mut [PageContent], carried: u32) {
+    let mut skipped_before = 0u32;
+    let mut skipped_now = 0u32;
+    for page in pages {
+        if page.page_number_restarted {
+            break;
+        }
+        if let Some(parity) = page.page_number_parity {
+            skipped_before += u32::from(parity.skipped);
+            let number = page.page_number - skipped_before + carried + skipped_now;
+            skipped_now += u32::from(parity_mismatch(parity.want, number));
+        }
+        page.page_number = page.page_number - skipped_before + carried + skipped_now;
     }
 }
 
@@ -550,6 +588,7 @@ mod tests {
             page_index: 0,
             page_number: 0,
             page_number_restarted: false,
+            page_number_parity: None,
             section_index: 0,
             layout: mk_layout(),
             column_contents: vec![ColumnContent {

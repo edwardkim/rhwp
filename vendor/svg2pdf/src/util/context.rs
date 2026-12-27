@@ -18,6 +18,8 @@ use crate::{ConversionOptions, GRAY_ICC_DEFLATED, SRGB_ICC_DEFLATED};
 pub struct Context {
     /// Options that where passed by the user.
     pub options: ConversionOptions,
+    #[cfg(feature = "image")]
+    pub raster_image_cache: Option<std::sync::Arc<crate::RasterImageCache>>,
     /// The refs of the fonts
     #[cfg(feature = "text")]
     pub fonts: HashMap<ID, Option<Font>>,
@@ -32,6 +34,8 @@ impl Context {
         let mut ctx = Self {
             ref_allocator: RefAllocator::new(),
             options,
+            #[cfg(feature = "image")]
+            raster_image_cache: None,
             #[cfg(feature = "text")]
             fonts: HashMap::new(),
             srgb_ref: None,

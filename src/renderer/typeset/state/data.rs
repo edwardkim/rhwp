@@ -385,11 +385,11 @@ pub(in crate::renderer::typeset) struct StateView {
     /// [#6312] 다음 문단이 개체 없는 실텍스트 본문인가 — 글 있는 자리차지 host
     /// 줄 상자 가산의 사다리 게이트.
     pub(in crate::renderer::typeset) next_para_is_plain_text: bool,
-    /// [#1955] 글뒤로 표 후행 빈 문단의 보류 흡수 목록. 표 fragment 는 지연 flush
-    /// 되므로 흡수 시점에는 anchor 첫 fragment 단을 찾을 수 없다 — 페이지 확정 후
-    /// (최종 flush 뒤) 첫 fragment 단에 일괄 부착한다.
-    pub(in crate::renderer::typeset) behind_pending_absorbs:
-        Vec<crate::renderer::pagination::WrapAroundPara>,
+    /// 표 조각의 단이 확정될 때까지 빈 문단과 저장 줄의 소속·원점을 함께 보류한다.
+    pub(in crate::renderer::typeset) behind_pending_absorbs: Vec<(
+        crate::renderer::pagination::WrapAroundPara,
+        Option<crate::renderer::typeset::controls::overlay_blank_run::StoredBlank>,
+    )>,
     /// [#4514] 이 문단의 overlay 표가 #703 Shape 단축(흐름 소비 0)으로 배치되었음.
     /// 이 앵커는 #1955 흡수를 arming 하지 않는다 — 흡수의 전제("표가 fragment 로
     /// 플로우를 이미 소비")가 성립하지 않아, 후행 빈 문단이 유일한 흐름 공간이다

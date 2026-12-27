@@ -81,7 +81,9 @@ impl Default for SelectedGraphicsObject {
                     line_join: PenStyle::PS_JOIN_MITER,
                     typ: PenStyle::PS_SOLID,
                 },
-                width: PointS { x: 1, y: 0 },
+                // 기본 BLACK_PEN은 장치 1픽셀이다. 명시한 논리 폭 1과 구분한다.
+                // 일반 SVG의 Stroke::from은 폭 0도 종전과 같은 폭 1로 그린다.
+                width: PointS { x: 0, y: 0 },
                 color_ref: ColorRef::black(),
             },
             region: None,

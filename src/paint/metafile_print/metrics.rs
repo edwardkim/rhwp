@@ -18,13 +18,14 @@ impl<'a> FontMetrics<'a> {
         index: u32,
         source_font: [f64; 6],
         scale: (f64, f64),
+        fixed_hangul: bool,
     ) -> Option<Self> {
         let face = Face::parse(bytes, index).ok()?;
         // 명시 폭·회전·italic·가변 face의 실현을 같은 규칙으로 추측하지 않는다.
         if source_font[0] >= 0.0
             || source_font[1..4] != [0.0; 3]
             || source_font[5] != 0.0
-            || !face.is_monospaced()
+            || (!face.is_monospaced() && !fixed_hangul)
             || face.is_variable()
             || face.tables().glyf.is_none()
             || scale.0 <= 0.0
@@ -38,6 +39,9 @@ impl<'a> FontMetrics<'a> {
             .raw_face()
             .table(ttf_parser::Tag::from_bytes(b"OS/2"))?;
         let average = f64::from(i16::from_be_bytes(os2.get(2..4)?.try_into().ok()?));
+        if fixed_hangul && average * 2.0 != f64::from(face.units_per_em()) {
+            return None;
+        }
         let em = -source_font[0];
         let pixel_average = (em * scale.0 * average / f64::from(face.units_per_em())).round();
         if average <= 0.0 || pixel_average <= 0.0 {

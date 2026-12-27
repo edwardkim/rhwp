@@ -374,7 +374,44 @@ impl TypesetEngine {
                     // 예전에는 HWPX 중 자리차지 어울림 표(#7808)만 열려 있었다.
                     let stored_closing_frame = st.profile.hwp5_stored_pagination_layout()
                         || st.profile.hwpx_stored_layout();
-                    if v.is_continuation
+                    // 직접 저장한 HWPX의 첫 조각에서도 머리행과 별개로 시작한
+                    // 걸침 칸들이 모두 여기서 닫히면 실제 닫는 선을 적용한다.
+                    // 병합 부족분을 마지막 행에 몰아준 선언 높이가 넘더라도,
+                    // 각 단일 칸의 원래 상자와 모든 병합 칸의 실제 내용은 들어야 한다.
+                    let complete_opening_span = !v.is_continuation
+                        && cursor_row == 0
+                        && start_cut.is_empty()
+                        && st.profile.hwpx_stored_layout()
+                        && !st.profile.hwp5_origin_hwpx()
+                        && !st.profile.session_edited()
+                        && table.repeat_header
+                        && !table.common.treat_as_char
+                        && crate::renderer::float_placement::signed_hwpunit(
+                            table.common.vertical_offset,
+                        ) > 0
+                        && v.source_first_fragment_row_end.is_none()
+                        && closing_box > 0.0
+                        && layout_engine.cells_starting_on_row(table, r).all(|cell| {
+                            cell.row_span == 1
+                                && cell.height > 0
+                                && i32::try_from(cell.height).is_ok_and(|height| {
+                                    crate::renderer::hwpunit_to_px(height, self.dpi) <= closing_box
+                                })
+                        })
+                        && layout_engine.spanning_cells(table).all(|cell| {
+                            let first = cell.row as usize;
+                            let end = first + cell.row_span as usize;
+                            first > r || end <= r || (first > 0 && end == r + 1)
+                        })
+                        && layout_engine.stored_closing_span_content_fits(
+                            table,
+                            r,
+                            cursor_row,
+                            whole_row_fit_h,
+                            closing_box,
+                            styles,
+                        );
+                    if (v.is_continuation || complete_opening_span)
                         && !source_certified_band
                         && !table::scan::row::retains_blank_tail(&probe, visible_height, rest)
                         && probe.fully_consumed
@@ -1998,6 +2035,56 @@ impl TypesetEngine {
             // 25px을 조금 넘는다는 이유만으로 첫 줄을 떼면 한컴의 행 시작과
             // 다음 쪽의 짧은 셀 소유가 모두 달라진다. 저장 reset이나 명시적인
             // 첫 줄 컷은 아래 기존 경로가 그대로 보존한다.
+            // 저장 조각 중간에서 시작한 HWPX 이어받기에서는 마지막 행의 새 컷이
+            // 짧은 칸 하나와 이웃 칸의 첫 줄을 함께 담을 수 있다. 앞 조각의
+            // 페이지 경계를 재사용할 수 없고 완전한 한 줄과 안 여백이 남은 띠에
+            // 들어갈 때만 내용 높이 대신 실제로 그릴 상자로 최소 높이를 판정한다.
+            let repaginated_terminal_line = st.profile.hwpx_stored_layout()
+                && !st.profile.hwp5_origin_hwpx()
+                && !st.profile.session_edited()
+                && is_continuation
+                && v.source_frame_origin_unverified
+                && !start_cut.is_empty()
+                && r > cursor_row
+                && r + 1 == row_count
+                && !rowspan_touched[r]
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && table.repeat_header
+                && !self.render_normalization.table_text_reflowed(table)
+                && !res.fully_consumed
+                && !res.end_cut.is_empty()
+                && res.end_cut.iter().all(|units| *units == 1)
+                && split_total <= remaining_band
+                && row_split_meets_min_top_keep(res.consumed_height, split_total, true)
+                && {
+                    let mut complete = false;
+                    let mut continuing = false;
+                    let plain = layout_engine.cells_starting_on_row(table, r).all(|cell| {
+                        let Some(first) = cell.paragraphs.first() else {
+                            return false;
+                        };
+                        if cell.dirty_flag
+                            || cell.row_span != 1
+                            || cell.text_direction != 0
+                            || !first.controls.is_empty()
+                            || first.text.trim().is_empty()
+                            || first.line_segs.is_empty()
+                            || first.stored_text_partition_is_dirty()
+                            || first.cell_format_vpos_dirty
+                        {
+                            return false;
+                        }
+                        complete |= cell.paragraphs.len() == 1 && first.line_segs.len() == 1;
+                        continuing |= first.line_segs.len() > 1
+                            && styles
+                                .para_styles
+                                .get(first.para_shape_id as usize)
+                                .is_some_and(|style| !style.keep_lines);
+                        true
+                    });
+                    plain && complete && continuing
+                };
             let defer_single_unit_row_start = st.profile.hwpx_stored_layout()
                 && mt.allows_row_break_split()
                 && r > cursor_row
@@ -2047,6 +2134,7 @@ impl TypesetEngine {
                     styles,
                 );
             if r > cursor_row
+                && !repaginated_terminal_line
                 && (defer_single_unit_row_start
                     || (!cellbreak_complete_unit_keep
                         && !plain_paragraph_keep_contract

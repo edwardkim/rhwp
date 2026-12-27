@@ -1,1 +1,1 @@
-PySide6-Essentials==6.10.2
+PySide6-Essentials==6.12.1

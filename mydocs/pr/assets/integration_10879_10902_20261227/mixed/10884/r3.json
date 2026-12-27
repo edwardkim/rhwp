@@ -1,0 +1,26 @@
+{
+  "r1": "522adfc95ff05c14b349e5016c218e225236168a",
+  "r3": "6096e6082f93aadc783a1d126e02be64b4176329",
+  "changed": [
+    "mydocs/pr/assets/integration_10879_10902_20261227/analysis.md",
+    "mydocs/pr/assets/integration_10879_10902_20261227/regulatory-frame.md",
+    "src/renderer/layout/table_layout.rs",
+    "src/renderer/layout/table_layout/stored_mixed_opening_frame.rs",
+    "src/renderer/typeset/table/continuation/fragment/budget.rs",
+    "tests/cases/issue_10862_split_single_cell_child.rs",
+    "tests/cases/issue_7765_current_source_frames.rs"
+  ],
+  "r3_tools": {
+    "rhwp": "df0b9f769e93df4b7a625867f3cb49a37dfadcba1c76e6c63157a626985bc80e",
+    "pkg/rhwp.js": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+    "pkg/rhwp_bg.wasm": "4c263fa1286a2fb8e31b4567fdde979607f9d3973732c91dc082215d267ea67a"
+  },
+  "scope": "One SVG-compatible Print export of repeated picture HWPX on R3. Other runs and timings belong to R1.",
+  "source": "samples/pdf-export/synthetic-repeated-images.hwpx",
+  "source_sha256": "d34db324ae91e08ec41734abf41b370bb08f49d3852fddfa6874aa324cc5bac6",
+  "compat": 2022,
+  "pages": 24,
+  "r1_pdf_sha256": "eb92f5c43ec138f926dd76fd818cab519b378ac23aab4f9a6f5b2dc1ed2fed22",
+  "r3_pdf_sha256": "eb92f5c43ec138f926dd76fd818cab519b378ac23aab4f9a6f5b2dc1ed2fed22",
+  "ordered_page_metadata_equal": true
+}

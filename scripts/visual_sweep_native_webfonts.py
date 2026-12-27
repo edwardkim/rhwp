@@ -411,7 +411,7 @@ def prepare(root, hwp, binary, paths, explicit_environment, compat, dpi, *, use_
                     if PUBLIC_NOTO_SERIF not in resources:
                         resources[PUBLIC_NOTO_SERIF] = _resource(root, cache, PUBLIC_NOTO_SERIF)
                 fallback_faces.insert(0, 'Noto Serif')
-            elif url == HANCOM_BATANG_WEB and slot == 0 and source_key in {
+            elif url == HANCOM_BATANG_WEB and slot in (0, 5) and source_key in {
                     _normal('KoPub돋움체 Light'), _normal('KoPubDotumLight')}:
                 candidate = 'Noto Sans KR ExtraLight'
                 if _normal(candidate) not in installed:

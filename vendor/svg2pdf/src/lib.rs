@@ -54,6 +54,8 @@ Among the unsupported features are currently:
  */
 
 mod render;
+#[cfg(feature = "image")]
+pub use render::image::RasterImageCache;
 mod util;
 
 use std::fmt;
@@ -358,9 +360,24 @@ pub fn to_pdf(
 /// # Ok(()) }
 /// ```
 pub fn to_chunk(tree: &Tree, conversion_options: ConversionOptions) -> Result<(Chunk, Ref)> {
-    let mut chunk = Chunk::new();
+    let ctx = Context::new(tree, conversion_options)?;
+    render_chunk(tree, ctx)
+}
 
+/// Convert a page using compressed raster data shared by one document's pages.
+#[cfg(feature = "image")]
+pub fn to_chunk_with_image_cache(
+    tree: &Tree,
+    conversion_options: ConversionOptions,
+    cache: std::sync::Arc<RasterImageCache>,
+) -> Result<(Chunk, Ref)> {
     let mut ctx = Context::new(tree, conversion_options)?;
+    ctx.raster_image_cache = Some(cache);
+    render_chunk(tree, ctx)
+}
+
+fn render_chunk(tree: &Tree, mut ctx: Context) -> Result<(Chunk, Ref)> {
+    let mut chunk = Chunk::new();
     let x_ref = tree_to_xobject(tree, &mut chunk, &mut ctx)?;
     ctx.write_global_objects(&mut chunk)?;
     Ok((chunk, x_ref))

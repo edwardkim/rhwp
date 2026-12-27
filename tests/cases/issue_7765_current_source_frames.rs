@@ -1,7 +1,13 @@
 //! 관계형·고정형: 원본 HWP의 현재 줄 구성과 중첩 표의 물리 프레임·내용 소유를 보호한다.
-//! 주석 갱신: 2026-11-22T03:14:12+09:00.
-//! 직전 파일 변경: 2026-11-08T06:19:56+09:00, 7f76cee60e38fceb63feacaff706cf984b19c427.
-//! 측정: 2026-11-22 KST, Print·compat2024·96DPI·PDFium·보정 전2px raw.
+//! 주석 갱신: 2026-12-27T03:37:30+09:00.
+//! 직전 파일 변경: 2026-11-23T16:50:07+09:00, d9dc704e1aa543bb4f3ff3997754ea4b601c0574.
+//! 2026-12-27 KST에 한글 2024로 다시 인쇄해 첫 조각과 자식 표가 끝나는 줄을 확인했다.
+//! 96 DPI Print, 호환 2024, PDFium, 보정 전 2px 실루엣. 25쪽과 27쪽의 보정 후 Native는 모두 100.00%.
+//! 25쪽은 선언 높이, 27쪽은 두 괘선 사이 여백 합과 인쇄 좌표(±2px)를 확인한다.
+//! 근거는 mydocs/pr/assets/integration_10879_10902_20261227/regulatory-frame.md와 controls.tsv에 있다.
+//! PDF는 pdf/integration_10879_10902_20261227/86712_regulatory_analysis-2024.pdf다.
+//!
+//! 기존 대조 측정: 2026-11-22 KST, Print·compat2024·96DPI·PDFium·보정 전2px raw.
 //! 독립 Print와 같은 전64쪽, 최저 Native98.08% / fresh WASM98.11%.
 //! 20·21·26·28·29쪽 양쪽100.00%;25쪽98.08/98.11%,27쪽98.18/98.16%.
 //! 근거: mydocs/pr/assets/issues7754_7765/source32/README.md 및 issue7765-hwp의 전쪽 TSV.
@@ -163,6 +169,85 @@ fn continuation_keeps_the_terminal_text_on_its_own_page_once() {
         .collect();
     // 독립 Print p26의 끝 문장이다. 앞쪽으로 당기거나 이어받기에서 복제하지 않는다.
     assert_eq!(owner_counts, [0, 1, 0, 0, 0]);
+
+    // 같은 컷이어도 다음 줄의 이송 간격까지 칠하면 25쪽 마지막 가로선이 내려간다.
+    // 저장 원본에서 닫히는 부모·자식 첫 조각을 실제 그린 선 사이의 높이와 대조한다.
+    // 표와 칸의 bbox는 잘린 자식의 정렬 영역까지 포함하므로 괘선의 대용이 아니다.
+    use rhwp::{model::control::Control, renderer::hwpunit_to_px};
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("samples/86712_regulatory_analysis.hwp");
+    let source = rhwp::parser::parse_hwp(&fs::read(path).unwrap()).unwrap();
+    let Control::Table(parent) = &source.sections[0].paragraphs[161].controls[0] else {
+        panic!("원본 비용 표");
+    };
+    let host = parent
+        .cells
+        .iter()
+        .find(|cell| cell.row == 6 && cell.col == 1)
+        .unwrap();
+    let [Control::ColumnDef(columns), Control::Table(inner)] =
+        host.paragraphs[0].controls.as_slice()
+    else {
+        panic!("단 정의에 이어지는 근거설명 표");
+    };
+    assert_eq!(columns.column_count, 1);
+    let padding = host.effective_vertical_padding_hu(&parent.padding);
+    assert_eq!(
+        host.height,
+        u32::try_from(padding).unwrap(),
+        "부모 칸은 여백만 선언한다"
+    );
+    let opening = table(&pages()[0], 161, 7, 2).expect("25쪽 비용 표의 첫 조각");
+    let mut rules: Vec<_> = children(opening)
+        .filter(|node| node["type"] == "Line")
+        .map(bounds)
+        .filter(|[left, top, right, bottom]| right - left > bottom - top)
+        .map(|[_, top, _, bottom]| (top + bottom) / 2.0)
+        .collect();
+    rules.sort_by(f64::total_cmp);
+    assert_eq!(rules.len(), usize::from(parent.row_count) + 1);
+    let bottom = rules[usize::from(parent.row_count)];
+    let outer_hu = i32::try_from(parent.common.height).unwrap();
+    let inner_hu = i32::try_from(inner.common.height).unwrap();
+    // 96 DPI 렌더 트리의 좌표는 소수 첫째 자리까지만 남는다.
+    for (top, height) in [
+        (rules[0], outer_hu),
+        (rules[usize::from(host.row)], inner_hu + padding),
+    ] {
+        let expected = hwpunit_to_px(height, 96.0);
+        assert!(
+            (bottom - top - expected).abs() <= 0.2,
+            "25쪽 괘선 간격 {top}..{bottom}과 원본 높이 {height}HU 불일치"
+        );
+    }
+}
+
+#[test]
+fn opening_with_a_complete_descendant_preserves_both_padding_edges() {
+    let page = &pages()[2];
+    let outer = table(page, 172, 28, 4).expect("27쪽의 바깥 표");
+    let child = table(outer, 20, 3, 12).expect("27쪽에서 닫힌 공사비지수 표");
+    let last_rule = |node: &Value| {
+        children(node)
+            .filter(|item| item["type"] == "Line")
+            .map(bounds)
+            .filter(|[x0, y0, x1, y1]| x1 - x0 > y1 - y0)
+            .map(|[_, y0, _, y1]| (y0 + y1) / 2.0)
+            .max_by(f64::total_cmp)
+            .expect("표 아래 가로선")
+    };
+    // 한컴 2024 Print p27의 가로선 중심. 손자 표 아래 여백(283 HU)과
+    // 래퍼 및 부모 아래 안여백(141 + 223 HU)은 한 번씩만 들어간다.
+    let inner_y = last_rule(child);
+    let outer_y = last_rule(outer);
+    near(inner_y, 1031.192, "안쪽 공사비지수 표의 끝");
+    near(outer_y, 1039.823, "바깥 근거설명 칸의 끝");
+    let expected = rhwp::renderer::hwpunit_to_px(283 + 141 + 223, 96.0);
+    assert!(
+        (outer_y - inner_y - expected).abs() <= 0.2,
+        "27쪽 가로선 간격 {}px, 저장 여백 합 {expected}px",
+        outer_y - inner_y
+    );
 }
 
 #[test]

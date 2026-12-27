@@ -2,6 +2,12 @@
 
 use crate::renderer::typeset::{FootnoteFragment, FootnoteRef, FootnoteSource, TypesetState};
 
+/// 본문 각주의 줄이 남은 공간에 드는지 볼 때 허용하는 px 환산 오차(약 4 HU).
+/// 한/글은 HWPUNIT 으로 비교해 13 HU 만 넘쳐도 그 줄을 다음 쪽으로 넘긴다(문서 #1262 107쪽).
+const OWN_LINE_NOTE_TOLERANCE_PX: f64 = 0.05;
+/// [`TypesetState::footnote_fragment_fits_current_page`] 의 공용 여유.
+const FRAGMENT_FIT_TOLERANCE_PX: f64 = 0.5;
+
 impl TypesetState {
     pub(in crate::renderer::typeset) fn has_deferred_body_footnotes(&self) -> bool {
         !self.data.deferred_body_footnotes.is_empty()
@@ -350,7 +356,8 @@ impl TypesetState {
             .max(0.0);
 
         projected.max(0.0) <= footnote_only_capacity + 0.5
-            && self.data.current_height + overlap_guard <= page_available + 0.5
+            && self.data.current_height + overlap_guard
+                <= page_available + FRAGMENT_FIT_TOLERANCE_PX
     }
 
     pub(in crate::renderer::typeset) fn reserve_painted_footnote_area(&mut self, height: f64) {
@@ -606,7 +613,7 @@ impl TypesetState {
         let mut deferred = self.has_deferred_body_footnotes();
         for note in notes {
             if !deferred {
-                let space = space_after_line(note.line) + 0.5;
+                let space = space_after_line(note.line) + OWN_LINE_NOTE_TOLERANCE_PX;
                 let with = |content_height: f64| {
                     let mut probe = note.clone();
                     probe.content_height = content_height;
@@ -659,7 +666,9 @@ impl TypesetState {
     ) -> Result<(), S::Error> {
         // 각주 영역은 본문 마지막 줄의 아래끝까지 올라올 수 있다. 그 줄 뒤
         // 줄간격·문단 뒤 간격은 본문과 각주가 함께 쓰는 빈 공간이다.
-        let guard = -trailing_slack.max(0.0);
+        // 예약(`own_line_note_levels`)과 같은 여유로 판정한다.
+        let guard =
+            FRAGMENT_FIT_TOLERANCE_PX - OWN_LINE_NOTE_TOLERANCE_PX - trailing_slack.max(0.0);
         let notes: Vec<_> = self
             .data
             .own_line_notes
