@@ -277,7 +277,7 @@ impl NativeEditor {
             for (range, text) in planned.into_iter().rev() {
                 Self::apply_replacement(core, &range, text)?;
             }
-            Ok((selection, None))
+            Ok(selection)
         })
     }
 

@@ -1,5 +1,5 @@
 //! 관계형·고정형: 합성 PageLayerTree와 new_blank 문서의 crop 동등성, 고정 타일 겹침, LRU 용량·무효화 계약.
-//! 주석 갱신: 2026-11-07T12:39:55+09:00; 직전 파일 커밋: 2026-11-06T18:07:14+09:00 (0d70e975806ef52eca1506b960f80a23dd0f9aa5).
+//! 주석 갱신: 2026-12-24T07:02:28+09:00; 직전 파일 커밋: 2026-12-17T01:53:11+09:00 (e9d3d417010b372943eb1c69ed7a7e0a7a0d7c32).
 //! 실물 페이지의 조판 좌표를 고정하는 검사가 아니므로 이 assertion의 raw 시각 측정값은 비해당이다.
 //! 합성 알고리즘 계약과 별도의 Native/fresh WASM 실물 검증을 구분한다.
 //! 근거: mydocs/pr/assets/seo_rii_20261030/README.md.
@@ -1124,6 +1124,135 @@ fn page_bytes(session: &NativeDocumentSession, page: u32, scale: f64) -> usize {
 }
 
 #[test]
+fn transient_exact_windows_keep_clipped_ink_and_fractional_page_pixels() {
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(0, 0);
+    // The fractional clip protects a translucent ellipse and a gradient.
+    // Disabling it must not substitute the layer's estimated layout bounds.
+    let mut tree = page();
+    for scale in [0.75, 1.0, 1.25, 2.0] {
+        for clip in [true, false] {
+            tree.output_options.clip_enabled = clip;
+            let options = RasterRenderOptions {
+                scale,
+                transparent: true,
+                ..Default::default()
+            };
+            let full = renderer.render_pixels_with_options(&tree, options).unwrap();
+            for region in [
+                request(),
+                RasterRegion {
+                    x: -2.25,
+                    y: -1.5,
+                    ..request()
+                },
+                RasterRegion {
+                    x: 37.5,
+                    y: 25.5,
+                    ..request()
+                },
+            ] {
+                let actual = renderer
+                    .render_region_pixels_with_options(&tree, region, options)
+                    .unwrap();
+                assert_crop(&full, &actual, [0; 4]);
+            }
+        }
+    }
+}
+
+#[test]
+fn transient_exact_regions_keep_origin_and_never_enter_the_page_cache() {
+    let session = session(false);
+    for (limit, scale) in [
+        (0, 1.0),
+        (64 * 1024, 1.25),
+        (DEFAULT_REGION_CACHE_BYTES, 2.0),
+    ] {
+        session.set_region_cache_limit(limit).unwrap();
+        let page = session.render_page(0, scale).unwrap();
+        let size = session.page_size(0).unwrap();
+        let page_pixels = page_bytes(&session, 0, scale) as u64 / 4;
+        assert!(page_pixels * 4 > limit as u64);
+        // The first window is in the paper margin. The last one must reach
+        // the bottom-right page corner and include clear padding beyond it.
+        for (index, region) in [
+            request(),
+            RasterRegion {
+                x: -3.5,
+                y: -0.25,
+                ..request()
+            },
+            RasterRegion {
+                x: 509.75 / scale,
+                y: 511.75 / scale,
+                ..request()
+            },
+            RasterRegion {
+                x: size.width - 1.,
+                y: size.height - 1.,
+                ..request()
+            },
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let before = session.region_cache_stats();
+            let frame = session.render_region(0, region, scale).unwrap();
+            let after = session.region_cache_stats();
+            assert_eq!(after.replays, before.replays + 1);
+            assert_eq!(after.bypassed_oversized, before.bypassed_oversized + 1);
+            assert_eq!(
+                (after.entries, after.retained_bytes, after.tile_entries),
+                (0, 0, 0)
+            );
+            let work = after.exact_replay_pixels - before.exact_replay_pixels;
+            assert!(work > 0 && work <= page_pixels);
+            if index < 2 {
+                assert!(
+                    work < page_pixels / 4,
+                    "margin used {work} of {page_pixels}"
+                );
+            } else if index == 3 {
+                assert_eq!(work, page_pixels);
+            }
+            assert_crop(
+                &page.pixels,
+                &RasterRegionPixels {
+                    pixels: frame.pixels,
+                    origin_x: frame.origin_x,
+                    origin_y: frame.origin_y,
+                },
+                [255; 4],
+            );
+        }
+    }
+    session
+        .set_region_cache_limit(DEFAULT_REGION_CACHE_BYTES)
+        .unwrap();
+    let before = session.region_cache_stats();
+    session.render_region(0, request(), 1.).unwrap();
+    let cold = session.region_cache_stats();
+    assert_eq!(cold.entries, 1);
+    assert_eq!(
+        cold.exact_replay_pixels - before.exact_replay_pixels,
+        page_bytes(&session, 0, 1.) as u64 / 4
+    );
+    session
+        .render_region(
+            0,
+            RasterRegion {
+                x: 510.,
+                ..request()
+            },
+            1.,
+        )
+        .unwrap();
+    let warm = session.region_cache_stats();
+    assert_eq!(warm.hits, cold.hits + 1);
+    assert_eq!(warm.exact_replay_pixels, cold.exact_replay_pixels);
+}
+
+#[test]
 fn native_regions_replay_once_then_reuse_one_bounded_page_for_moving_windows() {
     let session = session(false);
     let scale = 0.75;
@@ -1967,6 +2096,146 @@ fn overlapping_native_tiled_windows_replay_only_new_grid_tiles() {
     let after_return = cached.region_cache_stats();
     assert_eq!(after_return.tile_replays, 3);
     assert_eq!(after_return.tile_hits, 3);
+}
+
+/// 2배 밀도 화면에서 쪽 폭 전체를 보는 창을 조금씩 내린다.
+fn scroll_dense_window(
+    session: &NativeDocumentSession,
+    mut check: impl FnMut(&NativeFrame, RasterRegion),
+) {
+    let page = session.page_size(0).unwrap();
+    let height = 700.0;
+    let mut y = 0.0;
+    while y < page.height - height {
+        let region = RasterRegion {
+            x: 0.0,
+            y,
+            width: page.width,
+            height,
+        };
+        check(
+            &session.render_tiled_region(0, region, 2.0).unwrap(),
+            region,
+        );
+        y += 60.0;
+    }
+}
+
+fn page_tiles(session: &NativeDocumentSession, scale: f64) -> u64 {
+    let page = session.page_size(0).unwrap();
+    SkiaTilePlan::new(
+        page.width,
+        page.height,
+        RasterRegion {
+            x: 0.0,
+            y: 0.0,
+            width: page.width,
+            height: page.height,
+        },
+        RasterRenderOptions {
+            scale,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .tile_count()
+}
+
+#[test]
+fn default_budget_keeps_a_dense_window_while_scrolling() {
+    let cached = session(false);
+    let uncached = session(false);
+    uncached.set_region_cache_limit(0).unwrap();
+    let mut frames = 0u64;
+    scroll_dense_window(&cached, |frame, region| {
+        frames += 1;
+        let reference = uncached.render_tiled_region(0, region, 2.0).unwrap();
+        assert!(frame.pixels == reference.pixels, "{region:?}");
+    });
+    let stats = cached.region_cache_stats();
+    assert!(frames > 4);
+    // 창에 필요한 타일은 기본 한도보다 크다. 각 격자 타일은 한 번만 그린다.
+    assert!(stats.tile_retained_bytes > DEFAULT_REGION_CACHE_BYTES);
+    assert!(stats.retained_bytes <= MAX_REGION_CACHE_BYTES);
+    assert_eq!(stats.tile_replays, page_tiles(&cached, 2.0));
+    assert!(stats.tile_hits > stats.tile_replays);
+    assert_eq!(stats.tile_evictions, 0);
+
+    // 이어 보기에서 두 쪽에 걸친 창은 쪽마다 더 작은 요청으로 나뉜다.
+    let cached = session(true);
+    scroll_dense_window(&cached, |_, _| {});
+    let page = cached.page_size(0).unwrap();
+    let straddle = || {
+        for (index, y) in [(0, page.height - 350.0), (1, 0.0)] {
+            let region = RasterRegion {
+                x: 0.0,
+                y,
+                width: page.width,
+                height: 350.0,
+            };
+            cached.render_tiled_region(index, region, 2.0).unwrap();
+        }
+    };
+    straddle();
+    let before = cached.region_cache_stats();
+    straddle();
+    let after = cached.region_cache_stats();
+    assert_eq!(after.tile_replays, before.tile_replays);
+    assert!(after.tile_hits > before.tile_hits);
+}
+
+#[test]
+fn explicit_budgets_are_never_raised_by_a_dense_window() {
+    for budget in [0, DEFAULT_REGION_CACHE_BYTES] {
+        let cached = session(false);
+        cached.set_region_cache_limit(budget).unwrap();
+        let check = |cached: &NativeDocumentSession| {
+            let stats = cached.region_cache_stats();
+            assert!(stats.retained_bytes + stats.picture_retained_bytes <= budget);
+        };
+        scroll_dense_window(&cached, |_, _| check(&cached));
+        cached.clear_caches();
+        scroll_dense_window(&cached, |_, _| check(&cached));
+    }
+    // 창에 맞춰 늘어난 뒤에도 호스트가 정한 값이 곧바로 적용되고 유지된다.
+    let cached = session(false);
+    scroll_dense_window(&cached, |_, _| {});
+    assert!(cached.region_cache_stats().retained_bytes > DEFAULT_REGION_CACHE_BYTES);
+    cached
+        .set_region_cache_limit(DEFAULT_REGION_CACHE_BYTES)
+        .unwrap();
+    assert_eq!(cached.region_cache_stats().retained_bytes, 0);
+    scroll_dense_window(&cached, |_, _| {
+        assert!(cached.region_cache_stats().retained_bytes <= DEFAULT_REGION_CACHE_BYTES);
+    });
+}
+
+#[test]
+fn clearing_returns_the_automatic_budget_to_its_starting_size() {
+    let cached = session(false);
+    scroll_dense_window(&cached, |_, _| {});
+    assert!(cached.region_cache_stats().retained_bytes > DEFAULT_REGION_CACHE_BYTES);
+    cached.clear_caches();
+    // 한 타일 안의 작은 창만 보면 쪽 전체를 훑어도 기본 한도를 넘지 않는다.
+    let page = cached.page_size(0).unwrap();
+    let step = f64::from(SkiaTilePlan::TILE_SIZE) / 2.0;
+    let mut y = 8.0;
+    while y < page.height {
+        let mut x = 8.0;
+        while x < page.width {
+            let region = RasterRegion {
+                x,
+                y,
+                width: 4.0,
+                height: 4.0,
+            };
+            cached.render_tiled_region(0, region, 2.0).unwrap();
+            assert!(cached.region_cache_stats().retained_bytes <= DEFAULT_REGION_CACHE_BYTES);
+            x += step;
+        }
+        y += step;
+    }
+    assert!(cached.region_cache_stats().tile_evictions > 0);
 }
 
 #[test]

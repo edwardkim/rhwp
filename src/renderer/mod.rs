@@ -91,6 +91,7 @@ mod pdf_outline;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf_raster_fidelity;
 mod physical_units;
+pub(crate) mod placeholder_appearance;
 pub(crate) mod print_picture_pen;
 pub(crate) mod pua_glyph;
 pub mod pua_oldhangul;
@@ -130,6 +131,8 @@ pub(crate) mod out_of_range_char_size;
 pub(crate) mod pdf_stroke;
 pub(crate) mod print_image_sampling;
 pub(crate) mod print_raster;
+#[doc(hidden)]
+pub use print_raster::resample_print_frame;
 #[allow(dead_code)]
 pub(crate) mod shaping_vertical;
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]

@@ -667,6 +667,10 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
     }
 }
 
+/// `--preflight`가 문제를 찾지 못한 채 작업 상한에서 멈춰 지원 여부를 판정하지 못했다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+const EXIT_PREFLIGHT_INCOMPLETE: i32 = 5;
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 fn report_direct_preflight(
     doc: &rhwp::DocumentCore,
@@ -681,8 +685,13 @@ fn report_direct_preflight(
     let report = match preflight_direct_pdf_pages(
         pages.len(),
         options,
-        DirectPdfPreflightLimits::default(),
-        |index| doc.build_page_layer_tree_shared_with_profile(pages[index], profile),
+        // 내보내기는 작업 수를 제한하지 않는다. 라이브러리 기본값에서 멈추면 내보낼 수 있는
+        // 긴 보고서가 거부로 보이므로 허용된 최댓값까지 검사한다.
+        DirectPdfPreflightLimits {
+            max_work_items: 1_000_000,
+            ..Default::default()
+        },
+        |index| doc.build_page_layer_tree_for_direct_pdf(pages[index], profile),
     ) {
         Ok(report) => report,
         Err(error) => {
@@ -694,6 +703,7 @@ fn report_direct_preflight(
         DirectPdfPreflightLimit::Issues => "issues",
         DirectPdfPreflightLimit::WorkItems => "workItems",
     });
+    let incomplete = report.truncated && report.issues.is_empty();
     if json_mode {
         let issues: Vec<_> = report.issues.iter().map(|issue| {
             let at = issue.location;
@@ -735,9 +745,15 @@ fn report_direct_preflight(
         if let Some(limit) = limit {
             println!("검사 한도 도달: {limit}");
         }
+        if incomplete {
+            println!("판정 미완료: 검사한 범위에는 문제가 없습니다.");
+            println!("내보내기에는 이 한도가 없습니다. 쪽마다 확인하려면 -p를 사용하십시오.");
+        }
     }
     if report.is_admitted() {
         0
+    } else if incomplete {
+        EXIT_PREFLIGHT_INCOMPLETE
     } else {
         EXIT_RUNTIME
     }
@@ -754,6 +770,7 @@ fn print_export_pdf_usage() {
         "      --profile <프로필>   layer 출력 프로필 (screen|print|high-quality|fast-preview)"
     );
     eprintln!("      --raster-dpi <DPI>    direct backend fallback raster DPI (기본값: 144)");
+    eprintln!("                            배치한 그림은 이 값과 관계없이 원본 화소로 싣습니다.");
     eprintln!("      --font-environment <json>  명시적 조판/출력 폰트 환경");
     eprintln!("      --compat 2022|2024    목표 한글 조판 세대 (기본: 2022 — 2018·2020 포함)");
     eprintln!("      --font-path <경로>   폰트 파일 탐색 경로 (여러 번 지정 가능)");

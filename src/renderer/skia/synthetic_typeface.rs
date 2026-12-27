@@ -1,8 +1,9 @@
-use super::{cache::BoundedCache, line_replay::floor_stroke_to_device};
+use super::{
+    cache::BoundedCache, font_program::reopenable_program, line_replay::floor_stroke_to_device,
+};
 use crate::renderer::font_paths::{MAX_NATIVE_CUSTOM_FONT_BYTES, MAX_NATIVE_CUSTOM_FONT_FILES};
 use skia_safe::{
-    font_arguments::VariationPosition, Canvas, Data, Font, FontArguments, FontMgr, Paint, Point,
-    Typeface,
+    font_arguments::VariationPosition, Canvas, Font, FontArguments, FontMgr, Paint, Point, Typeface,
 };
 use std::cell::RefCell;
 
@@ -149,8 +150,9 @@ fn regular_program_typeface(
     }
     // fontconfig의 embolden은 Font::set_embolden(false)로 해제되지 않는다.
     // SFNT 자체를 다시 열어 OS가 덧붙인 가상 weight만 제외한다.
-    let (bytes, index) = typeface.to_font_bytes()?;
-    let mut regular = font_mgr.new_from_data(Data::new_copy(&bytes), index)?;
+    let (bytes, index) = reopenable_program(typeface)?;
+    let (data, owned) = bytes.into_data();
+    let mut regular = font_mgr.new_from_data(data, index)?;
     if !coordinates.is_empty() {
         let mut arguments = FontArguments::new().set_variation_design_position(VariationPosition {
             coordinates: &coordinates,
@@ -163,7 +165,7 @@ fn regular_program_typeface(
     if regular.font_style().slant() != typeface.font_style().slant() {
         return None;
     }
-    Some((PhysicalFace::Reopened(regular), bytes.len()))
+    Some((PhysicalFace::Reopened(regular), owned))
 }
 
 /// fontconfig가 일반 프로그램에 붙인 가상 slant를 paint의 합성 shear와 구분한다.
@@ -187,12 +189,13 @@ fn physical_upright_typeface(
     }) {
         return None;
     }
-    let (bytes, index) = typeface.to_font_bytes()?;
-    let parsed = ttf_parser::Face::parse(&bytes, u32::try_from(index).ok()?).ok()?;
+    let (bytes, index) = reopenable_program(typeface)?;
+    let parsed = ttf_parser::Face::parse(&bytes, index).ok()?;
     if parsed.is_italic() || parsed.is_oblique() || parsed.italic_angle() != 0.0 {
         return None;
     }
-    let mut physical = font_mgr.new_from_data(Data::new_copy(&bytes), index)?;
+    let (data, owned) = bytes.into_data();
+    let mut physical = font_mgr.new_from_data(data, index)?;
     if !coordinates.is_empty() {
         let mut arguments = FontArguments::new().set_variation_design_position(VariationPosition {
             coordinates: &coordinates,
@@ -201,5 +204,5 @@ fn physical_upright_typeface(
         physical = physical.clone_with_arguments(&arguments)?;
     }
     (physical.font_style().slant() == skia_safe::font_style::Slant::Upright)
-        .then_some((PhysicalFace::Reopened(physical), bytes.len()))
+        .then_some((PhysicalFace::Reopened(physical), owned))
 }

@@ -211,7 +211,8 @@ export class CanvasKitGlyphRunFontCache {
     if (!boundedVertical && run.orientation !== 'horizontal') {
       return reject('verticalGlyphOrientationAuthorityPending');
     }
-    if (!boundedVertical && run.glyphTransforms?.length) {
+    // Native strict replay requires the field to be absent, even for an empty array.
+    if (!boundedVertical && run.glyphTransforms !== undefined) {
       return reject('glyphTransformAuthorityPending');
     }
     if (typeof instance.syntheticBold !== 'boolean' || typeof instance.syntheticItalic !== 'boolean') {
@@ -519,7 +520,7 @@ function isBoundedVerticalHwp5CanvasKitCandidate(run: LayerGlyphRunOp): boolean 
     && run.bidiLevel === 0
     && run.shapeKey.shapingEngine === 'rustybuzz-q4-vertical-v1'
     && run.shapeKey.fallbackPolicy === 'none'
-    && (instance.variations === undefined || instance.variations.length === 0)
+    && (instance.variations === undefined || (Array.isArray(instance.variations) && instance.variations.length === 0))
     && instance.syntheticBold === false
     && instance.syntheticItalic === false
     && run.diagnostics.quality === 'exact'
@@ -527,7 +528,47 @@ function isBoundedVerticalHwp5CanvasKitCandidate(run: LayerGlyphRunOp): boolean 
     && run.diagnostics.strictVisualEligible === true
     && run.diagnostics.clusterMismatchCount === 0
     && run.diagnostics.missingGlyphCount === 0
-    && run.diagnostics.usedFallbackFontCount === 0;
+    && run.diagnostics.usedFallbackFontCount === 0
+    && run.diagnostics.maxOriginDeltaPx === 0
+    && run.diagnostics.maxAdvanceDeltaPx === 0
+    && run.diagnostics.maxResidualAfterAdjustmentPx === 0
+    && hasBoundedVerticalLeafGeometry(run);
+}
+
+// Mirror Native Skia's prepare_native_glyph_run proof before reserving a font.
+function hasBoundedVerticalLeafGeometry(run: LayerGlyphRunOp): boolean {
+  const { source, variant, placement } = run;
+  if (!Number.isInteger(source?.id) || source.id < 0 || source.id > 0xffffffff
+    || variant.equivalenceGroup !== `text-${source.id}`
+    || variant.anchorOpId !== variant.equivalenceGroup
+    || source.utf8Range?.start !== 0 || source.utf16Range?.start !== 0
+    || run.glyphIds.length !== 1 || run.advances?.length !== 1 || run.clusters.length !== 1
+  ) return false;
+
+  const utf8 = source.utf8Range.end;
+  const utf16 = source.utf16Range.end;
+  const cluster = run.clusters[0];
+  const matrix = placement.runToPage;
+  return ((utf16 === 1 && (utf8 === 1 || utf8 === 2 || utf8 === 3)) || (utf16 === 2 && utf8 === 4))
+    && cluster?.sourceRangeUtf8?.start === 0 && cluster.sourceRangeUtf8.end === utf8
+    && cluster.sourceRangeUtf16?.start === 0 && cluster.sourceRangeUtf16.end === utf16
+    && cluster.textRangeUtf8?.start === 0 && cluster.textRangeUtf8.end === utf8
+    && cluster.glyphRange?.start === 0 && cluster.glyphRange.end === 1
+    && Array.isArray(cluster.flags) && cluster.flags.length === 1 && cluster.flags[0] === 'fallbackBoundary'
+    && matrix.a === 1 && matrix.b === 0 && matrix.c === 0 && matrix.d === 1
+    && matrix.e === 0 && matrix.f === 0 && placement.baselineY === 0
+    && boundedVerticalFontSizesMatch(run.paintStyle.fontSize, run.shapeKey.fontInstance.sizePx);
+}
+
+function boundedVerticalFontSizesMatch(paint: number | undefined, shape: number): boolean {
+  if (paint === undefined || !Number.isFinite(paint) || !Number.isFinite(shape)) return false;
+  if (paint === shape) return true;
+  // paint/json.rs writes one producer size at 3 and 6 decimals. At a half-thousandth
+  // boundary the six-decimal value may have rounded from either side.
+  const milli = Math.round(paint * 1_000);
+  const micro = Math.round(shape * 1_000_000);
+  return paint === milli / 1_000 && shape === micro / 1_000_000
+    && Math.abs(milli * 1_000 - micro) <= 500;
 }
 
 function fontBlobPayloadBytes(payload: Uint8Array | number[] | string | undefined): Uint8Array | null {

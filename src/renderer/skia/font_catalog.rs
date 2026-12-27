@@ -91,7 +91,11 @@ pub(super) fn typeface_from_data(
     typeface_from_snapshot(font_mgr, &copy_font_source(bytes), face_index)
 }
 
-fn typeface_from_snapshot(font_mgr: &FontMgr, source: &Data, face_index: u32) -> Option<Typeface> {
+pub(super) fn typeface_from_snapshot(
+    font_mgr: &FontMgr,
+    source: &Data,
+    face_index: u32,
+) -> Option<Typeface> {
     font_mgr
         .new_from_data(source.clone(), Some(face_index))
         .or_else(|| {

@@ -8,6 +8,15 @@
 mod cli_exit_code_support;
 
 use cli_exit_code_support::{assert_code, unique_temp_path};
+use std::path::Path;
+
+struct OutputDirectory(std::path::PathBuf);
+
+impl Drop for OutputDirectory {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
 
 #[test]
 fn export_png_follows_the_same_contract() {
@@ -22,8 +31,6 @@ fn export_png_follows_the_same_contract() {
 
 #[test]
 fn png_json_metadata_and_render_preserve_feature_and_provenance_contracts() {
-    use std::path::Path;
-
     // 출력 품질·좌표의 baseline 검사가 아닌 CLI 봉투·공급 feature 계약이다.
     // 같은 입력의 Native/fresh WASM 전쪽 증거는 PR #7903의 vpos-hwp TSV에 있다.
     let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/table-vpos-01.hwp");
@@ -50,12 +57,6 @@ fn png_json_metadata_and_render_preserve_feature_and_provenance_contracts() {
     assert_eq!(png_tool["available"], png["available"]);
     assert_eq!(png_tool["requiresFeature"], png["requiresFeature"]);
 
-    struct OutputDirectory(std::path::PathBuf);
-    impl Drop for OutputDirectory {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
     for metadata_only in [true, false] {
         let folder = OutputDirectory(unique_temp_path("png-provenance"));
         let output = folder.0.to_str().expect("UTF-8 출력 경로");
@@ -151,4 +152,102 @@ fn direct_pdf_preflight_reports_without_writing_a_pdf() {
     with_output.extend(["-o", output.to_str().unwrap()]);
     assert_code(&with_output, 2);
     assert!(!output.parent().unwrap().exists());
+}
+
+/// 모든 쪽에 되풀이되는 머리말을 글자마다 모양이 다른 런 600개로 채운다. 런 하나가 레이어와
+/// 글자·밑줄·취소선·강조점 연산을 만들므로 적은 쪽으로 검사 항목을 늘릴 수 있다.
+fn long_document(pages: usize) -> Vec<u8> {
+    use rhwp::model::control::Control;
+    use rhwp::model::document::Section;
+    use rhwp::model::header_footer::Header;
+    use rhwp::model::page::PageDef;
+    use rhwp::model::paragraph::{CharShapeRef, ColumnBreakType, Paragraph};
+    use rhwp::model::style::UnderlineType;
+
+    let mut core = rhwp::DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    let mut document = core.document().clone();
+    let shapes = &mut document.doc_info.char_shapes;
+    let first = shapes.len() as u32;
+    for bold in [false, true] {
+        let mut shape = shapes[0].clone();
+        shape.raw_data = None;
+        shape.base_size = 100;
+        shape.bold = bold;
+        shape.underline_type = UnderlineType::Bottom;
+        shape.strikethrough = true;
+        shape.strike_shape = 1;
+        shape.emphasis_dot = 1;
+        shapes.push(shape);
+    }
+    let paragraph = |runs: u32| Paragraph {
+        text: "a".repeat(runs as usize),
+        char_count: runs + 1,
+        char_offsets: (0..runs).collect(),
+        char_shapes: (0..runs)
+            .map(|index| CharShapeRef {
+                start_pos: index,
+                char_shape_id: first + index % 2,
+            })
+            .collect(),
+        has_para_text: true,
+        ..Default::default()
+    };
+    let mut section = Section::default();
+    section.section_def.page_def = PageDef::a4_default();
+    section.paragraphs = vec![paragraph(1); pages];
+    for paragraph in &mut section.paragraphs[1..] {
+        paragraph.column_type = ColumnBreakType::Page;
+    }
+    section.paragraphs[0]
+        .controls
+        .push(Control::Header(Box::new(Header {
+            paragraphs: vec![paragraph(600)],
+            ..Default::default()
+        })));
+    document.sections = vec![section];
+    core.set_document(document);
+    core.export_hwpx_native().unwrap()
+}
+
+#[test]
+fn direct_pdf_preflight_tells_an_unfinished_check_from_an_unsupported_document() {
+    let preflight = |sample: &Path, code: i32| -> serde_json::Value {
+        let sample = sample.to_str().unwrap();
+        let args = [
+            "export-pdf",
+            sample,
+            "--backend=direct",
+            "--preflight",
+            "--json",
+        ];
+        serde_json::from_slice(&assert_code(&args, code).stdout).unwrap()
+    };
+    let folder = OutputDirectory(unique_temp_path("preflight-limit"));
+    std::fs::create_dir_all(&folder.0).unwrap();
+    let generated = |pages: usize| {
+        let path = folder.0.join(format!("{pages}.hwpx"));
+        std::fs::write(&path, long_document(pages)).unwrap();
+        path
+    };
+
+    // 라이브러리의 기본 상한 10만을 넘는 긴 문서도 끝까지 검사하고 통과시킨다.
+    let report = preflight(&generated(40), 0);
+    assert_eq!(report["admitted"], true);
+    assert_eq!(report["truncated"], false);
+    assert!(report["workItemsChecked"].as_u64().unwrap() > 100_000);
+
+    // 문제를 찾지 못한 채 100만에서 멈춘 검사는 지원하지 않는 문서와 다른 코드로 끝난다.
+    let report = preflight(&generated(340), 5);
+    assert_eq!(report["admitted"], false);
+    assert_eq!(report["truncated"], true);
+    assert_eq!(report["limitReached"], "workItems");
+    assert_eq!(report["workItemsChecked"], 1_000_000);
+    assert_eq!(report["issues"], serde_json::json!([]));
+
+    let unsupported = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue8160/wmf-size-dx-independent.hwpx");
+    let report = preflight(&unsupported, 1);
+    assert_eq!(report["truncated"], false);
+    assert!(!report["issues"].as_array().unwrap().is_empty());
 }

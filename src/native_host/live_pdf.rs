@@ -99,13 +99,13 @@ impl NativeDocumentSession {
                     "cancelled PDF preparation".into(),
                 ));
             }
-            let snapshot = self.render_snapshot_with_limits(
+            let snapshot = self.snapshot_layer_tree(
                 page,
-                RenderProfile::Print,
                 NativeRenderSnapshotLimits {
                     max_payload_bytes: remaining_payload,
                     ..Default::default()
                 },
+                |core| core.build_page_layer_tree_for_direct_pdf(page, RenderProfile::Print),
             )?;
             let usage = snapshot.usage();
             remaining_payload -= usage.estimated_bytes;

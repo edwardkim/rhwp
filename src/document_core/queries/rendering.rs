@@ -52,6 +52,8 @@ const MAX_EMBEDDED_FONT_BYTES: usize = 32 * 1024 * 1024;
 const MAX_EMBEDDED_FONT_BYTES_PER_PAGE: usize = 64 * 1024 * 1024;
 const FOCUSED_PAGE_REPAINT_PAD: f64 = 3.0;
 const LAYER_PROFILE_MASK: u16 = 0b11 << 5;
+// JSON 옵션의 비트 7·8 다음이다. Direct PDF의 그림 전송만 다른 Print 변형을 구분한다.
+const LAYER_PDF_PICTURES: u16 = 1 << 9;
 
 fn layer_profile_bits(profile: RenderProfile) -> u16 {
     let bits = match profile {
@@ -1694,6 +1696,19 @@ impl DocumentCore {
         self.build_page_layer_tree_with_paint_fonts(page_num, profile, None)
     }
 
+    /// Direct PDF에 기록할 layer tree. 큰 그림을 인쇄 전송용 띠로 나누지 않고, 투명 PNG를 600dpi
+    /// 이진 마스크로 바꾸지 않는다. 나머지는 같은 profile의 공유 tree와 같다.
+    ///
+    /// 인쇄 profile의 일반 tree를 PDF로 기록하면 띠 경계가 PDF 뷰어에서 밝은 선으로 보인다.
+    pub fn build_page_layer_tree_for_direct_pdf(
+        &self,
+        page_num: u32,
+        profile: RenderProfile,
+    ) -> Result<Arc<PageLayerTree>, HwpError> {
+        self.require_portable_metrics()?;
+        self.build_page_layer_tree_variant(page_num, profile, None, true)
+    }
+
     fn print_alpha_order_before(&self, page: u32) -> Result<u8, HwpError> {
         if self.print_alpha_prefix.borrow().is_empty() {
             self.print_alpha_prefix.borrow_mut().push(0);
@@ -1750,6 +1765,18 @@ impl DocumentCore {
         profile: RenderProfile,
         supplied_fonts: Option<&crate::paint::metafile_fonts::MetafileFonts>,
     ) -> Result<Arc<PageLayerTree>, HwpError> {
+        self.build_page_layer_tree_variant(page_num, profile, supplied_fonts, false)
+    }
+
+    fn build_page_layer_tree_variant(
+        &self,
+        page_num: u32,
+        profile: RenderProfile,
+        supplied_fonts: Option<&crate::paint::metafile_fonts::MetafileFonts>,
+        pdf_pictures: bool,
+    ) -> Result<Arc<PageLayerTree>, HwpError> {
+        // 그림의 전송 방식은 Print에서만 갈린다. 다른 profile은 공유 tree를 그대로 쓴다.
+        let pdf_pictures = pdf_pictures && profile == RenderProfile::Print;
         // Canvas 화면의 보충 폭은 인쇄 조판의 정본이 아니다. SVG·Native와
         // 마찬가지로 호출자가 전체 인쇄 쪽수 조회 전에 portable로 전환해야 한다.
         if profile == RenderProfile::Print {
@@ -1785,7 +1812,8 @@ impl DocumentCore {
         let prior_print_solid_fill =
             profile == RenderProfile::Print && self.print_solid_fill_before(page_num)?;
         let fingerprint = self
-            .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default());
+            .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default())
+            | if pdf_pictures { LAYER_PDF_PICTURES } else { 0 };
         // Native가 빌린 쪽별 공급은 문서에 등록한 글꼴 세대와 다르다.
         if supplied_fonts.is_none() {
             if let Some(tree) = self
@@ -2013,7 +2041,8 @@ impl DocumentCore {
                 .with_prior_print_solid_fill(prior_print_solid_fill)
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
-                .with_print_crop_marks(self.document.print_crop_marks());
+                .with_print_crop_marks(self.document.print_crop_marks())
+                .with_pdf_pictures(pdf_pictures);
             Ok(builder.build_with_print_footer(
                 tree,
                 &embedded_fonts,
@@ -2564,7 +2593,7 @@ impl DocumentCore {
         for (index, &page_num) in page_nums.iter().enumerate() {
             let prepare_error = |error| page_error(index, page_num, error);
             let tree = self
-                .build_page_layer_tree_shared_with_profile(page_num, profile)
+                .build_page_layer_tree_for_direct_pdf(page_num, profile)
                 .map_err(prepare_error)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);

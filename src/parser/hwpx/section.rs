@@ -2187,12 +2187,14 @@ fn parse_hwpunit16_saturating(
     }
 }
 
+/// 단 구분선(`colLine`) 종류 → HWP 선 코드. 각주 구분선·테두리와 같은 표이며 이름이
+/// 직관과 반대다: 한/글은 긴 파선(2)을 `DOT`, 점선(3)을 `DASH`로 쓴다.
 fn parse_hwpx_line_type(value: &str) -> u8 {
     match value {
         "NONE" => 0,
         "SOLID" => 1,
-        "DASH" => 2,
-        "DOT" => 3,
+        "DOT" => 2,
+        "DASH" => 3,
         "DASH_DOT" => 4,
         "DASH_DOT_DOT" => 5,
         "LONG_DASH" => 6,
@@ -11186,8 +11188,8 @@ mod tests {
     fn test_task1124_col_line_type_and_width_mapping() {
         assert_eq!(parse_hwpx_line_type("NONE"), 0);
         assert_eq!(parse_hwpx_line_type("SOLID"), 1);
-        assert_eq!(parse_hwpx_line_type("DASH"), 2);
-        assert_eq!(parse_hwpx_line_type("DOT"), 3);
+        assert_eq!(parse_hwpx_line_type("DOT"), 2);
+        assert_eq!(parse_hwpx_line_type("DASH"), 3);
         assert_eq!(parse_hwpx_line_type("DASH_DOT"), 4);
         assert_eq!(parse_hwpx_line_type("DASH_DOT_DOT"), 5);
         assert_eq!(parse_hwpx_line_type("LONG_DASH"), 6);

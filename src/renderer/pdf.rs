@@ -63,6 +63,7 @@ pub struct DirectPdfExportOptions {
     /// Font directories loaded into the native Skia font manager.
     pub font_paths: Vec<std::path::PathBuf>,
     /// Raster resolution for effects that the PDF canvas cannot record as vectors.
+    /// Placed pictures keep their original samples and are not resampled to it.
     pub raster_dpi: f32,
     /// Try vector paths for the checked static SVG subset. Fallbacks retain
     /// strict resource checks and use raster_dpi for fragments or the
@@ -383,6 +384,9 @@ mod direct_pdf_validation {
 
     pub(super) const CSS_PX_TO_PDF_POINT: f64 = 72.0 / 96.0;
     const MAX_PDF_PAGE_DIMENSION_POINTS: f64 = 14_400.0;
+    // Skia는 축이나 반지름이 이 길이 이하인 그라디언트를 마지막 색 하나로 바꾼다
+    // (SkGradientBaseShader::kDegenerateThreshold). 그보다 긴 축은 셰이딩으로 기록된다.
+    const SKIA_DEGENERATE_GRADIENT: f32 = 1.0 / 32_768.0;
 
     pub(super) struct Failure {
         pub(super) reason: Reason,
@@ -588,6 +592,21 @@ mod direct_pdf_validation {
             ));
         }
         Ok(())
+    }
+
+    /// 재생은 묶음의 상자를 읽지 않고, 보이는 글자가 없는 런은 상자에 잉크를 남기지 않는다.
+    /// 여백이 용지보다 큰 구역의 빈 머리말·꼬리말처럼 이런 상자의 변은 음수일 수 있다. 방향만
+    /// 없애고 크기는 남겨, 유한하지 않거나 f32를 넘는 값은 그대로 거부한다.
+    fn unsigned_if(bbox: BoundingBox, unpainted: impl FnOnce() -> bool) -> BoundingBox {
+        if (bbox.width < 0.0 || bbox.height < 0.0) && unpainted() {
+            BoundingBox::new(bbox.x, bbox.y, bbox.width.abs(), bbox.height.abs())
+        } else {
+            bbox
+        }
+    }
+
+    fn is_blank_text(op: &PaintOp) -> bool {
+        matches!(op, PaintOp::TextRun { run, .. } if run.display_or_text().trim().is_empty())
     }
 
     fn unsupported(page_index: usize, op: &str, reason: Reason, detail: &str) -> Failure {
@@ -932,7 +951,7 @@ mod direct_pdf_validation {
             .into_iter()
             .any(|value| !is_valid_skia_scalar(value))
             || !length_squared.is_finite()
-            || length_squared < 1.0
+            || length_squared <= SKIA_DEGENERATE_GRADIENT * SKIA_DEGENERATE_GRADIENT
         {
             inspection.reject(unsupported(
                 page_index,
@@ -973,11 +992,11 @@ mod direct_pdf_validation {
         }
         let (cx, cy, radius) = (cx as f32, cy as f32, radius as f32);
         let squared_radius = radius * radius;
-        // Keep the initial numerical subset explicit. Tiny/huge radii and
+        // Keep the numerical subset explicit. Degenerate/huge radii and
         // circles collapsed against a large center must fail before Skia can
         // substitute a solid fill or a degenerate shader.
         if !squared_radius.is_finite()
-            || squared_radius < 1.0
+            || radius <= SKIA_DEGENERATE_GRADIENT
             || ![cx - radius, cx + radius, cy - radius, cy + radius]
                 .into_iter()
                 .all(f32::is_finite)
@@ -1129,7 +1148,7 @@ mod direct_pdf_validation {
 
     fn validate_op(op: &PaintOp, page_index: usize, inspection: &mut Inspection) {
         inspection.check(validate_bbox(
-            op.bounds(),
+            unsigned_if(op.bounds(), || is_blank_text(op)),
             page_index,
             "paint operation",
             Reason::InvalidPaintBounds,
@@ -1508,7 +1527,11 @@ mod direct_pdf_validation {
             node_index += 1;
             inspection.locate(location);
             inspection.check(validate_bbox(
-                node.bounds,
+                unsigned_if(node.bounds, || match &node.kind {
+                    LayerNodeKind::Group { .. } => true,
+                    LayerNodeKind::Leaf { ops } => ops.iter().all(is_blank_text),
+                    LayerNodeKind::ClipRect { .. } | LayerNodeKind::ClipPath { .. } => false,
+                }),
                 page_index,
                 "layer",
                 Reason::InvalidLayerBounds,

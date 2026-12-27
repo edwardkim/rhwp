@@ -31,6 +31,12 @@ pub struct PreparedSkiaPage {
     retained_bytes: usize,
 }
 
+pub(crate) struct RegionReadback {
+    pub output: Option<RasterRegionPixels>,
+    pub snapshot: Option<PreparedSkiaPage>,
+    pub working_pixels: u64,
+}
+
 impl PreparedSkiaPage {
     pub fn retained_bytes(&self) -> usize {
         self.retained_bytes
@@ -77,25 +83,32 @@ impl SkiaLayerRenderer {
         region: RasterRegion,
         options: RasterRenderOptions,
     ) -> LayerRenderResult<(RasterRegionPixels, Option<PreparedSkiaPage>)> {
-        let (output, prepared) =
-            self.prepare_page_with_optional_readback(tree, region, options, || true)?;
-        let output = output
+        let plan = SkiaRegionPlan::new(tree.page_width, tree.page_height, region, options)?;
+        let result =
+            self.prepare_region_with_optional_readback(tree, plan, options, true, || true)?;
+        let output = result
+            .output
             .ok_or_else(|| HwpError::RenderError("uninterrupted region readback stopped".into()))?;
-        Ok((output, prepared))
+        Ok((output, result.snapshot))
     }
 
     /// After releasing the surface, a host may keep the completed snapshot
     /// while skipping the RGBA allocation and copy for an obsolete viewport.
-    pub(crate) fn prepare_page_with_optional_readback(
+    pub(crate) fn prepare_region_with_optional_readback(
         &self,
         tree: &PageLayerTree,
-        region: RasterRegion,
+        plan: SkiaRegionPlan,
         options: RasterRenderOptions,
+        retain: bool,
         should_read: impl FnOnce() -> bool,
-    ) -> LayerRenderResult<(Option<RasterRegionPixels>, Option<PreparedSkiaPage>)> {
-        let plan = SkiaRegionPlan::new(tree.page_width, tree.page_height, region, options)?;
-        let prepared = if plan.intersection().is_some() {
-            let mut surface = surfaces::raster_n32_premul((plan.page_width(), plan.page_height()))
+    ) -> LayerRenderResult<RegionReadback> {
+        let image = if plan.intersection().is_some() {
+            let size = if retain {
+                (plan.page_width(), plan.page_height())
+            } else {
+                plan.transient_size(tree, options.scale as f32)
+            };
+            let mut surface = surfaces::raster_n32_premul(size)
                 .ok_or_else(|| HwpError::RenderError("Skia raster surface 생성 실패".into()))?;
             let canvas = surface.canvas();
             canvas.clear(clear_color(options));
@@ -103,37 +116,36 @@ impl SkiaLayerRenderer {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
             self.render_prepared_raster(canvas, tree, options.scale as f32, None)?;
-            let image = surface.image_snapshot();
-            let retained_bytes = image.image_info().compute_min_byte_size();
             // No surface escapes this block. Subsequent reads cannot trigger a
             // copy-on-write allocation through a retained mutable surface.
-            Some(PreparedSkiaPage {
-                image,
-                page_width: tree.page_width,
-                page_height: tree.page_height,
-                options,
-                retained_bytes,
-            })
+            Some(surface.image_snapshot())
         } else {
             None
         };
-        if prepared
+        let bytes = image
             .as_ref()
-            .is_some_and(|page| !page.can_render_plan(plan))
-        {
+            .map_or(0, |img| img.image_info().compute_min_byte_size());
+        if !PreparedSkiaPage::fits_bitmap_budget(bytes, plan.output_bytes()) {
             return Err(HwpError::ResourceLimit(
                 "prepared raster plus region output exceeds bitmap budget".into(),
             ));
         }
-        if !should_read() {
-            return Ok((None, prepared));
-        }
-        let output = read_region(
-            prepared.as_ref().map(|page| (&page.image, (0, 0))),
-            plan,
+        let output = should_read()
+            .then(|| read_region(image.as_ref().map(|img| (img, (0, 0))), plan, options))
+            .transpose()?;
+        // A partial device must never satisfy another window on this key.
+        let snapshot = image.filter(|_| retain).map(|image| PreparedSkiaPage {
+            image,
+            page_width: tree.page_width,
+            page_height: tree.page_height,
             options,
-        )?;
-        Ok((Some(output), prepared))
+            retained_bytes: bytes,
+        });
+        Ok(RegionReadback {
+            output,
+            snapshot,
+            working_pixels: (bytes / 4) as u64,
+        })
     }
 }
 

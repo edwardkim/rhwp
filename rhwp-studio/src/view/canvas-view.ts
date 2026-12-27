@@ -6,7 +6,7 @@ import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import type { PageInfo, PageLayerTree } from '@/core/types';
 import { VirtualScroll } from './virtual-scroll';
 import { CanvasPool } from './canvas-pool';
-import { PageRenderer, type PageRenderContext, type PageRenderResult } from './page-renderer';
+import { PageRenderer, withVisiblePageTree, type PageRenderContext, type PageRenderResult } from './page-renderer';
 import { ViewportManager } from './viewport-manager';
 import { CoordinateSystem } from './coordinate-system';
 import { scrollByPageStep, type PageScrollDirection } from './page-scroll';
@@ -819,25 +819,29 @@ export class CanvasView {
     this.currentVisiblePages = visiblePages;
     this.currentRetainedPages = prefetchPages;
     this.updateActivePageSnapshot();
-    this.refreshRenderSurfacePlan(
-      !deferVisible,
-      isScroll ? 'scrolling' : isScrollSettled ? 'scroll-settled' : 'default',
-    );
-    this.reconcilePageSurfaceBudget();
-    if (isZoomSettled) this.trimOffscreenZoomSurfaces(visibleSet);
-    for (const bundle of detachedBundles) this.pageSurfaceLru.put(bundle);
-    this.reconcilePageSurfaceBudget();
+    const treePage = deferVisible ? undefined
+      : visibleSet.has(this.editingPageIndex ?? -1) ? this.editingPageIndex! : visiblePages[0];
+    withVisiblePageTree(this.pageRenderer, treePage, () => {
+      this.refreshRenderSurfacePlan(
+        !deferVisible,
+        isScroll ? 'scrolling' : isScrollSettled ? 'scroll-settled' : 'default',
+      );
+      this.reconcilePageSurfaceBudget();
+      if (isZoomSettled) this.trimOffscreenZoomSurfaces(visibleSet);
+      for (const bundle of detachedBundles) this.pageSurfaceLru.put(bundle);
+      this.reconcilePageSurfaceBudget();
 
-    if (!deferVisible) {
-      // 초기/resize/편집/strict는 visible 전체를 응답 전에 동기 렌더한다.
-      for (const pageIdx of visiblePages) {
-        if (!this.canvasPool.has(pageIdx)) this.renderPage(pageIdx);
+      if (!deferVisible) {
+        // 초기/resize/편집/strict는 visible 전체를 응답 전에 동기 렌더한다.
+        for (const pageIdx of visiblePages) {
+          if (!this.canvasPool.has(pageIdx)) this.renderPage(pageIdx);
+        }
+      } else {
+        // exact cache hit는 raster queue를 거치지 않고 현재 retained working set에 즉시
+        // 재부착한다. LRU 안에만 남겨 두면 queue는 비었어도 retained-complete가 될 수 없다.
+        for (const pageIdx of prefetchPages) this.restoreCachedSurface(pageIdx);
       }
-    } else {
-      // exact cache hit는 raster queue를 거치지 않고 현재 retained working set에 즉시
-      // 재부착한다. LRU 안에만 남겨 두면 queue는 비었어도 retained-complete가 될 수 없다.
-      for (const pageIdx of prefetchPages) this.restoreCachedSurface(pageIdx);
-    }
+    });
 
     const centerPage = visiblePages.length > 0
       ? this.virtualScroll.getPageAtPoint(
