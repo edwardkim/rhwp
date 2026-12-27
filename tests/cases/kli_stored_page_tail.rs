@@ -11,6 +11,15 @@ const LAST_SOURCE: &str = "OECD(공통) http://www.oecd.org/";
 #[test]
 fn saved_source_paragraph_stays_after_the_last_table_on_the_same_page() {
     let doc = DocumentCore::from_bytes(SAMPLE).expect("발췌 HWP 열기");
+    assert_source_follows_table(&doc);
+
+    let hwpx = doc.export_hwpx_native().expect("편집 없이 HWPX로 저장");
+    let reopened = DocumentCore::from_bytes(&hwpx).expect("저장한 HWPX 다시 열기");
+    assert!(reopened.document().layout_profile().hwp5_origin_hwpx());
+    assert_source_follows_table(&reopened);
+}
+
+fn assert_source_follows_table(doc: &DocumentCore) {
     assert_eq!(doc.page_count(), 1, "한컴 Print와 같은 1쪽");
 
     let paragraphs = &doc.document().sections[0].paragraphs;
