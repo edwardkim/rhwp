@@ -600,3 +600,57 @@ fn floating_form_keeps_both_columns_inside_tall_paper_boxes() {
         }
     }
 }
+
+#[test]
+fn floating_form_uses_font_baselines_inside_taller_paper_rows() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    use std::collections::BTreeSet;
+
+    fn check(node: &RenderNode, rows: &mut BTreeSet<(usize, usize)>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if let Some(ctx) = run
+                .cell_context
+                .as_ref()
+                .filter(|ctx| ctx.in_textbox && matches!(ctx.parent_para_index, 394 | 395))
+            {
+                // 인쇄본 18쪽 두 열은 모두 글꼴보다 큰 줄을 유지하되 하강부가
+                // 글자 높이 안에 있다. 원본 줄 높이로 어센트를 구하면 이를 넘는다.
+                assert!(node.bbox.height > run.style.font_size);
+                assert!(run.baseline > 0.0 && run.baseline < run.style.font_size);
+                rows.insert((
+                    ctx.parent_para_index,
+                    ctx.path.last().unwrap().cell_para_index,
+                ));
+            }
+        }
+        for child in &node.children {
+            check(child, rows);
+        }
+    }
+
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let doc = DocumentCore::from_bytes(bytes).unwrap();
+    let saved = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    for document in [&doc, &saved] {
+        let tree = document.build_page_render_tree(17).unwrap();
+        let mut rows = BTreeSet::new();
+        check(&tree.root, &mut rows);
+        for host in [394, 395] {
+            let Control::Shape(shape) =
+                &document.document().sections[0].paragraphs[host].controls[0]
+            else {
+                panic!("양쪽 열의 원본 글상자");
+            };
+            let text_box = shape.drawing().unwrap().text_box.as_ref().unwrap();
+            assert_eq!(text_box.paragraphs.len(), 5);
+            for (index, para) in text_box.paragraphs.iter().enumerate() {
+                assert!(rows.remove(&(host, index)));
+                assert_eq!(para.line_segs.len(), 1);
+                let line = &para.line_segs[0];
+                assert_eq!(line.baseline_distance, line.text_height);
+                assert_eq!(line.text_height, line.line_height);
+            }
+        }
+        assert!(rows.is_empty());
+    }
+}

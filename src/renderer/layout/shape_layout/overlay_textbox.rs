@@ -403,11 +403,143 @@ pub(super) fn localize_paper_lines(
     Some(paragraphs)
 }
 
+/// 용지 좌표로 확인한 글상자의 렌더용 줄에만 적용한다. #10833 인쇄본에서
+/// 기준선이 줄 맨 아래인 한 줄 문단은 글꼴보다 큰 저장 상자에 맞춰 글자를
+/// 내리지 않는다. #5825의 하강부 복원은 유지하되 글자의 어센트를 사용한다.
+pub(super) fn restore_paper_baselines(
+    common: &crate::model::shape::CommonObjAttr,
+    drawing: &crate::model::shape::DrawingObjAttr,
+    composed: &mut [crate::renderer::composer::ComposedParagraph],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) {
+    let Some(text_box) = drawing.text_box.as_ref() else {
+        return;
+    };
+    let attr = &drawing.shape_attr;
+    // 가로 여백과 회전·묶음은 localize_paper_lines에서 이미 제외했다.
+    if common.text_wrap != TextWrap::Through
+        || common.vert_align != VertAlign::Top
+        || common.height_criterion != SizeCriterion::Absolute
+        || text_box.vertical_align != VerticalAlign::Top
+        || text_box.margin_top != 0
+        || text_box.margin_bottom != 0
+        || text_box.paint_clip.is_some()
+        || attr.horz_flip
+        || attr.vert_flip
+        || attr.has_saved_affine_geometry()
+        || attr.original_width != attr.current_width
+        || attr.original_height != attr.current_height
+        || styles.word_compat_target
+    {
+        return;
+    }
+    for (para, layout) in text_box.paragraphs.iter().zip(composed) {
+        let ([stored], [line]) = (para.line_segs.as_slice(), layout.lines.as_mut_slice()) else {
+            continue;
+        };
+        let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
+            continue;
+        };
+        if style.vertical_alignment != 0
+            || crate::renderer::composer::line_metrics_regenerated(para, 0)
+            || stored.baseline_distance != stored.text_height
+            || stored.text_height != stored.line_height
+            || line.baseline_distance != stored.baseline_distance
+            || line.line_height != stored.line_height
+            || para.text.trim().is_empty()
+        {
+            continue;
+        }
+        let font = crate::renderer::composed_line_max_font_size(line, para, styles);
+        if font > 0.0 {
+            let metrics = crate::renderer::composer::frame_metrics_for_line(
+                font,
+                font,
+                style.line_spacing_type,
+                style.line_spacing,
+                dpi,
+            );
+            if metrics.text_height < stored.text_height {
+                line.baseline_distance = metrics.baseline_distance;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::localize_paper_lines;
     use crate::model::paragraph::{LineSeg, Paragraph};
     use crate::model::shape::{CommonObjAttr, DrawingObjAttr, SizeCriterion, TextBox};
+
+    #[test]
+    fn paper_baselines_keep_normal_and_transformed_rows_unchanged() {
+        use crate::model::paragraph::CharShapeRef;
+        use crate::model::shape::TextWrap;
+        use crate::renderer::style_resolver::{ResolvedCharStyle, ResolvedStyleSet};
+
+        let common = CommonObjAttr {
+            text_wrap: TextWrap::Through,
+            ..Default::default()
+        };
+        let mut styles = ResolvedStyleSet::default();
+        styles.para_styles.push(Default::default());
+        styles.char_styles.push(ResolvedCharStyle {
+            font_family: "Arial".into(),
+            font_families: vec!["Arial".into(); 7],
+            font_size: 16.0,
+            ..Default::default()
+        });
+        let mut drawing = DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    char_count: 2,
+                    text: "가".into(),
+                    char_offsets: vec![0],
+                    char_shapes: vec![CharShapeRef {
+                        start_pos: 0,
+                        char_shape_id: 0,
+                    }],
+                    line_segs: vec![LineSeg {
+                        line_height: 1500,
+                        text_height: 1500,
+                        baseline_distance: 1500,
+                        segment_width: 3000,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let baseline = |drawing: &DrawingObjAttr| {
+            let source = &drawing.text_box.as_ref().unwrap().paragraphs[0];
+            let mut layout = [super::compose_paragraph_in_context(source, &styles)];
+            super::restore_paper_baselines(&common, drawing, &mut layout, &styles, 96.0);
+            assert_eq!(layout[0].lines[0].line_height, 1500);
+            layout[0].lines[0].baseline_distance
+        };
+        // 16px는 96dpi에서 1200HU다. 원본 상자와 줄 높이는 유지한다.
+        assert_eq!(baseline(&drawing), 1020);
+        assert_eq!(
+            drawing.text_box.as_ref().unwrap().paragraphs[0].line_segs[0].baseline_distance,
+            1500
+        );
+        drawing.shape_attr.vert_flip = true;
+        assert_eq!(baseline(&drawing), 1500);
+        drawing.shape_attr.vert_flip = false;
+        drawing.shape_attr.raw_rendering.push(1);
+        drawing.shape_attr.render_sy = 2.0;
+        assert_eq!(baseline(&drawing), 1500);
+        drawing.shape_attr.render_sy = 1.0;
+        drawing.text_box.as_mut().unwrap().margin_top = 100;
+        assert_eq!(baseline(&drawing), 1500);
+        drawing.text_box.as_mut().unwrap().margin_top = 0;
+        drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs[0].baseline_distance = 1100;
+        assert_eq!(baseline(&drawing), 1100);
+    }
 
     #[test]
     fn paper_lines_keep_indent_without_rebasing_local_or_mixed_coordinates() {

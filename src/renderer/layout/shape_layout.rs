@@ -4429,13 +4429,19 @@ impl LayoutEngine {
                 rows <= previous
             });
             (fits && shrank).then_some(fresh)
-        } else if matrix_positioned || parent_treat_as_char {
-            None
         } else {
-            overlay_textbox::localize_paper_lines(common, drawing, textbox_vpos_origin_hu)
+            None
         };
+        let paper_lines =
+            if reflowed_textbox_paragraphs.is_none() && !matrix_positioned && !parent_treat_as_char
+            {
+                overlay_textbox::localize_paper_lines(common, drawing, textbox_vpos_origin_hu)
+            } else {
+                None
+            };
         let textbox_paragraphs = reflowed_textbox_paragraphs
             .as_deref()
+            .or(paper_lines.as_deref())
             .unwrap_or(&text_box.paragraphs);
 
         // [#5721] page-기준 vpos 재기저화(origin 빼기)는 저장 vpos 스트림 **전체**가
@@ -4591,6 +4597,19 @@ impl LayoutEngine {
             .iter()
             .map(compose_in_textbox)
             .collect();
+        if paper_lines.is_some()
+            && self.profile.get().hwpx_container()
+            && self.profile.get().hwpx_stored_layout()
+            && !self.profile.get().session_edited()
+        {
+            overlay_textbox::restore_paper_baselines(
+                common,
+                drawing,
+                &mut composed_paras,
+                styles,
+                self.dpi,
+            );
+        }
 
         // AutoNumber(Page) 치환: 글상자 안의 쪽번호 필드를 현재 페이지 번호로 변환
         let current_pn = self.current_page_number.get();
