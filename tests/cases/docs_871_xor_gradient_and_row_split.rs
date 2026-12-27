@@ -198,4 +198,15 @@ fn docs_871_group_label_fills_first_row_before_hanging_indent() {
             "{head} {lines:?}"
         );
     }
+    let mut quoted = Vec::new();
+    visit(
+        &core.build_page_render_tree(52).expect("53쪽").root,
+        &mut quoted,
+    );
+    assert!(
+        quoted
+            .windows(2)
+            .any(|pair| pair[0].ends_with("타당성 검") && pair[1].starts_with("토” 연구 용역")),
+        "{quoted:?}"
+    );
 }

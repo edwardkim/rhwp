@@ -741,7 +741,15 @@ fn refill_group_label_with_storage<S: crate::storage::Storage>(
             boundary += 1;
         }
     }
-    if !moved || !para.text.chars().skip(boundary).any(|c| !c.is_whitespace()) {
+    // 닫는 인용 부호 등이 다음 줄 첫 글자가 되면 저장된 경계를 유지한다.
+    if !moved
+        || para
+            .text
+            .chars()
+            .skip(boundary)
+            .find(|c| !c.is_whitespace())
+            .is_none_or(line_breaking::is_line_start_forbidden)
+    {
         return Ok(false);
     }
     let Some(&start) = para.char_offsets.get(boundary) else {
