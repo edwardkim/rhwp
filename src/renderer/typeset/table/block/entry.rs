@@ -3472,12 +3472,26 @@ impl TypesetEngine {
                 }
             }
         }
+        // 확정 원점이 없는 표도 paint 는 문단 윗변에서 양수 세로 오프셋만큼 내려 그린다.
+        // 그 거리를 빼고 수용하면 표가 본문 아래로 넘치고, 페인터가 쪽 안으로 되밀어
+        // 위 캡션을 덮는다.
+        let unplaced_offset = if is_para_topbottom_float(&table.common) {
+            hwpunit_to_px(signed_hwpunit(table.common.vertical_offset).max(0), self.dpi)
+        } else {
+            0.0
+        };
+        let unplaced_whole_fits = legacy_whole_fits
+            && (st.current_height + unplaced_offset + whole_fit_table_total <= available
+                || fits_after_overlay_shapes
+                || declared_table_whole_fits
+                || saved_host_line_after_stack_fits
+                || saved_table_source_frame.is_some());
         if split_host_fragment.is_none()
             && !stored_cell_frames_require_split
             && (unrestricted_whole_object
                 || (!painted_rowbreak_exceeds_paper
                     && complete_caption_fits
-                    && resolved_host_placement.map_or(legacy_whole_fits, |p| {
+                    && resolved_host_placement.map_or(unplaced_whole_fits, |p| {
                         p.occupied_bottom <= whole_frame_budget
                     // None split 개체의 본체는 종이 안에 들어가면 body 아래 여백을
                     // 사용할 수 있다. 뒤 바깥 여백은 후속 흐름에 예약하지만 본체를
