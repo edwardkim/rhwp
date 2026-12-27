@@ -821,6 +821,11 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
     }
 }
 
+/// 글자처럼 취급한 개체의 높이가 앞 안내 줄에도 남은 저장 줄에서 그 줄 자신의 글자 높이.
+fn tac_guide_line_height(seg: &LineSeg) -> Option<i32> {
+    (seg.text_height > 0 && seg.text_height < seg.line_height / 3).then_some(seg.text_height)
+}
+
 // 저장 줄의 실제 점유 높이. 줄 구성과 저장 줄 소속 재사용 판정이 같은
 // 메트릭을 비교해야 글자 테두리로 높아진 정상 줄을 재조판 줄로 오인하지 않는다.
 fn stored_line_box_height(seg: &LineSeg) -> i32 {
