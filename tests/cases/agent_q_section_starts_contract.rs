@@ -77,7 +77,8 @@ fn missing_file_is_runtime() {
 
 #[test]
 fn source_never_calls_mutators() {
-    let src = include_str!("../../src/bin/rhwp-q/commands/rhwp-q-section-starts.rs");
+    let src =
+        include_str!("../../crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-section-starts.rs");
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(
             !src.contains(needle),

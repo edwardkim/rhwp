@@ -9,10 +9,38 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
 from scripts.crates_io_source_preflight import PreflightError, build_report, select_files
+
+
+class CliDistributionTests(unittest.TestCase):
+    def test_standalone_cli_matches_root_and_embedded_resources(self):
+        from scripts.sync_cli_resources import PACKAGE, ROOT, resources, sync
+        sync(ROOT)
+        policy_dir = ROOT / "packaging/crates-io"
+        runtime = json.loads((policy_dir / "runtime-files.json").read_text())
+        copies = list(resources(runtime))
+        self.assertEqual(len(set(copies)), 13)  # Eleven MCP resources and two notices.
+        specs = json.loads((policy_dir / "source-policy.json").read_text())["packages"]
+        target, = [s for s in specs if s["source"] == PACKAGE.as_posix()]
+        manifest = tomllib.loads((ROOT / PACKAGE / "Cargo.toml").read_text())
+        core = tomllib.loads((ROOT / "Cargo.toml").read_text())
+        self.assertFalse(core.get("bin"))
+        self.assertNotIn("rhwp-cli", core["dependencies"])
+        self.assertEqual(manifest["dependencies"]["rhwp"]["version"], "=" + core["package"]["version"])
+        self.assertFalse(manifest["dependencies"]["rhwp"]["default-features"])
+        self.assertEqual(manifest["package"]["version"], core["package"]["version"])
+        self.assertEqual(manifest["features"]["default"], core["features"]["default"])
+        for name in core["features"].keys() - {"default", "subsecond-dev"}:
+            self.assertIn("rhwp/" + name, manifest["features"][name])
+        self.assertEqual(target["include"], [p.removeprefix("/") for p in manifest["package"]["include"]])
+        for path in copies:
+            self.assertIn(path.as_posix(), target["include"])
+            if path.name not in {"LICENSE", "THIRD_PARTY_LICENSES.md"}:
+                self.assertNotIn("/" + path.as_posix(), core["package"]["include"])
 
 
 class PackageExclusionTests(unittest.TestCase):

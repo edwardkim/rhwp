@@ -87,7 +87,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH) {
     process.stdout.write(
       `[RustTestSuite] ${caseName} -> ${plan.target}` +
         `${plan.grouped ? `::${caseName}` : ''}\n` +
-        `[RustTestSuite] cargo ${cargoArguments.join(' ')}\n`,
+        `[RustTestSuite] node scripts/with-test-cli.mjs cargo ${cargoArguments.join(' ')}\n`,
     );
 
     if (!printOnly) {

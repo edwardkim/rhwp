@@ -83,7 +83,7 @@ fn limit_zero_is_usage() {
 
 #[test]
 fn source_never_calls_mutators() {
-    let src = include_str!("../../src/bin/rhwp-q/commands/rhwp-q-scan-items.rs");
+    let src = include_str!("../../crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-scan-items.rs");
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(
             !src.contains(needle),

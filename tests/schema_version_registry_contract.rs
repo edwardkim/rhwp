@@ -116,7 +116,7 @@ const ENVELOPE_VERSION_BUMP_TOGETHER: &[&str] = &[
     "src/ir_schema.rs envelope() — \"schemaVersion\" 리터럴",
     "src/plan_schema.rs envelope() — \"schemaVersion\" 리터럴",
     "src/capabilities_schema.rs envelope() — \"schemaVersion\" 리터럴",
-    "src/main.rs — export-*-schema 명령 -o 저널의 \"schemaVersion\" 리터럴 3곳",
+    "crates/rhwp-cli/src/main.rs — export-*-schema 명령 -o 저널의 \"schemaVersion\" 리터럴 3곳",
     "tests/ir_schema_contract.rs·plan_schema_contract.rs·capabilities_schema_contract.rs — 하드코딩 대조",
 ];
 

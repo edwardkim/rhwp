@@ -1,0 +1,23 @@
+[package]
+name = "font-metric-gen"
+version = "0.9.3"
+edition = "2021"
+rust-version = "1.93.1"
+license = "MIT"
+autobins = false
+description = "Development tool for generating rhwp font metrics"
+repository = "https://github.com/edwardkim/rhwp"
+publish = false
+
+[[bin]]
+name = "font-metric-gen"
+path = "src/tools/font_metric_gen.rs"
+required-features = ["dev-tools"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.11"
+
+[features]
+dev-tools = []

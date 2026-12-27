@@ -120,7 +120,7 @@ fn out_of_range_page_is_runtime() {
 
 #[test]
 fn source_never_calls_mutators() {
-    let src = include_str!("../../src/bin/rhwp-q/commands/rhwp-q-text-layout.rs");
+    let src = include_str!("../../crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-text-layout.rs");
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(
             !src.contains(needle),

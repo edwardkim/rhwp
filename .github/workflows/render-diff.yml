@@ -914,7 +914,7 @@ jobs:
           if [[ "$PRODUCT_CACHE_HIT" == true ]] && python3 scripts/ci_render_build_cache.py restore --kind native --bundle "$bundle"; then
             exit 0
           fi
-          cargo build --features native-skia --bin rhwp --locked
+          cargo build --features native-skia -p rhwp-cli --bin rhwp --locked
           if [[ -n "$PRODUCT_KEY" ]] && python3 scripts/ci_render_build_cache.py record --kind native --bundle "$bundle"; then
             echo 'bundle_ready=true' >> "$GITHUB_OUTPUT"
           fi

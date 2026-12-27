@@ -418,8 +418,8 @@ fn every_hwp_lowering_api_preserves_the_live_document() {
 #[test]
 fn cli_verification_uses_the_snapshot_that_produces_the_bytes() {
     for source in [
-        include_str!("../../src/cli/commands/conversion.rs"),
-        include_str!("../../src/cli/commands/batch_convert.rs"),
+        include_str!("../../crates/rhwp-cli/src/cli/commands/conversion.rs"),
+        include_str!("../../crates/rhwp-cli/src/cli/commands/batch_convert.rs"),
     ] {
         assert!(source.contains("let export_snapshot = doc.prepare_hwp_export_snapshot()"));
         assert!(source.contains("export_snapshot.document().clone()"));

@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-#[path = "../src/cli/catalog.rs"]
+#[path = "../crates/rhwp-cli/src/cli/catalog.rs"]
 mod cli_catalog;
 
 /// 파싱까지 성공하는 실제 샘플.

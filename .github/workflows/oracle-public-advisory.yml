@@ -167,7 +167,7 @@ jobs:
         if: ${{ steps.pdf.outputs.should_run == 'true' }}
         continue-on-error: true
         shell: bash
-        run: cargo build --release --bin rhwp
+        run: cargo build --release -p rhwp-cli --bin rhwp
 
       - name: Build-failed note
         if: ${{ steps.pdf.outputs.should_run == 'true' && steps.build.outcome != 'success' }}
@@ -179,7 +179,7 @@ jobs:
             echo '## Oracle public compare (advisory) — skipped'
             echo
             cat <<'BUILD_FAILED_REASON'
-          reason: `rhwp-build-failed`. cargo build --release --bin rhwp 가 실패했습니다.
+          reason: `rhwp-build-failed`. cargo build --release -p rhwp-cli --bin rhwp 가 실패했습니다.
           BUILD_FAILED_REASON
             echo
             echo '이 잡은 advisory 이며 required check 가 아닙니다.'

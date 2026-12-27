@@ -103,7 +103,7 @@ def build_ref_binary(sha: str, build_root: Path):
         if r.returncode != 0:
             return None, f"worktree add 실패: {(r.stderr or '').strip()[:200]}"
         env = dict(os.environ, CARGO_TARGET_DIR=str(target))
-        r = subprocess.run(["cargo", "build", "--release", "--bin", "rhwp"],
+        r = subprocess.run(["cargo", "build", "--release", "-p", "rhwp-cli", "--bin", "rhwp"],
                            cwd=wt, env=env, capture_output=True, text=True, timeout=5400)
         if r.returncode != 0:
             return None, f"기준 ref cargo build 실패(rc={r.returncode}): {(r.stderr or '').strip()[-400:]}"
@@ -405,7 +405,7 @@ def run_diff_against(args, files, head) -> int:
         print(f"오류: {err}", file=sys.stderr)
         return 2
     print("[cur] 현 트리 cargo build --release…")
-    r = subprocess.run(["cargo", "build", "--release", "--bin", "rhwp"],
+    r = subprocess.run(["cargo", "build", "--release", "-p", "rhwp-cli", "--bin", "rhwp"],
                        cwd=ROOT, capture_output=True, text=True, timeout=5400)
     if r.returncode != 0:
         print(f"오류: 현 트리 cargo build 실패(rc={r.returncode}): {(r.stderr or '').strip()[-400:]}",

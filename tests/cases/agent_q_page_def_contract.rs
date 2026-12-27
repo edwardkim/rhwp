@@ -91,7 +91,7 @@ fn help_exits_ok() {
 fn source_never_calls_mutators() {
     let src = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/src/bin/rhwp-q/commands/rhwp-q-page-def.rs"
+        "/crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-def.rs"
     ));
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(

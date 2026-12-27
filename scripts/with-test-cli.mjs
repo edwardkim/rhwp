@@ -81,8 +81,8 @@ export function buildTargets(args, cliPackage) {
 export function buildBinaries(args) {
   const flags = buildArgs(args);
   const metadata = JSON.parse(cargo(['metadata', '--format-version', '1', '--no-deps', '--locked']));
-  const pkg = metadata.packages.find(p => p.name === 'rhwp-cli')
-    ?? metadata.packages.find(p => p.name === 'rhwp');
+  const pkg = metadata.packages.find(p => p.name === 'rhwp-cli');
+  if (!pkg) throw new Error('rhwp-cli 패키지가 없습니다');
   const profile = option(flags, '--profile');
   const directory = path.resolve(root, option(flags, '--target-dir') || metadata.target_directory,
     option(flags, '--target') || process.env.CARGO_BUILD_TARGET || '',
