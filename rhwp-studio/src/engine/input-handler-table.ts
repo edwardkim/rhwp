@@ -1,3 +1,4 @@
+import { relocateTableToDropPage } from './input-handler-table-relocate';
 import { t } from '../i18n/index.ts';
 import { isBodyControl } from './picture-hit-policy';
 /** input-handler table methods — extracted from InputHandler class */
@@ -328,6 +329,27 @@ export function updateResizeDrag(this: any, e: MouseEvent): void {
   );
 }
 
+/**
+ * 표 안쪽 가로선을 옮긴다. 두 줄의 높이 합은 그대로이고, 줄어드는 줄은 그 줄의 내용 높이에서 멈춘다.
+ * 선언 높이만 줄이면 내용이 가득한 줄은 그대로인데 이웃 줄만 커져 표가 늘어난다.
+ */
+function moveRowBoundary(this: any, state: any, cellIdx: number, delta: number): void {
+  const { sec, ppi, ci, path } = state.tableRef as TableRef;
+  const tablePath = path?.length ? path : [{ controlIndex: ci, cellIndex: 0, cellParaIndex: 0 }];
+  const lastCol = Math.max(...state.bboxes.map((b: CellBbox) => b.col + b.colSpan)) - 1;
+  try {
+    this.executeOperation({
+      kind: 'snapshot',
+      operationType: 'resizeTableCells',
+      operation: (wasm: any) => wasm.moveTableCellEdgeByPath(
+        sec, ppi, tablePath, cellIdx, 0, lastCol, 'height', delta,
+      ).changed ? this.cursor.getPosition() : null,
+    });
+  } catch (err) {
+    console.warn('[InputHandler] moveTableCellEdgeByPath 실패:', err);
+  }
+}
+
 export function finishResizeDrag(this: any, e: MouseEvent): void {
   if (!this.resizeDragState || !this.tableResizeRenderer) {
     this.cleanupResizeDrag();
@@ -417,6 +439,15 @@ export function finishResizeDrag(this: any, e: MouseEvent): void {
       neighborCellIdxs: findResizeCompensationNeighbors(state.edge, bbox, state.bboxes)
         .map(neighbor => neighbor.cellIdx),
     }));
+    const rowPair = state.edge.type === 'row'
+      ? pairs.find(pair => pair.neighborCellIdxs.length > 0)
+      : undefined;
+    if (rowPair) {
+      moveRowBoundary.call(this, state, rowPair.targetCellIdx, deltaHwpUnit);
+      if (inCellSel) this.updateCellSelection();
+      this.cleanupResizeDrag();
+      return;
+    }
     const delta = clampCompensatedResizeDelta(
       this.wasm,
       state.tableRef,
@@ -817,6 +848,26 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
     return;
   }
 
+  // 다른 쪽 위에서는 표를 그대로 두고 놓일 자리만 테두리로 보여 준다. 쪽마다 좌표 원점이 달라
+  // 아래 이동량으로 계속 옮기면 표가 한 쪽 높이만큼 튄다.
+  const drag = this.moveDragState;
+  if (!drag.nested && pi !== drag.startPageIndex) {
+    const { startBox } = drag;
+    drag.drop = {
+      pageIndex: pi,
+      x: px - (drag.startPageX - startBox.x),
+      y: py - (drag.startPageY - startBox.y),
+    };
+    this.tableObjectRenderer?.renderDragPreview(
+      { pageIndex: pi, x: drag.drop.x, y: drag.drop.y, width: startBox.width, height: startBox.height }, zoom);
+    return;
+  }
+  if (drag.drop) {
+    drag.drop = undefined;
+    this.tableObjectRenderer?.clearDragPreview();
+    this.renderTableObjectSelection();
+  }
+
   // 이전 위치와의 차이를 HWPUNIT으로 변환 (1px = 7200/96 = 75 HWPUNIT)
   const deltaXpx = px - this.moveDragState.lastPageX;
   const deltaYpx = py - this.moveDragState.lastPageY;
@@ -859,7 +910,9 @@ export function finishMoveDrag(this: any): void {
   }
 
   // Undo 기록: 드래그 전체를 하나의 명령으로 기록
-  if (state) {
+  if (state?.drop) {
+    relocateTableToDropPage.call(this, state);
+  } else if (state) {
     const { totalDeltaH, totalDeltaV, startPpi, tableRef } = state;
     if (totalDeltaH !== 0 || totalDeltaV !== 0) {
       this.executeOperation({ kind: 'record', command:

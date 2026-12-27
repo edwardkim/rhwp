@@ -433,6 +433,63 @@ pub(super) fn below_own_lines_top_px(ctrl: &Control, para: &Paragraph, dpi: f64)
     (offset >= lines_bottom).then(|| hwpunit_to_px(offset as i32, dpi))
 }
 
+/// 겹침을 허용한 자리차지 개체의 띠가 같은 문단에서 먼저 놓은 자리차지 표의 띠 안에 있으면,
+/// 문단 위끝에서 개체 위끝까지의 거리(px)를 돌려준다.
+///
+/// 겹침 허용 개체는 앞 개체를 피해 내려가지 않는다. 띠도 표가 이미 차지한 높이 안이므로 본문을
+/// 더 밀지 않는다. 표가 이 쪽에 통째로 놓였을 때만 같은 문단 위끝을 기준으로 견줄 수 있다.
+pub(super) fn overlapped_by_placed_table_top_px(
+    ctrl: &Control,
+    para_idx: usize,
+    para: &Paragraph,
+    ctrl_idx: usize,
+    placed: &[crate::renderer::pagination::PageItem],
+    occupied_height_px: f64,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    use crate::renderer::float_placement::{is_para_topbottom_float, signed_hwpunit};
+    use crate::renderer::pagination::PageItem;
+    let common = match ctrl {
+        Control::Shape(shape) => shape.common(),
+        Control::Picture(picture) => &picture.common,
+        _ => return None,
+    };
+    let top = i64::from(signed_hwpunit(common.vertical_offset));
+    if common.treat_as_char
+        || !common.allow_overlap
+        || !matches!(common.text_wrap, TextWrap::TopAndBottom)
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || !matches!(common.vert_align, VertAlign::Top)
+        || top < 0
+    {
+        return None;
+    }
+    // 캡션이 있으면 도형의 외곽보다 더 아래까지 본문 공간을 차지할 수 있다.
+    let outer_height = i64::from(common.height) + i64::from(common.margin.bottom);
+    let occupied_height = i64::from(crate::renderer::px_to_hwpunit(occupied_height_px, dpi));
+    let bottom = top + i64::from(common.margin.top) + outer_height.max(occupied_height);
+    para.controls
+        .iter()
+        .enumerate()
+        .take(ctrl_idx)
+        .any(|(index, control)| {
+            let Control::Table(table) = control else {
+                return false;
+            };
+            let table_top = i64::from(signed_hwpunit(table.common.vertical_offset));
+            is_para_topbottom_float(&table.common)
+                && matches!(table.common.vert_align, VertAlign::Top)
+                && (table_top..=table_top + i64::from(table.common.height)).contains(&top)
+                && bottom <= table_top + i64::from(table.common.height)
+                && placed.iter().any(|item| {
+                    matches!(item, PageItem::Table { para_index, control_index }
+                        if *para_index == para_idx && *control_index == index)
+                })
+        })
+        .then(|| hwpunit_to_px(top as i32, dpi))
+}
+
 /// [#8491] 자기 줄들 아래 개체의 배치: 원점은 문단 위끝 + 오프셋, 흐름은 현재 위치에서 더 소비하지 않는다.
 pub(super) fn below_own_lines_frame(
     para_top: f64,

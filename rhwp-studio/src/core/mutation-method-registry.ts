@@ -42,21 +42,22 @@ export const MUTATING_METHODS: readonly string[] = [
   'resizeTableCellsByPath', // [#7189] 중첩 표 셀 크기 조절 — 평면 resizeTableCells 의 경로 변형
   'equalizeTableCellSizes', 'equalizeTableCellSizesByPath',
   'scaleTableByPath', // [#10403] 표 개체 손잡이(e·s·se) 끌기 — 표 전체 비례 크기, 경로판(깊이 1 = 본문 표)
-  'moveInlineControl', 'moveTableOffset', 'moveStandaloneTable', 'setTableProperties', 'setTablePropertiesByPath',
+  'moveInlineControl', 'moveTableCellEdgeByPath', 'moveTableOffset', 'moveStandaloneTable', 'setTableProperties', 'setTablePropertiesByPath',
   'setCellProperties', 'setCellPropertiesByPath',
   'setCellZoneProperties', 'setCellZonePropertiesByPath',
   'applyCellBorderFillIds', 'applyCellBorderFillIdsByPath', 'removeBorderFillTails',
   'pasteTableCellsTransposed', 'transposeTableCellsInPlace', 'pasteTableCellsTransposedAsTable',
   'evaluateTableFormula',
+  'evaluateTableFormulaByPath',
   // 그림/도형/수식 개체
-  'insertPicture', 'insertPictureInCell', 'relocateFloatingPicture',
+  'insertPicture', 'insertPictureInCell', 'relocateFloatingPicture', 'copyInlineControl',
   'assignPictureImage', 'setPictureProperties',
   'setHeaderFooterPictureProperties', 'setCellPicturePropertiesByPath',
   'setCellShapePropertiesByPath', 'deletePictureControl', 'deleteCellPictureControlByPath',
   'deleteCellShapeControlByPath',
   'createShapeControl', 'setShapeProperties', 'deleteShapeControl', 'changeShapeZOrder',
   'applyShapeZOrderPairs', // [#5769 후속] z 절대 대입 — SetZOrderCommand 의 undo/redo 경로
-  'groupShapes', 'ungroupShape', 'moveLineEndpoint', 'moveConnectorMidpoint', 'updateConnectorsInSection',
+  'groupShapes', 'ungroupShape', 'moveLineEndpoint', 'moveConnectorMidpoint', 'updateConnectorsInSection', 'relocateFloatingControl',
   'insertEquation', 'promoteOleEquation', 'setEquationProperties', 'setNoteEquationProperties', 'deleteEquationControl',
   // 차트 데이터 (#4694) — bin_data_content 슬롯 바이트 변이 (IR 무변경이지만 직렬화 결과가 바뀐다)
   'setChartData', 'setChartDataByIndex',
@@ -66,7 +67,7 @@ export const MUTATING_METHODS: readonly string[] = [
   'mergeParagraphInFootnote', 'applyParaFormatInFootnote',
   // 붙여넣기
   'pasteInternal', 'pasteInternalInCell', 'pasteInternalInCellByPath', 'pasteControl',
-  'pasteHtml', 'pasteHtmlInCell', 'pasteHtmlInCellByPath', 'pasteHwpJson',
+  'pasteHtml', 'pasteHtmlInCell', 'pasteHtmlInCellByPath', 'pasteHwpJson', 'pasteHwpJsonInCellByPath',
   // 글자/문단 모양
   'applyCharFormat', 'setCharShapeId', 'applyCharFormatInCell', 'applyCharFormatInCellByPath',
   'setCharShapeIdInCell', 'setCharShapeIdInCellByPath',

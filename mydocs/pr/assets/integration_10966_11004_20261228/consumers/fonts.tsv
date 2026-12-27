@@ -1,0 +1,81 @@
+build	input	page	renderer	font_resources	glyph_fallbacks	trace_notes	document_to_resolved_family
+base	picture	1	svg				-
+base	picture	2	svg				-
+base	picture	1	canvaskit				-
+base	picture	2	canvaskit				-
+base	table	1	svg				-
+base	table	2	svg	Dotum (1081) | DotumChe (4) | Haansoft-Dotum (6) | Hft2ttf-HMKMM-Mac-d033df71 (4)			-
+base	table	1	canvaskit				-
+base	table	2	canvaskit	Dotum@500b717cbc8133e22e34c37109c01ec607b86545223bced75a9594d9a3a172c3 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | HCRBatang-Bold@bc3ebaedef77383c5a94d4ad325f4a3421bdb227d2eaa5ca07bc7d93b7f9890b | HCRBatang@ba3fb8101e3e3adf8415fc6f73b042dc070e488275b3ddb8e9a00b75ce579a8a | Haansoft-Batang@af57e54c37c168bf06f503ffe8abd9bcea75f9f81bbc5a7d869c8f025bce4e76 | Haansoft-Dotum@532df7716e7d4b3932ad968121ee3bccaafb4bafa51301f232623164fb5e5d17	돋움/Haansoft Dotum/missingGlyphFamily		돋움 → Dotum | 돋움 → Haansoft Dotum | 돋움체 → DotumChe | 함초롬바탕 → HCR Batang | 휴먼명조 → Haansoft Batang
+base	shape	1	svg	.SFNS-Regular_wdth_opsz140000_GRAD_wght (2) | Batang (298) | DotumChe (128) | H2hdrM (108) | MalgunGothic (128)			-
+base	shape	2	svg	.SFNS-Regular (2) | .SFNS-Regular_wdth_opsz115553_GRAD_wght (2) | .SFNS-Regular_wdth_opsz12AAA6_GRAD_wght (2) | Batang (288) | MalgunGothic (682)			-
+base	shape	3	svg	Batang (401)			-
+base	shape	4	svg				-
+base	shape	1	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | H2hdrM@0c67fe7ff2b66258f93ee90792391b7241283c658737fdea9fe60837cbf7078f | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			HY헤드라인M → HYHeadLine-Medium | 돋움체 → DotumChe | 맑은 고딕 → Malgun Gothic | 바탕 → Batang
+base	shape	2	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic | 바탕 → Batang
+base	shape	3	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+base	shape	4	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+base	hwpx	1	svg	HYJunggothic-ENJGT (107) | Haansoft (1122)			-
+base	hwpx	2	svg	HYJunggothic-ENJGT (28)			-
+base	hwpx	1	canvaskit	HYJunggothic-ENJGT@6140d9acf027d7cd0720440c96af11404d030dbb0ac67f984c2926e2980309ef | HYJunggothic-HJJGT@0ebc2d1268b1956899dea8b279036d4b2c527d0d26cc0176fe8759982a53db6d | HYJunggothic-JPJGT@61e286ada90ab0b98f98ef0965af0fe5cf30b1cb0bc7dba54e1132cbafa0b77c | HYJunggothic-SPJGT@2e06ad2b5a3c581ffb2e8b5e847c19d22782621e7e4bd70415d7ea6af664e36d | Haansoft-Batang@af57e54c37c168bf06f503ffe8abd9bcea75f9f81bbc5a7d869c8f025bce4e76 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d		backendJoinMissing	-윤고딕140 → Haansoft Batang | -윤고딕150 → Haansoft Batang | -윤고딕320 → Haansoft Batang | -윤고딕330 → notObserved | 산돌고딕 L → Haansoft Batang | 한양중고딕 → HY Junggothic | 한양중고딕 → Malgun Gothic
+base	hwpx	2	canvaskit	HYJunggothic-ENJGT@6140d9acf027d7cd0720440c96af11404d030dbb0ac67f984c2926e2980309ef | HYJunggothic-HJJGT@0ebc2d1268b1956899dea8b279036d4b2c527d0d26cc0176fe8759982a53db6d | HYJunggothic-JPJGT@61e286ada90ab0b98f98ef0965af0fe5cf30b1cb0bc7dba54e1132cbafa0b77c | HYJunggothic-SPJGT@2e06ad2b5a3c581ffb2e8b5e847c19d22782621e7e4bd70415d7ea6af664e36d			한양중고딕 → HY Junggothic
+base	hwp	1	svg	HYJunggothic-ENJGT (135) | Haansoft (1122)			-
+base	hwp	1	canvaskit	HYJunggothic-ENJGT@6140d9acf027d7cd0720440c96af11404d030dbb0ac67f984c2926e2980309ef | HYJunggothic-HJJGT@0ebc2d1268b1956899dea8b279036d4b2c527d0d26cc0176fe8759982a53db6d | HYJunggothic-JPJGT@61e286ada90ab0b98f98ef0965af0fe5cf30b1cb0bc7dba54e1132cbafa0b77c | HYJunggothic-SPJGT@2e06ad2b5a3c581ffb2e8b5e847c19d22782621e7e4bd70415d7ea6af664e36d | Haansoft-Batang@af57e54c37c168bf06f503ffe8abd9bcea75f9f81bbc5a7d869c8f025bce4e76 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			-윤고딕140 → Haansoft Batang | -윤고딕150 → Haansoft Batang | -윤고딕320 → Haansoft Batang | 산돌고딕 L → Haansoft Batang | 한양중고딕 → HY Junggothic | 한양중고딕 → Malgun Gothic
+base	twopics	1	svg				-
+base	twopics	2	svg				-
+base	twopics	1	canvaskit				-
+base	twopics	2	canvaskit				-
+base	caption	1	svg	.SFNS-Regular_wdth_opsz140000_GRAD_wght (2) | Batang (298) | DotumChe (128) | H2hdrM (108) | MalgunGothic (128)			-
+base	caption	2	svg	.SFNS-Regular (2) | .SFNS-Regular_wdth_opsz115553_GRAD_wght (2) | .SFNS-Regular_wdth_opsz12AAA6_GRAD_wght (2) | Batang (288) | MalgunGothic (682)			-
+base	caption	3	svg	Batang (401)			-
+base	caption	4	svg	Batang (29)			-
+base	caption	1	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | H2hdrM@0c67fe7ff2b66258f93ee90792391b7241283c658737fdea9fe60837cbf7078f | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			HY헤드라인M → HYHeadLine-Medium | 돋움체 → DotumChe | 맑은 고딕 → Malgun Gothic | 바탕 → Batang
+base	caption	2	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic | 바탕 → Batang
+base	caption	3	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+base	caption	4	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1		backendJoinMissing	바탕 → Batang | 바탕 → notObserved
+base	noCaption	1	svg	.SFNS-Regular_wdth_opsz140000_GRAD_wght (2) | Batang (298) | DotumChe (128) | H2hdrM (108) | MalgunGothic (128)			-
+base	noCaption	2	svg	.SFNS-Regular (2) | .SFNS-Regular_wdth_opsz115553_GRAD_wght (2) | .SFNS-Regular_wdth_opsz12AAA6_GRAD_wght (2) | Batang (288) | MalgunGothic (682)			-
+base	noCaption	3	svg	Batang (401)			-
+base	noCaption	4	svg				-
+base	noCaption	1	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | H2hdrM@0c67fe7ff2b66258f93ee90792391b7241283c658737fdea9fe60837cbf7078f | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			HY헤드라인M → HYHeadLine-Medium | 돋움체 → DotumChe | 맑은 고딕 → Malgun Gothic | 바탕 → Batang
+base	noCaption	2	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic | 바탕 → Batang
+base	noCaption	3	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+base	noCaption	4	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+base	box	1	svg				-
+base	box	2	svg	MalgunGothic (12)			-
+base	box	1	canvaskit				-
+base	box	2	canvaskit	MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic
+candidate	picture	1	svg				-
+candidate	picture	1	canvaskit				-
+candidate	table	1	svg	Dotum (1081) | DotumChe (4) | Haansoft-Dotum (6) | Hft2ttf-HMKMM-Mac-d033df71 (4)			-
+candidate	table	1	canvaskit	Dotum@500b717cbc8133e22e34c37109c01ec607b86545223bced75a9594d9a3a172c3 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | HCRBatang-Bold@bc3ebaedef77383c5a94d4ad325f4a3421bdb227d2eaa5ca07bc7d93b7f9890b | HCRBatang@ba3fb8101e3e3adf8415fc6f73b042dc070e488275b3ddb8e9a00b75ce579a8a | Haansoft-Batang@af57e54c37c168bf06f503ffe8abd9bcea75f9f81bbc5a7d869c8f025bce4e76 | Haansoft-Dotum@532df7716e7d4b3932ad968121ee3bccaafb4bafa51301f232623164fb5e5d17	돋움/Haansoft Dotum/missingGlyphFamily		돋움 → Dotum | 돋움 → Haansoft Dotum | 돋움체 → DotumChe | 함초롬바탕 → HCR Batang | 휴먼명조 → Haansoft Batang
+candidate	shape	1	svg	.SFNS-Regular_wdth_opsz140000_GRAD_wght (2) | Batang (298) | DotumChe (128) | H2hdrM (108) | MalgunGothic (128)			-
+candidate	shape	2	svg	.SFNS-Regular (2) | .SFNS-Regular_wdth_opsz115553_GRAD_wght (2) | .SFNS-Regular_wdth_opsz12AAA6_GRAD_wght (2) | Batang (288) | MalgunGothic (682)			-
+candidate	shape	3	svg	Batang (401)			-
+candidate	shape	1	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | H2hdrM@0c67fe7ff2b66258f93ee90792391b7241283c658737fdea9fe60837cbf7078f | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			HY헤드라인M → HYHeadLine-Medium | 돋움체 → DotumChe | 맑은 고딕 → Malgun Gothic | 바탕 → Batang
+candidate	shape	2	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic | 바탕 → Batang
+candidate	shape	3	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+candidate	hwpx	1	svg	HYJunggothic-ENJGT (135) | Haansoft (1122)			-
+candidate	hwpx	1	canvaskit	HYJunggothic-ENJGT@6140d9acf027d7cd0720440c96af11404d030dbb0ac67f984c2926e2980309ef | HYJunggothic-HJJGT@0ebc2d1268b1956899dea8b279036d4b2c527d0d26cc0176fe8759982a53db6d | HYJunggothic-JPJGT@61e286ada90ab0b98f98ef0965af0fe5cf30b1cb0bc7dba54e1132cbafa0b77c | HYJunggothic-SPJGT@2e06ad2b5a3c581ffb2e8b5e847c19d22782621e7e4bd70415d7ea6af664e36d | Haansoft-Batang@af57e54c37c168bf06f503ffe8abd9bcea75f9f81bbc5a7d869c8f025bce4e76 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			-윤고딕140 → Haansoft Batang | -윤고딕150 → Haansoft Batang | -윤고딕320 → Haansoft Batang | 산돌고딕 L → Haansoft Batang | 한양중고딕 → HY Junggothic | 한양중고딕 → Malgun Gothic
+candidate	hwp	1	svg	HYJunggothic-ENJGT (135) | Haansoft (1122)			-
+candidate	hwp	1	canvaskit	HYJunggothic-ENJGT@6140d9acf027d7cd0720440c96af11404d030dbb0ac67f984c2926e2980309ef | HYJunggothic-HJJGT@0ebc2d1268b1956899dea8b279036d4b2c527d0d26cc0176fe8759982a53db6d | HYJunggothic-JPJGT@61e286ada90ab0b98f98ef0965af0fe5cf30b1cb0bc7dba54e1132cbafa0b77c | HYJunggothic-SPJGT@2e06ad2b5a3c581ffb2e8b5e847c19d22782621e7e4bd70415d7ea6af664e36d | Haansoft-Batang@af57e54c37c168bf06f503ffe8abd9bcea75f9f81bbc5a7d869c8f025bce4e76 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			-윤고딕140 → Haansoft Batang | -윤고딕150 → Haansoft Batang | -윤고딕320 → Haansoft Batang | 산돌고딕 L → Haansoft Batang | 한양중고딕 → HY Junggothic | 한양중고딕 → Malgun Gothic
+candidate	twopics	1	svg				-
+candidate	twopics	2	svg				-
+candidate	twopics	1	canvaskit				-
+candidate	twopics	2	canvaskit				-
+candidate	caption	1	svg	.SFNS-Regular_wdth_opsz140000_GRAD_wght (2) | Batang (298) | DotumChe (128) | H2hdrM (108) | MalgunGothic (128)			-
+candidate	caption	2	svg	.SFNS-Regular (2) | .SFNS-Regular_wdth_opsz115553_GRAD_wght (2) | .SFNS-Regular_wdth_opsz12AAA6_GRAD_wght (2) | Batang (288) | MalgunGothic (682)			-
+candidate	caption	3	svg	Batang (401)			-
+candidate	caption	4	svg	Batang (29)			-
+candidate	caption	1	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | H2hdrM@0c67fe7ff2b66258f93ee90792391b7241283c658737fdea9fe60837cbf7078f | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			HY헤드라인M → HYHeadLine-Medium | 돋움체 → DotumChe | 맑은 고딕 → Malgun Gothic | 바탕 → Batang
+candidate	caption	2	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic | 바탕 → Batang
+candidate	caption	3	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+candidate	caption	4	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1		backendJoinMissing	바탕 → Batang | 바탕 → notObserved
+candidate	noCaption	1	svg	.SFNS-Regular_wdth_opsz140000_GRAD_wght (2) | Batang (298) | DotumChe (128) | H2hdrM (108) | MalgunGothic (128)			-
+candidate	noCaption	2	svg	.SFNS-Regular (2) | .SFNS-Regular_wdth_opsz115553_GRAD_wght (2) | .SFNS-Regular_wdth_opsz12AAA6_GRAD_wght (2) | Batang (288) | MalgunGothic (682)			-
+candidate	noCaption	3	svg	Batang (401)			-
+candidate	noCaption	1	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | DotumChe@614e6a494f22870aa1b63e17f2073de9e8046b07cba6fdbe17fc43484f90e753 | H2hdrM@0c67fe7ff2b66258f93ee90792391b7241283c658737fdea9fe60837cbf7078f | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			HY헤드라인M → HYHeadLine-Medium | 돋움체 → DotumChe | 맑은 고딕 → Malgun Gothic | 바탕 → Batang
+candidate	noCaption	2	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1 | MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic | 바탕 → Batang
+candidate	noCaption	3	canvaskit	Batang@cbcd1ebe4d6797c9424caa9928d87ffff9f60027b5ee46353f5e7c38b905e1b1			바탕 → Batang
+candidate	box	1	svg	MalgunGothic (12)			-
+candidate	box	1	canvaskit	MalgunGothic-Semilight@e325b297f32deb6ff773f18145a46772f70f59a2fb3c857aa4fe6fb536678e59 | MalgunGothic@23d25ddf3d737aff99a938b2f1e4422f92d7971861a7a31d95ab16e391b9db1a | MalgunGothicBold@ab5058aa541022f19de8bc9b37fe9b4daa097a5b8b5f6360d61cd0adb186f12d			맑은 고딕 → Malgun Gothic

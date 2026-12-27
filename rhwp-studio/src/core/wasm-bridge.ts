@@ -2706,6 +2706,18 @@ export class WasmBridge {
     return JSON.parse(this.doc.equalizeTableCellSizesByPath(sec, parentPara, JSON.stringify(path), startRow, startCol, endRow, endCol, axis));
   }
 
+  /** 칸의 오른쪽(`width`)·아래(`height`) 경계를 `delta`(HWPUNIT)만큼 옮긴다. 줄어드는 칸은 내용 높이까지만 줄인다. */
+  moveTableCellEdgeByPath(
+    sec: number, parentPara: number, path: CellPathLike,
+    cellIdx: number, blockStart: number, blockEnd: number,
+    axis: 'width' | 'height', delta: number,
+  ): { ok: boolean; changed: boolean; cellMap?: number[] } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.moveTableCellEdgeByPath(
+      sec, parentPara, JSON.stringify(path), cellIdx, blockStart, blockEnd, axis, delta,
+    ));
+  }
+
   /**
    * [#10403] 표 개체 손잡이(e·s·se) 끌기 — 표 전체를 새 표 크기(HWPUNIT, 선언 크기)로 비례 조절한다.
    * 0 이하인 방향은 그대로. 열 최소·줄 최소·표 안의 표 규칙은 엔진(한/글 2022 실측).
@@ -2730,6 +2742,14 @@ export class WasmBridge {
   ): import('../engine/inline-control-drag').InlineMove {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.moveInlineControl(JSON.stringify(source), JSON.stringify(destination)));
+  }
+
+  copyInlineControl(
+    source: import('../engine/inline-control-drag').InlineSource,
+    destination: import('../engine/inline-control-drag').InlineDestination,
+  ): import('../engine/inline-control-drag').InlineMove {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.copyInlineControl(JSON.stringify(source), JSON.stringify(destination)));
   }
 
   moveStandaloneTable(sec: number, parentPara: number, controlIdx: number, beforePara: number): { ok: boolean; ppi: number; ci: number } {
@@ -3080,6 +3100,13 @@ export class WasmBridge {
     return this.doc.evaluateTableFormula(sec, parentPara, controlIdx, targetRow, targetCol, formula, writeResult);
   }
 
+  /** `evaluateTableFormula` 의 경로판 — `pathJson` 마지막 항목의 표에서 계산한다(표 안의 표). */
+  evaluateTableFormulaByPath(sec: number, parentPara: number, pathJson: string,
+    targetRow: number, targetCol: number, formula: string, writeResult: boolean): string {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.evaluateTableFormulaByPath(sec, parentPara, pathJson, targetRow, targetCol, formula, writeResult);
+  }
+
   /**
    * 커서 위치에 그림을 삽입한다.
    *
@@ -3112,6 +3139,16 @@ export class WasmBridge {
                           horzOffset: number, vertOffset: number): { ok: boolean; sec: number; paraIdx: number; controlIdx: number; cellPath: CellPathLike } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse((this.doc as any).relocateFloatingPicture(
+      srcSec, srcPara, srcCellPathJson, srcControl, dstSec, dstPara, dstCharOffset, dstCellPathJson,
+      horzOffset, vertOffset));
+  }
+
+  /** 띄운 그림·표를 다른 문단으로 옮겨 붙인다. 인수와 반환은 `relocateFloatingPicture` 와 같다. */
+  relocateFloatingControl(srcSec: number, srcPara: number, srcCellPathJson: string, srcControl: number,
+                          dstSec: number, dstPara: number, dstCharOffset: number, dstCellPathJson: string,
+                          horzOffset: number, vertOffset: number): { ok: boolean; sec: number; paraIdx: number; controlIdx: number; cellPath: CellPathLike } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse((this.doc as any).relocateFloatingControl(
       srcSec, srcPara, srcCellPathJson, srcControl, dstSec, dstPara, dstCharOffset, dstCellPathJson,
       horzOffset, vertOffset));
   }
@@ -3826,6 +3863,12 @@ export class WasmBridge {
     const fn = (this.doc as any).pasteHwpJson;
     if (typeof fn !== 'function') return '{"ok":false,"error":"pasteHwpJson 미지원"}';
     return fn.call(this.doc, sec, para, charOffset, json);
+  }
+
+  /** 한글 클립보드 문서모델을 표 칸의 캐럿에 붙인다. 표 하나뿐이면 문서를 바꾸지 않고 `ok:false`. */
+  pasteHwpJsonInCellByPath(sec: number, parentPara: number, pathJson: string, charOffset: number, json: string): string {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.pasteHwpJsonInCellByPath(sec, parentPara, pathJson, charOffset, json);
   }
 
   pasteHtml(sec: number, para: number, charOffset: number, html: string): string {

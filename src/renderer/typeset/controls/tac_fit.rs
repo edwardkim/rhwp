@@ -22,6 +22,8 @@ pub(in crate::renderer::typeset) struct TacFitPage<'a> {
     /// 앞 문단이 이 쪽 맨 위로 넘긴 개체가 차지한 자리. 단을 닫을 때 항목이 되므로
     /// `current_items`에는 아직 없다.
     pub carried_frame: bool,
+    /// 흐름을 쓰지 않은 단. 새 단과 같으므로 표를 넘길 까닭이 없다.
+    pub column_is_unspent: bool,
 }
 
 pub(in crate::renderer::typeset) struct TacFitPlan {
@@ -299,6 +301,7 @@ pub(super) fn prepare<S: crate::storage::Storage>(
     });
     let advance_before_place = page.current_height + height_for_fit > available_height()
         && (!page.current_items.is_empty() || page.carried_frame)
+        && !page.column_is_unspent
         && has_tac
         && tac_count <= 1
         && !saved_single_tac_bottom_fits

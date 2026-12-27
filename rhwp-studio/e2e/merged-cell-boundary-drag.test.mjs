@@ -51,12 +51,16 @@ await runTest('병합 셀 경계 드래그 — 하위 행 선택에서도 경계
     ih.cursor.expandCellSelection(-1, -1);
     ih.updateCellSelection();
     await nextFrame();
-    return { range: ih.cursor.getSelectedCellRange() };
+    return { anchors: ih.cursor.getCellSelectionAnchorRange(), range: ih.cursor.getSelectedCellRange() };
   }, { paraIdx: setup.created.paraIdx, controlIdx: setup.created.controlIdx, cell21Idx: setup.cell21Idx });
   assert(!sel.error, `셀 선택: ${sel.error || 'ok'}`);
   assert(
-    sel.range && sel.range.startRow === 1 && sel.range.endRow === 2 && sel.range.startCol === 0 && sel.range.endCol === 1,
-    `선택 범위 rows1..2 x cols0..1 (실제: ${JSON.stringify(sel.range)})`,
+    sel.anchors && sel.anchors.startRow === 1 && sel.anchors.endRow === 2 && sel.anchors.startCol === 0 && sel.anchors.endCol === 1,
+    `선택 앵커 rows1..2 x cols0..1 (실제: ${JSON.stringify(sel.anchors)})`,
+  );
+  assert(
+    sel.range && sel.range.startRow === 0 && sel.range.endRow === 2 && sel.range.startCol === 0 && sel.range.endCol === 1,
+    `세로 병합 셀 전체를 포함한 범위 rows0..2 x cols0..1 (실제: ${JSON.stringify(sel.range)})`,
   );
 
   const drag = await page.evaluate(async ({ paraIdx, controlIdx }) => {

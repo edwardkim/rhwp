@@ -128,9 +128,22 @@ pub(super) fn internal_vpos_page_break_line(
                 if is_synthetic_line_seg(prev) || is_synthetic_line_seg(cur) {
                     return None;
                 }
-                (hwpunit_to_px(prev.line_height, dpi) >= full_page_px
-                    && hwpunit_to_px(cur.line_height, dpi) >= full_page_px)
-                    .then_some(prev_idx + 1)
+                if hwpunit_to_px(prev.line_height, dpi) < full_page_px
+                    || hwpunit_to_px(cur.line_height, dpi) < full_page_px
+                {
+                    return None;
+                }
+                // #10970: 앞 줄에 다음 그림·도형의 높이만 남은 안내 줄은 같은 쪽에 둔다.
+                // 앞 줄에도 실제 그림이 있으면 저장 위치가 조금 겹쳐도 #2006 경계를 유지한다.
+                if cur.vertical_pos < prev.vertical_pos.saturating_add(prev.line_height)
+                    && crate::renderer::picture_guide_height_for_lines(
+                        para, line_count, prev_idx, dpi,
+                    )
+                    .is_some()
+                {
+                    return None;
+                }
+                Some(prev_idx + 1)
             });
         if break_line.is_some() {
             return break_line;

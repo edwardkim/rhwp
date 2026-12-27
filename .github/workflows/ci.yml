@@ -1368,6 +1368,10 @@ jobs:
       # PR base와 HEAD의 3-way diff 정책은 공통 조상이 필요하다. shallow checkout에서는
       # base SHA만 별도 fetch해도 merge-base가 없어 정책 검사가 fail-closed 된다.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # 180초 동안 초당 1 KiB 미만이면 Git이 실패를 반환해 checkout이 fetch를 총 3회까지 시도한다.
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "180"
         with:
           fetch-depth: 0
 

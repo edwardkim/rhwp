@@ -88,13 +88,34 @@ jobs:
               ;;
           esac
 
+      # sparse checkout이 본문을 받는 단계는 초기 fetch의 내장 재시도 범위 밖이다.
+      # 직전 시도가 실패했을 때만 다시 시도하고 마지막 실패는 작업 전체에 전파한다.
       - name: Check out test inputs
+        id: checkout_inputs
+        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        env: &archive-git-http
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "180"
+        with: &archive-inputs
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/mydocs/pr/assets/**/*.png
+
+      - name: Retry test input checkout
+        id: retry_inputs
+        if: ${{ !cancelled() && steps.checkout_inputs.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: *archive-git-http
+        with: *archive-inputs
+
+      - name: Final test input checkout
+        if: ${{ !cancelled() && steps.retry_inputs.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: *archive-git-http
+        with: *archive-inputs
 
       # [Task #1109 / #1192 C] ubuntu-latest runner의 미사용 사전 설치 toolchain을 제거해
       # 테스트 빌드 시 디스크 한도 초과를 줄인다.

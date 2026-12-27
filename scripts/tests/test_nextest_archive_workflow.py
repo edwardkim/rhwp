@@ -189,11 +189,36 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
 
     def test_all_archives_exclude_only_review_pngs(self):
         library = step_body(self.builder, "Check out test inputs")
-        self.assertEqual(self.builder.count("uses: actions/checkout@"), 1)
         self.assertNotIn("if:", library)
         self.assertIn("sparse-checkout-cone-mode: false", library)
         patterns = library.split("sparse-checkout: |", 1)[1].split("\n\n", 1)[0].strip().splitlines()
         self.assertEqual([line.strip() for line in patterns], ["/*", "!/mydocs/pr/assets/**/*.png"])
+
+    def test_sparse_checkout_retries_only_the_previous_failure(self):
+        first = step_body(self.builder, "Check out test inputs")
+        second = step_body(self.builder, "Retry test input checkout")
+        last = step_body(self.builder, "Final test input checkout")
+        self.assertEqual(self.builder.count("uses: actions/checkout@"), 3)
+        self.assertIn("id: checkout_inputs", first)
+        self.assertIn("id: retry_inputs", second)
+        self.assertIn("env: &archive-git-http", first)
+        self.assertIn('GIT_HTTP_LOW_SPEED_LIMIT: "1024"', first)
+        self.assertIn('GIT_HTTP_LOW_SPEED_TIME: "180"', first)
+        self.assertIn("with: &archive-inputs", first)
+        checkout = re.search(r"uses: actions/checkout@[a-f0-9]{40}\b", first)
+        self.assertIsNotNone(checkout)
+        for retry, previous in ((second, "checkout_inputs"), (last, "retry_inputs")):
+            with self.subTest(previous=previous):
+                self.assertIn(checkout.group(), retry)
+                self.assertIn("env: *archive-git-http", retry)
+                self.assertIn("with: *archive-inputs", retry)
+                self.assertIn(
+                    "if: ${{ !cancelled() && steps." + previous + ".outcome == 'failure' }}",
+                    retry,
+                )
+        for attempt in (first, second):
+            self.assertIn("continue-on-error: true", attempt)
+        self.assertNotIn("continue-on-error", last)
 
     def test_integration_workers_run_and_publish_durations_in_the_same_attempt(self):
         for label in "bcde":

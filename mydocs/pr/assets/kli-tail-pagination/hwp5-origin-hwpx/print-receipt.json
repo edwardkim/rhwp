@@ -1,0 +1,17 @@
+{
+  "input_name": "extracted-hwp5-origin.hwpx",
+  "input_sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+  "input_bytes": 92792,
+  "pdf_name": "extracted-hwp5-origin-2020.pdf",
+  "pdf_sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+  "pdf_bytes": 44936,
+  "print": {
+    "job_id": "505bf1cb-56f7-460b-b356-4997d0662860",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_page_count": 1,
+    "input_preprocess": "none",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0
+  }
+}

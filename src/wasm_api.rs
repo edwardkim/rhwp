@@ -5872,6 +5872,40 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 띄운 그림·표를 다른 문단으로 옮겨 붙인다 (다른 쪽으로 끌어 놓기).
+    /// 인수와 반환은 `relocateFloatingPicture` 와 같다.
+    #[wasm_bindgen(js_name = relocateFloatingControl)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn relocate_floating_control(
+        &mut self,
+        src_section: u32,
+        src_para: u32,
+        src_cell_path_json: &str,
+        src_control: u32,
+        dst_section: u32,
+        dst_para: u32,
+        dst_char_offset: u32,
+        dst_cell_path_json: &str,
+        horz_offset: i32,
+        vert_offset: i32,
+    ) -> Result<String, JsValue> {
+        let src_path = DocumentCore::parse_cell_path(src_cell_path_json).map_err(JsValue::from)?;
+        let dst_path = DocumentCore::parse_cell_path(dst_cell_path_json).map_err(JsValue::from)?;
+        self.relocate_floating_control_native(
+            src_section as usize,
+            src_para as usize,
+            &src_path,
+            src_control as usize,
+            dst_section as usize,
+            dst_para as usize,
+            dst_char_offset as usize,
+            &dst_path,
+            horz_offset,
+            vert_offset,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 띄운 그림을 다른 문단·셀 문단으로 옮겨 붙인다 (다른 쪽으로 끌어 놓기).
     /// 셀 경로 JSON 이 `[]` 이면 본문 문단이다.
     #[wasm_bindgen(js_name = relocateFloatingPicture)]
@@ -8663,6 +8697,23 @@ impl HwpDocument {
         serde_json::to_string(&result).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// 인라인 개체와 같은 개체를 논리적 캐럿 위치에 하나 더 넣는다. 반환 형식은 `moveInlineControl` 과 같다.
+    #[wasm_bindgen(js_name = copyInlineControl)]
+    pub fn copy_inline_control_api(
+        &mut self,
+        source_json: &str,
+        destination_json: &str,
+    ) -> Result<String, JsValue> {
+        let source =
+            serde_json::from_str(source_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let destination = serde_json::from_str(destination_json)
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let result = self
+            .copy_inline_control_native(&source, &destination)
+            .map_err(JsValue::from)?;
+        serde_json::to_string(&result).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
     /// 개체를 한 걸음 옮긴다 — 웹한글컨트롤 `ShapeObjMove*`(걸음 56 HWPUNIT).
     #[wasm_bindgen(js_name = moveControlAt)]
     pub fn move_control_at_api(
@@ -10750,6 +10801,35 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// `evaluateTableFormula` 의 경로판. 표 안의 표에서 쓴다.
+    ///
+    /// `path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다. 결과 셀은
+    /// target_row·target_col 로 정한다.
+    #[wasm_bindgen(js_name = evaluateTableFormulaByPath)]
+    pub fn evaluate_table_formula_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        target_row: u32,
+        target_col: u32,
+        formula: &str,
+        write_result: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(path_json).map_err(JsValue::from)?;
+        self.core
+            .evaluate_table_formula_by_path_native(
+                section_idx as usize,
+                parent_para_idx as usize,
+                &path,
+                target_row as usize,
+                target_col as usize,
+                formula,
+                write_result,
+            )
+            .map_err(|e| e.into())
+    }
+
     /// `evaluateTableFormula` 의 options object 변형 (#1413).
     ///
     /// options JSON 키: `{ sectionIdx, parentParaIdx, controlIdx, targetRow, targetCol,
@@ -11859,6 +11939,30 @@ impl HwpDocument {
             section_idx as usize,
             para_idx as usize,
             char_offset as usize,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 한글 클립보드 문서모델(hwpjson)을 cellPath 가 가리키는 셀 문단의 논리 캐럿에 서식째 붙인다.
+    ///
+    /// 반환: `{"ok":true,"cellParaIdx":N,"charOffset":M}`(M 도 논리 캐럿). 붙일 내용이 표 하나뿐이면
+    /// 문서를 바꾸지 않고 `{"ok":false,"error":"table only"}`.
+    #[wasm_bindgen(js_name = pasteHwpJsonInCellByPath)]
+    pub fn paste_hwp_json_in_cell_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        logical_offset: u32,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.paste_hwp_json_in_cell_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            logical_offset as usize,
             json,
         )
         .map_err(|e| e.into())

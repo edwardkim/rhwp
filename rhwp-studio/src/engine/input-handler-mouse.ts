@@ -637,6 +637,9 @@ export function onClick(this: any, e: MouseEvent): void {
               totalDeltaH: 0, totalDeltaV: 0,
               pendingEnterCellHit: enterCellHit,
               reorderStandalone: this.wasm.canMoveStandaloneTable?.(ref.sec, ref.ppi, ref.ci) ?? false,
+              startPageIndex: pi,
+              startBox: { x: bbox.x, y: bbox.y, width: bbox.width, height: bbox.height },
+              nested,
             };
             this.container.style.cursor = 'move';
             document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
@@ -1907,6 +1910,8 @@ function updateInlineDrag(this: any, e: MouseEvent) {
   const zoom = this.viewportManager.getZoom();
   const x = (cx - this.virtualScroll.getPageLeftResolved(page, sc.clientWidth)) / zoom;
   const y = (cy - this.virtualScroll.getPageOffset(page)) / zoom;
+  // Ctrl(맥은 Cmd)을 누른 채 끌면 한/글처럼 원본을 두고 복사한다.
+  this.container.style.cursor = e.ctrlKey || e.metaKey ? 'copy' : 'move';
   this.caret.hide();
   if (x < 0 || y < 0 || x > this.virtualScroll.getPageWidth(page) || y > this.virtualScroll.getPageHeight(page)) return null;
   try {
@@ -1930,10 +1935,15 @@ function finishInlineDrag(this: any, e: MouseEvent): void {
   const state = this.inlineDrag;
   const target = updateInlineDrag.call(this, e);
   cancelInlineDrag.call(this);
-  if (!target || insideSource(state.source, target)) return;
+  const copy = e.ctrlKey || e.metaKey;
+  // 옮기기는 자기 칸 안에 놓을 수 없지만, 복사는 원본이 남으므로 한/글처럼 놓을 수 있다.
+  if (!target || (!copy && insideSource(state.source, target))) return;
   let moved: import('./inline-control-drag').InlineMove | undefined;
-  this.executeOperation({ kind: 'snapshot', operationType: 'moveInlineControl', operation: (wasm: WasmBridge) => {
-    const result = wasm.moveInlineControl(state.source, target);
+  const operationType = copy ? 'copyInlineControl' : 'moveInlineControl';
+  this.executeOperation({ kind: 'snapshot', operationType, operation: (wasm: WasmBridge) => {
+    const result = copy
+      ? wasm.copyInlineControl(state.source, target)
+      : wasm.moveInlineControl(state.source, target);
     if (!result.changed) return null;
     if (state.table) {
       this.cursor.exitTableObjectSelection();
@@ -2439,7 +2449,8 @@ function finishMouseUp(this: any, _e: MouseEvent): void {
 
   // 표 이동 드래그 종료
   if (this.isMoveDragging) {
-    if (this.moveDragState?.reorderStandalone) this.updateMoveDrag(_e);
+    // 마지막 움직임이 아직 그려지지 않았어도 실제로 놓은 쪽을 쓴다.
+    if (this.moveDragState?.reorderStandalone || this.moveDragState?.hasMoved) this.updateMoveDrag(_e);
     this.finishMoveDrag();
     return;
   }
