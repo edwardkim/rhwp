@@ -7,6 +7,8 @@
 - 누적 순서 4/7. 원 커밋 `21920e31455cb4bd3f9467b21bdbd9b875723489`을 `b37cbd6585146552ac00eff397771bc79aa37bf2`에 병합해 보존했다. 일곱 원본은 개별 적용이 가능하다. #10933 통합 시 #10929와 겹친 한국어·영어 카탈로그에서 두 변경을 모두 유지했다.
 - 보완 커밋 `76bc452427de13deee801c4dd78dbaa4fc153927`. [보완 계획](dragonnite1221_20261227_review_impl.md)과 [최종 로컬 검증](../assets/dragonnite1221-20261227/correction/README.md)에 원본과 수정 결과를 구분했다. 수용 대상은 보완을 포함한 통합본이다.
 
+[통합 PR #10952](https://github.com/edwardkim/rhwp/pull/10952)의 코드 제출본 `688d1becef7f199003839762f71d3fc605e8af54`에서 [CI](https://github.com/edwardkim/rhwp/actions/runs/52077614917)와 [최종 정책 감사](https://github.com/edwardkim/rhwp/actions/runs/52080798410)가 성공했다. [셀프 리뷰와 잔여 조건](pr_10952_review.md)에 검사별 범위를 정리했다.
+
 ## 보완 전 원 PR 판정
 
 **머지 보류 — 읽기 실패 안내를 닫고 바로 F7을 눌러 다시 열 수 있도록 입력 포커스 복원을 확인해야 한다.**
