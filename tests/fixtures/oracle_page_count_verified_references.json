@@ -2337,6 +2337,24 @@
       "pages": 104,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration_10879_10902_20261227/README.md"
+    },
+    {
+      "sample": "samples/docs873/road-hierarchy.hwp",
+      "source_sha256": "048188ca7d1cd470da48b1315e8a657ca9eb4fc7ef104d8313da8b6628160072",
+      "pdf": "pdf/docs873/road-hierarchy-2020.pdf",
+      "pdf_sha256": "ef69c03f4d9bf6f901e328e5a20cd070504d219f9ff826fc1f75b60fdd5424fc",
+      "pages": 96,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10920_10946_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10914/one-cell-row-list-table.hwp",
+      "source_sha256": "45e5f8acf33107990fece61d23f21bfaff974c2206b7f1f5f4a3e301342c4fde",
+      "pdf": "pdf/issue10914/one-cell-row-list-table-2020.pdf",
+      "pdf_sha256": "fe54317ee1647b646f4768f918f5ef2211fe7affad67388efe3ff6c6bf76567b",
+      "pages": 10,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10920_10946_20261227/README.md"
     }
   ]
 }
