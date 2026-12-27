@@ -72,11 +72,14 @@ export function unsupportedHwpJsonControls(model: string): string[] | null {
   return [...found];
 }
 
-/** 문서 모델의 본문이 문단 하나이고, 구역·단 정의 말고는 글자 없이 표 하나만 있는가. */
-export function isTableOnlyHwpJson(model: string): boolean {
+/** 본문이 없거나 구역·단 정의 외에 표 하나뿐이면 칸에 HTML을 붙인다. */
+export function preferHtmlForCellPaste(model: string): boolean {
   const body = JSON.parse(model)?.ro;
-  const para = body?.[body.hp];
-  if (!para || para.np) return false;
+  // 코어는 ro.hp로 첫 문단을 찾는다. 본문이 없으면 편집 명령을 열기 전에 HTML로 보낸다.
+  if (typeof body?.hp !== 'string' || !body.hp || !Object.hasOwn(body, body.hp)) return true;
+  const para = body[body.hp];
+  if (!para || typeof para !== 'object' || Array.isArray(para)) return true;
+  if (para.np) return false;
   const content = (para.ru ?? [])
     .flatMap((run: { ch?: { t?: string; ci?: number }[] }) => run.ch ?? [])
     .filter((ch: { t?: string; ci?: number }) =>

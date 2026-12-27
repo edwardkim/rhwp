@@ -93,13 +93,14 @@ runTest('Issue 7944: Hangul clipboard keeps its styles inside a table cell', asy
   await page.evaluate(() => window.__inputHandler.performUndo());
   assert.deepEqual((await readCell(page, over, over.plain)).texts, ['앞지울글뒤']);
 
-  // 한컴 문서 모델의 배열 형식이 깨졌어도 HTML과 선택 영역은 사용할 수 있다.
-  const malformed = await setup(page);
-  const broken = JSON.stringify({ ro: { hp: 'p', p: { ru: {} } } });
-  await pasteAt(page, malformed, malformed.plain, '앞지울글뒤', 1, 4, htmlOf(broken));
-  assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞HTML 경로뒤']);
-  await page.evaluate(() => window.__inputHandler.performUndo());
-  assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞지울글뒤']);
+  // 본문이 없거나 글자 배열이 깨져도 HTML로 선택 영역을 바꾸고 한 번에 되돌린다.
+  for (const broken of [{}, { ro: { hp: 'p', p: { ru: {} } } }]) {
+    const malformed = await setup(page);
+    await pasteAt(page, malformed, malformed.plain, '앞지울글뒤', 1, 4, htmlOf(JSON.stringify(broken)));
+    assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞HTML 경로뒤']);
+    await page.evaluate(() => window.__inputHandler.performUndo());
+    assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞지울글뒤']);
+  }
 
   // 본문에서도 고른 글을 지운 자리에 붙는다.
   await createNewDocument(page);

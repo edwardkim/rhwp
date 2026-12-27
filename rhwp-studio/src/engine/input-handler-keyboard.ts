@@ -24,7 +24,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
 import { pasteHwpJsonInCell } from './hwpjson-cell-paste';
-import { isTableOnlyHwpJson, unsupportedHwpJsonControls } from './hwpjson-paste-guard';
+import { preferHtmlForCellPaste, unsupportedHwpJsonControls } from './hwpjson-paste-guard';
 import { prepareOfficeHtmlForCore } from './office-html-sanitize';
 import { dropInvisibleColors } from './office-html-colors';
 import { userSettings } from '@/core/user-settings';
@@ -2569,7 +2569,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
   try {
     // 유효한 JSON이라도 문단이나 글자 배열의 형식이 다르면 선택을 지우기 전에 HTML로 복귀한다.
     const { parentParaIndex, isTextBox } = this.cursor.getPosition();
-    if (parentParaIndex !== undefined && (isTextBox || isTableOnlyHwpJson(model))) return false;
+    if (parentParaIndex !== undefined && (isTextBox || preferHtmlForCellPaste(model))) return false;
     this.executeOperation({
       kind: 'snapshot',
       operationType: 'pasteHwpJson',
