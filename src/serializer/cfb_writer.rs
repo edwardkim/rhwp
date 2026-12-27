@@ -26,6 +26,8 @@ use super::header::serialize_file_header;
 use super::mini_cfb;
 use super::SerializeError;
 
+mod validate;
+
 #[derive(Clone, Copy)]
 enum ContentLossWarningMode {
     ReportOnly,
@@ -109,6 +111,11 @@ where
 {
     crate::model::section_tail::validate_preservation(doc)
         .map_err(SerializeError::UnsupportedInput)?;
+    // A PARA_HEADER count is u16. Reject before serializing any section so the
+    // lower-level writer cannot silently truncate excess metadata.
+    for section in &doc.sections {
+        validate::validate_section(section)?;
+    }
     let storage_error = |error| SerializeError::CfbError(format!("{error}"));
     storage
         .bytes(
