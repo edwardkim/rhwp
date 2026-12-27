@@ -6,6 +6,7 @@ mod device_stroke;
 mod pattern_brush;
 pub mod player;
 pub mod svg;
+mod text_origin;
 
 pub use device_context::{DcStack, DeviceContext, GraphicsObject, ObjectTable};
 pub use player::Player;

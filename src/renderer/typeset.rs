@@ -3193,6 +3193,56 @@ fn stored_vpos_rewinds_below_bottom(prev_line: Option<(i32, i32)>, para: &Paragr
     prev_line.is_some_and(|(_, bottom)| nv < bottom && bottom > 5000)
 }
 
+/// 자리차지 개체를 품은 문단 뒤의 문단이 저장본에서 새 쪽 맨 위에 있는가.
+///
+/// 문단 기준 자리차지 개체를 품은 문단도 자기 줄을 가지므로, 같은 단이면 다음 문단의 첫 줄은
+/// 그 줄의 아래끝 뒤에서 시작한다. 다시 0에서 시작한 줄은 새 쪽의 첫 줄이다. 앞 줄도 쪽 맨 위에
+/// 있으면 줄 위치가 되돌아가지 않고 줄 아래끝도 하한 `5000`을 넘지 못하므로 개체의 아래끝으로 잰다
+/// (문서 이슈 #1168: 한 쪽 크기 그림을 품은 줄 vpos 0 뒤의 제목 줄도 vpos 0).
+///
+/// 0이 아닌 자리로 되돌아간 줄은 여러 쪽에 걸친 표의 나머지 조각 아래에 이어진 줄이므로
+/// (`issue8493`, `issue8501`) 이 문단 앞에서 쪽을 나눌 근거가 아니다.
+fn stored_vpos_restarts_after_topbottom_float(
+    previous: Option<&Paragraph>,
+    para: &Paragraph,
+) -> bool {
+    let Some(previous) =
+        previous.filter(|p| !p.stored_text_partition_is_dirty() && !p.cell_format_vpos_dirty)
+    else {
+        return false;
+    };
+    let stored = |s: &&LineSeg| !is_synthetic_line_seg(s);
+    let Some(line) = previous.line_segs.iter().rev().find(stored) else {
+        return false;
+    };
+    let starts_page = para
+        .line_segs
+        .iter()
+        .find(stored)
+        .is_some_and(|next| next.vertical_pos == 0);
+    starts_page
+        && previous
+            .controls
+            .iter()
+            .filter_map(|control| match control {
+                Control::Table(t) => Some(&t.common),
+                Control::Picture(p) => Some(&p.common),
+                Control::Shape(s) => Some(s.common()),
+                _ => None,
+            })
+            .filter(|c| {
+                !c.treat_as_char
+                    && matches!(c.vert_rel_to, crate::model::shape::VertRelTo::Para)
+                    && matches!(c.text_wrap, crate::model::shape::TextWrap::TopAndBottom)
+            })
+            .any(|c| {
+                i64::from(line.vertical_pos)
+                    + i64::from(c.vertical_offset as i32)
+                    + i64::from(c.height)
+                    > 5000
+            })
+}
+
 /// 저장 줄이 쪽 하단까지 찬 직후 `vpos=0`으로 시작하는 문단은 다음 쪽 소유다.
 ///
 /// 일반 되감김 판정은 직전 줄의 *시작* `vpos > 5000`을 요구한다. 거의 한 쪽 높이인

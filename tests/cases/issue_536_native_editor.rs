@@ -24,6 +24,7 @@ fn position(paragraph: u32, scalar_offset: u32) -> NativeTextPosition {
         paragraph,
         scalar_offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 
@@ -126,6 +127,7 @@ fn cell_editor(protected: bool) -> (NativeEditor, NativeTextSelection) {
             cell: 0,
             paragraph: 0,
         }],
+        inline_affinity: 0,
     };
     let mut focus = anchor.clone();
     focus.scalar_offset = 1;
@@ -616,6 +618,7 @@ fn issue_536_native_editor_rejects_writes_through_a_protected_nested_cell_ancest
                 paragraph: 0,
             },
         ],
+        inline_affinity: 0,
     };
     let selection = NativeTextSelection {
         anchor: point.clone(),
@@ -1185,42 +1188,113 @@ fn issue_536_native_editor_inline_first_paragraph_keeps_viewer_open() {
 
     let mut core = core_with_text("");
     core.create_table_native(0, 0, 0, 1, 1).unwrap();
-    let mut document = core.document().clone();
-    let paragraph = document.sections[0]
+    let (paragraph, control) = core.document().sections[0]
         .paragraphs
-        .iter_mut()
+        .iter()
         .enumerate()
-        .find_map(|(index, paragraph)| {
-            paragraph
-                .controls
-                .iter_mut()
-                .find_map(|control| match control {
-                    Control::Table(table) => {
-                        table.common.treat_as_char = true;
-                        Some(index as u32)
-                    }
-                    _ => None,
-                })
+        .find_map(|(p, host)| {
+            host.controls
+                .iter()
+                .position(|c| matches!(c, Control::Table(_)))
+                .map(|c| (p, c))
         })
         .unwrap();
-    core.set_document(document);
+    core.set_table_properties_native(0, paragraph, control, r#"{"treatAsChar":true}"#)
+        .unwrap();
+    let paragraph = paragraph as u32;
     let before = serde_json::to_value(&core.document().sections[0].paragraphs).unwrap();
     let session = NativeDocumentSession::from_core(core);
     let at_object = NativeTextSelection {
         anchor: position(paragraph, 0),
         focus: position(paragraph, 0),
     };
-    let (session, error) = match NativeEditor::try_new(session, at_object) {
+    let mut missing = at_object.clone();
+    missing.focus.inline_affinity = 2;
+    let (session, error) = match NativeEditor::try_new(session, missing) {
         Err(failed) => *failed,
-        Ok(_) => panic!("inline-object affinity is outside body-text editing"),
+        Ok(_) => panic!("a single inline object has no second slot"),
     };
-    assert!(matches!(error, NativeHostError::Unsupported(_)));
+    assert!(matches!(error, NativeHostError::InvalidArgument(_)));
     assert_eq!(session.revision(), 0);
     assert_eq!(
         serde_json::to_value(&session.document().document().sections[0].paragraphs).unwrap(),
         before
     );
-    assert!(!session.document().get_document_info().is_empty());
+    let table_paragraphs = |core: &DocumentCore| {
+        core.document().sections[0]
+            .paragraphs
+            .iter()
+            .enumerate()
+            .flat_map(|(p, paragraph)| {
+                paragraph.controls.iter().filter_map(move |control| {
+                    if let Control::Table(table) = control {
+                        assert!(table.common.treat_as_char);
+                        Some(p)
+                    } else {
+                        None
+                    }
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    // Both valid sides can start an editor on this first paragraph. Enter must
+    // leave the table on the same side of the break, including after saving.
+    let mut editor = NativeEditor::new(session, at_object.clone()).unwrap();
+    for affinity in [0, 1] {
+        let mut edge = at_object.focus.clone();
+        edge.inline_affinity = affinity;
+        let caret = NativeTextSelection {
+            anchor: edge.clone(),
+            focus: edge,
+        };
+        editor
+            .set_selection(revision(&editor), caret.clone())
+            .unwrap();
+        let outcome = editor
+            .execute_command(revision(&editor), NativeEditCommand::SplitParagraph {})
+            .unwrap()
+            .outcome;
+        assert_eq!(outcome.selection.focus, position(paragraph + 1, 0));
+        let expected = (paragraph + u32::from(affinity == 0)) as usize;
+        assert_eq!(table_paragraphs(editor.session().document()), [expected]);
+        for format in [
+            rhwp::native_host::save::NativeSaveFormat::Hwp,
+            rhwp::native_host::save::NativeSaveFormat::Hwpx,
+        ] {
+            let saved = editor.prepare_save(format).unwrap();
+            let reopened = DocumentCore::from_bytes(saved.bytes()).unwrap();
+            assert_eq!(table_paragraphs(&reopened), [expected]);
+        }
+        assert_eq!(editor.undo(outcome.revision).unwrap().selection, caret);
+        assert_eq!(
+            table_paragraphs(editor.session().document()),
+            [paragraph as usize]
+        );
+        assert!(!editor.can_undo());
+
+        let inserted = editor
+            .execute_command(
+                revision(&editor),
+                NativeEditCommand::InsertEquation {
+                    script: "x".into(),
+                    font_size: None,
+                },
+            )
+            .unwrap()
+            .outcome;
+        let equation_paragraph = paragraph + affinity;
+        let hosts = &editor.session().document().document().sections[0].paragraphs;
+        assert!(hosts[equation_paragraph as usize]
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Equation(_))));
+        assert_eq!(table_paragraphs(editor.session().document()), [expected]);
+        assert_eq!(
+            inserted.selection.focus,
+            position(equation_paragraph + 1, 0)
+        );
+        assert_eq!(editor.undo(inserted.revision).unwrap().selection, caret);
+    }
 }
 
 #[cfg(feature = "native-skia")]
@@ -1499,6 +1573,7 @@ fn issue_536_native_editor_text_undo_restores_every_page_of_a_multi_section_docu
         paragraph,
         scalar_offset: 1,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     };
     let mut editor = NativeEditor::new(
         session,

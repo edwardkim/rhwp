@@ -3862,7 +3862,7 @@ impl Paragraph {
         let at = char_offset.min(len);
         let deleted = delete_count.min(len - at);
         let inserted = text.chars().count();
-        let mut positions = self.control_text_positions();
+        let mut positions = self.control_scalar_positions();
         // Cell-frame paint has a paragraph-start anchor, including in an empty
         // cell whose other controls use synthetic logical slot positions.
         for (ci, at) in positions.iter_mut().enumerate() {
@@ -4245,6 +4245,16 @@ impl Paragraph {
         match self.try_control_text_positions(&crate::storage::Unbounded) {
             Ok(positions) => positions,
             Err(never) => match never {},
+        }
+    }
+
+    /// Scalar gaps in the editable text. Empty paragraphs can contain several
+    /// consecutive object slots, all at the sole scalar boundary zero.
+    pub(crate) fn control_scalar_positions(&self) -> Vec<usize> {
+        if self.text.is_empty() {
+            vec![0; self.controls.len()]
+        } else {
+            self.control_text_positions()
         }
     }
 

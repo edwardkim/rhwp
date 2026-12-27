@@ -101,6 +101,7 @@ fn consecutive_edits(session: NativeDocumentSession) -> [WorkCounters; 3] {
         paragraph: 0,
         scalar_offset: 0,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     };
     let selection = NativeTextSelection {
         anchor: point.clone(),

@@ -232,9 +232,15 @@ issue10235/lips_small_business_loan_notice.hwp	5
 # base 0f0eeca90 과 후보의 경로·건수가 같고, 한컴 Print 에서도 같은 여섯 줄의 글자가 겹친다.
 issue10691/float-table-crosses-band-first-allows-overlap.hwpx	6
 issue10691/float-table-crosses-band-not-restricted.hwpx	6
+# #10886 새 표본(2쪽, 한/글 2020 Print 기준): 1쪽 제목 칸 첫 두 줄 사이 26.4px 가 글자 상자 높이 29.33px 보다 좁아 생긴 2.93px 겹침 3건.
+# base 55b98d26fb 와 후보의 경로·건수가 같고 1쪽 raw Native 99.98·fresh WASM 99.98 로 한컴 Print 와 일치한다.
+issue10886/goods_inspection_record.hwpx	3
 docs1095/1057198.hwp	4
 docs1095/10607.hwp	3
 # #10736 신규 공식 원본/한컴 저장 대조본의 기존 글자 겹침 각 1건. 기준 devel과 후보의 전쪽 SVG·진단 좌표 일치.
 # 근거: mydocs/pr/assets/issues-oldest-batch29-20261224/new-sample-ratchet-comparison.json.
 pr10736/3068005-han.hwp	1
 pr10736/3068005.hwpx	1
+# 문서 #1252 새 표본(82쪽, 한/글 2020 Print 기준): 16쪽 왼쪽 좁은 칸의 "증감률" 세 줄 사이 13.6px 가 글자 상자 높이 16px 보다 좁아 생긴 2.4px 겹침 2건.
+# 수정 전 빌드와 후보의 쪽·경로·건수가 같고 한컴 Print 에서도 같은 세 글자가 겹친다. 16쪽 raw Native 99.69·fresh WASM 99.92.
+docs1252/industrial-activity-201103.hwp	2

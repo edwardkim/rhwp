@@ -260,6 +260,7 @@ impl NativeDocumentSession {
                         paragraph: address_index(paragraph_index)?,
                         scalar_offset: 0,
                         cell_path: Vec::new(),
+                        inline_affinity: 0,
                     },
                     None,
                 )?;

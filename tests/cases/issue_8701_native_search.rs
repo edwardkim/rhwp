@@ -68,6 +68,7 @@ fn point(offset: u32) -> NativeTextPosition {
         paragraph: 0,
         scalar_offset: offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     }
 }
 

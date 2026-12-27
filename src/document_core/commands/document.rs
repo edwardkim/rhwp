@@ -46,6 +46,7 @@ mod reparsed_split_cache;
 mod stored_body_frames;
 mod stored_table_tail;
 mod tac_cache_repair;
+mod tac_host_line_table_heights;
 
 /// HWP 내보내기 + 자기 재로드 검증 결과 (#178 Stage 6).
 ///
@@ -619,6 +620,7 @@ impl DocumentCore {
 
         tac_cache_repair::repair(&mut doc.document, &doc.styles, DEFAULT_DPI);
         doc.refresh_stale_table_heights();
+        doc.refresh_tac_heights_from_host_line();
         doc.rebuild_embedded_exact_font_sources();
         doc.repair_reparsed_split_cell_cache();
         if viewport {
