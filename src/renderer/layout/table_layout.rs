@@ -11719,10 +11719,17 @@ content_cell_y + pad_top + match cell.vertical_align {
                                         own_line == Some(owner)
                                             && owned_tac_prefix_rows(para, owner)
                                     });
+                                // 문단 앞 간격을 문단 배치가 더하는 경우(저장 앵커에서 미리 뺀
+                                // 문단, 칸 첫 문단의 저장 앞 간격)에는 문단 시작 커서가 첫 줄보다
+                                // 그만큼 위다. 글줄 뒤의 표도 배치된 자기 줄에서 시작한다
+                                // (15439491 1쪽: 앞 간격 2000HU, 제목·공백 줄 뒤의 표).
+                                let lead_added_by_paragraph = own_line.is_some()
+                                    && (snap_anchored_with_spacing_before || allow_first_para_lead);
                                 let table_anchor_y =
                                     if crate::renderer::composer::stored_first_tac_line(para)
                                         .is_some()
                                         || after_prefix
+                                        || lead_added_by_paragraph
                                         || reflowed_first_unit
                                     {
                                         cell_node.children[paragraph_children_start..]
