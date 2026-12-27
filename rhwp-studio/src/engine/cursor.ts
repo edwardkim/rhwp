@@ -2198,39 +2198,69 @@ export class CursorState {
   }
 
   /**
-   * 선택된 개체 **밖**(인접 문단)의 위치. 커서를 옮기지도, 선택을 풀지도 않는다 (Task #3351).
+   * 선택한 개체가 놓인 캐럿 자리. 커서를 옮기지도, 선택을 풀지도 않는다 (Task #3351).
    *
-   * `moveOutOfSelectedPicture` 가 쓰던 규칙을 그대로 꺼낸 것이다. 개체 조작을 히스토리에
-   * 기록하는 쪽은 **위치만** 필요한데, 그러자고 선택을 푸는 메서드를 부를 수는 없기 때문이다.
-   * 규칙이 갈라지면 Delete 키 경로와 메뉴 경로의 착지가 또 어긋난다.
-   *
-   * 인접 문단을 잡을 수 없으면(개체가 든 문단이 유일) `null` 이다.
+   * 개체 조작을 히스토리에 기록하는 쪽은 **위치만** 필요한데, 그러자고 선택을 푸는
+   * `moveOutOfSelectedPicture` 를 부를 수는 없다. 규칙이 갈라지면 Delete 키 경로와 메뉴
+   * 경로의 착지가 또 어긋난다.
    */
   positionOutsideSelectedPicture(): DocumentPosition | null {
-    if (!this.selectedPictureRef) return null;
-    const { sec, ppi } = this.selectedPictureRef;
-    return this.positionOutsideObject(sec, ppi);
+    return this.selectedPictureRef && this.positionOutsideObject(this.selectedPictureRef);
   }
 
   /**
-   * `sec` 구역 `ppi` 문단에 놓인 개체 **밖**의 위치 (Task #3351).
+   * 개체 `ref` 가 놓인 캐럿 자리: 같은 문단에서 개체 바로 앞.
+   *
+   * 한/글 2022 실측: 개체를 누르면 캐럿이 이 자리로 오고 지우기·오려두기·되돌리기·다시 실행
+   * 뒤에도 남는다. 본문과 표 칸, 글자처럼 취급한 개체와 떠 있는 개체가 모두 같다.
    *
    * 선택 상태를 읽지 않고 ref 만 받는다 — 클릭으로 z순서를 바꾸는 경로처럼 **선택 진입 전에**
-   * 기록해야 하는 자리가 있기 때문이다. 인접 문단을 잡을 수 없으면 `null`.
+   * 기록해야 하는 자리가 있기 때문이다. 머리말·각주 안의 개체는 그 편집 모드가 캐럿을 따로
+   * 가지므로 `null`.
    */
-  positionOutsideObject(sec: number, ppi: number): DocumentPosition | null {
-    const paraCount = this.wasm.getParagraphCount(sec);
-    if (ppi + 1 < paraCount) {
-      return { sectionIndex: sec, paragraphIndex: ppi + 1, charOffset: 0 };
-    }
-    if (ppi > 0) {
-      const prevLen = this.wasm.getParagraphLength(sec, ppi - 1);
-      return { sectionIndex: sec, paragraphIndex: ppi - 1, charOffset: prevLen };
-    }
-    return null;
+  positionOutsideObject(ref: PictureSelectionRef): DocumentPosition | null {
+    const owner = this.objectOwnerPosition(ref);
+    if (!owner) return null;
+    const positions = owner.cellPath
+      ? this.wasm.getControlLogicalPositionsByPath(ref.sec, ref.ppi, JSON.stringify(owner.cellPath))
+      : this.wasm.getControlLogicalPositions(ref.sec, ref.ppi);
+    return { ...owner, charOffset: positions[ref.ci] ?? 0 };
   }
 
-  /** 개체 객체 선택 상태에서 개체 밖으로 커서를 이동한다. */
+  /** 개체가 든 본문·셀 문단의 처음. 머리말·각주 안의 개체이면 `null`. */
+  private objectOwnerPosition(ref: PictureSelectionRef): DocumentPosition | null {
+    if (ref.headerFooter || ref.noteRef) return null;
+    let path = ref.cellPath?.map(entry => ({ ...entry }));
+    if (!path?.length && ref.cellIdx !== undefined && ref.outerTableControlIdx !== undefined) {
+      path = [{
+        controlIndex: ref.outerTableControlIdx,
+        cellIndex: ref.cellIdx,
+        cellParaIndex: ref.cellParaIdx ?? 0,
+      }];
+    }
+    if (!path?.length) return { sectionIndex: ref.sec, paragraphIndex: ref.ppi, charOffset: 0 };
+    const last = path[path.length - 1];
+    return {
+      sectionIndex: ref.sec,
+      paragraphIndex: last.cellParaIndex,
+      charOffset: 0,
+      parentParaIndex: ref.ppi,
+      controlIndex: path[0].controlIndex,
+      cellIndex: last.cellIndex,
+      cellParaIndex: last.cellParaIndex,
+      cellPath: path,
+      ...(path.length === 1 && !this.isTableCellPath(ref.sec, ref.ppi, path) ? { isTextBox: true } : {}),
+    };
+  }
+
+  private isTableCellPath(sec: number, ppi: number, path: CellPathEntry[]): boolean {
+    try {
+      this.wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(path));
+      return true;
+    } catch { return false; }
+  }
+
+  /** 개체 선택을 풀고 커서를 개체가 놓인 자리로 옮긴다. */
   moveOutOfSelectedPicture(): void {
     if (!this.selectedPictureRef) return;
     const outside = this.positionOutsideSelectedPicture();
@@ -2239,36 +2269,13 @@ export class CursorState {
     this.updateRect();
   }
 
-  /** Esc는 선택 개체의 원래 편집 컨테이너로 복귀한다. 삭제·붙여넣기의 인접 문단 착지와 구분한다. */
+  /** Esc는 선택 개체의 원래 편집 컨테이너로 복귀한다. */
   returnToSelectedObjectOwner(): void {
     const ref = this.selectedPictureRef;
     if (!ref) return;
     // 머리말·각주 모드는 이미 해당 컨테이너의 커서를 보존하고 있다.
-    if (!ref.headerFooter && !ref.noteRef) {
-      const path = ref.cellPath?.map(entry => ({ ...entry }));
-      if (path?.length) {
-        const last = path[path.length - 1];
-        this.position = {
-          sectionIndex: ref.sec,
-          paragraphIndex: last.cellParaIndex,
-          charOffset: 0,
-          parentParaIndex: ref.ppi,
-          controlIndex: path[0].controlIndex,
-          cellIndex: last.cellIndex,
-          cellParaIndex: last.cellParaIndex,
-          cellPath: path,
-          isTextBox: this.position.isTextBox,
-        };
-      } else if (ref.cellIdx !== undefined && ref.outerTableControlIdx !== undefined) {
-        this.position = {
-          sectionIndex: ref.sec, paragraphIndex: ref.cellParaIdx ?? 0, charOffset: 0,
-          parentParaIndex: ref.ppi, controlIndex: ref.outerTableControlIdx,
-          cellIndex: ref.cellIdx, cellParaIndex: ref.cellParaIdx ?? 0,
-        };
-      } else {
-        this.position = { sectionIndex: ref.sec, paragraphIndex: ref.ppi, charOffset: 0 };
-      }
-    }
+    const owner = this.objectOwnerPosition(ref);
+    if (owner) this.position = owner;
     this.clearSelection();
     this.exitPictureObjectSelection();
     this.updateRect();

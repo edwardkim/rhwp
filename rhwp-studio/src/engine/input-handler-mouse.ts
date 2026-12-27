@@ -2532,8 +2532,8 @@ function bringShapeToFront(this: any, picHit: any): void {
       // [Task #2759 → #5769 후속] 선택 시 z순서 변경도 문서 뮤테이션 — 메뉴 정렬과 같은
       // SetZOrderCommand 역연산 경로로 기록해 undo 가능·스냅샷 슬롯 무소비를 만든다.
       // UI 후처리(선택 진입·재렌더)는 호출부가 기존대로 수행한다. [Task #3351] 캐럿은
-      // 클릭된 개체 인접을 기록한다 — 이 지점은 선택 진입 전이라 ref 로 위치를 구한다.
-      const pos = this.cursor.positionOutsideObject(picHit.sec, picHit.ppi)
+      // 클릭된 개체가 놓인 자리를 기록한다 — 이 지점은 선택 진입 전이라 ref 로 위치를 구한다.
+      const pos = this.cursor.positionOutsideObject(picHit)
         ?? this.getCursorPosition();
       this.executeOperation({
         kind: 'command',

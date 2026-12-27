@@ -1,5 +1,5 @@
-// 관계형: 개체 Esc는 소유 문단으로 돌아가며 삭제·붙여넣기 착지는 바꾸지 않는다.
-// 주석 갱신: 2026-11-05T01:24:05+09:00. 시각 픽셀 위치를 고정하지 않는 편집 주소 계약이다.
+// 관계형: 개체 Esc는 소유 문단으로 돌아간다.
+// 주석 갱신: 2026-12-27T13:05:00+09:00. 시각 픽셀 위치를 고정하지 않는 편집 주소 계약이다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -19,14 +19,14 @@ test('#8578 묶음 Esc는 다음 문단으로 넘어가지 않고 원 소유 문
     const {CursorState}=await import(root+'engine/cursor.ts');
     const rect={pageIndex:2,x:10,y:10,height:12};
     const wasm={getParagraphCount:()=>10,getParagraphLength:()=>10,
-      getControlTextPositions:()=>[0],
+      getControlTextPositions:()=>[0],getControlLogicalPositions:()=>[0],
       getCellTextDirection:()=>0,getCursorRectByPath:()=>rect,
       getCursorRectByPathNear:()=>rect,
       getCursorRect:(sec,para,off)=>({pageIndex:para===4?2:3,x:10,y:10,height:12})};
     const cursor=new CursorState(wasm);
     cursor.enterPictureObjectSelectionDirect(0,4,0,'group');
-    assert.equal(cursor.positionOutsideSelectedPicture().paragraphIndex,5,
-      '삭제·붙여넣기 인접 문단 계약은 보존');
+    assert.equal(cursor.positionOutsideSelectedPicture().paragraphIndex,4,
+      '삭제·붙여넣기도 같은 문단에 남는다');
     (cursor.returnToSelectedObjectOwner ?? cursor.moveOutOfSelectedPicture).call(cursor);
     assert.deepEqual(cursor.getPosition(),{sectionIndex:0,paragraphIndex:4,charOffset:0});
     assert.equal(cursor.isInPictureObjectSelection(),false);

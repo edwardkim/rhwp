@@ -4013,6 +4013,22 @@ impl HwpDocument {
         Ok(crate::document_core::helpers::logical_paragraph_length(para) as u32)
     }
 
+    /// 셀 문단 안 컨트롤들의 캐럿 논리 위치 배열. 본문용 `getControlLogicalPositions` 와 같은 값이다.
+    #[wasm_bindgen(js_name = getControlLogicalPositionsByPath)]
+    pub fn get_control_logical_positions_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        let para = self
+            .resolve_paragraph_by_path(section_idx as usize, parent_para_idx as usize, &path)
+            .map_err(|e| -> JsValue { e.into() })?;
+        Ok(serde_json::to_string(&para.logical_control_positions())
+            .unwrap_or_else(|_| "[]".to_string()))
+    }
+
     /// 표 셀의 텍스트 방향을 반환한다 (0=가로, 1=세로/영문눕힘, 2=세로/영문세움).
     #[wasm_bindgen(js_name = getCellTextDirection)]
     pub fn get_cell_text_direction(
