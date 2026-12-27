@@ -41,7 +41,10 @@ pub(super) fn closed_inline_object_line(para: &Paragraph) -> bool {
         let (inline, height, top, bottom) = match control {
             Control::Table(table) => (
                 table.common.treat_as_char,
-                i64::from(table.common.height),
+                // 위·아래 캡션도 같은 저장 줄 상자를 채운다(간격 포함). 좌우 캡션은 높이를 더하지 않는다.
+                i64::from(table.common.height)
+                    + super::stored_empty_host_frame::stored_vertical_caption_hu(table)
+                        .unwrap_or(0),
                 i64::from(table.outer_margin_top),
                 i64::from(table.outer_margin_bottom),
             ),
