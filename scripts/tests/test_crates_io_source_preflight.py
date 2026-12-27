@@ -24,6 +24,20 @@ class CliDistributionTests(unittest.TestCase):
         self.assertIn("info", {cmd["name"] for cmd in cli_commands()})
         self.assertIn("hwp_info", {tool["name"] for tool in stateless_tools()})
 
+    def test_cli_resources_must_match_at_the_packaged_ref(self):
+        from scripts.crates_io_source_preflight import check_cli_resources
+
+        files = {p: f"crates/rhwp-cli/{p}" for p in ("LICENSE", "THIRD_PARTY_LICENSES.md", "llms.txt")}
+        runtime = {"files": [{"consumer": "crates/rhwp-cli/src/mcp_serve.rs", "path": files["llms.txt"]}]}
+        tree = {path: ("100644", source) for source, copy in files.items() for path in (source, copy)}
+        check_cli_resources(tree, files, runtime)
+        for source in files:
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(PreflightError, "stale CLI resource"):
+                    check_cli_resources({**tree, source: ("100644", "updated")}, files, runtime)
+                with self.assertRaisesRegex(PreflightError, "CLI resource omitted"):
+                    check_cli_resources(tree, {k: v for k, v in files.items() if k != source}, runtime)
+
     def test_standalone_cli_matches_root_and_embedded_resources(self):
         from scripts.sync_cli_resources import PACKAGE, ROOT, resources, sync
         sync(ROOT)
