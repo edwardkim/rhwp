@@ -4049,7 +4049,7 @@ export class WasmBridge {
     return JSON.parse((this.doc as any).getStyleList());
   }
 
-  getStyleDetail(styleId: number): { charProps: import('./types').CharProperties; paraProps: import('./types').ParaProperties } {
+  getStyleDetail(styleId: number): { charProps: import('./types').CharProperties; paraProps: import('./types').ParaProperties; baseStyleId?: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return JSON.parse((this.doc as any).getStyleDetail(styleId));

@@ -336,6 +336,9 @@ where
     {
         z.write_deflated(crate::model::hyperlink_format::HWPX_ENTRY, &bytes)?;
     }
+    if let Some(bytes) = crate::model::style_inheritance::Links::bytes(doc) {
+        z.write_deflated(crate::model::style_inheritance::ENTRY, bytes)?;
+    }
     // 메모 댓글 관계(한컴 Contents/memoExtended.xml). 문서에 남은 메모끼리만 쓴다.
     let memo_links = crate::model::memo_extended::live_links(doc);
     if !memo_links.is_empty() {

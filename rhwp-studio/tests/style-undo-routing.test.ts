@@ -166,3 +166,31 @@ test('스타일 다이얼로그 생성 지점이 services 를 넘긴다', () => 
   assert.match(cmd, /new StyleEditDialog\(services\.wasm, services\.eventBus, 'add', undefined, baseInfo, services\)/,
     'StyleEditDialog(add)');
 });
+
+test('부모 0번과 글자 스타일을 골라도 현재 문단의 복사 ID와 섞이지 않는다', () => {
+  const method = functionBodyFrom(source('src/ui/style-edit-dialog.ts'), 'protected onConfirm(');
+  const executable = stripTypeScriptTypes(`const holder = { ${method.replace('protected ', '')} };`);
+  const confirm = new Function('MAX_STYLE_NAME_LEN', 't', `${executable}; return holder.onConfirm;`)(250, () => '');
+  const calls: unknown[] = [];
+  const dialog = {
+    nameInput: { value: '새 스타일' }, enNameInput: { value: '' },
+    typeChar: { checked: false }, parentStyleSelect: { value: '0' },
+    styleInfo: { type: 0, nextStyleId: 0 }, addMode: true,
+    baseInfo: { charProps: { charShapeId: 41 }, paraProps: { paraShapeId: 42 } },
+    charModsJson: '{}', paraModsJson: '{}',
+    wasm: { createStyle: (input: string) => { calls.push(JSON.parse(input)); return 10; } },
+    eventBus: { emit() {} },
+  };
+  assert.equal(confirm.call(dialog), true);
+  dialog.typeChar.checked = true;
+  dialog.parentStyleSelect.value = '7';
+  assert.equal(confirm.call(dialog), true);
+  dialog.parentStyleSelect.value = '';
+  assert.equal(confirm.call(dialog), true);
+  const common = { name: '새 스타일', englishName: '', nextStyleId: 0 };
+  assert.deepEqual(calls, [
+    { ...common, type: 0, parentStyleId: 0 },
+    { ...common, type: 1, parentStyleId: 7 },
+    { ...common, type: 1, baseCharShapeId: 41, baseParaShapeId: 42 },
+  ]);
+});

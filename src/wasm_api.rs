@@ -9811,7 +9811,7 @@ impl HwpDocument {
 
     /// 특정 스타일의 CharShape/ParaShape 속성을 상세 조회한다.
     ///
-    /// 반환값: JSON { charProps: {...}, paraProps: {...} }
+    /// 반환값은 charProps, paraProps와 상속한 경우에만 부모 번호 baseStyleId를 담는다.
     #[wasm_bindgen(js_name = getStyleDetail)]
     pub fn get_style_detail(&self, style_id: u32) -> String {
         self.core.get_style_detail_native(style_id)
@@ -9842,6 +9842,7 @@ impl HwpDocument {
     /// 새 스타일을 생성한다.
     ///
     /// json: {"name":"...", "englishName":"...", "type":0, "nextStyleId":0, "index":3}
+    /// `parentStyleId`는 같은 종류의 기준 스타일을 가리킨다. 자식이 재정의하지 않은 값만 상속한다.
     /// `index`를 주면 그 자리에 끼워 넣고, 그 자리부터 뒤 스타일을 가리키던 모든 참조(문단·덧말·
     /// 바탕쪽·메모·다른 스타일의 다음 스타일)를 한 칸씩 민다. 한컴은 고른 스타일 바로 뒤에 새 스타일을 둔다.
     /// `nextStyleId`는 끼워 넣은 뒤의 번호다. 없으면 목록 끝에 붙인다.
