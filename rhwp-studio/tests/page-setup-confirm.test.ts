@@ -1,3 +1,10 @@
+// 관계형·고정형. 구역별 용지의 정수 보존, 수정값과 저장 실패 안내 키를 검사한다.
+// 주석 갱신 2026-12-27T15:30:07+09:00. 직전 파일 변경 2026-12-27T03:23:38+09:00 5a5d269688dcad202e6a023fc2cbced6074786f0.
+// 2026-12-27 Node 6건 통과. 7개 여백에 빈칸·음수·범위 밖 값을 넣으면 쓰기 0회였다.
+// 유효한 20.1 mm는 5,698 HWPUNIT로 기록됐고 나머지 여백은 원래 값을 유지했다.
+// 모의 용지 입력에서 저장 함수의 인수를 검사하므로 쪽별 실루엣 측정은 적용하지 않는다.
+// 보완본의 실행 근거는 mydocs/pr/assets/dragonnite1221-20261227/correction/README.md에 있다.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -147,6 +154,27 @@ test('switching to landscape keeps the exact portrait-order dimensions', () => {
   assert.deepEqual(f.saved, [[1, { ...f.pageDef, landscape: true }]]);
 });
 
+test('invalid margins keep the dialog open without writing until the user enters zero', () => {
+  for (const key of KEYS) {
+    const f = fixture();
+    const field = (f.dialog.marginInputs as Record<string, ReturnType<typeof input>>)[key];
+    for (const value of ['', '-1', '-0.001', '1e20']) {
+      field.value = value;
+      field.focused = false;
+      assert.equal(f.confirm(), false);
+      assert.equal(field.focused, true);
+      assert.equal(field.value, value);
+      assert.equal((f.dialog.marginError as ReturnType<typeof error>).hidden, false);
+      assert.deepEqual(f.saved, []);
+      assert.deepEqual(f.events, []);
+    }
+    field.value = '0';
+    assert.equal(f.confirm(), true);
+    assert.equal((f.dialog.marginError as ReturnType<typeof error>).hidden, true);
+    assert.deepEqual(f.saved, f.pageDef[key] === 0 ? [] : [[1, { ...f.pageDef, [key]: 0 }]]);
+  }
+});
+
 test('invalid sizes, margins that leave no body and engine failures stay open', () => {
   const empty = fixture();
   (empty.dialog.widthInput as ReturnType<typeof input>).value = '';
@@ -154,17 +182,12 @@ test('invalid sizes, margins that leave no body and engine failures stay open', 
   assert.equal((empty.dialog.widthInput as ReturnType<typeof input>).focused, true);
   assert.equal((empty.dialog.dimensionError as ReturnType<typeof error>).hidden, false);
 
-  const negative = fixture();
-  ((negative.dialog.marginInputs as Record<string, ReturnType<typeof input>>).marginLeft).value = '-0.001';
-  assert.equal(negative.confirm(), false);
-  assert.equal((negative.dialog.marginError as ReturnType<typeof error>).hidden, false);
-
   const tooWide = fixture();
   ((tooWide.dialog.marginInputs as Record<string, ReturnType<typeof input>>).marginLeft).value = '230';
   assert.equal(tooWide.confirm(), false);
   assert.notEqual(pageBodyViolation({ ...tooWide.pageDef, marginLeft: mmToHwpunit(230) }), null);
 
-  for (const f of [empty, negative, tooWide]) assert.deepEqual(f.saved, []);
+  for (const f of [empty, tooWide]) assert.deepEqual(f.saved, []);
 
   for (const failure of ['throw', 'notok'] as const) {
     const failing = fixture(failure);

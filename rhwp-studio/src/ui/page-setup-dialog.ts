@@ -4,6 +4,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import type { PageDef } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
+import { restorePageSetupFocus } from '@/command/open-page-setup';
 import { applyThroughRouter } from './dialog-apply';
 import { pageBodyViolation } from '@/core/page-body-limits';
 
@@ -90,6 +91,7 @@ export class PageSetupDialog extends ModalDialog {
     } catch (err) {
       console.warn('[PageSetupDialog] 편집 용지 설정을 읽지 못했습니다:', err);
       alert(i18nText('dialog.pageSetup.show.message'));
+      restorePageSetupFocus(this.services);
       return;
     }
     super.show(); // build() → createBody() 호출
@@ -415,18 +417,8 @@ export class PageSetupDialog extends ModalDialog {
     inp.className = 'dialog-input';
     inp.step = '0.1';
     inp.min = '0';
-    // HTML min 속성은 .value 를 자동으로 clamp 하지 않는다(브라우저는 checkValidity()에서만
-    // 검사) — 음수·비정상 값이 그대로 parseFloat 되어 wasm.setPageDef 로 전달되는 것을 막는다.
-    // (#2838 번호매기기 시작 번호 clamp 누락과 동일 패턴)
-    inp.addEventListener('change', () => {
-      if (inp.value === '') return;
-      const min = inp.min !== '' ? parseFloat(inp.min) : -Infinity;
-      const max = inp.max !== '' ? parseFloat(inp.max) : Infinity;
-      const v = parseFloat(inp.value);
-      if (!Number.isFinite(v)) return;
-      const clamped = Math.min(max, Math.max(min, v));
-      if (clamped !== v) inp.value = String(clamped);
-    });
+    // 확인 버튼의 click 전에 change가 발생한다. 음수를 0으로 바꾸면 사용자가
+    // 직접 입력한 0과 구분할 수 없으므로 원 입력을 onConfirm에서 검증한다.
     return inp;
   }
 

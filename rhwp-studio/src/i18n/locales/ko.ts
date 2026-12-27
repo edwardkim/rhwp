@@ -1534,7 +1534,7 @@ const catalog = {
   "dialog.pageSetup.matchesPaperPreset.title": "편집 용지",
   "dialog.pageSetup.onConfirm.message.apply": "용지 설정을 적용하지 못했어요. 다시 시도하거나 취소해 주세요.",
   "dialog.pageSetup.onConfirm.message.dimension": "용지의 폭과 길이에는 0보다 큰 값을 입력해 주세요.",
-  "dialog.pageSetup.onConfirm.message.margin": "여백을 숫자로 입력해 주세요. 여백을 없애려면 0을 입력해 주세요.",
+  "dialog.pageSetup.onConfirm.message.margin": "여백에는 0 이상의 숫자를 입력해 주세요. 여백을 없애려면 0을 입력해 주세요.",
   "dialog.pageSetup.openPageSetup.message": "편집할 구역을 확인하지 못했습니다. 본문이나 표에 커서를 놓고 다시 열어 주세요.",
   "dialog.pageSetup.show.message": "현재 구역의 용지 설정을 읽을 수 없어요. 문서를 확인한 뒤 다시 열어 주세요.",
   "dialog.paraShape.buildExtendedPanel.label": "어절",

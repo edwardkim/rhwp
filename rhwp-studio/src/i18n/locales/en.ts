@@ -1534,7 +1534,7 @@ const catalog = {
   "dialog.pageSetup.matchesPaperPreset.title": "Page Setup",
   "dialog.pageSetup.onConfirm.message.apply": "Could not apply the page settings. Try again or cancel.",
   "dialog.pageSetup.onConfirm.message.dimension": "Enter a width and length greater than 0 for the paper size.",
-  "dialog.pageSetup.onConfirm.message.margin": "Enter the margins as numbers. Enter 0 to remove a margin.",
+  "dialog.pageSetup.onConfirm.message.margin": "Enter zero or a positive number for each margin. Enter 0 to remove a margin.",
   "dialog.pageSetup.openPageSetup.message": "Could not determine the section to edit. Place the cursor in the body or a table and try again.",
   "dialog.pageSetup.show.message": "Could not read the paper settings for the current section. Check the document and try again.",
   "dialog.paraShape.buildExtendedPanel.label": "Phrase",
