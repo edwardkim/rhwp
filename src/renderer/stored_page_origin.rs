@@ -275,6 +275,40 @@ fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
         && i64::from(owner.line_height) == frame
 }
 
+/// 글 없는 첫 문단의 한 줄이 글자처럼 취급한 도형과 그 캡션을 합친 상자를 그대로 적었는가.
+///
+/// 도형 띠가 줄 하나로 닫혀 있으므로, 개체 없는 다음 문단이 두 문단의 간격까지 닫으면 첫 줄의
+/// vpos는 쪽 원점에서 잰 앞 간격이다(docs#897 10쪽: 줄 vpos 300 = 앞 간격, 줄 높이 46718 =
+/// 묶음 44568 + 캡션 간격 850 + 캡션 줄 1300, 다음 저장 vpos 48858 = 줄 끝 + 간격 500 + 300).
+fn captioned_inline_shape_fills_line(first: &Paragraph, next: &Paragraph, dpi: f64) -> bool {
+    let ([line], [Control::Shape(shape)]) = (first.line_segs.as_slice(), first.controls.as_slice())
+    else {
+        return false;
+    };
+    let common = shape.common();
+    let caption = super::composer::shape_caption_for_layout(shape);
+    if caption.is_none()
+        || !common.treat_as_char
+        || !first.text.is_empty()
+        || !next.controls.is_empty()
+        || first.stored_text_partition_is_dirty()
+        || first.cell_format_vpos_dirty
+        || next.stored_text_partition_is_dirty()
+        || next.cell_format_vpos_dirty
+    {
+        return false;
+    }
+    let frame = super::composer::captioned_shape_height_px(
+        hwpunit_to_px(shape.flow_height_hu(), dpi),
+        &caption,
+        dpi,
+    ) + hwpunit_to_px(
+        i32::from(common.margin.top) + i32::from(common.margin.bottom),
+        dpi,
+    );
+    (frame - hwpunit_to_px(line.line_height, dpi)).abs() <= hwpunit_to_px(1, dpi)
+}
+
 /// 다음 문단이 없는 구역 끝 문단의 쪽 첫 저장 줄 판정. 합성 줄·더러운 저장 줄·문단 기준
 /// 그림이나 글자처럼 취급 도형이 줄 원점을 함께 소유하는 문단은 제외한다.
 fn section_last_margin_is_page_relative(
@@ -498,6 +532,7 @@ pub(crate) fn stored_first_margin_is_page_relative(
         || (overlapping_inline_frame && first_vpos_px > 0.0 && first_vpos_px <= first_before);
     (overlapping_inline_frame
         || inline_title_fits_line
+        || (complete_margin_step && captioned_inline_shape_fills_line(first, next, dpi))
         || !first.controls.iter().any(
             |control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char),
         ))

@@ -1,0 +1,197 @@
+//! `META_SETROP2`가 정한 벡터 그리기 연산 중 SVG로 옮길 수 있는 것을 처리한다.
+//!
+//! GDI+는 도형 안의 그러데이션을 WMF에 적을 때 같은 띠 묶음 `P`를 `R2_XORPEN`으로 두 번
+//! 칠하고, 그 사이에 도형 `M`을 검정 `R2_COPYPEN`으로 칠한다. 도형 밖에서는 `D ⊕ P ⊕ P = D`로
+//! 바탕이 남고 안에서는 `0 ⊕ P = P`가 남으므로, 결과는 `M`으로 자른 `P` 한 벌과 같다.
+
+use super::{clipping::DeviceClipBounds, node::Node, util::url_string};
+use crate::wmf::{imports::BTreeMap, parser::BinaryRasterOperation};
+use core::ops::Range;
+
+const ROLE: &str = "data-rhwp-rop2";
+const XOR: &str = "xor";
+const COPY: &str = "copy";
+
+/// [MS-WMF] 2.1.1.2 `R2_NOP`은 목적지 픽셀을 바꾸지 않는다.
+pub(super) fn draws_nothing(mode: Option<BinaryRasterOperation>) -> bool {
+    mode == Some(BinaryRasterOperation::R2_NOP)
+}
+
+/// 획 없는 단색 벡터 도형에 마무리 단계가 읽을 연산을 적는다.
+pub(super) fn tag(node: Node, mode: Option<BinaryRasterOperation>) -> Node {
+    if node.attr("stroke") != Some("none") || !node.attr("fill").is_some_and(|f| f.starts_with('#'))
+    {
+        return node;
+    }
+    match mode {
+        Some(BinaryRasterOperation::R2_XORPEN) => node.set(ROLE, XOR),
+        None | Some(BinaryRasterOperation::R2_COPYPEN) => node.set(ROLE, COPY),
+        _ => node,
+    }
+}
+
+/// 짝이 맞는 XOR 묶음만 잘라 낸 그림으로 바꾼다. 짝이 없으면 요소를 그대로 둔다.
+pub(super) fn finish(
+    mut definitions: Vec<Node>,
+    elements: Vec<Node>,
+    clip_bounds: &mut BTreeMap<String, Vec<DeviceClipBounds>>,
+) -> (Vec<Node>, Vec<Node>) {
+    let mut result = Vec::with_capacity(elements.len());
+    let mut index = 0;
+    while index < elements.len() {
+        let Some(XorMask { bands, masks, end }) = XorMask::at(&elements, index) else {
+            // 짝이 없는 묶음은 통째로 넘긴다. 띠마다 다시 찾으면 띠 수의 제곱이 든다.
+            let run = run_length(&elements[index..], XOR).max(1);
+            result.extend(
+                elements[index..index + run]
+                    .iter()
+                    .map(|node| node.clone().without(ROLE)),
+            );
+            index += run;
+            continue;
+        };
+        let (bands, masks) = (&elements[bands], &elements[masks]);
+        let id = format!("rop_xor_clip{}", definitions.len());
+        let mut clip = Node::new("clipPath")
+            .set("id", &id)
+            .set("clipPathUnits", "userSpaceOnUse");
+        if let Some(outer) = bands[0].attr("clip-path") {
+            // 원래 장치 클립은 교집합으로 남기고 표시 외곽 계산에도 같은 값을 준다.
+            clip = clip.set("clip-path", outer);
+            let bounds = outer
+                .strip_prefix("url(#")
+                .and_then(|value| value.strip_suffix(')'))
+                .and_then(|value| clip_bounds.get(value))
+                .cloned();
+            if let Some(bounds) = bounds {
+                clip_bounds.insert(id.clone(), bounds);
+            }
+        }
+        for mask in masks {
+            clip = clip.add(
+                mask.clone()
+                    .without(ROLE)
+                    .without("id")
+                    .without("clip-path")
+                    .set("clip-rule", mask.attr("fill-rule").unwrap_or("nonzero")),
+            );
+        }
+        definitions.push(clip);
+        if !bands_cover(bands, masks) {
+            // 띠가 닿지 않는 도형 안쪽에는 검정이 남는다.
+            result.extend(masks.iter().map(|mask| mask.clone().without(ROLE)));
+        }
+        let url = url_string(&format!("#{id}"));
+        result.extend(
+            bands
+                .iter()
+                .map(|band| band.clone().without(ROLE).set("clip-path", &url)),
+        );
+        index = end;
+    }
+    (definitions, result)
+}
+
+struct XorMask {
+    bands: Range<usize>,
+    masks: Range<usize>,
+    end: usize,
+}
+
+impl XorMask {
+    fn at(elements: &[Node], start: usize) -> Option<Self> {
+        let count = run_length(&elements[start..], XOR);
+        let bands = start..start + count;
+        let masks = bands.end..bands.end + run_length(&elements[bands.end..], COPY);
+        let end = masks.end + count;
+        if bands.is_empty() || masks.is_empty() || run_length(&elements[masks.end..], XOR) != count
+        {
+            return None;
+        }
+        let clip = elements[start].attr("clip-path");
+        let valid = elements[start..end]
+            .iter()
+            .all(|node| node.attr("clip-path") == clip)
+            && elements[masks.clone()]
+                .iter()
+                .all(|node| node.attr("fill") == Some("#000000"))
+            && elements[bands.clone()]
+                .iter()
+                .zip(&elements[masks.end..end])
+                .all(|(first, second)| first.paints_same_as(second))
+            // 띠끼리 겹치면 겹친 곳의 색이 서로 XOR된 값이라 자르기만으로는 같지 않다.
+            && sorted_bands(&elements[bands.clone()]).is_some();
+        valid.then_some(Self { bands, masks, end })
+    }
+}
+
+fn run_length(elements: &[Node], role: &str) -> usize {
+    elements
+        .iter()
+        .take_while(|node| node.attr(ROLE) == Some(role))
+        .count()
+}
+
+/// 한 축을 따라 겹치지 않게 늘어선 띠를 그 축과 함께 순서대로 준다.
+fn sorted_bands(bands: &[Node]) -> Option<(usize, Vec<[f64; 4]>)> {
+    let mut boxes = bands.iter().map(upright_box).collect::<Option<Vec<_>>>()?;
+    (0..2)
+        .find(|&axis| {
+            boxes.sort_by(|a, b| a[axis].total_cmp(&b[axis]));
+            boxes
+                .windows(2)
+                .all(|pair| pair[0][axis + 2] <= pair[1][axis])
+        })
+        .map(|axis| (axis, boxes))
+}
+
+fn bands_cover(bands: &[Node], masks: &[Node]) -> bool {
+    let Some((axis, boxes)) = sorted_bands(bands) else {
+        return false;
+    };
+    let cross = 1 - axis;
+    let (Some(first), Some(last)) = (boxes.first(), boxes.last()) else {
+        return false;
+    };
+    let gapless = boxes.windows(2).all(|pair| {
+        pair[0][axis + 2] == pair[1][axis]
+            && pair[0][cross] == pair[1][cross]
+            && pair[0][cross + 2] == pair[1][cross + 2]
+    });
+    gapless
+        && masks.iter().all(|mask| {
+            polygon_points(mask).is_some_and(|points| {
+                points
+                    .iter()
+                    .all(|point| (0..2).all(|i| point[i] >= first[i] && point[i] <= last[i + 2]))
+            })
+        })
+}
+
+/// 축에 나란한 사각형이면 `[왼쪽, 위, 오른쪽, 아래]`를 준다.
+fn upright_box(node: &Node) -> Option<[f64; 4]> {
+    let points = polygon_points(node)?;
+    let [a, b, c, d] = points[..] else {
+        return None;
+    };
+    let across = a[1] == b[1] && b[0] == c[0] && c[1] == d[1] && d[0] == a[0];
+    let down = a[0] == b[0] && b[1] == c[1] && c[0] == d[0] && d[1] == a[1];
+    (across || down).then(|| {
+        [
+            a[0].min(c[0]),
+            a[1].min(c[1]),
+            a[0].max(c[0]),
+            a[1].max(c[1]),
+        ]
+    })
+}
+
+fn polygon_points(node: &Node) -> Option<Vec<[f64; 2]>> {
+    node.attr("points")?
+        .split_whitespace()
+        .map(|point| {
+            let (x, y) = point.split_once(',')?;
+            Some([x.parse().ok()?, y.parse().ok()?])
+        })
+        .collect()
+}

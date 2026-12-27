@@ -1,0 +1,283 @@
+{
+  "key": "restart-counts-preceding-lines",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "missing_pages": [],
+  "tsv": "run/post-all/wasm/restart-counts-preceding-lines/silhouette.tsv",
+  "tsv_sha256": "1226f2bfbe109e7a12f7ea11c9ac953392db980ef1dc95c63c9714c2708446ae",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "bbad9d47907450c87102dd3376f704abe580209c7db1a6de885a24a68dd56875",
+      "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-001.png",
+      "pdf_sha256": "4260affd386db16ecce885edd92c4fe6a88fe2fd6e0b2b0aa6669c2df466fc40"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "ee60fab17d5ab3a002dbf0987050f865942f9de71a671132a0c27d95bbd6ee2d",
+      "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-002.png",
+      "pdf_sha256": "11bbd9e0e0b72f60eaa52abce3845951cb985ba3b18071ad3ad0e31687e36097"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "c398ae1e880b0bce9183d654c03aef9f870e8731d07e9da56ff34a34c3cf0fc5",
+      "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-003.png",
+      "pdf_sha256": "c731111f5f8bf584fdfcab30294f837e747cad0ac811a2e8fef5e52dd02b2ec6"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "4d4dc1a0db0df9ff005d6a30741ee07d4635580301c1675d2a541c9a95dda464",
+      "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-004.png",
+      "pdf_sha256": "b8a791f4ea6640e59e014d20c82b3ed7fe475bb66a6732556deb06af654bbfd4"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "5acf685b731cf50069fc176107ae171b77fb3ab3270205ee8dfe6e1c6050b1a1",
+      "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-005.png",
+      "pdf_sha256": "ebdfa299e6335b4a28be409995b4e140bf5708cecdc27f26682646aa090f8b58"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "c2f475fe9221ebc9c84505dd435227b3fb16ea23a74bd659ae8178e51945833f",
+      "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-006.png",
+      "pdf_sha256": "bb0f83287beb754f24a20f8241fe7de64ff2505028fae9730377c8b9b8625ff5"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.13031,
+      "silhouette_raw_unmatched_pixels": 544,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 62551,
+      "tolerant_content_match_percent": 99.13031
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.68355,
+      "silhouette_raw_unmatched_pixels": 211,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 66677,
+      "tolerant_content_match_percent": 99.68355
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.66975,
+      "silhouette_raw_unmatched_pixels": 195,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 59046,
+      "tolerant_content_match_percent": 99.66975
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.65904,
+      "silhouette_raw_unmatched_pixels": 191,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56018,
+      "tolerant_content_match_percent": 99.65904
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.70713,
+      "silhouette_raw_unmatched_pixels": 194,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 66241,
+      "tolerant_content_match_percent": 99.70713
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.49139,
+      "silhouette_raw_unmatched_pixels": 244,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47974,
+      "tolerant_content_match_percent": 99.49139
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 6,
+      "pdf": 6
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/issue10956/restart-counts-preceding-lines.hwp",
+      "sha256": "18dbcd57bf225c13f843a2b5b368ee58955e6f401ab9fff08901e7fa974d58fa"
+    },
+    "pdf": {
+      "path": "pdf/issue10956/restart-counts-preceding-lines-2020.pdf",
+      "sha256": "cb6301963588f600b936229d06f648940739d177a5eb92f723e708af257d2377"
+    },
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "wasm": {
+      "files": [
+        {
+          "path": "run/post/pkg/rhwp.js",
+          "sha256": "0290d87f74ab328d4ad45d2b57f15e5837d0cebb190f5a4f72d142e4330ed169"
+        },
+        {
+          "path": "run/post/pkg/rhwp_bg.wasm",
+          "sha256": "9a154eefb188f5531bf9407e980a0f0493979acf9f795c89f4b7c2eb3dcbaaf1"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "run/fonts/issue10956/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "run/fonts/issue10956/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "run/fonts/issue10956/H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "path": "run/fonts/issue10956/H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "path": "run/fonts/issue10956/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "run/fonts/issue10956/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "run/fonts/issue10956/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "run/fonts/issue10956/HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "path": "run/fonts/issue10956/HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "path": "run/fonts/issue10956/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "run/fonts/issue10956/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "run/fonts/issue10956/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        }
+      ]
+    }
+  },
+  "checkpoint": "run/post-all/wasm/restart-counts-preceding-lines/silhouette-checkpoint.json"
+}

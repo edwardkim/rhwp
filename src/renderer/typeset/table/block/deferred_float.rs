@@ -134,33 +134,50 @@ pub(super) fn try_defer(
     // 시작하면, 그 문단이 이월 상자의 재시작 줄을 소유한다(`stored_table_next_page_placement`
     // 와 같은 계약). 그 문단의 앞 간격은 상자 아래끝에 다시 붙지 않는다(#8997 식량안보
     // 보고서 s2 문단 893 → 896: 빈 문단 894·895 는 89쪽, 896 의 저장 줄 22586HU = 상자 높이).
-    let restart_para = (saved_host
+    // 띠 아래에서 통째로 넘어가 새 쪽 맨 위를 차지하는 표도 같은 등식으로 재시작 문단을 정한다.
+    // 그 빈 문단이 다음 자리차지 표를 앵커해도 줄의 저장 시작은 앞 표의 바깥 아래끝이다. 이를
+    // 묶지 않으면 다음 표까지 이월돼 두 표가 새 쪽 맨 위에 겹친다(docs#897 문단 598 → 599:
+    // 67805 = 141 + 67523 + 141).
+    let (stacked_page, stacked_top) = if below_crossed_band.is_some() {
+        slot_below_deferred_frames(st, bottom)
+    } else {
+        (None, 0.0)
+    };
+    let restart_para = ((saved_host || below_crossed_band.is_some())
+        && stacked_top == 0.0
         && !st.profile.session_edited()
         && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout()))
     .then(|| {
         let frame_hu = (bottom * 7200.0 / dpi).round() as i64;
-        input
-            .paragraphs_all
+        let following = input.paragraphs_all.get(para_idx + 1..)?;
+        let blanks = following
             .iter()
-            .enumerate()
-            .skip(para_idx + 1)
-            .take_while(|(_, next)| {
+            .take_while(|next| {
                 next.controls.is_empty()
                     && !crate::renderer::layout::para_has_non_whitespace_text(next)
             })
-            .find(|(index, next)| {
-                next.line_segs
-                    .first()
-                    .is_some_and(|line| i64::from(line.vertical_pos) == frame_hu)
-                    && crate::renderer::height_cursor::stored_frame_successor(
-                        para_idx,
-                        *index,
-                        input.paragraphs_all,
-                        bottom,
-                        dpi,
-                    )
-            })
-            .map(|(index, _)| index)
+            .count();
+        let anchors_float = following.get(blanks).is_some_and(|next| {
+            below_crossed_band.is_some()
+                && !crate::renderer::layout::para_has_non_whitespace_text(next)
+                && next.controls.iter().all(|control| {
+                    matches!(control, crate::model::control::Control::Table(float)
+                        if is_para_topbottom_float(&float.common))
+                })
+        });
+        (para_idx + 1..para_idx + 1 + blanks + usize::from(anchors_float)).find(|&index| {
+            input.paragraphs_all[index]
+                .line_segs
+                .first()
+                .is_some_and(|line| i64::from(line.vertical_pos) == frame_hu)
+                && crate::renderer::height_cursor::stored_frame_successor(
+                    para_idx,
+                    index,
+                    input.paragraphs_all,
+                    bottom,
+                    dpi,
+                )
+        })
     })
     .flatten();
     if computed_visible_host {
@@ -173,14 +190,9 @@ pub(super) fn try_defer(
     });
     st.advance_flow_by(fmt.total_height);
     st.mark_pre_emitted_host(para_idx);
-    let (stacked_page, stacked_top) = if below_crossed_band.is_some() {
-        slot_below_deferred_frames(st, bottom)
-    } else {
-        (None, 0.0)
-    };
     st.defer_stored_frame(DeferredStoredFrameControl {
         // 재시작 문단은 표와 같은 다음 쪽에서 시작한다(`entry` 의 저장 이월 경로와 같다).
-        target_page: restart_para.map(|_| st.pages.len() + 1).or(stacked_page),
+        target_page: stacked_page.or(restart_para.map(|_| st.pages.len() + 1)),
         kind: DeferredStoredFrameKind::Table,
         para_index: para_idx,
         control_index: ctrl_idx,

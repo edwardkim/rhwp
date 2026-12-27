@@ -7,6 +7,7 @@ mod source_rop_pair;
 mod ternary_raster_operator;
 mod text_advances;
 mod util;
+mod xor_mask;
 
 use crate::wmf::{
     converter::{
@@ -129,6 +130,14 @@ impl SVGPlayer {
         self.elements.push(element);
     }
 
+    /// 펜과 브러시로 그리는 레코드는 현재 `META_SETROP2` 연산을 따른다.
+    fn push_vector(&mut self, record_number: usize, element: Node) {
+        let mode = self.context_current.draw_mode;
+        if !xor_mask::draws_nothing(mode) {
+            self.push_element(record_number, xor_mask::tag(element, mode));
+        }
+    }
+
     fn selected_brush(&self) -> &Brush {
         &self.object_selected.brush
     }
@@ -179,7 +188,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             definitions,
             brush_only_rop_sequence,
             elements,
-            clip_bounds,
+            mut clip_bounds,
             source_contract,
             fixed_window,
             destination_extent,
@@ -187,6 +196,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         } = self;
 
         let (definitions, elements) = brush_only_rop_sequence.finish(definitions, elements);
+        let (definitions, elements) = xor_mask::finish(definitions, elements, &mut clip_bounds);
 
         // [Task #860] WMF binary 의 SetWindowExt 가 actual element 의 bbox 보다 작은 경우
         // (예: HWP3 sample14 의 WMF 가 1189 인데 image y+height=2304) viewBox 가 element
@@ -835,7 +845,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         let path = stroke.set_props(path);
 
         self.context_current = self.context_current.drawing_position(end);
-        self.push_element(record_number, path);
+        self.push_vector(record_number, path);
 
         Ok(self)
     }
@@ -906,7 +916,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("d", data);
         let path = stroke.set_props(path);
 
-        self.push_element(record_number, path);
+        self.push_vector(record_number, path);
 
         Ok(self)
     }
@@ -960,7 +970,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("ry", self.device_len(ry, true));
         let ellipse = stroke.set_props(ellipse);
 
-        self.push_element(record_number, ellipse);
+        self.push_vector(record_number, ellipse);
 
         Ok(self)
     }
@@ -1324,7 +1334,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         let path = stroke.set_props(path);
 
         self.context_current = self.context_current.drawing_position(point);
-        self.push_element(record_number, path);
+        self.push_vector(record_number, path);
 
         Ok(self)
     }
@@ -1460,8 +1470,8 @@ impl crate::wmf::converter::Player for SVGPlayer {
         let path = stroke.set_props(path);
 
         self.context_current = self.context_current.drawing_position(p2);
-        self.push_element(record_number, ellipse);
-        self.push_element(record_number, path);
+        self.push_vector(record_number, ellipse);
+        self.push_vector(record_number, path);
 
         Ok(self)
     }
@@ -1507,7 +1517,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         let path = stroke.set_props(path);
 
         self.context_current = self.context_current.drawing_position(coordinate);
-        self.push_element(record_number, path);
+        self.push_vector(record_number, path);
 
         Ok(self)
     }
@@ -1568,7 +1578,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             polygon = polygon.set("data-rhwp-wmf-cosmetic", "1");
         }
 
-        self.push_element(record_number, polygon);
+        self.push_vector(record_number, polygon);
 
         Ok(self)
     }
@@ -1666,7 +1676,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
                 self.elements.len(),
             );
 
-            self.push_element(record_number, path);
+            self.push_vector(record_number, path);
         }
 
         Ok(self)
@@ -1720,7 +1730,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("width", br.x.saturating_sub(tl.x));
         let rect = stroke.set_props(rect);
 
-        self.push_element(record_number, rect);
+        self.push_vector(record_number, rect);
 
         Ok(self)
     }
@@ -1780,7 +1790,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("ry", self.device_len(record.height, true));
         let rect = stroke.set_props(rect);
 
-        self.push_element(record_number, rect);
+        self.push_vector(record_number, rect);
 
         Ok(self)
     }

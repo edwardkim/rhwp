@@ -65,6 +65,10 @@ pub(crate) fn stored_anchor_successor_rewinds(para: &Paragraph, next: &Paragraph
 /// 띠 안에 묻힌다. 보도자료 156365417 문단 0 → 1: vpos 0 → 23717 = 40 + 141 + 23395 + 141
 /// (host 뒤 간격 852·줄간격 1052 는 전진하지 않음, 한/글 2020 Print 뒤 표 위 괘선 447.65px).
 ///
+/// 위·아래 캡션은 캡션 줄과 간격까지 상자 높이에 든다. 1741000-202000012 57쪽: 문단 0 → 1 vpos
+/// 0 → 20615 = 283 + 캡션 1800 + 18249 + 283 이고 오프셋은 -1854 다(한/글 인쇄본 뒤 표의 캡션이
+/// 앞 표 바로 아래에서 시작한다).
+///
 /// 저장 증거가 1 HWPUNIT 까지 같을 때만 참이다. 사다리가 표-표 간격을 따로 증언하는 문서(#1133·
 /// #1863)는 등식이 깨져 종전 계약에 남는다.
 ///
@@ -90,7 +94,10 @@ fn stored_float_box_closes_at_next_host(
     para_spacing_before_hu: i64,
 ) -> bool {
     use crate::model::control::Control;
-    use crate::renderer::float_placement::para_relative_float_table_host;
+    use crate::renderer::float_placement::{
+        captioned_table_flow_vertical_offset_hu, para_relative_float_table_host,
+        stored_empty_host_frame::stored_vertical_caption_hu,
+    };
     if table.common.treat_as_char
         || table.common.vert_rel_to != crate::model::shape::VertRelTo::Para
         || crate::renderer::layout::para_has_non_whitespace_text(para)
@@ -113,12 +120,14 @@ fn stored_float_box_closes_at_next_host(
             _ => false,
         })
         .count();
-    let offset = table.common.vertical_offset as i32;
+    // 위 캡션은 바깥 상자의 첫 내용이라 음수 오프셋이 상자를 문단 위로 올리지 않는다.
+    let offset = captioned_table_flow_vertical_offset_hu(table);
     if floats != 1 || offset < 0 {
         return false;
     }
     let box_bottom = i64::from(offset)
         + i64::from(table.outer_margin_top)
+        + stored_vertical_caption_hu(table).unwrap_or(0)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
     match (stored_vpos(para), stored_vpos(next)) {
@@ -156,6 +165,33 @@ pub(crate) fn closed_stack_successor_lift_px(
     let lift = spacing_before(next);
     (lift > 0.0 && stored_float_box_closes_at_next_host(para, next, table, host_spacing_hu))
         .then_some(lift)
+}
+
+/// 표 host 문단이 뒤 빈 앵커의 줄에서 닫힐 때 문단 끝을 상자 아래끝에서 되돌리는 거리(px).
+///
+/// 이 형상에서는 host 뒤 간격이 띠에 묻히고(더하지 않고) 흐름은 뒤 문단의 윗변에 놓인다. 문단을
+/// 마감하는 조판과 그리기가 [`stored_empty_anchor_stack_closes_at_outer_box`] 와 같은 판정을 쓰게 한다.
+pub(crate) fn closed_stack_paragraph_end_lift_px(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    let next = next?;
+    let spacing_before = |p: &Paragraph| {
+        styles
+            .para_styles
+            .get(p.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before.max(0.0))
+    };
+    let host_spacing_hu = i64::from(crate::renderer::px_to_hwpunit(spacing_before(para), dpi));
+    para.controls
+        .iter()
+        .any(|control| {
+            matches!(control, crate::model::control::Control::Table(table)
+                if stored_empty_anchor_stack_closes_at_outer_box(para, next, table, host_spacing_hu))
+        })
+        .then(|| spacing_before(next))
 }
 
 /// 저장 host 기준의 표 윗변 offset 과 흐름 점유 끝(HWPUNIT).

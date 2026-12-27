@@ -1922,6 +1922,14 @@ export class WasmBridge {
     } catch { return []; }
   }
 
+  /** 셀 문단 안 컨트롤들의 캐럿 논리 위치 배열 반환 */
+  getControlLogicalPositionsByPath(sec: number, parentPara: number, pathJson: string): number[] {
+    if (typeof this.doc?.getControlLogicalPositionsByPath !== 'function') return [];
+    try {
+      return JSON.parse(this.doc.getControlLogicalPositionsByPath(sec, parentPara, pathJson));
+    } catch { return []; }
+  }
+
   /** 본문 텍스트 오프셋을 글자처럼 취급한 개체까지 한 칸씩 센 논리 오프셋으로 바꾼다. */
   textToLogicalOffset(sec: number, para: number, textOffset: number): number {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');

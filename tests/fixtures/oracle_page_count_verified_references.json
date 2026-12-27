@@ -2365,6 +2365,88 @@
       "pages": 10,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration_10920_10946_20261227/README.md"
+    },
+    {
+      "sample": "samples/docs871/marine-gifted-report.hwp",
+      "source_sha256": "32b3aae7f06b15d6bf0c0f1845ebd8f90c98fbf316e7842003a2899a13cb0a0a",
+      "pdf": "pdf/docs871/marine-gifted-report-2020.pdf",
+      "pdf_sha256": "96c89b7919602f9404f1603dca38f791b9295f261f065ea9f04f4ab72a653802",
+      "pages": 209,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/docs897/self-evaluation-index.hwp",
+      "source_sha256": "6ba5e5a01c182ce245bad6895b677d3dfd6134db06c8efd044b7b8e9ba1c6b7c",
+      "pdf": "pdf/docs897/self-evaluation-index-2020.pdf",
+      "pdf_sha256": "fca9cf891ad2a1f11a9e59caee410ca8cae400f2db3a2206a31c7510f03e3955",
+      "pages": 103,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10924/hidden-blank-lines-page-end.hwp",
+      "source_sha256": "9f7d179e168eda88d84f7e52bd4c0d4f1aef65fc1a90523c417c688d5410da55",
+      "pdf": "pdf/issue10924/hidden-blank-lines-page-end-2020.pdf",
+      "pdf_sha256": "b95f64331113e310d580bd5f374a7618188fdb76a56938b9566f086e7e806e44",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/integration_10947_10960_20261227/hidden-blank-lines-page-end-native.tsv",
+          "sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/integration_10947_10960_20261227/hidden-blank-lines-page-end-wasm.tsv",
+          "sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue10926/justified_tab_edges.hwpx",
+      "source_sha256": "ad15e00fe6a085853ded22158cfe6f6b915a0c07984951f517925f8163d78225",
+      "pdf": "pdf/issue10926/justified_tab_edges-2020.pdf",
+      "pdf_sha256": "765ea2493b475c4c41f001f008a06ae65b4092b6a5cdcb9415c69069ba08718c",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10926/justified_tab_words.hwpx",
+      "source_sha256": "f42b840a377a7b3d0b8c558e93293f54f6d640d13942fb16fd903d6ab3a1c692",
+      "pdf": "pdf/issue10926/justified_tab_words-2020.pdf",
+      "pdf_sha256": "111dd746c9a4361071b64046c18423dd85ce7d15bc5a7a8ba388cab1b6a984f4",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10926/recruitment_plan_review.hwpx",
+      "source_sha256": "6dcf9fcffcb12b6145a735ef562d46fd70a14cc45d7690320337ac9633342fea",
+      "pdf": "pdf/issue10926/recruitment_plan_review-2020.pdf",
+      "pdf_sha256": "004804020996b3663c839f1f2fd0bc23b7f1fdde56cbbe8479461edd9bb2af7c",
+      "pages": 9,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10945/negative-offset-captioned-table-stack.hwp",
+      "source_sha256": "0df4de803b66952431c825b8e95621ce4a7fa686d9465a87d1d635734af537ac",
+      "pdf": "pdf/issue10945/negative-offset-captioned-table-stack-2020.pdf",
+      "pdf_sha256": "84d118801d27f6003a81fcd402c6946beb7d9bc58bee856c515a0183d4ac29ae",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/issue10956/restart-counts-preceding-lines.hwp",
+      "source_sha256": "18dbcd57bf225c13f843a2b5b368ee58955e6f401ab9fff08901e7fa974d58fa",
+      "pdf": "pdf/issue10956/restart-counts-preceding-lines-2020.pdf",
+      "pdf_sha256": "cb6301963588f600b936229d06f648940739d177a5eb92f723e708af257d2377",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
     }
   ]
 }

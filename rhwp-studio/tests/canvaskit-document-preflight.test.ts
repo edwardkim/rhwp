@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  assertCanvasKitImageReplay,
   parseCanvasKitDocumentPreflight,
   withCanvasKitSurfaceBlockers,
 } from '../src/core/canvaskit-document-preflight.ts';
@@ -128,4 +129,23 @@ test('surface blocker details remain bounded while the summary counts every requ
   );
   assert.equal(blocked.summary.unsupportedItems, 3);
   assert.equal(blocked.summary.totalItems, report.summary.totalItems + 3);
+});
+
+test('explicit default replay must not drop converted images or raw SVG charts', () => {
+  for (const [opType, detail] of [
+    ['image', 'resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom'],
+    ['rawSvg', 'unsupportedDirectReplay'],
+  ]) {
+    const report = validReport();
+    report.status = 'ineligible';
+    report.eligible = false;
+    report.blockers.push(
+      { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 0, opType: 'image', detail: 'crop' },
+      { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 1, opType, detail },
+    );
+    assert.throws(() => assertCanvasKitImageReplay(report), new RegExp('page 2.*' + opType));
+    assert.doesNotThrow(() => assertCanvasKitImageReplay({ ...report, mode: 'compat' }));
+    report.blockers.pop();
+    assert.doesNotThrow(() => assertCanvasKitImageReplay(report));
+  }
 });

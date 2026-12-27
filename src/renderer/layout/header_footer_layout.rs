@@ -354,6 +354,7 @@ impl LayoutEngine {
                             &frame,
                             paragraph_origin_y,
                         );
+                        let first_new_child = area_node.children.len();
                         y_offset = self.layout_table(
                             tree,
                             area_node,
@@ -381,6 +382,24 @@ impl LayoutEngine {
                             frame_origin,
                             Self::standalone_table_char_border_fill(Some(para), t.as_ref(), styles),
                         );
+                        // 문단에 놓인 부동 표는 아래 바깥여백까지 꼬리말 내용이다. 표 테두리의
+                        // 아래끝만 재면 아래 정렬한 꼬리말이 그 여백만큼 내려간다.
+                        if !is_header
+                            && !t.common.treat_as_char
+                            && t.common.vert_rel_to == VertRelTo::Para
+                        {
+                            if let Some(node) = area_node
+                                .children
+                                .get(first_new_child..)
+                                .and_then(|nodes| nodes.last())
+                            {
+                                occupied_bottom = occupied_bottom.max(
+                                    node.bbox.y
+                                        + node.bbox.height
+                                        + hwpunit_to_px(i32::from(t.outer_margin_bottom), self.dpi),
+                                );
+                            }
+                        }
                     }
                 }
                 // 부동 표는 원래 문단의 글줄을 대체하지 않는다. 표의 끝은 다음 문단의

@@ -24,6 +24,54 @@ pub(in crate::renderer::typeset) fn stored_page_boundary_invalidated_at_current_
         )
 }
 
+/// 되감긴 첫 줄의 저장 vpos 가 바로 앞 저장 줄들의 전진 합과 같은가.
+///
+/// 새 쪽의 첫 줄은 0(또는 제 문단 앞 간격)에서 시작한다. 되감긴 값이 앞 줄 k 개의 전진 합이면
+/// 저장 사다리는 그 k 줄을 이미 새 쪽에 두고 센 것이고, 쪽 경계는 이 문단 앞이 아니라 k 줄
+/// 앞이다. 그 줄들은 앞 쪽 좌표를 그대로 갖고 있어 이 문단 앞에서만 되감긴 것으로 보인다.
+/// 이 자리는 저장본의 쪽 경계가 아니므로 문단이 들어가면 이어 놓는다
+/// (156242702 문단 70~72: 62400, 64800 뒤 4800 = 2400 × 2. 한/글은 6쪽에 이어 인쇄한다).
+pub(in crate::renderer::typeset) fn stored_restart_counts_preceding_lines(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    spacing_before: f64,
+    dpi: f64,
+) -> bool {
+    let stored = |line: &&crate::model::paragraph::LineSeg| {
+        !crate::renderer::typeset::is_synthetic_line_seg(line)
+    };
+    let Some(para) = paragraphs.get(para_idx) else {
+        return false;
+    };
+    let Some(restart) = para.line_segs.iter().find(stored).map(|l| l.vertical_pos) else {
+        return false;
+    };
+    if restart <= crate::renderer::px_to_hwpunit(spacing_before, dpi) {
+        return false;
+    }
+    let restart = i64::from(restart);
+    let mut counted = 0_i64;
+    let mut below: Option<i32> = None;
+    for line in paragraphs[..para_idx]
+        .iter()
+        .rev()
+        .flat_map(|para| para.line_segs.iter().rev())
+    {
+        let advance = line.line_height.saturating_add(line.line_spacing);
+        let end = line.vertical_pos.saturating_add(advance);
+        // 앞 줄들끼리는 한 사다리로 이어져야 한다(간격·개체가 끼면 세지 않는다).
+        if !stored(&line) || advance <= 0 || below.is_some_and(|top| top != end) {
+            return false;
+        }
+        counted += i64::from(advance);
+        if counted >= restart {
+            return counted == restart;
+        }
+        below = Some(line.vertical_pos);
+    }
+    false
+}
+
 /// A page starting in the middle of a continuous saved text ladder has a
 /// different physical origin. A subsequent saved zero is stale if the first
 /// line fits. Explicit breaks, objects and previously stored internal resets

@@ -594,6 +594,11 @@ impl TypesetEngine {
                 end_row.saturating_sub(1),
                 &split_end_cut,
                 styles,
+            ) || layout_engine.row_cut_ends_before_deferred_band_frame(
+                table,
+                end_row.saturating_sub(1),
+                &split_end_cut,
+                styles,
             ) || input
                 .source
                 .paragraphs_all
@@ -1391,16 +1396,21 @@ impl TypesetEngine {
                     let line = next.line_segs.first()?;
                     let cell = &table.cells[0];
                     let &start = start_cut.first()?;
+                    // 이월된 띠가 연 조각은 원본 저장 프레임이 그 띠로 증명된다. 다음 문단은
+                    // 새 쪽을 여는 원점 0 이면 되고 개체만 있어도 된다(docs#897 73쪽).
+                    let deferred_band = layout_engine
+                        .cell_unit_opens_deferred_band_frame(cell, table, styles, start);
                     (!st.profile.session_edited()
                         && st.col_count == 1
                         && !next.stored_text_partition_is_dirty()
                         && !next.cell_format_vpos_dirty
                         && !is_synthetic_line_seg(line)
                         && line.vertical_pos == 0
-                        && next.controls.is_empty()
-                        && !next.text.trim().is_empty()
-                        && layout_engine
-                            .cell_unit_opens_stored_page_frame(cell, table, styles, start)
+                        && (deferred_band
+                            || next.controls.is_empty()
+                                && !next.text.trim().is_empty()
+                                && layout_engine
+                                    .cell_unit_opens_stored_page_frame(cell, table, styles, start))
                         && remainder <= avail_for_rows)
                         .then_some(avail_for_rows - partial_height)
                 });

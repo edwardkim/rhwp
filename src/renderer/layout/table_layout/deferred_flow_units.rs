@@ -76,6 +76,9 @@ impl LayoutEngine {
             if has_future_stored_frame[idx]
                 && Self::is_delayable_empty_anchor_topandbottom_flow_unit(cell, &unit)
             {
+                // 저장 사다리가 다음 문단을 띠 끝에 놓았으면 띠는 앵커 자리에 있다.
+                // 저장 프레임의 끝으로 미루면 뒤 글이 띠 위로 올라온다(docs#897).
+                let mut stays_at_anchor = false;
                 // 다른 문단의 편집 여부와 관계없이 원래 앵커의 그림 띠를 소비한다.
                 if let Some(para) = cell.paragraphs.get(unit.para_idx) {
                     if let Some(height) =
@@ -83,7 +86,8 @@ impl LayoutEngine {
                             para, self.dpi,
                         )
                     {
-                        let height = if stored_band_owns_host_line(unit.para_idx, height) {
+                        stays_at_anchor = stored_band_owns_host_line(unit.para_idx, height);
+                        let height = if stays_at_anchor {
                             (height
                                 - charged_host_line_h
                                     .get(&unit.para_idx)
@@ -97,7 +101,11 @@ impl LayoutEngine {
                         unit.non_inline_control_range = Some((0, para.controls.len() - 1));
                     }
                 }
-                pending.push(unit);
+                if stays_at_anchor {
+                    reordered.push(unit);
+                } else {
+                    pending.push(unit);
+                }
                 continue;
             }
             // 빈 문단도 새 저장 프레임의 첫 줄일 수 있다.
@@ -109,6 +117,101 @@ impl LayoutEngine {
         }
         reordered.append(&mut pending);
         reordered
+    }
+
+    /// `start`의 유닛이 앞 저장 프레임에서 이월된 띠이고 다음 저장 프레임이 그 띠 바로 아래에서
+    /// 시작하면, 그 프레임의 첫 유닛 번호를 돌려준다. 저장 경계 표식은 띠 뒤의 줄에 있지만 물리
+    /// 쪽 경계는 띠 앞이다(docs#897 30·31쪽: 차트 띠 11415HU, 다음 줄 vpos 11415).
+    pub(super) fn deferred_band_frame_start(
+        &self,
+        cell: &crate::model::table::Cell,
+        units: &[CellUnit],
+        start: usize,
+    ) -> Option<usize> {
+        let (band, next) = (units.get(start)?, units.get(start + 1)?);
+        if !Self::is_delayable_empty_anchor_topandbottom_flow_unit(cell, band)
+            || !same_cell_stored_frame_boundary(cell, next)
+        {
+            return None;
+        }
+        // 호스트 줄과 띠 사이에 다른 문단이 있어야 이월된 띠다.
+        let host = units[..start]
+            .iter()
+            .rposition(|unit| unit.para_idx == band.para_idx && unit.vis_start < unit.vis_end)?;
+        if host + 1 == start {
+            return None;
+        }
+        let height = crate::renderer::float_placement::deferred_picture_band_height(
+            &cell.paragraphs[band.para_idx],
+            self.dpi,
+        )?;
+        let origin = cell.paragraphs[next.para_idx]
+            .line_segs
+            .get(next.vis_start)?
+            .vertical_pos;
+        ((hwpunit_to_px(origin, self.dpi) - height).abs() <= hwpunit_to_px(1, self.dpi))
+            .then_some(start + 1)
+    }
+
+    /// `start` 유닛이 이월된 띠와 그 아래 저장 프레임을 함께 여는가.
+    pub(crate) fn cell_unit_opens_deferred_band_frame(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        start: usize,
+    ) -> bool {
+        self.deferred_band_frame_start(cell, &self.cell_units(cell, table, styles), start)
+            .is_some()
+    }
+
+    /// 이월된 띠 앞에서 끝난 첫 조각의 내용 높이. 띠는 다음 조각이 소유하므로 정렬은 이 조각의
+    /// 마지막 저장 줄 끝까지만 센다(docs#897 30쪽: 줄 끝 66334HU, 상자 67083HU, 한/글은 남는
+    /// 높이의 반만큼 내려 그린다).
+    pub(crate) fn opening_height_before_deferred_band(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        (start, end): (usize, usize),
+    ) -> Option<f64> {
+        if start != 0 {
+            return None;
+        }
+        let units = self.cell_units(cell, table, styles);
+        self.deferred_band_frame_start(cell, &units, end)?;
+        let last = units[..end]
+            .iter()
+            .rev()
+            .find(|unit| unit.vis_start < unit.vis_end)?;
+        let line = cell.paragraphs[last.para_idx]
+            .line_segs
+            .get(last.vis_end - 1)?;
+        Some(hwpunit_to_px(
+            line.vertical_pos.checked_add(line.line_height)?,
+            self.dpi,
+        ))
+    }
+
+    /// 행의 내용 컷이 이월된 띠 앞에서 원본 저장 프레임을 닫는가.
+    pub(crate) fn row_cut_ends_before_deferred_band_frame(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        end_cut: &[usize],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> bool {
+        self.indexed_row_cut_cell_order(table, row)
+            .into_iter()
+            .zip(end_cut)
+            .filter_map(|(index, &end)| table.cells.get(index).map(|cell| (cell, end)))
+            .any(|(cell, end)| {
+                usize::from(cell.row) == row
+                    && cell.row_span == 1
+                    && self
+                        .deferred_band_frame_start(cell, &self.cell_units(cell, table, styles), end)
+                        .is_some()
+            })
     }
 
     fn is_delayable_empty_anchor_topandbottom_flow_unit(

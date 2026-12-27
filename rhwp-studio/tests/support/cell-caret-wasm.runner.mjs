@@ -47,6 +47,7 @@ for (const usePath of [true, false]) {
     } finally { reopened.free(); }
   };
   check('30', 3);
+  assert.deepEqual(wasm.getControlLogicalPositionsByPath(0, 1, path), [1]);
   const pictureRects = wasm.getSelectionRectsInCellByPath(0, 1, path, 0, 1, 0, 2);
   assert.equal(pictureRects.length, 1);
   assert.ok(pictureRects[0].width > 10 && pictureRects[0].height > 5);

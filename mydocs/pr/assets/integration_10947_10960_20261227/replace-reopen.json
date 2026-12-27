@@ -1,0 +1,780 @@
+{
+  "request": 10950,
+  "commands": [
+    "node repeat.mjs <build>",
+    "python3 -B compare.py <build>"
+  ],
+  "oracle": "Hancom 2022 samples/replace_keeps_inline_objects/{objects,fields}_{before,after}.hwpx. objects single/offset body only; unchanged table cells compared against before.",
+  "entry": "HwpDocument.replaceAll/replaceOne/replaceText with 나나 → 새글자 and exportHwpWithReport/exportHwpxWithReport → reopen → export again → reopen",
+  "diagnosis": "[edited, reopened, reopened again]. Direct WASM body getTextRange/getCharPropertiesAt/getControlTextPositions. XML diagnostic after each state via exportHwpx: text/control order including field ends and per-character bold in body and table cells. No page similarity score measured.",
+  "builds": {
+    "post": {
+      "sha": "de57376f03a5334741283321bf12b5bebf47db56",
+      "node": "v24.15.0",
+      "created": "2026-12-27T14:26:55.113Z",
+      "js_sha256": "0290d87f74ab328d4ad45d2b57f15e5837d0cebb190f5a4f72d142e4330ed169",
+      "wasm_sha256": "9a154eefb188f5531bf9407e980a0f0493979acf9f795c89f4b7c2eb3dcbaaf1",
+      "pass": true,
+      "source_sha256": {
+        "objects": {
+          "before": "6b0d73a9c0fe19e62e30c2e2163bbd57a4dfae1c23808ddf5762d9f2c258ca79",
+          "after": "ad0d06e0b0f9637f4a915d20428ca53b1ee4d50327c752ada66c9e6d5008a403"
+        },
+        "fields": {
+          "before": "e0c494c8bd08cfb6d53d5358cf6bd5cfed16b0babc16fb134be76996d58d2a57",
+          "after": "2f950ea7d4c083935078590cc50276e24f5905d3dc9813cdd065fa4f177b1350"
+        }
+      },
+      "checks": [
+        {
+          "case": "objects-all-hwp",
+          "count": 24,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            39936,
+            39936
+          ]
+        },
+        {
+          "case": "objects-all-hwpx",
+          "count": 24,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            28735,
+            28735
+          ]
+        },
+        {
+          "case": "objects-single-hwp",
+          "count": 12,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            39936,
+            39936
+          ]
+        },
+        {
+          "case": "objects-single-hwpx",
+          "count": 12,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            28764,
+            28764
+          ]
+        },
+        {
+          "case": "objects-offset-hwp",
+          "count": 12,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            39936,
+            39936
+          ]
+        },
+        {
+          "case": "objects-offset-hwpx",
+          "count": 12,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            28764,
+            28764
+          ]
+        },
+        {
+          "case": "fields-all-hwp",
+          "count": 17,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            17,
+            17,
+            17
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            22016,
+            22016
+          ]
+        },
+        {
+          "case": "fields-all-hwpx",
+          "count": 17,
+          "ok": true,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            17,
+            17,
+            17
+          ],
+          "body_differences": [
+            0,
+            0,
+            0
+          ],
+          "signature_differences": [
+            0,
+            0,
+            0
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            18535,
+            18535
+          ]
+        }
+      ]
+    },
+    "source-latest": {
+      "sha": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+      "node": "v24.15.0",
+      "created": "2026-12-27T14:36:40.402Z",
+      "js_sha256": "c933b48a4d48d422388873e349fea34c64889f9d3671495afe5ebf0792526184",
+      "wasm_sha256": "4cb4f80d8abca35c7c1c13ae99c1ca9b04222d84b63dc262aee86336a97b55b8",
+      "pass": false,
+      "source_sha256": {
+        "objects": {
+          "before": "6b0d73a9c0fe19e62e30c2e2163bbd57a4dfae1c23808ddf5762d9f2c258ca79",
+          "after": "ad0d06e0b0f9637f4a915d20428ca53b1ee4d50327c752ada66c9e6d5008a403"
+        },
+        "fields": {
+          "before": "e0c494c8bd08cfb6d53d5358cf6bd5cfed16b0babc16fb134be76996d58d2a57",
+          "after": "2f950ea7d4c083935078590cc50276e24f5905d3dc9813cdd065fa4f177b1350"
+        }
+      },
+      "checks": [
+        {
+          "case": "objects-all-hwp",
+          "count": 24,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            14,
+            14,
+            14
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            39936,
+            39936
+          ],
+          "first_diff": {
+            "row": 2,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가P새글자다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가새글자P다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "objects-all-hwpx",
+          "count": 24,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            14,
+            14,
+            14
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            28709,
+            28709
+          ],
+          "first_diff": {
+            "row": 2,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가P새글자다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가새글자P다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "objects-single-hwp",
+          "count": 12,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            7,
+            7,
+            7
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            39936,
+            39936
+          ],
+          "first_diff": {
+            "row": 2,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가P새글자다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가새글자P다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "objects-single-hwpx",
+          "count": 12,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            7,
+            7,
+            7
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            28760,
+            28760
+          ],
+          "first_diff": {
+            "row": 2,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가P새글자다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가새글자P다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "objects-offset-hwp",
+          "count": 12,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            7,
+            7,
+            7
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            39936,
+            39936
+          ],
+          "first_diff": {
+            "row": 2,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가P새글자다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가새글자P다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "objects-offset-hwpx",
+          "count": 12,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            20,
+            20,
+            20
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            7,
+            7,
+            7
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            28760,
+            28760
+          ],
+          "first_diff": {
+            "row": 2,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가P새글자다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가새글자P다",
+              "bold": [
+                false,
+                false,
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "fields-all-hwp",
+          "count": 17,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            17,
+            17,
+            17
+          ],
+          "body_differences": [
+            7,
+            7,
+            7
+          ],
+          "signature_differences": [
+            11,
+            11,
+            11
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            22016,
+            22016
+          ],
+          "first_diff": {
+            "row": 1,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가[새글자]다",
+              "bold": [
+                false,
+                true,
+                true,
+                true,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가[]새글자다",
+              "bold": [
+                false,
+                true,
+                true,
+                true,
+                false
+              ]
+            }
+          }
+        },
+        {
+          "case": "fields-all-hwpx",
+          "count": 17,
+          "ok": false,
+          "pages": [
+            1,
+            1,
+            1
+          ],
+          "rows": [
+            17,
+            17,
+            17
+          ],
+          "body_differences": [
+            7,
+            6,
+            6
+          ],
+          "signature_differences": [
+            11,
+            11,
+            11
+          ],
+          "content_loss": [
+            0,
+            0
+          ],
+          "save_bytes": [
+            18528,
+            18528
+          ],
+          "first_diff": {
+            "row": 1,
+            "expected": {
+              "text": "가새글자다",
+              "layout": "가[새글자]다",
+              "bold": [
+                false,
+                true,
+                true,
+                true,
+                false
+              ]
+            },
+            "actual": {
+              "text": "가새글자다",
+              "layout": "가[]새글자다",
+              "bold": [
+                false,
+                true,
+                true,
+                true,
+                false
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

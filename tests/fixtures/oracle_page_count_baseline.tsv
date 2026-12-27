@@ -1213,3 +1213,19 @@ samples/pr10736/3068005-han.hwp	104	104
 samples/docs873/road-hierarchy.hwp	96	96
 # 검증한 과거 경로: pdf/issue10914/one-cell-row-list-table-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue10914/one-cell-row-list-table.hwp	10	10
+# 검증한 과거 경로: pdf/docs871/marine-gifted-report-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs871/marine-gifted-report.hwp	209	209
+# 검증한 과거 경로: pdf/docs897/self-evaluation-index-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs897/self-evaluation-index.hwp	103	103
+# 검증한 과거 경로: pdf/issue10924/hidden-blank-lines-page-end-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10924/hidden-blank-lines-page-end.hwp	3	3
+# 검증한 과거 경로: pdf/issue10926/justified_tab_edges-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10926/justified_tab_edges.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10926/justified_tab_words-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10926/justified_tab_words.hwpx	1	1
+# 검증한 과거 경로: pdf/issue10926/recruitment_plan_review-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10926/recruitment_plan_review.hwpx	9	9
+# 검증한 과거 경로: pdf/issue10945/negative-offset-captioned-table-stack-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10945/negative-offset-captioned-table-stack.hwp	2	2
+# 검증한 과거 경로: pdf/issue10956/restart-counts-preceding-lines-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10956/restart-counts-preceding-lines.hwp	6	6

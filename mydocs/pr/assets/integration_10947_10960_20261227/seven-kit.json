@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "mode": "default",
+  "profile": "screen",
+  "status": "ineligible",
+  "eligible": false,
+  "complete": true,
+  "pageCount": 209,
+  "scannedPages": 209,
+  "scannedWorkUnits": 299634,
+  "limits": {
+    "maxPages": 2000,
+    "maxWorkUnits": 400000,
+    "maxBlockers": 32,
+    "maxRequiredFontFamilies": 256
+  },
+  "summary": {
+    "totalItems": 28188,
+    "directItems": 28184,
+    "directRequiredItems": 4,
+    "compatOverlayItems": 0,
+    "textFallbackItems": 0,
+    "unsupportedItems": 0,
+    "hiddenOverlayViolations": 4
+  },
+  "blockers": [
+    {
+      "pageIndex": 25,
+      "code": "hiddenCanvas2dOverlayRequired",
+      "opType": "image",
+      "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+    },
+    {
+      "pageIndex": 55,
+      "code": "hiddenCanvas2dOverlayRequired",
+      "opType": "rawSvg",
+      "detail": "unsupportedDirectReplay"
+    },
+    {
+      "pageIndex": 76,
+      "code": "hiddenCanvas2dOverlayRequired",
+      "opType": "rawSvg",
+      "detail": "unsupportedDirectReplay"
+    },
+    {
+      "pageIndex": 76,
+      "code": "hiddenCanvas2dOverlayRequired",
+      "opType": "rawSvg",
+      "detail": "unsupportedDirectReplay"
+    }
+  ],
+  "requiredFontFamilies": [
+    "#Taegothic",
+    "-윤고딕120",
+    "-윤고딕130",
+    "Arial",
+    "HY견고딕",
+    "HY견명조",
+    "HY신명조",
+    "HY중고딕",
+    "Palatino Linotype",
+    "Sinmyeong Jungmyeongjo",
+    "굴림",
+    "굴림체",
+    "돋움",
+    "바탕",
+    "한양신명조",
+    "한양중고딕",
+    "한컴돋움",
+    "한컴바탕",
+    "휴먼명조",
+    "휴먼새내기체"
+  ],
+  "capabilityDigest": "blake3:16bf91c131e774c825fddf2e74d103d868fdd73a3d02954978a68b82bf788a1c"
+}
