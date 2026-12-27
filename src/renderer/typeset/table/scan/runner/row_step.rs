@@ -522,8 +522,23 @@ impl TypesetEngine {
                     // 병합 칸까지 모두 들어가면 다음 행에는 병합 영역만 이어진다.
                     // 이때는 다음 쪽에 재시작할 글줄 자체가 없다.
                     // 첫 조각은 호스트의 저장 프레임과 후속 문단이 행 경계를
-                    // 결정하므로 본문 잔여만으로 그 경계를 바꾸지 않는다.
-                    let complete_source_row = is_continuation
+                    // 결정하므로 본문 잔여만으로 그 경계를 바꾸지 않는다. 나뉜 표의 저장
+                    // 높이는 첫 조각 상자이므로, 남은 공간까지 채운 높이가 그 상자와 같으면
+                    // 한/글이 이 행 안에서 첫 조각을 닫은 것이다(한/글 2020: 해양영재 보고서
+                    // 146쪽 23×3 표 25187HU = 행 0~8 272.6px + 행 9 앞부분 63.3px).
+                    let closes_stored_first_frame = !is_continuation
+                        && cursor_row == 0
+                        && (st.profile.hwp5_stored_pagination_layout()
+                            || st.profile.hwpx_stored_layout())
+                        && !st.profile.session_edited()
+                        && !self.render_normalization.table_text_reflowed(table)
+                        && i32::try_from(table.common.height).is_ok_and(|height| {
+                            (crate::renderer::hwpunit_to_px(height, self.dpi)
+                                - (consumed + cs_before + rest))
+                                .abs()
+                                <= crate::renderer::hwpunit_to_px(2, self.dpi)
+                        });
+                    let complete_source_row = (is_continuation || closes_stored_first_frame)
                         && !span_records_page_reset
                         && ordinary_fit
                         && probe.fully_consumed
