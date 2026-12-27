@@ -14912,6 +14912,33 @@ pub(crate) fn line_advance_above_page_table(
         .then(|| hwpunit_to_px(height.saturating_add(line.line_spacing.max(0)), dpi))
 }
 
+/// 저장 줄 끝이 다음 문단의 저장 앵커와 정확히 닿는 글 문단을 이미 저장 위치보다 한 줄 넘게
+/// 아래에 수용했으면, 앵커가 내려온 거리(px)를 돌려준다. 앞쪽 내용이 저장한 뒤 늘어난 쪽이다.
+pub(crate) fn stored_anchor_displacement(
+    previous: Option<&Paragraph>,
+    para: &Paragraph,
+    flow_height: f64,
+    source_origin_hu: i32,
+    dpi: f64,
+) -> Option<f64> {
+    let previous = previous?;
+    let last = previous.line_segs.last()?;
+    let first = para.line_segs.first()?;
+    let synthetic = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    if !previous.controls.is_empty()
+        || last.tag & synthetic != 0
+        || first.tag & synthetic != 0
+        || last.line_height <= 0
+        || i64::from(last.vertical_pos) + i64::from(last.line_height) + i64::from(last.line_spacing)
+            != i64::from(first.vertical_pos)
+    {
+        return None;
+    }
+    let anchor = hwpunit_to_px(first.vertical_pos.checked_sub(source_origin_hu)?, dpi);
+    let line_box = hwpunit_to_px(last.line_height + last.line_spacing.max(0), dpi);
+    (anchor + line_box <= flow_height).then_some(flow_height - anchor)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
