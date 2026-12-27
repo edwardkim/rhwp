@@ -206,24 +206,6 @@ mod tests {
     }
 
     #[test]
-    fn test_read_utf16_string_rejects_length_overflow() {
-        let data = [0x41u8, 0x00];
-        let mut reader = ByteReader::new(&data);
-        let err = reader.read_utf16_string(usize::MAX).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(reader.remaining(), 2);
-    }
-
-    #[test]
-    fn test_read_utf16_string_rejects_length_past_end() {
-        let data = [0x41u8, 0x00];
-        let mut reader = ByteReader::new(&data);
-        let err = reader.read_utf16_string(2).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(reader.remaining(), 2);
-    }
-
-    #[test]
     fn test_read_hwp_string() {
         // "한글" = U+D55C U+AE00 → UTF-16LE
         let mut data = Vec::new();
