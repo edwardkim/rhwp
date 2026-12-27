@@ -9425,6 +9425,22 @@ impl LayoutEngine {
                     leading_space_plan = candidate;
                 }
                 prepared
+            } else if alignment == Alignment::Justify
+                && !needs_justify
+                && !needs_distribute
+                && line_tac_offsets_for_width.is_empty()
+                && note_line.positions.is_empty()
+                && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+                && !profile.session_edited()
+                && line_tabs
+                    .and_then(|tabs| tabs.last())
+                    .is_some_and(super::text_measurement::tab_ext_is_stored_right_leader)
+            {
+                condense_spacing::CondensePlan::after_right_tab(
+                    &leading_space_plan,
+                    total_text_width,
+                    available_width,
+                )
             } else {
                 None
             };

@@ -23,6 +23,11 @@ fn atom(node: &EqNode) -> bool {
                         | '('
                         | ')'
                         | '′'
+                        | '<'
+                        | '>'
+                        | '≤'
+                        | '≥'
+                        | '∴'
                 )
         }),
         EqNode::Row(items) => items.iter().all(atom),
@@ -35,20 +40,40 @@ fn atom(node: &EqNode) -> bool {
     }
 }
 
+/// 관계 기호 하나뿐인 수식은 글줄이 아니라 기호의 저장 상자를 그대로 쓴다(한글 2020:
+/// 새터민 보고서 11쪽 `GEQ`, 저장 1050×975HU 뒤 본문이 저장 폭에서 이어진다).
+fn lone_relation(node: &EqNode) -> bool {
+    match node.ungrouped() {
+        EqNode::Symbol(text) | EqNode::MathSymbol(text) => {
+            matches!(text.as_str(), "<" | ">" | "≤" | "≥" | "∴")
+        }
+        EqNode::Row(items) => {
+            let mut terms = items.iter().filter(|item| !matches!(item, EqNode::Space(_)));
+            terms.next().is_some_and(lone_relation) && terms.next().is_none()
+        }
+        _ => false,
+    }
+}
+
 pub(super) fn supports(node: &EqNode, allow_newline: bool) -> bool {
+    !lone_relation(node) && supports_line(node, allow_newline)
+}
+
+fn supports_line(node: &EqNode, allow_newline: bool) -> bool {
     match node.ungrouped() {
         EqNode::Newline => allow_newline,
         EqNode::Row(items) => {
-            !items.is_empty() && items.iter().all(|item| supports(item, allow_newline))
+            !items.is_empty() && items.iter().all(|item| supports_line(item, allow_newline))
         }
         EqNode::Subscript { base, sub: script } | EqNode::Superscript { base, sup: script } => {
             atom(base) && atom(script)
         }
+        EqNode::Fraction { numer, denom } => atom(numer) && atom(denom),
         EqNode::FontStyle {
             style: super::FontStyleKind::Roman,
             body,
         }
-        | EqNode::Color { body, .. } => supports(body, allow_newline),
+        | EqNode::Color { body, .. } => supports_line(body, allow_newline),
         _ => atom(node),
     }
 }

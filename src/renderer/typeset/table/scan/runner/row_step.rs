@@ -600,8 +600,19 @@ impl TypesetEngine {
                     crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
                     self.dpi,
                 );
+            // 글자도 개체도 없는 빈 간격 행은 행 안을 가를 자리가 없어 온전한 행이어도 닫는 선으로
+            // 수용을 정한다(한/글 2020: 새터민 보고서 116쪽 270×6 표 — 빈 행 382HU 가 본문
+            // 아래에는 2HU 를 남기고 들지만 117쪽 첫머리로 간다. 앞 행을 96HU 줄여도 넘어가고
+            // 106HU 줄이면 116쪽에 남는다. 같은 표에 `noAdjust` 만 켜면 줄이지 않아도 남는다).
+            let blank_spacer_row = r > cursor_row
+                && !rowspan_touched[r]
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && Self::row_has_no_text_or_controls(table, r);
             let avail_for_rows = if r + 1 < row_count
-                && !row_start_cut.is_empty()
+                && (!row_start_cut.is_empty() || blank_spacer_row)
                 && mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
@@ -1431,10 +1442,9 @@ impl TypesetEngine {
                     // 내용에 더하면 실제로 어느 칸도 차지하지 않는 높이가 된다(#10235
                     // LIPS 공고 19쪽: 내용 칸 여백 141+141HU · 제목 칸 283+283HU).
                     && layout_engine.row_content_fits_page_rest(
-                        layout_engine.row_cut_content_height(
+                        layout_engine.page_rest_row_content_height(
                             table,
                             r,
-                            row_start_cut,
                             &res.end_cut,
                             styles,
                         ),
