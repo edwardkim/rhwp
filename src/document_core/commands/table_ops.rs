@@ -5021,7 +5021,7 @@ impl DocumentCore {
                 0,
                 old_len,
                 &formula_result_text(result),
-                true,
+                false, // old_len은 개체를 제외한 글자 수다.
             )?;
         }
         Ok(formula_result_json(result, formula))

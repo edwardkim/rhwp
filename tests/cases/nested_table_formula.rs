@@ -167,3 +167,29 @@ fn covered_coordinate_and_wrong_path_are_rejected_without_changes() {
     }
     assert_eq!(both(&doc, outer), before);
 }
+
+#[test]
+fn formula_replaces_all_digits_after_an_inline_table() {
+    let (mut doc, outer, _) = nested_document();
+    // B1의 첫 자리는 글자처럼 취급하는 안쪽 표다. 그 뒤에 기존 숫자를 쓴다.
+    let address = serde_json::json!([{
+        "controlIndex": outer, "cellIndex": 1, "cellParaIndex": 0
+    }])
+    .to_string();
+    doc.replace_text_at_cell_caret_by_path(0, 0, &address, 1, 0, "19")
+        .expect("안쪽 표 뒤에 19 입력");
+    let (mut expected, inner) = both(&doc, outer);
+    assert_eq!(expected[1], "19");
+
+    let path = vec![(outer, 1, 0)];
+    assert_eq!(
+        evaluate(&mut doc, &path, (0, 1), "=SUM(left)", true),
+        1000.0
+    );
+    expected[1] = "1000".into();
+    assert_eq!(
+        both(&doc, outer),
+        (expected, inner),
+        "B1의 두 숫자를 모두 교체하고 안쪽 표와 다른 칸은 보존한다"
+    );
+}
