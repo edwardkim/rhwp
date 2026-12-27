@@ -1,0 +1,5 @@
+document	backend	page	original	integrated	change
+hwp	native	1	99.95	100.00	+
+hwpx	native	1	99.97	100.00	+
+hwp	wasm	1	99.89	100.00	+
+hwpx	wasm	1	99.94	100.00	+

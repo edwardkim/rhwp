@@ -1,0 +1,14 @@
+input	page	element	reference	canvas2d	canvaskit	svg	unit
+picture	1	full_picture	45-1094	46-1095	46-1095	46-1095	y_px_inclusive
+table	1	table_horizontal_edges	167-1052	167-1053	167-1053	167-1053	y_px_inclusive
+shape	3	upper_right	573-773	574-774	574-774	574-774	y_px_inclusive
+shape	3	lower_right	776-945	777-947	777-947	777-947	y_px_inclusive
+shape	3	logo	988-1019	989-1020	989-1020	989-1020	y_px_inclusive
+shape	3	left_cell	573-945	574-947	574-947	574-947	y_px_inclusive
+hwpx	1	OECD	1014-1024	1013-1024	1014-1024	1014-1025	y_px_inclusive
+hwp	1	OECD	1014-1024	1013-1024	1014-1024	1014-1025	y_px_inclusive
+box	1	textbox_frame		46-1095	46-1095	46-1095	y_px_inclusive
+twopics	1	one_picture		19-1068	19-1068	19-1068	y_px_inclusive
+twopics	2	one_picture		18-1068	19-1067	19-1068	y_px_inclusive
+caption	4	logo		540-570	540-570	540-571	y_px_inclusive
+noCaption	3	logo		989-1020	989-1020	989-1020	y_px_inclusive
