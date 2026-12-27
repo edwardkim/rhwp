@@ -5,7 +5,10 @@ use super::super::{
 };
 use crate::model::{paragraph::Paragraph, table::Table};
 use crate::renderer::{
-    float_placement::{original_hwpx_infront_para_flow_paginates, signed_hwpunit},
+    float_placement::{
+        is_paper_anchored_table, is_paper_through_overlay_table,
+        original_hwpx_infront_para_flow_paginates, signed_hwpunit,
+    },
     height_measurer::MeasuredTable,
     hwpunit_to_px,
     page_layout::LayoutRect,
@@ -92,15 +95,6 @@ pub(super) fn uses_decoration_placement(
     // 본문보다 작아 단축 분기를 그대로 탄다 — page_break/repeat_header
     // 만으로는 구분 불가(calendar_year.hwp 1×1 래퍼도 RowBreak +
     // repeat_header 비트를 가짐).
-    let paper_anchored_overlay_table = !table.common.treat_as_char
-        && matches!(
-            table.common.vert_rel_to,
-            crate::model::shape::VertRelTo::Paper
-        )
-        && matches!(
-            table.common.horz_rel_to,
-            crate::model::shape::HorzRelTo::Paper
-        );
     let table_measured_h = measured_tables
         .iter()
         .find(|mt| mt.para_index == para_idx && mt.control_index == ctrl_idx)
@@ -114,7 +108,7 @@ pub(super) fn uses_decoration_placement(
     let base_available = base_available_height();
     let oversized_multirow = table.row_count > 1
         && table_measured_h > base_available
-        && !paper_anchored_overlay_table
+        && !is_paper_anchored_table(table)
         && !line_flow_continues_under_overlay(
             para,
             table,
@@ -170,17 +164,8 @@ pub(super) fn uses_decoration_placement(
     // 박스가 글앞으로로 저장돼도 zero-height Shape 로 빠지면 후속 문단이
     // 박스 위로 겹치고 문서가 과소 페이지로 압축된다. 단일컬럼 케이스만
     // 가드하고, multicol overlay anchor 경로(자체 TAC 판정 보유)는 유지.
-    // A fixed paper rectangle with THROUGH wrapping and no page splitting
-    // paints at its paper coordinates. Its geometry is not a body advance;
-    // the host's text line, if any, keeps its own flow ownership.
-    let paper_through = paper_anchored_overlay_table
-        && matches!(
-            table.common.text_wrap,
-            crate::model::shape::TextWrap::Through
-        )
-        && table.layout_page_break() == crate::model::table::TablePageBreak::None;
     paper_outside_body
-        || paper_through
+        || is_paper_through_overlay_table(table)
         || (matches!(
             table.common.text_wrap,
             crate::model::shape::TextWrap::InFrontOfText

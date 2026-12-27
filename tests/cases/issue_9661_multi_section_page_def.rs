@@ -452,6 +452,73 @@ fn form_textbox_positions(
 }
 
 #[test]
+fn floating_form_through_tables_use_paper_offsets_without_covering_body_lines() {
+    use rhwp::renderer::{
+        hwpunit_to_px,
+        render_tree::{BoundingBox, RenderNode, RenderNodeType},
+        DEFAULT_DPI,
+    };
+    use std::collections::BTreeMap;
+
+    fn collect(
+        node: &RenderNode,
+        host: usize,
+        tables: &mut BTreeMap<usize, BoundingBox>,
+        lines: &mut BTreeMap<usize, BoundingBox>,
+    ) {
+        match &node.node_type {
+            RenderNodeType::Table(t) => {
+                if t.para_index == Some(host) && t.cell_context.is_none() {
+                    assert!(tables.insert(t.control_index.unwrap(), node.bbox).is_none());
+                }
+                return;
+            }
+            RenderNodeType::TextLine(line) => {
+                if let Some(pi) = line.para_index {
+                    lines.insert(pi, node.bbox);
+                }
+            }
+            _ => {}
+        }
+        for child in &node.children {
+            collect(child, host, tables, lines);
+        }
+    }
+
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let doc = DocumentCore::from_bytes(bytes).unwrap();
+    assert_eq!(doc.page_count(), 18);
+    // 5·6쪽의 단독 표, 7쪽 같은 문단에 속한 세 표는 각각 독립적인 용지 기준이다.
+    for (page, host, count) in [(4, 73, 1), (5, 81, 1), (6, 96, 3)] {
+        let tree = doc.build_page_render_tree(page).unwrap();
+        let mut tables = BTreeMap::new();
+        let mut lines = BTreeMap::new();
+        collect(&tree.root, host, &mut tables, &mut lines);
+        assert_eq!(tables.len(), count);
+        for ci in 0..count {
+            let Control::Table(source) = &doc.document().sections[0].paragraphs[host].controls[ci]
+            else {
+                panic!("문단 {host}의 {ci}번 개체는 표여야 한다");
+            };
+            let y = tables[&ci].y;
+            let expected = hwpunit_to_px(source.common.vertical_offset as i32, DEFAULT_DPI);
+            assert!(
+                (y - expected).abs() < 0.1,
+                "표 {host}/{ci} y={y}, 기대값 {expected}"
+            );
+        }
+        if page == 4 {
+            // 한컴 인쇄본 5쪽에서 본문 네 줄과 용지 규격 사이에만 표가 보인다.
+            let table = tables[&0];
+            for pi in 75..=78 {
+                assert!(lines[&pi].y + lines[&pi].height <= table.y);
+            }
+            assert!(table.y + table.height <= lines[&79].y);
+        }
+    }
+}
+
+#[test]
 fn floating_form_draws_paper_line_origins_only_once() {
     let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
     let doc = DocumentCore::from_bytes(bytes).unwrap();
