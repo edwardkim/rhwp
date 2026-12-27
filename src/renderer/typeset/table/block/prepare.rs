@@ -1799,8 +1799,13 @@ impl TypesetEngine {
                     }
                     // 내용 유닛을 수용하지 못한 저장 흐름 표는 호스트 쪽을 떠났다.
                     // 거리 소진은 추정 임계값이 아니라 이 실제 전이에서 확정한다.
+                    // 저장 줄이 새 쪽 맨 위에서 다시 시작한 호스트는 문단째 넘어간 것이라 그 쪽에서
+                    // 거리를 잰다(문서 #885 문단 145: 앞 문단 vpos 49840 → 500).
+                    let host_opens_stored_page =
+                        host_starts_new_stored_page && host_stored_at_page_top;
                     first_anchor_offset_consumed = stored_blanks_relocated
-                        || (st.col_count == 1
+                        || (!host_opens_stored_page
+                    && st.col_count == 1
                     && (st.profile.hwpx_stored_layout()
                         || st.profile.hwp5_stored_pagination_layout())
                     && !st.profile.session_edited()
@@ -1952,10 +1957,12 @@ impl TypesetEngine {
                 st.current_zone_y_offset.to_bits(),
             ) != host_frame
         {
-            let refreshed_footnote =
+            // 조각 스캔은 이 값에서 현재 쪽 각주를 뺀 차이를 표 각주 예약으로 되돌린다. 앞 쪽
+            // 값을 남기면 앞 쪽 각주만큼 예산이 늘어 행이 본문 아래로 넘친다(문서 #885 88쪽).
+            total_footnote =
                 st.projected_footnote_height(ft.table_footnote_height, ft.table_footnote_count);
             table_available = (st.base_available_height()
-                - refreshed_footnote
+                - total_footnote
                 - st.current_zone_y_offset
                 - st.layout.pagination_tolerance_px)
                 .max(0.0);

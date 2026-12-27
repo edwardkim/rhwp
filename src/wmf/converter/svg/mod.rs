@@ -2630,7 +2630,7 @@ fn element_max_x(elem: &Node) -> Option<i32> {
 }
 
 /// [Task #860] Node 의 y+height attribute 합산 (viewBox 자동 확장용).
-/// [Task #864] text 는 height 미보유 → font-size 사용.
+/// [Task #864] text 는 height 미보유 → 기준선과 font-size 사용.
 fn element_max_y(elem: &Node) -> Option<i32> {
     let s = elem.to_string();
     let y = parse_attr_i32(&s, "y").unwrap_or(0);
@@ -2638,10 +2638,17 @@ fn element_max_y(elem: &Node) -> Option<i32> {
     if h > 0 {
         return Some(y.saturating_add(h));
     }
-    // text element: y + font-size (approx)
+    // `ext_text_out` 은 글자를 기준선(em 상자 위 0.8, 아래 0.2)으로 놓는다. 기준선 아래로는
+    // 0.2em 만 내려가므로, em 전체를 더하면 창 안의 글도 넘친 것으로 보고 창을 늘려
+    // 그림 전체를 줄인다(문서 #885 20쪽: 창 2318 을 2350 으로 늘려 그림이 1.4% 납작했다).
     if s.starts_with("<text ") {
         if let Some(fs) = parse_attr_i32(&s, "font-size") {
-            return Some(y.saturating_add(fs));
+            let below = if s.contains(" dominant-baseline=\"central\"") {
+                fs / 2
+            } else {
+                fs / 5
+            };
+            return Some(y.saturating_add(below));
         }
     }
     None
