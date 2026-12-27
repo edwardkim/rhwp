@@ -1174,3 +1174,50 @@ fn ime_batch_formats_only_the_caret_insertion_in_scalar_units() {
     );
     assert!(!ed.can_undo());
 }
+
+#[test]
+fn committing_a_selected_ime_preview_releases_the_typing_format() {
+    use rhwp::native_host::editor::ime_edit::{
+        NativeImeEdit, NativeImePreedit, NativeImeReplacement, NativeImeUtf16Range,
+        NativeImeUtf16Selection,
+    };
+    use rhwp::native_host::editor::NativeCompositionFocusLoss;
+
+    let mut ed = editor(&["가나"]);
+    select(&mut ed, caret(0, 1));
+    let toggle = |bold| {
+        Command::FormatCharacters(NativeCharacterFormatting {
+            bold: Some(bold),
+            ..Default::default()
+        })
+    };
+    run(&mut ed, toggle(true));
+    let insert = |text: &str| NativeImeReplacement {
+        range: NativeImeUtf16Range { start: 1, end: 1 },
+        text: text.into(),
+    };
+    let context = ed.ime_edit_context(0).unwrap();
+    let preview = ed
+        .apply_ime_edit(
+            0,
+            &context,
+            NativeImeEdit::Commit {
+                replacement: insert(""),
+                selection: None,
+                preedit: Some(NativeImePreedit {
+                    replacement: insert("한"),
+                    selection: Some(NativeImeUtf16Selection {
+                        anchor: 1,
+                        focus: 2,
+                    }),
+                }),
+            },
+        )
+        .unwrap();
+    ed.focus_lost(preview.revision, NativeCompositionFocusLoss::Commit)
+        .unwrap();
+    assert_eq!(ed.selection(), &selected(position(0, 1), position(0, 2)));
+    assert_eq!(typing_format(&ed).bold, Uniform(true));
+    run(&mut ed, toggle(false));
+    assert_eq!(typing_format(&ed).bold, Uniform(false));
+}
