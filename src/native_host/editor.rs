@@ -513,6 +513,14 @@ impl NativeEditor {
         self.session.check_revision(expected_revision)?;
         let composition = self.require_composition(composition_id)?;
         let changed = composition.changed;
+        // A host can finish an atomic preview (also on focus loss) with a
+        // range or an interior caret. Only its trailing caret keeps typing.
+        let moved = self.pending_character.is_some()
+            && self.selection
+                != Self::replacement_end(
+                    &composition.replacement_range,
+                    composition.preview_text.as_deref().unwrap_or_default(),
+                )?;
         let before = composition.before.clone();
         let after = if changed {
             self.check_snapshot_slots(1)?;
@@ -532,6 +540,9 @@ impl NativeEditor {
             });
         } else {
             self.release_checkpoint(&before);
+        }
+        if moved {
+            self.pending_character = None;
         }
         Ok(self.outcome(false, changed))
     }
