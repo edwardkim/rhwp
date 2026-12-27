@@ -1839,6 +1839,49 @@ pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i
     (origin >= 0).then(|| i32::try_from(origin).ok()).flatten()
 }
 
+/// 문단의 유일한 자리차지 표가 첫 줄을 자기 바로 아래로 밀었고, 그 문단이 쪽 맨 위(원점 0)에서
+/// 시작한 저장 사다리인가.
+///
+/// [`stored_own_band_first_line_origin_hu`] 와 같은 규칙을 표에 적용한다. 첫 줄 위치가 표 상자
+/// (오프셋 + 바깥 여백 + 높이) **전체**와 정확히 같아야 하므로, 앞 쪽에서 이어진 표의 나머지
+/// 조각 아래에 놓인 줄은 해당하지 않는다. 캡션이 있는 표는 상자 높이가 달라 제외한다.
+/// 폭이 0 인 줄도 제외한다. 그 줄 자리를 표가 차지했다는 기록이라 표는 줄 아래가 아니라 줄 위치에서
+/// 시작한다. 앞 문단의 같은 높이 표가 쪽을 열면 이 줄의 위치가 자기 표 높이와도 같아진다(HPV 코호트
+/// 보고서 109쪽 문단 288: 22782, 다음 문단 45564).
+pub(crate) fn stored_own_table_box_opens_page(para: &Paragraph) -> bool {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::VertAlign;
+    let (Some(first), [Control::Table(table)]) = (para.line_segs.first(), para.controls.as_slice())
+    else {
+        return false;
+    };
+    if para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || first.segment_width <= 0
+        || control_line_seg_index(para, 0) != Some(0)
+    {
+        return false;
+    }
+    let offset = i64::from(
+        crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(&table.common),
+    );
+    let height = i64::from(table.common.height);
+    height > 0
+        && offset >= 0
+        && i64::from(first.vertical_pos)
+            == offset
+                + i64::from(table.outer_margin_top)
+                + height
+                + i64::from(table.outer_margin_bottom)
+}
+
 /// [#9396] 문단 마지막 줄에 앵커된 자리차지 개체가 **다음 문단**을 자기 아래로 민 저장
 /// 사다리의 개체 원점(문단 첫 줄 기준 HWPUNIT).
 ///
