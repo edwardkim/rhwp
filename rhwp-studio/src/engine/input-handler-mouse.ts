@@ -1907,6 +1907,8 @@ function updateInlineDrag(this: any, e: MouseEvent) {
   const zoom = this.viewportManager.getZoom();
   const x = (cx - this.virtualScroll.getPageLeftResolved(page, sc.clientWidth)) / zoom;
   const y = (cy - this.virtualScroll.getPageOffset(page)) / zoom;
+  // Ctrl(맥은 Cmd)을 누른 채 끌면 한/글처럼 원본을 두고 복사한다.
+  this.container.style.cursor = e.ctrlKey || e.metaKey ? 'copy' : 'move';
   this.caret.hide();
   if (x < 0 || y < 0 || x > this.virtualScroll.getPageWidth(page) || y > this.virtualScroll.getPageHeight(page)) return null;
   try {
@@ -1930,10 +1932,15 @@ function finishInlineDrag(this: any, e: MouseEvent): void {
   const state = this.inlineDrag;
   const target = updateInlineDrag.call(this, e);
   cancelInlineDrag.call(this);
-  if (!target || insideSource(state.source, target)) return;
+  const copy = e.ctrlKey || e.metaKey;
+  // 옮기기는 자기 칸 안에 놓을 수 없지만, 복사는 원본이 남으므로 한/글처럼 놓을 수 있다.
+  if (!target || (!copy && insideSource(state.source, target))) return;
   let moved: import('./inline-control-drag').InlineMove | undefined;
-  this.executeOperation({ kind: 'snapshot', operationType: 'moveInlineControl', operation: (wasm: WasmBridge) => {
-    const result = wasm.moveInlineControl(state.source, target);
+  const operationType = copy ? 'copyInlineControl' : 'moveInlineControl';
+  this.executeOperation({ kind: 'snapshot', operationType, operation: (wasm: WasmBridge) => {
+    const result = copy
+      ? wasm.copyInlineControl(state.source, target)
+      : wasm.moveInlineControl(state.source, target);
     if (!result.changed) return null;
     if (state.table) {
       this.cursor.exitTableObjectSelection();

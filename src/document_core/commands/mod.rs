@@ -8,7 +8,7 @@ mod bullet_create;
 // 표 칸 배경 그림 넣기·지우기.
 mod cell_background_image;
 mod clipboard;
-mod clone_identity;
+pub(super) mod clone_identity;
 // 덧말·글자 겹침 넣기와 고치기.
 mod compose_controls;
 pub use compose_controls::ComposeHost;
