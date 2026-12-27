@@ -2017,6 +2017,8 @@ const catalog = {
   "dialog.styleEdit.createBody.text.xfe37f2": " Character(C)",
   "dialog.styleEdit.enLabel.text": "English name(E):",
   "dialog.styleEdit.nameLabel.text": "Style name(N):",
+  "dialog.styleEdit.parentStyle": "Based on style",
+  "dialog.styleEdit.copyFormatting": "Copy current formatting",
   "dialog.styleEdit.nextLabel.text": "Style for the next paragraph(S):",
   "dialog.styleEdit.note.text": "If two styles have different names but the same English name, they are treated as the same style.",
   "dialog.styleEdit.onConfirm.message": "Enter a style name.",

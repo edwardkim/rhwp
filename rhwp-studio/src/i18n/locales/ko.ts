@@ -2017,6 +2017,8 @@ const catalog = {
   "dialog.styleEdit.createBody.text.xfe37f2": " 글자(C)",
   "dialog.styleEdit.enLabel.text": "영문 이름(E):",
   "dialog.styleEdit.nameLabel.text": "스타일 이름(N):",
+  "dialog.styleEdit.parentStyle": "기준 스타일",
+  "dialog.styleEdit.copyFormatting": "현재 서식 복사",
   "dialog.styleEdit.nextLabel.text": "다음 문단에 적용할 스타일(S):",
   "dialog.styleEdit.note.text": "스타일 이름은 다르지만 영문 이름이 같은 경우에는 두 스타일을 같은 스타일로 인식합니다.",
   "dialog.styleEdit.onConfirm.message": "스타일 이름을 입력하세요.",
