@@ -113,3 +113,18 @@ export function withCanvasKitSurfaceBlockers(
     capabilityDigest: `${report.capabilityDigest}:surface-${surfaceCapabilitySuffix(details)}`,
   };
 }
+
+/** 명시적 선택도 직접 재생할 수 없는 그림을 비운 채 문서를 열지 않는다. */
+export function assertCanvasKitImageReplay(report: CanvasKitDocumentPreflight): void {
+  if (report.mode !== 'default') return;
+  const blocker = report.blockers.find(({ code, opType, detail }) =>
+    code === 'hiddenCanvas2dOverlayRequired' && (
+      (opType === 'image' && detail?.split(';').includes('unsupportedEncodedImage'))
+      || (opType === 'rawSvg' && detail === 'unsupportedDirectReplay')
+    ));
+  if (blocker) {
+    throw new Error(
+      `CanvasKit cannot replay page ${blocker.pageIndex + 1} ${blocker.opType} (${blocker.detail})`,
+    );
+  }
+}

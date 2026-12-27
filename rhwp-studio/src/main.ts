@@ -27,7 +27,7 @@ import {
 } from '@/ui/toolbar-split-menu';
 import { MenuBar } from '@/ui/menu-bar';
 import { loadWebFonts, resolveCanvasKitFontPlan } from '@/core/font-loader';
-import { withCanvasKitSurfaceBlockers } from '@/core/canvaskit-document-preflight';
+import { assertCanvasKitImageReplay, withCanvasKitSurfaceBlockers } from '@/core/canvaskit-document-preflight';
 import { loadExtensionViewerSettings, type ExtensionViewerSettings } from '@/core/extension-settings';
 import { CommandRegistry } from '@/command/registry';
 import { AutomationHost } from '@/automation/host';
@@ -709,7 +709,7 @@ async function initialize(): Promise<void> {
             await renderer.prepareHostFonts([...records.values()],
               (bytes, faceIndex) => wasm.prepareOrdinaryTextFont(bytes, faceIndex));
           }
-          // Explicit selection bypasses auto eligibility, not font preparation.
+          // Explicit selection bypasses auto eligibility, not resource preparation.
           const fontRequirements = report ?? wasm.getCanvasKitDocumentPreflight(
             canvaskitModeRequest.mode,
             renderProfile,
@@ -717,6 +717,7 @@ async function initialize(): Promise<void> {
           if (!fontRequirements.complete) {
             throw new Error('CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다');
           }
+          assertCanvasKitImageReplay(fontRequirements);
           let requiredFontFamilies: readonly string[] = fontRequirements.requiredFontFamilies;
           try {
             // 저장된 Local Font Access 권한이 있으면 첫 replay부터 원 face의 SFNT bytes를
