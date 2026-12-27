@@ -18,17 +18,13 @@ impl LayoutEngine {
         start: usize,
         end: usize,
     ) -> Option<f64> {
-        if start != 0
-            || end == 0
-            || cell.row_span != 1
-            || !self.stored_inline_content_cell_frame(table, cell)
-        {
+        if start != 0 || cell.row_span != 1 {
             return None;
         }
         if let Some(tail) = self.stored_inline_picture_run_tail(table, cell, units, end) {
             return Some(tail);
         }
-        if end != 1 {
+        if end != 1 || !self.stored_inline_content_cell_frame(table, cell) {
             return None;
         }
         let closing = units.first()?;
@@ -98,7 +94,8 @@ impl LayoutEngine {
 
     /// 한 문단의 그림 글줄 여러 개가 첫 조각을 채우고 다음 글줄이 원점 0에서 다시 시작한 경우다.
     /// 표의 저장 높이가 첫 조각 마지막 글줄의 잉크 끝과 안여백에서 정확히 닫힐 때만,
-    /// 마지막 글줄의 줄간격을 다음 조각이 소유한 전진으로 본다.
+    /// 마지막 글줄의 줄간격을 다음 조각이 소유한 전진으로 본다. 그림만 든 글줄은 글꼴 공급에 따라
+    /// 표가 다시 조판되어도 바뀌지 않으므로, 재조판 여부가 아니라 저장 줄 자체의 유효성을 본다.
     fn stored_inline_picture_run_tail(
         &self,
         table: &Table,
@@ -109,6 +106,21 @@ impl LayoutEngine {
         let [para] = cell.paragraphs.as_slice() else {
             return None;
         };
+        let profile = self.profile.get();
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || table.common.treat_as_char
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || cell.dirty_flag
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || para
+                .line_segs
+                .iter()
+                .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        {
+            return None;
+        }
         let (closing, next) = (units.get(end.checked_sub(1)?)?, units.get(end)?);
         let lines = &para.line_segs;
         let last = closing.vis_end.checked_sub(1)?;
