@@ -39,7 +39,7 @@ include!(concat!(
 ));
 
 fn rhwp_bin() -> String {
-    env!("CARGO_BIN_EXE_rhwp").to_string()
+    test_cli!("rhwp").to_string()
 }
 
 fn repo(rel: &str) -> std::path::PathBuf {

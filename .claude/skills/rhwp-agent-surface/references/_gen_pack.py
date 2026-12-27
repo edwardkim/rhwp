@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Extract rhwp agent-surface allowlists from source and emit fixtures.
 
-SSOT: src/main.rs mcp_tool_definitions() / capabilities_command_entries(),
-src/agent_profiles.rs ALL_SESSION_TOOLS / PROFILES.
+SSOT: crates/rhwp-cli/src/cli/metadata/{mcp,capabilities},
+crates/rhwp-cli/src/agent_profiles.rs ALL_SESSION_TOOLS / PROFILES.
 
 Does not invent CLI commands or MCP tool names. Counts are not contracts.
 """
@@ -11,13 +11,17 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO / "tools"))
+from cli_source_inventory import SOURCE, cli_commands, stateless_tools
+sys.path.pop(0)
+
 SKILL = REPO / ".claude" / "skills" / "rhwp-agent-surface"
 FIXT = SKILL / "fixtures"
-MAIN = REPO / "src" / "main.rs"
-PROFILES_RS = REPO / "src" / "agent_profiles.rs"
+PROFILES_RS = SOURCE / "agent_profiles.rs"
 
 HWP_NAME = re.compile(r"hwp_[a-z0-9_]+")
 
@@ -67,71 +71,11 @@ def extract_session_read_tools() -> list[str]:
 
 
 def extract_stateless_tools() -> list[dict]:
-    src = MAIN.read_text(encoding="utf-8")
-    body = _fn_body(src, "fn mcp_tool_definitions()")
-    # First string after tool( / tool_with_optional_args( is the name,
-    # second is the description.
-    pat = re.compile(
-        r'tool(?:_with_optional_args)?\(\s*"(hwp_[a-z0-9_]+)"\s*,\s*"([^"]*)"',
-        re.S,
-    )
-    out = []
-    seen = set()
-    for name, desc in pat.findall(body):
-        if name in seen:
-            continue
-        seen.add(name)
-        # cli.command is the 4th string-ish after name/desc/schema — harvest
-        # nearby `,"command",` template is unreliable. Pull from the next
-        # quoted token that is not hwp_ / not a description sentence.
-        out.append({"name": name, "description": desc})
-    if len(out) < 40:
-        raise SystemExit(f"too few stateless tools: {len(out)}")
-    return out
+    return stateless_tools()
 
 
 def extract_cli_commands() -> list[dict]:
-    src = MAIN.read_text(encoding="utf-8")
-    body = _fn_body(src, "fn capabilities_command_entries()")
-    items: list[dict] = []
-    # cmd_json("name", "family", "summary", json_bool, ...
-    for m in re.finditer(
-        r'cmd_json\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(true|false)',
-        body,
-    ):
-        items.append(
-            {
-                "name": m.group(1),
-                "family": m.group(2),
-                "summary": m.group(3),
-                "json": m.group(4) == "true",
-                "kind": "json",
-            }
-        )
-    for m in re.finditer(
-        r'cmd\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)',
-        body,
-    ):
-        items.append(
-            {
-                "name": m.group(1),
-                "family": m.group(2),
-                "summary": m.group(3),
-                "json": False,
-                "kind": "plain",
-            }
-        )
-    # preserve first-seen order, drop dups
-    seen = set()
-    uniq = []
-    for it in items:
-        if it["name"] in seen:
-            continue
-        seen.add(it["name"])
-        uniq.append(it)
-    if len(uniq) < 40:
-        raise SystemExit(f"too few CLI commands: {len(uniq)}")
-    return uniq
+    return cli_commands()
 
 
 def extract_profiles() -> list[dict]:
@@ -194,7 +138,7 @@ def write_layers() -> None:
                     "id": "mcp-stateless",
                     "title": "MCP 무상태",
                     "what": "capabilities --mcp 선언과 mcp-serve tools/list 가 공유하는 도구",
-                    "ssot": "src/main.rs mcp_tool_definitions()",
+                    "ssot": "crates/rhwp-cli/src/cli/metadata/mcp/mod.rs mcp_tool_definitions()",
                     "entry": ["rhwp capabilities --mcp", "rhwp://capabilities/mcp"],
                     "not": "세션 도구는 이 층에 없다",
                     "guard": "capabilities_mcp_covers_every_json_command",
@@ -203,7 +147,7 @@ def write_layers() -> None:
                     "id": "mcp-session",
                     "title": "MCP 세션",
                     "what": "열린 핸들(docId) 위의 재파싱 없는 연산",
-                    "ssot": "src/mcp_serve.rs served_tools() + src/agent_profiles.rs ALL_SESSION_TOOLS",
+                    "ssot": "crates/rhwp-cli/src/mcp_serve.rs served_tools() + crates/rhwp-cli/src/agent_profiles.rs ALL_SESSION_TOOLS",
                     "entry": ["mcp-serve tools/list", "hwp_open"],
                     "not": "capabilities --mcp 선언에 세션 이름이 없다",
                     "guard": "tools_list_matches_capabilities_manifest",
@@ -822,7 +766,7 @@ def write_envelopes() -> None:
 
 
 def write_profiles(profiles: list[dict], session: list[str], stateless: list[dict]) -> None:
-    dump(FIXT / "profiles" / "index.json", {"names": [p["name"] for p in profiles], "ssot": "src/agent_profiles.rs PROFILES"})
+    dump(FIXT / "profiles" / "index.json", {"names": [p["name"] for p in profiles], "ssot": "crates/rhwp-cli/src/agent_profiles.rs PROFILES"})
     stateless_names = [t["name"] for t in stateless]
     for p in profiles:
         blocked_stateless = []
@@ -968,7 +912,7 @@ def write_transcripts(commands: list[dict], stateless: list[dict], session: list
         FIXT / "transcripts" / "capabilities_mcp_profile.json",
         {
             "invocation": "rhwp capabilities --mcp --profile 행정서식",
-            "profile_ssot": "src/agent_profiles.rs PROFILES",
+            "profile_ssot": "crates/rhwp-cli/src/agent_profiles.rs PROFILES",
             "unknown_exit": 2,
             "names": [p["name"] for p in profiles],
         },

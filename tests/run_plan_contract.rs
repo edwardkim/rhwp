@@ -45,7 +45,7 @@ impl Drop for TempFileGuard {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp")
@@ -355,7 +355,7 @@ fn mcp_run_plan_returns_journal() {
         "steps": [ { "action": "fill_fields", "data": {"회사명": "MCP계획사"} } ],
         "assertions": { "verify": true },
     });
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

@@ -27,7 +27,7 @@ const TABLE_NO: &str = "2";
 const TABLE_PARA: usize = 2;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn temp(tag: &str, ext: &str) -> PathBuf {

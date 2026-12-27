@@ -58,7 +58,7 @@ fn dictionary_fields(section: &str) -> Vec<String> {
 }
 
 fn record_fields_union() -> BTreeSet<String> {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .arg("capabilities")
         .output()
         .expect("rhwp capabilities 실행 실패");

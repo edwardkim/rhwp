@@ -32,8 +32,7 @@ fn pages() -> &'static [Value] {
                 .unwrap()
                 .as_nanos()
         ));
-        let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+        let bin = test_cli!("rhwp").to_owned();
         let run = Command::new(bin)
             .args(["export-render-tree", "--compat", "2022"])
             .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(INPUT))

@@ -37,7 +37,7 @@ fn pages() -> &'static Vec<Value> {
         let input = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("samples/issue5877/fragment_ghost_vrules.hwp");
         let out = OutputDir::new();
-        let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let result = Command::new(test_cli!("rhwp"))
             .arg("export-render-tree")
             .arg(input)
             .arg("-o")

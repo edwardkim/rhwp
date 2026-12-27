@@ -31,7 +31,7 @@ use rhwp::{
 const SAMPLE: &str = "samples/issue10874/cultural_heritage_recommendation.hwp";
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn repo_root() -> std::path::PathBuf {

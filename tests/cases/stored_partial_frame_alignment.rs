@@ -68,8 +68,7 @@ fn trees_with_font_environment(print_environment: bool) -> &'static Vec<Value> {
             std::env::temp_dir().join(format!("rhwp-stored-frame-{}-{nonce}", std::process::id())),
         );
         std::fs::create_dir(&dir.0).unwrap();
-        let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+        let binary = test_cli!("rhwp").to_owned();
         let mut command = Command::new(binary);
         command.arg("export-render-tree")
             .arg(sample_path())

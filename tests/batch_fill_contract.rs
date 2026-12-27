@@ -19,7 +19,7 @@ fn sample(rel: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         // fill 축은 stdin 을 읽지 않는다. null 로 두면 실수로 읽는 순간 즉시 EOF 라
         // "무한 대기"가 아니라 재현 가능한 실패로 드러난다.
@@ -30,7 +30,7 @@ fn run(args: &[&str]) -> Output {
 
 /// 잘못 해석된 출력 경로가 저장소 루트에 파일을 만들지 않도록 실행 위치를 격리한다.
 fn run_in_dir(args: &[&str], current_dir: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         .current_dir(current_dir)
         .stdin(Stdio::null())
@@ -40,7 +40,7 @@ fn run_in_dir(args: &[&str], current_dir: &Path) -> Output {
 
 /// stdin 에 본문을 흘려 넣고 실행한다. fill 축이 stdin 을 **읽지 않음**을 증명할 때 쓴다.
 fn run_with_stdin(args: &[&str], stdin_body: &str) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

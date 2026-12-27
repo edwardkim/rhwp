@@ -44,8 +44,7 @@ impl Drop for Server {
 }
 
 fn gym_exchange() -> Vec<Value> {
-    let binary =
-        std::env::var_os("CARGO_BIN_EXE_rhwp").unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = std::ffi::OsString::from(test_cli!("rhwp"));
     let binary = fs::canonicalize(binary).expect("rhwp binary");
     let dir = Scratch::new();
     let input = dir.path().join("requests.jsonl");

@@ -109,7 +109,7 @@ jobs:
             fonts-dejavu-core libfontconfig1-dev libfreetype6-dev
 
       - name: Build release binary
-        run: cargo build --locked --release --bin rhwp --features native-skia --target ${{ matrix.target }}
+        run: cargo build --locked --release -p rhwp-cli --bin rhwp --features native-skia --target ${{ matrix.target }}
 
       - name: Verify binary (Linux/macOS)
         if: matrix.archive == 'tar.gz'

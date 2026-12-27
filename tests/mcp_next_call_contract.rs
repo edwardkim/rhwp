@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
 fn serve_call(req: &str) -> serde_json::Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -55,7 +55,7 @@ fn unknown_tool_next_call_is_registered_tool() {
     let body = error_body(&v);
     assert_eq!(body["nextCall"]["name"], "hwp_search", "{body}");
     // 실존 도구 대조: capabilities --mcp 선언에 있어야 한다.
-    let caps = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let caps = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .unwrap();

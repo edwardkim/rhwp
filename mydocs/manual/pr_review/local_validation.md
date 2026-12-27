@@ -135,9 +135,8 @@ worktree 안의 별도 `target/pr-review`를 새로 만들지 않는다. Cargo�
 해당하는 대표 입력을 실행해 기준과 후보의 동작을 확인한다. 잘못된 산출물로 비교했다면 실제 후보로
 다시 수행한다.
 
-`target/pr-review`는 **이동하거나 이름을 바꾸지 않는다**. 일부 통합 테스트의 `CARGO_BIN_EXE_*` fallback은
-컴파일 당시 절대 target 경로를 가질 수 있어, 빌드 뒤 directory를 옮기면 실행 파일을 찾지 못한다. 최초
-생성부터 최종 경로를 지정하고, 다음 review도 같은 경로를 사용한다.
+`target/pr-review`는 **이동하거나 이름을 바꾸지 않는다**. 최초 생성부터 최종 경로를 지정하고
+다음 검토에도 같은 경로를 사용한다. 실행을 옮겨야 할 때는 아래의 nextest 아카이브와 CLI 묶음을 함께 옮긴다.
 
 Cargo 검증을 시작하기 전에는 target 하위 directory와 실행 중인 Cargo/Rust 작업을 확인한다.
 `target/pr-review`와 shared target/debug, target/release, target/release-test,
@@ -245,7 +244,7 @@ python3 scripts/review_base_tools.py
 
 #### nextest 성능을 조사하는 경우
 
-평소에는 기존 `cargo nextest run`을 사용한다. 단계별 시간이 필요할 때만 같은 격리 환경에서
+평소에는 기존 `node scripts/with-test-cli.mjs cargo nextest run`을 사용한다. 단계별 시간이 필요할 때만 같은 격리 환경에서
 아래처럼 실행한다. `--` 뒤에는 평소 쓰던 `cargo nextest run`의 인자 전체를 그대로 넣는다.
 필터·스레드 수·프로필도 원래 실행에 맞춘다. `--timing`은 이번 실행의 새 파일 경로다.
 
@@ -385,7 +384,7 @@ host의 논리 CPU·메모리·동시 작업을 확인한 뒤에만 `--test-thre
 부족하거나 다른 작업이 있으면 더 낮은 값을 선택하고 실제 실행 시간을 기록한다.
 
 ~~~bash
-cargo nextest run --locked \
+node scripts/with-test-cli.mjs cargo nextest run --locked \
   --cargo-profile release-test \
   --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" \
   --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast
@@ -393,7 +392,7 @@ cargo nextest run --locked \
 
 `cargo test --profile release-test --tests`는 이 전체 integration 회귀의 대체 명령이 아니다.
 unsharded libtest 경로는 nextest 우선순위, `--no-fail-fast`, 고정 review target 계약을 따르지
-않으므로 전체 integration 검증에는 반드시 위 `cargo nextest run --locked` 명령을 사용한다.
+않으므로 전체 integration 검증에는 반드시 위 `node scripts/with-test-cli.mjs cargo nextest run --locked` 명령을 사용한다.
 `cargo test`는 이 문서가 정확한 test target 또는 Native Skia lib 범위를 지정한 focused 명령에만
 쓴다. 실수로 전체 `cargo test`를 시작했다면 중지하고, 그 실행을 검증 결과로 기록하지 않는다.
 
@@ -500,7 +499,7 @@ TSV·PNG·보고서를 검토별로 구분하므로 공용 빌드 캐시 재사�
 별도 Cargo target을 만들지 않으며, 서로 다른 head·입력·실행의 증적을 같은 경로에 덮어쓰지 않는다.
 
 `cargo build`는 **컴파일 전용 준비 단계**이며 테스트를 실행하지 않는다. 시각 보정 중에는 이 명령으로
-빠르게 최신 SVG를 확인하되, code head가 바뀐 뒤 PR 검증을 완료하려면 위의 전체 `cargo nextest run
+빠르게 최신 SVG를 확인하되, code head가 바뀐 뒤 PR 검증을 완료하려면 위의 전체 `node scripts/with-test-cli.mjs cargo nextest run
 ... --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast`를 다시 성공시켜야 한다. 하네스 옵션과 기준 PDF provenance는
 [`tools/fidelity_compare/README.md`](../../../tools/fidelity_compare/README.md)를 따른다.
 
@@ -525,7 +524,7 @@ target을 재사용한 warm 실행은 6분 11초(build 2.74초, test 359.563초)
 ~~~powershell
 # 준비한 같은 셸에서 review worktree의 루트로 이동한 뒤 실행한다.
 if (-not $rhwpReviewTargetDir) { throw '공용 target 준비가 필요합니다' }
-cargo nextest run `
+node scripts/with-test-cli.mjs cargo nextest run `
   --locked `
   --cargo-profile release-test `
   --target-dir $rhwpReviewTargetDir `
@@ -798,10 +797,21 @@ merge 판단에서는 다음 경계를 적용한다.
 - 심각한 회귀가 확인되더라도 특정 메인테이너 장비나 비공개 자료의 수치 재현을 컨트리뷰터의 단독 수정
   의무로 돌리지 않는다. 메인테이너 보정, 공개 재현 제공 또는 후속 issue 분리 중 처리 경로를 명시한다.
 
-신규 CLI 통합 테스트는 `env!("CARGO_BIN_EXE_rhwp")`를 실행 경로로 직접 사용하지 않는다. nextest archive가
-런타임에 주입하는 `CARGO_BIN_EXE_rhwp`를 먼저 읽고 컴파일타임 값을 fallback으로 쓰는 기존 `rhwp_bin()`
-패턴을 따른다. 근거와 재현 조건은 [#3289 CI 보고서](../../report/archives/task_m100_3289_report.md#멀티러너-거버넌스-운영-규칙)에
-기록되어 있다.
+### CLI를 사용하는 통합 검사
+
+자동 배정된 검사는 `test_cli!("rhwp")`, `test_cli!("rhwp-q")` 또는 `test_cli!("rhwp-agent")`로
+경로를 읽는다. 독립 검사는 [예시](../../../tests/cli_exit_codes.rs)처럼 공통 모듈을 연결한다.
+[실행기](../../../scripts/with-test-cli.mjs)는 Cargo가 보고한 패키지·bin·소스·빌드 프로필과 실제 경로를
+대조하고 `RHWP_TEST_CLI`로 전달한다. 직접 환경 변수를 지정하거나 `PATH`에서 실행 파일을 찾지 않는다.
+
+- 집중 검사는 `node scripts/run-rust-test.mjs <case> -- --cargo-profile release-test`로 실행한다.
+- 전체 회귀는 위의 `node scripts/with-test-cli.mjs cargo nextest run` 명령을 사용한다.
+  `--lib`만 실행하는 경우에는 실행 파일이 필요하지 않다.
+- 아카이브를 만들 때와 옮긴 뒤 실행할 때 모두 같은 실행기를 사용한다. 저장소 루트에서
+  `node scripts/with-test-cli.mjs cargo nextest archive --locked --cargo-profile release-test --tests --archive-file output/check.tar.zst`로
+  생성하고 `check.tar.zst`와 `check.tar.zst.cli/`를 함께 옮긴다. 같은 소스의 루트에서
+  `node scripts/with-test-cli.mjs cargo nextest run --archive-file <옮긴 파일> --workspace-remap .`로 검사한다.
+  같은 이름의 기존 묶음이 있으면 새 이름을 사용한다. 실행 전 아카이브와 세 실행 파일의 SHA-256을 대조한다.
 
 ### 회귀 테스트의 최소 글꼴 환경
 
@@ -839,7 +849,7 @@ bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlin
   --tmpfs /usr/share/fonts --tmpfs /usr/local/share/fonts --setenv HOME "$HOME" \
   --setenv FONTCONFIG_FILE "$rhwp_minfont_dir/fonts.conf" --unsetenv RHWP_FONT_PATH \
   --chdir "$PWD" sh -c 'fc-list -f "%{file}\n"; exec "$@"' sh \
-  cargo nextest run --locked --cargo-profile release-test \
+  node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test \
   --target-dir "${rhwp_review_target_dir:?공용 target 경로를 먼저 고정하세요}" \
   --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast
 ~~~
@@ -863,7 +873,7 @@ bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlin
 ~~~bash
 mkdir -p output/pr-review/minimal-font
 system_profiler SPFontsDataType -json > output/pr-review/minimal-font/macos-fonts.json
-env -u RHWP_FONT_PATH cargo nextest run --locked --cargo-profile release-test \
+env -u RHWP_FONT_PATH node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test \
   --target-dir target/pr-review --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast \
   > output/pr-review/minimal-font/macos-nextest.log 2>&1
 ~~~
@@ -914,7 +924,7 @@ Get-ChildItem "$env:WINDIR\Fonts" -File | Get-FileHash -Algorithm SHA256 |
 Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts' -ErrorAction SilentlyContinue |
   ConvertTo-Json | Set-Content output/pr-review/minimal-font/windows-user-fonts.json -Encoding UTF8
 Remove-Item Env:RHWP_FONT_PATH -ErrorAction SilentlyContinue
-cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review `
+node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review `
   --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast *> output/pr-review/minimal-font/windows-nextest.log
 if ($LASTEXITCODE -ne 0) { throw '최소 글꼴 전체 회귀 실패' }
 ~~~
@@ -931,7 +941,7 @@ Native Skia와 집중 검사는 같은 Windows 격리 환경에서 순차 실행
 일반 Rust 검증 명령은 위 최소 글꼴 격리 안에서 실행한다. 명령은 같은 checkout에서 동시에 실행하지 않는다.
 
 ~~~bash
-cargo nextest run --locked \
+node scripts/with-test-cli.mjs cargo nextest run --locked \
   --cargo-profile release-test \
   --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" \
   --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast
@@ -1125,7 +1135,7 @@ draft 해제 전에 코퍼스 래칫을 확인한다. 래칫은 일곱이고, �
 다섯을 한 번에 돌리는 필터다. `oracle_page_count` 도 함께 걸어 두면 쪽수 회귀를 같이 본다.
 
 ~~~bash
-cargo nextest run --locked --cargo-profile release-test --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" --tests --no-fail-fast -E \
+node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" --tests --no-fail-fast -E \
  'test(/ir_field_sweep_does_not_regress|overflow_cell_lines_do_not_grow|off_canvas_does_not_grow|text_overlaps_do_not_grow|body_overflow_does_not_grow|oracle_page_count/)'
 ~~~
 
@@ -1204,7 +1214,7 @@ python tools/oracle_page_count/regenerate.py --rhwp "${rhwp_review_target_dir:?�
 
 ~~~bash
 RHWP_SECURITY_SWEEP_SAMPLES_JSON='["samples/issue6697/80550-agricultural-machinery-act-amendment.hwpx"]' \
-  cargo nextest run --locked --cargo-profile release-test \
+  node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test \
   --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" --tests --no-fail-fast \
   -E 'test(/security_corpus_regression/)'
 ~~~
@@ -1236,7 +1246,7 @@ review 산출물이므로 수정하거나 stage하지 않는다.
   lane, 상대경로, 필드경로, 실측 건수를 사전순 TSV 행으로 추가한다.
 - 원인을 모르는 증가분을 baseline으로 숨기지 않는다.
 - TSV 행을 추가하면 fixture 경로·SHA-256·lane·필드·건수·상세 값 변화·판정 근거를 review 문서에 적는다.
-- 마지막으로 이 문서 상단의 `release-test` 전체 `cargo nextest run`이 통과해야 한다.
+- 마지막으로 이 문서 상단의 `release-test` 전체 `node scripts/with-test-cli.mjs cargo nextest run`이 통과해야 한다.
 
 ### overflow-cell 원장 (#3668)
 
@@ -1291,7 +1301,7 @@ diff check, clippy, doc test, TypeScript, npm test, 환경에 맞는 fresh WASM 
 ~~~bash
 cargo build --locked --release --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}"
 cargo test --locked --release --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" --lib
-cargo nextest run --locked \
+node scripts/with-test-cli.mjs cargo nextest run --locked \
   --cargo-profile release-test \
   --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" \
   --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast

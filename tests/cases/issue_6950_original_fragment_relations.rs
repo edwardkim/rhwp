@@ -53,7 +53,7 @@ fn pages() -> &'static Vec<Value> {
             std::env::temp_dir().join(format!("rhwp-6950-original-{}-{nonce}", std::process::id())),
         );
         fs::create_dir(&out.0).expect("검사 전용 출력 경로");
-        let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let result = Command::new(test_cli!("rhwp"))
             .arg("export-render-tree")
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(INPUT))
             .arg("-o")

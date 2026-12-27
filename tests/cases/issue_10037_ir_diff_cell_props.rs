@@ -11,7 +11,7 @@ use std::process::{Command, Output};
 const NESTED: &str = "samples/issue3637/regulatory_impact_nested_table_escape.hwpx";
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn sample(rel: &str) -> PathBuf {

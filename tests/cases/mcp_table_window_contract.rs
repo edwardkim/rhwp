@@ -26,8 +26,7 @@ struct Server {
 
 impl Server {
     fn start() -> Self {
-        let launcher = std::env::var_os("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+        let launcher = std::ffi::OsString::from(test_cli!("rhwp"));
         let mut child = Command::new(launcher)
             .args(["mcp-serve", "--profile", "아카이브검색"])
             .stdin(Stdio::piped())

@@ -18,9 +18,8 @@ fn pages(sample: &str) -> Vec<Value> {
         SEQUENCE.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir(&out).unwrap();
-    // nextest archive에서는 실행 호스트가 주입한 바이너리를 우선 사용한다.
-    let binary =
-        std::env::var_os("CARGO_BIN_EXE_rhwp").unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    // 아카이브를 옮기면 실행 호스트가 확인한 CLI를 사용한다.
+    let binary = std::ffi::OsString::from(test_cli!("rhwp"));
     let output = Command::new(binary)
         .args(["export-render-tree", sample, "-o"])
         .arg(&out)

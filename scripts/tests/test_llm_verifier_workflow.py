@@ -27,7 +27,7 @@ def cargo_commands(workflow: str) -> list[list[str]]:
     joined = re.sub(r"\\\n\s*", " ", workflow)
     return [
         shlex.split(match.group(1))
-        for match in re.finditer(r"(?m)^\s*(?:run: )?(cargo [^\n]+)", joined)
+        for match in re.finditer(r"(?m)^\s*(?:run: )?(?:node scripts/with-test-cli\.mjs )?(cargo [^\n]+)", joined)
     ]
 
 

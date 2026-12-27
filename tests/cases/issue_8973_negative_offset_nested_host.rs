@@ -56,9 +56,8 @@ fn zero_offset_control(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn render_tree(input: &Path, output: &Path) -> Value {
-    let binary = std::env::var("RHWP_ISSUE8973_TEST_CLI")
-        .or_else(|_| std::env::var("CARGO_BIN_EXE_rhwp"))
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary =
+        std::env::var("RHWP_ISSUE8973_TEST_CLI").unwrap_or_else(|_| test_cli!("rhwp").to_string());
     let result = Command::new(&binary)
         .args(["export-render-tree"])
         .arg(input)

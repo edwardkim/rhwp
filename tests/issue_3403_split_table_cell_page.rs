@@ -22,7 +22,7 @@ fn sample() -> PathBuf {
 }
 
 fn search_json(query: &str) -> serde_json::Value {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .args(["search", sample().to_str().unwrap(), query, "--json"])
         .output()
         .expect("rhwp 실행 실패");

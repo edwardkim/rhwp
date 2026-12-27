@@ -34,8 +34,7 @@ impl Drop for TempDir {
 
 fn rendered_pages(input: &Path) -> Vec<Value> {
     let dir = TempDir::new();
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let result = Command::new(bin)
         .arg("export-render-tree")
         .arg(input)

@@ -37,8 +37,7 @@ impl Drop for TempDir {
 fn pages(input: &Path) -> Vec<Value> {
     let output = TempDir::new();
     // 수정 전/후의 불변 CLI 실행 파일에도 같은 소유·포함 검사를 적용한다.
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-render-tree")
         .arg(input)

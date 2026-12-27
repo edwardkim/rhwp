@@ -222,8 +222,7 @@ fn cli_viewtext_open_keeps_the_credential_out_of_diagnostics() {
         "rhwp-viewtext-7674-{}-{nonce}.hwp",
         std::process::id()
     ));
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     for lenient in [false, true] {
         let bytes = fixture(true, true, false);
         let bytes = if lenient { force_lenient(bytes) } else { bytes };

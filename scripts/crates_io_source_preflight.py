@@ -17,6 +17,11 @@ import tarfile
 import tomllib
 from pathlib import Path, PurePosixPath
 
+if __package__:
+    from . import sync_cli_resources
+else:
+    import sync_cli_resources
+
 
 class PreflightError(ValueError):
     """The source candidate cannot be validated."""
@@ -199,6 +204,16 @@ def source_tree(repo: Path, sha: str, *paths: str) -> dict[str, tuple[str, str]]
     return tree
 
 
+def check_cli_resources(tree: dict, files: dict, runtime: dict) -> None:
+    """Compare the source and its packaged copy at the requested Git ref."""
+    for path in sync_cli_resources.resources(runtime):
+        source = path.as_posix()
+        copy = (sync_cli_resources.PACKAGE / path).as_posix()
+        require(files.get(source) == copy, f"CLI resource omitted: {copy}")
+        require(source in tree and tree[source] == tree[copy],
+                f"stale CLI resource: {source}. Run python3 scripts/sync_cli_resources.py --write")
+
+
 def check_published_source(repo: Path, spec: dict, tree: dict, files: dict) -> None:
     """A matching version and archive checksum alone do not prove API parity."""
     origin = spec.get("published_origin")
@@ -238,6 +253,8 @@ def build_report(repo: Path, policy: dict, runtime: dict, output: Path, ref: str
         by_source[spec["source"]] = name
         selections[name] = select_files(spec, tree)
         check_published_source(repo, spec, tree, selections[name])
+    if "rhwp-cli" in selections:
+        check_cli_resources(tree, selections["rhwp-cli"], runtime)
     paths = {p for files in selections.values() for p in files.values()}
     paths.add("Cargo.toml")
     font_registry = relative(runtime.get("font_registry", "assets/fonts/licenses/font-notices.json"))

@@ -403,12 +403,9 @@ fn capability_registry_lists_rhwp_provenance() {
 }
 
 #[test]
-fn live_export_provenance_map_matches_fixture_when_binary_available() {
-    let bin = match std::env::var("CARGO_BIN_EXE_rhwp") {
-        Ok(p) => p,
-        Err(_) => return,
-    };
-    let out = Command::new(&bin)
+fn live_export_provenance_map_matches_fixture() {
+    let bin = test_cli!("rhwp");
+    let out = Command::new(bin)
         .args(["export-provenance-map", "--json"])
         .output()
         .expect("export-provenance-map 실행");

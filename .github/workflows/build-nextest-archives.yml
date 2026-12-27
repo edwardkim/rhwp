@@ -302,7 +302,7 @@ jobs:
           set -euo pipefail
           mapfile -d '' -t targets < "$RUNNER_TEMP/integration-args"
           (( ${#targets[@]} > 0 ))
-          cargo nextest run --package rhwp --cargo-profile "${{ inputs.cargo_profile }}" \
+          node scripts/with-test-cli.mjs cargo nextest run --package rhwp --cargo-profile "${{ inputs.cargo_profile }}" \
             "${targets[@]}" --profile ci-duration-observation \
             --filterset 'all()' --partition 'hash:1/1' --no-tests fail 2>&1 | tee nextest-integration.log
           summary=$(sed 's/\x1b\[[0-9;]*m//g' nextest-integration.log | grep -E 'Summary \[' | tail -1)

@@ -231,6 +231,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         build = step_body(self.builder, "Build default-feature test archive")
         self.assertIn('"${cargo_target_args[@]}" > "$RUNNER_TEMP/integration-args"', build)
         run = step_body(self.builder, "Run integration tests in the build checkout")
+        self.assertIn("node scripts/with-test-cli.mjs cargo nextest run --package rhwp", run)
         self.assertIn("mapfile -d '' -t targets < \"$RUNNER_TEMP/integration-args\"", run)
         self.assertIn('"${targets[@]}" --profile ci-duration-observation', run)
         self.assertIn("--filterset 'all()' --partition 'hash:1/1' --no-tests fail", run)
@@ -836,7 +837,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
     def test_required_check_and_release_artifact_contracts_stay_stable(self) -> None:
         self.assertIn("|| 'Build & Test' }}", self.ci)
         self.assertIn(
-            "cargo build --locked --release --bin rhwp --features native-skia "
+            "cargo build --locked --release -p rhwp-cli --bin rhwp --features native-skia "
             "--target ${{ matrix.target }}",
             self.release_binary,
         )

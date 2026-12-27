@@ -100,8 +100,7 @@ fn cli_mixed_text_styles_preserve_each_source_colour() {
     let input = scratch.0.join("input.pdf");
     let output = scratch.0.join("imported.hwpx");
     std::fs::write(&input, PDF).unwrap();
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     let result = std::process::Command::new(binary)
         .arg("import-pdf")
         .arg(input)

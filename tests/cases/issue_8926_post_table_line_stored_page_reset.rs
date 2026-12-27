@@ -27,7 +27,7 @@ const SAMPLE: &str = "samples/issue8926/6540000-202500049-post-table-line-stored
 const PDF_PAGES: usize = 2;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 /// (쪽 인덱스, 항목 종류, 제어 인덱스, 시작 줄, 끝 줄) — 문단 0 의 항목만.

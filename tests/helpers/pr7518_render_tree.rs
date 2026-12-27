@@ -5,7 +5,7 @@ use std::process::Command;
 pub(super) const SAMPLE: &str = "samples/issue7500/picture_band_cell_spaces.hwp";
 
 pub(super) fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned())
+    test_cli!("rhwp").to_owned()
 }
 
 pub(super) struct TempDir(pub(super) PathBuf);

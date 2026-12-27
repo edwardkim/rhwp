@@ -36,8 +36,7 @@ fn fixture() -> (DocumentCore, Vec<Value>) {
                 .as_nanos()
         )));
     std::fs::create_dir(&out.0).unwrap();
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let run = Command::new(bin)
         .arg("export-render-tree")
         .arg(input)

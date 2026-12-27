@@ -32,7 +32,7 @@ fn codex_text() -> String {
 
 #[test]
 fn every_capability_command_has_a_codex_chapter() {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .arg("capabilities")
         .output()
         .expect("rhwp 실행");

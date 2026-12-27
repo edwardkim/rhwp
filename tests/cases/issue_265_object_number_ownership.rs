@@ -305,7 +305,7 @@ fn current_number_after_last_picture_keeps_its_independent_print_slots() {
             .as_nanos()
     ));
     fs::create_dir(&output_dir).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .arg("export-render-tree")
         .arg(format!("{FIXTURES}/inline-unbound.hwpx"))
         .args(["--page", "14", "--compat", "2022", "--output"])

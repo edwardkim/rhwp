@@ -30,8 +30,7 @@ fn tree_path(path: &Path, page: u32) -> Value {
                 .unwrap()
                 .as_nanos()
         )));
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let result = Command::new(bin)
         .arg("export-render-tree")
         .arg(path)

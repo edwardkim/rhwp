@@ -25,7 +25,7 @@
     py tools/agent_preflight.py --bin target/release/rhwp
 
     # 커밋 범위를 선언하면 오염까지 검사한다
-    py tools/agent_preflight.py --scope src/main.rs --scope tests/my_contract.rs
+    py tools/agent_preflight.py --scope crates/rhwp-cli/src/main.rs --scope tests/my_contract.rs
 
 큐 규율 검사(잔량 캡·동일 이슈 중복 PR·미할당 착수)는 gh 가 있고 인증돼 있으면
 자동으로 함께 돈다 — 결과는 **경고 전용**이라 종료 코드에 영향이 없고, 네트워크가
@@ -402,7 +402,7 @@ PLACEHOLDER = re.compile(r"\{(\w+)\}")
 # 실제 가드와 다른 말을 하게 된다. 그게 정확히 이 스크립트가 없애려는 재작업이다.
 MCP_CONTRACT = Path("tests") / "mcp_server_contract.rs"
 CLI_CONTRACT = Path("tests") / "cli_json_contract.rs"
-CLI_CATALOG = Path("src") / "cli" / "catalog.rs"
+CLI_CATALOG = Path("crates/rhwp-cli/src/cli/catalog.rs")
 
 
 def _read(repo: Path, rel: Path) -> str:
@@ -435,7 +435,7 @@ def load_help_hidden(repo: Path, rep: Report) -> set[str]:
     """CLI catalog에서 사람용 help 비노출 명령을 읽는다.
 
     #5511에서 help 가시성의 정본이 계약 테스트의 ``HELP_HIDDEN`` 상수에서
-    ``src/cli/catalog.rs``의 ``Visibility::Hidden``으로 이동했다. 선검사가 옛
+    ``crates/rhwp-cli/src/cli/catalog.rs``의 ``Visibility::Hidden``으로 이동했다. 선검사가 옛
     상수를 계속 읽으면 정상적인 내부 프로브를 help 누락으로 오판하므로, 같은
     catalog 선언을 직접 투영한다.
     """

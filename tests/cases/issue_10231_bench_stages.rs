@@ -14,8 +14,7 @@ fn blank() -> DocumentCore {
 }
 
 fn run(case: &str, core: &DocumentCore, args: &[&str]) -> Output {
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let bin = test_cli!("rhwp").to_owned();
     let path = std::env::temp_dir().join(format!("rhwp-10231-{case}-{}.hwpx", std::process::id()));
     let bytes = core.export_hwpx_native().unwrap();
     fs::write(&path, &bytes).unwrap();
