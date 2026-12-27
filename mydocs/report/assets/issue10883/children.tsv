@@ -1,0 +1,14 @@
+package	version	source	bytes	crate_sha256
+rhwp-codec-resource	0.1.1	registry	5931	09f4a718154c71510452308755202eeb9a0a61c12f0c28db7f76cea58e165712
+rhwp-contracts	0.1.1	registry	32607	362560babeba04d93353ddda5a5dbee0e51224c006af585c57604d3fccba6cc1
+rhwp-hayro-ccitt	0.3.0-rhwp.2	registry	16766	9035ef7476f22e8f5178e311874c27c3b20b12bb1c85bc71209e986f9b60f00a
+rhwp-hayro-jbig2	0.3.0-rhwp.2	registry	70547	73e43fff7574ee533fe232f22a72773210879fbe05b17c13b0f9e66d75e1a7be
+rhwp-hayro-jpeg2000	0.4.0-rhwp.2	registry	96177	eb0bbddc988261baf4fa9fafce195121bcb945d580cb496ea0475480de3c618c
+rhwp-jpeg-decoder	0.3.2-rhwp.1	registry	53293	1f2bd23d396ee20440f3909fe3248dc749272f0952b7387b11eababecf9ec9af
+rhwp-jpeg-encoder	0.7.1-rhwp.1	registry	44570	509f50d0ff86268e903fb0d1c076fed846565c294406071456fde1cf9b57e64a
+rhwp-ooxml-chart	0.1.3	registry	125505	c77c9ff27c7eb75c7a6cdbb9d5a43aec36a2764113a108570db1ec5ef63a088b
+rhwp-password-crypto	0.1.1	registry	17273	56e266edea29122eba8af6ce9f5d7266a7588feb1588550f116ba239a2591a72
+rhwp-pdf-import-backend	0.3.78-rhwp.3	local	6988458	17ab023c1546c5262d73eb05a8a1f8db9c2283b05f3a2b0178681d1e5d426c67
+rhwp-qcms	0.3.0-rhwp.2	registry	58318	581bb268ee625c3deae6304bba617aab3257991094133db0bb9f9a060342e17d
+rhwp-svg2pdf	0.13.0-rhwp.3	local	61168	f120c4e549b26ca637ea7e5a814dc72f40c484c467a7d81e0f7adfa0e1ba2972
+rhwp-zune-jpeg	0.5.15-rhwp.1	registry	103383	81405ea92f5547ef9568bd5970ef4e033a1e0a99462c4873b9adcce0880eba43

@@ -1,0 +1,10 @@
+case	binary	from_package	rust_files	mcp_files	sorted_names_sha256
+B	rhwp	rhwp-cli-0.9.3	127	11	76f335ee719fd936e267e675d4518e80b973fccfe9f85fb08f674170a5b3dd4a
+current	rhwp	rhwp-0.9.3	127	11	76f335ee719fd936e267e675d4518e80b973fccfe9f85fb08f674170a5b3dd4a
+A	rhwp	rhwp-cli-0.9.3	127	11	76f335ee719fd936e267e675d4518e80b973fccfe9f85fb08f674170a5b3dd4a
+B	rhwp-q	rhwp-q-0.9.3	83	0	b4c093fb1cb8054bae2daa4adbb9a2d44cbd7291cce48289f2d45a45cdbd9091
+A	rhwp-q	rhwp-cli-0.9.3	83	0	b4c093fb1cb8054bae2daa4adbb9a2d44cbd7291cce48289f2d45a45cdbd9091
+current	rhwp-q	rhwp-0.9.3	83	0	b4c093fb1cb8054bae2daa4adbb9a2d44cbd7291cce48289f2d45a45cdbd9091
+B	rhwp-agent	rhwp-agent-0.9.3	29	0	1c6c629a26cf19421e333d9e8a07db929fed450e45af0161d812191a4ec4f2ac
+current	rhwp-agent	rhwp-0.9.3	29	0	1c6c629a26cf19421e333d9e8a07db929fed450e45af0161d812191a4ec4f2ac
+A	rhwp-agent	rhwp-cli-0.9.3	29	0	1c6c629a26cf19421e333d9e8a07db929fed450e45af0161d812191a4ec4f2ac
