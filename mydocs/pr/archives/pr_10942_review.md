@@ -4,7 +4,7 @@
 
 **메인터너 보정 후 수용 가능 — 그림 틀·캡션과 글머리표 전진 범위의 로컬 검증 완료.**
 
-원 기여의 그림 처리를 보존했다. 추가 보정은 `1fc909bc87`이며 `29de188815`에서 적용 범위를 좁히고 `6b3a18fbfd`에서 내부 판정값을 JSON에서 제외했다. 통합 PR의 원격 CI와 병합 결과는 별도 기록한다.
+원 기여의 그림 처리를 보존했다. 추가 보정은 `1fc909bc87`이며 `29de188815`에서 적용 범위를 좁히고 `6b3a18fbfd`에서 내부 판정값을 JSON에서 제외했다. [통합 PR #10961](https://github.com/edwardkim/rhwp/pull/10961)의 코드 후보 `94db4e76b456`에서 [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/52085050352/job/161059319106)와 [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/52088618474)가 통과했다. [통합 검토](pr_10961_review.md)에서 확인 범위와 남은 조건을 설명한다.
 
 ## 접수 정보
 

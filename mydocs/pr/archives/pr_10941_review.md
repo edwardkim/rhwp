@@ -4,7 +4,7 @@
 
 **승인**
 
-`7beec71115`는 제출 TSV의 줄바꿈만 통일했다. 제품 구현과 측정값은 유지했다. 통합 PR의 원격 CI와 병합 결과는 별도 기록한다.
+`7beec71115`는 제출 TSV의 줄바꿈만 통일했다. 제품 구현과 측정값은 유지했다. [통합 PR #10961](https://github.com/edwardkim/rhwp/pull/10961)의 코드 후보 `94db4e76b456`에서 [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/52085050352/job/161059319106)와 [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/52088618474)가 통과했다. [통합 검토](pr_10961_review.md)에서 확인 범위와 남은 조건을 설명한다.
 
 ## 접수 정보
 
