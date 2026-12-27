@@ -158,6 +158,14 @@ struct FlowInlineControl {
     spacing_height_hwp: Option<i32>,
 }
 
+impl FlowInlineControl {
+    /// 이 개체가 기준선 위로 차지하는 거리. 수식·덧말은 제 기준선을, 그 밖의 개체는 높이의 비율을 쓴다.
+    fn ascent_hwp(&self) -> i32 {
+        self.baseline_distance_hwp
+            .unwrap_or_else(|| baseline_distance_hwp(self.height_hwp))
+    }
+}
+
 /// 줄 채움 결과
 #[derive(Debug, Clone, PartialEq)]
 struct LineBreakResult {
@@ -4030,24 +4038,38 @@ pub(super) fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32
 }
 
 fn inline_control_line_height_hwp(para: &Paragraph) -> Option<i32> {
+    inline_control_line_metrics_hwp(para).map(|(height, _)| height)
+}
+
+/// 문단의 글자처럼 취급 개체 가운데 가장 큰 높이와, 기준선 위로 가장 많이 올라가는 거리.
+fn inline_control_line_metrics_hwp(para: &Paragraph) -> Option<(i32, i32)> {
     para.controls
         .iter()
-        .filter_map(|ctrl| match ctrl {
-            Control::Picture(pic) if pic.common.treat_as_char => {
-                Some(super::inline_picture_occupied_size_hu(pic).1)
-            }
-            Control::Shape(shape) if shape.common().treat_as_char => {
-                Some(tac_shape_box_hu(shape).1)
-            }
-            Control::Table(table) if table.common.treat_as_char => Some(table.common.height as i32),
-            Control::Equation(eq) if eq.common.treat_as_char => {
-                Some(crate::renderer::equation::flow_height_hwp(eq) as i32)
-            }
-            Control::Form(form) if form.common.treat_as_char => Some(form.height as i32),
-            _ => None,
+        .filter_map(|ctrl| {
+            let height = inline_control_line_box_height_hwp(ctrl)?;
+            let ascent = flow_inline_baseline_hwp(ctrl, height)
+                .unwrap_or_else(|| baseline_distance_hwp(height));
+            Some((height, ascent))
         })
-        .filter(|height| *height > 0)
-        .max()
+        .reduce(|(height, ascent), (other_height, other_ascent)| {
+            (height.max(other_height), ascent.max(other_ascent))
+        })
+}
+
+fn inline_control_line_box_height_hwp(control: &Control) -> Option<i32> {
+    let height = match control {
+        Control::Picture(pic) if pic.common.treat_as_char => {
+            Some(super::inline_picture_occupied_size_hu(pic).1)
+        }
+        Control::Shape(shape) if shape.common().treat_as_char => Some(tac_shape_box_hu(shape).1),
+        Control::Table(table) if table.common.treat_as_char => Some(table.common.height as i32),
+        Control::Equation(eq) if eq.common.treat_as_char => {
+            Some(crate::renderer::equation::flow_height_hwp(eq) as i32)
+        }
+        Control::Form(form) if form.common.treat_as_char => Some(form.height as i32),
+        _ => None,
+    };
+    height.filter(|height| *height > 0)
 }
 
 fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
@@ -5035,19 +5057,31 @@ fn apply_reflowed_equation_row_metrics(
     dpi: f64,
 ) {
     let mut equations = vec![Vec::new(); segments.len()];
+    let mut object_ascents = vec![0; segments.len()];
     for (ci, control) in para.controls.iter().enumerate() {
-        let Control::Equation(equation) = control else {
-            continue;
+        let equation = match control {
+            Control::Equation(equation) if equation.common.treat_as_char => Some(equation),
+            Control::Equation(_) => continue,
+            _ => None,
         };
-        if !equation.common.treat_as_char {
-            continue;
-        }
+        let object_height = match equation {
+            Some(_) => None,
+            None => match inline_control_occupied_size_hwp(control, styles, dpi) {
+                Some((_, height)) => Some(height),
+                None => continue,
+            },
+        };
         if let Some(line) = super::control_slot_line_index_with_starts(
             para,
             ci,
             segments.iter().map(|seg| seg.text_start),
         ) {
-            equations[line].push(equation.as_ref());
+            if let Some(equation) = equation {
+                equations[line].push(equation.as_ref());
+            }
+            if let Some(height) = object_height {
+                object_ascents[line] = object_ascents[line].max(baseline_distance_hwp(height));
+            }
         }
     }
     let chars: Vec<_> = para.text.chars().collect();
@@ -5096,7 +5130,9 @@ fn apply_reflowed_equation_row_metrics(
             }
         }
         if equation_baseline > 0 {
-            seg.baseline_distance = text_baseline.max(equation_baseline);
+            seg.baseline_distance = text_baseline
+                .max(equation_baseline)
+                .max(object_ascents[line]);
         }
         if affects_spacing {
             seg.line_spacing =
@@ -5105,9 +5141,15 @@ fn apply_reflowed_equation_row_metrics(
     }
 }
 
+/// 줄 높이는 가장 높은 개체가, 기준선은 기준선 위로 가장 많이 올라가는 개체가 정한다. 둘은 다른
+/// 개체일 수 있다 — 분수 수식은 높지만 기준선 아래가 길고, 그보다 낮은 표·그림이 위로 더 올라간다.
 pub(super) fn apply_inline_control_line_height(seg: &mut LineSeg, height_hwp: i32) {
+    let baseline = seg.baseline_distance;
     if height_hwp > seg.line_height {
         set_inline_control_line_height(seg, height_hwp);
+    }
+    if height_hwp > 0 {
+        seg.baseline_distance = baseline.max(baseline_distance_hwp(height_hwp));
     }
 }
 
@@ -5117,11 +5159,15 @@ pub(super) fn set_inline_control_line_height(seg: &mut LineSeg, height_hwp: i32)
     seg.baseline_distance = baseline_distance_hwp(height_hwp);
 }
 
-fn apply_inline_control_frame_height(metrics: &mut FrameRowMetrics, height_hwp: i32) {
+fn apply_inline_control_frame_height(
+    metrics: &mut FrameRowMetrics,
+    height_hwp: i32,
+    ascent_hwp: i32,
+) {
     if height_hwp > metrics.line_height {
         metrics.line_height = height_hwp;
         metrics.text_height = height_hwp;
-        metrics.baseline_distance = baseline_distance_hwp(height_hwp);
+        metrics.baseline_distance = ascent_hwp;
     }
 }
 
@@ -5868,25 +5914,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // accounting path.
     let terminal_inline_metrics = inline_controls
         .is_empty()
-        .then(|| {
-            let height_hwp = inline_control_line_height_hwp(para)?;
-            let baseline_distance_hwp = para
-                .controls
-                .iter()
-                .filter_map(|control| match control {
-                    Control::Equation(equation)
-                        if equation.common.treat_as_char
-                            && crate::renderer::equation::flow_height_hwp(equation) as i32
-                                == height_hwp
-                            && equation.baseline > 0 =>
-                    {
-                        Some(crate::renderer::equation::flow_metrics_hwp(equation).2)
-                    }
-                    _ => None,
-                })
-                .max();
-            Some((height_hwp, baseline_distance_hwp))
-        })
+        .then(|| inline_control_line_metrics_hwp(para))
         .flatten();
     let terminal_inline_spacing_height = terminal_inline_metrics.and_then(|_| {
         para.controls
@@ -6152,22 +6180,13 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                     }) {
                         inline_spacing_height =
                             inline_spacing_height.max(control.spacing_height_hwp);
-                        inline_metrics = match inline_metrics {
-                            Some((height_hwp, baseline_distance_hwp))
-                                if height_hwp > control.height_hwp =>
-                            {
-                                Some((height_hwp, baseline_distance_hwp))
-                            }
-                            Some((height_hwp, baseline_distance_hwp))
-                                if height_hwp == control.height_hwp =>
-                            {
-                                Some((
-                                    height_hwp,
-                                    baseline_distance_hwp.max(control.baseline_distance_hwp),
-                                ))
-                            }
-                            _ => Some((control.height_hwp, control.baseline_distance_hwp)),
-                        };
+                        let ascent_hwp = control.ascent_hwp();
+                        inline_metrics = Some(inline_metrics.map_or(
+                            (control.height_hwp, ascent_hwp),
+                            |(height, ascent): (i32, i32)| {
+                                (height.max(control.height_hwp), ascent.max(ascent_hwp))
+                            },
+                        ));
                     }
                     let text_start =
                         if start_char == 0 && frame.row_count() == first_row && segments.is_empty()
@@ -6231,14 +6250,8 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                         dpi,
                     );
                 }
-                if let Some((height_hwp, baseline_distance_hwp)) = inline_metrics {
-                    let inline_owns_row_height = height_hwp > metrics.line_height;
-                    apply_inline_control_frame_height(&mut metrics, height_hwp);
-                    if inline_owns_row_height {
-                        if let Some(baseline_distance_hwp) = baseline_distance_hwp {
-                            metrics.baseline_distance = baseline_distance_hwp;
-                        }
-                    }
+                if let Some((height_hwp, ascent_hwp)) = inline_metrics {
+                    apply_inline_control_frame_height(&mut metrics, height_hwp, ascent_hwp);
                 }
                 // [#8582] 워드 호환 문서의 문단 마지막 줄 보정은 줄 상자 아래에 더한다.
                 if cursor.finished {
@@ -6434,19 +6447,15 @@ fn stored_inline_row_metrics(
         .min()
         .unwrap_or(u32::MAX);
     let mut inline_height = 0;
-    let mut inline_baseline = None;
+    let mut inline_ascent = 0;
     let mut spacing_height = 0;
     for control in controls
         .iter()
         .filter(|control| control.utf16_position >= start && control.utf16_position < end)
     {
         spacing_height = spacing_height.max(control.spacing_height_hwp.unwrap_or(0));
-        if control.height_hwp > inline_height {
-            inline_height = control.height_hwp;
-            inline_baseline = control.baseline_distance_hwp;
-        } else if control.height_hwp == inline_height {
-            inline_baseline = inline_baseline.max(control.baseline_distance_hwp);
-        }
+        inline_height = inline_height.max(control.height_hwp);
+        inline_ascent = inline_ascent.max(control.ascent_hwp());
     }
     if spacing_height > 0 {
         let style = styles.para_styles.get(para.para_shape_id as usize);
@@ -6457,12 +6466,7 @@ fn stored_inline_row_metrics(
             dpi,
         );
     }
-    if inline_height > metrics.line_height {
-        apply_inline_control_frame_height(&mut metrics, inline_height);
-        if let Some(baseline) = inline_baseline {
-            metrics.baseline_distance = baseline;
-        }
-    }
+    apply_inline_control_frame_height(&mut metrics, inline_height, inline_ascent);
     Some(metrics)
 }
 
@@ -8178,7 +8182,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
             let (_, _, height_hwp, _) = forced_inline_line.expect("checked inline control");
             apply_inline_control_line_height(&mut text_seg, height_hwp);
         }
-        if let Some(control) = inline_controls
+        let line_controls = inline_controls
             .iter()
             .filter(|control| {
                 inline_control_flow::owns_line(control, lb, text_len)
@@ -8191,15 +8195,18 @@ fn try_reflow_line_segs_impl<S: Storage>(
                 !forced_inline_line.is_some_and(|(position, start, ..)| {
                     position > lb.start_idx && start == control.utf16_position
                 })
-            })
+            });
+        if let Some(control) = line_controls
+            .clone()
             .max_by_key(|control| (control.height_hwp, control.baseline_distance_hwp))
         {
             let inline_owns_row_height = control.height_hwp > text_seg.line_height;
             apply_inline_control_line_height(&mut text_seg, control.height_hwp);
             if inline_owns_row_height {
-                if let Some(baseline) = control.baseline_distance_hwp {
-                    text_seg.baseline_distance = baseline;
-                }
+                text_seg.baseline_distance = line_controls
+                    .map(FlowInlineControl::ascent_hwp)
+                    .max()
+                    .unwrap_or(text_seg.baseline_distance);
                 // 프레임 채움과 같이 줄 간격에 참여하는 개체(덧말 등)는 그 높이로 간격을 잰다.
                 if let Some(height) = control.spacing_height_hwp {
                     text_seg.line_spacing = compute_line_spacing_hwp(

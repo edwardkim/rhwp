@@ -12451,7 +12451,10 @@ impl LayoutEngine {
                                     } else {
                                         baseline
                                     };
-                                    (text_y + table_baseline - table_h * 0.85).max(y)
+                                    // 줄이 재어 둔 기준선은 위아래 바깥 여백을 포함한 상자의
+                                    // 85% 다. 표만 85% 로 앉히면 여백의 몫만큼 내려간다.
+                                    let box_h = om_top + table_h + om_bottom;
+                                    (text_y + table_baseline - box_h * 0.85 + om_top).max(y)
                                 };
                                 // [Task #2212] 셀 안 인라인 TAC 표는 외곽 셀 경로를
                                 // 확장한 2단 cell_context 로 렌더해야 경로 기반 조회
