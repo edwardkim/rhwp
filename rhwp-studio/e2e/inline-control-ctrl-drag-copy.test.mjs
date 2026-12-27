@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { runTest, createNewDocument, screenshot } from './helpers.mjs';
 
+// macOS에서 Ctrl+클릭은 문맥 메뉴를 열어 다음 드래그를 가린다.
+const copyKey = process.platform === 'darwin' ? 'Meta' : 'Control';
 const settle = page => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 250)));
 
 /** 첫 문단 `앞□뒤`(□ = 글자처럼 취급 개체), 둘째 문단 `본문`. */
@@ -48,13 +50,13 @@ const drag = async (page, grab, to, ctrl) => {
   const end = await screenPoint(page, to.x, to.y);
   await page.mouse.click(from.x, from.y);
   await settle(page);
-  if (ctrl) await page.keyboard.down('Control');
+  if (ctrl) await page.keyboard.down(copyKey);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 8 });
   const cursor = await page.evaluate(() => document.querySelector('#scroll-container').style.cursor);
   await page.mouse.up();
-  if (ctrl) await page.keyboard.up('Control');
+  if (ctrl) await page.keyboard.up(copyKey);
   await settle(page);
   return cursor;
 };
