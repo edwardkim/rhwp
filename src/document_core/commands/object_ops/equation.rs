@@ -358,6 +358,24 @@ impl DocumentCore {
 
         Ok(Self::equation_properties_json(eq))
     }
+    /// Read the specific equation in a paragraph of a nested table or text box.
+    pub fn get_cell_equation_properties_by_path_native(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        equation_idx: usize,
+    ) -> Result<String, HwpError> {
+        let paragraph = self.resolve_paragraph_by_path(section_idx, parent_para_idx, path)?;
+        match paragraph.controls.get(equation_idx) {
+            Some(Control::Equation(eq)) => Ok(Self::equation_properties_json(eq)),
+            Some(other) => Err(not_an_equation_error(other)),
+            None => Err(HwpError::RenderError(
+                "수식 컨트롤 번호가 범위를 벗어났습니다".into(),
+            )),
+        }
+    }
+
     /// 수식 컨트롤의 속성을 변경한다 (네이티브).
     pub fn set_equation_properties_native(
         &mut self,
@@ -368,6 +386,43 @@ impl DocumentCore {
         cell_para_idx: Option<usize>,
         props_json: &str,
     ) -> Result<String, HwpError> {
+        self.edit_equation_properties(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            cell_idx.zip(cell_para_idx),
+            None,
+            props_json,
+        )
+    }
+
+    pub fn set_cell_equation_properties_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        equation_idx: usize,
+        props_json: &str,
+    ) -> Result<String, HwpError> {
+        self.edit_equation_properties(
+            section_idx,
+            parent_para_idx,
+            equation_idx,
+            None,
+            Some(path),
+            props_json,
+        )
+    }
+
+    fn edit_equation_properties(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell: Option<(usize, usize)>,
+        exact_path: Option<&[(usize, usize, usize)]>,
+        props_json: &str,
+    ) -> Result<String, HwpError> {
         use crate::document_core::helpers::json_u32;
         use crate::parser::hml::implicit_equation_print::{
             fallback_frame, uses_fallback_placement,
@@ -375,13 +430,33 @@ impl DocumentCore {
 
         let dpi = self.dpi;
         let hml_frame = (self.source_format == crate::parser::FileFormat::Hml).then(fallback_frame);
-        let eq = self.find_equation_mut(
-            section_idx,
-            parent_para_idx,
-            control_idx,
-            cell_idx,
-            cell_para_idx,
-        )?;
+        let eq = if let Some(path) = exact_path {
+            let paragraph = self.resolve_paragraph_by_path(section_idx, parent_para_idx, path)?;
+            match paragraph.controls.get(control_idx) {
+                Some(Control::Equation(_)) => {}
+                Some(other) => return Err(not_an_equation_error(other)),
+                None => {
+                    return Err(HwpError::RenderError(
+                        "수식 컨트롤 번호가 범위를 벗어났습니다".into(),
+                    ))
+                }
+            }
+            let paragraph =
+                self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?;
+            let Control::Equation(eq) = &mut paragraph.controls[control_idx] else {
+                unreachable!()
+            };
+            eq
+        } else {
+            let (cell_idx, cell_para_idx) = cell.unzip();
+            self.find_equation_mut(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                cell_idx,
+                cell_para_idx,
+            )?
+        };
         let previous_flow = (
             eq.common.treat_as_char,
             crate::renderer::equation::flow_metrics_hwp(eq),
@@ -426,13 +501,31 @@ impl DocumentCore {
         // 재조판하면 저장 LineSeg의 옛 기준선·점유 높이가 그대로 남는다.
         // 색상·getter 봉지 같은 비기하 편집은 기존 저장 프레임을 유지한다.
         if inline_flow_changed {
-            if let (Some(cell), Some(paragraph)) = (cell_idx, cell_para_idx) {
+            if let Some(path) = exact_path {
+                let paragraph = path.last().unwrap().2;
+                self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, paragraph);
+                self.recalculate_cell_paragraph_vpos_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    path,
+                    paragraph,
+                    None,
+                );
+            } else if let Some((cell, paragraph)) = cell {
                 self.reflow_cell_paragraph(
                     section_idx,
                     parent_para_idx,
                     control_idx,
                     cell,
                     paragraph,
+                );
+                self.recalculate_cell_paragraph_vpos_native(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    cell,
+                    paragraph,
+                    None,
                 );
             } else {
                 let stored_end = crate::renderer::composer::paragraph_flow_end(
@@ -453,8 +546,11 @@ impl DocumentCore {
         }
 
         // 셀 수식은 최외곽 문단의 측정 revision을 무효화한다.
-        if cell_idx.is_some() {
-            self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
+        if let Some(outer) = exact_path
+            .and_then(|p| p.first().map(|s| s.0))
+            .or(cell.map(|_| control_idx))
+        {
+            self.mark_cell_control_dirty(section_idx, parent_para_idx, outer);
         }
 
         // 재조판
@@ -707,6 +803,82 @@ impl DocumentCore {
 mod tests {
     use crate::document_core::DocumentCore;
     use crate::model::control::Equation;
+
+    #[test]
+    fn nested_cell_equation_repositions_only_the_following_lines_of_its_fragment() {
+        use crate::model::control::Control;
+        use crate::model::paragraph::Paragraph;
+        use crate::model::shape::CommonObjAttr;
+
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.create_table_native(0, 0, 0, 1, 1).unwrap();
+        let (parent, table) = core.document.sections[0]
+            .paragraphs
+            .iter()
+            .enumerate()
+            .find_map(|(p, para)| {
+                para.controls
+                    .iter()
+                    .position(|c| matches!(c, Control::Table(_)))
+                    .map(|idx| (p, idx))
+            })
+            .unwrap();
+        core.create_table_in_cell_by_path_native(
+            0,
+            parent,
+            &[(table, 0, 0)],
+            0,
+            1,
+            1,
+            None,
+            None,
+            true,
+        )
+        .unwrap();
+        let path = [(table, 0, 0), (0, 0, 0)];
+        let paragraphs = core
+            .get_cell_paragraphs_mut_by_path(0, parent, &path)
+            .unwrap();
+        let equation = Equation {
+            script: "a".into(),
+            font_size: 1000,
+            common: CommonObjAttr {
+                treat_as_char: true,
+                affect_line_spacing: true,
+                width: 1000,
+                height: 1000,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        paragraphs[0]
+            .controls
+            .push(Control::Equation(Box::new(equation)));
+        paragraphs[0].char_count += 8;
+        let mut after = Paragraph::new_empty();
+        after.line_segs[0].vertical_pos = 1600;
+        paragraphs.push(after);
+        let mut next_fragment = Paragraph::new_empty();
+        next_fragment.cell_vpos_reset = Some(true);
+        paragraphs.push(next_fragment);
+        core.set_cell_equation_properties_by_path_native(
+            0,
+            parent,
+            &path,
+            0,
+            r#"{"fontSize":4800,"script":"a over b","height":7600}"#,
+        )
+        .unwrap();
+        let paragraphs = core
+            .get_cell_paragraphs_mut_by_path(0, parent, &path)
+            .unwrap();
+        let line = paragraphs[0].line_segs.last().unwrap();
+        let after = &paragraphs[1].line_segs[0];
+        assert!(after.vertical_pos > 1600);
+        assert!(after.vertical_pos >= line.vertical_pos + line.line_height);
+        assert_eq!(paragraphs[2].line_segs[0].vertical_pos, 0);
+    }
 
     /// 봉인이 없는 raw(파서를 거치지 않은 합성 IR·어댑터 산출)는 저장기가 원본
     /// CTRL_HEADER 를 무조건 방출하므로, 판정 근거가 없어 종전대로 비워야 한다.

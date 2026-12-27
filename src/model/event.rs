@@ -55,6 +55,19 @@ pub enum DocumentEvent {
         section: usize,
         para: usize,
     },
+    ParagraphRangesSwapped {
+        section: usize,
+        first: usize,
+        middle: usize,
+        end: usize,
+    },
+    ParagraphRangeTransferred {
+        source: usize,
+        first: usize,
+        end: usize,
+        target: usize,
+        before: usize,
+    },
     ParagraphDeleted {
         section: usize,
         para: usize,
@@ -254,6 +267,12 @@ impl DocumentEvent {
             DocumentEvent::ParagraphMerged { section, para } => format!(
                 r#"{{"type":"ParagraphMerged","section":{},"para":{}}}"#,
                 section, para
+            ),
+            DocumentEvent::ParagraphRangesSwapped {section, first, middle, end} => format!(
+                r#"{{"type":"ParagraphRangesSwapped","section":{section},"first":{first},"middle":{middle},"end":{end}}}"#
+            ),
+            DocumentEvent::ParagraphRangeTransferred { source, first, end, target, before } => format!(
+                r#"{{"type":"ParagraphRangeTransferred","source":{source},"first":{first},"end":{end},"target":{target},"before":{before}}}"#
             ),
             DocumentEvent::ParagraphDeleted { section, para } => format!(
                 r#"{{"type":"ParagraphDeleted","section":{},"para":{}}}"#,

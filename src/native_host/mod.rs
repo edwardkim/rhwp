@@ -40,6 +40,7 @@ mod live_pdf;
 pub mod memo_edit;
 pub mod object_arrange;
 mod object_deletion;
+pub mod page_border_fill;
 pub mod page_setup;
 pub mod paragraph_style;
 pub mod picture_object;
@@ -61,6 +62,7 @@ pub mod table_tools;
 pub mod typing_edit;
 pub mod view;
 mod viewport;
+pub mod watermark_edit;
 
 use std::marker::PhantomData;
 use std::rc::Rc;

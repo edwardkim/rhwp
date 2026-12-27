@@ -1018,6 +1018,72 @@ impl CellRefill {
     }
 }
 
+/// Each piece must contain both ends of any field it carries. Only fields whose
+/// native representations travel with the paragraph are eligible.
+pub(super) fn validate_paragraph_move_group(
+    paragraphs: &[Paragraph],
+    leading: Option<usize>,
+) -> Result<(), HwpError> {
+    use crate::model::paragraph::ColumnBreakType;
+    use std::collections::HashSet;
+
+    let invalid_field =
+        || HwpError::RenderError("이동 경계를 넘거나 참조가 불분명한 필드입니다.".to_string());
+    let mut open_fields = HashSet::new();
+    for (i, para) in paragraphs.iter().enumerate() {
+        let header = leading.filter(|_| i == 0);
+        if header.is_none()
+            && (matches!(
+                para.column_type,
+                ColumnBreakType::Section | ColumnBreakType::MultiColumn
+            ) || para.raw_break_type & 3 != 0)
+        {
+            return Err(HwpError::RenderError(
+                "구역 또는 다단 정의는 이동할 수 없습니다.".to_string(),
+            ));
+        }
+        // End markers here close a field opened in a strictly earlier paragraph.
+        for end in &para.orphan_field_ends {
+            if !open_fields.remove(&end.begin_id_ref) {
+                return Err(invalid_field());
+            }
+        }
+        for (index, control) in para.controls.iter().enumerate().skip(header.unwrap_or(0)) {
+            match control {
+                Control::Table(_)
+                | Control::Shape(_)
+                | Control::Picture(_)
+                | Control::Equation(_)
+                | Control::Form(_)
+                | Control::Hyperlink(_)
+                | Control::IndexMark(_)
+                | Control::HiddenComment(_)
+                | Control::Ruby(_)
+                | Control::CharOverlap(_)
+                | Control::Bookmark(_)
+                | Control::Footnote(_)
+                | Control::Endnote(_) => {}
+                Control::Field(field) => {
+                    if !para.field_ranges.iter().any(|r| r.control_idx == index)
+                        && (field.field_id == 0 || !open_fields.insert(field.field_id))
+                    {
+                        return Err(invalid_field());
+                    }
+                }
+                _ => {
+                    return Err(HwpError::RenderError(
+                        "지원하지 않는 개체가 이동 범위에 있습니다.".to_string(),
+                    ))
+                }
+            }
+        }
+    }
+    if !open_fields.is_empty() {
+        return Err(invalid_field());
+    }
+    Ok(())
+}
+
 impl DocumentCore {
     /// Return the completed Picture band which currently owns a body
     /// paragraph, together with the host's physical column width.
@@ -6173,6 +6239,96 @@ impl DocumentCore {
         )))
     }
 
+    /// Exchange two adjacent non-empty body paragraph ranges without cloning or importing
+    /// their controls. Boundaries use the current section's paragraph indices.
+    pub fn swap_paragraph_ranges_native(
+        &mut self,
+        section_idx: usize,
+        first: usize,
+        middle: usize,
+        end: usize,
+    ) -> Result<(), HwpError> {
+        let section = self
+            .document
+            .sections
+            .get(section_idx)
+            .ok_or_else(|| HwpError::RenderError("구역을 찾을 수 없습니다.".to_string()))?;
+        if first >= middle || middle >= end || end > section.paragraphs.len() {
+            return Err(HwpError::RenderError(
+                "이웃한 두 문단 범위를 지정하세요.".to_string(),
+            ));
+        }
+        use super::section_ops::SectionStart;
+        let leading = if first == 0 {
+            Some(SectionStart::leading(&section.paragraphs[0])?)
+        } else {
+            None
+        };
+        validate_paragraph_move_group(&section.paragraphs[first..middle], leading)?;
+        validate_paragraph_move_group(&section.paragraphs[middle..end], None)?;
+        self.flush_cell_format_vpos();
+        let hwp3 = self.document.layout_profile().hwp3_layout();
+        let section = &mut self.document.sections[section_idx];
+        section.raw_stream = None;
+        section.raw_provenance = None;
+        let start = leading.map(|n| SectionStart::take(&mut section.paragraphs[0], n));
+        // 첫 문단은 앞 문단에서 시작 위치를 구할 수 없으므로 두 좌표의 원점을 각각 보존한다.
+        let origin = (first == 0).then(|| {
+            let p = &section.paragraphs[0];
+            (
+                p.line_segs
+                    .first()
+                    .map(|line| line.vertical_pos)
+                    .unwrap_or(0),
+                p.source_line_seg_vertical_pos
+                    .as_deref()
+                    .and_then(|v| v.first())
+                    .copied()
+                    .unwrap_or(0),
+            )
+        });
+        section.paragraphs[first..end].rotate_left(middle - first);
+        if let Some(start) = start {
+            start.attach(&mut section.paragraphs[0]);
+        }
+        if let Some((render, saved)) = origin {
+            let p = &mut section.paragraphs[0];
+            if let Some(first) = p.line_segs.first() {
+                let delta = render.saturating_sub(first.vertical_pos);
+                for line in &mut p.line_segs {
+                    line.vertical_pos = line.vertical_pos.saturating_add(delta);
+                }
+            }
+            if let Some(positions) = &mut p.source_line_seg_vertical_pos {
+                if let Some(first) = positions.first() {
+                    let delta = saved.saturating_sub(*first);
+                    for pos in positions {
+                        *pos = pos.saturating_add(delta);
+                    }
+                }
+            }
+        }
+        Self::reconnect_line_frames(&mut section.paragraphs, first, |paragraphs| {
+            crate::renderer::composer::recalculate_section_vpos(
+                paragraphs,
+                first,
+                Some(first..end),
+                None,
+                &self.styles,
+                self.dpi,
+                hwp3,
+            );
+        });
+        self.rebuild_after_paragraph_move(section_idx, section_idx, first..end);
+        self.event_log.push(DocumentEvent::ParagraphRangesSwapped {
+            section: section_idx,
+            first,
+            middle,
+            end,
+        });
+        Ok(())
+    }
+
     /// 문단 삭제 (네이티브 에러 타입)
     pub fn delete_paragraph_native(
         &mut self,
@@ -8356,6 +8512,57 @@ mod tests {
     use super::*;
     use crate::document_core::helpers::removed_para_meta_of;
     use crate::model::paragraph::{CharShapeRef, ColumnBreakType, NumberingRestart};
+
+    #[test]
+    fn swapping_paragraphs_relinks_saved_and_display_coordinates_separately() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.insert_text_native(0, 0, 0, "앞뒤").unwrap();
+        core.split_paragraph_native(0, 0, 1, None).unwrap();
+        for (index, p) in core.document.sections[0].paragraphs.iter_mut().enumerate() {
+            let mut seg = p.line_segs[0].clone();
+            seg.vertical_pos = 10000 + index as i32 * 1600;
+            p.line_segs = vec![seg];
+            p.source_line_seg_vertical_pos = Some(vec![index as i32 * 1600]);
+        }
+
+        core.swap_paragraph_ranges_native(0, 0, 1, 2).unwrap();
+        let paragraphs = &core.document.sections[0].paragraphs;
+        assert_eq!(paragraphs[0].text, "뒤");
+        assert_eq!(paragraphs[0].line_segs[0].vertical_pos, 10000);
+        assert_eq!(
+            paragraphs[0].source_line_seg_vertical_pos.as_ref().unwrap()[0],
+            0
+        );
+        assert!(paragraphs[1].line_segs[0].vertical_pos > 10000);
+        let saved = paragraphs[1].source_line_seg_vertical_pos.as_ref().unwrap()[0];
+        assert!(saved > 0);
+        assert_eq!(paragraphs[1].line_segs[0].vertical_pos - saved, 10000);
+    }
+
+    #[test]
+    fn swapping_notes_renumbers_each_kind_in_reading_order() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.insert_text_native(0, 0, 0, "첫줄끝줄").unwrap();
+        core.split_paragraph_native(0, 0, 2, None).unwrap();
+        for i in 0..2 {
+            core.insert_endnote_native(0, i, 2).unwrap();
+            core.insert_footnote_native(0, i, 1).unwrap();
+        }
+        core.swap_paragraph_ranges_native(0, 0, 1, 2).unwrap();
+        for (i, p) in core.document.sections[0].paragraphs.iter().enumerate() {
+            let expected = (i + 1) as u16;
+            assert!(p
+                .controls
+                .iter()
+                .any(|c| matches!(c, Control::Footnote(n) if n.number == expected)));
+            assert!(p
+                .controls
+                .iter()
+                .any(|c| matches!(c, Control::Endnote(n) if n.number == expected)));
+        }
+    }
 
     #[test]
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {

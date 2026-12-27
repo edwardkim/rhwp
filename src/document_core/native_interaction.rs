@@ -713,6 +713,29 @@ impl DocumentCore {
         Ok(())
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn native_picture_drop_position(
+        &self,
+        page: u32,
+        x: f64,
+        y: f64,
+    ) -> Result<(NativeTextPosition, usize), NativeInteractionError> {
+        let hit: LegacyHit = decode(&self.hit_test_native(page, x, y)?)?;
+        if !hit.caret.is_some_and(|caret| caret.page_index == page) {
+            return Err(NativeInteractionError::Unsupported(
+                "no text caret on the drop page",
+            ));
+        }
+        if hit.position.is_text_box {
+            return Err(NativeInteractionError::Unsupported(
+                "cannot move a picture into a text box",
+            ));
+        }
+        let logical = hit.position.char_offset as usize;
+        let position = self.native_decode_position(hit.position)?;
+        Ok((position, logical))
+    }
+
     fn native_decode_position(
         &self,
         legacy: LegacyPosition,

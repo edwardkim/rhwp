@@ -1282,6 +1282,7 @@ fn issue_536_native_editor_inline_first_paragraph_keeps_viewer_open() {
                     script: "x".into(),
                     font_size: None,
                     inline: false,
+                    color: None,
                 },
             )
             .unwrap()

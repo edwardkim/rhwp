@@ -231,7 +231,7 @@ impl DropCapStyle {
 }
 
 /// 세로 위치 기준
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum VertRelTo {
     #[default]
     Paper,
@@ -240,7 +240,7 @@ pub enum VertRelTo {
 }
 
 /// 세로 정렬 방식
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum VertAlign {
     #[default]
     Top,
@@ -251,7 +251,7 @@ pub enum VertAlign {
 }
 
 /// 가로 위치 기준
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum HorzRelTo {
     #[default]
     Paper,
@@ -261,7 +261,7 @@ pub enum HorzRelTo {
 }
 
 /// 가로 정렬 방식
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum HorzAlign {
     #[default]
     Left,
@@ -306,7 +306,7 @@ pub enum SizeCriterion {
 }
 
 /// 텍스트 흐름 방식 (개체 배치 — attr bit 21-23)
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum TextWrap {
     #[default]
     Square,

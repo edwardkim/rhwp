@@ -27,7 +27,7 @@ use crate::model::{
 #[path = "cell_appearance.rs"]
 mod cell_appearance;
 pub(crate) use cell_appearance::property_bytes;
-pub(super) use cell_appearance::with_batch;
+pub(super) use cell_appearance::{border_edge, color, integer, with_batch};
 #[path = "text_shape.rs"]
 pub(super) mod text_shape;
 pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
@@ -35,7 +35,7 @@ pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetupSettings;
-use super::picture_object::NativePictureObjectAddress;
+use super::picture_object::{NativeObjectPlacement, NativePictureObjectAddress};
 use super::table_object::{NativeTableObjectAddress, NativeTableObjectPropertyChanges};
 use super::typing_edit::NativeTextControl;
 use super::NativeHostError;
@@ -322,11 +322,13 @@ pub enum NativeEditCommand {
     /// uses HWPUNIT (100 per point), with a default of 10 points.
     /// `inline` keeps the equation in the text of the caret's paragraph
     /// instead of giving it a paragraph of its own.
+    /// `color` is a 24-bit COLORREF (0x00BBGGRR), black by default.
     InsertEquation {
         script: String,
         font_size: Option<u32>,
         #[serde(default)]
         inline: bool,
+        color: Option<u32>,
     },
     /// Insert a native drawing object in the body. Sizes are HWPUNIT. The
     /// caret goes into a new text box, and after any other shape.
@@ -345,6 +347,21 @@ pub enum NativeEditCommand {
     },
     DeletePictureObject {
         picture: NativePictureObjectAddress,
+    },
+    MovePictureObject {
+        picture: NativePictureObjectAddress,
+        source_page: u32,
+        page: u32,
+        x: f64,
+        y: f64,
+        left: f64,
+        top: f64,
+    },
+    UpdatePictureObject {
+        picture: NativePictureObjectAddress,
+        width: Option<u32>,
+        height: Option<u32>,
+        placement: Option<NativeObjectPlacement>,
     },
     ResizePictureObject {
         picture: NativePictureObjectAddress,
@@ -391,7 +408,16 @@ pub enum NativeEditCommand {
         rows: u16,
         columns: u16,
     },
+    /// Set one section's printable text watermark, or clear it with empty text.
+    SetWatermark {
+        section: u32,
+        text: String,
+    },
     /// Apply full paper settings to one explicit, zero-based section.
+    SetPageBorderFill {
+        section: u32,
+        properties: serde_json::Map<String, serde_json::Value>,
+    },
     SetPageSetup {
         section: u32,
         settings: NativePageSetupSettings,
@@ -514,9 +540,21 @@ impl NativeEditor {
         expected_revision: u64,
         command: NativeEditCommand,
     ) -> Result<NativeCommandOutcome, NativeHostError> {
+        self.execute_command_with_picture(expected_revision, command)
+            .map(|(result, _)| result)
+    }
+
+    /// Execute a command and return the new address when it relocated a picture.
+    /// Existing command consumers can continue using the scalar command outcome.
+    pub fn execute_command_with_picture(
+        &mut self,
+        expected_revision: u64,
+        command: NativeEditCommand,
+    ) -> Result<(NativeCommandOutcome, Option<NativePictureObjectAddress>), NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let mut preferred_x = None;
         let mut object = None;
+        let mut moved_picture = None;
         let outcome = match command {
             NativeEditCommand::MoveLeft { extend_selection } => {
                 let target = self.horizontal_target(true, extend_selection)?;
@@ -605,7 +643,8 @@ impl NativeEditor {
                 script,
                 font_size,
                 inline,
-            } => self.insert_equation(expected_revision, script, font_size, inline)?,
+                color,
+            } => self.insert_equation(expected_revision, script, font_size, inline, color)?,
             NativeEditCommand::InsertShape {
                 shape,
                 width,
@@ -625,7 +664,35 @@ impl NativeEditor {
                 picture,
                 width,
                 height,
-            } => self.resize_picture_object(expected_revision, picture, width, height)?,
+            } => self.update_picture_object(expected_revision, picture, width, height, None)?,
+            NativeEditCommand::MovePictureObject {
+                picture,
+                source_page,
+                page,
+                x,
+                y,
+                left,
+                top,
+            } => {
+                let (edit, address) = self.move_picture_object(
+                    expected_revision,
+                    picture,
+                    source_page,
+                    page,
+                    (x, y),
+                    (left, top),
+                )?;
+                moved_picture = Some(address);
+                edit
+            }
+            NativeEditCommand::UpdatePictureObject {
+                picture,
+                width,
+                height,
+                placement,
+            } => {
+                self.update_picture_object(expected_revision, picture, width, height, placement)?
+            }
             NativeEditCommand::JoinPreviousParagraph {} => {
                 if self.selection().anchor != self.selection().focus {
                     return Err(NativeHostError::InvalidArgument(
@@ -663,6 +730,13 @@ impl NativeEditor {
             }
             NativeEditCommand::CreateTable { rows, columns } => {
                 self.create_table(expected_revision, rows, columns)?
+            }
+            NativeEditCommand::SetPageBorderFill {
+                section,
+                properties,
+            } => self.set_page_border_fill(expected_revision, section, properties)?,
+            NativeEditCommand::SetWatermark { section, text } => {
+                self.set_watermark(expected_revision, section, &text)?
             }
             NativeEditCommand::SetPageSetup { section, settings } => {
                 self.set_page_setup(expected_revision, section, settings)?
@@ -727,11 +801,14 @@ impl NativeEditor {
                 self.select_text_unit(expected_revision, unit, position)?
             }
         };
-        Ok(NativeCommandOutcome {
-            outcome,
-            preferred_x,
-            object,
-        })
+        Ok((
+            NativeCommandOutcome {
+                outcome,
+                preferred_x,
+                object,
+            },
+            moved_picture,
+        ))
     }
 
     fn create_table(
@@ -1329,10 +1406,17 @@ impl NativeEditor {
         script: String,
         font_size: Option<u32>,
         inline: bool,
+        color: Option<u32>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let script = normalize_equation_script(script)?;
         let font_size = font_size.unwrap_or(DEFAULT_EQUATION_FONT_SIZE);
         validate_equation_font_size(font_size)?;
+        let color = color.unwrap_or_default();
+        if color > 0x00ff_ffff {
+            return Err(NativeHostError::InvalidArgument(
+                "equation color must be a 24-bit COLORREF".into(),
+            ));
+        }
         if inline {
             let caret = self.object_insertion_caret("insertEquation")?;
             let core = self.session().document();
@@ -1352,7 +1436,7 @@ impl NativeEditor {
                     offset,
                     &script,
                     font_size,
-                    0,
+                    color,
                 )?;
                 Ok(NativeTextSelection {
                     anchor: after.clone(),
@@ -1361,7 +1445,7 @@ impl NativeEditor {
             });
         }
         self.insert_display_object(revision, "insertEquation", |core, section, paragraph| {
-            core.insert_equation_native(section, paragraph, 0, &script, font_size, 0)?;
+            core.insert_equation_native(section, paragraph, 0, &script, font_size, color)?;
             Ok(())
         })
     }

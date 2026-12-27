@@ -3588,6 +3588,25 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    #[wasm_bindgen(js_name = startColumnRegion)]
+    pub fn start_column_region(
+        &mut self,
+        section: u32,
+        paragraph: u32,
+        offset: u32,
+        columns: u16,
+        spacing: u16,
+    ) -> Result<String, JsValue> {
+        self.start_column_region_native(
+            section as usize,
+            paragraph as usize,
+            offset as usize,
+            columns,
+            spacing,
+        )
+        .map_err(Into::into)
+    }
+
     /// 다단 설정 변경
     /// column_type: 0=일반, 1=배분, 2=평행
     /// same_width: 0=다른 너비, 1=같은 너비
@@ -3618,6 +3637,42 @@ impl HwpDocument {
     pub fn merge_paragraph(&mut self, section_idx: u32, para_idx: u32) -> Result<String, JsValue> {
         self.merge_paragraph_native(section_idx as usize, para_idx as usize)
             .map_err(|e| e.into())
+    }
+
+    #[wasm_bindgen(js_name = moveParagraphsBetweenSections)]
+    pub fn move_paragraphs_between_sections(
+        &mut self,
+        source: u32,
+        first: u32,
+        end: u32,
+        target: u32,
+        before: u32,
+    ) -> Result<(), JsValue> {
+        self.move_paragraphs_between_sections_native(
+            source as usize,
+            first as usize,
+            end as usize,
+            target as usize,
+            before as usize,
+        )
+        .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = swapParagraphRanges)]
+    pub fn swap_paragraph_ranges(
+        &mut self,
+        section: u32,
+        first: u32,
+        middle: u32,
+        end: u32,
+    ) -> Result<(), JsValue> {
+        self.swap_paragraph_ranges_native(
+            section as usize,
+            first as usize,
+            middle as usize,
+            end as usize,
+        )
+        .map_err(Into::into)
     }
 
     #[wasm_bindgen(js_name = deleteParagraph)]
@@ -6489,6 +6544,44 @@ impl HwpDocument {
             props_json,
         )
         .map_err(|e| e.into())
+    }
+
+    #[wasm_bindgen(js_name = getCellEquationPropertiesByPath)]
+    pub fn get_cell_equation_properties_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        equation_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(cell_path_json)?;
+        self.get_cell_equation_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            equation_idx as usize,
+        )
+        .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = setCellEquationPropertiesByPath)]
+    pub fn set_cell_equation_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        equation_idx: u32,
+        props_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(cell_path_json)?;
+        self.set_cell_equation_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            equation_idx as usize,
+            props_json,
+        )
+        .map_err(Into::into)
     }
 
     /// 각주/미주 내부 수식 컨트롤의 속성을 조회한다.
