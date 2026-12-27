@@ -369,6 +369,12 @@ pub(super) fn inspect(
     );
     let stored_vpos_rewind_break = !stale_closed_float_reset
         && !stale_continuous_text_reset
+        && !super::stored_lines::stored_restart_counts_preceding_lines(
+            paragraphs,
+            para_idx,
+            fmt.spacing_before,
+            dpi,
+        )
         && (saved_object_frame_reset
             || (stored_vpos_rewind_base
                 && (page_occupied_height >= available * STORED_VPOS_REWIND_MIN_FILL
