@@ -94,7 +94,7 @@ export class FindDialog {
   private keyCaptureHandler: ((e: KeyboardEvent) => void) | null = null;
 
   /** 현재 검색 결과 (바꾸기 시 위치 참조용) */
-  private currentHit: SearchResult | null = null;
+  private currentHit: (SearchResult & { documentGeneration: number }) | null = null;
   private searchedQuery: string | null = null;
   private queryComposing = false;
   private pendingSearchDirection: boolean | null = null;
@@ -102,6 +102,7 @@ export class FindDialog {
   /** [Task #2339] history-jumped 구독 해제 핸들 (열려 있는 동안만 구독). */
   private historyJumpOff: (() => void) | null = null;
   private documentMutationOff: (() => void) | null = null;
+  private documentSwappedOff: (() => void) | null = null;
   private documentReplacedOff: (() => void) | null = null;
 
   constructor(services: CommandServices, mode: FindMode) {
@@ -133,13 +134,10 @@ export class FindDialog {
       this.statusLabel.textContent = '';
       this.refreshMatchCount();
     });
-    // 다른 문서를 열면 이전 문서의 검색 결과 위치는 의미가 없다.
-    this.documentReplacedOff = this.services.eventBus.on('document-replaced', () => {
-      this.currentHit = null;
-      this.searchedQuery = null;
-      this.clearMatchCount();
-      this.statusLabel.textContent = '';
-    });
+    // 교체 직후부터 비동기 초기화 전까지도 바꾸기 버튼을 누를 수 있다.
+    const reset = () => this.resetSearch();
+    this.documentSwappedOff = this.services.eventBus.on('document-swapped', reset);
+    this.documentReplacedOff = this.services.eventBus.on('document-replaced', reset);
     this.focusInput();
   }
 
@@ -154,6 +152,8 @@ export class FindDialog {
     this.historyJumpOff = null;
     this.documentMutationOff?.();
     this.documentMutationOff = null;
+    this.documentSwappedOff?.();
+    this.documentSwappedOff = null;
     this.documentReplacedOff?.();
     this.documentReplacedOff = null;
     this.wrap?.remove();
@@ -214,10 +214,7 @@ export class FindDialog {
     this.queryInput.addEventListener('input', () => {
       // IME 종료의 늦은 input이 같은 문자열의 검색 결과를 지우지 않도록 한다.
       if (this.queryInput.value === this.searchedQuery) return;
-      this.currentHit = null;
-      this.searchedQuery = null;
-      this.clearMatchCount();
-      this.statusLabel.textContent = '';
+      this.resetSearch();
     });
     this.queryInput.addEventListener('compositionstart', () => {
       this.queryComposing = true;
@@ -259,10 +256,7 @@ export class FindDialog {
     this.caseSensitiveCheck.type = 'checkbox';
     this.caseSensitiveCheck.id = 'find-case-sensitive';
     this.caseSensitiveCheck.addEventListener('change', () => {
-      this.currentHit = null;
-      this.searchedQuery = null;
-      this.clearMatchCount();
-      this.statusLabel.textContent = '';
+      this.resetSearch();
     });
     const caseLabel = document.createElement('label');
     caseLabel.htmlFor = 'find-case-sensitive';
@@ -402,6 +396,13 @@ export class FindDialog {
     this.replaceButtonRow.style.display = isReplace ? '' : 'none';
   }
 
+  private resetSearch(): void {
+    this.currentHit = null;
+    this.searchedQuery = null;
+    this.clearMatchCount();
+    this.statusLabel.textContent = '';
+  }
+
   private doSearch(forward: boolean): void {
     if (this.queryComposing) {
       this.pendingSearchDirection = forward;
@@ -409,10 +410,7 @@ export class FindDialog {
     }
     const query = this.queryInput.value;
     if (!query) {
-      this.currentHit = null;
-      this.searchedQuery = null;
-      this.clearMatchCount();
-      this.statusLabel.textContent = '';
+      this.resetSearch();
       return;
     }
 
@@ -437,6 +435,7 @@ export class FindDialog {
     }
 
     const hadHit = Boolean(this.currentHit?.found);
+    const documentGeneration = this.services.wasm.documentGeneration;
     const result = this.services.wasm.searchText(
       query,
       fromSec,
@@ -457,7 +456,7 @@ export class FindDialog {
         localizeText(this.statusLabel, 'dialog.find.statusLabel.message');
         return;
       }
-      this.currentHit = result;
+      this.currentHit = { ...result, documentGeneration };
       if (typeof result.totalMatchCount === 'number') {
         this.showMatchCount(result.totalMatchCount);
       } else {
@@ -506,11 +505,10 @@ export class FindDialog {
   }
 
   private doReplace(): void {
-    // 찾을 글자가 바뀐 뒤에는 이전 검색 위치에서 바꾸지 않는다.
-    if (this.searchedQuery !== this.queryInput.value) {
+    // 교체 알림이 도착하기 전이라도 다른 문서의 위치를 사용하지 않는다.
+    if (!this.currentHit?.found || this.searchedQuery !== this.queryInput.value
+        || this.currentHit.documentGeneration !== this.services.wasm.documentGeneration) {
       this.currentHit = null;
-    }
-    if (!this.currentHit || !this.currentHit.found) {
       this.doSearch(true);
       return;
     }

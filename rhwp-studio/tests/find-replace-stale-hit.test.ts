@@ -1,3 +1,8 @@
+// 관계형 검사. 현재 문서에서 선택한 검색 결과만 바꾸기에 사용한다.
+// 주석 갱신 2026-12-27T15:27:10+09:00, 직전 파일 커밋 2026-12-27T03:19:09+09:00 c7c81dfd26d35c2f3452e06cc8be5bd877a98b93.
+// 2026-12-27 합성 입력에서 검색어·옵션·문서 교체 후 첫 클릭의 원문 보존과 재검색 뒤의 치환 위치를 확인한다.
+// 명령의 호출 여부와 문자 위치를 비교하므로 쪽별 실루엣 측정은 적용하지 않는다.
+// 근거 mydocs/pr/assets/dragonnite1221-20261227/correction/README.md
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/event-bus.ts';
@@ -80,7 +85,7 @@ type Harness = {
   replaced: number[];
   queries: string[];
   eventBus: EventBus;
-  input: ReturnType<typeof makeInput>['input'];
+  wasm: { documentGeneration: number };
 };
 
 function openDialog(options: { reachable?: boolean; search?: (q: string) => unknown } = {}): Harness {
@@ -90,6 +95,7 @@ function openDialog(options: { reachable?: boolean; search?: (q: string) => unkn
   const replaced: number[] = [];
   const queries: string[] = [];
   const wasm = {
+    documentGeneration: 1,
     searchText(query: string) {
       queries.push(query);
       if (options.search) return options.search(query);
@@ -106,7 +112,7 @@ function openDialog(options: { reachable?: boolean; search?: (q: string) => unkn
     getInputHandler: () => input,
     wasm,
   } as unknown as CommandServices, 'replace');
-  return { dialog, body: globalThis.document.body as unknown as Element, replaced, queries, eventBus, input };
+  return { dialog, body: globalThis.document.body as unknown as Element, replaced, queries, eventBus, wasm };
 }
 
 test('replace only applies to a current search result after query edits and document changes', () => {
@@ -143,6 +149,47 @@ test('replace only applies to a current search result after query edits and docu
     });
   }
 });
+
+for (const notifySwap of [true, false]) {
+  test(`replace rechecks the new document before initialization (swap event: ${notifySwap})`, () => {
+    withFakeDocument(body => {
+      let text = 'alpha beta';
+      const h = openDialog({
+        search: query => ({
+          found: true, sec: 0, para: 0, charOffset: text.indexOf(query), length: query.length, totalMatchCount: 1,
+        }),
+      });
+      try {
+        h.dialog.show();
+        const [query, replacement] = findInputs(body);
+        query.value = 'alpha';
+        replacement.value = 'X';
+        h.dialog.findNext();
+        const count = body.find(n => n.className === 'find-dialog-match-count')!;
+        const replace = body.find(n => n.textContent === '바꾸기')!;
+        assert.equal(count.hidden, false);
+
+        text = 'other data alpha';
+        h.wasm.documentGeneration++;
+        if (notifySwap) {
+          h.eventBus.emit('document-swapped');
+          assert.equal(count.hidden, true, 'the old count disappears immediately');
+        }
+        replace.fire('click');
+        assert.deepEqual(h.replaced, [], 'the previous offset belongs to another document');
+        assert.deepEqual(h.queries, ['alpha', 'alpha']);
+
+        h.eventBus.emit('document-replaced');
+        replace.fire('click');
+        assert.deepEqual(h.replaced, [], 'initialization resets the temporary search');
+        replace.fire('click');
+        assert.deepEqual(h.replaced, [text.indexOf('alpha')]);
+      } finally {
+        h.dialog.hide();
+      }
+    });
+  });
+}
 
 test('a match the editor cannot select is not replaced', () => {
   withFakeDocument(body => {
