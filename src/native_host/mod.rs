@@ -378,6 +378,14 @@ impl NativeDocumentSession {
     }
 
     pub(super) fn did_mutate(&mut self) -> Result<u64, NativeHostError> {
+        self.did_mutate_with_affected_page(None)
+    }
+
+    // 편집기의 쪽 힌트와 무관하게 실제로 바뀐 쪽은 세대 번호로 판별한다.
+    fn did_mutate_with_affected_page(
+        &mut self,
+        _affected_page: Option<u32>,
+    ) -> Result<u64, NativeHostError> {
         self.revision = self
             .revision
             .checked_add(1)
