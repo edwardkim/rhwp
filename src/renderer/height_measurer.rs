@@ -619,13 +619,32 @@ pub(crate) fn stored_line_shares_visible_text(
     ) else {
         return false;
     };
+    line_shares_text(para, control_index, true, styles.map(|s| (table, s)))
+}
+
+/// 자리차지 표는 자기 띠를 따로 예약한다. 글자 취급 표가 본문과 한 줄을
+/// 나누면 그 줄이 폭·높이와 그리기를 모두 소유한다. 공백 줄과 독립 표 줄은 제외한다.
+pub(crate) fn shares_host_text_line(para: &Paragraph, control_index: usize) -> bool {
+    matches!(para.controls.get(control_index), Some(Control::Table(t)) if t.common.treat_as_char)
+        && para.controls.iter().any(|c| matches!(c, Control::Table(t)
+            if !t.common.treat_as_char && t.common.text_wrap == crate::model::shape::TextWrap::TopAndBottom))
+        && para.char_offsets.len() == para.text.chars().count()
+        && line_shares_text(para, control_index, false, None)
+}
+
+fn line_shares_text(
+    para: &Paragraph,
+    control_index: usize,
+    stored: bool,
+    check: Option<(&Table, &ResolvedStyleSet)>,
+) -> bool {
     let Some(line) = crate::renderer::layout::control_line_seg_index(para, control_index) else {
         return false;
     };
     let Some(seg) = para.line_segs.get(line) else {
         return false;
     };
-    if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+    if stored && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
         return false;
     }
     let start = seg.text_start;
@@ -649,9 +668,12 @@ pub(crate) fn stored_line_shares_visible_text(
     if visible.peek().is_none() {
         return false;
     }
-    styles.map_or(true, |styles| {
-        visible_text_fits_beside_table(table, seg.segment_width, para, visible, styles)
-    })
+    match check {
+        Some((table, styles)) => {
+            visible_text_fits_beside_table(table, seg.segment_width, para, visible, styles)
+        }
+        None => true,
+    }
 }
 
 /// 가시 글자의 폭 합이 줄 폭에서 표와 바깥 여백을 뺀 나머지에 들어가는지.

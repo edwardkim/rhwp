@@ -19592,7 +19592,10 @@ impl LayoutEngine {
                                 if *pi == para_index && *c == ci)
                         })
                     });
-                    if emitted_as_own_item {
+                    // 글과 함께 배치한 표는 그 글줄의 실제 펜에서 그린다.
+                    if emitted_as_own_item
+                        || crate::renderer::height_measurer::shares_host_text_line(para, ci)
+                    {
                         continue;
                     }
                     if let Control::Table(inline_t) = ctrl {

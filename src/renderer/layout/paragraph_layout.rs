@@ -12439,6 +12439,7 @@ impl LayoutEngine {
                                 px_to_hwpunit(col_area.width, self.dpi)
                             };
                             let should_render_inline = cell_ctx.is_some()
+                                || crate::renderer::height_measurer::shares_host_text_line(p, tac_ci)
                                 || crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
                                     t, seg_width, p, Some(styles),
                                 );

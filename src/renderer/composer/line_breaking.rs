@@ -7800,7 +7800,13 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // 같은 두 줄을 만든다(container_charts inline-anchor 독립 HWP).
     // 한/글 2020 Print(36383989 pi=7 `[자리차지 표][공백][TAC 표][공백 4]나. …`):
     // 표 뒤 공백 2개가 첫 줄 끝에 걸리고 다음 줄은 공백 2개 + `나.`(x 90.8px)로 시작한다.
-    let inline_controls = if para.line_segs.is_empty()
+    // 자리차지 표는 별도 배치가 높이를 예약한다. 같은 문단의 글자 취급 표는
+    // 앞뒤 글과 함께 줄 폭을 소비하므로 편집 전 줄 기록이 있어도 다시 채운다.
+    let mixed_table_text = text_chars.iter().any(|ch| !ch.is_whitespace())
+        && para.controls.iter().any(|c| matches!(c, Control::Table(t)
+            if !t.common.treat_as_char && t.common.text_wrap == crate::model::shape::TextWrap::TopAndBottom))
+        && supports_tac_table_band_frame_controls_with_floating_tables(para);
+    let inline_controls = if mixed_table_text || para.line_segs.is_empty()
         && ((crate::renderer::tac_table_host_text_is_line_tail(para)
             && text_chars.iter().all(|ch| *ch == ' ')
             && !para.controls.iter().any(
@@ -8579,7 +8585,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
         })
     };
 
+    let mut previous_empty_box = None;
     for pi in start_para..paragraphs.len() {
+        let empty_box = paragraphs[pi].stored_empty_line_box();
+        let shared_origin = empty_box.is_some() && empty_box == previous_empty_box;
+        previous_empty_box = empty_box;
         if paragraphs[pi].line_segs.is_empty() {
             skipped_unlined = true;
             continue;
@@ -8604,7 +8614,10 @@ pub(crate) fn recalculate_section_vpos_with_start(
         } else {
             orig_prev_end
         };
+        // 같은 저장 원점에 놓인 미편집 문단은 앞 문단의 이동량을 함께 받는다.
+        // 쪽 맨 위가 반복되는 0 원점과 명시적 단·쪽 경계는 독립적으로 유지한다.
         let is_reset = is_original_lineseg
+            && (!shared_origin || prev_modified || para_modified)
             && !is_ignored(pi)
             && prev_stored_bound.is_some_and(|bound| current_start < bound);
 

@@ -187,6 +187,12 @@ impl<'a> TacFlowQuery<'a> {
         table: &crate::model::table::Table,
         fmt: &FormattedParagraph,
     ) -> bool {
+        if table.common.treat_as_char && para.controls.iter().enumerate().any(|(ci, c)| {
+            matches!(c, crate::model::control::Control::Table(t) if std::ptr::eq(t.as_ref(), table))
+                && crate::renderer::height_measurer::shares_host_text_line(para, ci)
+        }) {
+            return false;
+        }
         self.uses_tac_table_flow(table)
             || self.tac_table_line_index(para, table, fmt) == Some(0)
             || owns_later_stored_line(para, table)
