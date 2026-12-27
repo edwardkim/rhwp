@@ -2676,6 +2676,18 @@ export class WasmBridge {
     return JSON.parse(this.doc.equalizeTableCellSizesByPath(sec, parentPara, JSON.stringify(path), startRow, startCol, endRow, endCol, axis));
   }
 
+  /** 칸의 오른쪽(`width`)·아래(`height`) 경계를 `delta`(HWPUNIT)만큼 옮긴다. 줄어드는 칸은 내용 높이까지만 줄인다. */
+  moveTableCellEdgeByPath(
+    sec: number, parentPara: number, path: CellPathLike,
+    cellIdx: number, blockStart: number, blockEnd: number,
+    axis: 'width' | 'height', delta: number,
+  ): { ok: boolean; changed: boolean; cellMap?: number[] } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.moveTableCellEdgeByPath(
+      sec, parentPara, JSON.stringify(path), cellIdx, blockStart, blockEnd, axis, delta,
+    ));
+  }
+
   /**
    * [#10403] 표 개체 손잡이(e·s·se) 끌기 — 표 전체를 새 표 크기(HWPUNIT, 선언 크기)로 비례 조절한다.
    * 0 이하인 방향은 그대로. 열 최소·줄 최소·표 안의 표 규칙은 엔진(한/글 2022 실측).
