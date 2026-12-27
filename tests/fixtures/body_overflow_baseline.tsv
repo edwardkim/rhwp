@@ -387,3 +387,5 @@ issue10999/float-box-after-inline-table-line.hwpx	1
 issue8114/8114-new.hwp	1
 # 문서 #861: 15·89·92쪽 표 상자는 수정 전(459b81bd16)과 후가 같은 8.1·26.8·11.8px 넘침이다. 독립 한컴 2020 Print 대조에서 세 쪽 Native raw 는 99.58·100.00·99.48 이다. mydocs/pr/assets/issue_861_table_page_top/
 docs861/resettled-housing-report.hwp	3
+# 문서 #885: 198쪽 표는 수정 전(69efa59271)과 후가 같은 11.45px 넘침이다. 독립 한컴 2020 Print 도 마지막 괘선을 974px(본문 바닥 963.8px)에 인쇄하고, 198쪽 raw 는 Native 99.99 / fresh WASM 100.00 이다.
+docs885/enterprise-budget-report.hwp	1
