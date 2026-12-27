@@ -2345,7 +2345,17 @@
       "pdf_sha256": "ef69c03f4d9bf6f901e328e5a20cd070504d219f9ff826fc1f75b60fdd5424fc",
       "pages": 96,
       "provenance": "desktop_hancom_print",
-      "evidence": "mydocs/pr/assets/integration_10920_10946_20261227/README.md"
+      "evidence": "mydocs/pr/assets/integration_10920_10946_20261227/README.md",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/integration_10920_10946_20261227/road-native.tsv",
+          "sha256": "854115666a3e8f188e6b44b067e6f1bab8803e6701a7ea68a2d11da4b4a62e3c"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/integration_10920_10946_20261227/road-wasm.tsv",
+          "sha256": "7a364e03b65a2343e9e0aeaedc7f787cbbd0b478d51da95831c4116a5aea0835"
+        }
+      }
     },
     {
       "sample": "samples/issue10914/one-cell-row-list-table.hwp",
