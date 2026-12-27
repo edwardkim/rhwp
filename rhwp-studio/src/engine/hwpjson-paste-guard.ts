@@ -72,6 +72,18 @@ export function unsupportedHwpJsonControls(model: string): string[] | null {
   return [...found];
 }
 
+/** 문서 모델의 본문이 문단 하나이고, 구역·단 정의 말고는 글자 없이 표 하나만 있는가. */
+export function isTableOnlyHwpJson(model: string): boolean {
+  const body = JSON.parse(model)?.ro;
+  const para = body?.[body.hp];
+  if (!para || para.np) return false;
+  const content = (para.ru ?? [])
+    .flatMap((run: { ch?: { t?: string; ci?: number }[] }) => run.ch ?? [])
+    .filter((ch: { t?: string; ci?: number }) =>
+      ch.t === undefined ? ch.ci !== 1_936_024_420 && ch.ci !== 1_668_246_628 : ch.t.trim() !== '');
+  return content.length === 1 && content[0].ci === 1_952_607_264;
+}
+
 function ctrlIdText(ci: number): string {
   const n = ci >>> 0;
   return String.fromCharCode((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);

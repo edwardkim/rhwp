@@ -93,6 +93,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `word-move-inline-objects.test.mjs` | 상시 | active | 글자처럼 취급한 그림이 있는 문단에서 Ctrl+←/→·Ctrl+Backspace/Delete 가 단어 경계를 지킴(본문·표 칸) | 새 빈 문서 | 수동 | 멈추는 자리는 한/글 2022 실측값 |
 | `deleted-object-caret.test.mjs` | 상시 | active | 마우스로 고른 그림을 지우거나 그 위에 붙인 뒤 캐럿이 그림이 있던 자리에 남음·undo/redo(본문·표 칸·표 안의 표) | 새 빈 문서 | 수동 | 자리는 한/글 2022 실측값, 합성 paste 이벤트 |
 | `hwpjson-paste-in-cell-issue7943.test.mjs` | 상시 | active | #7943 표 칸 안에 한글 클립보드(문서 모델 주석이 든 HTML)를 붙이면 그 칸에 들어가고 캐럿이 칸에 남음·undo | — | npm e2e:issue-7943 | 합성 paste 이벤트, OS 클립보드 미사용 |
+| `hwpjson-paste-in-cell-styles-issue7944.test.mjs` | 상시 | active | #7944 한글 클립보드의 글자 모양·정렬·딸린 표가 본문 표·안쪽 표의 칸에 그대로 들어감·고른 글 위에 붙이기·undo/redo | — | 수동 | 한/글 2022 클립보드 문서모델 fixture, 합성 paste 이벤트 |
 | `paste-invisible-text-color.test.mjs` | 상시 | active | 외부 HTML 붙여넣기에서 흰 종이에 안 보이는 기본 글자색·어두운 배경 제거, 명시한 유채색 보존 | 새 빈 문서 | npm e2e:paste-invisible-text-color | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `office-clipboard-objects.test.mjs` | 상시 | active | Word 의 RTF 그림 붙이기와, 본문을 드래그해 복사한 HTML 의 표·그림 보존과 순서 | 새 빈 문서 | npm e2e:office-clipboard-objects | 합성 paste·copy 이벤트, OS 클립보드 미사용 |
 | `toolbar-clipboard-buttons.test.mjs` | 상시 | active | 도구 상자 오려두기·복사하기·붙이기 단추와 편집 메뉴 붙이기, 클립보드 읽기 권한이 없을 때 내부 복사본 붙이기 | 새 빈 문서 | 수동 | 임시 headless 프로필의 실제 클립보드 |
