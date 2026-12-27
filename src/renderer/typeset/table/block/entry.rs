@@ -675,6 +675,26 @@ impl TypesetEngine {
         } else {
             None
         };
+        // 앞 표의 끝 조각이 저장 때보다 길어져 앵커가 내려온 쪽에서는 저장 위치가 통째 이월이나
+        // 독립 프레임의 근거가 아니다. 한/글은 남은 자리에서 행 나눔 표를 나눈다
+        // (문서 이슈 #711 108쪽).
+        let anchor_moved_below_stored_line =
+            matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            ) && crate::renderer::typeset::controls::empty_float::page_left_stored_ladder(
+                &st.current_items,
+                paragraphs_all,
+            ) && crate::renderer::float_placement::stored_anchor_displacement(
+                para_idx
+                    .checked_sub(1)
+                    .and_then(|index| paragraphs_all.get(index)),
+                para,
+                st.current_height,
+                st.vpos_page_base.unwrap_or(0),
+                self.dpi,
+            )
+            .is_some();
         let mut reserve_declared_table_total = false;
         let mut native_hwp5_internal_reset_rewind_needs_anchor_resync = false;
         let mut native_hwp5_multirow_internal_reset_needs_anchor_resync = false;
@@ -1889,6 +1909,7 @@ impl TypesetEngine {
                 && !single_row_object_declared_fits_current
                 && !native_hwp5_large_single_cell_rowbreak_needs_fragment_scan
                 && !native_hwp5_stored_rowbreak_needs_fragment_scan
+                && !anchor_moved_below_stored_line
                 // 저장 프레임이 그 쪽 본문을 넘으면 원본도 그 자리에서 행을 나눈 것이라 통째
                 // 이월의 근거가 아니다. 한/글은 RowBreak 표를 남은 칸에 첫 행이 들어가는 한 그
                 // 자리에서 나누고, 첫 행도 못 들어갈 때만 통째 넘긴다(#8149 headerrow H04).
@@ -1957,6 +1978,16 @@ impl TypesetEngine {
             fmt.spacing_before,
             styles,
         );
+        // 저장 때 통째 있던 표가 나뉘어 이 쪽을 열었으면 저장된 쪽 바꿈 자리는 이미 지났다.
+        // 남은 자리에 들어가는 표는 한/글도 그 자리에 둔다(문서 이슈 #711 109쪽).
+        let stored_break_already_passed = st.current_height + table_total <= available
+            && crate::renderer::typeset::controls::empty_float::page_opens_with_stored_whole_table(
+                &st.current_items,
+                paragraphs_all,
+            );
+        if anchor_moved_below_stored_line || stored_break_already_passed {
+            original_control_frame = None;
+        }
         crate::renderer::typeset::stored_reset_ownership::record_consumed_prefix_origin(
             st,
             paragraphs_all,
@@ -2160,6 +2191,8 @@ impl TypesetEngine {
                 single_row_object_declared_fits_current,
             },
         );
+        let closed_source_frame_placement = closed_source_frame_placement
+            .filter(|_| !anchor_moved_below_stored_line && !stored_break_already_passed);
         if let Some((source_top, _)) = saved_table_source_frame {
             st.align_flow_to(source_top);
             placement_para_start_height = source_top;

@@ -896,6 +896,10 @@ impl TypesetState {
             current_height: self.data.current_height,
             current_items: &self.data.current_items,
             visible_float_exclusions: &self.data.visible_float_exclusions,
+            left_stored_ladder: super::controls::empty_float::page_left_stored_ladder(
+                &self.data.current_items,
+                paragraphs,
+            ),
             source_prefix_origin_hu: super::stored_reset_ownership::accepted_source_prefix_origin(
                 self, paragraphs, para_index,
             ),
@@ -1838,6 +1842,7 @@ mod footnote_frames;
 mod mixed_host_line;
 mod notes;
 mod paragraph_fragment;
+mod picture_line_after_float;
 mod stored_tac;
 mod transition;
 mod whole_float_successor;

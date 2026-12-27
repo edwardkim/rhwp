@@ -38,7 +38,33 @@ impl LayoutEngine {
                 &para.controls,
                 0,
             );
-        let sibling_reserved_px = hwpunit_to_px(sibling_reserved_hu, self.dpi);
+        // 앞 쪽에 그린 형제 그림은 이 쪽의 줄을 밀지 않는다.
+        let line_moved_past_siblings = !page_content
+            .column_contents
+            .iter()
+            .flat_map(|column| &column.items)
+            .any(|item| match item {
+                PageItem::FullParagraph { para_index: owner }
+                | PageItem::PartialParagraph {
+                    para_index: owner, ..
+                }
+                | PageItem::Table {
+                    para_index: owner, ..
+                }
+                | PageItem::PartialTable {
+                    para_index: owner, ..
+                } => *owner == para_index,
+                PageItem::Shape {
+                    para_index: owner,
+                    control_index: other,
+                } => *owner == para_index && *other != control_index,
+                _ => false,
+            });
+        let sibling_reserved_px = if line_moved_past_siblings {
+            0.0
+        } else {
+            hwpunit_to_px(sibling_reserved_hu, self.dpi)
+        };
 
         // [Task #1151 v9 결함 D] sibling TAC picture 시퀀스 위치 판별.
         // 한컴 native 정합: 동일 paragraph 안 sibling tac=true picture 들이

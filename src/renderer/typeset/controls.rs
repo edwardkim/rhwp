@@ -750,7 +750,15 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     }
     // [#8435] 앞 TAC 줄 뒤 줄을 밀어낸 개체의 원점은 저장 사다리의 앵커 줄 자리다.
     // TAC 줄의 흐름 전진은 마지막 줄 간격을 쓸 수 있어 그 자리와 다를 수 있다.
+    // 떠나는 쪽에 남긴 개체의 앵커 줄은 앞 줄 바로 뒤에 놓일 줄이다. 세로 오프셋도 거기서
+    // 잰다(문서 이슈 #81 2쪽: 표 줄 끝 + 오프셋 262 = 한/글의 로고 글상자 위끝).
     let pushed_anchor_origin = match ctrl {
+        Control::Shape(shape)
+            if spills_to_leaving_page
+                && shape.common().vert_align == crate::model::shape::VertAlign::Top =>
+        {
+            Some(st.current_height)
+        }
         Control::Shape(shape) => {
             let common = shape.common();
             crate::renderer::layout::stored_pushed_anchor_line_offset_hu(

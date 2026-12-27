@@ -13054,12 +13054,37 @@ impl LayoutEngine {
                 control_index,
             } = item
             {
+                // 음수 줄간격 표 줄은 다음 문단을 표 아래끝보다 위에서 시작시킨다. 저장 다음 줄이
+                // 그 끝과 같고 흐름도 같은 곳에서 끝났으면 표 아래끝을 흐름 하한으로 쓰지 않는다
+                // (문서 이슈 #267 1쪽: 15784 − 1200 = 14584 = 다음 문단).
+                let line_ends_inside_table = !self.profile.get().session_edited()
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && paragraphs.get(*para_index).is_some_and(|para| {
+                        paragraphs.get(*para_index + 1).is_some_and(|next| {
+                            stored_negative_tac_line_reaches_next(
+                                para,
+                                *control_index,
+                                next,
+                                styles,
+                                self.dpi,
+                            )
+                            .is_some_and(|advance| {
+                                (y_offset
+                                    - item_start_y_for_band
+                                    - hwpunit_to_px(advance, self.dpi))
+                                .abs()
+                                    <= self.dpi / 7200.0
+                            })
+                        })
+                    });
                 if page_content
                     .ladder_band_tables
                     .contains(&(*para_index, *control_index))
-                    || col_content
-                        .inline_placements
-                        .contains_key(&(*para_index, *control_index))
+                    || (!line_ends_inside_table
+                        && col_content
+                            .inline_placements
+                            .contains_key(&(*para_index, *control_index)))
                 {
                     let content_bottom = self.last_item_content_bottom.get();
                     if content_bottom.is_finite() {
@@ -15109,7 +15134,20 @@ impl LayoutEngine {
                         }),
                     para,
                     t,
-                ));
+                ) || (self.profile.get().hwp5_stored_pagination_layout()
+                    && !self.profile.get().session_edited()
+                    && !self.render_normalization.borrow().table_text_reflowed(t)
+                    // 앞 문단이 같은 쪽에 있을 때다. 단 맨 위의 표는 아래 단 윗변 보정이 맡는다.
+                    && para_index.checked_sub(1).is_some_and(|previous| {
+                        page_content.column_contents.iter().any(|column| {
+                            column.items.iter().any(|item| item.para_index() == previous)
+                        })
+                    })
+                    && anchor_box_flow::rewound_successor_proves_outer_box(
+                        para,
+                        t,
+                        paragraphs.get(para_index + 1),
+                    )));
             let physical_outer_box_paint_inset_y = if physical_outer_box_paint_inset {
                 hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
             } else {
@@ -19133,7 +19171,46 @@ impl LayoutEngine {
                             })
                     });
 
-                let visible_before_tac_on_earlier_lines = all_visible_on_earlier_lines
+                // 표 줄이 되감겨 새 쪽을 열면 앞 줄의 개체는 모두 앞 쪽에 남는다. 이 쪽의 다음 문단
+                // 위치를 정할 개체가 없으므로 이 표 줄의 줄간격을 그대로 소비한다(보도자료 붙임
+                // 제목 표: 줄 0 = 65677, 줄 1 = 0, 다음 문단 3949 = 3297 + 652, 문서 이슈 #196).
+                // 글자처럼 취급하지 않는 개체는 이 줄의 높이에도 다음 문단 위치에도 들어 있지 않다.
+                let earlier_objects_stay_on_previous_page =
+                    control_line_seg_index(para, control_index).is_some_and(|owner| {
+                        let (Some(line), Some(before)) = (
+                            para.line_segs.get(owner),
+                            owner
+                                .checked_sub(1)
+                                .and_then(|index| para.line_segs.get(index)),
+                        ) else {
+                            return false;
+                        };
+                        line.vertical_pos < before.vertical_pos
+                            && para.controls[..control_index.min(para.controls.len())]
+                                .iter()
+                                .enumerate()
+                                .all(|(index, control)| {
+                                    !matches!(
+                                        control,
+                                        Control::Table(_) | Control::Picture(_) | Control::Shape(_)
+                                    ) || !match control {
+                                        Control::Table(table) => table.common.treat_as_char,
+                                        Control::Picture(picture) => picture.common.treat_as_char,
+                                        Control::Shape(shape) => shape.common().treat_as_char,
+                                        _ => false,
+                                    } || control_line_seg_index(para, index)
+                                        .is_some_and(|line| line < owner)
+                                })
+                            && paragraphs
+                                .get(para_index + 1)
+                                .and_then(|next| next.line_segs.first())
+                                .is_some_and(|next| {
+                                    next.vertical_pos
+                                        == line.vertical_pos + line.line_height + line.line_spacing
+                                })
+                    });
+                let visible_before_tac_on_earlier_lines = (all_visible_on_earlier_lines
+                    || earlier_objects_stay_on_previous_page)
                     && control_line_seg_index(para, control_index).is_some_and(|owner| {
                         owner > 0
                             && para
@@ -21210,6 +21287,33 @@ impl LayoutEngine {
 
         x_base + est_x
     }
+}
+
+/// 문단의 마지막 줄을 표 하나가 소유하고 줄간격이 음수일 때, 그 줄 끝(`높이 + 줄간격`)이 다음
+/// 문단의 저장 첫 줄에 정확히 닿으면 그 전진량(HWPUNIT)을 돌려준다.
+fn stored_negative_tac_line_reaches_next(
+    para: &Paragraph,
+    control_index: usize,
+    next: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let (owner, line) = crate::renderer::composer::stored_owned_tac_line(para, control_index)?;
+    let first = next.line_segs.first()?;
+    let advance = line.line_height.checked_add(line.line_spacing)?;
+    let spacing = |para: &Paragraph| styles.para_styles.get(para.para_shape_id as usize);
+    let gap = spacing(para)?.spacing_after + spacing(next)?.spacing_before;
+    (owner + 1 == para.line_segs.len()
+        && line.line_spacing < 0
+        && advance > 0
+        && !next.stored_text_partition_is_dirty()
+        && !next.cell_format_vpos_dirty
+        && first.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && i64::from(line.vertical_pos)
+            + i64::from(advance)
+            + i64::from(crate::renderer::px_to_hwpunit(gap, dpi))
+            == i64::from(first.vertical_pos))
+    .then_some(advance)
 }
 
 // #10762. 표의 저장 줄과 제어 전용 꼬리 줄이 후속 문단까지 이어지는

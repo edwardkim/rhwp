@@ -1,6 +1,7 @@
 //! 표 레이아웃 (layout_table + 셀 높이/줄범위 계산)
 
 mod block_host_lines;
+mod broken_cell_ladder;
 mod cut_alignment;
 mod declared_first_frame;
 mod deferred_flow_units;
@@ -16914,6 +16915,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         }
         let issue2424_started = issue2424_profile_enabled().then(std::time::Instant::now);
         let mut units = self.cell_units_uncached(cell, table, styles);
+        broken_cell_ladder::release_stale_frame_starts(cell, &mut units);
         // 앞 글자가 이미 차지한 원점에서 이월된 독립 빈 줄은 원래 프레임의
         // 끝을 소유하지만 다음 저장 프레임을 열지는 않는다. 같은 셀에서 이후
         // 조각이 실제 저장 시작과 만나는 컷은 원래의 재시작을 다시 사용한다.
@@ -28068,7 +28070,10 @@ content_cell_y + pad_top + match cell.vertical_align {
                     j.saturating_sub(start) + 1,
                     trimmed_height,
                     limit,
-                    fit_epsilon,
+                    // 줄간격을 이미 뺀 줄은 남은 높이를 넘지 못한다. 줄 상자와 쪽 높이는 모두
+                    // HWPUNIT 정수라 단위 환산 오차 1HU 만 남긴다(문서 이슈 #711 105·107쪽:
+                    // 40줄 63,400 > 63,398HU 라 한글은 39줄).
+                    fit_epsilon.min(hwpunit_to_px(1, self.dpi)),
                 );
                 (capacity_trim > 0.0 && trimmed_height <= limit + trimmed_tolerance)
                     .then_some(capacity_trim)

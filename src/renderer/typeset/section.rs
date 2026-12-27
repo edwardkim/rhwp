@@ -953,6 +953,10 @@ impl TypesetEngine {
                 !st.profile.session_edited()
                     && st.stored_wrap_rows_start_at_flow_pen(para, self.dpi),
             );
+            if !has_table && st.place_picture_line_after_float(para_idx, para, styles, self.dpi) {
+                variant_prev_para_idx = Some(para_idx);
+                continue;
+            }
             if let Some((control, _, _)) = &host_entry {
                 *self.table_call.borrow_mut() =
                     Some(table_slice::TableCall::Capture(para_idx, *control));
