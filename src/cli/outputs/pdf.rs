@@ -767,10 +767,12 @@ fn print_export_pdf_usage() {
     eprintln!("      --preflight          direct PDF 정적 검사만 수행 (--json 지원)");
     eprintln!("      --backend <svg|direct> PDF backend (기본값: svg)");
     eprintln!(
+        "                            배치한 그림은 --raster-dpi와 관계없이 원본 화소로 싣습니다."
+    );
+    eprintln!(
         "      --profile <프로필>   layer 출력 프로필 (screen|print|high-quality|fast-preview)"
     );
     eprintln!("      --raster-dpi <DPI>    direct backend fallback raster DPI (기본값: 144)");
-    eprintln!("                            배치한 그림은 이 값과 관계없이 원본 화소로 싣습니다.");
     eprintln!("      --font-environment <json>  명시적 조판/출력 폰트 환경");
     eprintln!("      --compat 2022|2024    목표 한글 조판 세대 (기본: 2022 — 2018·2020 포함)");
     eprintln!("      --font-path <경로>   폰트 파일 탐색 경로 (여러 번 지정 가능)");
