@@ -123,4 +123,3 @@ fn validate_shape(shape: &ShapeObject) -> Result<(), SerializeError> {
         }
     }
 }
-
