@@ -1284,12 +1284,14 @@ fn hwp3_default_endnote_shape(doc_info: &Hwp3DocInfo) -> crate::model::footnote:
     shape
 }
 
+/// 미주 두 단의 기본 단 정의. 한/글이 `samples/SO-SUEOP.hwp`를 HWPX로 바꾼 저장본은
+/// 이 구분선을 `colLine type="DASH" width="0.2 mm"`로 쓴다. 곧 점선(3)이다.
 fn hwp3_default_endnote_column_def() -> crate::model::page::ColumnDef {
     crate::model::page::ColumnDef {
         column_count: 2,
         same_width: true,
         spacing: 1416,
-        separator_type: 2,
+        separator_type: 3,
         separator_width: 3,
         separator_color: 0x00000000,
         ..Default::default()

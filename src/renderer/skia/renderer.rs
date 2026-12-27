@@ -48,7 +48,7 @@ mod native_pua_fonts;
 mod text_shadow_fonts;
 use super::font_lookup::{
     collect_system_families, font_style_for_text, legacy_typeface_for_style, match_supplied_family,
-    match_system_family_style, SystemFontFamilies,
+    match_system_family_style, FontSelectionCache, SystemFontFamilies,
 };
 use super::glyph_replay::{
     construct_glyph_font, finite_scalar, glyph_run_minimum_byte_cost, prepare_glyph_outline,
@@ -57,6 +57,7 @@ use super::glyph_replay::{
 use super::image_cache::ImageResourceCache;
 use super::image_conv::{draw_image_bytes, draw_svg_fragment};
 use super::line_replay::{draw_line, floor_stroke_to_device};
+use super::placeholder_replay::draw_placeholder_shape;
 use super::text_replay::SkiaTextReplay;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -189,8 +190,7 @@ fn prepare_native_glyph_run(
     let mut contract_reasons = BTreeSet::new();
     let mut construction_reasons = BTreeSet::new();
 
-    let vertical_declared =
-        run.diagnostics.reason.as_deref() == Some("boundedVerticalHwp5TableCellV1");
+    let vertical_declared = run.declares_bounded_vertical();
     let bounded_vertical =
         is_bounded_vertical_hwp5_replay_candidate(run, VariantSelectionBackend::NativeSkia);
     if vertical_declared && !bounded_vertical {
@@ -496,10 +496,12 @@ struct PageReplayOutput {
     replay_time: Duration,
 }
 
-enum ReplayMode {
+enum ReplayMode<'a> {
     Raster,
-    Strict,
-    StrictTiles,
+    Strict {
+        destination: &'a Canvas,
+        cache_page_root: bool,
+    },
 }
 
 pub struct SkiaLayerRenderer {
@@ -521,6 +523,7 @@ pub struct SkiaLayerRenderer {
     /// headless macOS 에서 missing family 를 CoreText 에 넘기면 downloadable font
     /// lookup IPC가 영구 대기할 수 있어, match_family_style 호출 전 사전 필터로 사용한다.
     system_families: SystemFontFamilies,
+    font_selection: FontSelectionCache,
     shared_index: RefCell<SharedReplayIndex>,
     picture_cache: RefCell<BoundedCache<CachedPicture>>,
     glyph_cache: RefCell<BoundedCache<Rc<PreparedGlyph>>>,
@@ -552,6 +555,7 @@ impl SkiaLayerRenderer {
             custom_typefaces: TypefaceCatalog::default(),
             bundled_typefaces: TypefaceCatalog::default(),
             system_families: system_families.clone(),
+            font_selection: FontSelectionCache::default(),
             shared_index: RefCell::default(),
             picture_cache: RefCell::new(BoundedCache::new(
                 DEFAULT_CACHE_ENTRIES,
@@ -578,7 +582,8 @@ impl SkiaLayerRenderer {
     }
 
     /// Bound each of the picture, glyph and image caches independently. Zero
-    /// disables retention; replay and fallback policy remain unchanged.
+    /// disables retention; replay and fallback policy remain unchanged. Font
+    /// selections keep their own fixed bound.
     pub fn with_cache_limits(mut self, max_entries: usize, max_bytes: usize) -> Self {
         self.shared_index = RefCell::default();
         self.picture_cache = RefCell::new(BoundedCache::new(max_entries, max_bytes));
@@ -587,7 +592,7 @@ impl SkiaLayerRenderer {
         self
     }
 
-    /// Cull proven bounds outside a raster canvas clip. Screen fixed tiles
+    /// Cull proven bounds outside a raster canvas clip. Screen tiles and patches
     /// can also skip bounded bitmaps and any content under an empty clip.
     /// Disable for direct pixel/counter comparison.
     pub fn with_viewport_culling(mut self, enabled: bool) -> Self {
@@ -621,6 +626,7 @@ impl SkiaLayerRenderer {
     /// Drop all retained native objects and reset cache diagnostics.
     pub fn clear_caches(&self) {
         self.shared_index.take();
+        self.font_selection.clear();
         self.picture_cache.borrow_mut().clear();
         self.glyph_cache.borrow_mut().clear();
         self.image_cache.clear();
@@ -741,6 +747,7 @@ impl SkiaLayerRenderer {
             font_style_for_text(style),
             &self.custom_typefaces,
             &self.bundled_typefaces,
+            &self.font_selection,
         );
         if let Some(std::borrow::Cow::Owned(candidate)) = selected.as_ref() {
             let family = candidate.typeface.family_name();
@@ -823,11 +830,10 @@ impl SkiaLayerRenderer {
 
     /// Render only an enclosing integer pixel window on the full-page grid.
     ///
-    /// Replay uses the full page's surface size and device origin, then copies
-    /// the intersecting pixels without resampling. Even an exact integer CTM
-    /// translation can change Skia antialiasing, so a translated small surface
-    /// cannot satisfy the full-page crop contract. Off-page pixels retain the
-    /// normal clear color. This is not subtree culling or a GPU surface.
+    /// Replay keeps the full page's device origin and copies pixels without
+    /// resampling. Screen draws with proven clip or ink bounds can omit
+    /// trailing rows and columns. Even an integer CTM translation can change
+    /// antialiasing. Off-page pixels retain the normal clear color.
     ///
     /// Output dimensions/pixels still use `options`. Independently, the working
     /// raster is limited to 16,384 per dimension and 16,777,216 pixels; working
@@ -957,12 +963,10 @@ impl SkiaLayerRenderer {
             .checked_mul(height as usize)
             .ok_or_else(|| HwpError::ResourceLimit("raster byte count overflow".into()))?;
         let (surface_width, surface_height, origin_x, origin_y) = match region {
-            Some(plan) => (
-                plan.page_width(),
-                plan.page_height(),
-                plan.origin_x(),
-                plan.origin_y(),
-            ),
+            Some(plan) => {
+                let (w, h) = plan.transient_size(tree, options.scale as f32);
+                (w, h, plan.origin_x(), plan.origin_y())
+            }
             None => (width, height, 0, 0),
         };
         // Region copy bounds and working/output budgets come from the same
@@ -1002,7 +1006,7 @@ impl SkiaLayerRenderer {
                 })?;
             let canvas = surface.canvas();
             canvas.clear(clear_color);
-            // Full-page and region replay have identical CTM and device clip.
+            // Keep the original CTM, including its unshifted origin.
             if options.scale != 1.0 {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
@@ -1079,21 +1083,20 @@ impl SkiaLayerRenderer {
     /// caller's responsibility.
     pub(super) fn render_page_to_canvas_strict<'a>(
         &self,
+        destination: &Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
         cache_page_root: bool,
         prepare_canvas: impl FnOnce() -> &'a Canvas,
     ) -> LayerRenderResult<usize> {
-        let mode = if cache_page_root {
-            ReplayMode::StrictTiles
-        } else {
-            ReplayMode::Strict
-        };
         self.render_page_to_canvas_with_options(
             prepare_canvas,
             tree,
             fallback_raster_scale,
-            mode,
+            ReplayMode::Strict {
+                destination,
+                cache_page_root,
+            },
             None,
             None,
         )
@@ -1111,7 +1114,10 @@ impl SkiaLayerRenderer {
             || canvas,
             tree,
             fallback_raster_scale,
-            ReplayMode::Strict,
+            ReplayMode::Strict {
+                destination: canvas,
+                cache_page_root: false,
+            },
             None,
             pdf_headings,
         )
@@ -1142,7 +1148,7 @@ impl SkiaLayerRenderer {
         prepare_canvas: impl FnOnce() -> &'a Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
-        mode: ReplayMode,
+        mode: ReplayMode<'_>,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
         pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
     ) -> LayerRenderResult<PageReplayOutput> {
@@ -1180,11 +1186,20 @@ impl SkiaLayerRenderer {
             })?;
         // Host transforms, clipping and background fills follow successful preparation.
         let canvas = prepare_canvas();
+        // A PictureRecorder has an unknown color type, even when replay will
+        // land on a raster host. Keep stroke and clip policy tied to the host.
+        let (destination, cache_page_root) = match mode {
+            ReplayMode::Raster => (canvas, false),
+            ReplayMode::Strict {
+                destination,
+                cache_page_root,
+            } => (destination, cache_page_root),
+        };
         let mut cache_context = ReplayCacheContext::new(
             tree,
             fallback_raster_scale,
             strict_resource_failures,
-            tile_raster || canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
+            tile_raster || destination.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
             preparation,
         );
@@ -1228,7 +1243,7 @@ impl SkiaLayerRenderer {
                 fallback_raster_scale,
                 strict_resource_failures,
                 &cache_context,
-                matches!(mode, ReplayMode::StrictTiles),
+                cache_page_root,
             )?;
         }
         if pdf_headings.is_some() {
@@ -1390,6 +1405,7 @@ impl SkiaLayerRenderer {
             floor_stroke_to_device(canvas, &mut paint, raster_target);
             paint
         };
+        // 그림 데이터가 없거나 SVG 자원을 그리지 못한 자리의 회색 상자.
         let draw_placeholder = |bbox: crate::renderer::render_tree::BoundingBox, label: &str| {
             if bbox.width <= 0.0 || bbox.height <= 0.0 {
                 return;
@@ -1439,7 +1455,8 @@ impl SkiaLayerRenderer {
                           effect,
                           brightness,
                           contrast,
-                          print_area| {
+                          print_area,
+                          jpeg_source| {
             draw_image_bytes(
                 canvas,
                 &self.image_cache,
@@ -1456,6 +1473,7 @@ impl SkiaLayerRenderer {
                 brightness,
                 contrast,
                 image_sampling()
+                    .with_jpeg_source(jpeg_source)
                     .with_paper_grid(cache_context.bitmap_paper_grid)
                     .with_print_page((print_area && cache_context.raster_target).then_some((
                         cache_context.page_extent.0,
@@ -1465,6 +1483,7 @@ impl SkiaLayerRenderer {
             )
         };
         let equation_fonts = EquationFonts {
+            font_selection: &self.font_selection,
             pdf_fonts: self.pdf_fonts.as_ref(),
             font_mgr: &self.font_mgr,
             system_families: &self.system_families,
@@ -1472,7 +1491,7 @@ impl SkiaLayerRenderer {
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
-            candidate_cache: cache_context.text_candidates,
+            font_selection: &self.font_selection,
             pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),
@@ -1848,8 +1867,7 @@ impl SkiaLayerRenderer {
                                     // represent one supplementary scalar or
                                     // multiple BMP scalars. The source span
                                     // alone cannot prove the producer subset.
-                                    if run.diagnostics.reason.as_deref()
-                                        == Some("boundedVerticalHwp5TableCellV1")
+                                    if run.declares_bounded_vertical()
                                         && fallback_sources.get(&run.source.id.0) != Some(&true)
                                     {
                                         return Err(NativeGlyphPreparationFailure::GlyphRunRejected(
@@ -2046,6 +2064,31 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
+                            // 쪽 채우기 영역이 본문이면 배경은 여백을 덮지 않는다. 여백은
+                            // 흰 종이이며 PDF의 쪽은 그 자체로 희다. 1px 미만의 차이는
+                            // 용지 크기의 장치 반올림이다.
+                            let (page_width, page_height) = cache_context.page_extent;
+                            if self.pdf_fonts.is_none()
+                                && (bbox.width + 1.0 < page_width
+                                    || bbox.height + 1.0 < page_height)
+                            {
+                                let paper = crate::renderer::render_tree::BoundingBox::new(
+                                    0.0,
+                                    0.0,
+                                    page_width,
+                                    page_height,
+                                );
+                                if let Some(paint) = shape_fill.paint(
+                                    &paper,
+                                    &ShapeStyle {
+                                        fill_color: Some(0x00ffffff),
+                                        ..Default::default()
+                                    },
+                                    None,
+                                ) {
+                                    canvas.draw_rect(cache_context.page_bounds, &paint);
+                                }
+                            }
                             if let Some(paint) = shape_fill.paint(
                                 bbox,
                                 &ShapeStyle {
@@ -2125,6 +2168,7 @@ impl SkiaLayerRenderer {
                                     } else {
                                         image.display_brightness_contrast().1
                                     },
+                                    false,
                                     false,
                                 );
                                 if needs_watermark_opacity {
@@ -2560,7 +2604,11 @@ impl SkiaLayerRenderer {
                             } else {
                                 None
                             };
-                            let resolved = resolved.as_deref().or(fallback.as_ref());
+                            let resolved =
+                                resolved.as_deref().or(fallback.as_ref()).filter(|payload| {
+                                    self.pdf_fonts.is_none()
+                                        || !super::pdf_image::is_normalized_jpeg(image, payload)
+                                });
                             let prepared =
                                 crate::renderer::image_resolver::image_for_resolved_window(
                                     image, resolved,
@@ -2632,6 +2680,9 @@ impl SkiaLayerRenderer {
                                     crate::renderer::image_resolver::print_area_sampling(
                                         image, resolved,
                                     ),
+                                    image.data.as_deref().is_some_and(|data| {
+                                        super::pdf_image::is_jpeg_source(data, image.effect)
+                                    }),
                                 );
                                 if opacity < 1.0 {
                                     canvas.restore();
@@ -2697,7 +2748,34 @@ impl SkiaLayerRenderer {
                             self.draw_form_control(canvas, *bbox, form);
                         }
                         PaintOp::Placeholder { bbox, placeholder } => {
-                            draw_placeholder(*bbox, placeholder.label.as_str());
+                            // 면적이 없는 개체는 테두리·라벨도 남기지 않는다.
+                            if bbox.width > 0.0 && bbox.height > 0.0 {
+                                let drawing =
+                                    crate::renderer::placeholder_appearance::placeholder_drawing(
+                                        placeholder,
+                                        *bbox,
+                                    );
+                                for (shape, style) in &drawing.shapes {
+                                    let fill = shape_fill.paint(bbox, style, None);
+                                    let stroke = make_stroke_paint(style);
+                                    for paint in fill.iter().chain(&stroke) {
+                                        draw_placeholder_shape(canvas, shape, paint);
+                                    }
+                                }
+                                if let Some(label) = drawing.label {
+                                    let style = crate::renderer::TextStyle {
+                                        font_family: label.font_family.into(),
+                                        font_size: label.font_size,
+                                        color: label.color,
+                                        ..Default::default()
+                                    };
+                                    text_replay.draw_centered_label(
+                                        label.text,
+                                        label.center,
+                                        &style,
+                                    );
+                                }
+                            }
                         }
                         PaintOp::RawSvg { bbox, raw } => {
                             if !draw_svg_fragment(
@@ -4060,14 +4138,16 @@ mod tests {
             "공급한 Bold 프로그램은 700 굵기를 선언한다"
         );
         for wanted in [FontStyle::normal(), FontStyle::bold()] {
-            let (_, chain) = crate::renderer::skia::font_lookup::text_typeface_candidates(
-                &renderer.font_mgr,
-                &renderer.system_families,
-                &renderer.custom_typefaces,
-                &renderer.bundled_typefaces,
-                FAMILY,
-                wanted,
-            );
+            let (_, chain) =
+                crate::renderer::skia::font_lookup::text_typeface_candidates_for_source(
+                    &renderer.font_mgr,
+                    &renderer.system_families,
+                    &renderer.custom_typefaces,
+                    &renderer.bundled_typefaces,
+                    FAMILY,
+                    wanted,
+                    false,
+                );
             assert_eq!(
                 *chain[0].typeface.font_style().weight(),
                 *wanted.weight(),

@@ -85,7 +85,8 @@ stamp를 얻은 뒤 교체 승인을 받고, 게시 직전에 같은 stamp인지
   선택·캐럿·조합 장식은 별도 overlay이며 선택 이동만으로 타일 캐시를 지우지 않는다.
 - 문서별 Native raster cache 상한은 `setRasterCacheLimit`으로 32 MiB를 지정한다. 한 뷰 렌더가 끝나면
   `rasterCacheStats`를 조회하고 상태 영역에 화면 image와 Native 보유 바이트를 각각 표시한다. 이 수치는
-  문서 모델·폰트·리소스·Skia 중간 작업과 프로세스 전체 RSS를 포함하지 않는다.
+  문서 모델·폰트·리소스·Skia 중간 작업과 프로세스 전체 RSS를 포함하지 않는다. 쪽 기록도 빠지며, 기록은
+  최대 16 MiB를 더 쓸 수 있다(`pictureRetainedBytes`).
 - 새로운 뷰와 접수된 action은 이전 render request ID에 `workerCancel`을 보낸다. 실제 완료를 받을 때까지
   FIFO 슬롯을 유지하므로 편집 순서를 바꾸지 않는다. 취소·superseded skip은 오류로 표시하지 않는다.
   stale 문서·revision·font·view 결과는 CPU로 복사하지 않고 native buffer를 바로 해제한다.

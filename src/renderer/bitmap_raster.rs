@@ -356,16 +356,23 @@ fn transparent_area_downsample(
     Some(output)
 }
 
-/// 잘린 원본 창도 최종 Print 장치 격자에서 한 번만 축소한다.
-/// 큰 축소의 불투명 비트맵과 작은 축소의 24비트 BMP에 적용한다.
-pub(crate) fn prepare_cropped_bitmap(
+/// 자른 원본 창을 축소할 장치 격자.
+struct CroppedTarget {
+    /// 정수 장치 화소의 왼쪽·위·너비·높이.
+    pixels: [f64; 4],
+    /// 정수 격자 안에서 그림이 놓이는 창.
+    window: [f64; 4],
+    linear_reduction: bool,
+}
+
+fn cropped_target(
     bytes: &[u8],
     bbox: BoundingBox,
     matrix: [f64; 6],
     profile: RenderProfile,
     paper_grid: Option<PrintPaperGrid>,
     source_window: [f64; 4],
-) -> Option<PreparedBitmap> {
+) -> Option<CroppedTarget> {
     let [a, b, c, d, e, f] = matrix;
     let [sx, sy, sw, sh] = source_window;
     if profile != RenderProfile::Print
@@ -428,22 +435,66 @@ pub(crate) fn prepare_cropped_bitmap(
     {
         return None;
     }
-    let (width, height) = (width as u32, height as u32);
+    Some(CroppedTarget {
+        pixels: [left, top, width, height],
+        window: [x - left, y - top, w, h],
+        linear_reduction: modest_bitmap_reduction,
+    })
+}
+
+/// 배율 1의 인쇄 쪽이 불투명한 그림을 저장된 화소에서 축소하는 배치인가. 아니면 backend가
+/// 디코드한 그림을 그린다. 자르지 않은 그림은 두 축을 모두 줄일 때 `prepare_bitmap`이 맡는다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn print_reduces(
+    bytes: &[u8],
+    (width, height): (u32, u32),
+    bbox: BoundingBox,
+    source_window: Option<[f64; 4]>,
+) -> bool {
+    const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let Some(source_window) = source_window else {
+        let covered = |start: f64, length: f64| (start + length).floor() + 1.0 - start.floor();
+        return covered(bbox.x, bbox.width) < f64::from(width)
+            && covered(bbox.y, bbox.height) < f64::from(height);
+    };
+    let [x, y, w, h] = source_window;
+    if x + w > f64::from(width) || y + h > f64::from(height) {
+        return false;
+    }
+    cropped_target(
+        bytes,
+        bbox,
+        IDENTITY,
+        RenderProfile::Print,
+        None,
+        source_window,
+    )
+    .is_some()
+}
+
+/// 잘린 원본 창도 최종 Print 장치 격자에서 한 번만 축소한다.
+/// 큰 축소의 불투명 비트맵과 작은 축소의 24비트 BMP에 적용한다.
+pub(crate) fn prepare_cropped_bitmap(
+    bytes: &[u8],
+    bbox: BoundingBox,
+    matrix: [f64; 6],
+    profile: RenderProfile,
+    paper_grid: Option<PrintPaperGrid>,
+    source_window: [f64; 4],
+) -> Option<PreparedBitmap> {
+    let target = cropped_target(bytes, bbox, matrix, profile, paper_grid, source_window)?;
+    let [a, _, _, d, e, f] = matrix;
+    let [left, top, width, height] = target.pixels;
     let png = cropped_window::prepare(
         bytes,
-        width,
-        height,
-        [x - left, y - top, w, h],
+        width as u32,
+        height as u32,
+        target.window,
         source_window,
-        modest_bitmap_reduction,
+        target.linear_reduction,
     )?;
     Some(PreparedBitmap {
         bytes: png,
-        bbox: BoundingBox::new(
-            (left - e) / a,
-            (top - f) / d,
-            f64::from(width) / a,
-            f64::from(height) / d,
-        ),
+        bbox: BoundingBox::new((left - e) / a, (top - f) / d, width / a, height / d),
     })
 }

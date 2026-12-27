@@ -50,8 +50,8 @@
 //!   (`crate::renderer::hwpunit_to_px`).
 //! - px → 형식 고유 단위 환산은 백엔드 **안에서** 한다. 예컨대 직접 PDF 경로는
 //!   `CSS_PX_TO_PDF_POINT = 72/96` 을 자기 안에서 곱한다(`src/renderer/pdf.rs:952`).
-//! - 좌표는 페이지 절대 좌표다. `PaintOp` 는 평탄화된 leaf op 이므로 조상 변환의
-//!   누적이 없다.
+//! - 개별 `draw` 는 페이지 절대 좌표를 쓴다. [`replay_page`] 로 원본 트리를
+//!   전달하면 Native Skia는 조상 그룹의 변환과 클립을 적용한다.
 //!
 //! # 쓰는 법
 //!
@@ -474,10 +474,10 @@ mod tests {
         assert!(caps.is_consistent());
         assert!(!caps.supports(BackendFeature::VectorText));
         assert!(!caps.supports(BackendFeature::EmbeddedFonts));
-        assert!(!caps.supports(BackendFeature::Clipping));
         assert!(!caps.supports(BackendFeature::MultiPage));
         assert!(!caps.supports(BackendFeature::Deterministic));
         let live = SkiaBackend::raster_available();
+        assert_eq!(caps.supports(BackendFeature::Clipping), live);
         assert_eq!(caps.supports(BackendFeature::Images), live);
         assert_eq!(caps.supports(BackendFeature::Gradients), live);
         assert_eq!(
@@ -716,10 +716,10 @@ mod tests {
         assert!(skia.raster_only);
         assert!(!skia.supports(BackendFeature::VectorText));
         assert!(!skia.supports(BackendFeature::EmbeddedFonts));
-        assert!(!skia.supports(BackendFeature::Clipping));
         assert!(!skia.supports(BackendFeature::MultiPage));
         assert!(!skia.supports(BackendFeature::Deterministic));
         let skia_live = SkiaBackend::raster_available();
+        assert_eq!(skia.supports(BackendFeature::Clipping), skia_live);
         assert_eq!(skia.supports(BackendFeature::Images), skia_live);
         assert_eq!(skia.supports(BackendFeature::Gradients), skia_live);
         assert_eq!(live, skia_live);

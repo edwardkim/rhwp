@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use crate::model::image::ImageEffect;
-use crate::paint::{GroupKind, LayerNode, LayerNodeKind, PaintOp};
+use crate::paint::{GroupKind, LayerNode, LayerNodeKind, PageLayerTree, PaintOp, RenderProfile};
 use crate::renderer::image_header::{canvaskit_encoded_image_header, CanvasKitEncodedImageFormat};
 use crate::renderer::render_tree::{BoundingBox, ImageNode};
 use crate::renderer::{ShapeStyle, StrokeDash};
@@ -22,6 +22,20 @@ struct ProvenBounds {
 }
 
 impl ProvenBounds {
+    // Include the device stroke floor, miter extent, antialiasing and snapping.
+    // Keep the same f32 arithmetic as the actual Skia draw.
+    fn expanded(self, unit: f32) -> Option<[f32; 4]> {
+        let padding = self.stroke.max(unit) * 2.0 + unit * 2.0;
+        let [left, top, right, bottom] = self.edges;
+        let expanded = [
+            left - padding,
+            top - padding,
+            right + padding,
+            bottom + padding,
+        ];
+        expanded.iter().all(|v| v.is_finite()).then_some(expanded)
+    }
+
     fn union(self, other: Self) -> Self {
         Self {
             edges: [
@@ -155,24 +169,87 @@ impl CullingIndex {
         if !clip.is_finite() {
             return false;
         }
-        // Cover the raster's one-device-pixel stroke floor, miter extent,
-        // antialiasing and Print rectangle fill snapping. Use f32 geometry,
-        // matching the actual draw, rather than rounding an f64 estimate inward.
-        let padding = bounds.stroke.max(unit) * 2.0 + unit * 2.0;
-        let [left, top, right, bottom] = bounds.edges;
-        let expanded = [
-            left - padding,
-            top - padding,
-            right + padding,
-            bottom + padding,
-        ];
-        if !expanded.iter().all(|value| value.is_finite()) {
+        let Some(expanded) = bounds.expanded(unit) else {
             return false;
-        }
+        };
         expanded[2] < clip.left
             || expanded[3] < clip.top
             || expanded[0] > clip.right
             || expanded[1] > clip.bottom
+    }
+}
+
+impl super::SkiaRegionPlan {
+    /// A one-shot exact crop can omit trailing rows and columns. Never move
+    /// the device origin, even by an integer. Keep the entire effective clip
+    /// or ink bounds of every operation that can reach the requested pixels.
+    pub(super) fn transient_size(self, tree: &PageLayerTree, scale: f32) -> (i32, i32) {
+        self.proven_size(tree, scale)
+            .unwrap_or((self.page_width(), self.page_height()))
+    }
+
+    fn proven_size(self, tree: &PageLayerTree, scale: f32) -> Option<(i32, i32)> {
+        if tree.profile != RenderProfile::Screen || tree.uses_raster_clip_coverage() {
+            return None;
+        }
+        let (l, t, r, b) = self.patch_bounds()?;
+        let (mut width, mut height) = (r, b);
+        let full = (self.page_width(), self.page_height());
+        if (width, height) == full {
+            return None;
+        }
+        let mut include = |bounds: ProvenBounds| {
+            let [left, top, right, bottom] = bounds.expanded(1.0 / scale)?.map(|v| v * scale);
+            if ![left, top, right, bottom].into_iter().all(f32::is_finite) {
+                return None;
+            }
+            if left < r as f32 && top < b as f32 && right > l as f32 && bottom > t as f32 {
+                width = width.max(right.ceil() as i32).min(full.0);
+                height = height.max(bottom.ceil() as i32).min(full.1);
+            }
+            ((width, height) != full).then_some(())
+        };
+        let mut remaining = MAX_PROOF_ITEMS;
+        let mut stack = vec![&tree.root];
+        while let Some(node) = stack.pop() {
+            remaining = remaining.checked_sub(1)?;
+            match &node.kind {
+                LayerNodeKind::Group {
+                    children,
+                    group_kind,
+                    ..
+                } => {
+                    if children.len().saturating_add(stack.len()) > remaining
+                        || matches!(group_kind, GroupKind::Group(g) if g.paint_transform.is_some())
+                    {
+                        return None;
+                    }
+                    stack.extend(children);
+                }
+                // The applied rectangle constrains all descendants, even
+                // glyphs and effects whose layout boxes cannot bound ink.
+                LayerNodeKind::ClipRect { clip, .. } if tree.output_options.clip_enabled => {
+                    include(prove_rect_bounds(*clip, 0.0, false)?)?;
+                }
+                LayerNodeKind::ClipRect { child, .. } => stack.push(child),
+                LayerNodeKind::ClipPath { .. } => return None,
+                LayerNodeKind::Leaf { ops } => {
+                    remaining = remaining.checked_sub(ops.len())?;
+                    for op in ops {
+                        // Solid paper is a single axis-aligned fill. Its
+                        // coverage inside the guarded window is local.
+                        if matches!(op, PaintOp::PageBackground { background, .. }
+                            if background.image.is_none() && background.gradient.is_none()
+                                && background.border_color.is_none())
+                        {
+                            continue;
+                        }
+                        include(prove_op(op, false)?)?;
+                    }
+                }
+            }
+        }
+        Some((width, height))
     }
 }
 

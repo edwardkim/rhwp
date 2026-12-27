@@ -222,6 +222,17 @@ fn schema_matches_live_capabilities_output() {
         );
     }
 
+    // 종료 코드: 생성기는 스키마에 적힌 키만 상수로 만든다. 실제 사전의 코드가 빠지면 안 된다.
+    let declared_codes = defs["ExitCodes"]["properties"]
+        .as_object()
+        .expect("ExitCodes.properties");
+    for code in caps["exitCodes"].as_object().expect("exitCodes").keys() {
+        assert!(
+            declared_codes.contains_key(code),
+            "ExitCodes 스키마가 선언하지 않은 종료 코드 {code}"
+        );
+    }
+
     // 명령 항목: 실제 키가 전부 선언돼 있고, category 는 열거값 안에 있어야 한다.
     let cmd_props = defs["Command"]["properties"]
         .as_object()

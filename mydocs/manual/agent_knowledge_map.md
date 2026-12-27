@@ -253,7 +253,7 @@ MCP `rhwp://docs/gym`에서 [운영 종료 안내와 이전 자료](gym_optional
 
 실측 규모(2026-08-11): `export-ir-schema` → `definitionCount:41`,
 `irSchemaVersion:"1.0"`. `export-capabilities-schema` → `definitionCount:21`,
-`capabilitiesSchemaVersion:"1.3"`, 그리고 MCP 선언용 `mcpSchema` 를 함께 낸다.
+`capabilitiesSchemaVersion:"1.4"`, 그리고 MCP 선언용 `mcpSchema` 를 함께 낸다.
 `export-plan-schema` → `definitionCount:11`, `planSchemaVersion:"1.1"` 이다.
 
 ### 1-5. 역할이 정해져 있는가 — 프로필 라우터
@@ -810,7 +810,7 @@ MCP `rhwp://docs/gym`에서 [운영 종료 안내와 이전 자료](gym_optional
 | 필드 | 타입 | 의미 · `null` 의 뜻 | 등장 명령 |
 |---|---|---|---|
 | `commands` | array\|object | `capabilities` 는 명령 배열, `export-provenance-map` 은 명령→출처 객체 — **같은 이름, 다른 타입** | `capabilities`·`export-provenance-map` |
-| `exitCodes` | object | 종료 코드 0~4 의 의미 | `capabilities` |
+| `exitCodes` | object | 종료 코드 0~5 의 의미 | `capabilities` |
 | `batch` | object | batch 축·플래그·집계 규칙 선언 | `capabilities` |
 | `schemaRegistry` | object | 버전 레지스트리 자기서술(`crateVersion`+네 축 `axes[]`) — 전 버전 축을 한 호출로 대조하는 단일 출처 (#4329) | `capabilities` |
 | `envelopeFlags` | object | `untrustedContent`/`untrustedFields` 의 뜻 | `export-provenance-map` |

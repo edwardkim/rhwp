@@ -1,6 +1,6 @@
 //! 관계형: 정적 SVG 그림과 페이지 조각을 확대해도 칠·클립의 순서와 영역이 일치한다.
-//! 주석 갱신: 2026-12-15T21:06:15+09:00.
-//! 직전 변경: 2026-12-15T20:46:38+09:00, 4a52e805149c7e49890de6f9d359cbcf9a4ee506.
+//! 주석 갱신: 2026-12-24T07:02:28+09:00.
+//! 직전 변경: 2026-12-17T01:52:08+09:00, e132a21494eb4eb818620c1fee14c4dd05748a05.
 //! 독립 기준은 samples/issue3460/svg_picture_repro.hwpx와
 //! pdf/issue3460/svg_picture_repro-hwpx-2024.pdf (한컴 2024 Print, 96dpi, 2px).
 //! 기준 devel bb7d231c186의 3쪽 실루엣 최저는 Native 99.98%, fresh WASM 99.98%.
@@ -226,9 +226,13 @@ fn color_jpeg_preview_keeps_an_independent_size_bucket() {
     let small = renderer.cache_stats().images;
     assert!(small.approximate_bytes < data.len() + source.len() / 2);
     render(&renderer, 96.);
-    assert!(renderer.cache_stats().images.hits > small.hits);
+    let reused = renderer.cache_stats().images;
+    assert!(reused.hits > small.hits);
     let large = render(&renderer, 1024.);
-    assert!(renderer.cache_stats().images.approximate_bytes > source.len());
+    // 원본 크기 그림은 별도 항목이며, 복호를 미루므로 압축 바이트만 더 센다.
+    let separate = renderer.cache_stats().images;
+    assert_eq!(separate.entries, reused.entries + 1);
+    assert!(separate.approximate_bytes - reused.approximate_bytes < source.len() / 2);
     assert_eq!(large.bytes, render(&SkiaLayerRenderer::new(), 1024.).bytes);
     assert_eq!(initial.bytes, render(&renderer, 64.).bytes);
 }

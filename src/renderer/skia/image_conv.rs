@@ -12,7 +12,9 @@ use super::image_effect::binary_effect_png;
 
 use crate::model::image::ImageEffect;
 use crate::model::style::ImageFillMode;
-use crate::renderer::image_resolver::{detect_image_mime_type, grayscale_jpeg_bytes_to_png_bytes};
+use crate::renderer::image_resolver::{
+    detect_image_mime_type, grayscale_jpeg_bytes_to_png_bytes, upright_jpeg,
+};
 
 const MAX_SVG_FRAGMENT_BYTES: usize = 4 * 1024 * 1024;
 // 완결된 WMF/EMF/EPS 그림은 내장 래스터를 data URI로 포함한다.
@@ -30,6 +32,7 @@ pub struct ImageSampling {
     print_page: Option<[u64; 3]>,
     strict_resource_failures: bool,
     direct_pdf: bool,
+    jpeg_source: bool,
     pdf_vector_svg: bool,
     rasterized_svg: bool,
 }
@@ -44,6 +47,7 @@ impl ImageSampling {
             print_page: None,
             strict_resource_failures: false,
             direct_pdf: false,
+            jpeg_source: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -58,6 +62,7 @@ impl ImageSampling {
             print_page: None,
             strict_resource_failures: false,
             direct_pdf: false,
+            jpeg_source: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -72,6 +77,7 @@ impl ImageSampling {
             print_page: None,
             strict_resource_failures: false,
             direct_pdf: false,
+            jpeg_source: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -103,6 +109,12 @@ impl ImageSampling {
         self
     }
 
+    /// 색조·효과나 회색 정규화로 이미 PNG가 된 그림도 JPEG 원본에서 왔는지 알려 준다. PDF만 쓴다.
+    pub(super) fn with_jpeg_source(mut self, jpeg_source: bool) -> Self {
+        self.jpeg_source = self.direct_pdf && jpeg_source;
+        self
+    }
+
     pub(super) fn with_paper_grid(
         mut self,
         grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
@@ -125,7 +137,7 @@ impl ImageSampling {
 /// compressed pixels can pass that header check and later disappear at draw.
 /// Decode this image resource, not the destination surface, and accept only a
 /// complete codec success. Skia remains the format/color-profile authority.
-fn full_image_decode_succeeds(encoded: &Data) -> bool {
+pub(super) fn full_image_decode_succeeds(encoded: &Data) -> bool {
     use crate::renderer::image_header::{
         CANVASKIT_MAX_IMAGE_DIMENSION, CANVASKIT_MAX_IMAGE_PIXELS,
     };
@@ -410,6 +422,15 @@ pub(super) fn draw_image_bytes(
     if crop.is_some_and(|(l, t, r, b)| r <= l || b <= t) {
         return true;
     }
+    // 인쇄 그림의 배치 프레임은 장치 표본화에만 쓴다. 원본을 싣는 PDF에서는 떼어야 위치가
+    // 다른 같은 그림을 한 번만 디코드하고 한 번만 싣는다.
+    let unframed = sampling
+        .direct_pdf
+        .then(|| super::super::print_raster::PrintRasterFrame::detach(bytes))
+        .flatten();
+    let bytes = unframed.as_deref().unwrap_or(bytes);
+    let sampling = sampling
+        .with_jpeg_source(sampling.jpeg_source || super::pdf_image::is_jpeg_source(bytes, effect));
     let is_valid_destination_rect = |x: f32, y: f32, width: f32, height: f32| {
         x.is_finite()
             && y.is_finite()
@@ -643,12 +664,23 @@ pub(super) fn draw_image_bytes(
             None => rasterize_svg_document_to_png(bytes, width, height, scale),
         });
         let bytes = svg_raster.as_deref().unwrap_or(bytes);
-        let normalized_bytes = if detect_image_mime_type(bytes) == "image/jpeg" {
+        let grayscale = if detect_image_mime_type(bytes) == "image/jpeg" {
             grayscale_jpeg_bytes_to_png_bytes(bytes)
         } else {
             None
-        }
-        .or_else(|| super::image_normalize::normalize(bytes));
+        };
+        // 캐시 키가 구분하는 조건만 본다. 회색조 필터는 배치할 때 붙으므로 여기서 가르면 먼저 놓은
+        // 배치에 따라 같은 그림의 항목이 달라진다.
+        let gray_jpeg = (grayscale.is_some()
+            && sampling.direct_pdf
+            && binary_effect.is_none()
+            && tone.is_none())
+        .then(|| super::pdf_image::placed_gray_jpeg(bytes))
+        .flatten();
+        let verified = gray_jpeg.is_some();
+        let normalized_bytes = gray_jpeg
+            .or(grayscale)
+            .or_else(|| super::image_normalize::normalize(bytes));
         let encoded_bytes = normalized_bytes.as_deref().unwrap_or(bytes);
         // 한컴 색조를 원본 픽셀에 먼저 확정하고 동일 캐시·배치 경로로 재생한다.
         // 재귀 입력은 보정 PNG와 중립 효과이므로 색조를 두 번 적용하지 않는다.
@@ -687,6 +719,12 @@ pub(super) fn draw_image_bytes(
         // raster-specific dither cannot leak to a differently sized placement.
         let binary_png = binary_effect.and_then(|effect| binary_effect_png(encoded_bytes, effect));
         let encoded_bytes = binary_png.as_deref().unwrap_or(encoded_bytes);
+        // Skia의 지연 디코더는 JPEG를 EXIF 방향대로 돌린다. 한/글처럼 저장된 화소
+        // 배치로 그리도록 디코드·미리보기·축소가 모두 방향을 해제한 바이트를 쓴다.
+        let upright = (encoded_bytes.len() <= crate::model::bin_data::MAX_BIN_DATA_BYTES)
+            .then(|| upright_jpeg(encoded_bytes))
+            .flatten();
+        let encoded_bytes = upright.as_deref().unwrap_or(encoded_bytes);
         if sampling.strict_resource_failures
             && encoded_bytes.len() > crate::model::bin_data::MAX_BIN_DATA_BYTES
         {
@@ -697,12 +735,17 @@ pub(super) fn draw_image_bytes(
         let encoded = Data::new_copy(encoded_bytes);
         // Strict cache entries are inserted only after a successful full
         // decode. Their policy key cannot reuse an unvalidated CPU lazy image.
-        if sampling.strict_resource_failures && !full_image_decode_succeeds(&encoded) {
+        if sampling.strict_resource_failures && !verified && !full_image_decode_succeeds(&encoded) {
             return false;
         }
         let reduced = preview
             .filter(|_| normalized_bytes.is_none())
             .and_then(|d| super::jpeg_preview::decode(&encoded, d));
+        // 축소 미리보기만 복호한 픽셀을 직접 보유한다. from_encoded 그림은 압축
+        // 바이트만 들고 있고, 그릴 때 복호한 픽셀은 Skia 공용 캐시가 따로 제한한다.
+        let raster_bytes = reduced
+            .as_ref()
+            .map_or(0, |image| image.image_info().compute_min_byte_size());
         let Some(image) = reduced.or_else(|| Image::from_encoded(encoded.clone())) else {
             if binary_effect.is_some() {
                 cache.record_preprocessing(None);
@@ -718,10 +761,6 @@ pub(super) fn draw_image_bytes(
             }));
         }
         if let Some(key) = key {
-            let cost = (image.width().max(0) as usize)
-                .saturating_mul(image.height().max(0) as usize)
-                .saturating_mul(4)
-                .saturating_add(encoded_bytes.len());
             cache.insert(
                 key,
                 CachedImageResource::Decoded {
@@ -730,7 +769,7 @@ pub(super) fn draw_image_bytes(
                     binary_requested: binary_effect.is_some(),
                     binary_preprocessed: binary_png.is_some(),
                 },
-                cost,
+                raster_bytes.saturating_add(encoded_bytes.len()),
             );
         }
         (image, binary_png.is_some(), encoded)
@@ -742,6 +781,7 @@ pub(super) fn draw_image_bytes(
     if sampling.direct_pdf && effect == ImageEffect::Pattern8x8 && !binary_preprocessed {
         return false;
     }
+    let direct_pdf = sampling.direct_pdf;
     let (filter_effect, sampling) = if binary_preprocessed {
         (ImageEffect::RealPic, ImageSampling::nearest())
     } else {
@@ -824,6 +864,23 @@ pub(super) fn draw_image_bytes(
     });
 
     let draw_image_rect = |src: Option<Rect>, dst: Rect| {
+        // 색조·이진 효과는 위에서 원본 화소에 이미 적용했다. 아래의 장치 격자 준비는
+        // 래스터 출력의 계약이며, PDF에 쓰면 모든 그림이 raster_dpi로 흐려진다.
+        if direct_pdf {
+            super::pdf_image::draw(
+                canvas,
+                cache,
+                &image,
+                &encoded,
+                src,
+                dst,
+                sampling.options(),
+                &paint,
+                &(filter_effect, brightness, contrast),
+                sampling.jpeg_source,
+            );
+            return;
+        }
         if sampling.mipmap_mode == MipmapMode::Linear && src.is_none() && !binary_preprocessed {
             if let Some(frame) = super::super::print_raster::PrintRasterFrame::read(bytes) {
                 if super::anisotropic_image::draw_print_frame(canvas, &image, frame, &paint) {

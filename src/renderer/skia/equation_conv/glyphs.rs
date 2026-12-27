@@ -2,10 +2,11 @@
 use super::super::font_lookup::{
     declared_family_candidates, match_supplied_family, match_system_family_style,
     resolve_typeface_for_character, select_typeface_for_character, text_family_candidates,
-    typeface_candidates_for_families, TypefaceCandidate,
+    typeface_candidates_for_families, CandidateRequest, TypefaceCandidate,
 };
 use super::{stroke_paint, EquationFonts, EQ_FONT_FAMILY};
 use skia_safe::{font, paint, Canvas, Color, Font, FontStyle, Paint, PathBuilder, Typeface};
+use std::rc::Rc;
 
 use crate::renderer::equation::hancom_glyphs::GlyphRun;
 
@@ -128,6 +129,7 @@ fn resolve_glyph(
             style,
             fonts.custom_typefaces,
             fonts.bundled_typefaces,
+            fonts.font_selection,
         )
         .map(|candidate| candidate.typeface.clone())
     };
@@ -180,14 +182,29 @@ fn equation_typeface_chain(
     italic: bool,
     bold: bool,
     explicit_family: Option<&str>,
-) -> Vec<TypefaceCandidate> {
-    // 수식의 한글은 SVG/Canvas와 같은 명조 대체 글꼴을 쓴다.
+) -> Rc<Vec<TypefaceCandidate>> {
+    // 수식의 한글은 SVG/Canvas와 같은 명조 대체 글꼴과 정체 스타일을 쓴다.
     let has_cjk = crate::renderer::equation::text_has_cjk(text);
     let family = explicit_family.unwrap_or(if has_cjk {
         crate::renderer::equation::CJK_EQUATION_FONT_FAMILY
     } else {
         EQ_FONT_FAMILY
     });
+    let font_style = equation_font_style(text, italic, bold);
+    fonts.font_selection.candidates(
+        CandidateRequest::Equation { has_cjk },
+        family,
+        font_style,
+        || build_equation_chain(fonts, family, has_cjk, font_style),
+    )
+}
+
+fn build_equation_chain(
+    fonts: &EquationFonts<'_>,
+    family: &str,
+    has_cjk: bool,
+    font_style: FontStyle,
+) -> Vec<TypefaceCandidate> {
     let mut families: Vec<String> = family
         .split(',')
         .map(|name| name.trim().trim_matches('\'').to_owned())
@@ -212,12 +229,21 @@ fn equation_typeface_chain(
         fonts.bundled_typefaces,
         &families,
         &postscript_requests,
-        equation_font_style(text, italic, bold),
+        font_style,
     )
 }
 
 /// 원 수식 face로 쓸 수 있는 실제 프로그램. 이 목록에 글리프가 있어야 원 코드를 그린다.
-fn source_face_candidates(fonts: &EquationFonts<'_>, family: &str) -> Vec<TypefaceCandidate> {
+fn source_face_candidates(fonts: &EquationFonts<'_>, family: &str) -> Rc<Vec<TypefaceCandidate>> {
+    fonts.font_selection.candidates(
+        CandidateRequest::EquationSource,
+        family,
+        FontStyle::normal(),
+        || build_source_face_candidates(fonts, family),
+    )
+}
+
+fn build_source_face_candidates(fonts: &EquationFonts<'_>, family: &str) -> Vec<TypefaceCandidate> {
     // Keep an installed/supplied original face first, including its regular
     // metrics. Only missing characters enter the equation fallback ladder.
     let original = match_supplied_family(fonts.custom_typefaces, family, FontStyle::normal())

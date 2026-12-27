@@ -1,5 +1,5 @@
 //! 관계형 — #10262 불변 쪽의 색인과 내용 키 수명, 모드 전환과 캐시 비우기를 검사한다.
-//! 주석 갱신 2026-12-13 12:43 KST
+//! 주석 갱신 2026-12-23 03:33 KST
 //! 합성 문서를 같은 렌더러로 재생해 비교한다. 한컴 PDF와의 실물 시각 측정은 비해당이다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 
@@ -56,7 +56,7 @@ fn shared_page_reuses_content_across_scale_but_not_across_replacement_or_clear()
 }
 
 #[test]
-fn tile_proofs_are_separate_and_all_hits_skip_preparation() {
+fn tile_proofs_extend_the_page_index_and_all_hits_skip_preparation() {
     let session = session();
     let region = RasterRegion {
         x: 0.,
@@ -64,17 +64,21 @@ fn tile_proofs_are_separate_and_all_hits_skip_preparation() {
         width: 32.,
         height: 32.,
     };
-    let first = session.render_tiled_region(0, region, 1.0).unwrap();
     let start = thread_skia_replay_indexes();
+    let page = session.render_page(0, 1.0).unwrap();
+    assert_eq!(thread_skia_replay_indexes() - start, 1);
+    // 쪽 색인에는 타일용 그림 증명이 없어 새로 만들고, 타일 색인은 쪽 재생에도 쓴다.
+    let first = session.render_tiled_region(0, region, 1.0).unwrap();
+    assert_eq!(thread_skia_replay_indexes() - start, 2);
     session
         .render_tiled_region(0, RasterRegion { x: 545., ..region }, 1.0)
         .unwrap();
-    assert_eq!(thread_skia_replay_indexes(), start);
-    session.render_page(0, 1.0).unwrap();
-    assert_eq!(thread_skia_replay_indexes() - start, 1);
+    assert_eq!(
+        session.render_page(0, 1.0).unwrap().pixels.bytes,
+        page.pixels.bytes
+    );
     let hit = session.render_tiled_region(0, region, 1.0).unwrap();
     assert_eq!(first.pixels.bytes, hit.pixels.bytes);
-    assert_eq!(thread_skia_replay_indexes() - start, 1);
     session.render_tiled_region(0, region, 1.5).unwrap();
     assert_eq!(thread_skia_replay_indexes() - start, 2);
 }

@@ -392,33 +392,18 @@ impl NativeDocumentSession {
     }
 
     pub(super) fn did_mutate(&mut self) -> Result<u64, NativeHostError> {
-        self.did_mutate_with_affected_page(None)
-    }
-
-    fn did_mutate_with_affected_page(
-        &mut self,
-        affected_page: Option<u32>,
-    ) -> Result<u64, NativeHostError> {
         self.revision = self
             .revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
         *self.search_index.get_mut() = None;
+        // Page generations cover both local edits and broader layout changes.
+        // Frame publication still checks the document revision.
+        // 렌더러의 그림·글리프·picture 캐시는 내용이 키이므로 편집 뒤에도 유효하다.
         #[cfg(feature = "native-skia")]
-        {
-            // Page generations cover both local edits and broader layout changes.
-            // Frame publication still checks the document revision.
-            self.region_cache
-                .get_mut()
-                .discard_changed_pages(&self.core);
-            if affected_page.is_none() {
-                if let Some(renderer) = self.renderer.get() {
-                    renderer.clear_caches();
-                }
-            }
-        }
-        #[cfg(not(feature = "native-skia"))]
-        let _ = affected_page;
+        self.region_cache
+            .get_mut()
+            .discard_changed_pages(&self.core);
         Ok(self.revision)
     }
 
