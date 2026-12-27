@@ -1,0 +1,7 @@
+version	input	visible	width	height	extractions
+base	attr	true	800	600	1
+base	file	true	800	600	1
+base	cached	true	800	600	0
+merged	attr	true	60	45	0
+merged	file	true	800	600	1
+merged	cached	true	800	600	0

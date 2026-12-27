@@ -130,7 +130,22 @@ impl TypesetEngine {
             table.common.text_wrap,
             crate::model::shape::TextWrap::TopAndBottom
         ) && (layout_engine.row_has_plain_line_units(table, r, styles)
-            || crate::renderer::typeset::is_reparsed_single_column_cell_split_row(table, r));
+            || crate::renderer::typeset::is_reparsed_single_column_cell_split_row(table, r)
+            // 글줄 뒤 간격은 쪽 경계 밖으로 흐를 수 있지만 중첩 표 상자에는 그런 몫이 없다.
+            // 표 상자로 끝나는 첫 조각은 이 표의 물리 하단 안에서 닫힌다(07148 5쪽: 남은
+            // 131.5px 에 132.6px 조각이 들지 않아 표 첫 행이 6쪽으로 간다).
+            || (r == cursor_row
+                && start_cut.is_empty()
+                && !start_cut_is_block
+                && crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
+                    self.profile.get().hwp5_stored_pagination_layout(),
+                    table,
+                )
+                && layout_engine.first_fragment_ends_with_nested_table_box(
+                    table,
+                    (v.avail_for_rows - consumed - cs_before).max(0.0),
+                    styles,
+                )));
         // 재조판한 단일 칸에서 자식 행을 나누면 외부 표가 여는
         // 비끝 조각의 하단 안에서 자식의 마지막 글줄까지 수용해야 한다.
         let nested_frame = crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(

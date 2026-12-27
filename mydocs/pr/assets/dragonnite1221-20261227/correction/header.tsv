@@ -1,0 +1,7 @@
+field	requested_count	actual_or_rejected	result
+char_shapes	65535	65535	pass
+char_shapes	65536	4 unsupported	pass
+range_tags	65535	65535	pass
+range_tags	65536	4 unsupported	pass
+line_segs	65535	65535	pass
+line_segs	65536	4 unsupported	pass

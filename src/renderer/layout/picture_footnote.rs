@@ -761,27 +761,15 @@ impl LayoutEngine {
         if let Some(ref caption) = picture.caption {
             use crate::model::shape::CaptionVertAlign;
             // '여백 부분까지 너비 확대'면 위·아래 캡션이 왼쪽·오른쪽 바깥 여백까지 넓어진다(한컴 12.30).
-            let ext_left = hwpunit_to_px(
-                caption.margin_extension_left(&picture.common.margin) as i32,
-                self.dpi,
-            );
-            let ext_w = hwpunit_to_px(
-                caption.text_width(picture.common.width, &picture.common.margin) as i32
-                    - picture.common.width as i32,
-                self.dpi,
-            )
-            .max(0.0);
+            let (span_x, span_w) =
+                super::utils::picture_caption_span(picture, caption, pic_x, pic_width, self.dpi);
             let (cap_x, cap_w, cap_y) = match caption.direction {
                 CaptionDirection::Top => (
-                    pic_x - ext_left,
-                    pic_width + ext_w,
+                    span_x,
+                    span_w,
                     (pic_y - caption_top_offset).max(container.y),
                 ),
-                CaptionDirection::Bottom => (
-                    pic_x - ext_left,
-                    pic_width + ext_w,
-                    pic_y + pic_height + caption_spacing,
-                ),
+                CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
                 CaptionDirection::Left | CaptionDirection::Right => {
                     let cw = hwpunit_to_px(caption.width as i32, self.dpi);
                     let cx = if caption.direction == CaptionDirection::Left {
@@ -1121,27 +1109,16 @@ impl LayoutEngine {
         if let Some(ref caption) = picture.caption {
             use crate::model::shape::CaptionVertAlign;
             // '여백 부분까지 너비 확대'면 위·아래 캡션이 왼쪽·오른쪽 바깥 여백까지 넓어진다(한컴 12.30).
-            let ext_left = hwpunit_to_px(
-                caption.margin_extension_left(&picture.common.margin) as i32,
+            let (span_x, span_w) = super::utils::picture_caption_span(
+                picture,
+                caption,
+                adjusted_pic_x,
+                pic_width,
                 self.dpi,
             );
-            let ext_w = hwpunit_to_px(
-                caption.text_width(picture.common.width, &picture.common.margin) as i32
-                    - picture.common.width as i32,
-                self.dpi,
-            )
-            .max(0.0);
             let (cap_x, cap_w, cap_y) = match caption.direction {
-                CaptionDirection::Top => (
-                    adjusted_pic_x - ext_left,
-                    pic_width + ext_w,
-                    base_y + margin_top,
-                ),
-                CaptionDirection::Bottom => (
-                    adjusted_pic_x - ext_left,
-                    pic_width + ext_w,
-                    pic_y + pic_height + caption_spacing,
-                ),
+                CaptionDirection::Top => (span_x, span_w, base_y + margin_top),
+                CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
                 CaptionDirection::Left | CaptionDirection::Right => {
                     let cw = hwpunit_to_px(caption.width as i32, self.dpi);
                     let cx = if caption.direction == CaptionDirection::Left {

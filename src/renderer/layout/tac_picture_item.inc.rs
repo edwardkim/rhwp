@@ -469,24 +469,16 @@ impl LayoutEngine {
             let image_x = registered_inline_pos
                 .map(|(registered_x, _)| registered_x)
                 .unwrap_or(pic_x + margin_left);
-            let ext_left = hwpunit_to_px(
-                caption.margin_extension_left(&pic.common.margin) as i32,
-                self.dpi,
-            );
-            let ext_w = hwpunit_to_px(
-                caption.text_width(pic.common.width, &pic.common.margin) as i32
-                    - pic.common.width as i32,
-                self.dpi,
-            )
-            .max(0.0);
+            let (span_x, span_w) =
+                utils::picture_caption_span(pic, caption, image_x, pic_w, self.dpi);
             self.layout_caption(
                 tree,
                 col_node,
                 caption,
                 styles,
                 col_area,
-                image_x - ext_left,
-                pic_w + ext_w,
+                span_x,
+                span_w,
                 cap_y,
                 bin_data_content,
                 Some(cell_ctx),

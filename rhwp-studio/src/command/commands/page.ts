@@ -1,6 +1,7 @@
 import type { CommandDef } from '../types';
 import type { DocumentPosition } from '@/core/types';
 import { PageSetupDialog } from '@/ui/page-setup-dialog';
+import { pageSetupSectionIndex } from '../open-page-setup';
 import { PageBorderDialog } from '@/ui/page-border-dialog';
 import { SectionSettingsDialog } from '@/ui/section-settings-dialog';
 import { ColumnSettingsDialog } from '@/ui/column-settings-dialog';
@@ -226,11 +227,9 @@ export const pageCommands: CommandDef[] = [
     shortcutLabel: 'F7',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
-      const ih = services.getInputHandler();
-      const cursor = ih ? (ih as any).cursor : null;
-      const sectionIdx = cursor?.getPosition()?.sectionIndex ?? 0;
-      const dialog = new PageSetupDialog(services.wasm, services.eventBus, sectionIdx, services);
-      dialog.show();
+      const sectionIndex = pageSetupSectionIndex(services);
+      if (sectionIndex === null) return;
+      new PageSetupDialog(services.wasm, services.eventBus, sectionIndex, services).show();
     },
   },
   {
