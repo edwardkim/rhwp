@@ -80,6 +80,20 @@ fn paragraphs_deletable(paragraphs: &[Paragraph]) -> bool {
         })
 }
 
+/// Whether deleting text around this inline object may remove it as well.
+pub(super) fn can_delete_inline(control: &Control) -> bool {
+    match control {
+        Control::Table(table) => can_delete_table(table),
+        Control::Picture(picture) => can_delete_picture(picture),
+        Control::Shape(shape) => match shape.as_ref() {
+            ShapeObject::Picture(picture) => can_delete_picture(picture),
+            shape => !shape.common().locked,
+        },
+        Control::Equation(equation) => !equation.common.locked,
+        _ => true,
+    }
+}
+
 pub(super) fn object_start(
     owner: &Paragraph,
     mut position: NativeTextPosition,
@@ -89,6 +103,9 @@ pub(super) fn object_start(
     position.scalar_offset = u32::try_from(offset).map_err(|_| {
         NativeHostError::LimitExceeded("object caret offset is out of range".into())
     })?;
+    position.inline_affinity = owner.logical_control_positions()[control].saturating_sub(
+        crate::document_core::helpers::text_to_logical_offset(owner, offset),
+    ) as u32;
     Ok(position)
 }
 
@@ -101,6 +118,7 @@ pub(super) fn selection_after_delete(
     }
 
     position.scalar_offset = 0;
+    position.inline_affinity = 0;
     let paragraphs = core.native_text_container(&position)?;
     if let Some(index) = nearest_text_paragraph(paragraphs, position.paragraph as usize) {
         position.paragraph = index;

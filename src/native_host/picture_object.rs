@@ -375,6 +375,7 @@ impl NativeEditor {
             section: address.section,
             paragraph: address.paragraph,
             scalar_offset: 0,
+            inline_affinity: 0,
             cell_path: Vec::new(),
         };
         let owner = core.native_editable_text_paragraph(&position)?;
