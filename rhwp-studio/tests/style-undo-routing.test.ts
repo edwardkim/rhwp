@@ -98,7 +98,10 @@ test('기존 스타일 갱신 API는 없는 ID에 false를 반환한다', () => 
     const api = functionBodyFrom(wasmApi, `pub fn ${name}(`);
     const native = functionBodyFrom(core, `pub fn ${name}_native(`);
     assert.match(api, new RegExp(String.raw`self\.core\s*\.${name}_native\(style_id,`), '요청한 스타일 ID를 코어로 전달');
-    assert.match(native, /None => return false/, `${name}은 없는 스타일에 false를 반환`);
+    const missingStyle = name === 'update_style'
+      ? /styles\.get\(style_id as usize\)[\s\S]*?None => return false/
+      : /if style_id as usize >= self\.document\.doc_info\.styles\.len\(\)\s*\{\s*return false;/;
+    assert.match(native, missingStyle, `${name}은 없는 스타일에 false를 반환`);
   }
   // 생성·삽입·실패 시 문서 보존은 inserted_style_keeps_references.rs의 실제 API 검사로 보호한다.
   // Vec의 push/insert나 반환 지역 변수 이름을 생성 계약의 대용으로 고정하지 않는다.
