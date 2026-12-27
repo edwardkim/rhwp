@@ -3443,7 +3443,10 @@ impl TypesetEngine {
         // 그 거리를 빼고 수용하면 표가 본문 아래로 넘치고, 페인터가 쪽 안으로 되밀어
         // 위 캡션을 덮는다.
         let unplaced_offset = if is_para_topbottom_float(&table.common) {
-            hwpunit_to_px(signed_hwpunit(table.common.vertical_offset).max(0), self.dpi)
+            hwpunit_to_px(
+                signed_hwpunit(table.common.vertical_offset).max(0),
+                self.dpi,
+            )
         } else {
             0.0
         };
