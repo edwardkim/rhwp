@@ -1,11 +1,13 @@
 //! 고정형·관계형. 문서 #873의 그림 틀(OLE 비트맵, 바깥 여백, 안쪽 여백 캡션)을 검사한다.
-//! 주석 갱신 2026-12-27T12:46:12+09:00 (새 파일).
+//! 주석 갱신 2026-12-27T16:18:51+09:00 (통합 보정 후 재측정).
 //! 고정형은 46·47쪽 그림 위끝의 한글 2020 인쇄본 좌표(±2px)이고, 45쪽 채움과 52쪽 캡션은 관계형이다.
 //! 측정 2026-12-27, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! road-hierarchy.hwp: 전체 96쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 45쪽 100.00 / 100.00, 46쪽 100.00 / 100.00, 47쪽 99.98 / 99.98, 52쪽 99.98 / 100.00.
-//!   전쪽 최저: Native 92.65(15쪽), fresh WASM 92.78(15쪽).
-//! 증거: mydocs/pr/assets/issue_873_picture_frame/
+//!   통합본 Native / fresh WASM: 15쪽 99.74 / 99.82, 21쪽 99.17 / 99.20.
+//!   45·46쪽 각각 99.99 / 99.99, 47·52쪽 각각 99.97 / 99.97.
+//!   전쪽 최저: Native 98.71(51쪽), fresh WASM 98.70(51쪽).
+//! 원 PR의 15쪽은 Native 92.65, WASM 92.78이었다. 글머리표 전진과 본문 위치를 함께 검증한다.
+//! 증거: mydocs/pr/assets/integration_10920_10946_20261227/
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -95,6 +97,10 @@ fn docs_873_bullet_uses_batang_advance_before_the_body() {
     use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
     fn runs<'a>(node: &'a RenderNode, out: &mut Vec<(&'a str, f64, f64)>) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.text == "•" {
+                let json = serde_json::to_value(&run.style).unwrap();
+                assert!(json.get("early_batang_bullet").is_none());
+            }
             out.push((&run.text, node.bbox.x, node.bbox.y));
         }
         for child in &node.children {

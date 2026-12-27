@@ -603,6 +603,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub hangul_declares_batang_substitute: bool,
     /// 초기 HWP5의 휴먼명조·HCI Poppy 조합이 U+2022에 쓰는 한컴바탕 대체.
+    #[serde(skip_serializing)]
     pub early_batang_bullet: bool,
     /// [#7391] 폭을 잴 때만 `font_family` 대신 쓸 face 이름.
     ///
