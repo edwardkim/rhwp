@@ -148,6 +148,6 @@ test('unequal widths without width inputs and engine errors are reported, not ap
 test('failure messages use the shared i18n keys', () => {
   assert.match(source, /this\.feedback\.textContent = t\('dialog\.columnSettings\.populateFields\.message'\)/);
   const report = source.slice(source.indexOf('private reportApplyFailure(): false {'));
-  assert.match(report, new RegExp(`this\\.feedback\\.textContent = t\\('${APPLY_ERROR_KEY.replace(/\./g, '\\.')}'\\)`));
+  assert.ok(report.includes(`this.feedback.textContent = t('${APPLY_ERROR_KEY}')`));
   assert.match(report, /return false;/);
 });
