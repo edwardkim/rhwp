@@ -19,10 +19,16 @@ impl LayoutEngine {
         end: usize,
     ) -> Option<f64> {
         if start != 0
-            || end != 1
+            || end == 0
             || cell.row_span != 1
             || !self.stored_inline_content_cell_frame(table, cell)
         {
+            return None;
+        }
+        if let Some(tail) = self.stored_inline_picture_run_tail(table, cell, units, end) {
+            return Some(tail);
+        }
+        if end != 1 {
             return None;
         }
         let closing = units.first()?;
@@ -82,6 +88,66 @@ impl LayoutEngine {
         if (top + bottom - stored_padding).abs() > epsilon
             || (closing.height - advance).abs() > epsilon
         {
+            return None;
+        }
+        Some(
+            hwpunit_to_px(line.line_spacing, self.dpi)
+                .min((closing.height - hwpunit_to_px(line.line_height, self.dpi)).max(0.0)),
+        )
+    }
+
+    /// 한 문단의 그림 글줄 여러 개가 첫 조각을 채우고 다음 글줄이 원점 0에서 다시 시작한 경우다.
+    /// 표의 저장 높이가 첫 조각 마지막 글줄의 잉크 끝과 안여백에서 정확히 닫힐 때만,
+    /// 마지막 글줄의 줄간격을 다음 조각이 소유한 전진으로 본다.
+    fn stored_inline_picture_run_tail(
+        &self,
+        table: &Table,
+        cell: &crate::model::table::Cell,
+        units: &[super::CellUnit],
+        end: usize,
+    ) -> Option<f64> {
+        let [para] = cell.paragraphs.as_slice() else {
+            return None;
+        };
+        let (closing, next) = (units.get(end.checked_sub(1)?)?, units.get(end)?);
+        let lines = &para.line_segs;
+        let last = closing.vis_end.checked_sub(1)?;
+        let line = lines.get(last)?;
+        if next.vis_start != closing.vis_end
+            || lines.get(next.vis_start)?.vertical_pos != 0
+            || lines.first()?.vertical_pos != 0
+            || line.line_spacing <= 0
+            || !para.text.trim().is_empty()
+            || para.controls.len() != lines.len()
+            || !para.controls.iter().zip(lines).all(|(control, line)| {
+                matches!(control, Control::Picture(picture)
+                    if picture.common.treat_as_char
+                        && picture.common.height == line.line_height as u32)
+            })
+            || !lines[..=last].windows(2).all(|pair| {
+                pair[0]
+                    .vertical_pos
+                    .checked_add(pair[0].line_height)
+                    .and_then(|end| end.checked_add(pair[0].line_spacing))
+                    == Some(pair[1].vertical_pos)
+            })
+        {
+            return None;
+        }
+        let row = usize::from(cell.row);
+        let rows = table.get_raw_row_heights();
+        let prefix = rows.get(..row)?;
+        if prefix.contains(&0) {
+            return None;
+        }
+        let padding = cell.effective_padding(&table.padding);
+        let physical = prefix.iter().map(|&height| i64::from(height)).sum::<i64>()
+            + i64::from(table.cell_spacing) * row as i64
+            + i64::from(line.vertical_pos)
+            + i64::from(line.line_height)
+            + i64::from(padding.top)
+            + i64::from(padding.bottom);
+        if physical != i64::from(table.common.height) {
             return None;
         }
         Some(

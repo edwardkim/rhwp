@@ -1800,9 +1800,19 @@ impl TypesetEngine {
                     // 내용 유닛을 수용하지 못한 저장 흐름 표는 호스트 쪽을 떠났다.
                     // 거리 소진은 추정 임계값이 아니라 이 실제 전이에서 확정한다.
                     // 저장 줄이 새 쪽 맨 위에서 다시 시작한 호스트는 문단째 넘어간 것이라 그 쪽에서
-                    // 거리를 잰다(문서 #885 문단 145: 앞 문단 vpos 49840 → 500).
-                    let host_opens_stored_page =
-                        host_starts_new_stored_page && host_stored_at_page_top;
+                    // 거리를 잰다. 거리·위 캡션·선언 상자(나뉜 표는 첫 조각 높이)·바깥 여백이 본문에
+                    // 함께 들어가는 표만 그렇다(문서 #885 문단 145: 741.8 <= 755.9). 들어가지 않으면
+                    // 한/글은 표를 본문 안으로 올려 거리를 쓰지 않는다(ODA 2구역 문단 76: 912.4 > 876.9).
+                    let host_opens_stored_page = host_starts_new_stored_page
+                        && host_stored_at_page_top
+                        && hwpunit_to_px(
+                            (table.common.vertical_offset as i32)
+                                .saturating_add(table.common.height as i32)
+                                .saturating_add(i32::from(table.common.margin.top))
+                                .saturating_add(i32::from(table.common.margin.bottom)),
+                            self.dpi,
+                        ) + first_fragment_top_caption
+                            <= st.base_available_height();
                     first_anchor_offset_consumed = stored_blanks_relocated
                         || (!host_opens_stored_page
                     && st.col_count == 1
