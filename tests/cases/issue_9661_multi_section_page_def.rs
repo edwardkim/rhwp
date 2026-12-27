@@ -422,16 +422,22 @@ fn changing_paper_orientation_on_one_page_does_not_rotate_other_pages() {
     assert_eq!(margins, [114.7, 116.0, 117.3, 118.7]);
 }
 
-fn form_textbox_positions(doc: &DocumentCore, page: u32) -> std::collections::BTreeMap<usize, f64> {
+fn form_textbox_positions(
+    doc: &DocumentCore,
+    page: u32,
+) -> std::collections::BTreeMap<usize, (f64, f64)> {
     use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
-    fn collect(node: &RenderNode, positions: &mut std::collections::BTreeMap<usize, f64>) {
+    fn collect(node: &RenderNode, positions: &mut std::collections::BTreeMap<usize, (f64, f64)>) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
             if let Some(ctx) = run.cell_context.as_ref().filter(|ctx| ctx.in_textbox) {
                 if !run.text.trim().is_empty() {
                     positions
                         .entry(ctx.parent_para_index)
-                        .and_modify(|left| *left = left.min(node.bbox.x))
-                        .or_insert(node.bbox.x);
+                        .and_modify(|(left, top)| {
+                            *left = left.min(node.bbox.x);
+                            *top = top.min(node.bbox.y);
+                        })
+                        .or_insert((node.bbox.x, node.bbox.y));
                 }
             }
         }
@@ -460,7 +466,7 @@ fn floating_form_draws_paper_line_origins_only_once() {
         (127, 489.15),
         (136, 426.03),
     ] {
-        let x = positions[&index];
+        let (x, _) = positions[&index];
         assert!(
             (x * 0.75 - expected_pt).abs() < 0.5,
             "문단 {index}의 글상자 x={x}px, 한컴 인쇄 {expected_pt}pt"
@@ -485,5 +491,31 @@ fn floating_form_keeps_the_process_heading_and_all_columns_on_one_page() {
             !form.contains_key(&index) && process.contains_key(&index),
             "문단 {index}는 8쪽 별지 꼬리에 한 번만 배치해야 한다"
         );
+    }
+}
+
+#[test]
+fn floating_form_keeps_both_columns_inside_tall_paper_boxes() {
+    let bytes = include_bytes!("../../samples/hwpx/issue2019_floating_form_74312.hwpx");
+    let doc = DocumentCore::from_bytes(bytes).unwrap();
+    let saved = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    // section0.xml의 두 글상자는 왼쪽 9335·31740HU, 위 8770HU다.
+    // 14쪽은 들여쓴 첫 줄 뒤에 왼쪽 끝에서 시작하는 줄이 있다.
+    for document in [&doc, &saved] {
+        for (page, left, right) in [
+            (13, 264, 265),
+            (14, 281, 284),
+            (17, 356, 357),
+            (18, 394, 395),
+        ] {
+            let positions = form_textbox_positions(document, page - 1);
+            for (index, expected_x) in [(left, 9335.0), (right, 31740.0)] {
+                let (x, y) = positions[&index];
+                assert!(
+                    (x * 75.0 - expected_x).abs() < 1.0 && (y * 75.0 - 8770.0).abs() < 1.0,
+                    "{page}쪽 문단 {index}의 글상자 텍스트 시작점 ({x}, {y})"
+                );
+            }
+        }
     }
 }

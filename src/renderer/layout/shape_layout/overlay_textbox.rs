@@ -308,19 +308,19 @@ pub(super) fn prepare(
     })
 }
 
-/// 용지 기준 글상자의 저장 줄도 용지 좌표이면 상자 왼쪽을 한 번만 더한다.
-/// 첫 줄의 두 축이 개체 원점과 일치하고, 상자 내부 좌표로는 폭을 넘지만
-/// 용지 좌표로는 모든 줄이 들어가는 경우에만 렌더용 줄 시작을 옮긴다.
-/// 세로 좌표는 기존 textbox_vpos_px가 처리한다. 원본과 편집 줄은 보존한다.
+/// 용지 기준 글상자의 저장 줄도 용지 좌표일 때 렌더용 사본만 상자 안으로 옮긴다.
+/// 첫 줄의 높이가 상자 안에 있으면 세로 오프셋만으로는 안 여백과 구분할 수 없다.
+/// 두 축에서 모두 넘침이 확인되고 상자 원점을 빼면 모든 줄이 들어와야 한다.
 pub(super) fn localize_paper_lines(
     common: &crate::model::shape::CommonObjAttr,
     drawing: &crate::model::shape::DrawingObjAttr,
     vertical_origin: Option<i32>,
 ) -> Option<Vec<crate::model::paragraph::Paragraph>> {
     use crate::model::shape::{HorzAlign, HorzRelTo};
-    let top = vertical_origin?;
+    use crate::renderer::float_placement::signed_hwpunit;
     let text_box = drawing.text_box.as_ref()?;
-    if common.vert_rel_to != VertRelTo::Paper
+    if common.treat_as_char
+        || common.vert_rel_to != VertRelTo::Paper
         || common.horz_rel_to != HorzRelTo::Paper
         || common.horz_align != HorzAlign::Left
         || common.width_criterion != SizeCriterion::Absolute
@@ -332,16 +332,33 @@ pub(super) fn localize_paper_lines(
     {
         return None;
     }
-    let left = crate::renderer::float_placement::signed_hwpunit(common.horizontal_offset);
+    let left = signed_hwpunit(common.horizontal_offset);
+    let top = signed_hwpunit(common.vertical_offset);
     let width = i32::try_from(common.width).ok()?;
+    let height = i32::try_from(common.height).ok()?;
     let first = text_box.paragraphs.first()?.line_segs.first()?;
     if left <= 0
+        || top <= 0
         || first.vertical_pos != top
-        || first.column_start != left
-        || left.checked_add(first.segment_width)? <= width
+        || (vertical_origin.is_some() && first.column_start != left)
+        || first.column_start.checked_add(first.segment_width)? <= width
     {
         return None;
     }
+    // 기존 세로 보정이 없는 높은 글상자는 양쪽 원점과 줄 범위를 함께 확인한다.
+    let localize_y = vertical_origin.is_none();
+    if localize_y
+        && (top >= height
+            || common.vert_align != VertAlign::Top
+            || common.height_criterion != SizeCriterion::Absolute
+            || text_box.vertical_align != VerticalAlign::Top
+            || text_box.margin_top != 0
+            || text_box.margin_bottom != 0)
+    {
+        return None;
+    }
+    let mut touches_left = false;
+    let mut past_bottom = false;
     for paragraph in &text_box.paragraphs {
         if paragraph.stored_text_partition_is_dirty()
             || paragraph.cell_format_vpos_dirty
@@ -355,14 +372,24 @@ pub(super) fn localize_paper_lines(
                 || line.column_start < left
                 || line.segment_width <= 0
                 || (line.column_start - left).checked_add(line.segment_width)? > width
+                || (localize_y && line.vertical_pos - top >= height)
             {
                 return None;
             }
+            touches_left |= line.column_start == left;
+            past_bottom |= line.vertical_pos >= height;
         }
+    }
+    // 들여쓴 첫 줄 뒤에 왼쪽 끝을 쓰는 줄이 올 수도 있다.
+    if !touches_left || (localize_y && !past_bottom) {
+        return None;
     }
     let mut paragraphs = text_box.paragraphs.clone();
     for line in paragraphs.iter_mut().flat_map(|p| &mut p.line_segs) {
         line.column_start -= left;
+        if localize_y {
+            line.vertical_pos -= top;
+        }
     }
     Some(paragraphs)
 }
@@ -409,5 +436,55 @@ mod tests {
         assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
         drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs = vec![line(2000, 4000, 1000)];
         assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
+    }
+
+    #[test]
+    fn tall_paper_box_requires_evidence_on_both_axes_and_keeps_indent() {
+        let common = CommonObjAttr {
+            horizontal_offset: 2000,
+            vertical_offset: 1200,
+            width: 3000,
+            height: 2000,
+            ..Default::default()
+        };
+        let line = |column_start, vertical_pos| LineSeg {
+            column_start,
+            vertical_pos,
+            segment_width: 2000,
+            line_height: 300,
+            ..Default::default()
+        };
+        let drawing = |second| DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    line_segs: vec![line(2300, 1200), second],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let source = drawing(line(2000, 2300));
+        let localized = localize_paper_lines(&common, &source, None).unwrap();
+        let rows = &localized[0].line_segs;
+        assert_eq!((rows[0].column_start, rows[0].vertical_pos), (300, 0));
+        assert_eq!((rows[1].column_start, rows[1].vertical_pos), (0, 1100));
+        let inline = CommonObjAttr {
+            treat_as_char: true,
+            ..common.clone()
+        };
+        assert!(localize_paper_lines(&inline, &source, None).is_none());
+        let saved = &source.text_box.as_ref().unwrap().paragraphs[0].line_segs;
+        assert_eq!((saved[0].column_start, saved[0].vertical_pos), (2300, 1200));
+        // 안 여백으로도 해석할 수 있거나 한 축만 용지 기준인 경우는 유지한다.
+        for second in [
+            line(2000, 1600),
+            line(0, 2300),
+            line(2000, 600),
+            line(2000, 3300),
+            line(2300, 2300),
+        ] {
+            assert!(localize_paper_lines(&common, &drawing(second), None).is_none());
+        }
     }
 }

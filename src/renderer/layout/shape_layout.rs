@@ -4428,6 +4428,8 @@ impl LayoutEngine {
                 rows <= previous
             });
             (fits && shrank).then_some(fresh)
+        } else if matrix_positioned || parent_treat_as_char {
+            None
         } else {
             overlay_textbox::localize_paper_lines(common, drawing, textbox_vpos_origin_hu)
         };
