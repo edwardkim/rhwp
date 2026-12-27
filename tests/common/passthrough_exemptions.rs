@@ -132,6 +132,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "용지 기준 글 앞으로 그림을 넣는 진입점은 동일한 구역 무효화 및 이미지 자원 등록 공통 구현에 위임한다(#10120).",
     ),
     (
+        "commands/object_ops/picture.rs",
+        "relocate_floating_picture_native",
+        Exempt::DelegatesTo("relocate_floating_control_native"),
+        "그림인지 확인한 뒤 옮기기를 위임한다. 출발·도착 구역의 원본 스트림은 위임받은 함수가 무효화한다.",
+    ),
+    (
         "commands/clipboard.rs",
         "paste_internal_native",
         Exempt::DelegatesTo("paste_internal_at_caret_native"),

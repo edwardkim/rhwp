@@ -3143,6 +3143,16 @@ export class WasmBridge {
       horzOffset, vertOffset));
   }
 
+  /** 띄운 그림·표를 다른 문단으로 옮겨 붙인다. 인수와 반환은 `relocateFloatingPicture` 와 같다. */
+  relocateFloatingControl(srcSec: number, srcPara: number, srcCellPathJson: string, srcControl: number,
+                          dstSec: number, dstPara: number, dstCharOffset: number, dstCellPathJson: string,
+                          horzOffset: number, vertOffset: number): { ok: boolean; sec: number; paraIdx: number; controlIdx: number; cellPath: CellPathLike } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse((this.doc as any).relocateFloatingControl(
+      srcSec, srcPara, srcCellPathJson, srcControl, dstSec, dstPara, dstCharOffset, dstCellPathJson,
+      horzOffset, vertOffset));
+  }
+
   /**
    * 표 셀 안 문단에 그림을 넣는다 — 서명·도장처럼 셀과 함께 움직여야 하는 그림.
    * insertPicture 의 셀 분기(표 밖 본문 문단에 띄움)와 달리 cellPath 가 가리키는

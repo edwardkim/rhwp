@@ -637,6 +637,9 @@ export function onClick(this: any, e: MouseEvent): void {
               totalDeltaH: 0, totalDeltaV: 0,
               pendingEnterCellHit: enterCellHit,
               reorderStandalone: this.wasm.canMoveStandaloneTable?.(ref.sec, ref.ppi, ref.ci) ?? false,
+              startPageIndex: pi,
+              startBox: { x: bbox.x, y: bbox.y, width: bbox.width, height: bbox.height },
+              nested,
             };
             this.container.style.cursor = 'move';
             document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
@@ -2446,7 +2449,8 @@ function finishMouseUp(this: any, _e: MouseEvent): void {
 
   // 표 이동 드래그 종료
   if (this.isMoveDragging) {
-    if (this.moveDragState?.reorderStandalone) this.updateMoveDrag(_e);
+    // 마지막 움직임이 아직 그려지지 않았어도 실제로 놓은 쪽을 쓴다.
+    if (this.moveDragState?.reorderStandalone || this.moveDragState?.hasMoved) this.updateMoveDrag(_e);
     this.finishMoveDrag();
     return;
   }

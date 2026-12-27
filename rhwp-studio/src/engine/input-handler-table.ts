@@ -1,3 +1,4 @@
+import { relocateTableToDropPage } from './input-handler-table-relocate';
 import { t } from '../i18n/index.ts';
 import { isBodyControl } from './picture-hit-policy';
 /** input-handler table methods — extracted from InputHandler class */
@@ -847,6 +848,26 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
     return;
   }
 
+  // 다른 쪽 위에서는 표를 그대로 두고 놓일 자리만 테두리로 보여 준다. 쪽마다 좌표 원점이 달라
+  // 아래 이동량으로 계속 옮기면 표가 한 쪽 높이만큼 튄다.
+  const drag = this.moveDragState;
+  if (!drag.nested && pi !== drag.startPageIndex) {
+    const { startBox } = drag;
+    drag.drop = {
+      pageIndex: pi,
+      x: px - (drag.startPageX - startBox.x),
+      y: py - (drag.startPageY - startBox.y),
+    };
+    this.tableObjectRenderer?.renderDragPreview(
+      { pageIndex: pi, x: drag.drop.x, y: drag.drop.y, width: startBox.width, height: startBox.height }, zoom);
+    return;
+  }
+  if (drag.drop) {
+    drag.drop = undefined;
+    this.tableObjectRenderer?.clearDragPreview();
+    this.renderTableObjectSelection();
+  }
+
   // 이전 위치와의 차이를 HWPUNIT으로 변환 (1px = 7200/96 = 75 HWPUNIT)
   const deltaXpx = px - this.moveDragState.lastPageX;
   const deltaYpx = py - this.moveDragState.lastPageY;
@@ -889,7 +910,9 @@ export function finishMoveDrag(this: any): void {
   }
 
   // Undo 기록: 드래그 전체를 하나의 명령으로 기록
-  if (state) {
+  if (state?.drop) {
+    relocateTableToDropPage.call(this, state);
+  } else if (state) {
     const { totalDeltaH, totalDeltaV, startPpi, tableRef } = state;
     if (totalDeltaH !== 0 || totalDeltaV !== 0) {
       this.executeOperation({ kind: 'record', command:
