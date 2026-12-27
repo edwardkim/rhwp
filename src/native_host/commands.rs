@@ -237,26 +237,6 @@ pub struct NativeCharacterFormatting {
     pub shade_color: Option<String>,
 }
 
-impl NativeCharacterFormatting {
-    /// Keep the previously requested properties when a toolbar changes one value.
-    fn overlay(&mut self, patch: Self) {
-        self.bold = patch.bold.or(self.bold);
-        self.italic = patch.italic.or(self.italic);
-        self.underline = patch.underline.or(self.underline);
-        self.strikethrough = patch.strikethrough.or(self.strikethrough);
-        self.font_size = patch.font_size.or(self.font_size);
-        self.font_name = patch.font_name.or_else(|| self.font_name.take());
-        self.text_color = patch.text_color.or_else(|| self.text_color.take());
-        self.shade_color = patch.shade_color.or_else(|| self.shade_color.take());
-    }
-
-    pub(super) fn properties(&self) -> Result<String, NativeHostError> {
-        serde_json::to_string(self).map_err(|error| {
-            NativeHostError::InvalidArgument(format!("invalid character formatting: {error}"))
-        })
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "command",
@@ -381,11 +361,12 @@ pub enum NativeEditCommand {
         unit: NativeTextUnit,
         position: NativeTextPosition,
     },
-    /// Format selected text in one paragraph or reserve the next input at a
-    /// body caret. Font size is in HWPUNIT (100 units per point).
+    /// Change text in a single paragraph or reserve the next body input at
+    /// a collapsed caret. Font size is in HWPUNIT (100 units per point).
     FormatCharacters(NativeCharacterFormatting),
     /// Merge the changed values of the character and paragraph dialogs into the
-    /// selected text or cells. At a caret only the paragraph changes.
+    /// selected text or cells. A body caret reserves character changes while
+    /// paragraph changes apply immediately.
     FormatTextShape {
         selection: NativeTextSelection,
         #[serde(default)]
@@ -873,30 +854,41 @@ impl NativeEditor {
                 .collect()
         };
         let mut result = shape_formatting(doc_info, paragraph, ids)?;
-        if let Some(patch) = &self.pending_character {
-            use NativeFormattingValue::Uniform;
-            for (value, property) in [
-                (patch.bold, &mut result.bold),
-                (patch.italic, &mut result.italic),
-                (patch.underline, &mut result.underline),
-                (patch.strikethrough, &mut result.strikethrough),
-            ] {
-                if let Some(value) = value {
-                    *property = Uniform(value);
+        use NativeFormattingValue::Uniform;
+        let Some(patch) = &self.pending_character else {
+            return Ok(result);
+        };
+        for (key, property) in [
+            ("bold", &mut result.bold),
+            ("italic", &mut result.italic),
+            ("underline", &mut result.underline),
+            ("strikethrough", &mut result.strikethrough),
+        ] {
+            if let Some(value) = patch.get(key).and_then(|value| value.as_bool()) {
+                *property = Uniform(value);
+            }
+        }
+        if let Some(size) = patch.get("fontSize").and_then(|v| v.as_i64()) {
+            result.font_size = Uniform(size as i32);
+        }
+        if let Some(names) = patch.get("fontFamilies").and_then(|v| v.as_array()) {
+            for (slot, name) in result.font_names.iter_mut().zip(names) {
+                if let Some(name) = name.as_str() {
+                    *slot = Uniform(Some(name.trim().to_owned()));
                 }
             }
-            if let Some(size) = patch.font_size {
-                result.font_size = Uniform(size);
-            }
-            if let Some(name) = &patch.font_name {
-                result.font_names.fill(Uniform(Some(name.clone())));
-            }
-            if let Some(rgb) = patch.text_color.as_deref().and_then(css_color_to_bgr) {
-                result.text_color = Uniform(Some(color_ref_to_css(rgb)));
-            }
-            if let Some(rgb) = patch.shade_color.as_deref().and_then(css_color_to_bgr) {
-                result.shade_color = Uniform(highlight_color(rgb).map(color_ref_to_css));
-            }
+        }
+        let colour = |key: &str| {
+            patch
+                .get(key)
+                .and_then(|v| v.as_str())
+                .and_then(css_color_to_bgr)
+        };
+        if let Some(rgb) = colour("textColor") {
+            result.text_color = Uniform(Some(color_ref_to_css(rgb)));
+        }
+        if let Some(rgb) = colour("shadeColor") {
+            result.shade_color = Uniform(highlight_color(rgb).map(color_ref_to_css));
         }
         Ok(result)
     }
@@ -965,9 +957,21 @@ impl NativeEditor {
         let (start, end) = self.selection().ordered();
         let range = start.scalar_offset as usize..end.scalar_offset as usize;
         if start == end && start.cell_path.is_empty() {
-            self.pending_character
-                .get_or_insert_with(Default::default)
-                .overlay(formatting);
+            let serde_json::Value::Object(mut patch) = serde_json::to_value(&formatting)
+                .map_err(|err| NativeHostError::InvalidArgument(err.to_string()))?
+            else {
+                return Err(NativeHostError::InvalidArgument(
+                    "invalid character formatting".into(),
+                ));
+            };
+            patch.retain(|_, value| !value.is_null());
+            if let Some(name) = patch.remove("fontName") {
+                patch.insert(
+                    "fontFamilies".into(),
+                    serde_json::Value::Array(vec![name; 7]),
+                );
+            }
+            self.reserve_character(patch);
             return Ok(self.outcome(false, false));
         }
         if range.is_empty() {
@@ -1004,7 +1008,10 @@ impl NativeEditor {
         if !changes_style {
             return Ok(self.outcome(false, false));
         }
-        self.apply_format(revision, Some(range), &formatting.properties()?)
+        let properties = serde_json::to_string(&formatting).map_err(|error| {
+            NativeHostError::InvalidArgument(format!("invalid character formatting: {error}"))
+        })?;
+        self.apply_format(revision, Some(range), &properties)
     }
 
     fn set_paragraph_alignment(

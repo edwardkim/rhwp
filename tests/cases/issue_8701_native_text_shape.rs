@@ -178,17 +178,40 @@ fn only_the_changed_values_reach_text_with_mixed_shapes() {
 }
 
 #[test]
-fn a_caret_changes_the_paragraph_and_only_an_empty_paragraph_takes_characters() {
+fn a_body_caret_applies_paragraph_changes_and_reserves_the_next_character_shape() {
     let mut editor = editor("글이 있는 문단\n");
     let inside = caret(at(0, 3));
+    let existing = range(at(0, 0), at(0, 8));
+    let original = shape(&mut editor, &existing, false)["character"].clone();
+    let next_bold = !original["bold"].as_bool().unwrap();
     let revision = editor.session().revision();
+    // 본문 커서의 예약은 기존 글자를 바꾸지 않고 커서가 옮겨지면 해제된다.
+    format(
+        &mut editor,
+        &inside,
+        false,
+        json!({}),
+        json!({ "bold": next_bold }),
+    )
+    .unwrap();
+    assert_eq!(editor.session().revision(), revision);
+    assert_eq!(
+        shape(&mut editor, &inside, false)["character"]["bold"],
+        next_bold
+    );
+    assert_eq!(shape(&mut editor, &existing, false)["character"], original);
+    assert_eq!(
+        shape(&mut editor, &inside, false)["character"]["bold"],
+        original["bold"]
+    );
+    // 속성 검증은 예약 때에도 그대로 적용한다.
     assert!(matches!(
         format(
             &mut editor,
             &inside,
             false,
             json!({}),
-            json!({ "bold": true })
+            json!({ "fontSize": 0 })
         ),
         Err(NativeHostError::InvalidArgument(_))
     ));

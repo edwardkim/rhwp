@@ -1006,8 +1006,21 @@ fn body_typing_shape_survives_korean_preview_and_two_save_cycles() {
     .outcome;
     assert_eq!(reserved.revision, 0);
     assert!(!reserved.document_changed && !reserved.history_changed);
+    for fonts in [
+        serde_json::json!(["바탕", null, null, null, null, null, null]),
+        serde_json::json!([null, "Arial", null, null, null, null, null]),
+    ] {
+        let reserve = serde_json::from_value(serde_json::json!({
+            "command":"formatTextShape","selection": at, "character":{"fontFamilies": fonts}
+        }))
+        .unwrap();
+        let result = run(&mut ed, reserve).outcome;
+        assert_eq!(result.revision, 0);
+        assert!(!result.document_changed && !result.history_changed);
+    }
     let fmt = typing_format(&ed);
     assert_eq!(fmt.font_names[0], Uniform(Some("바탕".into())));
+    assert_eq!(fmt.font_names[1], Uniform(Some("Arial".into())));
     assert_eq!(fmt.bold, Uniform(bold));
     assert_eq!(fmt.font_size, Uniform(size));
     assert_eq!(
@@ -1102,6 +1115,9 @@ fn body_typing_shape_survives_korean_preview_and_two_save_cycles() {
                 typing_format(&reopened).font_names[0],
                 Uniform(Some("바탕".into()))
             );
+            let shape = reopened.text_shape(0, &target, false).unwrap().0;
+            assert_eq!(shape.character["fontFamilies"][0], "바탕");
+            assert_eq!(shape.character["fontFamilies"][1], "Arial");
             saved = reopened.prepare_save(format).unwrap();
         }
     }
