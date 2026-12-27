@@ -1,3 +1,11 @@
+// 관계형·고정형. 허용한 미리보기 주소만 이미지에 전달하고 입력 길이 상한을 지킨다.
+// 주석 갱신 2026-12-27T15:27:07+09:00. 직전 파일 변경 2026-12-27T03:10:26+09:00 4a0ec805e64889c92cfccce6d0f29654155373cb.
+// 2026-12-27에 Node 검사 4건을 통과했다. HTTP(S)와 허용 래스터의 Base64 주소를 보존하고,
+// 14 × 1,024 × 1,024자 상한을 넘는 주소나 허용하지 않은 형식은 이미지 생성 전에 거부했다.
+// 문자열과 모의 DOM을 검사하므로 문서의 쪽별 실루엣 측정은 적용하지 않는다.
+// 실제 이미지 디코딩 결과는 mydocs/pr/assets/dragonnite1221-20261227/webkit.tsv에 있다.
+// Node 검사 기록은 mydocs/pr/assets/dragonnite1221-20261227/correction/README.md에 있다.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,3 +1,11 @@
+// 관계형·고정형. 단 간격 원본과 쓰기 인수를 대조하고 실패 시 안내 문구의 키를 확인한다.
+// 주석 갱신 2026-12-27T15:26:51+09:00. 직전 파일 변경 2026-12-27T14:23:05+09:00 a80c54dc80a83e9e0d251682ba0ca5054c557055.
+// 2026-12-27에 Node 검사 5건을 통과했다. 2,288 HWPUNIT가 8.1 mm로 표시될 때 그대로 확인하면
+// 쓰기 0회였고, 단 수만 3으로 바꾸면 원래 간격을 전달했다. 입력 또는 적용 실패 시 창을 유지했다.
+// 모의 엔진과 대화상자의 호출을 검사하므로 문서의 쪽별 실루엣 측정은 적용하지 않는다.
+// 브라우저 대조 결과는 mydocs/pr/assets/dragonnite1221-20261227/studio.tsv의 10931 행에 있다.
+// 보완본의 실행 근거는 mydocs/pr/assets/dragonnite1221-20261227/correction/README.md에 있다.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
