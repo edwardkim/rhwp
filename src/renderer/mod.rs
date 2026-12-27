@@ -2808,11 +2808,21 @@ pub(crate) fn stored_picture_guide_line_height_px(
     line_index: usize,
     dpi: f64,
 ) -> Option<f64> {
+    picture_guide_height_for_lines(para, composed.lines.len(), line_index, dpi)
+}
+
+// 높이 측정과 강제 쪽 경계가 같은 저장 줄과 개체의 소유 관계를 판정한다.
+fn picture_guide_height_for_lines(
+    para: &crate::model::paragraph::Paragraph,
+    line_count: usize,
+    line_index: usize,
+    dpi: f64,
+) -> Option<f64> {
     use crate::model::{control::Control, paragraph::LineSeg};
 
     if para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
-        || composed.lines.len() != para.line_segs.len()
+        || line_count != para.line_segs.len()
     {
         return None;
     }

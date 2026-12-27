@@ -683,9 +683,9 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
                 para,
                 ctrl_idx,
                 &st.current_items,
+                flow.non_tac_pushdown_h?,
                 dpi,
             )
-            .filter(|_| flow.non_tac_pushdown_h.is_some())
         });
     // [#8491] 자기 저장 줄들 아래에서 시작하는 개체는 자기 줄을 밀지 않고
     // 개체 띠를 뒤 문단의 배제 영역으로 남긴다.

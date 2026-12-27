@@ -444,6 +444,7 @@ pub(super) fn overlapped_by_placed_table_top_px(
     para: &Paragraph,
     ctrl_idx: usize,
     placed: &[crate::renderer::pagination::PageItem],
+    occupied_height_px: f64,
     dpi: f64,
 ) -> Option<f64> {
     use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
@@ -464,10 +465,10 @@ pub(super) fn overlapped_by_placed_table_top_px(
     {
         return None;
     }
-    let bottom = top
-        + i64::from(common.margin.top)
-        + i64::from(common.height)
-        + i64::from(common.margin.bottom);
+    // 캡션이 있으면 도형의 외곽보다 더 아래까지 본문 공간을 차지할 수 있다.
+    let outer_height = i64::from(common.height) + i64::from(common.margin.bottom);
+    let occupied_height = i64::from(crate::renderer::px_to_hwpunit(occupied_height_px, dpi));
+    let bottom = top + i64::from(common.margin.top) + outer_height.max(occupied_height);
     para.controls
         .iter()
         .enumerate()

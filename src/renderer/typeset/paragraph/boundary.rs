@@ -128,14 +128,22 @@ pub(super) fn internal_vpos_page_break_line(
                 if is_synthetic_line_seg(prev) || is_synthetic_line_seg(cur) {
                     return None;
                 }
-                // 조판부호만 있는 앞 줄에 다음 그림의 높이가 남은 저장 줄은 전면 그림이 아니다.
-                // 다음 줄이 그 줄 상자 안에서 시작하면 두 줄은 한 쪽에 겹쳐 놓인 것이다.
-                let same_page_overlap = cur.vertical_pos > prev.vertical_pos
-                    && cur.vertical_pos < prev.vertical_pos.saturating_add(prev.line_height);
-                (!same_page_overlap
-                    && hwpunit_to_px(prev.line_height, dpi) >= full_page_px
-                    && hwpunit_to_px(cur.line_height, dpi) >= full_page_px)
-                    .then_some(prev_idx + 1)
+                if hwpunit_to_px(prev.line_height, dpi) < full_page_px
+                    || hwpunit_to_px(cur.line_height, dpi) < full_page_px
+                {
+                    return None;
+                }
+                // #10970: 앞 줄에 다음 그림의 높이만 남은 안내 줄은 같은 쪽에 둔다.
+                // 앞 줄에도 실제 그림이 있으면 저장 위치가 조금 겹쳐도 #2006 경계를 유지한다.
+                if cur.vertical_pos < prev.vertical_pos.saturating_add(prev.line_height)
+                    && crate::renderer::picture_guide_height_for_lines(
+                        para, line_count, prev_idx, dpi,
+                    )
+                    .is_some()
+                {
+                    return None;
+                }
+                Some(prev_idx + 1)
             });
         if break_line.is_some() {
             return break_line;
