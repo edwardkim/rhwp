@@ -604,7 +604,11 @@ impl TypesetEngine {
             // 수용을 정한다(한/글 2020: 새터민 보고서 116쪽 270×6 표 — 빈 행 382HU 가 본문
             // 아래에는 2HU 를 남기고 들지만 117쪽 첫머리로 간다. 앞 행을 96HU 줄여도 넘어가고
             // 106HU 줄이면 116쪽에 남는다. 같은 표에 `noAdjust` 만 켜면 줄이지 않아도 남는다).
-            let blank_spacer_row = r > cursor_row
+            // 근거가 이어받은 조각이라 첫 조각은 종전 판정을 따른다. 첫 조각의 예산은 앵커 줄 높이를 따로
+            // 덜어 닫는 선을 여기서 셈할 수 없다(한/글 2020: public-rowbreak 60×2 표의 첫 조각은
+            // 50행을 모두 받는다).
+            let blank_spacer_row = is_continuation
+                && r > cursor_row
                 && !rowspan_touched[r]
                 && matches!(
                     table.common.text_wrap,
