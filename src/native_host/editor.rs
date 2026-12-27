@@ -16,7 +16,7 @@ use crate::document_core::native_interaction::{
 use crate::model::control::Control;
 use crate::DocumentCore;
 
-use super::commands::NativeCharacterFormatting;
+use super::commands::text_shape::{format_insertion, Props};
 use super::save::{NativeSaveFormat, PreparedSave, SaveSnapshot, SerializedSave};
 use super::{NativeDocumentSession, NativeHostError};
 
@@ -91,7 +91,7 @@ pub struct NativeEditor {
     /// The body selection to return to when leaving a header or footer.
     pub(super) story_return: Option<NativeTextSelection>,
     /// Validated changes reserved for typing at one body caret, including its IME preview.
-    pub(super) pending_character: Option<NativeCharacterFormatting>,
+    pub(super) pending_character: Option<Props>,
     undo: VecDeque<HistoryEntry>,
     redo: Vec<HistoryEntry>,
     history_capacity: usize,
@@ -1074,19 +1074,11 @@ impl NativeEditor {
         core: &mut DocumentCore,
         range: &NativeTextSelection,
         text: &str,
-        patch: Option<&NativeCharacterFormatting>,
+        patch: Option<&Props>,
     ) -> Result<(), NativeHostError> {
         Self::apply_replacement(core, range, text)?;
         if let Some(patch) = patch.filter(|_| !text.is_empty()) {
-            let start = range.ordered().0;
-            let offset = start.scalar_offset as usize;
-            core.apply_char_format_native(
-                start.section as usize,
-                start.paragraph as usize,
-                offset,
-                offset + text.chars().count(),
-                &patch.properties()?,
-            )?;
+            format_insertion(core, range.ordered().0, text, patch)?;
         }
         Ok(())
     }

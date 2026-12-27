@@ -12,7 +12,7 @@ use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
 use std::ops::Range;
 
-type Props = Map<String, Value>;
+pub(in crate::native_host) type Props = Map<String, Value>;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct NativeTextShape {
@@ -400,13 +400,23 @@ fn include(aggregate: &mut Option<Value>, props: Props) {
     }
 }
 
-fn overlay(base: &mut Props, patch: &Props) {
-    for (key, v) in patch {
-        if let (Some(Value::Object(old)), Value::Object(new)) = (base.get_mut(key), v) {
-            overlay(old, new);
-        } else {
-            base.insert(key.clone(), v.clone());
+fn merge_property(key: &str, current: &mut Value, value: &Value) {
+    match (current, value) {
+        (Value::Object(old), Value::Object(new)) => overlay(old, new),
+        (Value::Array(old), Value::Array(new)) if is_partial_array(key) => {
+            for (slot, change) in old.iter_mut().zip(new) {
+                if !change.is_null() {
+                    slot.clone_from(change);
+                }
+            }
         }
+        (old, new) => old.clone_from(new),
+    }
+}
+
+fn overlay(base: &mut Props, patch: &Props) {
+    for (key, value) in patch {
+        merge_property(key, base.entry(key.clone()).or_insert(Value::Null), value);
     }
 }
 
@@ -420,19 +430,7 @@ fn prepare(base: &Props, patch: &Props) -> Option<String> {
     for (key, value) in patch {
         let before = base.get(key).unwrap_or(&Value::Null);
         let mut after = before.clone();
-        if let (Some(original), Some(partial)) = (after.as_object_mut(), value.as_object()) {
-            overlay(original, partial);
-        } else if is_partial_array(key) {
-            if let (Some(original), Some(partial)) = (after.as_array_mut(), value.as_array()) {
-                for (x, y) in original.iter_mut().zip(partial) {
-                    if !y.is_null() {
-                        *x = y.clone();
-                    }
-                }
-            }
-        } else {
-            after = value.clone();
-        }
+        merge_property(key, &mut after, value);
         if !same(before, &after) {
             changes.insert(key.clone(), after);
         }
@@ -586,7 +584,45 @@ fn normalized_character(props: &mut Props) {
     }
 }
 
+/// Apply only to text just inserted at the body caret. The caller owns
+/// the document checkpoint, including newly registered fonts and shapes.
+pub(in crate::native_host) fn format_insertion(
+    core: &mut DocumentCore,
+    position: &NativeTextPosition,
+    text: &str,
+    patch: &Props,
+) -> Result<(), NativeHostError> {
+    let start = position.scalar_offset as usize;
+    let end = start + text.chars().count();
+    let para = core.native_text_paragraph(position)?;
+    for (range, id) in runs(para, start..end) {
+        let base = read(core, position.section as usize, id, Shape::Character)?;
+        if let Some(change) = prepare(&base, patch) {
+            let props = with_font_ids(core, change)?;
+            apply_run(core, position, range, &props)?;
+        }
+    }
+    Ok(())
+}
+
 impl NativeEditor {
+    pub(super) fn reserve_character(&mut self, mut patch: Props) {
+        normalized_character(&mut patch);
+        if !patch.contains_key("fillType")
+            && patch
+                .keys()
+                .any(|k| matches!(k.as_str(), "fillColor" | "patternColor" | "patternType"))
+        {
+            patch.insert("fillType".into(), json!("solid"));
+        }
+        if !patch.is_empty() {
+            overlay(
+                self.pending_character.get_or_insert_with(Props::new),
+                &patch,
+            );
+        }
+    }
+
     pub fn text_shape(
         &self,
         revision: u64,
@@ -644,10 +680,14 @@ impl NativeEditor {
             }
             _ => Props::new(),
         };
+        let mut character = take(characters);
+        if let Some(patch) = self.pending_character.as_ref().filter(|_| caret) {
+            overlay(&mut character, patch);
+        }
         Ok((
             NativeTextShape {
                 paragraph: take(paragraphs),
-                character: take(characters),
+                character,
             },
             editable,
         ))
@@ -748,6 +788,13 @@ impl NativeEditor {
             paragraph.insert("numberingId".into(), json!(id));
         }
         let caret = !cell_block && selection.anchor == selection.focus;
+        // Reserve after the paragraph transaction succeeds, including on a
+        // blank line. Changing an insertion point must not rewrite the file.
+        let pending = if caret && selection.focus.cell_path.is_empty() {
+            std::mem::take(&mut character)
+        } else {
+            Props::new()
+        };
         if caret
             && !character.is_empty()
             && !(core.native_text_paragraph(&selection.focus)?.text).is_empty()
@@ -781,10 +828,11 @@ impl NativeEditor {
             }
         }
         if edits.is_empty() {
+            self.reserve_character(pending);
             return Ok(self.outcome(false, false));
         }
         let retained = self.selection().clone();
-        self.edit_explicit_ranges_transaction(revision, move |core| {
+        let result = self.edit_explicit_ranges_transaction(revision, move |core| {
             with_batch(core, |core| {
                 if default_bullet {
                     core.ensure_default_bullet_native('●')
@@ -814,7 +862,9 @@ impl NativeEditor {
                 Ok(())
             })?;
             Ok(retained)
-        })
+        })?;
+        self.reserve_character(pending);
+        Ok(result)
     }
 }
 

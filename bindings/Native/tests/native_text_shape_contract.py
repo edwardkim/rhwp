@@ -76,8 +76,12 @@ def run(library):
                  "superscript": True, "kerning": True, "emboss": True, "engrave": False,
                  "ratios": [121, 97, 100, 100, 100, 100, 100], "spacings": [-3, 0, 0, 0, 0, 0, 0]}
         edit("replace", text="한")
+        here = caret(0, 1)
+        pending = apply(here, character={"bold": True, "fontSize": 1720})
+        assert not pending["documentChanged"] and not pending["historyChanged"]
+        assert get(here)["character"]["fontSize"] == 1720
         assert reply("executeCommand", target=target, command={"command": "formatTextShape",
-                     "selection": caret(0, 1), "character": {"bold": True}})["code"] == "invalidArgument"
+                     "selection": cursor, "character": {"bold": True}})["code"] == "invalidArgument"
         first = block(point(0, 0), point(0, 1))
         edit("setSelection", selection=first)
         no_fill = {"fillType": "none", "fillColor": "#112233", "patternType": 1}
