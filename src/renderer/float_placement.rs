@@ -1931,12 +1931,46 @@ pub(crate) fn deferred_picture_band_height(para: &Paragraph, dpi: f64) -> Option
     }
     let mut band = 0.0_f64;
     for control in &para.controls {
-        let Control::Picture(picture) = control else {
-            return None;
-        };
-        band = band.max(topbottom_picture_band_height(picture, dpi)?);
+        band = band.max(match control {
+            Control::Picture(picture) => topbottom_picture_band_height(picture, dpi)?,
+            // 차트 같은 OLE 개체와 그리기 개체도 나눌 수 없는 자리차지 띠다(docs#897).
+            Control::Shape(shape) => topbottom_shape_band_height(shape, dpi)?,
+            // 같은 문단의 글 앞/뒤 표는 띠에 겹쳐 그려질 뿐 높이를 예약하지 않는다.
+            Control::Table(table) if nested_table_is_overlay(table) => continue,
+            _ => return None,
+        });
     }
-    Some(band)
+    (band > 0.0).then_some(band)
+}
+
+/// 캡션 없는 문단 기준 자리차지 도형의 바깥 상자 높이다. 그림 띠와 같은 조건을 쓴다.
+fn topbottom_shape_band_height(shape: &crate::model::shape::ShapeObject, dpi: f64) -> Option<f64> {
+    use crate::model::shape::ShapeObject;
+    let common = shape.common();
+    let has_caption = match shape {
+        ShapeObject::Group(group) => group.caption.is_some(),
+        ShapeObject::Picture(picture) => picture.caption.is_some(),
+        ShapeObject::Chart(chart) => chart.caption.is_some() || chart.drawing.caption.is_some(),
+        ShapeObject::Ole(ole) => ole.caption.is_some() || ole.drawing.caption.is_some(),
+        _ => shape.drawing().is_some_and(|d| d.caption.is_some()),
+    };
+    if common.treat_as_char
+        || !common.flow_with_text
+        || common.text_wrap != TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || has_caption
+    {
+        return None;
+    }
+    let height = i32::try_from(common.height).ok().filter(|h| *h > 0)?;
+    Some(
+        hwpunit_to_px(height, dpi)
+            + hwpunit_to_px(
+                i32::from(common.margin.top) + i32::from(common.margin.bottom),
+                dpi,
+            ),
+    )
 }
 
 /// The saved object line and the successor independently close an inline
@@ -10911,7 +10945,26 @@ pub(crate) fn nested_table_takes_no_flow(
         && (crate::renderer::para_has_no_stored_line_segs(host)
             || (cell.paragraphs.len() == 1 && single_stored_overlay_anchor(host))
             || stored_overlay_host_flow_line(host, cell.paragraphs.get(para_idx + 1)).is_some()
-            || stored_inline_table_line_excludes_overlay(host, cell.paragraphs.get(para_idx + 1)))
+            || stored_inline_table_line_excludes_overlay(host, cell.paragraphs.get(para_idx + 1))
+            || stored_band_host_line_excludes_overlay(host, cell.paragraphs.get(para_idx + 1)))
+}
+
+/// 자리차지 띠와 글 앞/뒤 표가 같은 빈 문단에 있고, 다음 문단이 호스트 줄 끝에서 시작하는가.
+/// 이때 띠는 다음 저장 조각으로 넘어가고, 띠에 겹쳐 놓인 표는 흐름을 전진시키지 않는다.
+/// docs#897 30쪽 칸: 차트(11415HU)와 축 이름표(오프셋 10602HU)를 가진 문단의 저장 줄
+/// 62466 + 1400 + 632 = 다음 문단 64498.
+fn stored_band_host_line_excludes_overlay(host: &Paragraph, successor: Option<&Paragraph>) -> bool {
+    let (Some(line), Some([next])) = (
+        stored_empty_flow_line(host),
+        successor
+            .filter(|next| next.column_type == crate::model::paragraph::ColumnBreakType::None)
+            .and_then(stored_empty_lines),
+    ) else {
+        return false;
+    };
+    deferred_picture_band_height(host, crate::renderer::DEFAULT_DPI).is_some()
+        && i64::from(line.vertical_pos) + i64::from(line.line_height) + i64::from(line.line_spacing)
+            == i64::from(next.vertical_pos)
 }
 
 /// 글자처럼 취급 표 하나와 글 앞/뒤 표가 같은 빈 문단에 있고, 저장 줄 하나가 글자처럼 취급
@@ -10962,6 +11015,12 @@ pub(crate) fn cell_contains_detached_paragraph_table(cell: &crate::model::table:
 }
 
 fn stored_empty_flow_lines(para: &Paragraph) -> Option<&[crate::model::paragraph::LineSeg]> {
+    stored_empty_lines(para).filter(|lines| lines.iter().all(|line| line.segment_width > 0))
+}
+
+/// 빈 문단의 유효한 저장 줄이다. 칸 폭을 모두 차지하는 자리차지 개체의 호스트 줄은 글자가 놓일
+/// 폭이 없어 폭 0 으로 저장되지만, 그 줄의 세로 시작 위치는 앞 줄을 닫는 증거로 유효하다.
+fn stored_empty_lines(para: &Paragraph) -> Option<&[crate::model::paragraph::LineSeg]> {
     use crate::model::paragraph::LineSeg;
     if para_has_non_whitespace_text(para)
         || para.stored_text_partition_is_dirty()
@@ -10980,7 +11039,7 @@ fn stored_empty_flow_lines(para: &Paragraph) -> Option<&[crate::model::paragraph
                 && line.baseline_distance >= 0
                 && line.baseline_distance <= line.line_height
                 && line.line_spacing >= 0
-                && line.segment_width > 0
+                && line.segment_width >= 0
         }))
     .then_some(lines)
 }
@@ -11015,7 +11074,9 @@ pub(crate) fn stored_overlay_host_flow_line<'a>(
     if successor.column_type != crate::model::paragraph::ColumnBreakType::None {
         return None;
     }
-    let next = stored_empty_flow_line(successor)?;
+    let [next] = stored_empty_lines(successor)? else {
+        return None;
+    };
     let end = line
         .vertical_pos
         .checked_add(line.line_height)?
