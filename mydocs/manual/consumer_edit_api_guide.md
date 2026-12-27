@@ -163,7 +163,8 @@ const text = doc.getTextInCellByPath(0, 3, JSON.stringify([
 
 기존 `getCellParagraphLengthByPath`, `getTextInCellByPath`, `deleteRangeInCellByPath`는
 글자 축을 사용한다. 화면의 캐럿 위치는 글자처럼 취급하는 그림 등 인라인 개체도 한 칸씩 센다.
-캐럿 축의 길이는 `getCellLogicalLengthByPath`로 조회한다. 선택 삭제에는
+캐럿 축의 길이는 `getCellLogicalLengthByPath`로, 칸 문단에 놓인 컨트롤들의 캐럿 위치는
+`getControlLogicalPositionsByPath`로 조회한다. 선택 삭제에는
 `deleteRangeInCellByPathLogical`을 사용하며, 시작·끝 문단 인덱스 및 오프셋은
 최내곽 셀의 논리 범위를 나타낸다.
 
