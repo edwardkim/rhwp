@@ -197,8 +197,8 @@ regex-syntax	0.8.12	registry	359630	d902046e6a28a1e4c3cab97258a0ce11e994903f01c2
 resvg	0.45.1	registry	78002	a8928798c0a55e03c9ca6c4c6846f76377427d2c1e1f7e6de3c06ae57942df43	minimal,default,native-skia,cli,cli-skia
 resvg	0.47.0	registry	78312	9be183ad6a216aa96f33e4c8033b0988b8b3ea6fd2359d19af5bac4643fd8e81	minimal,default,native-skia,wasm,cli,cli-skia
 rgb	0.8.53	registry	18607	47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4	minimal,default,native-skia,wasm,cli,cli-skia
-rhwp	0.9.3	local	9108612	1df89a957ee90b7ba265e19dbaada834c3086fbad1f70945b3bd5488fc8dfb73	minimal,default,native-skia,wasm,cli,cli-skia
-rhwp-cli	0.9.3	local	689611	1e41ed6d1bbdac343e2c7146927b00082ea8abdd44c7208a97c7b6e4ceaaf249	cli,cli-skia
+rhwp	0.9.3	local	9108611	09a434c25601a82bdb146aafcd15f35364611eeef8b2b5f0d4e6e388036ebd02	minimal,default,native-skia,wasm,cli,cli-skia
+rhwp-cli	0.9.3	local	689597	0a1c9841b310caa04c2e154919d8c0baa16e67510ccfd5bade63921697ad4d9d	cli,cli-skia
 rhwp-codec-resource	0.1.1	local	5931	09f4a718154c71510452308755202eeb9a0a61c12f0c28db7f76cea58e165712	minimal,default,native-skia,wasm,cli,cli-skia
 rhwp-contracts	0.1.1	local	32607	362560babeba04d93353ddda5a5dbee0e51224c006af585c57604d3fccba6cc1	minimal,default,native-skia,wasm,cli,cli-skia
 rhwp-hayro-ccitt	0.3.0-rhwp.2	local	16766	9035ef7476f22e8f5178e311874c27c3b20b12bb1c85bc71209e986f9b60f00a	default,native-skia,wasm,cli,cli-skia
@@ -206,11 +206,11 @@ rhwp-hayro-jbig2	0.3.0-rhwp.2	local	70547	73e43fff7574ee533fe232f22a72773210879f
 rhwp-hayro-jpeg2000	0.4.0-rhwp.2	local	96177	eb0bbddc988261baf4fa9fafce195121bcb945d580cb496ea0475480de3c618c	default,native-skia,wasm,cli,cli-skia
 rhwp-jpeg-decoder	0.3.2-rhwp.1	local	53293	1f2bd23d396ee20440f3909fe3248dc749272f0952b7387b11eababecf9ec9af	default,native-skia,wasm,cli,cli-skia
 rhwp-jpeg-encoder	0.7.1-rhwp.1	local	44570	509f50d0ff86268e903fb0d1c076fed846565c294406071456fde1cf9b57e64a	minimal,default,native-skia,wasm,cli,cli-skia
-rhwp-ooxml-chart	0.1.3	local	126329	f9013d21d7a6292c8a66647b3a69cfce56717a75abea5cca7b4ec0678c045005	minimal,default,native-skia,wasm,cli,cli-skia
+rhwp-ooxml-chart	0.1.3	local	126327	354718109756a8691a54137ae868a2e8a08ece2105f020355347211ced07f74b	minimal,default,native-skia,wasm,cli,cli-skia
 rhwp-password-crypto	0.1.1	local	17273	56e266edea29122eba8af6ce9f5d7266a7588feb1588550f116ba239a2591a72	minimal,default,native-skia,wasm,cli,cli-skia
-rhwp-pdf-import-backend	0.3.78-rhwp.3	local	6988464	6d5f1f2eede31e09fa8ec02477f7ce1c453d36d8b254e9b21df911675c568932	default,native-skia,wasm,cli,cli-skia
+rhwp-pdf-import-backend	0.3.78-rhwp.3	local	6988465	1c84a716a1aa4f32f5500059f34a0545a1ef856827ad373cc622732698e7e0a6	default,native-skia,wasm,cli,cli-skia
 rhwp-qcms	0.3.0-rhwp.2	local	58318	581bb268ee625c3deae6304bba617aab3257991094133db0bb9f9a060342e17d	default,native-skia,wasm,cli,cli-skia
-rhwp-svg2pdf	0.13.0-rhwp.3	local	61152	102d9c665b670770a967bbd179bd17058419efcaa92189fb66e660584b08f9dc	minimal,default,native-skia,cli,cli-skia
+rhwp-svg2pdf	0.13.0-rhwp.3	local	61151	8a92a29fab19b3f84f33417ac543a25e58c7f6701424545778eca90f435143de	minimal,default,native-skia,cli,cli-skia
 rhwp-zune-jpeg	0.5.15-rhwp.1	local	103383	81405ea92f5547ef9568bd5970ef4e033a1e0a99462c4873b9adcce0880eba43	minimal,default,native-skia,wasm,cli,cli-skia
 roxmltree	0.20.0	registry	54594	6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97	minimal,default,native-skia,cli,cli-skia
 roxmltree	0.21.3	registry	60070	4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a	minimal,default,native-skia,wasm,cli,cli-skia
