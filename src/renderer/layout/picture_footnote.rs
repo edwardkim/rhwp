@@ -762,7 +762,7 @@ impl LayoutEngine {
             use crate::model::shape::CaptionVertAlign;
             // '여백 부분까지 너비 확대'면 위·아래 캡션이 왼쪽·오른쪽 바깥 여백까지 넓어진다(한컴 12.30).
             let (span_x, span_w) =
-                utils::picture_caption_span(picture, caption, pic_x, pic_width, self.dpi);
+                super::utils::picture_caption_span(picture, caption, pic_x, pic_width, self.dpi);
             let (cap_x, cap_w, cap_y) = match caption.direction {
                 CaptionDirection::Top => (
                     span_x,
@@ -1109,8 +1109,13 @@ impl LayoutEngine {
         if let Some(ref caption) = picture.caption {
             use crate::model::shape::CaptionVertAlign;
             // '여백 부분까지 너비 확대'면 위·아래 캡션이 왼쪽·오른쪽 바깥 여백까지 넓어진다(한컴 12.30).
-            let (span_x, span_w) =
-                utils::picture_caption_span(picture, caption, adjusted_pic_x, pic_width, self.dpi);
+            let (span_x, span_w) = super::utils::picture_caption_span(
+                picture,
+                caption,
+                adjusted_pic_x,
+                pic_width,
+                self.dpi,
+            );
             let (cap_x, cap_w, cap_y) = match caption.direction {
                 CaptionDirection::Top => (span_x, span_w, base_y + margin_top),
                 CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
