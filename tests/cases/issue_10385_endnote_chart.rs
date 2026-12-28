@@ -1,7 +1,11 @@
-//! 관계형. 미주 차트가 공유하던 개체를 분리한 뒤 전체 조판과 편집 경로의 출력을 비교한다.
-//! 주석 갱신 2026-12-22T09:07:13+09:00. 기준 chart.rs의 마지막 변경 2026-12-20T12:38:21+09:00 (6bc20edc9a165e441c719f944d68e6a40c3c999f).
-//! samples/chart/기타/시가고가저가종가.hwp의 차트를 미주에서도 참조하는 합성 입력이다.
-//! 변경 전후의 참조 분리와 편집 결과만 단언하므로 실제 인쇄본 대비 Native·WASM raw는 해당하지 않는다.
+//! 관계형. 본문과 공유한 미주 차트를 바꾼 뒤 전체 조판과 편집 경로의 출력을 비교한다.
+//! 주석 갱신 2026-12-28T15:14:36+09:00. 직전 파일 변경 2026-12-27T13:36:22+09:00 12c09cbe10a0da7b5b2ca8ddae2e399400c66a35.
+//! 2026-12-28 KST 한컴 Print 대조. 96 dpi, 반경 2px, 실루엣 raw. 측정 코드 45e187f43f696342dbede032668da884497573fb.
+//! 시가고가저가종가.hwp 기반 108-print-edited, 108-print-reflow, 108-print-batch는 각각 9쪽이다.
+//! 세 HWPX 모두 미주 차트가 있는 9쪽 Native 99.91348%, fresh WASM 99.89080%.
+//! 각 전쪽 최저는 1쪽 Native 99.46663%, fresh WASM 99.79036%다. 2~8쪽은 두 경로 모두 100%.
+//! 스크립트 제외 전후 대조와 독립 한컴 2020 인쇄본의 해시 및 전쪽 수치는 pages.tsv, inputs.tsv 참조.
+//! https://github.com/seo-rii/rhwp/tree/6a0f4364b7e6c7169deda98aeced7a3e8a4b8ae6/mydocs/pr/assets/issue_536/review-20261228-followup/controls
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::{
