@@ -12544,6 +12544,64 @@ content_cell_y + pad_top + match cell.vertical_align {
         self.cell_has_square_float.set(prev_cell_square_float);
     }
 
+    /// [#4698] 쪽 경계에 걸친 병합(rowspan) 라벨 셀은 한컴이 이미 문단을
+    /// 쪽별 조각으로 나눠 저장해 두었다(조각 첫 문단의 vpos 가 0 으로 재시작).
+    /// 종전에는 앞 조각이 셀 문단 전부를 받아 조각 하단을 넘긴 줄이 Cell clip
+    /// 으로 사라지고, 뒤 조각은 [#1073] 로 통째로 비워져 그 줄이 어느 쪽에도
+    /// 남지 않았다(kps-ai p65 `시장침해` 4자 소실). 이 조각이 소유하는 문단
+    /// 범위를 저장 조각 그대로 골라 셀을 잘라 넘긴다. 소유 조각이 없으면 None.
+    #[allow(clippy::too_many_arguments)]
+    fn select_stored_cell_fragment(
+        &self,
+        cell: &crate::model::table::Cell,
+        row_filter: Option<(usize, usize)>,
+        r: usize,
+        cell_end_row: usize,
+        cell_y: f64,
+        raw_cell_y: f64,
+        cell_h: f64,
+    ) -> Option<(usize, usize)> {
+        row_filter.and_then(|(sr, er)| {
+            let straddles = cell.row_span > 1 && (r < sr || cell_end_row > er);
+            if !straddles {
+                return None;
+            }
+            let groups = stored_cell_fragment_groups(cell);
+            if groups.len() < 2
+                || groups
+                    .iter()
+                    .any(|&g| stored_fragment_extent_hu(cell, g) <= 0)
+            {
+                return None;
+            }
+            // 이 조각 위쪽으로 이미 앞 쪽들이 소비한 셀 높이
+            let consumed = (cell_y - raw_cell_y).max(0.0);
+            let mut used = 0.0f64;
+            let mut selected: Option<(usize, usize)> = None;
+            for &g in &groups {
+                let h = hwpunit_to_px(stored_fragment_extent_hu(cell, g), self.dpi);
+                match selected {
+                    None => {
+                        if used + h <= consumed + 0.5 {
+                            used += h;
+                            continue;
+                        }
+                        selected = Some(g);
+                        used = h;
+                    }
+                    Some((start, _)) => {
+                        if used + h > cell_h + 0.5 {
+                            break;
+                        }
+                        used += h;
+                        selected = Some((start, g.1));
+                    }
+                }
+            }
+            selected
+        })
+    }
+
     /// 각 셀 레이아웃 (배경, 패딩, 텍스트, 컨트롤, 테두리)
     #[allow(clippy::too_many_arguments)]
     fn layout_table_cells(
@@ -12659,51 +12717,15 @@ content_cell_y + pad_top + match cell.vertical_align {
                 _ => cell_y,
             };
 
-            // [#4698] 쪽 경계에 걸친 병합(rowspan) 라벨 셀은 한컴이 이미 문단을
-            // 쪽별 조각으로 나눠 저장해 두었다(조각 첫 문단의 vpos 가 0 으로 재시작).
-            // 종전에는 앞 조각이 셀 문단 전부를 받아 조각 하단을 넘긴 줄이 Cell clip
-            // 으로 사라지고, 뒤 조각은 [#1073] 로 통째로 비워져 그 줄이 어느 쪽에도
-            // 남지 않았다(kps-ai p65 `시장침해` 4자 소실). 이 조각이 소유하는 문단
-            // 범위를 저장 조각 그대로 골라 셀을 잘라 넘긴다.
-            let fragment_para_range = row_filter.and_then(|(sr, er)| {
-                let straddles = cell.row_span > 1 && (r < sr || cell_end_row > er);
-                if !straddles {
-                    return None;
-                }
-                let groups = stored_cell_fragment_groups(cell);
-                if groups.len() < 2
-                    || groups
-                        .iter()
-                        .any(|&g| stored_fragment_extent_hu(cell, g) <= 0)
-                {
-                    return None;
-                }
-                // 이 조각 위쪽으로 이미 앞 쪽들이 소비한 셀 높이
-                let consumed = (cell_y - raw_cell_y).max(0.0);
-                let mut used = 0.0f64;
-                let mut selected: Option<(usize, usize)> = None;
-                for &g in &groups {
-                    let h = hwpunit_to_px(stored_fragment_extent_hu(cell, g), self.dpi);
-                    match selected {
-                        None => {
-                            if used + h <= consumed + 0.5 {
-                                used += h;
-                                continue;
-                            }
-                            selected = Some(g);
-                            used = h;
-                        }
-                        Some((start, _)) => {
-                            if used + h > cell_h + 0.5 {
-                                break;
-                            }
-                            used += h;
-                            selected = Some((start, g.1));
-                        }
-                    }
-                }
-                selected
-            });
+            let fragment_para_range = self.select_stored_cell_fragment(
+                cell,
+                row_filter,
+                r,
+                cell_end_row,
+                cell_y,
+                raw_cell_y,
+                cell_h,
+            );
             let fragment_cell = fragment_para_range.map(|(start, end)| {
                 let mut fragment = cell.clone();
                 fragment.paragraphs = cell.paragraphs[start..end].to_vec();
