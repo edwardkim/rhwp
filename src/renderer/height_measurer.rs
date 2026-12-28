@@ -1229,13 +1229,12 @@ crate::storage::clone_fields!(MeasuredTable, {para_index, control_index, unwrapp
 ///
 /// 일치하면 개체 높이와의 차이는 화해시킬 측정 오차가 아니다. 행 선언이 없는 행이
 /// 하나라도 있으면 일치를 증명할 수 없으므로 거짓을 돌려 종전 경로를 유지한다 (#7147).
-fn measured_rows_match_declared(measured: &MeasuredTable, table: &Table, dpi: f64) -> bool {
+fn measured_rows_match_declared(measured: &MeasuredTable, declared_rows: &[f64]) -> bool {
     let row_count = measured.row_heights.len();
     if row_count == 0 {
         return false;
     }
-    (0..row_count).all(|row| {
-        let declared = declared_row_height_px(table, row, dpi);
+    declared_rows.iter().enumerate().all(|(row, &declared)| {
         declared > 0.0 && (measured.row_heights[row] - declared).abs() <= 0.5
     })
 }
@@ -1248,6 +1247,16 @@ pub(crate) fn declared_row_height_px(table: &Table, row: usize, dpi: f64) -> f64
         .filter(|cell| cell.row as usize == row && cell.row_span == 1)
         .map(|cell| hwpunit_to_px(cell.height as i32, dpi))
         .fold(0.0f64, f64::max)
+}
+
+/// 각 행의 현재 선언을 칸 순서와 무관하게 한 번에 모은다. 편집 전 기준 높이와는 다르다.
+fn collect_declared_row_heights(table: &Table, scratch: &mut [f64], dpi: f64) {
+    scratch.fill(0.0);
+    for cell in table.cells.iter().filter(|cell| cell.row_span == 1) {
+        if let Some(declared) = scratch.get_mut(usize::from(cell.row)) {
+            *declared = declared.max(hwpunit_to_px(cell.height as i32, dpi));
+        }
+    }
 }
 
 /// 가로 여백 때문에 저장 글줄보다 줄이 늘어날 수 있는 병합 텍스트 표.
@@ -1297,12 +1306,7 @@ pub(crate) fn keep_size_protected_declared_rows(
     }
     // [#2063] 병합 칸 배분이 끝난 행 버퍼에 행별 선언 높이를 한 번의 셀 순회로 모은다.
     debug_assert_eq!(scratch.len(), row_heights.len());
-    scratch.fill(0.0);
-    for cell in table.cells.iter().filter(|cell| cell.row_span == 1) {
-        if let Some(declared) = scratch.get_mut(usize::from(cell.row)) {
-            *declared = declared.max(hwpunit_to_px(cell.height as i32, dpi));
-        }
-    }
+    collect_declared_row_heights(table, scratch, dpi);
     for (height, &declared) in row_heights.iter_mut().zip(scratch.iter()) {
         if declared > 0.0 {
             *height = declared;
@@ -1602,16 +1606,13 @@ pub(crate) fn trim_stored_hwpx_inline_row_trailing_spacing_with_storage<
         {
             return None;
         }
-        let declared: Vec<f64> = crate::storage::optional(
-            storage.collect((0..measured.row_heights.len()).map(|row| {
-                if single_cell_frame {
-                    hwpunit_to_px(table.common.height as i32, dpi)
-                } else {
-                    declared_row_height_px(table, row, dpi)
-                }
-            })),
-            failure,
-        )?;
+        let row_count = measured.row_heights.len();
+        let mut declared = crate::storage::optional(storage.filled(row_count, 0.0), failure)?;
+        if single_cell_frame {
+            declared[0] = hwpunit_to_px(table.common.height as i32, dpi);
+        } else {
+            collect_declared_row_heights(table, &mut declared, dpi);
+        }
         if declared.iter().any(|height| *height <= 0.0)
             || (declared.iter().sum::<f64>()
                 + measured.cell_spacing * declared.len().saturating_sub(1) as f64
@@ -1622,77 +1623,87 @@ pub(crate) fn trim_stored_hwpx_inline_row_trailing_spacing_with_storage<
             return None;
         }
 
-        let mut fitted =
-            crate::storage::optional(crate::storage::try_clone(measured, storage), failure)?;
-        let mut reduction = 0.0;
-        for (row, declared_height) in declared.iter().copied().enumerate() {
-            let excess = measured.row_heights[row] - declared_height;
+        if !measured
+            .row_heights
+            .iter()
+            .zip(&declared)
+            .any(|(actual, saved)| actual - saved > 0.5)
+        {
+            return None;
+        }
+
+        // 칸이 행 순으로 저장되지 않아도 한 번만 읽는다. 한 칸이라도 저장 선을 넘으면
+        // 같은 행에 마지막 줄간격이 일치하는 다른 칸이 있어도 줄일 수 없다.
+        #[derive(Clone, Copy, PartialEq)]
+        enum Trim {
+            Unmatched,
+            Matched,
+            Rejected,
+        }
+        let mut rows =
+            crate::storage::optional(storage.filled(row_count, Trim::Unmatched), failure)?;
+        for cell in &table.cells {
+            let row = usize::from(cell.row);
+            if row >= row_count || rows[row] == Trim::Rejected {
+                continue;
+            }
+            let excess = measured.row_heights[row] - declared[row];
             if excess <= 0.5 {
                 continue;
             }
-            let mut matches_last_spacing = false;
-            let mut saved_content_fits = true;
-            for cell in table.cells.iter().filter(|cell| cell.row as usize == row) {
-                if cell.paragraphs.is_empty()
-                    || cell.paragraphs.iter().any(|para| {
-                        !para.controls.is_empty()
-                            || para.line_segs.is_empty()
-                            || para.line_segs.iter().any(|seg| {
-                                seg.tag
-                                    & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                    != 0
-                            })
-                    })
-                {
-                    saved_content_fits = false;
-                    break;
-                }
-                let last_spacing = cell
-                    .paragraphs
-                    .last()
-                    .and_then(|para| para.line_segs.last())
-                    .map(|seg| hwpunit_to_px(seg.line_spacing, dpi))
-                    .unwrap_or(0.0);
-                matches_last_spacing |= last_spacing > 0.5 && (excess - last_spacing).abs() <= 0.5;
-                let saved_end = cell
-                    .paragraphs
-                    .iter()
-                    .flat_map(|para| &para.line_segs)
-                    .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
-                    .max()
-                    .unwrap_or(0);
-                let pad = cell.effective_padding(&table.padding);
-                let declared_hu = i64::from(if single_cell_frame {
-                    cell.vertical_padding_guard_height_hu(table)
-                } else {
-                    cell.height
-                });
-                if single_cell_frame {
-                    let stored: Vec<_> = crate::storage::optional(
-                        storage.collect(cell.paragraphs.iter().flat_map(|para| &para.line_segs)),
-                        failure,
-                    )?;
-                    if stored
-                        .windows(2)
-                        .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
-                        || saved_end + i64::from(pad.top) + i64::from(pad.bottom) != declared_hu
-                    {
-                        saved_content_fits = false;
-                        break;
-                    }
-                }
-                if saved_end + i64::from(pad.top) + i64::from(pad.bottom) > declared_hu + 3 {
-                    saved_content_fits = false;
-                    break;
-                }
+            if cell.paragraphs.is_empty()
+                || cell.paragraphs.iter().any(|para| {
+                    !para.controls.is_empty()
+                        || para.line_segs.is_empty()
+                        || para
+                            .line_segs
+                            .iter()
+                            .any(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+                })
+            {
+                rows[row] = Trim::Rejected;
+                continue;
             }
-            if matches_last_spacing && saved_content_fits {
-                fitted.row_heights[row] = declared_height;
-                reduction += excess;
+            let lines = cell.paragraphs.iter().flat_map(|para| &para.line_segs);
+            let pad = cell.effective_padding(&table.padding);
+            let saved_end = lines
+                .clone()
+                .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
+                .max()
+                .unwrap_or(0)
+                + i64::from(pad.top)
+                + i64::from(pad.bottom);
+            let fits = if single_cell_frame {
+                saved_end == i64::from(table.common.height)
+                    && lines.is_sorted_by_key(|seg| seg.vertical_pos)
+            } else {
+                saved_end <= i64::from(cell.height) + 3
+            };
+            if !fits {
+                rows[row] = Trim::Rejected;
+                continue;
+            }
+            let last_spacing = cell
+                .paragraphs
+                .last()
+                .and_then(|para| para.line_segs.last())
+                .map(|seg| hwpunit_to_px(seg.line_spacing, dpi))
+                .unwrap_or(0.0);
+            if last_spacing > 0.5 && (excess - last_spacing).abs() <= 0.5 {
+                rows[row] = Trim::Matched;
             }
         }
-        if reduction <= 0.0 {
+        if !rows.contains(&Trim::Matched) {
             return None;
+        }
+        let mut fitted =
+            crate::storage::optional(crate::storage::try_clone(measured, storage), failure)?;
+        let mut reduction = 0.0;
+        for (row, status) in rows.iter().enumerate() {
+            if *status == Trim::Matched {
+                reduction += fitted.row_heights[row] - declared[row];
+                fitted.row_heights[row] = declared[row];
+            }
         }
         fitted.cumulative_heights =
             crate::storage::optional(storage.filled(fitted.row_heights.len() + 1, 0.0), failure)?;
@@ -1711,16 +1722,15 @@ pub(crate) fn trim_stored_hwpx_inline_row_trailing_spacing_with_storage<
 /// 있고, 행 중간에서 끊기면 조각 경계일 수 없다 (#7147).
 fn declared_height_lands_on_a_row_boundary(
     measured: &MeasuredTable,
-    table: &Table,
+    declared_rows: &[f64],
     target_body_height: f64,
-    dpi: f64,
 ) -> bool {
     let mut cumulative = 0.0f64;
-    for row in 0..measured.row_heights.len() {
+    for (row, &declared) in declared_rows.iter().enumerate() {
         if row > 0 {
             cumulative += measured.cell_spacing;
         }
-        cumulative += declared_row_height_px(table, row, dpi);
+        cumulative += declared;
         if (cumulative - target_body_height).abs() <= 0.5 {
             return true;
         }
@@ -1733,16 +1743,14 @@ fn declared_height_lands_on_a_row_boundary(
 /// 나누는 첫 조각 높이다 (#7147 의 행 경계 판정을, 끝 행이 자란 경우로 넓힌다).
 fn declared_fragment_closes_on_a_grown_row(
     measured: &MeasuredTable,
-    table: &Table,
+    declared_rows: &[f64],
     target_body_height: f64,
-    dpi: f64,
 ) -> bool {
     let mut cumulative = 0.0f64;
-    for row in 0..measured.row_heights.len() {
+    for (row, &declared) in declared_rows.iter().enumerate() {
         if row > 0 {
             cumulative += measured.cell_spacing;
         }
-        let declared = declared_row_height_px(table, row, dpi);
         if declared <= 0.0 {
             return false;
         }
@@ -1841,6 +1849,20 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
         return Ok((fitted, false));
     }
 
+    // 선언 높이 보정은 #1510처럼 측정값과 저장값이 근소하게 어긋난 fixed-size 표에만
+    // 적용한다. 콘텐츠가 선언 높이보다 훨씬 큰 표를 강제로 압축하면 행/중첩 표 분할
+    // 페이지가 앞당겨진다(#1073).
+    let min_reasonable = current_row_sum * 0.75;
+    let max_reasonable = current_row_sum * 1.35;
+    if target_row_sum < min_reasonable || target_row_sum > max_reasonable {
+        return Ok((fitted, false));
+    }
+
+    // 뒤에서 누적 높이로 바꿀 버퍼를 먼저 행별 선언 비교에 쓴다.
+    let mut cumulative = storage.filled(row_count + 1, 0.0)?;
+    let declared = &mut cumulative[1..];
+    collect_declared_row_heights(table, declared, dpi);
+
     // [#7147] 개체 높이가 **행 경계**에 떨어지면 그것은 표 전체 높이가 아니라
     // **쪽 나뉘는 표의 첫 조각** 높이다 — 그 값으로 행을 비례 축소하면 안 된다.
     //
@@ -1859,8 +1881,8 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
     // (정본 1행 6.005mm ↔ 선언 6.004mm). 뒤는 나누지 않고 개체 높이 그대로 그린다
     // (정본 괘선 899 / 946 / 998 / 1029px → 표 높이 130px = 개체 130.2px).
     // 곧 행 중간에서 끊기는 개체 높이는 조각 경계일 수 없으므로 종전대로 화해한다.
-    if measured_rows_match_declared(&fitted, table, dpi)
-        && declared_height_lands_on_a_row_boundary(&fitted, table, target_body_height, dpi)
+    if measured_rows_match_declared(&fitted, declared)
+        && declared_height_lands_on_a_row_boundary(&fitted, declared, target_body_height)
     {
         return Ok((fitted, false));
     }
@@ -1868,16 +1890,7 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
     // 나머지 줄은 다음 쪽으로 이어진다(1613000 185쪽 29×3 표: 개체 58227HU = 행 0–26 선언 합,
     // 행 26 은 두 줄로 38.4px 까지 자라지만 한/글 2020 정본은 첫 줄만 185쪽에 두고 둘째 줄을
     // 186쪽 첫머리에 둔다. 앞 행들은 모두 선언 28.4·45.4·27.3px 그대로다).
-    if declared_fragment_closes_on_a_grown_row(&fitted, table, target_body_height, dpi) {
-        return Ok((fitted, false));
-    }
-
-    // 선언 높이 보정은 #1510처럼 측정값과 저장값이 근소하게 어긋난 fixed-size 표에만
-    // 적용한다. 콘텐츠가 선언 높이보다 훨씬 큰 표를 강제로 압축하면 행/중첩 표 분할
-    // 페이지가 앞당겨진다(#1073).
-    let min_reasonable = current_row_sum * 0.75;
-    let max_reasonable = current_row_sum * 1.35;
-    if target_row_sum < min_reasonable || target_row_sum > max_reasonable {
+    if declared_fragment_closes_on_a_grown_row(&fitted, declared, target_body_height) {
         return Ok((fitted, false));
     }
 
@@ -1899,37 +1912,29 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
     if target_row_sum > 0.0 && current_row_sum > 0.0 {
         let scale = target_row_sum / current_row_sum;
         if scale < 1.0 {
-            let cuts_content = (0..row_count).any(|row| {
-                let floor = fitted
-                    .cells
-                    .iter()
-                    .filter(|cell| cell.row == row && cell.row_span == 1)
-                    .map(|cell| {
-                        // 저장 줄 없는 그림 전용 칸은 개체 선언이 닫힌 행 프레임을
-                        // 증명하지 않는다. 그림이 차지한 높이에 안 여백을 더한 물리
-                        // 상자까지 보존해야 예약과 paint가 같은 행 경계를 소비한다.
-                        // 저장 표의 패딩 회수(#1510)는 기존 내용 하한을 유지한다.
-                        // 칸이 자기 안 여백을 지정(apply_inner_margin)하면 그 여백도 칸의
-                        // 물리 상자다 — 한/글은 줄이지 않고 표를 나누며, paint 도 여백을
-                        // 그대로 두므로 줄이면 글줄이 칸 clip 에 잘린다(공공데이터 개방
-                        // 기본계획 51·52쪽: 두 줄 행 49.8px = 내용 34.7 + 칸 여백 566HU×2,
-                        // 0.77배 축소로 38px 가 되어 둘째 줄이 잘렸다, #10831). #1510 의 패딩
-                        // 회수는 표 기본 여백(apply_inner_margin=false) 칸이다.
-                        let owns_picture_padding = table.cells.iter().any(|source| {
-                            usize::from(source.row) == cell.row
-                                && usize::from(source.col) == cell.col
-                                && (unstored_square_picture_cell_owns_padding(source)
-                                    || source.apply_inner_margin)
-                        });
-                        cell.total_content_height
-                            + if owns_picture_padding {
-                                cell.padding_top.max(0.0) + cell.padding_bottom.max(0.0)
-                            } else {
-                                0.0
-                            }
-                    })
-                    .fold(0.0f64, f64::max);
-                floor > 0.0 && fitted.row_heights[row] * scale < floor - 0.5
+            // #1510은 표 기본 여백을 줄일 수 있지만, 그림 전용 칸과 자체 여백을 쓰는 칸은
+            // 안 여백까지 보존한다(#10831). 같은 좌표의 원본 중 하나라도 소유하면 포함한다.
+            let mut owns_padding = std::collections::HashSet::new();
+            for cell in &table.cells {
+                if cell.apply_inner_margin || unstored_square_picture_cell_owns_padding(cell) {
+                    storage.insert_set(
+                        &mut owns_padding,
+                        (usize::from(cell.row), usize::from(cell.col)),
+                    )?;
+                }
+            }
+            // 한 행의 최댓값이 한계를 넘는지는 그 행의 칸 하나라도 넘는지와 같다.
+            let cuts_content = fitted.cells.iter().any(|cell| {
+                if cell.row_span != 1 || cell.row >= row_count {
+                    return false;
+                }
+                let padding = if owns_padding.contains(&(cell.row, cell.col)) {
+                    cell.padding_top.max(0.0) + cell.padding_bottom.max(0.0)
+                } else {
+                    0.0
+                };
+                let floor = cell.total_content_height + padding;
+                floor > 0.0 && fitted.row_heights[cell.row] * scale < floor - 0.5
             });
             if cuts_content {
                 return Ok((fitted, true));
@@ -1951,7 +1956,7 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
         }
     }
 
-    fitted.cumulative_heights = storage.filled(row_count + 1, 0.0)?;
+    fitted.cumulative_heights = cumulative;
     for (idx, row_height) in fitted.row_heights.iter().enumerate() {
         let cell_spacing = if idx > 0 { fitted.cell_spacing } else { 0.0 };
         fitted.cumulative_heights[idx + 1] =
@@ -8766,6 +8771,75 @@ mod tests {
         };
         assert!(is_tac_table_inline_in_para(middle_table, 1000, &para));
         assert!(!is_tac_table_inline_in_para(trailing_table, 1000, &para));
+    }
+
+    #[test]
+    fn trim_requires_every_cell_to_fit_even_when_rows_are_interleaved() {
+        let mut table = Table {
+            row_count: 2,
+            col_count: 2,
+            page_break: TablePageBreak::RowBreak,
+            ..Default::default()
+        };
+        table.common.treat_as_char = true;
+        table.common.height = 3000;
+        for (row, col) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            let mut cell = Cell::new_empty(col, row, 6000, 1500, 1);
+            cell.paragraphs[0].line_segs = vec![LineSeg {
+                line_height: if (row, col) == (0, 1) { 1504 } else { 1500 },
+                line_spacing: 150,
+                ..Default::default()
+            }];
+            table.cells.push(cell);
+        }
+        let mut measured = HeightMeasurer::with_default_dpi().measure_table(
+            &table,
+            0,
+            0,
+            &ResolvedStyleSet::default(),
+        );
+        measured.row_heights = vec![22.0, 22.0];
+        measured.total_height = 44.0;
+        measured.baseline_declared_row_heights = vec![27.0, 27.0];
+
+        for _ in 0..2 {
+            let trimmed = trim_stored_hwpx_inline_row_trailing_spacing(&measured, &table, 96.0)
+                .expect("둘째 행만 마지막 줄간격을 뺀다");
+            assert_eq!(trimmed.row_heights, [22.0, 20.0]);
+            assert_eq!(trimmed.cumulative_heights, [0.0, 22.0, 42.0]);
+            assert_eq!(trimmed.total_height, 42.0);
+            table.cells.reverse();
+        }
+    }
+
+    #[test]
+    fn fit_keeps_padding_owned_by_any_source_at_the_same_position() {
+        let mut table = Table {
+            row_count: 1,
+            col_count: 1,
+            cells: vec![Cell::new_empty(0, 0, 6000, 1500, 1)],
+            ..Default::default()
+        };
+        table.common.height = 1500;
+        table.cells[0].set_apply_inner_margin(false);
+        let mut measured = HeightMeasurer::with_default_dpi().measure_table(
+            &table,
+            0,
+            0,
+            &ResolvedStyleSet::default(),
+        );
+        measured.row_heights = vec![22.0];
+        measured.total_height = 22.0;
+        measured.cells[0].total_content_height = 17.0;
+        measured.cells[0].padding_top = 2.0;
+        measured.cells[0].padding_bottom = 2.0;
+        let fit = |t: &Table| fit_measured_table_to_declared_height(&measured, t, 96.0).row_heights;
+        assert_eq!(fit(&table), [20.0]);
+        table.cells.push(table.cells[0].clone());
+        table.cells[1].set_apply_inner_margin(true);
+        assert_eq!(fit(&table), [22.0]);
+        table.cells.reverse();
+        assert_eq!(fit(&table), [22.0]);
     }
 
     #[test]
