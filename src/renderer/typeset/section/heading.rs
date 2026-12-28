@@ -275,7 +275,7 @@ impl TypesetEngine {
         measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
         storage: &S,
     ) -> Result<(), S::Error> {
-        if st.current_items.is_empty() || st.wrap_around_cs >= 0 || st.col_count != 1 {
+        if st.current_items.is_empty() || st.wrap_around_cs >= 0 {
             return Ok(());
         }
         let keeps = |p: &Paragraph| {
@@ -284,7 +284,14 @@ impl TypesetEngine {
                 .get(p.para_shape_id as usize)
                 .is_some_and(|s| s.keep_with_next)
         };
-        if !keeps(para) {
+        let protected = |p: &Paragraph| {
+            styles
+                .para_styles
+                .get(p.para_shape_id as usize)
+                .is_some_and(|s| s.keep_lines)
+                && p.line_segs.len() > 1
+        };
+        if !keeps(para) && !protected(para) {
             return Ok(());
         }
         let stored =
@@ -297,6 +304,8 @@ impl TypesetEngine {
             matches!(
                 p.column_type,
                 crate::model::paragraph::ColumnBreakType::Page
+                    | crate::model::paragraph::ColumnBreakType::Column
+                    | crate::model::paragraph::ColumnBreakType::MultiColumn
                     | crate::model::paragraph::ColumnBreakType::Section
             ) || styles
                 .para_styles
@@ -309,8 +318,8 @@ impl TypesetEngine {
             if index > para_idx && breaks_before(&paragraphs[index]) {
                 return Ok(());
             }
-            let chained = index == para_idx
-                || (keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT);
+            let chained =
+                keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT;
             if chained && index + 1 < paragraphs.len() {
                 need +=
                     self.keep_with_next_unit_px(paragraphs, index, styles, measured_tables, false);
@@ -322,7 +331,7 @@ impl TypesetEngine {
                 index,
                 styles,
                 measured_tables,
-                index != para_idx,
+                index != para_idx && !protected(&paragraphs[index]),
             );
             break;
         }
