@@ -8,6 +8,8 @@ Issue: #11012 · 2026-12-28 · [설계 이슈](https://github.com/edwardkim/rhwp
 
 사용자는 기존 `rhwp` 의존성으로 같은 코드를 컴파일할 수 있어야 한다. 이관의 직접적인 효과는 **개별 게시 파일의 크기 여유**다. 기본 기능으로 세 패키지를 모두 받으면 다운로드 합계가 늘 수도 있다. 편집 응답 시간과 전체 빌드 시간은 각각 별도 측정한다.
 
+**[Rust 앱 개발자가 사용하는 경로](#rust-개발자-경험)를 먼저 고정한다.** v0.9.4에서 사용자가 하위 크레이트의 이름이나 버전 관계를 알아야만 기존 코드를 빌드할 수 있다면 분리안을 다시 검토한다.
+
 ## 기준과 증가량
 
 [#10991](https://github.com/edwardkim/rhwp/issues/10991)의 [최종 커밋](https://github.com/edwardkim/rhwp/commit/9f2353f6ef03463e890960d04b61c57e6d00b738)과
@@ -97,7 +99,85 @@ python3 scripts/crates_io_source_preflight.py --repo . \
   --output-dir output/issue11012/source-check
 ```
 
+## Rust 개발자 경험
+
+### 새 프로젝트에서 첫 문서 열기
+
+Rust 앱은 `rhwp` 한 줄로 시작한다. CLI 설치, 저장소 복제, 하위 패키지 직접 추가는 필요 없다. 다음은 **공개 0.9.3**에서 출발하는 예제다. v0.9.4를 게시할 때 [패키지 README](../../packaging/crates-io/README_PACKAGE.md)와 [크레이트 첫 화면](../../src/lib.rs)에 해당 버전으로 검증한 예제를 싣는다.
+
+```sh
+cargo new --bin read-hwp
+cd read-hwp
+cargo add rhwp@0.9.3
+```
+
+`src/main.rs`에 아래 코드를 넣고 `cargo run -- 문서.hwp` 또는 `cargo run -- 문서.hwpx`로 실행한다.
+
+```rust
+use rhwp::{model::document::Document, parse_document};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = std::env::args_os().nth(1).ok_or("문서 경로가 필요합니다")?;
+    let doc: Document = parse_document(&std::fs::read(path)?)?;
+    println!("구역 {}개", doc.sections.len());
+    Ok(())
+}
+```
+
+구조 조회에는 [`parse_document`](https://docs.rs/rhwp/0.9.3/rhwp/parser/fn.parse_document.html)를 사용한다. 쪽 조회와 편집이 필요할 때 [`DocumentService`](https://docs.rs/rhwp/0.9.3/rhwp/service/open/struct.DocumentService.html)로 열어 `DocumentCore`를 얻는다. 저장할 때는 HWP와 HWPX 중 출력 형식을 명시하고 [`serialize_hwpx_with_report`](https://docs.rs/rhwp/0.9.3/rhwp/serializer/hwpx/fn.serialize_hwpx_with_report.html) 등에서 받은 손실 보고를 확인한다.
+
+공개 0.9.3과 #11013 병합본의 README는 `model::Document`라고 안내한다. 두 버전의 기본·최소 구성에서 `use rhwp::model::Document;`를 쓰면 `E0432`가 발생한다. v0.9.4 안내에는 컴파일되는 [`rhwp::model::document::Document`](https://docs.rs/rhwp/0.9.3/rhwp/model/document/struct.Document.html)를 명시한다. 위 예제는 저장소 밖에서 Rust 1.93.1로 만든 새 앱에서 실행했다. `hwp_table_test.hwp`와 `blank_hwpx.hwpx` 모두 `구역 1개`를 출력했다.
+
+### 0.9.4에서 지킬 사용 방식
+
+| 개발자가 하는 일 | 구현과 검증 조건 |
+| --- | --- |
+| 기존 앱에서 의존성 갱신 | `rhwp = "0.9.3"`을 선언한 앱의 소스를 유지하고 잠금 파일에서 `rhwp`와 필요한 전이 의존성만 갱신한다. 새 앱에서는 잠금 파일 없이도 확인한다. Rust 1.93.1에서 기존 import, 메서드, 트레이트, `?`로 오류를 전달하는 코드가 그대로 컴파일되어야 한다. |
+| 다른 라이브러리와 문서 전달 | 한 라이브러리가 반환한 `rhwp::model::document::Document`를 다른 라이브러리의 편집·저장 함수에 직접 넘긴다. 공개 타입을 한 곳에서 정의하고 기존 경로로 재노출한다. 사용자에게 타입 변환, 직렬화 왕복, 하위 패키지 직접 의존이나 버전 고정을 요구하지 않는다. |
+| 필요한 기능만 선택 | 루트에서 기존 기능 이름과 기본값을 유지한다. 하위 패키지에는 `default-features = false`를 지정하고 필요한 기능만 전달한다. PDF 입력, 웹 글꼴 다운로드, Native Skia와 WASM 초기화는 각각 검사한다. 같은 기능을 요청한 다른 의존성도 추적한다. |
+| 잘못된 문서와 저장 손실 처리 | 기존 오류 타입을 통해 실패를 구분하고 표준 오류로 전달한다. 잘못된 입력, 지원하지 않는 입력, 제한 초과, 보고할 손실이 있는 저장을 각각 검사한다. 메시지 문자열 비교에 의존하지 않는다. |
+| API 탐색과 디버깅 | [0.9.x 지원 범위](../../packaging/crates-io/README_PACKAGE.md#09x-rust-호환-계약)를 기준으로 읽기·편집·저장·오류 경로와 필요한 기능을 안내한다. [재노출 항목의 rustdoc 표시](https://doc.rust-lang.org/rustdoc/write-documentation/re-exports.html)를 확인하고 루트에서 링크를 따라가 예제를 실행한다. 게시 후에는 동일 버전의 docs.rs도 확인한다. |
+| 엔진에 기여 | 저장소 루트에서 작업공간을 열고 `cargo check -p rhwp`와 변경한 하위 패키지의 검사를 실행할 수 있게 한다. 분리 뒤에도 기존 테스트가 수집되는지, rust-analyzer에서 재노출한 타입의 정의로 이동할 수 있는지 확인한다. |
+
+### 기능 선택과 진단
+
+공개 0.9.3과 #11013 병합본의 [기본 기능](../../Cargo.toml)은 모두 7개다. [README의 기능 표](../../packaging/crates-io/README_PACKAGE.md#feature와-빌드-범위)에는 `native-webfont-download`가 누락됐다. 이 기능을 켜면 [Native 웹 글꼴 다운로드](../../src/renderer/native_webfonts.rs)를 지원한다. 특정 문서를 읽을 때 실제로 통신했는지는 별도로 확인해야 한다. 아래는 공개 0.9.3에서 웹 글꼴 다운로드 없이 기본 PDF 입력 기능을 모두 선택하는 예다. v0.9.4에서도 기본값과 함께 이 구성을 안내한다.
+
+```toml
+[dependencies]
+rhwp = { version = "0.9.3", default-features = false, features = ["pdf-import", "pdf-icc", "pdf-jbig2", "pdf-jpeg2000"] }
+```
+
+| Linux 앱이 요청한 기능 | PDF 입력 | 웹 글꼴 내려받기 | `wasm-api` |
+| --- | --- | --- | --- |
+| 기본값 | 켬 | 켬 | 켬 |
+| `default-features = false` | 끔 | 끔 | 끔 |
+| 기본값을 끄고 `pdf-import`만 선택 | 켬 | 끔 | 끔 |
+| 기본값을 끄고 `pdf-import`, `pdf-icc`, `pdf-jbig2`, `pdf-jpeg2000` 선택 | 켬 | 끔 | 끔 |
+| 앱은 기본값을 끄고 같은 버전을 쓰는 다른 라이브러리는 기본값 선택 | 켬 | 켬 | 켬 |
+
+두 소스에서 각각 다섯 구성을 `cargo tree --offline --target x86_64-unknown-linux-gnu -e normal,build --format '{p}|{f}'`로 대조했다. 기능 목록이 같았고 모두 `rhwp-cli`, `font-metric-gen`, `skia-safe` 의존성이 없었다. 최소 구성에도 렌더러와 Native PDF 출력 의존성이 남는다. 마지막 행은 [Cargo의 기능 합산](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) 사례다. 오프라인 앱에서 `cargo tree -e features -i rhwp`로 어떤 의존성이 다운로드 기능을 켰는지 확인한다.
+
+### 분리 전 외부 앱 실측
+
+2026-12-28에 Linux x86_64, Rust·Cargo 1.93.1로 [공개 0.9.3](assets/issue11012/growth.tsv)과 [병합 커밋 `6e079f39b5`의 압축본](assets/issue11012/packages.tsv)을 대조했다. 두 엔진의 버전 문자열이 같아 SHA-256으로 구분했다. 병합본만 시험 프로젝트의 `[patch.crates-io]`로 엔진, 차트, SVG 변환과 PDF 가져오기 패키지를 공급했다. 실제 v0.9.4는 별도 인덱스에서 경로 패치 없이 다시 검증한다.
+
+두 버전의 기본·최소 구성 네 가지에서 README의 읽기·저장과 편집 예제를 외부 앱으로 실행했다. 각 구성에서 `samples/hwp_table_test.hwp`와 `samples/hwpx/blank_hwpx.hwpx`를 열어 첫 문단에 `"추가 문구 "`를 넣었다. HWPX로 저장해 다시 읽고 이어서 HWP로 저장해 다시 읽었을 때 모두 문구가 남았다. 형식을 알 수 없는 입력은 네 구성 모두 `UNSUPPORTED_FILE_FORMAT`으로 거부했다. 이 검사는 API와 입력 문구의 보존을 확인하는 범위다.
+
+앱은 기본 기능을 끄고 보조 라이브러리는 기본값을 사용했다. 두 버전 모두 보조 라이브러리가 읽은 HWP와 HWPX의 `Document`를 앱에서 바로 저장하고, 반대로 앱이 읽은 모델도 보조 라이브러리에서 바로 저장했다. 빈 입력의 `ParseError`도 변환 없이 전달했다. 기본 기능이 합쳐진 상태에서 README의 PDF 예제로 `pdf/issue8174/features/icc-rgb.pdf`를 HWPX로 변환하고 재열어 구역이 있음을 확인했다.
+
+병합본에서 `cargo doc --locked --offline --no-deps -p rhwp`로 생성한 문서의 첫 화면과 모듈 목록에서 읽기·편집·저장·오류 항목의 링크를 따라갔다. 예를 들어 루트의 `parse_document`는 [공개 0.9.3 문서](https://docs.rs/rhwp/0.9.3/rhwp/)와 같이 `parser/fn.parse_document.html`로 연결된다. 경고 223건 중 링크 해석 경고는 181건이다. 이 중 109건은 [문서 모델의 주석](../../src/model/document.rs) 등에서 `Task` 97개와 `Issue` 12개를 링크로 해석한 결과다. 이관 시 코드 표기와 실제 링크를 구분해 고치고 지원 API의 링크 대상과 예제 실행을 다시 확인한다.
+
+| 병합본에서 실행한 `cargo check --locked --offline` | 빈 `target` 1회 | 변경 없이 재검사 | 앱 출력 한 줄 변경 3회 | 변경 후 중앙값 |
+| --- | ---: | ---: | --- | ---: |
+| 기본 | 161.11초 | 0.24초 | 0.32초, 0.28초, 0.28초 | 0.28초 |
+| 최소 | 121.22초 | 0.23초 | 0.26초, 0.24초, 0.24초 | 0.24초 |
+
+구성별로 별도 `target`과 준비된 Cargo 캐시를 사용했다. `CARGO_BUILD_JOBS=4`, `CARGO_PROFILE_DEV_DEBUG=0`에서 첫 예제의 출력 문자열을 매번 바꿨다. 재검사 6회 모두 앱만 다시 검사했다. 다른 실험과 동시에 측정한 첫 검사 시간은 참고값이다. 이관 후에는 동일한 머신에서 다른 빌드를 멈추고 전후 조건별로 3회 이상 측정한다. 다운로드, `cargo check`, 실행 파일 링크를 포함한 `cargo build`를 구분하고 앱만 수정했는데 엔진이 다시 컴파일되면 원인을 확인한다.
+
 ## 이관·검증·중단 순서
+
+각 단계에서 분리 전 외부 앱을 다시 빌드한다. 지원하는 호출을 유지하기 위해 앱의 코드를 고치거나, 문서에 없는 기능을 켜거나, 추가 패키지를 직접 선언해야 하면 다음 단계로 넘어가기 전에 `rhwp`에서 해결한다.
 
 | 단계 | 실제 확인 항목 | 중단 조건 |
 | --- | --- | --- |
