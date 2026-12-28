@@ -189,7 +189,15 @@ pub fn system_font_dirs() -> Vec<PathBuf> {
     }
     #[cfg(target_os = "windows")]
     {
-        vec![PathBuf::from("C:\\Windows\\Fonts")]
+        let mut dirs = Vec::new();
+        if let Some(local) = std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+        {
+            dirs.push(local.join("Microsoft").join("Windows").join("Fonts"));
+        }
+        dirs.push(PathBuf::from(r"C:\Windows\Fonts"));
+        dirs
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
