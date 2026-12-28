@@ -3933,6 +3933,8 @@ impl LayoutEngine {
         let logical_starts = crate::renderer::inline_flow::text_logical_starts(para);
         let logical_end = logical_starts[chars.len()];
         let mut paragraph_fill_bands = Vec::new();
+        let first_row = plan.fragment.map_or(0, |fragment| fragment.first_row);
+        let ends_paragraph = plan.fragment.is_none_or(|fragment| fragment.ends_paragraph);
         // Physical rows and per-character positions are the measurement
         // result. Preserve them in the render tree and coalesce compatible
         // adjacent characters without measuring their advances again.
@@ -3945,7 +3947,7 @@ impl LayoutEngine {
                     row.baseline,
                     section_index,
                     para_index,
-                    line_index as u32,
+                    (first_row + line_index) as u32,
                     super::super::px_to_hwpunit(row.y, self.dpi),
                 )),
                 BoundingBox::new(
@@ -4056,6 +4058,7 @@ impl LayoutEngine {
             // 글 없이 개체로 끝나는 마지막 줄도 저장 줄 경로처럼 문단 끝 캐럿 앵커를 둔다.
             // 앵커가 없으면 저장 줄을 생략한 HWPX를 다시 열 때 개체 뒤 캐럿의 글꼴 높이를 잃는다.
             if line_index + 1 == plan.rows.len()
+                && ends_paragraph
                 && !line.children.iter().any(|child| {
                     matches!(&child.node_type, RenderNodeType::TextRun(run) if run.is_para_end)
                 })

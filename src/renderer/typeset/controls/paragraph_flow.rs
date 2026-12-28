@@ -33,6 +33,7 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
         styles.legacy_body_symbols,
         storage,
     )? && !crate::renderer::inline_flow::supports_page_square_table_rows(para)
+        && !crate::renderer::inline_flow::supports_wrap_table_rows(para)
     {
         return Ok(false);
     }
@@ -50,6 +51,11 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
     let Some(mut plan) = build(st, st.current_height, true)? else {
         return Ok(false);
     };
+    if crate::renderer::inline_flow::supports_wrap_table_rows(para) {
+        return place_wrap_table_rows_with_storage(
+            engine, st, para, para_idx, plan, &build, storage,
+        );
+    }
     // Fragmented tables and footnote reservation retain their existing owner.
     // A fitting prefix must stay in this column, even if later rows need a cut.
     if plan.occupied_end() > st.available_height() {
@@ -92,6 +98,75 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
                 para_idx, control, para, table, storage,
             )?;
         }
+    }
+    Ok(true)
+}
+
+/// 문단 기준으로 뜬 표와 그 표를 피한 글줄을 놓는다. 뜬 표와 첫 줄은 같은 쪽에 두고, 넘치는 줄은
+/// 다음 쪽에서 잇는다.
+fn place_wrap_table_rows_with_storage<S: crate::storage::Storage>(
+    engine: &TypesetEngine,
+    st: &mut TypesetState,
+    para: &Paragraph,
+    para_idx: usize,
+    mut plan: crate::renderer::inline_flow::InlineFlowPlan,
+    build: &impl Fn(
+        &TypesetState,
+        f64,
+        bool,
+    ) -> Result<Option<crate::renderer::inline_flow::InlineFlowPlan>, S::Error>,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    use crate::renderer::inline_flow::InlineFlowPlan;
+    // 표가 모두 들어갈 때 이 단에 놓을 수 있는 앞쪽 행 수.
+    let fitting = |st: &TypesetState, plan: &InlineFlowPlan, available: f64| {
+        let column_y = st.inline_flow_column().y;
+        let tables_fit = plan.wrap_zones.iter().all(|(_, zone)| {
+            crate::renderer::hwpunit_to_px(zone.vertical.end, engine.dpi) - column_y <= available
+        });
+        if !tables_fit {
+            return 0;
+        }
+        plan.rows
+            .iter()
+            .take_while(|row| row.y + row.height <= available)
+            .count()
+    };
+    let mut count = fitting(st, &plan, st.available_height());
+    if count == 0 {
+        if st.current_items.is_empty() {
+            return Ok(false);
+        }
+        let Some(candidate) = build(st, 0.0, false)? else {
+            return Ok(false);
+        };
+        if fitting(st, &candidate, st.base_available_height()) == 0 {
+            return Ok(false);
+        }
+        st.advance_column_or_new_page_with_storage(storage)?;
+        let Some(candidate) = build(st, st.current_height, true)? else {
+            return Ok(false);
+        };
+        plan = candidate;
+        count = fitting(st, &plan, st.available_height());
+    }
+    while count < plan.rows.len() {
+        // 빈 단에도 들어가지 않는 줄은 그 단에 그대로 둔다.
+        let mut rest = plan.split_off_rows_with_storage(count.max(1), 0.0, storage)?;
+        st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+        st.advance_column_or_new_page_with_storage(storage)?;
+        rest.move_to(st.current_height);
+        plan = rest;
+        count = fitting(st, &plan, st.available_height());
+        if count == 0 && plan.rows.len() == 1 {
+            break;
+        }
+    }
+    let zones = storage.collect(plan.wrap_zones.iter().cloned())?;
+    let flow_end = plan.end;
+    st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+    for (control, zone) in zones {
+        st.keep_wrap_zone_below_flow(para_idx, control, para, zone, flow_end);
     }
     Ok(true)
 }
@@ -528,7 +603,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             matches!(para.controls[index], Control::Table(_)) && !rides_host_text(index)
         });
         first_placed_table = placed.next();
-        last_placed_table = placed.last().or(first_placed_table);
+        last_placed_table = placed.next_back().or(first_placed_table);
     }
 
     // [#703 잔여] 데코레이션(글앞/글뒤) 표 단축은 표만 방출하고 흐름을 0

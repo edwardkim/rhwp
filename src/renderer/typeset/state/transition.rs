@@ -861,6 +861,50 @@ impl TypesetState {
         Ok(())
     }
 
+    /// 글줄보다 아래까지 내려간 떠 있는 표는 뒤 문단의 글줄도 막는다.
+    pub(in crate::renderer::typeset) fn keep_wrap_zone_below_flow(
+        &mut self,
+        para_index: usize,
+        control_index: usize,
+        para: &Paragraph,
+        zone: crate::renderer::layout_frame::FrameExclusion,
+        flow_end: f64,
+    ) {
+        let column_y = self.inline_flow_column().y;
+        let px = |value| crate::renderer::hwpunit_to_px(value, self.data.layout.dpi) - column_y;
+        let (top, bottom) = (px(zone.vertical.start), px(zone.vertical.end));
+        if bottom <= flow_end {
+            return;
+        }
+        let Some(crate::model::control::Control::Table(table)) = para.controls.get(control_index)
+        else {
+            return;
+        };
+        if table.common.text_wrap == crate::model::shape::TextWrap::Square {
+            // 표를 피한 저장 줄은 한 줄이 여러 조각이다. 그런 줄이 없으면 뒤 문단의 저장 줄도 이 표를 모른다.
+            let witnessed = !crate::renderer::para_has_no_stored_line_segs(para)
+                && para.line_segs.iter().any(|line| {
+                    let whole = crate::model::paragraph::LineSeg::TAG_SINGLE_SEGMENT_LINE;
+                    line.tag & whole != whole
+                });
+            if !witnessed {
+                self.data
+                    .unwitnessed_side_wraps
+                    .insert((para_index, control_index));
+            }
+            self.data
+                .side_wrap_exclusions
+                .insert((para_index, control_index), zone);
+        } else {
+            self.add_visible_float_exclusion(crate::renderer::typeset::VisibleFloatExclusion {
+                para_index,
+                table_index: Some(control_index),
+                top,
+                bottom,
+            });
+        }
+    }
+
     /// 쪽·종이 기준 어울림 표의 상자. 위치가 host 흐름과 무관하므로 단 원점만 쓴다.
     fn page_anchored_square_table_exclusion(
         &self,
