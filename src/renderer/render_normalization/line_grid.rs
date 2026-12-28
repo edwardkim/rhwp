@@ -27,7 +27,7 @@ fn ceil_to(value: i32, grid: i32) -> i32 {
 fn line_slot(height: i32, spacing: i32, grid: i32) -> (i32, i32) {
     let advance = height.saturating_add(spacing);
     let slot = ceil_to(advance.max(1), grid);
-    (slot, (slot - advance) / 2)
+    (slot, slot.saturating_sub(advance) / 2)
 }
 
 /// 본문 문단의 줄을 격자 자리로 옮긴다. 표 안의 칸도 따로 옮긴다. 바꾼 문단 차례를 돌려준다.
@@ -203,10 +203,13 @@ fn project_list(
                 if carried_by_margin {
                     line.vertical_pos = y;
                     line.line_height = line.line_height.saturating_add(lead);
-                    line.line_spacing = slot - line.line_height;
+                    line.line_spacing = slot.saturating_sub(line.line_height);
                 } else if lowered > 0 {
                     line.vertical_pos = y.saturating_add(lead);
-                    line.line_spacing = slot - lead - line.line_height + next_leads[line_index];
+                    line.line_spacing = slot
+                        .saturating_sub(lead)
+                        .saturating_sub(line.line_height)
+                        .saturating_add(next_leads[line_index]);
                 } else {
                     let height = if closes_cell && line_index == last_line {
                         ceil_to(line.line_height, grid)
@@ -222,7 +225,7 @@ fn project_list(
                     } else {
                         slot
                     };
-                    line.line_spacing = slot - height;
+                    line.line_spacing = slot.saturating_sub(height);
                     line.vertical_pos = y;
                 }
                 y = y.saturating_add(slot);
