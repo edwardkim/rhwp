@@ -44,6 +44,7 @@ type ManagedLineCachePlan = Vec<(usize, Vec<Paragraph>)>;
 mod reparsed_split_cache;
 #[path = "stored_body_frames.rs"]
 mod stored_body_frames;
+mod stored_table_gap;
 mod stored_table_tail;
 mod tac_cache_repair;
 mod tac_host_line_table_heights;
@@ -1948,6 +1949,14 @@ impl DocumentCore {
                     }
                     // 비-TAC TopAndBottom Picture/Table: 개체 높이를 vpos에 반영
                     let host_first_vpos = running_vpos;
+                    let previous_stored_end = pi
+                        .checked_sub(1)
+                        .map_or(Some(0), |prev| orig_span[prev].map(|(_, end)| end));
+                    let next_stored_first = orig_span
+                        .get(pi + 1)
+                        .copied()
+                        .flatten()
+                        .map(|(first, _)| first);
                     for ctrl in para.controls.iter() {
                         if owns_float_bands {
                             // 저장 줄 사이의 띠와 그 뒤 줄을 이미 한 번 예약했다.
@@ -1985,7 +1994,14 @@ impl DocumentCore {
                                     && t.common.height > 0
                                     // HWPX에서 만든 HWP는 표에 HWP 원본 데이터가 있어도 HWPX와
                                     // 같은 규칙으로 줄을 쌓으므로 표 높이를 똑같이 더한다.
-                                    && (include_empty || t.raw_ctrl_data.is_empty()) =>
+                                    && (t.raw_ctrl_data.is_empty()
+                                        || (include_empty
+                                            && !stored_table_gap::next_line_sits_above_table(
+                                                t,
+                                                previous_stored_end,
+                                                orig_span[pi].map(|(first, _)| first),
+                                                next_stored_first,
+                                            ))) =>
                             {
                                 (
                                     t.common.height as i32,
@@ -2052,7 +2068,8 @@ impl DocumentCore {
                         if object_precedes_host_line {
                             // 원본에서 표 아래에 있던 글줄은 다시 쌓아도 표 아래에 둔다.
                             // 표 앞 자리에 두면 뒤 표의 줄로 읽혀 글이 그 표와 겹친다.
-                            if matches!(ctrl, Control::Table(_)) {
+                            // 글이 없는 문단의 줄은 그려지지 않으므로 옮기지 않는다.
+                            if matches!(ctrl, Control::Table(_)) && !para.text.trim().is_empty() {
                                 for seg in para.line_segs.iter_mut() {
                                     seg.vertical_pos = seg.vertical_pos.saturating_add(obj_total);
                                 }
