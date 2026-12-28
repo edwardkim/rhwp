@@ -2853,12 +2853,7 @@ fn parse_table(
 
     clamp_declared_row_count(&mut table, physical_rows);
 
-    // row_sizes 설정 (행별 셀 수, HWP 스펙 UINT16[NRows] 계약과 동일 — 높이가 아니다).
-    // model::table::Table::rebuild_row_sizes, parser::control(HWP5), html_table_import,
-    // document_core::commands::object_ops::table 이 모두 이 필드를 "행별 셀 개수"로 채운다.
-    table.row_sizes = (0..table.row_count)
-        .map(|r| table.cells.iter().filter(|c| c.row == r).count() as i16)
-        .collect();
+    table.rebuild_row_sizes();
 
     materialize_hwpx_table_attrs(&mut table, table_record_flags);
     table.rebuild_grid();

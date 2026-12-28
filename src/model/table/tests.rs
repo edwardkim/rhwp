@@ -38,6 +38,21 @@ fn cell_text(table: &Table, row: u16, col: u16) -> String {
 }
 
 #[test]
+fn row_sizes_count_cell_starts_in_any_order() {
+    let mut table = make_table(4, 2);
+    table.cells[1].row_span = 2;
+    table.cells[2].row = 4;
+    table.cells[3].row = 0;
+    table.cells.reverse();
+    table.rebuild_row_sizes();
+    assert_eq!(table.row_sizes, [3, 0, 2, 2]);
+
+    table.row_count = 0;
+    table.rebuild_row_sizes();
+    assert!(table.row_sizes.is_empty());
+}
+
+#[test]
 fn test_table_default() {
     let table = Table::default();
     assert_eq!(table.row_count, 0);
