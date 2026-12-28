@@ -393,3 +393,5 @@ docs861/resettled-housing-report.hwp	3
 docs885/enterprise-budget-report.hwp	1
 # #11057 원본의 용지 규격은 한글 2020 인쇄본에서도 본문 하단 997.80px 아래 1026.79~1037.50px에 있다. 기준판·후보 각 1건, 표 초과 60.79→44.79px. mydocs/tech/investigations/oldest_20261230/11057.md
 issue11057/20359421.hwp	1
+# 문서 #1230: 60쪽 표 상자는 수정 전(525de9e056)과 후가 같은 17.04px 넘침이다. 실제 마지막 괘선은 974.7px로 본문 안이고 독립 한컴 2024 Print 도 973px에 인쇄한다. 60쪽 Native raw 는 99.73 이다. mydocs/pr/assets/issue_1230_equation_line/
+docs1230/arts-foundation-evaluation-manual.hwp	1
