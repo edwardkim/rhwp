@@ -8664,11 +8664,32 @@ impl LayoutEngine {
                         ),
                     )
                 });
+            // 칸 안 어울림 그림 좌우로 갈라진 저장 줄은 왼쪽 줄이 문단 왼쪽 여백에서 시작한다.
+            // 짝 줄의 시작이 여백과 같으면 두 줄의 시작 위치에는 이미 여백이 들어 있다.
+            let cell_wrap_lane_holds_margin = cell_square_wrap_stored_line
+                && own_margin_hu > 0
+                && para.is_some_and(|source| {
+                    let Some(row) = source.line_segs.get(line_idx) else {
+                        return false;
+                    };
+                    let lanes = || {
+                        source
+                            .line_segs
+                            .iter()
+                            .filter(|line| line.vertical_pos == row.vertical_pos)
+                    };
+                    lanes().any(|line| line.column_start.abs_diff(own_margin_hu) <= 1)
+                        && lanes().any(|line| line.column_start > own_margin_hu + 1)
+                });
             let (effective_margin_left, effective_margin_right) = if physical_frame_rows {
                 // 프레임 구간에는 문단 여백·배제가 이미 들어 있지만, 채움이
                 // 별도로 차감한 들여쓰기는 글자 원점과 가용 폭에도 한 번 적용한다.
                 (line_indent, 0.0)
-            } else if stored_inline_own_margin || stored_textbox_line || stored_wrap_column_frame {
+            } else if stored_inline_own_margin
+                || stored_textbox_line
+                || stored_wrap_column_frame
+                || cell_wrap_lane_holds_margin
+            {
                 // 유효한 저장 줄의 시작·폭은 완성된 프레임이다. 문단 여백을
                 // 다시 적용하지 않고 별도 줄 들여쓰기만 소비한다.
                 (line_indent, 0.0)

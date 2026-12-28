@@ -7811,12 +7811,29 @@ impl TypesetEngine {
             .copied()
             .unwrap_or(0.0)
             .max(0.0);
+        let mut host_push = host_push;
         if st.current_height
             + stored_blank_gap.map_or(0.0, |(gap, _)| gap)
             + (host_h - trailing_spacing).max(0.0)
             > st.available_height()
         {
-            return false;
+            // 저장 첫 줄이 쪽 맨 위(vpos 0)면 표는 앞 쪽 끝에서 끝났고 글줄은 새 쪽의 첫
+            // 줄이다. 표 아래 여백은 앞 쪽에 남으므로 글줄은 새 단 윗변에서 시작한다.
+            let host_line_restarts_page = start_line == 0
+                && stored_tail.is_none()
+                && stored_reset_ownership::host_line_opens_page_after_table(
+                    para,
+                    table,
+                    st.profile,
+                    st.col_count,
+                );
+            if !host_line_restarts_page {
+                return false;
+            }
+            st.advance_column_or_new_page();
+            // 글줄을 표와 다른 쪽에 냈으므로 표 끝 조각이 같은 글줄을 다시 그리지 않게 한다.
+            st.mark_pre_emitted_host(para_idx);
+            host_push = 0.0;
         }
         st.append_item(PageItem::PartialParagraph {
             para_index: para_idx,
