@@ -517,7 +517,8 @@ fn row_across_the_opening_frame_stays_whole_after_the_table_moves_down() {
     // 제목이 한 줄에 머물면 표는 제자리이고 그 행은 여전히 쪽 끝에 걸린다.
     assert_eq!(row_pages(&edited("가"), PARA, row), original);
 
-    // 한 번 더하면 그 행이, 세 번 더하면 앞 행이 다음 쪽의 첫 행이 된다.
+    // 제목을 한 번 늘리면 앞 행의 오른쪽 칸 마지막 줄만 이월된다.
+    // 세 번 늘리면 그 앞 행이 다음 쪽의 첫 온전한 행이다.
     let title = format!(
         "{} ",
         core.document().sections[0].paragraphs[TITLE_PARA].text
@@ -527,13 +528,61 @@ fn row_across_the_opening_frame_stays_whole_after_the_table_moves_down() {
         assert_eq!(
             row_pages(&core, PARA, first_row),
             [1],
-            "제목 {repeat}번 추가: 다음 쪽의 첫 행"
+            "제목 {repeat}번 추가: 다음 쪽의 첫 온전한 행"
         );
-        assert_eq!(
-            row_pages(&core, PARA, first_row - 1),
-            [0],
-            "제목 {repeat}번 추가: 앞 쪽의 마지막 행"
-        );
+        if repeat == 1 {
+            let split = first_row - 1;
+            assert_eq!(
+                row_pages(&core, PARA, split),
+                [0, 1],
+                "앞 행은 두 쪽에 걸친다"
+            );
+            let lines = |page, col| {
+                let tree = core.build_page_render_tree(page).unwrap();
+                let table = top_table(&tree.root, PARA).unwrap();
+                let cell = table
+                    .children
+                    .iter()
+                    .find(|cell| {
+                        matches!(
+                            &cell.node_type,
+                            RenderNodeType::TableCell(tc) if tc.row == split && tc.col == col
+                        )
+                    })
+                    .expect("나뉜 행의 칸");
+                cell.children
+                    .iter()
+                    .filter(|line| matches!(line.node_type, RenderNodeType::TextLine(_)))
+                    .map(|line| {
+                        line.children
+                            .iter()
+                            .filter_map(|run| match &run.node_type {
+                                RenderNodeType::TextRun(t) => Some(t.text.as_str()),
+                                _ => None,
+                            })
+                            .flat_map(str::chars)
+                            .filter(|c| !c.is_whitespace())
+                            .collect::<String>()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(lines(0, 2), ["라)시설피해", "응급복구반"]);
+            assert!(lines(1, 2).is_empty(), "왼쪽 칸 글줄은 첫 쪽에서 끝난다");
+            assert_eq!(
+                lines(0, 3),
+                [
+                    "·건설과,도로과,해양수산과,",
+                    "산림경영과,축산정책과,농업정책과,"
+                ]
+            );
+            assert_eq!(lines(1, 3), ["주택과,상수도과,생활하수과"]);
+        } else {
+            assert_eq!(
+                row_pages(&core, PARA, first_row - 1),
+                [0],
+                "제목 {repeat}번 추가: 앞 쪽의 마지막 행"
+            );
+        }
         assert_eq!(
             row_pages(&core, PARA, row),
             [1],
