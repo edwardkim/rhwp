@@ -195,6 +195,13 @@ impl TypesetEngine {
 /// 제목이 몇 단계 이어진 경우만 다루며, 긴 연쇄는 한 쪽에 들어가지 않으므로 더 보지 않는다.
 const KEEP_WITH_NEXT_CHAIN_LIMIT: usize = 8;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeepExtent {
+    Advance,
+    FirstUnit,
+    Whole,
+}
+
 fn line_heights_px(paragraph: &Paragraph, dpi: f64) -> f64 {
     paragraph
         .line_segs
@@ -205,15 +212,17 @@ fn line_heights_px(paragraph: &Paragraph, dpi: f64) -> f64 {
 
 impl TypesetEngine {
     /// 문단이 차지하는 높이(px). 블록 표 문단은 측정한 표 높이, 글 문단은 줄 높이 합이다.
-    /// `first_unit` 이면 다음 쪽으로 넘기지 않고 이 쪽에 함께 있어야 하는 첫 단위만 센다
+    /// `FirstUnit`이면 다음 쪽으로 넘기지 않고 이 쪽에 함께 있어야 하는 첫 단위만 센다
     /// (글 문단은 첫 줄, 나눌 수 있는 표는 첫 행, 나누지 않는 표는 표 전체).
-    fn keep_with_next_unit_px(
+    fn keep_with_next_unit_px<S: crate::storage::Storage>(
         &self,
         input: &super::SectionLayoutInput<'_>,
         index: usize,
         column_width: f64,
-        first_unit: bool,
-    ) -> f64 {
+        extent: KeepExtent,
+        storage: &S,
+    ) -> Result<f64, S::Error> {
+        let first_unit = extent == KeepExtent::FirstUnit;
         let paragraph = &input.paragraphs[index];
         let styles = input.styles;
         let measured_tables = input.measured_tables;
@@ -244,32 +253,42 @@ impl TypesetEngine {
             } else {
                 measured.total_height
             };
-            return before + height + if first_unit { 0.0 } else { after };
+            return Ok(before + height + if first_unit { 0.0 } else { after });
         }
-        if paragraph.line_segs.is_empty() {
-            // HWP5는 HWPX의 합성 줄조차 없을 수 있다. 저장 줄의 부재를
-            // 높이 0으로 취급하면 단 끝 제목과 뒤 문단의 첫 줄이 갈라진다.
-            let formatted = self.format_paragraph(
+        if paragraph.line_segs.is_empty()
+            || (extent == KeepExtent::Whole
+                && paragraph
+                    .line_segs
+                    .iter()
+                    .all(super::super::is_synthetic_line_seg))
+        {
+            // 저장 줄이 없거나 합성 줄 수가 실제 단 너비에서 바뀔 수 있다.
+            // 연쇄 중간은 다음 문단까지 전진하고 끝 문단은 마지막 줄까지만 맞춘다.
+            let formatted = self.format_paragraph_with_known_square_band_with_storage(
                 paragraph,
                 input.composed.get(index),
                 styles,
                 Some(column_width),
-            );
-            return if first_unit {
-                formatted.spacing_before
-                    + formatted.line_heights.first().copied().unwrap_or_default()
-            } else {
-                formatted.total_height
-            };
+                false,
+                storage,
+            )?;
+            return Ok(match extent {
+                KeepExtent::FirstUnit => {
+                    formatted.spacing_before
+                        + formatted.line_heights.first().copied().unwrap_or_default()
+                }
+                KeepExtent::Whole => formatted.height_for_fit,
+                KeepExtent::Advance => formatted.total_height,
+            });
         }
-        if first_unit {
+        Ok(if first_unit {
             before
                 + paragraph.line_segs.first().map_or(0.0, |s| {
                     crate::renderer::hwpunit_to_px(s.line_height, self.dpi)
                 })
         } else {
             before + line_heights_px(paragraph, self.dpi) + after
-        }
+        })
     }
 
     /// [#8521] 문단 모양의 「다음 문단과 함께」(keep_with_next).
@@ -338,7 +357,13 @@ impl TypesetEngine {
             let chained =
                 keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT;
             if chained && index + 1 < paragraphs.len() {
-                need += self.keep_with_next_unit_px(input, index, column_width, false);
+                need += self.keep_with_next_unit_px(
+                    input,
+                    index,
+                    column_width,
+                    KeepExtent::Advance,
+                    storage,
+                )?;
                 index += 1;
                 continue;
             }
@@ -346,8 +371,13 @@ impl TypesetEngine {
                 input,
                 index,
                 column_width,
-                index != para_idx && !protected(&paragraphs[index]),
-            );
+                if index != para_idx && !protected(&paragraphs[index]) {
+                    KeepExtent::FirstUnit
+                } else {
+                    KeepExtent::Whole
+                },
+                storage,
+            )?;
             break;
         }
         let fits_here = st.current_height + need <= st.available_height();
