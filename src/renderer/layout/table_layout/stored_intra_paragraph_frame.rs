@@ -276,7 +276,7 @@ impl LayoutEngine {
         {
             return None;
         }
-        let rows = table.get_raw_row_heights();
+        let rows = self.indexed_raw_row_heights(table);
         let row = usize::from(cell.row);
         let prefix = rows.get(..row)?;
         let span_end = row.checked_add(usize::from(cell.row_span))?;
@@ -484,7 +484,7 @@ impl LayoutEngine {
         if !start_cut.is_empty() || end_cut.is_empty() {
             return None;
         }
-        let cells = Self::row_cut_cell_order(table, row);
+        let cells = self.indexed_row_cut_cell_order(table, row);
         if cells.len() != end_cut.len() {
             return None;
         }
@@ -527,7 +527,7 @@ impl LayoutEngine {
         available: f64,
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
-        let order = Self::row_cut_cell_order(table, row);
+        let order = self.indexed_row_cut_cell_order(table, row);
         if order.is_empty() || order.len() != end_cut.len() || !available.is_finite() {
             return None;
         }
@@ -588,7 +588,7 @@ impl LayoutEngine {
         {
             return None;
         }
-        let rows = table.get_raw_row_heights();
+        let rows = self.indexed_raw_row_heights(table);
         let measured = measured_rows.get(..row)?;
         let source = rows.get(..row)?;
         let unit = hwpunit_to_px(1, self.dpi);
@@ -775,8 +775,8 @@ impl LayoutEngine {
         // 남은 내용은 다음 조각이 제 높이로 재므로 여기서 다시 넘기지 않는다.
         // 80168 hwp 5쪽: 선언 869px · 측정 929.6px 행의 이어받기가 33.6px(내용 22.4px)로
         // 늘어 한/글 2024 PDF(≈21px)보다 상자가 11px 길었다.
-        let declared = table
-            .get_raw_row_heights()
+        let declared = self
+            .indexed_raw_row_heights(table)
             .get(row)
             .copied()
             .filter(|&height| height > 0 && height <= i32::MAX as u32)

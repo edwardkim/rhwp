@@ -40,7 +40,7 @@ impl TypesetEngine {
         let caption_overhead = input.prepared.caption_overhead;
         let queue_table_footnotes = input.prepared.queue_table_footnotes;
         let table_footnotes = &input.prepared.table_footnotes;
-        let table_footnotes_follow_terminal = table.cells.iter().any(|cell| cell.row_span > 1);
+        let table_footnotes_follow_terminal = layout_engine.spanning_cells(table).next().is_some();
         let host_spacing_total = input.prepared.host_spacing_total;
         let relax_terminal_table_footnote_fit = input.prepared.relax_terminal_table_footnote_fit;
         let cursor_row = input.start.cursor_row;
@@ -2182,10 +2182,9 @@ impl TypesetEngine {
         // 내용 컷을 넘는 셀과 뒤 행까지 이어지는 물리 걸침은 다르다.
         // 같은 공통 경계에 빈 컷을 질의하면 내용 컷 없이도 뒤 행이 남는지 알 수 있다.
         // 뒤 행이 없는 내부 컷의 허용만으로 빈 종료 띠까지 소유했다고 판정하지 않는다.
-        let span_has_following_rows = row_geometry_table.cells.iter().any(|cell| {
-            cell.row_span > 1
-                && crate::renderer::layout::cell_crosses_fragment_end(cell, end_row, &[])
-        });
+        let span_has_following_rows = layout_engine
+            .spanning_cells(row_geometry_table)
+            .any(|cell| crate::renderer::layout::cell_crosses_fragment_end(cell, end_row, &[]));
         let plain_paragraph_cut = split_end_limit > 0.0
             && end_row > cursor_row
             && layout_engine.row_cut_respects_plain_paragraph_keeps(
@@ -2263,8 +2262,6 @@ impl TypesetEngine {
                             )
                         })
             };
-            let starts_next_row =
-                |cell: &&crate::model::table::Cell| usize::from(cell.row) == end_row;
             // 끝 행을 지나는 칸(걸침 칸 포함)에 개체가 없다: 끝 행이 사진 행이나 사진 칸이 걸친 행이
             // 아니라 캡션 같은 글 행이다.
             let end_row_holds_only_text = row_geometry_table
@@ -2276,17 +2273,13 @@ impl TypesetEngine {
                 })
                 .all(|cell| !holds_objects(cell));
             end_row_holds_only_text
-                && row_geometry_table
-                    .cells
-                    .iter()
-                    .filter(starts_next_row)
+                && layout_engine
+                    .cells_starting_on_row(row_geometry_table, end_row)
                     .any(is_photo_cell)
                 && super::physical_rows::declared_row_height(row_geometry_table, end_row, self.dpi)
                     > band
-                && row_geometry_table
-                    .cells
-                    .iter()
-                    .filter(starts_next_row)
+                && layout_engine
+                    .cells_starting_on_row(row_geometry_table, end_row)
                     .any(|cell| {
                         let padding = cell.effective_padding(&row_geometry_table.padding);
                         let budget = band
@@ -2332,9 +2325,8 @@ impl TypesetEngine {
             && table_footnotes.is_empty()
             && (!st.profile.session_edited() || budget.stored_partial_frame_height.is_some())
             && mt.allows_row_break_split()
-            && (row_geometry_table.cells.iter().any(|cell| {
-                cell.row_span > 1
-                    && crate::renderer::layout::cell_crosses_fragment_end(
+            && (layout_engine.spanning_cells(row_geometry_table).any(|cell| {
+                crate::renderer::layout::cell_crosses_fragment_end(
                         cell,
                         end_row,
                         &split_end_cut,
@@ -2451,12 +2443,13 @@ impl TypesetEngine {
                 // 한/글 2020 Print 는 행을 닫는 선까지 긋는다. 걸침 칸이 이어지면 그 몫을 따른다(70833 2쪽).
                 // 나뉜 행에서 끝나는 걸침 칸은 그 행과 함께 나뉠 뿐 다음 행으로 몫을 넘기지 않는다
                 // (상주시 5쪽 0열 칸: 행 1–3, 컷 행 3에서 끝남).
-                let span_crosses_end = row_geometry_table.cells.iter().any(|cell| {
-                    let first = usize::from(cell.row);
-                    cell.row_span > 1
-                        && first < end_row
-                        && first + usize::from(cell.row_span) > end_row
-                });
+                let span_crosses_end =
+                    layout_engine
+                        .spanning_cells(row_geometry_table)
+                        .any(|cell| {
+                            let first = usize::from(cell.row);
+                            first < end_row && first + usize::from(cell.row_span) > end_row
+                        });
                 let own_declared = super::physical_rows::declared_row_height(
                     row_geometry_table,
                     last_row,
@@ -2512,12 +2505,13 @@ impl TypesetEngine {
                 // 나뉜 행이 앞에서 시작한 걸침 칸과 함께 끝나면 그 행은 행 블록의 끝이다 — 블록 머리
                 // 띠(아래)처럼 닫는 선까지 간다. 걸침 칸이 없는 단독 행(9038 44쪽 행 12: 1열 표, 선언
                 // 541.9px · 컷 내용 247px)은 한/글 2020 이 내용 상자에서 끝낸다(종전과 같다).
-                let block_ends_at_cut = row_geometry_table.cells.iter().any(|cell| {
-                    let first = usize::from(cell.row);
-                    cell.row_span > 1
-                        && first < last_row
-                        && first + usize::from(cell.row_span) == end_row
-                });
+                let block_ends_at_cut =
+                    layout_engine
+                        .spanning_cells(row_geometry_table)
+                        .any(|cell| {
+                            let first = usize::from(cell.row);
+                            first < last_row && first + usize::from(cell.row_span) == end_row
+                        });
                 if !span_crosses_end && block_ends_at_cut && prior_row_override.is_none() {
                     let row_box = room.min(own_declared).max(last_height);
                     let ledger_box = ledger_room.min(own_declared).max(row_box);
@@ -2624,10 +2618,9 @@ impl TypesetEngine {
                         })
                         .collect();
                     row_cells.sort_by_key(|(col, _)| *col);
-                    let row_cell_count = table
-                        .cells
-                        .iter()
-                        .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+                    let row_cell_count = layout_engine
+                        .cells_starting_on_row(table, row)
+                        .filter(|cell| cell.row_span == 1)
                         .count();
                     (!row_cells.is_empty() && row_cells.len() == row_cell_count).then(|| {
                         let per_end: Vec<usize> = row_cells.iter().map(|(_, end)| *end).collect();
@@ -2924,24 +2917,26 @@ impl TypesetEngine {
         // 끝 행 칸에 내부 표가 있으면 컷은 그 표 조각 안에서 일어나고 바깥 행은 내부 표
         // 조각의 상자로 닫힌다. 쪽 끝까지의 예약은 글줄로 나뉜 행만 소유한다(86712 26쪽
         // 문단 161·172, 70833 6쪽 문단 15: 한/글 Print 바깥 괘선 1041.26px, 예약은 1043.69px).
-        let end_row_cells_hold_nested_tables = row_geometry_table
-            .cells
-            .iter()
-            .filter(|cell| {
-                let row = usize::from(cell.row);
-                row < end_row && end_row <= row + usize::from(cell.row_span.max(1))
-            })
-            .any(|cell| {
-                cell.paragraphs.iter().any(|para| {
-                    para.controls
-                        .iter()
-                        .any(|control| matches!(control, crate::model::control::Control::Table(_)))
+        let end_row_cells_hold_nested_tables = || {
+            row_geometry_table
+                .cells
+                .iter()
+                .filter(|cell| {
+                    let row = usize::from(cell.row);
+                    row < end_row && end_row <= row + usize::from(cell.row_span.max(1))
                 })
-            });
+                .any(|cell| {
+                    cell.paragraphs.iter().any(|para| {
+                        para.controls.iter().any(|control| {
+                            matches!(control, crate::model::control::Control::Table(_))
+                        })
+                    })
+                })
+        };
         let reserved_other_end_band = other_content_cut
-            && !end_row_cells_hold_nested_tables
             && split_block_start.is_none()
             && split_end_reserved > 0.0
+            && !end_row_cells_hold_nested_tables()
             && end_row_height_override.is_some_and(|height| {
                 (height - ledger_end_row_trim - split_end_reserved).abs() < 0.01
             });
@@ -3389,9 +3384,8 @@ impl TypesetEngine {
         // 이 조각 경계를 넘어 물리 공간을 소유한다.
         // 일반 칸의 독립 최소와 걸침 칸의 누적 공간은 각 장부가 소유한다.
         // 내용을 소진했다는 이유로 어느 쪽의 잔여 밴드도 없애지 않는다.
-        let crossing_span_owns_tail = table.cells.iter().any(|cell| {
-            (cell.row as usize) < end_row
-                && cell.row as usize + (cell.row_span as usize).max(1) > end_row
+        let crossing_span_owns_tail = layout_engine.spanning_cells(table).any(|cell| {
+            (cell.row as usize) < end_row && cell.row as usize + cell.row_span as usize > end_row
         });
         // 원본 쪽 프레임을 닫은 블록 컷의 끝 행 상자는 해당 쪽의 배분이다.
         // 일반 행의 `선언 높이 - 이번 상자`로 되풀어 블록 시작 행에 넘기면,
@@ -3749,36 +3743,26 @@ impl TypesetEngine {
             // 263.3px). 선언이 행 합과 같으면 행 자신의 선언으로 잰다(1613000 143·144쪽 행 121–122 칸
             // 2564HU = 1282 × 2).
             let row_declared_hu = |r: usize| {
-                table
-                    .cells
-                    .iter()
-                    .filter(|cell| usize::from(cell.row) == r && cell.row_span == 1)
+                layout_engine.cells_starting_on_row(table, r).filter(|cell| cell.row_span == 1)
                     .filter(|cell| cell.height <= i32::MAX as u32)
                     .map(|cell| u64::from(cell.height))
                     .max()
                     .unwrap_or(0)
             };
-            let span_ends_on_row = table.cells.iter().any(|cell| {
-                cell.row_span > 1
-                    && usize::from(cell.row) + usize::from(cell.row_span) == row + 1
+            let span_ends_on_row = layout_engine.spanning_cells(table).any(|cell| {
+                usize::from(cell.row) + usize::from(cell.row_span) == row + 1
                     && u64::from(cell.height)
                         > (usize::from(cell.row)..=row).map(row_declared_hu).sum::<u64>()
             });
             // 개체를 담은 칸의 행은 공통 계획 높이를 그대로 쓴다 — 개체 높이는 칸 선언 밖에서 자라고
             // 그 남은 몫은 내용 측정이 따로 잰다(86712 27·28쪽 행 27: 칸 선언 5.9px, 개체 글상자 칸).
-            let row_cells_are_plain_text = table
-                .cells
-                .iter()
-                .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+            let row_cells_are_plain_text = layout_engine.cells_starting_on_row(table, row).filter(|cell| cell.row_span == 1)
                 .all(|cell| cell.paragraphs.iter().all(|para| para.controls.is_empty()));
             let row_cell_declared = (split_end_limit > 0.0
                 && !span_ends_on_row
                 && row_cells_are_plain_text)
                 .then(|| {
-                    table
-                        .cells
-                        .iter()
-                        .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+                    layout_engine.cells_starting_on_row(table, row).filter(|cell| cell.row_span == 1)
                         .filter(|cell| cell.height <= i32::MAX as u32)
                         .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
                         .reduce(f64::max)
