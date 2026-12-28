@@ -1,0 +1,159 @@
+//! 검사 유형: 관계형. HWPX 문서에 표를 넣고 HWP로 저장했을 때와 HWPX로 저장했을 때, 다시 연 배치가 같은지 본다.
+//! 주석 갱신 2026-12-29T00:30:00+09:00. 새 파일.
+
+use rhwp::model::control::Control;
+use rhwp::wasm_api::HwpDocument;
+
+const CACTUS: &str = "hwpx/korean-public-institutions/nihhs-grafted-cactus-2025.hwpx";
+
+fn with_two_tables(name: &str) -> HwpDocument {
+    let path = format!("{}/samples/{name}", env!("CARGO_MANIFEST_DIR"));
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    doc.create_table_native(0, 6, 2, 2, 2).unwrap();
+    doc.create_table_native(0, 6, 1, 2, 2).unwrap();
+    doc
+}
+
+/// 본문 문단마다 첫 줄의 저장 위치.
+fn first_line_positions(doc: &HwpDocument) -> Vec<Option<i32>> {
+    doc.document().sections[0]
+        .paragraphs
+        .iter()
+        .map(|para| para.line_segs.first().map(|line| line.vertical_pos))
+        .collect()
+}
+
+/// 앱의 HWP 저장(`exportHwp`)이 쓰는 경로다. 표에 HWP 원본 데이터가 생겨도 표 높이를 빼지 않는다.
+#[test]
+fn paragraphs_below_an_inserted_table_reopen_at_the_same_place_from_hwp_and_hwpx() {
+    let doc = with_two_tables(CACTUS);
+    let from_hwp =
+        HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+    let from_hwpx = HwpDocument::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    assert_eq!(from_hwp.page_count(), from_hwpx.page_count(), "쪽수");
+    assert_eq!(
+        first_line_positions(&from_hwp),
+        first_line_positions(&from_hwpx),
+        "문단 위치"
+    );
+}
+
+/// 한글 2024 인쇄는 넣은 표 두 개와 제조업소 현황 표를 모두 1쪽에 둔다.
+/// 넣은 표의 높이가 빠지면 표 위아래 여백이 어긋나 제조업소 현황 표가 2쪽으로 밀린다.
+#[test]
+fn following_table_stays_on_the_first_page_after_reopening_from_hwp() {
+    let path = format!(
+        "{}/samples/issue6035/2804253_cosmetics_gmp_checklist.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let created: serde_json::Value =
+        serde_json::from_str(&doc.create_table_native(0, 0, 2, 2, 2).unwrap()).unwrap();
+    let index = |key: &str| created[key].as_u64().unwrap() as usize;
+    doc.copy_control_native(0, index("paraIdx"), &[], index("controlIdx"))
+        .unwrap();
+    doc.paste_control_native(0, 0, 1).unwrap();
+    let reopened =
+        HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+    let first_page = reopened.dump_page_items(Some(0));
+    assert!(
+        first_page.contains("Table          pi=13"),
+        "제조업소 현황 표가 1쪽에 없음:\n{first_page}"
+    );
+}
+
+/// 저장 줄이 없는 문서의 새 빈 표는 만들 때 어림한 높이보다 크게 그려진다. 한글 2024도 36px로 그린다.
+#[test]
+fn new_empty_table_is_saved_with_its_drawn_height() {
+    let path = format!(
+        "{}/samples/issue10147/peer-command-case.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    doc.create_table_native(0, 0, 1, 2, 2).unwrap();
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+        let height = reopened.document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|para| &para.controls)
+            .find_map(|control| match control {
+                Control::Table(table) => Some(table.common.height),
+                _ => None,
+            })
+            .unwrap();
+        assert!((2690..=2705).contains(&height), "{kind}: {height}");
+    }
+}
+
+/// 표만 다음 쪽으로 가고 뒤 글은 앞 쪽에 남는 배치다. 한글 2024 인쇄도 뒤 글 여섯 줄을 1쪽에 둔다.
+#[test]
+fn text_stays_on_the_page_when_only_the_table_moves_to_the_next_page() {
+    let path = format!(
+        "{}/samples/issue9387/repro33.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let edited_first_page = |doc: &HwpDocument| {
+        doc.dump_page_items(Some(0))
+            .lines()
+            .filter(|line| line.contains("FullParagraph"))
+            .count()
+    };
+    doc.insert_equation_native(0, 0, 1, "a+b", 1000, 0).unwrap();
+    let expected = edited_first_page(&doc);
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+        assert_eq!(edited_first_page(&reopened), expected, "{kind}");
+    }
+}
+
+/// 붙인 표의 임시 줄(높이 400)은 원본 저장 위치가 아니다. 한글 2024 인쇄도 93쪽이다.
+#[test]
+fn pasted_table_keeps_the_page_count_after_reopening() {
+    let path = format!(
+        "{}/samples/issue10204/special_education_statistics_guide_2026.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let created: serde_json::Value =
+        serde_json::from_str(&doc.create_table_native(0, 1, 2, 2, 2).unwrap()).unwrap();
+    let index = |key: &str| created[key].as_u64().unwrap() as usize;
+    doc.copy_control_native(0, index("paraIdx"), &[], index("controlIdx"))
+        .unwrap();
+    doc.paste_control_native(0, 1, 1).unwrap();
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+        assert_eq!(reopened.page_count(), 93, "{kind}");
+    }
+}
+
+/// 쪽에 걸쳐 나뉜 표 뒤의 연락처 표다. 한글 2024 인쇄는 연락처 표를 7쪽에 그린다.
+#[test]
+fn table_after_a_split_table_stays_on_its_page() {
+    let path = format!(
+        "{}/samples/issue9272/trade-remedy-decree-table-tail-empty-lines.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    doc.insert_equation_native(0, 0, 1, "a+b", 1000, 0).unwrap();
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+        assert!(
+            reopened.dump_page_items(Some(6)).contains("pi=43 "),
+            "{kind}: 연락처 표가 7쪽에 없음"
+        );
+    }
+}
