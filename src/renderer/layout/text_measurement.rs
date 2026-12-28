@@ -2888,7 +2888,11 @@ fn measure_scalar_advance<'a>(
                 width_px: Some(quantize_hwp_px(font_size * em)),
                 em_fraction: Some(em),
                 // 다른 프로그램이 그린 기호는 HFT 본문의 굵기 전진을 빌리지 않는다.
-                width_source: if implicit_symbol_em.is_some()
+                width_source: if hft_symbol_advance.is_some() && c == '\u{2024}' {
+                    // 전각 한점 리더의 잉크(`fullwidth_onepoint_ink`)와 굵기 전진은 이 공통
+                    // 전각 결정을 소비한다.
+                    "heuristicFullwidth"
+                } else if implicit_symbol_em.is_some()
                     || hft_symbol_advance.is_some_and(|advance| !advance.own_bold_tracking)
                 {
                     "implicitSymbolProgram"

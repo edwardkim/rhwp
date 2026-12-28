@@ -12860,7 +12860,12 @@ impl LayoutEngine {
                             .then_some(mixed_nested_split.as_ref())
                             .flatten();
                             let nested_header_split = nested_split.cloned().map(|split| {
-                                self.with_nested_header_reservation(nested_table, split, styles)
+                                self.with_nested_header_reservation(
+                                    nested_table,
+                                    split,
+                                    styles,
+                                    false,
+                                )
                             });
                             let nested_split = nested_header_split.as_ref();
                             let unrestricted_reflow_block = reflow_block_origin.is_some()
@@ -26010,6 +26015,29 @@ impl LayoutEngine {
                         && after.nested_row.is_some()
                         && before.para_idx == after.para_idx
                 })
+    }
+
+    /// 칸 정렬이 있는 한 칸 표의 중간 조각이고 앞뒤 경계가 모두 중첩 표를 나누는가. 한/글은 이
+    /// 조각의 내용을 조각 상자 안에서 칸 정렬로 놓는다(문서 이슈 #866 107·108쪽).
+    pub(crate) fn aligned_single_cell_cut_splits_nested_tables(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        start_cut: &[usize],
+        end_cut: &[usize],
+    ) -> bool {
+        let (&[start], &[end]) = (start_cut, end_cut) else {
+            return false;
+        };
+        table.row_count == 1
+            && table.col_count == 1
+            && cell.vertical_align != crate::model::table::VerticalAlign::Top
+            && {
+                let units = self.cell_units(cell, table, styles);
+                Self::cut_boundary_splits_nested_table(&units, start)
+                    && Self::cut_boundary_splits_nested_table(&units, end)
+            }
     }
 
     /// [#7870] 칸 내용이 다음 조각으로 이어지는 컷 `[start, end)` 의 마지막 유닛이 중첩 표

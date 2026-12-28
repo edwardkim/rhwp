@@ -37,7 +37,7 @@
     {
       "source": "crates/rhwp-password-crypto",
       "published_name": "rhwp-password-crypto",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "include": [
         "Cargo.toml",
         "src/**",
@@ -45,11 +45,7 @@
         "README.md"
       ],
       "extra_repository_files": {},
-      "local_dependencies": [],
-      "published_origin": {
-        "source_sha": "c5208776a4d6c53eb228ad240a5253f79934eb19",
-        "archive_sha256": "56e266edea29122eba8af6ce9f5d7266a7588feb1588550f116ba239a2591a72"
-      }
+      "local_dependencies": []
     },
     {
       "source": "vendor/rhwp-jpeg-encoder",

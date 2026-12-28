@@ -174,13 +174,42 @@ impl LayoutEngine {
         }
     }
 
+    /// `nested_table_split_from_cut_units` 의 높이가 되풀이한 제목행을 이미 가졌는지.
+    /// 행 안에서 이어받은 조각은 그 컷이 제목행을 넣고, 행 원자로 시작한 조각은 넣지 않는다
+    /// (문서 이슈 #866 107쪽: 32.2px 제목행을 두 번 더해 표 아래 글이 그만큼 내려갔다).
+    pub(in crate::renderer::layout) fn cursor_split_owns_repeated_header(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        cut_units: (usize, usize),
+        para_idx: usize,
+    ) -> bool {
+        let units = self.cell_units(cell, table, styles);
+        let end = cut_units.1.min(units.len());
+        (cut_units.0..end)
+            .find(|&index| units[index].para_idx == para_idx && units[index].nested_row.is_some())
+            .is_some_and(|first| {
+                self.nested_continuation_header_height(cell, &units, first, styles) > 0.0
+            })
+    }
+
     pub(in crate::renderer::layout) fn with_nested_header_reservation(
         &self,
         table: &Table,
         mut split: NestedTableSplit,
         styles: &ResolvedStyleSet,
+        own_header_reserved: bool,
     ) -> NestedTableSplit {
-        let height = self.nested_split_header_reservation(table, &split, styles);
+        let mut height = self.nested_split_header_reservation(table, &split, styles);
+        if own_header_reserved {
+            // 자식 컷이 이미 가진 이 표의 제목행은 빼고, 더 안쪽 표의 제목행만 더한다.
+            let start_row = split
+                .recursive_cut
+                .as_ref()
+                .map_or(split.start_row, |cut| cut.start_row);
+            height -= self.resolved_nested_header_height(table, start_row, styles);
+        }
         split.flow_height += height;
         if split.recursive_cut.is_none() {
             // 재귀 컷의 상자는 부분 표 경로가 직접 측정한다. scalar 행 창만 같은 높이로 늘린다.
