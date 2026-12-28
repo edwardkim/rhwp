@@ -2937,6 +2937,61 @@ pub(crate) fn stored_line_holds_inline_table(para: &Paragraph) -> bool {
                 + i64::from(table.outer_margin_bottom)
 }
 
+/// 문단의 표가 모두 글자처럼 취급 표이고, 보이는 글자와 함께 놓인 저장 줄이 그 바깥 상자를 품는가.
+///
+/// 표만 든 줄은 [`stored_line_holds_inline_table`]이 판정한다. 여기서는 글줄 배치가 표를
+/// 글자와 함께 그린다. 줄 높이가 `표 높이 + 위·아래 바깥여백` 이상이면 그 줄이 표의
+/// 세로 자리 전체이므로 글줄 뒤에 표 높이를 다시 더하지 않는다(문서 이슈 #173 3쪽: 「현행」 표
+/// 1383HU 와 글이 함께 든 첫 줄이 1383HU 다).
+pub(crate) fn stored_text_lines_hold_inline_tables(para: &Paragraph) -> bool {
+    use crate::model::paragraph::LineSeg;
+    if para.line_segs.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return false;
+    }
+    let line_has_visible_text = |index: usize| {
+        let start = para.utf16_pos_to_char_idx(para.line_seg_text_start(index));
+        let end = if index + 1 < para.line_segs.len() {
+            para.utf16_pos_to_char_idx(para.line_seg_text_start(index + 1))
+        } else {
+            para.text.chars().count()
+        };
+        para.text
+            .chars()
+            .skip(start)
+            .take(end.saturating_sub(start))
+            .any(|c| !c.is_whitespace())
+    };
+    let mut tables = para
+        .controls
+        .iter()
+        .enumerate()
+        .filter_map(|(index, control)| match control {
+            Control::Table(table) => Some((index, table)),
+            _ => None,
+        })
+        .peekable();
+    tables.peek().is_some()
+        && tables.all(|(index, table)| {
+            table.common.treat_as_char
+                && crate::renderer::layout::control_line_seg_index(para, index).is_some_and(
+                    |line| {
+                        i64::from(para.line_segs[line].line_height)
+                            >= i64::from(table.common.height)
+                                + i64::from(table.outer_margin_top)
+                                + i64::from(table.outer_margin_bottom)
+                            && line_has_visible_text(line)
+                    },
+                )
+        })
+}
+
 /// 제한 없는 문단 기준 자리차지 개체는 셀 내용 clip 밖에서도 그린다.
 /// 실제 개체 주소는 CellContext로 보존하며 부모 글줄의 clip은 유지한다.
 /// 칸 안 개체의 세로 기준이 `쪽`·`종이`이면 칸이 아니라 현재 쪽에서 위치를 잰다.
@@ -14855,6 +14910,33 @@ pub(crate) fn line_advance_above_page_table(
     let height = line.line_height.max(0);
     (host_top + hwpunit_to_px(height, dpi) <= band_top + 0.5)
         .then(|| hwpunit_to_px(height.saturating_add(line.line_spacing.max(0)), dpi))
+}
+
+/// 저장 줄 끝이 다음 문단의 저장 앵커와 정확히 닿는 글 문단을 이미 저장 위치보다 한 줄 넘게
+/// 아래에 수용했으면, 앵커가 내려온 거리(px)를 돌려준다. 앞쪽 내용이 저장한 뒤 늘어난 쪽이다.
+pub(crate) fn stored_anchor_displacement(
+    previous: Option<&Paragraph>,
+    para: &Paragraph,
+    flow_height: f64,
+    source_origin_hu: i32,
+    dpi: f64,
+) -> Option<f64> {
+    let previous = previous?;
+    let last = previous.line_segs.last()?;
+    let first = para.line_segs.first()?;
+    let synthetic = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    if !previous.controls.is_empty()
+        || last.tag & synthetic != 0
+        || first.tag & synthetic != 0
+        || last.line_height <= 0
+        || i64::from(last.vertical_pos) + i64::from(last.line_height) + i64::from(last.line_spacing)
+            != i64::from(first.vertical_pos)
+    {
+        return None;
+    }
+    let anchor = hwpunit_to_px(first.vertical_pos.checked_sub(source_origin_hu)?, dpi);
+    let line_box = hwpunit_to_px(last.line_height + last.line_spacing.max(0), dpi);
+    (anchor + line_box <= flow_height).then_some(flow_height - anchor)
 }
 
 #[cfg(test)]

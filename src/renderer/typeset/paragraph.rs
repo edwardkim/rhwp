@@ -1544,8 +1544,15 @@ pub(super) fn try_absorb_rowbreak_guide_with_storage<S: crate::storage::Storage>
         && st.current_zone_y_offset == 0.0)
         .then_some(st.vpos_page_base)
         .flatten();
+    // 저장 때 통째 놓인 표가 나뉘어 이 쪽을 열었으면, 표 아래 빈 줄은 안내 줄이 아니라 표
+    // 꼬리를 따라 넘어온 줄이다(문서 이슈 #711 114쪽).
+    let guide_after_stored_split = prev_is_partial_table
+        && !super::controls::empty_float::page_opens_with_stored_whole_table(
+            &st.current_items,
+            paragraphs,
+        );
     if empty::hide_rowbreak_guide(
-        prev_is_partial_table,
+        guide_after_stored_split,
         para,
         paragraphs,
         para_idx,

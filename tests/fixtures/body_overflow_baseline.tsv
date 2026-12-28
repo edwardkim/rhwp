@@ -381,5 +381,9 @@ issue10739/press-single-row-rowbreak.hwpx	1
 issue10970/oversized-table-after-zero-height-line.hwp	1
 # #10831 신규 원본 8쪽 표 아래 괘선은 수정 전(devel dd02c9d02b)과 후가 같은 2.61px 넘침이다. 독립 한컴 2020 Print 도 아래 괘선을 1040~1041px(본문 바닥 1039.36px)에 인쇄하고 8쪽 Native raw 99.92다.
 issue10831/public_data_open_plan.hwp	1
+# #11002 신규 견본 2쪽의 로고 글상자는 본문 하단(1028.0px) 아래 1028.8~1081.4px에 놓인다. 독립 한컴 2020 Print도 같은 상자를 1027.5~1080.3px에 인쇄한다. 수정 전에는 앞 표 위에 겹쳐 그려 검출되지 않았다. 근거: mydocs/pr/assets/issue_10999/.
+issue10999/float-box-after-inline-table-line.hwpx	1
 # #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
 issue8114/8114-new.hwp	1
+# 문서 #861: 15·89·92쪽 표 상자는 수정 전(459b81bd16)과 후가 같은 8.1·26.8·11.8px 넘침이다. 독립 한컴 2020 Print 대조에서 세 쪽 Native raw 는 99.58·100.00·99.48 이다. mydocs/pr/assets/issue_861_table_page_top/
+docs861/resettled-housing-report.hwp	3

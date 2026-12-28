@@ -167,6 +167,15 @@ pub(super) fn inline_tab_type(ext: &[u16; 7]) -> u8 {
     ((ext[2] >> 8) & 0xFF) as u8
 }
 
+/// 저장 줄이 전진을 확정한 채움 오른쪽 탭인가. 이 탭 뒤 내용의 시작은 탭 정지가 아니라
+/// 저장 전진이 정한다(`inline_right_tab::text_start`).
+pub(super) fn tab_ext_is_stored_right_leader(ext: &[u16; 7]) -> bool {
+    ext[2] >> 8 == 2
+        && ext[2] & 0xff != 0
+        && (ext[0] != 0 || ext[1] != 0)
+        && !crate::model::paragraph::tab_ext_is_placeholder(ext)
+}
+
 /// 현재 절대 위치에서 다음 탭 정지를 찾는다.
 ///
 /// Returns (position, tab_type, fill_type).
@@ -3677,12 +3686,12 @@ fn measure_scalar_advance<'a>(
     }
     // 공백 최소값은 원 글자/자간의 측정 뒤에 소비하는 별도 공백 예산이다.
     // 글자 자간의 최소 전진 방어를 다시 걸어 공백을 되늘리지 않는다.
-    if c == ' ' {
-        if let Some(compression) = &style.space_compression {
+    if let Some(compression) = &style.space_compression {
+        if c == ' ' || compression.every_glyph {
             let reduction = compression.reduction_at(i);
             final_width_px -= reduction;
             without_bold_tracking_px -= reduction;
-            debug_assert!(final_width_px >= 0.0);
+            debug_assert!(final_width_px >= 0.0 || compression.every_glyph);
         }
     }
     CharWidthDecision {

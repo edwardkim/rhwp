@@ -4134,9 +4134,21 @@ impl DocumentCore {
         control_idx: usize,
         json: &str,
     ) -> Result<String, HwpError> {
+        let inline_box_before = self.inline_table_box(section_idx, parent_para_idx, control_idx);
+        let stored_end_before = self
+            .document
+            .sections
+            .get(section_idx)
+            .and_then(|section| section.paragraphs.get(parent_para_idx))
+            .and_then(crate::renderer::composer::paragraph_flow_end);
         let response =
             self.set_table_properties_edit(section_idx, parent_para_idx, control_idx, json)?;
         self.document.sections[section_idx].raw_stream = None;
+        // 줄에서 차지하는 자리가 달라졌으면 그림·도형의 속성 변경처럼 줄을 다시 나눈다. 옛 줄을
+        // 두면 떠 있는 표로 바꾼 뒤에도 표가 있던 자리만큼 줄이 비고, 그대로 저장된다(#10969).
+        if self.inline_table_box(section_idx, parent_para_idx, control_idx) != inline_box_before {
+            self.reflow_body_inline_object_change(section_idx, parent_para_idx, stored_end_before);
+        }
         // 캡션의 자동 번호 변경은 다른 문단에도 영향을 줄 수 있다.
         if [
             "\"hasCaption\"",
@@ -4154,6 +4166,27 @@ impl DocumentCore {
         }
         self.paginate_if_needed();
         Ok(response)
+    }
+
+    /// 글자처럼 취급한 본문 표가 줄에서 차지하는 폭과 높이. 떠 있는 표는 줄에 자리가 없다.
+    fn inline_table_box(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        control_idx: usize,
+    ) -> Option<(i32, i32)> {
+        let control = self
+            .document
+            .sections
+            .get(section_idx)?
+            .paragraphs
+            .get(para_idx)?
+            .controls
+            .get(control_idx)?;
+        if !matches!(control, Control::Table(table) if table.common.treat_as_char) {
+            return None;
+        }
+        crate::renderer::composer::inline_control_occupied_size_hwp(control, &self.styles, self.dpi)
     }
 
     /// `set_table_properties_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.

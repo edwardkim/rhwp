@@ -1,5 +1,11 @@
 use super::{element_max_x, element_max_y, Node, PlayError, Rect, SVGPlayer};
 use crate::wmf::imports::BTreeMap;
+use std::rc::Rc;
+
+/// 출력 SVG에 싣는 클립 사각형의 한도.
+const EMITTED_CLIP_RECT_LIMIT: usize = 262_144;
+/// 그리지 않은 중간 영역까지 포함해 계산하는 클립 사각형의 한도.
+const CLIP_WORK_LIMIT: usize = 4_194_304;
 
 /// 클립을 지정한 시점의 창 변환으로 고정한 장치 좌표다.
 /// 뒤의 창 원점 변경이나 DC 복원이 이미 발행한 그림의 클립을 다시 옮기지 않는다.
@@ -9,6 +15,19 @@ pub(super) struct DeviceClipBounds {
     top: f32,
     right: f32,
     bottom: f32,
+}
+
+/// DC가 선택한 클립. SaveDC와 출력 정의가 같은 영역을 공유한다.
+#[derive(Debug)]
+pub(super) struct DeviceClip {
+    id: String,
+    region: Vec<DeviceClipBounds>,
+}
+
+impl DeviceClip {
+    pub(super) fn id(&self) -> &str {
+        &self.id
+    }
 }
 
 impl DeviceClipBounds {
@@ -96,37 +115,65 @@ impl SVGPlayer {
             });
         }
         if self
-            .current_clip_id
+            .current_clip
             .as_ref()
-            .and_then(|id| self.clip_bounds.get(id))
-            == Some(&region)
+            .is_some_and(|clip| clip.region == region)
         {
             return Ok(());
         }
-        // 잘게 나뉜 사각형의 반복 저장에도 전체 재생 자원 한도를 적용한다.
-        self.clip_rect_count = self
-            .clip_rect_count
+        // 제외 레코드가 이어지면 영역 계산량이 제곱으로 늘 수 있으므로 계산에도 한도를 둔다.
+        self.clip_work = self
+            .clip_work
             .checked_add(region.len())
-            .filter(|&count| count <= 262_144)
+            .filter(|&count| count <= CLIP_WORK_LIMIT)
             .ok_or_else(|| PlayError::InvalidRecord {
-                cause: "WMF clip region exceeds the rectangle budget".to_owned(),
+                cause: "WMF clip region exceeds the work budget".to_owned(),
             })?;
-        let id = format!("clip{record}");
-        let mut clip = Node::new("clipPath")
-            .set("id", &id)
-            .set("clipPathUnits", "userSpaceOnUse");
-        for part in &region {
-            clip = clip.add(
-                Node::new("rect")
-                    .set("x", part.left)
-                    .set("y", part.top)
-                    .set("width", part.right - part.left)
-                    .set("height", part.bottom - part.top),
-            );
+        self.current_clip = Some(Rc::new(DeviceClip {
+            id: format!("clip{record}"),
+            region,
+        }));
+        Ok(())
+    }
+
+    /// 현재 클립을 실제로 쓰는 요소에 붙일 참조를 돌려준다.
+    ///
+    /// GDI의 제외·교차 레코드는 DC 상태만 바꾸고 그리지 않는다. 출력 정의와 그 한도는
+    /// 이 클립으로 처음 그릴 때 한 번만 소비한다. 레코드마다 소비하면 그림에 쓰이지 않은
+    /// 중간 영역이 한도를 채워 정상 WMF 전체가 변환에 실패한다.
+    pub(super) fn reference_current_clip(&mut self) -> Option<String> {
+        let clip = self.current_clip.clone()?;
+        if !self.clip_bounds.contains_key(&clip.id) {
+            self.clip_rect_count = self.clip_rect_count.saturating_add(clip.region.len());
+            if self.clip_rect_count > EMITTED_CLIP_RECT_LIMIT {
+                // 요소 기록은 실패를 돌려주지 않으므로 generate가 이 값을 보고 거부한다.
+                return None;
+            }
+            let mut definition = Node::new("clipPath")
+                .set("id", &clip.id)
+                .set("clipPathUnits", "userSpaceOnUse");
+            for part in &clip.region {
+                definition = definition.add(
+                    Node::new("rect")
+                        .set("x", part.left)
+                        .set("y", part.top)
+                        .set("width", part.right - part.left)
+                        .set("height", part.bottom - part.top),
+                );
+            }
+            self.definitions.push(definition);
+            self.clip_bounds.insert(clip.id.clone(), Rc::clone(&clip));
         }
-        self.definitions.push(clip);
-        self.clip_bounds.insert(id.clone(), region);
-        self.current_clip_id = Some(id);
+        Some(format!("url(#{})", clip.id))
+    }
+
+    /// 한도를 넘겨 클립을 싣지 못한 그림은 잘리지 않은 채 내보내지 않는다.
+    pub(super) fn check_emitted_clip_budget(clip_rect_count: usize) -> Result<(), PlayError> {
+        if clip_rect_count > EMITTED_CLIP_RECT_LIMIT {
+            return Err(PlayError::InvalidRecord {
+                cause: "WMF clip region exceeds the rectangle budget".to_owned(),
+            });
+        }
         Ok(())
     }
 
@@ -137,23 +184,14 @@ impl SVGPlayer {
         intersect: bool,
     ) -> Result<(), PlayError> {
         let bounds = self.device_clip_rect(rect);
-        let previous = self
-            .current_clip_id
-            .as_ref()
-            .and_then(|id| self.clip_bounds.get(id));
-        let region = if intersect {
-            previous.map_or_else(
-                || vec![bounds],
-                |parts| {
-                    parts
-                        .iter()
-                        .map(|part| part.intersect(bounds))
-                        .filter(|part| !part.is_empty())
-                        .collect()
-                },
-            )
-        } else {
-            vec![bounds]
+        let region = match self.current_clip.as_ref().filter(|_| intersect) {
+            Some(clip) => clip
+                .region
+                .iter()
+                .map(|part| part.intersect(bounds))
+                .filter(|part| !part.is_empty())
+                .collect(),
+            None => vec![bounds],
         };
         self.install_clip_region(record, region)
     }
@@ -164,10 +202,6 @@ impl SVGPlayer {
         rect: &Rect,
     ) -> Result<(), PlayError> {
         let bounds = self.device_clip_rect(rect);
-        let previous = self
-            .current_clip_id
-            .as_ref()
-            .and_then(|id| self.clip_bounds.get(id));
         let (x, y, width, height) = self.context_current.window.as_view_box();
         let full = [DeviceClipBounds {
             left: f32::from(x),
@@ -175,8 +209,10 @@ impl SVGPlayer {
             right: f32::from(x) + f32::from(width),
             bottom: f32::from(y) + f32::from(height),
         }];
-        let region = previous
-            .map_or(full.as_slice(), Vec::as_slice)
+        let region = self
+            .current_clip
+            .as_ref()
+            .map_or(full.as_slice(), |clip| clip.region.as_slice())
             .iter()
             .flat_map(|part| part.subtract(bounds))
             .collect();
@@ -188,7 +224,7 @@ impl SVGPlayer {
 /// 실제 표시 부분만 외곽에 포함하며, 파일의 원래 그림 좌표·크기는 바꾸지 않는다.
 pub(super) fn visible_element_maxima(
     node: &Node,
-    clips: &BTreeMap<String, Vec<DeviceClipBounds>>,
+    clips: &BTreeMap<String, Rc<DeviceClip>>,
 ) -> (Option<i32>, Option<i32>) {
     // GDI의 NULL_BRUSH와 NULL_PEN으로 만든 사각형은 창 밖에도 잉크가 없다.
     if node.has_name("rect")
@@ -210,7 +246,8 @@ pub(super) fn visible_element_maxima(
     let left = node.attr("x").and_then(|x| x.parse::<f32>().ok());
     let top = node.attr("y").and_then(|y| y.parse::<f32>().ok());
     // 제외 후 남은 각 부분의 실제 보이는 외곽만 합친다.
-    clip.iter()
+    clip.region
+        .iter()
         .filter(|part| {
             !part.is_empty()
                 && !x.is_some_and(|right| right as f32 <= part.left)

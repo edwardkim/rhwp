@@ -4,9 +4,10 @@
 //! 칠하고, 그 사이에 도형 `M`을 검정 `R2_COPYPEN`으로 칠한다. 도형 밖에서는 `D ⊕ P ⊕ P = D`로
 //! 바탕이 남고 안에서는 `0 ⊕ P = P`가 남으므로, 결과는 `M`으로 자른 `P` 한 벌과 같다.
 
-use super::{clipping::DeviceClipBounds, node::Node, util::url_string};
+use super::{clipping::DeviceClip, node::Node, util::url_string};
 use crate::wmf::{imports::BTreeMap, parser::BinaryRasterOperation};
 use core::ops::Range;
+use std::rc::Rc;
 
 const ROLE: &str = "data-rhwp-rop2";
 const XOR: &str = "xor";
@@ -34,7 +35,7 @@ pub(super) fn tag(node: Node, mode: Option<BinaryRasterOperation>) -> Node {
 pub(super) fn finish(
     mut definitions: Vec<Node>,
     elements: Vec<Node>,
-    clip_bounds: &mut BTreeMap<String, Vec<DeviceClipBounds>>,
+    clip_bounds: &mut BTreeMap<String, Rc<DeviceClip>>,
 ) -> (Vec<Node>, Vec<Node>) {
     let mut result = Vec::with_capacity(elements.len());
     let mut index = 0;

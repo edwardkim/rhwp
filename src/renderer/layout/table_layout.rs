@@ -1,6 +1,7 @@
 //! 표 레이아웃 (layout_table + 셀 높이/줄범위 계산)
 
 mod block_host_lines;
+mod broken_cell_ladder;
 mod cut_alignment;
 mod declared_first_frame;
 mod deferred_flow_units;
@@ -5598,6 +5599,19 @@ impl LayoutEngine {
                                 ),
                         )
                     }
+                    // 본문의 떠 있는 표도 캡션은 흐름 원점이 아니라 본체에 붙는다(문서 #861 83쪽:
+                    // 바깥 위 여백 283HU·세로 오프셋 68HU 인 표에서 한글 캡션 아래끝부터 표 위
+                    // 끝까지가 저장 간격 850HU 이다).
+                    CaptionDirection::Top if depth == 0 && !table.common.treat_as_char => (
+                        table_x,
+                        table_width,
+                        table_y
+                            - top_caption_flow_extra(
+                                &table.caption,
+                                caption_height,
+                                caption_spacing,
+                            ),
+                    ),
                     CaptionDirection::Top => (table_x, table_width, y_start),
                     CaptionDirection::Bottom => (
                         table_x,
@@ -11720,10 +11734,17 @@ content_cell_y + pad_top + match cell.vertical_align {
                                         own_line == Some(owner)
                                             && owned_tac_prefix_rows(para, owner)
                                     });
+                                // 문단 앞 간격을 문단 배치가 더하는 경우(저장 앵커에서 미리 뺀
+                                // 문단, 칸 첫 문단의 저장 앞 간격)에는 문단 시작 커서가 첫 줄보다
+                                // 그만큼 위다. 글줄 뒤의 표도 배치된 자기 줄에서 시작한다
+                                // (15439491 1쪽: 앞 간격 2000HU, 제목·공백 줄 뒤의 표).
+                                let lead_added_by_paragraph = own_line.is_some()
+                                    && (snap_anchored_with_spacing_before || allow_first_para_lead);
                                 let table_anchor_y =
                                     if crate::renderer::composer::stored_first_tac_line(para)
                                         .is_some()
                                         || after_prefix
+                                        || lead_added_by_paragraph
                                         || reflowed_first_unit
                                     {
                                         cell_node.children[paragraph_children_start..]
@@ -16894,6 +16915,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         }
         let issue2424_started = issue2424_profile_enabled().then(std::time::Instant::now);
         let mut units = self.cell_units_uncached(cell, table, styles);
+        broken_cell_ladder::release_stale_frame_starts(cell, &mut units);
         // 앞 글자가 이미 차지한 원점에서 이월된 독립 빈 줄은 원래 프레임의
         // 끝을 소유하지만 다음 저장 프레임을 열지는 않는다. 같은 셀에서 이후
         // 조각이 실제 저장 시작과 만나는 컷은 원래의 재시작을 다시 사용한다.
@@ -21148,8 +21170,11 @@ content_cell_y + pad_top + match cell.vertical_align {
                     let target_h = if stored_before_visible_host.is_some()
                         || (!text_reflowed
                             && !self.profile.get().session_edited()
-                            && self.profile.get().hwp5_stored_pagination_layout()
-                            && crate::renderer::float_placement::stored_line_holds_inline_table(p))
+                            && ((self.profile.get().hwp5_stored_pagination_layout()
+                                && crate::renderer::float_placement::stored_line_holds_inline_table(p))
+                                || ((self.profile.get().hwp5_stored_pagination_layout()
+                                    || self.profile.get().hwpx_stored_layout())
+                                    && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p))))
                     {
                         // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
                         0.0
@@ -28045,7 +28070,10 @@ content_cell_y + pad_top + match cell.vertical_align {
                     j.saturating_sub(start) + 1,
                     trimmed_height,
                     limit,
-                    fit_epsilon,
+                    // 줄간격을 이미 뺀 줄은 남은 높이를 넘지 못한다. 줄 상자와 쪽 높이는 모두
+                    // HWPUNIT 정수라 단위 환산 오차 1HU 만 남긴다(문서 이슈 #711 105·107쪽:
+                    // 40줄 63,400 > 63,398HU 라 한글은 39줄).
+                    fit_epsilon.min(hwpunit_to_px(1, self.dpi)),
                 );
                 (capacity_trim > 0.0 && trimmed_height <= limit + trimmed_tolerance)
                     .then_some(capacity_trim)

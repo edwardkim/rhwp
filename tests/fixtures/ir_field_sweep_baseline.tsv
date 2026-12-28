@@ -45,9 +45,15 @@ hwp5rb	docs1199/venue-register.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs871/marine-gifted-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	6
 hwp5rb	docs871/marine-gifted-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	3
 hwp5rb	docs871/marine-gifted-report.hwp	sections[].paragraphs[].controls[].img_dim[]	24
+hwp5rb	docs870/safety_diagnosis_ch2.hwp	sections[].paragraphs[].controls[].img_dim[]	14
+hwp5rb	docs870/safety_diagnosis_ch2.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	7
 hwp5rb	docs871/marine-gifted-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	12
 hwp5rb	docs1291/16826677.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs1291/16826677.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs861/resettled-housing-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	2
+hwp5rb	docs861/resettled-housing-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	1
+hwp5rb	docs861/resettled-housing-report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	9
+hwp5rb	docs861/resettled-housing-report.hwp	sections[].section_def.raw_ctrl_extra.len	9
 hwp5rb	docs873/road-hierarchy.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	32
 hwp5rb	docs873/road-hierarchy.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	16
 hwp5rb	docs873/road-hierarchy.hwp	sections[].paragraphs[].controls[].children[][].raw_trailing.len	2
@@ -144,6 +150,10 @@ hwp5rb	issue10520/1312000-201400067_restriction_overseas_study.hwp	sections[].pa
 hwp5rb	issue10924/hidden-blank-lines-page-end.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	2
 hwp5rb	issue10924/hidden-blank-lines-page-end.hwp	sections[].paragraphs[].controls[].children[][].img_dim[]	2
 hwp5rb	issue10924/hidden-blank-lines-page-end.hwp	sections[].paragraphs[].controls[].children[][].raw_picture_extra.len	1
+hwp5rb	issue10999/picture-line-after-floating-picture.hwp	sections[].paragraphs[].controls[].img_dim[]	4
+hwp5rb	issue10999/picture-line-after-floating-picture.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
+hwp5rb	issue10999/table-line-with-negative-spacing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	4
+hwp5rb	issue10999/table-line-with-negative-spacing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	2
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
