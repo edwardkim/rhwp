@@ -176,19 +176,61 @@ impl Table {
             zone.end_row = e.max(s + 1) - 1;
         }
         self.row_count = rows;
-        let mut order: Vec<usize> = (0..self.cells.len()).collect();
-        order.sort_by_key(|&i| (self.cells[i].row, self.cells[i].col));
-        let mut cells: Vec<Option<super::Cell>> = std::mem::take(&mut self.cells)
-            .into_iter()
-            .map(Some)
-            .collect();
-        self.cells = order.iter().filter_map(|&i| cells[i].take()).collect();
+        // 줄 전체를 옮기는 등 칸 순서가 유지되면 기존 셀 배열을 그대로 쓰고
+        // 제자리 대응만 돌려준다. 격자와 행별 칸 수는 두 경우 모두 다시 만든다.
+        let moved_to = if self.cells.is_sorted_by_key(|cell| (cell.row, cell.col)) {
+            (0..self.cells.len()).collect()
+        } else {
+            let mut order: Vec<usize> = (0..self.cells.len()).collect();
+            order.sort_by_key(|&i| (self.cells[i].row, self.cells[i].col));
+            let mut cells = std::mem::replace(&mut self.cells, Vec::with_capacity(order.len()));
+            let mut moved_to = vec![0; order.len()];
+            for (new, old) in order.into_iter().enumerate() {
+                self.cells.push(std::mem::take(&mut cells[old]));
+                moved_to[old] = new;
+            }
+            moved_to
+        };
         self.rebuild_row_sizes();
         self.rebuild_grid();
-        let mut moved_to = vec![0; order.len()];
-        for (new, &old) in order.iter().enumerate() {
-            moved_to[old] = new;
-        }
         Ok(moved_to)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::model::table::{Cell, Table};
+
+    #[test]
+    fn partial_row_move_updates_grid_and_tracks_cells_in_both_directions() {
+        for (edge, mapping, grid) in [
+            (5_700, [0, 1, 2, 3], [0, 1, 2, 1, 2, 3]),
+            (6_300, [0, 1, 3, 2], [0, 1, 0, 2, 3, 2]),
+        ] {
+            let mut table = Table {
+                row_count: 2,
+                col_count: 2,
+                row_sizes: vec![2, 2],
+                cells: (0..4)
+                    .map(|i| Cell::new_empty(i % 2, i / 2, 5_000, 6_000, i + 1))
+                    .collect(),
+                ..Default::default()
+            };
+            table.rebuild_grid();
+            let edges = [(0, edge), (0, 6_000), (edge, 12_000), (6_000, 12_000)];
+            let moved = table
+                .regrid_rows_from_heights(&edges, &[true, false, true, false], &[0, 6_000, 12_000])
+                .unwrap();
+
+            assert_eq!(moved, mapping);
+            assert_eq!(table.row_count, 3);
+            assert_eq!(table.row_sizes, [2, 1, 1]);
+            assert_eq!(table.cell_grid, grid.map(Some));
+            for (old, new) in moved.into_iter().enumerate() {
+                let cell = &table.cells[new];
+                assert_eq!(usize::from(cell.border_fill_id), old + 1);
+                assert_eq!(i64::from(cell.height), edges[old].1 - edges[old].0);
+            }
+        }
     }
 }
