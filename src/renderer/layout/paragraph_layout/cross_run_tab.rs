@@ -120,3 +120,17 @@ pub(crate) fn resolve_last_tab_pending(
         _ => None,
     }
 }
+
+/// 저장 줄이 마지막 탭을 왼쪽 탭의 전진으로 적었으면 다음 런은 그 끝에서 시작한다.
+/// 뒤 내용이 쪽 번호라는 이유로 문단의 오른쪽 탭 정지에 다시 맞추지 않는다
+/// (docs 281 3쪽 차례: 저장 폭의 끝이 오른쪽 정지보다 27px 앞에 있다).
+pub(super) fn stored_left_advance_owns_next_run(run_text: &str, extensions: &[[u16; 7]]) -> bool {
+    let tabs = run_text.chars().filter(|&ch| ch == '\t').count();
+    tabs.checked_sub(1)
+        .and_then(|last| extensions.get(last))
+        .is_some_and(|ext| {
+            ext[2] >> 8 == 1
+                && (ext[0] != 0 || ext[1] != 0)
+                && !crate::model::paragraph::tab_ext_is_placeholder(ext)
+        })
+}

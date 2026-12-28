@@ -90,6 +90,15 @@ fn placed_strokes(
     }
     let mut edits = Vec::new();
     for node in root.children().filter(|node| node.is_element()) {
+        // 채움과 같은 색의 한 장치 픽셀 이하 펜은 채움 상자에 묻혀 따로 인쇄되지 않는다.
+        if let Some((name, points)) = same_color_hairline_boxes(node, sx.min(sy), &map) {
+            edits.extend(xml::attributes(
+                source,
+                node,
+                &[(name, points), ("stroke", "none".to_string())],
+            )?);
+            continue;
+        }
         if node.attribute("fill") != Some("none")
             || node.attribute("stroke-dasharray") != Some("none")
             || node.attribute("stroke-opacity") != Some("1.00")
@@ -146,6 +155,74 @@ fn placed_strokes(
         return None;
     }
     xml::apply(source, edits)
+}
+
+/// 채움과 펜 색이 같고 펜이 인쇄 장치 한 픽셀 이하인 직교 상자들을 장치 격자로 옮긴다.
+/// 상자가 아닌 윤곽이 하나라도 있으면 원래 도형을 그대로 둔다.
+fn same_color_hairline_boxes(
+    node: roxmltree::Node<'_, '_>,
+    scale: f64,
+    map: &impl Fn([f64; 2]) -> [f64; 2],
+) -> Option<(&'static str, String)> {
+    let fill = node.attribute("fill").filter(|fill| *fill != "none")?;
+    if node.attribute("stroke") != Some(fill)
+        || node.attribute("stroke-dasharray") != Some("none")
+        || node.attribute("stroke-opacity") != Some("1.00")
+        || node.has_attribute("transform")
+        || (xml::number(node, "stroke-width")? * scale).round() > 1.0
+    {
+        return None;
+    }
+    let mapped = |points: Vec<[f64; 2]>| -> Option<Vec<String>> {
+        let ring = match points.as_slice() {
+            [ring @ .., last] if ring.len() == 4 && *last == ring[0] => ring,
+            ring if ring.len() == 4 => ring,
+            _ => return None,
+        };
+        let horizontal = |a: [f64; 2], b: [f64; 2]| a[1] == b[1] && a[0] != b[0];
+        let vertical = |a: [f64; 2], b: [f64; 2]| a[0] == b[0] && a[1] != b[1];
+        let edges = |first: &dyn Fn([f64; 2], [f64; 2]) -> bool,
+                     second: &dyn Fn([f64; 2], [f64; 2]) -> bool| {
+            first(ring[0], ring[1])
+                && second(ring[1], ring[2])
+                && first(ring[2], ring[3])
+                && second(ring[3], ring[0])
+        };
+        (edges(&horizontal, &vertical) || edges(&vertical, &horizontal)).then(|| {
+            ring.iter()
+                .map(|point| {
+                    let [x, y] = map(*point);
+                    format!("{x},{y}")
+                })
+                .collect()
+        })
+    };
+    let point = |text: &str| xml::numbers::<2>(&text.replace(',', " "));
+    if node.has_tag_name("polygon") {
+        let points = node
+            .attribute("points")?
+            .split_whitespace()
+            .map(point)
+            .collect::<Option<Vec<_>>>()?;
+        return Some(("points", mapped(points)?.join(" ")));
+    }
+    if !node.has_tag_name("path") {
+        return None;
+    }
+    let mut boxes = Vec::new();
+    for ring in node.attribute("d")?.split('Z') {
+        let ring = ring.trim();
+        if ring.is_empty() {
+            continue;
+        }
+        let points = ring
+            .strip_prefix("M ")?
+            .split(" L ")
+            .map(|text| point(text.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        boxes.push(format!("M {} Z", mapped(points)?.join(" L ")));
+    }
+    (!boxes.is_empty()).then(|| ("d", boxes.join(" ")))
 }
 
 pub(super) fn line_points(node: roxmltree::Node<'_, '_>) -> Option<[[f64; 2]; 2]> {

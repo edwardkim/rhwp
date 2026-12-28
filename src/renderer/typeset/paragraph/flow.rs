@@ -70,7 +70,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         stored_frame_shared_spacing
     } else {
         crate::renderer::float_placement::empty_host_float_successor_absorbed_spacing_px(
-            st.current_items.last(),
+            &st.current_items,
             paragraphs,
             para_idx,
             fmt.spacing_before,
@@ -83,19 +83,21 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         )
     };
     st.reclaim_flow_by(stored_frame_shared_spacing.min(st.current_height));
-    let previous_is_partial_table = st.current_items.last().is_some_and(
-        |item| matches!(item, PageItem::PartialTable { para_index, .. } if *para_index < para_idx),
-    );
-    let shared_spacing =
-        crate::renderer::float_placement::stored_after_partial_table_shared_spacing_px(
-            (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
-                && !st.profile.session_edited(),
-            previous_is_partial_table,
-            para,
-            fmt.spacing_before,
-            st.current_height,
-            dpi,
+    let previous_can_share =
+        crate::renderer::float_placement::previous_item_can_share_successor_spacing(
+            st.current_items.last(),
+            paragraphs,
+            para_idx,
         );
+    let shared_spacing = crate::renderer::float_placement::stored_successor_shared_spacing_px(
+        (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !st.profile.session_edited(),
+        previous_can_share,
+        para,
+        fmt.spacing_before,
+        st.current_height,
+        dpi,
+    );
     st.reclaim_flow_by(shared_spacing.min(st.current_height));
     // 표/저장 프레임의 후속 원점과 공유 간격을 확정한 뒤 물리 빈 꼬리를 잰다.
     // 구역 진입의 옛 커서를 재사용하면 표 뒤 빈 줄의 실제 위치를 놓친다.

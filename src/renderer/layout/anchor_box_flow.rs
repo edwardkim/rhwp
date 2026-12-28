@@ -103,7 +103,7 @@ pub(super) fn pushed_host_line_proves_outer_box(
         return false;
     };
     let (Some(host), Some(last)) = (
-        para.line_segs.iter().find(|line| {
+        para.line_segs.iter().position(|line| {
             line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
                 && line.line_height > 0
         }),
@@ -113,17 +113,85 @@ pub(super) fn pushed_host_line_proves_outer_box(
     ) else {
         return false;
     };
-    if host.vertical_pos <= last.vertical_pos {
+    // 구역에 계산 줄이 섞이면 읽을 때 저장 줄의 세로 위치를 표 위로 옮긴다. 표가 호스트 줄을
+    // 밀었다는 증거는 파일에서 읽은 원래 위치에 남아 있다(문서 이슈 #991 4쪽: 14987 + 2400 +
+    // 22917 = 40304). 두 문단의 원래 위치가 다 있을 때만 그 좌표계로 비교한다.
+    let source = |paragraph: &Paragraph, line: usize| {
+        paragraph
+            .source_line_seg_vertical_pos
+            .as_ref()
+            .filter(|positions| positions.len() == paragraph.line_segs.len())
+            .and_then(|positions| positions.get(line).copied())
+    };
+    let (host_pos, last_pos) = source(para, host)
+        .zip(source(previous, previous.line_segs.len() - 1))
+        .unwrap_or((para.line_segs[host].vertical_pos, last.vertical_pos));
+    if host_pos <= last_pos {
         return false;
     }
-    let host_top = f64::from(last.vertical_pos)
+    let host_top = f64::from(last_pos)
         + f64::from(last.line_height)
         + f64::from(last.line_spacing)
         + previous_after_hu;
     let outer = f64::from(signed_hwpunit(common.height))
         + f64::from(table.outer_margin_top)
         + f64::from(table.outer_margin_bottom);
-    (f64::from(host.vertical_pos) - (host_top + outer)).abs() <= 1.0
+    (f64::from(host_pos) - (host_top + outer)).abs() <= 1.0
+}
+
+/// 글자처럼 취급하는 표 앞에 자리차지 개체 하나가 있고, 저장 첫 줄이 그 개체의 바깥 상자
+/// 바로 아래에서 시작하는가. 그러면 저장 줄 위치에 개체 높이가 이미 들어 있으므로 표는 제
+/// 저장 줄에 놓인다(문서 이슈 #831 78쪽: 앞 문단 끝 26456 + 오프셋 580 + 그림 15590 = 42626).
+pub(super) fn stored_lines_start_below_leading_float(
+    previous: Option<(&Paragraph, f64)>,
+    para: &Paragraph,
+    control_index: usize,
+) -> bool {
+    let synth = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    let [Control::Shape(_) | Control::Picture(_)] =
+        para.controls.get(..control_index).unwrap_or(&[])
+    else {
+        return false;
+    };
+    let common = match &para.controls[0] {
+        Control::Shape(shape) => shape.common(),
+        Control::Picture(picture) => &picture.common,
+        _ => return false,
+    };
+    let Some((previous, previous_after_hu)) =
+        previous.filter(|(previous, _)| !previous.stored_text_partition_is_dirty())
+    else {
+        return false;
+    };
+    let (Some(first), Some(last)) = (
+        para.line_segs.first().filter(|line| line.tag & synth == 0),
+        previous
+            .line_segs
+            .last()
+            .filter(|line| line.tag & synth == 0),
+    ) else {
+        return false;
+    };
+    let offset = signed_hwpunit(common.vertical_offset);
+    if common.treat_as_char
+        || !matches!(common.text_wrap, TextWrap::TopAndBottom)
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || !matches!(common.vert_align, VertAlign::Top)
+        || offset < 0
+        || signed_hwpunit(common.height) <= 0
+        || first.vertical_pos <= last.vertical_pos
+    {
+        return false;
+    }
+    let float_bottom = f64::from(last.vertical_pos)
+        + f64::from(last.line_height)
+        + f64::from(last.line_spacing)
+        + previous_after_hu
+        + f64::from(offset)
+        + f64::from(common.margin.top)
+        + f64::from(signed_hwpunit(common.height))
+        + f64::from(common.margin.bottom);
+    (f64::from(first.vertical_pos) - float_bottom).abs() <= 1.0
 }
 
 /// 저장할 때 호스트 줄은 앞 쪽 끝에 남고 표만 다음 쪽을 열었으면, 되감긴 다음 문단의 첫 줄이

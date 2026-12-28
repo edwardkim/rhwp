@@ -1431,6 +1431,36 @@ impl TypesetEngine {
                 // 이 근거는 자리차지 표의 것이다. 어울림 표는 같은 형상에서 한/글이 행을 넘긴
                 // 사례가 있어(수산업법 시행령 별표 6, 남은 25.2px · 내용 19.8px) 종전 하한을 둔다.
                 let declared_overflow_rest = (avail_for_rows - consumed - cs_before).max(0.0);
+                // 행 선언의 합이 개체 높이를 넘는 저장 표에서 개체 높이는 첫 조각의 상자다.
+                // 첫 조각이 이 행에서 닫히고 내용이 다 들면 남은 띠도 그 상자의 바닥까지 간다.
+                // 다음 조각은 선언에서 이 띠를 뺀 나머지로 시작하므로, 바닥을 덜 내려 그리면
+                // 다음 쪽의 뒤 내용이 그만큼 밀린다(docs 826 13·14쪽: 상자 15741HU).
+                let stored_first_frame_rest = (!is_continuation
+                    && cursor_row == 0
+                    && header_overhead == 0.0
+                    && !table.common.treat_as_char
+                    && mt.allows_row_break_split()
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout())
+                    && !st.profile.session_edited()
+                    && !self.render_normalization.table_text_reflowed(table)
+                    && layout_engine.stored_row_boxes_exceed_first_frame(table))
+                .then(|| {
+                    crate::renderer::hwpunit_to_px(table.common.height as i32, self.dpi)
+                        - consumed
+                        - cs_before
+                })
+                .filter(|&rest| {
+                    rest > declared_overflow_rest
+                        && rest < row_total
+                        && st.current_height + consumed + cs_before + rest
+                            <= st.base_available_height()
+                                - st.current_footnote_height
+                                - st.current_zone_y_offset
+                                - st.current_bottom_fixed_exclusion
+                });
+                let declared_overflow_rest =
+                    stored_first_frame_rest.unwrap_or(declared_overflow_rest);
                 let page_rest_admits_content_row = matches!(
                     table.common.text_wrap,
                     crate::model::shape::TextWrap::TopAndBottom
@@ -1812,6 +1842,49 @@ impl TypesetEngine {
                     )
                 })
                 .filter(|height| *height > split_total);
+            // 중첩 표를 가른 조각은 행의 선언 높이가 닿는 한 남은 쪽 공간의 끝에서 닫힌다.
+            let source_blank_band = source_blank_band.or_else(|| {
+                let rest =
+                    (v.blank_row_available_height().min(avail_for_rows) - consumed - cs_before)
+                        .max(0.0);
+                (mt.allows_row_break_split()
+                    && !table.common.treat_as_char
+                    && !rowspan_touched[r]
+                    && !st.profile.session_edited()
+                    && !self.render_normalization.table_text_reflowed(table)
+                    && rest > split_total
+                    // 1열 표의 가운데 정렬 끝 행은 배치가 남은 쪽 상자와 내용 정렬을 함께
+                    // 정한다(pinned_end_row, 9038 44쪽). 높이를 앞서 고정하면 정렬을 잃는다.
+                    && !(table.col_count == 1
+                        && table.row_count > 1
+                        && table.cells.iter().any(|cell| {
+                            usize::from(cell.row) == r
+                                && cell.vertical_align
+                                    == crate::model::table::VerticalAlign::Center
+                        }))
+                    && layout_engine.row_cut_splits_nested_table_rows(
+                        table,
+                        r,
+                        &res.end_cut,
+                        styles,
+                    ))
+                .then(|| {
+                    // 앞 쪽들이 이미 쓴 몫을 뺀 선언 높이까지만 빈 띠를 그린다.
+                    let declared = table
+                        .cells
+                        .iter()
+                        .filter(|cell| usize::from(cell.row) == r && cell.row_span == 1)
+                        .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+                        .fold(0.0, f64::max);
+                    let used = if row_start_cut.iter().any(|&unit| unit > 0) {
+                        layout_engine.row_cut_content_height(table, r, &[], row_start_cut, styles)
+                    } else {
+                        0.0
+                    };
+                    rest.min(declared - used)
+                })
+                .filter(|height| *height > split_total)
+            });
             let split_total = source_blank_band.unwrap_or(split_total);
             // [#3738 Stage 15] native HWP5의 RowBreak 표에 저장된 셀 내부 reset은
             // 같은 row의 앞부분을 현재 쪽 끝에 두고 tail을 다음 쪽에서 재개하라는

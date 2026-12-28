@@ -701,7 +701,6 @@ impl TypesetEngine {
             && cursor_row == 0
             && start_cut.is_empty()
             && !split_end_cut.is_empty()
-            && end_row_height_override.is_none()
             && table_footnotes.is_empty()
             && !st.profile.session_edited()
             && !self.render_normalization.table_text_reflowed(table)
@@ -719,8 +718,11 @@ impl TypesetEngine {
                         (table.row_count == 1 && table.col_count == 1 && table.cells.len() == 1)
                             .then(|| hwpunit_to_px(table.common.height as i32, self.dpi))
                     });
-                if let Some(frame_height) = first_frame {
-                    let last_row = end_row.saturating_sub(1);
+                let last_row = end_row.saturating_sub(1);
+                // 내용이 끝난 행의 빈 띠에서 갈린 첫 조각은 다음 저장 줄이 상자를 닫는다.
+                let successor_frame =
+                    self.stored_first_frame_closed_by_successor(st, input, last_row);
+                if let Some(frame_height) = first_frame.or(successor_frame) {
                     // 저장 프레임이 컷 상자보다 큰 몫은 컷이 뺀 되감김 앞 줄간격 안이어야 한다.
                     // 그보다 크면 프레임은 이 컷 하나의 상자가 아니다(hwpctl 문단 176: 차 2.6 ≤
                     // 줄간격, 편람 부록 행 5: 차 4.6 ≤ 6.3).
@@ -738,21 +740,37 @@ impl TypesetEngine {
                     // 본문을 채우는 원본 프레임은 첫 조각 빈 밴드 경로가 상자와 이어받기를 함께
                     // 소유한다(form-002 hwpx 7→8쪽: 이어받는 행 상자 = 저장 행 − 첫 프레임).
                     // 같은 저장 구조면 원본 형식과 무관하다(form-002 hwp·hwpx 쌍둥이 정본이 같다).
-                    if !body_filling_source_frame
+                    let closed_by_successor = successor_frame.is_some()
                         && frame_height > partial_height + 0.5
-                        && frame_height <= partial_height + reset_trim + 0.5
-                        && frame_height <= avail_for_rows + 0.5
-                        && layout_engine.row_cut_ends_at_stored_page_reset(
+                        && st.current_height
+                            + host_before_overhead
+                            + vert_offset_overhead
+                            + frame_height
+                            <= st.available_height() + 0.5
+                        && layout_engine.row_cut_consumes_all_ordinary_units(
                             table,
                             last_row,
-                            if last_row == cursor_row {
-                                start_cut.as_slice()
-                            } else {
-                                &[]
-                            },
                             &split_end_cut,
                             styles,
-                        )
+                        );
+                    // 남은 쪽 공간까지 늘린 상자도 다음 저장 줄이 닫은 프레임에는 양보한다.
+                    if closed_by_successor
+                        || end_row_height_override.is_none()
+                            && !body_filling_source_frame
+                            && frame_height > partial_height + 0.5
+                            && frame_height <= partial_height + reset_trim + 0.5
+                            && frame_height <= avail_for_rows + 0.5
+                            && layout_engine.row_cut_ends_at_stored_page_reset(
+                                table,
+                                last_row,
+                                if last_row == cursor_row {
+                                    start_cut.as_slice()
+                                } else {
+                                    &[]
+                                },
+                                &split_end_cut,
+                                styles,
+                            )
                     {
                         let before_last = cut_row_h.iter().take(last_row).sum::<f64>()
                             + mt.cell_spacing * last_row.saturating_sub(1) as f64;
@@ -760,7 +778,7 @@ impl TypesetEngine {
                         if last_height > 0.0 {
                             end_row_height_override = Some(last_height);
                             partial_height = frame_height;
-                            source_frame_trailing_trim_applied = true;
+                            source_frame_trailing_trim_applied = !closed_by_successor;
                         }
                     }
                 }

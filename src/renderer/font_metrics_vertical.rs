@@ -44,6 +44,20 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
     // 치유농업 시행계획 34쪽 Hancom PDF Print의 MalgunGothicBold와 원본
     // malgunbd.ttf의 hhea가 일치한다. 저장 TOP 정렬점 0에서 실제 글자
     // 기준선까지의 어센트도 해당 글꼴과 일치한다.
+    // malgun.ttf 는 굵은 프로그램과 같은 hhea 2229/-495 이다. docs#826 13쪽 표의
+    // 아래쪽 정렬 11pt 줄은 저장 정렬점(글자 높이)에서 0.2417em 위에 기준선을 둔다.
+    VerticalMetric {
+        name: "Malgun Gothic",
+        bold: false,
+        italic: false,
+        units_per_em: 2048,
+        ascent: 2229,
+        win_descent: 495,
+        page_number_frame: false,
+        line_box: false,
+        top_aligned_text: false,
+        bottom_aligned_text: true,
+    },
     VerticalMetric {
         name: "Malgun Gothic",
         bold: true,
@@ -80,6 +94,8 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         top_aligned_text: true,
         bottom_aligned_text: true,
     },
+    // docs#826 14쪽 표 제목 줄(굵은 11pt, 위쪽 정렬, 저장 정렬점 0)의 한/글 2020 Print 기준선은
+    // 줄 위에서 1.07em 이다.
     VerticalMetric {
         name: "HCR Batang",
         bold: true,
@@ -89,7 +105,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 230,
         page_number_frame: false,
         line_box: true,
-        top_aligned_text: false,
+        top_aligned_text: true,
         bottom_aligned_text: false,
     },
     VerticalMetric {
@@ -102,6 +118,45 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         page_number_frame: true,
         line_box: false,
         top_aligned_text: false,
+        bottom_aligned_text: false,
+    },
+    // batang.ttc 의 Batang 과 HBATANG.TTF 는 같은 hhea 879/-145, UPEM 1024 이다. docs#565
+    // 51쪽 제목 줄(18pt, 위쪽 정렬, 저장 정렬점 0)의 한/글 2020 Print 는 두 글꼴로 찍은
+    // 글자를 모두 줄 위에서 0.86em 아래 기준선에 둔다.
+    VerticalMetric {
+        name: "Batang",
+        bold: false,
+        italic: false,
+        units_per_em: 1024,
+        ascent: 879,
+        win_descent: 145,
+        page_number_frame: false,
+        line_box: false,
+        top_aligned_text: true,
+        bottom_aligned_text: false,
+    },
+    VerticalMetric {
+        name: "Batang",
+        bold: true,
+        italic: false,
+        units_per_em: 1024,
+        ascent: 879,
+        win_descent: 145,
+        page_number_frame: false,
+        line_box: false,
+        top_aligned_text: true,
+        bottom_aligned_text: false,
+    },
+    VerticalMetric {
+        name: "Haansoft Batang",
+        bold: false,
+        italic: false,
+        units_per_em: 1024,
+        ascent: 879,
+        win_descent: 145,
+        page_number_frame: false,
+        line_box: false,
+        top_aligned_text: true,
         bottom_aligned_text: false,
     },
     VerticalMetric {
@@ -119,8 +174,16 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
 ];
 
 fn exact_vertical_metric(name: &str, bold: bool, italic: bool) -> Option<&'static VerticalMetric> {
+    // 문서가 PostScript 이름(name 6)을 선언해도 같은 글꼴 프로그램이다.
+    let name = match name {
+        "HCRBatang" => "HCR Batang",
+        "HCRDotum" => "HCR Dotum",
+        _ => name,
+    };
     let decision = find_metric_decision(name, bold, italic)?;
-    if decision.match_kind != MetricMatchKind::Exact {
+    // 바탕은 굵은 프로그램이 따로 없어 보통 프로그램의 수직 상자를 그대로 쓴다.
+    let synthetic_bold = bold && !italic && decision.metric.name == "Batang";
+    if decision.match_kind != MetricMatchKind::Exact && !synthetic_bold {
         return None;
     }
     VERTICAL_METRICS.iter().find(|entry| {

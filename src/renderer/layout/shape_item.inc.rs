@@ -746,6 +746,14 @@ impl LayoutEngine {
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
                                 } else if !has_visible_text
+                                    // 표가 뒤 저장 줄에 놓이면 앞 줄의 전진은 표 배치가 저장 줄
+                                    // 차이로 더한다. 앞 줄 상자에는 표 높이가 들어 있기도 하다.
+                                    && !((self.profile.get().hwp5_stored_pagination_layout()
+                                        || self.profile.get().hwpx_stored_layout())
+                                        && super::float_placement::later_stored_line_holds_inline_table(
+                                            para,
+                                            control_index,
+                                        ))
                                     // [#7470] host 줄이 그림 띠에 흡수된 빈 host(`sw=0`)는 더하지 않는다.
                                     && (self.column_is_endnote_flow.get()
                                         || !crate::renderer::empty_host_line_absorbed_by_topbottom_float(

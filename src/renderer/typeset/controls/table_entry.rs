@@ -3,7 +3,7 @@
 use super::super::{
     para_has_non_whitespace_text, para_has_visible_text, para_is_non_tac_overlay_table_anchor,
 };
-use crate::model::{paragraph::Paragraph, table::Table};
+use crate::model::{control::Control, paragraph::Paragraph, table::Table};
 use crate::renderer::{
     float_placement::{original_hwpx_infront_para_flow_paginates, signed_hwpunit},
     height_measurer::MeasuredTable,
@@ -15,6 +15,24 @@ pub(in crate::renderer::typeset) struct TableControlPage {
     pub has_items: bool,
     pub col_count: u16,
     pub profile: crate::model::provenance::LayoutCompatibilityProfile,
+}
+
+/// 명시적 줄 나눔만 있는 첫 줄 뒤에서 글자처럼 놓인 표 줄이 다음 쪽 맨 위로 되감겼는가.
+///
+/// 첫 줄은 글자가 없어도 앞 쪽의 줄이다. 표만 놓으면 그 쪽이 통째로 사라진다.
+pub(super) fn blank_break_line_owns_previous_page(para: &Paragraph) -> bool {
+    let ([first, second], [Control::Table(table)]) =
+        (para.line_segs.as_slice(), para.controls.as_slice())
+    else {
+        return false;
+    };
+    table.common.treat_as_char
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && para.text.starts_with('\n')
+        && para.text.trim().is_empty()
+        && crate::renderer::layout::control_line_seg_index(para, 0) == Some(1)
+        && crate::renderer::typeset::stored_line_restarts_page(first, second)
 }
 
 pub(super) fn needs_stored_line_advance(
