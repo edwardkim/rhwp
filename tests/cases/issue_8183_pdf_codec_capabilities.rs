@@ -19,8 +19,7 @@ fn codec_capabilities_match_selected_features_and_schema() {
         "icc": support.icc,
         "boundedXrefRecovery": support.bounded_xref_recovery,
     });
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     let output = Command::new(binary).arg("capabilities").output().unwrap();
     assert!(output.status.success(), "{:?}", output);
     let envelope: Value = serde_json::from_slice(&output.stdout).unwrap();

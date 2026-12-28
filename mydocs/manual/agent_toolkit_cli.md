@@ -12,20 +12,19 @@ last_verified: 2026-08-04
 바이너리다. 본 CLI(`rhwp`)를 대체하지 않는다: 문서를 읽고 바꾸는 일은 전부 본
 CLI 의 몫이고, 이 표면은 그 앞뒤(계획·판정·증빙)를 맡는다.
 
-- 소스: `src/bin/rhwp-agent/` (Cargo 대상 자동 인식 — `Cargo.toml` 무변경)
+- 소스: [rhwp-agent](../../crates/rhwp-cli/src/bin/rhwp-agent/) · [명시적 실행 대상](../../crates/rhwp-cli/Cargo.toml)
 - 계약 테스트: `tests/agent_toolkit_contract.rs`
-- 실행: `cargo run --bin rhwp-agent -- <명령> [옵션]` 또는 빌드된 `rhwp-agent`
+- 실행: `cargo run -p rhwp-cli --bin rhwp-agent -- <명령> [옵션]` 또는 빌드된 `rhwp-agent`
 
 ## 왜 별도 바이너리인가 (승격 경로)
 
-본 CLI 의 등재 지점(`src/main.rs` 디스패치·capabilities·출처 지도)은 동시 진행
-PR 들의 최고 경합 지점이다. 이 표면은 **기존 파일을 하나도 수정하지 않고** 신규
-파일로만 서므로 어떤 열린 PR 과도, 어떤 머지 순서에서도 충돌하지 않는다.
+`rhwp-agent`는 `rhwp-cli` 패키지의 별도 실행 파일이다. 주 CLI의 디스패치와 등록부를
+거치지 않고 실험 명령의 동작을 검증한다.
 
 여기서 검증된 명령은 **명령 단위로 본 CLI 에 승격**한다. 승격 시에:
 
-1. `src/main.rs` 디스패치와 capabilities 등록부에 올리고,
-2. 출처 선언을 중앙 지도(`src/provenance.rs`)로 옮기고,
+1. `crates/rhwp-cli/src/main.rs` 디스패치와 capabilities 등록부에 올리고,
+2. 출처 선언을 중앙 지도(`crates/rhwp-contracts/src/provenance.rs`)로 옮기고,
 3. 이 표면에서 그 명령을 제거한다.
 
 `rhwp-agent capabilities --json` 의 `experimental: true` 와 `relationTo` 가 이

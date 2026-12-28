@@ -38,8 +38,7 @@ fn hft_number_baseline(sample: &str, page: u32) {
         _ => panic!("독립 기대값이 없는 쪽: {page}"),
     };
     let directory = Trees::new();
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let output = Command::new(bin)
         .arg("export-svg")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(sample))
@@ -188,8 +187,7 @@ fn pages(sample: &str) -> &'static Vec<Value> {
     };
     cache.get_or_init(|| {
         let directory = Trees::new();
-        let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+        let bin = test_cli!("rhwp").to_owned();
         let output = Command::new(bin)
             .arg("export-render-tree")
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(sample))

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { spawnSync } from 'node:child_process';
+import { runWithCli } from './with-test-cli.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -87,19 +87,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH) {
     process.stdout.write(
       `[RustTestSuite] ${caseName} -> ${plan.target}` +
         `${plan.grouped ? `::${caseName}` : ''}\n` +
-        `[RustTestSuite] cargo ${cargoArguments.join(' ')}\n`,
+        `[RustTestSuite] node scripts/with-test-cli.mjs cargo ${cargoArguments.join(' ')}\n`,
     );
 
     if (!printOnly) {
-      const result = spawnSync('cargo', cargoArguments, {
-        cwd: ROOT,
-        stdio: 'inherit',
-        shell: false,
-      });
-      if (result.error) {
-        throw result.error;
-      }
-      process.exitCode = result.status ?? 1;
+      process.exitCode = runWithCli(cargoArguments);
     }
   } catch (error) {
     process.stderr.write(

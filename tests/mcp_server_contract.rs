@@ -33,7 +33,7 @@ struct Server {
 
 impl Server {
     fn start() -> Server {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let mut child = Command::new(test_cli!("rhwp"))
             .arg("mcp-serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -144,7 +144,7 @@ fn initialize_handshake_and_ping() {
 fn tools_list_matches_capabilities_manifest() {
     // 드리프트 가드: 서버가 노출하는 도구는 capabilities --mcp 선언과 같은 목록이어야
     // 한다(단일 출처). 세션 도구 3종(open/doc_text/close)은 서버 전용으로 추가된다.
-    let cap = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let cap = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .expect("capabilities 실행 실패");
@@ -210,7 +210,7 @@ fn every_declared_input_property_is_wired_to_the_cli() {
     // 스키마를 읽고 인자를 보냈으므로 반영됐다고 믿는다 — `dryRun: true` 를 보냈는데
     // 파일이 써지고 응답에는 `"dryRun": false` 가 오는 형태였다(#3712 이전 devel).
     // 컴파일 에러도 런타임 오류도 없이 계약만 거짓말한다.
-    let cap = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let cap = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .expect("capabilities 실행 실패");
@@ -473,7 +473,7 @@ fn unknown_tool_returns_is_error() {
 /// 실패하지 않고 **hang** 해버린다. 별도 스레드로 읽고 `recv_timeout` 으로 끊어야
 /// 무응답이 실패로 보고된다.
 fn raw_frames(frames: &[&str], want: usize) -> Vec<serde_json::Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -926,7 +926,7 @@ fn resources_read_unknown_uri_returns_resource_not_found() {
 /// `--stats` 없는 `mcp-serve` 는 §1 그대로 — 계측 0, 추가 stderr 출력 0.
 #[test]
 fn mcp_serve_without_stats_flag_emits_nothing_extra_on_stderr() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -971,7 +971,7 @@ fn mcp_serve_stats_summarizes_call_counts_without_leaking_document_data() {
     let bogus_path = "/no/such/문서-극비-누설되면-안됨-72d9f3.hwp";
     let unknown_tool = format!("미등록-도구-{}", "x".repeat(32 * 1024));
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .arg("--stats")
         .stdin(Stdio::piped())

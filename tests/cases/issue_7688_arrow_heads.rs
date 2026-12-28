@@ -23,7 +23,7 @@ impl Drop for OutputDir {
     }
 }
 fn binary() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 fn sample() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/group-drawing-02.hwp")

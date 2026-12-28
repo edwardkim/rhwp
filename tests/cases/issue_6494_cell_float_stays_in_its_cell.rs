@@ -50,7 +50,7 @@ use std::process::Command;
 const DOC: &str = "C:/Users/planet/hwpdocs/korea_downloads/환경부/156489219_환경위성-인공지능으로 파악한 지상 미세먼지 영상 공개(12.30).hwp";
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 /// 5쪽 render tree 에서 `(칸 상자, 그 칸 안 그림들)` 을 모은다 (px).

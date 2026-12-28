@@ -75,7 +75,7 @@ fn verify(key: &str) {
             .as_nanos()
     ));
     fs::create_dir_all(&output).unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .arg("export-render-tree")
         .arg(input)
         .args(["--compat", "2022", "--output"])

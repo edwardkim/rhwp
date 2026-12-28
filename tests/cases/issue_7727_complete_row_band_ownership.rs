@@ -72,8 +72,7 @@ fn check(page: usize, row: u16) {
     )));
     std::fs::create_dir(&temporary.0).unwrap();
     let tree_dir = temporary.0.join("trees");
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-png")
         .arg(source)

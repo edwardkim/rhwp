@@ -64,7 +64,7 @@ fn find_sample(name: &str) -> Option<PathBuf> {
 }
 
 fn rhwp_bin() -> String {
-    env!("CARGO_BIN_EXE_rhwp").to_string()
+    test_cli!("rhwp").to_string()
 }
 
 fn run(args: &[&str]) -> Output {

@@ -49,7 +49,7 @@ const COLUMN_RIGHT_RULE_PT: f64 = 535.76;
 const HANGUL_MAX_RIGHT_PT: f64 = 514.20;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn sample() -> String {

@@ -34,7 +34,7 @@ fn comparison_hwpx_bytes() -> Vec<u8> {
 }
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn run(args: &[&str]) -> Output {

@@ -15,7 +15,7 @@ const VALID_SSN: &str = "900101-1234568";
 const VALID_CARD: &str = "4111-1111-1111-1111";
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn repo(rel: &str) -> PathBuf {

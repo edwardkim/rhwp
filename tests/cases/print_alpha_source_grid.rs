@@ -26,7 +26,7 @@ fn sha(bytes: &[u8]) -> String {
 
 fn export(root: &Path, input: &Path, output: &Path, profile: &str) -> String {
     fs::create_dir_all(output).unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .current_dir(root)
         .arg("export-svg")
         .arg(input)
@@ -82,7 +82,7 @@ fn grouped_transparent_images_keep_their_source_bottom_border() {
             .as_nanos()
     ));
     fs::create_dir_all(&output).unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .current_dir(root)
         .arg("export-svg")
         .arg("samples/한글문서파일형식_5.0_revision1.3.hwp")

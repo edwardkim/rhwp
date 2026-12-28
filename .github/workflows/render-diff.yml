@@ -8,6 +8,7 @@ on:
       - 'AGENTS.md'
       - 'CLAUDE.md'
       - 'Cargo.toml'
+      - 'crates/rhwp-cli/Cargo.toml'
       - 'Cargo.lock'
       - 'src/paint/**'
       - 'src/model/**'
@@ -15,9 +16,12 @@ on:
       - 'src/document_core/queries/rendering.rs'
       # [#3789] export-pdf와 native raster가 공유하는 CLI 문서 입력 경계.
       - 'src/cli/document_io.rs'
+      - 'crates/rhwp-cli/src/cli/document_io.rs'
       # [#5776] PDF report가 native CLI export-pdf와 shared output helper를 직접 소비한다.
       - 'src/cli/outputs/mod.rs'
+      - 'crates/rhwp-cli/src/cli/outputs/mod.rs'
       - 'src/cli/outputs/pdf.rs'
+      - 'crates/rhwp-cli/src/cli/outputs/pdf.rs'
       - 'src/wasm_api.rs'
       - 'assets/fonts/**'
       - 'ttfs/**'
@@ -910,7 +914,7 @@ jobs:
           if [[ "$PRODUCT_CACHE_HIT" == true ]] && python3 scripts/ci_render_build_cache.py restore --kind native --bundle "$bundle"; then
             exit 0
           fi
-          cargo build --features native-skia --bin rhwp --locked
+          cargo build --features native-skia -p rhwp-cli --bin rhwp --locked
           if [[ -n "$PRODUCT_KEY" ]] && python3 scripts/ci_render_build_cache.py record --kind native --bundle "$bundle"; then
             echo 'bundle_ready=true' >> "$GITHUB_OUTPUT"
           fi

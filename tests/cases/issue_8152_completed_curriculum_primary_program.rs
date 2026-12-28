@@ -28,8 +28,7 @@ fn page(number: usize) -> Value {
             .join(format!("curriculum-program-{}-{nonce}", std::process::id())),
     );
     fs::create_dir_all(&out.0).unwrap();
-    let bin =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let bin = test_cli!("rhwp").to_owned();
     // 실제 공급을 확인한 프로그램 선택의 조판 계약을 선언한다. 회귀 검사는
     // private TTF 설치나 글리프 래스터에 의존하지 않고 공통 Native 조판을 검사한다.
     let environment = r#"{"id":"audited-curriculum-primary-ttf","substitutions":{"휴먼명조":"휴먼명조"},"trueTypeFaces":["휴먼명조"],"preserveSourceMetrics":true}"#;

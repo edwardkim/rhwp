@@ -659,7 +659,7 @@ mod tests {
         let environment = r#"{"id":"explicit-png-caller","substitutions":{"함초롬바탕":"Noto Sans KR","함초롬돋움":"Noto Sans KR"},"trueTypeFaces":["Noto Sans KR"]}"#;
         let environment_path = directory.join("environment.json");
         fs::write(&environment_path, environment).unwrap();
-        let fonts = Path::new(env!("CARGO_MANIFEST_DIR")).join("ttfs/opensource");
+        let fonts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ttfs/opensource");
         let options = PngExportOptions {
             scale: Some(1.0),
             font_paths: vec![fonts.clone()],

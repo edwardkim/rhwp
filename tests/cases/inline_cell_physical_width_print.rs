@@ -90,7 +90,7 @@ fn printed_inline_cells_keep_padding_content_and_independent_grid_edges() {
             .as_nanos()
     ));
     fs::create_dir_all(&output).unwrap();
-    let rendered = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let rendered = Command::new(test_cli!("rhwp"))
         .arg("export-render-tree")
         .arg(root.join(oracle["input"].as_str().unwrap()))
         .args(["--compat", "2022", "--output"])

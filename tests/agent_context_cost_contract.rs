@@ -18,8 +18,7 @@ use std::process::{Command, Output};
 const SAMPLE: &str = "samples/hwp3-sample.hwp";
 
 fn agent_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-agent")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-agent").to_string())
+    test_cli!("rhwp-agent").to_owned()
 }
 
 fn sample(rel: &str) -> PathBuf {
@@ -149,14 +148,11 @@ fn envelope_contains_no_document_text() {
 
     // 표본 본문에서 실제로 긴 줄을 하나 뽑아 봉투에 없음을 확인한다 — 고정
     // 문자열을 쓰면 표본이 바뀔 때 조용히 무의미해진다.
-    let export = Command::new(
-        std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string()),
-    )
-    .args(["export-text", SAMPLE, "--json"])
-    .current_dir(env!("CARGO_MANIFEST_DIR"))
-    .output()
-    .expect("rhwp export-text 실행 실패");
+    let export = Command::new(test_cli!("rhwp"))
+        .args(["export-text", SAMPLE, "--json"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("rhwp export-text 실행 실패");
     let ev: serde_json::Value = serde_json::from_slice(&export.stdout).expect("export-text JSON");
     let body: String = ev["pages"]
         .as_array()

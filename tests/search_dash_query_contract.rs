@@ -22,7 +22,7 @@ fn sample() -> PathBuf {
 }
 
 fn run(args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행 실패");
@@ -96,7 +96,7 @@ fn double_dash_does_not_break_normal_search() {
 /// 에이전트가 보낸 '-' 검색어가 서버에서 사용법 오류로 되돌아온다.
 #[test]
 fn mcp_search_wiring_closes_option_parsing_before_the_query() {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .expect("capabilities 실행 실패");

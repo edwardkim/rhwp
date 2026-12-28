@@ -1,0 +1,7 @@
+candidate	files	remaining_bytes	subset_bytes	out_files	in_files	remaining_headroom_to_target
+format-only	214	7695077	1447879	19	688	304923
+format-without-pdf	185	7856378	1285240	14	700	143622
+pagination	299	6737262	2401965	270	71	1262738
+render	862	4180127	4959873	485	154	3819873
+engine	1335	2484746	6656740	38	246	5515254
+engine-assets	1364	2147765	6994143	38	246	5852235

@@ -181,10 +181,7 @@ fn solid_rect(bounds: BoundingBox, color: u32) -> PaintOp {
 }
 
 fn rhwp_bin() -> PathBuf {
-    std::env::var_os("CARGO_BIN_EXE_rhwp")
-        .map(PathBuf::from)
-        .or_else(|| option_env!("CARGO_BIN_EXE_rhwp").map(PathBuf::from))
-        .expect("rhwp binary path")
+    PathBuf::from(test_cli!("rhwp"))
 }
 
 #[test]

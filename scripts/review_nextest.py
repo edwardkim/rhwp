@@ -26,6 +26,8 @@ def run(args, report):
     start = time.monotonic()
     events = {}
     command = ["cargo", "nextest", "run", *args]
+    if "--lib" not in args:
+        command[:0] = ["node", str(Path(__file__).with_name("with-test-cli.mjs"))]
     save(report, command, events, "running")
     # nextest's human reporter writes to stderr. Leave stdout (including any
     # machine-readable test output) connected directly to the caller.

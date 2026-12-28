@@ -73,8 +73,7 @@ fn imported(content: &str) -> Document {
     let input = scratch.0.join("paint.pdf");
     let output = scratch.0.join("paint.hwpx");
     std::fs::write(&input, pdf(content)).unwrap();
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("import-pdf")
         .arg(&input)
@@ -236,8 +235,7 @@ fn inferred_table_cannot_cover_its_labels_with_retained_positional_paint() {
         ),
         ("plain-table", format!("{grid}{decoration}{text}"), false),
     ];
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     for (name, content, colored) in cases {
         let scratch = Scratch::new("table-paint");
         let source = scratch.0.join("source.pdf");

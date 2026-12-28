@@ -33,7 +33,7 @@ fn temp_out(tag: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행 실패")

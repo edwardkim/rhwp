@@ -4,8 +4,8 @@
 //! 글리프 폭 데이터를 추출하고, Rust 소스코드로 출력한다.
 //!
 //! 사용법:
-//!   cargo run --features dev-tools --bin font-metric-gen -- ttfs/windows/malgun.ttf --face-index 0
-//!   cargo run --features dev-tools --bin font-metric-gen -- --plan plan.json \
+//!   cargo run -p font-metric-gen --features dev-tools --bin font-metric-gen -- ttfs/windows/malgun.ttf --face-index 0
+//!   cargo run -p font-metric-gen --features dev-tools --bin font-metric-gen -- --plan plan.json \
 //!     --generated-output generated.rs --metadata-output provenance.json
 //!
 //! 생성 모드는 입력 순서와 TTC face를 계획 파일에 명시해야 한다. core lookup과
@@ -64,7 +64,6 @@ fn sha256_file(path: &Path) -> Result<String, String> {
 struct TableEntry {
     tag: String,
     offset: u32,
-    length: u32,
 }
 
 /// TTC 내 모든 폰트의 오프셋 배열 반환 (단일 TTF면 [0])
@@ -91,7 +90,6 @@ fn parse_table_directory_at(data: &[u8], header_off: usize) -> Vec<TableEntry> {
         tables.push(TableEntry {
             tag: tag_str(data, entry_off),
             offset: read_u32_be(data, entry_off + 8),
-            length: read_u32_be(data, entry_off + 12),
         });
     }
     tables
@@ -609,7 +607,7 @@ fn compute_axis_averages(
     };
 
     let mut avgs = vec![0.0; count];
-    for idx in 0..count {
+    for (idx, average) in avgs.iter_mut().enumerate() {
         let mut sum = 0u64;
         let mut cnt = 0u32;
         for cho in 0..CHO_COUNT as usize {
@@ -628,7 +626,7 @@ fn compute_axis_averages(
                 }
             }
         }
-        avgs[idx] = if cnt > 0 {
+        *average = if cnt > 0 {
             sum as f64 / cnt as f64
         } else {
             0.0
@@ -949,7 +947,9 @@ fn checkout_root_from(start: &Path) -> Option<PathBuf> {
             && candidate
                 .join("src/renderer/font_metrics_data.rs")
                 .is_file()
-            && candidate.join("src/tools/font_metric_gen.rs").is_file();
+            && candidate
+                .join("tools/font-metric-gen/src/tools/font_metric_gen.rs")
+                .is_file();
         is_checkout.then(|| candidate.to_path_buf())
     })
 }

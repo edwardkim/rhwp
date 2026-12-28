@@ -33,7 +33,7 @@ runs:
 
     - name: Build the native PDF reference CLI
       shell: bash
-      run: cargo build --locked --features native-skia --bin rhwp
+      run: cargo build --locked --features native-skia -p rhwp-cli --bin rhwp
 
     - name: Install the Render Diff browser
       shell: bash

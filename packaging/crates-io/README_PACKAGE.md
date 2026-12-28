@@ -89,7 +89,6 @@ core를 열면 스타일 해소·줄 구성·페이지 계산을 수행합니다
 | `pdf-icc` | PDF ICC 색 변환. 기본 포함 |
 | `wasm-api` | JS facade·export·자동 초기화. 현재 주 CLI도 필요로 합니다. |
 | `native-skia` | Native PNG·direct PDF·Sixel·Kitty 출력 |
-| `dev-tools` | 저장소 개발 도구 `font-metric-gen` 빌드. 일반 제품 CLI 설치에는 필요하지 않습니다. |
 
 다른 Rust WASM 앱이 자신의 진입점을 소유할 때는 `default-features = false`로 링크하고,
 필요할 때만 `wasm-api`를 선택합니다. Cargo feature는 합쳐지므로 다른 의존성이 켜면 다시 포함됩니다.
@@ -99,18 +98,26 @@ core를 열면 스타일 해소·줄 구성·페이지 계산을 수행합니다
 
 ## CLI 설치와 자동화
 
-`rhwp` CLI를 설치한 뒤 문서 정보 조회, 텍스트 추출, PDF 가져오기 등을 실행할 수 있습니다.
+Rust 애플리케이션은 `rhwp`를 사용합니다. 소스에서 CLI를 설치할 때는
+[`rhwp-cli`](https://github.com/edwardkim/rhwp/tree/devel/crates/rhwp-cli)를 선택합니다.
+이 패키지의 세 명령은 `rhwp`, `rhwp-q`, `rhwp-agent`입니다. 하나만 필요하면 `--bin`으로 이름을 지정합니다.
 
 ```sh
-cargo install rhwp --version 0.9.3 --locked --bin rhwp
-rhwp info input.hwpx --json
-rhwp export-text input.hwpx --json
-rhwp import-pdf input.pdf output.hwpx --resource-profile constrained --json
-rhwp capabilities
-rhwp mcp-serve
+# 기존 배포본을 별도 경로에 설치
+cargo install rhwp --version '=0.9.3' --locked --bin rhwp --root "$HOME/rhwp-old"
+# 개발 버전을 저장소 루트에서 설치
+cargo install --locked --path crates/rhwp-cli --root "$HOME/rhwp-next"
+"$HOME/rhwp-next/bin/rhwp" info input.hwpx --json
+"$HOME/rhwp-next/bin/rhwp" export-text input.hwpx --json
+"$HOME/rhwp-next/bin/rhwp" import-pdf input.pdf output.hwpx --resource-profile constrained --json
+"$HOME/rhwp-next/bin/rhwp" capabilities
+"$HOME/rhwp-next/bin/rhwp" mcp-serve
 ```
 
-`rhwp-q`와 `rhwp-agent`는 별도 제품 bin입니다. 필요한 bin은 `--bin`으로 명시하세요.
+대응하는 제품 버전의 라이브러리와 CLI가 모두 게시된 뒤에는 `--path crates/rhwp-cli`를
+`rhwp-cli --version "=<게시된 버전>"`으로 바꿀 수 있습니다. 기존 설치와 다른 경로에서 기능을 확인한 뒤
+`PATH`를 바꾸고, 복구할 때는 이전 설치의 `bin`을 먼저 찾도록 설정하세요.
+
 PNG·direct PDF·Sixel·Kitty가 필요하면 설치 시 `--features native-skia`를 추가합니다.
 PDF 입력을 제외한 주 CLI에는 `--no-default-features --features wasm-api`를 사용합니다.
 한글 폰트 등 출력 환경은 `--font-path`와
@@ -119,7 +126,7 @@ PDF 입력을 제외한 주 CLI에는 `--no-default-features --features wasm-api
 소스 작업공간에서 개발 도구는 다음처럼 빌드합니다.
 
 ```sh
-cargo build --features dev-tools --bin font-metric-gen
+cargo build --locked -p font-metric-gen --features dev-tools --bin font-metric-gen
 ```
 
 ## 입력과 보안 지원 범위
@@ -168,7 +175,6 @@ Rust crate에는 양식·스크립트의 보존과 주소 기반 조회·갱신 
 MIT 라이선스와 포함된 font·fork의 고지를 함께 확인하세요. 본체와 보정 fork의 source 출처·고지를
 유지하며, 공식 upstream 패키지와 rhwp의 보정 패키지를 구분합니다.
 
-로컬 소스에서 CLI를 설치하려면 저장소 루트에서 `cargo install --path . --locked --bin rhwp`를 실행합니다.
 Rust 앱에서 로컬 소스를 사용하려면 버전 대신 `rhwp = { path = "/path/to/rhwp" }`를 지정합니다.
 필요한 PDF 기능만 선택하려면 `default-features = false`를 설정하고
 `pdf-import`·`pdf-jbig2`·`pdf-jpeg2000`·`pdf-icc`를 조합합니다.

@@ -159,5 +159,5 @@ fn hwpx_version_xml_requires_a_parseable_app_version() {
 }
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }

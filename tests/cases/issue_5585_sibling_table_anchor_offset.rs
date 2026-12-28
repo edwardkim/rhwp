@@ -144,9 +144,7 @@ fn no_sliver_tail_pages_remain() {
     std::fs::create_dir_all(&output.0).expect("검증 출력 디렉터리");
     // 이전 결함의 봉인 바이너리 재현에만 명시적으로 출력기를 바꿀 수 있다.
     // 일반 회귀 실행은 현재 Cargo가 빌드한 출력기를 사용한다.
-    let bin = std::env::var_os("RHWP_5585_RENDER_BIN")
-        .or_else(|| std::env::var_os("CARGO_BIN_EXE_rhwp"))
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    let bin = std::env::var_os("RHWP_5585_RENDER_BIN").unwrap_or_else(|| test_cli!("rhwp").into());
     let result = std::process::Command::new(bin)
         .arg("export-render-tree")
         .arg(root.join("tests/fixtures/stored_float_anchor_control/1351000_policy_indicators.hwp"))

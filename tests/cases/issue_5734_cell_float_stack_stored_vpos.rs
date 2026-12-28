@@ -255,8 +255,7 @@ fn collect_print_pictures(
 
 #[test]
 fn native_export_keeps_print_picture_origins_and_vertical_bounds() {
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary = test_cli!("rhwp").to_owned();
     let output = NativePictureOutput::new();
     let sample = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE);
     let result = std::process::Command::new(binary)

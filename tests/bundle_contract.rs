@@ -14,7 +14,7 @@ use std::process::{Command, Output};
 const SAMPLE: &str = "samples/basic/issue2007_nested_cell_pagination_42065.hwp";
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행")

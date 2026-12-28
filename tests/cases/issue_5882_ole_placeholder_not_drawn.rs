@@ -81,8 +81,7 @@ fn contentless_ole_leaves_an_empty_slot_in_the_render_tree() {
 }
 
 fn export_svg(sample: &Path, out: &Path) -> String {
-    let rhwp = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let rhwp = test_cli!("rhwp").to_owned();
     let done = Command::new(rhwp)
         .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")))
         .arg("export-svg")
