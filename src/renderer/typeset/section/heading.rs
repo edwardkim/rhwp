@@ -209,13 +209,14 @@ impl TypesetEngine {
     /// (글 문단은 첫 줄, 나눌 수 있는 표는 첫 행, 나누지 않는 표는 표 전체).
     fn keep_with_next_unit_px(
         &self,
-        paragraphs: &[Paragraph],
+        input: &super::SectionLayoutInput<'_>,
         index: usize,
-        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
-        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
+        column_width: f64,
         first_unit: bool,
     ) -> f64 {
-        let paragraph = &paragraphs[index];
+        let paragraph = &input.paragraphs[index];
+        let styles = input.styles;
+        let measured_tables = input.measured_tables;
         let style = styles.para_styles.get(paragraph.para_shape_id as usize);
         let before = style.map_or(0.0, |s| s.spacing_before);
         let after = style.map_or(0.0, |s| s.spacing_after);
@@ -245,6 +246,22 @@ impl TypesetEngine {
             };
             return before + height + if first_unit { 0.0 } else { after };
         }
+        if paragraph.line_segs.is_empty() {
+            // HWP5는 HWPX의 합성 줄조차 없을 수 있다. 저장 줄의 부재를
+            // 높이 0으로 취급하면 단 끝 제목과 뒤 문단의 첫 줄이 갈라진다.
+            let formatted = self.format_paragraph(
+                paragraph,
+                input.composed.get(index),
+                styles,
+                Some(column_width),
+            );
+            return if first_unit {
+                formatted.spacing_before
+                    + formatted.line_heights.first().copied().unwrap_or_default()
+            } else {
+                formatted.total_height
+            };
+        }
         if first_unit {
             before
                 + paragraph.line_segs.first().map_or(0.0, |s| {
@@ -264,17 +281,16 @@ impl TypesetEngine {
     /// 저장 줄 위치가 없는 문단(직접 조판한 문단)에만 쓴다. 한/글이 저장한 문단은 이 설정을
     /// 반영한 쪽 위치를 이미 갖고 있고, 그 증거는 [`Self::keep_heading_with_following_block_with_storage`]
     /// 가 쓴다.
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn keep_with_next_unstored_with_storage<S: crate::storage::Storage>(
         &self,
         st: &mut TypesetState,
         para_idx: usize,
-        para: &Paragraph,
-        paragraphs: &[Paragraph],
-        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
-        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
+        input: &super::SectionLayoutInput<'_>,
         storage: &S,
     ) -> Result<(), S::Error> {
+        let paragraphs = input.paragraphs;
+        let para = &paragraphs[para_idx];
+        let styles = input.styles;
         if st.current_items.is_empty() || st.wrap_around_cs >= 0 {
             return Ok(());
         }
@@ -289,7 +305,7 @@ impl TypesetEngine {
                 .para_styles
                 .get(p.para_shape_id as usize)
                 .is_some_and(|s| s.keep_lines)
-                && p.line_segs.len() > 1
+                && p.line_segs.len() != 1
         };
         if !keeps(para) && !protected(para) {
             return Ok(());
@@ -312,6 +328,7 @@ impl TypesetEngine {
                 .get(p.para_shape_id as usize)
                 .is_some_and(|s| s.page_break_before)
         };
+        let column_width = crate::renderer::hwpunit_to_px(st.host_wrap_column_width_hu(), self.dpi);
         let mut need = 0.0;
         let mut index = para_idx;
         while index < paragraphs.len() {
@@ -321,16 +338,14 @@ impl TypesetEngine {
             let chained =
                 keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT;
             if chained && index + 1 < paragraphs.len() {
-                need +=
-                    self.keep_with_next_unit_px(paragraphs, index, styles, measured_tables, false);
+                need += self.keep_with_next_unit_px(input, index, column_width, false);
                 index += 1;
                 continue;
             }
             need += self.keep_with_next_unit_px(
-                paragraphs,
+                input,
                 index,
-                styles,
-                measured_tables,
+                column_width,
                 index != para_idx && !protected(&paragraphs[index]),
             );
             break;
