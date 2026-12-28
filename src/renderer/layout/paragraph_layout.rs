@@ -9470,6 +9470,22 @@ impl LayoutEngine {
                     leading_space_plan = candidate;
                 }
                 prepared
+            } else if alignment == Alignment::Justify
+                && !needs_justify
+                && !needs_distribute
+                && line_tac_offsets_for_width.is_empty()
+                && note_line.positions.is_empty()
+                && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+                && !profile.session_edited()
+                && line_tabs
+                    .and_then(|tabs| tabs.last())
+                    .is_some_and(super::text_measurement::tab_ext_is_stored_right_leader)
+            {
+                condense_spacing::CondensePlan::after_right_tab(
+                    &leading_space_plan,
+                    total_text_width,
+                    available_width,
+                )
             } else {
                 None
             };
@@ -12538,7 +12554,10 @@ impl LayoutEngine {
                                     } else {
                                         baseline
                                     };
-                                    (text_y + table_baseline - table_h * 0.85).max(y)
+                                    // 줄이 재어 둔 기준선은 위아래 바깥 여백을 포함한 상자의
+                                    // 85% 다. 표만 85% 로 앉히면 여백의 몫만큼 내려간다.
+                                    let box_h = om_top + table_h + om_bottom;
+                                    (text_y + table_baseline - box_h * 0.85 + om_top).max(y)
                                 };
                                 // [Task #2212] 셀 안 인라인 TAC 표는 외곽 셀 경로를
                                 // 확장한 2단 cell_context 로 렌더해야 경로 기반 조회

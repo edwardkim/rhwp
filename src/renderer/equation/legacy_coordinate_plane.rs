@@ -305,6 +305,20 @@ pub(super) fn project_implicit_rows(value: &mut LayoutBox, width: f64) {
                 project_box(base, scale);
                 project_box(script, scale);
             }
+            // 분자·분모의 숫자 간격과 분수선도 같은 비율을 쓴다(한글 2020: 새터민 보고서
+            // 83쪽 `{1} over {20} x`, 저장 폭 2150HU 의 분모 숫자 간격은 6.67px 가 아니라 5.5px).
+            LayoutKind::Fraction {
+                numer,
+                denom,
+                rule_start,
+                rule_end,
+                ..
+            } => {
+                project_box(numer, scale);
+                project_box(denom, scale);
+                *rule_start *= scale;
+                *rule_end *= scale;
+            }
             LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
                 project_box(body, scale);
             }

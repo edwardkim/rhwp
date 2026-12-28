@@ -103,6 +103,43 @@ impl super::LayoutEngine {
             < crate::renderer::px_to_hwpunit(rest, self.dpi)
     }
 
+    /// 쪽 끝 행 수용 판정에 쓰는 행 내용 높이. 칸마다 자기 안 여백을 더한다.
+    ///
+    /// 보이는 글자가 없는 칸도 줄 상자와 안 여백을 차지한다(한/글 2020: 새터민 보고서
+    /// 111쪽 빈 간격 행, 줄 100 + 여백 282HU 가 남은 294HU 에 안 들어 112쪽으로 간다).
+    /// 조각 높이를 재는 `row_cut_content_height` 는 빈 칸의 여백을 세지 않으므로 여기서 더한다.
+    pub(crate) fn page_rest_row_content_height(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        end_cut: &[usize],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> f64 {
+        let blank_cells = self
+            .indexed_row_cut_cell_order(table, row)
+            .into_iter()
+            .filter_map(|index| table.cells.get(index))
+            .enumerate()
+            .filter_map(|(slot, cell)| {
+                let units = self.cell_units(cell, table, styles);
+                let end = end_cut.get(slot).copied().unwrap_or(units.len());
+                let owned = units.get(..end.min(units.len()))?;
+                if owned.is_empty()
+                    || owned
+                        .iter()
+                        .any(|unit| Self::cell_unit_has_visible_content(cell, unit))
+                {
+                    return None;
+                }
+                let (_, _, top, bottom) =
+                    self.resolve_stored_nested_cell_padding(cell, table, styles);
+                Some(owned.iter().map(|unit| unit.height).sum::<f64>() + top + bottom)
+            })
+            .fold(0.0, f64::max);
+        self.row_cut_content_height(table, row, &[], end_cut, styles)
+            .max(blank_cells)
+    }
+
     /// 현재 행을 넘어 계속되는 병합 칸의 독립적인 빈 최소 공간.
     /// 글줄이 재조판된다는 사실만으로 쪽 끝의 빈 띠를 소유하지 않는다.
     pub(crate) fn row_has_continuing_reflow_minimum(

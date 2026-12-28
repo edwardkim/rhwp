@@ -96,11 +96,73 @@ impl CondensePlan {
                     start: 0,
                     end,
                     reduction_px,
+                    every_glyph: false,
                 }));
             } else {
                 runs.push(None);
             }
         }
         Some(Self { runs, saving_px })
+    }
+
+    /// 저장 오른쪽 탭 뒤 내용이 오른쪽 여백을 넘은 줄. 한/글은 탭 앞 내용과 탭 전진은 그대로 두고
+    /// 탭 뒤 글자 사이(n−1곳)만 똑같이 줄여 마지막 글자가 여백에서 끝나게 한다. 넘침이 크면
+    /// 전진이 음수가 되어 글자가 겹치거나 뒤로 간다(한/글 2020: 새터민 보고서 21쪽 차례의
+    /// 쪽 번호 — 두 자리든 세 자리든 마지막 숫자 원점이 638.9px 로 같고, 세 자리의 간격은
+    /// 2.1·2.2px 로 고르다).
+    pub fn after_right_tab(
+        line: &LeadingSpacePlan<'_>,
+        fit_width: f64,
+        available: f64,
+    ) -> Option<Self> {
+        let needed = fit_width - available;
+        if needed <= 0.0 || !needed.is_finite() {
+            return None;
+        }
+        let runs = &line.line.runs;
+        let tab_run = runs.iter().rposition(|run| run.text.contains('\t'))?;
+        let mut spans = Vec::with_capacity(runs.len());
+        let mut glyphs = 0usize;
+        for (index, run) in runs.iter().enumerate() {
+            let text = effective_text_for_metrics(run);
+            let length = text.chars().count();
+            let start = match index.cmp(&tab_run) {
+                std::cmp::Ordering::Less => length,
+                std::cmp::Ordering::Equal => text[..text.rfind('\t')? + 1].chars().count(),
+                std::cmp::Ordering::Greater => 0,
+            };
+            let field = line.body_field_runs.get(index).copied().unwrap_or(false);
+            if index >= tab_run
+                && (field
+                    || run.char_overlap.is_some()
+                    || text
+                        .chars()
+                        .skip(start)
+                        .any(|ch| ch.is_control() || ch == '\u{fffc}'))
+            {
+                return None;
+            }
+            glyphs += length - start;
+            spans.push((start, length));
+        }
+        let gaps = glyphs.checked_sub(1).filter(|gaps| *gaps > 0)?;
+        let reduction_px = needed / gaps as f64;
+        // 마지막 글자 뒤에는 줄일 간격이 없다.
+        let last = spans.iter().rposition(|(start, end)| end > start)?;
+        spans[last].1 -= 1;
+        Some(Self {
+            runs: spans
+                .into_iter()
+                .map(|(start, end)| {
+                    (end > start).then_some(SpaceCompression {
+                        start,
+                        end,
+                        reduction_px,
+                        every_glyph: true,
+                    })
+                })
+                .collect(),
+            saving_px: needed,
+        })
     }
 }

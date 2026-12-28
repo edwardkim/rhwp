@@ -5609,6 +5609,19 @@ impl LayoutEngine {
                                 ),
                         )
                     }
+                    // 본문의 떠 있는 표도 캡션은 흐름 원점이 아니라 본체에 붙는다(문서 #861 83쪽:
+                    // 바깥 위 여백 283HU·세로 오프셋 68HU 인 표에서 한글 캡션 아래끝부터 표 위
+                    // 끝까지가 저장 간격 850HU 이다).
+                    CaptionDirection::Top if depth == 0 && !table.common.treat_as_char => (
+                        table_x,
+                        table_width,
+                        table_y
+                            - top_caption_flow_extra(
+                                &table.caption,
+                                caption_height,
+                                caption_spacing,
+                            ),
+                    ),
                     CaptionDirection::Top => (table_x, table_width, y_start),
                     CaptionDirection::Bottom => (
                         table_x,
@@ -11775,10 +11788,17 @@ content_cell_y + pad_top + match cell.vertical_align {
                                         own_line == Some(owner)
                                             && owned_tac_prefix_rows(para, owner)
                                     });
+                                // 문단 앞 간격을 문단 배치가 더하는 경우(저장 앵커에서 미리 뺀
+                                // 문단, 칸 첫 문단의 저장 앞 간격)에는 문단 시작 커서가 첫 줄보다
+                                // 그만큼 위다. 글줄 뒤의 표도 배치된 자기 줄에서 시작한다
+                                // (15439491 1쪽: 앞 간격 2000HU, 제목·공백 줄 뒤의 표).
+                                let lead_added_by_paragraph = own_line.is_some()
+                                    && (snap_anchored_with_spacing_before || allow_first_para_lead);
                                 let table_anchor_y =
                                     if crate::renderer::composer::stored_first_tac_line(para)
                                         .is_some()
                                         || after_prefix
+                                        || lead_added_by_paragraph
                                         || reflowed_first_unit
                                     {
                                         cell_node.children[paragraph_children_start..]
