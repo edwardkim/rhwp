@@ -1983,7 +1983,9 @@ impl DocumentCore {
                                         crate::model::shape::TextWrap::TopAndBottom
                                     )
                                     && t.common.height > 0
-                                    && t.raw_ctrl_data.is_empty() =>
+                                    // HWPX에서 만든 HWP는 표에 HWP 원본 데이터가 있어도 HWPX와
+                                    // 같은 규칙으로 줄을 쌓으므로 표 높이를 똑같이 더한다.
+                                    && (include_empty || t.raw_ctrl_data.is_empty()) =>
                             {
                                 (
                                     t.common.height as i32,
@@ -2030,8 +2032,27 @@ impl DocumentCore {
                         };
                         let object_precedes_host_line =
                             lead.is_some_and(|l| (l - obj_total).abs() <= 60);
+                        // 원본의 다음 문단이 표를 건너뛰고 표가 든 줄이나 앞 개체의 띠에 바로
+                        // 이어지면, 표만 다음 쪽으로 가고 글은 남는 배치다. 높이를 더하면 뒤 글이
+                        // 밀린다. 쪽에 걸쳐 나뉜 표는 다음 문단이 뒤쪽 좌표라 여기에 들지 않는다.
+                        let table_does_not_push_text = include_empty
+                            && matches!(ctrl, Control::Table(_))
+                            && matches!(obj_vert_rel, crate::model::shape::VertRelTo::Para)
+                            && obj_v_offset == 0
+                            && orig_span[pi]
+                                .zip(orig_span.get(pi + 1).copied().flatten())
+                                .is_some_and(|((_, host_end), (next, _))| {
+                                    let band_end = pending_float_band
+                                        .and_then(|(_, _, source_bottom)| source_bottom);
+                                    [Some(host_end), band_end]
+                                        .into_iter()
+                                        .flatten()
+                                        .any(|end| (next - end).abs() <= 60)
+                                });
                         if object_precedes_host_line {
                             inner_vpos += obj_total;
+                        } else if table_does_not_push_text {
+                            continue;
                         } else if obj_total > seg_lh_total {
                             if matches!(obj_vert_rel, crate::model::shape::VertRelTo::Para)
                                 && obj_v_offset > 0
