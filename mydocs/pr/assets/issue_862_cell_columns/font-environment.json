@@ -1,0 +1,119 @@
+{
+ "documentSubstitutions": [],
+ "id": "hwp2020-print-862",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "08서울남산체 L"
+ ],
+ "selectedPrograms": {
+  "08서울남산체 L": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "HY강M": {
+   "family": "HYkanM",
+   "openTypeCff": false,
+   "programId": "a8275e392510cb8a6a0af81e8844b89d0e47ce36919b624ea03f24594d268136",
+   "query": "HY강M",
+   "trueType": true
+  },
+  "HY나무L": {
+   "family": "HYnamL",
+   "openTypeCff": false,
+   "programId": "c716a63ba1a0d73590574446ce77905c704f8847249a5ddd968cf86ec7329a3e",
+   "query": "HY나무L",
+   "trueType": true
+  },
+  "HY동녘M": {
+   "family": "HYdnkM",
+   "openTypeCff": false,
+   "programId": "a6927660c3a0f76efaddbcd7cea73cff29ae31ff771da1663b3bb19968c2f828",
+   "query": "HY동녘M",
+   "trueType": true
+  },
+  "HY헤드라인M": {
+   "family": "HYHeadLine-Medium",
+   "openTypeCff": false,
+   "programId": "ac1b909a6c44c48abc008484ee604de3031269067fedfd1e3e9786c3175e1dbb",
+   "query": "HY헤드라인M",
+   "trueType": true
+  },
+  "굴림": {
+   "collectionFace": true,
+   "family": "Gulim",
+   "openTypeCff": false,
+   "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+   "query": "굴림",
+   "trueType": true
+  },
+  "맑은 고딕": {
+   "family": "Malgun Gothic",
+   "openTypeCff": false,
+   "programId": "97fcea8302848cd4dd23a76a757e82a216458a3bf2134bba4a6765a35df617b5",
+   "query": "맑은 고딕",
+   "trueType": true
+  },
+  "바탕": {
+   "collectionFace": true,
+   "family": "Batang",
+   "openTypeCff": false,
+   "programId": "c7c4d58eb469ac8efd3a6a357b530eef1f909bc0ff406301c87c06835716b856",
+   "query": "바탕",
+   "trueType": true
+  },
+  "한컴돋움": {
+   "family": "Haansoft Dotum",
+   "openTypeCff": false,
+   "programId": "c86d10f01d23bb34b465cb98e8b42882dc1c4b9112384da6f08831912907cdd5",
+   "query": "한컴돋움",
+   "trueType": true
+  },
+  "휴먼명조": {
+   "family": "휴먼명조",
+   "openTypeCff": false,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "trueType": true
+  },
+  "휴먼모음T": {
+   "collectionFace": true,
+   "family": "MoeumT R",
+   "openTypeCff": false,
+   "programId": "0afbf29063a2ffcd87befc729790edc5490576e211112843081e007487cef0dc",
+   "query": "휴먼모음T",
+   "trueType": true
+  }
+ },
+ "substitutions": {
+  "08서울남산체 L": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY강M": "HYkanM",
+  "HY나무L": "HYnamL",
+  "HY동녘M": "HYdnkM",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "양재 튼튼B": "NotoSansKRThin-Bold",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴돋움": "Haansoft Dotum",
+  "휴먼명조": "휴먼명조",
+  "휴먼모음T": "MoeumT R"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "HYdnkM",
+  "HYkanM",
+  "HYnamL",
+  "Haansoft Batang",
+  "Haansoft Dotum",
+  "Malgun Gothic",
+  "MoeumT R",
+  "휴먼명조"
+ ]
+}

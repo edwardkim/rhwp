@@ -1,8 +1,9 @@
 //! 관계형. 문서 #862의 표 칸 안 2단 글과 꼬리말의 굵은 선·쪽 번호 자리를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! 주석 갱신 2026-12-29T07:41:27+09:00 (새 파일).
+//! 측정 2026-12-29, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! refugee-adjustment-program-manual.hwp: 전체 134쪽(한글 2020 인쇄본과 같음).
-//!   수치는 전체 측정 뒤 채운다.
+//!   대상 쪽 Native / fresh WASM: 35쪽 100.00 / 100.00, 58쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.79(8쪽), fresh WASM 99.79(8쪽).
 //! 증거: mydocs/pr/assets/issue_862_cell_columns/
 #![cfg(not(target_arch = "wasm32"))]
 
