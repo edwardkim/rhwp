@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Move an existing picture through native page hits and keep a single history entry."""
+"""관계형 검사. 합성 문서에서 그림을 옮기고 편집 이력 한 건과 이동 전후 주소를 확인한다.
+
+주석 갱신 2026-12-28 11:01 KST. 직전 변경 fe0a94edb4 (2026-12-27 17:04 KST).
+근거는 src/native_host/picture_object/picture_move.rs의 이동·실행 취소와
+bindings/README.md의 Native 그림 주소 계약이다. 합성 입력의 명령 결과와 상대 위치를
+검사하므로 독립 한컴 Print PDF 대비 Native·fresh WASM 실루엣 측정은 비해당이다.
+"""
 
 import argparse
 from io import BytesIO
