@@ -392,6 +392,10 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
 /// 꽉 찬 줄 경계에서 우리 condense 판정이 한/글보다 한 글자 너그럽다. 근거가 있는 것은
 /// 마지막 꼬리뿐이다.
 ///
+/// 공백을 줄이지 않아도 꼬리가 앞 줄에 들어가면 condense 흡수가 없어서 끊긴 줄이 아니다.
+/// 한/글 2020 은 그런 저장 줄을 그대로 따른다(문서 이슈 #866 45쪽 `…문제점 분|석`, 10.0.0.13462
+/// 저장, 공백을 줄이지 않은 폭 535.6px, 줄 540.3px).
+///
 /// 한/글 2020 으로 저장한 문서는 같은 모양이어도 묻지 않는다 — 한/글이 저장 줄을 따른다
 /// (`21_언어_기출_편집가능본.hwp` 11.0.0.2129 1쪽 `…확인하|십시오.`,
 /// `36388711…청년오피스.hwpx` 11.0.0.8227 1쪽 `…과학|기술(150)`).
@@ -440,29 +444,45 @@ pub(crate) fn fresh_rows_absorb_stored_tail_with_storage<S: crate::storage::Stor
         if stored_word_tail::stored_fixed_bullet_keeps_rows(para, &box_, styles, dpi) {
             return Ok(false);
         }
-        let mut trial = crate::storage::try_clone(frame, storage)?;
-        matches!(
-            line_breaking::resolve_stored_line_segs_in_frame_with_storage(
-                para,
-                &mut trial,
-                styles,
-                dpi,
-                legacy_hwp3_stored_geometry,
-                miss_policy,
-                true,
-                float_carve_evidence,
-                known_square_band,
-                storage
-            )?,
-            Some(line_breaking::StoredRowResolution::Reflowed)
-        ) && {
-            let fresh = trial.try_project_line_segs_since(0, storage)?;
-            fresh.len() + 1 == para.line_segs.len()
-                && fresh
-                    .iter()
-                    .zip(&para.line_segs)
-                    .all(|(fresh, stored)| fresh.text_start == stored.text_start)
+        let absorbs = |styles: &ResolvedStyleSet| -> Result<bool, S::Error> {
+            let mut trial = crate::storage::try_clone(frame, storage)?;
+            Ok(matches!(
+                line_breaking::resolve_stored_line_segs_in_frame_with_storage(
+                    para,
+                    &mut trial,
+                    styles,
+                    dpi,
+                    legacy_hwp3_stored_geometry,
+                    miss_policy,
+                    true,
+                    float_carve_evidence,
+                    known_square_band,
+                    storage
+                )?,
+                Some(line_breaking::StoredRowResolution::Reflowed)
+            ) && {
+                let fresh = trial.try_project_line_segs_since(0, storage)?;
+                fresh.len() + 1 == para.line_segs.len()
+                    && fresh
+                        .iter()
+                        .zip(&para.line_segs)
+                        .all(|(fresh, stored)| fresh.text_start == stored.text_start)
+            })
+        };
+        if !absorbs(styles)? {
+            return Ok(false);
         }
+        let id = para.para_shape_id as usize;
+        let condenses = styles.para_styles.get(id).is_some_and(|style| {
+            style.condense_min_space > 0
+                && style.head_type == crate::model::style::HeadType::None
+        });
+        if !condenses {
+            return Ok(true);
+        }
+        let mut natural = crate::storage::try_clone(styles, storage)?;
+        natural.para_styles[id].condense_min_space = 0;
+        !absorbs(&natural)?
     })
 }
 
