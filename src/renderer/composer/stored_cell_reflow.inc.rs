@@ -1172,6 +1172,39 @@ pub(crate) fn floored_cell_line_width_padding(
     (pad_left, cell_w - pad_left - min_width)
 }
 
+/// 세로쓰기 칸이 행에 요구하는 글줄 높이(px, 안 여백 제외).
+///
+/// 세로쓰기에서 `LineSeg.segment_width` 는 세로줄의 길이이고 칸 높이에서 나온다. 글자가 길어지면
+/// 다음 세로줄로 넘어가므로 행을 밀어 올리지 않는다. 다만 한/글은 이 길이에도 하한
+/// ([`HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT`])을 적용해, 하한으로 저장된 값은 칸 높이가 아니다.
+/// 그런 칸은 글자 한 자의 높이만 요구한다(#11009 의 한컴 2020 Print: 선언 270HU·위아래
+/// 여백 170HU 인 행이 1pt 빈 문단이면 270HU 그대로이고, 10pt 글자면 한 자든 네 자든 1170HU 다).
+pub(crate) fn vertical_cell_text_height(
+    paragraphs: &[Paragraph],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> f64 {
+    let stored = paragraphs
+        .iter()
+        .flat_map(|para| &para.line_segs)
+        .map(|line| line.segment_width)
+        .max()
+        .unwrap_or(0);
+    let owns_inline_object = paragraphs
+        .iter()
+        .flat_map(|para| &para.controls)
+        .any(|control| control.is_treat_as_char_object());
+    if stored > HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT || (stored > 0 && owns_inline_object) {
+        return crate::renderer::hwpunit_to_px(stored, dpi);
+    }
+    paragraphs
+        .iter()
+        .flat_map(|para| &para.char_shapes)
+        .filter_map(|shape| styles.char_styles.get(shape.char_shape_id as usize))
+        .map(|style| style.font_size)
+        .fold(0.0, f64::max)
+}
+
 /// 셀 안 글자 상자의 너비. 최소 줄 너비 하한선을 포함한다.
 ///
 /// 같은 식 `(cell_w - pad_left - pad_right).max(0)` 이 렌더 4곳·측정 3곳·편집 2곳에
