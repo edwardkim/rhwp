@@ -4,7 +4,7 @@
 
 **승인**
 
-아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `86adadace9dd`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
+아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `86adadace9dd`이다. [통합 PR #11070](https://github.com/edwardkim/rhwp/pull/11070)의 [코드 제출본 `7bc15a150148`의 CI](https://github.com/edwardkim/rhwp/actions/runs/52259450797)가 통과했다. 최종 문서 커밋의 검사와 병합 가능 여부를 다시 확인한다.
 
 ## 반영 범위
 
@@ -34,3 +34,34 @@
 | local-master-report | 127 | 96.63% | 96.62% |
 
 [입력·독립 Print PDF](../assets/layout9-20261228/inputs.tsv)와 [전체 페이지 값](../assets/layout9-20261228/source-pages.tsv)을 확인했다. 기준판보다 낮아진 쪽과 쪽수 불일치는 없다. 제출값보다 낮은 495건은 같은 환경에서 원 head를 다시 빌드해 확인했다. 후보와 원 head의 PNG 해시가 전부 일치했다. [쪽별 수치와 재측정](../assets/layout9-20261228/drops.tsv)에서 PR 번호 10989을 확인할 수 있다.
+
+## Merge 후 contributor PR comment 계획
+
+원 head와 위 커밋 대조표를 기준으로 [통합 검토](pr_11070_review.md)의 병합 SHA, 원 저자, 보정 범위와 검증 결과를 Comment 리뷰에 남긴다.
+
+127쪽 보고서에서 캡션 아래 표와 다음 쪽으로 이어진 행, 45쪽 둘째 줄 위치를 확인했습니다. 228쪽 보고서에서는 88~90쪽 행 순서와 인쇄 번호 82~84, 144쪽 표 위치를 확인했습니다. 198쪽 끝 괘선은 독립 인쇄본에서도 본문 아래에 있습니다. 2쪽의 글꼴 차이는 기준판 및 같은 환경의 원 PR과 같습니다. 통합 시 기존 초과 기록 두 건을 모두 유지했고 이미 반영된 WMF 변경도 대조했습니다.
+
+독립 인쇄본과 대조한 아래 20개 출력의 [판독·겹침 이미지](../assets/layout9-20261228/closing/)를 병합 SHA에 고정한다. [전체 수치](../assets/layout9-20261228/closing.tsv)의 pixel match와 visual_accuracy_proxy_percent는 자동 일치율 보조값이다. 최종 판정에는 위 본문·개체 관계와 원본 대조를 함께 적용했다.
+
+| 입력과 쪽 | 경로 | 픽셀 일치율(%) | 내용 픽셀 일치율(%) | 실루엣(%) |
+| --- | --- | ---: | ---: | ---: |
+| local-master-report 31쪽 | [native](../assets/layout9-20261228/closing/native/local-master-report-031.png) · [겹침](../assets/layout9-20261228/closing/native/local-master-report-031-overlay.png) | 90.96331 | 25.71352 | 99.39 |
+| local-master-report 31쪽 | [wasm](../assets/layout9-20261228/closing/wasm/local-master-report-031.png) · [겹침](../assets/layout9-20261228/closing/wasm/local-master-report-031-overlay.png) | 93.44695 | 37.96727 | 100.00 |
+| local-master-report 32쪽 | [native](../assets/layout9-20261228/closing/native/local-master-report-032.png) · [겹침](../assets/layout9-20261228/closing/native/local-master-report-032-overlay.png) | 92.65189 | 39.22610 | 99.30 |
+| local-master-report 32쪽 | [wasm](../assets/layout9-20261228/closing/wasm/local-master-report-032.png) · [겹침](../assets/layout9-20261228/closing/wasm/local-master-report-032-overlay.png) | 94.48403 | 49.49433 | 100.00 |
+| local-master-report 45쪽 | [native](../assets/layout9-20261228/closing/native/local-master-report-045.png) · [겹침](../assets/layout9-20261228/closing/native/local-master-report-045-overlay.png) | 92.17168 | 28.25841 | 99.25 |
+| local-master-report 45쪽 | [wasm](../assets/layout9-20261228/closing/wasm/local-master-report-045.png) · [겹침](../assets/layout9-20261228/closing/wasm/local-master-report-045-overlay.png) | 94.38256 | 40.99002 | 99.98 |
+| enterprise-budget-report 2쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-002.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-002-overlay.png) | 96.85385 | 25.46538 | 91.47 |
+| enterprise-budget-report 2쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-002.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-002-overlay.png) | 96.97127 | 24.27381 | 90.64 |
+| enterprise-budget-report 20쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-020.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-020-overlay.png) | 95.47711 | 37.85972 | 99.81 |
+| enterprise-budget-report 20쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-020.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-020-overlay.png) | 95.67209 | 39.33634 | 99.87 |
+| enterprise-budget-report 88쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-088.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-088-overlay.png) | 91.77858 | 24.54257 | 99.99 |
+| enterprise-budget-report 88쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-088.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-088-overlay.png) | 92.18021 | 26.96546 | 100.00 |
+| enterprise-budget-report 89쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-089.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-089-overlay.png) | 91.76477 | 22.09964 | 99.99 |
+| enterprise-budget-report 89쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-089.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-089-overlay.png) | 92.13576 | 23.99405 | 100.00 |
+| enterprise-budget-report 90쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-090.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-090-overlay.png) | 95.20176 | 29.75069 | 99.99 |
+| enterprise-budget-report 90쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-090.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-090-overlay.png) | 95.37934 | 31.81607 | 100.00 |
+| enterprise-budget-report 144쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-144.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-144-overlay.png) | 92.82284 | 23.95366 | 99.76 |
+| enterprise-budget-report 144쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-144.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-144-overlay.png) | 94.20105 | 32.69977 | 99.98 |
+| enterprise-budget-report 198쪽 | [native](../assets/layout9-20261228/closing/native/enterprise-budget-report-198.png) · [겹침](../assets/layout9-20261228/closing/native/enterprise-budget-report-198-overlay.png) | 91.16087 | 36.84789 | 99.99 |
+| enterprise-budget-report 198쪽 | [wasm](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-198.png) · [겹침](../assets/layout9-20261228/closing/wasm/enterprise-budget-report-198-overlay.png) | 91.92080 | 39.17126 | 100.00 |

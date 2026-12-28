@@ -4,7 +4,7 @@
 
 **승인**
 
-아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `86adadace9dd`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
+아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `86adadace9dd`이다. [통합 PR #11070](https://github.com/edwardkim/rhwp/pull/11070)의 [코드 제출본 `7bc15a150148`의 CI](https://github.com/edwardkim/rhwp/actions/runs/52259450797)가 통과했다. 최종 문서 커밋의 검사와 병합 가능 여부를 다시 확인한다.
 
 ## 반영 범위
 
@@ -29,3 +29,22 @@
 | donor_courtesy_card_following_text | 1 | 99.99% | 99.99% |
 
 [입력·독립 Print PDF](../assets/layout9-20261228/inputs.tsv)와 [전체 페이지 값](../assets/layout9-20261228/source-pages.tsv)을 확인했다. 기준판보다 낮아진 쪽과 쪽수 불일치는 없다. 제출값보다 낮은 9건은 같은 환경에서 원 head를 다시 빌드해 확인했다. 후보와 원 head의 PNG 해시가 전부 일치했다. [쪽별 수치와 재측정](../assets/layout9-20261228/drops.tsv)에서 PR 번호 10996을 확인할 수 있다.
+
+## Merge 후 contributor PR comment 계획
+
+원 head와 위 커밋 대조표를 기준으로 [통합 검토](pr_11070_review.md)의 병합 SHA, 원 저자, 보정 범위와 검증 결과를 Comment 리뷰에 남긴다.
+
+기부자 예우 카드의 앞면과 뒷면 표가 겹치지 않고 위아래로 놓입니다. 뒤에 글이 있는 문서와 글자가 없는 문단의 줄 간격도 확인했습니다. 남은 겹침 표시는 직인 영역입니다.
+
+독립 인쇄본과 대조한 아래 8개 출력의 [판독·겹침 이미지](../assets/layout9-20261228/closing/)를 병합 SHA에 고정한다. [전체 수치](../assets/layout9-20261228/closing.tsv)의 pixel match와 visual_accuracy_proxy_percent는 자동 일치율 보조값이다. 최종 판정에는 위 본문·개체 관계와 원본 대조를 함께 적용했다.
+
+| 입력과 쪽 | 경로 | 픽셀 일치율(%) | 내용 픽셀 일치율(%) | 실루엣(%) |
+| --- | --- | ---: | ---: | ---: |
+| donor_courtesy_card 1쪽 | [native](../assets/layout9-20261228/closing/native/donor_courtesy_card-001.png) · [겹침](../assets/layout9-20261228/closing/native/donor_courtesy_card-001-overlay.png) | 97.70628 | 38.15750 | 100.00 |
+| donor_courtesy_card 1쪽 | [wasm](../assets/layout9-20261228/closing/wasm/donor_courtesy_card-001.png) · [겹침](../assets/layout9-20261228/closing/wasm/donor_courtesy_card-001-overlay.png) | 97.62243 | 37.23404 | 99.99 |
+| donor_courtesy_card_following_text 1쪽 | [native](../assets/layout9-20261228/closing/native/donor_courtesy_card_following_text-001.png) · [겹침](../assets/layout9-20261228/closing/native/donor_courtesy_card_following_text-001-overlay.png) | 97.55531 | 37.00758 | 99.99 |
+| donor_courtesy_card_following_text 1쪽 | [wasm](../assets/layout9-20261228/closing/wasm/donor_courtesy_card_following_text-001.png) · [겹침](../assets/layout9-20261228/closing/wasm/donor_courtesy_card_following_text-001-overlay.png) | 97.49110 | 36.49743 | 99.99 |
+| coanchored_float_tac_order 2쪽 | [native](../assets/layout9-20261228/closing/native/coanchored_float_tac_order-002.png) · [겹침](../assets/layout9-20261228/closing/native/coanchored_float_tac_order-002-overlay.png) | 95.36037 | 28.27121 | 99.61 |
+| coanchored_float_tac_order 2쪽 | [wasm](../assets/layout9-20261228/closing/wasm/coanchored_float_tac_order-002.png) · [겹침](../assets/layout9-20261228/closing/wasm/coanchored_float_tac_order-002-overlay.png) | 94.45137 | 20.98625 | 99.69 |
+| coanchored_float_tac_order 3쪽 | [native](../assets/layout9-20261228/closing/native/coanchored_float_tac_order-003.png) · [겹침](../assets/layout9-20261228/closing/native/coanchored_float_tac_order-003-overlay.png) | 98.41559 | 34.45858 | 99.83 |
+| coanchored_float_tac_order 3쪽 | [wasm](../assets/layout9-20261228/closing/wasm/coanchored_float_tac_order-003.png) · [겹침](../assets/layout9-20261228/closing/wasm/coanchored_float_tac_order-003-overlay.png) | 98.24115 | 30.65587 | 99.92 |
