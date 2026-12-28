@@ -1,6 +1,6 @@
-//! 관계형. 표의 줄·칸을 넣고 지우고 합치고 나눈 뒤 셀의 글과 커서의 소속, 저장 뒤 보존을 검사한다.
-//! 주석 갱신 2026-12-24T05:04:30+09:00.
-//! 합성 문서의 셀 소속과 병합 관계만 본다. 절대 좌표·쪽수를 고정하지 않으므로 한컴 PDF 대비
+//! 관계형. 표의 줄·칸을 넣고 지우고 합치고 나눈 뒤 셀의 글과 커서의 소속, 구역 테두리와 저장 뒤 보존을 검사한다.
+//! 주석 갱신 2026-12-28T10:56:34+09:00.
+//! 합성 문서의 셀 소속과 병합·서식 관계만 본다. 절대 좌표·쪽수를 고정하지 않으므로 한컴 PDF 대비
 //! Native·fresh WASM raw 시각 측정은 비해당이다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -260,4 +260,120 @@ fn a_protected_cell_keeps_the_table_as_it_is() {
     assert!(attempt(&mut editor, outside, json!({ "kind": "deleteRow" })).is_err());
     assert_eq!(editor.session().revision(), revision);
     assert_eq!(grid(&editor, false), ["가 나 다", "라 마 바"]);
+}
+
+fn format_cells(
+    editor: &mut NativeEditor,
+    selection: &NativeTextSelection,
+    scope: &str,
+    patch: Value,
+) {
+    let command = serde_json::from_value(json!({
+        "command": "formatTableCells", "selection": selection,
+        "borderScope": scope, "properties": patch,
+    }))
+    .unwrap();
+    editor
+        .execute_command(editor.session().revision(), command)
+        .unwrap();
+}
+
+fn appearance(editor: &NativeEditor, row: u16, col: u16) -> Value {
+    let session = editor.session();
+    let selection = caret(cell(editor, false, row, col));
+    Value::Object(
+        session
+            .table_cell_appearance(session.revision(), &selection, false)
+            .unwrap()
+            .values,
+    )
+}
+
+#[test]
+fn changing_one_cell_fill_does_not_copy_the_zone_outline_to_interior_edges() {
+    let mut editor = open(&format!("<table>{ROWS}</table>"));
+    let block = NativeTextSelection {
+        anchor: cell(&editor, false, 0, 0),
+        focus: cell(&editor, false, 1, 1),
+    };
+    let line = json!({"type": 1, "width": 7, "color": "#951234"});
+    format_cells(
+        &mut editor,
+        &block,
+        "asOne",
+        json!({
+            "borderTop": line, "borderLeft": line, "borderBottom": line, "borderRight": line,
+        }),
+    );
+    let before = appearance(&editor, 0, 0);
+    let one = caret(block.anchor.clone());
+    format_cells(&mut editor, &one, "each", json!({"fillColor": "#126756"}));
+    let check = |editor: &NativeEditor| {
+        let after = appearance(editor, 0, 0);
+        assert_eq!(after["fillColor"], "#126756");
+        assert_eq!(after["borderLeft"], line);
+        assert_eq!(after["borderTop"], line);
+        assert_eq!(after["borderRight"], before["borderRight"]);
+        assert_eq!(after["borderBottom"], before["borderBottom"]);
+        assert_ne!(appearance(editor, 1, 1)["fillColor"], after["fillColor"]);
+    };
+    check(&editor);
+    for format in [NativeSaveFormat::Hwp, NativeSaveFormat::Hwpx] {
+        check(&reopened(&mut editor, format));
+    }
+}
+
+#[test]
+fn clearing_the_middle_of_a_zone_edge_preserves_both_ends_and_the_fill() {
+    // 이 문서의 바깥 선은 구역에만 있다. 물리 셀에 같은 선이 있으면 구역의
+    // 변 전체를 지우고도 남은 구간을 보존한 것으로 잘못 판정할 수 있다.
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.paste_html_native(0, 0, 0, &format!("<table>{ROWS}</table>"))
+        .unwrap();
+    let (paragraph, control) = table_at(&core.document().sections[0].paragraphs).unwrap();
+    let line = json!({"type": 1, "width": 7, "color": "#951234"});
+    let outline = json!({
+        "borderTop": line, "borderBottom": line, "borderLeft": line, "borderRight": line,
+        "fillType": "solid", "fillColor": "#127654",
+    });
+    core.set_cell_zone_properties_native(0, paragraph, control, 0, 0, 1, 2, &outline.to_string())
+        .unwrap();
+    let mut editor =
+        NativeEditor::new(NativeDocumentSession::from_core(core), caret(body(0))).unwrap();
+    let middle = caret(cell(&editor, false, 0, 1));
+    let clear = json!({"borderTop": {"type": 0}});
+    format_cells(&mut editor, &middle, "each", clear.clone());
+    let check = |editor: &NativeEditor| {
+        assert_eq!(appearance(editor, 0, 1)["borderTop"]["type"], 0);
+        assert_eq!(appearance(editor, 0, 1)["fillColor"], "#127654");
+        for col in [0, 2] {
+            assert_eq!(appearance(editor, 0, col)["borderTop"], line);
+        }
+        assert_eq!(appearance(editor, 1, 1)["borderBottom"], line);
+    };
+    check(&editor);
+    let revision = editor.session().revision();
+    format_cells(&mut editor, &middle, "each", clear);
+    assert_eq!(editor.session().revision(), revision);
+    editor.undo(revision).unwrap();
+    assert_eq!(appearance(&editor, 0, 1)["borderTop"], line);
+    editor.redo(editor.session().revision()).unwrap();
+    check(&editor);
+    let first = caret(cell(&editor, false, 0, 0));
+    format_cells(
+        &mut editor,
+        &first,
+        "each",
+        json!({"borderLeft": {"type": 0}}),
+    );
+    let check_both = |editor: &NativeEditor| {
+        check(editor);
+        assert_eq!(appearance(editor, 0, 0)["borderLeft"]["type"], 0);
+        assert_eq!(appearance(editor, 1, 0)["borderLeft"], line);
+    };
+    check_both(&editor);
+    for format in [NativeSaveFormat::Hwp, NativeSaveFormat::Hwpx] {
+        check_both(&reopened(&mut editor, format));
+    }
 }
