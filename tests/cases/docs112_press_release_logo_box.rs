@@ -1,5 +1,15 @@
 //! 관계형·고정형 렌더링 회귀. 보도자료 끝 연락처 표 아래 로고가 인쇄본과 같은 쪽·같은 자리에 한 번씩 놓이는지 검사한다.
-//! @@HEAD@@
+//! 주석 갱신 2026-12-29 06:12 KST. 로고 좌표는 한글 2020 인쇄본의 그림 상자에서 읽었고, 표와의 순서와 개수는 관계 검사다.
+//! 측정 2026-12-29, 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`), 한글 2020 Print PDF와
+//! 전쪽 대조(Native / fresh WASM):
+//! - `pdf/docs112/edcf_youth_supporters-2020.pdf`: 2쪽 100.00% / 100.00%, 전체 2쪽(PDF 2쪽), 전쪽 최저 100.00% / 100.00%
+//! - `pdf/docs112/environmental_health_salus-2020.pdf`: 2쪽 100.00% / 100.00%, 전체 4쪽(PDF 4쪽), 전쪽 최저 99.95% / 100.00%
+//! - `pdf/docs112/maritime_busan_event-2020.pdf`: 1쪽 99.96% / 99.95%, 전체 3쪽(PDF 3쪽), 전쪽 최저 99.96% / 99.95%
+//! - `pdf/docs112/property_tax_july-2020.pdf`: 2쪽 99.97% / 100.00%, 전체 2쪽(PDF 2쪽), 전쪽 최저 99.97% / 100.00%
+//! - `pdf/docs112/saemangeum_plan-2020.pdf`: 2쪽 100.00% / 100.00%, 전체 2쪽(PDF 2쪽), 전쪽 최저 99.99% / 99.99%
+//! - `pdf/docs112/short_form_report-2020.pdf`: 6쪽 100.00% / 100.00%, 전체 11쪽(PDF 11쪽), 전쪽 최저 98.99% / 99.00%
+//!
+//! 증거는 `mydocs/pr/assets/docs112/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
