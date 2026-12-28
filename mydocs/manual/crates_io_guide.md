@@ -83,6 +83,11 @@ Cargo 격리 소비 검사와 실제 게시 후 공개 registry 소비 검사를
 이행 안내로 제공한다. 내부 renderer/layout, JS 제품 facade와 보정 fork의 직접 API까지
 이 계약으로 확대하지 않는다. 출력 보정에 따른 쪽수·픽셀·오류 문구는 별도 검증 대상이다.
 
+개발판의 `serializer::hwpx::utils`에 직접 `Writer`를 전달하는 앱은 `quick-xml = "0.43"`으로
+버전을 맞춘다. 0.42의 `Writer`와 0.43의 `Writer`는 서로 다른 Rust 타입이다. 들여쓰기를 쓸 때는
+`Writer::new_with_indent(Vec::new(), ' ', 2)`처럼 공백을 문자로 전달한다.
+`serialize_hwpx`와 `serialize_hwpx_with_report`만 호출하는 앱은 `Writer`를 만들 필요가 없다.
+
 | 소비 환경 | 공식 검증 구성 | 경계 |
 | --- | --- | --- |
 | Rust Native | Rust 1.93.1, Linux/WSL2 `x86_64-unknown-linux-gnu`; 기본·최소·PDF 제외 구성 | parser/IR·service/core·저장, 오류 표준 연동. `default-features=false`도 parser-only는 아님 |
