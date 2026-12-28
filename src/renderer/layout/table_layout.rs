@@ -2536,6 +2536,76 @@ struct SequentialNestedCellLayout {
     reflowed: Option<crate::renderer::float_placement::ReflowBlockCellFlow>,
 }
 
+/// 셀 테두리 수집과 span 내부 커버리지 표시(C13-b, #11046 이동). 열별 높이가 다른
+/// 표(independent_grid)는 row_y 격자 대신 셀 bbox 기준 라인을 별도 생성한다.
+#[allow(clippy::too_many_arguments)]
+fn collect_cell_frame_borders(
+    tree: &mut PageLayoutContext,
+    border_style: Option<&ResolvedBorderStyle>,
+    table: &crate::model::table::Table,
+    styles: &ResolvedStyleSet,
+    independent_grid: bool,
+    independent_border_nodes: &mut Vec<RenderNode>,
+    h_edges: &mut [Vec<Option<super::border_rendering::BorderEdge>>],
+    v_edges: &mut [Vec<Option<super::border_rendering::BorderEdge>>],
+    h_span_covered: &mut [Vec<bool>],
+    v_span_covered: &mut [Vec<bool>],
+    c: usize,
+    r: usize,
+    frame_start_row: usize,
+    frame_end_row: usize,
+    cell_end_row: usize,
+    col_span: usize,
+    cell_x: f64,
+    cell_y: f64,
+    cell_w: f64,
+    cell_h: f64,
+) {
+    // (b) 셀 테두리를 수집한다. 열별 높이가 다른 표는 row_y 격자로
+    // 테두리를 그릴 수 없으므로 셀 bbox 기준 라인을 별도로 생성한다.
+    if let Some(bs) = border_style {
+        if independent_grid && table.cell_spacing == 0 {
+            independent_border_nodes.extend(render_cell_box_borders(
+                tree, bs, cell_x, cell_y, cell_w, cell_h,
+            ));
+        } else {
+            let mut frame_borders = bs.borders;
+            if let Some(table_bs) = usize::from(table.border_fill_id)
+                .checked_sub(1)
+                .and_then(|index| styles.border_styles.get(index))
+            {
+                // 새 쪽에서 잘린 변은 원래 셀의 내부 경계가 아니라 표 조각의
+                // 바깥 변이다. 원래 시작 행의 이중선을 새 윗변에 복제하지 않는다.
+                if frame_start_row != r {
+                    frame_borders[2] = table_bs.borders[2];
+                }
+                if frame_end_row != cell_end_row {
+                    frame_borders[3] = table_bs.borders[3];
+                }
+            }
+            collect_cell_borders(
+                h_edges,
+                v_edges,
+                c,
+                frame_start_row,
+                col_span,
+                frame_end_row - frame_start_row,
+                &frame_borders,
+            );
+        }
+    }
+    if !independent_grid {
+        mark_cell_span_interior_covered(
+            h_span_covered,
+            v_span_covered,
+            c,
+            frame_start_row,
+            col_span,
+            frame_end_row - frame_start_row,
+        );
+    }
+}
+
 /// 셀 문단 compose·overflow 패딩 축소·NO-LS 재구성·쪽번호 치환·프레임 투영의 결과(#11046).
 struct CellParagraphComposition {
     composed_paras: Vec<ComposedParagraph>,
@@ -13891,49 +13961,28 @@ content_cell_y + pad_top + match cell.vertical_align {
                 self.add_footnote_superscripts(tree, &mut cell_node, para, styles);
             }
 
-            // (b) 셀 테두리를 수집한다. 열별 높이가 다른 표는 row_y 격자로
-            // 테두리를 그릴 수 없으므로 셀 bbox 기준 라인을 별도로 생성한다.
-            if let Some(bs) = border_style {
-                if independent_col_row_y.is_some() && table.cell_spacing == 0 {
-                    independent_border_nodes.extend(render_cell_box_borders(
-                        tree, bs, cell_x, cell_y, cell_w, cell_h,
-                    ));
-                } else {
-                    let mut frame_borders = bs.borders;
-                    if let Some(table_bs) = usize::from(table.border_fill_id)
-                        .checked_sub(1)
-                        .and_then(|index| styles.border_styles.get(index))
-                    {
-                        // 새 쪽에서 잘린 변은 원래 셀의 내부 경계가 아니라 표 조각의
-                        // 바깥 변이다. 원래 시작 행의 이중선을 새 윗변에 복제하지 않는다.
-                        if frame_start_row != r {
-                            frame_borders[2] = table_bs.borders[2];
-                        }
-                        if frame_end_row != cell_end_row {
-                            frame_borders[3] = table_bs.borders[3];
-                        }
-                    }
-                    collect_cell_borders(
-                        h_edges,
-                        v_edges,
-                        c,
-                        frame_start_row,
-                        cell.col_span as usize,
-                        frame_end_row - frame_start_row,
-                        &frame_borders,
-                    );
-                }
-            }
-            if independent_col_row_y.is_none() {
-                mark_cell_span_interior_covered(
-                    h_span_covered,
-                    v_span_covered,
-                    c,
-                    frame_start_row,
-                    cell.col_span as usize,
-                    frame_end_row - frame_start_row,
-                );
-            }
+            collect_cell_frame_borders(
+                tree,
+                border_style,
+                table,
+                styles,
+                independent_col_row_y.is_some(),
+                &mut independent_border_nodes,
+                h_edges,
+                v_edges,
+                h_span_covered,
+                v_span_covered,
+                c,
+                r,
+                frame_start_row,
+                frame_end_row,
+                cell_end_row,
+                cell.col_span as usize,
+                cell_x,
+                cell_y,
+                cell_w,
+                cell_h,
+            );
 
             table_node.children.push(cell_node);
 
