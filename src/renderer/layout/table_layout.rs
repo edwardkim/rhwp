@@ -13354,6 +13354,225 @@ content_cell_y + pad_top + match cell.vertical_align {
         }
     }
 
+    /// row-filter·viewport 잘림에 따른 유효 세로 정렬과 본문 시작 y(C10+C11, #11046 이동).
+    /// text_y_start 의 저장 프레임 덮어쓰기 사다리를 포함한다.
+    #[allow(clippy::too_many_arguments)]
+    fn cell_text_origin(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        metrics: &CellAlignmentMetrics,
+        clip: &CellViewportClipState,
+        row_filter: Option<(usize, usize)>,
+        r: usize,
+        row_count: usize,
+        fragment_para_range: Option<(usize, usize)>,
+        scalar_single_row_continuation: bool,
+        single_row_fragment: bool,
+        content_cell_y: f64,
+        pad_top: f64,
+        inner_height: f64,
+    ) -> (VerticalAlign, bool, f64) {
+        let &CellAlignmentMetrics {
+            total_content_height,
+            trust_stored_cell_flow,
+            has_nested_table,
+            first_line_vpos,
+            stored_flow_extent,
+            ref paragraph_flow_heights,
+            stored_empty_picture_frame,
+        } = metrics;
+        let &CellViewportClipState {
+            clipped_by_parent_viewport: cell_clipped_by_parent_viewport,
+            clipped_by_page_viewport: cell_clipped_by_page_viewport,
+            upper_page_clip_line_reservation,
+        } = clip;
+        // 행 범위의 아래쪽이 잘려도 전체 내용이 현재 셀 상자에 들어가면
+        // 그 상자를 기준으로 선언된 가운데/아래 정렬을 유지한다. 짧은 병합
+        // 라벨도 뒤쪽 행을 소유할 수 있으므로 행 컷만으로 내용 잘림을 추정하지 않는다.
+        // 위쪽 이어받기는 이미 소비한 내용을 되돌리지 않도록 Top을 유지한다.
+        // 내용이 현재 안 높이를 넘는 아래쪽 조각과 실제 viewport 잘림도 그대로다.
+        let selected_source_frame_owns_alignment = fragment_para_range.is_some()
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && !self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+            && !cell.dirty_flag
+            && cell.paragraphs.iter().all(|paragraph| {
+                !paragraph.stored_text_partition_is_dirty()
+                    && !paragraph.cell_format_vpos_dirty
+                    && paragraph.controls.is_empty()
+                    && !paragraph.line_segs.is_empty()
+                    && paragraph.line_segs.iter().all(|line| {
+                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            == 0
+                            && line.vertical_pos >= 0
+                            && line.line_height > 0
+                    })
+            })
+            && cell
+                .paragraphs
+                .iter()
+                .flat_map(|paragraph| &paragraph.line_segs)
+                .any(|line| line.vertical_pos > 0);
+        let cell_clipped_by_row_filter = row_filter.is_some_and(|(sr, er)| {
+            let cell_end_row = (r + cell.row_span as usize).min(row_count);
+            // 이미 선택한 원본 문단 조각은 앞쪽 내용을 다시 그리지 않는다.
+            // 남은 조각이 이 상자에 온전히 들어가면 원래 정렬도 그 조각이 소유한다.
+            (r < sr && !selected_source_frame_owns_alignment)
+                || (cell_end_row > er && total_content_height > inner_height)
+        });
+        let effective_valign = if cell_clipped_by_row_filter
+            || scalar_single_row_continuation
+            || cell_clipped_by_parent_viewport
+            || cell_clipped_by_page_viewport
+        {
+            VerticalAlign::Top
+        } else {
+            cell.vertical_align
+        };
+        let use_top_vpos_anchor = matches!(effective_valign, VerticalAlign::Top);
+        // [#6630] 세로 가운데/아래 셀: 첫 문단의 위 여백(저장 vpos 상한)이 내용 높이에 없어
+        // 정렬이 그만큼 위로 쏠린다 — 정렬 계산에만 넣는다. Top 셀은 text_y_start 가 저장
+        // vpos 를 품고, 저장 흐름을 믿는 셀은 stored_flow_extent 가 그 값을 품는다.
+        let first_para_lead = if use_top_vpos_anchor || trust_stored_cell_flow || has_nested_table {
+            0.0
+        } else {
+            cell.paragraphs
+                .first()
+                .map(|p| {
+                    let sb = styles
+                        .para_styles
+                        .get(p.para_shape_id as usize)
+                        .map(|s| s.spacing_before)
+                        .unwrap_or(0.0);
+                    crate::renderer::cell_first_para_stored_lead(p, sb, self.dpi)
+                })
+                .unwrap_or(0.0)
+        };
+        // [#6569] `first_para_lead`(#6630)를 정렬 공간에서 빼는 것은 **재조판 스택이
+        // 그 여백을 아직 안 품었을 때만** 옳다. 정렬은 결국 *그려지는* 범위를 가운데에
+        // 두는 일이고, 그려지는 범위는 `total_content_height` 가 lead 를 이미 담았는지에
+        // 따라 달라진다. 그 답은 저장 사다리가 준다 — extent 는 셀 내용 상단부터 마지막
+        // 줄 바닥까지라 **첫 줄의 vpos 를 이미 포함**한다.
+        //
+        //   156678235 1쪽 제목 칸  ext 78.13 == content 78.13        → 스택이 품었다
+        //   #6630 exam_eng 머리 칸 ext 45.37 vs content 37.80 (차 = lead) → 스택이 뺐다
+        //
+        // 앞의 칸에서 lead 를 빼면 글이 `lead/2`(3.33px) 만큼 위로 쏠린다. 한/글 2024
+        // 실측: 제목 글자 상단 = 셀 상단 + 23.57px = pad 1.88 + (inner−content)/2 14.56
+        // + vpos 6.67 + 0.48. 뒤의 칸은 종전대로 빼야 맞는다(#6630 계약).
+        let stack_already_holds_lead = first_para_lead > 0.0
+            && stored_flow_extent > 0.0
+            && (stored_flow_extent - total_content_height).abs() <= 0.5;
+        let align_lead = if stack_already_holds_lead {
+            0.0
+        } else {
+            first_para_lead
+        };
+        let text_y_start = if use_top_vpos_anchor
+            && !has_nested_table
+            // 어울림 줄의 첫 여백은 글줄이 소비한다. 셀 원점에 더하면
+            // 그 셀에 붙은 개체도 같은 여백만큼 다시 내려간다.
+            && !cell
+                .paragraphs
+                .first()
+                .is_some_and(|para| para.layout_float_band)
+            && first_line_vpos.filter(|&v| v > 0.0).is_some()
+        {
+            // vpos는 셀 컨텐츠 상단(=cell_y+pad_top)으로부터의 첫 줄 top y 오프셋
+            content_cell_y + pad_top + first_line_vpos.unwrap()
+        } else {
+            // 저장 줄 없는 칸의 흐름 자리 개체(도장 등)는 정렬로 내려가도 칸 아래를
+            // 넘지 않는다. 정렬 높이 자체는 종전 회계를 쓰고, 개체 바닥이 칸 안에
+            // 남도록 정렬 여유만 줄인다.
+            let flow_object_bottom = self.calc_cell_flow_objects_bottom_height(
+                &cell.paragraphs,
+                styles,
+                paragraph_flow_heights.as_deref(),
+                FlowObjectScope::PaintedWithText,
+            );
+            let flow_offset_limit = if flow_object_bottom > 0.0 {
+                (inner_height - flow_object_bottom).max(0.0)
+            } else {
+                f64::INFINITY
+            };
+            match effective_valign {
+                VerticalAlign::Top => content_cell_y + pad_top,
+                VerticalAlign::Center => {
+                    let mechanical_offset =
+                        (inner_height - total_content_height - align_lead).max(0.0) / 2.0;
+                    content_cell_y + pad_top + mechanical_offset.min(flow_offset_limit)
+                }
+                VerticalAlign::Bottom => {
+                    content_cell_y
+                        + pad_top
+                        + (inner_height - total_content_height - align_lead)
+                            .max(0.0)
+                            .min(flow_offset_limit)
+                }
+            }
+        };
+        // [#8756] 칸 문단의 자리차지 개체가 자기 앵커 줄을 민 저장 형상이면, 한/글은 셀 세로
+        // 정렬을 그 개체와 밀린 줄을 담은 저장 내용 묶음(마지막 줄 끝)에 적용한다. 재조판
+        // 스택은 밀린 줄 뒤에 개체를 다시 쌓아 내용이 칸을 넘친 것으로 보고 정렬을 접는다
+        // (46551 도로교통법 13쪽 r17 c3: 저장 끝 21269HU, 스택은 칸 안높이 초과).
+        let pushed_line_float_block = row_filter.is_none()
+            && !single_row_fragment
+            && !self.profile.get().session_edited()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
+            && crate::renderer::float_placement::stored_cell_pushed_line_block_extent_hu(
+                &cell.paragraphs,
+            )
+            .is_some();
+        let text_y_start = if pushed_line_float_block {
+            content_cell_y
+                + pad_top
+                + crate::renderer::float_placement::stored_cell_block_align_shift(
+                    effective_valign,
+                    inner_height,
+                    &cell.paragraphs,
+                    self.dpi,
+                )
+        } else {
+            text_y_start
+        };
+        // 글 한 줄과 겹침 없는 자리차지 그림 여럿을 가진 칸은 그림이 문단 위끝에서 놓인다.
+        // 정렬 내용은 글줄 뒤에 그림을 다시 쌓은 높이가 아니라 가장 아래 그림 바닥까지다.
+        let text_host_topbottom_stack = (row_filter.is_none()
+            && !single_row_fragment
+            && !self.profile.get().session_edited()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout()))
+        .then(|| crate::renderer::float_placement::cell_text_host_topbottom_stack(&cell.paragraphs))
+        .flatten();
+        let text_y_start = if let Some(stack) = &text_host_topbottom_stack {
+            let free = (inner_height - hwpunit_to_px(stack.extent_hu, self.dpi)).max(0.0);
+            content_cell_y
+                + pad_top
+                + match effective_valign {
+                    VerticalAlign::Top => 0.0,
+                    VerticalAlign::Center => free / 2.0,
+                    VerticalAlign::Bottom => free,
+                }
+        } else {
+            text_y_start
+        };
+        let text_y_start = stored_empty_picture_frame
+            .map(|frame| {
+                content_cell_y
+                    + pad_top
+                    + frame.paragraph_origin_offset_px(inner_height, effective_valign, self.dpi)
+            })
+            .unwrap_or(text_y_start)
+            + upper_page_clip_line_reservation;
+        (effective_valign, use_top_vpos_anchor, text_y_start)
+    }
+
     /// 각 셀 레이아웃 (배경, 패딩, 텍스트, 컨트롤, 테두리)
     #[allow(clippy::too_many_arguments)]
     fn layout_table_cells(
@@ -13555,15 +13774,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             let source_cell = cell;
             let cell = current_frame_cell.as_ref().unwrap_or(cell);
 
-            let CellAlignmentMetrics {
-                total_content_height,
-                trust_stored_cell_flow,
-                has_nested_table,
-                first_line_vpos,
-                stored_flow_extent,
-                paragraph_flow_heights,
-                stored_empty_picture_frame,
-            } = self.cell_alignment_metrics(
+            let cell_metrics = self.cell_alignment_metrics(
                 cell,
                 source_cell,
                 table,
@@ -13577,196 +13788,30 @@ content_cell_y + pad_top + match cell.vertical_align {
                 current_frame_cell.is_none(),
                 stale_recomposed_cell,
             );
-            let CellViewportClipState {
-                clipped_by_parent_viewport: cell_clipped_by_parent_viewport,
-                clipped_by_page_viewport: cell_clipped_by_page_viewport,
-                upper_page_clip_line_reservation,
-            } = self.cell_viewport_clip_state(tree, col_area, depth, table, cell, cell_y, cell_h);
-            // 행 범위의 아래쪽이 잘려도 전체 내용이 현재 셀 상자에 들어가면
-            // 그 상자를 기준으로 선언된 가운데/아래 정렬을 유지한다. 짧은 병합
-            // 라벨도 뒤쪽 행을 소유할 수 있으므로 행 컷만으로 내용 잘림을 추정하지 않는다.
-            // 위쪽 이어받기는 이미 소비한 내용을 되돌리지 않도록 Top을 유지한다.
-            // 내용이 현재 안 높이를 넘는 아래쪽 조각과 실제 viewport 잘림도 그대로다.
-            let selected_source_frame_owns_alignment = fragment_para_range.is_some()
-                && self.profile.get().hwp5_stored_pagination_layout()
-                && !self.profile.get().session_edited()
-                && !self
-                    .render_normalization
-                    .borrow()
-                    .cell_frame_reflowed(table, cell)
-                && !cell.dirty_flag
-                && cell.paragraphs.iter().all(|paragraph| {
-                    !paragraph.stored_text_partition_is_dirty()
-                        && !paragraph.cell_format_vpos_dirty
-                        && paragraph.controls.is_empty()
-                        && !paragraph.line_segs.is_empty()
-                        && paragraph.line_segs.iter().all(|line| {
-                            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                == 0
-                                && line.vertical_pos >= 0
-                                && line.line_height > 0
-                        })
-                })
-                && cell
-                    .paragraphs
-                    .iter()
-                    .flat_map(|paragraph| &paragraph.line_segs)
-                    .any(|line| line.vertical_pos > 0);
-            let cell_clipped_by_row_filter = row_filter.is_some_and(|(sr, er)| {
-                let cell_end_row = (r + cell.row_span as usize).min(row_count);
-                // 이미 선택한 원본 문단 조각은 앞쪽 내용을 다시 그리지 않는다.
-                // 남은 조각이 이 상자에 온전히 들어가면 원래 정렬도 그 조각이 소유한다.
-                (r < sr && !selected_source_frame_owns_alignment)
-                    || (cell_end_row > er && total_content_height > inner_height)
-            });
-            let effective_valign = if cell_clipped_by_row_filter
-                || scalar_single_row_continuation
-                || cell_clipped_by_parent_viewport
-                || cell_clipped_by_page_viewport
-            {
-                VerticalAlign::Top
-            } else {
-                cell.vertical_align
-            };
-            let use_top_vpos_anchor = matches!(effective_valign, VerticalAlign::Top);
-            // [#6630] 세로 가운데/아래 셀: 첫 문단의 위 여백(저장 vpos 상한)이 내용 높이에 없어
-            // 정렬이 그만큼 위로 쏠린다 — 정렬 계산에만 넣는다. Top 셀은 text_y_start 가 저장
-            // vpos 를 품고, 저장 흐름을 믿는 셀은 stored_flow_extent 가 그 값을 품는다.
-            let first_para_lead =
-                if use_top_vpos_anchor || trust_stored_cell_flow || has_nested_table {
-                    0.0
-                } else {
-                    cell.paragraphs
-                        .first()
-                        .map(|p| {
-                            let sb = styles
-                                .para_styles
-                                .get(p.para_shape_id as usize)
-                                .map(|s| s.spacing_before)
-                                .unwrap_or(0.0);
-                            crate::renderer::cell_first_para_stored_lead(p, sb, self.dpi)
-                        })
-                        .unwrap_or(0.0)
-                };
-            // [#6569] `first_para_lead`(#6630)를 정렬 공간에서 빼는 것은 **재조판 스택이
-            // 그 여백을 아직 안 품었을 때만** 옳다. 정렬은 결국 *그려지는* 범위를 가운데에
-            // 두는 일이고, 그려지는 범위는 `total_content_height` 가 lead 를 이미 담았는지에
-            // 따라 달라진다. 그 답은 저장 사다리가 준다 — extent 는 셀 내용 상단부터 마지막
-            // 줄 바닥까지라 **첫 줄의 vpos 를 이미 포함**한다.
-            //
-            //   156678235 1쪽 제목 칸  ext 78.13 == content 78.13        → 스택이 품었다
-            //   #6630 exam_eng 머리 칸 ext 45.37 vs content 37.80 (차 = lead) → 스택이 뺐다
-            //
-            // 앞의 칸에서 lead 를 빼면 글이 `lead/2`(3.33px) 만큼 위로 쏠린다. 한/글 2024
-            // 실측: 제목 글자 상단 = 셀 상단 + 23.57px = pad 1.88 + (inner−content)/2 14.56
-            // + vpos 6.67 + 0.48. 뒤의 칸은 종전대로 빼야 맞는다(#6630 계약).
-            let stack_already_holds_lead = first_para_lead > 0.0
-                && stored_flow_extent > 0.0
-                && (stored_flow_extent - total_content_height).abs() <= 0.5;
-            let align_lead = if stack_already_holds_lead {
-                0.0
-            } else {
-                first_para_lead
-            };
-            let text_y_start = if use_top_vpos_anchor
-                && !has_nested_table
-                // 어울림 줄의 첫 여백은 글줄이 소비한다. 셀 원점에 더하면
-                // 그 셀에 붙은 개체도 같은 여백만큼 다시 내려간다.
-                && !cell
-                    .paragraphs
-                    .first()
-                    .is_some_and(|para| para.layout_float_band)
-                && first_line_vpos.filter(|&v| v > 0.0).is_some()
-            {
-                // vpos는 셀 컨텐츠 상단(=cell_y+pad_top)으로부터의 첫 줄 top y 오프셋
-                content_cell_y + pad_top + first_line_vpos.unwrap()
-            } else {
-                // 저장 줄 없는 칸의 흐름 자리 개체(도장 등)는 정렬로 내려가도 칸 아래를
-                // 넘지 않는다. 정렬 높이 자체는 종전 회계를 쓰고, 개체 바닥이 칸 안에
-                // 남도록 정렬 여유만 줄인다.
-                let flow_object_bottom = self.calc_cell_flow_objects_bottom_height(
-                    &cell.paragraphs,
-                    styles,
-                    paragraph_flow_heights.as_deref(),
-                    FlowObjectScope::PaintedWithText,
-                );
-                let flow_offset_limit = if flow_object_bottom > 0.0 {
-                    (inner_height - flow_object_bottom).max(0.0)
-                } else {
-                    f64::INFINITY
-                };
-                match effective_valign {
-                    VerticalAlign::Top => content_cell_y + pad_top,
-                    VerticalAlign::Center => {
-                        let mechanical_offset =
-                            (inner_height - total_content_height - align_lead).max(0.0) / 2.0;
-                        content_cell_y + pad_top + mechanical_offset.min(flow_offset_limit)
-                    }
-                    VerticalAlign::Bottom => {
-                        content_cell_y
-                            + pad_top
-                            + (inner_height - total_content_height - align_lead)
-                                .max(0.0)
-                                .min(flow_offset_limit)
-                    }
-                }
-            };
-            // [#8756] 칸 문단의 자리차지 개체가 자기 앵커 줄을 민 저장 형상이면, 한/글은 셀 세로
-            // 정렬을 그 개체와 밀린 줄을 담은 저장 내용 묶음(마지막 줄 끝)에 적용한다. 재조판
-            // 스택은 밀린 줄 뒤에 개체를 다시 쌓아 내용이 칸을 넘친 것으로 보고 정렬을 접는다
-            // (46551 도로교통법 13쪽 r17 c3: 저장 끝 21269HU, 스택은 칸 안높이 초과).
-            let pushed_line_float_block = row_filter.is_none()
-                && !single_row_fragment
-                && !self.profile.get().session_edited()
-                && (self.profile.get().hwp5_stored_pagination_layout()
-                    || self.profile.get().hwpx_stored_layout())
-                && crate::renderer::float_placement::stored_cell_pushed_line_block_extent_hu(
-                    &cell.paragraphs,
-                )
-                .is_some();
-            let text_y_start = if pushed_line_float_block {
-                content_cell_y
-                    + pad_top
-                    + crate::renderer::float_placement::stored_cell_block_align_shift(
-                        effective_valign,
-                        inner_height,
-                        &cell.paragraphs,
-                        self.dpi,
-                    )
-            } else {
-                text_y_start
-            };
-            // 글 한 줄과 겹침 없는 자리차지 그림 여럿을 가진 칸은 그림이 문단 위끝에서 놓인다.
-            // 정렬 내용은 글줄 뒤에 그림을 다시 쌓은 높이가 아니라 가장 아래 그림 바닥까지다.
-            let text_host_topbottom_stack = (row_filter.is_none()
-                && !single_row_fragment
-                && !self.profile.get().session_edited()
-                && (self.profile.get().hwp5_stored_pagination_layout()
-                    || self.profile.get().hwpx_stored_layout()))
-            .then(|| {
-                crate::renderer::float_placement::cell_text_host_topbottom_stack(&cell.paragraphs)
-            })
-            .flatten();
-            let text_y_start = if let Some(stack) = &text_host_topbottom_stack {
-                let free = (inner_height - hwpunit_to_px(stack.extent_hu, self.dpi)).max(0.0);
-                content_cell_y
-                    + pad_top
-                    + match effective_valign {
-                        VerticalAlign::Top => 0.0,
-                        VerticalAlign::Center => free / 2.0,
-                        VerticalAlign::Bottom => free,
-                    }
-            } else {
-                text_y_start
-            };
-            let text_y_start = stored_empty_picture_frame
-                .map(|frame| {
-                    content_cell_y
-                        + pad_top
-                        + frame.paragraph_origin_offset_px(inner_height, effective_valign, self.dpi)
-                })
-                .unwrap_or(text_y_start)
-                + upper_page_clip_line_reservation;
+            let clip_state =
+                self.cell_viewport_clip_state(tree, col_area, depth, table, cell, cell_y, cell_h);
+            let (effective_valign, use_top_vpos_anchor, text_y_start) = self.cell_text_origin(
+                cell,
+                table,
+                styles,
+                &cell_metrics,
+                &clip_state,
+                row_filter,
+                r,
+                row_count,
+                fragment_para_range,
+                scalar_single_row_continuation,
+                single_row_fragment,
+                content_cell_y,
+                pad_top,
+                inner_height,
+            );
+            let CellAlignmentMetrics {
+                trust_stored_cell_flow,
+                has_nested_table,
+                ..
+            } = cell_metrics;
+            let upper_page_clip_line_reservation = clip_state.upper_page_clip_line_reservation;
             // 세로쓰기 셀
             if cell.text_direction != 0 {
                 let vert_inner_area = LayoutRect {
