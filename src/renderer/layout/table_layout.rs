@@ -2548,6 +2548,14 @@ struct CellParagraphComposition {
     current_frame_cell: Option<crate::model::table::Cell>,
 }
 
+/// 부모/페이지 viewport 잘림 판정 결과(#11046).
+struct CellViewportClipState {
+    clipped_by_parent_viewport: bool,
+    clipped_by_page_viewport: bool,
+    /// 위쪽 page-clip continuation에서 첫 유효 저장 줄을 clip 안으로 되돌리는 예약.
+    upper_page_clip_line_reservation: f64,
+}
+
 /// [#2089] 가로쓰기 셀 본문 배치의 셀-스코프 스칼라 묶음.
 #[derive(Clone, Copy)]
 struct HorizontalCellVars {
@@ -12779,6 +12787,89 @@ content_cell_y + pad_top + match cell.vertical_align {
         }
     }
 
+    /// 부모/페이지 viewport에 의한 셀 잘림 판정과 상단 clip 줄 예약(C8, #11046 이동).
+    fn cell_viewport_clip_state(
+        &self,
+        tree: &PageLayoutContext,
+        col_area: &LayoutRect,
+        depth: usize,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+        cell_y: f64,
+        cell_h: f64,
+    ) -> CellViewportClipState {
+        // 이 표 자신은 `nested_split`을 받지 않아도, 현재 표가 부모 1×1
+        // RowBreak continuation의 남은 viewport 안에서 호출될 수 있다. 이때 큰
+        // 하위 셀은 부모 Cell clip에 의해 위나 아래가 잘린다. 원래 Center/Bottom
+        // 정렬을 유지하면 잘린 반대쪽의 보이지 않는 공간을 기준으로 본문이 다시
+        // 밀린다. 특히 위쪽만 잘린 p11에서는 앞 쪽에 이미 그린 문단군을 다시
+        // 현재 페이지로 끌어내려 중복했다(42065). `col_area`는 호출자가 넘긴
+        // 물리 viewport이므로, 그와 교차하면서 한쪽이라도 벗어난 중첩 셀만
+        // Top으로 수렴시킨다. 다만 p11처럼 호출자가 전한 `col_area`가 직전
+        // 조각까지 포함할 수 있으므로, 실제 페이지 viewport에서도 같은 판정을
+        // 한다. 일반 완전 셀 및 최상위 표(depth=0)는 영향이 없다.
+        // [#4068] 실제 클립은 page bbox 다(위 주석 참조). 호출자가 넘긴
+        // `col_area` 가 직전 조각까지 포함해 낡아 있으면, 페이지 안에 **온전히**
+        // 들어간 중첩 셀까지 "잘렸다"고 오판해 선언된 Center/Bottom 을 Top 으로
+        // 무너뜨린다. 그러면 칸 내용이 정렬 몫만큼 위로 붙는다.
+        //
+        //   hwpx_sample2 19쪽 중첩 표(1행2열, 선언 valign=Center)
+        //     셀 961.80..1063.40 · page bbox 0.00..1122.50  → 안 잘린다
+        //     그런데 parentvp=true 로 Top 강제 → 글자가 정렬 몫 1.88px 위로
+        //
+        // 안 잘린 칸은 잘림 수렴의 대상이 아니다. 아래 `cell_clipped_by_page_viewport`
+        // 는 종전대로 남아 **진짜** 페이지 잘림을 계속 Top 으로 수렴시킨다.
+        let page_bbox = tree.page_bbox();
+        let page_view_top = page_bbox.y;
+        let page_view_bottom = page_bbox.y + page_bbox.height;
+        let cell_fits_inside_page_viewport =
+            cell_y >= page_view_top - 0.5 && cell_y + cell_h <= page_view_bottom + 0.5;
+        let parent_view_top = col_area.y;
+        let parent_view_bottom = col_area.y + col_area.height;
+        let cell_intersects_parent_viewport =
+            cell_y < parent_view_bottom - 0.5 && cell_y + cell_h > parent_view_top + 0.5;
+        let cell_clipped_by_parent_viewport = depth > 0
+            && !table.common.treat_as_char
+            && col_area.height > 0.5
+            && !cell_fits_inside_page_viewport
+            && cell_intersects_parent_viewport
+            && (cell_y < parent_view_top - 0.5 || cell_y + cell_h > parent_view_bottom + 0.5);
+        // nested continuation은 부모 `col_area`가 이전 페이지의 logical
+        // viewport를 포함한 채 호출될 수 있다. 렌더 트리의 page bbox는 실제
+        // SVG/Canvas clip이므로, 그 밖으로 나간 셀은 그 logical viewport 안에
+        // 있더라도 Center/Bottom 기준으로 배치하면 안 된다.
+        let cell_intersects_page_viewport =
+            cell_y < page_view_bottom - 0.5 && cell_y + cell_h > page_view_top + 0.5;
+        let cell_clipped_by_page_viewport = depth > 0
+            && !table.common.treat_as_char
+            && cell_intersects_page_viewport
+            && (cell_y < page_view_top - 0.5 || cell_y + cell_h > page_view_bottom + 0.5);
+        // 위쪽 continuation에서는 source의 첫 가시 줄이 page clip 직전까지
+        // 내려와 있다. Top을 셀의 논리 원점에 그대로 맞추면 그 줄의 잉크가
+        // clip 바로 위에서 잘리고 다음 줄부터 나타난다(42065 p11: PDF의
+        // "행하여야 하며 …"가 사라지고 "제50조의4"부터 시작). 첫 *유효*
+        // 저장 줄의 물리 line-height만큼 예약해 그 줄을 clip 안으로 되돌린다.
+        // HWP는 표 안의 빈 anchor line을 line_height=0으로 먼저 저장할 수 있어
+        // 단순 first()를 쓰면 이 보정이 무효가 된다. 아래쪽 잘림이나 정상 완전
+        // 셀에는 적용하지 않는다.
+        let upper_page_clip_line_reservation =
+            if cell_clipped_by_page_viewport && cell_y < page_view_top - 0.5 {
+                cell.paragraphs
+                    .iter()
+                    .flat_map(|para| para.line_segs.iter())
+                    .find(|seg| seg.line_height > 0)
+                    .map(|seg| hwpunit_to_px(seg.line_height, self.dpi))
+                    .unwrap_or(0.0)
+            } else {
+                0.0
+            };
+        CellViewportClipState {
+            clipped_by_parent_viewport: cell_clipped_by_parent_viewport,
+            clipped_by_page_viewport: cell_clipped_by_page_viewport,
+            upper_page_clip_line_reservation,
+        }
+    }
+
     /// 각 셀 레이아웃 (배경, 패딩, 텍스트, 컨트롤, 테두리)
     #[allow(clippy::too_many_arguments)]
     fn layout_table_cells(
@@ -13151,71 +13242,11 @@ content_cell_y + pad_top + match cell.vertical_align {
                 }
             };
 
-            // 이 표 자신은 `nested_split`을 받지 않아도, 현재 표가 부모 1×1
-            // RowBreak continuation의 남은 viewport 안에서 호출될 수 있다. 이때 큰
-            // 하위 셀은 부모 Cell clip에 의해 위나 아래가 잘린다. 원래 Center/Bottom
-            // 정렬을 유지하면 잘린 반대쪽의 보이지 않는 공간을 기준으로 본문이 다시
-            // 밀린다. 특히 위쪽만 잘린 p11에서는 앞 쪽에 이미 그린 문단군을 다시
-            // 현재 페이지로 끌어내려 중복했다(42065). `col_area`는 호출자가 넘긴
-            // 물리 viewport이므로, 그와 교차하면서 한쪽이라도 벗어난 중첩 셀만
-            // Top으로 수렴시킨다. 다만 p11처럼 호출자가 전한 `col_area`가 직전
-            // 조각까지 포함할 수 있으므로, 실제 페이지 viewport에서도 같은 판정을
-            // 한다. 일반 완전 셀 및 최상위 표(depth=0)는 영향이 없다.
-            // [#4068] 실제 클립은 page bbox 다(위 주석 참조). 호출자가 넘긴
-            // `col_area` 가 직전 조각까지 포함해 낡아 있으면, 페이지 안에 **온전히**
-            // 들어간 중첩 셀까지 "잘렸다"고 오판해 선언된 Center/Bottom 을 Top 으로
-            // 무너뜨린다. 그러면 칸 내용이 정렬 몫만큼 위로 붙는다.
-            //
-            //   hwpx_sample2 19쪽 중첩 표(1행2열, 선언 valign=Center)
-            //     셀 961.80..1063.40 · page bbox 0.00..1122.50  → 안 잘린다
-            //     그런데 parentvp=true 로 Top 강제 → 글자가 정렬 몫 1.88px 위로
-            //
-            // 안 잘린 칸은 잘림 수렴의 대상이 아니다. 아래 `cell_clipped_by_page_viewport`
-            // 는 종전대로 남아 **진짜** 페이지 잘림을 계속 Top 으로 수렴시킨다.
-            let page_bbox = tree.page_bbox();
-            let page_view_top = page_bbox.y;
-            let page_view_bottom = page_bbox.y + page_bbox.height;
-            let cell_fits_inside_page_viewport =
-                cell_y >= page_view_top - 0.5 && cell_y + cell_h <= page_view_bottom + 0.5;
-            let parent_view_top = col_area.y;
-            let parent_view_bottom = col_area.y + col_area.height;
-            let cell_intersects_parent_viewport =
-                cell_y < parent_view_bottom - 0.5 && cell_y + cell_h > parent_view_top + 0.5;
-            let cell_clipped_by_parent_viewport = depth > 0
-                && !table.common.treat_as_char
-                && col_area.height > 0.5
-                && !cell_fits_inside_page_viewport
-                && cell_intersects_parent_viewport
-                && (cell_y < parent_view_top - 0.5 || cell_y + cell_h > parent_view_bottom + 0.5);
-            // nested continuation은 부모 `col_area`가 이전 페이지의 logical
-            // viewport를 포함한 채 호출될 수 있다. 렌더 트리의 page bbox는 실제
-            // SVG/Canvas clip이므로, 그 밖으로 나간 셀은 그 logical viewport 안에
-            // 있더라도 Center/Bottom 기준으로 배치하면 안 된다.
-            let cell_intersects_page_viewport =
-                cell_y < page_view_bottom - 0.5 && cell_y + cell_h > page_view_top + 0.5;
-            let cell_clipped_by_page_viewport = depth > 0
-                && !table.common.treat_as_char
-                && cell_intersects_page_viewport
-                && (cell_y < page_view_top - 0.5 || cell_y + cell_h > page_view_bottom + 0.5);
-            // 위쪽 continuation에서는 source의 첫 가시 줄이 page clip 직전까지
-            // 내려와 있다. Top을 셀의 논리 원점에 그대로 맞추면 그 줄의 잉크가
-            // clip 바로 위에서 잘리고 다음 줄부터 나타난다(42065 p11: PDF의
-            // "행하여야 하며 …"가 사라지고 "제50조의4"부터 시작). 첫 *유효*
-            // 저장 줄의 물리 line-height만큼 예약해 그 줄을 clip 안으로 되돌린다.
-            // HWP는 표 안의 빈 anchor line을 line_height=0으로 먼저 저장할 수 있어
-            // 단순 first()를 쓰면 이 보정이 무효가 된다. 아래쪽 잘림이나 정상 완전
-            // 셀에는 적용하지 않는다.
-            let upper_page_clip_line_reservation =
-                if cell_clipped_by_page_viewport && cell_y < page_view_top - 0.5 {
-                    cell.paragraphs
-                        .iter()
-                        .flat_map(|para| para.line_segs.iter())
-                        .find(|seg| seg.line_height > 0)
-                        .map(|seg| hwpunit_to_px(seg.line_height, self.dpi))
-                        .unwrap_or(0.0)
-                } else {
-                    0.0
-                };
+            let CellViewportClipState {
+                clipped_by_parent_viewport: cell_clipped_by_parent_viewport,
+                clipped_by_page_viewport: cell_clipped_by_page_viewport,
+                upper_page_clip_line_reservation,
+            } = self.cell_viewport_clip_state(tree, col_area, depth, table, cell, cell_y, cell_h);
             // Task #347: HWP는 LineSeg.vertical_pos에 첫 줄의 절대 위치(셀 내부 컨텐츠 상단부터)
             // 를 기록한다. 다만 이 값을 모든 vertical_align에 곧바로 적용하면 Center/Bottom
             // 지정 셀도 Top처럼 배치된다. vpos 앵커링은 Top 셀의 세부 줄 위치 보정으로만
