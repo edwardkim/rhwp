@@ -1,0 +1,87 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 3744058b1f..8d6b3f7ee4 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2229,7 +2229,7 @@ dependencies = [
+
+ [[package]]
+ name = "rhwp"
+-version = "0.9.3"
++version = "0.10.0"
+ dependencies = [
+  "aes",
+  "argon2",
+@@ -2310,7 +2310,7 @@ dependencies = [
+
+ [[package]]
+ name = "rhwp-cli"
+-version = "0.9.3"
++version = "0.10.0"
+ dependencies = [
+  "base64 0.23.1",
+  "blake3",
+@@ -2381,7 +2381,7 @@ dependencies = [
+
+ [[package]]
+ name = "rhwp-ooxml-chart"
+-version = "0.1.3"
++version = "0.1.4"
+ dependencies = [
+  "quick-xml 0.42.0",
+ ]
+diff --git a/Cargo.toml b/Cargo.toml
+index 2dad6b5ac7..7e81a6fb05 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,7 +2,7 @@
+ rust-version = "1.93.1"
+ publish = ["crates-io"]
+ name = "rhwp"
+-version = "0.9.3"
++version = "0.10.0"
+ edition = "2021"
+ description = "HWP/HWPX document engine for Rust applications, WebAssembly, and CLI automation"
+ license = "MIT"
+@@ -277,7 +277,7 @@ path = "tests/overflow_cell_baseline.rs"
+ chrono = "0.4"
+ rhwp-codec-resource = { path = "vendor/rhwp-codec-resource", version = "=0.1.1" }
+ rhwp-contracts = { path = "crates/rhwp-contracts", version = "0.1.1" }
+-rhwp-ooxml-chart = { path = "crates/rhwp-ooxml-chart", version = "0.1.3" }
++rhwp-ooxml-chart = { path = "crates/rhwp-ooxml-chart", version = "=0.1.4" }
+ rhwp-password-crypto = { path = "crates/rhwp-password-crypto", version = "0.1.1" }
+ pdf_oxide = { package = "rhwp-pdf-import-backend", path = "vendor/rhwp-pdf-import-backend", version = "=0.3.78-rhwp.3", default-features = false, optional = true }
+ # pdf_oxide 0.3.78's DocumentIR initializer is incompatible with office_oxide 0.1.13.
+diff --git a/crates/rhwp-ooxml-chart/Cargo.toml b/crates/rhwp-ooxml-chart/Cargo.toml
+index d6b3586b69..eee186d4dc 100644
+--- a/crates/rhwp-ooxml-chart/Cargo.toml
++++ b/crates/rhwp-ooxml-chart/Cargo.toml
+@@ -7,7 +7,7 @@ include = [
+     "/README.md"
+ ]
+ name = "rhwp-ooxml-chart"
+-version = "0.1.3"
++version = "0.1.4"
+ edition = "2021"
+ description = "OOXML chart parsing and model support for rhwp"
+ license = "MIT"
+diff --git a/packaging/lab-rhwp-cli/Cargo.toml b/packaging/lab-rhwp-cli/Cargo.toml
+index 6d04a45698..ad9788ec87 100644
+--- a/packaging/lab-rhwp-cli/Cargo.toml
++++ b/packaging/lab-rhwp-cli/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "rhwp-cli"
+-version = "0.9.3"
++version = "0.10.0"
+ edition = "2021"
+ rust-version = "1.93.1"
+ license = "MIT"
+@@ -23,7 +23,7 @@ name = "rhwp-agent"
+ path = "src/bin/rhwp-agent/main.rs"
+
+ [dependencies]
+-rhwp = { version = "=0.9.3", path = "../..", default-features = false }
++rhwp = { version = "=0.10.0", path = "../..", default-features = false }
+ base64 = "0.23"
+ blake3 = "1"
+ ed25519-dalek = "3"

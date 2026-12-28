@@ -1,0 +1,5 @@
+name	backend	devel	candidate
+inline-object-baseline-before	native	88.99	92.34
+inline-object-baseline-before	wasm	88.62	91.98
+table-property-rewrap-before	native	91.76	91.76
+table-property-rewrap-before	wasm	91.56	91.56

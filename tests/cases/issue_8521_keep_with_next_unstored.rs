@@ -1,3 +1,8 @@
+//! 2026-12-29T02:53:07+09:00 관계형 2단 검사 추가. 직전 변경 2026-12-17T01:57:44+09:00 (e78036c277f66eafd3864088f77ecaaac9cc4405).
+//! 독립 합성 입력 samples/issue8521/columns-*.hwp·hwpx와 pdf/issue8521/columns-*-2020.pdf.
+//! 한글 2020 Hancom PDF에서 보호 설정에 따른 제목의 단과 본문 순서를 확인했다.
+//! 한글 2020 한 쪽씩 네 문서, 96 dpi·2px 이웃 raw 실루엣 Native와 fresh WASM 모두 100.00%.
+//! mydocs/pr/assets/integration_11074_11075_20261229/columns/all.tsv 참고.
 //! 관계형: 저장 줄 위치가 없는 문단의 「다음 문단과 함께」(keep_with_next) — 제목과 다음 문단의
 //! 첫 단위가 같은 쪽에 놓인다.
 //!
@@ -65,4 +70,51 @@ fn keep_with_next_heading_stays_when_following_unit_fits() {
     // 「나. 추진 목표」와 그 표는 1쪽 남은 자리에 함께 들어간다.
     assert_eq!(page_of(&core, 16), 1);
     assert_eq!(page_of(&core, 17), 1);
+}
+
+#[test]
+fn unstored_heading_and_successor_share_the_second_column_only_when_requested() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn collect(node: &RenderNode, positions: &mut [Vec<(f64, f64)>; 3]) {
+        if let RenderNodeType::TextLine(line) = &node.node_type {
+            if let Some(index @ 39..=41) = line.para_index {
+                positions[index - 39].push((node.bbox.x, node.bbox.y));
+            }
+        }
+        for child in &node.children {
+            collect(child, positions);
+        }
+    }
+
+    for format in ["hwp", "hwpx"] {
+        for policy in ["free", "keep"] {
+            let name = format!("columns-{policy}-{format}.{format}");
+            let bytes = std::fs::read(format!("samples/issue8521/{name}")).unwrap();
+            let core = DocumentCore::from_bytes(&bytes).unwrap();
+            let doc = core.document();
+            let heading = &doc.sections[0].paragraphs[40];
+            assert_eq!(
+                doc.doc_info.para_shapes[heading.para_shape_id as usize].attr1 & (1 << 17) != 0,
+                policy == "keep",
+                "{name}"
+            );
+            let mut lines = [Vec::new(), Vec::new(), Vec::new()];
+            collect(&core.build_page_render_tree(0).unwrap().root, &mut lines);
+            let [previous, heading, following] = lines.map(|line| {
+                let [point] = line.as_slice() else {
+                    panic!("{name}에서 각 문단은 첫 쪽에 한 줄씩 있어야 한다. {line:?}");
+                };
+                *point
+            });
+            assert!(previous.0 < following.0, "{name}");
+            if policy == "keep" {
+                assert_eq!(heading.0, following.0, "{name}");
+                assert!(heading.1 < following.1, "{name}");
+            } else {
+                assert_eq!(heading.0, previous.0, "{name}");
+                assert!(previous.1 < heading.1, "{name}");
+            }
+        }
+    }
 }

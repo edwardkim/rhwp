@@ -1,3 +1,5 @@
+import { usesInlinePngTone } from './inline-png-tone.ts';
+
 export interface FlowImageBbox {
   x: number;
   y: number;
@@ -36,6 +38,8 @@ export interface FlowImagePaintOp {
   // 그림 효과(회색조/흑백/밝기/명암)를 DOM <img> 에 적용할 CSS filter. 없으면 null.
   // web_canvas.rs render_image 의 compose_image_filter 와 동일 산출.
   filter: string | null;
+  /** CSS 필터나 SVG의 기본 비율 유지로 원래 그림을 재현할 수 없는 경우. */
+  requiresCanvasPaint?: boolean;
   // DOM 정적 그림도 원래 PageLayerTree의 clip 계보를 유지해야 한다.
   clip: FlowImageBbox | null;
 }
@@ -58,6 +62,8 @@ type LayerPaintOpLike = {
   paintClip?: unknown;
   paintClipPath?: unknown;
   mime?: unknown;
+  sourceImageKey?: unknown;
+  fillMode?: unknown;
   base64?: unknown;
   crop?: unknown;
   originalSizeHu?: unknown;
@@ -93,6 +99,16 @@ export function composeImageFilter(op: LayerPaintOpLike): string | null {
   if (brightness !== 0) parts.push(`brightness(${((100 + brightness) / 100).toFixed(4)})`);
   if (contrast !== 0) parts.push(`contrast(${((100 + contrast) / 100).toFixed(4)})`);
   return parts.length > 0 ? parts.join(' ') : null;
+}
+
+// #10825 본문 PNG의 밝기와 대비는 CSS의 곱셈 순서로 표현할 수 없다.
+// #11083 WMF에서 변환한 SVG를 <img>로 표시하면 viewBox 비율에 맞춰
+// 여백이 생긴다. 두 경우 모두 인쇄와 같은 WASM 그림 처리 경로를 사용한다.
+function requiresCanvasPaint(op: LayerPaintOpLike): boolean {
+  return usesInlinePngTone(op)
+    || (op.mime === 'image/svg+xml'
+      && typeof op.sourceImageKey === 'string'
+      && op.sourceImageKey.includes(':wmftone_'));
 }
 
 export function collectFlowImagePaintOps(
@@ -140,6 +156,7 @@ export function collectFlowImagePaintOps(
           horzFlip: op.transform?.horzFlip === true,
           vertFlip: op.transform?.vertFlip === true,
           filter: composeImageFilter(op),
+          ...(requiresCanvasPaint(op) ? { requiresCanvasPaint: true } : {}),
           clip: imageClip ?? null,
         });
       }
@@ -261,10 +278,7 @@ export function flowImageOpsFromNarrowQuery(
   const images: FlowImagePaintOp[] = [];
   for (const entry of response.images) {
     if (entry === null || typeof entry !== 'object') return null;
-    const op = entry as LayerPaintOpLike & {
-      clip?: unknown;
-      sourceImageKey?: unknown;
-    };
+    const op = entry as LayerPaintOpLike & { clip?: unknown };
     if (!isFiniteBbox(op.bbox)) return null;
     if (typeof op.mime !== 'string' || typeof op.sourceImageKey !== 'string') return null;
 
@@ -285,6 +299,7 @@ export function flowImageOpsFromNarrowQuery(
       horzFlip: op.transform?.horzFlip === true,
       vertFlip: op.transform?.vertFlip === true,
       filter: composeImageFilter(op),
+      ...(requiresCanvasPaint(op) ? { requiresCanvasPaint: true } : {}),
       clip: isFiniteBbox(op.clip) ? op.clip : null,
     });
   }

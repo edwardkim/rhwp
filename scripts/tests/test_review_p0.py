@@ -97,7 +97,9 @@ class ReviewP0Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             checkout = root / "base checkout"
-            expected = ["src/main.rs", "src/lib.rs"]
+            self.assertEqual(base.native_sources({"cli_package": "."}), ["src/main.rs", "src/lib.rs"])
+            expected = base.native_sources({"cli_package": "crates/rhwp-cli"})
+            self.assertEqual(expected, ["crates/rhwp-cli/src/main.rs", "src/lib.rs"])
             deps = " ".join(str(checkout / item).replace(" ", "\\ ") for item in expected)
             depfile = root / "rhwp.d"
             depfile.write_text("rhwp: " + deps + "\n")

@@ -30,7 +30,7 @@ fn temp_path(tag: &str, ext: &str) -> PathBuf {
 }
 
 fn run_cli(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행 실패")
@@ -45,7 +45,7 @@ struct Server {
 
 impl Server {
     fn started() -> Server {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let mut child = Command::new(test_cli!("rhwp"))
             .arg("mcp-serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

@@ -52,6 +52,10 @@ pub struct Equation {
     /// 명시한 빈 HWPX 속성과 구분하며, HWP 저장 시 같은 생략을 보존한다.
     #[serde(skip)]
     pub implicit_legacy_font: bool,
+    /// HWP5 EQEDIT가 빈 버전 문자열을 저장하고 글꼴을 비우거나 생략한 입력 출처.
+    /// 같은 값이 비어 있는 HML·새 IR 수식과 구분한다.
+    #[serde(skip)]
+    pub unnamed_legacy_font: bool,
     /// 라운드트립용 원본 ctrl_data
     pub raw_ctrl_data: Vec<u8>,
     /// [#4495] raw_ctrl_data 출처 봉인 — 봉인 시점 `common` 의 다이제스트.
@@ -78,7 +82,8 @@ impl Equation {
     /// Version 60은 글꼴 선택을 생략하면 기본 수식 글꼴을 사용한다.
     /// 저장 문자열은 왕복을 위해 보존하고 해석할 때만 기본값을 해소한다.
     pub(crate) fn uses_hyhwpeq_font(&self) -> bool {
-        self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+        self.uses_legacy_display()
+            || self.font_name.eq_ignore_ascii_case("HYhwpEQ")
             || (self.font_name.is_empty()
                 && self
                     .version_info
@@ -92,6 +97,7 @@ impl Equation {
             &self.font_name,
             &self.version_info,
             self.implicit_legacy_font,
+            self.unnamed_legacy_font,
             self.font_size,
             self.attr,
             self.eqedit,
@@ -111,17 +117,25 @@ impl Equation {
             && self.font_size > 0
             && self.common.width > 0
             && self.common.width <= i32::MAX as u32
-            && self.common.height >= self.font_size
             && self.common.height <= i32::MAX as u32
             && (1..=100).contains(&self.baseline)
             && !self.script.trim().is_empty();
+        const PIXEL_HU: u64 = 75;
+        let height = u64::from(self.common.height);
+        let font_size = u64::from(self.font_size);
         self.legacy_source_frame_seal =
-            (valid && self.uses_legacy_display()).then(|| self.declared_frame_signature());
-        self.implicit_source_frame =
-            (valid && self.uses_implicit_legacy_font()).then(|| DeclaredEquationFrameSource {
-                signature: self.declared_frame_signature(),
-                legacy_layout: true,
-            });
+            (valid && height >= font_size && self.uses_legacy_display())
+                .then(|| self.declared_frame_signature());
+        // 수식 편집기는 글줄 높이를 75HU(96DPI 한 픽셀) 격자로 저장하므로 글자 크기보다
+        // 한 칸까지 작을 수 있다(7pt 675, 10pt 975, 16pt 1575HU). 한글 2020 은 그 상자를 그대로
+        // 줄에 놓는다(문서 #861 83쪽: 10pt `x` 600×975HU, 줄 높이 1000HU).
+        self.implicit_source_frame = (valid
+            && height + PIXEL_HU > font_size
+            && self.uses_implicit_legacy_font())
+        .then(|| DeclaredEquationFrameSource {
+            signature: self.declared_frame_signature(),
+            legacy_layout: true,
+        });
     }
 
     /// 내용·크기·범위가 편집된 개체에는 이전 저장 상자를 적용하지 않는다.
@@ -132,7 +146,13 @@ impl Equation {
 
     /// 표시 세대는 파일 속성이다. 내용·크기 편집이나 JSON 왕복으로 사라지는
     /// 런타임 캐시 출처를 조건으로 사용하지 않는다. 새 편집 수식은 Version 60이다.
+    ///
+    /// 빈 버전만 저장하고 글꼴을 비우거나 생략한 HWP5 수식도 기본 수식 글꼴의 옛 표시다.
+    /// 버전·글꼴 필드가 모두 없는 수식(`uses_implicit_legacy_font`)과는 다른 저장 형식이며,
+    /// 값만 비어 있는 HML 수식은 파서가 출처를 표시하지 않으므로 해당하지 않는다.
     pub(crate) fn uses_legacy_display(&self) -> bool {
-        self.version_info.is_empty() && self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+        self.version_info.is_empty()
+            && (self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+                || (self.font_name.is_empty() && self.unnamed_legacy_font))
     }
 }

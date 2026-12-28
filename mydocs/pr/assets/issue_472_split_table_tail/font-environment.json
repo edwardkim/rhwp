@@ -1,0 +1,83 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 1,
+   "source": "#태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 1,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 2,
+   "source": "#태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 2,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 3,
+   "source": "#태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 3,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 5,
+   "source": "#태고딕"
+  }
+ ],
+ "documentSubstitutions": [],
+ "id": "hwp2020-print-472-penalty",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "Gulim",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

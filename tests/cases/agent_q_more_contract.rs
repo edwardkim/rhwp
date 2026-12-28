@@ -134,8 +134,7 @@ const VOLUME_PROBE_GOLDENS: [(&str, [u64; 50]); 3] = [
 ];
 
 fn bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string())
+    test_cli!("rhwp-q").to_owned()
 }
 
 fn sample() -> PathBuf {

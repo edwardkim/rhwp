@@ -1,0 +1,333 @@
+{
+  "key": "recruitment_plan_review",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "missing_pages": [],
+  "tsv": "run/post-all/native/recruitment_plan_review/silhouette.tsv",
+  "tsv_sha256": "c16aa8c7028f8915d9e7b164ed7264d0c04257d8cccce4d93ae663980013a231",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "0460cd91a58ff463d1aeb945b0e315e417d483cfcb1347702e113cb7b8984c82",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-001.png",
+      "pdf_sha256": "caf44126a60cb4d20cb8df4b2f939986871117ee196b35c514795e09aaf9dad4"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "95204a562b176fd7df710dccdd065d6917a8156edeaff32d3d663a7a477a3fd8",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-002.png",
+      "pdf_sha256": "4059f3f1e4d1bf848f36e789986725ebffeff69ede39948b0593c6e9fca1b5e6"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "30659e8fb8e2a55ae191142d1ea3565e043848beecebea2dc82eed5d58757167",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-003.png",
+      "pdf_sha256": "615da5d40732fd7b3e8eba399ff1f73114157199bb4e1b31c3247bde98692c58"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "42e1f6c1f70fbb3479939241f4745eced359999bb1cfe9941b22315b71f65f4c",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-004.png",
+      "pdf_sha256": "50b7ff273b7de537046ce9e3d0896aef3bd0b7972b3097d56059d57b9f13937f"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "a1877893868a017343a0c236015243d11dc6ba714d95a99021e74607df42e749",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-005.png",
+      "pdf_sha256": "edc41013c4b7093d7f80e4c787f14a7e7be8e976d6b243481c05349bef34ae32"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "49232ef0ede5eb7a4c6bd328cab92cbe8c094f2ee2fb1d1c3fc707d0f3e84759",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-006.png",
+      "pdf_sha256": "f2d02f9d63fb70140eab1da75d24f3b7237d2e9a8853bfaa87789239c71b9da1"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "b30457080cdca5aeb2a0edf7a5a591b558c6ec3ff8aae01301e09a0f428574c5",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-007.png",
+      "pdf_sha256": "be96feac7ef65467b1b0bca87599a1f6879f14322b1eb38857078d7878c1b938"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "fc46425182518011fa180c61f0490b14912f0e47b3c846363558a23d5f7dba79",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-008.png",
+      "pdf_sha256": "52702b002965d0006a2b48653802d4477bbef5627b05882ac86755f7ba4638ec"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "793985dcbb166660192f9fb94576dcf7c96006bf7f42e6922825f9bdebc0301f",
+      "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-009.png",
+      "pdf_sha256": "eb51a6454fd78a8a8409a0a54202140807826b99259794a6c577f61c196b895d"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 51855,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.88938,
+      "silhouette_raw_unmatched_pixels": 140,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 126557,
+      "tolerant_content_match_percent": 99.88938
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.90983,
+      "silhouette_raw_unmatched_pixels": 97,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 107569,
+      "tolerant_content_match_percent": 99.90983
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.8007,
+      "silhouette_raw_unmatched_pixels": 147,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 73757,
+      "tolerant_content_match_percent": 99.8007
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.43429,
+      "silhouette_raw_unmatched_pixels": 99,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 17500,
+      "tolerant_content_match_percent": 99.43429
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99754,
+      "silhouette_raw_unmatched_pixels": 2,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 81264,
+      "tolerant_content_match_percent": 99.99754
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.43085,
+      "silhouette_raw_unmatched_pixels": 50,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 8785,
+      "tolerant_content_match_percent": 99.43085
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 89418,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 2948,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 9,
+      "pdf": 9
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "run/inputs/samples/issue10926/recruitment_plan_review.hwpx",
+      "sha256": "6dcf9fcffcb12b6145a735ef562d46fd70a14cc45d7690320337ac9633342fea"
+    },
+    "pdf": {
+      "path": "run/inputs/pdf/issue10926/recruitment_plan_review-2020.pdf",
+      "sha256": "004804020996b3663c839f1f2fd0bc23b7f1fdde56cbbe8479461edd9bb2af7c"
+    },
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
+    },
+    "native_webfont_fallback": {
+      "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
+      "mappings": {},
+      "document_glyph_fallbacks": [],
+      "unmapped_sources": [],
+      "local_document_substitutes": [],
+      "display_alias_substitutes": [],
+      "resources": [],
+      "module_sha256": "582ccba22d85d7f9307478f23f61af87b9ca282dff64fa51ad11df95849192f4"
+    },
+    "raster_backend": "native-skia",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "run/fonts/issue10926/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "run/fonts/issue10926/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "run/fonts/issue10926/H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "path": "run/fonts/issue10926/H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "path": "run/fonts/issue10926/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "run/fonts/issue10926/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "run/fonts/issue10926/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "run/fonts/issue10926/HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "path": "run/fonts/issue10926/HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "path": "run/fonts/issue10926/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "run/fonts/issue10926/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "run/fonts/issue10926/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        }
+      ]
+    }
+  },
+  "checkpoint": "run/post-all/native/recruitment_plan_review/silhouette-checkpoint.json"
+}

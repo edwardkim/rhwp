@@ -20,27 +20,28 @@ pub(super) fn close(
     // 실제로 배치한 표의 소유 control에서 아래 바깥여백을 읽어 물리 끝을 복원한다.
     let occupied_end = children
         .iter()
-        .filter(|node| {
-            matches!(
-                node.node_type,
-                RenderNodeType::TextLine(_) | RenderNodeType::Table(_)
-            )
-        })
-        .map(|node| {
+        .filter_map(|node| {
             let bottom_margin = match &node.node_type {
-                RenderNodeType::Table(table) => table
-                    .control_index
-                    .and_then(|index| controls.get(index))
-                    .and_then(|control| match control {
-                        Control::Table(source) if source.common.treat_as_char => {
-                            Some(hwpunit_to_px(i32::from(source.outer_margin_bottom), dpi))
+                RenderNodeType::Table(table) => {
+                    match table.control_index.and_then(|index| controls.get(index)) {
+                        Some(Control::Table(source)) if source.common.treat_as_char => {
+                            hwpunit_to_px(i32::from(source.outer_margin_bottom), dpi)
                         }
-                        _ => None,
-                    })
-                    .unwrap_or(0.0),
-                _ => 0.0,
+                        // [#11057] 발신명의와 같은 문단에 그린 직인은 측정 때처럼
+                        // 글줄의 아래끝을 늘리지 않는다.
+                        Some(Control::Table(source))
+                            if crate::renderer::float_placement::nested_table_is_overlay(source)
+                                || crate::renderer::float_placement::nested_table_is_page_overlay(source) =>
+                        {
+                            return None;
+                        }
+                        _ => 0.0,
+                    }
+                }
+                RenderNodeType::TextLine(_) => 0.0,
+                _ => return None,
             };
-            node.bbox.y + node.bbox.height + bottom_margin
+            Some(node.bbox.y + node.bbox.height + bottom_margin)
         })
         .reduce(f64::max);
     occupied_end.map_or(current_end + trailing_spacing, |end| {

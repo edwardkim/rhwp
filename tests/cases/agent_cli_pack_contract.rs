@@ -10,8 +10,7 @@ const SAMPLE: &str = "samples/hwp3-sample.hwp";
 const SAMPLE_B: &str = "samples/hwpx/form-01.hwpx";
 
 fn agent_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-agent")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-agent").to_string())
+    test_cli!("rhwp-agent").to_owned()
 }
 
 fn sample(rel: &str) -> PathBuf {

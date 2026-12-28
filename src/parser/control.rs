@@ -653,7 +653,17 @@ fn find_list_header_property_for_footnote_endnote(child_records: &[Record]) -> u
 /// 숨은 설명 컨트롤 파싱
 fn parse_hidden_comment_control(child_records: &[Record]) -> Control {
     let mut comment = HiddenComment::default();
-    comment.paragraphs = find_list_header_paragraphs(child_records);
+    if let Some(index) = child_records
+        .iter()
+        .position(|r| r.tag_id == tags::HWPTAG_LIST_HEADER)
+    {
+        let header = &child_records[index].data;
+        if let [_, _, _, _, a, b, c, d, tail @ ..] = header.as_slice() {
+            comment.list_attr = u32::from_le_bytes([*a, *b, *c, *d]);
+            comment.list_header_extension = tail.try_into().ok();
+        }
+        comment.paragraphs = parse_paragraph_list(&child_records[index + 1..]);
+    }
     Control::HiddenComment(Box::new(comment))
 }
 
@@ -1013,7 +1023,9 @@ fn parse_equation_control(ctrl_data: &[u8], child_records: &[Record]) -> Control
         });
 
         // version_info: WCHAR 문자열
-        if let Ok(ver) = r.read_hwp_string() {
+        let version = r.read_hwp_string();
+        let stores_empty_version = matches!(&version, Ok(version) if version.is_empty());
+        if let Ok(ver) = version {
             equation.version_info = ver;
         }
 
@@ -1021,6 +1033,8 @@ fn parse_equation_control(ctrl_data: &[u8], child_records: &[Record]) -> Control
         if let Ok(font) = r.read_hwp_string() {
             equation.font_name = font;
         }
+        equation.unnamed_legacy_font =
+            stores_empty_version && equation.font_name.is_empty() && r.remaining() == 0;
     }
 
     equation.retain_legacy_source_frame();

@@ -9,6 +9,8 @@ pub(super) enum FramePurpose {
     StoredNumberedNoteReflow,
     VerifyUnmeasuredFootnotes,
     PictureAnchor,
+    /// 글자처럼 취급한 표와 떠 있는 개체가 함께 있는 문단을 편집한 뒤의 줄 채움.
+    EditedInlineTable,
 }
 
 /// 선두 Endnote의 표시 prefix만 별도 점유로 전달한다.

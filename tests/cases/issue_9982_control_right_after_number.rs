@@ -1,3 +1,5 @@
+//! 2026-12-29T02:51:54+09:00 저장 줄이 없는 합성 HWP의 각주·미주 문단이 단 안에서 줄을 바꾸는지 검사한다.
+//! 직전 변경 2026-12-29T02:47:21+09:00 (bc37c4a02b559aedd12377e8fd618566844de4f3).
 //! [관계형 회귀] 자동 번호 바로 뒤에 있는 컨트롤을 번호 다음 자리에서 읽는다.
 //! 주석 갱신 2026-12-07 11:36:30 KST. 직전 파일 변경 2026-12-07T10:03:32+09:00 `9746ca6782`.
 //! 2026-12-07 한컴 2024 Print와 96 DPI·2px raw 실루엣을 대조했다.
@@ -8,6 +10,8 @@
 //! 8유닛 뒤에 있을 때만 맞아서, 바로 뒤 컨트롤의 8유닛이 더해진 16유닛 틈에서는 번호를
 //! 알아보지 못했다. 그래서 번호가 한 칸 뒤로, 뒤 컨트롤은 문단 끝으로 밀렸다.
 //! 각주·미주 문단은 번호로 시작하므로 번호 바로 뒤에 수식을 두면 이렇게 된다.
+//! 2026-12-29T02:47:18+09:00 미주 보강. 직전 변경 2026-12-07T11:37:01+09:00 (abd218ced20d6a8824ade35b5be58d145f85d76c).
+//! 빈 문서의 미주에 자동 번호와 두 수식을 넣고 렌더 트리에서 구분 기호의 상대 위치를 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::io::{Cursor, Read, Write};
@@ -154,4 +158,98 @@ fn a_number_followed_by_text_still_reads_as_before() {
             .expect("각주")
     };
     check(&core, note, ("  ", vec![("번호", 0)]));
+}
+
+#[test]
+fn endnote_marker_keeps_inline_equations_on_both_sides_of_the_separator() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn positions(node: &RenderNode, equations: &mut Vec<f64>, separators: &mut Vec<f64>) {
+        match &node.node_type {
+            RenderNodeType::Equation(_) => equations.push(node.bbox.x),
+            RenderNodeType::TextRun(run) if run.text.trim() == "," => separators.push(node.bbox.x),
+            _ => {}
+        }
+        for child in &node.children {
+            positions(child, equations, separators);
+        }
+    }
+
+    let mut core = blank_with("가나");
+    core.insert_endnote_native(0, 0, 1).unwrap();
+    let core = rewrite_section(&core, |xml| {
+        let second = EQUATION
+            .replace("id=\"1\"", "id=\"2\"")
+            .replace(">x<", ">y<");
+        let marker = "</hp:autoNum></hp:ctrl>";
+        assert!(xml.contains(marker));
+        xml.replacen(
+            marker,
+            &format!("{marker}{EQUATION}<hp:t>,</hp:t>{second}<hp:t> 끝</hp:t>"),
+            1,
+        )
+    });
+    let mut equations = Vec::new();
+    let mut separators = Vec::new();
+    positions(
+        &core.build_page_render_tree(0).unwrap().root,
+        &mut equations,
+        &mut separators,
+    );
+    equations.sort_by(f64::total_cmp);
+    assert_eq!(equations.len(), 2);
+    assert_eq!(separators.len(), 1);
+    assert!(
+        equations[0] < separators[0] && separators[0] < equations[1],
+        "{equations:?} {separators:?}"
+    );
+}
+
+#[test]
+fn note_host_without_stored_lines_wraps_inside_the_body_column() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn collect(node: &RenderNode, lines: &mut Vec<f64>, column: &mut Option<f64>) {
+        match &node.node_type {
+            RenderNodeType::Column(_) => *column = Some(node.bbox.x + node.bbox.width),
+            RenderNodeType::TextRun(t) if t.text.contains("한글") => {
+                assert!(node.bbox.x + node.bbox.width <= column.unwrap() + 1.0);
+                lines.push(node.bbox.y);
+            }
+            _ => {}
+        }
+        for child in &node.children {
+            collect(child, lines, column);
+        }
+    }
+
+    for endnote in [true, false] {
+        let mut source = blank_with("앞");
+        source.split_paragraph_native(0, 0, 1, None).unwrap();
+        source
+            .insert_text_native(0, 1, 0, &"한글".repeat(100))
+            .unwrap();
+        if endnote {
+            source.insert_endnote_native(0, 1, 5).unwrap();
+        } else {
+            source.insert_footnote_native(0, 1, 5).unwrap();
+        }
+        let mut doc = source.document().clone();
+        let sec = &mut doc.sections[0];
+        sec.raw_stream = None;
+        for para in &mut sec.paragraphs {
+            para.line_segs.clear();
+        }
+        let bytes = rhwp::serializer::cfb_writer::serialize_hwp(&doc).unwrap();
+        let core = DocumentCore::from_bytes(&bytes).unwrap();
+        let mut lines = Vec::new();
+        collect(
+            &core.build_page_render_tree(0).unwrap().root,
+            &mut lines,
+            &mut None,
+        );
+        lines.sort_by(f64::total_cmp);
+        lines.dedup();
+        assert!(lines.len() > 1, "endnote={endnote}, {lines:?}");
+    }
 }

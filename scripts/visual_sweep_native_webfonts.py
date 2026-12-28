@@ -7,7 +7,6 @@ import os
 import subprocess
 import tempfile
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 try:
@@ -36,7 +35,7 @@ PUBLIC_SOURCE_SHA256 = {
 PUBLIC_NOTO_SERIF = ('https://cdn.jsdelivr.net/gh/google/fonts@'
                      '2fe1e8c6b137fb13041a7cfca6fdcd8a910ea4dc/'
                      'ofl/notoserif/NotoSerif%5Bwdth,wght%5D.ttf')
-HANCOM_BATANG_WEB = 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff'
+HANCOM_BATANG_WEB = handbook.HANCOM_BATANG_WEB
 MUNHWA_CDN_PATHS = {
     f'/korean-webfonts/1/orgs/govs/mcst/{family}/{name}'
     for family, names in {
@@ -169,10 +168,7 @@ def _resource(root, cache, url):
             except (OSError, ValueError, TypeError):
                 pass
         if data is None:
-            with urllib.request.urlopen(url, timeout=60) as response:
-                if urllib.parse.urlsplit(response.geturl()).netloc != 'cdn.jsdelivr.net':
-                    raise ValueError('웹폰트가 허용되지 않은 서버로 리디렉션됐습니다')
-                data = response.read(MAX_BYTES + 1)
+            data = handbook.download_webfont(url, MAX_BYTES)
             if not data or len(data) > MAX_BYTES:
                 raise ValueError('웹폰트 크기가 허용 범위 밖입니다')
             item.parent.mkdir(parents=True, exist_ok=True)

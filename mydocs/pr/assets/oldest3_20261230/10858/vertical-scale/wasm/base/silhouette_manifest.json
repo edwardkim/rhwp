@@ -1,0 +1,61 @@
+{
+  "key": "vertical-scale",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1
+  ],
+  "completed_pages": [
+    1
+  ],
+  "missing_pages": [],
+  "tsv": "silhouette.tsv",
+  "tsv_sha256": "536a908dd2b58063977d4b5165be14bbee0c34442020e1dccff2388d22fe573c",
+  "dpi": null,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "rhwp/rhwp_001.png",
+      "rhwp_sha256": "f64821733ec1e46b655f302266ac0d5bc97c74a90f3f6cc2de73bf24d468fd1f",
+      "pdf_png": "pdf/pdf-001.png",
+      "pdf_sha256": "259ed44333f661b40831fd54a1e7a8bce5b6e27e0578ccd8625514e33e9fa9ec"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 74.28459,
+      "silhouette_raw_unmatched_pixels": 656,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 2551,
+      "tolerant_content_match_percent": 74.28459
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 74.28459
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": null,
+    "page_count_mismatch": false
+  }
+}

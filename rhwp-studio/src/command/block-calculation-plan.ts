@@ -12,7 +12,6 @@ export interface BlockCalculationInput {
   cells: BlockCalculationCellState[][];
   functionName: BlockCalculationFunction;
   hasExcludedCells?: boolean;
-  nested?: boolean;
 }
 
 export interface BlockCalculationJob {
@@ -53,7 +52,7 @@ export function planBlockCalculation(input: BlockCalculationInput): BlockCalcula
   const { range, cells } = input;
   const rowCount = range.endRow - range.startRow + 1;
   const colCount = range.endCol - range.startCol + 1;
-  if (input.nested || input.hasExcludedCells) return null;
+  if (input.hasExcludedCells) return null;
   if (rowCount <= 0 || colCount <= 0 || rowCount * colCount <= 1) return null;
   if (cells.length !== rowCount || cells.some(row => row.length !== colCount)) return null;
   if (hasMergedCell(cells)) return null;

@@ -235,8 +235,7 @@ fn print_source_node<'a>(
 
 #[test]
 fn native_completed_span_tail_keeps_independent_print_borders() {
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary = test_cli!("rhwp").to_owned();
     let output = NativeSpanPrintOutput::new();
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("samples/issue1937_rowbreak_footnote_overpagination.hwp");

@@ -26,8 +26,8 @@ const REGRESSION_FIXTURES = REGRESSION_FIXTURE_PATHS.flatMap((filename) => JSON.
   fs.readFileSync(path.join(__dirname, 'fixtures', filename), 'utf8'),
 ));
 const REPOSITORY_ROOT = path.join(__dirname, '..', '..');
-const CLI_ROOT = path.join(REPOSITORY_ROOT, 'src', 'cli');
-const OUTPUT_ADAPTER_ROOT = path.join(REPOSITORY_ROOT, 'src', 'cli', 'outputs');
+const CLI_ROOT = path.join(REPOSITORY_ROOT, 'crates', 'rhwp-cli', 'src', 'cli');
+const OUTPUT_ADAPTER_ROOT = path.join(REPOSITORY_ROOT, 'crates', 'rhwp-cli', 'src', 'cli', 'outputs');
 
 function rustFilesUnder(directory) {
   return fs.readdirSync(directory, { withFileTypes: true })
@@ -145,20 +145,20 @@ test('Rust renderer changes require Rust, Native Skia, Canvas, and Rust CodeQL',
 test('every CLI output adapter belongs to one explicit impact bucket', () => {
   const buckets = {
     renderAndNative: [
-      'src/cli/outputs/mod.rs',
-      'src/cli/outputs/pdf.rs',
+      'crates/rhwp-cli/src/cli/outputs/mod.rs',
+      'crates/rhwp-cli/src/cli/outputs/pdf.rs',
     ],
     nativeOnly: [
-      'src/cli/outputs/raster.rs',
-      'src/cli/outputs/sixel.rs',
-      'src/cli/outputs/kitty.rs',
+      'crates/rhwp-cli/src/cli/outputs/raster.rs',
+      'crates/rhwp-cli/src/cli/outputs/sixel.rs',
+      'crates/rhwp-cli/src/cli/outputs/kitty.rs',
     ],
     plainRust: [
-      'src/cli/outputs/doclang.rs',
-      'src/cli/outputs/preview.rs',
-      'src/cli/outputs/tabular.rs',
-      'src/cli/outputs/text.rs',
-      'src/cli/outputs/vector.rs',
+      'crates/rhwp-cli/src/cli/outputs/doclang.rs',
+      'crates/rhwp-cli/src/cli/outputs/preview.rs',
+      'crates/rhwp-cli/src/cli/outputs/tabular.rs',
+      'crates/rhwp-cli/src/cli/outputs/text.rs',
+      'crates/rhwp-cli/src/cli/outputs/vector.rs',
     ],
   };
   const expected = Object.values(buckets).flat();
@@ -202,11 +202,11 @@ test('every CLI output adapter belongs to one explicit impact bucket', () => {
 test('every direct CLI page renderer caller has an explicit workflow-consumer decision', () => {
   const buckets = {
     nativeConsumer: [
-      'src/cli/outputs/raster.rs',
+      'crates/rhwp-cli/src/cli/outputs/raster.rs',
     ],
     notWorkflowConsumer: [
-      'src/cli/commands/caption_validation.rs',
-      'src/cli/outputs/vector.rs',
+      'crates/rhwp-cli/src/cli/commands/caption_validation.rs',
+      'crates/rhwp-cli/src/cli/outputs/vector.rs',
     ],
   };
   const expected = Object.values(buckets).flat();
@@ -368,7 +368,7 @@ test('known Studio browser consumers and the direct font regression use frontend
 });
 
 test('mixing a Canvas consumer with renderer or PDF input keeps both validation axes', () => {
-  for (const filename of ['src/renderer/canvas.rs', 'src/cli/outputs/pdf.rs', 'ttfs/fixture.ttf']) {
+  for (const filename of ['src/renderer/canvas.rs', 'crates/rhwp-cli/src/cli/outputs/pdf.rs', 'ttfs/fixture.ttf']) {
     const result = classifyChanges({ files: [
       { filename: 'rhwp-studio/src/core/font-substitution.ts', status: 'modified' },
       { filename, status: 'modified' },

@@ -1,0 +1,287 @@
+{
+  "base": {
+    "commit": "184c850965972c15de82a46ee42c17d6eea30fbf",
+    "wasm_sha256": "0e1f3b7af22208cea877afe835510f62d24de979291a03f66d86f91f6b6c8e4a",
+    "marine": {
+      "schemaVersion": 1,
+      "mode": "default",
+      "profile": "screen",
+      "status": "incomplete",
+      "eligible": false,
+      "complete": false,
+      "pageCount": 209,
+      "scannedPages": 139,
+      "scannedWorkUnits": 200000,
+      "limits": {
+        "maxPages": 1000,
+        "maxWorkUnits": 200000,
+        "maxBlockers": 32,
+        "maxRequiredFontFamilies": 256
+      },
+      "summary": {
+        "totalItems": 19342,
+        "directItems": 19338,
+        "directRequiredItems": 4,
+        "compatOverlayItems": 0,
+        "textFallbackItems": 0,
+        "unsupportedItems": 0,
+        "hiddenOverlayViolations": 4
+      },
+      "blockers": [
+        {
+          "pageIndex": 25,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        },
+        {
+          "pageIndex": 55,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 76,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 76,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 139,
+          "code": "workLimitExceeded",
+          "detail": "stage=preLowering;maxWorkUnits=200000;remainingWorkUnits=900"
+        }
+      ],
+      "requiredFontFamilies": [
+        "#Taegothic",
+        "-윤고딕120",
+        "-윤고딕130",
+        "HY견고딕",
+        "HY견명조",
+        "HY신명조",
+        "Palatino Linotype",
+        "Sinmyeong Jungmyeongjo",
+        "굴림",
+        "굴림체",
+        "바탕",
+        "한양신명조",
+        "한양중고딕",
+        "한컴돋움",
+        "한컴바탕",
+        "휴먼명조",
+        "휴먼새내기체"
+      ],
+      "capabilityDigest": "blake3:ebf459cba109a9ff42e906c01036fd72a5487de02d14d0eecc9758a2d1889903"
+    }
+  },
+  "final": {
+    "commit": "aed24532089cb95a9b362d55573507718e1ff732",
+    "wasm_sha256": "3d5155ea4d6db51b951c160140ebfca5dff2328af09daa1cae7ee2df81f4f3dc",
+    "marine": {
+      "schemaVersion": 1,
+      "mode": "default",
+      "profile": "screen",
+      "status": "incomplete",
+      "eligible": false,
+      "complete": false,
+      "pageCount": 209,
+      "scannedPages": 139,
+      "scannedWorkUnits": 200000,
+      "limits": {
+        "maxPages": 1000,
+        "maxWorkUnits": 200000,
+        "maxBlockers": 32,
+        "maxRequiredFontFamilies": 256
+      },
+      "summary": {
+        "totalItems": 19342,
+        "directItems": 19338,
+        "directRequiredItems": 4,
+        "compatOverlayItems": 0,
+        "textFallbackItems": 0,
+        "unsupportedItems": 0,
+        "hiddenOverlayViolations": 4
+      },
+      "blockers": [
+        {
+          "pageIndex": 25,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        },
+        {
+          "pageIndex": 55,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 76,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 76,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 139,
+          "code": "workLimitExceeded",
+          "detail": "stage=preLowering;maxWorkUnits=200000;remainingWorkUnits=900"
+        }
+      ],
+      "requiredFontFamilies": [
+        "#Taegothic",
+        "-윤고딕120",
+        "-윤고딕130",
+        "HY견고딕",
+        "HY견명조",
+        "HY신명조",
+        "Palatino Linotype",
+        "Sinmyeong Jungmyeongjo",
+        "굴림",
+        "굴림체",
+        "바탕",
+        "한양신명조",
+        "한양중고딕",
+        "한컴돋움",
+        "한컴바탕",
+        "휴먼명조",
+        "휴먼새내기체"
+      ],
+      "capabilityDigest": "blake3:ebf459cba109a9ff42e906c01036fd72a5487de02d14d0eecc9758a2d1889903"
+    }
+  },
+  "budget": {
+    "commit": "8ce37124abfac803d7f2a3aa2e826a93c3b585fc",
+    "wasm_sha256": "5dca28811f1758706bee6d220e02ce1395ca0dc18d34c9c4990d09010d7bb155",
+    "marine": {
+      "schemaVersion": 1,
+      "mode": "default",
+      "profile": "screen",
+      "status": "ineligible",
+      "eligible": false,
+      "complete": true,
+      "pageCount": 209,
+      "scannedPages": 209,
+      "scannedWorkUnits": 299634,
+      "limits": {
+        "maxPages": 2000,
+        "maxWorkUnits": 400000,
+        "maxBlockers": 32,
+        "maxRequiredFontFamilies": 256
+      },
+      "summary": {
+        "totalItems": 28188,
+        "directItems": 28184,
+        "directRequiredItems": 4,
+        "compatOverlayItems": 0,
+        "textFallbackItems": 0,
+        "unsupportedItems": 0,
+        "hiddenOverlayViolations": 4
+      },
+      "blockers": [
+        {
+          "pageIndex": 25,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        },
+        {
+          "pageIndex": 55,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 76,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        },
+        {
+          "pageIndex": 76,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "rawSvg",
+          "detail": "unsupportedDirectReplay"
+        }
+      ],
+      "requiredFontFamilies": [
+        "#Taegothic",
+        "-윤고딕120",
+        "-윤고딕130",
+        "Arial",
+        "HY견고딕",
+        "HY견명조",
+        "HY신명조",
+        "HY중고딕",
+        "Palatino Linotype",
+        "Sinmyeong Jungmyeongjo",
+        "굴림",
+        "굴림체",
+        "돋움",
+        "바탕",
+        "한양신명조",
+        "한양중고딕",
+        "한컴돋움",
+        "한컴바탕",
+        "휴먼명조",
+        "휴먼새내기체"
+      ],
+      "capabilityDigest": "blake3:16bf91c131e774c825fddf2e74d103d868fdd73a3d02954978a68b82bf788a1c"
+    }
+  },
+  "print_comparison": {
+    "hidden-blank-lines-page-end": {
+      "pages": 3,
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "aab2738426d3d295a56eeae67604fb9ab273768a2ce1438f438a2a75870dbd88"
+    },
+    "justified_tab_edges": {
+      "pages": 1,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "53703b430d0f5752cd3d524d46d2d36489780d0fcc2af3086f8902f7c8e1f1d7"
+    },
+    "justified_tab_words": {
+      "pages": 1,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "e2ae306cf4a34585ba98ac8772cf6eb5b0bef365621e2ea9d87d29bbcee25089"
+    },
+    "marine-gifted-report": {
+      "pages": 209,
+      "tsv_sha256": "af0f072d817a0c029cd2a88145cd3524bfb47e80d57e74eeca9d7e9c303af6f2",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "7d500e342f6d813ab2460b04251c2c4a617140b358c66bd73f6ac9725a5ec587"
+    },
+    "negative-offset-captioned-table-stack": {
+      "pages": 2,
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "2b3d2b3bfa8dd1cb397631c38103f5f12533d9bba380dbb07d81fc9306be85fd"
+    },
+    "recruitment_plan_review": {
+      "pages": 9,
+      "tsv_sha256": "d9430512be13c0a2f5aa59a3728d6f11300f9c029617d2552636a6c6b186bdf1",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "11943afef4444d80d50ac132627552acb447e92a27d8a95ac5780b238589ba78"
+    },
+    "self-evaluation-index": {
+      "pages": 103,
+      "tsv_sha256": "2dbc88268b967a6f95cb20744daf369f8d1bfb20b708b8bfe943a1d09e240673",
+      "rhwp_and_pdf_png_hashes_identical": true,
+      "budget_manifest_sha256": "db30d7b28465803fa1f5dc397c1d907bd253adf36fdd8035349ce33f7307d2e7"
+    }
+  }
+}

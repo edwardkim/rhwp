@@ -1,10 +1,10 @@
-use super::{DeviceContext, SVGPlayer, SelectedGraphicsObject};
+use super::{clipping::DeviceClip, DeviceContext, SVGPlayer, SelectedGraphicsObject};
 
 /// 재생 상태와 선택 객체·클립은 같은 SaveDC 시점에 고정한다.
 pub(super) struct SavedDeviceContext {
     context: DeviceContext,
     selected: SelectedGraphicsObject,
-    clip_id: Option<String>,
+    clip: Option<std::rc::Rc<DeviceClip>>,
 }
 
 impl SVGPlayer {
@@ -12,7 +12,7 @@ impl SVGPlayer {
         self.context_stack.push(SavedDeviceContext {
             context: self.context_current.clone(),
             selected: self.object_selected.clone(),
-            clip_id: self.current_clip_id.clone(),
+            clip: self.current_clip.clone(),
         });
     }
 
@@ -39,6 +39,6 @@ impl SVGPlayer {
         );
         self.context_current = state.context;
         self.object_selected = state.selected;
-        self.current_clip_id = state.clip_id;
+        self.current_clip = state.clip;
     }
 }

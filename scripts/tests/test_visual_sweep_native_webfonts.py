@@ -1,10 +1,12 @@
 """관계형: Native 글꼴 공급 우선순위와 실제 웹폰트 대체 계약을 검증한다."""
-# 주석 갱신 2026-12-26T20:09:38+09:00 · 직전 파일 커밋 2026-12-11T04:17:54+09:00 (62bafd0d853ad51cbeea2ec8947f534c305098e7)
+# 주석 갱신 2026-12-28T21:55:34+09:00 · 직전 파일 커밋 2026-12-26T20:09:46+09:00 (6bdb7cfe106b5485a465dbd101f60f8c45e2b007)
 # 합성 요청·응답을 사용하는 공급 경로 관계 검사이며 시각 일치율을 고정하지 않는다.
+import io
 import json
 import shutil
 import tempfile
 import unittest
+from urllib.error import HTTPError
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -12,6 +14,20 @@ from scripts import visual_sweep_native_webfonts as web
 
 
 class NativeWebfontTests(unittest.TestCase):
+    def test_download_failure_reports_the_exact_request_and_does_not_populate_cache(self):
+        url = web.HANCOM_BATANG_WEB
+        for error, status in [(HTTPError(url, 403, 'Forbidden', {}, None), 403), (TimeoutError(), None)]:
+            with self.subTest(error=type(error).__name__), tempfile.TemporaryDirectory() as cache, \
+                    patch('urllib.request.urlopen', side_effect=error) as fetch, \
+                    patch('sys.stderr', new_callable=io.StringIO) as log:
+                with self.assertRaises(type(error)) as caught:
+                    web._resource(self.root, Path(cache), url)
+                self.assertIs(caught.exception, error)
+                fetch.assert_called_once_with(url, timeout=60)
+                self.assertEqual(json.loads(log.getvalue().removeprefix('[webfont] ')),
+                                 {'url': url, 'status': status, 'error': type(error).__name__})
+                self.assertEqual(list(Path(cache).iterdir()), [])
+
     def test_verified_woff_conversion_keeps_program_identity_across_clock_changes(self):
         from fontTools.ttLib import TTFont
 

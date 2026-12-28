@@ -54,10 +54,7 @@ fn svg_cli_uses_the_same_original_program_advances_as_prepared_png() {
     std::fs::create_dir_all(&work).unwrap();
     let source = work.join("source.hml");
     std::fs::write(&source, xml).unwrap();
-    let binary = std::env::var_os("CARGO_BIN_EXE_rhwp")
-        .map(PathBuf::from)
-        .or_else(|| option_env!("CARGO_BIN_EXE_rhwp").map(PathBuf::from))
-        .expect("실제 CLI 실행 파일");
+    let binary = PathBuf::from(test_cli!("rhwp"));
     let output = work.join("svg");
     let result = Command::new(binary)
         .arg("export-svg")

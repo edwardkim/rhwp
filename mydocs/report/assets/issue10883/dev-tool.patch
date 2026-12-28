@@ -1,0 +1,74 @@
+diff --git a/packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs b/packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs
+index 4628413fde..f5f9245cc3 100644
+--- a/packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs
++++ b/packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs
+@@ -5,6 +5,6 @@
+ //!
+ //! 사용법:
+-//!   cargo run --features dev-tools --bin font-metric-gen -- ttfs/windows/malgun.ttf --face-index 0
+-//!   cargo run --features dev-tools --bin font-metric-gen -- --plan plan.json \
++//!   cargo run -p font-metric-gen --features dev-tools --bin font-metric-gen -- ttfs/windows/malgun.ttf --face-index 0
++//!   cargo run -p font-metric-gen --features dev-tools --bin font-metric-gen -- --plan plan.json \
+ //!     --generated-output generated.rs --metadata-output provenance.json
+ //!
+@@ -65,5 +65,4 @@ struct TableEntry {
+     tag: String,
+     offset: u32,
+-    length: u32,
+ }
+
+@@ -92,5 +91,4 @@ fn parse_table_directory_at(data: &[u8], header_off: usize) -> Vec<TableEntry> {
+             tag: tag_str(data, entry_off),
+             offset: read_u32_be(data, entry_off + 8),
+-            length: read_u32_be(data, entry_off + 12),
+         });
+     }
+@@ -950,5 +948,7 @@ fn checkout_root_from(start: &Path) -> Option<PathBuf> {
+                 .join("src/renderer/font_metrics_data.rs")
+                 .is_file()
+-            && candidate.join("src/tools/font_metric_gen.rs").is_file();
++            && candidate
++                .join("packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs")
++                .is_file();
+         is_checkout.then(|| candidate.to_path_buf())
+     })
+diff --git a/scripts/tests/font_metric_gen.test.mjs b/scripts/tests/font_metric_gen.test.mjs
+index fb331e5a44..ffac424459 100644
+--- a/scripts/tests/font_metric_gen.test.mjs
++++ b/scripts/tests/font_metric_gen.test.mjs
+@@ -31,6 +31,6 @@ function sha256File(file) {
+ }
+
+-function runGenerator(arguments_, expectedStatus = 0, cwd = ROOT) {
+-  const result = spawnSync(BINARY, arguments_, {
++function runGenerator(arguments_, expectedStatus = 0, cwd = ROOT, binary = BINARY) {
++  const result = spawnSync(binary, arguments_, {
+     cwd,
+     encoding: 'utf8',
+@@ -47,5 +47,5 @@ before(() => {
+   const build = spawnSync(
+     'cargo',
+-    ['build', '--locked', '--features', 'dev-tools', '--bin', 'font-metric-gen'],
++    ['build', '--locked', '-p', 'font-metric-gen', '--features', 'dev-tools', '--bin', 'font-metric-gen'],
+     {
+       cwd: ROOT,
+@@ -55,4 +55,5 @@ before(() => {
+   assert.equal(build.status, 0, `cargo build failed\n${build.stdout}\n${build.stderr}`);
+   temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'rhwp-font-metric-gen-'));
++  fs.mkdirSync(path.join(ROOT, 'target'), { recursive: true });
+   checkoutScratchDirectory = fs.mkdtempSync(
+     path.join(ROOT, 'target', 'rhwp-font-metric-gen-'),
+@@ -147,8 +148,13 @@ test('generator refuses ownership of core and measured overlay outputs', () => {
+   );
+   assert.match(overlayAttempt.stderr, /generator ownership/);
++  // 외부 작업 경로에서 실행 파일을 기준으로 찾는 경우에는 실행 파일도 이 checkout에 있어야 한다.
++  const checkoutBinary = path.join(checkoutScratchDirectory, path.basename(BINARY));
++  fs.copyFileSync(BINARY, checkoutBinary);
++  fs.chmodSync(checkoutBinary, 0o700);
+   const incompleteGeneratedAttempt = runGenerator(
+     ['--plan', PLAN, '--generated-output', GENERATED, '--metadata-output', metadata],
+     1,
+     path.dirname(ROOT),
++    checkoutBinary,
+   );
+   assert.match(incompleteGeneratedAttempt.stderr, /595-entry historical-generated/);

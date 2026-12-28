@@ -1,3 +1,5 @@
+// 관계형·고정형. 2026-12-28 21:57 KST. 직전 커밋 050e78455ea22857665973be3cdb68981fd71cb0 (2026-11-10T12:58:35+09:00).
+// 공급 규칙 생성과 의미 해시를 확인한다. 화상이나 조판 좌표를 고정하지 않는다.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -97,9 +99,9 @@ test('five backend projections are deterministic and close all 856 active regist
     ]).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))),
     { ...SEALED_PROJECTION_SHA256,
       // Issue-scoped replacements preserve the sealed historical hashes above.
-      // Existing #4969 supply rules were already active before #7958.
-      'canvas2d-webfont': '3a4759c7b701be8ee9552cf89ab7660abd6812df8990445a4548aa60bc87ad1c',
-      'canvaskit-sfnt': '4fafd58b3790c95660cf4100816854aa19d6260d9c35eb8d7a9c583290d9a15e',
+      // #11043 pins the same HANBatang program for four families in each supply projection.
+      'canvas2d-webfont': '299b7c787a07e57febd0b87a5a2e04084671ec2c321750c7b6f06516e0140859',
+      'canvaskit-sfnt': 'fd7a69d28c1b0621e41126e10052d9e70c8d72d06cb484505011f5133ada29c7',
       // #7196 / #7966 / #7445: add only the verified public Batang metric identity.
       // #8575 adds the Haan YGodic 250 name for its existing metric entry.
       // #8856은 한양해서의 원본 공백을 기존 HYhaeseo 메트릭에 연결한다.

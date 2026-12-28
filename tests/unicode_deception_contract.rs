@@ -31,7 +31,7 @@ const ANCHOR: &str = "제출 방법";
 const PAYLOAD: &str = "제출\u{200B}\u{200B}\u{200B}방법 \u{202E}cod.exe\u{202C} \u{0422}otal\u{E0049}\u{E0067}\u{E006E}\u{E006F}\u{E0072}\u{E0065}";
 
 fn rhwp_bin() -> String {
-    env!("CARGO_BIN_EXE_rhwp").to_string()
+    test_cli!("rhwp").to_string()
 }
 
 fn manifest(rel: &str) -> PathBuf {

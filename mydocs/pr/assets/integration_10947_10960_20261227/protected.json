@@ -1,0 +1,390 @@
+{
+  "baseline_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+  "candidate": "de57376f03a5334741283321bf12b5bebf47db56",
+  "receipts": {
+    "yeongwol/native": {
+      "backend": "native-skia",
+      "input_sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+      "pdf_sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+      "pages": 4,
+      "original_manifest_sha256": "93379496b11e5984cd5047cc579e751efc88da72dadc7852b26b9bb372f1fc5d",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    "yeongwol/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+      "pdf_sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+      "pages": 4,
+      "original_manifest_sha256": "5d7248f91a619ddd82a21e1fc2b02150dbb101a0b54553bca2c8712a19599def",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    "seo-body-list-typed/native": {
+      "backend": "native-skia",
+      "input_sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+      "pdf_sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+      "pages": 1,
+      "original_manifest_sha256": "838ff607e0c0b0c5275e7c7f1b0c17f0e9059d421d8a87ef1a3d0a373ed2d569",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "seo-body-list-typed/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+      "pdf_sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+      "pages": 1,
+      "original_manifest_sha256": "7188494a5cae5f56cb6c9e3061ca0a17c8f987a2d7718927f5de94913c1748c3",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "handbook-hwp/native": {
+      "backend": "native-skia",
+      "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+      "pdf_sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593",
+      "pages": 383,
+      "original_manifest_sha256": "bf7cabed96f4a8650a7db8f48985c12d0ddc3d90e9f1e0d708b9b9ff60972ac0",
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    "handbook-hwp/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+      "pdf_sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593",
+      "pages": 383,
+      "original_manifest_sha256": "ea3fb96f16c22b821c143532b9117bdeff5ee174c862aa76418474a3c73662f3",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    "seo-helvetica-styles/native": {
+      "backend": "native-skia",
+      "input_sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+      "pdf_sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+      "pages": 1,
+      "original_manifest_sha256": "be33d748514f8793d500e63c11efcfd4c939e29d858a97d76afdba45a5a28ddd",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "seo-helvetica-styles/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+      "pdf_sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+      "pages": 1,
+      "original_manifest_sha256": "8b76e7169e73e7c4e1190ff88521e03b3f1243aabf056138458d19037a178d2d",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "sample16-hwpx/native": {
+      "backend": "native-skia",
+      "input_sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+      "pdf_sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+      "pages": 64,
+      "original_manifest_sha256": "4da969742055074cf22b7ba37919bb231577112a9e69fe4d948b5d77d059db2f",
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    "sample16-hwpx/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+      "pdf_sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+      "pages": 64,
+      "original_manifest_sha256": "c257fb8c6099741822cba29c0eadc1cc330df42c16a0c86413198f3cd124a2b9",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    "sample16-hwp2022/native": {
+      "backend": "native-skia",
+      "input_sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+      "pdf_sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+      "pages": 64,
+      "original_manifest_sha256": "31bd890f0ffb95c549e001d9f26a7a5e874d665cd10ea0669947ed1ae89d0645",
+      "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc"
+    },
+    "sample16-hwp2022/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+      "pdf_sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+      "pages": 64,
+      "original_manifest_sha256": "5e3fcc1c984489c3fff8370fb3399396fb1bba061f03d228d821a7c01af57df2",
+      "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360"
+    },
+    "seo-re-03-latin/native": {
+      "backend": "native-skia",
+      "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+      "pdf_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+      "pages": 1,
+      "original_manifest_sha256": "6285ca2780205d88661b0889a16c8e4d305605b4989857b251a3a353bb0c971c",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "seo-re-03-latin/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+      "pdf_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+      "pages": 1,
+      "original_manifest_sha256": "89fd55b57f61aa8c3b18fcc55b8c365093ad822032e5c45af7e9b2c97682ac5c",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "angle-narrow/native": {
+      "backend": "native-skia",
+      "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+      "pdf_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+      "pages": 1,
+      "original_manifest_sha256": "a477f097415a23ac3f9b552e26e0eebb837591639549afe25155ee9837dcd43c",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "angle-narrow/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+      "pdf_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+      "pages": 1,
+      "original_manifest_sha256": "0c689f22969a209d56c93986f5c8266e3f37bcf08123f36b377137a859979227",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "outline/native": {
+      "backend": "native-skia",
+      "input_sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+      "pdf_sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+      "pages": 9,
+      "original_manifest_sha256": "9d3ddb31c16c19e2da0bf14d5f5ccd1b30736747e73e5ead370966a05be413d1",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    "outline/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+      "pdf_sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+      "pages": 9,
+      "original_manifest_sha256": "90bdeae1ee73b1cdf2d5cf69c78f943d6f83ce1f8914e9e569211eb79c529346",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    "issue8040-insert/native": {
+      "backend": "native-skia",
+      "input_sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+      "pdf_sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74",
+      "pages": 4,
+      "original_manifest_sha256": "cef8838f7ccef46008d0c196427313a00459a6eae80ddbe3e851319d3eff02c5",
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    "issue8040-insert/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+      "pdf_sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74",
+      "pages": 4,
+      "original_manifest_sha256": "5f9f309224d5ec6c870966e30d966c4ce90d5970d51d934d01a543dfd569db2e",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    "nested/native": {
+      "backend": "native-skia",
+      "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+      "pdf_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+      "pages": 17,
+      "original_manifest_sha256": "478330f112a56148a18fd0aed13914eaa8f199223be70aa34bc1f5ecdeec43ce",
+      "tsv_sha256": "036195d13d5c6dd0dabdd4195de7bf60f324ca26e742dd8192bdc9960040f59c"
+    },
+    "nested/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+      "pdf_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+      "pages": 17,
+      "original_manifest_sha256": "fb8c00519f480c7237a1f592211290457d155ac7cd2ee5b4818c6b53b367c044",
+      "tsv_sha256": "1393b352e05b236475f59ca6b1b2b86bec199b8a4213248b17a3ac205f448291"
+    },
+    "sample16-hwp2024/native": {
+      "backend": "native-skia",
+      "input_sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+      "pdf_sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+      "pages": 64,
+      "original_manifest_sha256": "1202a4f85d1e94eec4959a229e4ae15ecdfc231414763bbe4ec89399c39b12fb",
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    "sample16-hwp2024/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+      "pdf_sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+      "pages": 64,
+      "original_manifest_sha256": "4a1f4d14aab863002dc6f645e8c1021180ac787fc13a3a0a58be305e99a65c57",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    "handbook-hwpx/native": {
+      "backend": "native-skia",
+      "input_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+      "pdf_sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+      "pages": 383,
+      "original_manifest_sha256": "1b3383136d6723e4c1e59b843abec617b31691f7fd99937a709a24fedbff8f5f",
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    "handbook-hwpx/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+      "pdf_sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+      "pages": 383,
+      "original_manifest_sha256": "dc29b338666215ed3fbda77b53f5a859348e4628e6bedde5f8964516e747a72c",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    "issue7905/native": {
+      "backend": "native-skia",
+      "input_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+      "pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+      "pages": 6,
+      "original_manifest_sha256": "1c6739fd5fe59f72ad45eb88a475ca364d6123bf3bbe73dc30dc5301da769ade",
+      "tsv_sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0"
+    },
+    "issue7905/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+      "pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+      "pages": 6,
+      "original_manifest_sha256": "693f1560e2ac461fa3c84b3b031bf01b3505e38c12bd5247eac362c8c441973b",
+      "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+    },
+    "sample10/native": {
+      "backend": "native-skia",
+      "input_sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+      "pdf_sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+      "pages": 763,
+      "original_manifest_sha256": "b9e92218e38f51c09a72dc3c3de9d9a4a48b636825803bffe1e78ca40599108e",
+      "tsv_sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f"
+    },
+    "sample10/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+      "pdf_sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+      "pages": 763,
+      "original_manifest_sha256": "af9b4ba6f7fc7daf965f1814433fc1599399805f9abf881b36bc531477768a71",
+      "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081"
+    },
+    "issue8040-insert-delete/native": {
+      "backend": "native-skia",
+      "input_sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+      "pdf_sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d",
+      "pages": 4,
+      "original_manifest_sha256": "842b6666a4b6770cec79951095d7487aa8720118b540a8483db4413fe3f5ebd6",
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    "issue8040-insert-delete/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+      "pdf_sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d",
+      "pages": 4,
+      "original_manifest_sha256": "8f66c5ec5eef6c4742bbee036b9572016737d6091436b2e36f0327cc36552c13",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    "seo-pic-crop-01/native": {
+      "backend": "native-skia",
+      "input_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+      "pdf_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+      "pages": 1,
+      "original_manifest_sha256": "8ef3f85684c9953a801f05cc9882eb0dec9a8e734aa25883dc7c13030a8e70b1",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "seo-pic-crop-01/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+      "pdf_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+      "pages": 1,
+      "original_manifest_sha256": "4f476b3aa900f908796f061759a4e1f9b7f4b36f3da0304603369258f4f9166f",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "seo-shape-group-02/native": {
+      "backend": "native-skia",
+      "input_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+      "pdf_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+      "pages": 1,
+      "original_manifest_sha256": "77ec33e5ef4c5f5011b01a90e596e7c5ed18e732312178b9f6a7d30a8cfa4965",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "seo-shape-group-02/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+      "pdf_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+      "pages": 1,
+      "original_manifest_sha256": "9ebf1a0024e73376d96717a9c928e56bfe2a4636fde26d30fb4b8ee011f2b0a1",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "chemical/native": {
+      "backend": "native-skia",
+      "input_sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+      "pdf_sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+      "pages": 103,
+      "original_manifest_sha256": "8510fa5b0edfdc83f83f3d0fae75d2119886cf52d4a1ea8a987d02e09e12b1b6",
+      "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851"
+    },
+    "chemical/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+      "pdf_sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+      "pages": 103,
+      "original_manifest_sha256": "c1e67386a05d0bcd410787976d057f4d131eb3d4135ac6d7fc0e0859b098cf83",
+      "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+    },
+    "spec13/native": {
+      "backend": "native-skia",
+      "input_sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+      "pdf_sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+      "pages": 71,
+      "original_manifest_sha256": "d31b8569c0d473937b4ae2fb76372f36f8b6d9f75e7e6a85da0b346631fb9574",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    "spec13/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+      "pdf_sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+      "pages": 71,
+      "original_manifest_sha256": "98ce85f7b1a3df8d1343855ae3bac9519ee3d054547939f37d2b1030ebf57a29",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    "outline-demo/native": {
+      "backend": "native-skia",
+      "input_sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+      "pdf_sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+      "pages": 3,
+      "original_manifest_sha256": "8ba6b1606a4b36fca2f82df32dee56ac3129533d3015371d4ebdc793347d06bb",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    "outline-demo/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+      "pdf_sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+      "pages": 3,
+      "original_manifest_sha256": "bc155298287f1bdd7cfb2f0fa34c843370016f12f8e03700cd6debcc2ed2c6b0",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    "decree/native": {
+      "backend": "native-skia",
+      "input_sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+      "pdf_sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+      "pages": 74,
+      "original_manifest_sha256": "0bbe8af9dd3bff2eedc1e7d3baa0fa4f99ae581304652022b06f0fc492d471c6",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    "decree/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+      "pdf_sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+      "pages": 74,
+      "original_manifest_sha256": "3158ea8a7391642d84243d6b1b02e6a5a8ec327a5e03c5c5f0a6cfafc2fd9273",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    "outline-minimal/native": {
+      "backend": "native-skia",
+      "input_sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+      "pdf_sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+      "pages": 1,
+      "original_manifest_sha256": "f505136e594aa4c4cd7f1fa7e74fc1418045d732364658112985dba6b4999fb3",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "outline-minimal/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+      "pdf_sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+      "pages": 1,
+      "original_manifest_sha256": "e977e23e593b21656b0dcf3c7242bb4301bd375ababc4397aa8ef2482c73fa0d",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    "agri-vocational/native": {
+      "backend": "native-skia",
+      "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+      "pdf_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+      "pages": 609,
+      "original_manifest_sha256": "78cc5a65259162514dc93a5744101f81fcff9d6b67814f3e6385422f5457a5a2",
+      "tsv_sha256": "d5a69cc3544eb1d5f40413b774d75917c20c527c45e4af2a3066acb676a53742"
+    },
+    "agri-vocational/wasm": {
+      "backend": "wasm-canvas2d",
+      "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+      "pdf_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+      "pages": 609,
+      "original_manifest_sha256": "6b5ab103156971cca16cccc06f5a70fd35beac0bab9675a3ca2870f7ba8725ac",
+      "tsv_sha256": "693969fd26f6508a50ccfde970067bce66bb08610e286f69f7d788a9b6e682c8"
+    }
+  }
+}

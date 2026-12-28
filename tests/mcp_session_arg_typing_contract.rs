@@ -31,7 +31,7 @@ struct Server {
 impl Server {
     /// initialize 까지 마치고 샘플을 연 서버. 핸들 id 를 함께 돌려준다.
     fn opened() -> (Server, String) {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let mut child = Command::new(test_cli!("rhwp"))
             .arg("mcp-serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

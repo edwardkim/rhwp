@@ -1,0 +1,76 @@
+[package]
+name = "rhwp-cli"
+version = "0.9.3"
+edition = "2021"
+rust-version = "1.93.1"
+license = "MIT"
+autobins = false
+description = "HWP/HWPX command-line tools for document conversion, queries, and agent automation"
+repository = "https://github.com/edwardkim/rhwp"
+publish = ["crates-io"]
+readme = "README.md"
+include = [
+    "/Cargo.toml",
+    "/src/**",
+    "/LICENSE",
+    "/THIRD_PARTY_LICENSES.md",
+    "/README.md",
+    "/llms.txt",
+    "/mydocs/manual/agent_knowledge_map.md",
+    "/mydocs/manual/agent_troubleshooting_guide.md",
+    "/mydocs/manual/recipes/01_fill_form_and_submit.md",
+    "/mydocs/manual/recipes/02_table_csv_roundtrip.md",
+    "/mydocs/manual/recipes/03_redact_before_sharing.md",
+    "/mydocs/manual/recipes/04_safety_check_untrusted_doc.md",
+    "/mydocs/manual/recipes/05_mail_merge_batch_fill.md",
+    "/mydocs/manual/recipes/06_visual_regression_before_after.md",
+    "/mydocs/tech/agent_roadmap/atlas_r1_r200.md",
+    "/mydocs/manual/gym_optional_tool.md",
+]
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "rhwp"
+path = "src/main.rs"
+required-features = ["wasm-api"]
+
+[[bin]]
+name = "rhwp-q"
+path = "src/bin/rhwp-q/main.rs"
+
+[[bin]]
+name = "rhwp-agent"
+path = "src/bin/rhwp-agent/main.rs"
+
+[dependencies]
+rhwp = { version = "=0.9.3", path = "../..", default-features = false }
+base64 = "0.23"
+blake3 = "1"
+ed25519-dalek = "3"
+getrandom = { version = "0.4", features = ["wasm_js"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
+rhwp-password-crypto = { path = "../rhwp-password-crypto", version = "0.1.2" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.11"
+zip = { version = "9.0", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[features]
+default = ["console_error_panic_hook", "pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc", "wasm-api", "native-webfont-download"]
+console_error_panic_hook = ["rhwp/console_error_panic_hook"]
+native-skia = ["rhwp/native-skia"]
+native-skia-d3d = ["native-skia", "rhwp/native-skia-d3d"]
+native-skia-gl = ["native-skia", "rhwp/native-skia-gl"]
+native-skia-metal = ["native-skia", "rhwp/native-skia-metal"]
+native-skia-vulkan = ["native-skia", "rhwp/native-skia-vulkan"]
+native-webfont-download = ["rhwp/native-webfont-download"]
+pdf-icc = ["pdf-import", "rhwp/pdf-icc"]
+pdf-import = ["rhwp/pdf-import"]
+pdf-jbig2 = ["pdf-import", "rhwp/pdf-jbig2"]
+pdf-jpeg2000 = ["pdf-import", "rhwp/pdf-jpeg2000"]
+wasm-api = ["rhwp/wasm-api"]

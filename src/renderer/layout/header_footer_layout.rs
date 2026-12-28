@@ -354,6 +354,7 @@ impl LayoutEngine {
                             &frame,
                             paragraph_origin_y,
                         );
+                        let first_new_child = area_node.children.len();
                         y_offset = self.layout_table(
                             tree,
                             area_node,
@@ -381,6 +382,24 @@ impl LayoutEngine {
                             frame_origin,
                             Self::standalone_table_char_border_fill(Some(para), t.as_ref(), styles),
                         );
+                        // 문단에 놓인 부동 표는 아래 바깥여백까지 꼬리말 내용이다. 표 테두리의
+                        // 아래끝만 재면 아래 정렬한 꼬리말이 그 여백만큼 내려간다.
+                        if !is_header
+                            && !t.common.treat_as_char
+                            && t.common.vert_rel_to == VertRelTo::Para
+                        {
+                            if let Some(node) = area_node
+                                .children
+                                .get(first_new_child..)
+                                .and_then(|nodes| nodes.last())
+                            {
+                                occupied_bottom = occupied_bottom.max(
+                                    node.bbox.y
+                                        + node.bbox.height
+                                        + hwpunit_to_px(i32::from(t.outer_margin_bottom), self.dpi),
+                                );
+                            }
+                        }
                     }
                 }
                 // 부동 표는 원래 문단의 글줄을 대체하지 않는다. 표의 끝은 다음 문단의
@@ -494,9 +513,27 @@ impl LayoutEngine {
                                     styles,
                                 );
                             }
-                            let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
-                            y_offset += pic_h;
+                            // 글 뒤로·글 앞으로 그림은 흐름을 차지하지 않는다(#10878). 문단은
+                            // 아래에서 자기 저장 줄만큼만 전진한다.
+                            if pic.common.treat_as_char
+                                || !matches!(
+                                    pic.common.text_wrap,
+                                    TextWrap::BehindText | TextWrap::InFrontOfText
+                                )
+                            {
+                                y_offset += hwpunit_to_px(pic.common.height as i32, self.dpi);
+                            }
                         }
+                    }
+                    if let (Some(first), Some(last)) =
+                        (para.line_segs.first(), para.line_segs.last())
+                    {
+                        let advance = last
+                            .vertical_pos
+                            .saturating_sub(first.vertical_pos)
+                            .saturating_add(last.line_height)
+                            .saturating_add(last.line_spacing);
+                        y_offset = y_offset.max(text_y + hwpunit_to_px(advance, self.dpi));
                     }
                     if let Some((band_hu, line_advance_hu)) = stored_band {
                         // 줄 상자는 글자가 없어도 띠 아래에서 저장 높이와 줄 간격을 차지한다.
@@ -537,7 +574,9 @@ impl LayoutEngine {
                         y_offset = y_offset.max(text_end);
                     }
                 } else {
-                    // TAC Picture: layout_paragraph에서 인라인 배치
+                    // 그림과 같은 줄의 인라인 도형도 도형 전용 분기와 같은 키로 찾는다.
+                    let mixed = para.controls.iter().any(|c| matches!(c, Control::Shape(s) if s.common().treat_as_char));
+                    let (section, paragraph) = if mixed { (usize::MAX, i) } else { (0, usize::MAX - i) };
                     y_offset = self.layout_paragraph(
                         tree,
                         area_node,
@@ -546,8 +585,8 @@ impl LayoutEngine {
                         styles,
                         area,
                         y_offset,
-                        0,
-                        usize::MAX - i,
+                        section,
+                        paragraph,
                         Some(bin_data_content),
                         None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                     );
@@ -555,8 +594,8 @@ impl LayoutEngine {
                         tree,
                         area_node,
                         para,
-                        usize::MAX - i,
-                        0,
+                        paragraph,
+                        section,
                         &CellContext { parent_para_index: i, path: Vec::new(), in_textbox: false },
                         styles,
                         area,
@@ -603,7 +642,7 @@ impl LayoutEngine {
                     area_node.children.append(shapes);
                 } else {
                     for (ci, ctrl) in para.controls.iter().enumerate() {
-                        if let Control::Shape(_) = ctrl {
+                        if let Control::Shape(shape) = ctrl {
                             self.layout_shape(
                                 tree,
                                 area_node,
@@ -619,7 +658,7 @@ impl LayoutEngine {
                                 Alignment::Left,
                                 bin_data_content,
                                 &std::collections::HashMap::new(),
-                                is_header,
+                                is_header || topbottom_offset_stops_at_origin(shape.common()),
                                 None,
                             );
                         }
@@ -674,7 +713,11 @@ impl LayoutEngine {
                     .iter()
                     .enumerate()
                     .filter_map(|(ci, control)| match control {
-                        Control::Shape(shape) if !shape.common().treat_as_char => Some(ci),
+                        Control::Shape(shape)
+                            if !shape.common().treat_as_char || (has_picture && !has_table) =>
+                        {
+                            Some(ci)
+                        }
                         _ => None,
                     })
                     .collect();
@@ -713,7 +756,7 @@ impl LayoutEngine {
                             folded.as_deref().unwrap_or(hf_paragraphs),
                             i,
                             ci,
-                            0,
+                            if common.treat_as_char { usize::MAX } else { 0 },
                             styles,
                             area,
                             &frame,
@@ -723,7 +766,8 @@ impl LayoutEngine {
                             bin_data_content,
                             &std::collections::HashMap::new(),
                             // '쪽 영역 안으로 제한'이 꺼진 개체는 음수 오프셋대로 올라간다.
-                            is_header && shape.common().flow_with_text,
+                            is_header && shape.common().flow_with_text
+                                || topbottom_offset_stops_at_origin(shape.common()),
                             None,
                         );
                     }
@@ -1109,6 +1153,14 @@ fn stored_footer_overlay_advance_hu(paragraphs: &[Paragraph], band_height_hu: u3
     let picture_bottom = offset.checked_add(i32::try_from(c.height).ok()?)?;
     (picture_bottom > 0 && picture_bottom <= bottom && bottom as u32 <= band_height_hu)
         .then_some(paragraphs[1].line_segs[0].vertical_pos)
+}
+
+/// '쪽 영역 안으로 제한'인 자리차지 도형의 음수 세로 오프셋은 꼬리말에서도 문단 원점 위로
+/// 올라가지 않는다. 본문·셀과 같은 규칙이다(문서 #862 꼬리말 굵은 선 −850: 한/글 2020 Print 는
+/// 문단 원점에 두고, 저장 줄도 그 선 아래 300에서 시작한다).
+fn topbottom_offset_stops_at_origin(common: &crate::model::shape::CommonObjAttr) -> bool {
+    crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common)
+        != signed_hwpunit(common.vertical_offset)
 }
 
 /// 저장 줄을 다시 만드는 문단에서 자리차지 사각형의 바깥 상자가 차지하는 띠.

@@ -624,6 +624,23 @@ fn keeps_boundary_text_outside(control: Option<&Control>) -> bool {
 }
 
 impl Paragraph {
+    /// 단·쪽 나눔이 없는 빈 문단의 저장 줄 상자. 같은 원점과 전진을
+    /// 공유하는 연속 빈 문단을 옮길 때 쓴다. 반복되는 쪽 첫 줄은 제외한다.
+    pub(crate) fn stored_empty_line_box(&self) -> Option<(i32, i32, i32)> {
+        let [line] = self.line_segs.as_slice() else {
+            return None;
+        };
+        (self.text.is_empty()
+            && self.controls.is_empty()
+            && self.column_type == ColumnBreakType::None
+            && !self.stored_text_partition_is_dirty()
+            && !self.cell_format_vpos_dirty
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.vertical_pos > 0
+            && line.line_height > 0)
+            .then_some((line.vertical_pos, line.line_height, line.line_spacing))
+    }
+
     /// 재구성된 본문 축에서 단일 표가 저장 줄의 물리 상자 전체를 소유한다.
     pub(crate) fn rebased_single_table_row(&self) -> bool {
         self.layout_rebased_body_axis
@@ -4033,16 +4050,16 @@ impl Paragraph {
         } else {
             None
         };
+        let replacement_start = if deleted > 0 {
+            self.char_offsets.get(at).copied()
+        } else {
+            None
+        };
         if deleted > 0 {
             self.delete_text_at(at, deleted);
         }
         if inserted > 0 {
-            self.insert_text_at_stream_offset(
-                at,
-                text,
-                after_inline_control,
-                replacement.as_ref().map(|(start, _)| *start),
-            );
+            self.insert_text_at_stream_offset(at, text, after_inline_control, replacement_start);
         }
         if let Some((_, shapes)) = replacement {
             self.char_shapes = shapes;
@@ -4103,7 +4120,8 @@ impl Paragraph {
     /// 「새말」의 「새」만 굵고, 「굵(굵게)게(빨강)」→「일이삼」은 「일」 굵게·「이삼」 빨강이다.
     ///
     /// 지우고 넣는 두 단계만 거치면 낱말이 모양 구간을 통째로 차지할 때 그 구간이 사라져
-    /// 새 글자가 앞 글자의 모양에 붙는다. 지울 글자가 없거나 넣을 글자가 없으면 각각
+    /// 새 글자가 앞 글자의 모양에 붙는다. 지운 글자 앞의 개체·필드 경계는 새 글자 앞에,
+    /// 뒤의 것은 뒤에 남는다. 지울 글자가 없거나 넣을 글자가 없으면 각각
     /// 넣기·지우기와 같다. 반환값은 실제로 지운 글자 수.
     pub fn replace_text_inheriting_char_shapes(
         &mut self,
@@ -4117,21 +4135,26 @@ impl Paragraph {
         let old_ids: Vec<u32> = (at..old_end)
             .map(|offset| self.char_shape_id_at(offset).unwrap_or(0))
             .collect();
-        let replaced_memos = self.memos_within(at, old_end);
-        let deleted = self.delete_text_at(at, delete_count);
-        let inserted_at = self.insert_text_at(at, text);
         let new_len = text.chars().count();
-        self.regrow_replaced_memos(&replaced_memos, inserted_at, new_len);
-        let Some(&last_id) = old_ids.last() else {
+        let Some(&last_id) = old_ids.last().filter(|_| new_len > 0) else {
+            let deleted = self.delete_text_at(at, delete_count);
+            self.insert_text_at(at, text);
             return deleted;
         };
-        if new_len == 0 {
-            return deleted;
+        // 바꿀 글 안에 든 메모는 바꾼 글 전체를 맡는다.
+        let replaced_memos = self.memos_within(at, old_end);
+        for range in &mut self.field_ranges {
+            if replaced_memos.contains(&range.control_idx) {
+                range.start_char_idx = at;
+                range.end_char_idx = old_end;
+            }
         }
+        // 지우고 넣는 두 단계로 나누면 앞뒤 개체가 한 자리로 모여 새 글자가 앞 개체보다 앞에 놓인다.
+        let deleted = self.replace_text_keeping_slots(at, delete_count, text, None, false);
         let mut runs: Vec<CharShapeRun> = Vec::new();
         for i in 0..new_len {
             let id = old_ids.get(i).copied().unwrap_or(last_id);
-            let offset = inserted_at + i;
+            let offset = at + i;
             match runs.last_mut() {
                 Some(run) if run.char_shape_id == id => run.end_offset = offset + 1,
                 _ => runs.push(CharShapeRun {
@@ -4141,7 +4164,7 @@ impl Paragraph {
                 }),
             }
         }
-        self.restore_char_shape_runs(inserted_at, inserted_at + new_len, &runs);
+        self.restore_char_shape_runs(at, at + new_len, &runs);
         deleted
     }
 

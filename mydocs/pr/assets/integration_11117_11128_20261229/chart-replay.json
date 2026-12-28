@@ -1,0 +1,218 @@
+{
+  "browserVersion": "HeadlessChrome/160.0.8195.19",
+  "hash": "5b7de01054c2691efda7a98b7733a4741a7def0a5f821df331ffb2f9774ccf57",
+  "results": [
+    {
+      "num": 28,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 31,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 34,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 35,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 37,
+      "count": 2,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 2
+    },
+    {
+      "num": 56,
+      "count": 3,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 3
+    },
+    {
+      "num": 57,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 60,
+      "count": 2,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 2
+    },
+    {
+      "num": 61,
+      "count": 6,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 6
+    },
+    {
+      "num": 62,
+      "count": 6,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 6
+    },
+    {
+      "num": 63,
+      "count": 2,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 2
+    },
+    {
+      "num": 65,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 69,
+      "count": 4,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 4
+    },
+    {
+      "num": 70,
+      "count": 6,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 6
+    },
+    {
+      "num": 71,
+      "count": 6,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 6
+    },
+    {
+      "num": 75,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 80,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 82,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 84,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 86,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 87,
+      "count": 1,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 1
+    },
+    {
+      "num": 73,
+      "count": 0,
+      "backend": "canvaskit",
+      "failed": [],
+      "unsupported": [],
+      "hidden": false,
+      "expected": 0
+    }
+  ],
+  "candidate": "56ff248701d05bdbc2c2b958cfc1c25feb8d7bfc",
+  "file": "leave-substitute-staffing",
+  "scale": 1,
+  "local_fonts": {
+    "faces": 1650,
+    "names": 1316,
+    "matched": [
+      "한양신명조",
+      "한양신명조 Italic",
+      "한양신명조V",
+      "HY울릉도B",
+      "HY울릉도M"
+    ]
+  }
+}

@@ -17,13 +17,10 @@ import { listToStudio, studioToList, listDepth, caretToCursor, cursorToCaret } f
 
 const PLUGIN_ID = 'hwpctrl';
 
-/** 배치 안에 하나라도 문서를 바꾸는 호출이 있으면 트랜잭션으로 감싼다. */
-function needsTransaction(method, args) {
-  return method === 'Run' ? isRunMutating(args?.[0]) : isMutating(method);
-}
-
-function batchNeedsTransaction(ops) {
-  return ops.some((op) => needsTransaction(op?.m, op?.a));
+/** 외부 사전 조회 때는 보수적으로, 실행 직전에는 실제 선택 상태로 판단한다. */
+function needsTransaction(method, args, ctrl) {
+  if (method !== 'Run') return isMutating(method);
+  return ctrl ? ctrl.runChangesDocument(args?.[0]) : isRunMutating(args?.[0]);
 }
 
 function callOn(ctrl, method, args) {
@@ -144,8 +141,7 @@ export const hwpctrlStudioPlugin = {
         ctrl.invalidateStudioCaches();
         return host.automation.execute(method === 'Undo' ? 'edit:undo' : 'edit:redo');
       }
-      const mutates = method === 'Run' ? ctrl.runChangesDocument(args?.[0]) : needsTransaction(method, args);
-      if (!mutates) return host.read(() => callOn(ctrl, method, args));
+      if (!needsTransaction(method, args, ctrl)) return host.read(() => callOn(ctrl, method, args));
       return host.transaction(`hwpctrl:${method}`, (tx) => {
         tx.deferPagination();
         const block = ctrl.getStudioCellBlock();
@@ -164,13 +160,22 @@ export const hwpctrlStudioPlugin = {
      */
     const batch = (ops) => {
       const list = Array.isArray(ops) ? ops : [];
-      if (!batchNeedsTransaction(list)) {
-        return host.read(() => list.map((op) => callOn(ctrl, op.m, op.a)));
-      }
+      // 앞선 선택·취소가 다음 Run의 실행 조건을 바꾼다. 순서대로 판정하고
+      // 첫 편집부터 나머지를 한 트랜잭션에서 처리한다.
+      const result = [];
+      host.read(() => {
+        for (const op of list) {
+          if (needsTransaction(op.m, op.a, ctrl)) break;
+          result.push(callOn(ctrl, op.m, op.a));
+        }
+      });
+      if (result.length === list.length) return result;
       return host.transaction(`hwpctrl:batch(${list.length})`, (tx) => {
         tx.deferPagination();
         const block = ctrl.getStudioCellBlock();
-        const result = list.map((op) => callOn(ctrl, op.m, op.a));
+        for (let i = result.length; i < list.length; i++) {
+          result.push(callOn(ctrl, list[i].m, list[i].a));
+        }
         if (block && !ctrl.getStudioCellBlock() && tx.setCaret) {
           const caret = cursorToCaret(tx.doc(), ctrl.GetPos());
           if (caret) tx.setCaret(caret);

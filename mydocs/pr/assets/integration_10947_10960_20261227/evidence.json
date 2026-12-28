@@ -1,0 +1,4280 @@
+{
+  "restart-counts-preceding-lines/native": {
+    "picked_basis": "original_head",
+    "hwp": "samples/issue10956/restart-counts-preceding-lines.hwp",
+    "pdf": "pdf/issue10956/restart-counts-preceding-lines-2020.pdf",
+    "hwp_sha256": "18dbcd57bf225c13f843a2b5b368ee58955e6f401ab9fff08901e7fa974d58fa",
+    "pdf_sha256": "cb6301963588f600b936229d06f648940739d177a5eb92f723e708af257d2377",
+    "author": "mydocs/pr/assets/issue_10956/native/restart-counts-preceding-lines_silhouette.tsv",
+    "author_tsv_sha256": "ee7455f857645e9f962b33f86afdb346a4f79aa32696cfd296db4b7e174e74cc",
+    "author_min": 99.44,
+    "base": {
+      "tsv_sha256": "ee5e12835d3f07ff920c079f2f712bc8fcb38ba76efa9758aeeeed42ecd1116c",
+      "original_manifest_sha256": "c099369a622c6481c4c00f046183addad96305f7b33ae8e44386aca9fa3bb7d1",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 7,
+        "pdf": 6
+      },
+      "minimum": 96.52,
+      "minimum_pages": [
+        6
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "326d184c55f1123a32142be0a978942d4cef5f6ad71ed77c987e565d1f743f5f",
+      "original_manifest_sha256": "bf1ed5639f2b3d597dd0d73b34b5b8aebacace3a14f674e21054ac55226a8588",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "minimum": 99.49,
+      "minimum_pages": [
+        6
+      ]
+    },
+    "source": {
+      "tsv_sha256": "326d184c55f1123a32142be0a978942d4cef5f6ad71ed77c987e565d1f743f5f",
+      "original_manifest_sha256": "bf1ed5639f2b3d597dd0d73b34b5b8aebacace3a14f674e21054ac55226a8588",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "minimum": 99.49,
+      "minimum_pages": [
+        6
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "326d184c55f1123a32142be0a978942d4cef5f6ad71ed77c987e565d1f743f5f",
+      "original_manifest_sha256": "a25a9a0ac463559e3cdc8070bfd3a20c5a9cdf1533a568dad02714d974c068ff",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "minimum": 99.49,
+      "minimum_pages": [
+        6
+      ]
+    },
+    "author_lower": [
+      3,
+      5
+    ],
+    "author_higher": [
+      2,
+      4,
+      6
+    ],
+    "base_lower": [],
+    "base_higher": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "base_changed_png": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "source_lower": [],
+    "source_higher": [],
+    "source_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/native/restart-counts-preceding-lines/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 42596,
+        "diff_ratio": 0.04781404,
+        "pixel_match_percent": 95.2186,
+        "ink_union_pixels": 61360,
+        "ink_diff_pixels": 42596,
+        "ink_diff_ratio": 0.69419817,
+        "ink_match_percent": 30.58018,
+        "visual_accuracy_proxy_percent": 30.58018,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.69524,
+        "silhouette_raw_unmatched_pixels": 187,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 61360,
+        "tolerant_content_match_percent": 99.69524,
+        "mean_abs_channel_delta": 4.574,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          76,
+          132,
+          717,
+          1063
+        ]
+      },
+      {
+        "page": 6,
+        "rhwp_png": "run/post-all/native/restart-counts-preceding-lines/rhwp_png/rhwp_006.png",
+        "pdf_png": "run/post-all/native/restart-counts-preceding-lines/pdf_png/pdf-006.png",
+        "overlay_png": "run/screens/post-all/native/restart-counts-preceding-lines/overlay_006.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 31994,
+        "diff_ratio": 0.03591329,
+        "pixel_match_percent": 96.40867,
+        "ink_union_pixels": 47577,
+        "ink_diff_pixels": 31994,
+        "ink_diff_ratio": 0.67246779,
+        "ink_match_percent": 32.75322,
+        "visual_accuracy_proxy_percent": 32.75322,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.48925,
+        "silhouette_raw_unmatched_pixels": 243,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 47577,
+        "tolerant_content_match_percent": 99.48925,
+        "mean_abs_channel_delta": 3.056,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          76,
+          132,
+          717,
+          1063
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "ee859070c615b94549623403863a63de424481deac77962a6b072868d71af941"
+  },
+  "restart-counts-preceding-lines/wasm": {
+    "picked_basis": "original_head",
+    "hwp": "samples/issue10956/restart-counts-preceding-lines.hwp",
+    "pdf": "pdf/issue10956/restart-counts-preceding-lines-2020.pdf",
+    "hwp_sha256": "18dbcd57bf225c13f843a2b5b368ee58955e6f401ab9fff08901e7fa974d58fa",
+    "pdf_sha256": "cb6301963588f600b936229d06f648940739d177a5eb92f723e708af257d2377",
+    "author": "mydocs/pr/assets/issue_10956/wasm/restart-counts-preceding-lines_silhouette.tsv",
+    "author_tsv_sha256": "8b9b03dd5c4fcf84efcc2b2cbb47f5b9c8bd69b66faa3e0a99fd3de3d6389e37",
+    "author_min": 99.17,
+    "base": {
+      "tsv_sha256": "5faece6a9e9cb1d9b3eb23fe824b8e095757862ba27643d3266b7ea586d4d1fc",
+      "original_manifest_sha256": "759e611a199f53998173ee34039efdcd3701458b4819658540def64e60393888",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 7,
+        "pdf": 6
+      },
+      "minimum": 96.55,
+      "minimum_pages": [
+        6
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "1226f2bfbe109e7a12f7ea11c9ac953392db980ef1dc95c63c9714c2708446ae",
+      "original_manifest_sha256": "05b4629a71423b48fd87bd704a18b9ab8f447af69333541a903e9ee2cd44135d",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "minimum": 99.13,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "source": {
+      "tsv_sha256": "1226f2bfbe109e7a12f7ea11c9ac953392db980ef1dc95c63c9714c2708446ae",
+      "original_manifest_sha256": "05b4629a71423b48fd87bd704a18b9ab8f447af69333541a903e9ee2cd44135d",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "minimum": 99.13,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "1226f2bfbe109e7a12f7ea11c9ac953392db980ef1dc95c63c9714c2708446ae",
+      "original_manifest_sha256": "80048a35e4b77edae583104689c4e3af09b329e597382aca6ea1d1e45a26c015",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "minimum": 99.13,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "author_lower": [
+      1
+    ],
+    "author_higher": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "base_lower": [],
+    "base_higher": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "base_changed_png": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "source_lower": [],
+    "source_higher": [],
+    "source_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/wasm/restart-counts-preceding-lines/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 41960,
+        "diff_ratio": 0.04710013,
+        "pixel_match_percent": 95.28999,
+        "ink_union_pixels": 62551,
+        "ink_diff_pixels": 41960,
+        "ink_diff_ratio": 0.67081262,
+        "ink_match_percent": 32.91874,
+        "visual_accuracy_proxy_percent": 32.91874,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.13031,
+        "silhouette_raw_unmatched_pixels": 544,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 62551,
+        "tolerant_content_match_percent": 99.13031,
+        "mean_abs_channel_delta": 4.805,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          76,
+          132,
+          717,
+          1063
+        ]
+      },
+      {
+        "page": 6,
+        "rhwp_png": "run/post-all/wasm/restart-counts-preceding-lines/rhwp_png/rhwp_006.png",
+        "pdf_png": "run/post-all/wasm/restart-counts-preceding-lines/pdf_png/pdf-006.png",
+        "overlay_png": "run/screens/post-all/wasm/restart-counts-preceding-lines/overlay_006.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 28876,
+        "diff_ratio": 0.03241333,
+        "pixel_match_percent": 96.75867,
+        "ink_union_pixels": 47974,
+        "ink_diff_pixels": 28876,
+        "ink_diff_ratio": 0.60190937,
+        "ink_match_percent": 39.80906,
+        "visual_accuracy_proxy_percent": 39.80906,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.49139,
+        "silhouette_raw_unmatched_pixels": 244,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 47974,
+        "tolerant_content_match_percent": 99.49139,
+        "mean_abs_channel_delta": 2.73,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          75,
+          132,
+          717,
+          1064
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 6,
+        "pdf": 6
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "bbffb5ee845030a0f7d77596b9afe7e3ba98785bfdf2bf51a3df26e938b8378f"
+  },
+  "marine-gifted-report/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/docs871/marine-gifted-report.hwp",
+    "pdf": "pdf/docs871/marine-gifted-report-2020.pdf",
+    "hwp_sha256": "32b3aae7f06b15d6bf0c0f1845ebd8f90c98fbf316e7842003a2899a13cb0a0a",
+    "pdf_sha256": "96c89b7919602f9404f1603dca38f791b9295f261f065ea9f04f4ab72a653802",
+    "author": "mydocs/pr/assets/issue_871_xor_gradient/marine-native-fixed.tsv",
+    "author_tsv_sha256": "b1c27014ef7e6625a07495689b943af3a082cb193dadc463379600615e6df893",
+    "author_min": 91.87,
+    "base": {
+      "tsv_sha256": "aa78d6d96200ec96f722a00d778a3371da63050d07661ad685b1a30e6efe6b11",
+      "original_manifest_sha256": "22b683baf79f31ff153a98150a553cc2d9382912938bde12e31c71f85f8c873c",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 65.24,
+      "minimum_pages": [
+        147
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "8b58b8defb3cfadd52442831b8cae500bbc29077c2c8f6f3bc93f40fdbebfff1",
+      "original_manifest_sha256": "8ec335a307fe51bf7d5effe80555d4a6163600282a238227f36b3e431c267db9",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 91.88,
+      "minimum_pages": [
+        60
+      ]
+    },
+    "source": {
+      "tsv_sha256": "8b58b8defb3cfadd52442831b8cae500bbc29077c2c8f6f3bc93f40fdbebfff1",
+      "original_manifest_sha256": "a446589ae691ae82aadfd1bde3a0f884a2f93cb5474b826b46ba92e2aa619f6f",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 91.88,
+      "minimum_pages": [
+        60
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "90e128b7f4c09186004d01491f607b928b4fc737d0a49a761d180881112bca77",
+      "original_manifest_sha256": "90980ce7f07354dcdbee9c605a9475b8f632ba1b69039ff66a1dc3fd37a8e25d",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 98.24,
+      "minimum_pages": [
+        160
+      ]
+    },
+    "author_lower": [
+      7,
+      8,
+      9,
+      10,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      22,
+      23,
+      24,
+      25,
+      27,
+      28,
+      29,
+      31,
+      32,
+      33,
+      34,
+      35,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      48,
+      49,
+      50,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      62,
+      63,
+      66,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      91,
+      92,
+      93,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      103,
+      105,
+      109,
+      110,
+      114,
+      115,
+      116,
+      119,
+      120,
+      123,
+      124,
+      125,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      148,
+      149,
+      150,
+      151,
+      152,
+      163,
+      165,
+      174,
+      175,
+      176,
+      183,
+      202
+    ],
+    "author_higher": [
+      2,
+      4,
+      5,
+      6,
+      30,
+      36,
+      47,
+      51,
+      60,
+      61,
+      64,
+      65,
+      67,
+      69,
+      77,
+      90,
+      94,
+      102,
+      104,
+      106,
+      107,
+      108,
+      111,
+      113,
+      133,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      177,
+      179,
+      180,
+      181,
+      185,
+      186,
+      188,
+      190,
+      191,
+      193,
+      194,
+      203,
+      207,
+      208
+    ],
+    "base_lower": [],
+    "base_higher": [
+      26,
+      60,
+      146,
+      147
+    ],
+    "base_changed_png": [
+      26,
+      60,
+      146,
+      147
+    ],
+    "picked_lower": [],
+    "picked_higher": [
+      60
+    ],
+    "picked_changed_png": [
+      60
+    ],
+    "source_lower": [],
+    "source_higher": [
+      60
+    ],
+    "source_changed_png": [
+      60
+    ],
+    "selected": [
+      {
+        "page": 26,
+        "rhwp_png": "run/post-all/native/marine-gifted-report/rhwp_png/rhwp_026.png",
+        "pdf_png": "run/post-all/native/marine-gifted-report/pdf_png/pdf-026.png",
+        "overlay_png": "run/screens/post-all/native/marine-gifted-report/overlay_026.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 10687,
+        "diff_ratio": 0.01199617,
+        "pixel_match_percent": 98.80038,
+        "ink_union_pixels": 21039,
+        "ink_diff_pixels": 10687,
+        "ink_diff_ratio": 0.50796141,
+        "ink_match_percent": 49.20386,
+        "visual_accuracy_proxy_percent": 49.20386,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 21039,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 1.048,
+        "max_channel_delta": 232,
+        "diff_bbox": [
+          116,
+          132,
+          676,
+          1063
+        ]
+      },
+      {
+        "page": 53,
+        "rhwp_png": "run/post-all/native/marine-gifted-report/rhwp_png/rhwp_053.png",
+        "pdf_png": "run/post-all/native/marine-gifted-report/pdf_png/pdf-053.png",
+        "overlay_png": "run/screens/post-all/native/marine-gifted-report/overlay_053.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 43136,
+        "diff_ratio": 0.04842019,
+        "pixel_match_percent": 95.15798,
+        "ink_union_pixels": 61340,
+        "ink_diff_pixels": 43136,
+        "ink_diff_ratio": 0.70322791,
+        "ink_match_percent": 29.67721,
+        "visual_accuracy_proxy_percent": 29.67721,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.82556,
+        "silhouette_raw_unmatched_pixels": 107,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 61340,
+        "tolerant_content_match_percent": 99.82556,
+        "mean_abs_channel_delta": 4.488,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          131,
+          133,
+          677,
+          1063
+        ]
+      },
+      {
+        "page": 60,
+        "rhwp_png": "run/post-all/native/marine-gifted-report/rhwp_png/rhwp_060.png",
+        "pdf_png": "run/post-all/native/marine-gifted-report/pdf_png/pdf-060.png",
+        "overlay_png": "run/screens/post-all/native/marine-gifted-report/overlay_060.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 34299,
+        "diff_ratio": 0.03850065,
+        "pixel_match_percent": 96.14993,
+        "ink_union_pixels": 52496,
+        "ink_diff_pixels": 34299,
+        "ink_diff_ratio": 0.65336407,
+        "ink_match_percent": 34.66359,
+        "visual_accuracy_proxy_percent": 34.66359,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.93333,
+        "silhouette_raw_unmatched_pixels": 35,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 52496,
+        "tolerant_content_match_percent": 99.93333,
+        "mean_abs_channel_delta": 3.616,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          114,
+          133,
+          684,
+          1063
+        ]
+      },
+      {
+        "page": 146,
+        "rhwp_png": "run/post-all/native/marine-gifted-report/rhwp_png/rhwp_146.png",
+        "pdf_png": "run/post-all/native/marine-gifted-report/pdf_png/pdf-146.png",
+        "overlay_png": "run/screens/post-all/native/marine-gifted-report/overlay_146.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 40193,
+        "diff_ratio": 0.04511667,
+        "pixel_match_percent": 95.48833,
+        "ink_union_pixels": 97217,
+        "ink_diff_pixels": 40193,
+        "ink_diff_ratio": 0.41343592,
+        "ink_match_percent": 58.65641,
+        "visual_accuracy_proxy_percent": 58.65641,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.9784,
+        "silhouette_raw_unmatched_pixels": 21,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 97217,
+        "tolerant_content_match_percent": 99.9784,
+        "mean_abs_channel_delta": 4.04,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          114,
+          133,
+          684,
+          1063
+        ]
+      },
+      {
+        "page": 147,
+        "rhwp_png": "run/post-all/native/marine-gifted-report/rhwp_png/rhwp_147.png",
+        "pdf_png": "run/post-all/native/marine-gifted-report/pdf_png/pdf-147.png",
+        "overlay_png": "run/screens/post-all/native/marine-gifted-report/overlay_147.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 15982,
+        "diff_ratio": 0.01793981,
+        "pixel_match_percent": 98.20602,
+        "ink_union_pixels": 82051,
+        "ink_diff_pixels": 15982,
+        "ink_diff_ratio": 0.19478129,
+        "ink_match_percent": 80.52187,
+        "visual_accuracy_proxy_percent": 80.52187,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 82051,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 1.587,
+        "max_channel_delta": 252,
+        "diff_bbox": [
+          116,
+          135,
+          650,
+          1063
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "040b7c5658498a4c8c03aa856bf2eceaf8b67ba0eb0c273d2067df5b5078bdd0"
+  },
+  "marine-gifted-report/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/docs871/marine-gifted-report.hwp",
+    "pdf": "pdf/docs871/marine-gifted-report-2020.pdf",
+    "hwp_sha256": "32b3aae7f06b15d6bf0c0f1845ebd8f90c98fbf316e7842003a2899a13cb0a0a",
+    "pdf_sha256": "96c89b7919602f9404f1603dca38f791b9295f261f065ea9f04f4ab72a653802",
+    "author": "mydocs/pr/assets/issue_871_xor_gradient/marine-wasm-fixed.tsv",
+    "author_tsv_sha256": "812632220ed05abc2ac7acda5729158f5c65a4700ab3dcc53c4dd85f5c9612d9",
+    "author_min": 91.93,
+    "base": {
+      "tsv_sha256": "1afb6428fb2b634645a840930f7c0962b8b4bf28783b6da603f5585e4aabf821",
+      "original_manifest_sha256": "05116bd840f898d8c03ef92ec91029c1b750d4c94ea01928c6b78f2d2cd5c422",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 64.97,
+      "minimum_pages": [
+        147
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "e2da7216023bdb3b49c34951259d019fd461cc0867150b00706646a787f25973",
+      "original_manifest_sha256": "a9a5fa4cf814eb13a215e0cc40b4205102967400cc08f413df75c2bb5106df62",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 91.97,
+      "minimum_pages": [
+        60
+      ]
+    },
+    "source": {
+      "tsv_sha256": "e2da7216023bdb3b49c34951259d019fd461cc0867150b00706646a787f25973",
+      "original_manifest_sha256": "072d8cb814acdece430354efbbfca6cbd33d545117a256d84ae378d3ffbe8319",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 91.97,
+      "minimum_pages": [
+        60
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "af0f072d817a0c029cd2a88145cd3524bfb47e80d57e74eeca9d7e9c303af6f2",
+      "original_manifest_sha256": "a47233b3863c6eb82750baa6785cefdeb99819efe6115f33c3c911e738ca2acf",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "minimum": 98.45,
+      "minimum_pages": [
+        160
+      ]
+    },
+    "author_lower": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      14,
+      15,
+      18,
+      19,
+      21,
+      22,
+      23,
+      25,
+      27,
+      33,
+      36,
+      41,
+      43,
+      44,
+      45,
+      46,
+      48,
+      49,
+      55,
+      56,
+      57,
+      58,
+      59,
+      62,
+      65,
+      66,
+      69,
+      70,
+      71,
+      72,
+      73,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      94,
+      96,
+      98,
+      101,
+      102,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      112,
+      113,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      124,
+      127,
+      128,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      148,
+      149,
+      150,
+      151,
+      152,
+      167,
+      169,
+      174,
+      175,
+      176,
+      189
+    ],
+    "author_higher": [
+      30,
+      60,
+      68,
+      82,
+      92,
+      103,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      164,
+      177,
+      179,
+      180,
+      181,
+      185,
+      186,
+      188,
+      190,
+      191,
+      193,
+      194,
+      202,
+      203,
+      207
+    ],
+    "base_lower": [],
+    "base_higher": [
+      26,
+      60,
+      146,
+      147
+    ],
+    "base_changed_png": [
+      26,
+      60,
+      146,
+      147
+    ],
+    "picked_lower": [],
+    "picked_higher": [
+      60
+    ],
+    "picked_changed_png": [
+      60
+    ],
+    "source_lower": [],
+    "source_higher": [
+      60
+    ],
+    "source_changed_png": [
+      60
+    ],
+    "selected": [
+      {
+        "page": 26,
+        "rhwp_png": "run/post-all/wasm/marine-gifted-report/rhwp_png/rhwp_026.png",
+        "pdf_png": "run/post-all/wasm/marine-gifted-report/pdf_png/pdf-026.png",
+        "overlay_png": "run/screens/post-all/wasm/marine-gifted-report/overlay_026.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 10555,
+        "diff_ratio": 0.011848,
+        "pixel_match_percent": 98.8152,
+        "ink_union_pixels": 21031,
+        "ink_diff_pixels": 10555,
+        "ink_diff_ratio": 0.50187818,
+        "ink_match_percent": 49.81218,
+        "visual_accuracy_proxy_percent": 49.81218,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 21031,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 1.04,
+        "max_channel_delta": 232,
+        "diff_bbox": [
+          116,
+          132,
+          676,
+          1063
+        ]
+      },
+      {
+        "page": 53,
+        "rhwp_png": "run/post-all/wasm/marine-gifted-report/rhwp_png/rhwp_053.png",
+        "pdf_png": "run/post-all/wasm/marine-gifted-report/pdf_png/pdf-053.png",
+        "overlay_png": "run/screens/post-all/wasm/marine-gifted-report/overlay_053.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 43016,
+        "diff_ratio": 0.04828549,
+        "pixel_match_percent": 95.17145,
+        "ink_union_pixels": 62574,
+        "ink_diff_pixels": 43016,
+        "ink_diff_ratio": 0.68744207,
+        "ink_match_percent": 31.25579,
+        "visual_accuracy_proxy_percent": 31.25579,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.91051,
+        "silhouette_raw_unmatched_pixels": 56,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 62574,
+        "tolerant_content_match_percent": 99.91051,
+        "mean_abs_channel_delta": 4.774,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          131,
+          132,
+          677,
+          1064
+        ]
+      },
+      {
+        "page": 60,
+        "rhwp_png": "run/post-all/wasm/marine-gifted-report/rhwp_png/rhwp_060.png",
+        "pdf_png": "run/post-all/wasm/marine-gifted-report/pdf_png/pdf-060.png",
+        "overlay_png": "run/screens/post-all/wasm/marine-gifted-report/overlay_060.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 33948,
+        "diff_ratio": 0.03810666,
+        "pixel_match_percent": 96.18933,
+        "ink_union_pixels": 53410,
+        "ink_diff_pixels": 33948,
+        "ink_diff_ratio": 0.63561131,
+        "ink_match_percent": 36.43887,
+        "visual_accuracy_proxy_percent": 36.43887,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.95319,
+        "silhouette_raw_unmatched_pixels": 25,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 53410,
+        "tolerant_content_match_percent": 99.95319,
+        "mean_abs_channel_delta": 3.749,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          114,
+          132,
+          684,
+          1064
+        ]
+      },
+      {
+        "page": 146,
+        "rhwp_png": "run/post-all/wasm/marine-gifted-report/rhwp_png/rhwp_146.png",
+        "pdf_png": "run/post-all/wasm/marine-gifted-report/pdf_png/pdf-146.png",
+        "overlay_png": "run/screens/post-all/wasm/marine-gifted-report/overlay_146.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 37177,
+        "diff_ratio": 0.04173121,
+        "pixel_match_percent": 95.82688,
+        "ink_union_pixels": 97586,
+        "ink_diff_pixels": 37177,
+        "ink_diff_ratio": 0.38096653,
+        "ink_match_percent": 61.90335,
+        "visual_accuracy_proxy_percent": 61.90335,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99385,
+        "silhouette_raw_unmatched_pixels": 6,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 97586,
+        "tolerant_content_match_percent": 99.99385,
+        "mean_abs_channel_delta": 3.875,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          114,
+          133,
+          684,
+          1064
+        ]
+      },
+      {
+        "page": 147,
+        "rhwp_png": "run/post-all/wasm/marine-gifted-report/rhwp_png/rhwp_147.png",
+        "pdf_png": "run/post-all/wasm/marine-gifted-report/pdf_png/pdf-147.png",
+        "overlay_png": "run/screens/post-all/wasm/marine-gifted-report/overlay_147.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 15879,
+        "diff_ratio": 0.01782419,
+        "pixel_match_percent": 98.21758,
+        "ink_union_pixels": 82343,
+        "ink_diff_pixels": 15879,
+        "ink_diff_ratio": 0.19283971,
+        "ink_match_percent": 80.71603,
+        "visual_accuracy_proxy_percent": 80.71603,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99636,
+        "silhouette_raw_unmatched_pixels": 3,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 82343,
+        "tolerant_content_match_percent": 99.99636,
+        "mean_abs_channel_delta": 1.636,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          116,
+          135,
+          650,
+          1064
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 209,
+        "pdf": 209
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "96575d763d494edf5252c6f5ab71ece0c209415a933ef0d813ddc10bdb21ab9f"
+  },
+  "self-evaluation-index/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/docs897/self-evaluation-index.hwp",
+    "pdf": "pdf/docs897/self-evaluation-index-2020.pdf",
+    "hwp_sha256": "6ba5e5a01c182ce245bad6895b677d3dfd6134db06c8efd044b7b8e9ba1c6b7c",
+    "pdf_sha256": "fca9cf891ad2a1f11a9e59caee410ca8cae400f2db3a2206a31c7510f03e3955",
+    "author": "mydocs/pr/assets/issue_897_cell_chart/selfeval-native-fixed.tsv",
+    "author_tsv_sha256": "5613654bbe7ba82a841005a0f80ff7150819cd995f82f72315fdb49cf79fe6ab",
+    "author_min": 96.54,
+    "base": {
+      "tsv_sha256": "48ee80c35cbd3f11a351b803da50760c8d0d295f9acdcf83cc7b08b78db4c385",
+      "original_manifest_sha256": "efcffc2534588095f39e58945bb38f1be9ff77ec800c4b17b98d885a54177d4f",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 7.89,
+      "minimum_pages": [
+        98
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "89c577fac5798bd8707e8207598c26f99db7b211a3a13ac4d5e279413b9fefc7",
+      "original_manifest_sha256": "f989fc03cbfe2ca00ce4b99865e5d83fba6eb71f07514ecea66be3ce0f6c582e",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 96.59,
+      "minimum_pages": [
+        103
+      ]
+    },
+    "source": {
+      "tsv_sha256": "89c577fac5798bd8707e8207598c26f99db7b211a3a13ac4d5e279413b9fefc7",
+      "original_manifest_sha256": "25c197489f98925a53fe5a70099af502124e95fb545dd3a34fa1bd32358edca5",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 96.59,
+      "minimum_pages": [
+        103
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "522995c5cecfc296b6fe0d08a1040fea78bfbc6a783a346484463063045e6c14",
+      "original_manifest_sha256": "facd6a2917cc59908ce4f2e9805741cb1c1f3f71d931258c746ca9d0a54812af",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 99.62,
+      "minimum_pages": [
+        75
+      ]
+    },
+    "author_lower": [
+      2,
+      3,
+      4,
+      6,
+      8,
+      9,
+      12,
+      15,
+      16,
+      17,
+      20,
+      23,
+      24,
+      25,
+      26,
+      28,
+      37,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      49,
+      53,
+      55,
+      58,
+      59,
+      63,
+      67,
+      68,
+      79,
+      86
+    ],
+    "author_higher": [
+      14,
+      22,
+      27,
+      29,
+      30,
+      31,
+      32,
+      33,
+      35,
+      36,
+      38,
+      39,
+      47,
+      48,
+      50,
+      51,
+      52,
+      54,
+      56,
+      57,
+      60,
+      61,
+      62,
+      64,
+      66,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      80,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      103
+    ],
+    "base_lower": [],
+    "base_higher": [
+      10,
+      30,
+      31,
+      61,
+      62,
+      72,
+      73,
+      97,
+      98,
+      103
+    ],
+    "base_changed_png": [
+      10,
+      30,
+      31,
+      61,
+      62,
+      72,
+      73,
+      97,
+      98,
+      103
+    ],
+    "picked_lower": [],
+    "picked_higher": [
+      103
+    ],
+    "picked_changed_png": [
+      103
+    ],
+    "source_lower": [],
+    "source_higher": [
+      103
+    ],
+    "source_changed_png": [
+      103
+    ],
+    "selected": [
+      {
+        "page": 10,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_010.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-010.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_010.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 15515,
+        "diff_ratio": 0.0174156,
+        "pixel_match_percent": 98.25844,
+        "ink_union_pixels": 86333,
+        "ink_diff_pixels": 15515,
+        "ink_diff_ratio": 0.17971112,
+        "ink_match_percent": 82.02889,
+        "visual_accuracy_proxy_percent": 82.02889,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 86333,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 1.933,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          710,
+          1064
+        ]
+      },
+      {
+        "page": 30,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_030.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-030.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_030.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 45234,
+        "diff_ratio": 0.0507752,
+        "pixel_match_percent": 94.92248,
+        "ink_union_pixels": 129605,
+        "ink_diff_pixels": 45234,
+        "ink_diff_ratio": 0.34901431,
+        "ink_match_percent": 65.09857,
+        "visual_accuracy_proxy_percent": 65.09857,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.9946,
+        "silhouette_raw_unmatched_pixels": 7,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 129605,
+        "tolerant_content_match_percent": 99.9946,
+        "mean_abs_channel_delta": 4.57,
+        "max_channel_delta": 251,
+        "diff_bbox": [
+          83,
+          57,
+          717,
+          1064
+        ]
+      },
+      {
+        "page": 31,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_031.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-031.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_031.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 34316,
+        "diff_ratio": 0.03851974,
+        "pixel_match_percent": 96.14803,
+        "ink_union_pixels": 94490,
+        "ink_diff_pixels": 34316,
+        "ink_diff_ratio": 0.36317071,
+        "ink_match_percent": 63.68293,
+        "visual_accuracy_proxy_percent": 63.68293,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 94490,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 3.45,
+        "max_channel_delta": 254,
+        "diff_bbox": [
+          83,
+          57,
+          717,
+          1063
+        ]
+      },
+      {
+        "page": 61,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_061.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-061.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_061.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 42667,
+        "diff_ratio": 0.04789374,
+        "pixel_match_percent": 95.21063,
+        "ink_union_pixels": 127407,
+        "ink_diff_pixels": 42667,
+        "ink_diff_ratio": 0.33488741,
+        "ink_match_percent": 66.51126,
+        "visual_accuracy_proxy_percent": 66.51126,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 127407,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 4.585,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          718,
+          1063
+        ]
+      },
+      {
+        "page": 62,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_062.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-062.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_062.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 36361,
+        "diff_ratio": 0.04081525,
+        "pixel_match_percent": 95.91848,
+        "ink_union_pixels": 94065,
+        "ink_diff_pixels": 36361,
+        "ink_diff_ratio": 0.38655185,
+        "ink_match_percent": 61.34481,
+        "visual_accuracy_proxy_percent": 61.34481,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 94065,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 3.525,
+        "max_channel_delta": 250,
+        "diff_bbox": [
+          83,
+          57,
+          718,
+          1064
+        ]
+      },
+      {
+        "page": 72,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_072.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-072.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_072.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 46928,
+        "diff_ratio": 0.05267672,
+        "pixel_match_percent": 94.73233,
+        "ink_union_pixels": 129126,
+        "ink_diff_pixels": 46928,
+        "ink_diff_ratio": 0.36342797,
+        "ink_match_percent": 63.6572,
+        "visual_accuracy_proxy_percent": 63.6572,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99148,
+        "silhouette_raw_unmatched_pixels": 11,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 129126,
+        "tolerant_content_match_percent": 99.99148,
+        "mean_abs_channel_delta": 5.031,
+        "max_channel_delta": 251,
+        "diff_bbox": [
+          83,
+          57,
+          710,
+          1064
+        ]
+      },
+      {
+        "page": 73,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_073.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-073.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_073.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 40374,
+        "diff_ratio": 0.04531985,
+        "pixel_match_percent": 95.46802,
+        "ink_union_pixels": 95043,
+        "ink_diff_pixels": 40374,
+        "ink_diff_ratio": 0.4247972,
+        "ink_match_percent": 57.52028,
+        "visual_accuracy_proxy_percent": 57.52028,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 95043,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 4.012,
+        "max_channel_delta": 244,
+        "diff_bbox": [
+          83,
+          57,
+          710,
+          1063
+        ]
+      },
+      {
+        "page": 97,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_097.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-097.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_097.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 27462,
+        "diff_ratio": 0.03082612,
+        "pixel_match_percent": 96.91739,
+        "ink_union_pixels": 102772,
+        "ink_diff_pixels": 27462,
+        "ink_diff_ratio": 0.26721286,
+        "ink_match_percent": 73.27871,
+        "visual_accuracy_proxy_percent": 73.27871,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 102772,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 3.052,
+        "max_channel_delta": 200,
+        "diff_bbox": [
+          83,
+          57,
+          712,
+          1063
+        ]
+      },
+      {
+        "page": 98,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_098.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-098.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_098.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 22488,
+        "diff_ratio": 0.0252428,
+        "pixel_match_percent": 97.47572,
+        "ink_union_pixels": 78451,
+        "ink_diff_pixels": 22488,
+        "ink_diff_ratio": 0.28665027,
+        "ink_match_percent": 71.33497,
+        "visual_accuracy_proxy_percent": 71.33497,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 78451,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 2.276,
+        "max_channel_delta": 213,
+        "diff_bbox": [
+          83,
+          57,
+          712,
+          1063
+        ]
+      },
+      {
+        "page": 103,
+        "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_103.png",
+        "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-103.png",
+        "overlay_png": "run/screens/post-all/native/self-evaluation-index/overlay_103.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 13331,
+        "diff_ratio": 0.01496406,
+        "pixel_match_percent": 98.50359,
+        "ink_union_pixels": 20660,
+        "ink_diff_pixels": 13331,
+        "ink_diff_ratio": 0.64525653,
+        "ink_match_percent": 35.47435,
+        "visual_accuracy_proxy_percent": 35.47435,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.97096,
+        "silhouette_raw_unmatched_pixels": 6,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 20660,
+        "tolerant_content_match_percent": 99.97096,
+        "mean_abs_channel_delta": 1.433,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          129,
+          423,
+          663,
+          964
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "6f22f9d439ee2802e104ca25374520856f5cea2b96216c42937213efc6c19d2d"
+  },
+  "self-evaluation-index/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/docs897/self-evaluation-index.hwp",
+    "pdf": "pdf/docs897/self-evaluation-index-2020.pdf",
+    "hwp_sha256": "6ba5e5a01c182ce245bad6895b677d3dfd6134db06c8efd044b7b8e9ba1c6b7c",
+    "pdf_sha256": "fca9cf891ad2a1f11a9e59caee410ca8cae400f2db3a2206a31c7510f03e3955",
+    "author": "mydocs/pr/assets/issue_897_cell_chart/selfeval-wasm-fixed.tsv",
+    "author_tsv_sha256": "8135dbf7aaa683e978ac8ecea70d7688a71e0bade403f04f80b160170219df73",
+    "author_min": 96.48,
+    "base": {
+      "tsv_sha256": "5fb16817f384a5e02f1466fd508b3b0a70ab95f64d13ac91eae25247beb16e31",
+      "original_manifest_sha256": "60e4d51f8f436c9af842e4d60efb569626ada0cdfa12d460409edd682c77e72e",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 7.89,
+      "minimum_pages": [
+        98
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "c79daef9bfb087de92ea02028f881ca4d2e588567769d3ea3d735ad5e3104b01",
+      "original_manifest_sha256": "16fa80d534f4166f0550a1203215d589e21bd19b0e2875b6cb5cd586dbb938f1",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 96.46,
+      "minimum_pages": [
+        103
+      ]
+    },
+    "source": {
+      "tsv_sha256": "c79daef9bfb087de92ea02028f881ca4d2e588567769d3ea3d735ad5e3104b01",
+      "original_manifest_sha256": "90d8742df425ba9592f1cd808dfa800c38bfe22f4f70d3c9edf6b44e9dfe0b47",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 96.46,
+      "minimum_pages": [
+        103
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "2dbc88268b967a6f95cb20744daf369f8d1bfb20b708b8bfe943a1d09e240673",
+      "original_manifest_sha256": "39896dcde42a88594f4c48805cadddc9181e1044851d9727ea1fcf0e30d61f64",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "minimum": 99.34,
+      "minimum_pages": [
+        75
+      ]
+    },
+    "author_lower": [
+      2,
+      8,
+      11,
+      12,
+      14,
+      15,
+      16,
+      19,
+      20,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      29,
+      30,
+      31,
+      35,
+      37,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      49,
+      50,
+      51,
+      53,
+      55,
+      56,
+      59,
+      60,
+      62,
+      63,
+      66,
+      78,
+      86,
+      91
+    ],
+    "author_higher": [
+      3,
+      4,
+      32,
+      33,
+      34,
+      36,
+      38,
+      48,
+      52,
+      54,
+      57,
+      61,
+      64,
+      71,
+      73,
+      74,
+      75,
+      76,
+      77,
+      80,
+      82,
+      90,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      103
+    ],
+    "base_lower": [],
+    "base_higher": [
+      10,
+      30,
+      31,
+      61,
+      62,
+      72,
+      73,
+      97,
+      98,
+      103
+    ],
+    "base_changed_png": [
+      10,
+      30,
+      31,
+      61,
+      62,
+      72,
+      73,
+      97,
+      98,
+      103
+    ],
+    "picked_lower": [],
+    "picked_higher": [
+      103
+    ],
+    "picked_changed_png": [
+      103
+    ],
+    "source_lower": [],
+    "source_higher": [
+      103
+    ],
+    "source_changed_png": [
+      103
+    ],
+    "selected": [
+      {
+        "page": 10,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_010.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-010.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_010.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 15958,
+        "diff_ratio": 0.01791287,
+        "pixel_match_percent": 98.20871,
+        "ink_union_pixels": 86400,
+        "ink_diff_pixels": 15958,
+        "ink_diff_ratio": 0.18469907,
+        "ink_match_percent": 81.53009,
+        "visual_accuracy_proxy_percent": 81.53009,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99653,
+        "silhouette_raw_unmatched_pixels": 3,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 86400,
+        "tolerant_content_match_percent": 99.99653,
+        "mean_abs_channel_delta": 2.084,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          710,
+          1063
+        ]
+      },
+      {
+        "page": 30,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_030.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-030.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_030.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 53615,
+        "diff_ratio": 0.06018288,
+        "pixel_match_percent": 93.98171,
+        "ink_union_pixels": 130751,
+        "ink_diff_pixels": 53615,
+        "ink_diff_ratio": 0.41005423,
+        "ink_match_percent": 58.99458,
+        "visual_accuracy_proxy_percent": 58.99458,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.97935,
+        "silhouette_raw_unmatched_pixels": 27,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 130751,
+        "tolerant_content_match_percent": 99.97935,
+        "mean_abs_channel_delta": 6.103,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          717,
+          1063
+        ]
+      },
+      {
+        "page": 31,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_031.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-031.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_031.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 43112,
+        "diff_ratio": 0.04839325,
+        "pixel_match_percent": 95.16067,
+        "ink_union_pixels": 99921,
+        "ink_diff_pixels": 43112,
+        "ink_diff_ratio": 0.43146085,
+        "ink_match_percent": 56.85391,
+        "visual_accuracy_proxy_percent": 56.85391,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.84288,
+        "silhouette_raw_unmatched_pixels": 157,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 99921,
+        "tolerant_content_match_percent": 99.84288,
+        "mean_abs_channel_delta": 4.953,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          56,
+          717,
+          1063
+        ]
+      },
+      {
+        "page": 61,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_061.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-061.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_061.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 50997,
+        "diff_ratio": 0.05724417,
+        "pixel_match_percent": 94.27558,
+        "ink_union_pixels": 129044,
+        "ink_diff_pixels": 50997,
+        "ink_diff_ratio": 0.39519079,
+        "ink_match_percent": 60.48092,
+        "visual_accuracy_proxy_percent": 60.48092,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.98295,
+        "silhouette_raw_unmatched_pixels": 22,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 129044,
+        "tolerant_content_match_percent": 99.98295,
+        "mean_abs_channel_delta": 5.849,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          56,
+          718,
+          1063
+        ]
+      },
+      {
+        "page": 62,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_062.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-062.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_062.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 47159,
+        "diff_ratio": 0.05293601,
+        "pixel_match_percent": 94.7064,
+        "ink_union_pixels": 100701,
+        "ink_diff_pixels": 47159,
+        "ink_diff_ratio": 0.46830717,
+        "ink_match_percent": 53.16928,
+        "visual_accuracy_proxy_percent": 53.16928,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.89275,
+        "silhouette_raw_unmatched_pixels": 108,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 100701,
+        "tolerant_content_match_percent": 99.89275,
+        "mean_abs_channel_delta": 5.546,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          718,
+          1063
+        ]
+      },
+      {
+        "page": 72,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_072.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-072.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_072.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 54677,
+        "diff_ratio": 0.06137497,
+        "pixel_match_percent": 93.8625,
+        "ink_union_pixels": 130758,
+        "ink_diff_pixels": 54677,
+        "ink_diff_ratio": 0.41815415,
+        "ink_match_percent": 58.18459,
+        "visual_accuracy_proxy_percent": 58.18459,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.9847,
+        "silhouette_raw_unmatched_pixels": 20,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 130758,
+        "tolerant_content_match_percent": 99.9847,
+        "mean_abs_channel_delta": 6.291,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          710,
+          1063
+        ]
+      },
+      {
+        "page": 73,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_073.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-073.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_073.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 49723,
+        "diff_ratio": 0.0558141,
+        "pixel_match_percent": 94.41859,
+        "ink_union_pixels": 100818,
+        "ink_diff_pixels": 49723,
+        "ink_diff_ratio": 0.49319566,
+        "ink_match_percent": 50.68043,
+        "visual_accuracy_proxy_percent": 50.68043,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.90775,
+        "silhouette_raw_unmatched_pixels": 93,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 100818,
+        "tolerant_content_match_percent": 99.90775,
+        "mean_abs_channel_delta": 5.836,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          710,
+          1063
+        ]
+      },
+      {
+        "page": 97,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_097.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-097.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_097.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 67884,
+        "diff_ratio": 0.07619984,
+        "pixel_match_percent": 92.38002,
+        "ink_union_pixels": 117681,
+        "ink_diff_pixels": 67884,
+        "ink_diff_ratio": 0.57684758,
+        "ink_match_percent": 42.31524,
+        "visual_accuracy_proxy_percent": 42.31524,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.75867,
+        "silhouette_raw_unmatched_pixels": 284,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 117681,
+        "tolerant_content_match_percent": 99.75867,
+        "mean_abs_channel_delta": 8.633,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          712,
+          1063
+        ]
+      },
+      {
+        "page": 98,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_098.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-098.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_098.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 43079,
+        "diff_ratio": 0.04835621,
+        "pixel_match_percent": 95.16438,
+        "ink_union_pixels": 85283,
+        "ink_diff_pixels": 43079,
+        "ink_diff_ratio": 0.50512998,
+        "ink_match_percent": 49.487,
+        "visual_accuracy_proxy_percent": 49.487,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.88157,
+        "silhouette_raw_unmatched_pixels": 101,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 85283,
+        "tolerant_content_match_percent": 99.88157,
+        "mean_abs_channel_delta": 5.227,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          83,
+          57,
+          712,
+          1063
+        ]
+      },
+      {
+        "page": 103,
+        "rhwp_png": "run/post-all/wasm/self-evaluation-index/rhwp_png/rhwp_103.png",
+        "pdf_png": "run/post-all/wasm/self-evaluation-index/pdf_png/pdf-103.png",
+        "overlay_png": "run/screens/post-all/wasm/self-evaluation-index/overlay_103.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 13651,
+        "diff_ratio": 0.01532326,
+        "pixel_match_percent": 98.46767,
+        "ink_union_pixels": 20860,
+        "ink_diff_pixels": 13651,
+        "ink_diff_ratio": 0.65441035,
+        "ink_match_percent": 34.55896,
+        "visual_accuracy_proxy_percent": 34.55896,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.9233,
+        "silhouette_raw_unmatched_pixels": 16,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 20860,
+        "tolerant_content_match_percent": 99.9233,
+        "mean_abs_channel_delta": 1.499,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          129,
+          423,
+          663,
+          964
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 103,
+        "pdf": 103
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "f7fd74164e652821a5f11b9946ae738db9413d2221ce86dc5b8b2d6d0c865006"
+  },
+  "hidden-blank-lines-page-end/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10924/hidden-blank-lines-page-end.hwp",
+    "pdf": "pdf/issue10924/hidden-blank-lines-page-end-2020.pdf",
+    "hwp_sha256": "9f7d179e168eda88d84f7e52bd4c0d4f1aef65fc1a90523c417c688d5410da55",
+    "pdf_sha256": "b95f64331113e310d580bd5f374a7618188fdb76a56938b9566f086e7e806e44",
+    "author": "mydocs/pr/assets/issue_10924/native/hidden-blank-lines-page-end_silhouette.tsv",
+    "author_tsv_sha256": "379aa1b1c421973cd5138875c75d1c80b7b577542213a39ee3cc192cfa06fef8",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "72f64828dcfef3694fbdae99ea6c0a5cc6419f143bc27ab8b155924541aded7e",
+      "original_manifest_sha256": "812ebb9c4ee33f9c13a4bfa035301bc18994b16e7b6947df44e9ddde8411169e",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 4,
+        "pdf": 3
+      },
+      "minimum": 0.27,
+      "minimum_pages": [
+        3
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "original_manifest_sha256": "ce3c6c8f636177f1d0ea3f78f905cd05e2a77c7cb0808d9e1757fcd2ac85d7dc",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "minimum": 99.99,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "source": {
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "original_manifest_sha256": "b264d5101cc12c3374690b372efb7ef0dd270f7594a5fac7b6b88f6ac1a90a03",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "minimum": 99.99,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "original_manifest_sha256": "a2de6d6cc3601a0b38bc4e84ba114133718bcb0c0e9271bd69e0deb3d1fdfbb8",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "minimum": 99.99,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "author_lower": [
+      2
+    ],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      2,
+      3
+    ],
+    "base_changed_png": [
+      2,
+      3
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "source_lower": [],
+    "source_higher": [],
+    "source_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/native/hidden-blank-lines-page-end/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/native/hidden-blank-lines-page-end/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/native/hidden-blank-lines-page-end/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 53,
+        "diff_ratio": 5.949e-05,
+        "pixel_match_percent": 99.99405,
+        "ink_union_pixels": 890868,
+        "ink_diff_pixels": 53,
+        "ink_diff_ratio": 5.949e-05,
+        "ink_match_percent": 99.99405,
+        "visual_accuracy_proxy_percent": 99.99405,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 890868,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 0.036,
+        "max_channel_delta": 166,
+        "diff_bbox": [
+          376,
+          1061,
+          416,
+          1071
+        ]
+      },
+      {
+        "page": 2,
+        "rhwp_png": "run/post-all/native/hidden-blank-lines-page-end/rhwp_png/rhwp_002.png",
+        "pdf_png": "run/post-all/native/hidden-blank-lines-page-end/pdf_png/pdf-002.png",
+        "overlay_png": "run/screens/post-all/native/hidden-blank-lines-page-end/overlay_002.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 13916,
+        "diff_ratio": 0.01562072,
+        "pixel_match_percent": 98.43793,
+        "ink_union_pixels": 164613,
+        "ink_diff_pixels": 13916,
+        "ink_diff_ratio": 0.08453767,
+        "ink_match_percent": 91.54623,
+        "visual_accuracy_proxy_percent": 91.54623,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99271,
+        "silhouette_raw_unmatched_pixels": 12,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 164613,
+        "tolerant_content_match_percent": 99.99271,
+        "mean_abs_channel_delta": 1.629,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          94,
+          132,
+          699,
+          1071
+        ]
+      },
+      {
+        "page": 3,
+        "rhwp_png": "run/post-all/native/hidden-blank-lines-page-end/rhwp_png/rhwp_003.png",
+        "pdf_png": "run/post-all/native/hidden-blank-lines-page-end/pdf_png/pdf-003.png",
+        "overlay_png": "run/screens/post-all/native/hidden-blank-lines-page-end/overlay_003.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 26761,
+        "diff_ratio": 0.03003924,
+        "pixel_match_percent": 96.99608,
+        "ink_union_pixels": 46255,
+        "ink_diff_pixels": 26761,
+        "ink_diff_ratio": 0.57855367,
+        "ink_match_percent": 42.14463,
+        "visual_accuracy_proxy_percent": 42.14463,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99568,
+        "silhouette_raw_unmatched_pixels": 2,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 46255,
+        "tolerant_content_match_percent": 99.99568,
+        "mean_abs_channel_delta": 3.054,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          95,
+          132,
+          699,
+          1072
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "f81774b8d0d6a4ee922bccece93659f2761cfdd6e55750a69c610a6fa0d8cd5a"
+  },
+  "hidden-blank-lines-page-end/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10924/hidden-blank-lines-page-end.hwp",
+    "pdf": "pdf/issue10924/hidden-blank-lines-page-end-2020.pdf",
+    "hwp_sha256": "9f7d179e168eda88d84f7e52bd4c0d4f1aef65fc1a90523c417c688d5410da55",
+    "pdf_sha256": "b95f64331113e310d580bd5f374a7618188fdb76a56938b9566f086e7e806e44",
+    "author": "mydocs/pr/assets/issue_10924/wasm/hidden-blank-lines-page-end_silhouette.tsv",
+    "author_tsv_sha256": "09f8219f3da3c6ef31c3e6ae80f43b7ae2ce81eb9a3f3206141a9bba9fa29e3a",
+    "author_min": 99.99,
+    "base": {
+      "tsv_sha256": "bf324d3744e6a6af61fd4e1a5ff3c419b4751d4de95eff9907f2cff735278d50",
+      "original_manifest_sha256": "7aa305c47f560564d3d516ace571b66d5063091d0cf946d73888399d95b07636",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 4,
+        "pdf": 3
+      },
+      "minimum": 0.29,
+      "minimum_pages": [
+        3
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "original_manifest_sha256": "f135c7b374ab205d023203aa901a9e4bb55fa2e044a4525c647acefe5a0dfd8c",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "minimum": 99.99,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "source": {
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "original_manifest_sha256": "6319ee8b198f9b73ed85e77f6ceaf144a493dfa4ff0bb1eb9fb23f1289f07df3",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "minimum": 99.99,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "49d8e930c6a75ed4a4b8cbf9909313748f38f34f7802df8b35e96316dfb3a548",
+      "original_manifest_sha256": "7b158f4133ee575de3fccdb49faba1c9b7bb8eca6f2233af4785d99ebc3c4050",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "minimum": 99.99,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [
+      3
+    ],
+    "base_lower": [],
+    "base_higher": [
+      2,
+      3
+    ],
+    "base_changed_png": [
+      2,
+      3
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "source_lower": [],
+    "source_higher": [],
+    "source_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/wasm/hidden-blank-lines-page-end/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 70,
+        "diff_ratio": 7.858e-05,
+        "pixel_match_percent": 99.99214,
+        "ink_union_pixels": 890868,
+        "ink_diff_pixels": 70,
+        "ink_diff_ratio": 7.858e-05,
+        "ink_match_percent": 99.99214,
+        "visual_accuracy_proxy_percent": 99.99214,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 890868,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 0.025,
+        "max_channel_delta": 164,
+        "diff_bbox": [
+          376,
+          1061,
+          416,
+          1071
+        ]
+      },
+      {
+        "page": 2,
+        "rhwp_png": "run/post-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_002.png",
+        "pdf_png": "run/post-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-002.png",
+        "overlay_png": "run/screens/post-all/wasm/hidden-blank-lines-page-end/overlay_002.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 19787,
+        "diff_ratio": 0.02221092,
+        "pixel_match_percent": 97.77891,
+        "ink_union_pixels": 165172,
+        "ink_diff_pixels": 19787,
+        "ink_diff_ratio": 0.11979633,
+        "ink_match_percent": 88.02037,
+        "visual_accuracy_proxy_percent": 88.02037,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99092,
+        "silhouette_raw_unmatched_pixels": 15,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 165172,
+        "tolerant_content_match_percent": 99.99092,
+        "mean_abs_channel_delta": 2.332,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          95,
+          132,
+          699,
+          1071
+        ]
+      },
+      {
+        "page": 3,
+        "rhwp_png": "run/post-all/wasm/hidden-blank-lines-page-end/rhwp_png/rhwp_003.png",
+        "pdf_png": "run/post-all/wasm/hidden-blank-lines-page-end/pdf_png/pdf-003.png",
+        "overlay_png": "run/screens/post-all/wasm/hidden-blank-lines-page-end/overlay_003.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 29328,
+        "diff_ratio": 0.0329207,
+        "pixel_match_percent": 96.70793,
+        "ink_union_pixels": 49230,
+        "ink_diff_pixels": 29328,
+        "ink_diff_ratio": 0.59573431,
+        "ink_match_percent": 40.42657,
+        "visual_accuracy_proxy_percent": 40.42657,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99797,
+        "silhouette_raw_unmatched_pixels": 1,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 49230,
+        "tolerant_content_match_percent": 99.99797,
+        "mean_abs_channel_delta": 3.464,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          95,
+          132,
+          699,
+          1072
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 3,
+        "pdf": 3
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "59e15dd3803a41a1468eb6a336e3e831101e396fdc9a9e73d871cb85c3d76efb"
+  },
+  "negative-offset-captioned-table-stack/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10945/negative-offset-captioned-table-stack.hwp",
+    "pdf": "pdf/issue10945/negative-offset-captioned-table-stack-2020.pdf",
+    "hwp_sha256": "0df4de803b66952431c825b8e95621ce4a7fa686d9465a87d1d635734af537ac",
+    "pdf_sha256": "84d118801d27f6003a81fcd402c6946beb7d9bc58bee856c515a0183d4ac29ae",
+    "author": "mydocs/pr/assets/issue_10945/native/negative-offset-captioned-table-stack_silhouette.tsv",
+    "author_tsv_sha256": "0ee8be1aedc45a4962f232b644eacfbc7bc2cde661eed9b2df15de796fdb8df0",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "31d3d3d71bf06fcbc79d89aafaa294c82278bcfc140dc522c1d4c57ffc1f551f",
+      "original_manifest_sha256": "a77cac2b588654e7a36c5af472292f11c2df0dbad07261a790ce2f5657b6c12e",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 2
+      },
+      "minimum": 69.28,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "original_manifest_sha256": "5a2b6c9ce06b7650c0a4c71b613281a4e22154b553cc6c4be2064c368297526f",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1,
+        2
+      ]
+    },
+    "source": {
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "original_manifest_sha256": "27af64226b456533b8c2cc3c7ea647a288cc768b701cd3299f5f75cf8ca293d5",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1,
+        2
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "original_manifest_sha256": "e7b36a4a61f33cb5a1b2353a588c8f04b52e28236fee96cca44b1dfc8c7e691b",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1,
+        2
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      1,
+      2
+    ],
+    "base_changed_png": [
+      1,
+      2
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "source_lower": [],
+    "source_higher": [],
+    "source_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/native/negative-offset-captioned-table-stack/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/native/negative-offset-captioned-table-stack/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/native/negative-offset-captioned-table-stack/overlay_001.png",
+        "width": 1122,
+        "height": 794,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 70193,
+        "diff_ratio": 0.0787917,
+        "pixel_match_percent": 92.12083,
+        "ink_union_pixels": 181546,
+        "ink_diff_pixels": 70193,
+        "ink_diff_ratio": 0.3866403,
+        "ink_match_percent": 61.33597,
+        "visual_accuracy_proxy_percent": 61.33597,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 181546,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 7.286,
+        "max_channel_delta": 243,
+        "diff_bbox": [
+          41,
+          60,
+          1084,
+          728
+        ]
+      },
+      {
+        "page": 2,
+        "rhwp_png": "run/post-all/native/negative-offset-captioned-table-stack/rhwp_png/rhwp_002.png",
+        "pdf_png": "run/post-all/native/negative-offset-captioned-table-stack/pdf_png/pdf-002.png",
+        "overlay_png": "run/screens/post-all/native/negative-offset-captioned-table-stack/overlay_002.png",
+        "width": 1122,
+        "height": 794,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 48120,
+        "diff_ratio": 0.05401474,
+        "pixel_match_percent": 94.59853,
+        "ink_union_pixels": 140347,
+        "ink_diff_pixels": 48120,
+        "ink_diff_ratio": 0.34286447,
+        "ink_match_percent": 65.71355,
+        "visual_accuracy_proxy_percent": 65.71355,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 140347,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 5.042,
+        "max_channel_delta": 250,
+        "diff_bbox": [
+          41,
+          60,
+          1083,
+          718
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "74fd81529515c3e6feabc733bc9772f4c3a36c1f861e54f53035abc4e3462f23"
+  },
+  "negative-offset-captioned-table-stack/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10945/negative-offset-captioned-table-stack.hwp",
+    "pdf": "pdf/issue10945/negative-offset-captioned-table-stack-2020.pdf",
+    "hwp_sha256": "0df4de803b66952431c825b8e95621ce4a7fa686d9465a87d1d635734af537ac",
+    "pdf_sha256": "84d118801d27f6003a81fcd402c6946beb7d9bc58bee856c515a0183d4ac29ae",
+    "author": "mydocs/pr/assets/issue_10945/wasm/negative-offset-captioned-table-stack_silhouette.tsv",
+    "author_tsv_sha256": "0ee8be1aedc45a4962f232b644eacfbc7bc2cde661eed9b2df15de796fdb8df0",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "76c5c52ab3cb38cd1b126bd03f1b5c3bc9653a09286b25b5590483d3c98e23df",
+      "original_manifest_sha256": "1c1e33c3e8e07e3805873335887df77059d3a626ac7fa73e9a6206d9c6b7cc7e",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 3,
+        "pdf": 2
+      },
+      "minimum": 69.2,
+      "minimum_pages": [
+        2
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "original_manifest_sha256": "6bdfea65978f04aeb7782ea2c7177b0813be6180299db7862241967259b131e3",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1,
+        2
+      ]
+    },
+    "source": {
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "original_manifest_sha256": "e3073fcdc0e373692c69036e5b2f50e24578b1eaf31baee2041c4bc8c0516062",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1,
+        2
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "original_manifest_sha256": "c7eeffd39350fb853cb74bd1f205abd157fcfc9edb3ef615f392e74ccf460d05",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1,
+        2
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      1,
+      2
+    ],
+    "base_changed_png": [
+      1,
+      2
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "source_lower": [],
+    "source_higher": [],
+    "source_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/wasm/negative-offset-captioned-table-stack/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/wasm/negative-offset-captioned-table-stack/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/wasm/negative-offset-captioned-table-stack/overlay_001.png",
+        "width": 1122,
+        "height": 794,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 71973,
+        "diff_ratio": 0.08078975,
+        "pixel_match_percent": 91.92103,
+        "ink_union_pixels": 183183,
+        "ink_diff_pixels": 71973,
+        "ink_diff_ratio": 0.39290218,
+        "ink_match_percent": 60.70978,
+        "visual_accuracy_proxy_percent": 60.70978,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.99836,
+        "silhouette_raw_unmatched_pixels": 3,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 183183,
+        "tolerant_content_match_percent": 99.99836,
+        "mean_abs_channel_delta": 7.686,
+        "max_channel_delta": 243,
+        "diff_bbox": [
+          41,
+          60,
+          1084,
+          728
+        ]
+      },
+      {
+        "page": 2,
+        "rhwp_png": "run/post-all/wasm/negative-offset-captioned-table-stack/rhwp_png/rhwp_002.png",
+        "pdf_png": "run/post-all/wasm/negative-offset-captioned-table-stack/pdf_png/pdf-002.png",
+        "overlay_png": "run/screens/post-all/wasm/negative-offset-captioned-table-stack/overlay_002.png",
+        "width": 1122,
+        "height": 794,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 47777,
+        "diff_ratio": 0.05362972,
+        "pixel_match_percent": 94.63703,
+        "ink_union_pixels": 140971,
+        "ink_diff_pixels": 47777,
+        "ink_diff_ratio": 0.33891368,
+        "ink_match_percent": 66.10863,
+        "visual_accuracy_proxy_percent": 66.10863,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 140971,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 5.027,
+        "max_channel_delta": 250,
+        "diff_bbox": [
+          41,
+          60,
+          1083,
+          718
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 2,
+        "pdf": 2
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "4de40d510506f9498b63648144f32b74e9374e99e6053793a9a11d4df016096b"
+  },
+  "recruitment_plan_review/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10926/recruitment_plan_review.hwpx",
+    "pdf": "pdf/issue10926/recruitment_plan_review-2020.pdf",
+    "hwp_sha256": "6dcf9fcffcb12b6145a735ef562d46fd70a14cc45d7690320337ac9633342fea",
+    "pdf_sha256": "004804020996b3663c839f1f2fd0bc23b7f1fdde56cbbe8479461edd9bb2af7c",
+    "author": "mydocs/pr/assets/issue_10926/native/recruitment_plan_review_silhouette.tsv",
+    "author_tsv_sha256": "c16aa8c7028f8915d9e7b164ed7264d0c04257d8cccce4d93ae663980013a231",
+    "author_min": 99.43,
+    "base": {
+      "tsv_sha256": "9a718264170a5519b0815a0e454980a00508c96d657d75668f42303e52741509",
+      "original_manifest_sha256": "6bacb2e67b62bd4794787c834bb8d71c3fd51412c49647707c9c48f41d9c502d",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "minimum": 59.96,
+      "minimum_pages": [
+        9
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "c16aa8c7028f8915d9e7b164ed7264d0c04257d8cccce4d93ae663980013a231",
+      "original_manifest_sha256": "425ca3193128696cf60d9da8e86783f2c3560ecc1ed403466824b9c61987f253",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "minimum": 99.43,
+      "minimum_pages": [
+        5,
+        7
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "c16aa8c7028f8915d9e7b164ed7264d0c04257d8cccce4d93ae663980013a231",
+      "original_manifest_sha256": "50b6c6deeeb7b1f592db92f7ac440d0789c3be001eb3b3ce12b1bdafa4d7ae38",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "minimum": 99.43,
+      "minimum_pages": [
+        5,
+        7
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      8,
+      9
+    ],
+    "base_changed_png": [
+      8,
+      9
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "selected": [
+      {
+        "page": 8,
+        "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_008.png",
+        "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-008.png",
+        "overlay_png": "run/screens/post-all/native/recruitment_plan_review/overlay_008.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 38823,
+        "diff_ratio": 0.04357885,
+        "pixel_match_percent": 95.64212,
+        "ink_union_pixels": 89418,
+        "ink_diff_pixels": 38823,
+        "ink_diff_ratio": 0.43417433,
+        "ink_match_percent": 56.58257,
+        "visual_accuracy_proxy_percent": 56.58257,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 89418,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 4.541,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          68,
+          99,
+          724,
+          1014
+        ]
+      },
+      {
+        "page": 9,
+        "rhwp_png": "run/post-all/native/recruitment_plan_review/rhwp_png/rhwp_009.png",
+        "pdf_png": "run/post-all/native/recruitment_plan_review/pdf_png/pdf-009.png",
+        "overlay_png": "run/screens/post-all/native/recruitment_plan_review/overlay_009.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 821,
+        "diff_ratio": 0.00092157,
+        "pixel_match_percent": 99.90784,
+        "ink_union_pixels": 2948,
+        "ink_diff_pixels": 821,
+        "ink_diff_ratio": 0.27849389,
+        "ink_match_percent": 72.15061,
+        "visual_accuracy_proxy_percent": 72.15061,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 2948,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 0.082,
+        "max_channel_delta": 140,
+        "diff_bbox": [
+          79,
+          102,
+          605,
+          197
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "1aa8ed7ed955f54091ed7b46ffab1839f1a0a4203e220c03995d2c077e622a97"
+  },
+  "recruitment_plan_review/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10926/recruitment_plan_review.hwpx",
+    "pdf": "pdf/issue10926/recruitment_plan_review-2020.pdf",
+    "hwp_sha256": "6dcf9fcffcb12b6145a735ef562d46fd70a14cc45d7690320337ac9633342fea",
+    "pdf_sha256": "004804020996b3663c839f1f2fd0bc23b7f1fdde56cbbe8479461edd9bb2af7c",
+    "author": "mydocs/pr/assets/issue_10926/wasm/recruitment_plan_review_silhouette.tsv",
+    "author_tsv_sha256": "9f5959ce4ab9d88e3cc27e54819eb525fac1c7895431a22db2680cdb16c1ad9c",
+    "author_min": 99.43,
+    "base": {
+      "tsv_sha256": "8b7242cad7f8b1d72ca512f5d0ca8875b4a3a8ce9ec69556810ec6aa9c2d24f5",
+      "original_manifest_sha256": "08cbbc3060074ad927528ca14ede4b3e6c4e833c49f42af13306c30ec343e5c4",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "minimum": 60.08,
+      "minimum_pages": [
+        9
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "d9430512be13c0a2f5aa59a3728d6f11300f9c029617d2552636a6c6b186bdf1",
+      "original_manifest_sha256": "bcd61863443327545b939bdca42838114c39a3c098e5d9c7493fc5137d1b528c",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "minimum": 99.44,
+      "minimum_pages": [
+        7
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "d9430512be13c0a2f5aa59a3728d6f11300f9c029617d2552636a6c6b186bdf1",
+      "original_manifest_sha256": "cc5e37aaa958032affcd6a7c86436bb68a80ce8ee10bfb1c5dd550f15817333b",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "minimum": 99.44,
+      "minimum_pages": [
+        7
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [
+      5,
+      7
+    ],
+    "base_lower": [],
+    "base_higher": [
+      8,
+      9
+    ],
+    "base_changed_png": [
+      8,
+      9
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "selected": [
+      {
+        "page": 8,
+        "rhwp_png": "run/post-all/wasm/recruitment_plan_review/rhwp_png/rhwp_008.png",
+        "pdf_png": "run/post-all/wasm/recruitment_plan_review/pdf_png/pdf-008.png",
+        "overlay_png": "run/screens/post-all/wasm/recruitment_plan_review/overlay_008.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 50818,
+        "diff_ratio": 0.05704324,
+        "pixel_match_percent": 94.29568,
+        "ink_union_pixels": 93322,
+        "ink_diff_pixels": 50818,
+        "ink_diff_ratio": 0.54454469,
+        "ink_match_percent": 45.54553,
+        "visual_accuracy_proxy_percent": 45.54553,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 99.92928,
+        "silhouette_raw_unmatched_pixels": 66,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 93322,
+        "tolerant_content_match_percent": 99.92928,
+        "mean_abs_channel_delta": 6.051,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          68,
+          99,
+          724,
+          1014
+        ]
+      },
+      {
+        "page": 9,
+        "rhwp_png": "run/post-all/wasm/recruitment_plan_review/rhwp_png/rhwp_009.png",
+        "pdf_png": "run/post-all/wasm/recruitment_plan_review/pdf_png/pdf-009.png",
+        "overlay_png": "run/screens/post-all/wasm/recruitment_plan_review/overlay_009.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 1043,
+        "diff_ratio": 0.00117077,
+        "pixel_match_percent": 99.88292,
+        "ink_union_pixels": 3133,
+        "ink_diff_pixels": 1043,
+        "ink_diff_ratio": 0.33290776,
+        "ink_match_percent": 66.70922,
+        "visual_accuracy_proxy_percent": 66.70922,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 3133,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 0.093,
+        "max_channel_delta": 141,
+        "diff_bbox": [
+          79,
+          101,
+          606,
+          196
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 9,
+        "pdf": 9
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "c5feb51e31086ac07752121accec8424f34120d754846a18cb1092832c5b3b30"
+  },
+  "justified_tab_edges/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10926/justified_tab_edges.hwpx",
+    "pdf": "pdf/issue10926/justified_tab_edges-2020.pdf",
+    "hwp_sha256": "ad15e00fe6a085853ded22158cfe6f6b915a0c07984951f517925f8163d78225",
+    "pdf_sha256": "765ea2493b475c4c41f001f008a06ae65b4092b6a5cdcb9415c69069ba08718c",
+    "author": "mydocs/pr/assets/issue_10926/native/justified_tab_edges_silhouette.tsv",
+    "author_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "3e22ac68e19485367e7d4ff05aaff71b3381a4a4390323855001c30c42b1e0b9",
+      "original_manifest_sha256": "7c840bb24de88513e91d16df6707da6ab1b998aaacbfe98296d2c38cfdbb3f18",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 66.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "a8e9f8d953c344d8cd92df8999059de06bf2751d7a32bd2425508b119a877c41",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "90cd118383fa91be7a31ec13c194b3ee10ead9cf074bfe0b805eb8f93a33cf4d",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      1
+    ],
+    "base_changed_png": [
+      1
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/native/justified_tab_edges/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/native/justified_tab_edges/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/native/justified_tab_edges/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 13900,
+        "diff_ratio": 0.01560276,
+        "pixel_match_percent": 98.43972,
+        "ink_union_pixels": 36988,
+        "ink_diff_pixels": 13900,
+        "ink_diff_ratio": 0.37579756,
+        "ink_match_percent": 62.42024,
+        "visual_accuracy_proxy_percent": 62.42024,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 36988,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 1.333,
+        "max_channel_delta": 189,
+        "diff_bbox": [
+          114,
+          139,
+          679,
+          806
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "26ee9521b3a369a380b44cb65cf52698a30c341dd7bfb0fa266116cae4a2f55c"
+  },
+  "justified_tab_edges/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10926/justified_tab_edges.hwpx",
+    "pdf": "pdf/issue10926/justified_tab_edges-2020.pdf",
+    "hwp_sha256": "ad15e00fe6a085853ded22158cfe6f6b915a0c07984951f517925f8163d78225",
+    "pdf_sha256": "765ea2493b475c4c41f001f008a06ae65b4092b6a5cdcb9415c69069ba08718c",
+    "author": "mydocs/pr/assets/issue_10926/wasm/justified_tab_edges_silhouette.tsv",
+    "author_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "b27801f88e33481a7d7023b5665e67ab73d69f372dff405d0cde88041ba8cad3",
+      "original_manifest_sha256": "eba7b615cbb6ae6b8e5da837939401b5836359ee9287685676f04723607e698e",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 66.32,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "ebdfc42a16b827690558f1a6a331f7c13c1249d88035bf4f40013089bae71093",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "ecfd6333d2f82f6cca3b31d351f6b701b5f48622a6f3aaa9458830e2aac80aff",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      1
+    ],
+    "base_changed_png": [
+      1
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/wasm/justified_tab_edges/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/wasm/justified_tab_edges/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/wasm/justified_tab_edges/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 13254,
+        "diff_ratio": 0.01487762,
+        "pixel_match_percent": 98.51224,
+        "ink_union_pixels": 38546,
+        "ink_diff_pixels": 13254,
+        "ink_diff_ratio": 0.34384891,
+        "ink_match_percent": 65.61511,
+        "visual_accuracy_proxy_percent": 65.61511,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 38546,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 1.231,
+        "max_channel_delta": 159,
+        "diff_bbox": [
+          113,
+          139,
+          679,
+          805
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "aaede3ca52981aa82d31d3c868185bba3c5a4c4c1721e994b1781221632f4e18"
+  },
+  "justified_tab_words/native": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10926/justified_tab_words.hwpx",
+    "pdf": "pdf/issue10926/justified_tab_words-2020.pdf",
+    "hwp_sha256": "f42b840a377a7b3d0b8c558e93293f54f6d640d13942fb16fd903d6ab3a1c692",
+    "pdf_sha256": "111dd746c9a4361071b64046c18423dd85ce7d15bc5a7a8ba388cab1b6a984f4",
+    "author": "mydocs/pr/assets/issue_10926/native/justified_tab_words_silhouette.tsv",
+    "author_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "f1a0d20a0d9d0cfc444053f4e2eecaf0d34dbc661b03222a29d468b520f738ec",
+      "original_manifest_sha256": "7510aba9ccde59e53c70c870d0fa492294c798954ef508ecad51a4ee954e0e1a",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 96.57,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "f8e73fb10a4299943de8342737ad9c43c6f208be348b10a73d0a28a249a7ebc5",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "ced046445a22025a6e9a16e4221381ee986773a353f6a982e8ec93feba000bcd",
+      "backend": "native-skia",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      1
+    ],
+    "base_changed_png": [
+      1
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/native/justified_tab_words/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/native/justified_tab_words/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/native/justified_tab_words/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 30409,
+        "diff_ratio": 0.03413413,
+        "pixel_match_percent": 96.58659,
+        "ink_union_pixels": 95536,
+        "ink_diff_pixels": 30409,
+        "ink_diff_ratio": 0.31829886,
+        "ink_match_percent": 68.17011,
+        "visual_accuracy_proxy_percent": 68.17011,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 95536,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 3.142,
+        "max_channel_delta": 222,
+        "diff_bbox": [
+          114,
+          139,
+          679,
+          928
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "4fdb53595514e968d7ebc4f9d6ac38662cf37fe43ee288449fa41e086a6c4c05"
+  },
+  "justified_tab_words/wasm": {
+    "picked_basis": "initial_six",
+    "hwp": "samples/issue10926/justified_tab_words.hwpx",
+    "pdf": "pdf/issue10926/justified_tab_words-2020.pdf",
+    "hwp_sha256": "f42b840a377a7b3d0b8c558e93293f54f6d640d13942fb16fd903d6ab3a1c692",
+    "pdf_sha256": "111dd746c9a4361071b64046c18423dd85ce7d15bc5a7a8ba388cab1b6a984f4",
+    "author": "mydocs/pr/assets/issue_10926/wasm/justified_tab_words_silhouette.tsv",
+    "author_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "author_min": 100.0,
+    "base": {
+      "tsv_sha256": "d8fb737d9a3827ec627c6c9e45fa31d1a9827f54eef47e2da5befbd33f499267",
+      "original_manifest_sha256": "8645c0b09102c8e9593c0e21105f4da2b1a99dabf7c6f5c9c81e0b3f3be5f2d6",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 96.65,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "picked": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "1c452b278ebb249e8b92f284f6182073da1acea91412f885d8eb33057342e955",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "candidate": {
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "original_manifest_sha256": "41769304ad137502875459b7c284266aea06b69b3d15aebaa05731ab88a3b5f2",
+      "backend": "wasm-canvas2d",
+      "counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "minimum": 100.0,
+      "minimum_pages": [
+        1
+      ]
+    },
+    "author_lower": [],
+    "author_higher": [],
+    "base_lower": [],
+    "base_higher": [
+      1
+    ],
+    "base_changed_png": [
+      1
+    ],
+    "picked_lower": [],
+    "picked_higher": [],
+    "picked_changed_png": [],
+    "selected": [
+      {
+        "page": 1,
+        "rhwp_png": "run/post-all/wasm/justified_tab_words/rhwp_png/rhwp_001.png",
+        "pdf_png": "run/post-all/wasm/justified_tab_words/pdf_png/pdf-001.png",
+        "overlay_png": "run/screens/post-all/wasm/justified_tab_words/overlay_001.png",
+        "width": 794,
+        "height": 1122,
+        "pixel_diff_threshold": 32,
+        "overlay_color_legend": {
+          "rhwp_only": "blue",
+          "pdf_only": "red",
+          "both_different": "orange",
+          "matching": "gray"
+        },
+        "total_pixels": 890868,
+        "diff_pixels": 31671,
+        "diff_ratio": 0.03555072,
+        "pixel_match_percent": 96.44493,
+        "ink_union_pixels": 98365,
+        "ink_diff_pixels": 31671,
+        "ink_diff_ratio": 0.32197428,
+        "ink_match_percent": 67.80257,
+        "visual_accuracy_proxy_percent": 67.80257,
+        "tolerant_content_match_radius_px": 2,
+        "silhouette_method": "threshold_boundary_color_support_v1",
+        "silhouette_raw_match_percent": 100.0,
+        "silhouette_raw_unmatched_pixels": 0,
+        "silhouette_boundary_reconciled_pixels": 0,
+        "silhouette_color_tolerance": 32,
+        "silhouette_content_union_pixels": 98365,
+        "tolerant_content_match_percent": 100.0,
+        "mean_abs_channel_delta": 3.134,
+        "max_channel_delta": 255,
+        "diff_bbox": [
+          114,
+          139,
+          679,
+          928
+        ]
+      }
+    ],
+    "selected_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "all_pages_gate": {
+      "status": "passed",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": {
+        "rhwp": 1,
+        "pdf": 1
+      },
+      "page_count_mismatch": false
+    },
+    "manifest_sha256": "eef484feb121acc0d615ad521261d50ce0f60029bb7f461ec75d84c3690043c5"
+  }
+}

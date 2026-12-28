@@ -1,0 +1,2840 @@
+{
+  "os": "macOS 27.3.1 arm64",
+  "zoom": 1,
+  "DPR": 1,
+  "cssDPI": 96,
+  "profile": "screen",
+  "canvaskitMode": "default",
+  "builds": {
+    "base": {
+      "source": "6bd5ec7e85958a73eb64086b8624e3a4d6e680b6",
+      "wasm_sha256": "9a154eefb188f5531bf9407e980a0f0493979acf9f795c89f4b7c2eb3dcbaaf1",
+      "js_sha256": "0290d87f74ab328d4ad45d2b57f15e5837d0cebb190f5a4f72d142e4330ed169",
+      "profile": "release/no-opt",
+      "js_response_sha256": [
+        "a76aa16169ef5f324e197b6b348f8e377f3f3bf602a3e61be6dc026dad0675b5"
+      ]
+    },
+    "candidate": {
+      "source": "f6c071c43d161d68b77876be982bd470f93eb013",
+      "wasm_sha256": "36261ad9db9c2ac771307837f9b10607f84419f9d66ce669b1b089a1b0a104db",
+      "js_sha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7",
+      "profile": "release/no-opt",
+      "js_response_sha256": [
+        "5b2e11a8d9bbfb44ce3d1222056c120b2ae0d64bb4728a29fa9e0f1b8703f8d1"
+      ]
+    }
+  },
+  "documents": {
+    "picture": {
+      "file": "picture-line-over-control-line.hwp",
+      "sha256": "665afd46d84257f493d5c8f4e6041d005d95bd27a84534105072c0a90b978ed7",
+      "pdf": "picture-line-over-control-line-2020.pdf",
+      "pdf_sha256": "9287196cbfb823ef5bca4c91c52b23f8466834cf7b2f82ee7c64e959c5397355",
+      "pdf_png_sha256": [
+        "449d08fa4587221abff5000ae145f4c2d8feb07896083c72d5ee007412401b4e"
+      ]
+    },
+    "table": {
+      "file": "oversized-table-after-zero-height-line.hwp",
+      "sha256": "6d75d2a5cf7f27a76ac64926a5b5253a89953c6e98ec6c12f59812808896ed80",
+      "pdf": "oversized-table-after-zero-height-line-2020.pdf",
+      "pdf_sha256": "3586d567c52d637f3da2095f6ecef0d63643928c5c06cfe42a1292d8ae6b43e1",
+      "pdf_png_sha256": [
+        "e71ab15713a38c51f8919302b7689a1f65e9a04d857bdd0fe89a77c97a4c62bf"
+      ]
+    },
+    "shape": {
+      "file": "overlap-allowed-shape-behind-table.hwp",
+      "sha256": "ad42ab800ed7c23334527a85cce8a7a427d180dba448f9ae3f45716ceeaf451c",
+      "pdf": "overlap-allowed-shape-behind-table-2020.pdf",
+      "pdf_sha256": "bcaa854225434b1c8a768fa3acd8afa1e994b0bdac0d49c410d65d560eb16644",
+      "pdf_png_sha256": [
+        "ffa8c095aada679bc9863029a3fccb81ef4453d0a45a275a328ee51729042421",
+        "cd1503107ad696888b41a064fefc542262fe053759b3aba6c45aec8008002907",
+        "2447d2faa8ab0e3117920fb845bf44b46fe9f9726d404c3bed3bfd60139599e7"
+      ]
+    },
+    "hwpx": {
+      "file": "extracted-hwp5-origin.hwpx",
+      "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+      "pdf": "extracted-hwp5-origin-2020.pdf",
+      "pdf_sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+      "pdf_png_sha256": [
+        "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0"
+      ]
+    },
+    "hwp": {
+      "file": "extracted.hwp",
+      "sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+      "pdf": "extracted-2020.pdf",
+      "pdf_sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+      "pdf_png_sha256": [
+        "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0"
+      ]
+    },
+    "twopics": {
+      "file": "guide-extra-y2000.hwpx",
+      "sha256": "155fc65e5d833ce1e20014d073c1222b3860efb90a990fecb60d0ae8d4944c24"
+    },
+    "caption": {
+      "file": "overlap-tall-with.hwpx",
+      "sha256": "af30b215145dfbb5a664ff164f470c288a8ec9b3d0e68f31c9f8107f73241fc6"
+    },
+    "noCaption": {
+      "file": "overlap-tall-without.hwpx",
+      "sha256": "1af4dba9fbcd4d4e5feb048c34ea518adf66c445582332d22aa798b5908aff39"
+    },
+    "box": {
+      "file": "textbox.hwpx",
+      "sha256": "43b6fbbdd15dfbd6d5deb131383fe27601fa3a382df48e355102bf1dc7d2d87b"
+    }
+  },
+  "rasterEvidence": {
+    "base/picture/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "3de0ee2a69396a9671cbf87500be9934537e48fc473f370d5c71a48c3bb36278",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "3b65dec549481b9a3a4482aa6f89125e02202c84e8b7c6385b528cfcd8c42207",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "3de0ee2a69396a9671cbf87500be9934537e48fc473f370d5c71a48c3bb36278",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/picture/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "7449090808a5604f58fda856c272ed756d44e8a19e2f30f96ca0483cf58be293",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d3c96d3109ffd87a730836f4a1dea410bf1db9f28995994416aa1a7a873f3861",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "7449090808a5604f58fda856c272ed756d44e8a19e2f30f96ca0483cf58be293",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/table/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "1d6da4a0ca1c9b645ae5ad5cddd2d92d3f66e5b8329238d1ba1ec65f293f1d82",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "7cc474f7558a3220d0724ad458e3fcf88eeb62ffd0f2f0a794d98425ba164f8d",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "1d6da4a0ca1c9b645ae5ad5cddd2d92d3f66e5b8329238d1ba1ec65f293f1d82",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 134,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/table/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "00b3e593854ad233b93dee7cdc475941ae4b9a91abf982b855087a2eb46653fb",
+        "revision": 2,
+        "trace_records": 1410,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "c62a2b857efcf480aa2e185d2e4ee15980145eff6e5853d4f3a73b1d705aa642",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "00b3e593854ad233b93dee7cdc475941ae4b9a91abf982b855087a2eb46653fb",
+        "revision": 3,
+        "trace_records": 1410,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 134,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/shape/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 2,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "33fb94dee82de06bbe99d5c1ebc8f182e5d952a78b75259e1856d27f8dfb4ef7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 3,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/shape/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 2,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "b80d8cf4939ff84384d20b7b821f9db4c7a20602910cae2b3a41af883dad7741",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 3,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/shape/3": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "b1cf4698f30d19b7cbcf6cf14d6c36cd59fb41b1c011ec395f624eeaa971314f",
+        "revision": 2,
+        "trace_records": 510,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "1db52faa7cb85902126e75ae5f991334d3c7b3f5fe5171bae7e3088b49c56664",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "b1cf4698f30d19b7cbcf6cf14d6c36cd59fb41b1c011ec395f624eeaa971314f",
+        "revision": 3,
+        "trace_records": 510,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/shape/4": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "9fbcc292eeaac5ed7605d2089b6b2af13f5bb813ec8a867d75a1b645977606d8",
+        "revision": 2,
+        "trace_records": 5,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "148eb959218755e73ed5793f0f1d4ec09d521ef6877acb6e420d2e85816c0d89",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "9fbcc292eeaac5ed7605d2089b6b2af13f5bb813ec8a867d75a1b645977606d8",
+        "revision": 3,
+        "trace_records": 5,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/hwpx/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "664ab801a8223b4aaec2b5deca81ae99e673052dd4fbd6e8b51a8083f13a95ff",
+        "revision": 2,
+        "trace_records": 1372,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "a9fbd4a4ecf32a54a968d3a9d6de4fe8b8be1f3f49b0b94f42e0e1d356bb2bc1",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "664ab801a8223b4aaec2b5deca81ae99e673052dd4fbd6e8b51a8083f13a95ff",
+        "revision": 3,
+        "trace_records": 1372,
+        "trace_status": "notObserved",
+        "notes": [
+          "backendJoinMissing"
+        ],
+        "localFaces": 55,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/hwpx/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "8b5be50e3fae4bc251d6e75ee6d9ff0276fe8aab177d5c25c9c92ad7f613533b",
+        "revision": 2,
+        "trace_records": 29,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "e75e89920c078675ea6a52e61e10991c24be0c00571ffed9a08fc22bbf288438",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "8b5be50e3fae4bc251d6e75ee6d9ff0276fe8aab177d5c25c9c92ad7f613533b",
+        "revision": 3,
+        "trace_records": 29,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 55,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/hwp/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "8cec430493d764dc844f2344f1393ff4f2367a7b9be9959d19b5cc031d82b1c4",
+        "revision": 2,
+        "trace_records": 1380,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "3c37379c4f27f2a878f73a2fe55f2039415561c0c1ecc7dcef8000a55ab404f2",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "8cec430493d764dc844f2344f1393ff4f2367a7b9be9959d19b5cc031d82b1c4",
+        "revision": 3,
+        "trace_records": 1380,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 55,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/twopics/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "1ad9b79143bb3aafbf399737f90f19e864783e70e6f2fb169ce7a9d138f0978e",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d3797e92a42a78d8a484162d11f833c4e994764d9e1cb17f5fe020594b5aaa5b",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "1ad9b79143bb3aafbf399737f90f19e864783e70e6f2fb169ce7a9d138f0978e",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/twopics/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "b30b230a0a80745b110e2f675c9e6118f01c46735057ee1359e2bbfdac0af2b2",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d3797e92a42a78d8a484162d11f833c4e994764d9e1cb17f5fe020594b5aaa5b",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "b30b230a0a80745b110e2f675c9e6118f01c46735057ee1359e2bbfdac0af2b2",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/caption/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 2,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "33fb94dee82de06bbe99d5c1ebc8f182e5d952a78b75259e1856d27f8dfb4ef7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 3,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/caption/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 2,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "b80d8cf4939ff84384d20b7b821f9db4c7a20602910cae2b3a41af883dad7741",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 3,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/caption/3": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "591b1cd238711c07cfa196ad40814d6c14d48d28895ab8392695abf8b37e6381",
+        "revision": 2,
+        "trace_records": 505,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d17778965e92fd33e9e354d14c323951e1c36e2a8b99305b84d2438ed97e5936",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "591b1cd238711c07cfa196ad40814d6c14d48d28895ab8392695abf8b37e6381",
+        "revision": 3,
+        "trace_records": 505,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/caption/4": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "07f191c4ab38f70dca48128b3525bb391a657c8fca3ba982f75bdeaf9d043816",
+        "revision": 2,
+        "trace_records": 42,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "3b66bbe32b0cfcd0b636805600a2cd0112f80e8932471e777986e9ec47ed3afb",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "07f191c4ab38f70dca48128b3525bb391a657c8fca3ba982f75bdeaf9d043816",
+        "revision": 3,
+        "trace_records": 42,
+        "trace_status": "notObserved",
+        "notes": [
+          "backendJoinMissing"
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/noCaption/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 2,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "33fb94dee82de06bbe99d5c1ebc8f182e5d952a78b75259e1856d27f8dfb4ef7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 3,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/noCaption/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 2,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "b80d8cf4939ff84384d20b7b821f9db4c7a20602910cae2b3a41af883dad7741",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 3,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/noCaption/3": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "591b1cd238711c07cfa196ad40814d6c14d48d28895ab8392695abf8b37e6381",
+        "revision": 2,
+        "trace_records": 505,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d17778965e92fd33e9e354d14c323951e1c36e2a8b99305b84d2438ed97e5936",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "591b1cd238711c07cfa196ad40814d6c14d48d28895ab8392695abf8b37e6381",
+        "revision": 3,
+        "trace_records": 505,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/noCaption/4": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "ad8d0b35c5a81778aecd680d0500a70982efad4639155d7d73eee67ef922387e",
+        "revision": 2,
+        "trace_records": 10,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "46ded8259a7cbdf9e1dc41d91b5da539b09c7af5a1e67981f188fecfd40712ee",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "ad8d0b35c5a81778aecd680d0500a70982efad4639155d7d73eee67ef922387e",
+        "revision": 3,
+        "trace_records": 10,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/box/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "624db53c75b509844b7f09160c0e52c968664aba9052e172ab27f7bd9e447026",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "7cc474f7558a3220d0724ad458e3fcf88eeb62ffd0f2f0a794d98425ba164f8d",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "624db53c75b509844b7f09160c0e52c968664aba9052e172ab27f7bd9e447026",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 72,
+        "bundledFaces": 2,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "base/box/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "a936b9e93009572b68bb837f0b151e79f6bcdf71f334ddcab943c7e44436cf3f",
+        "revision": 2,
+        "trace_records": 14,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "a2a601dd92c7059e62182f62df6f6ccfd2a6e375121799b97aaa8102cd1eae65",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "a936b9e93009572b68bb837f0b151e79f6bcdf71f334ddcab943c7e44436cf3f",
+        "revision": 3,
+        "trace_records": 14,
+        "trace_status": "complete",
+        "notes": [],
+        "localFaces": 72,
+        "bundledFaces": 2,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/picture/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "65bb10b58601e22a2772b08e2679a8c709f725588ee83400abee7c1058ba91df",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Image",
+            "box": {
+              "x": 18.9,
+              "y": 45.6,
+              "w": 763.6,
+              "h": 1050.3
+            },
+            "pi": 0
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "043e9c8cb27dca34c70d8a920b00c44b20f4e5905fc349db24474e457f5251ce",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "65bb10b58601e22a2772b08e2679a8c709f725588ee83400abee7c1058ba91df",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Image",
+            "box": {
+              "x": 18.9,
+              "y": 45.6,
+              "w": 763.6,
+              "h": 1050.3
+            },
+            "pi": 0
+          }
+        ],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/table/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "69870a811eb6850b402f711afcc251809bc058ff8df74d878daae1f8a92da6dd",
+        "revision": 2,
+        "trace_records": 1410,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 96.4,
+              "y": 110.3,
+              "w": 635.2,
+              "h": 962
+            },
+            "pi": 1
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "c62a2b857efcf480aa2e185d2e4ee15980145eff6e5853d4f3a73b1d705aa642",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "69870a811eb6850b402f711afcc251809bc058ff8df74d878daae1f8a92da6dd",
+        "revision": 3,
+        "trace_records": 1410,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 96.4,
+              "y": 110.3,
+              "w": 635.2,
+              "h": 962
+            },
+            "pi": 1
+          }
+        ],
+        "localFaces": 134,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/shape/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 2,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 98.2,
+              "w": 636,
+              "h": 66.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 83.2,
+              "y": 100.5,
+              "w": 170.4,
+              "h": 39
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 512.8,
+              "y": 100.1,
+              "w": 200.7,
+              "h": 62.6
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 164.7,
+              "w": 636,
+              "h": 46.5
+            },
+            "pi": 1
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 211.2,
+              "w": 636,
+              "h": 56.8
+            },
+            "pi": 2
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 298.8,
+              "w": 637.5,
+              "h": 175.5
+            },
+            "pi": 4
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 868.4,
+              "w": 637.2,
+              "h": 143.8
+            },
+            "pi": 11
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "33fb94dee82de06bbe99d5c1ebc8f182e5d952a78b75259e1856d27f8dfb4ef7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 3,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 98.2,
+              "w": 636,
+              "h": 66.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 83.2,
+              "y": 100.5,
+              "w": 170.4,
+              "h": 39
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 512.8,
+              "y": 100.1,
+              "w": 200.7,
+              "h": 62.6
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 164.7,
+              "w": 636,
+              "h": 46.5
+            },
+            "pi": 1
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 211.2,
+              "w": 636,
+              "h": 56.8
+            },
+            "pi": 2
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 298.8,
+              "w": 637.5,
+              "h": 175.5
+            },
+            "pi": 4
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 868.4,
+              "w": 637.2,
+              "h": 143.8
+            },
+            "pi": 11
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/shape/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 2,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 384.6,
+              "w": 637.2,
+              "h": 635.7
+            },
+            "pi": 18
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 86.1,
+              "y": 427.7,
+              "w": 615.8,
+              "h": 115.1
+            },
+            "pi": 1
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "b80d8cf4939ff84384d20b7b821f9db4c7a20602910cae2b3a41af883dad7741",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 3,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 384.6,
+              "w": 637.2,
+              "h": 635.7
+            },
+            "pi": 18
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 86.1,
+              "y": 427.7,
+              "w": 615.8,
+              "h": 115.1
+            },
+            "pi": 1
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/shape/3": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "51ae4e6b33fdf210c0defa3245d1bd3ecb010d32c1d4cdb9240d6a5ee9910894",
+        "revision": 2,
+        "trace_records": 515,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 572.9,
+              "w": 638.8,
+              "h": 375.6
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 376.5,
+              "y": 576.6,
+              "w": 335.1,
+              "h": 42.3
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 501.2,
+              "y": 587,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 27
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 592.6,
+              "y": 576.7,
+              "w": 119.3,
+              "h": 42.2
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 379.3,
+              "y": 982.1,
+              "w": 335.1,
+              "h": 40.2
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 509.5,
+              "y": 989.2,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 28
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 601,
+              "y": 982.1,
+              "w": 113.7,
+              "h": 40.2
+            },
+            "pi": 28
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "0405f98fae049eb59e3b6dc5873284b59f1f2285e228adbc83a619ec619d9c29",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "51ae4e6b33fdf210c0defa3245d1bd3ecb010d32c1d4cdb9240d6a5ee9910894",
+        "revision": 3,
+        "trace_records": 515,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 572.9,
+              "w": 638.8,
+              "h": 375.6
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 376.5,
+              "y": 576.6,
+              "w": 335.1,
+              "h": 42.3
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 501.2,
+              "y": 587,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 27
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 592.6,
+              "y": 576.7,
+              "w": 119.3,
+              "h": 42.2
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 379.3,
+              "y": 982.1,
+              "w": 335.1,
+              "h": 40.2
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 509.5,
+              "y": 989.2,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 28
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 601,
+              "y": 982.1,
+              "w": 113.7,
+              "h": 40.2
+            },
+            "pi": 28
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/hwpx/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "a385084d6fef043f5eedcfa10c0fee85a7f43091e1e99e4e86e911c589fcc7f1",
+        "revision": 2,
+        "trace_records": 1380,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 94.5,
+              "y": 218.7,
+              "w": 604.1,
+              "h": 717.1
+            },
+            "pi": 3
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 129.5,
+              "y": 1007,
+              "w": 35.1,
+              "h": 20
+            },
+            "pi": 4
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 94.5,
+              "y": 143.7,
+              "w": 20.5,
+              "h": 26.2
+            }
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 153.9,
+              "y": 142.3,
+              "w": 502.9,
+              "h": 29.7
+            }
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "42915d787e207b25a057b10f999de614be5fbc8662241776c36ba31e7a9817b7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "a385084d6fef043f5eedcfa10c0fee85a7f43091e1e99e4e86e911c589fcc7f1",
+        "revision": 3,
+        "trace_records": 1380,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 94.5,
+              "y": 218.7,
+              "w": 604.1,
+              "h": 717.1
+            },
+            "pi": 3
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 129.5,
+              "y": 1007,
+              "w": 35.1,
+              "h": 20
+            },
+            "pi": 4
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 94.5,
+              "y": 143.7,
+              "w": 20.5,
+              "h": 26.2
+            }
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 153.9,
+              "y": 142.3,
+              "w": 502.9,
+              "h": 29.7
+            }
+          }
+        ],
+        "localFaces": 55,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/hwp/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "8cec430493d764dc844f2344f1393ff4f2367a7b9be9959d19b5cc031d82b1c4",
+        "revision": 2,
+        "trace_records": 1380,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 94.5,
+              "y": 218.7,
+              "w": 604.1,
+              "h": 717.1
+            },
+            "pi": 3
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 129.5,
+              "y": 1007,
+              "w": 35.1,
+              "h": 20
+            },
+            "pi": 4
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 94.5,
+              "y": 143.7,
+              "w": 20.5,
+              "h": 26.2
+            }
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 153.9,
+              "y": 142.3,
+              "w": 502.9,
+              "h": 29.7
+            }
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "3c37379c4f27f2a878f73a2fe55f2039415561c0c1ecc7dcef8000a55ab404f2",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "8cec430493d764dc844f2344f1393ff4f2367a7b9be9959d19b5cc031d82b1c4",
+        "revision": 3,
+        "trace_records": 1380,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 94.5,
+              "y": 218.7,
+              "w": 604.1,
+              "h": 717.1
+            },
+            "pi": 3
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 129.5,
+              "y": 1007,
+              "w": 35.1,
+              "h": 20
+            },
+            "pi": 4
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 94.5,
+              "y": 143.7,
+              "w": 20.5,
+              "h": 26.2
+            }
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 153.9,
+              "y": 142.3,
+              "w": 502.9,
+              "h": 29.7
+            }
+          }
+        ],
+        "localFaces": 55,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/twopics/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "1ad9b79143bb3aafbf399737f90f19e864783e70e6f2fb169ce7a9d138f0978e",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Image",
+            "box": {
+              "x": 18.9,
+              "y": 18.9,
+              "w": 763.6,
+              "h": 1050.3
+            },
+            "pi": 0
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d3797e92a42a78d8a484162d11f833c4e994764d9e1cb17f5fe020594b5aaa5b",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "1ad9b79143bb3aafbf399737f90f19e864783e70e6f2fb169ce7a9d138f0978e",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Image",
+            "box": {
+              "x": 18.9,
+              "y": 18.9,
+              "w": 763.6,
+              "h": 1050.3
+            },
+            "pi": 0
+          }
+        ],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/twopics/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "b30b230a0a80745b110e2f675c9e6118f01c46735057ee1359e2bbfdac0af2b2",
+        "revision": 2,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Image",
+            "box": {
+              "x": 18.9,
+              "y": 18.9,
+              "w": 763.6,
+              "h": 1050.3
+            },
+            "pi": 0
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d3797e92a42a78d8a484162d11f833c4e994764d9e1cb17f5fe020594b5aaa5b",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "b30b230a0a80745b110e2f675c9e6118f01c46735057ee1359e2bbfdac0af2b2",
+        "revision": 3,
+        "trace_records": 0,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Image",
+            "box": {
+              "x": 18.9,
+              "y": 18.9,
+              "w": 763.6,
+              "h": 1050.3
+            },
+            "pi": 0
+          }
+        ],
+        "localFaces": 72,
+        "bundledFaces": 1,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/caption/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 2,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 98.2,
+              "w": 636,
+              "h": 66.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 83.2,
+              "y": 100.5,
+              "w": 170.4,
+              "h": 39
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 512.8,
+              "y": 100.1,
+              "w": 200.7,
+              "h": 62.6
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 164.7,
+              "w": 636,
+              "h": 46.5
+            },
+            "pi": 1
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 211.2,
+              "w": 636,
+              "h": 56.8
+            },
+            "pi": 2
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 298.8,
+              "w": 637.5,
+              "h": 175.5
+            },
+            "pi": 4
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 868.4,
+              "w": 637.2,
+              "h": 143.8
+            },
+            "pi": 11
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "33fb94dee82de06bbe99d5c1ebc8f182e5d952a78b75259e1856d27f8dfb4ef7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 3,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 98.2,
+              "w": 636,
+              "h": 66.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 83.2,
+              "y": 100.5,
+              "w": 170.4,
+              "h": 39
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 512.8,
+              "y": 100.1,
+              "w": 200.7,
+              "h": 62.6
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 164.7,
+              "w": 636,
+              "h": 46.5
+            },
+            "pi": 1
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 211.2,
+              "w": 636,
+              "h": 56.8
+            },
+            "pi": 2
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 298.8,
+              "w": 637.5,
+              "h": 175.5
+            },
+            "pi": 4
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 868.4,
+              "w": 637.2,
+              "h": 143.8
+            },
+            "pi": 11
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/caption/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 2,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 384.6,
+              "w": 637.2,
+              "h": 635.7
+            },
+            "pi": 18
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 86.1,
+              "y": 427.7,
+              "w": 615.8,
+              "h": 115.1
+            },
+            "pi": 1
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "b80d8cf4939ff84384d20b7b821f9db4c7a20602910cae2b3a41af883dad7741",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 3,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 384.6,
+              "w": 637.2,
+              "h": 635.7
+            },
+            "pi": 18
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 86.1,
+              "y": 427.7,
+              "w": 615.8,
+              "h": 115.1
+            },
+            "pi": 1
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/caption/3": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "591b1cd238711c07cfa196ad40814d6c14d48d28895ab8392695abf8b37e6381",
+        "revision": 2,
+        "trace_records": 505,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 572.9,
+              "w": 638.8,
+              "h": 375.6
+            },
+            "pi": 27
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "d17778965e92fd33e9e354d14c323951e1c36e2a8b99305b84d2438ed97e5936",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "591b1cd238711c07cfa196ad40814d6c14d48d28895ab8392695abf8b37e6381",
+        "revision": 3,
+        "trace_records": 505,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 572.9,
+              "w": 638.8,
+              "h": 375.6
+            },
+            "pi": 27
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/caption/4": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "07f191c4ab38f70dca48128b3525bb391a657c8fca3ba982f75bdeaf9d043816",
+        "revision": 2,
+        "trace_records": 42,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 376.5,
+              "y": 98.2,
+              "w": 335.1,
+              "h": 368
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 501.2,
+              "y": 271.5,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 27
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 592.6,
+              "y": 261.2,
+              "w": 119.3,
+              "h": 42.2
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 372.8,
+              "y": 515.9,
+              "w": 219.1,
+              "h": 13.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 379.3,
+              "y": 533,
+              "w": 335.1,
+              "h": 40.2
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 509.5,
+              "y": 540.1,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 28
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 601,
+              "y": 533,
+              "w": 113.7,
+              "h": 40.2
+            },
+            "pi": 28
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "3b66bbe32b0cfcd0b636805600a2cd0112f80e8932471e777986e9ec47ed3afb",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "07f191c4ab38f70dca48128b3525bb391a657c8fca3ba982f75bdeaf9d043816",
+        "revision": 3,
+        "trace_records": 42,
+        "trace_status": "notObserved",
+        "notes": [
+          "backendJoinMissing"
+        ],
+        "placement": [
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 376.5,
+              "y": 98.2,
+              "w": 335.1,
+              "h": 368
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 501.2,
+              "y": 271.5,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 27
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 592.6,
+              "y": 261.2,
+              "w": 119.3,
+              "h": 42.2
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 372.8,
+              "y": 515.9,
+              "w": 219.1,
+              "h": 13.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 379.3,
+              "y": 533,
+              "w": 335.1,
+              "h": 40.2
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 509.5,
+              "y": 540.1,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 28
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 601,
+              "y": 533,
+              "w": 113.7,
+              "h": 40.2
+            },
+            "pi": 28
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/noCaption/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 2,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 98.2,
+              "w": 636,
+              "h": 66.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 83.2,
+              "y": 100.5,
+              "w": 170.4,
+              "h": 39
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 512.8,
+              "y": 100.1,
+              "w": 200.7,
+              "h": 62.6
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 164.7,
+              "w": 636,
+              "h": 46.5
+            },
+            "pi": 1
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 211.2,
+              "w": 636,
+              "h": 56.8
+            },
+            "pi": 2
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 298.8,
+              "w": 637.5,
+              "h": 175.5
+            },
+            "pi": 4
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 868.4,
+              "w": 637.2,
+              "h": 143.8
+            },
+            "pi": 11
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "33fb94dee82de06bbe99d5c1ebc8f182e5d952a78b75259e1856d27f8dfb4ef7",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "4d3e975322713def9728d47b4b49d268c33a1161cc25e77586d9b8d6cdfcaa1c",
+        "revision": 3,
+        "trace_records": 825,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 98.2,
+              "w": 636,
+              "h": 66.3
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 83.2,
+              "y": 100.5,
+              "w": 170.4,
+              "h": 39
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 512.8,
+              "y": 100.1,
+              "w": 200.7,
+              "h": 62.6
+            },
+            "pi": 0
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 164.7,
+              "w": 636,
+              "h": 46.5
+            },
+            "pi": 1
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 211.2,
+              "w": 636,
+              "h": 56.8
+            },
+            "pi": 2
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 79.4,
+              "y": 298.8,
+              "w": 637.5,
+              "h": 175.5
+            },
+            "pi": 4
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 868.4,
+              "w": 637.2,
+              "h": 143.8
+            },
+            "pi": 11
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/noCaption/2": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 2,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 384.6,
+              "w": 637.2,
+              "h": 635.7
+            },
+            "pi": 18
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 86.1,
+              "y": 427.7,
+              "w": 615.8,
+              "h": 115.1
+            },
+            "pi": 1
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "b80d8cf4939ff84384d20b7b821f9db4c7a20602910cae2b3a41af883dad7741",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "e0f8f25bcdd0443a069ac9ca34888cede39cebc065135cf3f0af98210c8b6e4f",
+        "revision": 3,
+        "trace_records": 1238,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 384.6,
+              "w": 637.2,
+              "h": 635.7
+            },
+            "pi": 18
+          },
+          {
+            "kind": "Table",
+            "box": {
+              "x": 86.1,
+              "y": 427.7,
+              "w": 615.8,
+              "h": 115.1
+            },
+            "pi": 1
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/noCaption/3": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "f064347746b1cc99e2e8cf2f85304282f48a677f2d8daeb97a002909c75d50a1",
+        "revision": 2,
+        "trace_records": 515,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 572.9,
+              "w": 638.8,
+              "h": 375.6
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 376.5,
+              "y": 576.6,
+              "w": 335.1,
+              "h": 368
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 501.2,
+              "y": 749.9,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 27
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 592.6,
+              "y": 739.6,
+              "w": 119.3,
+              "h": 42.2
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 379.3,
+              "y": 982.1,
+              "w": 335.1,
+              "h": 40.2
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 509.5,
+              "y": 989.2,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 28
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 601,
+              "y": 982.1,
+              "w": 113.7,
+              "h": 40.2
+            },
+            "pi": 28
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "42edf5fe37a7810b66e199f3d1016db0426edb1432dbd2909ab4adc072904a4c",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "f064347746b1cc99e2e8cf2f85304282f48a677f2d8daeb97a002909c75d50a1",
+        "revision": 3,
+        "trace_records": 515,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Table",
+            "box": {
+              "x": 77.5,
+              "y": 572.9,
+              "w": 638.8,
+              "h": 375.6
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 376.5,
+              "y": 576.6,
+              "w": 335.1,
+              "h": 368
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 501.2,
+              "y": 749.9,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 27
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 592.6,
+              "y": 739.6,
+              "w": 119.3,
+              "h": 42.2
+            },
+            "pi": 27
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 379.3,
+              "y": 982.1,
+              "w": 335.1,
+              "h": 40.2
+            }
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 509.5,
+              "y": 989.2,
+              "w": 91.5,
+              "h": 31.8
+            },
+            "pi": 28
+          },
+          {
+            "kind": "Image",
+            "box": {
+              "x": 601,
+              "y": 982.1,
+              "w": 113.7,
+              "h": 40.2
+            },
+            "pi": 28
+          }
+        ],
+        "localFaces": 58,
+        "bundledFaces": 4,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    },
+    "candidate/box/1": {
+      "canvas2d": {
+        "metricActive": false,
+        "tree_digest": "2032f1c353376852fefcb49a7553a8e1a0a54bf7bd483c19658e47abd4bf4964",
+        "revision": 2,
+        "trace_records": 14,
+        "trace_status": "complete",
+        "notes": [
+          "cssActualGlyphFaceUnobservable",
+          "localFontEnumerationPartial"
+        ],
+        "placement": [
+          {
+            "kind": "Rect",
+            "box": {
+              "x": 18.9,
+              "y": 45.6,
+              "w": 763.6,
+              "h": 1050.3
+            }
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 22.7,
+              "y": 49.3,
+              "w": 756.1,
+              "h": 1042.8
+            }
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 22.7,
+              "y": 563.4,
+              "w": 115.6,
+              "h": 14.7
+            },
+            "pi": 0
+          }
+        ],
+        "parent_images_ready": true
+      },
+      "svg": {
+        "sha256": "0bbe04df52ee1231887515d7658cf071ef0e1f474c00fb99dd00f40a75301ee8",
+        "restored": true
+      },
+      "canvaskit": {
+        "metricActive": false,
+        "tree_digest": "2032f1c353376852fefcb49a7553a8e1a0a54bf7bd483c19658e47abd4bf4964",
+        "revision": 3,
+        "trace_records": 14,
+        "trace_status": "complete",
+        "notes": [],
+        "placement": [
+          {
+            "kind": "Rect",
+            "box": {
+              "x": 18.9,
+              "y": 45.6,
+              "w": 763.6,
+              "h": 1050.3
+            }
+          },
+          {
+            "kind": "TextBox",
+            "box": {
+              "x": 22.7,
+              "y": 49.3,
+              "w": 756.1,
+              "h": 1042.8
+            }
+          },
+          {
+            "kind": "TextRun",
+            "box": {
+              "x": 22.7,
+              "y": 563.4,
+              "w": 115.6,
+              "h": 14.7
+            },
+            "pi": 0
+          }
+        ],
+        "localFaces": 72,
+        "bundledFaces": 2,
+        "surface": "software",
+        "renderComplete": true,
+        "readiness": true,
+        "pending": 0,
+        "unavailable": 0,
+        "failedImages": 0,
+        "hiddenCanvas2D": false,
+        "unsupported": 0
+      }
+    }
+  },
+  "tree_digest_format": "SHA-256 of screen PageLayerTree JSON. Strings longer than 1500 JS units are replaced with their bracketed length. Separate image and captured PNG checks cover paint.",
+  "browser": "Chrome/159.0.8154.113"
+}

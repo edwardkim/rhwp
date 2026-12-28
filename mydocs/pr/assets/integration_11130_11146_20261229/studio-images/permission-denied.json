@@ -1,0 +1,167 @@
+{
+  "detected": false,
+  "permission": "denied",
+  "results": [
+    {
+      "sample": "task-order-p8",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "b75081abd8d15b6a12151a661bb0a92e95eaf2c8a036dfdd241fb87e1c3363b7"
+    },
+    {
+      "sample": "task-order-p8",
+      "requested": "canvaskit-compat",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "b75081abd8d15b6a12151a661bb0a92e95eaf2c8a036dfdd241fb87e1c3363b7"
+    },
+    {
+      "sample": "task-order-p8",
+      "requested": "canvaskit-default",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "b75081abd8d15b6a12151a661bb0a92e95eaf2c8a036dfdd241fb87e1c3363b7"
+    },
+    {
+      "sample": "pension-press-p6",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "3eaf9aa53523684f7344187a3923eb8473c3a7c20cdf6372a4d1ed8ab758ccd2"
+    },
+    {
+      "sample": "pension-press-p6",
+      "requested": "canvaskit-compat",
+      "actual": "canvas2d",
+      "missing": [
+        "한양신명조",
+        "HY울릉도M"
+      ],
+      "hash": "3eaf9aa53523684f7344187a3923eb8473c3a7c20cdf6372a4d1ed8ab758ccd2"
+    },
+    {
+      "sample": "pension-press-p6",
+      "requested": "canvaskit-default",
+      "actual": "canvas2d",
+      "missing": [
+        "한양신명조",
+        "HY울릉도M"
+      ],
+      "hash": "3eaf9aa53523684f7344187a3923eb8473c3a7c20cdf6372a4d1ed8ab758ccd2"
+    },
+    {
+      "sample": "weekly-plan-p2",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "b1f58f1c6e1fda3648bca28b953d375544908a8ad372ad1a1696bb738e25361a"
+    },
+    {
+      "sample": "weekly-plan-p2",
+      "requested": "canvaskit-compat",
+      "actual": "canvas2d",
+      "missing": [
+        "한양견고딕",
+        "한양신명조",
+        "HY목판L"
+      ],
+      "hash": "b1f58f1c6e1fda3648bca28b953d375544908a8ad372ad1a1696bb738e25361a"
+    },
+    {
+      "sample": "weekly-plan-p2",
+      "requested": "canvaskit-default",
+      "actual": "canvas2d",
+      "missing": [
+        "한양견고딕",
+        "한양신명조",
+        "HY목판L"
+      ],
+      "hash": "b1f58f1c6e1fda3648bca28b953d375544908a8ad372ad1a1696bb738e25361a"
+    },
+    {
+      "sample": "square-one-p1",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "5d7c2ca037343a4babd400414b64153fa38d993033937de62bdeea94c545578d"
+    },
+    {
+      "sample": "square-one-p1",
+      "requested": "canvaskit-compat",
+      "actual": "canvaskit-compat",
+      "missing": null,
+      "hash": "0e044fed67a5bb02f6427292cad056ef1e02ee5f49fd090e6e281b2e0b68cbfe"
+    },
+    {
+      "sample": "square-one-p1",
+      "requested": "canvaskit-default",
+      "actual": "canvaskit-default",
+      "missing": null,
+      "hash": "0e044fed67a5bb02f6427292cad056ef1e02ee5f49fd090e6e281b2e0b68cbfe"
+    },
+    {
+      "sample": "gray-picture-opacity-hwp-2020-p1",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "8b973322482231bb7c774047c970b5c293ef53fe4d507989b224af786907ccf9"
+    },
+    {
+      "sample": "gray-picture-opacity-hwp-2020-p1",
+      "requested": "canvaskit-compat",
+      "actual": "canvaskit-compat",
+      "missing": null,
+      "hash": "a0a4318bfea674887aa1b0f6e033d6f73d9b35f3e48ebe72a3d55c93a0de5809"
+    },
+    {
+      "sample": "gray-picture-opacity-hwp-2020-p1",
+      "requested": "canvaskit-default",
+      "actual": "canvaskit-default",
+      "missing": null,
+      "hash": "a0a4318bfea674887aa1b0f6e033d6f73d9b35f3e48ebe72a3d55c93a0de5809"
+    },
+    {
+      "sample": "gray-picture-opacity-hwpx-2020-p1",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "8b973322482231bb7c774047c970b5c293ef53fe4d507989b224af786907ccf9"
+    },
+    {
+      "sample": "gray-picture-opacity-hwpx-2020-p1",
+      "requested": "canvaskit-compat",
+      "actual": "canvaskit-compat",
+      "missing": null,
+      "hash": "a0a4318bfea674887aa1b0f6e033d6f73d9b35f3e48ebe72a3d55c93a0de5809"
+    },
+    {
+      "sample": "gray-picture-opacity-hwpx-2020-p1",
+      "requested": "canvaskit-default",
+      "actual": "canvaskit-default",
+      "missing": null,
+      "hash": "a0a4318bfea674887aa1b0f6e033d6f73d9b35f3e48ebe72a3d55c93a0de5809"
+    },
+    {
+      "sample": "integer-chart-p1",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "8c6697393c11778b2699108042544d3a40d69634c3b240ea13ccbb141074d179"
+    },
+    {
+      "sample": "integer-chart-p1",
+      "requested": "canvaskit-compat",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "8c6697393c11778b2699108042544d3a40d69634c3b240ea13ccbb141074d179"
+    },
+    {
+      "sample": "integer-chart-p1",
+      "requested": "canvaskit-default",
+      "actual": "canvas2d",
+      "missing": null,
+      "hash": "8c6697393c11778b2699108042544d3a40d69634c3b240ea13ccbb141074d179"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ fn extract_page_three_preserves_hwpx_and_drops_unselected_sections() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue2083_hide_fill_page.hwpx");
     let extracted =
         std::env::temp_dir().join(format!("rhwp-8342-{}-page3.hwpx", std::process::id()));
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .arg("extract-pages")
         .arg(input)
         .arg(&extracted)

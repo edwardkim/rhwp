@@ -958,7 +958,7 @@ impl NativeEditor {
     }
 
     /// Whether removing the selection removes more than text.
-    fn selection_has_objects(
+    pub(super) fn selection_has_objects(
         core: &DocumentCore,
         selection: &NativeTextSelection,
     ) -> Result<bool, NativeHostError> {

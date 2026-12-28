@@ -44,7 +44,7 @@ py tools/agent_preflight.py --bin target/release/rhwp
 이 커밋이 건드려야 할 경로를 선언하면 오염까지 본다:
 
 ```bash
-py tools/agent_preflight.py --scope src/main.rs --scope tests/my_contract.rs
+py tools/agent_preflight.py --scope crates/rhwp-cli/src/main.rs --scope tests/my_contract.rs
 ```
 
 종료 코드는 `0` 통과 / `1` 실패 있음 / `2` 사용법 오류다.

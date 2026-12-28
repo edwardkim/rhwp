@@ -31,9 +31,9 @@ test('commit + 쉼표 insert 는 하나의 commit 클로저로 원자화되고 d
   const commitStart = src.indexOf('const commit = () => {');
   assert.notEqual(commitStart, -1, 'commit 클로저 존재');
   const commitBody = balancedFrom(src, 'const commit = () => {', '{');
-  assert.match(commitBody, /evaluateTableFormula\([\s\S]*?true,?\s*\)/, 'commit(write=true)은 클로저 안');
-  assert.match(commitBody, /insertTextInCell\(/, '쉼표 insert 도 같은 클로저 안(원자화)');
+  assert.match(commitBody, /evaluateTableFormulaByPath\([\s\S]*?true,?\s*\)/, 'commit(write=true)은 클로저 안');
+  assert.match(commitBody, /insertTextInCellByPath\(/, '쉼표 insert 도 같은 클로저 안(원자화)');
   // dry-run(write=false) 검증은 클로저/스냅샷 밖(실패 시 no-op 스냅샷 방지).
-  const dryRunIdx = src.indexOf('formula, false,');
+  const dryRunIdx = src.indexOf('formula, false)');
   assert.ok(dryRunIdx !== -1 && dryRunIdx < commitStart, 'dry-run 검증은 commit 클로저보다 앞(밖)');
 });

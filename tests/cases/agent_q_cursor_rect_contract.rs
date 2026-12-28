@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string())
+    test_cli!("rhwp-q").to_owned()
 }
 
 fn sample() -> PathBuf {
@@ -117,7 +116,7 @@ fn help_exits_ok() {
 fn source_never_calls_mutators() {
     let src = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/src/bin/rhwp-q/commands/rhwp-q-cursor-rect.rs"
+        "/crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-cursor-rect.rs"
     ));
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(

@@ -17,10 +17,13 @@ const RENDER_RUST_PREFIXES = [
 const RENDER_RUST_FILES = new Set([
   // [#3789] export-pdf와 native raster가 공유하는 문서 로더·인증 입력 경계다.
   'src/cli/document_io.rs',
+  'crates/rhwp-cli/src/cli/document_io.rs',
   // [#5776] Render Diff의 PDF report가 native CLI export-pdf를 직접 실행한다.
   // outputs/mod.rs의 sibling-resource 판정도 같은 PDF 입력 경계다.
   'src/cli/outputs/mod.rs',
+  'crates/rhwp-cli/src/cli/outputs/mod.rs',
   'src/cli/outputs/pdf.rs',
+  'crates/rhwp-cli/src/cli/outputs/pdf.rs',
   'src/document_core/queries/rendering.rs',
 ]);
 
@@ -31,12 +34,16 @@ const RENDER_RUST_FILES = new Set([
 const NATIVE_SKIA_RUST_FILES = new Set([
   // [#3789] export-png도 공유 문서 로더·인증 입력 경계를 소비한다.
   'src/cli/document_io.rs',
+  'crates/rhwp-cli/src/cli/document_io.rs',
   // [#5776] Native Skia job의 cli_exit_codes_native가 export-png를 직접 실행한다.
   // Render Diff는 현재 raster adapter를 소비하지 않으므로 Canvas 축은 켜지 않는다.
   'src/cli/outputs/raster.rs',
+  'crates/rhwp-cli/src/cli/outputs/raster.rs',
   // Sixel consumes the same Native Skia pixels; Canvas does not consume this adapter.
   'src/cli/outputs/sixel.rs',
+  'crates/rhwp-cli/src/cli/outputs/sixel.rs',
   'src/cli/outputs/kitty.rs',
+  'crates/rhwp-cli/src/cli/outputs/kitty.rs',
   'src/native_host/region_cache.rs',
   'tests/cases/issue_8150_kitty_contract.rs',
   'tests/cases/issue_7820_sixel_contract.rs',
@@ -60,6 +67,7 @@ const NATIVE_SKIA_RUST_FILES = new Set([
   'tests/issue_2293_chart_png_text.rs',
   'tests/render_p37_direct_pdf_export.rs',
   'tests/support/cli_exit_code_support.rs',
+  'tests/support/test_cli.rs',
   'tests/support/issue_1144_support.rs',
 ]);
 

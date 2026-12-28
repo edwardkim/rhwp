@@ -30,7 +30,7 @@ rhwp 의 **에이전트 표면**(CLI 기계 계약 + MCP 도구 + 세션 도구)
 | 층 | 무엇 | 단일 출처 |
 |---|---|---|
 | CLI `--json` | stdout 순수 JSON 봉투 + #2707 종료 코드 | 각 명령 구현 + 봉투 helper (`*_json_value`) |
-| MCP 무상태 도구 | 선언(`capabilities --mcp`)과 실행(`mcp-serve`)이 공유하는 도구 | `mcp_tool_definitions()` (src/main.rs) |
+| MCP 무상태 도구 | 선언(`capabilities --mcp`)과 실행(`mcp-serve`)이 공유하는 도구 | [`mcp_tool_definitions()`](../../crates/rhwp-cli/src/cli/metadata/mcp/mod.rs) |
 | MCP 세션 도구 | 열린 핸들(`docId`) 위의 재파싱 없는 연산 | `mcp_serve.rs` 의 `served_tools()`+디스패치 |
 
 **규칙 1 — 선언·실행·문서는 한 곳에서 갈라진다.** 무상태 도구는

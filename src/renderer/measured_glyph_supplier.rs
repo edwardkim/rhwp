@@ -7,7 +7,11 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     let mut chars = text.chars();
     let ch = chars.next()?;
     if chars.next().is_some() {
-        return None;
+        if !super::contains_old_hangul_jamo(text) {
+            return None;
+        }
+        let (metric, _, _) = super::font_metrics_data::legacy_jamo_supplier(style, text)?;
+        return Some(metric.requested_name);
     }
     family_for_char(style, ch)
 }

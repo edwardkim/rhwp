@@ -1,0 +1,121 @@
+build	input	output	page	page_count	width_px	height_px	metric	raw_2px_percent	unmatched_pixels	union_pixels	sha256	png
+base	picture	canvas2d	1	2	794	1123	portable	13.42282	725309	837760	aa0ea0f114b198536fb2eced17e0220c27d0619bd344b610201580284a122adc	-
+base	picture	svg	1	2	794	1123	portable	13.42514	725177	837630	e503547179f426fab2913eea01dcd91dcf2f4cab4d3c8939e9b8087699a2cb2f	-
+base	picture	canvas2d	2	2	794	1122	portable				dc43cd69b6ba606445b1b0a9c7590c113eba8aba0c7f60a71caddd4ac357d03b	-
+base	picture	svg	2	2	794	1123	portable				2adb0aee4e265bf3fc2cb24f2bbdca2fc2d4da7e0be9e38650f6a65149736166	-
+base	picture	canvaskit	1	2	794	1123	portable	13.42237	725350	837803	24598c7b3a7b9533c6623c59cfc065912ac2741a2fdbd6d332f8a83087abfb9b	base/picture-canvaskit-1.png
+base	picture	canvaskit	2	2	794	1122	portable				b8f4eb07e9166e36d51e0a60900a52579219feee3d0bfd6391be2b03e1f4148e	base/picture-canvaskit-2.png
+base	table	canvas2d	1	2	794	1123	portable	0.14813	69430	69533	045ede3499a5741c2873dfb57c9fa33d14e42b6fda8534f5a34dd8d4fb62b57f	-
+base	table	svg	1	2	794	1123	portable	0.0	69320	69320	30ed46a7edadbcd4c76ee4cf0c8212367f9f270dd4227febb6c023d5ede9f213	-
+base	table	canvas2d	2	2	794	1122	portable				af6efa1aff49dbefaa39541decb19a88f39dc67d4fba9438f920e4209417c3ff	base/table-canvas2d-2.png
+base	table	svg	2	2	794	1123	portable				e878340a5781a521c0968b4310d6db172a5a21918192a9269f9c24c9c6946a7a	base/table-svg-2.png
+base	table	canvaskit	1	2	794	1123	portable	0.14813	69430	69533	cbebd6c8daa2592cc4c6d6950ea3d615aaac85c531df77588a623e63f78a7e4e	base/table-canvaskit-1.png
+base	table	canvaskit	2	2	794	1122	portable				e3ba054ee3b882884934d6349ad49f01c18cdbcd76ad9d810daf0560a810cdcb	base/table-canvaskit-2.png
+base	shape	canvas2d	1	4	794	1123	portable	99.76835	274	118284	1df8af9a28caf37de883d590c1b979848644ef58a41796963f2e0b503ac057c1	-
+base	shape	svg	1	4	794	1123	portable	99.99745	3	117693	2d42d7dcd23a34d90e610a38eb5b4d1f0d15167962592b14849b03b3309d14c7	-
+base	shape	canvas2d	2	4	794	1122	portable	99.76666	258	110566	e0a1e6b00d460367c785b4cc2ebae98bca6b5ef60cf0d2b6357092441f07d4ac	-
+base	shape	svg	2	4	794	1123	portable	100.0	0	115407	2bf6b942fed299500de88c9b8d627a597a14e88260209e2b3bfe30de8dc55a1c	-
+base	shape	canvas2d	3	4	794	1123	portable	99.73163	788	293628	2a7981ce0a2efbcb1579b3c6f61e9435e28cac1f4f335df48b991a1388805c02	-
+base	shape	svg	3	4	794	1123	portable	99.81934	530	293361	2089556f3a5582357c3d066c4c1bda66c8dbc7bd824a3a5a3cc256647de97040	-
+base	shape	canvas2d	4	4	794	1122	portable				ff50ae0603297497032bba7cefa69249fd790e79cadccd8e9be8424341cfc764	-
+base	shape	svg	4	4	794	1123	portable				bc885cf689cd5417fb62685772325aa0407fac705bbc47cc453a3edadb578f5f	-
+base	shape	canvaskit	1	4	794	1123	portable	99.62153	440	116259	021815eb51205ffe75f279b097b0f270fb4759cb2423043ca62d922c6e291961	-
+base	shape	canvaskit	2	4	794	1122	portable	99.76735	258	110895	930ea6c835169145e95955eead83a0147d7fbf86a2d9ce8be0f9efa871c806b9	-
+base	shape	canvaskit	3	4	794	1123	portable	99.73311	788	295252	6b7bf4e366d7cd96c3557fa6f1a58dba813240793d2974eca43c79298a96d928	base/shape-canvaskit-3.png
+base	shape	canvaskit	4	4	794	1122	portable				48149b5a5ddd488038324588d538e2d003233cfd5bb1eca39361aeb518799983	base/shape-canvaskit-4.png
+base	hwpx	canvas2d	1	2	816	1145	portable	98.17645	4410	241836	4f42f1d5004c64cb2b9ee2670cbbf1451e8f1b2bcec287e026acf047b831b0a9	-
+base	hwpx	svg	1	2	816	1145	portable	98.73513	2994	236704	77bafb52312b1d1c35f5133d15150559054abd0e1fb4a0f94db998b32b958ece	-
+base	hwpx	canvas2d	2	2	816	1145	portable				fe6647ba4f3ef5f55eace54d3f32233c76e47326ba287f27410eeb7efa5ab2f3	-
+base	hwpx	svg	2	2	816	1145	portable				06e638988ab3f590519c1896687a1a2206eb7819e1d1d5a4f4e891c1cfd497d4	-
+base	hwpx	canvaskit	1	2	816	1145	portable	98.72206	3056	239134	020b79f3114b6b0d7401cb0b9de85d3eec005ae30ab32ee82003ce60d95e7b2c	base/hwpx-canvaskit-1.png
+base	hwpx	canvaskit	2	2	816	1145	portable				f6868892093946f81c5e7a14fd5b4bdc59febee6d0f3a711cf4ff97b02b62814	base/hwpx-canvaskit-2.png
+base	hwp	canvas2d	1	1	816	1145	portable	99.88684	270	238597	5b5847e414e7ce96004b923f9f680885a336bb37916fc67ad605b9512b0d40ba	-
+base	hwp	svg	1	1	816	1145	portable	99.98083	45	234737	3bcfddf7b27840939fe567ee437e7a86cb4b010ef657223a1e288127b6cd0d8a	-
+base	hwp	canvaskit	1	1	816	1145	portable	99.86593	318	237197	d18a6ed491a26298bbfc7f04caa51a11ced0dfcb412b8be3c8626c0cd2aa60d6	-
+base	twopics	canvas2d	1	2	794	1123	portable				b8c98d4c68d9daa8a986bf93254e5d683434a5ec9e0965597c11d6db4d28e94f	-
+base	twopics	svg	1	2	794	1123	portable				fc5ec6eca5f5136f13b72c711685363908d21d47a1ae2fc495c9dadec7392a4e	-
+base	twopics	canvas2d	2	2	794	1122	portable				73e7cdd357c10495d5bf75a73c5361030a19653e5ef383ff1c100c15a0bc71a2	-
+base	twopics	svg	2	2	794	1123	portable				fc5ec6eca5f5136f13b72c711685363908d21d47a1ae2fc495c9dadec7392a4e	-
+base	twopics	canvaskit	1	2	794	1123	portable				1ca019b4d503974db50af90ad23d52af79a865b771f62b38cc7dbde5ce05f685	-
+base	twopics	canvaskit	2	2	794	1122	portable				43bb1f1cbe49dedad5d942eb198341746a8633ba25ce456224e8969f70828b87	-
+base	caption	canvas2d	1	4	794	1123	portable				62a0df34439540c7d616ce7a53b86d32654f335b4585bd6e80342f86be107b21	-
+base	caption	svg	1	4	794	1123	portable				2d42d7dcd23a34d90e610a38eb5b4d1f0d15167962592b14849b03b3309d14c7	-
+base	caption	canvas2d	2	4	794	1122	portable				e0a1e6b00d460367c785b4cc2ebae98bca6b5ef60cf0d2b6357092441f07d4ac	-
+base	caption	svg	2	4	794	1123	portable				2bf6b942fed299500de88c9b8d627a597a14e88260209e2b3bfe30de8dc55a1c	-
+base	caption	canvas2d	3	4	794	1123	portable				2ec00c44bc233ee431077868e9b288ccca70bb7f7c2653767bc9d54c0b9b45ab	-
+base	caption	svg	3	4	794	1123	portable				3f6a87150330013edfde3fc190f3678e0aa51b2dbe4fc6e757fa6f85427b651f	-
+base	caption	canvas2d	4	4	794	1122	portable				06898fa5bbfce91d06928a607f718c4c5cc5ff06bbe17c98592961e30ee4e602	-
+base	caption	svg	4	4	794	1123	portable				c5c4326e1ad85d4fef34e8c0ac8239ed2dcff45972ae615ae36c538e6c3406a9	-
+base	caption	canvaskit	1	4	794	1123	portable				6f76ed82040aaf6752a43f0cbfafa26033aba20e6cc256668ec2681b1d9f579c	-
+base	caption	canvaskit	2	4	794	1122	portable				930ea6c835169145e95955eead83a0147d7fbf86a2d9ce8be0f9efa871c806b9	-
+base	caption	canvaskit	3	4	794	1123	portable				c540ba43d081171d59ce667d8438e9e26043545c838fed37b9d71742e99b4e99	-
+base	caption	canvaskit	4	4	794	1122	portable				d9e347367ae1e9e4512243354ce485fe0be4a70a2a68c0364c49fd9ab96e44e4	-
+base	noCaption	canvas2d	1	4	794	1123	portable				62a0df34439540c7d616ce7a53b86d32654f335b4585bd6e80342f86be107b21	-
+base	noCaption	svg	1	4	794	1123	portable				2d42d7dcd23a34d90e610a38eb5b4d1f0d15167962592b14849b03b3309d14c7	-
+base	noCaption	canvas2d	2	4	794	1122	portable				e0a1e6b00d460367c785b4cc2ebae98bca6b5ef60cf0d2b6357092441f07d4ac	-
+base	noCaption	svg	2	4	794	1123	portable				2bf6b942fed299500de88c9b8d627a597a14e88260209e2b3bfe30de8dc55a1c	-
+base	noCaption	canvas2d	3	4	794	1123	portable				2ec00c44bc233ee431077868e9b288ccca70bb7f7c2653767bc9d54c0b9b45ab	-
+base	noCaption	svg	3	4	794	1123	portable				3f6a87150330013edfde3fc190f3678e0aa51b2dbe4fc6e757fa6f85427b651f	-
+base	noCaption	canvas2d	4	4	794	1122	portable				8d2c07c172c6e40c0bbb26f000106699da4bab54c6a9ac2276a500c72eca9894	-
+base	noCaption	svg	4	4	794	1123	portable				f8162dfdfee84153e09308d237f027f4243fff0d7d4933637eea437e57deb291	-
+base	noCaption	canvaskit	1	4	794	1123	portable				6f76ed82040aaf6752a43f0cbfafa26033aba20e6cc256668ec2681b1d9f579c	-
+base	noCaption	canvaskit	2	4	794	1122	portable				930ea6c835169145e95955eead83a0147d7fbf86a2d9ce8be0f9efa871c806b9	-
+base	noCaption	canvaskit	3	4	794	1123	portable				c540ba43d081171d59ce667d8438e9e26043545c838fed37b9d71742e99b4e99	-
+base	noCaption	canvaskit	4	4	794	1122	portable				ba56e57273c1d7dd78fe854a76b590c635478e82dec1cbdd70a52acc3ed62960	-
+base	box	canvas2d	1	2	794	1123	portable				c9c529969f707ce0518dd546fa3981ed744547e35f9a4f9992bbfeccf49d11dd	-
+base	box	svg	1	2	794	1123	portable				30ed46a7edadbcd4c76ee4cf0c8212367f9f270dd4227febb6c023d5ede9f213	-
+base	box	canvas2d	2	2	794	1122	portable				fd314f4960a1c76db93cf5f6fc66202c5cee7f71934985fb33786fd92066a2eb	-
+base	box	svg	2	2	794	1123	portable				08779df99ac815ce2fbbcb34dec371c606afc670c4265e82d5f61184d48b6dc0	-
+base	box	canvaskit	1	2	794	1123	portable				0bf3af47592bd96ba296c136bb2aef1246e81f8ca84a83981efd874a3e4f441f	base/box-canvaskit-1.png
+base	box	canvaskit	2	2	794	1122	portable				4b68cba0b6922438513082e37624efec990961ff28710c2183be81112e6ab3a4	base/box-canvaskit-2.png
+candidate	picture	canvas2d	1	1	794	1123	portable	99.9719	226	804239	f32d75c28354bc266351bb75998f65630e3a3259a0820422122b7d5dc895b8ae	candidate/picture-canvas2d-1.png
+candidate	picture	svg	1	1	794	1123	portable	100.0	0	804014	2e3a34d30737692aa3b232afb1f55ec2c3d8f086450ce99c6bd9a615ddae61fc	candidate/picture-svg-1.png
+candidate	picture	canvaskit	1	1	794	1123	portable	99.97202	225	804239	fe1837f27601282ea57da85e8332093ac52692416904fa94060ac5a337201d44	candidate/picture-canvaskit-1.png
+candidate	table	canvas2d	1	1	794	1123	portable	99.78129	184	84130	49239d7d64cd29f995f13a7e6b387fc27f36eaf247d0fbf097066c38a529bae0	candidate/table-canvas2d-1.png
+candidate	table	svg	1	1	794	1123	portable	100.0	0	83435	e878340a5781a521c0968b4310d6db172a5a21918192a9269f9c24c9c6946a7a	candidate/table-svg-1.png
+candidate	table	canvaskit	1	1	794	1123	portable	99.7817	190	87037	d1041350198da1f402316104e26e393427af5b85ba046f922c5a9c5bbcd957aa	candidate/table-canvaskit-1.png
+candidate	shape	canvas2d	1	3	794	1123	portable	99.76835	274	118284	1df8af9a28caf37de883d590c1b979848644ef58a41796963f2e0b503ac057c1	candidate/shape-canvas2d-1.png
+candidate	shape	svg	1	3	794	1123	portable	99.99745	3	117693	2d42d7dcd23a34d90e610a38eb5b4d1f0d15167962592b14849b03b3309d14c7	candidate/shape-svg-1.png
+candidate	shape	canvas2d	2	3	794	1122	portable	99.76666	258	110566	e0a1e6b00d460367c785b4cc2ebae98bca6b5ef60cf0d2b6357092441f07d4ac	candidate/shape-canvas2d-2.png
+candidate	shape	svg	2	3	794	1123	portable	100.0	0	115407	2bf6b942fed299500de88c9b8d627a597a14e88260209e2b3bfe30de8dc55a1c	candidate/shape-svg-2.png
+candidate	shape	canvas2d	3	3	794	1123	portable	99.91192	258	292900	a3627fe3c5c493f96ce7b0de91f37c4e6d49ea99ccfaa6bc3ea36bfca4d6bfe6	candidate/shape-canvas2d-3.png
+candidate	shape	svg	3	3	794	1123	portable	100.0	0	292634	fab1ffb7877687a0c73764fbb3815ca655949ee94752c9f02e661051edcce74f	candidate/shape-svg-3.png
+candidate	shape	canvaskit	1	3	794	1123	portable	99.62153	440	116259	021815eb51205ffe75f279b097b0f270fb4759cb2423043ca62d922c6e291961	candidate/shape-canvaskit-1.png
+candidate	shape	canvaskit	2	3	794	1122	portable	99.76735	258	110895	930ea6c835169145e95955eead83a0147d7fbf86a2d9ce8be0f9efa871c806b9	candidate/shape-canvaskit-2.png
+candidate	shape	canvaskit	3	3	794	1123	portable	99.9124	258	294525	5ffe9ba1972bb3484061acbfbd3234a6ac5c1979aaa493b3e5503f313065c403	candidate/shape-canvaskit-3.png
+candidate	hwpx	canvas2d	1	1	816	1145	portable	99.88684	270	238597	5b5847e414e7ce96004b923f9f680885a336bb37916fc67ad605b9512b0d40ba	candidate/hwpx-canvas2d-1.png
+candidate	hwpx	svg	1	1	816	1145	portable	99.98083	45	234737	939b202cec564072649ef0f50326990644b824dab05e9ee048cf354d569ad833	candidate/hwpx-svg-1.png
+candidate	hwpx	canvaskit	1	1	816	1145	portable	99.86593	318	237197	a2637898ed6004e8d3a39d578a45e881fa0cc1720fed9e6e52490cf986864a95	candidate/hwpx-canvaskit-1.png
+candidate	hwp	canvas2d	1	1	816	1145	portable	99.88684	270	238597	5b5847e414e7ce96004b923f9f680885a336bb37916fc67ad605b9512b0d40ba	candidate/hwp-canvas2d-1.png
+candidate	hwp	svg	1	1	816	1145	portable	99.98083	45	234737	3bcfddf7b27840939fe567ee437e7a86cb4b010ef657223a1e288127b6cd0d8a	candidate/hwp-svg-1.png
+candidate	hwp	canvaskit	1	1	816	1145	portable	99.86593	318	237197	d18a6ed491a26298bbfc7f04caa51a11ced0dfcb412b8be3c8626c0cd2aa60d6	candidate/hwp-canvaskit-1.png
+candidate	twopics	canvas2d	1	2	794	1123	portable				b8c98d4c68d9daa8a986bf93254e5d683434a5ec9e0965597c11d6db4d28e94f	-
+candidate	twopics	svg	1	2	794	1123	portable				fc5ec6eca5f5136f13b72c711685363908d21d47a1ae2fc495c9dadec7392a4e	-
+candidate	twopics	canvas2d	2	2	794	1122	portable				73e7cdd357c10495d5bf75a73c5361030a19653e5ef383ff1c100c15a0bc71a2	-
+candidate	twopics	svg	2	2	794	1123	portable				fc5ec6eca5f5136f13b72c711685363908d21d47a1ae2fc495c9dadec7392a4e	-
+candidate	twopics	canvaskit	1	2	794	1123	portable				1ca019b4d503974db50af90ad23d52af79a865b771f62b38cc7dbde5ce05f685	candidate/twopics-canvaskit-1.png
+candidate	twopics	canvaskit	2	2	794	1122	portable				43bb1f1cbe49dedad5d942eb198341746a8633ba25ce456224e8969f70828b87	candidate/twopics-canvaskit-2.png
+candidate	caption	canvas2d	1	4	794	1123	portable				62a0df34439540c7d616ce7a53b86d32654f335b4585bd6e80342f86be107b21	-
+candidate	caption	svg	1	4	794	1123	portable				2d42d7dcd23a34d90e610a38eb5b4d1f0d15167962592b14849b03b3309d14c7	-
+candidate	caption	canvas2d	2	4	794	1122	portable				e0a1e6b00d460367c785b4cc2ebae98bca6b5ef60cf0d2b6357092441f07d4ac	-
+candidate	caption	svg	2	4	794	1123	portable				2bf6b942fed299500de88c9b8d627a597a14e88260209e2b3bfe30de8dc55a1c	-
+candidate	caption	canvas2d	3	4	794	1123	portable				2ec00c44bc233ee431077868e9b288ccca70bb7f7c2653767bc9d54c0b9b45ab	-
+candidate	caption	svg	3	4	794	1123	portable				3f6a87150330013edfde3fc190f3678e0aa51b2dbe4fc6e757fa6f85427b651f	-
+candidate	caption	canvas2d	4	4	794	1122	portable				06898fa5bbfce91d06928a607f718c4c5cc5ff06bbe17c98592961e30ee4e602	-
+candidate	caption	svg	4	4	794	1123	portable				c5c4326e1ad85d4fef34e8c0ac8239ed2dcff45972ae615ae36c538e6c3406a9	-
+candidate	caption	canvaskit	1	4	794	1123	portable				6f76ed82040aaf6752a43f0cbfafa26033aba20e6cc256668ec2681b1d9f579c	-
+candidate	caption	canvaskit	2	4	794	1122	portable				930ea6c835169145e95955eead83a0147d7fbf86a2d9ce8be0f9efa871c806b9	-
+candidate	caption	canvaskit	3	4	794	1123	portable				c540ba43d081171d59ce667d8438e9e26043545c838fed37b9d71742e99b4e99	-
+candidate	caption	canvaskit	4	4	794	1122	portable				d9e347367ae1e9e4512243354ce485fe0be4a70a2a68c0364c49fd9ab96e44e4	candidate/caption-canvaskit-4.png
+candidate	noCaption	canvas2d	1	3	794	1123	portable				62a0df34439540c7d616ce7a53b86d32654f335b4585bd6e80342f86be107b21	-
+candidate	noCaption	svg	1	3	794	1123	portable				2d42d7dcd23a34d90e610a38eb5b4d1f0d15167962592b14849b03b3309d14c7	-
+candidate	noCaption	canvas2d	2	3	794	1122	portable				e0a1e6b00d460367c785b4cc2ebae98bca6b5ef60cf0d2b6357092441f07d4ac	-
+candidate	noCaption	svg	2	3	794	1123	portable				2bf6b942fed299500de88c9b8d627a597a14e88260209e2b3bfe30de8dc55a1c	-
+candidate	noCaption	canvas2d	3	3	794	1123	portable				a3627fe3c5c493f96ce7b0de91f37c4e6d49ea99ccfaa6bc3ea36bfca4d6bfe6	-
+candidate	noCaption	svg	3	3	794	1123	portable				089daad74ce57ca8a7cbab69160c3d44d7c496f889a736350c15c006ecd03347	-
+candidate	noCaption	canvaskit	1	3	794	1123	portable				6f76ed82040aaf6752a43f0cbfafa26033aba20e6cc256668ec2681b1d9f579c	-
+candidate	noCaption	canvaskit	2	3	794	1122	portable				930ea6c835169145e95955eead83a0147d7fbf86a2d9ce8be0f9efa871c806b9	-
+candidate	noCaption	canvaskit	3	3	794	1123	portable				4fa5a8107a7fd7cfa408f96c3ebc3fb87b6acd74db1afd31f49df1e5f7cf7338	candidate/noCaption-canvaskit-3.png
+candidate	box	canvas2d	1	1	794	1123	portable				44a6373d02c21679249c11c811caf39685ed22388c513698ae006a85a5ff788b	-
+candidate	box	svg	1	1	794	1123	portable				de74a398af0c101cedc0e249fdc16dbb1cab4649871ab3cef15ec5bf1d271f6a	-
+candidate	box	canvaskit	1	1	794	1123	portable				6820b8a96ff50adec40f02dfbab8a15b640163e9afcc1d35be3601089d74e4f3	candidate/box-canvaskit-1.png

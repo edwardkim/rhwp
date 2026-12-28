@@ -847,6 +847,26 @@ class CiImpactWorkflowTests(unittest.TestCase):
                         archive,
                     )
 
+    def test_lint_checkout_bounds_git_http_stalls(self) -> None:
+        lint = self._job("lint")
+        checkout = lint.split("      - uses: actions/checkout@", 1)[1].split("\n      - ", 1)[0]
+        self.assertIn('          GIT_HTTP_LOW_SPEED_LIMIT: "1024"', checkout)
+        self.assertIn('          GIT_HTTP_LOW_SPEED_TIME: "180"', checkout)
+        self.assertIn("          fetch-depth: 0", checkout)
+        self.assertNotIn("continue-on-error", checkout)
+
+    def test_failed_lint_blocks_successful_archives(self) -> None:
+        archives = {
+            key: "success"
+            for label in "ABCDE"
+            for key in (f"BUILD_ARCHIVE_{label}_RESULT", f"TEST_ARCHIVE_{label}_1_RESULT")
+        }
+        for lint_result in ("failure", "cancelled"):
+            with self.subTest(lint=lint_result):
+                result = self._run_aggregate(RUST_REQUIRED="true", LINT_RESULT=lint_result, **archives)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Rust lane expected success", result.stdout)
+
     def test_lint_prepares_derived_test_targets_before_cargo_commands(self) -> None:
         lint = self._job("lint")
         prepare = self._step("Prepare derived Rust test suites", lint)

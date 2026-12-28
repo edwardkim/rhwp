@@ -1,0 +1,17 @@
+file	sha256	stage	pages	empty	off_canvas	overflow	overlap	text_overlap	stored_escape
+samples/control-insert-refresh/control-insert-refresh.hwp	858026ffe4ec1bef0fc385e8a8e7134c19b795277bdddf0091f2f7b98285176c	devel	1	0	0	0	0	0	0
+samples/control-insert-refresh/control-insert-refresh.hwp	858026ffe4ec1bef0fc385e8a8e7134c19b795277bdddf0091f2f7b98285176c	corrected	1	0	0	0	0	0	0
+samples/docs885/enterprise-budget-report.hwp	098fc72cfb3bd8beea2c83727cb1a2f0d35bc33e0c515e96521509b430f29450	devel	228	0	0	10	0	1	0
+samples/docs885/enterprise-budget-report.hwp	098fc72cfb3bd8beea2c83727cb1a2f0d35bc33e0c515e96521509b430f29450	corrected	228	0	0	9	0	0	0
+samples/docs888/local-master-report.hwp	fc8ce019444d5b67e06dbfe1a3f7861ad1d874ebdf4043bb83251eccad240efc	devel	127	0	0	75	0	0	0
+samples/docs888/local-master-report.hwp	fc8ce019444d5b67e06dbfe1a3f7861ad1d874ebdf4043bb83251eccad240efc	corrected	127	0	0	75	0	0	0
+samples/inline-table-insert/inline-table-insert.hwp	3acccfa84614149af015538ec77eff84964e0fc562f1645eca26038bd14166de	devel	1	0	0	0	2	0	0
+samples/inline-table-insert/inline-table-insert.hwp	3acccfa84614149af015538ec77eff84964e0fc562f1645eca26038bd14166de	corrected	1	0	0	0	2	0	0
+samples/issue10964/donor_courtesy_card.hwp	c0fb93f3a3298e5823602bf32243050c8be8670f0496fd9c21b4c773058bc1fc	devel	1	0	0	0	1	14	0
+samples/issue10964/donor_courtesy_card.hwp	c0fb93f3a3298e5823602bf32243050c8be8670f0496fd9c21b4c773058bc1fc	corrected	1	0	0	0	0	1	0
+samples/issue10964/donor_courtesy_card_following_text.hwpx	37666aa61635b3d7adee16052fcd3295627e167f6bf7224aaad167d0ceafeb4c	devel	1	0	0	0	1	14	0
+samples/issue10964/donor_courtesy_card_following_text.hwpx	37666aa61635b3d7adee16052fcd3295627e167f6bf7224aaad167d0ceafeb4c	corrected	1	0	0	0	0	1	0
+samples/mixed-inline-tables/mixed-inline-tables.hwp	5946ba4cd9a642b7aa49f3e540fb0df6dcc6c996acc0aad4f5ee6be379497170	devel	1	0	0	0	0	0	0
+samples/mixed-inline-tables/mixed-inline-tables.hwp	5946ba4cd9a642b7aa49f3e540fb0df6dcc6c996acc0aad4f5ee6be379497170	corrected	1	0	0	0	2	0	0
+samples/table-line-heights/table-line-heights.hwp	ceeca38787f9ad7f95f58f020a9f16317360d262a9f3dc19f4ff9618467e3c19	devel	1	0	0	0	4	0	0
+samples/table-line-heights/table-line-heights.hwp	ceeca38787f9ad7f95f58f020a9f16317360d262a9f3dc19f4ff9618467e3c19	corrected	1	0	0	0	4	0	0

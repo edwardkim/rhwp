@@ -396,7 +396,6 @@ fn stored_table_between_host_frames(
                 || (para.line_segs.len() > 1
                     && para.control_text_positions().first().copied() != Some(0))
                 || table.common.vert_align != VertAlign::Top
-                || table.common.vertical_offset != 0
                 || table.outer_margin_top < 0
                 || table.outer_margin_bottom < 0))
         || control_index != 0
@@ -499,9 +498,15 @@ fn stored_table_between_host_frames(
         )
         + style.spacing_after
         + next_style.spacing_before;
+    // 다음 문단이 새 쪽의 저장 프레임을 열면 호스트 줄 끝과 같은 축에 있지 않다. 이때는
+    // 앞 문단 끝 + 표 바깥 상자 = 첫 줄 등식만으로 표가 줄 앞에 있음을 확인한다(문서 이슈 #668
+    // 250쪽: 12888 + 오프셋 154 + 141 + 7128 + 141 = 20452, 다음 문단 0).
+    let next_start = next.line_segs.first()?.vertical_pos;
+    let next_opens_stored_frame =
+        visible_host && previous.is_some() && next_start == 0 && host_last.vertical_pos > 0;
     if (table_height - declared).abs() > epsilon
         || (previous_end + outer - source_host).abs() > epsilon
-        || (host_end - hwpunit_to_px(next.line_segs.first()?.vertical_pos, dpi)).abs() > epsilon
+        || (!next_opens_stored_frame && (host_end - hwpunit_to_px(next_start, dpi)).abs() > epsilon)
     {
         return None;
     }
@@ -520,6 +525,9 @@ fn stored_table_between_host_frames(
 
 /// 단을 여는 표의 끝과 첫 호스트 줄·다음 줄이 원본 단 축을 닫는다.
 /// 첫 줄의 절대 vpos만으로 축을 만들지 않고 측정한 표 상자도 대조한다.
+/// 위쪽 캡션은 바깥 위 여백과 표 본체 사이를 차지한다. `table_height` 는 캡션과 그 간격을 포함한
+/// 상자이며, 반환하는 `table_top` 도 캡션 위끝이다(문서 이슈 #867 76쪽:
+/// 바깥 위 141 + 캡션 1950 + 표 52578 + 바깥 아래 141 = 글줄 54810, 글줄 끝 56462 = 다음 문단).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn stored_opening_table_before_host_frame(
     para: &Paragraph,
@@ -539,7 +547,9 @@ pub(crate) fn stored_opening_table_before_host_frame(
         || !is_para_topbottom_float(&table.common)
         || !table.common.flow_with_text
         || table.common.treat_as_char
-        || table.caption.is_some()
+        || table.caption.as_ref().is_some_and(|caption| {
+            caption.direction != crate::model::shape::CaptionDirection::Top
+        })
         || table.common.vert_align != crate::model::shape::VertAlign::Top
         || signed_hwpunit(table.common.vertical_offset) < 0
         || table.common.height > i32::MAX as u32
@@ -582,7 +592,14 @@ pub(crate) fn stored_opening_table_before_host_frame(
         + hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
     let bottom = top + table_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let source_host = hwpunit_to_px(host.vertical_pos, dpi);
-    if (table_height - hwpunit_to_px(table.common.height as i32, dpi)).abs() > hwpunit_to_px(1, dpi)
+    // 캡션이 있으면 측정 상자는 선언 높이보다 크고, 그 크기는 아래 저장 줄 등식이 확인한다.
+    let caption_extent = table_height - hwpunit_to_px(table.common.height as i32, dpi);
+    let caption_mismatch = if table.caption.is_some() {
+        caption_extent <= 0.0
+    } else {
+        caption_extent.abs() > hwpunit_to_px(1, dpi)
+    };
+    if caption_mismatch
         || (source_host - bottom).abs() > hwpunit_to_px(1, dpi)
         || host.line_height <= 0
         || host.line_spacing < 0

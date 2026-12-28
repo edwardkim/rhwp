@@ -52,9 +52,13 @@ JBIG2·JPEG 2000·ICC, 암호 인증, 자원 프로필과 취소 가능한 쪽�
 따라 할 수 있습니다. [0.9.3 릴리즈 노트](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3.md)에 변경과 기여자를
 정리했습니다. **crates.io 배포는 0.9.0부터 제공합니다.** Rust 라이브러리와 Cargo 설치 CLI가
 주 대상입니다. Rust 프로젝트의 `Cargo.toml`에 `rhwp = "0.9.3"`을 추가하거나
-`cargo install rhwp --version 0.9.3 --locked --bin rhwp`로 CLI를 설치하세요.
+`cargo install rhwp --version '=0.9.3' --locked --bin rhwp`로 CLI를 설치하세요.
 [Rust API·feature·CLI 설치 안내](https://github.com/edwardkim/rhwp/blob/v0.9.3/packaging/crates-io/README_PACKAGE.md)를
 참고하세요. PNG·PDF 출력·Sixel·Kitty에는 `--features native-skia`를 추가합니다.
+
+개발 브랜치에서는 [rhwp-cli](crates/rhwp-cli/README.md) 한 패키지로 세 명령을 빌드합니다.
+저장소 루트에서 `cargo install --locked --path crates/rhwp-cli --root "$HOME/rhwp-next"`로
+`rhwp`, `rhwp-q`, `rhwp-agent`를 별도 경로에 설치할 수 있습니다. Rust 의존성 이름은 `rhwp`로 유지됩니다.
 
 ## 로드맵
 

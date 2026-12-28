@@ -752,11 +752,18 @@ impl ShapeObject {
     /// (`current_height_was_zero`)은 `renderingInfo` 배율을 적용하기 전 원본 크기라
     /// 실제 표시 높이가 아니다. 이때는 저장 프레임만 쓴다 — 한/글은 `sz` 1284HU ·
     /// `orgSz` 6768HU 인 글자처럼 글상자를 1284HU 줄에 놓는다(HWP5-nopassword hwpx 18쪽).
+    ///
+    /// 묶음은 자식을 저장 프레임에 맞춰 그리므로 묶음 요소의 현재 크기는 표시 높이가 아니다.
+    /// 문서 이슈 #826 2쪽: 프레임 3936HU · 현재 5105HU 인 묶음의 저장 줄 높이는 3936HU 이고,
+    /// 한/글은 묶음 윗변을 그 줄 윗변에 놓는다.
     pub fn flow_height_hu(&self) -> i32 {
         let attr = self.shape_attr();
         // 현재 크기는 회전 전 틀의 크기다. 회전한 개체의 흐름 외곽은 공통 크기
         // (회전 뒤 외곽 상자)가 소유하므로 현재 높이를 더하지 않는다.
-        let current = if attr.current_height_was_zero || attr.rotation_angle != 0 {
+        let current = if attr.current_height_was_zero
+            || attr.rotation_angle != 0
+            || (matches!(self, ShapeObject::Group(_)) && self.common().height > 0)
+        {
             0
         } else {
             attr.signed_current_height_hu()

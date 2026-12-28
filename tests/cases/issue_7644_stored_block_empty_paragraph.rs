@@ -78,8 +78,7 @@ fn stored_block_tail_preserves_child_cut_padding_and_the_empty_line_owner() {
     let expected_line_height = f64::from(blank_source.line_segs[0].line_height) / 75.0;
 
     let output = OutputDir::new();
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let status = Command::new(binary)
         .arg("export-render-tree")
         .arg(&input)

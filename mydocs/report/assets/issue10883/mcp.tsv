@@ -1,0 +1,16 @@
+id	method	uri	items_or_text_bytes	reply_or_text_sha256
+0	initialize	-	-	2db9cb97cfca3d401c7c0a7ac14741cebaaea85efc9b09117e7f88f4cce10b5b
+1	tools/list	-	186	9c96404d56ac3ba3726d60d76486e72fbe414cf4152cf7f530b06e3d79c89a1a
+2	resources/list	-	15	1bb6792e90c91a0169310aac3f2555292b3f300b3f327e503874a8582834ce8d
+3	resources/read	rhwp://docs/llms.txt	5255	84dfec42d572bc15bd21dcd740f8aa7a23e01c9b96e7ee37da5e6438eda92494
+4	resources/read	rhwp://docs/roadmap	37911	02fb6f899c87816ebc60f7e619a7a32e5292169b8313bc3695d9e5e4fa2c1b1c
+5	resources/read	rhwp://docs/gym	685	5b85047edc9798ff26dd5a820756b90d41c9c1a343069d8a6da964a139f4c4b3
+6	resources/read	rhwp://docs/agent_knowledge_map.md	119818	918a4b63dfb765cd7f65e3c0763ae0d2fea712fbb038620380bb0f191988a14b
+7	resources/read	rhwp://docs/agent_troubleshooting_guide.md	71307	95b36d7c114dcf141671e4f48e800915ca54558905a95d6139265eed77cff492
+8	resources/read	rhwp://recipes/01_fill_form_and_submit.md	12061	24bec31d09587b35c8e52573807ffc2fb04a6c05aee70c693601afa905e7100b
+9	resources/read	rhwp://recipes/02_table_csv_roundtrip.md	8895	0566dd60c9387134fc3aed9f85dc5a23e6febd7c0c5f4ecdf82d8ecebec1a785
+10	resources/read	rhwp://recipes/03_redact_before_sharing.md	14738	3c59ad4df88c989c4e404fd6c64d3681ccc00cecb5b7d319c7d1c9f6f6ef5b8b
+11	resources/read	rhwp://recipes/04_safety_check_untrusted_doc.md	17998	d65d228e4254eaae6b66232b60ca2958f19ba7bfceedff99d9ec25b8be1a4c46
+12	resources/read	rhwp://recipes/05_mail_merge_batch_fill.md	18274	c36b1b01d09bcba90b1204a88a26265c6d238d7633718eb7d570dce14e624f36
+13	resources/read	rhwp://recipes/06_visual_regression_before_after.md	14800	b334e9434a53b20032af4e7fefeb4c5aa00813efc14cbf442a76bc8fb0f4b5bd
+14	resources/read	rhwp://schemas/ir	25795	5c4b0c0660368b352be6a26d667f5d348bb0fd254b9b70ac2a4e6a2de6e33b34

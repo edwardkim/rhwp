@@ -605,9 +605,6 @@ const directReplayOps = [
   ['textRun', 'renderTextRun'],
 ];
 const textRunFallbackOps = [];
-const objectFragmentFallbackOps = [
-  ['rawSvg', 'rawSvg:unsupportedDirectReplay'],
-];
 
 for (const [op, renderMethod] of directReplayOps) {
   const caseBody = extractSwitchCaseClusterBody(renderOpBody, op);
@@ -639,20 +636,19 @@ for (const op of textRunFallbackOps) {
   );
 }
 
-for (const [op, unsupportedReason] of objectFragmentFallbackOps) {
-  const caseBody = extractSwitchCaseClusterBody(renderOpBody, op);
-  requireSnippet(caseBody, new RegExp(`case '${op}':`), `${op} should have an explicit CanvasKit fallback case`);
-  requireSnippet(
-    caseBody,
-    new RegExp(`this\\.unsupportedOps\\.add\\('${unsupportedReason}'\\);\\s*return;`),
-    `${op} should report the declared direct replay gap`,
-  );
-  assert.doesNotMatch(
-    caseBody,
-    /this\.render[A-Za-z0-9]+\(/,
-    `${op} fallback case should not direct-render before the fallback policy changes`,
-  );
-}
+// Only the single-image OLE chart recognized during preparation may replay.
+// All other SVG fragments must still report the explicit fallback reason.
+requireSnippet(
+  canvaskitSource,
+  /if \(op\.type === 'rawSvg'\) \{\s*const chart = oleChartImage\(op\);\s*if \(chart\) this\.imageForOp\(chart, pending\);\s*\}/,
+  'rawSvg preparation should use the same chart admission and image cache as replay',
+);
+requireSnippet(
+  extractSwitchCaseClusterBody(renderOpBody, 'rawSvg'),
+  /^\s*case 'rawSvg': \{\s*const chart = oleChartImage\(op\);\s*if \(chart\) this\.renderImage\(canvas, chart, profile\);\s*else this\.unsupportedOps\.add\('rawSvg:unsupportedDirectReplay'\);\s*return;\s*\}\s*$/,
+  'rawSvg should replay admitted OLE charts only and reject other fragments',
+);
+
 for (const expectedUnsupportedToken of [
   'equation:unsupportedDirectReplay',
   'rawSvg:unsupportedDirectReplay',
@@ -1636,6 +1632,35 @@ function runExecutableTextSpecialReplay() {
     legacyVisuals: { charOverlap: 'mirror' },
   });
   const mirrorEvents = events.slice(beforeMirror);
+  // #11146 주간계획 2쪽의 사각 18은 테두리 정보 없이 두 PUA 글자로 저장된다.
+  const replayNumber = (text, borderType = 0) => {
+    const start = events.length;
+    renderer.renderOp(canvas, {
+      type: 'charOverlap',
+      bbox: { x: 10, y: 20, width: 20, height: 20 },
+      text,
+      baseline: 17,
+      rotation: 0,
+      isVertical: false,
+      style: { fontSize: 20 },
+      positions: [0, ...Array.from(text, (_, i) => (i + 1) * 10)],
+      positionsComplete: true,
+      charOverlap: { borderType, innerCharSize: 0 },
+    }, 'screen');
+    return events.slice(start)
+      .filter(event => event.type.startsWith('canvas.draw'))
+      .map(event => event.text ?? event.type);
+  };
+  assert.deepEqual(replayNumber('\u{F0289}\u{F0294}'), ['canvas.drawOval', '12']);
+  assert.deepEqual(replayNumber('\u{F0491}\u{F049C}\u{F04A7}'), ['canvas.drawOval', '123']);
+  assert.deepEqual(replayNumber('\u{F02BA}\u{F02CD}'), ['\u{F02BA}', '\u{F02CD}'],
+    '범위 밖 글자가 섞이면 유효한 일부만 숫자로 해석하지 않는다');
+  const square18 = '\u{F02BA}\u{F02CB}';
+  assert.deepEqual(replayNumber(square18), ['canvas.drawRect', '18']);
+  assert.deepEqual(replayNumber(square18, 1), ['canvas.drawOval', '18'], '명시한 테두리가 우선한다');
+  assert.deepEqual(replayNumber('\u{F029D}\u{F02AE}'), ['canvas.drawOval', 'canvas.drawOval', '18']);
+  assert.deepEqual(replayNumber('\u{F02E8}\u{F02D7}'), ['canvas.drawRect', 'canvas.drawRect', '18'],
+    '반전 사각형은 채움과 선을 그리고 숫자는 자리 순으로 재생한다');
   const beforeEmptyOverlap = events.length;
   renderer.renderOp(canvas, {
     type: 'charOverlap',

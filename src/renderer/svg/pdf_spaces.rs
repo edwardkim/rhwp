@@ -67,6 +67,18 @@ impl SvgRenderer {
         // `textLength`는 글자에만 걸어 둔다. 공백까지 넣고 맞추면 글자가 좁아진다.
         let fit = tag.find(" textLength=");
         let spaces = " ".repeat(cluster.chars().count());
+        // 옛한글 전용 글꼴에는 공백이 없다. 같은 조판 단위에 붙이면 usvg가
+        // 앞 음절 전체를 낱자 글꼴로 바꾼다. y로 공백만 새 단위에서 시작한다.
+        let spaces = if crate::renderer::contains_old_hangul_jamo(&element[tag_end..close]) {
+            let y = if tag.contains("transform=") {
+                0.0
+            } else {
+                line.baseline
+            };
+            format!(r#"<tspan y="{y}" font-family="sans-serif">{spaces}</tspan>"#)
+        } else {
+            spaces
+        };
         let (tail, head_at, head) = match fit {
             Some(at) => (
                 format!("</tspan>{spaces}"),

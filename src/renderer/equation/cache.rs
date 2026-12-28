@@ -20,6 +20,7 @@ const PAINT_CAPACITY: usize = 4 * 1024;
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct EquationFields {
     implicit_legacy_font: bool,
+    unnamed_legacy_font: bool,
     align_equation_rows_independently: bool,
     font_size: u32,
     attr: u32,
@@ -55,6 +56,7 @@ impl<'a> EquationKey<'a> {
             fields: EquationFields {
                 legacy_source_frame_seal: equation.legacy_source_frame_seal,
                 implicit_legacy_font: equation.implicit_legacy_font,
+                unnamed_legacy_font: equation.unnamed_legacy_font,
                 align_equation_rows_independently: equation.align_equation_rows_independently,
                 font_size: equation.font_size,
                 attr: equation.attr,

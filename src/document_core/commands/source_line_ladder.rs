@@ -37,10 +37,17 @@ pub(super) fn body_ladder_has_original_source(paragraphs: &[Paragraph]) -> bool 
         .all(|line| line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
 }
 
-pub(super) fn retain_declared_equation_frames(paragraph: &mut Paragraph) {
+pub(super) fn retain_declared_equation_frames(paragraph: &mut Paragraph, binary: bool) {
     for control in &mut paragraph.controls {
         if let crate::model::control::Control::Equation(equation) = control {
             crate::renderer::equation::declared_frame::retain_unpositioned_host_frame(equation);
+            // HWP5의 저장 줄 없는 본문도 EQEDIT 개체가 차지하는 틀은 남아 있다.
+            // 호스트를 다시 줄 나눌 때에는 한글 세대와 무관하게 원래 상자를 지킨다.
+            if binary {
+                if let Some(frame) = equation.unpositioned_host_frame_seal.take() {
+                    equation.legacy_source_frame_seal = Some(frame.signature);
+                }
+            }
         }
     }
 }

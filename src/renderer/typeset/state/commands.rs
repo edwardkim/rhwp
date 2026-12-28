@@ -1198,6 +1198,9 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn restart_zone_columns(&mut self) {
         self.data.current_column = 0;
         self.data.current_height = 0.0;
+        // 저장 줄 위치의 기준과 앞 문단도 앞 존의 것이다. 새 존의 저장 줄은 0 에서 다시 시작하므로,
+        // 물려받으면 첫 문단이 앞 존의 끝 위치로 밀려 존 높이를 두 번 센다(배치는 존마다 새로 잰다).
+        self.reset_vpos_cursor();
         // 표 띠 교정 바닥과 저장 줄 없는 어울림 상자는 앞 존의 단 흐름 좌표다. 새 존은 흐름
         // 높이를 0 에서 다시 세므로 물려받으면 새 존 첫 문단이 앞 존 표 높이만큼 밀린다.
         self.data.ladder_band_floor = 0.0;
@@ -1505,6 +1508,7 @@ impl TypesetState {
         &mut self,
         para_idx: usize,
         spacing_after: f64,
+        closed_stack_lift: Option<f64>,
     ) {
         let data = &mut *self.data;
         for (&(owner, _), placement) in &data.paragraph_float_placements {
@@ -1525,7 +1529,11 @@ impl TypesetState {
                         | crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost
                 )
             {
-                data.current_height = placement.paragraph_end(data.current_height, spacing_after);
+                data.current_height = placement.paragraph_end_before_successor(
+                    data.current_height,
+                    spacing_after,
+                    closed_stack_lift,
+                );
                 data.ladder_band_floor = data.ladder_band_floor.max(data.current_height);
             }
         }

@@ -32,8 +32,7 @@ fn pages() -> &'static Vec<Value> {
             std::env::temp_dir().join(format!("rhwp-rowbreak-tree-{}-{stamp}", std::process::id())),
         );
         std::fs::create_dir(&out.0).expect("temporary render tree directory");
-        let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+        let bin = test_cli!("rhwp").to_owned();
         let result = Command::new(bin)
             .arg("export-render-tree")
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE))

@@ -4,7 +4,7 @@ publish = ["crates-io"]
 name = "rhwp"
 version = "0.9.3"
 edition = "2021"
-description = "HWP/HWPX document engine for Rust applications, WebAssembly, and CLI automation"
+description = "HWP/HWPX document engine for Rust applications and WebAssembly"
 license = "MIT"
 repository = "https://github.com/edwardkim/rhwp"
 readme = "packaging/crates-io/README_PACKAGE.md"
@@ -47,10 +47,10 @@ include = [
     "!/src/wasm_api/tests.rs",
     "/LICENSE",
     "/THIRD_PARTY_LICENSES.md",
-    "/llms.txt",
     "/saved/blank2010.hwp",
     "/assets/fonts/enclosed-pua-metrics.json",
     "/assets/fonts/LatinModernMath-VariableOutline-subset.otf",
+    "/assets/fonts/NotoSansSymbols2-Regular.ttf",
     "/assets/fonts/MANIFEST-RHWP-LMM-VariableOutline.txt",
     "/assets/fonts/licenses/*.txt",
     "/assets/fonts/licenses/*.md",
@@ -60,23 +60,13 @@ include = [
     "/scripts/generate-paragraph-mark-font.py",
     "/assets/font-rules/font_rule_registry_v2.json",
     "/data/font-metrics/nimbus-roman/**",
-    "/mydocs/manual/agent_knowledge_map.md",
-    "/mydocs/manual/agent_troubleshooting_guide.md",
-    "/mydocs/manual/gym_optional_tool.md",
-    "/mydocs/manual/recipes/01_fill_form_and_submit.md",
-    "/mydocs/manual/recipes/02_table_csv_roundtrip.md",
-    "/mydocs/manual/recipes/03_redact_before_sharing.md",
-    "/mydocs/manual/recipes/04_safety_check_untrusted_doc.md",
-    "/mydocs/manual/recipes/05_mail_merge_batch_fill.md",
-    "/mydocs/manual/recipes/06_visual_regression_before_after.md",
-    "/mydocs/tech/agent_roadmap/atlas_r1_r200.md",
     "/packaging/crates-io/README_PACKAGE.md",
     "/packaging/crates-io/examples/pdf_isolation_host.rs"
 ]
 
 [workspace]
 exclude = ["vendor/rhwp-pdf-import-backend", "vendor/rhwp-qcms", "vendor/rhwp-zune-jpeg", "vendor/rhwp-jpeg-decoder", "vendor/rhwp-jpeg-encoder", "vendor/svg2pdf", "vendor/rhwp-codec-resource", "vendor/rhwp-hayro-jbig2", "vendor/rhwp-hayro-jpeg2000", "vendor/rhwp-hayro-ccitt"]
-members = ["crates/*", "tools/rhwp-subsecond", "bindings/Native", "tools/batch-convert", "tools/llm_verifier/verdict_protocol", "tools/llm_verifier/claim_bind", "tools/llm_verifier/criteria_decomp"]
+members = ["tools/font-metric-gen", "crates/*", "tools/rhwp-subsecond", "bindings/Native", "tools/batch-convert", "tools/llm_verifier/verdict_protocol", "tools/llm_verifier/claim_bind", "tools/llm_verifier/criteria_decomp"]
 default-members = [".", "crates/*"]
 resolver = "2"
 
@@ -86,25 +76,6 @@ resolver = "2"
 # crate type 으로 분류하는 규칙과도 맞아떨어진다 — 뒤집으면 `--hot-patch` 가 조용히 안 먹는다.
 # (버전은 여기 적지 않는다. 유일한 사본은 아래 `subsecond` 의 정확 핀이다 — #4580.)
 crate-type = ["rlib", "cdylib"]
-
-[[bin]]
-name = "rhwp"
-path = "src/main.rs"
-# CLI 는 `wasm_api::HwpDocument` 를 쓴다 — 아래 `wasm-api` feature 참고.
-required-features = ["wasm-api"]
-
-[[bin]]
-name = "rhwp-q"
-path = "src/bin/rhwp-q/main.rs"
-
-[[bin]]
-name = "rhwp-agent"
-path = "src/bin/rhwp-agent/main.rs"
-
-[[bin]]
-name = "font-metric-gen"
-path = "src/tools/font_metric_gen.rs"
-required-features = ["dev-tools"]
 
 # BEGIN RHWP GENERATED TEST TARGETS
 # tests/suites/manifest.json에서 생성한다. 직접 수정하지 않는다.
@@ -308,7 +279,7 @@ chrono = "0.4"
 rhwp-codec-resource = { path = "vendor/rhwp-codec-resource", version = "=0.1.1" }
 rhwp-contracts = { path = "crates/rhwp-contracts", version = "0.1.1" }
 rhwp-ooxml-chart = { path = "crates/rhwp-ooxml-chart", version = "0.1.3" }
-rhwp-password-crypto = { path = "crates/rhwp-password-crypto", version = "0.1.1" }
+rhwp-password-crypto = { path = "crates/rhwp-password-crypto", version = "0.1.2" }
 pdf_oxide = { package = "rhwp-pdf-import-backend", path = "vendor/rhwp-pdf-import-backend", version = "=0.3.78-rhwp.3", default-features = false, optional = true }
 # pdf_oxide 0.3.78's DocumentIR initializer is incompatible with office_oxide 0.1.13.
 # Keep the compatibility constraint for library consumers that do not use our lockfile.
@@ -358,7 +329,7 @@ zeroize = "1"
 ml-kem = "0.3"
 rand_core = "0.10"
 zip = { version = "9.0", default-features = false, features = ["deflate"] }
-quick-xml = "0.42"
+quick-xml = "0.43"
 roxmltree = "0.21"
 svgtypes = "0.16"
 codepage = "0.1.2"
@@ -416,8 +387,6 @@ native-skia-metal = ["native-skia", "skia-safe/ganesh", "skia-safe/metal"]
 # Explicit Windows D3D12/Ganesh producer; CPU/default builds do not enable it.
 native-skia-d3d = ["native-skia", "skia-safe/d3d", "dep:windows"]
 subsecond-dev = ["dep:subsecond", "dep:wasm-bindgen"]
-# 릴리즈 CLI 설치에서 제외하는 저장소 개발 도구.
-dev-tools = []
 
 # Native 요청 감독의 OS 제한과 process group.
 [target.'cfg(unix)'.dependencies]
@@ -483,7 +452,7 @@ sha2 = "0.11"
 # [#5382] M04-3 HWP5 왕복 property. 기존 run step 만 조합한다. 왕복 본체는 통합 시험.
 # [#5388] M04-4 왕복 property CI 배선. 문서 IrDiff-0 본체는 M04-2/3.
 proptest = "1.6"
-# [#10839] CLI와 통합 검사가 직접 생성한 임시 폴더의 수명을 관리한다.
+# [#10839] 통합 검사가 직접 생성한 임시 폴더의 수명을 관리한다.
 tempfile = "3.27"
 
 # ── Clippy 린트 정책 ──
@@ -493,7 +462,10 @@ tempfile = "3.27"
 # [Phase 1-3] wasm_api/renderer 분할 완료 후: too_many_arguments, cognitive_complexity → warn
 # [Phase 4-6] 전체 분할 완료 후: 전 항목 warn 또는 deny
 #
-[lints.clippy]
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
 # ── 구조적 경고: 리팩토링에서 해결 예정 ──
 too_many_arguments = "allow"        # Phase 1-3 완료 후 warn
 type_complexity = "allow"           # Phase 1-3 완료 후 warn
@@ -549,7 +521,7 @@ manual_pattern_char_comparison = "allow"
 # ── 새 코드 품질 게이팅: 즉시 적용 ──
 large_enum_variant = "warn"
 
-[lints.rust]
+[workspace.lints.rust]
 # dead_code, unused 계열 — 리팩토링 과정에서 정리
 dead_code = "allow"
 unused_variables = "allow"

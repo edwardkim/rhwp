@@ -40,8 +40,7 @@ impl Drop for TempDir {
 }
 
 fn cli(args: &[&str]) -> std::process::Output {
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary = test_cli!("rhwp").to_owned();
     let output = std::process::Command::new(binary)
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .args(args)

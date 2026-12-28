@@ -127,6 +127,10 @@ impl<'a> ser::Serializer for &'a mut DigestWriter {
     type SerializeStruct = Compound<'a>;
     type SerializeStructVariant = Compound<'a>;
 
+    fn is_human_readable(&self) -> bool {
+        false
+    }
+
     fn serialize_bool(self, v: bool) -> Result {
         self.write(&[tag::BOOL, u8::from(v)]);
         Ok(())

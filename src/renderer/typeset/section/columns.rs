@@ -23,6 +23,13 @@ impl TypesetEngine {
                 .filter(|&gap| gap >= 0)?;
             let boundary = crate::renderer::inline_heading_boundary(paragraphs, para_idx)?;
             let bottom = match boundary {
+                crate::renderer::InlineHeadingBoundary::BlockTable(height) => {
+                    // 나뉘지 않고 이 단에 실제로 놓인 표만 다음 단의 원점에 반영한다.
+                    if !st.current_items.iter().any(|item| matches!(item, PageItem::Table { para_index, .. } if *para_index + 1 == para_idx)) {
+                        return None;
+                    }
+                    hwpunit_to_px(height, self.dpi).max(st.current_height)
+                }
                 crate::renderer::InlineHeadingBoundary::Heading => st.inline_box_flow_bottom,
                 crate::renderer::InlineHeadingBoundary::Notice => st
                     .paragraph_fragment_content_bottoms
@@ -202,13 +209,7 @@ impl TypesetEngine {
                 .find(|&i| !paragraphs[i].line_segs.is_empty())
                 .and_then(|pi| {
                     paragraphs[pi].controls.iter().find_map(|c| match c {
-                        Control::Table(t)
-                            if t.common.treat_as_char
-                                && matches!(
-                                    t.common.text_wrap,
-                                    crate::model::shape::TextWrap::TopAndBottom
-                                ) =>
-                        {
+                        Control::Table(t) if crate::renderer::is_header_band_table(t) => {
                             if paragraphs[pi].line_segs.len() > 1 {
                                 Some(crate::renderer::partial_tac_header_tail_px(
                                     t.common.height,

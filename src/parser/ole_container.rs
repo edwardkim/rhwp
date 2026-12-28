@@ -144,8 +144,13 @@ pub fn parse_ole_container(cfb_bytes: &[u8]) -> Option<OleContainer> {
         }
     }
 
-    // preview_emf가 없으면 OlePres000에서 DIB 추출 시도 → BMP로 포장
-    if container.preview_emf.is_none() && container.native_image.is_none() {
+    // 메타파일이 없으면 OlePres000에서 DIB 추출 시도 → BMP로 포장.
+    // WMF가 있으면 그 안의 DIB는 레코드가 쓰는 부품(무늬 브러시·부분 비트맵)이다.
+    // 꺼내 쓰면 8×8 무늬 브러시 하나가 개체 전체를 덮는다.
+    if container.preview_emf.is_none()
+        && container.preview_wmf.is_none()
+        && container.native_image.is_none()
+    {
         // OlePres000을 다시 읽어 DIB 헤더를 찾아본다
         // (이미 preview_emf가 None인 경우만)
         if let Ok(entries) = std::panic::catch_unwind(|| {

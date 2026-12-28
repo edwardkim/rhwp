@@ -5,6 +5,8 @@
 //! 그대로 유효하다고 가정한다), 외부 문서는 서식표를 먼저 현재 문서로 옮겨 심고
 //! 문단이 참조하는 id 를 전부 새 번호로 바꿔야 한다.
 
+use super::clipboard::CellCaret;
+use crate::document_core::helpers::logical_paragraph_length;
 use crate::error::HwpError;
 use crate::model::bin_data::{BinData, BinDataContent, BinDataType};
 use crate::model::control::Control;
@@ -80,76 +82,13 @@ impl crate::document_core::DocumentCore {
             super::clone_identity::reidentify_clipboard(&self.document, &mut foreign_paras)?;
         }
 
-        // ① 서식표 이식. 바이너리 두 목록은 통째로 꺼내 들고 다닌다 — 글꼴(임베드)·
-        // 테두리(그림 채우기)·그림/OLE 이 모두 같은 풀을 건드리는데, `self.document` 의
-        // 다른 필드를 동시에 빌리면 대여 검사가 막는다.
-        let mut pool = BinPool::take(&mut self.document);
-        let id_map = merge_foreign_doc_info(&mut self.document, &foreign, &mut pool);
-
-        // **대상이 빈 문서면 원본의 용지·여백을 가져온다.**
-        //
-        // 붙여넣기는 원칙적으로 대상 문서의 쪽 설정을 따른다(그래서 아래에서 구역 정의를
-        // 떼어낸다). 그러나 빈 문서에 문서 전체를 붙이는 경우에는 그 원칙이 사용자가 기대하는
-        // 결과와 어긋난다 — 새 문서 양식은 머리말 5mm, 원본은 10mm 라 본문이 18.9px 위에서
-        // 시작하고 쪽 경계가 줄줄이 밀렸다. 내용이 있는 문서에 붙일 때는 종전대로 대상 설정을
-        // 지킨다(남의 문서 서식을 붙여넣기가 바꾸면 안 된다).
-        // 🔴 빈 문서라도 첫 문단은 자기 구역 정의를 갖고 있으므로 그것은 "내용"으로 세지 않는다.
-        let target_is_empty = self.document.sections.len() == 1
-            && self.document.sections[section_idx]
-                .paragraphs
-                .iter()
-                .all(|p| {
-                    p.text.trim().is_empty()
-                        && p.controls
-                            .iter()
-                            .all(|c| matches!(c, Control::SectionDef(_) | Control::ColumnDef(_)))
-                });
-        if target_is_empty {
-            // 🔴 용지·여백의 정본은 문단 컨트롤이 아니라 `Section.section_def.page_def` 다.
-            // 컨트롤만 갈아 끼웠을 때 `spaceColumns`·`tabStop` 은 따라왔는데 `<hp:margin>` 만
-            // 대상 값으로 남았다(실측). 참조 id 가 없는 순수 치수 묶음이라 그대로 복사한다.
-            if let Some(foreign_section) = foreign.sections.first() {
-                self.document.sections[section_idx].section_def.page_def =
-                    foreign_section.section_def.page_def.clone();
-            }
-        }
-        // ② 참조 재작성. 구역 정의는 아래에서 떼어내지만, 빈 문서에 옮겨 심을 때를 위해
-        // **재작성까지 마친 뒤에** 꺼낸다(서식 참조가 외부 문서 번호로 남으면 안 된다).
-        {
-            let mut ctx = RemapCtx {
-                map: &id_map,
-                foreign: &foreign,
-                pool: &mut pool,
-                next_field_id: (!preserve_memos).then(|| next_free_field_id(&self.document)),
-            };
-            ctx.paragraphs(&mut foreign_paras);
-        }
-        // 구역 정의(secd)·단 정의(cold)는 본문 한가운데 놓일 수 없으므로 떼어낸다.
-        for (index, para) in foreign_paras.iter_mut().enumerate() {
-            strip_section_scoped_controls(para);
-            // 후속 구역의 시작은 대상 구역 안에서 명시적인 쪽 경계가 된다.
-            // SectionDef가 없는 상태로 Section 표식을 남기면 HWPX 저장에서 사라진다.
-            if index > 0 && para.column_type == ColumnBreakType::Section {
-                para.column_type = ColumnBreakType::Page;
-                para.raw_break_type = (para.raw_break_type & !0x01) | 0x04;
-                para.page_break_synthesized = false;
-            }
-        }
-        // 외부/HTML 붙여넣기는 메모 본문을 싣지 않는다. 앵커만 남기면 본문 없는
-        // 메모 필드가 되므로 필드를 떼고 글자만 남긴다.
-        if !preserve_memos {
-            crate::document_core::queries::memo_query::drop_memo_fields(&mut foreign_paras);
-        }
-
-        let imported_bin = pool.imported();
-        pool.restore(&mut self.document);
-        // DocInfo 모델이 바뀌었으므로 저장 시 원본 바이트를 재사용하면 안 된다.
-        self.document.doc_info.raw_stream_dirty = true;
-        if imported_bin {
-            self.bump_bin_data_epoch();
-        }
-        // 새 서식이 들어왔다. 아래 reflow/compose 가 `self.styles` 를 보므로 먼저 해소한다.
-        self.rebuild_resolved_styles();
+        self.import_foreign_formats(
+            section_idx,
+            &foreign,
+            &mut foreign_paras,
+            preserve_memos,
+            true,
+        );
 
         // ③ 삽입 — 이하 절차는 `paste_internal_native` 와 같다.
         self.document.sections[section_idx].raw_stream = None;
@@ -288,6 +227,168 @@ impl crate::document_core::DocumentCore {
             last_para_idx, merge_point
         )))
     }
+}
+
+impl crate::document_core::DocumentCore {
+    /// 외부 문서의 서식표를 현재 문서로 옮기고 `foreign_paras` 의 참조를 새 번호로 바꾼다.
+    /// 본문과 표 칸 붙여넣기가 함께 쓴다. `adopt_page` 면 빈 문서일 때 원본 용지를 가져온다.
+    fn import_foreign_formats(
+        &mut self,
+        section_idx: usize,
+        foreign: &Document,
+        foreign_paras: &mut [Paragraph],
+        preserve_memos: bool,
+        adopt_page: bool,
+    ) {
+        // ① 서식표 이식. 바이너리 두 목록은 통째로 꺼내 들고 다닌다 — 글꼴(임베드)·
+        // 테두리(그림 채우기)·그림/OLE 이 모두 같은 풀을 건드리는데, `self.document` 의
+        // 다른 필드를 동시에 빌리면 대여 검사가 막는다.
+        let mut pool = BinPool::take(&mut self.document);
+        let id_map = merge_foreign_doc_info(&mut self.document, foreign, &mut pool);
+
+        // **대상이 빈 문서면 원본의 용지·여백을 가져온다.**
+        //
+        // 붙여넣기는 원칙적으로 대상 문서의 쪽 설정을 따른다(그래서 아래에서 구역 정의를
+        // 떼어낸다). 그러나 빈 문서에 문서 전체를 붙이는 경우에는 그 원칙이 사용자가 기대하는
+        // 결과와 어긋난다 — 새 문서 양식은 머리말 5mm, 원본은 10mm 라 본문이 18.9px 위에서
+        // 시작하고 쪽 경계가 줄줄이 밀렸다. 내용이 있는 문서에 붙일 때는 종전대로 대상 설정을
+        // 지킨다(남의 문서 서식을 붙여넣기가 바꾸면 안 된다).
+        // 🔴 빈 문서라도 첫 문단은 자기 구역 정의를 갖고 있으므로 그것은 "내용"으로 세지 않는다.
+        let target_is_empty = self.document.sections.len() == 1
+            && self.document.sections[section_idx]
+                .paragraphs
+                .iter()
+                .all(|p| {
+                    p.text.trim().is_empty()
+                        && p.controls
+                            .iter()
+                            .all(|c| matches!(c, Control::SectionDef(_) | Control::ColumnDef(_)))
+                });
+        if adopt_page && target_is_empty {
+            // 🔴 용지·여백의 정본은 문단 컨트롤이 아니라 `Section.section_def.page_def` 다.
+            // 컨트롤만 갈아 끼웠을 때 `spaceColumns`·`tabStop` 은 따라왔는데 `<hp:margin>` 만
+            // 대상 값으로 남았다(실측). 참조 id 가 없는 순수 치수 묶음이라 그대로 복사한다.
+            if let Some(foreign_section) = foreign.sections.first() {
+                self.document.sections[section_idx].section_def.page_def =
+                    foreign_section.section_def.page_def.clone();
+            }
+        }
+        // ② 참조 재작성. 구역 정의는 아래에서 떼어내지만, 빈 문서에 옮겨 심을 때를 위해
+        // **재작성까지 마친 뒤에** 꺼낸다(서식 참조가 외부 문서 번호로 남으면 안 된다).
+        {
+            let mut ctx = RemapCtx {
+                map: &id_map,
+                foreign,
+                pool: &mut pool,
+                next_field_id: (!preserve_memos).then(|| next_free_field_id(&self.document)),
+            };
+            ctx.paragraphs(foreign_paras);
+        }
+        // 구역 정의(secd)·단 정의(cold)는 본문 한가운데 놓일 수 없으므로 떼어낸다.
+        for (index, para) in foreign_paras.iter_mut().enumerate() {
+            strip_section_scoped_controls(para);
+            // 후속 구역의 시작은 대상 구역 안에서 명시적인 쪽 경계가 된다.
+            // SectionDef가 없는 상태로 Section 표식을 남기면 HWPX 저장에서 사라진다.
+            if index > 0 && para.column_type == ColumnBreakType::Section {
+                para.column_type = ColumnBreakType::Page;
+                para.raw_break_type = (para.raw_break_type & !0x01) | 0x04;
+                para.page_break_synthesized = false;
+            }
+        }
+        // 외부/HTML 붙여넣기는 메모 본문을 싣지 않는다. 앵커만 남기면 본문 없는
+        // 메모 필드가 되므로 필드를 떼고 글자만 남긴다.
+        if !preserve_memos {
+            crate::document_core::queries::memo_query::drop_memo_fields(foreign_paras);
+        }
+
+        let imported_bin = pool.imported();
+        pool.restore(&mut self.document);
+        // DocInfo 모델이 바뀌었으므로 저장 시 원본 바이트를 재사용하면 안 된다.
+        self.document.doc_info.raw_stream_dirty = true;
+        if imported_bin {
+            self.bump_bin_data_epoch();
+        }
+        // 새 서식이 들어왔다. 아래 reflow/compose 가 `self.styles` 를 보므로 먼저 해소한다.
+        self.rebuild_resolved_styles();
+    }
+
+    /// 한글 클립보드 문서모델(JSON)을 `path` 가 가리키는 표 칸 문단의 논리 캐럿에 서식째 넣는다.
+    ///
+    /// 돌려주는 `charOffset` 도 논리 캐럿이다.
+    /// 붙일 내용이 표 하나뿐이면 문서를 바꾸지 않고 `{"ok":false,"error":"table only"}` 를 돌려준다.
+    /// 그때는 칸별로 나눠 넣어야 하므로 호출한 쪽이 HTML 경로로 간다.
+    pub fn paste_hwp_json_in_cell_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        logical_offset: usize,
+        json: &str,
+    ) -> Result<String, HwpError> {
+        let parts = crate::document_core::hwpjson::hwpjson_to_hwpx_parts(json)?;
+        let foreign = parts_to_document(&parts)?;
+        let mut foreign_paras: Vec<Paragraph> = foreign
+            .sections
+            .iter()
+            .flat_map(|section| section.paragraphs.iter().cloned())
+            .collect();
+        if foreign_paras.is_empty() {
+            return Ok("{\"ok\":false,\"error\":\"외부 문서에 문단이 없다\"}".to_string());
+        }
+        if is_table_only(&foreign_paras) {
+            return Ok("{\"ok\":false,\"error\":\"table only\"}".to_string());
+        }
+        // 서식을 옮기기 전에 붙일 자리를 확인해, 실패하면 문서를 그대로 둔다.
+        let cell_para_idx = match path.last() {
+            Some(&(_, _, para)) => para,
+            None => return Err(HwpError::RenderError("경로가 비어있습니다".to_string())),
+        };
+        let tail = self
+            .get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
+            .get(cell_para_idx)
+            .map(logical_paragraph_length)
+            .ok_or_else(|| HwpError::RenderError(format!("셀 문단 {cell_para_idx} 범위 초과")))?
+            .checked_sub(logical_offset)
+            .ok_or_else(|| HwpError::RenderError("붙일 캐럿 위치를 확인해 주세요".into()))?;
+
+        super::clone_identity::reidentify_clipboard(&self.document, &mut foreign_paras)?;
+        self.import_foreign_formats(section_idx, &foreign, &mut foreign_paras, true, false);
+
+        let cell_paras =
+            self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
+        let (last_para_idx, _) = Self::paste_paragraphs_into_cell_paragraphs(
+            cell_paras,
+            cell_para_idx,
+            CellCaret::Logical(logical_offset),
+            &foreign_paras,
+        )?;
+        // 붙인 내용의 끝은 캐럿 뒤에 있던 내용의 바로 앞이다.
+        let caret = logical_paragraph_length(&cell_paras[last_para_idx]).saturating_sub(tail);
+        self.finish_cell_paste(section_idx, parent_para_idx, path, last_para_idx);
+        self.document.sections[section_idx].raw_stream = None;
+
+        self.event_log.push(DocumentEvent::ContentPasted {
+            section: section_idx,
+            para: parent_para_idx,
+        });
+        Ok(crate::document_core::helpers::json_ok_with(&format!(
+            "\"cellParaIdx\":{last_para_idx},\"charOffset\":{caret}"
+        )))
+    }
+}
+
+/// 구역·단 정의 말고는 글자 없는 문단 하나에 표 하나만 있는가.
+fn is_table_only(paras: &[Paragraph]) -> bool {
+    let [para] = paras else {
+        return false;
+    };
+    let mut content = para
+        .controls
+        .iter()
+        .filter(|c| !matches!(c, Control::SectionDef(_) | Control::ColumnDef(_)));
+    para.text.trim().is_empty()
+        && matches!(content.next(), Some(Control::Table(_)))
+        && content.next().is_none()
 }
 
 // ───────────────────────────── 서식표 대응 ─────────────────────────────

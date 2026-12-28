@@ -101,8 +101,8 @@ pub struct CanvasKitReplaySummary {
 }
 
 pub const CANVASKIT_DOCUMENT_PREFLIGHT_SCHEMA_VERSION: u32 = 1;
-pub const CANVASKIT_DOCUMENT_PREFLIGHT_MAX_PAGES: u32 = 1_000;
-pub const CANVASKIT_DOCUMENT_PREFLIGHT_MAX_WORK_UNITS: u32 = 200_000;
+pub const CANVASKIT_DOCUMENT_PREFLIGHT_MAX_PAGES: u32 = 4_000;
+pub const CANVASKIT_DOCUMENT_PREFLIGHT_MAX_WORK_UNITS: u32 = 800_000;
 pub const CANVASKIT_DOCUMENT_PREFLIGHT_MAX_BLOCKERS: u32 = 32;
 pub const CANVASKIT_DOCUMENT_PREFLIGHT_MAX_REQUIRED_FONT_FAMILIES: u32 = 256;
 
@@ -1683,6 +1683,11 @@ impl CanvasKitReplayPlanBuilder {
                 item.detail = Some(reason.unwrap_or("basicStaticReplay").to_string());
                 item
             }
+            PaintOp::RawSvg { raw, .. } if replayable_ole_chart(&raw.svg) => {
+                let mut item = direct_item(path, "rawSvg", CanvasKitReplayFeature::RawSvgFragment);
+                item.detail = Some("singleStaticSvgImage".to_string());
+                item
+            }
             PaintOp::RawSvg { .. } => {
                 let mut item = self.transition_overlay_item(
                     path,
@@ -2485,6 +2490,50 @@ fn image_payload_bytes<'a>(
     resolved
         .map(|payload| &payload.data[..])
         .or(image.data.as_deref())
+}
+
+// shape_layout의 단일 OLE 그림만 web_canvas::render_raw_svg처럼 bbox에 그린다.
+// 임의 조각, 서로 다른 href, 변환과 외부 참조는 전환 대상으로 유지한다.
+fn replayable_ole_chart(fragment: &str) -> bool {
+    use crate::renderer::svg_fragment::decode_base64_data_url;
+    if fragment.len() > 12 * 1024 * 1024 {
+        return false;
+    }
+    let Some((geometry, links)) =
+        fragment.split_once(r#"" preserveAspectRatio="none" xlink:href=""#)
+    else {
+        return false;
+    };
+    let mut parts = geometry.split('"');
+    for key in ["<image x=", " y=", " width=", " height="] {
+        if parts.next() != Some(key)
+            || !parts.next().is_some_and(|value| {
+                !value.is_empty()
+                    && value.len() <= 32
+                    && value
+                        .bytes()
+                        .all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'-'))
+                    && value.parse::<f64>().is_ok()
+            })
+        {
+            return false;
+        }
+    }
+    let Some((url, duplicate)) = links
+        .strip_suffix("\"/>")
+        .and_then(|s| s.split_once("\" href=\""))
+    else {
+        return false;
+    };
+    parts.next().is_none()
+        && url == duplicate
+        && url.starts_with("data:image/svg+xml;base64,")
+        && decode_base64_data_url(url).is_some_and(|(_, bytes)| {
+            canvaskit_encoded_image_header(&bytes).is_some_and(|header| {
+                header.format == crate::renderer::image_header::CanvasKitEncodedImageFormat::Svg
+                    && header.is_within_decode_limits()
+            })
+        })
 }
 
 fn canvaskit_encoded_image_is_replayable(bytes: &[u8]) -> bool {

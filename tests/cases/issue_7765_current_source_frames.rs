@@ -35,8 +35,7 @@ fn load_pages(numbers: impl IntoIterator<Item = usize>) -> Vec<Value> {
             .as_nanos()
     ));
     fs::create_dir_all(&output).unwrap();
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     let mut result = Vec::new();
     for page in numbers {
         let folder = output.join(format!("p{page:03}"));

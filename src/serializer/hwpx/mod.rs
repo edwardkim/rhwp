@@ -127,6 +127,31 @@ where
     Ok(writer.into_inner())
 }
 
+/// HWP5에서 HWPX로 내보낼 때는 HWPX로 시작한 왕복 저장도 요약의 버전을 따른다.
+/// xmlVersion은 내보내는 OWPML의 판본이므로 서식 그대로 두고, 플랫폼은 추정하지 않는다.
+fn version_xml(doc: &Document) -> std::borrow::Cow<'_, [u8]> {
+    use static_assets::VERSION_XML;
+    if let Some(original) = doc.hwpx_aux_entry("version.xml") {
+        return original.into();
+    }
+    if doc.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+        && (doc.provenance.hwpx_lineage
+            || doc.hwpx_aux_entry(HWP5_ORIGIN_HWPX_MARKER_PATH).is_some())
+    {
+        let version = crate::parser::hwp_summary::last_saved_with(&doc.extra_streams)
+            .map(|v| v.version.replace('.', ", "))
+            .unwrap_or_default();
+        if let Some((head, rest)) = VERSION_XML.split_once("appVersion=\"") {
+            if let Some((_, tail)) = rest.split_once('"') {
+                return format!("{head}appVersion=\"{version}\"{tail}")
+                    .into_bytes()
+                    .into();
+            }
+        }
+    }
+    VERSION_XML.as_bytes().into()
+}
+
 fn serialize_hwpx_into<W: std::io::Write + std::io::Seek, S: crate::storage::Storage>(
     doc: &Document,
     mut z: HwpxZipWriter<W>,
@@ -144,14 +169,8 @@ where
     // 1. mimetype (반드시 최초 엔트리, STORED, extra field 없음)
     z.write_stored("mimetype", b"application/hwp+zip")?;
 
-    // 2. version.xml — 원본 보존 우선 (없으면 하드코딩 상수).
-    //    하드코딩 상수는 Windows/특정 빌드 고정값이라 한컴 변환본의 실제 플랫폼
-    //    버전을 덮어쓴다. 원본 보조 엔트리가 있으면 그대로 출력한다.
-    z.write_deflated(
-        "version.xml",
-        doc.hwpx_aux_entry("version.xml")
-            .unwrap_or_else(|| VERSION_XML.as_bytes()),
-    )?;
+    // 2. version.xml — 원본 ZIP 엔트리를 우선한다.
+    z.write_deflated("version.xml", &version_xml(doc))?;
 
     // 3. Contents/header.xml — Stage 1 동적 생성 (IR 기반)
     let header_xml = header::write_header_with_storage(doc, &ctx, storage)?;
@@ -1107,6 +1126,7 @@ mod tests {
             font_name: "HYhwpEQ".to_string(),
             version_info: "Equation Version 60".to_string(),
             implicit_legacy_font: false,
+            unnamed_legacy_font: false,
             align_equation_rows_independently: true,
             raw_ctrl_data: Vec::new(),
             raw_ctrl_seal: None,

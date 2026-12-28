@@ -1,0 +1,737 @@
+pr	document	backend	page	submitted	devel	candidate	source_head	delta_head	identical_raster
+11005	inline-object-baseline	native	1	99.54	95.66	99.97			-
+11005	inline-object-baseline	wasm	1	99.90	95.67	99.97			-
+11010	table-property-rewrap	native	1	100.00	100.00	100.00			-
+11010	table-property-rewrap	wasm	1	100.00	100.00	100.00			-
+11008	nontac_declared_height_shrink	native	1	100.00	100.00	100.00	100.00	0.00	True
+11008	nontac_declared_height_shrink	native	2	99.67	99.58	99.58	99.58	0.00	True
+11008	nontac_declared_height_shrink	native	3	98.90	98.84	98.84	98.84	0.00	True
+11008	nontac_declared_height_shrink	native	4	100.00	100.00	100.00	100.00	0.00	True
+11008	nontac_declared_height_shrink	native	5	99.97	95.85	99.85	99.85	0.00	True
+11008	nontac_declared_height_shrink	wasm	1	100.00	100.00	100.00	100.00	0.00	True
+11008	nontac_declared_height_shrink	wasm	2	99.66	99.54	99.54	99.54	0.00	True
+11008	nontac_declared_height_shrink	wasm	3	98.84	98.81	98.81	98.81	0.00	True
+11008	nontac_declared_height_shrink	wasm	4	100.00	100.00	100.00	100.00	0.00	True
+11008	nontac_declared_height_shrink	wasm	5	99.99	95.91	99.91	99.91	0.00	False
+11008	petition_review_resolution	native	1	100.00	52.80	100.00			-
+11008	petition_review_resolution	wasm	1	100.00	52.94	100.00			-
+11008	petition_review_resolution_top_aligned	native	1	100.00	52.80	100.00			-
+11008	petition_review_resolution_top_aligned	wasm	1	100.00	52.94	100.00			-
+11017	inline-table-line-ending-with-break	native	1	99.99	49.72	99.98	99.98	0.00	True
+11017	inline-table-line-ending-with-break	native	2	99.70	21.81	99.82	99.82	0.00	True
+11017	inline-table-line-ending-with-break	wasm	1	99.94	49.60	99.98			-
+11017	inline-table-line-ending-with-break	wasm	2	99.45	21.74	99.82			-
+11017	stored-ladder-restart-inside-page	native	1	99.45		99.67	99.67	0.00	True
+11017	stored-ladder-restart-inside-page	native	2	99.94		99.93	99.93	0.00	True
+11017	stored-ladder-restart-inside-page	native	3	99.81		99.66	99.66	0.00	True
+11017	stored-ladder-restart-inside-page	native	4	99.88		99.81	99.81	0.00	True
+11017	stored-ladder-restart-inside-page	native	5	99.66		99.58	99.58	0.00	True
+11017	stored-ladder-restart-inside-page	native	6	99.25		99.98	99.98	0.00	True
+11017	stored-ladder-restart-inside-page	native	7	99.18		99.99	99.99	0.00	True
+11017	stored-ladder-restart-inside-page	native	8	99.35		99.56	99.56	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	1	99.44		99.02	99.02	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	2	99.88		99.88	99.88	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	3	99.35		99.59	99.59	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	4	99.84		99.92	99.92	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	5	99.30		99.51	99.51	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	6	99.21		99.25	99.25	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	7	99.14		99.20	99.20	0.00	True
+11017	stored-ladder-restart-inside-page	wasm	8	99.19		99.29	99.29	0.00	True
+11017	text-line-with-inline-table	native	1	100.00		100.00			-
+11017	text-line-with-inline-table	native	2	100.00		100.00			-
+11017	text-line-with-inline-table	native	3	100.00		100.00			-
+11017	text-line-with-inline-table	wasm	1	100.00		100.00			-
+11017	text-line-with-inline-table	wasm	2	100.00		100.00			-
+11017	text-line-with-inline-table	wasm	3	100.00		100.00			-
+11017	float-box-after-inline-table-line	native	1	100.00	100.00	100.00			-
+11017	float-box-after-inline-table-line	native	2	99.94	85.66	99.94			-
+11017	float-box-after-inline-table-line	native	3	100.00	37.58	100.00			-
+11017	float-box-after-inline-table-line	wasm	1	100.00	100.00	100.00			-
+11017	float-box-after-inline-table-line	wasm	2	99.63	86.00	99.94			-
+11017	float-box-after-inline-table-line	wasm	3	99.98	37.97	100.00			-
+11017	one-cell-table-with-restarted-lines	native	1	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	2	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	3	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	4	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	5	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	6	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	7	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	native	8	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	1	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	2	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	3	99.96		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	4	99.93		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	5	99.98		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	6	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	7	100.00		100.00			-
+11017	one-cell-table-with-restarted-lines	wasm	8	100.00		100.00			-
+11017	picture-line-after-floating-picture	native	1	100.00		100.00			-
+11017	picture-line-after-floating-picture	native	2	100.00		100.00			-
+11017	picture-line-after-floating-picture	native	3	100.00		100.00			-
+11017	picture-line-after-floating-picture	native	4	100.00		100.00			-
+11017	picture-line-after-floating-picture	wasm	1	100.00		100.00			-
+11017	picture-line-after-floating-picture	wasm	2	100.00		100.00			-
+11017	picture-line-after-floating-picture	wasm	3	100.00		100.00			-
+11017	picture-line-after-floating-picture	wasm	4	100.00		100.00			-
+11017	table-line-with-negative-spacing	native	1	99.24	72.70	98.78	98.78	0.00	True
+11017	table-line-with-negative-spacing	wasm	1	98.76	72.43	98.77			-
+11017	table-with-first-fragment-height	native	1	99.92		100.00			-
+11017	table-with-first-fragment-height	native	2	100.00		100.00			-
+11017	table-with-first-fragment-height	native	3	99.91		100.00			-
+11017	table-with-first-fragment-height	wasm	1	99.92		100.00			-
+11017	table-with-first-fragment-height	wasm	2	100.00		100.00			-
+11017	table-with-first-fragment-height	wasm	3	99.91		100.00			-
+11011	policy_review_agenda	native	1	99.92	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	2	99.96	99.97	99.97	99.97	0.00	True
+11011	policy_review_agenda	native	3	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	4	99.99	99.99	99.99	99.99	0.00	True
+11011	policy_review_agenda	native	5	99.99	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	6	99.68	99.68	99.68	99.68	0.00	True
+11011	policy_review_agenda	native	7	99.90	89.73	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	8	99.60	6.97	99.64	99.64	0.00	True
+11011	policy_review_agenda	native	9	99.80	99.80	99.80	99.80	0.00	True
+11011	policy_review_agenda	native	10	99.97	99.97	99.97	99.97	0.00	True
+11011	policy_review_agenda	native	11	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	12	99.88	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	13	99.91	99.87	99.87	99.87	0.00	True
+11011	policy_review_agenda	native	14	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	15	99.98	99.98	99.98	99.98	0.00	True
+11011	policy_review_agenda	native	16	99.86	99.87	99.87	99.87	0.00	True
+11011	policy_review_agenda	native	17	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	18	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	19	99.88	99.86	99.86	99.86	0.00	True
+11011	policy_review_agenda	native	20	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	21	99.89	99.93	99.93	99.93	0.00	True
+11011	policy_review_agenda	native	22	99.94	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	native	23	99.88	99.88	99.88	99.88	0.00	True
+11011	policy_review_agenda	native	24	98.70	98.94	98.94	98.94	0.00	True
+11011	policy_review_agenda	wasm	1	99.92	99.95	99.95	99.95	0.00	True
+11011	policy_review_agenda	wasm	2	99.97	99.97	99.97	99.97	0.00	True
+11011	policy_review_agenda	wasm	3	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	4	99.98	99.99	99.99	99.99	0.00	True
+11011	policy_review_agenda	wasm	5	99.98	99.99	99.99	99.99	0.00	True
+11011	policy_review_agenda	wasm	6	99.67	99.67	99.67	99.67	0.00	True
+11011	policy_review_agenda	wasm	7	99.99	90.10	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	8	99.65	6.93	99.64	99.64	0.00	True
+11011	policy_review_agenda	wasm	9	99.78	99.79	99.79	99.79	0.00	True
+11011	policy_review_agenda	wasm	10	99.97	99.97	99.97	99.97	0.00	True
+11011	policy_review_agenda	wasm	11	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	12	99.87	99.89	99.89	99.89	0.00	True
+11011	policy_review_agenda	wasm	13	99.70	99.87	99.87	99.87	0.00	True
+11011	policy_review_agenda	wasm	14	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	15	99.96	99.98	99.98	99.98	0.00	True
+11011	policy_review_agenda	wasm	16	99.75	99.87	99.87	99.87	0.00	True
+11011	policy_review_agenda	wasm	17	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	18	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	19	99.83	99.86	99.86	99.86	0.00	True
+11011	policy_review_agenda	wasm	20	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	21	99.92	99.93	99.93	99.93	0.00	True
+11011	policy_review_agenda	wasm	22	100.00	100.00	100.00	100.00	0.00	True
+11011	policy_review_agenda	wasm	23	99.78	99.88	99.88	99.88	0.00	True
+11011	policy_review_agenda	wasm	24	98.94	98.95	98.95	98.95	0.00	True
+11011	safety_diagnosis_ch2	native	1	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	2	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	3	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	4	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	5	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	6	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	7	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	8	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	9	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	10	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	11	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	12	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	13	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	14	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	15	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	16	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	17	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	18	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	19	100.00	94.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	20	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	21	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	22	99.99	99.99	99.99	99.99	0.00	True
+11011	safety_diagnosis_ch2	native	23	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	24	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	25	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	26	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	27	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	28	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	29	99.59	99.84	99.84	99.84	0.00	True
+11011	safety_diagnosis_ch2	native	30	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	31	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	32	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	33	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	34	99.98	99.96	99.96	99.96	0.00	True
+11011	safety_diagnosis_ch2	native	35	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	36	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	37	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	38	99.98	99.96	99.96	99.96	0.00	True
+11011	safety_diagnosis_ch2	native	39	99.97	99.97	99.97	99.97	0.00	True
+11011	safety_diagnosis_ch2	native	40	99.99	99.99	99.99	99.99	0.00	True
+11011	safety_diagnosis_ch2	native	41	100.00	98.35	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	42	98.44	29.82	98.44	98.44	0.00	True
+11011	safety_diagnosis_ch2	native	43	99.86	25.21	99.86	99.86	0.00	True
+11011	safety_diagnosis_ch2	native	44	100.00	26.29	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	45	99.97	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	46	100.00	54.41	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	47	99.75	99.77	99.77	99.77	0.00	True
+11011	safety_diagnosis_ch2	native	48	99.63	99.62	99.62	99.62	0.00	True
+11011	safety_diagnosis_ch2	native	49	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	50	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	51	99.99	99.99	99.99	99.99	0.00	True
+11011	safety_diagnosis_ch2	native	52	100.00	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	native	53	99.94	100.00	100.00	100.00	0.00	True
+11011	safety_diagnosis_ch2	wasm	1	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	2	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	3	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	4	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	5	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	6	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	7	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	8	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	9	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	10	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	11	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	12	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	13	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	14	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	15	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	16	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	17	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	18	99.94	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	19	100.00	93.69	100.00			-
+11011	safety_diagnosis_ch2	wasm	20	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	21	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	22	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	23	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	24	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	25	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	26	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	27	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	28	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	29	99.62	99.66	99.66			-
+11011	safety_diagnosis_ch2	wasm	30	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	31	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	32	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	33	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	34	99.91	99.96	99.96			-
+11011	safety_diagnosis_ch2	wasm	35	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	36	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	37	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	38	99.91	99.96	99.96			-
+11011	safety_diagnosis_ch2	wasm	39	99.96	99.97	99.97			-
+11011	safety_diagnosis_ch2	wasm	40	99.98	99.99	99.99			-
+11011	safety_diagnosis_ch2	wasm	41	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	42	100.00	29.98	100.00			-
+11011	safety_diagnosis_ch2	wasm	43	100.00	25.29	100.00			-
+11011	safety_diagnosis_ch2	wasm	44	100.00	26.68	100.00			-
+11011	safety_diagnosis_ch2	wasm	45	99.97	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	46	100.00	53.93	100.00			-
+11011	safety_diagnosis_ch2	wasm	47	99.75	99.75	99.75			-
+11011	safety_diagnosis_ch2	wasm	48	99.54	99.60	99.60			-
+11011	safety_diagnosis_ch2	wasm	49	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	50	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	51	99.98	99.99	99.99			-
+11011	safety_diagnosis_ch2	wasm	52	100.00	100.00	100.00			-
+11011	safety_diagnosis_ch2	wasm	53	99.95	100.00	100.00			-
+11014	resettled-housing-report	native	1	99.86	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	2	98.63	90.09	98.60	98.60	0.00	True
+11014	resettled-housing-report	native	3	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	4	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	5	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	6	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	7	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	8	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	9	99.98	99.98	99.98	99.98	0.00	True
+11014	resettled-housing-report	native	10	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	11	100.00	99.99	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	12	99.96	98.58	99.90	99.90	0.00	True
+11014	resettled-housing-report	native	13	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	14	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	15	99.58	99.57	99.57	99.57	0.00	True
+11014	resettled-housing-report	native	16	99.67	99.67	99.67	99.67	0.00	True
+11014	resettled-housing-report	native	17	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	18	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	19	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	20	100.00	98.16	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	21	100.00	95.92	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	22	100.00	97.59	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	23	100.00	97.67	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	24	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	25	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	26	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	27	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	28	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	29	99.87	99.88	99.88	99.88	0.00	True
+11014	resettled-housing-report	native	30	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	31	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	32	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	33	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	34	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	35	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	36	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	37	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	38	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	39	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	40	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	41	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	42	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	native	43	100.00	99.91	99.91	99.91	0.00	True
+11014	resettled-housing-report	native	44	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	45	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	46	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	47	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	48	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	49	100.00	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	native	50	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	51	100.00	99.96	99.96	99.96	0.00	True
+11014	resettled-housing-report	native	52	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	53	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	54	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	55	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	56	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	57	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	58	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	59	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	60	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	61	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	native	62	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	63	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	64	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	native	65	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	66	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	67	99.99	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	68	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	69	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	70	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	71	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	72	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	73	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	74	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	75	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	76	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	77	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	78	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	79	98.59	98.66	98.66	98.66	0.00	True
+11014	resettled-housing-report	native	80	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	81	100.00	99.99	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	82	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	83	99.55	90.23	99.49	99.49	0.00	True
+11014	resettled-housing-report	native	84	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	85	100.00	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	native	86	99.48	99.52	99.52	99.52	0.00	True
+11014	resettled-housing-report	native	87	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	88	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	89	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	90	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	91	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	92	99.48	99.51	99.51	99.51	0.00	True
+11014	resettled-housing-report	native	93	99.67	99.69	99.69	99.69	0.00	True
+11014	resettled-housing-report	native	94	100.00	99.99	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	95	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	96	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	97	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	98	99.91	99.91	99.91	99.91	0.00	True
+11014	resettled-housing-report	native	99	99.93	99.94	99.94	99.94	0.00	True
+11014	resettled-housing-report	native	100	99.97	99.97	99.97	99.97	0.00	True
+11014	resettled-housing-report	native	101	99.90	99.90	99.90	99.90	0.00	True
+11014	resettled-housing-report	native	102	99.96	99.96	99.96	99.96	0.00	True
+11014	resettled-housing-report	native	103	99.92	99.92	99.92	99.92	0.00	True
+11014	resettled-housing-report	native	104	99.89	99.89	99.89	99.89	0.00	True
+11014	resettled-housing-report	native	105	99.98	99.98	99.98	99.98	0.00	True
+11014	resettled-housing-report	native	106	99.92	99.92	99.92	99.92	0.00	True
+11014	resettled-housing-report	native	107	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	108	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	109	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	110	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	111	100.00	99.17	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	112	100.00	76.24	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	113	100.00	80.11	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	114	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	115	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	116	100.00	99.01	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	117	100.00	74.39	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	118	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	119	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	120	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	121	99.42	99.42	99.42	99.42	0.00	True
+11014	resettled-housing-report	native	122	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	123	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	124	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	125	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	126	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	127	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	128	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	129	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	130	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	131	100.00	99.98	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	132	99.85	99.85	99.85	99.85	0.00	True
+11014	resettled-housing-report	native	133	100.00	99.97	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	134	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	native	135	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	136	99.99	99.95	99.98	99.98	0.00	True
+11014	resettled-housing-report	native	137	99.84	99.84	99.84	99.84	0.00	True
+11014	resettled-housing-report	native	138	100.00	99.97	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	139	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	140	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	141	99.77	99.77	99.77	99.77	0.00	True
+11014	resettled-housing-report	native	142	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	143	99.86	99.86	99.86	99.86	0.00	True
+11014	resettled-housing-report	native	144	99.99	99.94	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	145	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	146	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	147	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	148	100.00	99.96	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	149	99.76	99.77	99.77	99.77	0.00	True
+11014	resettled-housing-report	native	150	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	151	99.98	99.86	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	152	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	153	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	154	100.00	99.98	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	155	99.82	99.81	99.83	99.83	0.00	True
+11014	resettled-housing-report	native	156	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	157	99.97	99.84	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	158	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	159	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	160	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	161	99.80	99.81	99.81	99.81	0.00	True
+11014	resettled-housing-report	native	162	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	163	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	native	164	99.86	99.86	99.86	99.86	0.00	True
+11014	resettled-housing-report	native	165	99.99	99.96	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	1	99.64	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	2	98.63	89.98	98.55	98.55	0.00	True
+11014	resettled-housing-report	wasm	3	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	4	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	5	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	6	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	7	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	8	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	9	99.97	99.97	99.97	99.97	0.00	True
+11014	resettled-housing-report	wasm	10	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	11	99.98	99.99	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	12	99.84	98.54	99.91	99.91	0.00	True
+11014	resettled-housing-report	wasm	13	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	14	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	15	99.58	99.57	99.57	99.57	0.00	True
+11014	resettled-housing-report	wasm	16	99.67	99.66	99.66	99.66	0.00	True
+11014	resettled-housing-report	wasm	17	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	18	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	19	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	20	100.00	98.14	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	21	100.00	95.92	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	22	100.00	97.56	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	23	100.00	97.61	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	24	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	25	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	26	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	27	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	28	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	29	99.89	99.88	99.88	99.88	0.00	True
+11014	resettled-housing-report	wasm	30	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	31	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	32	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	33	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	34	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	35	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	36	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	37	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	38	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	39	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	40	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	41	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	42	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	wasm	43	100.00	99.91	99.91	99.91	0.00	True
+11014	resettled-housing-report	wasm	44	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	45	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	46	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	47	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	48	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	49	100.00	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	wasm	50	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	51	100.00	99.96	99.96	99.96	0.00	True
+11014	resettled-housing-report	wasm	52	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	53	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	54	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	55	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	56	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	57	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	58	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	59	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	60	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	61	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	wasm	62	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	63	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	64	100.00	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	wasm	65	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	66	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	67	99.99	99.98	99.98	99.98	0.00	True
+11014	resettled-housing-report	wasm	68	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	69	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	70	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	71	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	72	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	73	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	74	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	75	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	76	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	77	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	78	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	79	98.62	98.61	98.61	98.61	0.00	True
+11014	resettled-housing-report	wasm	80	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	81	99.98	99.99	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	82	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	83	99.35	92.05	99.49	99.49	0.00	True
+11014	resettled-housing-report	wasm	84	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	85	99.99	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	86	99.49	99.51	99.51	99.51	0.00	True
+11014	resettled-housing-report	wasm	87	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	88	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	89	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	90	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	91	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	92	99.46	99.48	99.48	99.48	0.00	True
+11014	resettled-housing-report	wasm	93	99.67	99.67	99.67	99.67	0.00	True
+11014	resettled-housing-report	wasm	94	99.98	99.99	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	95	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	96	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	97	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	98	99.91	99.91	99.91	99.91	0.00	True
+11014	resettled-housing-report	wasm	99	99.94	99.94	99.94	99.94	0.00	True
+11014	resettled-housing-report	wasm	100	99.98	99.97	99.97	99.97	0.00	True
+11014	resettled-housing-report	wasm	101	99.91	99.91	99.91	99.91	0.00	True
+11014	resettled-housing-report	wasm	102	99.96	99.96	99.96	99.96	0.00	True
+11014	resettled-housing-report	wasm	103	99.92	99.92	99.92	99.92	0.00	True
+11014	resettled-housing-report	wasm	104	99.90	99.89	99.89	99.89	0.00	True
+11014	resettled-housing-report	wasm	105	99.98	99.98	99.98	99.98	0.00	True
+11014	resettled-housing-report	wasm	106	99.93	99.92	99.92	99.92	0.00	True
+11014	resettled-housing-report	wasm	107	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	108	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	109	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	110	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	111	100.00	99.17	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	112	100.00	76.32	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	113	100.00	80.13	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	114	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	115	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	116	100.00	99.01	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	117	100.00	74.43	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	118	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	119	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	120	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	121	99.42	99.43	99.43	99.43	0.00	True
+11014	resettled-housing-report	wasm	122	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	123	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	124	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	125	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	126	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	127	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	128	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	129	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	130	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	131	100.00	99.98	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	132	99.85	99.85	99.85	99.85	0.00	True
+11014	resettled-housing-report	wasm	133	100.00	99.97	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	134	99.99	99.99	99.99	99.99	0.00	True
+11014	resettled-housing-report	wasm	135	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	136	99.99	99.96	99.99	99.99	0.00	True
+11014	resettled-housing-report	wasm	137	99.84	99.84	99.84	99.84	0.00	True
+11014	resettled-housing-report	wasm	138	100.00	99.97	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	139	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	140	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	141	99.77	99.77	99.77	99.77	0.00	True
+11014	resettled-housing-report	wasm	142	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	143	99.86	99.86	99.86	99.86	0.00	True
+11014	resettled-housing-report	wasm	144	100.00	99.94	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	145	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	146	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	147	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	148	100.00	99.96	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	149	99.76	99.76	99.76	99.76	0.00	True
+11014	resettled-housing-report	wasm	150	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	151	100.00	99.87	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	152	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	153	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	154	100.00	99.98	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	155	99.83	99.81	99.83	99.83	0.00	True
+11014	resettled-housing-report	wasm	156	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	157	100.00	99.84	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	158	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	159	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	160	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	161	99.80	99.80	99.80	99.80	0.00	True
+11014	resettled-housing-report	wasm	162	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	163	100.00	100.00	100.00	100.00	0.00	True
+11014	resettled-housing-report	wasm	164	99.86	99.86	99.86	99.86	0.00	True
+11014	resettled-housing-report	wasm	165	100.00	99.96	100.00	100.00	0.00	True
+11008	156739836-float-prefix-row-reduced	native	1	100.00	100.00	100.00	100.00	0.00	True
+11008	156739836-float-prefix-row-reduced	native	2	100.00	100.00	100.00	100.00	0.00	True
+11008	156739836-float-prefix-row-reduced	native	3	99.88	96.15	99.84	99.84	0.00	True
+11008	156739836-float-prefix-row-reduced	native	4	99.90	99.93	99.93	99.93	0.00	True
+11008	156739836-float-prefix-row-reduced	wasm	1	100.00	100.00	100.00	100.00	0.00	True
+11008	156739836-float-prefix-row-reduced	wasm	2	100.00	100.00	100.00	100.00	0.00	True
+11008	156739836-float-prefix-row-reduced	wasm	3	99.87	96.15	99.84	99.84	0.00	True
+11008	156739836-float-prefix-row-reduced	wasm	4	99.89	99.93	99.93	99.93	0.00	True
+11005	urban-ecosystem-guidelines	native	1		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	2		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	3		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	4		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	5		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	6		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	7		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	8		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	9		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	10		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	11		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	12		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	13		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	14		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	15		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	16		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	17		99.99	99.99			-
+11005	urban-ecosystem-guidelines	native	18		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	19		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	20		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	21		99.99	99.99			-
+11005	urban-ecosystem-guidelines	native	22		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	23		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	24		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	25		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	26		99.97	99.97			-
+11005	urban-ecosystem-guidelines	native	27		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	28		99.97	99.97			-
+11005	urban-ecosystem-guidelines	native	29		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	30		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	31		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	32		99.88	99.88			-
+11005	urban-ecosystem-guidelines	native	33		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	34		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	35		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	36		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	37		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	38		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	39		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	40		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	41		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	42		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	43		99.97	99.97			-
+11005	urban-ecosystem-guidelines	native	44		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	45		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	46		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	47		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	48		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	49		99.98	99.98			-
+11005	urban-ecosystem-guidelines	native	50		99.99	99.99			-
+11005	urban-ecosystem-guidelines	native	51		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	52		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	53		99.99	99.99			-
+11005	urban-ecosystem-guidelines	native	54		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	55		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	56		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	57		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	58		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	59		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	60		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	61		99.95	99.95			-
+11005	urban-ecosystem-guidelines	native	62		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	63		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	64		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	65		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	66		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	67		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	68		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	69		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	70		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	71		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	72		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	73		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	74		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	75		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	76		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	77		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	78		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	79		100.00	100.00			-
+11005	urban-ecosystem-guidelines	native	80		99.74	99.74			-
+11005	urban-ecosystem-guidelines	native	81		99.79	99.79			-
+11005	urban-ecosystem-guidelines	wasm	1		99.78	99.78			-
+11005	urban-ecosystem-guidelines	wasm	2		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	3		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	4		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	5		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	6		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	7		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	8		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	9		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	10		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	11		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	12		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	13		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	14		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	15		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	16		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	17		99.87	99.87			-
+11005	urban-ecosystem-guidelines	wasm	18		99.92	99.92			-
+11005	urban-ecosystem-guidelines	wasm	19		99.98	99.98			-
+11005	urban-ecosystem-guidelines	wasm	20		99.91	99.91			-
+11005	urban-ecosystem-guidelines	wasm	21		99.85	99.85			-
+11005	urban-ecosystem-guidelines	wasm	22		99.84	99.84			-
+11005	urban-ecosystem-guidelines	wasm	23		99.98	99.98			-
+11005	urban-ecosystem-guidelines	wasm	24		99.90	99.90			-
+11005	urban-ecosystem-guidelines	wasm	25		99.88	99.88			-
+11005	urban-ecosystem-guidelines	wasm	26		99.97	99.97			-
+11005	urban-ecosystem-guidelines	wasm	27		99.87	99.87			-
+11005	urban-ecosystem-guidelines	wasm	28		99.82	99.82			-
+11005	urban-ecosystem-guidelines	wasm	29		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	30		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	31		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	32		99.88	99.88			-
+11005	urban-ecosystem-guidelines	wasm	33		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	34		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	35		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	36		99.99	99.99			-
+11005	urban-ecosystem-guidelines	wasm	37		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	38		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	39		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	40		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	41		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	42		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	43		99.97	99.97			-
+11005	urban-ecosystem-guidelines	wasm	44		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	45		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	46		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	47		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	48		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	49		99.98	99.98			-
+11005	urban-ecosystem-guidelines	wasm	50		99.99	99.99			-
+11005	urban-ecosystem-guidelines	wasm	51		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	52		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	53		99.99	99.99			-
+11005	urban-ecosystem-guidelines	wasm	54		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	55		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	56		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	57		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	58		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	59		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	60		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	61		99.95	99.95			-
+11005	urban-ecosystem-guidelines	wasm	62		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	63		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	64		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	65		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	66		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	67		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	68		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	69		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	70		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	71		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	72		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	73		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	74		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	75		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	76		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	77		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	78		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	79		100.00	100.00			-
+11005	urban-ecosystem-guidelines	wasm	80		99.75	99.75			-
+11005	urban-ecosystem-guidelines	wasm	81		99.80	99.80			-

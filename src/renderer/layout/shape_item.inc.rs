@@ -287,16 +287,21 @@ impl LayoutEngine {
                             // `PartialParagraph { start_line > 0 }` 분기: "이어지는 partial
                             // paragraph 는 이전 쪽/단에서 시작한 문단의 나머지다"). 여기서는
                             // 그 규칙을 개체 앵커에 연결한다.
-                            let anchor_starts_on_earlier_page = ctx
+                            let page_start_line = ctx
                                 .page_content
                                 .column_contents
                                 .iter()
                                 .flat_map(|cc| cc.items.iter())
-                                .any(|it| {
-                                    matches!(it,
-                                        PageItem::PartialParagraph { para_index: q, start_line, .. }
-                                            if *q == para_index && *start_line > 0)
-                                });
+                                .find_map(|it| match it {
+                                    PageItem::PartialParagraph {
+                                        para_index: q,
+                                        start_line,
+                                        ..
+                                    } if *q == para_index && *start_line > 0 => Some(*start_line),
+                                    _ => None,
+                                })
+                                .unwrap_or(0);
+                            let anchor_starts_on_earlier_page = page_start_line > 0;
                             let para_base_y = if anchor_starts_on_earlier_page {
                                 ctx.col_area.y
                             } else {
@@ -355,6 +360,16 @@ impl LayoutEngine {
                                             + i64::from(pic.common.margin.bottom)
                                             + caption_hu,
                                         control_index,
+                                    )
+                                    .map(|hu| hwpunit_to_px(hu, self.dpi))
+                                })
+                                .or_else(|| {
+                                    // 글 앞·뒤 그림도 달린 줄에서 오프셋을 잰다(문서 이슈 #827).
+                                    crate::renderer::float_placement::overlay_anchor_line_offset_hu(
+                                        para,
+                                        &pic.common,
+                                        control_index,
+                                        page_start_line,
                                     )
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                                 })
@@ -731,6 +746,14 @@ impl LayoutEngine {
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
                                 } else if !has_visible_text
+                                    // 표가 뒤 저장 줄에 놓이면 앞 줄의 전진은 표 배치가 저장 줄
+                                    // 차이로 더한다. 앞 줄 상자에는 표 높이가 들어 있기도 하다.
+                                    && !((self.profile.get().hwp5_stored_pagination_layout()
+                                        || self.profile.get().hwpx_stored_layout())
+                                        && super::float_placement::later_stored_line_holds_inline_table(
+                                            para,
+                                            control_index,
+                                        ))
                                     // [#7470] host 줄이 그림 띠에 흡수된 빈 host(`sw=0`)는 더하지 않는다.
                                     && (self.column_is_endnote_flow.get()
                                         || !crate::renderer::empty_host_line_absorbed_by_topbottom_float(
@@ -938,17 +961,22 @@ impl LayoutEngine {
                                 // ls[0] 표 449.9px 로 전진, 실제 도형 줄은 222.1px
                                 // — 227.8px 과전진이 뒤따르는 문단 10개를 쪽 밖으로
                                 // 밀어냈다). 선행 자리차지 개체 수를 줄 인덱스로 쓴다.
-                                let line_idx = para
-                                    .controls
-                                    .iter()
-                                    .take(control_index)
-                                    .filter(|c| match c {
-                                        Control::Table(t) => t.common.treat_as_char,
-                                        Control::Picture(p) => p.common.treat_as_char,
-                                        Control::Shape(s) => s.common().treat_as_char,
-                                        _ => false,
-                                    })
-                                    .count();
+                                // 저장 줄의 글자 위치로 이 개체의 줄을 먼저 찾는다. 쪽 번호 등
+                                // 비가시 제어가 앞 줄을 따로 차지하면 개체 수만으로는 한 줄
+                                // 앞(앞 개체의 줄)을 골라 그 높이만큼 과전진한다(#10859).
+                                let line_idx = control_line_seg_index(para, control_index)
+                                    .unwrap_or_else(|| {
+                                        para.controls
+                                            .iter()
+                                            .take(control_index)
+                                            .filter(|c| match c {
+                                                Control::Table(t) => t.common.treat_as_char,
+                                                Control::Picture(p) => p.common.treat_as_char,
+                                                Control::Shape(s) => s.common().treat_as_char,
+                                                _ => false,
+                                            })
+                                            .count()
+                                    });
                                 let line_advance = para
                                     .line_segs
                                     .get(line_idx)
@@ -1041,7 +1069,28 @@ impl LayoutEngine {
                                     self.dpi,
                                 )
                             });
-                        if !band_already_consumed {
+                        // 저장 줄이 자기 개체 띠 아래에 이미 놓였으면 개체는 문단 원점에서 시작하고
+                        // 띠를 다시 더하지 않는다(문서 #879 43쪽: 줄 20805 = 앞 문단 끝 1980 +
+                        // 오프셋 150 + 차트 18675, 한/글 2020 Print 는 차트를 앞 줄 바로 아래에 그린다).
+                        let own_line_band = (!self.profile.get().session_edited()
+                            && para.controls.len() == 1)
+                            .then(|| {
+                                let line = para.line_segs.first()?.vertical_pos;
+                                let origin = stored_own_band_first_line_origin_hu(para)?;
+                                let previous_end = crate::renderer::stored_previous_flow_end_hu(
+                                    paragraphs, para_index,
+                                )?;
+                                let host_y = para_start_y.get(&para_index)?;
+                                let placed = col_area.y + hwpunit_to_px(line, self.dpi);
+                                (origin >= previous_end && (host_y - placed).abs() <= 0.5)
+                                    .then(|| hwpunit_to_px(line - origin, self.dpi))
+                            })
+                            .flatten();
+                        if let Some(band) = own_line_band {
+                            if let Some(host_y) = para_start_y.get_mut(&para_index) {
+                                *host_y -= band;
+                            }
+                        } else if !band_already_consumed {
                             result_y = result_y.max(occupied_bottom);
                         }
                     }

@@ -114,5 +114,5 @@ fn issue_8160_info_does_not_guess_a_saving_product_without_supported_metadata() 
 }
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }

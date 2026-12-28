@@ -1,0 +1,15 @@
+case	sequence	package	bin	seconds	compiling_lines	downloads	download_bytes	engine_cli_bytes
+current	all	rhwp	rhwp,rhwp-agent,rhwp-q	182.439	293	303	58121464	9750745
+current	single	rhwp	rhwp	203.231	293	0	0	0
+current	single	rhwp	rhwp-q	5.724	1	0	0	0
+current	single	rhwp	rhwp-agent	4.903	1	0	0	0
+A	all	rhwp-cli	rhwp,rhwp-agent,rhwp-q	184.147	294	302	57356112	9776222
+A	single	rhwp-cli	rhwp	185.166	294	0	0	0
+A	single	rhwp-cli	rhwp-q	5.001	1	0	0	0
+A	single	rhwp-cli	rhwp-agent	4.553	1	0	0	0
+B	all	rhwp-cli	rhwp	189.982	294	302	57244543	9664653
+B	all	rhwp-q	rhwp-q	5.49	1	1	99954	99954
+B	all	rhwp-agent	rhwp-agent	4.45	1	1	89475	89475
+B	single	rhwp-cli	rhwp	183.863	294	0	0	0
+B	single	rhwp-q	rhwp-q	4.95	1	0	0	0
+B	single	rhwp-agent	rhwp-agent	4.483	1	0	0	0

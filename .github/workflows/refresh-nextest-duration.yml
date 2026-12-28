@@ -51,7 +51,8 @@ jobs:
     name: Refresh nextest target duration data
     if: github.ref == 'refs/heads/devel'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # #11118: checkout이 평시 7분대라 10분 한도는 전송 속도 변동에 취소된다.
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: write

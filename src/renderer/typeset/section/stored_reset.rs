@@ -274,6 +274,29 @@ impl TypesetEngine {
                                 st.available_height(),
                                 self.dpi,
                             ));
+                // 쪽 첫 줄의 저장 vpos 는 그 문단의 앞 간격 전체다. 간격의 크기나 앞쪽이 찬 정도는
+                // 증거가 아니다 — 되감긴 좌표가 앞 간격과 정확히 같고, 앞 줄의 저장 끝이 지금 흐름
+                // 자리와 맞으면 사다리가 끊은 바로 그 자리다(#10877: 앞 간격 10000HU 인 제목이
+                // 저장 끝 53190HU 뒤에서 vpos 10000 으로 되감긴다).
+                let native_near_top_reset = native_near_top_reset
+                    || (!hwp3_origin_page_tolerance
+                        && st.col_count == 1
+                        && profile.hwp5_stored_pagination_layout()
+                        && !profile.session_edited()
+                        && para_sb_hu_for_reset > 0
+                        && (cv - para_sb_hu_for_reset).abs() <= 1
+                        // 앞 줄보다 아래면 되감긴 것이 아니다. 줄 전진이 0 인 문단 뒤에서는
+                        // 같은 쪽 둘째 문단도 자기 앞 간격에 놓인다.
+                        && cv < pv
+                        && !has_table_control
+                        && para_has_visible_text(para)
+                        && crate::renderer::typeset::stored_rewind_boundary_matches_current_flow(
+                            paragraphs,
+                            para_idx,
+                            &st.current_items,
+                            st.current_height,
+                            self.dpi,
+                        ));
                 let next_heading_after_top_content_reset =
                     paragraphs.get(para_idx + 1).is_some_and(|next_para| {
                         let next_sb_hu = styles
@@ -369,6 +392,8 @@ impl TypesetEngine {
                 // `문단 원점 + 개체 상자` 다. 그 원점이 0 이면 vpos 0 인 첫 줄과 같은 저장
                 // 쪽 되감김이다(2006 동해명칭 보고서 문단 561: 22110 = 0 + 4 + 22106,
                 // 한/글 2020 Print 는 그림과 캡션 줄을 다음 쪽 맨 위에 둔다).
+                // 자리차지 표가 민 줄도 같다(새만금 심의회 안건 7쪽 문단 76: 3296 = 0 + 141 +
+                // 표 3014 + 141, 앞 문단 65816. 표만 앞 쪽에 넣으면 그 줄이 본문을 넘친다).
                 let own_band_page_restart = st.col_count == 1
                     && !profile.session_edited()
                     && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
@@ -377,8 +402,9 @@ impl TypesetEngine {
                     && pv > 5000
                     && para.column_type == ColumnBreakType::None
                     && !para_hosts_page_anchored_block(para)
-                    && crate::renderer::layout::stored_own_band_first_line_origin_hu(para)
-                        == Some(0);
+                    && (crate::renderer::layout::stored_own_band_first_line_origin_hu(para)
+                        == Some(0)
+                        || crate::renderer::layout::stored_own_table_box_opens_page(para));
                 // 직전 저장 리셋 뒤의 사다리가 그 구간 내용의 높이를 담지 못했으면 그 끝의
                 // vpos 0 은 이 쪽 기하의 쪽 경계가 아니다(한/글은 다시 흘린다). 증거는 두
                 // 가지다: 저장 줄 없는 보이는 문단에 자리를 남기지 않은 사다리, 저장 줄을
@@ -596,7 +622,23 @@ impl TypesetEngine {
                         profile, st.col_count, &st.current_items, paragraphs, para_idx,
                         st.current_height, st.available_height(), self.dpi,
                     );
+                // 자리차지 표를 단 문단의 vpos 0 이 표가 끝난 뒤 글줄의 자리면, 표는 이 쪽의
+                // 남은 자리에서 시작한다.
+                let reset_belongs_to_line_after_table =
+                    crate::renderer::typeset::stored_reset_ownership::reset_belongs_to_line_after_table(
+                        paragraphs,
+                        para_idx,
+                        styles,
+                        profile,
+                        st.col_count,
+                        measured_tables
+                            .iter()
+                            .find(|table| table.para_index == para_idx && table.control_index == 0),
+                        st.available_height() - st.current_height,
+                        self.dpi,
+                    );
                 let trigger = trigger
+                    && !reset_belongs_to_line_after_table
                     && !stale_continuous_text_reset
                     && !boundary.reconsider_synthetic_break
                     && !reset_consumed_by_empty_prefix

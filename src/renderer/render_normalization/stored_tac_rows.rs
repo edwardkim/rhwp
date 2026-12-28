@@ -237,6 +237,56 @@ pub(crate) fn excess_inline_shape_spacing_hu(
     Some(wanted)
 }
 
+/// #10858 줄간격에 참여하는 인라인 묶음이 줄 전체를 차지해도 저장 간격만
+/// 글꼴 기준으로 남을 수 있다. 묶음 높이와 저장 줄이 일치할 때만 복원한다.
+pub(crate) fn inline_group_spacing(
+    para: &Paragraph,
+    info: &crate::model::document::DocInfo,
+) -> Option<i32> {
+    let [Control::Shape(shape)] = para.controls.as_slice() else {
+        return None;
+    };
+    let crate::model::shape::ShapeObject::Group(group) = shape.as_ref() else {
+        return None;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let common = &group.common;
+    if !common.treat_as_char
+        || !common.affect_line_spacing
+        || !para.text.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height != i32::try_from(common.height).ok()?
+        || line.baseline_distance != line.line_height
+        || line.text_height != line.line_height
+    {
+        return None;
+    }
+    let style = info.para_shapes.get(para.para_shape_id as usize)?;
+    let font = info
+        .char_shapes
+        .get(para.char_shapes.last()?.char_shape_id as usize)?;
+    if style.line_spacing_type != crate::model::style::LineSpacingType::Percent
+        || style.line_spacing <= 100
+        || font.base_size <= 0
+        || line.line_height <= font.base_size
+    {
+        return None;
+    }
+    // 백분율 간격은 본문 줄 계산과 같은 4 HU 눈금에 맞춘다.
+    let gap = |height: i32| {
+        let n = i64::from(height) * i64::from(style.line_spacing - 100);
+        i32::try_from((n + 200) / 400 * 4).ok()
+    };
+    if line.line_spacing != gap(font.base_size)? {
+        return None;
+    }
+    gap(line.line_height)
+}
+
 pub(crate) fn normalize_caption_spacing_with_storage<S: Storage>(
     paragraphs: &[Paragraph],
     info: &crate::model::document::DocInfo,

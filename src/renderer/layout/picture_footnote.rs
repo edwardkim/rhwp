@@ -1079,10 +1079,13 @@ impl LayoutEngine {
             BoundingBox::new(adjusted_pic_x, pic_y, pic_width, pic_height),
         );
 
-        // 어울림 그림과 표가 같은 단에서 겹치면 둘 다 문서의 개체 순서로 그린다.
-        // 그림에 층 정보가 없으면 뒤에 삽입한 그림도 표보다 먼저 그려진다.
+        // 같은 단의 어울림 그림·표와 글 앞뒤 그림은 저장된 층을 공유한다.
+        // 본문 흐름에 속한 그림은 문서 순서를 유지한다.
         if !picture.common.treat_as_char
-            && picture.common.text_wrap == crate::model::shape::TextWrap::Square
+            && matches!(
+                picture.common.text_wrap,
+                TextWrap::Square | TextWrap::BehindText | TextWrap::InFrontOfText
+            )
         {
             img_node.set_layer(Self::render_layer_from_common(
                 &picture.common,
@@ -1961,21 +1964,49 @@ impl LayoutEngine {
                 )
                 .max(0.0);
             }
-            let terminal_saved_note = last_note_paragraph
-                && fragment.is_none()
-                && self.profile.get().hwp5_stored_pagination_layout()
-                && !self.profile.get().session_edited()
-                && !para.stored_text_partition_is_dirty()
-                && para.controls.is_empty()
+            // 앞 쪽에서 이어진 각주도 마지막 줄에서 닫히면 문단 뒤 간격을 쓰지 않는다
+            // (oracle10k 08180 86쪽).
+            let stored_lines_are_whole = !para.stored_text_partition_is_dirty()
                 && !para.line_segs.is_empty()
                 && para.line_segs.len() == composed.lines.len()
                 && para
                     .line_segs
                     .iter()
                     .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+            let terminal_saved_note = last_note_paragraph
+                && self.profile.get().hwp5_stored_pagination_layout()
+                && !self.profile.get().session_edited()
+                && para.controls.iter().all(|control| {
+                    matches!(control, Control::AutoNumber(_))
+                        || crate::renderer::cell_control_is_text_metadata(control)
+                })
+                && (selected.start > 0 || stored_lines_are_whole);
             if selected.end == composed.lines.len().max(1) && !terminal_saved_note {
                 spacing.after = style.map_or(0.0, |style| style.spacing_after).max(0.0);
             }
+        }
+        // 각주의 첫 문단도 앞 간격 뒤에서 첫 줄을 연다. 저장 줄 위치가 그 간격을 담고 있다
+        // (문서 이슈 #668 45쪽: 앞 간격 300, 저장 줄 300, 각주 사이 1000 + 283 + 300HU).
+        // 뒤에 문단이 더 있으면 번호 문단도 뒤 간격을 차지한다(같은 문서 87·88쪽: 300 + 200HU).
+        if route == FootnoteParagraphRoute::Numbered && selected.start == 0 {
+            if !last_note_paragraph && selected.end == composed.lines.len().max(1) {
+                spacing.after = styles
+                    .para_styles
+                    .get(composed.para_style_id as usize)
+                    .map_or(0.0, |style| style.spacing_after)
+                    .max(0.0);
+            }
+            let stored = para
+                .line_segs
+                .first()
+                .filter(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+                .map_or(0, |line| line.vertical_pos.max(0));
+            let style = styles.para_styles.get(composed.para_style_id as usize);
+            spacing.before = crate::renderer::hwp3_variant_flow_spacing_before(
+                style.map_or(0.0, |style| style.spacing_before),
+                self.use_hwp3_origin_flow_spacing_before.get(),
+            )
+            .clamp(0.0, hwpunit_to_px(stored, self.dpi));
         }
         if route == FootnoteParagraphRoute::Numbered {
             if let Some(block) = block_table.as_mut() {
@@ -2489,7 +2520,7 @@ impl LayoutEngine {
                         para,
                         styles,
                         fn_area,
-                        y,
+                        y + placement.spacing.before,
                         &number_text,
                         fn_ref.number,
                         marker_section,
@@ -2499,7 +2530,7 @@ impl LayoutEngine {
                         selected_end,
                         is_last_selected_line,
                             shape.number_code_superscript,
-                        );
+                        ) + placement.spacing.after;
                 } else {
                     let composed = numbered.as_ref().unwrap_or(&composed);
                     let first_new_child = fn_node.children.len();
@@ -2550,6 +2581,41 @@ impl LayoutEngine {
                         marker_para,
                         bin_data_content,
                     );
+                    // 글줄 경로는 글자처럼 취급 도형의 자리를 등록만 하고, 본문에서는
+                    // PageItem::Shape 가 그린다. 각주에는 그 항목이 없으므로 등록된 자리에
+                    // 여기서 그린다(문서 #868: 각주 속 옛 수식 개체가 빈칸으로 남던 것).
+                    for control_index in 0..para.controls.len() {
+                        if tree
+                            .get_inline_shape_position(
+                                marker_section,
+                                marker_para,
+                                control_index,
+                                None,
+                            )
+                            .is_some()
+                            && matches!(&para.controls[control_index],
+                                Control::Shape(shape) if shape.common().treat_as_char)
+                        {
+                            self.layout_host_shape(
+                                tree,
+                                fn_node,
+                                para,
+                                marker_para,
+                                control_index,
+                                marker_section,
+                                styles,
+                                fn_area,
+                                fn_area,
+                                fn_area,
+                                y,
+                                Alignment::Left,
+                                bin_data_content,
+                                &std::collections::HashMap::new(),
+                                false,
+                                None,
+                            );
+                        }
+                    }
                     if is_last_selected_line {
                         // fragment의 마지막 줄은 trailing line-spacing을 쓰지 않는다.
                         let trail_ls = composed

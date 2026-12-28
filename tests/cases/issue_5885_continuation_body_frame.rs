@@ -54,7 +54,7 @@ fn issue_5885_shared_body_frame_and_single_owner_tail_have_distinct_ends() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let input = root.join("samples/issue5885/3171199_design_capability_criteria.hwp");
     let output = OutputDir::new();
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .arg("export-render-tree")
         .arg(&input)
         .arg("-o")

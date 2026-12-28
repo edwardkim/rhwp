@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn rhwp(args: &[&str]) -> String {
-    let o = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let o = Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행");

@@ -458,7 +458,12 @@ impl TypesetEngine {
                     let body_h_hu =
                         crate::renderer::px_to_hwpunit(st.layout.body_area.height, self.dpi);
                     !is_synthetic_line_seg(seg) && seg.vertical_pos > body_h_hu * 70 / 100
-                });
+                }) && !crate::renderer::typeset::controls::empty_float::page_opens_with_stored_whole_table(
+                    // 저장 때 통째 놓인 표가 이 쪽으로 넘어왔으면 빈 줄의 저장 위치는
+                    // 앞 쪽 좌표다. 이 쪽 하단이 아니므로 실제 줄 상자로 판정한다.
+                    &st.current_items,
+                    paragraphs,
+                );
                 if page_bottom_empty_reset_bridge {
                     st.hide_empty_paragraph_with_storage(para_idx, storage)?;
                     if !st.current_items.is_empty() {

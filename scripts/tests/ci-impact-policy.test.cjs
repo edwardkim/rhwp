@@ -564,6 +564,41 @@ test('mirrored trigger contracts match CI, CodeQL, and Render Diff workflows', (
   assert.equal(workflowRunExpected('Render Diff', [{ filename: 'src/main.rs' }]), false);
 });
 
+test('CLI package moves preserve Rust, Native Skia and Render Diff selection', () => {
+  for (const [source, render, native] of [
+    ['src/cli/document_io.rs', true, true],
+    ['src/cli/outputs/mod.rs', true, true],
+    ['src/cli/outputs/pdf.rs', true, true],
+    ['src/cli/outputs/kitty.rs', false, true],
+    ['src/cli/outputs/raster.rs', false, true],
+    ['src/cli/outputs/sixel.rs', false, true],
+    ['src/cli/outputs/vector.rs', false, false],
+    ['src/main.rs', false, false],
+    ['src/bin/rhwp-q/main.rs', false, false],
+  ]) {
+    const moved = `crates/rhwp-cli/${source}`;
+    for (const status of ['added', 'modified', 'removed']) {
+      const files = [{ filename: moved, status }];
+      const result = classificationFor(files);
+      assert.deepEqual(result, classificationFor([{ filename: source, status }]), moved);
+      assert.equal(result.native_skia_required, String(native), moved);
+      assert.equal(result.render_required, String(render), moved);
+      assert.equal(workflowRunExpected('Render Diff', files), render, moved);
+    }
+    const rename = [{ filename: moved, previous_filename: source, status: 'renamed' }];
+    assert.equal(classificationFor(rename).classification_status, 'full', moved);
+  }
+});
+
+test('the CLI manifest triggers Render Diff just like the engine manifest', () => {
+  for (const filename of ['Cargo.toml', 'crates/rhwp-cli/Cargo.toml']) {
+    const files = [{ filename, status: 'modified' }];
+    assert.equal(classificationFor(files).native_skia_required, 'true');
+    assert.equal(workflowRunExpected('Render Diff', files), true, filename);
+  }
+  assert.equal(workflowRunExpected('Render Diff', [{ filename: 'tools/font-metric-gen/Cargo.toml' }]), false);
+});
+
 test('every classified render-impacting tracked path starts Render Diff', () => {
   const trackedFiles = execFileSync('git', ['ls-files', '-z'], {
     cwd: REPOSITORY_ROOT,

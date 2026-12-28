@@ -56,7 +56,7 @@ impl Scratch {
     }
 
     fn export(&self, format: &str, document: &Path, cache: &Path, args: &[&Path]) -> Value {
-        let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let output = Command::new(test_cli!("rhwp"))
             .current_dir(&self.0)
             .env_remove("RHWP_FONT_PATH")
             .env("RHWP_WEBFONT_OFFLINE", "1")

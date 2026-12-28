@@ -33,6 +33,16 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
         styles.legacy_body_symbols,
         storage,
     )? && !crate::renderer::inline_flow::supports_page_square_table_rows(para)
+        && !crate::renderer::inline_flow::supports_wrap_table_rows(para)
+    {
+        return Ok(false);
+    }
+    // 저장 줄이 글자처럼 취급 표의 줄 아래에 뜬 표를 두고 글을 그 밑으로 내린 문단은 기존 저장 줄
+    // 순서로 놓는다. 행 계획은 뜬 표를 문단 위끝에 놓으므로 두 표의 위아래가 뒤바뀐다.
+    if !st.profile.session_edited()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && controls::order::stored_line_follows_float_below_inline_table(para)
     {
         return Ok(false);
     }
@@ -50,6 +60,11 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
     let Some(mut plan) = build(st, st.current_height, true)? else {
         return Ok(false);
     };
+    if crate::renderer::inline_flow::supports_wrap_table_rows(para) {
+        return place_wrap_table_rows_with_storage(
+            engine, st, para, para_idx, plan, &build, storage,
+        );
+    }
     // Fragmented tables and footnote reservation retain their existing owner.
     // A fitting prefix must stay in this column, even if later rows need a cut.
     if plan.occupied_end() > st.available_height() {
@@ -92,6 +107,75 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
                 para_idx, control, para, table, storage,
             )?;
         }
+    }
+    Ok(true)
+}
+
+/// 문단 기준으로 뜬 표와 그 표를 피한 글줄을 놓는다. 뜬 표와 첫 줄은 같은 쪽에 두고, 넘치는 줄은
+/// 다음 쪽에서 잇는다.
+fn place_wrap_table_rows_with_storage<S: crate::storage::Storage>(
+    engine: &TypesetEngine,
+    st: &mut TypesetState,
+    para: &Paragraph,
+    para_idx: usize,
+    mut plan: crate::renderer::inline_flow::InlineFlowPlan,
+    build: &impl Fn(
+        &TypesetState,
+        f64,
+        bool,
+    ) -> Result<Option<crate::renderer::inline_flow::InlineFlowPlan>, S::Error>,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    use crate::renderer::inline_flow::InlineFlowPlan;
+    // 표가 모두 들어갈 때 이 단에 놓을 수 있는 앞쪽 행 수.
+    let fitting = |st: &TypesetState, plan: &InlineFlowPlan, available: f64| {
+        let column_y = st.inline_flow_column().y;
+        let tables_fit = plan.wrap_zones.iter().all(|(_, zone)| {
+            crate::renderer::hwpunit_to_px(zone.vertical.end, engine.dpi) - column_y <= available
+        });
+        if !tables_fit {
+            return 0;
+        }
+        plan.rows
+            .iter()
+            .take_while(|row| row.y + row.height <= available)
+            .count()
+    };
+    let mut count = fitting(st, &plan, st.available_height());
+    if count == 0 {
+        if st.current_items.is_empty() {
+            return Ok(false);
+        }
+        let Some(candidate) = build(st, 0.0, false)? else {
+            return Ok(false);
+        };
+        if fitting(st, &candidate, st.base_available_height()) == 0 {
+            return Ok(false);
+        }
+        st.advance_column_or_new_page_with_storage(storage)?;
+        let Some(candidate) = build(st, st.current_height, true)? else {
+            return Ok(false);
+        };
+        plan = candidate;
+        count = fitting(st, &plan, st.available_height());
+    }
+    while count < plan.rows.len() {
+        // 빈 단에도 들어가지 않는 줄은 그 단에 그대로 둔다.
+        let mut rest = plan.split_off_rows_with_storage(count.max(1), 0.0, storage)?;
+        st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+        st.advance_column_or_new_page_with_storage(storage)?;
+        rest.move_to(st.current_height);
+        plan = rest;
+        count = fitting(st, &plan, st.available_height());
+        if count == 0 && plan.rows.len() == 1 {
+            break;
+        }
+    }
+    let zones = storage.collect(plan.wrap_zones.iter().cloned())?;
+    let flow_end = plan.end;
+    st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+    for (control, zone) in zones {
+        st.keep_wrap_zone_below_flow(para_idx, control, para, zone, flow_end);
     }
     Ok(true)
 }
@@ -161,6 +245,19 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             .get(para.para_shape_id as usize)
             .map_or(0.0, |style| style.spacing_before);
         st.resolve_computed_float_table_line(para_idx, spacing_before, tac_line_probe);
+    }
+    if !st.profile.session_edited()
+        && controls::table_entry::blank_break_line_owns_previous_page(para)
+    {
+        st.append_item_with_storage(
+            crate::renderer::pagination::PageItem::PartialParagraph {
+                para_index: para_idx,
+                start_line: 0,
+                end_line: 1,
+            },
+            storage,
+        )?;
+        st.advance_column_or_new_page_with_storage(storage)?;
     }
     if st.place_mixed_host_line(para_idx, para, styles, measured_tables, engine.dpi) {
         return Ok(());
@@ -505,8 +602,8 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     )?;
     let controls::order::ControlPlacementOrder {
         ctrl_order,
-        first_placed_table,
-        last_placed_table,
+        mut first_placed_table,
+        mut last_placed_table,
     } = controls::order::for_paragraph_with_storage(
         para,
         &fmt,
@@ -516,6 +613,20 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         &rowbreak_stacks,
         storage,
     )?;
+
+    let host_width_hu = crate::renderer::px_to_hwpunit(host_col_w, engine.dpi);
+    let rides_host_text = |ctrl_idx: usize| {
+        matches!(&para.controls[ctrl_idx], Control::Table(table)
+            if controls::order::table_rides_float_host_text(para, table, fmt.line_heights.len(), host_width_hu, styles))
+    };
+    let host_text_owns_tac = ctrl_order.iter().any(|&index| rides_host_text(index));
+    if host_text_owns_tac {
+        let mut placed = ctrl_order.iter().copied().filter(|&index| {
+            matches!(para.controls[index], Control::Table(_)) && !rides_host_text(index)
+        });
+        first_placed_table = placed.next();
+        last_placed_table = placed.next_back().or(first_placed_table);
+    }
 
     // [#703 잔여] 데코레이션(글앞/글뒤) 표 단축은 표만 방출하고 흐름을 0
     // 소비했다. host 문단에 제목 등 가시 텍스트가 있으면 그 텍스트가
@@ -527,6 +638,24 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     for (order_pos, ctrl_idx) in ctrl_order.iter().copied().enumerate() {
         let ctrl = &para.controls[ctrl_idx];
         match ctrl {
+            Control::Table(table) if host_text_owns_tac && rides_host_text(ctrl_idx) => {
+                // 표는 글줄과 함께 그린다. 칸 안의 각주만 등록한다.
+                notes::register_unqueued_table_cells(
+                    st,
+                    table,
+                    para_idx,
+                    ctrl_idx,
+                    |st, footnote, source| {
+                        engine.register_unqueued_table_footnote(
+                            st,
+                            footnote,
+                            source,
+                            paragraphs_all,
+                            styles,
+                        );
+                    },
+                );
+            }
             Control::Table(table) => {
                 if table.common.treat_as_char {
                     if let Some(line_top) = offset_line_top.take().filter(|_| {
@@ -765,6 +894,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     // 모르므로 cap 이 측정 높이(예: 858px)를 텍스트 줄합(34.7px)으로 되감아
     // 서식 문서 과소분할을 만든다 (20544835 r15 재검증 −1 계열).
     if has_tac
+        && !host_text_owns_tac
         && fmt.total_height > 0.0
         && !para.line_segs.is_empty()
         && st.flow_table_page_count() == page_count_before

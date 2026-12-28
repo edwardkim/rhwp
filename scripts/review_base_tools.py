@@ -54,7 +54,9 @@ def build_key(args):
            if k.startswith(("CARGO_", "RUST", "SKIA_", "CC_", "CXX_", "SDK", "MACOSX_",
                             "WASM_", "BINARYEN", "RHWP_"))
            or k in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "LDFLAGS", "PATH", "AR", "DEVELOPER_DIR")}
-    return {"format": 2, "source_sha": sha, "cargo_lock_sha256": hashlib.sha256(subprocess.check_output(
+    # The comparison checkout may predate the CLI package split.
+    cli = "crates/rhwp-cli" if output(source, "git", "ls-tree", "--name-only", sha, "crates/rhwp-cli/Cargo.toml") else "."
+    return {"format": 3, "source_sha": sha, "cli_package": cli, "cargo_lock_sha256": hashlib.sha256(subprocess.check_output(
                 ["git", "show", sha + ":Cargo.lock"], cwd=source)).hexdigest(),
             "platform": platform.platform(), "rustc": output(source, "rustc", "-vV"),
             "cargo": output(source, "cargo", "--version"), "wasm_pack": output(source, "wasm-pack", "--version"),
@@ -69,12 +71,16 @@ def artifacts(root):
     return {p.relative_to(root).as_posix(): digest(p) for p in files}
 
 
+def native_sources(key):
+    return [(Path(key["cli_package"]) / "src/main.rs").as_posix(), "src/lib.rs"]
+
+
 def check(root, key):
     manifest = json.loads((root / "base.json").read_text(encoding="utf-8"))
     if manifest["build"] != key or artifacts(root) != manifest["files"]:
         raise ValueError(f"Base conditions or pinned files differ: {root}")
     origins = manifest.get("compiled_sources", {})
-    for name, sources in (("native", ["src/main.rs", "src/lib.rs"]), ("wasm", ["src/lib.rs"])):
+    for name, sources in (("native", native_sources(key)), ("wasm", ["src/lib.rs"])):
         receipt = origins.get(name, {})
         if receipt.get("sources") != sources or len(receipt.get("depfile_sha256", "")) != 64:
             raise ValueError(f"Missing build-time source evidence for {name}")
@@ -144,20 +150,20 @@ def prepare(args):
         # Cargo installs the executable directly into this private destination.
         # Never pick a previously built rhwp from the shared target directory.
         command = ["cargo", "install", "--message-format=json-render-diagnostics", "--locked",
-                   "--path", ".", "--bin", "rhwp", "--profile", args.profile, "--features", args.features,
+                   "--path", key["cli_package"], "--bin", "rhwp", "--profile", args.profile, "--features", args.features,
                    "--target-dir", str(args.target_dir), "--root", str(stage), "--no-track"]
         messages = subprocess.check_output(command, cwd=args.source, text=True)
         native, = (stage / "bin").iterdir()
         records = map(json.loads, messages.splitlines())
         artifacts_built = [item for item in records if item.get("reason") == "compiler-artifact"
                            and item.get("executable") and item["target"]["name"] == "rhwp"]
-        if len(artifacts_built) != 1 or Path(artifacts_built[0]["manifest_path"]).resolve() != args.source / "Cargo.toml":
+        if len(artifacts_built) != 1 or Path(artifacts_built[0]["manifest_path"]).resolve() != args.source / key["cli_package"] / "Cargo.toml":
             raise ValueError("Cargo did not identify exactly one Native executable from the requested checkout")
         executable = Path(artifacts_built[0]["executable"])
         if digest(executable) != digest(native):
             raise ValueError("Installed Native and Cargo's reported executable differ")
         native_receipt = check_compiled_sources(executable.with_suffix(".d"), args.source,
-                                                ["src/main.rs", "src/lib.rs"])
+                                                native_sources(key))
         native.rename(stage / native.name)
         (stage / "bin").rmdir()
         subprocess.run([sys.executable, str(Path(__file__).with_name("measure_render_diff_wasm.py")),

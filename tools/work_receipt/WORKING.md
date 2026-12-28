@@ -33,7 +33,7 @@ exit 3 을 도구 고장으로 오독하거나, 빈 폴더(exit 2)와 없는 폴
 
 ## 어떻게
 
-1. `contracts.py` 가 `src/main.rs` 의 필드·바늘·exit 를 파이썬으로 재현한다.
+1. `contracts.py` 가 `crates/rhwp-cli/src/main.rs` 의 필드·바늘·exit 를 파이썬으로 재현한다.
 2. `catalog.py` 가 한국 공공문서 가족(공문·서식·표·계약·고시·시험…)과
    예외·감사·계보 행렬을 가진다. 인덱스만 다른 복제는 케이스가 아니다.
 3. `fatten_work_receipt.py` 가 planText UTF-8 의 실제 SHA-256 을 계산해

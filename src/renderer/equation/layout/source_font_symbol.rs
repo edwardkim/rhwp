@@ -9,6 +9,7 @@ use super::{LayoutBox, LayoutKind};
 pub(super) fn layout_command(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
     let display = match text {
         "△" => "∆",
+        "□" => "□",
         // Vert·VERT는 AST에서 이중 세로선이다. 한컴 2020·2024 Print는
         // U+2225를 사용하지만, 관계 기호의 양옆 여백은 붙이지 않는다.
         "‖" => "∥",
@@ -58,7 +59,7 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
         "∓" => (1024, 0.14),
         // 독립 9/11/16/22pt Print: BULLET은 U+2219, CDOT은 U+22C5다.
         // 같은 논리 em 전진을 갖지만 CDOT에는 이항 자동 여백이 없다.
-        "∙" | "∘" => (1024, 0.14),
+        "∙" | "∘" | "∗" => (1024, 0.14),
         "⋅" => (1024, 0.0),
         // slash는 이항 연산자 여백이 없는 수학 구분자다.
         "/" => (512, 0.0),
@@ -76,6 +77,9 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
 }
 
 pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
+    if text == "□" {
+        return layout_command(text, fs, dpi);
+    }
     if matches!(text, "←" | "→") {
         let em = super::source_roman_advance::em_advance(fs, dpi).unwrap_or(fs);
         return Some(LayoutBox {
@@ -148,7 +152,7 @@ pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
             }),
         });
     }
-    if matches!(text, "±" | "∓" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪") {
+    if matches!(text, "±" | "∓" | "∗" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪") {
         let (width, _) = operator_metrics(text, fs, dpi)?;
         return Some(LayoutBox {
             font_size: fs,

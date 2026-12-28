@@ -7,7 +7,7 @@ use std::process::Command;
 use rhwp::wasm_api::HwpDocument;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn sample() -> String {

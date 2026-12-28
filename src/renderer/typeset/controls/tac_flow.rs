@@ -187,6 +187,12 @@ impl<'a> TacFlowQuery<'a> {
         table: &crate::model::table::Table,
         fmt: &FormattedParagraph,
     ) -> bool {
+        if table.common.treat_as_char && para.controls.iter().enumerate().any(|(ci, c)| {
+            matches!(c, crate::model::control::Control::Table(t) if std::ptr::eq(t.as_ref(), table))
+                && crate::renderer::height_measurer::shares_host_text_line(para, ci)
+        }) {
+            return false;
+        }
         self.uses_tac_table_flow(table)
             || self.tac_table_line_index(para, table, fmt) == Some(0)
             || owns_later_stored_line(para, table)
@@ -240,4 +246,60 @@ fn sole_stored_table_line(para: &Paragraph, table: &crate::model::table::Table) 
         && tables.next().is_none()
         && para.line_segs.len() == 1
         && crate::renderer::composer::stored_first_tac_line(para).is_some()
+}
+
+/// #11067 원문이 표 제어뿐이고 저장 줄이 없을 때, 앞 표의 앵커와 나란히 놓을
+/// 수 없는 다음 표가 소비하는 앞 간격. 쪽 기준 표 본체는 앞 쪽에 남을 수 있다.
+pub(in crate::renderer::typeset) fn unstored_table_prefix(
+    para: &Paragraph,
+    control: usize,
+    width: f64,
+    column_width: f64,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::{control::Control, shape::VertRelTo};
+    use crate::renderer::{composer, px_to_hwpunit};
+
+    if !para.line_segs.is_empty() {
+        return None;
+    }
+    let previous = control.checked_sub(1)?;
+    let pos = para.empty_control_stream_position(previous)?;
+    let Control::Table(before) = para.controls.get(previous)? else {
+        return None;
+    };
+    let style = styles.para_styles.get(para.para_shape_id as usize)?;
+    let font = styles
+        .char_styles
+        .get(composer::find_active_char_shape(&para.char_shapes, pos) as usize)?
+        .font_size;
+    let limit = px_to_hwpunit(column_width, dpi);
+    let occupied = px_to_hwpunit(width, dpi);
+    let line = composer::frame_metrics_for_line(
+        font,
+        font,
+        style.line_spacing_type,
+        style.line_spacing,
+        dpi,
+    );
+    let leading = if before.common.treat_as_char {
+        let before_width = i32::try_from(before.common.width)
+            .ok()?
+            .checked_add(i32::from(before.outer_margin_left))?
+            .checked_add(i32::from(before.outer_margin_right))?;
+        if before_width.checked_add(occupied)? <= limit {
+            return None;
+        }
+        line.line_spacing
+    } else if matches!(
+        before.common.vert_rel_to,
+        VertRelTo::Page | VertRelTo::Paper
+    ) && occupied > limit
+    {
+        line.line_height.checked_add(line.line_spacing)?
+    } else {
+        return None;
+    };
+    (leading > 0).then(|| hwpunit_to_px(leading, dpi))
 }

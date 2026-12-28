@@ -34,8 +34,7 @@ fn render(command: &str, page: usize) -> OutputDir {
     std::fs::create_dir_all(&dir.0).unwrap();
     let environment = dir.0.join("font-environment.json");
     std::fs::write(&environment,r#"{"id":"issue7754-minimum-font-contract","substitutions":{},"preserveSourceMetrics":true}"#).unwrap();
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let mut cmd = Command::new(bin);
     cmd.arg(command)
         .arg(root.join("samples/HWP5-nopassword-123456.hwpx"))

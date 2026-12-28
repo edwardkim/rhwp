@@ -65,6 +65,37 @@ fn whole_flow_offset_frame(table: &crate::model::table::Table, dpi: f64) -> f64 
         )
 }
 
+/// 문단 기준 자리차지 표와 보이는 글이 함께 있는 문단에서, 글줄 안에 놓이는 글자처럼 취급한 표인가.
+///
+/// 이런 표는 글줄이 소유한다. 자리차지 표와 같은 차례로 따로 놓으면 먼저 놓인 자리차지 표 때문에
+/// 첫 표가 아니게 되어, 표가 든 줄까지의 글을 아무도 내보내지 않는다(#10916). 줄이 하나뿐인 문단은
+/// 표 줄과 글줄이 같아 기존 배치가 이미 그 줄을 내보낸다. 쪽 나눔과 그리기가 함께 쓴다. 두 판정이
+/// 어긋나면 표를 두 번 그리거나 그리지 않는다.
+pub(crate) fn table_rides_float_host_text(
+    para: &Paragraph,
+    table: &Table,
+    line_count: usize,
+    column_width: i32,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+) -> bool {
+    table.common.treat_as_char
+        && line_count > 1
+        && super::super::para_has_non_whitespace_text(para)
+        && para.controls.iter().any(
+            |control| matches!(control, Control::Table(float) if is_para_topbottom_float(&float.common)),
+        )
+        && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+            table,
+            para.line_segs
+                .first()
+                .map(|line| line.segment_width)
+                .filter(|&width| width > 0)
+                .unwrap_or(column_width),
+            para,
+            Some(styles),
+        )
+}
+
 pub(in crate::renderer::typeset) struct ControlPlacementOrder {
     pub ctrl_order: Vec<usize>,
     pub first_placed_table: Option<usize>,
@@ -507,6 +538,45 @@ pub(in crate::renderer::typeset) fn declared_float_band_overlaps_preceding(
         .any(|earlier| earlier.0 < band.1 && band.0 < earlier.1)
 }
 
+/// 글자처럼 취급 표의 줄 다음 줄에 앵커된 자리차지 표가 그 두 줄 사이를 정확히 채우는가.
+///
+/// 저장 줄 `n + 1` 의 시작이 `앞 줄 끝 + 표 틀(선언 오프셋·높이·바깥여백)` 과 같으면 한/글이
+/// 표를 앞 줄 아래에 놓고 글을 그 밑으로 내린 결과다. 글자가 있는 문단도 이때는 표를 앞 줄의
+/// 글자처럼 취급 표보다 먼저 놓을 수 없다.
+pub(super) fn stored_line_follows_float_below_inline_table(para: &Paragraph) -> bool {
+    para.controls.iter().enumerate().any(|(index, control)| {
+        let Control::Table(table) = control else {
+            return false;
+        };
+        if !is_para_topbottom_float(&table.common)
+            || signed_hwpunit(table.common.vertical_offset) < 0
+        {
+            return false;
+        }
+        let Some(line) =
+            crate::renderer::layout::control_line_seg_index(para, index).filter(|&line| line > 0)
+        else {
+            return false;
+        };
+        let (Some(above), Some(own)) = (para.line_segs.get(line - 1), para.line_segs.get(line))
+        else {
+            return false;
+        };
+        let above_holds_inline_table = para.controls[..index].iter().enumerate().any(|(ci, c)| {
+            matches!(c, Control::Table(inline) if inline.common.treat_as_char)
+                && crate::renderer::layout::control_line_seg_index(para, ci) == Some(line - 1)
+        });
+        let frame = i64::from(signed_hwpunit(table.common.vertical_offset))
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        let above_end = i64::from(above.vertical_pos)
+            + i64::from(above.line_height)
+            + i64::from(above.line_spacing);
+        above_holds_inline_table && (i64::from(own.vertical_pos) - above_end - frame).abs() <= 2
+    })
+}
+
 /// 세로 오프셋 키가 꺼져도 기존 TAC/비-TAC 보조 키는 유지한다.
 /// 같은 키의 선언 순서는 sort_by_key의 안정 정렬로 보존한다.
 pub(in crate::renderer::typeset) fn for_paragraph(
@@ -736,6 +806,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
     // 같은 줄 안의 기존 정렬과 편집·합성 줄의 기존 경로는 유지한다.
     let stored_control_lines = if !para.stored_text_partition_dirty
         && ((!flow.session_edited() && para.empty_control_stream_position(0).is_some())
+            || (!flow.session_edited() && stored_line_follows_float_below_inline_table(para))
             || (!has_negative_para_float
                 && !para.cell_format_vpos_dirty
                 && fmt.computed_host_lines.is_none()
@@ -830,6 +901,9 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
             }
         }
     }
+    // 자리차지 표 때문에 블록 경로에 들어와도, 글과 줄을 나누는 표의 소유자는
+    // 글줄이다. 이 표까지 독립 항목으로 내보내면 뒤 본문이 표 줄 다음부터 시작한다.
+    ctrl_order.retain(|&i| !crate::renderer::height_measurer::shares_host_text_line(para, i));
     // is_first_table/is_last_table 는 배열순서가 아닌 "놓이는 순서(ctrl_order)"
     // 기준으로 잡아, pre/post 텍스트와 spacing 이 실제 배치 첫/마지막 표에 붙도록 한다.
     // 쪽·종이 기준 비-TAC 표는 host 줄 흐름 밖에 놓여 표 앞 줄을 소유하지 않는다.

@@ -23,7 +23,7 @@ fn write_stdin_ignoring_early_exit(child: &mut std::process::Child, stdin_body: 
 }
 
 fn run_with_stdin(args: &[&str], stdin_body: &str) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -74,7 +74,7 @@ fn batch_extract_data_invalid_kind_is_usage_error() {
 #[test]
 fn capabilities_batch_declares_extract_data_axis() {
     // 드리프트 가드: 축을 추가했으면 자기서술도 같이 갱신되어야 한다.
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .args(["capabilities"])
         .output()
         .expect("rhwp 실행 실패");
@@ -115,7 +115,7 @@ fn capabilities_batch_declares_extract_data_axis() {
 
 #[test]
 fn mcp_batch_extract_data_tool_is_invocable_from_its_declaration() {
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .expect("rhwp 실행 실패");

@@ -79,8 +79,8 @@ fn centered_cell_picture_preserves_its_owner_line_alignment() {
     assert_eq!(picture.common.margin.left, picture.common.margin.right);
 
     // Test-only override executes this same contract against a frozen pre-fix CLI.
-    let binary = std::env::var_os("RHWP_4514_RENDER_BIN")
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary =
+        std::env::var_os("RHWP_4514_RENDER_BIN").unwrap_or_else(|| test_cli!("rhwp").into());
     let output = TemporaryTree::new();
     let result = Command::new(binary)
         .arg("export-render-tree")

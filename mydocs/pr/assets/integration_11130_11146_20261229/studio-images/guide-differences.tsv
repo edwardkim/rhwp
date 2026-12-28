@@ -1,0 +1,10 @@
+sample	requested	screen_raw	print_raw	screen_only	pdf_only	screen_only_not_in_print	pdf_only_covered_in_print	screen_and_print_diff_bbox
+canonical-header-plain-p1	canvas2d	85.84	100.00	215	0	215	0	(91, 84, 703, 1032)
+canonical-header-plain-p1	canvaskit-compat	85.36	100.00	215	0	215	0	(91, 83, 703, 1032)
+canonical-header-plain-p1	canvaskit-default	85.36	100.00	215	0	215	0	(91, 83, 703, 1032)
+reopened-table-heights-p1	canvas2d	97.62	100.00	214	0	214	0	(53, 34, 741, 1088)
+reopened-table-heights-p1	canvaskit-compat	97.62	100.00	214	0	214	0	(53, 34, 741, 1088)
+reopened-table-heights-p1	canvaskit-default	97.62	100.00	214	0	214	0	(53, 34, 741, 1088)
+square-one-p1	canvas2d	48.58	100.00	217	0	217	0	(91, 110, 703, 1032)
+square-one-p1	canvaskit-compat	46.32	100.00	217	2	217	2	(91, 110, 703, 1032)
+square-one-p1	canvaskit-default	46.32	100.00	217	2	217	2	(91, 110, 703, 1032)

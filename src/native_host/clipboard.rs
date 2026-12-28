@@ -54,6 +54,13 @@ impl NativeEditor {
     ) -> Result<NativeClipboardPayload, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let selection = self.selection();
+        // A logical range can contain an object even when its scalar length is zero.
+        // The text clipboard cannot round-trip it. Reject before cut can mutate the document.
+        if Self::selection_has_objects(self.session().document(), selection)? {
+            return Err(NativeHostError::Unsupported(
+                "text clipboard cannot preserve selected inline objects".into(),
+            ));
+        }
         let cell = !selection.anchor.cell_path.is_empty();
         let (bytes, empty_fragment) =
             clipboard_selection_size(self.session().document(), selection)?;

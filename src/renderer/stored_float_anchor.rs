@@ -42,8 +42,25 @@ fn stored_vpos(para: &Paragraph) -> Option<i64> {
 /// A successor on a new saved page does not authenticate spacing between two
 /// stacked empty anchors. The preceding table's split policy does not change
 /// which frame owns that successor. Both pagination and paint use this query.
-pub(crate) fn stored_anchor_successor_rewinds(para: &Paragraph, next: &Paragraph) -> bool {
-    !para.stored_text_partition_is_dirty()
+pub(crate) fn stored_anchor_successor_rewinds(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    para: &Paragraph,
+    next: &Paragraph,
+) -> bool {
+    use crate::model::control::Control;
+
+    // #11077 HWPX에서 단독 인라인 표는 저장 줄을 따라 새 쪽에서 시작한다.
+    // #9618 자리차지 표는 앵커 줄만 되감겨도 표 사이 간격을 보존해야 한다.
+    (profile.hwp5_stored_pagination_layout()
+        || (profile.hwpx_stored_layout()
+            && profile.hwpx_container()
+            && matches!(
+                (next.line_segs.as_slice(), next.controls.as_slice()),
+                ([line], [Control::Table(table)])
+                    if line.vertical_pos == 0 && table.common.treat_as_char
+            )))
+        && !profile.session_edited()
+        && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
         && !next.stored_text_partition_is_dirty()
         && !next.cell_format_vpos_dirty
@@ -64,6 +81,10 @@ pub(crate) fn stored_anchor_successor_rewinds(para: &Paragraph, next: &Paragraph
 /// 간격·다음 문단 앞 간격을 합한 자연 흐름보다 깊으면, 뒤 줄은 띠 아래끝에서 시작하고 그 간격들은
 /// 띠 안에 묻힌다. 보도자료 156365417 문단 0 → 1: vpos 0 → 23717 = 40 + 141 + 23395 + 141
 /// (host 뒤 간격 852·줄간격 1052 는 전진하지 않음, 한/글 2020 Print 뒤 표 위 괘선 447.65px).
+///
+/// 위·아래 캡션은 캡션 줄과 간격까지 상자 높이에 든다. 1741000-202000012 57쪽: 문단 0 → 1 vpos
+/// 0 → 20615 = 283 + 캡션 1800 + 18249 + 283 이고 오프셋은 -1854 다(한/글 인쇄본 뒤 표의 캡션이
+/// 앞 표 바로 아래에서 시작한다).
 ///
 /// 저장 증거가 1 HWPUNIT 까지 같을 때만 참이다. 사다리가 표-표 간격을 따로 증언하는 문서(#1133·
 /// #1863)는 등식이 깨져 종전 계약에 남는다.
@@ -90,7 +111,10 @@ fn stored_float_box_closes_at_next_host(
     para_spacing_before_hu: i64,
 ) -> bool {
     use crate::model::control::Control;
-    use crate::renderer::float_placement::para_relative_float_table_host;
+    use crate::renderer::float_placement::{
+        captioned_table_flow_vertical_offset_hu, para_relative_float_table_host,
+        stored_empty_host_frame::stored_vertical_caption_hu,
+    };
     if table.common.treat_as_char
         || table.common.vert_rel_to != crate::model::shape::VertRelTo::Para
         || crate::renderer::layout::para_has_non_whitespace_text(para)
@@ -113,12 +137,14 @@ fn stored_float_box_closes_at_next_host(
             _ => false,
         })
         .count();
-    let offset = table.common.vertical_offset as i32;
+    // 위 캡션은 바깥 상자의 첫 내용이라 음수 오프셋이 상자를 문단 위로 올리지 않는다.
+    let offset = captioned_table_flow_vertical_offset_hu(table);
     if floats != 1 || offset < 0 {
         return false;
     }
     let box_bottom = i64::from(offset)
         + i64::from(table.outer_margin_top)
+        + stored_vertical_caption_hu(table).unwrap_or(0)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
     match (stored_vpos(para), stored_vpos(next)) {
@@ -156,6 +182,33 @@ pub(crate) fn closed_stack_successor_lift_px(
     let lift = spacing_before(next);
     (lift > 0.0 && stored_float_box_closes_at_next_host(para, next, table, host_spacing_hu))
         .then_some(lift)
+}
+
+/// 표 host 문단이 뒤 빈 앵커의 줄에서 닫힐 때 문단 끝을 상자 아래끝에서 되돌리는 거리(px).
+///
+/// 이 형상에서는 host 뒤 간격이 띠에 묻히고(더하지 않고) 흐름은 뒤 문단의 윗변에 놓인다. 문단을
+/// 마감하는 조판과 그리기가 [`stored_empty_anchor_stack_closes_at_outer_box`] 와 같은 판정을 쓰게 한다.
+pub(crate) fn closed_stack_paragraph_end_lift_px(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    let next = next?;
+    let spacing_before = |p: &Paragraph| {
+        styles
+            .para_styles
+            .get(p.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before.max(0.0))
+    };
+    let host_spacing_hu = i64::from(crate::renderer::px_to_hwpunit(spacing_before(para), dpi));
+    para.controls
+        .iter()
+        .any(|control| {
+            matches!(control, crate::model::control::Control::Table(table)
+                if stored_empty_anchor_stack_closes_at_outer_box(para, next, table, host_spacing_hu))
+        })
+        .then(|| spacing_before(next))
 }
 
 /// 저장 host 기준의 표 윗변 offset 과 흐름 점유 끝(HWPUNIT).
@@ -820,6 +873,47 @@ pub(crate) fn stored_last_row_split_inside_cell(table: &Table) -> bool {
         .iter()
         .filter(|cell| u32::from(cell.row) + u32::from(cell.row_span) == u32::from(table.row_count))
         .any(stored_cell_ladder_rewinds)
+}
+
+/// 어느 행이든 칸 안에서 쪽이 나뉜 저장 형상 — 개체 높이가 표 전체가 아니라 첫 조각의 높이다.
+///
+/// 나뉜 행이 마지막 행일 필요는 없다. 우편법 시행규칙 개정안 6쪽의 21행 서식 표는 19행 칸의
+/// 저장 줄이 6000 까지 내려간 뒤 마지막 문단에서 0 으로 되감기고, 한/글 2020 Print 는 그 줄과
+/// 20행을 7쪽에 두면서 앞 행을 모두 선언 높이로 그린다(#11116).
+///
+/// 마지막 행이 아닌 행은 위치가 실제로 위로 되감긴 줄만 증거로 삼는다. 같은 위치의 줄은
+/// 어울림 개체의 양옆에 나뉜 한 줄일 수 있고, 칸 안에서 여러 단으로 흐르는 글은 다음
+/// 단의 첫 줄이 되감기므로 쪽 나눔의 증거가 아니다.
+pub(crate) fn stored_row_split_inside_cell(table: &Table) -> bool {
+    use crate::model::control::Control;
+    use crate::model::table::TablePageBreak;
+    if stored_last_row_split_inside_cell(table) {
+        return true;
+    }
+    if table.common.treat_as_char || matches!(table.layout_page_break(), TablePageBreak::None) {
+        return false;
+    }
+    table.cells.iter().any(|cell| {
+        let has_columns = cell.paragraphs.iter().any(|paragraph| {
+            paragraph
+                .controls
+                .iter()
+                .any(|control| matches!(control, Control::ColumnDef(def) if def.column_count > 1))
+        });
+        let mut lines = cell
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| paragraph.line_segs.iter())
+            .map(|line| line.vertical_pos);
+        let mut previous = lines.next();
+        !has_columns
+            && stored_cell_ladder_rewinds(cell)
+            && lines.any(|position| {
+                previous
+                    .replace(position)
+                    .is_some_and(|prev| position < prev)
+            })
+    })
 }
 
 /// 칸의 저장 줄 사다리가 앞 줄 위치 이하로 되감기는지 — 칸 글이 쪽 경계에서 나뉜 증거다.

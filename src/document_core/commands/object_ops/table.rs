@@ -1278,37 +1278,18 @@ impl DocumentCore {
         self.document.sections[section_idx].raw_stream = None;
         let para = &mut self.document.sections[section_idx].paragraphs[para_idx];
 
-        // controls에 표 추가
-        let ctrl_idx = para.controls.len();
-        para.controls.push(Control::Table(Box::new(table)));
-        para.ctrl_data_records.push(None);
-
-        // char_offsets에 8 UTF-16 코드유닛 갭 삽입
-        // 확장 제어문자는 8 코드유닛을 차지
-        let insert_utf16_pos = if char_offset < para.char_offsets.len() {
-            para.char_offsets[char_offset]
-        } else if !para.char_offsets.is_empty() {
-            let last_idx = para.char_offsets.len() - 1;
-            let last_char_len = para
-                .text
-                .chars()
-                .nth(last_idx)
-                .map(|c| c.len_utf16() as u32)
-                .unwrap_or(1);
-            para.char_offsets[last_idx] + last_char_len
-        } else {
-            0
-        };
-
-        // 이후 char_offsets를 8만큼 shift
-        for offset in para.char_offsets.iter_mut() {
-            if *offset >= insert_utf16_pos {
-                *offset += 8;
-            }
-        }
+        // 뒤 개체와 차례가 바뀌지 않게 글자 차례의 자리에 넣고, 8유닛 자리를 내면서 뒤 글자
+        // 모양·누름틀의 좌표도 함께 민다. 수식·각주·그림·도형 삽입과 같다.
+        let ctrl_idx = Self::control_insert_index(para, char_offset);
+        para.align_ctrl_data_records();
+        para.controls
+            .insert(ctrl_idx, Control::Table(Box::new(table)));
+        para.ctrl_data_records.insert(ctrl_idx, None);
+        para.shift_for_inline_control_insert(ctrl_idx, char_offset);
 
         // char_count 갱신 (확장 제어문자 8 + 기존)
         para.char_count += 8;
+        self.shift_active_field_for_control_insert(section_idx, para_idx, ctrl_idx);
 
         // 실제 줄 나눔은 글자/표 순서와 가용 폭을 함께 소비한다. 최초 줄의 높이만
         // 바꾸면 앞 글자도 표 줄에 귀속되고 뒤 문단의 오래된 vpos가 리셋처럼 남는다.
@@ -1332,11 +1313,11 @@ impl DocumentCore {
             para: para_idx,
             ctrl: ctrl_idx,
         });
-        // 표 바로 뒤의 논리적 오프셋 계산
-        let logical_after = crate::document_core::helpers::text_to_logical_offset(
+        // 표 바로 뒤의 논리적 오프셋 계산. 같은 자리의 앞 개체도 센다.
+        let logical_after = crate::document_core::helpers::find_logical_control_positions(
             &self.document.sections[section_idx].paragraphs[para_idx],
-            char_offset,
-        ) + 1;
+        )[ctrl_idx]
+            + 1;
         Ok(crate::document_core::helpers::json_ok_with(&format!(
             "\"paraIdx\":{},\"controlIdx\":{},\"logicalOffset\":{}",
             para_idx, ctrl_idx, logical_after

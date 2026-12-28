@@ -11,34 +11,37 @@ use crate::emf::Error;
 
 use super::device_context::{DcStack, DeviceContext, GraphicsObject, ObjectTable};
 use super::svg::{colorref_to_rgb, escape_xml, SvgBuilder};
+use super::text_origin;
 
 use base64::Engine;
 
 /// SVG가 연속 공백을 합치거나 대체 글꼴의 공백 폭을 사용해도 뒤의 단어는
 /// 저장된 셀에서 시작해야 한다. 단어 안의 글리프 조합과 커닝은 유지한다.
-fn text_with_word_positions(t: &ExtTextOut, dc: &DeviceContext) -> Option<String> {
-    // TA_LEFT, TA_NOUPDATECP의 가로쓰기만 Reference.x가 첫 셀의 원점이다.
-    const TA_UPDATECP: u32 = 0x0001;
-    const TA_HORIZONTAL_MASK: u32 = 0x0006;
-    const TA_RTLREADING: u32 = 0x0100;
+fn text_with_word_positions(
+    t: &ExtTextOut,
+    dc: &DeviceContext,
+    start: i32,
+    family: &str,
+) -> Option<String> {
     if t.dx.is_empty()
         || !t.text.trim_end_matches(' ').contains(' ')
-        || dc.text_align & (TA_UPDATECP | TA_HORIZONTAL_MASK | TA_RTLREADING) != 0
-        || dc
-            .font
-            .as_ref()
-            .is_some_and(|f| f.escapement != 0 || f.orientation != 0)
+        || dc.text_align & text_origin::TA_RTLREADING != 0
     {
         return None;
     }
     let mut dx = t.dx.iter();
-    let mut x = i64::from(t.reference.x);
+    let mut x = i64::from(start);
     let mut spans = String::new();
     for part in t.text.split_inclusive(' ') {
         if part == " " {
             spans.push(' ');
         } else {
-            write!(spans, "<tspan x=\"{x}\">{}</tspan>", escape_xml(part)).ok()?;
+            write!(
+                spans,
+                "<tspan x=\"{x}\">{}</tspan>",
+                escape_xml(&text_origin::display_text(part, family))
+            )
+            .ok()?;
         }
         // OutputDx의 단위는 UTF-16 코드 단위다. 서로게이트 쌍은 두 칸을 소비한다.
         for _ in part.encode_utf16() {
@@ -303,46 +306,41 @@ impl Player {
         }
         let dc = self.dc_stack.current();
         let color = colorref_to_rgb(dc.text_color);
-        // 폰트
-        let (family, size, weight, italic) = if let Some(f) = &dc.font {
-            let fam = if f.face_name.is_empty() {
-                "sans-serif".to_string()
-            } else {
-                f.face_name.clone()
-            };
-            // LOGFONT의 음수 높이는 문자 높이, 양수는 글자 셀 높이다.
-            let size = f.height.unsigned_abs().max(1) as f32;
-            let weight = if f.weight >= 700 { "bold" } else { "normal" };
-            let italic = if f.italic != 0 { "italic" } else { "normal" };
-            (fam, size, weight, italic)
-        } else {
-            ("sans-serif".to_string(), 12.0, "normal", "normal")
+        let (family, weight, italic) = match &dc.font {
+            Some(f) => (
+                if f.face_name.is_empty() {
+                    "sans-serif"
+                } else {
+                    f.face_name.as_str()
+                },
+                if f.weight >= 700 { "bold" } else { "normal" },
+                if f.italic != 0 { "italic" } else { "normal" },
+            ),
+            None => ("sans-serif", "normal", "normal"),
         };
-        // TA_TOP(0)의 원점은 문자 셀 위다. 음수 LOGFONT 높이는 문자 크기이므로
-        // 확인한 원본 프로그램의 상승량을 GDI 정수 단위로 환산한다.
-        let baseline_offset = if dc.text_align & 0x18 == 0 {
-            dc.font
-                .as_ref()
-                .filter(|font| font.height < 0)
-                .and_then(|font| {
-                    let bold = font.weight >= 700;
-                    let italic = font.italic != 0;
-                    crate::renderer::font_metrics_data::emf_ascent_em(&family, bold, italic)
-                })
-                .map_or(0, |ascent| (f64::from(size) * ascent).round() as i32)
-        } else {
-            0
-        };
-        let (space, text) = match text_with_word_positions(t, dc) {
+        let origin = text_origin::resolve(t, dc, dc.font.as_ref());
+        let (space, text) = match text_with_word_positions(t, dc, origin.x, family) {
             Some(spans) => (" xml:space=\"preserve\"", spans),
-            None => ("", escape_xml(&t.text)),
+            None => ("", escape_xml(&text_origin::display_text(&t.text, family))),
         };
+        let mut placement = String::new();
+        if let Some(anchor) = origin.anchor {
+            let _ = write!(placement, " text-anchor=\"{anchor}\"");
+        }
+        if let Some((degrees, x, y)) = origin.rotation {
+            let _ = write!(placement, " transform=\"rotate({degrees} {x} {y})\"");
+        }
         let node = format!(
-            "<text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"{}\" font-style=\"{}\" fill=\"{}\"{space}>{text}</text>",
-            t.reference.x, t.reference.y.saturating_add(baseline_offset),
-            escape_xml(&family), size, weight, italic, color,
+            "<text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"{weight}\" font-style=\"{italic}\" fill=\"{color}\"{space}{placement}>{text}</text>",
+            origin.x,
+            origin.y,
+            escape_xml(family),
+            origin.size,
         );
         self.push_clipped(&node);
+        if let Some(position) = origin.next_position {
+            self.dc_stack.current_mut().current_pos = position;
+        }
     }
 
     fn emit_pattern_blt(&mut self, blt: &PatternBlt) {

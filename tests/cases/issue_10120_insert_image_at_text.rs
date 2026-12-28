@@ -44,7 +44,7 @@ fn cli_places_and_preserves_text_across_hwp_and_hwpx_roundtrip() {
         let output = dir.join(format!("output.{extension}"));
         fs::write(&input, bytes).unwrap();
         let run = |extra: &[&str]| {
-            Command::new(env!("CARGO_BIN_EXE_rhwp"))
+            Command::new(test_cli!("rhwp"))
                 .args([
                     "edit",
                     "insert-image",

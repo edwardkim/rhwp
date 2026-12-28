@@ -95,7 +95,6 @@ pub(super) fn measure(
                 Role::Variable { italic: false }
             }
             // 원 CHAR의 추가 문자 수용으로 생략 표시의 기존 fallback을 바꾸지 않는다.
-            (AdvanceFrame::ImplicitLegacy, Role::Number) if character == '.' => return None,
             (AdvanceFrame::ImplicitLegacy, Role::Operator) if character == '⋅' => return None,
             _ => role,
         };
@@ -107,6 +106,7 @@ pub(super) fn measure(
         } else {
             0.0
         });
+        // 생략 표시의 소수점도 숫자와 같은 반 em이다(한글 2020 인쇄본 319.2).
         width += match frame {
             AdvanceFrame::OriginalChar => {
                 let logical_font_pixels = (fs * 96.0 / dpi).round();

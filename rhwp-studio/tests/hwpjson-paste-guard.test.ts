@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unsupportedHwpJsonControls } from '../src/engine/hwpjson-paste-guard.ts';
+import { preferHtmlForCellPaste, unsupportedHwpJsonControls } from '../src/engine/hwpjson-paste-guard.ts';
 
 const ctrl = (ci: number, co: string) => ({ cc: 11, ci, co });
 
@@ -25,6 +25,22 @@ test('모르는 필드(%hlk 하이퍼링크)가 있으면 그 ctrlId 를 돌려�
 test('그리기 개체 안의 ci(cc·co 없음)는 제어문자로 보지 않는다', () => {
   const model = JSON.stringify({ cs: { x: { rc: { ci: 1_234 } } } });
   assert.deepEqual(unsupportedHwpJsonControls(model), []);
+});
+
+test('첫 문단을 찾지 못한 모델은 표 칸 편집 명령을 열기 전에 HTML로 보낸다', () => {
+  for (const ro of [undefined, {}, { hp: 'missing' }, { hp: 'p', p: null }, { hp: 'constructor' }]) {
+    assert.equal(preferHtmlForCellPaste(JSON.stringify({ ro })), true);
+  }
+});
+
+test('본문이 표 하나뿐인 문단인지 가린다', () => {
+  const [section, table] = [ctrl(1_936_024_420, 'a'), ctrl(1_952_607_264, 'b')];
+  const body = (ch: object[], np?: string) => JSON.stringify({ ro: { hp: 'p', p: { np, ru: [{ ch }] }, q: {} } });
+  assert.equal(preferHtmlForCellPaste(body([section, table, { t: '' }])), true);
+  assert.equal(preferHtmlForCellPaste(body([table, { t: '글' }])), false);
+  assert.equal(preferHtmlForCellPaste(body([table, table])), false);
+  assert.equal(preferHtmlForCellPaste(body([table], 'q')), false);
+  assert.equal(preferHtmlForCellPaste(body([{ t: '글' }])), false);
 });
 
 test('JSON 이 아니면 null', () => {

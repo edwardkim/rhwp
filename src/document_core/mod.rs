@@ -226,6 +226,9 @@ impl TableTextReflowKey {
     }
 }
 
+/// 편집할 때마다 달라지는 번호 묶음: 문서, 구역별, 표 경로별.
+pub(crate) type EditGeneration = (u64, Vec<u64>, u64);
+
 #[derive(Default)]
 pub(crate) struct RenderNormalizationState {
     pub(crate) document_epoch: u64,
@@ -237,6 +240,8 @@ pub(crate) struct RenderNormalizationState {
     /// admitted only by explicit split/clipboard inheritance.
     pub(crate) text_reflowed_tables: table_reflow_owners::TableReflowOwners,
     pub(crate) loaded_frames: Option<loaded_frame_restore::LoadedFrames>,
+    /// 연 뒤로 책갈피·색인 표시만 넣거나 지웠으면 그때의 편집 상태.
+    pub(crate) markers_only: Option<EditGeneration>,
     pub(crate) overlay: Arc<RenderNormalizationOverlay>,
 }
 

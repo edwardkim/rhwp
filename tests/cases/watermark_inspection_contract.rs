@@ -17,7 +17,7 @@ const PASSWORD: &str = "123456";
 const WRONG_PASSWORD: &str = "wrong-password-must-not-echo";
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn repo(rel: &str) -> PathBuf {

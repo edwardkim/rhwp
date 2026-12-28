@@ -1,0 +1,876 @@
+{
+  "studio-base": {
+    "commit": "184c850965972c15de82a46ee42c17d6eea30fbf",
+    "local_fonts": false,
+    "results": {
+      "canvaskit": {
+        "hidden-blank-lines-page-end": {
+          "pages": 4,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit font family가 준비되지 않았습니다: -솔잎M, 한양신명조, HyhwpEQ",
+          "screenshots": {
+            "1": "1197b222fce97a3df49e3986b9a798a2a99ab97cf67aac78804d634250101902",
+            "2": "62c603ae6ddded92413d71a48e19a13861988d901500e8e98825a60d285621ef",
+            "3": "af189484c8e74c77d3d308e7a777fad462df6daa7c585c7eeb6533a5c49d7237"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "aea00c184d6f9b060556c1ca5e9fc61d27c59b903cc4d26a449fd12e38a2eef5"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "134cf3462dcfffe73d890c27dad2f4507b07f92aedf7e6772060d3746bb9db48"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다",
+          "screenshots": {
+            "26": "d060a8d045ecfa0097eceab92c500e273bc75f54e8dfbc6e094e1ff587183f97",
+            "53": "54ac84d7ae81eb989485022ec52811af9c968e3c64e69208de477fad53a8b088",
+            "60": "86dc5c07fb2c1b37e1413387fddc723d18000dd587f5b89a2bdcbb141c702e6a",
+            "146": "a58adea0ad696bae2bf28054558d97751b3817d3618fe52a73bd1ef84beef162",
+            "147": "767cfc4203c093c24dd53bcec53924481c16579e198cc66f039b073e6350a4e1"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit font family가 준비되지 않았습니다: -윤고딕110, -윤고딕310, -윤고딕320, -윤명조320, Times New Roman",
+          "screenshots": {
+            "1": "dbb17e86d5ea488ae9b5c03d06c95be0e068b1046e49582594e4b219b234e989",
+            "2": "e1b4f7cc758799bd84650aea4bfb71199a98700256e8c920aaf3dc625d5c2a4e"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "8": "ea23a8352a53fe7cca008349c684562b39fa9ff5ace46d6d94a2db1057032854",
+            "9": "cecb994ccbc57399e6493ab5f8721c7ed4c753de2d9118872d7d67813c3aa8ef"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit font family가 준비되지 않았습니다: 산돌고딕 M, 산돌고딕B, 한양신명조, HY울릉도M",
+          "screenshots": {
+            "10": "659b9e9deaba5011d27ffb2880bff585c6dbb25a2cb998ab7363c30ad3f30b93",
+            "30": "03bc609ed84c194ccea2b59160dfbad9359b62320b145679019e9f46134b0ec2",
+            "31": "6472e64a69a44d20c7701874ea4d9a2ba01cce56af666e7d46c1d4c29ef48ab2",
+            "61": "4dd87560ba221bfef36abd8bffe3d52ecd5f13bb9d1940f64f696edc2721ef72",
+            "62": "58ff5d6e144f41daa6a704084c6292429d0efc424d7c1ad81839f1988236b017",
+            "72": "866cccbf84e3015175dcacee4765d2ca8eeffbf07dfa22608006b3fcf88bf250",
+            "73": "d52b7cd4ede034f223944bd83bf09a5009cc4a4bc4987815e9af3b3cd50215b1",
+            "97": "61ec7bf8b022ed46af9067d62da72f54baff818e68b8a9ab4e72925f33b7b83c",
+            "98": "c113b5daab3cc8e669ceee4770fa22a0d9f024cc5b537d955977549bb0c7fc20",
+            "103": "be99801b1cd2e95216ed428d1b16a0428a465eb6eca36d468fd0d3998fe01f95"
+          }
+        }
+      },
+      "canvas2d": {
+        "hidden-blank-lines-page-end": {
+          "pages": 4,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "1197b222fce97a3df49e3986b9a798a2a99ab97cf67aac78804d634250101902",
+            "2": "62c603ae6ddded92413d71a48e19a13861988d901500e8e98825a60d285621ef",
+            "3": "af189484c8e74c77d3d308e7a777fad462df6daa7c585c7eeb6533a5c49d7237"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "5a76f2168beffb7b29496dccf1d9236fc1b64d5e70c782c74bf16166f0ed48c2"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "72eb77748f7a9e20c32923d87ade8af83990f4c30e882f8524d99ef31850190f"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "26": "d060a8d045ecfa0097eceab92c500e273bc75f54e8dfbc6e094e1ff587183f97",
+            "53": "54ac84d7ae81eb989485022ec52811af9c968e3c64e69208de477fad53a8b088",
+            "60": "86dc5c07fb2c1b37e1413387fddc723d18000dd587f5b89a2bdcbb141c702e6a",
+            "146": "a58adea0ad696bae2bf28054558d97751b3817d3618fe52a73bd1ef84beef162",
+            "147": "767cfc4203c093c24dd53bcec53924481c16579e198cc66f039b073e6350a4e1"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "dbb17e86d5ea488ae9b5c03d06c95be0e068b1046e49582594e4b219b234e989",
+            "2": "e1b4f7cc758799bd84650aea4bfb71199a98700256e8c920aaf3dc625d5c2a4e"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "8": "e44b94e06dc5a0b4058575732f31310b350e9dc5d00a32e86566e86003e7c9a8",
+            "9": "da1ab2a27e44210e497ac175afc2dee61be374f256e0e93c15b5dec568db4bef"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "10": "659b9e9deaba5011d27ffb2880bff585c6dbb25a2cb998ab7363c30ad3f30b93",
+            "30": "03bc609ed84c194ccea2b59160dfbad9359b62320b145679019e9f46134b0ec2",
+            "31": "6472e64a69a44d20c7701874ea4d9a2ba01cce56af666e7d46c1d4c29ef48ab2",
+            "61": "4dd87560ba221bfef36abd8bffe3d52ecd5f13bb9d1940f64f696edc2721ef72",
+            "62": "58ff5d6e144f41daa6a704084c6292429d0efc424d7c1ad81839f1988236b017",
+            "72": "866cccbf84e3015175dcacee4765d2ca8eeffbf07dfa22608006b3fcf88bf250",
+            "73": "d52b7cd4ede034f223944bd83bf09a5009cc4a4bc4987815e9af3b3cd50215b1",
+            "97": "61ec7bf8b022ed46af9067d62da72f54baff818e68b8a9ab4e72925f33b7b83c",
+            "98": "c113b5daab3cc8e669ceee4770fa22a0d9f024cc5b537d955977549bb0c7fc20",
+            "103": "be99801b1cd2e95216ed428d1b16a0428a465eb6eca36d468fd0d3998fe01f95"
+          }
+        }
+      }
+    }
+  },
+  "studio-default": {
+    "commit": "aed24532089cb95a9b362d55573507718e1ff732",
+    "local_fonts": false,
+    "results": {
+      "canvaskit": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit font family가 준비되지 않았습니다: -솔잎M, 한양신명조, HyhwpEQ",
+          "screenshots": {
+            "1": "1197b222fce97a3df49e3986b9a798a2a99ab97cf67aac78804d634250101902",
+            "2": "675ef052e5741266ff27452159d8756ded033ac47710518234b503e370b1d218",
+            "3": "d7f566c6c0d692dd1927d9c5c2fd42ef325848becb98f1fd6109e4bd2c21f215"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "552548efcd241694e27d8b0f5903bbfdb6eb805eb6e550d78e9a0b4af14807d8"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "651ea5e8748fe476701c7dc20d8f8651f33dfd6cf7f08e944d835dba7d4d35d2"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다",
+          "screenshots": {
+            "26": "162c9a446d0a49998f0929a330ca63010f20cc6a27c797d9c45fb8e83edb850c",
+            "53": "54ac84d7ae81eb989485022ec52811af9c968e3c64e69208de477fad53a8b088",
+            "60": "86dc5c07fb2c1b37e1413387fddc723d18000dd587f5b89a2bdcbb141c702e6a",
+            "146": "73af1b93b44cb169c91466ade094240955b2383a4f3f0be19400a4ab13e2a128",
+            "147": "b3e6bf7d39ad8c1a008576eb9cdb0874f56b7b0bacc90c0c7a43ea1eef160337"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit font family가 준비되지 않았습니다: -윤고딕110, -윤고딕310, -윤고딕320, -윤명조320, Times New Roman",
+          "screenshots": {
+            "1": "833e974c36aa645a26a86d9ae838f805f3957c07f822993d365934e56bf6c9c0",
+            "2": "aac25b4887ef575ce6296f9fbcbf4d54ecf98ad636b3dca401a0779dbe5b8a84"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "8": "6b6ed882607809b5434b7bc3bddecbcbadb6987c7718b635740172ed9b98b9fa",
+            "9": "1414bef5e75a21cd3fdeec9b6f6ca0e3ed8a278884b891e7bd1cc9f34990d194"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit font family가 준비되지 않았습니다: 산돌고딕 M, 산돌고딕B, 한양신명조, HY울릉도M",
+          "screenshots": {
+            "10": "1facab019823b00508f75ba53bc65d22265efdb6151fa286de3263a03da30193",
+            "30": "38a29dfc1312e4abe33fc993431e51c1a5c86692b3b977a9bf6f680ba2d33d90",
+            "31": "4b738b31ac82d2880939fbeca3890ce9b929c7fda8b756ef11ff8557d6696cd8",
+            "61": "f502fc838f6e39cd2b95e1c38287851529e12d0682e037b9c5ddc19736486db2",
+            "62": "07dee7661f834025250b4bc840cf032fe9e01b66d7951a9089c260bd93d83b85",
+            "72": "c0ec4558a8b08c9432296c01f30b0003a58d762530bf67c03b03894c5901d0e6",
+            "73": "aefd723ba6f8d38ff5f04f9a68ed31cccd97602f06bba89dd6a8766b0e2a5d58",
+            "97": "67161cd1d7f0d134ab8b91af5e8d9eef6fab4ca0ebe3e186d738584ec2f01812",
+            "98": "a81c8632bcfa7e2c8703458625ef8d8e83c9bf060653f75ea3d3e5f8a248cb85",
+            "103": "b6d496122ed5dfd370a4c562d46f8f113df774bb1090e7229f801e6c9436a4bb"
+          }
+        }
+      },
+      "canvas2d": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "1197b222fce97a3df49e3986b9a798a2a99ab97cf67aac78804d634250101902",
+            "2": "675ef052e5741266ff27452159d8756ded033ac47710518234b503e370b1d218",
+            "3": "d7f566c6c0d692dd1927d9c5c2fd42ef325848becb98f1fd6109e4bd2c21f215"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "5fcc4f3069aed30ad88dcf42cf648128f51d63e864a230c40d581a2817c33b7e"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "315d7ca953e57e64628b10b2b0f069a2ce7e9f8466a4c53b93797d75e3d3085c"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "26": "162c9a446d0a49998f0929a330ca63010f20cc6a27c797d9c45fb8e83edb850c",
+            "53": "54ac84d7ae81eb989485022ec52811af9c968e3c64e69208de477fad53a8b088",
+            "60": "86dc5c07fb2c1b37e1413387fddc723d18000dd587f5b89a2bdcbb141c702e6a",
+            "146": "73af1b93b44cb169c91466ade094240955b2383a4f3f0be19400a4ab13e2a128",
+            "147": "b3e6bf7d39ad8c1a008576eb9cdb0874f56b7b0bacc90c0c7a43ea1eef160337"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "833e974c36aa645a26a86d9ae838f805f3957c07f822993d365934e56bf6c9c0",
+            "2": "aac25b4887ef575ce6296f9fbcbf4d54ecf98ad636b3dca401a0779dbe5b8a84"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "8": "b765c111bdf2c2a22a83d4d4c849bc9f08ba5cac99ed659b19a2dd374142e7d7",
+            "9": "57311c7d800dde9367f3ccaa2cb7bd05a8ee5ad6db5fb3fb6769e792bf2ef8c6"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "10": "1facab019823b00508f75ba53bc65d22265efdb6151fa286de3263a03da30193",
+            "30": "38a29dfc1312e4abe33fc993431e51c1a5c86692b3b977a9bf6f680ba2d33d90",
+            "31": "4b738b31ac82d2880939fbeca3890ce9b929c7fda8b756ef11ff8557d6696cd8",
+            "61": "f502fc838f6e39cd2b95e1c38287851529e12d0682e037b9c5ddc19736486db2",
+            "62": "07dee7661f834025250b4bc840cf032fe9e01b66d7951a9089c260bd93d83b85",
+            "72": "c0ec4558a8b08c9432296c01f30b0003a58d762530bf67c03b03894c5901d0e6",
+            "73": "aefd723ba6f8d38ff5f04f9a68ed31cccd97602f06bba89dd6a8766b0e2a5d58",
+            "97": "67161cd1d7f0d134ab8b91af5e8d9eef6fab4ca0ebe3e186d738584ec2f01812",
+            "98": "a81c8632bcfa7e2c8703458625ef8d8e83c9bf060653f75ea3d3e5f8a248cb85",
+            "103": "b6d496122ed5dfd370a4c562d46f8f113df774bb1090e7229f801e6c9436a4bb"
+          }
+        }
+      }
+    }
+  },
+  "studio": {
+    "commit": "aed24532089cb95a9b362d55573507718e1ff732",
+    "local_fonts": true,
+    "results": {
+      "canvaskit": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "8c8f5cc944f57b80005e9c3aa50c1dd4910e1a81d46e43e8a8ff2bf07ad408af",
+            "2": "c613e6d5ccce0b8ddea3aabc35b8e18737a57eab16f35e45a8604666bb17a705",
+            "3": "35d30ab3256e0615d084db29c42312461f0fb5227419dc95ad30f51f4ac4aaac"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "c22fac061994bf626d1d31086db8f79bb1bb1632a1587ff17b9d6d560269055f"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "52f90d5ac9b18ecfa58b6339c4e91b12171c709736076d8c6c11b9db069859ed"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다",
+          "screenshots": {
+            "26": "162c9a446d0a49998f0929a330ca63010f20cc6a27c797d9c45fb8e83edb850c",
+            "53": "bb4ced11cd5d23caa6bf2e92639b0cf33f0942d67d7e7cdbb3a61f092c8bceb7",
+            "60": "0f3def7bcb070a108b5354e0fbd56aa34b454fc53408d8b79baf26be61902ca5",
+            "146": "23bb05a2fac179f4756abdbe2cdbc29eed337fa71ecf660cc63f164704f52619",
+            "147": "1576b4e99ba8bb1a6419ddbe32e1d55ce690b03c03cbd86e23518b67146aca76"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "25fd171aac0d31a9087f4c704ae7526cb3d1adf9125107bc0d6e907668fe9333",
+            "2": "1b7675b5281db6b3f669715afc1f8cba4153d5259c9750537dc052b28f7efed4"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "8": "daba9e0e4fd24c46ed4b7c197c63a72aa57f78fd5b11a59b0c3f0cc29b888adc",
+            "9": "57d3397e0b4bb24fc842684116394fe41f6633c3430c7b3e02724c08b705a31e"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "10": "8b5c473d726c17b41a7aa28908bb3218a9ad1b79bc43ddb8f18d43587dc08136",
+            "30": "882fb09e16f9f2d48e83196ad594fb1077885edce7257bbe2680d16150550716",
+            "31": "5da20be8fa325f561c91e611e31f2dcada65b9d134fbdc0f3d974dbc3c61e996",
+            "61": "7e1e6e03a01bf965ab9d5c9eeb8c69b38410cd508839c95c2fcfaa41f24edd48",
+            "62": "3846f59076da66f3b83e70519bf8550b298463571727018a1059ed67362c0fb6",
+            "72": "f21efce17e6fa7df5b568f598caf63a199406c0e1a878cdf38f4f6f20bd5bd2c",
+            "73": "4aa12eb819e60c1124388297b085332932e360e97276dff8b44d2e5a150e0712",
+            "97": "0d93ee3ed103c67ff53b2ef4d4a2b3e552a4195040b6179e6e4044cb743507ea",
+            "98": "b511fe768e8963a1856a20dd58166b440ff5f8ea62d8a0254ffe5ae9ef3d5e91",
+            "103": "c3a9baf9bb5033dcd8e1cc2bf3d38dbeb824d2fd39bab7d412cbffb833a82a93"
+          }
+        }
+      },
+      "canvas2d": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "9aa6ecd3b4cd692eaffa7011690d4f840d7cb13f18c971cce08c1bce87fb9d6f",
+            "2": "5066df6097cfa3ab74e4b5eae9d7d8920ae0264a9fc640198cdbea734e5a10a5",
+            "3": "0d0be4fbc7683ef2b4f74772c732f91d44cb27279159db30d62558a3aec6e906"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "c19c8c7774346e1cf71685810b55d451f323201897cb768be2c0fb28f4662554"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "eb604508e78a0bac21089095b3246a03fb283cb56d8ee87bbaf11c06bfa65c34"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "26": "ce4b9a14d75ba1ea02e13a417a89e181cbe0627cfe7214cc15a87e8bbc69a14e",
+            "53": "7d002866027c0cde92e09f7b36e52b8b76ce31811a0f6da31b74ef5e531db54b",
+            "60": "587fdd41d8b44309d3576db7d3c303eec2597e5f30f53341340da09546bf1f98",
+            "146": "ac59c586a323d153688a9ef4acfc8d29b8c19b413d189d511ed4d6d5b714620b",
+            "147": "6b6ddfe45cd115865e0c6fd36bcd6073e0e4e5818ea4a3749c4f98fcaacfa9a8"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "58f615f580f47d5514107f6c0b7587c0fce60da6942f63306ec8b6fdc80211e4",
+            "2": "148e4a77f0d0ff50b4677232686d26a49363b33f27ccb5783cc2652d3a23c2c7"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "8": "0ce459719c779b4a45aa4939cad6c486325e53cbfea9c3a2b67cfe9675ce4aee",
+            "9": "16c44c1708da74a823212b158a3b79a48a326bd580d807e3cb8ff97188181869"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "10": "e5be82781b7b79a07148c27e80b13b59b190c66ef3aaa990050491aded7f2b03",
+            "30": "6005ef8e1fa2a2a79d54070705bbf3fc4fa7676e4f7b685b2dbc1189901f3e55",
+            "31": "d5e4e735cb5d5d22ff7c829ed6de3df6188e5ca498eb5fa1c32d842384743702",
+            "61": "4dbe729f5572c36b5603852014bf97e1cb16a6268e411823fae3af34c5ec5d86",
+            "62": "f5cfef469ce66ae54669801d860d2712e15acf0948b3f41488c31eafa8c0206d",
+            "72": "b5f1a3390c3d8f876a97cebd77fe99d4e97b11690e8d5731b0335c00131bf878",
+            "73": "f90d1714ddcd755a6043bb568df012bcf3d172e5c7d7b40f317c84592bed7007",
+            "97": "817468da9f1a585b59413b65322a3ab7fa6d7b82c9a8dfcbd4a3bc7623b7da8f",
+            "98": "d1069fa20d76dad42a7fc29668db230c4ef949f6d14c5a22cc25bf0c17667dbb",
+            "103": "9f9401d5e3b3264140d056c791ba1f370325bf85c5f3f78e7a2f14d2a1f19903"
+          }
+        }
+      }
+    }
+  },
+  "studio-budget": {
+    "commit": "8ce37124abfac803d7f2a3aa2e826a93c3b585fc",
+    "local_fonts": true,
+    "results": {
+      "canvaskit": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "8c8f5cc944f57b80005e9c3aa50c1dd4910e1a81d46e43e8a8ff2bf07ad408af",
+            "2": "c613e6d5ccce0b8ddea3aabc35b8e18737a57eab16f35e45a8604666bb17a705",
+            "3": "35d30ab3256e0615d084db29c42312461f0fb5227419dc95ad30f51f4ac4aaac"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "c22fac061994bf626d1d31086db8f79bb1bb1632a1587ff17b9d6d560269055f"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "52f90d5ac9b18ecfa58b6339c4e91b12171c709736076d8c6c11b9db069859ed"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "26": "2ecc2e541fa29833c6ef67b2c26113f399fd57b05d767b67b13b0067e7cc6131",
+            "53": "8e044bc83797a4cc064d157d6752731269d541bb9491ad90fabb3d869644e664",
+            "60": "061532a6478800e7b58ae494702f413ad9db0564db913f80a2ec6bd5bf40509b",
+            "146": "6c60d5f2a6a09377edeb36e76b8be864d8f9292432a5207a50ef7ea9f6470de7",
+            "147": "e192b7f92b20a1d1968e900ed36f005643bad838035168aa51f8fa023c1f4b34"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "25fd171aac0d31a9087f4c704ae7526cb3d1adf9125107bc0d6e907668fe9333",
+            "2": "1b7675b5281db6b3f669715afc1f8cba4153d5259c9750537dc052b28f7efed4"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "8": "daba9e0e4fd24c46ed4b7c197c63a72aa57f78fd5b11a59b0c3f0cc29b888adc",
+            "9": "57d3397e0b4bb24fc842684116394fe41f6633c3430c7b3e02724c08b705a31e"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "10": "8b5c473d726c17b41a7aa28908bb3218a9ad1b79bc43ddb8f18d43587dc08136",
+            "30": "882fb09e16f9f2d48e83196ad594fb1077885edce7257bbe2680d16150550716",
+            "31": "5da20be8fa325f561c91e611e31f2dcada65b9d134fbdc0f3d974dbc3c61e996",
+            "61": "7e1e6e03a01bf965ab9d5c9eeb8c69b38410cd508839c95c2fcfaa41f24edd48",
+            "62": "3846f59076da66f3b83e70519bf8550b298463571727018a1059ed67362c0fb6",
+            "72": "f21efce17e6fa7df5b568f598caf63a199406c0e1a878cdf38f4f6f20bd5bd2c",
+            "73": "4aa12eb819e60c1124388297b085332932e360e97276dff8b44d2e5a150e0712",
+            "97": "0d93ee3ed103c67ff53b2ef4d4a2b3e552a4195040b6179e6e4044cb743507ea",
+            "98": "b511fe768e8963a1856a20dd58166b440ff5f8ea62d8a0254ffe5ae9ef3d5e91",
+            "103": "c3a9baf9bb5033dcd8e1cc2bf3d38dbeb824d2fd39bab7d412cbffb833a82a93"
+          }
+        }
+      },
+      "canvas2d": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "1197b222fce97a3df49e3986b9a798a2a99ab97cf67aac78804d634250101902",
+            "2": "fecb962b44a2e29a573db828c34ab5f870ab63442680de9838ed6af2035e284e",
+            "3": "a79ecd74a625e2033ced7bdbb7dccaa8895429b0422892210c46b2ccf4f99d88"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "5fcc4f3069aed30ad88dcf42cf648128f51d63e864a230c40d581a2817c33b7e"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "315d7ca953e57e64628b10b2b0f069a2ce7e9f8466a4c53b93797d75e3d3085c"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "26": "162c9a446d0a49998f0929a330ca63010f20cc6a27c797d9c45fb8e83edb850c",
+            "53": "bb4ced11cd5d23caa6bf2e92639b0cf33f0942d67d7e7cdbb3a61f092c8bceb7",
+            "60": "0f3def7bcb070a108b5354e0fbd56aa34b454fc53408d8b79baf26be61902ca5",
+            "146": "23bb05a2fac179f4756abdbe2cdbc29eed337fa71ecf660cc63f164704f52619",
+            "147": "1576b4e99ba8bb1a6419ddbe32e1d55ce690b03c03cbd86e23518b67146aca76"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "55e93c4ef6d37de8e7aec45ce927c991376b6adec8da50a386b961adbfadf5de",
+            "2": "1e7cf8453148b11e637637a84c68a759f23553c1c88f4765cc2298ea2a3cdbb1"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "8": "b765c111bdf2c2a22a83d4d4c849bc9f08ba5cac99ed659b19a2dd374142e7d7",
+            "9": "57311c7d800dde9367f3ccaa2cb7bd05a8ee5ad6db5fb3fb6769e792bf2ef8c6"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "10": "c0286034bdc0842a3d71efea6597e6fcaa09d6e90a51bb410189d61e4d39570f",
+            "30": "bcea55d979bc31587bffcad33edd8812966ec6fb0fe4e3531015a99f6ca4b1f2",
+            "31": "3c0d5e39feabdb0e83597d0f339b2b09b8b9810b573542b7937b59bf74967610",
+            "61": "a3b947e9dcf74115f087f307fcf59967288e792947a08eaf119e06f63813cfe0",
+            "62": "1e8a2cad40a4eca61a0e74577dbd3c17e2dc61fdd977931aaec85dca64d7154e",
+            "72": "1574487efbbb0692bdc7741aa32271c1bdec0d9e9d1b107b05770719970c3b45",
+            "73": "b931f05084b43b7debf222b9d4c1184f2578d32492b0001da3608c0c1964af64",
+            "97": "7945385286a9fa07891ec16f2e13123ba28c08b11234ca944ec90d37de0e97b4",
+            "98": "65bfcabf732bc48e3db29fde79c4c6964fe2e645ebfd8f9d38202bc39bd9f26b",
+            "103": "89e16c23f85ec85e0e49446762ea12e698592887f2b0f1efae8eb2a167221fc4"
+          }
+        }
+      }
+    }
+  },
+  "studio-post": {
+    "commit": "de57376f03a5334741283321bf12b5bebf47db56",
+    "local_fonts": true,
+    "results": {
+      "canvaskit": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "8869ab6e1d54734a6f07fdb181bdf8202834b9105028605337442ba44f4b0d3e",
+            "2": "c613e6d5ccce0b8ddea3aabc35b8e18737a57eab16f35e45a8604666bb17a705",
+            "3": "35d30ab3256e0615d084db29c42312461f0fb5227419dc95ad30f51f4ac4aaac"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "c22fac061994bf626d1d31086db8f79bb1bb1632a1587ff17b9d6d560269055f"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "52f90d5ac9b18ecfa58b6339c4e91b12171c709736076d8c6c11b9db069859ed"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit cannot replay page 26 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+          "screenshots": {
+            "26": "162c9a446d0a49998f0929a330ca63010f20cc6a27c797d9c45fb8e83edb850c",
+            "53": "bb4ced11cd5d23caa6bf2e92639b0cf33f0942d67d7e7cdbb3a61f092c8bceb7",
+            "56": "42136980d10321771da21b956d0d1f27e0b3677b3728ae98f53f620f24b373fc",
+            "60": "0f3def7bcb070a108b5354e0fbd56aa34b454fc53408d8b79baf26be61902ca5",
+            "77": "54111cc0dca37644379d82264d24112d9360da33e0eec6d206489e5c913c16ca",
+            "146": "23bb05a2fac179f4756abdbe2cdbc29eed337fa71ecf660cc63f164704f52619",
+            "147": "1576b4e99ba8bb1a6419ddbe32e1d55ce690b03c03cbd86e23518b67146aca76"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "25fd171aac0d31a9087f4c704ae7526cb3d1adf9125107bc0d6e907668fe9333",
+            "2": "1b7675b5281db6b3f669715afc1f8cba4153d5259c9750537dc052b28f7efed4"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "8": "daba9e0e4fd24c46ed4b7c197c63a72aa57f78fd5b11a59b0c3f0cc29b888adc",
+            "9": "57d3397e0b4bb24fc842684116394fe41f6633c3430c7b3e02724c08b705a31e"
+          }
+        },
+        "restart-counts-preceding-lines": {
+          "pages": 6,
+          "actual": "canvaskit",
+          "reason": "explicitCanvasKit",
+          "error": null,
+          "screenshots": {
+            "1": "a5e486d0cff2254869a3219bde9b983d45141ebbe507dd4f7a86d83bdaeae843",
+            "6": "b67230772eed1e1517b63545c1e072c1253e0d34bc69f6ab9b1ce090d4388550"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "canvaskitResourcePreparationFailed",
+          "error": "CanvasKit cannot replay page 30 rawSvg (unsupportedDirectReplay)",
+          "screenshots": {
+            "10": "c0286034bdc0842a3d71efea6597e6fcaa09d6e90a51bb410189d61e4d39570f",
+            "30": "bcea55d979bc31587bffcad33edd8812966ec6fb0fe4e3531015a99f6ca4b1f2",
+            "31": "3c0d5e39feabdb0e83597d0f339b2b09b8b9810b573542b7937b59bf74967610",
+            "61": "a3b947e9dcf74115f087f307fcf59967288e792947a08eaf119e06f63813cfe0",
+            "62": "1e8a2cad40a4eca61a0e74577dbd3c17e2dc61fdd977931aaec85dca64d7154e",
+            "72": "1574487efbbb0692bdc7741aa32271c1bdec0d9e9d1b107b05770719970c3b45",
+            "73": "b931f05084b43b7debf222b9d4c1184f2578d32492b0001da3608c0c1964af64",
+            "97": "7945385286a9fa07891ec16f2e13123ba28c08b11234ca944ec90d37de0e97b4",
+            "98": "65bfcabf732bc48e3db29fde79c4c6964fe2e645ebfd8f9d38202bc39bd9f26b",
+            "103": "89e16c23f85ec85e0e49446762ea12e698592887f2b0f1efae8eb2a167221fc4"
+          }
+        }
+      },
+      "canvas2d": {
+        "hidden-blank-lines-page-end": {
+          "pages": 3,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "91bfc15c7f8c1ebd92c2d0287fc6d7533f82c21d11ce26d09913e58f2fac802a",
+            "2": "fecb962b44a2e29a573db828c34ab5f870ab63442680de9838ed6af2035e284e",
+            "3": "a79ecd74a625e2033ced7bdbb7dccaa8895429b0422892210c46b2ccf4f99d88"
+          }
+        },
+        "justified_tab_edges": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "87f8bcb012743b2c1815e28570a92cd66f9621b5792cdcb298b906a2dff721dd"
+          }
+        },
+        "justified_tab_words": {
+          "pages": 1,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "315d7ca953e57e64628b10b2b0f069a2ce7e9f8466a4c53b93797d75e3d3085c"
+          }
+        },
+        "marine-gifted-report": {
+          "pages": 209,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "26": "162c9a446d0a49998f0929a330ca63010f20cc6a27c797d9c45fb8e83edb850c",
+            "53": "bb4ced11cd5d23caa6bf2e92639b0cf33f0942d67d7e7cdbb3a61f092c8bceb7",
+            "56": "42136980d10321771da21b956d0d1f27e0b3677b3728ae98f53f620f24b373fc",
+            "60": "0f3def7bcb070a108b5354e0fbd56aa34b454fc53408d8b79baf26be61902ca5",
+            "77": "54111cc0dca37644379d82264d24112d9360da33e0eec6d206489e5c913c16ca",
+            "146": "23bb05a2fac179f4756abdbe2cdbc29eed337fa71ecf660cc63f164704f52619",
+            "147": "1576b4e99ba8bb1a6419ddbe32e1d55ce690b03c03cbd86e23518b67146aca76"
+          }
+        },
+        "negative-offset-captioned-table-stack": {
+          "pages": 2,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "55e93c4ef6d37de8e7aec45ce927c991376b6adec8da50a386b961adbfadf5de",
+            "2": "1e7cf8453148b11e637637a84c68a759f23553c1c88f4765cc2298ea2a3cdbb1"
+          }
+        },
+        "recruitment_plan_review": {
+          "pages": 9,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "8": "b765c111bdf2c2a22a83d4d4c849bc9f08ba5cac99ed659b19a2dd374142e7d7",
+            "9": "57311c7d800dde9367f3ccaa2cb7bd05a8ee5ad6db5fb3fb6769e792bf2ef8c6"
+          }
+        },
+        "restart-counts-preceding-lines": {
+          "pages": 6,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "1": "643164fc948fa30f155af8124ab39cc63c580f08013de56b6ba15a6918e09878",
+            "6": "2189d40d91e29a0383c62adfbfdc1932438df1bcdf79ef865ee2d0b78dc21f11"
+          }
+        },
+        "self-evaluation-index": {
+          "pages": 103,
+          "actual": "canvas2d",
+          "reason": "explicitCanvas2d",
+          "error": null,
+          "screenshots": {
+            "10": "c0286034bdc0842a3d71efea6597e6fcaa09d6e90a51bb410189d61e4d39570f",
+            "30": "bcea55d979bc31587bffcad33edd8812966ec6fb0fe4e3531015a99f6ca4b1f2",
+            "31": "3c0d5e39feabdb0e83597d0f339b2b09b8b9810b573542b7937b59bf74967610",
+            "61": "a3b947e9dcf74115f087f307fcf59967288e792947a08eaf119e06f63813cfe0",
+            "62": "1e8a2cad40a4eca61a0e74577dbd3c17e2dc61fdd977931aaec85dca64d7154e",
+            "72": "1574487efbbb0692bdc7741aa32271c1bdec0d9e9d1b107b05770719970c3b45",
+            "73": "b931f05084b43b7debf222b9d4c1184f2578d32492b0001da3608c0c1964af64",
+            "97": "7945385286a9fa07891ec16f2e13123ba28c08b11234ca944ec90d37de0e97b4",
+            "98": "65bfcabf732bc48e3db29fde79c4c6964fe2e645ebfd8f9d38202bc39bd9f26b",
+            "103": "89e16c23f85ec85e0e49446762ea12e698592887f2b0f1efae8eb2a167221fc4"
+          }
+        }
+      }
+    }
+  }
+}

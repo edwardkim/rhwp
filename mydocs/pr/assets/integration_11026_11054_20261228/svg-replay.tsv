@@ -1,0 +1,10 @@
+case	page	build	count	embedded_svg_hashes
+issue6140/156462405_smart_expo	7	base	1	8ed1bdb7ade90bd9439ed21d4c65accfa7b194bda09fa1561a23a9f95004e4d6
+issue6140/156462405_smart_expo	7	candidate	0	""
+issue6140/156462405_smart_expo	7	repaired	1	8ed1bdb7ade90bd9439ed21d4c65accfa7b194bda09fa1561a23a9f95004e4d6
+docs867/coastal-rescue-boat-report	24	base	2	bb75f8430735f7eef5e33de707ad945661511248ac88c2cb3fe17ee8d5cb3a0e,59c1bf873671b6609322f893bfd90d831722397efb4057edd2ed9cf5cf3a0795
+docs867/coastal-rescue-boat-report	24	candidate	0	""
+docs867/coastal-rescue-boat-report	24	repaired	2	bb75f8430735f7eef5e33de707ad945661511248ac88c2cb3fe17ee8d5cb3a0e,59c1bf873671b6609322f893bfd90d831722397efb4057edd2ed9cf5cf3a0795
+docs867/coastal-rescue-boat-report	115	base	1	c74dc08b50b0fc49dcd3ef93983fc58abe2546561a21064f6cf831e2ae253b8c
+docs867/coastal-rescue-boat-report	115	candidate	0	""
+docs867/coastal-rescue-boat-report	115	repaired	1	c74dc08b50b0fc49dcd3ef93983fc58abe2546561a21064f6cf831e2ae253b8c

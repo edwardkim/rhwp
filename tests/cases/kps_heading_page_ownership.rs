@@ -42,8 +42,7 @@ impl Drop for OutputDir {
 fn pages() -> &'static Vec<Value> {
     static PAGES: OnceLock<Vec<Value>> = OnceLock::new();
     PAGES.get_or_init(|| {
-        let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+        let binary = test_cli!("rhwp").to_owned();
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()

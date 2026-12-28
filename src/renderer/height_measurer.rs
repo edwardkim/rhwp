@@ -619,13 +619,32 @@ pub(crate) fn stored_line_shares_visible_text(
     ) else {
         return false;
     };
+    line_shares_text(para, control_index, true, styles.map(|s| (table, s)))
+}
+
+/// 자리차지 표는 자기 띠를 따로 예약한다. 글자 취급 표가 본문과 한 줄을
+/// 나누면 그 줄이 폭·높이와 그리기를 모두 소유한다. 공백 줄과 독립 표 줄은 제외한다.
+pub(crate) fn shares_host_text_line(para: &Paragraph, control_index: usize) -> bool {
+    matches!(para.controls.get(control_index), Some(Control::Table(t)) if t.common.treat_as_char)
+        && para.controls.iter().any(|c| matches!(c, Control::Table(t)
+            if !t.common.treat_as_char && t.common.text_wrap == crate::model::shape::TextWrap::TopAndBottom))
+        && para.char_offsets.len() == para.text.chars().count()
+        && line_shares_text(para, control_index, false, None)
+}
+
+fn line_shares_text(
+    para: &Paragraph,
+    control_index: usize,
+    stored: bool,
+    check: Option<(&Table, &ResolvedStyleSet)>,
+) -> bool {
     let Some(line) = crate::renderer::layout::control_line_seg_index(para, control_index) else {
         return false;
     };
     let Some(seg) = para.line_segs.get(line) else {
         return false;
     };
-    if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+    if stored && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
         return false;
     }
     let start = seg.text_start;
@@ -649,9 +668,12 @@ pub(crate) fn stored_line_shares_visible_text(
     if visible.peek().is_none() {
         return false;
     }
-    styles.map_or(true, |styles| {
-        visible_text_fits_beside_table(table, seg.segment_width, para, visible, styles)
-    })
+    match check {
+        Some((table, styles)) => {
+            visible_text_fits_beside_table(table, seg.segment_width, para, visible, styles)
+        }
+        None => true,
+    }
 }
 
 /// 가시 글자의 폭 합이 줄 폭에서 표와 바깥 여백을 뺀 나머지에 들어가는지.
@@ -748,6 +770,13 @@ pub(crate) fn is_tac_table_inline_in_styled_para(
         return true;
     }
 
+    // 글 옆에 놓인 다른 표가 있는 문단은 글줄이 흐름을 소유한다. 줄 폭을 채우는 표를 블록으로
+    // 빼면 쪽 배치가 표만 차례로 내보내고 글을 내보내지 않는다. 한/글은 그 표에 자기 줄을 주고
+    // 글과 작은 표는 글줄에 둔다.
+    if shares_paragraph_with_text_row_table(table, seg_width, para) {
+        return true;
+    }
+
     // [#2322] 저장 LINE_SEG 가 이 표를 자기 줄(후행 줄, 높이 = 표높이+outer 여백)
     // 로 인코딩한 **전면급(≥30000HU≈417px)** 표는 인라인이 아니다 — 텍스트-host
     // 전면 서식 표(예: 20862337 851px/866px TAC 표 2장)가 폭 기준으로 인라인
@@ -764,12 +793,42 @@ pub(crate) fn is_tac_table_inline_in_styled_para(
             .line_segs
             .iter()
             .skip(1)
-            .any(|ls| (ls.line_height as i64 - tbl_line_h).abs() <= 75);
+            .any(|ls| (ls.line_height as i64 - tbl_line_h).abs() <= 75)
+        && !has_row_of_tables(para);
     if own_line_evidence {
         return false;
     }
 
     is_tac_table_inline(table, seg_width, &para.text, &para.controls)
+}
+
+/// 글자처럼 취급 표 둘 이상을 나란히 담은 줄이 있는가. 그런 문단의 줄 높이는 표 하나의 줄이라는
+/// 증거가 아니다.
+fn has_row_of_tables(para: &Paragraph) -> bool {
+    let mut previous = None;
+    para.controls.iter().enumerate().any(|(index, control)| {
+        if !matches!(control, Control::Table(table) if table.common.treat_as_char) {
+            return false;
+        }
+        let line = crate::renderer::layout::control_line_seg_index(para, index);
+        line.is_some() && std::mem::replace(&mut previous, line) == line
+    })
+}
+
+/// 이 표 말고도 글줄 안에 놓이는 글자처럼 취급 표가 있고, 문단에 보이는 글이 있는가.
+fn shares_paragraph_with_text_row_table(table: &Table, seg_width: i32, para: &Paragraph) -> bool {
+    para.text.chars().any(|ch| {
+        !ch.is_whitespace()
+            && ch > '\u{001F}'
+            && ch != '\u{FFFC}'
+            && !('\u{E000}'..='\u{F8FF}').contains(&ch)
+            && (ch as u32) < 0xF0000
+    }) && para.controls.iter().any(|control| {
+        matches!(control, Control::Table(other)
+            if other.common.treat_as_char
+                && !std::ptr::eq(other.as_ref(), table)
+                && is_tac_table_inline(other, seg_width, &para.text, &para.controls))
+    })
 }
 
 fn empty_paragraph_fallback_line_metrics(
@@ -887,6 +946,27 @@ fn hosts_only_tables(p: &Paragraph) -> bool {
     }) && has_table
 }
 
+/// [#11057] 줄 정보가 아예 없고 글줄에 참여하는 개체가 표 하나인 칸 문단.
+/// 글 앞·뒤의 직인 표는 중첩 높이 합산과 같이 제외한다. 자리차지 표나
+/// 다른 인라인 개체가 섞이면 한 표의 바깥 상자로 줄을 대표할 수 없다.
+pub(crate) fn single_unstored_inline_table_host(p: &Paragraph) -> bool {
+    let mut found = false;
+    p.line_segs.is_empty()
+        && p.controls.iter().all(|control| match control {
+            Control::ColumnDef(_) => true,
+            Control::Table(t) if t.common.treat_as_char && !found => {
+                found = true;
+                true
+            }
+            Control::Table(t) => {
+                crate::renderer::float_placement::nested_table_is_overlay(t)
+                    || crate::renderer::float_placement::nested_table_is_page_overlay(t)
+            }
+            _ => false,
+        })
+        && found
+}
+
 /// [#7418] 저장 줄 없는 빈 문단이 **TAC 표만** 품을 때 그 줄 뒤의 줄간격(px).
 ///
 /// TAC 표는 host 줄 안에 서서 줄 높이가 곧 표 상자다(`#2169` 가 host 몫을 0 으로 두고 표를
@@ -978,9 +1058,10 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
         || !hosts_only_tables(p)
-        || p.controls
-            .iter()
-            .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char))
+        || (!single_unstored_inline_table_host(p)
+            && p.controls
+                .iter()
+                .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char)))
     {
         return None;
     }
@@ -3819,6 +3900,34 @@ impl HeightMeasurer {
             .total_height)
     }
 
+    /// [#11069] 저장 줄이 없는 빈 문단의 단독 자리차지 표는 문단 위끝을
+    /// 원점으로 쓴다. 글 앞·뒤에 겹친 표는 중첩 표 합산에서도 제외된다.
+    fn unstored_cell_table_lead(&self, paragraphs: &[Paragraph]) -> f64 {
+        let [host] = paragraphs else {
+            return 0.0;
+        };
+        if !crate::renderer::float_placement::para_relative_float_table_host(host) {
+            return 0.0;
+        }
+        let mut tables = host.controls.iter().filter_map(|control| match control {
+            Control::Table(table)
+                if !crate::renderer::float_placement::nested_table_is_overlay(table)
+                    && !crate::renderer::float_placement::nested_table_is_page_overlay(table) =>
+            {
+                Some(table)
+            }
+            _ => None,
+        });
+        match (tables.next(), tables.next()) {
+            (Some(table), None) if table.common.vert_align == VertAlign::Top => {
+                crate::renderer::layout::table_layout::para_relative_float_table_lead(
+                    table, self.dpi,
+                )
+            }
+            _ => 0.0,
+        }
+    }
+
     fn unabsorbed_paragraph_height<E>(
         &self,
         p: &Paragraph,
@@ -4356,15 +4465,9 @@ let body_height=match nested_body_heights
                         stored_line_lead,
                         self.dpi,
                     );
-                    let bottom = if let Some(line) = group.line {
-                        let seg = &p.line_segs[line];
-                        let top =
-                            hwpunit_to_px(seg.vertical_pos.saturating_sub(para_top_hu), self.dpi);
-                        top + height
-                    } else {
-                        height
-                    };
-                    nested_h = nested_h.max(bottom);
+                    let top = group.top_hu(paragraphs, pidx, !self.session_edited && (self.is_native_hwp5 || self.hwpx_stored_layout))
+                        .map_or(0.0, |y| hwpunit_to_px(y.saturating_sub(para_top_hu), self.dpi));
+                    nested_h = nested_h.max(top + height);
                 }
     Ok(if nested_h <= 0.0 {
                     0.0
@@ -4780,22 +4883,11 @@ let body_height=match nested_body_heights
                     );
                 let mut square_floor_comps = Vec::new();
                 let text_height: f64 = if cell.text_direction != 0 {
-                    // 세로쓰기: line_seg.segment_width가 열의 세로 길이
-                    // 셀 높이 = 최대 segment_width
-                    let mut max_h: f64 = 0.0;
-                    for p in &cell.paragraphs {
-                        for ls in &p.line_segs {
-                            let h = hwpunit_to_px(ls.segment_width, self.dpi);
-                            if h > max_h {
-                                max_h = h;
-                            }
-                        }
-                    }
-                    if max_h <= 0.0 {
-                        hwpunit_to_px(400, self.dpi)
-                    } else {
-                        max_h
-                    }
+                    crate::renderer::composer::vertical_cell_text_height(
+                        &cell.paragraphs,
+                        styles,
+                        self.dpi,
+                    )
                 } else {
                     // 가로쓰기: spacing + line_height + line_spacing 합산
                     let cell_para_count = cell.paragraphs.len();
@@ -5332,6 +5424,13 @@ let body_height=match nested_body_heights
                         depth,
                         storage,
                     )?;
+                    // 표 위의 빈 글줄과 오프셋은 같은 원점에서 시작한다.
+                    // 합산한 표 높이에는 이미 위·아래 바깥여백이 들어 있다.
+                    let flow_end = if cell_all_no_ls && nested_sum > 0.0 {
+                        flow_end.max(nested_sum + self.unstored_cell_table_lead(&cell.paragraphs))
+                    } else {
+                        flow_end
+                    };
                     flow_end.max(overlay_end)
                 } else if has_nested_table_in_cell {
                     // 마지막 문단의 마지막 LINE_SEG의 vpos + line_height
@@ -6056,21 +6155,11 @@ let body_height=match nested_body_heights
                     );
                 let mut square_floor_comps = Vec::new();
                 let text_height: f64 = if cell.text_direction != 0 {
-                    // 세로쓰기: max(segment_width)
-                    let mut max_h: f64 = 0.0;
-                    for p in &cell.paragraphs {
-                        for ls in &p.line_segs {
-                            let h = hwpunit_to_px(ls.segment_width, self.dpi);
-                            if h > max_h {
-                                max_h = h;
-                            }
-                        }
-                    }
-                    if max_h <= 0.0 {
-                        hwpunit_to_px(400, self.dpi)
-                    } else {
-                        max_h
-                    }
+                    crate::renderer::composer::vertical_cell_text_height(
+                        &cell.paragraphs,
+                        styles,
+                        self.dpi,
+                    )
                 } else {
                     let cell_para_count = cell.paragraphs.len();
                     cell.paragraphs
@@ -6756,9 +6845,9 @@ let body_height=match nested_body_heights
             // 경미 모순(≤5%)만 축소한다 — 쪽보다 큰 RowBreak 표(59043: raw/선언
             // 1.24)는 여러 쪽에 걸쳐야 하므로 단일쪽 선언 sz 가 권위일 수 없다.
             && raw_table_height <= common_h * 1.05
-            // 마지막 행을 쪽 경계에서 나눈 원본의 개체 높이는 첫 조각의 높이다. 행 선언과의
+            // 행을 쪽 경계에서 나눈 원본의 개체 높이는 첫 조각의 높이다. 행 선언과의
             // 차이는 모순이 아니라 다음 쪽으로 넘어간 줄이다.
-            && !crate::renderer::stored_float_anchor::stored_last_row_split_inside_cell(table)
+            && !crate::renderer::stored_float_anchor::stored_row_split_inside_cell(table)
             && {
                 // [#5757] 비-TAC 표의 **선언끼리 모순** 축소: Σ셀선언(cellSz)이 표
                 // 선언높이(hp:sz)를 넘는 문서에서 한글은 표 선언을 지킨다

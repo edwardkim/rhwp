@@ -36,8 +36,7 @@ fn pages() -> &'static [Value] {
                 .as_nanos()
         ));
         fs::create_dir_all(&out).unwrap();
-        let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+        let bin = test_cli!("rhwp").to_owned();
         // 저장 줄·프레임의 Native 조판 계약은 private 글꼴 설치를 요구하지 않는다.
         let run = Command::new(bin)
             .arg("export-render-tree")

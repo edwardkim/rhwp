@@ -1,0 +1,110 @@
+{
+  "documentGlyphFallbacks": [],
+  "documentSubstitutions": [
+    {
+      "languageSlot": 1,
+      "fontId": 11,
+      "source": "한양신명조",
+      "target": "Gulim",
+      "programId": "sweep-gulim",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 8,
+      "source": "한양신명조",
+      "target": "Gulim",
+      "programId": "sweep-gulim",
+      "preserveSourceMetrics": true
+    }
+  ],
+  "id": "hwp2020-print-869",
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [],
+  "selectedPrograms": {
+    "HY헤드라인M": {
+      "family": "HYHeadLine-Medium",
+      "openTypeCff": false,
+      "programId": "ac1b909a6c44c48abc008484ee604de3031269067fedfd1e3e9786c3175e1dbb",
+      "query": "HY헤드라인M",
+      "trueType": true
+    },
+    "굴림": {
+      "collectionFace": true,
+      "family": "Gulim",
+      "openTypeCff": false,
+      "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+      "query": "굴림",
+      "trueType": true
+    },
+    "굴림체": {
+      "collectionFace": true,
+      "family": "GulimChe",
+      "openTypeCff": false,
+      "programId": "3968d0cdcbd13e87206444ad820d1e3ec764a2cf6da0c520a7317788fac3ae2f",
+      "query": "굴림체",
+      "trueType": true
+    },
+    "바탕": {
+      "collectionFace": true,
+      "family": "Batang",
+      "openTypeCff": false,
+      "programId": "c7c4d58eb469ac8efd3a6a357b530eef1f909bc0ff406301c87c06835716b856",
+      "query": "바탕",
+      "trueType": true
+    },
+    "바탕체": {
+      "collectionFace": true,
+      "family": "BatangChe",
+      "openTypeCff": false,
+      "programId": "09cea4fafeb26d0695c4cc9b2d1145b0d6f3ad7230f2e6b78b5de34454611801",
+      "query": "바탕체",
+      "trueType": true
+    },
+    "한컴돋움": {
+      "family": "Haansoft Dotum",
+      "openTypeCff": false,
+      "programId": "c86d10f01d23bb34b465cb98e8b42882dc1c4b9112384da6f08831912907cdd5",
+      "query": "한컴돋움",
+      "trueType": true
+    },
+    "휴먼모음T": {
+      "collectionFace": true,
+      "family": "MoeumT R",
+      "openTypeCff": false,
+      "programId": "0afbf29063a2ffcd87befc729790edc5490576e211112843081e007487cef0dc",
+      "query": "휴먼모음T",
+      "trueType": true
+    },
+    "휴먼옛체": {
+      "family": "휴먼옛체",
+      "openTypeCff": false,
+      "programId": "a5851385b7c5bebcdb595a1eaa4f508b9eb764eff5ec2bcda2686fc609218bbc",
+      "query": "휴먼옛체",
+      "trueType": true
+    }
+  },
+  "substitutions": {
+    "HY헤드라인M": "HYHeadLine-Medium",
+    "굴림": "Gulim",
+    "굴림체": "GulimChe",
+    "명조": "NotoSerifKRExtraLight-Bold",
+    "바탕": "Batang",
+    "바탕체": "BatangChe",
+    "한양중고딕": "NotoSansKR-Regular",
+    "한컴돋움": "Haansoft Dotum",
+    "휴먼고딕": "NotoSansKR-Regular",
+    "휴먼모음T": "MoeumT R",
+    "휴먼옛체": "휴먼옛체"
+  },
+  "trueTypeFaces": [
+    "Batang",
+    "BatangChe",
+    "Gulim",
+    "GulimChe",
+    "HYHeadLine-Medium",
+    "Haansoft Dotum",
+    "MoeumT R",
+    "휴먼옛체"
+  ]
+}

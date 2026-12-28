@@ -685,7 +685,7 @@ impl PaintOp {
                     };
                     let opacity = if preserve_color_watermark {
                         crate::renderer::render_tree::REAL_PICTURE_WATERMARK_PAGE_OPACITY
-                    } else if watermark {
+                    } else if watermark && image.is_watermark_preset() {
                         crate::renderer::render_tree::LEGACY_IMAGE_WATERMARK_OPACITY
                     } else {
                         1.0

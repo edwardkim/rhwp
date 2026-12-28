@@ -1,0 +1,10 @@
+run	requested	actual	raw_percent	raw_unmatched_pixels	content_pixels	fallback	selection_error	hard_gate	filename	sha256
+baseclean	canvas2d	canvas2d	42.96709	58396	102190			[]	baseclean-canvas2d.png	c58b7e16b8d39187e53d1c1204c6d39a8088f5846a7888142893a22d99754ff6
+baseclean	canvaskit-compat	canvaskit-compat	43.3725	57828	102120			[]	baseclean-canvaskit-compat.png	1b05f542a7a56b0e7bc299e9ee659c7fb9dde972ab2ae1b10fb423269b7179e5
+baseclean	canvaskit-default	canvaskit-default	43.3725	57828	102120			[]	baseclean-canvaskit-default.png	1b05f542a7a56b0e7bc299e9ee659c7fb9dde972ab2ae1b10fb423269b7179e5
+c4	canvas2d	canvas2d	99.23875	212	26387			[]	c4-canvas2d.png	ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83
+c4	canvaskit-compat	canvaskit-compat	0.03423	26280	217			[]	c4-canvaskit-compat.png	72018a547c2197a44648e1492554aa8ca162b069aa533791418e832ef5a44f97
+c4	canvaskit-default	canvas2d	99.23875	212	26387	canvaskitResourcePreparationFailed	CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)	['runtimeBackendMismatch', 'runtimeDiagnosticsUnavailable']	c4-canvaskit-default.png	ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83
+c5fix	canvas2d	canvas2d	99.23875	212	26387			[]	c5fix-canvas2d.png	ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83
+c5fix	canvaskit-compat	canvas2d	99.23875	212	26387	canvaskitResourcePreparationFailed	CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)	['runtimeBackendMismatch', 'runtimeDiagnosticsUnavailable']	c5fix-canvaskit-compat.png	ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83
+c5fix	canvaskit-default	canvas2d	99.23875	212	26387	canvaskitResourcePreparationFailed	CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)	['runtimeBackendMismatch', 'runtimeDiagnosticsUnavailable']	c5fix-canvaskit-default.png	ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83

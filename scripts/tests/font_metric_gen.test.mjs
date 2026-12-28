@@ -30,8 +30,8 @@ function sha256File(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
-function runGenerator(arguments_, expectedStatus = 0, cwd = ROOT) {
-  const result = spawnSync(BINARY, arguments_, {
+function runGenerator(arguments_, expectedStatus = 0, cwd = ROOT, binary = BINARY) {
+  const result = spawnSync(binary, arguments_, {
     cwd,
     encoding: 'utf8',
   });
@@ -46,7 +46,7 @@ function runGenerator(arguments_, expectedStatus = 0, cwd = ROOT) {
 before(() => {
   const build = spawnSync(
     'cargo',
-    ['build', '--locked', '--features', 'dev-tools', '--bin', 'font-metric-gen'],
+    ['build', '--locked', '-p', 'font-metric-gen', '--features', 'dev-tools', '--bin', 'font-metric-gen'],
     {
       cwd: ROOT,
       encoding: 'utf8',
@@ -54,6 +54,7 @@ before(() => {
   );
   assert.equal(build.status, 0, `cargo build failed\n${build.stdout}\n${build.stderr}`);
   temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'rhwp-font-metric-gen-'));
+  fs.mkdirSync(path.join(ROOT, 'target'), { recursive: true });
   checkoutScratchDirectory = fs.mkdtempSync(
     path.join(ROOT, 'target', 'rhwp-font-metric-gen-'),
   );
@@ -146,10 +147,15 @@ test('generator refuses ownership of core and measured overlay outputs', () => {
     1,
   );
   assert.match(overlayAttempt.stderr, /generator ownership/);
+  // 외부 작업 경로에서 실행 파일을 기준으로 찾는 경우에는 실행 파일도 이 checkout에 있어야 한다.
+  const checkoutBinary = path.join(checkoutScratchDirectory, path.basename(BINARY));
+  fs.copyFileSync(BINARY, checkoutBinary);
+  fs.chmodSync(checkoutBinary, 0o700);
   const incompleteGeneratedAttempt = runGenerator(
     ['--plan', PLAN, '--generated-output', GENERATED, '--metadata-output', metadata],
     1,
     path.dirname(ROOT),
+    checkoutBinary,
   );
   assert.match(incompleteGeneratedAttempt.stderr, /595-entry historical-generated/);
 

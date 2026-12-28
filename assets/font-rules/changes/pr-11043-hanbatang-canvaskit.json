@@ -1,0 +1,254 @@
+{
+  "changeSetId": "pr-11043.hanbatang-canvaskit",
+  "decisionPlane": "supply",
+  "evidenceRecords": [],
+  "expectedDelta": {
+    "activeRuleDelta": 0,
+    "projectionId": "canvaskit-sfnt",
+    "unchangedProjectionIds": [
+      "rust-layout-name",
+      "rust-layout-metric",
+      "canvas2d-paint",
+      "canvas2d-webfont"
+    ]
+  },
+  "issue": 11043,
+  "kind": "font-rule-change-set",
+  "operations": [
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "759e20fbf961c5f9ef3d91c3e47d6632b396da9a31bf827d72b3f272a0c5d5f8",
+      "operationId": "operation.pr-11043.hanbatang-canvaskit-1",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 1,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-1.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "함초롬바탕",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "함초롬바탕",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [],
+            "unavailableFonts": [
+              "함초롬바탕"
+            ]
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "새바탕",
+                  "한컴바탕",
+                  "함초롬바탕",
+                  "함초롱바탕"
+                ],
+                "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.05ea00b9c9e0a769922f.canvaskit",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "cfe3a17b9eb240330ccc6ad6251b99c2615de5ee8f6b47d1c4a7a0a8c148bcb5",
+      "operationId": "operation.pr-11043.hanbatang-canvaskit-3",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 3,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-3.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "함초롱바탕",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "함초롱바탕",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [],
+            "unavailableFonts": [
+              "함초롱바탕"
+            ]
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "새바탕",
+                  "한컴바탕",
+                  "함초롬바탕",
+                  "함초롱바탕"
+                ],
+                "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.54d07bcc1a0df04ff7dc.canvaskit",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "e79f967f32b84def6d38884d37f476b3a1be500d2ef5ccd5f7eb15d83e43417e",
+      "operationId": "operation.pr-11043.hanbatang-canvaskit-5",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 5,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-5.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "한컴바탕",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "한컴바탕",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [],
+            "unavailableFonts": [
+              "한컴바탕"
+            ]
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "새바탕",
+                  "한컴바탕",
+                  "함초롬바탕",
+                  "함초롱바탕"
+                ],
+                "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.8f74d729519767fbbf93.canvaskit",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "115006307982980b467c2dc72b4c5762bab4cf4c7aa137b3b9e327300f69f522",
+      "operationId": "operation.pr-11043.hanbatang-canvaskit-8",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 8,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-8.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "새바탕",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "새바탕",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [],
+            "unavailableFonts": [
+              "새바탕"
+            ]
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "새바탕",
+                  "한컴바탕",
+                  "함초롬바탕",
+                  "함초롱바탕"
+                ],
+                "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.3ff1312cd22c7187e612.canvaskit",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    }
+  ],
+  "parentRegistrySha256": "891a411a5512f9375ff25f05121a2e739d3ba308f44b9a38ac34374d17721cee",
+  "schemaVersion": "2.0",
+  "sequence": 25
+}

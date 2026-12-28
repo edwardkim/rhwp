@@ -172,3 +172,66 @@ pub(crate) fn supports_page_square_table_rows(para: &Paragraph) -> bool {
             c => super::super::composer::control_is_width_neutral_marker(c),
         })
 }
+
+/// 문단 기준으로 떠서 글줄을 비켜 가게 하는 표. 자리차지 표는 단의 가로 전체를, 어울림 표는 자기
+/// 상자만 막는다.
+pub(crate) fn is_paragraph_wrap_table(table: &crate::model::table::Table) -> bool {
+    use crate::model::shape::TextWrap;
+    is_paragraph_float_table(table)
+        && matches!(
+            table.common.text_wrap,
+            TextWrap::TopAndBottom | TextWrap::Square
+        )
+        && table.common.vertical_offset as i32 >= 0
+}
+
+/// 문단 위끝을 기준으로 놓는 떠 있는 표.
+fn is_paragraph_float_table(table: &crate::model::table::Table) -> bool {
+    use crate::model::shape::{HorzRelTo, VertAlign, VertRelTo};
+    !table.common.treat_as_char
+        && table.common.vert_rel_to == VertRelTo::Para
+        && matches!(table.common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && matches!(
+            table.common.horz_rel_to,
+            HorzRelTo::Column | HorzRelTo::Para
+        )
+}
+
+/// 글이 든 문단에 글줄을 비키게 하는 떠 있는 표와 글자처럼 취급한 표가 함께 있는가. 표마다 따로
+/// 놓으면 글자처럼 취급한 표가 있는 줄의 글이 빠지거나 떠 있는 표를 비켜 가지 않으므로, 글줄과
+/// 표를 한 계획으로 놓는다. 캡션·중첩 표·각주는 기존 소유자에게 남긴다.
+pub(crate) fn supports_wrap_table_rows(para: &Paragraph) -> bool {
+    use crate::model::shape::TextWrap;
+    let has_text = para
+        .text
+        .chars()
+        .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace());
+    let (mut wrap, mut inline) = (false, false);
+    has_text
+        && !para.text.contains('\t')
+        && para.controls.iter().all(|control| match control {
+            Control::Table(table) => {
+                let wraps = is_paragraph_wrap_table(table);
+                let overlay = is_paragraph_float_table(table)
+                    && matches!(
+                        table.common.text_wrap,
+                        TextWrap::InFrontOfText | TextWrap::BehindText
+                    );
+                wrap |= wraps;
+                inline |= table.common.treat_as_char;
+                (table.common.treat_as_char || wraps || overlay)
+                    && table.caption.is_none()
+                    && !table.cells.iter().any(|cell| {
+                        cell.paragraphs.iter().any(|p| {
+                            p.controls
+                                .iter()
+                                .any(|c| matches!(c, Control::Footnote(_) | Control::Table(_)))
+                        })
+                    })
+            }
+            Control::Header(_) | Control::Footer(_) => true,
+            c => super::super::composer::control_is_width_neutral_marker(c),
+        })
+        && wrap
+        && inline
+}

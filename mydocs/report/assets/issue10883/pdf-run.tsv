@@ -1,0 +1,7 @@
+case	sequence	wallMillis	observedPeakRssBytes
+current	all	32	76660736
+current	single	32	76812288
+A	all	32	75739136
+A	single	32	76754944
+B	all	58	75083776
+B	single	32	76902400

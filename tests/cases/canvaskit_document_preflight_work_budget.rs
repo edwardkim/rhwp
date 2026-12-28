@@ -1,6 +1,6 @@
 //! 관계형: 문서 사전 검사의 쪽수 한도와 작업 예산 소비·중단을 검사한다.
-//! 공개 작업 상한 200,000은 자원 정책값이며 실물 배치의 px 고정 검사가 아니다.
-//! 주석 갱신: 2026-11-23T22:06:10+09:00.
+//! 공개 작업 상한 800,000은 자원 정책값이며 실물 배치의 px 고정 검사가 아니다.
+//! 주석 갱신: 2026-12-29T16:46:45+09:00.
 //! 실물 일치율로 만든 배치 검사가 아닌 합성 작업 예산 계약이다. OS 글꼴에 의존하지 않는다.
 
 use rhwp::paint::{LayerNode, PageLayerTree, RenderProfile};
@@ -20,7 +20,7 @@ fn empty_page() -> Box<PageLayerTree> {
 
 #[test]
 fn a_page_above_the_previous_budget_completes_within_the_new_bound() {
-    for cost in [75_000, 150_000, 200_000] {
+    for cost in [75_000, 150_000, 200_000, 200_001, 400_000, 400_001, 800_000] {
         let report = analyze_canvaskit_document_preflight(
             1,
             CanvasKitReplayMode::Default,
@@ -36,7 +36,7 @@ fn a_page_above_the_previous_budget_completes_within_the_new_bound() {
                 })
             },
         );
-        assert_eq!(report.limits.max_work_units, 200_000);
+        assert_eq!(report.limits.max_work_units, 800_000);
         assert!(report.complete && report.eligible);
         assert_eq!(report.scanned_pages, 1);
         assert_eq!(report.scanned_work_units, cost);
@@ -53,7 +53,7 @@ fn the_next_page_receives_only_the_remaining_document_budget() {
         RenderProfile::Print,
         |page, remaining| {
             supplied_budgets.push((page, remaining));
-            let cost = if page == 0 { 150_000 } else { 50_001 };
+            let cost = if page == 0 { 750_000 } else { 50_001 };
             Ok::<_, &'static str>(if cost <= remaining {
                 CanvasKitPreflightPageBuild::Complete {
                     tree: empty_page(),
@@ -64,10 +64,10 @@ fn the_next_page_receives_only_the_remaining_document_budget() {
             })
         },
     );
-    assert_eq!(supplied_budgets, [(0, 200_000), (1, 50_000)]);
+    assert_eq!(supplied_budgets, [(0, 800_000), (1, 50_000)]);
     assert!(!report.complete && !report.eligible);
     assert_eq!(report.scanned_pages, 1);
-    assert_eq!(report.scanned_work_units, 200_000);
+    assert_eq!(report.scanned_work_units, 800_000);
     assert_eq!(report.blockers.len(), 1);
     assert_eq!(report.blockers[0].page_index, 1);
     assert_eq!(
@@ -85,11 +85,11 @@ fn a_page_above_the_new_bound_stops_before_later_pages_are_built() {
         RenderProfile::Print,
         |page, remaining| {
             requested_pages.push(page);
-            assert_eq!(remaining, 200_000);
-            Ok::<_, &'static str>(if 200_001 <= remaining {
+            assert_eq!(remaining, 800_000);
+            Ok::<_, &'static str>(if 800_001 <= remaining {
                 CanvasKitPreflightPageBuild::Complete {
                     tree: empty_page(),
-                    prelower_work_units: 200_001,
+                    prelower_work_units: 800_001,
                 }
             } else {
                 CanvasKitPreflightPageBuild::WorkLimitExceeded
@@ -99,7 +99,7 @@ fn a_page_above_the_new_bound_stops_before_later_pages_are_built() {
     assert_eq!(requested_pages, [0]);
     assert!(!report.complete && !report.eligible);
     assert_eq!(report.scanned_pages, 0);
-    assert_eq!(report.scanned_work_units, 200_000);
+    assert_eq!(report.scanned_work_units, 800_000);
     assert_eq!(report.blockers.len(), 1);
     assert_eq!(report.blockers[0].page_index, 0);
     assert_eq!(
@@ -109,8 +109,8 @@ fn a_page_above_the_new_bound_stops_before_later_pages_are_built() {
 }
 
 #[test]
-fn documents_through_one_thousand_pages_complete_within_the_work_budget() {
-    for page_count in [313, 1_000] {
+fn documents_through_four_thousand_pages_complete_within_the_work_budget() {
+    for page_count in [313, 1_000, 1_001, 2_000, 2_001, 4_000] {
         let mut requested_pages = Vec::new();
         let report = analyze_canvaskit_document_preflight(
             page_count,
@@ -124,8 +124,8 @@ fn documents_through_one_thousand_pages_complete_within_the_work_budget() {
                 })
             },
         );
-        assert_eq!(report.limits.max_pages, 1_000);
-        assert_eq!(report.limits.max_work_units, 200_000);
+        assert_eq!(report.limits.max_pages, 4_000);
+        assert_eq!(report.limits.max_work_units, 800_000);
         assert!(report.complete && report.eligible);
         assert_eq!(report.scanned_pages, page_count);
         assert!(report.scanned_work_units <= report.limits.max_work_units);
@@ -135,21 +135,21 @@ fn documents_through_one_thousand_pages_complete_within_the_work_budget() {
 }
 
 #[test]
-fn documents_above_one_thousand_pages_do_not_build_page_trees() {
+fn documents_above_four_thousand_pages_do_not_build_page_trees() {
     let report = analyze_canvaskit_document_preflight(
-        1_001,
+        4_001,
         CanvasKitReplayMode::Default,
         RenderProfile::Screen,
         |_, _| -> Result<CanvasKitPreflightPageBuild, &'static str> {
             panic!("쪽수 한도를 넘긴 문서의 트리를 만들면 안 된다")
         },
     );
-    assert_eq!(report.limits.max_pages, 1_000);
+    assert_eq!(report.limits.max_pages, 4_000);
     assert_eq!(report.scanned_pages, 0);
     assert_eq!(report.scanned_work_units, 0);
     assert!(!report.complete && !report.eligible);
     assert_eq!(report.blockers.len(), 1);
-    assert_eq!(report.blockers[0].page_index, 1_000);
+    assert_eq!(report.blockers[0].page_index, 4_000);
     assert_eq!(
         report.blockers[0].code,
         CanvasKitDocumentPreflightBlockerCode::PageLimitExceeded

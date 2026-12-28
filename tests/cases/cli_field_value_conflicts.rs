@@ -51,8 +51,7 @@ impl Form {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        let cli = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+        let cli = test_cli!("rhwp").to_owned();
         Command::new(cli)
             .current_dir(&self.0)
             .args(args)

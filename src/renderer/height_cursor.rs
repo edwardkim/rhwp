@@ -128,6 +128,47 @@ pub(crate) fn stored_ladder_omits_spacing_after(
         && !current.cell_format_vpos_dirty
 }
 
+/// `index` 문단의 저장 줄이 쪽 맨 위가 아닌 자리로 되감긴 사다리에 있으면 그 첫 문단 번호.
+///
+/// 이어진 글 문단 사이에서 위치가 뒤로 가는데 그 자리가 본문 위끝도 아니면, 뒤 줄들은 다른
+/// 배치에서 남은 값이다. 그 사다리는 이 쪽에 없는 앞부분을 센다. 개체나 쪽·단 나눔, 다시 만든
+/// 줄이 사이에 있으면 판정하지 않는다.
+pub(crate) fn displaced_ladder_start(paragraphs: &[Paragraph], index: usize) -> Option<usize> {
+    /// 위끝 근처의 되감김은 정상 쪽 경계다. 본문 첫 줄의 위 간격은 이 값에 못 미친다.
+    const PAGE_TOP_HU: i32 = 5000;
+    /// 한 쪽에 놓이는 문단 수를 넘겨 거슬러 가지 않는다(누적 좌표 문서의 반복 비용).
+    const MAX_PARAGRAPHS: usize = 256;
+    let plain = |para: &Paragraph| {
+        para.column_type == crate::model::paragraph::ColumnBreakType::None
+            && para.controls.is_empty()
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && !para.line_segs.is_empty()
+            && para.line_segs.iter().all(|line| {
+                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 && line.vertical_pos > 0
+            })
+            && para
+                .line_segs
+                .windows(2)
+                .all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
+    };
+    let ladder = paragraphs.get(..=index)?;
+    if !plain(ladder.last()?) {
+        return None;
+    }
+    for start in (1..=index).rev().take(MAX_PARAGRAPHS) {
+        let (previous, current) = (&ladder[start - 1], &ladder[start]);
+        if !plain(previous) {
+            return None;
+        }
+        let first = current.line_segs.first()?.vertical_pos;
+        if first < previous.line_segs.last()?.vertical_pos {
+            return (first > PAGE_TOP_HU).then_some(start);
+        }
+    }
+    None
+}
+
 /// 이월 저장 상자(`stored_successor_line_origin`)의 재시작 줄을 소유하는 문단인가.
 ///
 /// host 바로 다음 문단이거나, 사이 문단이 모두 개체 없는 빈 문단(앞 쪽에 남은 줄)이고
@@ -1793,7 +1834,14 @@ impl HeightCursor {
                             .and_then(|source| source.first())
                             .zip(prev_para.line_segs.first())
                             .is_some_and(|(source, model)| *source != model.vertical_pos);
-                    rebuilt_ladder
+                    // 쪽 안에서 어긋난 사다리는 이 쪽의 앞부분을 세지 않으므로 쪽 기준이 없다. 그
+                    // 뒤의 빈 한 줄 문단은 달라질 줄 나눔이 없어 원본 좌표도 흐름과 맞댈 수
+                    // 있다(#10986).
+                    let blank_line_in_displaced_ladder = !prev_has_text
+                        && !self.session_edited
+                        && prev_para.line_segs.len() == 1
+                        && displaced_ladder_start(paragraphs, prev_pi).is_some();
+                    (rebuilt_ladder || blank_line_in_displaced_ladder)
                         && prev_para.controls.is_empty()
                         && prev_spacing_after_px > 0.5
                         && seg.line_spacing >= 0

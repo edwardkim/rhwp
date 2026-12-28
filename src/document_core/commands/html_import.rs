@@ -682,7 +682,28 @@ impl DocumentCore {
             )?
         };
 
-        let outer_ctrl = path[0].0;
+        self.finish_cell_paste(section_idx, parent_para_idx, path, last_para_idx);
+        self.document.sections[section_idx].raw_stream = None;
+
+        self.event_log.push(DocumentEvent::HtmlImported {
+            section: section_idx,
+            para: parent_para_idx,
+        });
+        Ok(format!(
+            "{{\"ok\":true,\"cellParaIdx\":{},\"charOffset\":{}}}",
+            last_para_idx, merge_point
+        ))
+    }
+
+    /// `path` 의 칸 문단부터 `last_para_idx` 까지 새로 들어온 뒤 줄과 쪽을 다시 나눈다.
+    pub(super) fn finish_cell_paste(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        last_para_idx: usize,
+    ) {
+        let (outer_ctrl, cell_para_idx) = (path[0].0, path[path.len() - 1].2);
         for i in cell_para_idx..=last_para_idx {
             self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, i);
         }
@@ -695,18 +716,8 @@ impl DocumentCore {
         );
         self.reflow_html_cell_host(section_idx, parent_para_idx, outer_ctrl);
         self.mark_cell_control_dirty(section_idx, parent_para_idx, outer_ctrl);
-        self.document.sections[section_idx].raw_stream = None;
         self.mark_section_dirty(section_idx);
         self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::HtmlImported {
-            section: section_idx,
-            para: parent_para_idx,
-        });
-        Ok(format!(
-            "{{\"ok\":true,\"cellParaIdx\":{},\"charOffset\":{}}}",
-            last_para_idx, merge_point
-        ))
     }
 
     // === HTML 파서 ===

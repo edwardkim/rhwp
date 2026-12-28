@@ -241,6 +241,7 @@ impl TypesetEngine {
         // Content ownership is already final. The authenticated object box
         // also owns its unused band; preserve the selected row minimum rather
         // than inferring another row or shortening an accepted line advance.
+        let mut blank_band_limit = None;
         let (before_last, selected_last) = if let Some(block_start) = scan.split_block_start {
             self.stored_complete_block_prefix(input, scan, block_start, height)?
         } else {
@@ -266,9 +267,21 @@ impl TypesetEngine {
                     .is_some_and(|frame| {
                         (frame.height - height).abs() <= hwpunit_to_px(2, self.dpi)
                     });
+                // 되감김이 없는 개체 칸은 남은 띠가 다음 글줄보다 얇을 때만 같은 상자를 쓴다
+                // (문서 이슈 #837 58쪽: 띠 19.1px < 다음 줄 26.1px).
+                if !nested_frame {
+                    blank_band_limit = engine.row_cut_next_line_height_without_reset(
+                        table,
+                        row,
+                        &scan.split_end_cut,
+                        styles,
+                    );
+                }
+                let closes_before_next_line = blank_band_limit.is_some();
                 if scan.split_end_limit <= 0.0
                     || scan.split_end_cut.is_empty()
                     || !(nested_frame
+                        || closes_before_next_line
                         || engine.row_has_original_plain_text_owners(
                             table,
                             row,
@@ -281,6 +294,7 @@ impl TypesetEngine {
                             styles,
                         ))
                     || !(nested_frame
+                        || closes_before_next_line
                         || engine.row_cut_ends_at_original_plain_text_reset(
                             table,
                             row,
@@ -330,7 +344,10 @@ impl TypesetEngine {
         // 바깥 간격을 다시 배정하지 않는다.
         let outer = hwpunit_to_px(input.source.table.outer_cell_spacing_hu(), self.dpi);
         let last_height = height - budget.header_overhead - before_last - outer;
-        (before_last >= 0.0 && last_height >= selected_last).then_some((height, last_height))
+        let band_is_closed = blank_band_limit
+            .is_none_or(|next_line| height - budget.header_overhead - scan.consumed < next_line);
+        (before_last >= 0.0 && last_height >= selected_last && band_is_closed)
+            .then_some((height, last_height))
     }
 
     fn stored_complete_block_prefix(

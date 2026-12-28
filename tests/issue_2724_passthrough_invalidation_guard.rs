@@ -1,3 +1,4 @@
+//! 2026-12-30T08:47:16+09:00 #5890 위임 전후를 검사하는 관계형 소스 가드. 렌더링 수치 비해당.
 //! [#2724] 패스스루 무효화 누락을 저작 시점에 차단하는 소스 가드.
 //!
 //! rhwp 는 완전 라운드트립을 위해 원본 바이트를 세 층에 보존한다.
@@ -823,7 +824,37 @@ fn guard_scanner_self_check() {
         "#2698 의 커넥터 뮤테이터 3개를 찾지 못했다 — 스캐너 정합 실패(발견: {:?})",
         connector.iter().map(|f| &f.name).collect::<Vec<_>>(),
     );
-    for f in &connector {
+    // #5890 두 공개 진입점이 같은 본문에 위임한다. 호출이 사라지거나
+    // 실제 갱신 함수에서 구역 무효화를 빠뜨리면 어느 쪽이든 실패해야 한다.
+    let update = "update_connectors_for_move";
+    let helper = all
+        .iter()
+        .find(|f| f.file == "commands/object_ops/connector.rs" && f.name == update)
+        .expect("연결선 갱신 함수");
+    assert!(invalidates(&helper.body), "연결선 갱신 시 구역 무효화 누락");
+    for (file, name) in [
+        (
+            "commands/object_ops/connector.rs",
+            "update_connectors_in_section",
+        ),
+        (
+            "commands/picture_transform_journal.rs",
+            "move_connected_object_native",
+        ),
+    ] {
+        let caller = scoped
+            .iter()
+            .find(|f| f.file == file && f.name == name)
+            .expect("연결선 갱신 진입점");
+        assert!(
+            called_names(&caller.body).contains(update),
+            "{name}의 연결선 갱신 위임 누락"
+        );
+    }
+    for f in connector
+        .iter()
+        .filter(|f| f.name != "update_connectors_in_section")
+    {
         assert!(
             invalidates(&f.body),
             "connector.rs::{}() 가 무효화하지 않는다 — #2698 회귀",

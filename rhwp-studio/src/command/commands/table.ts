@@ -46,28 +46,37 @@ function safeTableOp(fn: () => void, label: string): boolean {
   }
 }
 
-function isTopLevelTableCellEmpty(
+/** 블록 계산이 다루는 표. `basePath` 마지막 항목의 표가 대상이라 표 안의 표도 같은 길로 읽고 쓴다. */
+type BlockCalculationTable = { sec: number; ppi: number; basePath: CellPathEntry[] };
+
+function blockCellPathJson(table: BlockCalculationTable, cellIndex: number, cellParaIndex = 0): string {
+  return JSON.stringify(table.basePath.map((entry, i) => (
+    i === table.basePath.length - 1 ? { ...entry, cellIndex, cellParaIndex } : entry
+  )));
+}
+
+function isTableCellEmpty(
   wasm: CommandServices['wasm'],
-  sec: number,
-  ppi: number,
-  ci: number,
+  table: BlockCalculationTable,
   cellIdx: number,
 ): boolean {
-  const paragraphCount = wasm.getCellParagraphCount(sec, ppi, ci, cellIdx);
+  const paragraphCount = wasm.getCellParagraphCountByPath(table.sec, table.ppi, blockCellPathJson(table, cellIdx));
   for (let cellParaIdx = 0; cellParaIdx < paragraphCount; cellParaIdx += 1) {
-    if (wasm.getCellParagraphLength(sec, ppi, ci, cellIdx, cellParaIdx) > 0) return false;
+    if (wasm.getCellParagraphLengthByPath(
+      table.sec, table.ppi, blockCellPathJson(table, cellIdx, cellParaIdx),
+    ) > 0) return false;
   }
   return true;
 }
 
+type CalculationCell = BlockCalculationCellState & { cellIdx: number };
+
 function selectedBlockCalculationCells(
   wasm: CommandServices['wasm'],
-  sec: number,
-  ppi: number,
-  ci: number,
+  table: BlockCalculationTable,
   range: CellRange,
   dims: TableDimensions,
-): BlockCalculationCellState[][] | null {
+): CalculationCell[][] | null {
   if (range.startRow < 0 || range.startCol < 0 ||
       range.endRow >= dims.rowCount || range.endCol >= dims.colCount) return null;
 
@@ -77,7 +86,7 @@ function selectedBlockCalculationCells(
     colSpan: number;
   }>();
   for (let cellIdx = 0; cellIdx < dims.cellCount; cellIdx += 1) {
-    const info = wasm.getCellInfo(sec, ppi, ci, cellIdx);
+    const info = wasm.getCellInfoByPath(table.sec, table.ppi, blockCellPathJson(table, cellIdx));
     if (!isCellInRange(info, range)) continue;
     const key = `${info.row}:${info.col}`;
     if (byCoordinate.has(key)) return null;
@@ -88,15 +97,16 @@ function selectedBlockCalculationCells(
     });
   }
 
-  const cells: BlockCalculationCellState[][] = [];
+  const cells: CalculationCell[][] = [];
   for (let row = range.startRow; row <= range.endRow; row += 1) {
-    const cellRow: BlockCalculationCellState[] = [];
+    const cellRow: CalculationCell[] = [];
     for (let col = range.startCol; col <= range.endCol; col += 1) {
       const cell = byCoordinate.get(`${row}:${col}`);
       // 병합 셀이 덮은 비-anchor 좌표도 여기서 빠지므로 fail-closed한다.
       if (!cell) return null;
       cellRow.push({
-        empty: isTopLevelTableCellEmpty(wasm, sec, ppi, ci, cell.cellIdx),
+        cellIdx: cell.cellIdx,
+        empty: isTableCellEmpty(wasm, table, cell.cellIdx),
         rowSpan: cell.rowSpan,
         colSpan: cell.colSpan,
       });
@@ -151,28 +161,38 @@ function blockCalcCommand(
         const tableContext = ih.getCellTableContext();
         const range = ih.getSelectedCellRange();
         if (!tableContext || !range || !ih.isInCellSelectionMode()) return;
-        const nested = (tableContext.cellPath?.length ?? 0) > 1;
-        if (nested || ih.hasExcludedCellSelection()) return;
+        if (ih.hasExcludedCellSelection()) return;
 
-        const { sec, ppi, ci } = tableContext;
-        const dims = services.wasm.getTableDimensions(sec, ppi, ci);
-        const cells = selectedBlockCalculationCells(services.wasm, sec, ppi, ci, range, dims);
+        const { sec, ppi, ci, cellPath } = tableContext;
+        const table: BlockCalculationTable = {
+          sec,
+          ppi,
+          basePath: cellPath?.length ? cellPath : [{ controlIndex: ci, cellIndex: 0, cellParaIndex: 0 }],
+        };
+        const tablePathJson = blockCellPathJson(table, 0);
+        const dims = services.wasm.getTableDimensionsByPath(sec, ppi, tablePathJson);
+        const cells = selectedBlockCalculationCells(services.wasm, table, range, dims);
         if (!cells) return;
         const plan = planBlockCalculation({
           range,
           cells,
           functionName: func,
           hasExcludedCells: false,
-          nested: false,
         });
         if (!plan) return;
+        // 편집 가능한 칸에서 시작한 블록에도 보호된 결과 칸이 섞일 수 있다.
+        // 결과 하나라도 쓸 수 없으면 계산 전에 전체 작업을 중단한다.
+        for (const { targetRow, targetCol } of plan.jobs) {
+          const { cellIdx } = cells[targetRow - range.startRow][targetCol - range.startCol];
+          if (services.wasm.getCellPropertiesByPath(sec, ppi, tablePathJson, cellIdx).cellProtect) return;
+        }
 
         const evaluate = (
           wasm: CommandServices['wasm'],
           job: BlockCalculationJob,
           writeResult: boolean,
-        ): { ok: boolean } => JSON.parse(wasm.evaluateTableFormula(
-          sec, ppi, ci, job.targetRow, job.targetCol, job.formula, writeResult,
+        ): { ok: boolean } => JSON.parse(wasm.evaluateTableFormulaByPath(
+          sec, ppi, tablePathJson, job.targetRow, job.targetCol, job.formula, writeResult,
         ));
         const preflightOk = preflightBlockCalculationJobs(
           plan.jobs,
@@ -224,12 +244,12 @@ function openFormulaDialog(services: Parameters<CommandDef['execute']>[0]): void
   if (!ih) return;
   const pos = ih.getCursorPosition();
   if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-  if (isNestedPath(pos.cellPath)) return;
   const dialog = new FormulaDialog(services.wasm, services.eventBus, {
     sec: pos.sectionIndex,
     ppi: pos.parentParaIndex,
-    ci: pos.controlIndex,
-    cellIndex: pos.cellIndex,
+    cellPath: pos.cellPath?.length
+      ? pos.cellPath
+      : [{ controlIndex: pos.controlIndex, cellIndex: pos.cellIndex, cellParaIndex: 0 }],
   }, services);
   dialog.show();
 }

@@ -82,8 +82,7 @@ fn closed_tab_rows_keep_their_space_before_the_following_note() {
         std::env::temp_dir().join(format!("rhwp-wrap-space-{}-{stamp}", std::process::id())),
     );
     std::fs::create_dir(&out.0).unwrap();
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let bin = test_cli!("rhwp").to_owned();
     let r = Command::new(bin)
         .arg("export-render-tree")
         .arg(input)

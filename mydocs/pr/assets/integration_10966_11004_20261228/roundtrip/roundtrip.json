@@ -1,0 +1,2865 @@
+{
+  "code": "f6c071c43d161d68b77876be982bd470f93eb013",
+  "wasmSha256": "36261ad9db9c2ac771307837f9b10607f84419f9d66ce669b1b089a1b0a104db",
+  "jsSha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7",
+  "node": "v24.15.0",
+  "fixtures": {
+    "tests/fixtures/issue_7944/two-paragraphs.json": "30cf23291bb7726cd76216f19c27b0538587de440c6756b252cc7bb82eaf59d3",
+    "tests/fixtures/issue_7944/text-and-tables.json": "62967092d065f41d3c536e2063b9c2f6b4d883470b8fd727e5986bac94b3b8d9"
+  },
+  "operations": 10,
+  "passed": 20,
+  "checks": 20,
+  "files": 40,
+  "reportedLosses": 0,
+  "results": [
+    {
+      "pr": 10966,
+      "id": "inline-copy",
+      "title": "본문 인라인 표 복사 후 사본만 편집",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "inline-copy-1.hwp",
+          "bytes": 13312,
+          "sha256": "f43db1347aa871e63dccef5ad888bbf150807ff79278985a2f6241b7278892be",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단2",
+                "pos": 0,
+                "inline": true,
+                "page": 1,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              },
+              {
+                "host": "문단4",
+                "pos": 2,
+                "inline": true,
+                "page": 2,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸 사본"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "inline-copy-2.hwp",
+          "bytes": 13312,
+          "sha256": "f43db1347aa871e63dccef5ad888bbf150807ff79278985a2f6241b7278892be",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단2",
+                "pos": 0,
+                "inline": true,
+                "page": 1,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              },
+              {
+                "host": "문단4",
+                "pos": 2,
+                "inline": true,
+                "page": 2,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸 사본"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "paragraphs": [
+          "문단1",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "문단2",
+            "pos": 0,
+            "inline": true,
+            "page": 1,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          }
+        ]
+      },
+      "edited": {
+        "paragraphs": [
+          "문단1",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "문단2",
+            "pos": 0,
+            "inline": true,
+            "page": 1,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          },
+          {
+            "host": "문단4",
+            "pos": 2,
+            "inline": true,
+            "page": 2,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸 사본"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pr": 10966,
+      "id": "inline-copy",
+      "title": "본문 인라인 표 복사 후 사본만 편집",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "inline-copy-1.hwpx",
+          "bytes": 8238,
+          "sha256": "79a44bccde818719cb894be66c9277c4bf5c61e1b8fb0be8789a321be54e707b",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단2",
+                "pos": 0,
+                "inline": true,
+                "page": 1,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              },
+              {
+                "host": "문단4",
+                "pos": 2,
+                "inline": true,
+                "page": 2,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸 사본"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "inline-copy-2.hwpx",
+          "bytes": 8238,
+          "sha256": "79a44bccde818719cb894be66c9277c4bf5c61e1b8fb0be8789a321be54e707b",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단2",
+                "pos": 0,
+                "inline": true,
+                "page": 1,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              },
+              {
+                "host": "문단4",
+                "pos": 2,
+                "inline": true,
+                "page": 2,
+                "offsets": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸 사본"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "paragraphs": [
+          "문단1",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "문단2",
+            "pos": 0,
+            "inline": true,
+            "page": 1,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          }
+        ]
+      },
+      "edited": {
+        "paragraphs": [
+          "문단1",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "문단2",
+            "pos": 0,
+            "inline": true,
+            "page": 1,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          },
+          {
+            "host": "문단4",
+            "pos": 2,
+            "inline": true,
+            "page": 2,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸 사본"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pr": 10975,
+      "id": "formula-body",
+      "title": "본문 표 B1 계산식",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "formula-body-1.hwp",
+          "bytes": 13312,
+          "sha256": "bb5d1d345fb2b4a7841bc4e7c0643bb00dee1df81065558d1b4aa05848e6d0d4",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "1000",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "1000",
+            "objectOffsets": [
+              4
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "formula-body-2.hwp",
+          "bytes": 13312,
+          "sha256": "bb5d1d345fb2b4a7841bc4e7c0643bb00dee1df81065558d1b4aa05848e6d0d4",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "1000",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "1000",
+            "objectOffsets": [
+              4
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "outer": [
+          "1000",
+          "19",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "19",
+        "objectOffsets": [
+          0
+        ]
+      },
+      "edited": {
+        "outer": [
+          "1000",
+          "1000",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "1000",
+        "objectOffsets": [
+          4
+        ]
+      }
+    },
+    {
+      "pr": 10975,
+      "id": "formula-body",
+      "title": "본문 표 B1 계산식",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "formula-body-1.hwpx",
+          "bytes": 8306,
+          "sha256": "0ebb56846cdf613c35b1fa4b90514e99c94984b45a883971a12e20b913c2a707",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "1000",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "1000",
+            "objectOffsets": [
+              4
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "formula-body-2.hwpx",
+          "bytes": 8306,
+          "sha256": "0ebb56846cdf613c35b1fa4b90514e99c94984b45a883971a12e20b913c2a707",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "1000",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "1000",
+            "objectOffsets": [
+              4
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "outer": [
+          "1000",
+          "19",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "19",
+        "objectOffsets": [
+          0
+        ]
+      },
+      "edited": {
+        "outer": [
+          "1000",
+          "1000",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "1000",
+        "objectOffsets": [
+          4
+        ]
+      }
+    },
+    {
+      "pr": 10975,
+      "id": "formula-nested",
+      "title": "중첩 표 C1 계산식",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "formula-nested-1.hwp",
+          "bytes": 13312,
+          "sha256": "737f05cb6355ec11b84001159ae230c79cfabd3fd079cd123753907055651efe",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "7",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "7",
+            "objectOffsets": [
+              1
+            ],
+            "deepCell": "보존"
+          }
+        },
+        {
+          "n": 2,
+          "file": "formula-nested-2.hwp",
+          "bytes": 13312,
+          "sha256": "737f05cb6355ec11b84001159ae230c79cfabd3fd079cd123753907055651efe",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "7",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "7",
+            "objectOffsets": [
+              1
+            ],
+            "deepCell": "보존"
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "outer": [
+          "1000",
+          "",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "19",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "19",
+        "objectOffsets": [
+          0
+        ],
+        "deepCell": "보존"
+      },
+      "edited": {
+        "outer": [
+          "1000",
+          "",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "7",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "7",
+        "objectOffsets": [
+          1
+        ],
+        "deepCell": "보존"
+      }
+    },
+    {
+      "pr": 10975,
+      "id": "formula-nested",
+      "title": "중첩 표 C1 계산식",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "formula-nested-1.hwpx",
+          "bytes": 8445,
+          "sha256": "722ad22721ed8f33aff2b368efe990aa2cdb4ec6f326930f8bb541600eeeb241",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "7",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "7",
+            "objectOffsets": [
+              1
+            ],
+            "deepCell": "보존"
+          }
+        },
+        {
+          "n": 2,
+          "file": "formula-nested-2.hwpx",
+          "bytes": 8445,
+          "sha256": "722ad22721ed8f33aff2b368efe990aa2cdb4ec6f326930f8bb541600eeeb241",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "outer": [
+              "1000",
+              "",
+              "",
+              "3000",
+              "4000",
+              "5000"
+            ],
+            "inner": [
+              "3",
+              "4",
+              "7",
+              "10",
+              "20",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "result": "7",
+            "objectOffsets": [
+              1
+            ],
+            "deepCell": "보존"
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "outer": [
+          "1000",
+          "",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "19",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "19",
+        "objectOffsets": [
+          0
+        ],
+        "deepCell": "보존"
+      },
+      "edited": {
+        "outer": [
+          "1000",
+          "",
+          "",
+          "3000",
+          "4000",
+          "5000"
+        ],
+        "inner": [
+          "3",
+          "4",
+          "7",
+          "10",
+          "20",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "result": "7",
+        "objectOffsets": [
+          1
+        ],
+        "deepCell": "보존"
+      }
+    },
+    {
+      "pr": 10976,
+      "id": "row-body",
+      "title": "본문 표 안쪽 가로선 이동",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "row-body-1.hwp",
+          "bytes": 13312,
+          "sha256": "33d2704ce7b0743248c92e738086026cc2dc600e8dea6e0dfcb9d4535e621f52",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "row-body-2.hwp",
+          "bytes": 13312,
+          "sha256": "33d2704ce7b0743248c92e738086026cc2dc600e8dea6e0dfcb9d4535e621f52",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "heights": [
+          2000,
+          5000,
+          3000,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ]
+      },
+      "edited": {
+        "heights": [
+          2000,
+          5118,
+          2882,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ]
+      }
+    },
+    {
+      "pr": 10976,
+      "id": "row-body",
+      "title": "본문 표 안쪽 가로선 이동",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "row-body-1.hwpx",
+          "bytes": 8204,
+          "sha256": "248e180313f3ec5101d8d7dc41344f3420b10d5c6d98a51c1fe3e84d6dea7358",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "row-body-2.hwpx",
+          "bytes": 8204,
+          "sha256": "248e180313f3ec5101d8d7dc41344f3420b10d5c6d98a51c1fe3e84d6dea7358",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "heights": [
+          2000,
+          5000,
+          3000,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ]
+      },
+      "edited": {
+        "heights": [
+          2000,
+          5118,
+          2882,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ]
+      }
+    },
+    {
+      "pr": 10976,
+      "id": "row-nested",
+      "title": "중첩 표 안쪽 가로선 이동",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "row-nested-1.hwp",
+          "bytes": 13312,
+          "sha256": "a163b1f2b49613f53d6a729efe572c86196fe9702a7b72681932bf9efd376b2f",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ],
+            "outside": "바깥 칸"
+          }
+        },
+        {
+          "n": 2,
+          "file": "row-nested-2.hwp",
+          "bytes": 13312,
+          "sha256": "a163b1f2b49613f53d6a729efe572c86196fe9702a7b72681932bf9efd376b2f",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ],
+            "outside": "바깥 칸"
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "heights": [
+          2000,
+          5000,
+          3000,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ],
+        "outside": "바깥 칸"
+      },
+      "edited": {
+        "heights": [
+          2000,
+          5118,
+          2882,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ],
+        "outside": "바깥 칸"
+      }
+    },
+    {
+      "pr": 10976,
+      "id": "row-nested",
+      "title": "중첩 표 안쪽 가로선 이동",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "row-nested-1.hwpx",
+          "bytes": 8331,
+          "sha256": "91889b2503971cbab363446b04151846210eb8ecbc27826e7b72593ff5dbc425",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ],
+            "outside": "바깥 칸"
+          }
+        },
+        {
+          "n": 2,
+          "file": "row-nested-2.hwpx",
+          "bytes": 8331,
+          "sha256": "91889b2503971cbab363446b04151846210eb8ecbc27826e7b72593ff5dbc425",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "heights": [
+              2000,
+              5118,
+              2882,
+              2000
+            ],
+            "total": 12000,
+            "texts": [
+              "",
+              "",
+              "",
+              "",
+              "첫줄\n둘째줄",
+              "",
+              "",
+              "마지막"
+            ],
+            "outside": "바깥 칸"
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "heights": [
+          2000,
+          5000,
+          3000,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ],
+        "outside": "바깥 칸"
+      },
+      "edited": {
+        "heights": [
+          2000,
+          5118,
+          2882,
+          2000
+        ],
+        "total": 12000,
+        "texts": [
+          "",
+          "",
+          "",
+          "",
+          "첫줄\n둘째줄",
+          "",
+          "",
+          "마지막"
+        ],
+        "outside": "바깥 칸"
+      }
+    },
+    {
+      "pr": 10983,
+      "id": "floating-move",
+      "title": "떠 있는 표를 다음 쪽 문단으로 이동",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "floating-move-1.hwp",
+          "bytes": 13312,
+          "sha256": "74decf0d20ef4ad3473b4b432df5f075f778f9d937baf5cbbff42cb654df7b6f",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "",
+              "",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단4",
+                "pos": 0,
+                "inline": false,
+                "page": 2,
+                "offsets": [
+                  1200,
+                  900
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "floating-move-2.hwp",
+          "bytes": 13312,
+          "sha256": "74decf0d20ef4ad3473b4b432df5f075f778f9d937baf5cbbff42cb654df7b6f",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "",
+              "",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단4",
+                "pos": 0,
+                "inline": false,
+                "page": 2,
+                "offsets": [
+                  1200,
+                  900
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "paragraphs": [
+          "문단1",
+          "",
+          "",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "",
+            "pos": 0,
+            "inline": false,
+            "page": 1,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          }
+        ]
+      },
+      "edited": {
+        "paragraphs": [
+          "문단1",
+          "",
+          "",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "문단4",
+            "pos": 0,
+            "inline": false,
+            "page": 2,
+            "offsets": [
+              1200,
+              900
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pr": 10983,
+      "id": "floating-move",
+      "title": "떠 있는 표를 다음 쪽 문단으로 이동",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "floating-move-1.hwpx",
+          "bytes": 8166,
+          "sha256": "63a92dabace1bd418a247d9aaf17defe170b525c3c50d7d6dfaee2ebf9a70b75",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "",
+              "",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단4",
+                "pos": 0,
+                "inline": false,
+                "page": 2,
+                "offsets": [
+                  1200,
+                  900
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "floating-move-2.hwpx",
+          "bytes": 8166,
+          "sha256": "63a92dabace1bd418a247d9aaf17defe170b525c3c50d7d6dfaee2ebf9a70b75",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "paragraphs": [
+              "문단1",
+              "",
+              "",
+              "문단2",
+              "문단3",
+              "문단4",
+              "문단5"
+            ],
+            "pages": 2,
+            "tables": [
+              {
+                "host": "문단4",
+                "pos": 0,
+                "inline": false,
+                "page": 2,
+                "offsets": [
+                  1200,
+                  900
+                ],
+                "cells": [
+                  "원문",
+                  "",
+                  "",
+                  "끝 칸"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "paragraphs": [
+          "문단1",
+          "",
+          "",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "",
+            "pos": 0,
+            "inline": false,
+            "page": 1,
+            "offsets": [
+              0,
+              0
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          }
+        ]
+      },
+      "edited": {
+        "paragraphs": [
+          "문단1",
+          "",
+          "",
+          "문단2",
+          "문단3",
+          "문단4",
+          "문단5"
+        ],
+        "pages": 2,
+        "tables": [
+          {
+            "host": "문단4",
+            "pos": 0,
+            "inline": false,
+            "page": 2,
+            "offsets": [
+              1200,
+              900
+            ],
+            "cells": [
+              "원문",
+              "",
+              "",
+              "끝 칸"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-body-styled",
+      "title": "본문 표에 서식 있는 두 문단 붙이기",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-body-styled-1.hwp",
+          "bytes": 13312,
+          "sha256": "811026ec53a62b7a5162722dfd3bf800a16ce965f51671a0ad2b9d9883e858b2",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-body-styled-2.hwp",
+          "bytes": 13312,
+          "sha256": "811026ec53a62b7a5162722dfd3bf800a16ce965f51671a0ad2b9d9883e858b2",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞가나다라",
+          "둘째줄뒤"
+        ],
+        "other": "앞뒤",
+        "alignment": [
+          "justify",
+          "right"
+        ],
+        "styles": [
+          [
+            [
+              "앞가",
+              1000,
+              false
+            ],
+            [
+              "나다",
+              1500,
+              true
+            ],
+            [
+              "라",
+              1000,
+              false
+            ]
+          ],
+          [
+            [
+              "둘째줄뒤",
+              1000,
+              false
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-body-styled",
+      "title": "본문 표에 서식 있는 두 문단 붙이기",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-body-styled-1.hwpx",
+          "bytes": 8669,
+          "sha256": "9d4f59e4f94951dccd2aea641bbd277b87d9f4929263f806b6711c98eed2c614",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-body-styled-2.hwpx",
+          "bytes": 8669,
+          "sha256": "9d4f59e4f94951dccd2aea641bbd277b87d9f4929263f806b6711c98eed2c614",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞가나다라",
+          "둘째줄뒤"
+        ],
+        "other": "앞뒤",
+        "alignment": [
+          "justify",
+          "right"
+        ],
+        "styles": [
+          [
+            [
+              "앞가",
+              1000,
+              false
+            ],
+            [
+              "나다",
+              1500,
+              true
+            ],
+            [
+              "라",
+              1000,
+              false
+            ]
+          ],
+          [
+            [
+              "둘째줄뒤",
+              1000,
+              false
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-nested-styled",
+      "title": "중첩 표에 서식 있는 두 문단 붙이기",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-nested-styled-1.hwp",
+          "bytes": 13312,
+          "sha256": "c677125624460d2bdeb8152eb739de96327dce067b09651661d3247a33b21931",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-nested-styled-2.hwp",
+          "bytes": 13312,
+          "sha256": "c677125624460d2bdeb8152eb739de96327dce067b09651661d3247a33b21931",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞가나다라",
+          "둘째줄뒤"
+        ],
+        "other": "앞뒤",
+        "alignment": [
+          "justify",
+          "right"
+        ],
+        "styles": [
+          [
+            [
+              "앞가",
+              1000,
+              false
+            ],
+            [
+              "나다",
+              1500,
+              true
+            ],
+            [
+              "라",
+              1000,
+              false
+            ]
+          ],
+          [
+            [
+              "둘째줄뒤",
+              1000,
+              false
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-nested-styled",
+      "title": "중첩 표에 서식 있는 두 문단 붙이기",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-nested-styled-1.hwpx",
+          "bytes": 8665,
+          "sha256": "1f860cb38ec8f3417af2f2e407f87ccfc603cbffbb4d9a21e313d6368a79b8dc",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-nested-styled-2.hwpx",
+          "bytes": 8665,
+          "sha256": "1f860cb38ec8f3417af2f2e407f87ccfc603cbffbb4d9a21e313d6368a79b8dc",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞가나다라",
+              "둘째줄뒤"
+            ],
+            "other": "앞뒤",
+            "alignment": [
+              "justify",
+              "right"
+            ],
+            "styles": [
+              [
+                [
+                  "앞가",
+                  1000,
+                  false
+                ],
+                [
+                  "나다",
+                  1500,
+                  true
+                ],
+                [
+                  "라",
+                  1000,
+                  false
+                ]
+              ],
+              [
+                [
+                  "둘째줄뒤",
+                  1000,
+                  false
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞가나다라",
+          "둘째줄뒤"
+        ],
+        "other": "앞뒤",
+        "alignment": [
+          "justify",
+          "right"
+        ],
+        "styles": [
+          [
+            [
+              "앞가",
+              1000,
+              false
+            ],
+            [
+              "나다",
+              1500,
+              true
+            ],
+            [
+              "라",
+              1000,
+              false
+            ]
+          ],
+          [
+            [
+              "둘째줄뒤",
+              1000,
+              false
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-body-tables",
+      "title": "본문 표에 표 두 개와 본문 붙이기",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-body-tables-1.hwp",
+          "bytes": 13824,
+          "sha256": "27b77b869957f684baf4642b5b9f4880211580d02b2f8b928a20540a433094a3",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-body-tables-2.hwp",
+          "bytes": 13824,
+          "sha256": "27b77b869957f684baf4642b5b9f4880211580d02b2f8b928a20540a433094a3",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞원본 표",
+          "",
+          "대상 표",
+          "",
+          "뒤"
+        ],
+        "other": "앞뒤",
+        "tables": [
+          {
+            "rowCount": 2,
+            "colCount": 2,
+            "cellCount": 4
+          },
+          {
+            "rowCount": 3,
+            "colCount": 3,
+            "cellCount": 9
+          }
+        ],
+        "a1": [
+          [
+            "A1굵게",
+            1000,
+            true
+          ]
+        ],
+        "b2": [
+          [
+            "B2큰글자",
+            1500,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-body-tables",
+      "title": "본문 표에 표 두 개와 본문 붙이기",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-body-tables-1.hwpx",
+          "bytes": 9135,
+          "sha256": "838641d871c4b58e9d57243196207d47472abf68002e64cf2499cb1adf12f8ed",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-body-tables-2.hwpx",
+          "bytes": 9135,
+          "sha256": "838641d871c4b58e9d57243196207d47472abf68002e64cf2499cb1adf12f8ed",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞원본 표",
+          "",
+          "대상 표",
+          "",
+          "뒤"
+        ],
+        "other": "앞뒤",
+        "tables": [
+          {
+            "rowCount": 2,
+            "colCount": 2,
+            "cellCount": 4
+          },
+          {
+            "rowCount": 3,
+            "colCount": 3,
+            "cellCount": 9
+          }
+        ],
+        "a1": [
+          [
+            "A1굵게",
+            1000,
+            true
+          ]
+        ],
+        "b2": [
+          [
+            "B2큰글자",
+            1500,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-nested-tables",
+      "title": "중첩 표에 표 두 개와 본문 붙이기",
+      "format": "hwp",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-nested-tables-1.hwp",
+          "bytes": 13824,
+          "sha256": "6c0016ae0c65670d94fbb8dc1eb9ed294e0bdbcc12c0780e8b5c7e20a96796e6",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-nested-tables-2.hwp",
+          "bytes": 13824,
+          "sha256": "6c0016ae0c65670d94fbb8dc1eb9ed294e0bdbcc12c0780e8b5c7e20a96796e6",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwp",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞원본 표",
+          "",
+          "대상 표",
+          "",
+          "뒤"
+        ],
+        "other": "앞뒤",
+        "tables": [
+          {
+            "rowCount": 2,
+            "colCount": 2,
+            "cellCount": 4
+          },
+          {
+            "rowCount": 3,
+            "colCount": 3,
+            "cellCount": 9
+          }
+        ],
+        "a1": [
+          [
+            "A1굵게",
+            1000,
+            true
+          ]
+        ],
+        "b2": [
+          [
+            "B2큰글자",
+            1500,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "pr": 10992,
+      "id": "paste-nested-tables",
+      "title": "중첩 표에 표 두 개와 본문 붙이기",
+      "format": "hwpx",
+      "passes": [
+        {
+          "n": 1,
+          "file": "paste-nested-tables-1.hwpx",
+          "bytes": 9134,
+          "sha256": "88aaac6f89f647a08568fbd28dd75e2246aa3676912631f789b8447907490fdb",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "n": 2,
+          "file": "paste-nested-tables-2.hwpx",
+          "bytes": 9134,
+          "sha256": "88aaac6f89f647a08568fbd28dd75e2246aa3676912631f789b8447907490fdb",
+          "report": {
+            "schemaVersion": 1,
+            "outputFormat": "hwpx",
+            "count": 0,
+            "losses": []
+          },
+          "reopened": {
+            "texts": [
+              "앞원본 표",
+              "",
+              "대상 표",
+              "",
+              "뒤"
+            ],
+            "other": "앞뒤",
+            "tables": [
+              {
+                "rowCount": 2,
+                "colCount": 2,
+                "cellCount": 4
+              },
+              {
+                "rowCount": 3,
+                "colCount": 3,
+                "cellCount": 9
+              }
+            ],
+            "a1": [
+              [
+                "A1굵게",
+                1000,
+                true
+              ]
+            ],
+            "b2": [
+              [
+                "B2큰글자",
+                1500,
+                false
+              ]
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "before": {
+        "target": "앞뒤",
+        "other": "앞뒤"
+      },
+      "edited": {
+        "texts": [
+          "앞원본 표",
+          "",
+          "대상 표",
+          "",
+          "뒤"
+        ],
+        "other": "앞뒤",
+        "tables": [
+          {
+            "rowCount": 2,
+            "colCount": 2,
+            "cellCount": 4
+          },
+          {
+            "rowCount": 3,
+            "colCount": 3,
+            "cellCount": 9
+          }
+        ],
+        "a1": [
+          [
+            "A1굵게",
+            1000,
+            true
+          ]
+        ],
+        "b2": [
+          [
+            "B2큰글자",
+            1500,
+            false
+          ]
+        ]
+      }
+    }
+  ]
+}

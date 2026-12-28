@@ -195,11 +195,11 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
     // 폰트 매핑: [CSS font-family, woff2 파일명, format]
     const fontEntries: [string, string, string][] = [
       // 함초롬체 CDN (woff)
-      ['함초롬바탕', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff', 'woff'],
+      ['함초롬바탕', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff', 'woff'],
       ['함초롬돋움', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.0/HCRDotum.woff', 'woff'],
-      ['함초롱바탕', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff', 'woff'],
+      ['함초롱바탕', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff', 'woff'],
       ['함초롱돋움', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.0/HCRDotum.woff', 'woff'],
-      ['한컴바탕', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff', 'woff'],
+      ['한컴바탕', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff', 'woff'],
       ['한컴돋움', 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.0/HCRDotum.woff', 'woff'],
       // 오픈소스 로컬 (woff2)
       ['Noto Serif KR', `${fontsBase}/NotoSerifKR-Regular.woff2`, 'woff2'],

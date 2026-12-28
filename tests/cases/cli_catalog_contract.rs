@@ -10,30 +10,34 @@ use std::process::{Command, Output};
 
 // 파생 suite에서 cli_json_contract와 함께 수집되어도 독립 경로의 catalog 계약을 확인한다.
 #[allow(clippy::duplicate_mod)]
-#[path = "../../src/cli/catalog.rs"]
+#[path = "../../crates/rhwp-cli/src/cli/catalog.rs"]
 mod catalog;
 
 use catalog::{commands, Visibility};
 
 const CAPTION_VALIDATION_SOURCE: &str =
-    include_str!("../../src/cli/commands/caption_validation.rs");
-const DOCUMENT_IO_SOURCE: &str = include_str!("../../src/cli/document_io.rs");
-const MAIN_SOURCE: &str = include_str!("../../src/main.rs");
-const DATA_EXTRACTION_SOURCE: &str = include_str!("../../src/cli/queries/data_extraction.rs");
-const DIAGNOSTICS_SOURCE: &str = include_str!("../../src/cli/queries/diagnostics.rs");
-const DIGEST_SOURCE: &str = include_str!("../../src/cli/queries/digest.rs");
-const DOCUMENT_INVENTORY_SOURCE: &str = include_str!("../../src/cli/queries/document_inventory.rs");
-const EXPLAIN_SOURCE: &str = include_str!("../../src/cli/queries/explain.rs");
-const EXPLORE_SOURCE: &str = include_str!("../../src/cli/queries/explore.rs");
+    include_str!("../../crates/rhwp-cli/src/cli/commands/caption_validation.rs");
+const DOCUMENT_IO_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/document_io.rs");
+const MAIN_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/main.rs");
+const DATA_EXTRACTION_SOURCE: &str =
+    include_str!("../../crates/rhwp-cli/src/cli/queries/data_extraction.rs");
+const DIAGNOSTICS_SOURCE: &str =
+    include_str!("../../crates/rhwp-cli/src/cli/queries/diagnostics.rs");
+const DIGEST_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/queries/digest.rs");
+const DOCUMENT_INVENTORY_SOURCE: &str =
+    include_str!("../../crates/rhwp-cli/src/cli/queries/document_inventory.rs");
+const EXPLAIN_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/queries/explain.rs");
+const EXPLORE_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/queries/explore.rs");
 const SECURITY_INSPECTION_SOURCE: &str =
-    include_str!("../../src/cli/queries/security_inspection.rs");
-const STRUCTURE_SOURCE: &str = include_str!("../../src/cli/queries/structure.rs");
-const STRUCTURED_OBJECTS_SOURCE: &str = include_str!("../../src/cli/queries/structured_objects.rs");
-const UNITS_SOURCE: &str = include_str!("../../src/cli/units.rs");
-const VECTOR_OUTPUT_SOURCE: &str = include_str!("../../src/cli/outputs/vector.rs");
+    include_str!("../../crates/rhwp-cli/src/cli/queries/security_inspection.rs");
+const STRUCTURE_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/queries/structure.rs");
+const STRUCTURED_OBJECTS_SOURCE: &str =
+    include_str!("../../crates/rhwp-cli/src/cli/queries/structured_objects.rs");
+const UNITS_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/units.rs");
+const VECTOR_OUTPUT_SOURCE: &str = include_str!("../../crates/rhwp-cli/src/cli/outputs/vector.rs");
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn run(args: &[&str]) -> Output {
@@ -673,7 +677,7 @@ fn raw_record_diagnostic_is_owned_by_the_query_module() {
 
 #[test]
 fn search_query_is_owned_by_its_query_module() {
-    let search_source = include_str!("../../src/cli/queries/search.rs");
+    let search_source = include_str!("../../crates/rhwp-cli/src/cli/queries/search.rs");
     let compact_main: String = MAIN_SOURCE
         .chars()
         .filter(|ch| !ch.is_whitespace())

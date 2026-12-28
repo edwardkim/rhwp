@@ -7,6 +7,11 @@
 //! HWPX 200쪽 Native 100.00% / fresh WASM 100.00%.
 //! HWPX 전 383쪽 최저 Native 99.96% / fresh WASM 99.96%.
 //! 근거: mydocs/pr/assets/issue_8153/handbook-validation-20261028/README.md.
+//! #11112 주석 갱신 2026-12-29 21:24 +0900. 직전 파일 변경 5e0e5819da5b (2026-11-25T00:14:53+09:00).
+//! 충북 보육 일정 HWPX의 한컴 2020 Print PDF와 2026-12-29 96 DPI·2px raw 실루엣을 대조했다.
+//! 1쪽 Native 99.56% / fresh WASM 99.83%, 전 6쪽 최저 Native 99.56% / fresh WASM 99.82%.
+//! 실제 문서의 근거는 mydocs/pr/assets/issue_11112/comparison.json에 있다. 아래 합성 paint는
+//! 세 기호의 내장 공급을 같은 원본 글꼴의 명시 공급과 비교한다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 
 use rhwp::paint::RenderProfile;
@@ -177,4 +182,128 @@ fn missing_primary_symbol_keeps_the_same_slot_with_unclassified_font_type() {
         unclassified == explicit,
         "같은 실제 TTF 결측과 같은 fallback 잉크는 유형 선언만으로 원점이 달라지지 않는다"
     );
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn packaged_mapped_symbols_render_without_system_or_path_fonts() {
+    const CHILD: &str = "RHWP_PACKAGED_MAPPED_SYMBOL_TEST_CHILD";
+    const DONE: &str = "RHWP packaged mapped symbols verified";
+    if std::env::var_os(CHILD).is_some() {
+        assert_packaged_mapped_symbol_ink();
+        println!("{DONE}");
+        return;
+    }
+
+    // Fontconfig와 Skia의 초기화가 다른 검사의 글꼴 캐시를 물려받지 않게 한다.
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::create_dir(directory.path().join("fonts")).unwrap();
+    std::fs::create_dir(directory.path().join("cache")).unwrap();
+    let config = directory.path().join("fonts.conf");
+    let location = directory
+        .path()
+        .to_string_lossy()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    std::fs::write(
+        &config,
+        format!(
+            r#"<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig><dir>{location}/fonts</dir><cachedir>{location}/cache</cachedir></fontconfig>"#
+        ),
+    )
+    .unwrap();
+    let thread = std::thread::current();
+    let name = thread
+        .name()
+        .expect("libtest runs this case on a named thread");
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", name, "--nocapture"])
+        .env(CHILD, "1")
+        .env("FONTCONFIG_FILE", &config)
+        .env("RHWP_WEBFONT_OFFLINE", "1")
+        .env_remove("FONTCONFIG_PATH")
+        .env_remove("RHWP_FONT_PATH")
+        .current_dir(directory.path())
+        .output()
+        .expect("run the exact case in an empty Fontconfig environment");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains(DONE),
+        "isolated glyph case failed with {}\n{stdout}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[cfg(target_os = "linux")]
+fn assert_packaged_mapped_symbol_ink() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
+    use rhwp::renderer::layer_renderer::RasterRenderOptions;
+    use rhwp::renderer::render_tree::{BoundingBox, TextRunNode};
+    use rhwp::renderer::TextStyle;
+
+    const FAMILY: &str = "Noto Sans Symbols2";
+    assert_eq!(
+        skia_safe::FontMgr::default().count_families(),
+        0,
+        "the isolated process must have no system fonts"
+    );
+    let explicit = SkiaLayerRenderer::new()
+        .try_with_font_data(&[
+            include_bytes!("../../assets/fonts/NotoSansSymbols2-Regular.ttf").to_vec(),
+        ])
+        .unwrap();
+    let options = RasterRenderOptions {
+        transparent: false,
+        background_color: Some(0x00ff_ffff),
+        ..Default::default()
+    };
+    for character in ['\u{1f53e}', '\u{1f878}', '\u{1f8ad}'] {
+        let bounds = BoundingBox::new(8.0, 8.0, 48.0, 48.0);
+        let run = TextRunNode {
+            text: character.to_string(),
+            style: TextStyle {
+                font_family: FAMILY.into(),
+                font_size: 32.0,
+                color: 0,
+                ..Default::default()
+            },
+            char_shape_id: None,
+            para_shape_id: None,
+            section_index: None,
+            para_index: None,
+            char_start: None,
+            cell_context: None,
+            is_para_end: false,
+            is_line_break_end: false,
+            rotation: 0.0,
+            is_vertical: false,
+            char_overlap: None,
+            border_fill_id: 0,
+            baseline: 40.0,
+            field_marker: Default::default(),
+            layout_positions: Some(vec![0.0, 32.0]),
+            display_text: None,
+        };
+        let tree = PageLayerTree::new(
+            64.0,
+            64.0,
+            LayerNode::leaf(bounds, None, vec![PaintOp::text_run(bounds, run)]),
+        );
+        let supplied = explicit.render_pixels_with_options(&tree, options).unwrap();
+        assert!(
+            supplied.bytes.chunks_exact(4).any(|pixel| pixel[0] < 255),
+            "the explicitly supplied glyph {character:?} must paint ink"
+        );
+        let renderer = SkiaLayerRenderer::new().with_font_fallback_reporting(true);
+        let packaged = renderer.render_pixels_with_options(&tree, options).unwrap();
+        assert!(
+            packaged == supplied,
+            "packaged and explicitly supplied paint must match for {character:?}, got {:?}",
+            renderer.font_fallback_report()
+        );
+    }
 }
