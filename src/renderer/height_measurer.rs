@@ -8190,6 +8190,22 @@ impl MeasuredSection {
         }
     }
 
+    /// 문단을 옮길 때 인덱스 조정. `to`는 `from`을 뺀 뒤의 자리이고, 옮긴 표의 측정값도 함께 간다.
+    pub fn shift_for_move(&mut self, from: usize, to: usize) {
+        let (mut moved, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.tables)
+            .into_iter()
+            .partition(|table| table.para_index == from);
+        self.tables = rest;
+        self.shift_for_remove(from);
+        self.shift_for_insert(to);
+        for table in &mut moved {
+            table.para_index = to;
+        }
+        self.tables.append(&mut moved);
+        self.tables
+            .sort_by_key(|table| (table.para_index, table.control_index));
+    }
+
     /// 문단 삭제 시 인덱스 조정 (전체 재측정 회피).
     /// remove_at 위치의 측정값을 제거하고, 이후 표의 para_index를 -1.
     pub fn shift_for_remove(&mut self, remove_at: usize) {
