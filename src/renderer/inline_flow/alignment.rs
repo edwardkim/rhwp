@@ -78,10 +78,21 @@ pub(super) fn gaps_with_storage<S: crate::storage::Storage>(
         InlineFlowContent::Table { .. } | InlineFlowContent::Picture { .. } => true,
         InlineFlowContent::FloatingTable { .. } | InlineFlowContent::FloatingShape { .. } => false,
     };
-    let Some(first) = row.iter().position(visible) else {
+    let Some(last) = row.iter().rposition(visible) else {
         return Ok(gaps);
     };
-    let last = row.iter().rposition(visible).unwrap();
+    // 떠 있는 개체의 앵커도 줄 요소라, 그 뒤 공백은 들여쓰기가 아니라 분배하는 공백이다.
+    let first = row
+        .iter()
+        .position(|item| {
+            visible(item)
+                || matches!(
+                    item.content,
+                    InlineFlowContent::FloatingTable { .. }
+                        | InlineFlowContent::FloatingShape { .. }
+                )
+        })
+        .unwrap_or(last);
     // 작성 들여쓰기와 말미 공백은 본문 분배 영역에 넣지 않는다.
     let word_slots: Vec<_> = storage.collect((first..last).filter(|&index| {
         matches!(&row[index].content, InlineFlowContent::Text { range, .. }

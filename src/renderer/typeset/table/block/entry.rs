@@ -2165,7 +2165,22 @@ impl TypesetEngine {
                 placement.anchor_y == 0.0
                     && placement.stored_successor_line_origin == Some(placement.occupied_bottom)
             });
-        if complete_source_frame_restarts_page || precedes_reserved_table_flow {
+        // 쪽을 여는 표와 그 아래 host 줄이 원본에서 닫혔는데 앞 내용 뒤에 표가 들어가지 않으면,
+        // 행 스캐너로 넘기기 전에 쪽을 넘겨 새 쪽에서 같은 프레임을 조회한다.
+        let opening_host_frame_restarts_page = original_control_frame.is_none()
+            && st.current_height + ft.effective_height > available
+            && self.stored_opening_host_frame_restarts_page(
+                st,
+                paragraphs_all,
+                para_idx,
+                ctrl_idx,
+                table,
+                ft.effective_height,
+            );
+        if complete_source_frame_restarts_page
+            || precedes_reserved_table_flow
+            || opening_host_frame_restarts_page
+        {
             st.advance_column_or_new_page();
             original_control_frame = self.query_original_control_table_frame(
                 st,

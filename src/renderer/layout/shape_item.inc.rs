@@ -287,16 +287,21 @@ impl LayoutEngine {
                             // `PartialParagraph { start_line > 0 }` 분기: "이어지는 partial
                             // paragraph 는 이전 쪽/단에서 시작한 문단의 나머지다"). 여기서는
                             // 그 규칙을 개체 앵커에 연결한다.
-                            let anchor_starts_on_earlier_page = ctx
+                            let page_start_line = ctx
                                 .page_content
                                 .column_contents
                                 .iter()
                                 .flat_map(|cc| cc.items.iter())
-                                .any(|it| {
-                                    matches!(it,
-                                        PageItem::PartialParagraph { para_index: q, start_line, .. }
-                                            if *q == para_index && *start_line > 0)
-                                });
+                                .find_map(|it| match it {
+                                    PageItem::PartialParagraph {
+                                        para_index: q,
+                                        start_line,
+                                        ..
+                                    } if *q == para_index && *start_line > 0 => Some(*start_line),
+                                    _ => None,
+                                })
+                                .unwrap_or(0);
+                            let anchor_starts_on_earlier_page = page_start_line > 0;
                             let para_base_y = if anchor_starts_on_earlier_page {
                                 ctx.col_area.y
                             } else {
@@ -355,6 +360,16 @@ impl LayoutEngine {
                                             + i64::from(pic.common.margin.bottom)
                                             + caption_hu,
                                         control_index,
+                                    )
+                                    .map(|hu| hwpunit_to_px(hu, self.dpi))
+                                })
+                                .or_else(|| {
+                                    // 글 앞·뒤 그림도 달린 줄에서 오프셋을 잰다(문서 이슈 #827).
+                                    crate::renderer::float_placement::overlay_anchor_line_offset_hu(
+                                        para,
+                                        &pic.common,
+                                        control_index,
+                                        page_start_line,
                                     )
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                                 })

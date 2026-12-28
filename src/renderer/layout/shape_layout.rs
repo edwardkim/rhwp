@@ -1366,11 +1366,50 @@ impl LayoutEngine {
         clamp_negative_para_offset: bool,
         stored_frame_origin: Option<(f64, f64)>,
     ) {
-        let para = match paragraphs.get(para_index) {
-            Some(p) => p,
-            None => return,
-        };
+        if let Some(para) = paragraphs.get(para_index) {
+            self.layout_host_shape(
+                tree,
+                parent,
+                para,
+                para_index,
+                control_index,
+                section_index,
+                styles,
+                col_area,
+                body_area,
+                paper_area,
+                para_y,
+                alignment,
+                bin_data_content,
+                overflow_map,
+                clamp_negative_para_offset,
+                stored_frame_origin,
+            );
+        }
+    }
 
+    /// `layout_shape` 와 같지만 앵커 문단을 직접 받는다. 각주 문단처럼 본문 문단 배열에 없는
+    /// 문단은 `para_index` 가 배열 번호가 아니라 렌더 트리의 주소 표식이다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn layout_host_shape(
+        &self,
+        tree: &mut PageLayoutContext,
+        parent: &mut RenderNode,
+        para: &Paragraph,
+        para_index: usize,
+        control_index: usize,
+        section_index: usize,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        body_area: &LayoutRect,
+        paper_area: &LayoutRect,
+        para_y: f64,
+        alignment: Alignment,
+        bin_data_content: &[BinDataContent],
+        overflow_map: &std::collections::HashMap<(usize, usize), Vec<Paragraph>>,
+        clamp_negative_para_offset: bool,
+        stored_frame_origin: Option<(f64, f64)>,
+    ) {
         let ctrl = match para.controls.get(control_index) {
             Some(c) => c,
             None => return,
@@ -1559,11 +1598,8 @@ impl LayoutEngine {
             .map_or(shape, |prepared| &prepared.shape);
 
         // 문단 여백 반영: Para 기준 위치 지정 시 문단의 왼쪽/오른쪽 여백 고려
-        let composed_para = paragraphs.get(para_index).and_then(|_| {
-            // composed 데이터가 없으므로 paragraphs에서 직접 para_shape_id 사용
-            let pid = para.para_shape_id as usize;
-            styles.para_styles.get(pid)
-        });
+        // composed 데이터가 없으므로 문단에서 직접 para_shape_id 사용
+        let composed_para = styles.para_styles.get(para.para_shape_id as usize);
         let para_margin_left = composed_para.map(|ps| ps.margin_left).unwrap_or(0.0);
         let para_margin_right = composed_para.map(|ps| ps.margin_right).unwrap_or(0.0);
 

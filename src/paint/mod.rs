@@ -49,6 +49,7 @@ mod rectangle_fill;
 pub mod replay_order;
 pub mod resources;
 pub mod schema;
+mod screen_bitmap;
 mod shaped_measurement;
 pub(crate) mod shaping_glyph;
 pub(crate) mod shaping_glyph_vertical;
