@@ -1,4 +1,4 @@
-# #11012 엔진 크레이트 분리 설계 초안
+# #11012 엔진 크레이트 분리 설계
 
 Issue: #11012 · 2026-12-28 · [설계 이슈](https://github.com/edwardkim/rhwp/issues/11012) · [계획](../plans/task_m100_11012_impl.md) · [선행 PR #11013](https://github.com/edwardkim/rhwp/pull/11013)
 
@@ -94,7 +94,10 @@ Rust 1.93.1에서 `InlineControlOwner`와 `InlineControlAddress` 두 선언을 S
 
 ### 측정 범위
 
-- Git 소스의 파일별 SHA-256을 확인한 Rust 파일 1,675개를 `syn` 2.0.119로 읽었다. 직접 `crate::` 경로와 묶음 import를 추출해 출발 파일별로 중복을 제거했다. 단순 `#[cfg(test)]`와 `#[test]` 항목, 접근 제한 경로는 제외했다. 조건부 기능은 합집합이며 매크로 확장, 상대 경로, 별칭의 실제 해석까지 포함한 호출 그래프는 아니다.
+- `rhwp.files.json`에서 `source_path`가 `src/`로 시작하고 `.rs`로 끝나는 1,675개 파일의 SHA-256을 확인했다. `build.rs`와 `packaging/crates-io/examples/pdf_isolation_host.rs`는 압축 크기에 포함하고 엔진 내부 참조 집계에서는 제외했다.
+- `syn` 2.0.119로 각 파일을 읽었다. 단독으로 파싱할 수 없는 소스 조각은 `impl` 블록, 함수 본문 순으로 감싸서 읽었다. 단순 `#[cfg(test)]`와 `#[test]`가 붙은 항목, 접근 제한 경로는 제외했다. 직접 `crate::` 경로와 묶음 import에서 접두사 뒤 최대 세 요소를 취하고 파일별로 중복을 제거했다. 조건부 기능은 합집합이며 매크로 확장, 상대 경로와 별칭의 실제 해석은 포함하지 않았다.
+- 출발 파일과 참조 경로를 각각 오름차순으로 정렬해 탭으로 구분한 결과는 13,259행이다. 헤더 없이 각 행을 LF로 끝내면 SHA-256은 `985be8954782b28feb785c3d55c751781b1ef816802c35968c83ba9dfcb115d4`다. [세 묶음](#제안하는-소유권과-의존-방향) 사이의 참조는 방향별로 출발 파일 수를 센다. 루트가 재노출한 `HwpError`와 `DocumentEvent`는 형식에, `password_crypto`, `ooxml_chart`, `ontology`, `ir_schema`, `provenance` 하위 경로는 외부 의존성에 배정했다.
+- Cargo 압축본은 [#10991의 모의 공급 절차](../working/task_m100_10991_stage4.md#모의-공급과-설치)에 따라 [포장 원장](assets/issue11012/packages.tsv)의 `reused` 10개를 체크섬으로 확인하고 `local` 5개를 의존 순서대로 포장했다.
 - 패키지 크기는 [소스 사전 검사](../../scripts/crates_io_source_preflight.py)가 생성한 `rhwp.source.tar.gz`의 파일을 정렬해 원래 `rhwp-source/` 경로와 파일 모드, PAX 형식, mtime 0, gzip 레벨 9로 측정했다. 별도 그룹의 수치는 해당 파일만 같은 방식으로 재압축한 값이다.
 
 아래 명령은 저장소 루트에서 실제 병합 커밋의 Git 소스 압축본과 파일별 원장을 생성한다. `rhwp.files.json`의 각 경로를 위 세 묶음 중 하나에만 넣고, 각 묶음과 전체의 압축 크기를 [배정 결과](assets/issue11012/three.tsv)와 대조한다.
