@@ -4506,6 +4506,172 @@ impl LayoutEngine {
         )
     }
 
+    /// row_col_x 격자와 표 폭을 해석하고, 셀 내용 상자를 넘는 다중열 중첩 표를
+    /// 가용 폭에 맞춘다(W5, #11046 이동). 격자 구성이 불가능하면 None을 돌려
+    /// 호출자가 종전과 같이 조기 반환한다.
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_table_grid_width(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        col_node: &RenderNode,
+        col_area: &LayoutRect,
+        col_widths: &[f64],
+        col_count: usize,
+        row_count: usize,
+        cell_spacing: f64,
+        col_x: &[f64],
+        depth: usize,
+        host_alignment: Alignment,
+        host_margin_left: f64,
+        host_margin_right: f64,
+        inline_x_override: Option<f64>,
+        wrapper_margin_already_applied: bool,
+        resolved_table_origin: Option<(Option<f64>, f64)>,
+    ) -> Option<(super::border_rendering::RowColumnGeometry, f64)> {
+        let mut row_col_x = match build_row_col_x(
+            table,
+            col_widths,
+            col_count,
+            row_count,
+            cell_spacing,
+            self.dpi,
+            self.render_table_width_scale(table),
+        ) {
+            Ok(grid) => grid,
+            Err(_) => return None,
+        };
+
+        let declared_table_width = if table.common.width > 0 {
+            hwpunit_to_px(table.common.width as i32, self.dpi)
+                * self.render_table_width_scale(table)
+        } else {
+            0.0
+        };
+        let mut table_width = super::table_grid_width::resolved_table_width(
+            &row_col_x,
+            col_x.last().copied().unwrap_or(0.0),
+            declared_table_width,
+        );
+        // [#4042 버그 A] 셀 안 중첩 표(depth>0, 비-TAC)의 렌더 폭은 표 선언 폭(=부모 셀
+        // full 폭)으로 결정되는데, 호출자(table_partial.rs:1309 continuation, table_layout.rs
+        // 정상 비-TAC 셀 경로)는 이미 패딩을 뺀 col_area(inner_width)를 넘기고 원점도
+        // compute_table_x_position 이 패딩 반영(inner_x)해 잡는다. 빠진 단계는 폭을 그
+        // 안쪽 내용 상자(col_area.width)에 맞춰 clamp 하는 것뿐이라, 원점은 패딩만큼 우측
+        // 이동했는데 폭은 full 이라 우측이 pad_left 만큼 셀 밖으로 넘쳐 클립됐다. col_area
+        // 에 맞춰 균일 축소해 좌우 원점·폭을 정합시킨다. table_width < col_area.width 인
+        // 정상/좁은 표(#3308 가운데 배치)와 TAC 표는 조건상 no-op. 지역변수 스케일링뿐이라
+        // cell_units/projection 캐시를 재계산하지 않아 단일 패스 성능 불변.
+        // row_col_x 를 함께 축소하지 않으면 셀 내용만 줄고 테두리 세로선이 full 로 남아
+        // 우측 세로선이 어긋나므로 col_widths·col_x·row_col_x·table_width 를 동일 fit 로 축소.
+        // fit 타깃은 col_area.width 가 아니라 원점 로직(compute_table_x_position depth>0
+        // 분기, 2573-2575)이 실제로 쓰는 가용 폭 `area_w = col_area.width - om_left` 와
+        // 정확히 일치시킨다. 표 원점이 col_area.x + om_left 로 밀리므로, 폭을 col_area.width
+        // 로 맞추면 om_left(예: 조문대비표 ≈1.9px)만큼 우측이 여전히 초과한다. area_w 로
+        // 맞추면 표 우측 = (col_area.x + om_left) + area_w = col_area.x + col_area.width 로
+        // 셀 내용 우측에 정확히 flush 된다.
+        let fit_om_left = hwpunit_to_px(table.outer_margin_left as i32, self.dpi);
+        let fit_avail_w = (col_area.width - fit_om_left).max(0.0);
+        let original_column_grid = (self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().hwpx_stored_layout())
+            && !self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+            // 같은 원본의 셀·열 너비가 닫는 수평 그리드를 사용한다. 저장 글줄이
+            // 없어도 측정이 쓰던 원본 너비를 paint에서만 내용 상자로 줄이지 않는다.
+            && crate::renderer::float_placement::complete_declared_column_grid(table);
+        // 안 여백은 내용의 시작점이며 원본 개체 폭의 축소 명령이 아니다.
+        // 같은 원점에서 원본 표가 부모의 물리 셀 안에 들어가면 저장 열 구획을 유지한다.
+        let original_width_fits_cell = depth > 0
+            && matches!(col_node.node_type, RenderNodeType::TableCell(_))
+            && table.common.width > 0
+            && !self.profile.get().session_edited()
+            && (self.profile.get().hwpx_stored_layout()
+                || self.profile.get().hwp5_stored_pagination_layout())
+            && !self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+            && table.cells.iter().all(|cell| {
+                !cell.dirty_flag
+                    && cell.paragraphs.iter().all(|paragraph| {
+                        !paragraph.stored_text_partition_is_dirty()
+                            && !paragraph.cell_format_vpos_dirty
+                    })
+            })
+            && {
+                let source_x = resolved_table_origin
+                    .and_then(|(left, _)| left)
+                    .unwrap_or_else(|| {
+                        self.compute_table_x_position(
+                            table,
+                            table_width,
+                            col_area,
+                            depth,
+                            host_alignment,
+                            host_margin_left,
+                            host_margin_right,
+                            inline_x_override,
+                            wrapper_margin_already_applied,
+                            None,
+                        )
+                    });
+                source_x.is_finite()
+                    && table_width.is_finite()
+                    && source_x >= col_node.bbox.x
+                    && source_x + table_width <= col_node.bbox.x + col_node.bbox.width
+            };
+        // [#4042 버그 A] 다중열(col_count>1) 중첩 표만 대상. 1×1(단일 셀) 중첩 표는
+        // 셀 자체가 표 폭이라 render_normalization 이 부모 셀에 맞춰 스트레치(#2195/#4058
+        // 76076)하는 것이 정답 기하이며, 여기서 col_area.width 로 되축소하면 그 스트레치
+        // 를 되돌려 nested fragment 기하가 어긋난다(issue_2308 회귀). 우측 클립 defect 는
+        // 열 경계 합이 셀 내용 상자를 넘는 다중열 표의 증상이므로 col_count>1 로 한정한다
+        // (케이스별 구조 가드).
+        if depth > 0
+            && table.col_count > 1
+            && !table.common.treat_as_char
+            && !original_column_grid
+            && table_width > fit_avail_w + 0.5
+            && !original_width_fits_cell
+        {
+            // 오른쪽 바깥선도 내용도 없는 끝 칸은 여백이다. 넘친 부분이
+            // 이 여백에만 있으면 앞 칸의 글줄·괘선 경계를 함께 줄이지 않는다.
+            let empty_tail = table
+                .cells
+                .iter()
+                .filter(|cell| cell.col.checked_add(cell.col_span) == Some(table.col_count));
+            let spacer = |cell: &crate::model::table::Cell| {
+                cell.paragraphs
+                    .iter()
+                    .all(|para| para.text.is_empty() && para.controls.is_empty())
+                    && cell
+                        .border_fill_id
+                        .checked_sub(1)
+                        .and_then(|id| styles.border_styles.get(id as usize))
+                        .is_some_and(|border| {
+                            border.fill_color.is_none()
+                                && border.pattern.is_none()
+                                && border.gradient.is_none()
+                                && border.image_fill.is_none()
+                                && !border_style_has_diagonal(border)
+                                && !border.borders[1..]
+                                    .iter()
+                                    .any(super::para_border_is_visible)
+                        })
+            };
+            let fits_spacer = empty_tail.clone().any(|cell| cell.col_span == 1)
+                && empty_tail.into_iter().all(spacer)
+                && row_col_x.fit_empty_last_column(fit_avail_w);
+            if !fits_spacer {
+                let fit = fit_avail_w / table_width;
+                row_col_x.scale(fit);
+            }
+            table_width = fit_avail_w;
+        }
+        Some((row_col_x, table_width))
+    }
+
     /// 열 폭·행 높이·누적 좌표와 중첩 분할 추론·row_y 시프트·scalar 플래그를
     /// 계산한다(W3+W4, #11046 이동). 반환한 inferred_split 으로 호출자가
     /// nested_split 을 다시 묶는다.
@@ -5225,147 +5391,28 @@ impl LayoutEngine {
             nested_split,
         );
         let nested_split = nested_split.or(inferred_split.as_ref());
-        let mut row_col_x = match build_row_col_x(
+        let (row_col_x, table_width) = match self.resolve_table_grid_width(
             table,
+            styles,
+            col_node,
+            col_area,
             &col_widths,
             col_count,
             row_count,
             cell_spacing,
-            self.dpi,
-            self.render_table_width_scale(table),
+            &col_x,
+            depth,
+            host_alignment,
+            host_margin_left,
+            host_margin_right,
+            inline_x_override,
+            wrapper_margin_already_applied,
+            resolved_table_origin,
         ) {
-            Ok(grid) => grid,
-            Err(_) => return if depth == 0 { y_start } else { 0.0 },
+            Some(grid) => grid,
+            None => return if depth == 0 { y_start } else { 0.0 },
         };
         let independent_col_row_y: Option<Vec<Vec<f64>>> = None;
-
-        let declared_table_width = if table.common.width > 0 {
-            hwpunit_to_px(table.common.width as i32, self.dpi)
-                * self.render_table_width_scale(table)
-        } else {
-            0.0
-        };
-        let mut table_width = super::table_grid_width::resolved_table_width(
-            &row_col_x,
-            col_x.last().copied().unwrap_or(0.0),
-            declared_table_width,
-        );
-        // [#4042 버그 A] 셀 안 중첩 표(depth>0, 비-TAC)의 렌더 폭은 표 선언 폭(=부모 셀
-        // full 폭)으로 결정되는데, 호출자(table_partial.rs:1309 continuation, table_layout.rs
-        // 정상 비-TAC 셀 경로)는 이미 패딩을 뺀 col_area(inner_width)를 넘기고 원점도
-        // compute_table_x_position 이 패딩 반영(inner_x)해 잡는다. 빠진 단계는 폭을 그
-        // 안쪽 내용 상자(col_area.width)에 맞춰 clamp 하는 것뿐이라, 원점은 패딩만큼 우측
-        // 이동했는데 폭은 full 이라 우측이 pad_left 만큼 셀 밖으로 넘쳐 클립됐다. col_area
-        // 에 맞춰 균일 축소해 좌우 원점·폭을 정합시킨다. table_width < col_area.width 인
-        // 정상/좁은 표(#3308 가운데 배치)와 TAC 표는 조건상 no-op. 지역변수 스케일링뿐이라
-        // cell_units/projection 캐시를 재계산하지 않아 단일 패스 성능 불변.
-        // row_col_x 를 함께 축소하지 않으면 셀 내용만 줄고 테두리 세로선이 full 로 남아
-        // 우측 세로선이 어긋나므로 col_widths·col_x·row_col_x·table_width 를 동일 fit 로 축소.
-        // fit 타깃은 col_area.width 가 아니라 원점 로직(compute_table_x_position depth>0
-        // 분기, 2573-2575)이 실제로 쓰는 가용 폭 `area_w = col_area.width - om_left` 와
-        // 정확히 일치시킨다. 표 원점이 col_area.x + om_left 로 밀리므로, 폭을 col_area.width
-        // 로 맞추면 om_left(예: 조문대비표 ≈1.9px)만큼 우측이 여전히 초과한다. area_w 로
-        // 맞추면 표 우측 = (col_area.x + om_left) + area_w = col_area.x + col_area.width 로
-        // 셀 내용 우측에 정확히 flush 된다.
-        let fit_om_left = hwpunit_to_px(table.outer_margin_left as i32, self.dpi);
-        let fit_avail_w = (col_area.width - fit_om_left).max(0.0);
-        let original_column_grid = (self.profile.get().hwp5_stored_pagination_layout()
-            || self.profile.get().hwpx_stored_layout())
-            && !self
-                .render_normalization
-                .borrow()
-                .table_text_reflowed(table)
-            // 같은 원본의 셀·열 너비가 닫는 수평 그리드를 사용한다. 저장 글줄이
-            // 없어도 측정이 쓰던 원본 너비를 paint에서만 내용 상자로 줄이지 않는다.
-            && crate::renderer::float_placement::complete_declared_column_grid(table);
-        // 안 여백은 내용의 시작점이며 원본 개체 폭의 축소 명령이 아니다.
-        // 같은 원점에서 원본 표가 부모의 물리 셀 안에 들어가면 저장 열 구획을 유지한다.
-        let original_width_fits_cell = depth > 0
-            && matches!(col_node.node_type, RenderNodeType::TableCell(_))
-            && table.common.width > 0
-            && !self.profile.get().session_edited()
-            && (self.profile.get().hwpx_stored_layout()
-                || self.profile.get().hwp5_stored_pagination_layout())
-            && !self
-                .render_normalization
-                .borrow()
-                .table_text_reflowed(table)
-            && table.cells.iter().all(|cell| {
-                !cell.dirty_flag
-                    && cell.paragraphs.iter().all(|paragraph| {
-                        !paragraph.stored_text_partition_is_dirty()
-                            && !paragraph.cell_format_vpos_dirty
-                    })
-            })
-            && {
-                let source_x = resolved_table_origin
-                    .and_then(|(left, _)| left)
-                    .unwrap_or_else(|| {
-                        self.compute_table_x_position(
-                            table,
-                            table_width,
-                            col_area,
-                            depth,
-                            host_alignment,
-                            host_margin_left,
-                            host_margin_right,
-                            inline_x_override,
-                            wrapper_margin_already_applied,
-                            None,
-                        )
-                    });
-                source_x.is_finite()
-                    && table_width.is_finite()
-                    && source_x >= col_node.bbox.x
-                    && source_x + table_width <= col_node.bbox.x + col_node.bbox.width
-            };
-        // [#4042 버그 A] 다중열(col_count>1) 중첩 표만 대상. 1×1(단일 셀) 중첩 표는
-        // 셀 자체가 표 폭이라 render_normalization 이 부모 셀에 맞춰 스트레치(#2195/#4058
-        // 76076)하는 것이 정답 기하이며, 여기서 col_area.width 로 되축소하면 그 스트레치
-        // 를 되돌려 nested fragment 기하가 어긋난다(issue_2308 회귀). 우측 클립 defect 는
-        // 열 경계 합이 셀 내용 상자를 넘는 다중열 표의 증상이므로 col_count>1 로 한정한다
-        // (케이스별 구조 가드).
-        if depth > 0
-            && table.col_count > 1
-            && !table.common.treat_as_char
-            && !original_column_grid
-            && table_width > fit_avail_w + 0.5
-            && !original_width_fits_cell
-        {
-            // 오른쪽 바깥선도 내용도 없는 끝 칸은 여백이다. 넘친 부분이
-            // 이 여백에만 있으면 앞 칸의 글줄·괘선 경계를 함께 줄이지 않는다.
-            let empty_tail = table
-                .cells
-                .iter()
-                .filter(|cell| cell.col.checked_add(cell.col_span) == Some(table.col_count));
-            let spacer = |cell: &crate::model::table::Cell| {
-                cell.paragraphs
-                    .iter()
-                    .all(|para| para.text.is_empty() && para.controls.is_empty())
-                    && cell
-                        .border_fill_id
-                        .checked_sub(1)
-                        .and_then(|id| styles.border_styles.get(id as usize))
-                        .is_some_and(|border| {
-                            border.fill_color.is_none()
-                                && border.pattern.is_none()
-                                && border.gradient.is_none()
-                                && border.image_fill.is_none()
-                                && !border_style_has_diagonal(border)
-                                && !border.borders[1..]
-                                    .iter()
-                                    .any(super::para_border_is_visible)
-                        })
-            };
-            let fits_spacer = empty_tail.clone().any(|cell| cell.col_span == 1)
-                && empty_tail.into_iter().all(spacer)
-                && row_col_x.fit_empty_last_column(fit_avail_w);
-            if !fits_spacer {
-                let fit = fit_avail_w / table_width;
-                row_col_x.scale(fit);
-            }
-            table_width = fit_avail_w;
-        }
         let mut table_height = if let Some(col_row_y) = independent_col_row_y.as_ref() {
             col_row_y
                 .iter()
