@@ -1626,17 +1626,17 @@ impl SvgRenderer {
         if matches!(node.node_type, RenderNodeType::Column(_)) {
             // 본문은 LayerBuilder와 같은 흐름/앵커 순서를 소비한다.
             for child in crate::renderer::paint_order::children(node) {
-                self.render_node(child);
+                self.render_child(node, child);
             }
         } else if Self::children_need_plane_reorder(node) {
             let mut ordered: Vec<&RenderNode> = node.children.iter().collect();
             ordered.sort_by_key(|c| Self::node_z_sort_key(c));
             for child in ordered {
-                self.render_node(child);
+                self.render_child(node, child);
             }
         } else {
             for child in &node.children {
-                self.render_node(child);
+                self.render_child(node, child);
             }
         }
 
@@ -1699,6 +1699,19 @@ impl SvgRenderer {
         // 페이지 종료 태그
         if matches!(node.node_type, RenderNodeType::Page(_)) {
             self.end_page();
+        }
+    }
+
+    fn render_child(&mut self, parent: &RenderNode, child: &RenderNode) {
+        let matrix = parent.text_box_counter_transform(child, parent.bbox);
+        if let Some([a, b, c, d, e, f]) = matrix {
+            self.output.push_str(&format!(
+                "<g transform=\"matrix({a} {b} {c} {d} {e} {f})\">\n"
+            ));
+        }
+        self.render_node(child);
+        if matrix.is_some() {
+            self.output.push_str("</g>\n");
         }
     }
 
