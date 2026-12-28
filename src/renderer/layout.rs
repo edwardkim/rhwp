@@ -1870,8 +1870,14 @@ pub(crate) fn tac_next_line_shape_origin_hu(
 
 /// 그림 위·아래 캡션은 그림과 함께 세로 공간을 차지한다. 좌우 캡션은 제외한다.
 pub(crate) fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
+    vertical_caption_hu(&picture.caption, dpi)
+}
+
+/// 개체 위·아래 캡션이 개체와 함께 차지하는 세로 공간. 좌우 캡션은 0이다.
+fn vertical_caption_hu(caption: &Option<crate::model::shape::Caption>, dpi: f64) -> i64 {
     use crate::model::shape::CaptionDirection;
-    let Some(caption) = picture.caption.as_ref() else {
+    let source = caption;
+    let Some(caption) = source.as_ref() else {
         return 0;
     };
     if caption.spacing < 0
@@ -1882,7 +1888,7 @@ pub(crate) fn picture_vertical_caption_hu(picture: &crate::model::image::Picture
     {
         return 0;
     }
-    let height = crate::renderer::composer::caption_height_px(&picture.caption, dpi);
+    let height = crate::renderer::composer::caption_height_px(source, dpi);
     (height * 7200.0 / dpi).round() as i64 + i64::from(caption.spacing)
 }
 
@@ -1895,8 +1901,10 @@ pub(crate) fn picture_vertical_caption_hu(picture: &crate::model::image::Picture
 /// 그림 22106(새 쪽 맨 위), 문단 474: 65896 = 원점 33097(앞 문단 끝) + 603 + 32196.
 ///
 /// 같은 줄에 앵커된 자리차지 개체가 여럿이면 가장 큰 상자가 줄을 민다. 원점이 저장
-/// 사다리 위에서 실재하는지(음수가 아님)는 호출부가 쪽·앞 문단과 대조한다. 캡션이 있는
-/// 개체, 편집·재조판한 줄, 위로 당긴 개체는 증거로 쓰지 않는다.
+/// 사다리 위에서 실재하는지(음수가 아님)는 호출부가 쪽·앞 문단과 대조한다. 위·아래
+/// 캡션은 개체와 함께 띠를 이룬다(문서 #848 46쪽: 줄 55750 = 앞 문단 끝 18000 + 345 +
+/// 묶음 35555 + 캡션 1850). 좌우 캡션이 있는 개체, 편집·재조판한 줄, 위로 당긴 개체는
+/// 증거로 쓰지 않는다.
 pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
     use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
@@ -1912,16 +1920,17 @@ pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i
     }
     let mut band: Option<i64> = None;
     for (index, control) in para.controls.iter().enumerate() {
-        let common = match control {
-            Control::Picture(picture) if picture.caption.is_none() => &picture.common,
-            Control::Shape(shape)
-                if crate::renderer::composer::shape_caption_for_layout(shape).is_none() =>
-            {
-                shape.common()
-            }
+        let (common, caption) = match control {
+            Control::Picture(picture) => (&picture.common, picture.caption.clone()),
+            Control::Shape(shape) => (
+                shape.common(),
+                crate::renderer::composer::shape_caption_for_layout(shape),
+            ),
             _ => continue,
         };
-        if common.treat_as_char
+        let caption_hu = vertical_caption_hu(&caption, 7200.0);
+        if (caption.is_some() && caption_hu == 0)
+            || common.treat_as_char
             || common.text_wrap != TextWrap::TopAndBottom
             || common.vert_rel_to != VertRelTo::Para
             || common.vert_align != VertAlign::Top
@@ -1940,7 +1949,8 @@ pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i
         let frame = v_off
             + i64::from(common.margin.top)
             + i64::from(common.margin.bottom)
-            + i64::from(common.height);
+            + i64::from(common.height)
+            + caption_hu;
         band = Some(band.map_or(frame, |b| b.max(frame)));
     }
     let origin = i64::from(first.vertical_pos) - band.filter(|b| *b > 0)?;

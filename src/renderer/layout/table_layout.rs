@@ -2719,6 +2719,7 @@ struct CellParaArmContext<'a> {
     stored_empty_picture_frame:
         Option<crate::renderer::float_placement::StoredEmptyPictureCellFrame>,
     stored_inline_frame: &'a Option<crate::renderer::float_placement::StoredInlineContentFrame>,
+    single_column_flow: &'a Option<crate::renderer::float_placement::StoredSingleColumnCellFlow>,
     reflow_picture_frame: &'a Option<crate::renderer::float_placement::ReflowPictureCellFrame>,
     reflow_lead: &'a Option<super::table_inline_picture_origin::ReflowPictureLead>,
 }
@@ -9647,14 +9648,19 @@ impl LayoutEngine {
                         actx.para_indent_px,
                         target_line,
                     );
+                    let line_area = actx
+                        .single_column_flow
+                        .as_ref()
+                        .and_then(|flow| {
+                            flow.line_area(actx.cp_idx, target_line, actx.inner_area, self.dpi)
+                        })
+                        .unwrap_or(*actx.inner_area);
                     (*cursors.inline_x) = match actx.para_alignment {
                         Alignment::Center | Alignment::Distribute => {
-                            actx.inner_area.x + (actx.inner_area.width - line_w).max(0.0) / 2.0
+                            line_area.x + (line_area.width - line_w).max(0.0) / 2.0
                         }
-                        Alignment::Right => {
-                            actx.inner_area.x + (actx.inner_area.width - line_w).max(0.0)
-                        }
-                        _ => actx.inner_area.x + line_margin,
+                        Alignment::Right => line_area.x + (line_area.width - line_w).max(0.0),
+                        _ => line_area.x + line_margin,
                     };
                     if let Some(seg) = actx.para.line_segs.get(target_line) {
                         // [Task #520 / #624 복원] LineSeg.vertical_pos 는 셀 origin 기준 절대값.
@@ -9825,12 +9831,20 @@ impl LayoutEngine {
                 };
                 let mut has_registered_left = false;
                 if !wrapped_by_width {
-                    if let Some(left) = tree.take_cell_picture_left(
-                        cell_node,
-                        actx.section_index,
-                        actx.cp_idx,
-                        ctrl_idx,
-                    ) {
+                    // 줄마다 단이 다른 그림은 그 줄의 단 영역이 원점이다.
+                    let line_owns_column = actx.single_column_flow.as_ref().is_some_and(|flow| {
+                        flow.line_area(actx.cp_idx, 0, actx.inner_area, self.dpi)
+                            .is_some()
+                    });
+                    if let Some(left) = tree
+                        .take_cell_picture_left(
+                            cell_node,
+                            actx.section_index,
+                            actx.cp_idx,
+                            ctrl_idx,
+                        )
+                        .filter(|_| !line_owns_column)
+                    {
                         (*cursors.inline_x) = left;
                         has_registered_left = true;
                     }
@@ -11846,6 +11860,10 @@ impl LayoutEngine {
             let mut tac_seq_index: usize = 0; // TAC 컨트롤 순번 (빈 문단용)
             let mut current_tac_line: usize = 0;
             let mut inline_x = {
+                let inner_area = single_column_flow
+                    .as_ref()
+                    .and_then(|flow| flow.line_area(cp_idx, 0, &inner_area, self.dpi))
+                    .unwrap_or(inner_area);
                 let line_w = tac_line_widths
                     .first()
                     .copied()
@@ -11970,6 +11988,7 @@ impl LayoutEngine {
                 row_y,
                 stored_empty_picture_frame,
                 stored_inline_frame: &stored_inline_frame,
+                single_column_flow: &single_column_flow,
                 reflow_picture_frame: &reflow_picture_frame,
                 reflow_lead: &reflow_lead,
             };

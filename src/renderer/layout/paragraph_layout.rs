@@ -1699,7 +1699,8 @@ pub(crate) fn center_alignment_excludes_trailing_space(
 ///
 /// - `last_inline_object_pos`: 이 줄이 소유한 TAC 개체 중 마지막 것의 절대 char 위치.
 ///   개체가 없으면 `None` — 종전 동작 그대로.
-/// - `stop_on_underline`: 밑줄 친 말미 공백에서 멈춘다(가운데 정렬 전용 규칙).
+/// - `stop_on_underline`: 밑줄 친 말미 공백에서 멈춘다(가운데 정렬 전용 규칙). 마지막 개체에
+///   바로 붙은 공백은 예외다.
 /// - `measure_width`: 총 글줄 폭을 계산한 것과 같은 정밀도의 측정 함수.
 pub(crate) fn trailing_space_width_after_last_inline_object(
     line: &ComposedLine,
@@ -1739,7 +1740,14 @@ pub(crate) fn trailing_space_width_after_last_inline_object(
             break;
         }
         let ts = run.text_style(styles);
-        if stop_on_underline && ts.underline != crate::renderer::UnderlineType::None {
+        // 마지막 개체 바로 뒤의 공백은 밑줄이 있어도 정렬 폭에 들지 않는다. 밑줄은 그 공백까지
+        // 그려진다(문서 #848 18쪽: 그림 세 장과 밑줄 공백, 한/글 2020 Print 는 그림만 가운데 둔다).
+        let follows_object =
+            last_inline_object_pos == Some(run_end_pos.saturating_sub(trailing_spaces));
+        if stop_on_underline
+            && !follows_object
+            && ts.underline != crate::renderer::UnderlineType::None
+        {
             break;
         }
         // 글자 배치가 소비하는 비반올림 폭과 같은 값으로 빼야 공백 유무가 원점을 바꾸지 않는다.
