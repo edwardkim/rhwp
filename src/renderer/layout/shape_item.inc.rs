@@ -784,6 +784,32 @@ impl LayoutEngine {
                                     }
                                 }
                             }
+                            // 캡션 달린 그림의 빈 호스트 줄이 저장 사다리에서 그림·캡션 띠 바로 아래
+                            // 서 있으면 다음 문단은 그 줄 끝에서 시작한다. 문서 #884 18쪽 문단 280:
+                            // 저장 줄 27638 = 띠 끝(위 캡션 3줄 + 그림), 문단 281 = 29842.
+                            if !picture_outside_column
+                                && pic.caption.is_some()
+                                && matches!(pic.common.text_wrap, TextWrap::TopAndBottom)
+                                && matches!(pic.common.vert_rel_to, VertRelTo::Para)
+                                && !para.stored_text_partition_is_dirty()
+                                && !para.cell_format_vpos_dirty
+                                && !para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+                            {
+                                let successor = paragraphs
+                                    .get(para_index + 1)
+                                    .and_then(|next| next.line_segs.first());
+                                if let ([line], Some(next)) = (para.line_segs.as_slice(), successor) {
+                                    let advance = line.line_height + line.line_spacing;
+                                    let line_y =
+                                        col_area.y + hwpunit_to_px(line.vertical_pos, self.dpi);
+                                    if line.line_height > 0
+                                        && next.vertical_pos - line.vertical_pos == advance
+                                        && (line_y - result_y).abs() <= 1.0
+                                    {
+                                        result_y = line_y + hwpunit_to_px(advance, self.dpi);
+                                    }
+                                }
+                            }
                             // Square wrap + Para-relative: 그림 높이로 column y를 밀지 않는다.
                             // 텍스트는 그림 옆에 segment_width로 제어되어 흐르므로
                             // 후속 문단은 앵커 단락 직후(shape item y_offset)부터 시작해야 한다.

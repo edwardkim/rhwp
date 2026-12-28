@@ -990,7 +990,15 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
             1 => painter == 1,
             3 => painter == 6,
             9 => matches!(painter, 1 | 6),
-            11 => painter == 3 && axis_styles[1].percent_basis == 4,
+            // 백분율 막대는 눈금이 0~100%로 정해지고, 값 막대는 저장한 수동 축이 있어야 한다.
+            11 => {
+                painter == 3
+                    && match axis_styles[1].percent_basis {
+                        4 => true,
+                        0 => axes[1].is_some(),
+                        _ => false,
+                    }
+            }
             14 => painter == 24 && pie.is_some(),
             _ => false,
         };
@@ -1020,7 +1028,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
                 divisions: 1,
             }; 2]
         }
-        11 => {
+        11 if axis_styles[1].percent_basis == 4 => {
             [Axis {
                 min: 0.0,
                 max: 1.0,

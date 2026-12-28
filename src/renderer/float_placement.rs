@@ -10459,13 +10459,31 @@ impl ObjectPlacementFrame<'_> {
     /// 조판(흐름 배제 구간)과 배치(문단 시작 점프)가 이 한 계산을 공유한다.
     /// 단과 가로로 겹치지 않거나 문단 기준·글자처럼 취급 개체면 `None`.
     pub(crate) fn page_anchored_topbottom_band(&self, control: &Control) -> Option<(f64, f64)> {
+        self.page_anchored_band(control, TextWrap::TopAndBottom)
+            .map(|(_, top, bottom)| (top, bottom))
+    }
+
+    /// 쪽·종이 기준 어울림 그림·도형의 양옆에 글줄이 설 수 있는 폭이 없으면 글줄은 자리차지처럼
+    /// 그 세로 구간을 비운다. 그때의 바깥 여백 포함 세로 밴드 `(top, bottom)`.
+    pub(crate) fn page_anchored_square_band(&self, control: &Control) -> Option<(f64, f64)> {
+        let ((left, right), top, bottom) = self.page_anchored_band(control, TextWrap::Square)?;
+        let lane = hwpunit_to_px(super::layout_frame::MINIMUM_USABLE_INTERVAL_HWP, self.dpi);
+        (left - self.column.x < lane && self.column.x + self.column.width - right < lane)
+            .then_some((top, bottom))
+    }
+
+    fn page_anchored_band(
+        &self,
+        control: &Control,
+        wrap: TextWrap,
+    ) -> Option<((f64, f64), f64, f64)> {
         let common = match control {
             Control::Picture(picture) => &picture.common,
             Control::Shape(shape) => shape.common(),
             _ => return None,
         };
         if common.treat_as_char
-            || common.text_wrap != TextWrap::TopAndBottom
+            || common.text_wrap != wrap
             || !matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)
             || common.width == 0
             || common.height == 0
@@ -10494,7 +10512,7 @@ impl ObjectPlacementFrame<'_> {
         {
             return None;
         }
-        Some((y, y + height))
+        Some(((x, x + width), y, y + height))
     }
 
     /// [#9274] 쪽·종이 기준 자리차지(TopAndBottom) 표의 바깥 여백 포함 세로 밴드
