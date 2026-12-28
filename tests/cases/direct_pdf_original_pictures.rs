@@ -394,6 +394,7 @@ fn live_export(data: Vec<u8>, page: u32) -> Vec<u8> {
         replace: None,
         bytes: data,
         password: None,
+        pdf_layout: None,
     }) else {
         panic!("문서 정보");
     };
