@@ -2050,6 +2050,13 @@ impl DocumentCore {
                                         .any(|end| (next - end).abs() <= 60)
                                 });
                         if object_precedes_host_line {
+                            // 원본에서 표 아래에 있던 글줄은 다시 쌓아도 표 아래에 둔다.
+                            // 표 앞 자리에 두면 뒤 표의 줄로 읽혀 글이 그 표와 겹친다.
+                            if matches!(ctrl, Control::Table(_)) {
+                                for seg in para.line_segs.iter_mut() {
+                                    seg.vertical_pos = seg.vertical_pos.saturating_add(obj_total);
+                                }
+                            }
                             inner_vpos += obj_total;
                         } else if table_does_not_push_text {
                             continue;
