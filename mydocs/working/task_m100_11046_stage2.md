@@ -121,6 +121,22 @@ corpus + 편람 2종 766쪽의 debug like-for-like 해시 동등성을 확인했
   `stage2_gate.log`). fresh WASM 전쪽은 Native 전쪽 바이트 동일성을 근거로 재사용
   판정하며, PR 본문에 그 판정을 명시하고 reviewer 판단에 연다.
 
+## 3e. 게이트 결함 사건 — 공유 target과 worktree의 mtime 함정 (2026-12-28)
+
+리베이스 게이트 1차 실행에서 head 동등성 두 항목이 **무효 증거**로 판명되어 재실행했다.
+
+- 증상: 5단계 head release 비교가 28초 만에 통과했고, release 바이너리 mtime이 base
+  빌드 시각(17:04)에 머물러 있었다. 3단계 head debug도 같은 구조였다.
+- 원인: base를 임시 worktree에서 공유 target으로 빌드하면 지문 시각이 빌드 시각이 되는데,
+  main 작업공간 소스의 mtime은 리베이스 시각(더 과거)이라 cargo가 head 빌드를 최신으로
+  오판해 no-op 처리했다. 결과적으로 "head" 비교가 **base 바이너리끼리의 비교**가 됐다.
+- 유효/무효 구분: fmt·Clippy·manifest는 소스를 직접 읽으므로 head에 유효하고, 전체
+  회귀는 release-test 지문이 더 오래되어 실제로 head를 재빌드·실행했으므로 유효하다
+  (16,418건 통과, 43건 생략). 무효는 debug/release 동등성 두 항목뿐이다.
+- 조치: 변경 파일 touch로 head를 강제 재빌드해 두 비교를 재실행하고, 바이너리 mtime을
+  로그에 남겨 재발을 검출한다. **교훈: 공유 target에서 base(worktree)↔head(main)를
+  오갈 때는 head 빌드 전에 변경 소스를 touch하거나 바이너리 mtime으로 실빌드를 확인한다.**
+
 ## 4. 커밋 단위와 검증 (1단계 승계 + 사건 교훈 반영)
 
 - 추출 1건 = 커밋 1개. 커밋마다 `cargo check`/`clippy -p rhwp` + **debug·기본 feature
