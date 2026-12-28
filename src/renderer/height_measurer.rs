@@ -7456,15 +7456,38 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
 }))?
         };
 
+        // 측정 순서는 원본과 같고 범위 밖 행만 빠진다. 좌표가 오름차순이고
+        // 빠진 칸이 없으면 두 보정 단계 모두 원본 인덱스를 그대로 쓸 수 있다.
+        let ordered = measured_cells.len() == table.cells.len()
+            && table
+                .cells
+                .windows(2)
+                .all(|pair| (pair[0].row, pair[0].col) < (pair[1].row, pair[1].col));
+        let mut cell_at = std::collections::HashMap::new();
+        if !ordered {
+            // 중복 좌표에서는 기존 선형 탐색처럼 첫 번째 칸을 택한다.
+            storage.reserve_map(&mut cell_at, table.cells.len())?;
+            for (index, cell) in table.cells.iter().enumerate() {
+                cell_at
+                    .entry((cell.row as usize, cell.col as usize))
+                    .or_insert(index);
+            }
+        }
+        let source_index = |index: usize, mc: &MeasuredCell| {
+            if ordered {
+                Some(index)
+            } else {
+                cell_at.get(&(mc.row, mc.col)).copied()
+            }
+        };
+
         // 중첩 표 셀: 실제 중첩 표 높이를 재귀 측정하여 total_content_height 보정
-        for mc in &mut measured_cells {
+        for (index, mc) in measured_cells.iter_mut().enumerate() {
             if mc.has_nested_table {
-                let (cell_index, cell) = table
-                    .cells
-                    .iter()
-                    .enumerate()
-                    .find(|(_, cell)| cell.row as usize == mc.row && cell.col as usize == mc.col)
-                    .unwrap();
+                let Some(cell_index) = source_index(index, mc) else {
+                    continue;
+                };
+                let cell = &table.cells[cell_index];
                 let mc_cell_w = measured_cell_width_px(cell_index, cell);
                 let frame_paragraphs = measured_frame_paragraphs
                     .get(&cell_index)
@@ -7527,18 +7550,11 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                 };
             }
         }
-        // 측정 셀마다 표 전체를 찾지 않도록 (행, 열)의 첫 셀을 한 번 색인한다.
-        let mut cell_at = std::collections::HashMap::new();
-        storage.reserve_map(&mut cell_at, table.cells.len())?;
-        for cell in &table.cells {
-            cell_at
-                .entry((cell.row as usize, cell.col as usize))
-                .or_insert(cell);
-        }
-        for mc in &mut measured_cells {
-            let Some(&cell) = cell_at.get(&(mc.row, mc.col)) else {
+        for (index, mc) in measured_cells.iter_mut().enumerate() {
+            let Some(cell_index) = source_index(index, mc) else {
                 continue;
             };
+            let cell = &table.cells[cell_index];
             // 문단별 흐름 높이는 이 칸의 줄 원장(문단별 줄 수로 묶은 줄 높이)이다.
             let mut para_flow_heights = Vec::new();
             let mut line_start = 0usize;
