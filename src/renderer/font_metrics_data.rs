@@ -29,6 +29,9 @@ mod hci_poppy;
 #[path = "font_metric_hci_tulip.rs"]
 mod hci_tulip;
 
+#[path = "font_metric_human_moeum_t.rs"]
+mod human_moeum_t;
+
 #[path = "font_metric_math_alphabet.rs"]
 mod math_alphabet;
 
@@ -1001,6 +1004,7 @@ impl FontMetrics {
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
             .chain(gyeonggi::METRICS.iter())
+            .chain(human_moeum_t::METRICS.iter())
     }
 }
 
