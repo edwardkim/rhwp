@@ -174,6 +174,8 @@ pub(in crate::renderer::typeset) struct BlockTableContinuationPreparedState {
     pub(in crate::renderer::typeset) base_available: f64,
     pub(in crate::renderer::typeset) table_available: f64,
     pub(in crate::renderer::typeset) layout_engine: crate::renderer::layout::LayoutEngine,
+    /// 바깥 표의 저장 글줄이 기록한 쪽 경계. 내부 표를 스캔할 때는 그 표의 글줄을 쓴다.
+    pub(in crate::renderer::typeset) stored_declares_table_split: bool,
     pub(in crate::renderer::typeset) rowspan_touched: Vec<bool>,
     pub(in crate::renderer::typeset) splittable_rows: Vec<bool>,
     pub(in crate::renderer::typeset) cut_row_heights: Vec<f64>,

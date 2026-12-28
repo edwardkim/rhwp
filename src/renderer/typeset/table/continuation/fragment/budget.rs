@@ -3,7 +3,7 @@
 use crate::renderer::typeset::{
     controls, hwpunit_to_px, is_synthetic_line_seg, nearest_saved_rowbreak_frame_row_end,
     para_has_non_whitespace_text, para_has_visible_text, paragraph,
-    partial_rowbreak_fragment_spacing_px, rowbreak_row_has_internal_saved_vpos_reset,
+    partial_rowbreak_fragment_spacing_px, rowbreak_rows_have_internal_saved_vpos_reset,
     saved_rowbreak_first_fragment_flow_overflow_allowance, table,
     table_declared_object_covers_cell_row_frames, Control, TypesetEngine, TypesetState,
     SINGLE_ROW_DECLARED_TRUST_MAX_RATIO,
@@ -1164,7 +1164,7 @@ impl TypesetEngine {
                 && (table.common.vertical_offset as i32) >= 0
                 && table.caption.is_none()
                 && !self.render_normalization.table_text_reflowed(table)
-                && (crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table)
+                && (prepared.stored_declares_table_split
                     || self.stored_cell_page_frames_require_split(table, input.source.styles))
                 && st.current_zone_y_offset.abs() < f64::EPSILON)
                 .then(|| {
@@ -1746,8 +1746,7 @@ impl TypesetEngine {
                                     })
                             })
                     })
-                    && (0..row_count)
-                        .any(|row| rowbreak_row_has_internal_saved_vpos_reset(table, row))))
+                    && rowbreak_rows_have_internal_saved_vpos_reset(table, row_count)))
             && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
             && !st.profile.session_edited()
             && !para.stored_text_partition_is_dirty()
@@ -1821,15 +1820,18 @@ impl TypesetEngine {
             exact_source_row_end.map_or(scan_row_count, |end| scan_row_count.min(end));
         // [#6123] 저장 행 높이(행 안 row_span==1 셀의 최대 저장 높이). 프레임
         // 바닥이 진짜 행 경계인지 저장 좌표계에서 검산하는 데 쓴다.
-        // [#7639] 셀을 한 번만 훑는다. 행마다 전체 셀을 거르면 조각마다 행×셀이 된다.
-        let mut stored_row_heights = vec![0.0f64; row_count];
-        for cell in &table.cells {
-            let row = cell.row as usize;
-            if row < row_count && cell.row_span == 1 && cell.height < 0x8000_0000 {
-                let height = hwpunit_to_px(cell.height as i32, self.dpi);
-                stored_row_heights[row] = stored_row_heights[row].max(height);
+        // [#7639] 첫 조각의 저장 경계를 검산할 때만 셀을 한 번 훑는다.
+        let stored_row_heights = std::cell::LazyCell::new(|| {
+            let mut heights = vec![0.0f64; row_count];
+            for cell in &table.cells {
+                let row = cell.row as usize;
+                if row < row_count && cell.row_span == 1 && cell.height < 0x8000_0000 {
+                    let height = hwpunit_to_px(cell.height as i32, self.dpi);
+                    heights[row] = heights[row].max(height);
+                }
             }
-        }
+            heights
+        });
         const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
         // 직접 저장한 HWPX에서 반복 제목을 둔 문단 기준 표의 개체 높이는
         // 저장 당시 첫 조각의 흔적일 수 있다. 현재 단에 더 담을 수 있는데
@@ -1865,7 +1867,8 @@ impl TypesetEngine {
                 let mut measured = 0.0;
                 let mut stored = 0.0;
                 let mut crossed = None;
-                for (r, (&row, &raw)) in cut_row_h.iter().zip(&stored_row_heights).enumerate() {
+                for (r, (&row, &raw)) in cut_row_h.iter().zip(stored_row_heights.iter()).enumerate()
+                {
                     let gap = if r == 0 { 0.0 } else { cs };
                     measured += gap + row;
                     stored += gap + raw;

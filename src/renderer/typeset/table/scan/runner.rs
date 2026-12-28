@@ -1,8 +1,8 @@
 //! 표 도메인 조정. 기존 평가·상태 쓰기 순서를 보존한다.
 
 use crate::renderer::typeset::{
-    rowbreak_table_has_internal_saved_vpos_reset, table, BlockRowScanVars, BlockTableRowScan,
-    MeasuredTable, ResolvedStyleSet, TypesetEngine, TypesetState, MIN_TOP_KEEP_PX,
+    table, BlockRowScanVars, BlockTableRowScan, MeasuredTable, ResolvedStyleSet, TypesetEngine,
+    TypesetState, MIN_TOP_KEEP_PX,
 };
 
 #[derive(Clone, Copy)]
@@ -54,16 +54,16 @@ impl TypesetEngine {
         source_row_heights: &[f64],
         rowspan_touched: &[bool],
         splittable_rows: &[bool],
+        table_storage_declares_splits: bool,
         start_cut: &[usize],
         straddle_page_bands: &[crate::renderer::pagination::StraddleCellCarry],
         v: BlockRowScanVars,
         scan: BlockTableRowScan,
     ) -> BlockTableRowScan {
-        let table_storage_declares_splits = rowbreak_table_has_internal_saved_vpos_reset(table);
         // Scan-local facts: compute each unchanged source frame once, rather
         // than recertifying every cell for each ordinary row.
         let mut opening_source_frames = vec![0.0_f64; v.row_count];
-        for cell in table.cells.iter().filter(|cell| cell.row_span > 1) {
+        for cell in layout_engine.spanning_cells(table) {
             if let (Some(slot), Some(height)) = (
                 opening_source_frames.get_mut(usize::from(cell.row)),
                 layout_engine.stored_initial_plain_text_frame_height(cell, table, styles),

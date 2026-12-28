@@ -325,6 +325,15 @@ impl TypesetEngine {
             ) - budget.fragment_outer_bottom_overhead)
                 .max(0.0),
         };
+        // 1×1 래퍼를 벗기면 컷을 결정하는 표가 바뀐다. 같은 표의 조각과 재시도는
+        // 준비 단계가 확인한 저장 쪽 경계를 그대로 쓴다.
+        let table_storage_declares_splits = if input.row_cursor_is_nested {
+            crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(
+                row_geometry_table,
+            )
+        } else {
+            input.prepared.stored_declares_table_split
+        };
         let run_scan = |vars: BlockRowScanVars| {
             let mut scan = self.scan_block_table_split_rows(
                 st,
@@ -337,6 +346,7 @@ impl TypesetEngine {
                 input.fragment_row_heights.unwrap_or(&mt.row_heights),
                 rowspan_touched,
                 &input.prepared.splittable_rows,
+                table_storage_declares_splits,
                 &start_cut,
                 &input.start.straddle_page_bands,
                 vars,
