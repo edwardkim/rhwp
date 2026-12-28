@@ -2313,6 +2313,7 @@ impl TypesetEngine {
             source_text_first_frame_height,
             source_closed_predecessor_opening_height,
             source_row_frames,
+            stored_declares_table_split,
             rowspan_touched,
             splittable_rows: mt.splittable_rows(),
             cut_row_heights: cut_row_h,
