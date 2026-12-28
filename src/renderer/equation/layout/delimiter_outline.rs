@@ -2,12 +2,8 @@
 use super::super::GlyphOutlineCommand;
 use super::EqLayout;
 
-/// 여러 줄 BMATRIX의 신축 대괄호. 양끝 사이에서 세로획만 늘어난다.
-pub(super) fn matrix_bracket_outline(
-    height: f64,
-    fs: f64,
-    right: bool,
-) -> Vec<GlyphOutlineCommand> {
+/// BMATRIX와 LEFT/RIGHT가 공유하는 HYhwpEQ 신축 대괄호. 양끝 사이에서 세로획만 늘어난다.
+fn stretch_bracket_outline(height: f64, fs: f64, right: bool) -> Vec<GlyphOutlineCommand> {
     use GlyphOutlineCommand::{Close, Line, Move};
     // 독립 Print의 UPM 1024 양끝 잉크 상자와 글줄 가장자리 여백.
     // 사설 글꼴 윤곽의 복사 없이 직선 세 획을 하나의 면으로 연결한다.
@@ -59,6 +55,15 @@ impl EqLayout {
             && super::source_font_advance::vertical_slot(fs, self.dpi).is_some()
         {
             super::super::relation_outline::vertical_delimiter_commands(height, fs)
+        } else if self.hancom_math_face
+            && !self.legacy_math_face
+            && !glyph
+            && height > fs
+            && matches!(text, "[" | "]")
+            // 혼합 구분자가 일반 폭으로 배치되면 1/2 em용 획이 본체를 침범한다.
+            && width == super::source_font_text::logical_em_advance(0.5, fs, self.dpi)
+        {
+            Some(stretch_bracket_outline(height, fs, text == "]"))
         } else if self.hancom_math_face && glyph && matches!(text, "(" | ")") {
             super::super::relation_outline::commands(text, fs, self.dpi, baseline)
         } else if self.hancom_math_face && !glyph && matches!(text, "(" | ")") {
