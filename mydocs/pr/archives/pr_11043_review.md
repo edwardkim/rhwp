@@ -27,7 +27,7 @@
 
 ## 공급 경로와 메인테이너 보완
 
-GitHub의 `1.0` 참조는 404이지만 [실제 태그 v1.0](https://github.com/projectnoonnu/noonfonts_2104/tree/v1.0)은 `512436cbf5ffdd5806e355c58586947096016dd5`를 가리킨다. [jsDelivr의 버전 목록](https://data.jsdelivr.com/v1/package/gh/projectnoonnu/noonfonts_2104)에는 `1.0`이 있다. 기존 CDN 주소의 응답은 `x-jsd-version-type=version`, 새 주소는 `commit`이었다. GitHub 원본, 기존 주소와 커밋 고정 주소에서 [같은 파일](../../assets/font-rules/evidence/pr-11043-hanbatang.json)을 확인했다.
+GitHub의 `1.0` 참조는 404이지만 [실제 태그 v1.0](https://github.com/projectnoonnu/noonfonts_2104/tree/v1.0)은 `512436cbf5ffdd5806e355c58586947096016dd5`를 가리킨다. [jsDelivr의 버전 목록](https://data.jsdelivr.com/v1/package/gh/projectnoonnu/noonfonts_2104)에는 `1.0`이 있다. 기존 CDN 주소의 응답은 `x-jsd-version-type=version`, 새 주소는 `commit`이었다. GitHub 원본, 기존 주소와 커밋 고정 주소에서 [같은 파일](../../../assets/font-rules/evidence/pr-11043-hanbatang.json)을 확인했다.
 
 - 원본은 11,613,312바이트이며 SHA-256은 `b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c`이다. Python의 Native 변환본도 두 주소에서 `HCRBatang`으로 같고 SHA-256은 `2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee`이다.
 - `canvas2d-webfont`와 `canvaskit-sfnt`에 각각 네 규칙을 교체했다. 함초롬바탕·함초롱바탕·한컴바탕·새바탕의 순서와 별칭, 오프라인 경로를 유지했다. 규칙 856개 중 848개가 동일하며 8개는 다운로드 URL만 변경됐다. 두 변경 집합을 이전 원장에 순서대로 적용해 현재 원장을 재현했다. 과거 원장은 보존한다.
@@ -37,3 +37,11 @@ GitHub의 `1.0` 참조는 404이지만 [실제 태그 v1.0](https://github.com/p
 ## 검증 입력과 결과
 
 고정 Chromium에서 브라우저 캐시를 끄고 두 URL을 각각 읽었다. 두 응답 모두 HTTP 200이고 파일의 SHA-256은 같았으며 `FontFace.status`는 `loaded`였다. 별도 오류 대조군에서는 HTTP 403과 응답이 없는 `net::ERR_FAILED`를 구분했다. Python의 HTTP 403과 시간 초과 대조에서 예외가 전달되고 실패한 캐시가 남지 않았다. 공개 검증 표본과 최종 실행 결과는 [공통 기록](pr_11040_review_impl.md)에 남겼다.
+
+## 통합 검토 결과
+
+두 원 커밋을 보존한 [수용 PR #11095](https://github.com/edwardkim/rhwp/pull/11095)의 `84017c08a0`에서 [전체 CI](https://github.com/edwardkim/rhwp/actions/runs/52321514810)와 [정책 감사](https://github.com/edwardkim/rhwp/actions/runs/52326636303)가 성공했다. 원 PR의 검사 결과와 구분해 [통합 셀프 리뷰](pr_11095_review.md)에 보완 범위와 병합 조건을 기록했다.
+
+## Merge 후 contributor PR comment 계획
+
+원 커밋이 병합 이력에 포함됐는지와 Dependabot의 자동 완료 여부를 확인한다. 수동 종료가 필요하면 통합 PR과 병합 SHA를 연결하고, libc 0.2.192 수용과 `3f0c8ad0fd`의 웹폰트 고정, `cd6b10c61a`의 교체 이력 검사, 통합 CI의 실제 응답과 CanvasKit 8건의 결과를 기록한다. 이 의존성 PR에서 제출한 조판 표본은 없다.
