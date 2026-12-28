@@ -985,7 +985,7 @@ impl DocumentCore {
             let section_sized = Self::section_has_sized_lineseg(section);
             let unpositioned_body = include_empty
                 && super::source_line_ladder::body_ladder_is_unpositioned(&section.paragraphs);
-            let retain_declared_equation_frames = include_empty
+            let retain_declared_equation_frames = (include_empty || profile.hwp5_container())
                 && !profile.session_edited()
                 && ((unpositioned_body
                     && super::source_line_ladder::body_ladder_has_original_source(
@@ -1057,7 +1057,10 @@ impl DocumentCore {
             };
             for (pi, para) in section.paragraphs.iter_mut().enumerate() {
                 if retain_declared_equation_frames {
-                    super::source_line_ladder::retain_declared_equation_frames(para);
+                    super::source_line_ladder::retain_declared_equation_frames(
+                        para,
+                        profile.hwp5_container(),
+                    );
                 }
                 if unpositioned_body {
                     // 미계산 원점의 캐시를 일부만 재사용하면 낡은 높이·간격이 새

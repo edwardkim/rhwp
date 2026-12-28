@@ -8507,6 +8507,23 @@ impl LayoutEngine {
 
         // 마지막 zone 의 단 구분선 emit.
         if let Some(pz) = prev_zone_layout_for_sep.take() {
+            // 쪽 아래 각주가 한 단을 점유하면 그 단은 각주까지 이어진다.
+            // 쪽 전체 폭 각주와 글 뒤에 붙인 각주는 본문 구분선을 연장하지 않는다.
+            if pz.column_areas.len() > 1
+                && self
+                    .current_footnote_area_tops
+                    .borrow()
+                    .iter()
+                    .any(|&(left, right, top)| {
+                        top >= prev_zone_sep_y_start
+                            && pz.column_areas.iter().any(|column| {
+                                (left - column.x).abs() < 0.01
+                                    && (right - (column.x + column.width)).abs() < 0.01
+                            })
+                    })
+            {
+                prev_zone_sep_y_end = pz.body_area.y + pz.body_area.height;
+            }
             self.emit_zone_column_separators(
                 tree,
                 body_node,
