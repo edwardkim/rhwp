@@ -4481,8 +4481,11 @@ impl LayoutEngine {
         )
     }
 
+    /// 1×1 래퍼 표 감지 — 외곽 표를 무시하고 내부 표를 직접 렌더링하는 펼침
+    /// 경로(W2, #11046 이동). 펼침이 적용되면 뒤 흐름의 y 끝을 돌려주고,
+    /// 아니면 None으로 일반 표 배치를 계속한다.
     #[allow(clippy::too_many_arguments)]
-    fn layout_table_with_wrapper_margin(
+    fn try_layout_unwrapped_single_wrapper(
         &self,
         tree: &mut PageLayoutContext,
         col_node: &mut RenderNode,
@@ -4497,7 +4500,7 @@ impl LayoutEngine {
         depth: usize,
         table_meta: Option<(usize, usize)>,
         host_alignment: Alignment,
-        enclosing_cell_ctx: Option<CellContext>,
+        enclosing_cell_ctx: &Option<CellContext>,
         host_margin_left: f64,
         host_margin_right: f64,
         inline_x_override: Option<f64>,
@@ -4506,41 +4509,11 @@ impl LayoutEngine {
         outer_host_stored_vpos_hu: Option<i32>,
         allow_para_top_bleed: bool,
         clamp_header_negative_para_offset: bool,
-        physical_outer_box_paint_inset_px: f64,
-        resolved_table_origin: Option<(Option<f64>, f64)>,
-        host_char_border_fill_id: TableCharBorder,
         wrapper_margin_already_applied: bool,
-        // 펼친 투명 래퍼 대신 그리는 표의 셀 내용 주소 기준. 그 밖에는 None이다.
-        unwrapped_cell_ctx: Option<CellContext>,
-    ) -> f64 {
-        // [#6929] 진입 시점의 단 상태 — 이후 이 함수가 자식을 붙이므로 먼저 찍어 둔다.
-        let column_is_empty_on_entry = col_node.children.is_empty();
-        // 확정된 자식 원점으로 배치하면서 가용 높이만 이전 흐름 원점에서 재면,
-        // 이미 들어가는 온전한 마지막 행에도 가짜 컷이 생긴다. 같은 부모 하단과
-        // 확정 원점으로 viewport를 구성해 행 수용과 실제 배치가 함께 소비한다.
-        // 명시적인 소스 컷은 자체 이어받기 viewport를 소유한다.
-        let resolved_nested_area = resolved_table_origin
-            .filter(|_| depth > 0 && nested_split.is_none())
-            .map(|(_, top)| LayoutRect {
-                x: col_area.x,
-                y: top,
-                width: col_area.width,
-                height: (col_area.y + col_area.height - top).max(0.0),
-            });
-        let col_area = resolved_nested_area.as_ref().unwrap_or(col_area);
-        // 중첩 표도 최상위 측정과 같은 부모 행/외부 자식 분리를 소비한다.
-        let reflow_measured = measured_table
-            .is_none()
-            .then(|| self.measured_reflow_block_table(table, styles))
-            .flatten();
-        let measured_table = measured_table.or(reflow_measured.as_deref());
-        if table.cells.is_empty() {
-            if depth == 0 {
-                return y_start;
-            } else {
-                return 0.0;
-            }
-        }
+        unwrapped_cell_ctx: &Option<CellContext>,
+        column_is_empty_on_entry: bool,
+        host_char_border_fill_id: TableCharBorder,
+    ) -> Option<f64> {
         // 1x1 래퍼 표 감지: 외곽 표를 무시하고 내부 표를 직접 렌더링.
         // (Task #688) 셀 paragraphs 가 2개 이상이면 첫 nested 표만 unwrap 시 나머지
         // paragraph 의 nested 표가 누락되므로 paragraphs.len() == 1 가드를 둔다.
@@ -4773,7 +4746,7 @@ impl LayoutEngine {
                             depth,
                             table_meta,
                             host_alignment,
-                            enclosing_cell_ctx,
+                            enclosing_cell_ctx.clone(),
                             host_margin_left,
                             host_margin_right,
                             inner_inline_x,
@@ -4877,10 +4850,103 @@ impl LayoutEngine {
                                 table_meta,
                             );
                         }
-                        return y_start + wrapper_frame.height(child_height) + caption_band;
+                        return Some(y_start + wrapper_frame.height(child_height) + caption_band);
                     }
                 }
             }
+        }
+        None
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn layout_table_with_wrapper_margin(
+        &self,
+        tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
+        table: &crate::model::table::Table,
+        section_index: usize,
+        styles: &ResolvedStyleSet,
+        outline_numbering_id: u16,
+        col_area: &LayoutRect,
+        y_start: f64,
+        bin_data_content: &[BinDataContent],
+        measured_table: Option<&MeasuredTable>,
+        depth: usize,
+        table_meta: Option<(usize, usize)>,
+        host_alignment: Alignment,
+        enclosing_cell_ctx: Option<CellContext>,
+        host_margin_left: f64,
+        host_margin_right: f64,
+        inline_x_override: Option<f64>,
+        nested_split: Option<&NestedTableSplit>,
+        para_y: Option<f64>,
+        outer_host_stored_vpos_hu: Option<i32>,
+        allow_para_top_bleed: bool,
+        clamp_header_negative_para_offset: bool,
+        physical_outer_box_paint_inset_px: f64,
+        resolved_table_origin: Option<(Option<f64>, f64)>,
+        host_char_border_fill_id: TableCharBorder,
+        wrapper_margin_already_applied: bool,
+        // 펼친 투명 래퍼 대신 그리는 표의 셀 내용 주소 기준. 그 밖에는 None이다.
+        unwrapped_cell_ctx: Option<CellContext>,
+    ) -> f64 {
+        // [#6929] 진입 시점의 단 상태 — 이후 이 함수가 자식을 붙이므로 먼저 찍어 둔다.
+        let column_is_empty_on_entry = col_node.children.is_empty();
+        // 확정된 자식 원점으로 배치하면서 가용 높이만 이전 흐름 원점에서 재면,
+        // 이미 들어가는 온전한 마지막 행에도 가짜 컷이 생긴다. 같은 부모 하단과
+        // 확정 원점으로 viewport를 구성해 행 수용과 실제 배치가 함께 소비한다.
+        // 명시적인 소스 컷은 자체 이어받기 viewport를 소유한다.
+        let resolved_nested_area = resolved_table_origin
+            .filter(|_| depth > 0 && nested_split.is_none())
+            .map(|(_, top)| LayoutRect {
+                x: col_area.x,
+                y: top,
+                width: col_area.width,
+                height: (col_area.y + col_area.height - top).max(0.0),
+            });
+        let col_area = resolved_nested_area.as_ref().unwrap_or(col_area);
+        // 중첩 표도 최상위 측정과 같은 부모 행/외부 자식 분리를 소비한다.
+        let reflow_measured = measured_table
+            .is_none()
+            .then(|| self.measured_reflow_block_table(table, styles))
+            .flatten();
+        let measured_table = measured_table.or(reflow_measured.as_deref());
+        if table.cells.is_empty() {
+            if depth == 0 {
+                return y_start;
+            } else {
+                return 0.0;
+            }
+        }
+        if let Some(y_end) = self.try_layout_unwrapped_single_wrapper(
+            tree,
+            col_node,
+            table,
+            section_index,
+            styles,
+            outline_numbering_id,
+            col_area,
+            y_start,
+            bin_data_content,
+            measured_table,
+            depth,
+            table_meta,
+            host_alignment,
+            &enclosing_cell_ctx,
+            host_margin_left,
+            host_margin_right,
+            inline_x_override,
+            nested_split,
+            para_y,
+            outer_host_stored_vpos_hu,
+            allow_para_top_bleed,
+            clamp_header_negative_para_offset,
+            wrapper_margin_already_applied,
+            &unwrapped_cell_ctx,
+            column_is_empty_on_entry,
+            host_char_border_fill_id,
+        ) {
+            return y_end;
         }
 
         let col_count = table.col_count as usize;
