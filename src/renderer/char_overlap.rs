@@ -78,11 +78,11 @@ impl Composition {
             return None;
         }
         let border = CharOverlap::border_glyph(co.border_type);
-        let has_prefix = co.chars.first().is_some_and(|c| {
-            Some(*c) == border
-                || *c == '\0'
-                || (border.is_none() && co.expansion == 0 && *c == '\u{3000}')
-        });
+        let has_prefix = co.hwp_wire_chars
+            && co
+                .chars
+                .first()
+                .is_some_and(|c| *c == '\0' || Some(*c) == co.hwp_prefix());
         let resolve = |index: usize, character: char| {
             let lang = detect_lang_category(character);
             match co

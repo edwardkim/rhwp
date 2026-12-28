@@ -161,6 +161,32 @@ fn char_overlap_insert_writes_hancom_wire_chars_and_plain_hwpx_text() {
 }
 
 #[test]
+fn char_overlap_keeps_a_literal_leading_border_glyph() {
+    for (shape, glyph) in [(1, '◯'), (3, '□')] {
+        let mut doc = document();
+        let text = format!("{glyph}1");
+        let input = serde_json::json!({"text": text, "shape": shape}).to_string();
+        doc.insert_char_overlap_native(0, 0, 1, &input).unwrap();
+        let index = doc.document().sections[0].paragraphs[0]
+            .controls
+            .iter()
+            .position(|control| matches!(control, Control::CharOverlap(_)))
+            .unwrap();
+        let saved_hwpx = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+        let saved_hwp = DocumentCore::from_bytes(&saved_hwpx.export_hwp_native().unwrap()).unwrap();
+        let roundtrip = DocumentCore::from_bytes(&saved_hwp.export_hwpx_native().unwrap()).unwrap();
+
+        for core in [&*doc, &saved_hwpx, &saved_hwp, &roundtrip] {
+            let value: serde_json::Value =
+                serde_json::from_str(&core.get_compose_control_native(0, 0, index).unwrap())
+                    .unwrap();
+            assert_eq!(value["text"], text);
+            assert_eq!(page_text(core), format!("가{glyph}{glyph}1나"));
+        }
+    }
+}
+
+#[test]
 fn deleting_keeps_the_ruby_main_text_only_when_asked() {
     let mut doc = document();
     doc.insert_ruby_native(0, 0, 1, r#"{"mainText":"漢字","rubyText":"한자"}"#)
