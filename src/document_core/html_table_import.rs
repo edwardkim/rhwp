@@ -617,11 +617,6 @@ impl DocumentCore {
         raw_ctrl_data[common_obj_offsets::INSTANCE_ID].copy_from_slice(&instance_id.to_le_bytes());
         // [36..38] desc_len = 0
 
-        // row_sizes: 각 행의 셀 수
-        let row_sizes: Vec<i16> = (0..row_count)
-            .map(|r| cells.iter().filter(|c| c.row == r).count() as i16)
-            .collect();
-
         // 표 전체 기본 BorderFill: 정상 파일에서 모든 표가 border_fill_id=3 사용
         // border_fill_id는 1-based (DocInfo.border_fills 인덱스 + 1)
         let mut table_border_fill_id = if self.document.doc_info.border_fills.len() >= 3 {
@@ -654,7 +649,7 @@ impl DocumentCore {
             col_count,
             cell_spacing: 0,
             padding: table_padding,
-            row_sizes,
+            row_sizes: Vec::new(),
             border_fill_id: table_border_fill_id,
             zones: Vec::new(),
             cells,
@@ -676,6 +671,7 @@ impl DocumentCore {
             hwpx_label: None,
             layout_page_break_cache: Default::default(),
         };
+        table.rebuild_row_sizes();
         table.rebuild_grid();
         // 재조판의 공통 행 측정을 저장 크기로 확정한다. 중첩 표의 직접 paint와
         // 상위 표 측정이 같은 행 상자를 소비하도록 HWP/HWPX 크기도 함께 갱신한다.

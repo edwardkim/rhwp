@@ -1888,9 +1888,7 @@ fn parse_hwp3_object_dispatch(
         // row_sizes 로 셀을 순차 소비하므로 순서가 어긋나면 개방이 멈춘다.
         table.cells.sort_by_key(|c| (c.row, c.col));
         table.rebuild_grid();
-        table.row_sizes = (0..table.row_count)
-            .map(|r| table.cells.iter().filter(|c| c.row == r).count() as i16)
-            .collect();
+        table.rebuild_row_sizes();
         let caption_paras = parse_paragraph_list(
             body_cursor,
             doc_char_shapes,

@@ -2013,9 +2013,15 @@ impl Table {
         &mut self,
         storage: &S,
     ) -> Result<(), S::Error> {
-        self.row_sizes = storage.collect(
-            (0..self.row_count).map(|r| self.cells.iter().filter(|c| c.row == r).count() as i16),
-        )?;
+        // 병합 칸은 시작 행에서만 센다. 범위 밖의 칸은 이전의 행별 검색처럼 제외한다.
+        let mut counts = storage.filled(usize::from(self.row_count), 0i16)?;
+        for cell in &self.cells {
+            if let Some(count) = counts.get_mut(usize::from(cell.row)) {
+                // HWP의 UINT16 개수를 i16에 담으므로 기존 count() as i16과 같은 비트를 보존한다.
+                *count = count.wrapping_add(1);
+            }
+        }
+        self.row_sizes = counts;
         Ok(())
     }
 
