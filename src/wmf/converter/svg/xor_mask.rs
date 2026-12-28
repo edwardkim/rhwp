@@ -4,6 +4,8 @@
 //! 칠하고, 그 사이에 도형 `M`을 검정 `R2_COPYPEN`으로 칠한다. 도형 밖에서는 `D ⊕ P ⊕ P = D`로
 //! 바탕이 남고 안에서는 `0 ⊕ P = P`가 남으므로, 결과는 `M`으로 자른 `P` 한 벌과 같다.
 //! 띠를 다각형 대신 단색 브러시의 `PATINVERT`(D ⊕ P) 사각형으로 적은 묶음도 같은 연산이다.
+//! 띠는 한 축을 따라 늘어서거나, 네 변의 띠가 안쪽으로 겹겹이 줄어드는 사각 틀 모양으로
+//! 늘어선다.
 
 use super::{clipping::DeviceClip, node::Node, util::url_string};
 use crate::wmf::{imports::BTreeMap, parser::BinaryRasterOperation};
@@ -93,11 +95,13 @@ pub(super) fn finish(
             result.extend(masks.iter().map(|mask| mask.clone().without(ROLE)));
         }
         let url = url_string(&format!("#{id}"));
-        result.extend(
-            bands
-                .iter()
-                .map(|band| band.clone().without(ROLE).set("clip-path", &url)),
-        );
+        // GDI는 띠 경계를 화소 단위로 나눈다. 경계를 흐리면 띠 사이로 아래 색이 비친다.
+        result.extend(bands.iter().map(|band| {
+            band.clone()
+                .without(ROLE)
+                .set("clip-path", &url)
+                .set("shape-rendering", "crispEdges")
+        }));
         index = end;
     }
     (definitions, result)
@@ -115,8 +119,8 @@ impl XorMask {
         let bands = start..start + count;
         let masks = bands.end..bands.end + run_length(&elements[bands.end..], COPY);
         let end = masks.end + count;
-        if bands.is_empty() || masks.is_empty() || run_length(&elements[masks.end..], XOR) != count
-        {
+        // 닫는 묶음 바로 뒤에 다음 그러데이션의 여는 묶음이 이어질 수 있다.
+        if bands.is_empty() || masks.is_empty() || run_length(&elements[masks.end..], XOR) < count {
             return None;
         }
         let clip = elements[start].attr("clip-path");
@@ -131,7 +135,7 @@ impl XorMask {
                 .zip(&elements[masks.end..end])
                 .all(|(first, second)| first.paints_same_as(second))
             // 띠끼리 겹치면 겹친 곳의 색이 서로 XOR된 값이라 자르기만으로는 같지 않다.
-            && sorted_bands(&elements[bands.clone()]).is_some();
+            && band_boxes(&elements[bands.clone()]).is_some();
         valid.then_some(Self { bands, masks, end })
     }
 }
@@ -143,38 +147,58 @@ fn run_length(elements: &[Node], role: &str) -> usize {
         .count()
 }
 
-/// 한 축을 따라 겹치지 않게 늘어선 띠를 그 축과 함께 순서대로 준다.
-fn sorted_bands(bands: &[Node]) -> Option<(usize, Vec<[f64; 4]>)> {
+/// 넓이가 있는 띠의 사각형을 준다. 축에 나란하지 않은 띠나 서로 겹치는 띠가 있으면 없다.
+fn band_boxes(bands: &[Node]) -> Option<Vec<[f64; 4]>> {
     let mut boxes = bands.iter().map(upright_box).collect::<Option<Vec<_>>>()?;
-    (0..2)
-        .find(|&axis| {
-            boxes.sort_by(|a, b| a[axis].total_cmp(&b[axis]));
-            boxes
-                .windows(2)
-                .all(|pair| pair[0][axis + 2] <= pair[1][axis])
-        })
-        .map(|axis| (axis, boxes))
+    boxes.retain(|b| b[0] < b[2] && b[1] < b[3]);
+    (!boxes.is_empty() && disjoint(&boxes)).then_some(boxes)
 }
 
+/// 넓이가 있는 사각형들이 변만 맞닿고 겹치지 않는지 왼쪽부터 훑어 확인한다.
+fn disjoint(boxes: &[[f64; 4]]) -> bool {
+    let mut starts: Vec<_> = (0..boxes.len()).collect();
+    let mut ends = starts.clone();
+    starts.sort_by(|&a, &b| boxes[a][0].total_cmp(&boxes[b][0]));
+    ends.sort_by(|&a, &b| boxes[a][2].total_cmp(&boxes[b][2]));
+    let mut ends = ends.into_iter().peekable();
+    // 훑는 자리에 걸친 사각형의 위아래 구간. 서로 겹치지 않으므로 이웃만 보면 된다.
+    let mut active: Vec<[f64; 2]> = Vec::new();
+    for index in starts {
+        let [left, top, _, bottom] = boxes[index];
+        while let Some(done) = ends.next_if(|&done| boxes[done][2] <= left) {
+            let at = active.partition_point(|span| span[0] < boxes[done][1]);
+            active.remove(at);
+        }
+        let at = active.partition_point(|span| span[0] < top);
+        if at > 0 && active[at - 1][1] > top || active.get(at).is_some_and(|next| next[0] < bottom)
+        {
+            return false;
+        }
+        active.insert(at, [top, bottom]);
+    }
+    true
+}
+
+/// 겹치지 않는 띠가 자기 외곽 사각형을 빈틈없이 채우고 도형이 그 안에 드는지 확인한다.
 fn bands_cover(bands: &[Node], masks: &[Node]) -> bool {
-    let Some((axis, boxes)) = sorted_bands(bands) else {
+    let Some(boxes) = band_boxes(bands) else {
         return false;
     };
-    let cross = 1 - axis;
-    let (Some(first), Some(last)) = (boxes.first(), boxes.last()) else {
-        return false;
-    };
-    let gapless = boxes.windows(2).all(|pair| {
-        pair[0][axis + 2] == pair[1][axis]
-            && pair[0][cross] == pair[1][cross]
-            && pair[0][cross + 2] == pair[1][cross + 2]
+    let outer = boxes.iter().fold(boxes[0], |o, b| {
+        [
+            o[0].min(b[0]),
+            o[1].min(b[1]),
+            o[2].max(b[2]),
+            o[3].max(b[3]),
+        ]
     });
-    gapless
+    let area = |b: &[f64; 4]| (b[2] - b[0]) * (b[3] - b[1]);
+    boxes.iter().map(area).sum::<f64>() == area(&outer)
         && masks.iter().all(|mask| {
             polygon_points(mask).is_some_and(|points| {
                 points
                     .iter()
-                    .all(|point| (0..2).all(|i| point[i] >= first[i] && point[i] <= last[i + 2]))
+                    .all(|point| (0..2).all(|i| point[i] >= outer[i] && point[i] <= outer[i + 2]))
             })
         })
 }
