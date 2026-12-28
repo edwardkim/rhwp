@@ -235,7 +235,7 @@ async function main() {
         const checkConsumption = manifestPath && wasmConsumptionCheck(page, manifestPath);
         await page.goto(`http://127.0.0.1:${server.address().port}`);
         const canvasContext = await page.$eval('#page', preparePrintReadbackCanvas);
-        const info = await page.evaluate(async ({verifyWasm, compat, printPngRgb555, printBmpFullColor, printPngFullColor, environmentJson, printJobJson, fonts, observedFontFallbacks, linkedImages, sourcePassword}) => {
+        const info = await page.evaluate(async ({verifyWasm, compat, printPngRgb555, printBmpFullColor, printJpegFullColor, printPngFullColor, environmentJson, printJobJson, fonts, observedFontFallbacks, linkedImages, sourcePassword}) => {
           const module = await import('/rhwp.js');
           let wasmReceipt;
           if (verifyWasm) {
@@ -262,6 +262,10 @@ async function main() {
           if (printBmpFullColor) {
             if (typeof doc.setPrintBmpFullColor !== 'function') throw Error('BMP 원본 색의 Print 장치 API가 없는 WASM입니다.');
             doc.setPrintBmpFullColor(true);
+          }
+          if (printJpegFullColor) {
+            if (typeof doc.setPrintJpegFullColor !== 'function') throw Error('JPEG 원본 색의 Print 장치 API가 없는 WASM입니다.');
+            doc.setPrintJpegFullColor(true);
           }
           if (linkedImages.length) {
             if (typeof doc.getExternalImageBasenames !== 'function' || typeof doc.injectExternalImage !== 'function') {
@@ -328,6 +332,7 @@ async function main() {
           return {wasmReceipt, pageCount: doc.pageCount(), version: module.version(), nativePuaFonts, hftOtfFonts, observedFonts, fontEnvironment, screenCanvasMetricsActive, canvasMetricsActive};
         }, {verifyWasm: Boolean(checkConsumption), compat: settings.compat, printPngRgb555: settings.printPngRgb555 === true,
             printBmpFullColor: settings.printBmpFullColor === true,
+            printJpegFullColor: settings.printJpegFullColor === true,
             printPngFullColor: settings.printPngFullColor === true,
             environmentJson, printJobJson, fonts, observedFontFallbacks, linkedImages, sourcePassword});
         const signature = JSON.stringify(info.fontEnvironment);
@@ -619,6 +624,7 @@ async function main() {
       pageCount, layoutGeneration: settings.compat, comparisonProfile: 'print', rasterBackend: 'wasm-canvas2d', protocolTimeoutMs: protocolTimeout,
       printPngRgb555: settings.printPngRgb555 === true,
       printBmpFullColor: settings.printBmpFullColor === true,
+      printJpegFullColor: settings.printJpegFullColor === true,
       printPngFullColor: settings.printPngFullColor === true,
       pngBackground: 'opaque-white-print-paper',
       captureCanvasPolicy: 'fresh-per-page-after-font-and-image-preparation',

@@ -63,6 +63,7 @@ pub(super) fn print() {
     println!("      --metadata-only        PNG 없이 전체 쪽수 JSON만 출력");
     println!("      --render-tree-output <폴더> 같은 문서의 선택 쪽 render tree를 함께 저장");
     println!("      --print-bmp-full-color  Print JPEG에서 24·32비트 BI_RGB의 원본 색을 유지");
+    println!("      --print-jpeg-full-color  2024 Print에서 JPEG 그림의 원본 색을 유지");
     println!("      --print-png-rgb555     Print의 불투명 PNG 압축에 RGB555 장치색을 적용");
     println!("      --print-png-full-color  Print JPEG에서 불투명 PNG의 원본 색을 유지");
     println!("      --print-job-context <JSON> 인쇄 파일명과 현지 시각, 폭 0 그림 테두리 방식");

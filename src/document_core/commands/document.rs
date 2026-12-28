@@ -569,6 +569,7 @@ impl DocumentCore {
             hangul2024_compat: false,
             print_png_rgb555: None,
             print_bmp_full_color: false,
+            print_jpeg_full_color: false,
             print_job_context: None,
             measured_tables: Vec::new(),
             dirty_sections: storage
@@ -1348,7 +1349,12 @@ impl DocumentCore {
                                     && !cell_diagonal
                                     && cell.text_direction == 0
                                     && Self::stored_cell_picture_line_is_too_short(cell_para);
+                                let stale_equation_split = !profile.session_edited()
+                                    && !profile.hwp3_layout()
+                                    && cell.text_direction == 0
+                                    && Self::stored_equation_split_is_stale(cell_para);
                                 if short_picture_row
+                                    || stale_equation_split
                                     || Self::needs_line_seg_reflow_in_scope(
                                         cell_para,
                                         inc,
@@ -2205,6 +2211,27 @@ impl DocumentCore {
         line.line_height > 0
             && crate::renderer::composer::inline_picture_occupied_size_hu(picture).1
                 > line.line_height
+    }
+
+    /// 문서 #1230. 글 뒤의 글자처럼 취급한 수식 하나가 다음 줄로 넘어간 저장 줄 가운데, 앞줄이
+    /// 이미 수식 높이를 담고 있으면서 다음 줄은 글자 높이만큼만 내려간 것은 수식 크기를 고치기
+    /// 전의 줄 나눔이다. 정상 저장 줄은 다음 줄이 앞줄의 높이와 간격을 모두 지난 자리에 있다.
+    /// 42쪽 칸 문단 9: 앞줄 높이 2295·간격 604, 다음 줄은 1704 만 아래. 한/글은 줄을 다시
+    /// 나누어 `- ` 와 수식을 한 줄에 놓는다.
+    fn stored_equation_split_is_stale(para: &Paragraph) -> bool {
+        let ([Control::Equation(equation)], [first, second]) =
+            (para.controls.as_slice(), para.line_segs.as_slice())
+        else {
+            return false;
+        };
+        let pitch = second.vertical_pos - first.vertical_pos;
+        equation.common.treat_as_char
+            && !para.stored_text_partition_is_dirty()
+            && first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && second.text_start == para.control_utf16_positions()[0]
+            && i64::from(first.line_height) >= i64::from(equation.common.height)
+            && pitch > 0
+            && pitch < first.line_height + first.line_spacing
     }
 
     /// #10789. 맨 끝의 그림은 앞줄과의 경계부터 다시 채운다. 이미 같은 상자로

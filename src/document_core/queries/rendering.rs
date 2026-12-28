@@ -2003,6 +2003,7 @@ impl DocumentCore {
                 .with_hancom2024_print_bitmap(self.hangul2024_compat)
                 .with_print_png_rgb555(self.print_png_rgb555)
                 .with_print_bmp_full_color(self.print_bmp_full_color)
+                .with_print_jpeg_full_color(self.print_jpeg_full_color)
                 .with_fill_only_hairline_picture_borders(
                     self.print_job_context
                         .as_ref()

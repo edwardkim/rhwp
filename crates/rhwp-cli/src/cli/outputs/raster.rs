@@ -34,6 +34,7 @@ struct PngExportArgs<'a> {
     print_png_rgb555: bool,
     print_png_full_color: bool,
     print_bmp_full_color: bool,
+    print_jpeg_full_color: bool,
     json: bool,
     metadata_only: bool,
     render_tree_output: Option<String>,
@@ -59,6 +60,7 @@ fn parse_export_png_args<'a>(args: &'a [String]) -> Result<PngExportArgs<'a>, i3
     let mut print_png_rgb555 = false;
     let mut print_png_full_color = false;
     let mut print_bmp_full_color = false;
+    let mut print_jpeg_full_color = false;
     let mut json = false;
     let mut metadata_only = false;
     let mut render_tree_output = None;
@@ -68,6 +70,10 @@ fn parse_export_png_args<'a>(args: &'a [String]) -> Result<PngExportArgs<'a>, i3
         match args[i].as_str() {
             "--print-bmp-full-color" => {
                 print_bmp_full_color = true;
+                i += 1;
+            }
+            "--print-jpeg-full-color" => {
+                print_jpeg_full_color = true;
                 i += 1;
             }
             "--print-png-rgb555" => {
@@ -266,6 +272,10 @@ fn parse_export_png_args<'a>(args: &'a [String]) -> Result<PngExportArgs<'a>, i3
         eprintln!("오류: --print-bmp-full-color는 --profile print와 함께 사용합니다.");
         return Err(EXIT_USAGE);
     }
+    if print_jpeg_full_color && render_profile != rhwp::paint::RenderProfile::Print {
+        eprintln!("오류: --print-jpeg-full-color는 --profile print와 함께 사용합니다.");
+        return Err(EXIT_USAGE);
+    }
 
     Ok(PngExportArgs {
         file_path,
@@ -281,6 +291,7 @@ fn parse_export_png_args<'a>(args: &'a [String]) -> Result<PngExportArgs<'a>, i3
         print_png_rgb555,
         print_png_full_color,
         print_bmp_full_color,
+        print_jpeg_full_color,
         json,
         metadata_only,
         render_tree_output,
@@ -370,6 +381,7 @@ pub(crate) fn export_png(args: &[String]) -> i32 {
         print_png_rgb555,
         print_png_full_color,
         print_bmp_full_color,
+        print_jpeg_full_color,
         json,
         metadata_only,
         render_tree_output,
@@ -404,6 +416,7 @@ pub(crate) fn export_png(args: &[String]) -> i32 {
         core.set_print_png_rgb555(print_png_rgb555);
     }
     core.set_print_bmp_full_color(print_bmp_full_color);
+    core.set_print_jpeg_full_color(print_jpeg_full_color);
     core.set_print_job_context(print_job_context);
     // 실제 공급 글꼴은 SVG/PDF와 같은 환경에서 측정·쪽수·paint에 사용한다.
     // Skia에만 font_paths를 넘기면 원본 HFT 호환 폭으로 조판한 뒤 TrueType
@@ -592,6 +605,7 @@ pub(crate) fn export_png(args: &[String]) -> i32 {
                         "printPngRgb555": print_png_rgb555,
                         "printPngFullColor": print_png_full_color,
                         "printBmpFullColor": print_bmp_full_color,
+                        "printJpegFullColor": print_jpeg_full_color,
                         "outputDir": output_dir,
                         "pageCount": page_count,
                         "renderedCount": success,
