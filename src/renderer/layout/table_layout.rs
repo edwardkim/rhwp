@@ -2651,6 +2651,17 @@ struct TableRowFrame {
     scalar_single_row_continuation: bool,
 }
 
+/// 셀 문단 저장 앵커 판정·para_y 사다리의 결과(#11046 2단계).
+struct CellParaAnchorState {
+    has_block_table_ctrl: bool,
+    local_vpos_restart_seen: bool,
+    has_stored_para_anchor: bool,
+    use_saved_cell_para_vpos: bool,
+    stored_before_visible_host: Option<crate::renderer::float_placement::ParagraphFloatPlacement>,
+    first_para_lead_px: f64,
+    allow_first_para_lead: bool,
+}
+
 /// 셀 컨트롤 arm들이 공유하는 문단 단위 읽기 전용 문맥(#11046 2단계).
 struct CellParaArmContext<'a> {
     para: &'a crate::model::paragraph::Paragraph,
@@ -9045,6 +9056,310 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 셀 문단의 저장 앵커 판정과 para_y 결정 사다리(P4+P5, #11046 2단계 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_cell_para_anchor(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        composed_paras: &[ComposedParagraph],
+        composed: &ComposedParagraph,
+        para: &crate::model::paragraph::Paragraph,
+        source_controls: &[Control],
+        cp_idx: usize,
+        start_line: usize,
+        end_line: usize,
+        trust_stored_cell_flow: bool,
+        use_top_vpos_anchor: bool,
+        text_y_start: f64,
+        content_cell_y: f64,
+        pad_top: f64,
+        incoming_flow: f64,
+        fragment_cut_units: Option<(usize, usize)>,
+        square_stack_text_top: Option<(f64, f64)>,
+        reflow_lead: &Option<super::table_inline_picture_origin::ReflowPictureLead>,
+        sequential_nested_layout: &Option<SequentialNestedCellLayout>,
+        stored_block_flow: bool,
+        single_column_flow: &Option<crate::renderer::float_placement::StoredSingleColumnCellFlow>,
+        cell_square_float_boxes: &[LayoutRect],
+        inner_height: f64,
+        single_row_continuation: bool,
+        single_row_fragment: bool,
+        upper_clip_line_reservation: f64,
+        has_nested_table: bool,
+        cell_float_bands: &[std::ops::Range<f64>],
+        inner_area: &LayoutRect,
+        para_y: &mut f64,
+        snap_anchored_with_spacing_before: &mut bool,
+    ) -> CellParaAnchorState {
+        // [Task #573] inline TAC 표(treat_as_char=true) 와 block 표(treat_as_char=false)
+        // 를 분리. 인라인 TAC 표가 있는 셀 paragraph 의 surrounding text (예: "ㄷ. ",
+        // "이다.") 가 layout_composed_paragraph 호출 미진입으로 미렌더되던 결함 정정.
+        // block 표는 별도 layout_table 호출로 배치되므로 텍스트 흐름 외부 — 기존
+        // ELSE 분기 로직 유지. inline TAC 표는 layout_composed_paragraph 의 run_tacs
+        // 에서 텍스트와 함께 배치되어야 함.
+        let has_block_table_ctrl = source_controls
+            .iter()
+            .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char));
+
+        // HWP/HWPX가 셀 내부 문단의 LINE_SEG.vpos를 제공하는 경우에는
+        // 누적 y 대신 그 절대 위치를 우선한다. 조직도형 표처럼 셀 하나에
+        // 여러 짧은 문단이 있고 paraPr spacing/lineSpacing이 함께 지정된
+        // 문서는 한컴이 각 문단 top을 vpos로 고정해 둔다. 누적 y만 쓰면
+        // spacing_before가 중복되거나 음수 line_spacing이 누적되어 줄 위치가
+        // 점점 어긋난다.
+        //
+        // 단, vpos == 0 은 "앵커 없음"의 센티널이기도 하다. 셀 안 문단이 전부
+        // vpos == 0 으로 저장된 문서(중첩 표 안쪽 셀에서 흔하다)에서 이를 절대
+        // 위치로 받아들이면 모든 문단이 셀 상단이라는 같은 y 로 리셋되어 서로
+        // 겹쳐 그려진다. 첫 문단의 vpos == 0 은 "셀 상단"이라는 유효한 값이므로
+        // 그대로 두고, 두 번째 이후 문단은 양수 vpos 가 저장돼 있을 때만 앵커로
+        // 쓴다. (같은 파일의 text_y_start 계산도 `v > 0.0` 을 앵커 조건으로 쓴다)
+        // 셀 안의 문단 또는 문단 내부 줄이 중간에 `vpos=0`으로 다시 시작한 뒤,
+        // 그 다음 양수 vpos를 cell top 기준 절대 좌표로 해석하면 앞 문단 위로
+        // 되감겨 겹친다. 이 reset은 RowBreak continuation에만 한정되지 않는다.
+        // 예컨대 42065 p2의 일반 9×2 표 우측 셀과 p10--p16의 손자 1×1 셀은
+        // 모두 같은 저장 형식이다. reset 뒤에는 저장 anchor 대신 누적 flow를
+        // 쓴다. 첫 문단 첫 줄의 0은 정상적인 cell-top anchor이므로 제외한다.
+        let local_vpos_restart_seen = cell
+            .paragraphs
+            .iter()
+            .take(cp_idx.saturating_add(1))
+            .enumerate()
+            .any(|(prior_para_idx, prior)| {
+                prior.line_segs.iter().enumerate().any(|(line_idx, seg)| {
+                    seg.vertical_pos == 0
+                        && (prior_para_idx > 0 || line_idx > 0)
+                        && !crate::renderer::height_measurer::stored_seg_is_row_fragment(
+                            prior, line_idx,
+                        )
+                })
+            })
+            || cell.paragraphs[..=cp_idx].windows(2).any(|pair| {
+                stored_plain_text_paragraph_frame_reset(&pair[0], &pair[1], styles, self.dpi)
+            });
+        // [#7416] 앞 문단의 저장 줄 사다리를 버리고 다시 조판해 **줄 수가 달라졌으면**,
+        // 뒤 문단들의 저장 vpos 는 버린 사다리의 줄 수를 전제로 적힌 값이다. 그 값을
+        // 앵커로 쓰면 다시 조판한 줄 수와 무관하게 옛 자리로 되돌아가 빈 띠나 겹침이
+        // 생긴다(issue6639 원본: 칸 31 이 저장 28 줄 → 재조판 25 줄인데 문단 3~10 이
+        // 28 줄 자리에 그려져 칸 아래로 밀렸다). 한/글은 이 사다리를 통째로 무시한다.
+        // 위 reset 과 같이, 그 뒤로는 누적 흐름을 쓴다.
+        let prior_row_count_changed = composed_paras
+            .iter()
+            .zip(cell.paragraphs.iter())
+            .take(cp_idx)
+            .any(|(prior_composed, prior)| {
+                !prior.line_segs.is_empty()
+                    && prior.line_segs.iter().all(|seg| {
+                        seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    })
+                    && prior_composed.lines.len() != prior.line_segs.len()
+            });
+        let has_stored_para_anchor = !local_vpos_restart_seen
+            && !prior_row_count_changed
+            && crate::renderer::first_seg_vpos_is_anchor(para, cp_idx);
+        let use_saved_cell_para_vpos = use_top_vpos_anchor
+            || trust_stored_cell_flow
+            || has_initial_tac_shape_host(&cell.paragraphs);
+        if std::env::var("RHWP_DIAG_CELL_ANCHOR").is_ok_and(|filter| {
+            filter == "all"
+                || filter
+                    .split(',')
+                    .any(|id| id.parse::<u32>() == Ok(table.common.instance_id))
+        }) {
+            let para_y = *para_y;
+            eprintln!("CELL_ANCHOR id={} cp={cp_idx} current={para_y} inner={inner_height} source={:?} rows={}/{} restart={local_vpos_restart_seen} anchor={has_stored_para_anchor} saved={use_saved_cell_para_vpos} single_column={} block_flow={stored_block_flow} frame_reflowed={}", table.common.instance_id, para.line_segs.first().map(|line| line.vertical_pos), composed.lines.len(), para.line_segs.len(), single_column_flow.is_some(), self.render_normalization.borrow().cell_frame_reflowed(table, cell));
+        }
+        if std::env::var("RHWP_DIAG_5601B").is_ok() && trust_stored_cell_flow {
+            eprintln!(
+                "DIAG5601B cp={cp_idx} use={use_saved_cell_para_vpos} anchor={has_stored_para_anchor} restart={local_vpos_restart_seen} para_y_in={para_y:.1} first_vpos={:?}",
+                para.line_segs.first().map(|s| s.vertical_pos)
+            );
+        }
+        let stored_before_visible_host =
+            (start_line == 0 && end_line >= 1 && composed.lines.len() == para.line_segs.len())
+                .then(|| self.stored_nested_before_visible_host(table, cell, cp_idx, styles))
+                .flatten();
+        if sequential_nested_layout
+            .as_ref()
+            .is_some_and(|layout| layout.table_between_text_lines)
+            && fragment_cut_units.is_none()
+            && !has_block_table_ctrl
+            && has_stored_para_anchor
+        {
+            // 계획의 좌표는 저장 글줄 원점이다. 문단 배치에서 앞 여백을
+            // 적용하므로 여기서 먼저 빼 같은 여백을 한 번만 소비한다.
+            let before = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, |style| style.spacing_before);
+            (*para_y) -= before;
+            (*snap_anchored_with_spacing_before) = before > 0.0;
+        } else if let Some(frame) = stored_before_visible_host {
+            (*para_y) = incoming_flow - frame.anchor_y;
+        } else if let Some(flow) = &single_column_flow {
+            if start_line == 0 && !single_row_continuation && !single_row_fragment {
+                let spacing_before = styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0.0, |style| style.spacing_before);
+                let anchored_y = cell_para_line_anchor_y(
+                    text_y_start,
+                    content_cell_y,
+                    pad_top,
+                    flow.line_origins_hu[cp_idx][0],
+                    self.dpi,
+                    use_top_vpos_anchor,
+                    upper_clip_line_reservation,
+                );
+                (*para_y) = anchored_y - spacing_before;
+                (*snap_anchored_with_spacing_before) = spacing_before > 0.0;
+            }
+        } else if use_saved_cell_para_vpos
+            && (!has_nested_table || trust_stored_cell_flow)
+            && has_stored_para_anchor
+        {
+            if let Some(first_seg) = para.line_segs.first() {
+                if first_seg.vertical_pos >= 0 {
+                    let spacing_before = styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .map(|s| s.spacing_before)
+                        .unwrap_or(0.0);
+                    let anchored_y = cell_para_line_anchor_y(
+                        text_y_start,
+                        content_cell_y,
+                        pad_top,
+                        first_seg.vertical_pos,
+                        self.dpi,
+                        use_top_vpos_anchor,
+                        upper_clip_line_reservation,
+                    );
+                    // [#6264] 이 문단이 품은 중첩 표가 **앵커 아래에 담기지
+                    // 않으면** 저장 앵커를 쓰지 않는다.
+                    //
+                    // 저장 사다리는 호스트 문단의 **줄 높이만** 적고 그 문단이
+                    // 품은 표를 기술하지 않는다 — 1977964 1쪽 셀[3]:
+                    // `p[23] vpos=61756HU(823.4px) lh=900(12px)` 인데 그 문단이
+                    // 품은 2×3 표의 선언 높이 합은 569px 다. vpos 를 앵커로 쓰면
+                    // 셀 안쪽 바닥까지 13.4px 만 남아 표가 14.8px 로 눌리고 1행이
+                    // 통째로 빠진다(세로 괘선 전부·본문 71줄 소실).
+                    //
+                    // 한글은 이 vpos 를 쓰지 않고 앞 문단 뒤로 흘린다(실측 첫
+                    // 가로 괘선 405.2px). rhwp 의 자연 흐름 값도 이미 그 자리다
+                    // (`(*para_y)` 403.8px) — 앵커만 쓰지 않으면 제자리로 돌아온다.
+                    //
+                    // `calc_nested_controls_bottom_height` 의 #4533 캡이 이 형상을
+                    // `ladder_end` 로 눌러 `stored_flow_shape_is_trusted` 의
+                    // `non_flow_object_extent` 게이트를 통과시키므로, 배치 시점에
+                    // 문단 단위로 다시 본다. 앵커 아래에 담기는 셀(#5601 00451)은
+                    // 이 조건을 그대로 통과하므로 종전 동작이 유지된다.
+                    let hosted_nested_h: f64 = source_controls
+                        .iter()
+                        .map(|ctrl| match ctrl {
+                            Control::Table(t) => self.calc_nested_table_height(t, styles),
+                            _ => 0.0,
+                        })
+                        .sum();
+                    let anchored_hosted_content_fits = hosted_nested_h <= 0.0
+                        || anchored_y + hosted_nested_h
+                            <= content_cell_y + pad_top + inner_height + 0.5;
+                    if anchored_hosted_content_fits {
+                        // layout_composed_paragraph()가 spacing_before를 더하므로
+                        // 호출 전에 그 값을 빼서 최종 line top이 vpos와 일치하게 한다.
+                        (*para_y) = anchored_y - spacing_before;
+                        // [#5601] Center/Bottom 셀의 column-top 문단은 composed 의
+                        // suppress 경로가 재가산까지 막아 앞 간격이 유실된다 —
+                        // 이 문단의 composed 호출 직전에 전량 재가산 토글을 켠다.
+                        (*snap_anchored_with_spacing_before) = spacing_before > 0.0;
+                    }
+                }
+            }
+        }
+        // [#8686] 앞 문단의 자리차지 표 띠는 흐름을 전진시키지 않는다. 이 문단의
+        // 첫 줄이 띠와 겹칠 때만 띠 끝으로 넘어간다.
+        if let Some(line) = para.line_segs.first() {
+            let before = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, |style| style.spacing_before);
+            (*para_y) = crate::renderer::float_placement::clear_topbottom_bands(
+                cell_float_bands,
+                *para_y,
+                before,
+                hwpunit_to_px(line.line_height, self.dpi),
+            );
+        }
+
+        // [#6630] 세로 가운데/아래 셀의 첫 문단이 저장 앵커를 쓰지 않았으면 저장 vpos 를
+        // 상한으로 한 위 여백을 더한다 — 내용 높이(`calc_para_lines_height`)에 같은 값이
+        // 들어 있어 정렬이 맞는다. Top 셀은 `text_y_start` 가 저장 vpos 를 이미 품고, 앵커를
+        // 쓴 문단은 앵커가 그 값을 품는다 (exam_eng 바탕쪽 머리 표: 위 여백 1136HU, vpos 568).
+        // y 를 여기서 직접 옮기면 layout 쪽이 "단 맨 위가 아니다"로 보고 위 여백을 한 번 더
+        // 더하므로, 대신 column-top 규칙(`spacing_before.min(저장 vpos)`, #853)을 이 문단에만
+        // 허용한다(`suppress_column_top_vpos_fallback=false`).
+        // [#8686] 중첩 표가 있는 칸도 같다. 그 칸의 정렬 높이(`calc_nested_controls_bottom_height`)
+        // 는 저장 vpos 좌표(첫 줄 앞 여백 포함)로 재므로, 배치에서 이 여백을 빼면 흐름과 저장
+        // 좌표가 그만큼 어긋나 표 문단 뒤의 저장 vpos 하한이 뒤 문단을 다시 내린다.
+        let first_para_lead_px = if cp_idx == 0
+            && !use_top_vpos_anchor
+            && !trust_stored_cell_flow
+            && !(*snap_anchored_with_spacing_before)
+            && ((*para_y) - text_y_start).abs() < 1e-9
+        {
+            let sb = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map(|s| s.spacing_before)
+                .unwrap_or(0.0);
+            crate::renderer::cell_first_para_stored_lead(para, sb, self.dpi)
+        } else {
+            0.0
+        };
+        let allow_first_para_lead = first_para_lead_px > 0.0;
+        // 저장 앵커가 정한 자리도 쌓인 그림 아래 글줄 위치보다 위일 수는 없다.
+        // 쌓인 그림 때문에 실제로 내려간 문단만 고친다(다른 문단의 앵커는 그대로).
+        if let Some((sequential_y, top)) = square_stack_text_top {
+            if top > sequential_y {
+                (*para_y) = (*para_y).max(top);
+            }
+        }
+        // 어울림(Square) 그림 옆에는 남은 폭에 들어가는 줄만 놓인다. 쪼갤 수 없는 TAC 표
+        // 줄이 앞 문단 그림의 세로 범위에서 시작하는데 그림 왼쪽·오른쪽 어느 틈에도 표
+        // (바깥 여백 포함)가 들어가지 않으면 그 줄은 그림 아래끝에서 시작한다. 이 회피가
+        // 없으면 표는 그림 옆 앞 줄 바로 뒤에 그려지고, 다음 문단만 표 host 뒤 저장 vpos
+        // 하한으로 제자리에 돌아가 표 아래에 빈 띠가 남는다(36341965 1쪽 제목 상자 49.6px 위).
+        if start_line == 0 && !cell_square_float_boxes.is_empty() {
+            let first_tac_table_width = source_controls.iter().find_map(|ctrl| match ctrl {
+                Control::Table(t) if t.common.treat_as_char => Some(
+                    hwpunit_to_px(t.common.width as i32, self.dpi)
+                        + hwpunit_to_px(t.outer_margin_left as i32, self.dpi)
+                        + hwpunit_to_px(t.outer_margin_right as i32, self.dpi),
+                ),
+                _ => None,
+            });
+            if let Some(required_width) = first_tac_table_width {
+                (*para_y) =
+                    crate::renderer::float_placement::clear_square_floats_for_unbreakable_line(
+                        &cell_square_float_boxes,
+                        inner_area,
+                        *para_y,
+                        required_width,
+                    );
+            }
+        }
+        CellParaAnchorState {
+            has_block_table_ctrl,
+            local_vpos_restart_seen,
+            has_stored_para_anchor,
+            use_saved_cell_para_vpos,
+            stored_before_visible_host,
+            first_para_lead_px,
+            allow_first_para_lead,
+        }
+    }
+
     /// 셀 컨트롤 루프의 그림(Picture) arm(#11046 2단계 이동). TAC 인라인 배치와
     /// 비-TAC(자리차지·어울림·겹침) 경로를 담당한다. return 은 원래 continue 다.
     fn layout_cell_inline_picture_control(
@@ -9735,12 +10050,7 @@ impl LayoutEngine {
                 // 쪽·종이 기준 그림은 칸 세로 정렬·흐름과 무관하게 용지 좌표에 놓인다.
                 pic_y
             } else if let Some(band) = actx.reflow_lead.filter(|band| band.control == ctrl_idx) {
-                band.picture_top(
-                    cell_node,
-                    actx.section_index,
-                    actx.cp_idx,
-                    *cursors.para_y,
-                )
+                band.picture_top(cell_node, actx.section_index, actx.cp_idx, *cursors.para_y)
             } else if actx.continued_square_picture == Some(actx.cp_idx) {
                 // 이어진 조각이 그림 띠보다 크면 남는 높이를 칸 세로 정렬로 나눈다
                 // (HACCP 연구보고서 40쪽 pi=633: 조각 162px, 범례 그림 126px, 가운데 정렬 18px).
@@ -11083,262 +11393,48 @@ impl LayoutEngine {
                 para_y = text_y_start + frame.content_height;
                 continue;
             }
-            // [Task #573] inline TAC 표(treat_as_char=true) 와 block 표(treat_as_char=false)
-            // 를 분리. 인라인 TAC 표가 있는 셀 paragraph 의 surrounding text (예: "ㄷ. ",
-            // "이다.") 가 layout_composed_paragraph 호출 미진입으로 미렌더되던 결함 정정.
-            // block 표는 별도 layout_table 호출로 배치되므로 텍스트 흐름 외부 — 기존
-            // ELSE 분기 로직 유지. inline TAC 표는 layout_composed_paragraph 의 run_tacs
-            // 에서 텍스트와 함께 배치되어야 함.
-            let has_block_table_ctrl = source_controls
-                .iter()
-                .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char));
-
-            // HWP/HWPX가 셀 내부 문단의 LINE_SEG.vpos를 제공하는 경우에는
-            // 누적 y 대신 그 절대 위치를 우선한다. 조직도형 표처럼 셀 하나에
-            // 여러 짧은 문단이 있고 paraPr spacing/lineSpacing이 함께 지정된
-            // 문서는 한컴이 각 문단 top을 vpos로 고정해 둔다. 누적 y만 쓰면
-            // spacing_before가 중복되거나 음수 line_spacing이 누적되어 줄 위치가
-            // 점점 어긋난다.
-            //
-            // 단, vpos == 0 은 "앵커 없음"의 센티널이기도 하다. 셀 안 문단이 전부
-            // vpos == 0 으로 저장된 문서(중첩 표 안쪽 셀에서 흔하다)에서 이를 절대
-            // 위치로 받아들이면 모든 문단이 셀 상단이라는 같은 y 로 리셋되어 서로
-            // 겹쳐 그려진다. 첫 문단의 vpos == 0 은 "셀 상단"이라는 유효한 값이므로
-            // 그대로 두고, 두 번째 이후 문단은 양수 vpos 가 저장돼 있을 때만 앵커로
-            // 쓴다. (같은 파일의 text_y_start 계산도 `v > 0.0` 을 앵커 조건으로 쓴다)
-            // 셀 안의 문단 또는 문단 내부 줄이 중간에 `vpos=0`으로 다시 시작한 뒤,
-            // 그 다음 양수 vpos를 cell top 기준 절대 좌표로 해석하면 앞 문단 위로
-            // 되감겨 겹친다. 이 reset은 RowBreak continuation에만 한정되지 않는다.
-            // 예컨대 42065 p2의 일반 9×2 표 우측 셀과 p10--p16의 손자 1×1 셀은
-            // 모두 같은 저장 형식이다. reset 뒤에는 저장 anchor 대신 누적 flow를
-            // 쓴다. 첫 문단 첫 줄의 0은 정상적인 cell-top anchor이므로 제외한다.
-            let local_vpos_restart_seen = cell
-                .paragraphs
-                .iter()
-                .take(cp_idx.saturating_add(1))
-                .enumerate()
-                .any(|(prior_para_idx, prior)| {
-                    prior.line_segs.iter().enumerate().any(|(line_idx, seg)| {
-                        seg.vertical_pos == 0
-                            && (prior_para_idx > 0 || line_idx > 0)
-                            && !crate::renderer::height_measurer::stored_seg_is_row_fragment(
-                                prior, line_idx,
-                            )
-                    })
-                })
-                || cell.paragraphs[..=cp_idx].windows(2).any(|pair| {
-                    stored_plain_text_paragraph_frame_reset(&pair[0], &pair[1], styles, self.dpi)
-                });
-            // [#7416] 앞 문단의 저장 줄 사다리를 버리고 다시 조판해 **줄 수가 달라졌으면**,
-            // 뒤 문단들의 저장 vpos 는 버린 사다리의 줄 수를 전제로 적힌 값이다. 그 값을
-            // 앵커로 쓰면 다시 조판한 줄 수와 무관하게 옛 자리로 되돌아가 빈 띠나 겹침이
-            // 생긴다(issue6639 원본: 칸 31 이 저장 28 줄 → 재조판 25 줄인데 문단 3~10 이
-            // 28 줄 자리에 그려져 칸 아래로 밀렸다). 한/글은 이 사다리를 통째로 무시한다.
-            // 위 reset 과 같이, 그 뒤로는 누적 흐름을 쓴다.
-            let prior_row_count_changed = composed_paras
-                .iter()
-                .zip(cell.paragraphs.iter())
-                .take(cp_idx)
-                .any(|(prior_composed, prior)| {
-                    !prior.line_segs.is_empty()
-                        && prior.line_segs.iter().all(|seg| {
-                            seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                == 0
-                        })
-                        && prior_composed.lines.len() != prior.line_segs.len()
-                });
-            let has_stored_para_anchor = !local_vpos_restart_seen
-                && !prior_row_count_changed
-                && crate::renderer::first_seg_vpos_is_anchor(para, cp_idx);
-            let use_saved_cell_para_vpos = use_top_vpos_anchor
-                || trust_stored_cell_flow
-                || has_initial_tac_shape_host(&cell.paragraphs);
-            if std::env::var("RHWP_DIAG_CELL_ANCHOR").is_ok_and(|filter| {
-                filter == "all"
-                    || filter
-                        .split(',')
-                        .any(|id| id.parse::<u32>() == Ok(table.common.instance_id))
-            }) {
-                eprintln!("CELL_ANCHOR id={} cp={cp_idx} current={para_y} inner={inner_height} source={:?} rows={}/{} restart={local_vpos_restart_seen} anchor={has_stored_para_anchor} saved={use_saved_cell_para_vpos} single_column={} block_flow={stored_block_flow} frame_reflowed={}", table.common.instance_id, para.line_segs.first().map(|line| line.vertical_pos), composed.lines.len(), para.line_segs.len(), single_column_flow.is_some(), self.render_normalization.borrow().cell_frame_reflowed(table, cell));
-            }
-            if std::env::var("RHWP_DIAG_5601B").is_ok() && trust_stored_cell_flow {
-                eprintln!(
-                    "DIAG5601B cp={cp_idx} use={use_saved_cell_para_vpos} anchor={has_stored_para_anchor} restart={local_vpos_restart_seen} para_y_in={para_y:.1} first_vpos={:?}",
-                    para.line_segs.first().map(|s| s.vertical_pos)
-                );
-            }
-            let stored_before_visible_host =
-                (start_line == 0 && end_line >= 1 && composed.lines.len() == para.line_segs.len())
-                    .then(|| self.stored_nested_before_visible_host(table, cell, cp_idx, styles))
-                    .flatten();
-            if sequential_nested_layout
-                .as_ref()
-                .is_some_and(|layout| layout.table_between_text_lines)
-                && fragment_cut_units.is_none()
-                && !has_block_table_ctrl
-                && has_stored_para_anchor
-            {
-                // 계획의 좌표는 저장 글줄 원점이다. 문단 배치에서 앞 여백을
-                // 적용하므로 여기서 먼저 빼 같은 여백을 한 번만 소비한다.
-                let before = styles
-                    .para_styles
-                    .get(para.para_shape_id as usize)
-                    .map_or(0.0, |style| style.spacing_before);
-                para_y -= before;
-                snap_anchored_with_spacing_before = before > 0.0;
-            } else if let Some(frame) = stored_before_visible_host {
-                para_y = incoming_flow - frame.anchor_y;
-            } else if let Some(flow) = &single_column_flow {
-                if start_line == 0 && !single_row_continuation && !single_row_fragment {
-                    let spacing_before = styles
-                        .para_styles
-                        .get(para.para_shape_id as usize)
-                        .map_or(0.0, |style| style.spacing_before);
-                    let anchored_y = cell_para_line_anchor_y(
-                        text_y_start,
-                        content_cell_y,
-                        pad_top,
-                        flow.line_origins_hu[cp_idx][0],
-                        self.dpi,
-                        use_top_vpos_anchor,
-                        upper_clip_line_reservation,
-                    );
-                    para_y = anchored_y - spacing_before;
-                    snap_anchored_with_spacing_before = spacing_before > 0.0;
-                }
-            } else if use_saved_cell_para_vpos
-                && (!has_nested_table || trust_stored_cell_flow)
-                && has_stored_para_anchor
-            {
-                if let Some(first_seg) = para.line_segs.first() {
-                    if first_seg.vertical_pos >= 0 {
-                        let spacing_before = styles
-                            .para_styles
-                            .get(para.para_shape_id as usize)
-                            .map(|s| s.spacing_before)
-                            .unwrap_or(0.0);
-                        let anchored_y = cell_para_line_anchor_y(
-                            text_y_start,
-                            content_cell_y,
-                            pad_top,
-                            first_seg.vertical_pos,
-                            self.dpi,
-                            use_top_vpos_anchor,
-                            upper_clip_line_reservation,
-                        );
-                        // [#6264] 이 문단이 품은 중첩 표가 **앵커 아래에 담기지
-                        // 않으면** 저장 앵커를 쓰지 않는다.
-                        //
-                        // 저장 사다리는 호스트 문단의 **줄 높이만** 적고 그 문단이
-                        // 품은 표를 기술하지 않는다 — 1977964 1쪽 셀[3]:
-                        // `p[23] vpos=61756HU(823.4px) lh=900(12px)` 인데 그 문단이
-                        // 품은 2×3 표의 선언 높이 합은 569px 다. vpos 를 앵커로 쓰면
-                        // 셀 안쪽 바닥까지 13.4px 만 남아 표가 14.8px 로 눌리고 1행이
-                        // 통째로 빠진다(세로 괘선 전부·본문 71줄 소실).
-                        //
-                        // 한글은 이 vpos 를 쓰지 않고 앞 문단 뒤로 흘린다(실측 첫
-                        // 가로 괘선 405.2px). rhwp 의 자연 흐름 값도 이미 그 자리다
-                        // (`para_y` 403.8px) — 앵커만 쓰지 않으면 제자리로 돌아온다.
-                        //
-                        // `calc_nested_controls_bottom_height` 의 #4533 캡이 이 형상을
-                        // `ladder_end` 로 눌러 `stored_flow_shape_is_trusted` 의
-                        // `non_flow_object_extent` 게이트를 통과시키므로, 배치 시점에
-                        // 문단 단위로 다시 본다. 앵커 아래에 담기는 셀(#5601 00451)은
-                        // 이 조건을 그대로 통과하므로 종전 동작이 유지된다.
-                        let hosted_nested_h: f64 = source_controls
-                            .iter()
-                            .map(|ctrl| match ctrl {
-                                Control::Table(t) => self.calc_nested_table_height(t, styles),
-                                _ => 0.0,
-                            })
-                            .sum();
-                        let anchored_hosted_content_fits = hosted_nested_h <= 0.0
-                            || anchored_y + hosted_nested_h
-                                <= content_cell_y + pad_top + inner_height + 0.5;
-                        if anchored_hosted_content_fits {
-                            // layout_composed_paragraph()가 spacing_before를 더하므로
-                            // 호출 전에 그 값을 빼서 최종 line top이 vpos와 일치하게 한다.
-                            para_y = anchored_y - spacing_before;
-                            // [#5601] Center/Bottom 셀의 column-top 문단은 composed 의
-                            // suppress 경로가 재가산까지 막아 앞 간격이 유실된다 —
-                            // 이 문단의 composed 호출 직전에 전량 재가산 토글을 켠다.
-                            snap_anchored_with_spacing_before = spacing_before > 0.0;
-                        }
-                    }
-                }
-            }
-            // [#8686] 앞 문단의 자리차지 표 띠는 흐름을 전진시키지 않는다. 이 문단의
-            // 첫 줄이 띠와 겹칠 때만 띠 끝으로 넘어간다.
-            if let Some(line) = para.line_segs.first() {
-                let before = styles
-                    .para_styles
-                    .get(para.para_shape_id as usize)
-                    .map_or(0.0, |style| style.spacing_before);
-                para_y = crate::renderer::float_placement::clear_topbottom_bands(
-                    &cell_float_bands,
-                    para_y,
-                    before,
-                    hwpunit_to_px(line.line_height, self.dpi),
-                );
-            }
-
-            // [#6630] 세로 가운데/아래 셀의 첫 문단이 저장 앵커를 쓰지 않았으면 저장 vpos 를
-            // 상한으로 한 위 여백을 더한다 — 내용 높이(`calc_para_lines_height`)에 같은 값이
-            // 들어 있어 정렬이 맞는다. Top 셀은 `text_y_start` 가 저장 vpos 를 이미 품고, 앵커를
-            // 쓴 문단은 앵커가 그 값을 품는다 (exam_eng 바탕쪽 머리 표: 위 여백 1136HU, vpos 568).
-            // y 를 여기서 직접 옮기면 layout 쪽이 "단 맨 위가 아니다"로 보고 위 여백을 한 번 더
-            // 더하므로, 대신 column-top 규칙(`spacing_before.min(저장 vpos)`, #853)을 이 문단에만
-            // 허용한다(`suppress_column_top_vpos_fallback=false`).
-            // [#8686] 중첩 표가 있는 칸도 같다. 그 칸의 정렬 높이(`calc_nested_controls_bottom_height`)
-            // 는 저장 vpos 좌표(첫 줄 앞 여백 포함)로 재므로, 배치에서 이 여백을 빼면 흐름과 저장
-            // 좌표가 그만큼 어긋나 표 문단 뒤의 저장 vpos 하한이 뒤 문단을 다시 내린다.
-            let first_para_lead_px = if cp_idx == 0
-                && !use_top_vpos_anchor
-                && !trust_stored_cell_flow
-                && !snap_anchored_with_spacing_before
-                && (para_y - text_y_start).abs() < 1e-9
-            {
-                let sb = styles
-                    .para_styles
-                    .get(para.para_shape_id as usize)
-                    .map(|s| s.spacing_before)
-                    .unwrap_or(0.0);
-                crate::renderer::cell_first_para_stored_lead(para, sb, self.dpi)
-            } else {
-                0.0
-            };
-            let allow_first_para_lead = first_para_lead_px > 0.0;
-            // 저장 앵커가 정한 자리도 쌓인 그림 아래 글줄 위치보다 위일 수는 없다.
-            // 쌓인 그림 때문에 실제로 내려간 문단만 고친다(다른 문단의 앵커는 그대로).
-            if let Some((sequential_y, top)) = square_stack_text_top {
-                if top > sequential_y {
-                    para_y = para_y.max(top);
-                }
-            }
-            // 어울림(Square) 그림 옆에는 남은 폭에 들어가는 줄만 놓인다. 쪼갤 수 없는 TAC 표
-            // 줄이 앞 문단 그림의 세로 범위에서 시작하는데 그림 왼쪽·오른쪽 어느 틈에도 표
-            // (바깥 여백 포함)가 들어가지 않으면 그 줄은 그림 아래끝에서 시작한다. 이 회피가
-            // 없으면 표는 그림 옆 앞 줄 바로 뒤에 그려지고, 다음 문단만 표 host 뒤 저장 vpos
-            // 하한으로 제자리에 돌아가 표 아래에 빈 띠가 남는다(36341965 1쪽 제목 상자 49.6px 위).
-            if start_line == 0 && !cell_square_float_boxes.is_empty() {
-                let first_tac_table_width = source_controls.iter().find_map(|ctrl| match ctrl {
-                    Control::Table(t) if t.common.treat_as_char => Some(
-                        hwpunit_to_px(t.common.width as i32, self.dpi)
-                            + hwpunit_to_px(t.outer_margin_left as i32, self.dpi)
-                            + hwpunit_to_px(t.outer_margin_right as i32, self.dpi),
-                    ),
-                    _ => None,
-                });
-                if let Some(required_width) = first_tac_table_width {
-                    para_y =
-                        crate::renderer::float_placement::clear_square_floats_for_unbreakable_line(
-                            &cell_square_float_boxes,
-                            &inner_area,
-                            para_y,
-                            required_width,
-                        );
-                }
-            }
+            let CellParaAnchorState {
+                has_block_table_ctrl,
+                local_vpos_restart_seen,
+                has_stored_para_anchor,
+                use_saved_cell_para_vpos,
+                stored_before_visible_host,
+                first_para_lead_px,
+                allow_first_para_lead,
+            } = self.resolve_cell_para_anchor(
+                cell,
+                table,
+                styles,
+                composed_paras,
+                composed,
+                para,
+                source_controls,
+                cp_idx,
+                start_line,
+                end_line,
+                trust_stored_cell_flow,
+                use_top_vpos_anchor,
+                text_y_start,
+                content_cell_y,
+                pad_top,
+                incoming_flow,
+                fragment_cut_units,
+                square_stack_text_top,
+                &reflow_lead,
+                &sequential_nested_layout,
+                stored_block_flow,
+                &single_column_flow,
+                &cell_square_float_boxes,
+                inner_height,
+                single_row_continuation,
+                single_row_fragment,
+                upper_clip_line_reservation,
+                has_nested_table,
+                &cell_float_bands,
+                &inner_area,
+                &mut para_y,
+                &mut snap_anchored_with_spacing_before,
+            );
             let para_y_before_compose = para_y;
             let paragraph_picture_band =
                 crate::renderer::float_placement::paragraph_picture_band(para, self.dpi)
