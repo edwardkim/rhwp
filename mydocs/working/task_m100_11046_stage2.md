@@ -137,6 +137,20 @@ corpus + 편람 2종 766쪽의 debug like-for-like 해시 동등성을 확인했
   로그에 남겨 재발을 검출한다. **교훈: 공유 target에서 base(worktree)↔head(main)를
   오갈 때는 head 빌드 전에 변경 소스를 touch하거나 바이너리 mtime으로 실빌드를 확인한다.**
 
+## 3f. 최종 게이트 재실행 — WSL 동결과 6단계 재개 (2026-12-28)
+
+- devel이 `d02845265f`(#11071)로 전진해 리베이스(새 head `c54ca60d0b`) 후 전체 게이트를
+  재실행했다. 1~5단계(기준 재생성 2종, head 785쪽 debug·release 전수 대조 — mtime으로
+  실빌드 확인, lint·정책 체인)는 통과했으나 6단계 전체 회귀 중 WSL이 동결됐다.
+- 원인 추정: dependabot 의존성 6건 교체로 release-test 프로필의 테스트 바이너리를
+  대규모 재링크하는데, 병렬 14잡의 링크 메모리 합이 한도를 넘었다.
+- 조치: 통과한 1~5단계 기록은 유지하고(소스·head 불변 확인) 6단계만
+  `stage2_gate_phase6_resume.sh`로 재개하되 `CARGO_BUILD_JOBS=6`으로 낮췄다. 30초 간격
+  메모리 추이를 `stage2_gate_mem.log`에 남겼고 최대 사용 약 6.6GB로 완주했다.
+  결과 16,418건 통과·43건 생략, `ALL_GATES_PASSED`(20:48 KST).
+- 이후 devel 선두 `68bab3e354`(#11070)와의 병합 시뮬레이션 무충돌을 확인하고 push했다.
+  #11070의 `float_placement.rs` 변경은 본 작업의 재수출 1줄과 다른 구역이다.
+
 ## 4. 커밋 단위와 검증 (1단계 승계 + 사건 교훈 반영)
 
 - 추출 1건 = 커밋 1개. 커밋마다 `cargo check`/`clippy -p rhwp` + **debug·기본 feature
