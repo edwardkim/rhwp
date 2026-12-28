@@ -65,6 +65,37 @@ fn whole_flow_offset_frame(table: &crate::model::table::Table, dpi: f64) -> f64 
         )
 }
 
+/// 문단 기준 자리차지 표와 보이는 글이 함께 있는 문단에서, 글줄 안에 놓이는 글자처럼 취급한 표인가.
+///
+/// 이런 표는 글줄이 소유한다. 자리차지 표와 같은 차례로 따로 놓으면 먼저 놓인 자리차지 표 때문에
+/// 첫 표가 아니게 되어, 표가 든 줄까지의 글을 아무도 내보내지 않는다(#10916). 줄이 하나뿐인 문단은
+/// 표 줄과 글줄이 같아 기존 배치가 이미 그 줄을 내보낸다. 쪽 나눔과 그리기가 함께 쓴다. 두 판정이
+/// 어긋나면 표를 두 번 그리거나 그리지 않는다.
+pub(crate) fn table_rides_float_host_text(
+    para: &Paragraph,
+    table: &Table,
+    line_count: usize,
+    column_width: i32,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+) -> bool {
+    table.common.treat_as_char
+        && line_count > 1
+        && super::super::para_has_non_whitespace_text(para)
+        && para.controls.iter().any(
+            |control| matches!(control, Control::Table(float) if is_para_topbottom_float(&float.common)),
+        )
+        && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+            table,
+            para.line_segs
+                .first()
+                .map(|line| line.segment_width)
+                .filter(|&width| width > 0)
+                .unwrap_or(column_width),
+            para,
+            Some(styles),
+        )
+}
+
 pub(in crate::renderer::typeset) struct ControlPlacementOrder {
     pub ctrl_order: Vec<usize>,
     pub first_placed_table: Option<usize>,

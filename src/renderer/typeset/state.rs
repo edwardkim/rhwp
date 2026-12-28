@@ -1746,10 +1746,15 @@ impl TypesetState {
                 },
             )?;
         }
-        storage.push(
-            &mut self.data.current_items,
-            PageItem::FullParagraph { para_index },
-        )?;
+        let item = match plan.fragment {
+            Some(fragment) => PageItem::PartialParagraph {
+                para_index,
+                start_line: fragment.first_row,
+                end_line: fragment.first_row + plan.rows.len(),
+            },
+            None => PageItem::FullParagraph { para_index },
+        };
+        storage.push(&mut self.data.current_items, item)?;
         self.data.current_height = plan.end;
         self.data.inline_box_flow_bottom = self.data.inline_box_flow_bottom.max(plan.end);
         storage.insert_map(&mut self.data.inline_flow_plans, para_index, plan)?;
