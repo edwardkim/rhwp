@@ -384,6 +384,38 @@ impl RenderNode {
         }
     }
 
+    /// The stored horizontal reflection applies to the rectangle. Hancom
+    /// prints its ordinary horizontal text upright, in the same text frame.
+    /// A horizontal reflection is its own inverse, so reuse the exact frame
+    /// transform on the text box and its clip. Graphic children keep theirs.
+    pub(crate) fn text_box_counter_transform(
+        &self,
+        child: &Self,
+        frame: BoundingBox,
+    ) -> Option<[f64; 6]> {
+        let RenderNodeType::Rectangle(rect) = &self.node_type else {
+            return None;
+        };
+        let transform = rect.transform;
+        if !transform.horz_flip
+            || transform.vert_flip
+            || transform.rotation != 0.0
+            || transform.skew.is_some()
+            || !matches!(child.node_type, RenderNodeType::TextBox)
+            || child.children.is_empty()
+            || !child.children.iter().all(|line| {
+                matches!(line.node_type, RenderNodeType::TextLine(_))
+                    && line.children.iter().all(|run| {
+                        matches!(&run.node_type, RenderNodeType::TextRun(text) if !text.is_vertical)
+                            && run.children.is_empty()
+                    })
+            })
+        {
+            return None;
+        }
+        Some(transform.matrix_about(frame))
+    }
+
     pub fn control_code_label(&self) -> Option<&'static str> {
         match self.control_code {
             ControlCode::Hidden => return None,
