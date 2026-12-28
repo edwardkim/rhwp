@@ -8,6 +8,7 @@ pub mod grid;
 pub mod ir;
 mod legacy_auto_column_renderer;
 mod legacy_auto_combo_renderer;
+mod legacy_bar_renderer;
 mod legacy_column_layout;
 mod legacy_column_renderer;
 mod legacy_combo_renderer;

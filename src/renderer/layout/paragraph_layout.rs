@@ -14482,6 +14482,20 @@ impl LayoutEngine {
         y
     }
 
+    /// 글상자 안 글머리표 문단도 본문·칸과 같은 문단 머리를 그린다.
+    ///
+    /// 글상자는 본문 번호 계수기를 진행하지 않는 별도 흐름이므로 번호·개요 머리는 만들지 않는다.
+    pub(super) fn textbox_bullet_paragraph(
+        &self,
+        composed: &ComposedParagraph,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+    ) -> Option<ComposedParagraph> {
+        para_style_is_bullet(styles, para.para_shape_id as usize)
+            .then(|| self.apply_paragraph_numbering(Some(composed), para, styles, 0))
+            .flatten()
+    }
+
     pub(crate) fn apply_paragraph_numbering(
         &self,
         composed: Option<&ComposedParagraph>,
