@@ -110,7 +110,10 @@ fn docs_1230_full_color_jpeg_keeps_the_original_rgb() {
                     .as_ref()
                     .map(|payload| payload.data.to_vec())
                     .or_else(|| image.data.as_ref().map(|data| data.to_vec()));
-                data.expect("그림 바이트")
+                // 인쇄 자료에는 장치 좌표 표식도 붙으므로 풀어낸 색만 견준다.
+                image::load_from_memory(&data.expect("그림 바이트"))
+                    .expect("그림 디코드")
+                    .to_rgb8()
             })
             .collect::<Vec<_>>()
     };

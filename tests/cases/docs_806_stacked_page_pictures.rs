@@ -2,8 +2,8 @@
 //! 주석 갱신 @@STAMP@@ (새 파일).
 //! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! creative-economy-report.hwp: 전체 65쪽, infection-newsletter-proposal.hwp: 전체 25쪽(모두 한글 2020 인쇄본과 같음).
-@@PIC@@
-@@PROP@@
+//! @@PIC@@
+//! @@PROP@@
 //! 증거: mydocs/pr/assets/issue_806_stacked_pictures/, mydocs/pr/assets/issue_850_page_square_table/
 #![cfg(not(target_arch = "wasm32"))]
 
