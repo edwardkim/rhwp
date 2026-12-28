@@ -1089,17 +1089,18 @@ impl DocumentCore {
             table
                 .cells
                 .iter()
-                .position(|cell| cell.row == row && cell.col == col && cell.row_span == 1)
-                .and_then(|index| {
+                .find(|cell| cell.row == row && cell.col == col && cell.row_span == 1)
+                .and_then(|cell| {
                     let bounds = self.drawn_row_bounds(table, None);
                     let extent =
                         *bounds.get(usize::from(row) + 1)? - *bounds.get(usize::from(row))?;
-                    let floor = self.cell_content_floor(table, index);
+                    let mut probe = Self::cell_floor_probe(table);
+                    let floor = self.cell_content_floor(&mut probe, cell);
                     if floor <= 0 || extent < floor {
                         return None;
                     }
                     let first = if equal_row_height {
-                        if extent <= i64::from(table.cells[index].height)
+                        if extent <= i64::from(cell.height)
                             || floor.checked_mul(i64::from(n_rows))? > extent
                         {
                             return None;
@@ -3096,7 +3097,12 @@ impl DocumentCore {
             } else {
                 0
             };
-        let columns_before = table.column_bounds();
+        // 높이만 바꿀 때는 열 격자를 다시 나누지 않으므로 행별 너비 검사도 생략한다.
+        let columns_before = if updates.iter().any(|u| u.width_delta != 0) {
+            table.column_bounds()
+        } else {
+            None
+        };
         let mut applied_width_delta: i64 = 0;
         let mut applied_height_delta: i64 = 0;
         for update in updates {
@@ -3120,7 +3126,7 @@ impl DocumentCore {
         }
         // 일부 줄의 칸 너비만 바꿔 줄마다 경계가 달라지면 한컴처럼 그 경계로 열 격자를 나눈다.
         if let Some(before) = columns_before {
-            if updates.iter().any(|u| u.width_delta != 0) && table.column_bounds().is_none() {
+            if table.column_bounds().is_none() {
                 table.regrid_columns_from_widths(&before);
             }
         }
@@ -3557,23 +3563,54 @@ impl DocumentCore {
         bounds
     }
 
-    /// 칸 하나의 내용(글줄·개체와 칸 안 위아래 여백)이 요구하는 높이(HWPUNIT). 그 칸만 남긴
-    /// 1×1 사본의 행 높이를 지금 조판 정책의 측정기로 잰다(같은 행의 다른 칸 내용은 뺀다).
-    fn cell_content_floor(&self, table: &crate::model::table::Table, cell_idx: usize) -> i64 {
-        let Some(cell) = table.cells.get(cell_idx) else {
-            return 0;
-        };
+    /// 칸 내용의 하한을 재는 1×1 표. 같은 경계를 옮길 때 표 속성은 한 번만
+    /// 복사하고 다른 칸의 문단·개체나 원래 격자는 복사하지 않는다.
+    fn cell_floor_probe(table: &crate::model::table::Table) -> crate::model::table::Table {
+        crate::model::table::Table {
+            hwpx_label: table.hwpx_label.clone(),
+            attr: table.attr,
+            row_count: 1,
+            col_count: 1,
+            cell_spacing: table.cell_spacing,
+            padding: table.padding,
+            row_sizes: vec![1],
+            border_fill_id: table.border_fill_id,
+            zones: Vec::new(),
+            cells: Vec::with_capacity(1),
+            cell_grid: vec![Some(0)],
+            page_break: table.page_break,
+            repeat_header: table.repeat_header,
+            caption: table.caption.clone(),
+            common: crate::model::shape::CommonObjAttr {
+                height: 0,
+                ..table.common.clone()
+            },
+            outer_margin_left: table.outer_margin_left,
+            outer_margin_right: table.outer_margin_right,
+            outer_margin_top: table.outer_margin_top,
+            outer_margin_bottom: table.outer_margin_bottom,
+            raw_ctrl_data: table.raw_ctrl_data.clone(),
+            raw_ctrl_seal: table.raw_ctrl_seal,
+            raw_table_record_attr: table.raw_table_record_attr,
+            raw_table_record_extra: table.raw_table_record_extra.clone(),
+            layout_page_break_cache: Default::default(),
+        }
+    }
+
+    /// 글줄·개체와 위아래 여백이 요구하는 높이(HWPUNIT). 칸을 바꾸면
+    /// 세로쓰기 여부와 문단별 측정 캐시도 새 칸을 기준으로 다시 계산한다.
+    fn cell_content_floor(
+        &self,
+        probe: &mut crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+    ) -> i64 {
+        probe.cells.clear();
         let mut one = cell.clone();
         (one.row, one.col, one.row_span, one.col_span, one.height) = (0, 0, 1, 1, 0);
-        let mut probe = table.clone();
-        probe.cells = vec![one];
-        probe.zones.clear();
-        (probe.row_count, probe.col_count) = (1, 1);
-        probe.common.height = 0;
-        probe.rebuild_row_sizes();
-        probe.rebuild_grid();
+        probe.cells.push(one);
+        probe.invalidate_layout_page_break();
         self.table_content_measurer()
-            .measure_table(&probe, 0, 0, &self.styles)
+            .measure_table(probe, 0, 0, &self.styles)
             .row_heights
             .first()
             .map_or(0, |&px| (px * 7200.0 / self.dpi).round().max(0.0) as i64)
@@ -3597,19 +3634,25 @@ impl DocumentCore {
         else {
             return Ok(None);
         };
-        // 셀마다 (지금 길이, 바닥).
-        let sizes: Vec<(i64, i64)> = match axis {
+        // 줄어드는 쪽에서 가장 먼저 바닥에 닿는 칸이 이동 거리를 정한다.
+        let shrinking = if delta < 0 {
+            &touched.before
+        } else {
+            &touched.after
+        };
+        let room = match axis {
             CellSizeAxis::Width => {
                 if table.column_bounds().is_none() {
                     return Err(HwpError::RenderError(
                         "행마다 칸 경계가 달라 칸 경계를 옮길 수 없습니다".to_string(),
                     ));
                 }
-                table
-                    .cells
+                shrinking
                     .iter()
-                    .map(|c| (i64::from(c.width), i64::from(MIN_RESIZED_CELL_SIZE)))
-                    .collect()
+                    .map(|&i| i64::from(table.cells[i].width) - i64::from(MIN_RESIZED_CELL_SIZE))
+                    .min()
+                    .unwrap_or(0)
+                    .max(0)
             }
             CellSizeAxis::Height => {
                 if rows.len() != usize::from(table.row_count) + 1 {
@@ -3617,26 +3660,24 @@ impl DocumentCore {
                         "표의 행 높이를 재지 못해 줄 경계를 옮길 수 없습니다".to_string(),
                     ));
                 }
-                let mut sizes = vec![(0, 0); table.cells.len()];
-                for &i in touched.before.iter().chain(&touched.after) {
-                    let c = &table.cells[i];
-                    let (s, e) = (usize::from(c.row), usize::from(c.row + c.row_span));
-                    sizes[i] = (rows[e] - rows[s], self.cell_content_floor(table, i));
+                if delta == 0 {
+                    return Ok(None);
                 }
-                sizes
+                let mut probe = Self::cell_floor_probe(table);
+                let mut room = i64::from(delta).abs();
+                for &i in shrinking {
+                    let cell = &table.cells[i];
+                    let start = usize::from(cell.row);
+                    let end = start + usize::from(cell.row_span);
+                    let height = rows[end] - rows[start];
+                    room = room.min(height - self.cell_content_floor(&mut probe, cell));
+                    if room <= 0 {
+                        return Ok(None);
+                    }
+                }
+                room
             }
         };
-        // 줄어드는 쪽 칸이 바닥에 닿으면 그 바닥까지만 옮긴다.
-        let shrinking = if delta < 0 {
-            &touched.before
-        } else {
-            &touched.after
-        };
-        let room = shrinking
-            .iter()
-            .map(|&i| (sizes[i].0 - sizes[i].1).max(0))
-            .min()
-            .unwrap_or(0);
         let moved = i64::from(delta).clamp(-room, room);
         if moved == 0 {
             return Ok(None);
@@ -5567,6 +5608,52 @@ mod table_frame_reflow_batch_tests {
         let mut core = DocumentCore::new_empty();
         core.set_document(document);
         core
+    }
+
+    #[test]
+    fn edge_move_stops_at_the_first_shrinking_cell_to_reach_its_content_height() {
+        use crate::model::table::CellSizeAxis;
+        let mut doc = core_with_two_by_two_table().document().clone();
+        let Control::Table(table) = &mut doc.sections[0].paragraphs[0].controls[0] else {
+            unreachable!()
+        };
+        for cell in &mut table.cells {
+            cell.height = 6_000;
+        }
+        // 위로 옮기면 위쪽 오른칸, 아래로 옮기면 아래쪽 왼칸이 먼저 한계에 닿는다.
+        for (index, padding) in [(1, 1_300), (2, 700)] {
+            table.cells[index].set_apply_inner_margin(true);
+            table.cells[index].padding.top = padding;
+        }
+        table.update_ctrl_dimensions();
+
+        let top_height = |first: u16, last, delta| {
+            let mut core = DocumentCore::new_empty();
+            core.set_document(doc.clone());
+            core.move_table_cell_edge_native(
+                0,
+                0,
+                0,
+                usize::from(first),
+                (first, last),
+                CellSizeAxis::Height,
+                delta,
+            )
+            .unwrap();
+            let Control::Table(table) = &core.document().sections[0].paragraphs[0].controls[0]
+            else {
+                unreachable!()
+            };
+            table.cells[usize::from(first)].height
+        };
+
+        let up = top_height(0, 1, -10_000);
+        assert!(top_height(0, 0, -10_000) < up && up < 6_000);
+        assert_eq!(up, top_height(1, 1, -10_000));
+        let down = top_height(0, 1, 10_000);
+        assert!(6_000 < down && down < top_height(1, 1, 10_000));
+        assert_eq!(down, top_height(0, 0, 10_000));
+        assert_eq!(top_height(0, 1, 0), 6_000);
     }
 
     fn core_with_residual_owner_width_table() -> DocumentCore {
