@@ -2651,6 +2651,35 @@ struct TableRowFrame {
     scalar_single_row_continuation: bool,
 }
 
+/// 셀 컨트롤 arm들이 공유하는 문단 단위 읽기 전용 문맥(#11046 2단계).
+struct CellParaArmContext<'a> {
+    para: &'a crate::model::paragraph::Paragraph,
+    composed: &'a ComposedParagraph,
+    source_controls: &'a [Control],
+    cell_context: &'a Option<CellContext>,
+    inner_area: &'a LayoutRect,
+    styles: &'a ResolvedStyleSet,
+    bin_data_content: &'a [BinDataContent],
+    unstored_tac_rows: &'a [crate::renderer::TacObjectStackSlot],
+    unstored_tac_row_tops: &'a [f64],
+    tac_line_widths: &'a [f64],
+    fragment_cut_units: Option<(usize, usize)>,
+    visible_non_inline_controls: bool,
+    all_runs_empty: bool,
+    start_line: usize,
+    end_line: usize,
+    para_y_before_compose: f64,
+    para_alignment: Alignment,
+    para_margin_left_px: f64,
+    para_indent_px: f64,
+    header_or_master_cell: bool,
+    clamp_header_negative_para_offset: bool,
+    section_index: usize,
+    table_meta: Option<(usize, usize)>,
+    cell_idx: usize,
+    cp_idx: usize,
+}
+
 /// 셀 컨트롤 arm들이 공유하는 가변 커서 묶음(#11046 2단계). match arm 호출
 /// 지점에서 지역 변수의 &mut 재차용으로 조립해, 루프 본문의 개명 없이 arm을
 /// 핸들러로 옮긴다. Picture/Table arm 추출 시 필드가 늘어난다.
@@ -8979,6 +9008,406 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 셀 컨트롤 루프의 도형(Shape) arm(#11046 2단계 이동). 글자처럼 취급과
+    /// 비-TAC 경로를 함께 담당하며, 이어받기 조각의 zero-flow 겹침 개체는
+    /// 첫 소스 줄 조각만 소유한다(return == 원래 continue).
+    fn layout_cell_inline_shape(
+        &self,
+        tree: &mut PageLayoutContext,
+        table_node: &mut RenderNode,
+        cell_node: &mut RenderNode,
+        shape: &crate::model::shape::ShapeObject,
+        ctrl_idx: usize,
+        actx: &CellParaArmContext<'_>,
+        cursors: CellParaCursors<'_>,
+    ) {
+        // Shape/TextBox는 control entry 뒤의 physical fragment에서도
+        // 잔여 내부 문단을 계속 렌더한다. entry-only 판정은 원자적으로
+        // 소유하는 Picture에만 적용한다.
+        // 종이·쪽 기준 개체도 흐름을 전진시키지 않는 겹침 개체다.
+        let owns_overlay_anchor = actx.start_line == 0
+            && actx.end_line > actx.start_line
+            && (matches!(
+                shape.common().text_wrap,
+                TextWrap::InFrontOfText | TextWrap::BehindText
+            ) || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
+                shape.common(),
+            ));
+        // Keep zero-flow overlays with their first source line;
+        // continuation-only text must not repeat the object.
+        if !shape.common().treat_as_char
+            && actx.fragment_cut_units.is_some()
+            && !actx.visible_non_inline_controls
+            && !owns_overlay_anchor
+        {
+            return;
+        }
+        if shape.common().treat_as_char {
+            let shape_w = hwpunit_to_px(shape.common().width as i32, self.dpi);
+            let occupied_width = hwpunit_to_px(
+                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                self.dpi,
+            );
+            let (margin_left, _, margin_top, _) =
+                super::paragraph_layout::tac_object_outer_margins_px(shape.common(), self.dpi);
+            // [Task #928] paragraph_layout 의 run_tacs 처리 (라인 2026-2034)
+            // 가 inline Shape 위치를 set_inline_shape_position 으로 등록
+            // 하므로, 본 가드는 등록 여부로 판정한다. Picture 분기와 동일
+            // 패턴이며 boundary 케이스에 안전.
+            let will_render_inline = tree
+                .get_inline_shape_position(
+                    actx.section_index,
+                    actx.cp_idx,
+                    ctrl_idx,
+                    actx.cell_context.as_ref(),
+                )
+                .is_some();
+            // [Task #500] Picture 분기와 정합: target_line 산출 + 줄 변경 시
+            // (*cursors.inline_x)/(*cursors.tac_img_y) 리셋. multi-line paragraph 에서 사각형이
+            // ls[1]+ 에 있을 때 paragraph 첫 줄 좌표가 잘못 사용되던 결함 정정.
+            let mut target_line = if actx.all_runs_empty && actx.para.line_segs.len() > 1 {
+                let li = (*cursors.tac_seq_index).min(actx.para.line_segs.len() - 1);
+                (*cursors.tac_seq_index) += 1;
+                li
+            } else {
+                actx.composed
+                    .tac_controls
+                    .iter()
+                    .find(|&&(_, _, ci)| ci == ctrl_idx)
+                    .map(|&(abs_pos, _, _)| {
+                        actx.composed
+                            .lines
+                            .iter()
+                            .enumerate()
+                            .rev()
+                            .find(|(_, line)| abs_pos >= line.char_start)
+                            .map(|(li, _)| li)
+                            .unwrap_or(0)
+                    })
+                    .unwrap_or(0)
+            };
+            if let Some(slot) = actx
+                .unstored_tac_rows
+                .iter()
+                .find(|slot| slot.control == ctrl_idx)
+            {
+                target_line = slot.row;
+            }
+            if target_line > (*cursors.current_tac_line) {
+                (*cursors.current_tac_line) = target_line;
+                let line_w = actx
+                    .tac_line_widths
+                    .get(target_line)
+                    .copied()
+                    .unwrap_or(0.0);
+                // [Task #548] target_line 의 effective_margin_left 적용
+                let line_margin = effective_margin_left_line(
+                    actx.para_margin_left_px,
+                    actx.para_indent_px,
+                    target_line,
+                );
+                let right_box_w = header_cell_tac_right_box_w(
+                    actx.para,
+                    target_line,
+                    actx.inner_area.width,
+                    self.dpi,
+                    actx.header_or_master_cell,
+                );
+                (*cursors.inline_x) = match actx.para_alignment {
+                    Alignment::Center | Alignment::Distribute => {
+                        actx.inner_area.x + (actx.inner_area.width - line_w).max(0.0) / 2.0
+                    }
+                    Alignment::Right => actx.inner_area.x + (right_box_w - line_w).max(0.0),
+                    _ => actx.inner_area.x + line_margin,
+                };
+                if let Some(seg) = actx.para.line_segs.get(target_line) {
+                    // [Task #520] LineSeg.vertical_pos 는 셀 origin 기준 절대값.
+                    // actx.para_y_before_compose 에 이미 ls[0].vpos 가 누적되어 있어
+                    // 상대 오프셋만 더해야 한다 (Picture 분기와 동일).
+                    let first_vpos = actx
+                        .para
+                        .line_segs
+                        .first()
+                        .map(|f| f.vertical_pos)
+                        .unwrap_or(0);
+                    (*cursors.tac_img_y) = actx.para_y_before_compose
+                        + hwpunit_to_px(seg.vertical_pos - first_vpos, self.dpi);
+                } else if let Some(top) = actx.unstored_tac_row_tops.get(target_line) {
+                    (*cursors.tac_img_y) = actx.para_y_before_compose + top;
+                }
+            }
+            if !will_render_inline {
+                // Shape 앞의 텍스트 너비 계산: tac_controls에서 이 Shape의 text_pos와
+                // 이전 Shape의 text_pos 차이에 해당하는 텍스트 너비를 inline_x에 반영
+                if let Some(&(tac_pos, _, _)) = actx
+                    .composed
+                    .tac_controls
+                    .iter()
+                    .find(|&&(_, _, ci)| ci == ctrl_idx)
+                {
+                    // [Task #495] 가드: 사각형이 paragraph 첫 줄(ls[0]) 범위 안에 있을 때만
+                    // text_before 추출/발행. multi-line paragraph 에서 사각형이 ls[1]+ 에
+                    // 있는 경우 actx.composed.lines.first() 만 보던 기존 코드는 첫 줄 전체
+                    // 텍스트를 잘못 추출해 paragraph_layout 결과와 중복 발행했음.
+                    let in_first_line = actx
+                        .composed
+                        .lines
+                        .first()
+                        .map(|line| {
+                            let line_chars: usize =
+                                line.runs.iter().map(|r| r.text.chars().count()).sum();
+                            tac_pos >= line.char_start && tac_pos < line.char_start + line_chars
+                        })
+                        .unwrap_or(false);
+                    // 이 Shape 앞에 아직 inline_x에 반영되지 않은 텍스트가 있는지 계산
+                    let text_before: String = if in_first_line {
+                        actx.composed
+                            .lines
+                            .first()
+                            .map(|line| {
+                                let mut chars_so_far = 0usize;
+                                let mut result = String::new();
+                                for run in &line.runs {
+                                    for ch in run.text.chars() {
+                                        if chars_so_far >= (*cursors.prev_tac_text_pos)
+                                            && chars_so_far < tac_pos
+                                        {
+                                            result.push(ch);
+                                        }
+                                        chars_so_far += 1;
+                                    }
+                                }
+                                result
+                            })
+                            .unwrap_or_default()
+                    } else {
+                        String::new()
+                    };
+                    if !text_before.is_empty() {
+                        let char_style_id = actx
+                            .composed
+                            .lines
+                            .first()
+                            .and_then(|l| l.runs.first())
+                            .map(|r| r.char_style_id)
+                            .unwrap_or(0);
+                        let lang_index = actx
+                            .composed
+                            .lines
+                            .first()
+                            .and_then(|l| l.runs.first())
+                            .map(|r| r.lang_index)
+                            .unwrap_or(0);
+                        let ts = resolved_to_text_style(actx.styles, char_style_id, lang_index);
+                        // [Task #555] PUA 옛한글 char 은 자모 시퀀스로 변환 후 폭 측정.
+                        let text_before_metrics: String = {
+                            use super::super::pua_oldhangul::map_pua_old_hangul;
+                            text_before
+                                .chars()
+                                .flat_map(|ch| {
+                                    if let Some(jamos) = map_pua_old_hangul(ch) {
+                                        jamos.iter().copied().collect::<Vec<_>>()
+                                    } else {
+                                        vec![ch]
+                                    }
+                                })
+                                .collect()
+                        };
+                        let text_w = estimate_text_width(&text_before_metrics, &ts);
+                        let text_font_size = ts.font_size;
+                        // 텍스트 렌더링: Shape 사이에 배치
+                        // 텍스트 y를 Shape 하단 baseline에 맞춤
+                        // (Shape 높이 - 폰트 줄 높이)만큼 아래로 이동
+                        let text_baseline = text_font_size * 0.85;
+                        let font_line_h = text_font_size * 1.2;
+                        // 인접 Shape의 높이를 사용하여 텍스트 y를 baseline 정렬
+                        let adjacent_shape_h = actx
+                            .source_controls
+                            .iter()
+                            .find_map(|c| {
+                                if let Control::Shape(s) = c {
+                                    if s.common().treat_as_char {
+                                        Some(hwpunit_to_px(s.common().height as i32, self.dpi))
+                                    } else {
+                                        None
+                                    }
+                                } else {
+                                    None
+                                }
+                            })
+                            .unwrap_or(0.0);
+                        let text_y =
+                            actx.para_y_before_compose + (adjacent_shape_h - font_line_h).max(0.0);
+                        let text_node_id = tree.next_id();
+                        let text_node = RenderNode::new(
+                            text_node_id,
+                            RenderNodeType::TextRun(TextRunNode {
+                                text: text_before,
+                                style: ts,
+                                char_shape_id: Some(char_style_id),
+                                para_shape_id: Some(actx.composed.para_style_id),
+                                section_index: Some(actx.section_index),
+                                para_index: None,
+                                char_start: None,
+                                cell_context: None,
+                                is_para_end: false,
+                                is_line_break_end: false,
+                                rotation: 0.0,
+                                is_vertical: false,
+                                char_overlap: None,
+                                border_fill_id: 0,
+                                baseline: text_baseline,
+                                field_marker: FieldMarkerType::None,
+                                layout_positions: None,
+                                display_text: None,
+                            }),
+                            BoundingBox::new(*cursors.inline_x, text_y, text_w, font_line_h),
+                        );
+                        cell_node.children.push(text_node);
+                        (*cursors.inline_x) += text_w;
+                    }
+                    (*cursors.prev_tac_text_pos) = tac_pos;
+                }
+            }
+            // [Task #520 / #624 복원] target_line 기반 (*cursors.tac_img_y) 사용 (Picture 분기와 동일).
+            // actx.para_y_before_compose 사용 시 multi-line paragraph 의 ls[1]+ inline TAC Shape 가
+            // 항상 line 0 좌표에 떨어져 본문 텍스트와 겹친다 (exam_science p2 7번 글상자 ㉠).
+            // [Task #928] will_render_inline=true 인 경우 paragraph_layout 이
+            // 등록한 inline_shape_position 좌표를 사용해 도형 위치를
+            // run_tacs split 에서 reserve 한 gap 과 정확히 정합시킨다.
+            let fallback = (
+                (*cursors.inline_x) + margin_left,
+                (*cursors.tac_img_y) + margin_top,
+            );
+            let (shape_x, shape_y) = if will_render_inline {
+                tree.get_inline_shape_position(
+                    actx.section_index,
+                    actx.cp_idx,
+                    ctrl_idx,
+                    actx.cell_context.as_ref(),
+                )
+                .unwrap_or(fallback)
+            } else {
+                fallback
+            };
+            let shape_area = LayoutRect {
+                x: shape_x,
+                y: shape_y,
+                width: shape_w,
+                height: actx.inner_area.height,
+            };
+            // [Task #1138] 셀 컨텍스트 (section, outer_para, outer_table_ctrl, cell, cell_para, inner_ctrl)
+            let table_cell_ctx = actx.table_meta.map(|(opi, otci)| {
+                (
+                    actx.section_index,
+                    opi,
+                    otci,
+                    actx.cell_idx,
+                    actx.cp_idx,
+                    ctrl_idx,
+                )
+            });
+            self.layout_cell_shape(
+                tree,
+                cell_node,
+                shape,
+                &shape_area,
+                shape_y,
+                Alignment::Left,
+                actx.para.para_shape_id,
+                actx.styles,
+                actx.bin_data_content,
+                actx.clamp_header_negative_para_offset,
+                table_cell_ctx,
+                actx.cell_context
+                    .as_ref()
+                    .map(|ctx| (actx.section_index, ctrl_idx, ctx)),
+            );
+            (*cursors.inline_x) += occupied_width;
+        } else {
+            let shape_anchor_y = if matches!(
+                shape.common().vert_rel_to,
+                crate::model::shape::VertRelTo::Para
+            ) {
+                actx.para_y_before_compose
+            } else {
+                *cursors.para_y
+            };
+            // [Task #1138] 셀 컨텍스트
+            let table_cell_ctx = actx.table_meta.map(|(opi, otci)| {
+                (
+                    actx.section_index,
+                    opi,
+                    otci,
+                    actx.cell_idx,
+                    actx.cp_idx,
+                    ctrl_idx,
+                )
+            });
+            // HWP5가 셀 안의 번호 주석 앞에 남긴 음수 y offset은
+            // 다음 inline TopAndBottom 그림의 저장 줄을 거슬러 올라가는
+            // paint offset이 아니다. 한컴은 그 주석을 그림의 첫 줄에
+            // 붙인다. 일반적인 음수 paragraph offset은 보존하고, 같은
+            // 셀 문단의 뒤쪽 그림이 이 정확한 형식일 때만 정규화한다.
+            let follows_inline_picture =
+                actx.source_controls
+                    .iter()
+                    .skip(ctrl_idx + 1)
+                    .any(|candidate| {
+                        matches!(candidate, Control::Picture(picture)
+                        if picture.common.treat_as_char
+                            && matches!(picture.common.text_wrap, TextWrap::TopAndBottom))
+                    });
+            let mut shape_for_layout = shape.clone();
+            if follows_inline_picture
+                && matches!(shape.common().text_wrap, TextWrap::InFrontOfText)
+                && matches!(shape.common().vert_rel_to, VertRelTo::Para)
+                && matches!(
+                    shape.common().vert_align,
+                    VertAlign::Top | VertAlign::Inside
+                )
+                && (shape.common().vertical_offset as i32) < 0
+            {
+                shape_for_layout.common_mut().vertical_offset = 0;
+            }
+            // 종이·쪽 기준 개체는 칸 흐름 밖이라 칸 높이가 담지 않는다. 칸 clip 에
+            // 잘리지 않도록 표 노드에 싣는다(칸 밖 부동 그림과 같은 자리).
+            let detached = crate::renderer::float_placement::cell_object_detached_from_cell_flow(
+                shape.common(),
+            );
+            let shape_parent = if detached {
+                &mut *table_node
+            } else {
+                &mut *cell_node
+            };
+            let first_new_child = shape_parent.children.len();
+            self.layout_cell_shape(
+                tree,
+                shape_parent,
+                &shape_for_layout,
+                &actx.inner_area,
+                shape_anchor_y,
+                actx.para_alignment,
+                actx.para.para_shape_id,
+                actx.styles,
+                actx.bin_data_content,
+                actx.clamp_header_negative_para_offset,
+                table_cell_ctx,
+                actx.cell_context
+                    .as_ref()
+                    .map(|ctx| (actx.section_index, ctrl_idx, ctx)),
+            );
+            if detached {
+                for child in &shape_parent.children[first_new_child..] {
+                    tree.mark_cell_overlay_node(child.id, shape.common().text_wrap);
+                }
+            }
+            if matches!(shape.common().text_wrap, TextWrap::TopAndBottom) {
+                (*cursors.rendered_top_and_bottom_non_inline) = true;
+            }
+        }
+    }
+
     /// 셀 컨트롤 루프의 수식 arm — 글자처럼 인라인 배치(#11046 2단계 이동).
     #[allow(clippy::too_many_arguments)]
     fn layout_cell_inline_equation(
@@ -10103,6 +10532,33 @@ impl LayoutEngine {
                 crate::renderer::float_placement::NoOverlapSquarePlacer::default();
 
             let picture_slots = std::cell::OnceCell::new();
+            let arm_ctx = CellParaArmContext {
+                para,
+                composed,
+                source_controls,
+                cell_context: &cell_context,
+                inner_area: &inner_area,
+                styles,
+                bin_data_content,
+                unstored_tac_rows: &unstored_tac_rows,
+                unstored_tac_row_tops: &unstored_tac_row_tops,
+                tac_line_widths: &tac_line_widths,
+                fragment_cut_units,
+                visible_non_inline_controls,
+                all_runs_empty,
+                start_line,
+                end_line,
+                para_y_before_compose,
+                para_alignment,
+                para_margin_left_px,
+                para_indent_px,
+                header_or_master_cell,
+                clamp_header_negative_para_offset,
+                section_index,
+                table_meta,
+                cell_idx,
+                cp_idx,
+            };
             for (ctrl_idx, ctrl) in source_controls.iter().enumerate() {
                 match ctrl {
                     Control::Picture(pic) => {
@@ -11305,376 +11761,24 @@ content_cell_y + pad_top + match cell.vertical_align {
                         has_preceding_text = true;
                     }
                     Control::Shape(shape) => {
-                        // Shape/TextBox는 control entry 뒤의 physical fragment에서도
-                        // 잔여 내부 문단을 계속 렌더한다. entry-only 판정은 원자적으로
-                        // 소유하는 Picture에만 적용한다.
-                        // 종이·쪽 기준 개체도 흐름을 전진시키지 않는 겹침 개체다.
-                        let owns_overlay_anchor = start_line == 0
-                            && end_line > start_line
-                            && (matches!(
-                                shape.common().text_wrap,
-                                TextWrap::InFrontOfText | TextWrap::BehindText
-                            ) || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
-                                shape.common(),
-                            ));
-                        // Keep zero-flow overlays with their first source line;
-                        // continuation-only text must not repeat the object.
-                        if !shape.common().treat_as_char
-                            && fragment_cut_units.is_some()
-                            && !visible_non_inline_controls
-                            && !owns_overlay_anchor
-                        {
-                            continue;
-                        }
-                        if shape.common().treat_as_char {
-                            let shape_w = hwpunit_to_px(shape.common().width as i32, self.dpi);
-                            let occupied_width = hwpunit_to_px(
-                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
-                                self.dpi,
-                            );
-                            let (margin_left, _, margin_top, _) =
-                                super::paragraph_layout::tac_object_outer_margins_px(
-                                    shape.common(),
-                                    self.dpi,
-                                );
-                            // [Task #928] paragraph_layout 의 run_tacs 처리 (라인 2026-2034)
-                            // 가 inline Shape 위치를 set_inline_shape_position 으로 등록
-                            // 하므로, 본 가드는 등록 여부로 판정한다. Picture 분기와 동일
-                            // 패턴이며 boundary 케이스에 안전.
-                            let will_render_inline = tree
-                                .get_inline_shape_position(
-                                    section_index,
-                                    cp_idx,
-                                    ctrl_idx,
-                                    cell_context.as_ref(),
-                                )
-                                .is_some();
-                            // [Task #500] Picture 분기와 정합: target_line 산출 + 줄 변경 시
-                            // inline_x/tac_img_y 리셋. multi-line paragraph 에서 사각형이
-                            // ls[1]+ 에 있을 때 paragraph 첫 줄 좌표가 잘못 사용되던 결함 정정.
-                            let mut target_line = if all_runs_empty && para.line_segs.len() > 1 {
-                                let li = tac_seq_index.min(para.line_segs.len() - 1);
-                                tac_seq_index += 1;
-                                li
-                            } else {
-                                composed
-                                    .tac_controls
-                                    .iter()
-                                    .find(|&&(_, _, ci)| ci == ctrl_idx)
-                                    .map(|&(abs_pos, _, _)| {
-                                        composed
-                                            .lines
-                                            .iter()
-                                            .enumerate()
-                                            .rev()
-                                            .find(|(_, line)| abs_pos >= line.char_start)
-                                            .map(|(li, _)| li)
-                                            .unwrap_or(0)
-                                    })
-                                    .unwrap_or(0)
-                            };
-                            if let Some(slot) = unstored_tac_rows
-                                .iter()
-                                .find(|slot| slot.control == ctrl_idx)
-                            {
-                                target_line = slot.row;
-                            }
-                            if target_line > current_tac_line {
-                                current_tac_line = target_line;
-                                let line_w =
-                                    tac_line_widths.get(target_line).copied().unwrap_or(0.0);
-                                // [Task #548] target_line 의 effective_margin_left 적용
-                                let line_margin = effective_margin_left_line(
-                                    para_margin_left_px,
-                                    para_indent_px,
-                                    target_line,
-                                );
-                                let right_box_w = header_cell_tac_right_box_w(
-                                    para,
-                                    target_line,
-                                    inner_area.width,
-                                    self.dpi,
-                                    header_or_master_cell,
-                                );
-                                inline_x = match para_alignment {
-                                    Alignment::Center | Alignment::Distribute => {
-                                        inner_area.x + (inner_area.width - line_w).max(0.0) / 2.0
-                                    }
-                                    Alignment::Right => {
-                                        inner_area.x + (right_box_w - line_w).max(0.0)
-                                    }
-                                    _ => inner_area.x + line_margin,
-                                };
-                                if let Some(seg) = para.line_segs.get(target_line) {
-                                    // [Task #520] LineSeg.vertical_pos 는 셀 origin 기준 절대값.
-                                    // para_y_before_compose 에 이미 ls[0].vpos 가 누적되어 있어
-                                    // 상대 오프셋만 더해야 한다 (Picture 분기와 동일).
-                                    let first_vpos =
-                                        para.line_segs.first().map(|f| f.vertical_pos).unwrap_or(0);
-                                    tac_img_y = para_y_before_compose
-                                        + hwpunit_to_px(seg.vertical_pos - first_vpos, self.dpi);
-                                } else if let Some(top) = unstored_tac_row_tops.get(target_line) {
-                                    tac_img_y = para_y_before_compose + top;
-                                }
-                            }
-                            if !will_render_inline {
-                                // Shape 앞의 텍스트 너비 계산: tac_controls에서 이 Shape의 text_pos와
-                                // 이전 Shape의 text_pos 차이에 해당하는 텍스트 너비를 inline_x에 반영
-                                if let Some(&(tac_pos, _, _)) = composed
-                                    .tac_controls
-                                    .iter()
-                                    .find(|&&(_, _, ci)| ci == ctrl_idx)
-                                {
-                                    // [Task #495] 가드: 사각형이 paragraph 첫 줄(ls[0]) 범위 안에 있을 때만
-                                    // text_before 추출/발행. multi-line paragraph 에서 사각형이 ls[1]+ 에
-                                    // 있는 경우 composed.lines.first() 만 보던 기존 코드는 첫 줄 전체
-                                    // 텍스트를 잘못 추출해 paragraph_layout 결과와 중복 발행했음.
-                                    let in_first_line = composed
-                                        .lines
-                                        .first()
-                                        .map(|line| {
-                                            let line_chars: usize = line
-                                                .runs
-                                                .iter()
-                                                .map(|r| r.text.chars().count())
-                                                .sum();
-                                            tac_pos >= line.char_start
-                                                && tac_pos < line.char_start + line_chars
-                                        })
-                                        .unwrap_or(false);
-                                    // 이 Shape 앞에 아직 inline_x에 반영되지 않은 텍스트가 있는지 계산
-                                    let text_before: String = if in_first_line {
-                                        composed
-                                            .lines
-                                            .first()
-                                            .map(|line| {
-                                                let mut chars_so_far = 0usize;
-                                                let mut result = String::new();
-                                                for run in &line.runs {
-                                                    for ch in run.text.chars() {
-                                                        if chars_so_far >= prev_tac_text_pos
-                                                            && chars_so_far < tac_pos
-                                                        {
-                                                            result.push(ch);
-                                                        }
-                                                        chars_so_far += 1;
-                                                    }
-                                                }
-                                                result
-                                            })
-                                            .unwrap_or_default()
-                                    } else {
-                                        String::new()
-                                    };
-                                    if !text_before.is_empty() {
-                                        let char_style_id = composed
-                                            .lines
-                                            .first()
-                                            .and_then(|l| l.runs.first())
-                                            .map(|r| r.char_style_id)
-                                            .unwrap_or(0);
-                                        let lang_index = composed
-                                            .lines
-                                            .first()
-                                            .and_then(|l| l.runs.first())
-                                            .map(|r| r.lang_index)
-                                            .unwrap_or(0);
-                                        let ts = resolved_to_text_style(
-                                            styles,
-                                            char_style_id,
-                                            lang_index,
-                                        );
-                                        // [Task #555] PUA 옛한글 char 은 자모 시퀀스로 변환 후 폭 측정.
-                                        let text_before_metrics: String = {
-                                            use super::super::pua_oldhangul::map_pua_old_hangul;
-                                            text_before
-                                                .chars()
-                                                .flat_map(|ch| {
-                                                    if let Some(jamos) = map_pua_old_hangul(ch) {
-                                                        jamos.iter().copied().collect::<Vec<_>>()
-                                                    } else {
-                                                        vec![ch]
-                                                    }
-                                                })
-                                                .collect()
-                                        };
-                                        let text_w = estimate_text_width(&text_before_metrics, &ts);
-                                        let text_font_size = ts.font_size;
-                                        // 텍스트 렌더링: Shape 사이에 배치
-                                        // 텍스트 y를 Shape 하단 baseline에 맞춤
-                                        // (Shape 높이 - 폰트 줄 높이)만큼 아래로 이동
-                                        let text_baseline = text_font_size * 0.85;
-                                        let font_line_h = text_font_size * 1.2;
-                                        // 인접 Shape의 높이를 사용하여 텍스트 y를 baseline 정렬
-                                        let adjacent_shape_h = source_controls
-                                            .iter()
-                                            .find_map(|c| {
-                                                if let Control::Shape(s) = c {
-                                                    if s.common().treat_as_char {
-                                                        Some(hwpunit_to_px(
-                                                            s.common().height as i32,
-                                                            self.dpi,
-                                                        ))
-                                                    } else {
-                                                        None
-                                                    }
-                                                } else {
-                                                    None
-                                                }
-                                            })
-                                            .unwrap_or(0.0);
-                                        let text_y = para_y_before_compose
-                                            + (adjacent_shape_h - font_line_h).max(0.0);
-                                        let text_node_id = tree.next_id();
-                                        let text_node = RenderNode::new(
-                                            text_node_id,
-                                            RenderNodeType::TextRun(TextRunNode {
-                                                text: text_before,
-                                                style: ts,
-                                                char_shape_id: Some(char_style_id),
-                                                para_shape_id: Some(composed.para_style_id),
-                                                section_index: Some(section_index),
-                                                para_index: None,
-                                                char_start: None,
-                                                cell_context: None,
-                                                is_para_end: false,
-                                                is_line_break_end: false,
-                                                rotation: 0.0,
-                                                is_vertical: false,
-                                                char_overlap: None,
-                                                border_fill_id: 0,
-                                                baseline: text_baseline,
-                                                field_marker: FieldMarkerType::None,
-                                                layout_positions: None,
-                                                display_text: None,
-                                            }),
-                                            BoundingBox::new(inline_x, text_y, text_w, font_line_h),
-                                        );
-                                        cell_node.children.push(text_node);
-                                        inline_x += text_w;
-                                    }
-                                    prev_tac_text_pos = tac_pos;
-                                }
-                            }
-                            // [Task #520 / #624 복원] target_line 기반 tac_img_y 사용 (Picture 분기와 동일).
-                            // para_y_before_compose 사용 시 multi-line paragraph 의 ls[1]+ inline TAC Shape 가
-                            // 항상 line 0 좌표에 떨어져 본문 텍스트와 겹친다 (exam_science p2 7번 글상자 ㉠).
-                            // [Task #928] will_render_inline=true 인 경우 paragraph_layout 이
-                            // 등록한 inline_shape_position 좌표를 사용해 도형 위치를
-                            // run_tacs split 에서 reserve 한 gap 과 정확히 정합시킨다.
-                            let fallback = (inline_x + margin_left, tac_img_y + margin_top);
-                            let (shape_x, shape_y) = if will_render_inline {
-                                tree.get_inline_shape_position(
-                                    section_index,
-                                    cp_idx,
-                                    ctrl_idx,
-                                    cell_context.as_ref(),
-                                )
-                                .unwrap_or(fallback)
-                            } else {
-                                fallback
-                            };
-                            let shape_area = LayoutRect {
-                                x: shape_x,
-                                y: shape_y,
-                                width: shape_w,
-                                height: inner_area.height,
-                            };
-                            // [Task #1138] 셀 컨텍스트 (section, outer_para, outer_table_ctrl, cell, cell_para, inner_ctrl)
-                            let table_cell_ctx = table_meta.map(|(opi, otci)| {
-                                (section_index, opi, otci, cell_idx, cp_idx, ctrl_idx)
-                            });
-                            self.layout_cell_shape(
-                                tree,
-                                cell_node,
-                                shape,
-                                &shape_area,
-                                shape_y,
-                                Alignment::Left,
-                                para.para_shape_id,
-                                styles,
-                                bin_data_content,
-                                clamp_header_negative_para_offset,
-                                table_cell_ctx,
-                                cell_context
-                                    .as_ref()
-                                    .map(|ctx| (section_index, ctrl_idx, ctx)),
-                            );
-                            inline_x += occupied_width;
-                        } else {
-                            let shape_anchor_y = if matches!(
-                                shape.common().vert_rel_to,
-                                crate::model::shape::VertRelTo::Para
-                            ) {
-                                para_y_before_compose
-                            } else {
-                                para_y
-                            };
-                            // [Task #1138] 셀 컨텍스트
-                            let table_cell_ctx = table_meta.map(|(opi, otci)| {
-                                (section_index, opi, otci, cell_idx, cp_idx, ctrl_idx)
-                            });
-                            // HWP5가 셀 안의 번호 주석 앞에 남긴 음수 y offset은
-                            // 다음 inline TopAndBottom 그림의 저장 줄을 거슬러 올라가는
-                            // paint offset이 아니다. 한컴은 그 주석을 그림의 첫 줄에
-                            // 붙인다. 일반적인 음수 paragraph offset은 보존하고, 같은
-                            // 셀 문단의 뒤쪽 그림이 이 정확한 형식일 때만 정규화한다.
-                            let follows_inline_picture = source_controls.iter().skip(ctrl_idx + 1).any(
-                                |candidate| {
-                                    matches!(candidate, Control::Picture(picture)
-                                        if picture.common.treat_as_char
-                                            && matches!(picture.common.text_wrap, TextWrap::TopAndBottom))
-                                },
-                            );
-                            let mut shape_for_layout = shape.clone();
-                            if follows_inline_picture
-                                && matches!(shape.common().text_wrap, TextWrap::InFrontOfText)
-                                && matches!(shape.common().vert_rel_to, VertRelTo::Para)
-                                && matches!(
-                                    shape.common().vert_align,
-                                    VertAlign::Top | VertAlign::Inside
-                                )
-                                && (shape.common().vertical_offset as i32) < 0
-                            {
-                                shape_for_layout.common_mut().vertical_offset = 0;
-                            }
-                            // 종이·쪽 기준 개체는 칸 흐름 밖이라 칸 높이가 담지 않는다. 칸 clip 에
-                            // 잘리지 않도록 표 노드에 싣는다(칸 밖 부동 그림과 같은 자리).
-                            let detached =
-                                crate::renderer::float_placement::cell_object_detached_from_cell_flow(
-                                    shape.common(),
-                                );
-                            let shape_parent = if detached {
-                                &mut *table_node
-                            } else {
-                                &mut *cell_node
-                            };
-                            let first_new_child = shape_parent.children.len();
-                            self.layout_cell_shape(
-                                tree,
-                                shape_parent,
-                                &shape_for_layout,
-                                &inner_area,
-                                shape_anchor_y,
-                                para_alignment,
-                                para.para_shape_id,
-                                styles,
-                                bin_data_content,
-                                clamp_header_negative_para_offset,
-                                table_cell_ctx,
-                                cell_context
-                                    .as_ref()
-                                    .map(|ctx| (section_index, ctrl_idx, ctx)),
-                            );
-                            if detached {
-                                for child in &shape_parent.children[first_new_child..] {
-                                    tree.mark_cell_overlay_node(child.id, shape.common().text_wrap);
-                                }
-                            }
-                            if matches!(shape.common().text_wrap, TextWrap::TopAndBottom) {
-                                rendered_top_and_bottom_non_inline = true;
-                            }
-                        }
+                        self.layout_cell_inline_shape(
+                            tree,
+                            table_node,
+                            cell_node,
+                            shape,
+                            ctrl_idx,
+                            &arm_ctx,
+                            CellParaCursors {
+                                para_y: &mut para_y,
+                                inline_x: &mut inline_x,
+                                tac_img_y: &mut tac_img_y,
+                                tac_seq_index: &mut tac_seq_index,
+                                current_tac_line: &mut current_tac_line,
+                                prev_tac_text_pos: &mut prev_tac_text_pos,
+                                rendered_top_and_bottom_non_inline:
+                                    &mut rendered_top_and_bottom_non_inline,
+                            },
+                        );
                     }
                     Control::Equation(eq) => {
                         self.layout_cell_inline_equation(
