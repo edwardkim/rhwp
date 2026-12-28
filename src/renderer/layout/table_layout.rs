@@ -9056,6 +9056,146 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 저장 줄 없는 TAC 행·행 시작 y·줄별 TAC 폭 사전 계산(P6, #11046 2단계 이동).
+    fn prepare_cell_tac_rows(
+        &self,
+        composed: &ComposedParagraph,
+        para: &crate::model::paragraph::Paragraph,
+        source_controls: &[Control],
+        styles: &ResolvedStyleSet,
+        stored_control_lines: &Option<Vec<usize>>,
+        inner_area: &LayoutRect,
+        inner_width: f64,
+    ) -> (
+        Vec<crate::renderer::TacObjectStackSlot>,
+        Vec<f64>,
+        Vec<f64>,
+        f64,
+    ) {
+        // [#10114] 저장 줄도 구성 줄도 없는 글자처럼 취급 그림·도형 문단은 측정·세로 정렬
+        // (`calc_para_lines_height`)과 문단 전진(`layout_composed_paragraph` 폴백)이 쓰는
+        // 같은 합성 줄 구성에 놓는다. 같은 줄의 그림은 나란히, 가용 폭을 넘친 그림은
+        // 다음 줄의 시작에 놓인다.
+        let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
+            if crate::renderer::para_has_no_stored_line_segs(para)
+                && composed.lines.iter().all(|line| line.runs.is_empty())
+                && crate::renderer::para_allows_unstored_tac_object_stack(para)
+            {
+                let style = styles.para_styles.get(para.para_shape_id as usize);
+                let avail = (inner_area.width
+                    - style.map_or(0.0, |s| s.margin_left)
+                    - style.map_or(0.0, |s| s.margin_right))
+                .max(0.0);
+                let mut slots = Vec::new();
+                crate::renderer::for_each_tac_object_stack_slot(
+                    para,
+                    self.dpi,
+                    Some(avail),
+                    |slot| slots.push(slot),
+                );
+                slots
+            } else {
+                Vec::new()
+            };
+        // [#10114/#10774] 합성 줄별 시작 y(문단 원점 기준): 앞 줄들의 `높이 + leading`.
+        // 줄간격 100%(`leading = 0`)인 `#10114`에서는 빈틈없이 이어지고, 줄간격 > 100%인
+        // `#10774`에서는 한/글 출력과 같이 줄바꿈된 그림 줄 사이에도 문단 `leading`을 둔다.
+        let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
+            Vec::new()
+        } else {
+            let style = styles.para_styles.get(para.para_shape_id as usize);
+            let avail = (inner_area.width
+                - style.map_or(0.0, |s| s.margin_left)
+                - style.map_or(0.0, |s| s.margin_right))
+            .max(0.0);
+            crate::renderer::tac_object_stack_row_tops(para, self.dpi, Some(avail), styles, style)
+        };
+        // 줄별 TAC 컨트롤 너비 합산: 각 TAC가 속한 줄을 판별하여 줄별 최대 너비 계산
+        let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
+            let mut line_widths = vec![0.0f64; last.row + 1];
+            for slot in &unstored_tac_rows {
+                line_widths[slot.row] += slot.width;
+            }
+            line_widths
+        } else {
+            // 줄별 너비 합산 벡터
+            let stored_line_count = stored_control_lines
+                .as_ref()
+                .and_then(|lines| lines.iter().max())
+                .map_or(0, |line| line + 1);
+            let mut line_widths = vec![0.0f64; composed.lines.len().max(stored_line_count).max(1)];
+            for (ctrl_idx, ctrl) in source_controls.iter().enumerate() {
+                let (is_tac, w) = match ctrl {
+                    Control::Picture(pic) if pic.common.treat_as_char => {
+                        (true, hwpunit_to_px(pic.common.width as i32, self.dpi))
+                    }
+                    Control::Shape(shape) if shape.common().treat_as_char => (
+                        true,
+                        hwpunit_to_px(
+                            crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                            self.dpi,
+                        ),
+                    ),
+                    Control::Equation(eq) => (
+                        true,
+                        hwpunit_to_px(
+                            crate::renderer::equation::inline_box::horizontal_metrics(eq)
+                                .occupied_width_hwp(),
+                            self.dpi,
+                        ),
+                    ),
+                    Control::Table(t) if t.common.treat_as_char => {
+                        // [Issue #3396] 한글은 TAC 표의 문자 폭에 outMargin
+                        // 좌/우를 포함한다 (정렬·전진 폭 공히).
+                        (
+                            true,
+                            hwpunit_to_px(
+                                t.common.width as i32
+                                    + t.outer_margin_left as i32
+                                    + t.outer_margin_right as i32,
+                                self.dpi,
+                            ),
+                        )
+                    }
+                    _ => (false, 0.0),
+                };
+                if !is_tac {
+                    continue;
+                }
+                if let Some(line) = stored_control_lines.as_ref().map(|lines| lines[ctrl_idx]) {
+                    line_widths[line] += w;
+                // 줄이 1개이면 무조건 0번 줄
+                } else if composed.lines.len() <= 1 {
+                    line_widths[0] += w;
+                } else {
+                    // 아직 줄 분배 전이므로 순서대로 채워넣기:
+                    // 현재 줄 너비 + 이 컨트롤 너비 > 셀 너비이면 다음 줄로
+                    let mut placed = false;
+                    for lw in line_widths.iter_mut() {
+                        if *lw == 0.0 || *lw + w <= inner_width + 0.5 {
+                            *lw += w;
+                            placed = true;
+                            break;
+                        }
+                    }
+                    if !placed {
+                        if let Some(last) = line_widths.last_mut() {
+                            *last += w;
+                        }
+                    }
+                }
+            }
+            line_widths
+        };
+        let total_inline_width: f64 = tac_line_widths.iter().cloned().fold(0.0f64, f64::max);
+        (
+            unstored_tac_rows,
+            unstored_tac_row_tops,
+            tac_line_widths,
+            total_inline_width,
+        )
+    }
+
     /// 셀 문단의 저장 앵커 판정과 para_y 결정 사다리(P4+P5, #11046 2단계 이동).
     #[allow(clippy::too_many_arguments)]
     fn resolve_cell_para_anchor(
@@ -11444,129 +11584,16 @@ impl LayoutEngine {
             // 저장 줄과 현재 프레임 모두 원시 UTF-16 슬롯으로 개체 소속을 정한다.
             // 내용 성장으로 높이가 바뀌어도 같은 줄의 표를 세로로 합산하지 않는다.
             let stored_control_lines = composed.control_line_indices(para);
-            // [#10114] 저장 줄도 구성 줄도 없는 글자처럼 취급 그림·도형 문단은 측정·세로 정렬
-            // (`calc_para_lines_height`)과 문단 전진(`layout_composed_paragraph` 폴백)이 쓰는
-            // 같은 합성 줄 구성에 놓는다. 같은 줄의 그림은 나란히, 가용 폭을 넘친 그림은
-            // 다음 줄의 시작에 놓인다.
-            let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
-                if crate::renderer::para_has_no_stored_line_segs(para)
-                    && composed.lines.iter().all(|line| line.runs.is_empty())
-                    && crate::renderer::para_allows_unstored_tac_object_stack(para)
-                {
-                    let style = styles.para_styles.get(para.para_shape_id as usize);
-                    let avail = (inner_area.width
-                        - style.map_or(0.0, |s| s.margin_left)
-                        - style.map_or(0.0, |s| s.margin_right))
-                    .max(0.0);
-                    let mut slots = Vec::new();
-                    crate::renderer::for_each_tac_object_stack_slot(
-                        para,
-                        self.dpi,
-                        Some(avail),
-                        |slot| slots.push(slot),
-                    );
-                    slots
-                } else {
-                    Vec::new()
-                };
-            // [#10114/#10774] 합성 줄별 시작 y(문단 원점 기준): 앞 줄들의 `높이 + leading`.
-            // 줄간격 100%(`leading = 0`)인 `#10114`에서는 빈틈없이 이어지고, 줄간격 > 100%인
-            // `#10774`에서는 한/글 출력과 같이 줄바꿈된 그림 줄 사이에도 문단 `leading`을 둔다.
-            let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
-                Vec::new()
-            } else {
-                let style = styles.para_styles.get(para.para_shape_id as usize);
-                let avail = (inner_area.width
-                    - style.map_or(0.0, |s| s.margin_left)
-                    - style.map_or(0.0, |s| s.margin_right))
-                .max(0.0);
-                crate::renderer::tac_object_stack_row_tops(
+            let (unstored_tac_rows, unstored_tac_row_tops, tac_line_widths, total_inline_width) =
+                self.prepare_cell_tac_rows(
+                    composed,
                     para,
-                    self.dpi,
-                    Some(avail),
+                    source_controls,
                     styles,
-                    style,
-                )
-            };
-            // 줄별 TAC 컨트롤 너비 합산: 각 TAC가 속한 줄을 판별하여 줄별 최대 너비 계산
-            let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
-                let mut line_widths = vec![0.0f64; last.row + 1];
-                for slot in &unstored_tac_rows {
-                    line_widths[slot.row] += slot.width;
-                }
-                line_widths
-            } else {
-                // 줄별 너비 합산 벡터
-                let stored_line_count = stored_control_lines
-                    .as_ref()
-                    .and_then(|lines| lines.iter().max())
-                    .map_or(0, |line| line + 1);
-                let mut line_widths =
-                    vec![0.0f64; composed.lines.len().max(stored_line_count).max(1)];
-                for (ctrl_idx, ctrl) in source_controls.iter().enumerate() {
-                    let (is_tac, w) = match ctrl {
-                        Control::Picture(pic) if pic.common.treat_as_char => {
-                            (true, hwpunit_to_px(pic.common.width as i32, self.dpi))
-                        }
-                        Control::Shape(shape) if shape.common().treat_as_char => (
-                            true,
-                            hwpunit_to_px(
-                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
-                                self.dpi,
-                            ),
-                        ),
-                        Control::Equation(eq) => (
-                            true,
-                            hwpunit_to_px(
-                                crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                                    .occupied_width_hwp(),
-                                self.dpi,
-                            ),
-                        ),
-                        Control::Table(t) if t.common.treat_as_char => {
-                            // [Issue #3396] 한글은 TAC 표의 문자 폭에 outMargin
-                            // 좌/우를 포함한다 (정렬·전진 폭 공히).
-                            (
-                                true,
-                                hwpunit_to_px(
-                                    t.common.width as i32
-                                        + t.outer_margin_left as i32
-                                        + t.outer_margin_right as i32,
-                                    self.dpi,
-                                ),
-                            )
-                        }
-                        _ => (false, 0.0),
-                    };
-                    if !is_tac {
-                        continue;
-                    }
-                    if let Some(line) = stored_control_lines.as_ref().map(|lines| lines[ctrl_idx]) {
-                        line_widths[line] += w;
-                    // 줄이 1개이면 무조건 0번 줄
-                    } else if composed.lines.len() <= 1 {
-                        line_widths[0] += w;
-                    } else {
-                        // 아직 줄 분배 전이므로 순서대로 채워넣기:
-                        // 현재 줄 너비 + 이 컨트롤 너비 > 셀 너비이면 다음 줄로
-                        let mut placed = false;
-                        for lw in line_widths.iter_mut() {
-                            if *lw == 0.0 || *lw + w <= inner_width + 0.5 {
-                                *lw += w;
-                                placed = true;
-                                break;
-                            }
-                        }
-                        if !placed {
-                            if let Some(last) = line_widths.last_mut() {
-                                *last += w;
-                            }
-                        }
-                    }
-                }
-                line_widths
-            };
-            let total_inline_width: f64 = tac_line_widths.iter().cloned().fold(0.0f64, f64::max);
+                    &stored_control_lines,
+                    &inner_area,
+                    inner_width,
+                );
             let stored_square_picture_wrap_anchor =
                 stored_square_picture_wrap_anchor_for_para(cell, cp_idx);
 
