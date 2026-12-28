@@ -159,6 +159,9 @@ pub(crate) fn declared_old_hangul_fallback(
 #[path = "font_metric_symbol_slot_chars.rs"]
 mod symbol_slot_chars;
 
+#[path = "font_metric_seoul_hangang_08.rs"]
+mod seoul_hangang_08;
+
 #[path = "font_metric_nimbus_roman.rs"]
 mod nimbus_roman;
 
@@ -473,7 +476,7 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 맑은 고딕 Regular에서 빠진 한점 리더는 국민임대 안내문 8쪽의
         // 한컴 Print에서 함초롬돋움의 288/1000em으로 전진한다. 이 공급은
         // 맑은 고딕에만 적용한다. KoPub돋움체 Light의 한컴 Print는 한컴바탕을 쓴다.
-        ("Malgun Gothic", 2048, false, false, '\u{2024}') => Some("HCR Dotum"),
+        ("Malgun Gothic", 2048, _, false, '\u{2024}') => Some("HCR Dotum"),
         // 맑은 고딕 Regular에는 U+21B3가 없다. 76076의 독립 한컴 2020·2024
         // Print는 모두 함초롬돋움의 화살표를 사용하고 970/1000em으로 전진한다.
         ("Malgun Gothic", 2048, false, false, '\u{21B3}') => Some("HCR Dotum"),
@@ -990,6 +993,7 @@ impl FontMetrics {
             .chain(han_santteut::METRICS.iter())
             .chain(legacy_faces::METRICS.iter())
             .chain(hci_poppy::METRICS.iter())
+            .chain(seoul_hangang_08::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
             .chain(gyeonggi::METRICS.iter())
