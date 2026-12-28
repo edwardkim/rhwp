@@ -13,7 +13,9 @@ import {
   loadApp,
   loadHwpFile,
 } from './helpers.mjs';
-import { inspectCanvasKitFontFallback, inspectCanvasKitRuntimeImageFailures } from './renderer-baseline-contract.mjs';
+import {
+  inspectCanvasKitFontFallback, inspectCanvasKitRuntimeImageFailures, observeWebfontRequests,
+} from './renderer-baseline-contract.mjs';
 
 const DEFAULT_BROWSER_PARITY_THRESHOLDS = {
   ignoreChannelDelta: 8,
@@ -620,6 +622,7 @@ for (const sample of samples) {
 fs.mkdirSync(options.output, { recursive: true });
 
 const results = [];
+const webfontRequests = [];
 const hardGateViolations = [];
 let browser = null;
 let page = null;
@@ -631,11 +634,17 @@ try {
   browser = await launchBrowser();
   browserVersion = await browser.version();
   page = await createPage(browser, 1280, 900);
+  let requestContext;
+  observeWebfontRequests(page, () => requestContext, entry => {
+    webfontRequests.push(entry);
+    console.log('[baseline] webfont', JSON.stringify(entry));
+  });
   for (const sample of samples) {
     console.log(`\n[baseline] ${sample.id} (${sample.category}, page=${sample.page})`);
 
     for (const profile of profiles) {
       for (const backend of activeBackends) {
+        requestContext = { sampleId: sample.id, profile, backend: backend.key };
         const totalStartedAt = performance.now();
         const appLoadStartedAt = performance.now();
         await loadApp(page, backend.queryForProfile(profile));
@@ -1625,6 +1634,7 @@ fs.writeFileSync(
       manifest: options.manifest,
       browserVersion,
       chromiumBuildId,
+      webfontRequests,
       captureError,
       scope: options.scope,
       sampleCount: samples.length,

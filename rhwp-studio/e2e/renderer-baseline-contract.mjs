@@ -39,3 +39,33 @@ export function inspectCanvasKitFontFallback(sample, backend, diagnostics) {
     || !plan.unavailableFonts.includes(font) || !plan.requiredFontFamilies.includes(font))) return null;
   return { reason, missingFonts, actualBackend: 'canvas2d' };
 }
+
+// Record the browser's own CDN requests. Probing a second URL could warm the
+// cache and would not establish which fonts the measured page actually used.
+export function observeWebfontRequests(page, context, record) {
+  const pending = new WeakMap();
+  page.on('request', request => {
+    if (!request.url().startsWith('https://cdn.jsdelivr.net/')) return;
+    const url = new URL(request.url());
+    if (!/\.(?:woff2?|ttf|otf)$/i.test(url.pathname)) return;
+    pending.set(request, { ...context(), url: url.origin + url.pathname });
+  });
+  const finish = request => {
+    const entry = pending.get(request);
+    if (!entry) return;
+    pending.delete(request);
+    const response = request.response();
+    const headers = response?.headers();
+    record({
+      ...entry,
+      status: response?.status() ?? null,
+      error: request.failure()?.errorText ?? null,
+      fromCache: response?.fromCache() ?? null,
+      contentLength: headers?.['content-length'] ?? null,
+      version: headers?.['x-jsd-version'] ?? null,
+      versionType: headers?.['x-jsd-version-type'] ?? null,
+    });
+  };
+  page.on('requestfinished', finish);
+  page.on('requestfailed', finish);
+}

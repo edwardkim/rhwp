@@ -1,0 +1,189 @@
+{
+  "changeSetId": "pr-11043.hanbatang-canvas2d",
+  "decisionPlane": "supply",
+  "evidenceRecords": [
+    {
+      "evidenceId": "evidence.pr-11043.hanbatang",
+      "kind": "public-source",
+      "licenseOrProvenance": "기존 공개 웹폰트의 v1.0 태그와 해당 커밋의 WOFF가 동일한 SHA-256과 바이트 수를 갖는다. 글꼴 파일은 저장소에 포함하지 않는다.",
+      "parentEvidenceIds": [
+        "evidence.issue-5955.sealed-v1-registry"
+      ],
+      "sha256": "b12fa1cdd646944ed6bc73ec6067e73f09e80c559c39d43977879381f239aa69",
+      "source": "assets/font-rules/evidence/pr-11043-hanbatang.json"
+    }
+  ],
+  "expectedDelta": {
+    "activeRuleDelta": 0,
+    "projectionId": "canvas2d-webfont",
+    "unchangedProjectionIds": [
+      "rust-layout-name",
+      "rust-layout-metric",
+      "canvas2d-paint",
+      "canvaskit-sfnt"
+    ]
+  },
+  "issue": 11043,
+  "kind": "font-rule-change-set",
+  "operations": [
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "1aa86ceb35a443ff7cd6aac20fb5026e2142058cb8f5c12caf937baa1e2f4d17",
+      "operationId": "operation.pr-11043.hanbatang-canvas2d-1",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvas2d-css-woff"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        },
+        "projectionSequence": 1,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-1.canvas2d",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "함초롬바탕",
+        "supply": {
+          "external": true,
+          "fontFamily": "함초롬바탕",
+          "format": "woff",
+          "kind": "canvas2d-webfont",
+          "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "unicodeRange": null
+        },
+        "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.05ea00b9c9e0a769922f.canvas2d",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "236f6ea56722727e1f9b8bd6b08e90cb9d0d0c4db4899e8989b3fac5295729c8",
+      "operationId": "operation.pr-11043.hanbatang-canvas2d-3",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvas2d-css-woff"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        },
+        "projectionSequence": 3,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-3.canvas2d",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "함초롱바탕",
+        "supply": {
+          "external": true,
+          "fontFamily": "함초롱바탕",
+          "format": "woff",
+          "kind": "canvas2d-webfont",
+          "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "unicodeRange": null
+        },
+        "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.54d07bcc1a0df04ff7dc.canvas2d",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "b7660713613e63668ec0245bbd5fe4884f1431a1239d01413f5aa8286b90d872",
+      "operationId": "operation.pr-11043.hanbatang-canvas2d-5",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvas2d-css-woff"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        },
+        "projectionSequence": 5,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-5.canvas2d",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "한컴바탕",
+        "supply": {
+          "external": true,
+          "fontFamily": "한컴바탕",
+          "format": "woff",
+          "kind": "canvas2d-webfont",
+          "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "unicodeRange": null
+        },
+        "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.8f74d729519767fbbf93.canvas2d",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "expectedSelectionTupleSha256": "4ef67f359f76689c48ad3ca3553182b9e4c1dc3a1bd81515d6f84eb2f6d70fa6",
+      "operationId": "operation.pr-11043.hanbatang-canvas2d-8",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvas2d-css-woff"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.pr-11043.hanbatang"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        },
+        "projectionSequence": 8,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.hanbatang-11043-8.canvas2d",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "새바탕",
+        "supply": {
+          "external": true,
+          "fontFamily": "새바탕",
+          "format": "woff",
+          "kind": "canvas2d-webfont",
+          "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "unicodeRange": null
+        },
+        "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+      },
+      "retiredRuleId": "rule.studio-supply.3ff1312cd22c7187e612.canvas2d",
+      "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+      "type": "retire-and-replace"
+    }
+  ],
+  "parentRegistrySha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
+  "schemaVersion": "2.0",
+  "sequence": 24
+}
