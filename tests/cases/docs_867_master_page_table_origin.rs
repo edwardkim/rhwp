@@ -91,3 +91,70 @@ fn docs_867_host_line_follows_its_captioned_page_top_table() {
     let line = host.y - body.bbox.y;
     assert!((line - 730.8).abs() <= 2.0, "글줄 {line:.1}, 한글 730.8");
 }
+
+// 화면 경로 회귀. 24쪽의 WMF 두 개와 115쪽의 EMF 하나는 각 단일 PNG를 감싼다.
+// 2026-12-28. 기존 154쪽 PDF의 출력 위치는 그대로 두고 실제 화면 자원의 형식과 crop을 검사한다.
+#[test]
+fn docs_867_screen_replays_cropped_metafile_bitmaps() {
+    use rhwp::paint::RenderProfile;
+    use serde_json::Value;
+
+    fn cropped_images(node: &Value, out: &mut Vec<(Value, Value, String)>) {
+        match node {
+            Value::Object(obj) => {
+                if node["type"] == "image" && node["crop"].is_object() {
+                    out.push((
+                        node["bbox"].clone(),
+                        node["crop"].clone(),
+                        node["mime"].as_str().unwrap().to_owned(),
+                    ));
+                }
+                for child in obj.values() {
+                    cropped_images(child, out);
+                }
+            }
+            Value::Array(items) => {
+                for item in items {
+                    cropped_images(item, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let core = open();
+    let pre: Value = serde_json::from_str(
+        &core
+            .get_canvaskit_document_preflight_native("default", RenderProfile::Screen)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(pre["scannedPages"], 154);
+    assert_eq!(pre["complete"], true);
+    assert_eq!(pre["eligible"], true, "{}", pre["blockers"]);
+    for (page, count) in [(24, 2), (115, 1)] {
+        let pictures = |profile| {
+            let json = core
+                .get_page_layer_tree_with_profile_native(page - 1, profile)
+                .unwrap();
+            let mut images = Vec::new();
+            cropped_images(&serde_json::from_str(&json).unwrap(), &mut images);
+            images
+        };
+        let screen = pictures(RenderProfile::Screen);
+        let original = pictures(RenderProfile::HighQuality);
+        assert_eq!(screen.len(), original.len());
+        let mut converted = 0;
+        for ((bbox, crop, mime), (expected_box, expected_crop, source)) in
+            screen.iter().zip(&original)
+        {
+            assert_eq!((bbox, crop), (expected_box, expected_crop));
+            if source == "image/svg+xml" {
+                assert_eq!(mime, "image/png");
+                converted += 1;
+            } else {
+                assert_eq!(mime, source);
+            }
+        }
+        assert_eq!(converted, count, "page {page}");
+    }
+}

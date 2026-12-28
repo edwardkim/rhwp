@@ -1147,6 +1147,11 @@ impl LayerBuilder {
                             image_fill_clip = Some(frame);
                             frame = transfer;
                         }
+                        if self.profile == RenderProfile::Screen {
+                            if let Some(payload) = resolved.as_mut() {
+                                super::screen_bitmap::prepare(&image, payload);
+                            }
+                        }
                         vec![PaintOp::image(frame, image, resolved)]
                     }
                 };
