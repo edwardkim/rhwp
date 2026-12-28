@@ -61,9 +61,8 @@ impl RowScanQuery<'_> {
     ) -> Option<f64> {
         let table = self.rows.table;
         if fills_page_end
-            && table.cells.iter().any(|cell| {
-                cell.row_span > 1
-                    && crate::renderer::layout::cell_crosses_fragment_end(cell, self.r + 1, end_cut)
+            && self.rows.layout_engine.spanning_cells(table).any(|cell| {
+                crate::renderer::layout::cell_crosses_fragment_end(cell, self.r + 1, end_cut)
             })
         {
             return Some(available_height.max(visible_height));
@@ -104,9 +103,9 @@ impl RowScanQuery<'_> {
             cursor_row,
             ..
         } = *self;
-        let continues = rows.table.cells.iter().any(|cell| {
+        let continues = rows.layout_engine.spanning_cells(rows.table).any(|cell| {
             let first = cell.row as usize;
-            cell.row_span > 1 && first <= r && first + cell.row_span as usize > r + 1
+            first <= r && first + cell.row_span as usize > r + 1
         });
         row_total <= physical + TERMINAL_ROW_BOTTOM_SQUEEZE_TOLERANCE_PX
             && (!continues
@@ -202,16 +201,16 @@ impl RowScanQuery<'_> {
     pub(in crate::renderer::typeset) fn band_shape(&self) -> RowBandShape {
         let Self { rows, r, .. } = *self;
         let table = rows.table;
-        let has_prior_rowspan_cover = table.cells.iter().any(|c| {
-            c.row_span > 1 && (c.row as usize) < r && r < c.row as usize + c.row_span as usize
-        });
-        let row_has_nested = table.cells.iter().any(|c| {
-            c.row as usize == r
-                && c.paragraphs.iter().any(|p| {
-                    p.controls
-                        .iter()
-                        .any(|ctrl| matches!(ctrl, Control::Table(_)))
-                })
+        let has_prior_rowspan_cover = rows
+            .layout_engine
+            .spanning_cells(table)
+            .any(|c| (c.row as usize) < r && r < c.row as usize + c.row_span as usize);
+        let row_has_nested = rows.layout_engine.cells_starting_on_row(table, r).any(|c| {
+            c.paragraphs.iter().any(|p| {
+                p.controls
+                    .iter()
+                    .any(|ctrl| matches!(ctrl, Control::Table(_)))
+            })
         });
 
         RowBandShape {
