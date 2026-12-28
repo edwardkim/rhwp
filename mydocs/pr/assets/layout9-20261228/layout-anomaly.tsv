@@ -3,7 +3,7 @@ samples/control-insert-refresh/control-insert-refresh.hwp	858026ffe4ec1bef0fc385
 samples/control-insert-refresh/control-insert-refresh.hwp	858026ffe4ec1bef0fc385e8a8e7134c19b795277bdddf0091f2f7b98285176c	corrected	1	0	0	0	0	0	0
 samples/docs885/enterprise-budget-report.hwp	098fc72cfb3bd8beea2c83727cb1a2f0d35bc33e0c515e96521509b430f29450	devel	228	0	0	10	0	1	0
 samples/docs885/enterprise-budget-report.hwp	098fc72cfb3bd8beea2c83727cb1a2f0d35bc33e0c515e96521509b430f29450	corrected	228	0	0	9	0	0	0
-samples/docs888/local-master-report.hwp	fc8ce019444d5b67e06dbfe1a3f7861ad1d874ebdf4043bb83251eccad240efc	devel	127	0	0	75	1	0	0
+samples/docs888/local-master-report.hwp	fc8ce019444d5b67e06dbfe1a3f7861ad1d874ebdf4043bb83251eccad240efc	devel	127	0	0	75	0	0	0
 samples/docs888/local-master-report.hwp	fc8ce019444d5b67e06dbfe1a3f7861ad1d874ebdf4043bb83251eccad240efc	corrected	127	0	0	75	0	0	0
 samples/inline-table-insert/inline-table-insert.hwp	3acccfa84614149af015538ec77eff84964e0fc562f1645eca26038bd14166de	devel	1	0	0	0	2	0	0
 samples/inline-table-insert/inline-table-insert.hwp	3acccfa84614149af015538ec77eff84964e0fc562f1645eca26038bd14166de	corrected	1	0	0	0	2	0	0

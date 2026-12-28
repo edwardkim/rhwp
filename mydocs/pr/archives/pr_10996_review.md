@@ -4,7 +4,7 @@
 
 **승인**
 
-아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `4698b2c191ca`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
+아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `86adadace9dd`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
 
 ## 반영 범위
 
@@ -12,7 +12,7 @@
 
 | 순서 | 원본 커밋 | 통합 커밋 |
 | ---: | --- | --- |
-| 22 | `dd826b69b27ef62f114043bc75dc1f05d4d1beae` | `af3af74fa6ae255f59650c7f142f25767c98f806` |
+| 22 | `dd826b69b27ef62f114043bc75dc1f05d4d1beae` | `91b1f420c50bbc74b94763038e320182c444f125` |
 
 ## 조판 원칙과 구현 검증
 
@@ -20,7 +20,7 @@
 
 별도 선행 의존성은 없다. #10980의 보정은 글이 있는 줄에만 적용하므로 공백 문단을 독립적으로 대조했다. 앞면과 뒷면을 분리한 뒤 남는 글자 겹침 한 건은 ‘구리시장’ 위 직인으로 한컴 Print에서도 보인다.
 
-[`issue_10964_whitespace_host_float_then_inline_table`](../../../tests/cases/issue_10964_whitespace_host_float_then_inline_table.rs) 2건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `458868c50aea`, 회귀 검사는 `9b51d7fa29af`에 반영했다.
+[`issue_10964_whitespace_host_float_then_inline_table`](../../../tests/cases/issue_10964_whitespace_host_float_then_inline_table.rs) 2건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `f4b32307ad25`, 회귀 검사는 `ee356aa0626e`에 반영했다.
 
 | 인쇄 대조 문서 | 쪽수 | Native 최저 | fresh WASM 최저 |
 | --- | ---: | ---: | ---: |

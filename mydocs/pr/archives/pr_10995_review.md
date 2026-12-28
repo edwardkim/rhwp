@@ -4,7 +4,7 @@
 
 **승인**
 
-아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `4698b2c191ca`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
+아래 원본 변경을 통합 후보에서 검증했다. 검증한 코드와 입력은 `86adadace9dd`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
 
 ## 반영 범위
 
@@ -12,9 +12,9 @@
 
 | 순서 | 원본 커밋 | 통합 커밋 |
 | ---: | --- | --- |
-| 19 | `b007625ca9b7cf525cb2aa5f0cdcc3000eaf27ed` | `9fb0e2e3fa2911ff2bd30a528978a408ac3d40f5` |
-| 20 | `edbf70bb02162eb8da9b69a16685fe5ac9d24ace` | `cae34eb6d40a1354e03c1d916c5b3c596ec12c5e` |
-| 21 | `24558b969a1fd628903336d052a3e48b774822bb` | `da21b644e8e2e84ee6d67e19bd7139047af33ddd` |
+| 19 | `b007625ca9b7cf525cb2aa5f0cdcc3000eaf27ed` | `ed28a9df70244b829e753955893fa04c80c5d62f` |
+| 20 | `edbf70bb02162eb8da9b69a16685fe5ac9d24ace` | `76c9e616908d3bafa088162e163e047e951fd553` |
+| 21 | `24558b969a1fd628903336d052a3e48b774822bb` | `645059b7ad156701381daa5466404adfa94d533c` |
 
 ## 조판 원칙과 구현 검증
 
@@ -22,7 +22,7 @@
 
 29쪽이라는 전체 쪽수만으로는 제목이 한 쪽씩 당겨지는 문제를 알 수 없다. 4번 과제 제목이 8쪽, 난방·환경관리 문장이 9쪽에 남는지 HWP와 HWPX를 번갈아 저장하며 검사했다. #10993의 버전 보존과 함께 검증했다.
 
-[`mafra_stored_row_fragment`](../../../tests/cases/mafra_stored_row_fragment.rs) 3건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `458868c50aea`, 회귀 검사는 `9b51d7fa29af`에 반영했다.
+[`mafra_stored_row_fragment`](../../../tests/cases/mafra_stored_row_fragment.rs) 3건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `f4b32307ad25`, 회귀 검사는 `ee356aa0626e`에 반영했다.
 
 | 인쇄 대조 문서 | 쪽수 | Native 최저 | fresh WASM 최저 |
 | --- | ---: | ---: | ---: |

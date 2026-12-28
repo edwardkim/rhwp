@@ -4,7 +4,7 @@
 
 **메인터너 보정 후 수용 가능**
 
-postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정한 통합 후보에 한해 수용한다. 검증한 코드와 입력은 `4698b2c191ca`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
+postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정한 통합 후보에 한해 수용한다. 검증한 코드와 입력은 `86adadace9dd`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
 
 ## 반영 범위
 
@@ -12,8 +12,8 @@ postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정�
 
 | 순서 | 원본 커밋 | 통합 커밋 |
 | ---: | --- | --- |
-| 1 | `aea6677ca68db28825eea9d3b365b13679de576a` | `c930e1273cb51064764440a5c88345f91fdcc683` |
-| 2 | `e88ea87df639a46c2533b5c5ba9903c3bb81c3c1` | `923e207c06e47eec8ace570cf451ada220429895` |
+| 1 | `aea6677ca68db28825eea9d3b365b13679de576a` | `3e44e86bb261014a6952a7858a2f0d061b31f30e` |
+| 2 | `e88ea87df639a46c2533b5c5ba9903c3bb81c3c1` | `a89d3ef05152cdd6f9362b0967163447d303cc1a` |
 
 ## 조판 원칙과 구현 검증
 
@@ -21,7 +21,7 @@ postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정�
 
 인라인 표와 따로 자리를 차지하는 표가 한 문단에 있으면 글줄을 누락했다. #10980과 함께 보정했다. [22개 표 삽입 사례](../assets/layout9-20261228/insert-pages.tsv)는 기여자가 보고한 한글 2024 인쇄 쪽수와 대조했다. [실물 본문 검사](../assets/layout9-20261228/insert-text.tsv)는 모델과 바깥 글줄을 분리한다.
 
-[`issue_10908_inline_table_insert_coords`](../../../tests/cases/issue_10908_inline_table_insert_coords.rs) 4건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `458868c50aea`, 회귀 검사는 `9b51d7fa29af`에 반영했다.
+[`issue_10908_inline_table_insert_coords`](../../../tests/cases/issue_10908_inline_table_insert_coords.rs) 4건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `f4b32307ad25`, 회귀 검사는 `ee356aa0626e`에 반영했다.
 
 | 인쇄 대조 문서 | 쪽수 | Native 최저 | fresh WASM 최저 |
 | --- | ---: | ---: | ---: |

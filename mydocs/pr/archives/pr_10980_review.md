@@ -4,7 +4,7 @@
 
 **메인터너 보정 후 수용 가능**
 
-postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정한 통합 후보에 한해 수용한다. 검증한 코드와 입력은 `4698b2c191ca`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
+postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정한 통합 후보에 한해 수용한다. 검증한 코드와 입력은 `86adadace9dd`이다. 통합 PR의 최신 CI 통과와 충돌 여부, 작업지시자의 병합 승인을 확인한 뒤 병합한다.
 
 ## 반영 범위
 
@@ -12,8 +12,8 @@ postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정�
 
 | 순서 | 원본 커밋 | 통합 커밋 |
 | ---: | --- | --- |
-| 7 | `02d7ef55dc6bd8c960582c3c7b553880a7d4fead` | `9ac0db6cd7a1497cd6d59af7e7ba0343ba312a38` |
-| 8 | `1cc2c4364a394c86958ffb4ede8bd9c4e6d5f315` | `ad1a151e185096beb19f094c993edf9d1512bdb2` |
+| 7 | `02d7ef55dc6bd8c960582c3c7b553880a7d4fead` | `22ff89eedb9385444a4fab1e3e3a83d6cd0196bc` |
+| 8 | `1cc2c4364a394c86958ffb4ede8bd9c4e6d5f315` | `4a339631bdd633b79d4741ebdf25fdc1a12b1af3` |
 
 ## 조판 원칙과 구현 검증
 
@@ -21,7 +21,7 @@ postmelee가 혼합 표의 본문 누락과 빈 줄의 중복 점유를 보정�
 
 표를 실제 위치에 삽입하는 #10977과 함께 적용했다. #10979 직후 적용한 커밋은 주변 문맥이 달라져 문맥을 제외한 패치도 대조했다. [#10916](https://github.com/edwardkim/rhwp/issues/10916)의 자리 차지 표와 인라인 표가 함께 있을 때도 본문을 두 번 예약하지 않도록 보정했다. [경계 검증](../assets/layout9-20261228/README.md)과 [본문 대조](../assets/layout9-20261228/insert-text.tsv)를 참조한다.
 
-[`issue_10911_mixed_inline_tables`](../../../tests/cases/issue_10911_mixed_inline_tables.rs) 7건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `458868c50aea`, 회귀 검사는 `9b51d7fa29af`에 반영했다.
+[`issue_10911_mixed_inline_tables`](../../../tests/cases/issue_10911_mixed_inline_tables.rs) 7건 통과. [메인테이너 보정과 반례](../assets/layout9-20261228/README.md)는 `f4b32307ad25`, 회귀 검사는 `ee356aa0626e`에 반영했다.
 
 | 인쇄 대조 문서 | 쪽수 | Native 최저 | fresh WASM 최저 |
 | --- | ---: | ---: | ---: |

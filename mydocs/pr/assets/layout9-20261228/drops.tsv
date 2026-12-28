@@ -92,7 +92,7 @@ pr	key	backend	page	devel	submitted	original_same_env	integrated	delta_devel	del
 10989	local-master-report	native	28	99.43	100.00	99.43	99.43	0.00	-0.57	0.00	1	1
 10989	local-master-report	native	29	99.22	100.00	99.22	99.22	0.00	-0.78	0.00	1	1
 10989	local-master-report	native	30	99.53	100.00	99.53	99.53	0.00	-0.47	0.00	1	1
-10989	local-master-report	native	31	58.10	100.00	99.39	99.39	41.29	-0.61	0.00	0	1
+10989	local-master-report	native	31	56.74	100.00	99.39	99.39	42.65	-0.61	0.00	0	1
 10989	local-master-report	native	32	60.99	100.00	99.30	99.30	38.31	-0.70	0.00	0	1
 10989	local-master-report	native	33	98.79	99.99	98.79	98.79	0.00	-1.20	0.00	1	1
 10989	local-master-report	native	34	99.35	100.00	99.35	99.35	0.00	-0.65	0.00	1	1
@@ -270,7 +270,7 @@ pr	key	backend	page	devel	submitted	original_same_env	integrated	delta_devel	del
 10989	enterprise-budget-report	native	17	93.36	99.67	93.36	93.36	0.00	-6.31	0.00	1	1
 10989	enterprise-budget-report	native	18	98.27	99.91	98.27	98.27	0.00	-1.64	0.00	1	1
 10989	enterprise-budget-report	native	19	99.78	99.96	99.78	99.78	0.00	-0.18	0.00	1	1
-10989	enterprise-budget-report	native	20	91.49	99.85	99.81	99.81	8.32	-0.04	0.00	0	1
+10989	enterprise-budget-report	native	20	99.81	99.85	99.81	99.81	0.00	-0.04	0.00	1	1
 10989	enterprise-budget-report	native	21	98.85	99.96	98.85	98.85	0.00	-1.11	0.00	1	1
 10989	enterprise-budget-report	native	22	98.94	99.96	98.94	98.94	0.00	-1.02	0.00	1	1
 10989	enterprise-budget-report	native	23	97.57	99.96	97.57	97.57	0.00	-2.39	0.00	1	1
