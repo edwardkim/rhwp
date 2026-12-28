@@ -497,8 +497,25 @@ fn control_page_with_storage<S: crate::storage::Storage>(
             .iter()
             .find(|(_, item)| item_starts(item))
             .map(|(page, _)| *page);
-        if para.line_segs.len() < 2 || items.iter().all(|(page, _)| Some(*page) == first) {
+        if items.iter().all(|(page, _)| Some(*page) == first) {
             return first;
+        }
+        if para.line_segs.len() < 2 {
+            // 자리차지 표만 앞쪽에 남고 하나뿐인 글줄이 다음 쪽으로 간 문단이다. 개체가 아닌
+            // 쪽 제어는 글줄에 매여 있으므로 글줄이 놓인 쪽에 적용한다(문서 #869: 표지 표 칸의
+            // 감추기는 1쪽, 문단의 감추기는 "제Ⅰ부"가 놓인 2쪽).
+            let owns_box = matches!(
+                para.controls.get(control_index),
+                Some(crate::model::control::Control::Table(_))
+                    | Some(crate::model::control::Control::Shape(_))
+            );
+            return items
+                .iter()
+                .find(|(_, item)| {
+                    !owns_box && matches!(item, PageItem::PartialParagraph { start_line: 0, .. })
+                })
+                .map(|(page, _)| *page)
+                .or(first);
         }
         // 빈 컨트롤 전용 문단에는 visible char_offsets가 없다. 논리 위치는 PageHide 등을
         // 0칸으로 세므로 원본 char_count가 증명하는 8-unit 스트림 순서를 사용한다.

@@ -617,6 +617,34 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
                     }
                 }])
             );
+        } else if *path == repo("samples/docs869/notice-to-mariners.hwp") {
+            // 16쪽 제보 서식의 `No_____` 밑줄 앞에 흰색 `c` 한 글자가 있다.
+            // 한컴 2020 Print(pdf/docs869/notice-to-mariners-2020.pdf)의 글자 정보도 `Noc`이다.
+            // 탐지는 옳으므로 이 한 글자만 허용하고 추가 탐지와 탐지 누락은 실패시킨다.
+            use sha2::{Digest, Sha256};
+            use std::fmt::Write as _;
+            let mut digest = String::with_capacity(64);
+            for byte in Sha256::digest(&data) {
+                write!(digest, "{byte:02x}").unwrap();
+            }
+            assert_eq!(
+                digest,
+                "745010feec43abbc3f777bc0107e29c8012c710dc81d59efe722f444ae0d0c63"
+            );
+            assert_eq!(hidden.hidden_char_count, 1);
+            assert_eq!(
+                serde_json::to_value(&hidden.hidden_text).unwrap(),
+                serde_json::json!([{
+                    "kind": "same_as_background",
+                    "section": 0, "paragraph": 503, "page": 15,
+                    "excerpt": "c", "charCount": 1,
+                    "detail": {
+                        "textColor": "#FFFFFF",
+                        "backgroundColor": "#FFFFFF",
+                        "backgroundSource": "page"
+                    }
+                }])
+            );
         } else if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
             dirty.push(format!(
                 "  - [hidden-text] {name}: {}건",
