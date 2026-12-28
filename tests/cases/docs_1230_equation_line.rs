@@ -1,8 +1,9 @@
 //! 관계형. 문서 #1230의 칸 안 수식이 앞 글과 같은 줄에 놓이는지, 표지 JPEG가 원본 색 조건을 따르는지 검사한다. 전체 쪽수만 한글 2024 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 2026-12-28, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2024 인쇄본.
+//! 주석 갱신 2026-12-29T05:12:45+09:00 (새 파일).
+//! 측정 2026-12-29, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2024 인쇄본.
 //! arts-foundation-evaluation-manual.hwp: 전체 78쪽(한글 2024 인쇄본과 같음).
-//!   수치는 전체 측정 뒤 채운다.
+//!   대상 쪽 Native / fresh WASM: 1쪽 100.00 / 100.00, 42쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 98.98(52쪽), fresh WASM 99.16(52쪽).
 //! 증거: mydocs/pr/assets/issue_1230_equation_line/
 #![cfg(not(target_arch = "wasm32"))]
 
