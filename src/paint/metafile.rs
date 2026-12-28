@@ -23,20 +23,34 @@ pub(super) fn image_payload(
     bbox: BoundingBox,
     device_pixel_width: Option<f64>,
     fonts: &super::metafile_fonts::MetafileFonts,
+    print: bool,
 ) -> Option<ResolvedImagePayload> {
+    let resolve = || {
+        let mut payload = crate::renderer::image_resolver::resolve_image_payload(image)?;
+        // 명암을 굽지 않은 WMF 변환본은 인쇄 드라이버의 비트맵 클립 처리로 바꾼다.
+        let data = image.data.as_deref()?;
+        if print
+            && payload.mime == "image/svg+xml"
+            && !payload.suppress_effects
+            && crate::renderer::image_resolver::detect_image_mime_type(data) == "image/x-wmf"
+        {
+            payload.data = crate::renderer::image_resolver::convert_wmf_to_print_svg(data)?;
+        }
+        Some(payload)
+    };
     let Some(pixel) = device_pixel_width else {
-        return crate::renderer::image_resolver::resolve_image_payload(image);
+        return resolve();
     };
     let data = image.data.as_deref()?;
     if image.hancom2024_print_bitmap
         && crate::renderer::image_resolver::detect_image_mime_type(data) == "image/x-wmf"
     {
-        if let Some(payload) = super::metafile_surface::payload(image, bbox, pixel, fonts) {
+        if let Some(payload) = super::metafile_surface::payload(image, bbox, pixel, fonts, print) {
             return Some(payload);
         }
     }
     if crate::renderer::image_resolver::detect_image_mime_type(data) != "image/x-emf" {
-        return crate::renderer::image_resolver::resolve_image_payload(image);
+        return resolve();
     }
     let (natural_w, natural_h) = crate::emf::standalone_size(data)?;
     let crop = image.crop.map(|crop| {
@@ -49,7 +63,7 @@ pub(super) fn image_payload(
     });
     let (_, _, crop_w, crop_h) = crop.unwrap_or((0.0, 0.0, natural_w, natural_h));
     if crop_w <= 0.0 || crop_h <= 0.0 {
-        return crate::renderer::image_resolver::resolve_image_payload(image);
+        return resolve();
     }
     let target = image.transformed_paint_bbox(&bbox);
     let mode = image.fill_mode.unwrap_or(ImageFillMode::FitToSize);

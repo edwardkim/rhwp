@@ -41,6 +41,7 @@ pub struct SVGPlayer {
     clip_rect_count: usize,
     clip_work: usize,
     source_contract: Option<source_contract::SourceContract>,
+    print_bitmap_clipping: bool,
     fixed_window: bool,
     destination_extent: Option<(f64, f64)>,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
@@ -73,6 +74,13 @@ impl SVGPlayer {
     /// 기본 SVG의 모양과 속성에는 추가 메타데이터를 방출하지 않는다.
     pub fn with_source_contract(mut self) -> Self {
         self.source_contract = Some(Default::default());
+        self
+    }
+
+    /// 인쇄 드라이버는 사각형 하나가 아닌 클립 영역을 비트맵 전송에 적용하지 않고 목적 사각형
+    /// 전체를 출력한다. 화면용 변환은 메타파일의 클립을 그대로 따른다.
+    pub(crate) fn with_print_bitmap_clipping(mut self) -> Self {
+        self.print_bitmap_clipping = true;
         self
     }
 
@@ -118,8 +126,16 @@ impl SVGPlayer {
             element = element.set("id", format!("elem{record_number}"));
         }
 
-        if let Some(reference) = self.reference_current_clip() {
-            element = element.set("clip-path", reference);
+        let print_ignores_clip = self.print_bitmap_clipping
+            && element.has_name("image")
+            && self
+                .current_clip
+                .as_ref()
+                .is_some_and(|clip| clip.is_complex());
+        if !print_ignores_clip {
+            if let Some(reference) = self.reference_current_clip() {
+                element = element.set("clip-path", reference);
+            }
         }
 
         // RestoreDC는 이후 그리기의 좌표계를 복원한다. 이미 그린 비트맵의
@@ -1038,8 +1054,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         let font = &self.object_selected.font;
         let text_content =
-            record
-                .into_utf8(font.charset)
+            font.decode_text(&record.string)
                 .map_err(|err| PlayError::InvalidRecord {
                     cause: err.to_string(),
                 })?;
@@ -1841,8 +1856,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
     fn text_out(mut self, record_number: usize, record: META_TEXTOUT) -> Result<Self, PlayError> {
         let font = &self.object_selected.font;
         let text_content =
-            record
-                .into_utf8(font.charset)
+            font.decode_text(&record.string)
                 .map_err(|err| PlayError::InvalidRecord {
                     cause: err.to_string(),
                 })?;
