@@ -870,6 +870,9 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
             }
         }
     }
+    // 자리차지 표 때문에 블록 경로에 들어와도, 글과 줄을 나누는 표의 소유자는
+    // 글줄이다. 이 표까지 독립 항목으로 내보내면 뒤 본문이 표 줄 다음부터 시작한다.
+    ctrl_order.retain(|&i| !crate::renderer::height_measurer::shares_host_text_line(para, i));
     // is_first_table/is_last_table 는 배열순서가 아닌 "놓이는 순서(ctrl_order)"
     // 기준으로 잡아, pre/post 텍스트와 spacing 이 실제 배치 첫/마지막 표에 붙도록 한다.
     // 쪽·종이 기준 비-TAC 표는 host 줄 흐름 밖에 놓여 표 앞 줄을 소유하지 않는다.

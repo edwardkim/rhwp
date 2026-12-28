@@ -18433,6 +18433,15 @@ impl LayoutEngine {
                                 );
                                 let comp = numbered.as_ref().unwrap_or(comp);
                                 para_start_y.insert(para_index, y_offset);
+                                // 공백 host 줄에 놓인 글자처럼 취급한 표는 이 줄과 함께 그려진다.
+                                // 그 줄이 앞 표 상자 뒤에서 시작하면 조판과 같은 거리만큼 내린다.
+                                let host_line_y = y_offset
+                                    + crate::renderer::float_placement::offset_float_before_inline_line_hu(
+                                        para,
+                                        paragraphs.get(para_index + 1),
+                                        self.dpi,
+                                    )
+                                    .map_or(0.0, |distance| hwpunit_to_px(distance, self.dpi));
                                 let _text_y_end = self.layout_partial_paragraph(
                                     tree,
                                     col_node,
@@ -18442,7 +18451,7 @@ impl LayoutEngine {
                                     styles.hwp3_variant
                                         && self.endnote_para_source_for(para_index).is_none(),
                                     col_area,
-                                    y_offset,
+                                    host_line_y,
                                     start_line,
                                     text_end_line,
                                     page_content.section_index,
@@ -19295,6 +19304,16 @@ impl LayoutEngine {
                         paragraphs.get(para_index + 1),
                     )
                     .is_some();
+                // 머리 표에 세로 오프셋이 있는 같은 형상이다. 저장 줄이 표 상자 뒤에서 시작하고 다음
+                // 문단까지 줄 높이 + 줄간격만큼 전진한 것이 확인됐으므로 이 줄간격도 버리지 않는다
+                // (21734941 1쪽: 표 줄 24597 + 21849 + ls 960 = 다음 문단 47406).
+                let offset_float_closed_above_tac_line =
+                    crate::renderer::float_placement::offset_float_before_inline_line_hu(
+                        para,
+                        paragraphs.get(para_index + 1),
+                        self.dpi,
+                    )
+                    .is_some();
                 // #10762. 음수 간격도 표가 독립 저장 줄을 소유하고 뒤 문단까지
                 // 저장 원점이 정확히 이어지면 같은 줄 상자에서 한 번만 전진한다.
                 // 앞 자리차지 표의 하단이 첫 저장 줄 원점인 경우도 앞 표는
@@ -19327,7 +19346,8 @@ impl LayoutEngine {
                         || continuous_stored_table_line
                         || shared_row_float_before_tac
                         || visible_before_tac_on_earlier_lines
-                        || float_box_closed_above_tac_line)
+                        || float_box_closed_above_tac_line
+                        || offset_float_closed_above_tac_line)
                 {
                     let table_h = para.controls.get(control_index).and_then(|c| match c {
                         Control::Table(t) if t.common.height < 0x8000_0000 => {
@@ -19681,7 +19701,10 @@ impl LayoutEngine {
                                 if *pi == para_index && *c == ci)
                         })
                     });
-                    if emitted_as_own_item {
+                    // 글과 함께 배치한 표는 그 글줄의 실제 펜에서 그린다.
+                    if emitted_as_own_item
+                        || crate::renderer::height_measurer::shares_host_text_line(para, ci)
+                    {
                         continue;
                     }
                     if let Control::Table(inline_t) = ctrl {

@@ -40,6 +40,7 @@ pub(crate) use stored_picture_stack::{
 };
 
 mod picture_box;
+pub(crate) use picture_box::ParagraphPictureBand;
 mod stored_cell_flow_picture;
 pub(crate) use picture_box::{
     paragraph_picture_band, picture_host_follows_cell_content, picture_outer_box,
@@ -4369,9 +4370,13 @@ pub(crate) fn textless_single_float_host(para: &Paragraph, table: &Table) -> boo
 /// 글 없는 host 에 자리차지 표 하나와 글자처럼 취급한 표만 있는지 본다. 앞의 표는 host 줄 위에
 /// 상자를 차지하고 뒤의 표는 host 줄 안에 놓인다.
 fn textless_float_host_ignoring_inline_tables(para: &Paragraph, table: &Table) -> bool {
+    para.text.is_empty() && host_has_one_float_and_inline_tables(para, table)
+}
+
+/// host 의 개체가 자리차지 표 하나와 글자처럼 취급한 표뿐인지 본다. 글자 유무는 보지 않는다.
+fn host_has_one_float_and_inline_tables(para: &Paragraph, table: &Table) -> bool {
     !table.common.treat_as_char
         && is_para_topbottom_float(&table.common)
-        && para.text.is_empty()
         && para.controls.iter().all(|control| match control {
             Control::SectionDef(_) | Control::ColumnDef(_) | Control::Field(_) => true,
             Control::Table(t) => t.common.treat_as_char || std::ptr::eq(t.as_ref(), table),
@@ -7125,7 +7130,10 @@ pub(crate) fn offset_float_before_inline_line_hu(
     let next = next?;
     let following = next.line_segs.first()?;
     let offset = signed_hwpunit(float.common.vertical_offset);
-    if !textless_float_host_ignoring_inline_tables(para, float)
+    // 공백은 인라인 표와 같은 줄의 전진일 뿐 별도 줄을 만들지 않는다. 아래의 저장 줄 등식이
+    // 한 줄을 확인하므로 공백만 든 host 도 글 없는 host 와 같다.
+    if para_has_non_whitespace_text(para)
+        || !host_has_one_float_and_inline_tables(para, float)
         || !inline.common.treat_as_char
         || !matches!(float.common.vert_align, VertAlign::Top)
         || float.caption.is_some()
@@ -9556,6 +9564,9 @@ impl ParagraphFloatPlacement {
                     .filter(|origin| (origin - applied_spacing_before - self.anchor_y).abs() <= 0.5)
                     .unwrap_or(self.anchor_y + applied_spacing_before),
             )
+        } else if self.anchor_y > paragraph_top + applied_spacing_before + 0.5 {
+            // 둘째 줄부터는 앞 간격을 갖지 않는다. 그 줄에 앵커한 표의 기준은 줄 윗변이다.
+            (self.anchor_y, self.anchor_y)
         } else {
             (self.anchor_y - applied_spacing_before, self.anchor_y)
         };

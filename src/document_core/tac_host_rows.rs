@@ -373,11 +373,15 @@ fn shift_following(
     delta: i32,
 ) -> Vec<usize> {
     let mut shifted = Vec::new();
+    let mut previous_empty_box = None;
     for (index, next) in paragraphs.iter_mut().enumerate().skip(from) {
+        let empty_box = next.stored_empty_line_box();
+        let shared_origin = empty_box.is_some() && empty_box == previous_empty_box;
+        previous_empty_box = empty_box;
         let Some(first) = next.line_segs.first() else {
             continue;
         };
-        if previous_end.is_some_and(|end| first.vertical_pos < end) {
+        if !shared_origin && previous_end.is_some_and(|end| first.vertical_pos < end) {
             break;
         }
         previous_end = paragraph_flow_end(next);

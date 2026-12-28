@@ -536,9 +536,9 @@ dependencies = [
 
 [[package]]
 name = "cipher"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
+checksum = "45b4c992923b8e9b6bbf40cbc26a6e531c07c128d8baf2ec9ff67fddbfaf88b5"
 dependencies = [
  "block-buffer",
  "crypto-common",
@@ -2305,7 +2305,7 @@ dependencies = [
  "windows",
  "wuff",
  "zeroize",
- "zip 9.10.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -2323,7 +2323,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
- "zip 9.10.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -2404,7 +2404,7 @@ dependencies = [
  "roxmltree 0.21.3",
  "sha1",
  "sha2",
- "zip 9.10.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -4079,9 +4079,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.10.0"
+version = "9.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fffaf455379727f22cc7e9c3cbb53957829e61d7d92d8462d626e7f9114d304"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = [
  "constant_time_eq 0.6.1",
  "crc32fast",

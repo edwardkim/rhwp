@@ -1727,7 +1727,7 @@ impl DocumentCore {
     /// [#4347] 확장 컨트롤이 끼어들 `controls` 자리 — **글자 차례**를 따른다.
     ///
     /// 끝에 붙이면 자리표가 뒤죽박죽이 된다. 새 번호·수식·각주 경로가 쓰는 규약과 같다.
-    fn control_insert_index(
+    pub(super) fn control_insert_index(
         paragraph: &crate::model::paragraph::Paragraph,
         char_offset: usize,
     ) -> usize {
@@ -2196,7 +2196,9 @@ impl DocumentCore {
             + 1;
         self.shift_active_field_for_control_insert(section_idx, para_idx, new_ctrl_idx);
 
-        self.mark_section_dirty(section_idx);
+        // 뒤 개체의 컨트롤 번호가 밀렸다. 줄 구성이 옛 번호를 들고 있으면 새 그림을 뒤 개체
+        // 자리에 한 번 더 그리고 뒤 개체는 자리를 잃으므로, 이 문단을 다시 구성한다.
+        self.recompose_moved_controls(section_idx, para_idx);
         self.paginate_if_needed();
         // [Task #1151 v9 결함 F] page tree cache invalidate (v5 패턴).
         self.invalidate_page_tree_cache();
