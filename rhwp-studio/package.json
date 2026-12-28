@@ -147,7 +147,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
-    "@noble/hashes": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
     "canvaskit-wasm": "^0.42.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0"
