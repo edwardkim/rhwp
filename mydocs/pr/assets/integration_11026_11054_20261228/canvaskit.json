@@ -1,0 +1,139 @@
+{
+ "base": {
+  "wasm_sha256": "5b0c781b9ce2ae5c1ff0fd022465afa435913ed01d28ee34ed3313e01eabfbf5",
+  "fonts": 1635,
+  "requested": "canvaskit",
+  "selected": "canvas2d",
+  "fallback": "canvaskitResourcePreparationFailed",
+  "resource_error": "CanvasKit cannot replay page 24 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=inFrontOfText)",
+  "preflight": {
+   "scannedPages": 154,
+   "scannedWorkUnits": 378707,
+   "status": "ineligible",
+   "eligible": false,
+   "summary": {
+    "totalItems": 29479,
+    "directItems": 29476,
+    "directRequiredItems": 3,
+    "compatOverlayItems": 0,
+    "textFallbackItems": 0,
+    "unsupportedItems": 0,
+    "hiddenOverlayViolations": 3
+   },
+   "blockers": [
+    {
+     "pageIndex": 23,
+     "code": "hiddenCanvas2dOverlayRequired",
+     "opType": "image",
+     "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=inFrontOfText"
+    },
+    {
+     "pageIndex": 23,
+     "code": "hiddenCanvas2dOverlayRequired",
+     "opType": "image",
+     "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+    },
+    {
+     "pageIndex": 114,
+     "code": "hiddenCanvas2dOverlayRequired",
+     "opType": "image",
+     "detail": "resolved=formatConverted;unsupportedEncodedImage;crop"
+    }
+   ]
+  },
+  "pages": [
+   {
+    "page": 24,
+    "selected": "canvas2d",
+    "diagnostics": {
+     "passesRuntimeReadinessGate": null,
+     "hiddenCanvas2dOverlayUsed": null,
+     "lastRenderError": null,
+     "imageFailures": null,
+     "imageCacheEntries": null
+    }
+   },
+   {
+    "page": 98,
+    "selected": "canvas2d",
+    "diagnostics": {
+     "passesRuntimeReadinessGate": null,
+     "hiddenCanvas2dOverlayUsed": null,
+     "lastRenderError": null,
+     "imageFailures": null,
+     "imageCacheEntries": null
+    }
+   },
+   {
+    "page": 115,
+    "selected": "canvas2d",
+    "diagnostics": {
+     "passesRuntimeReadinessGate": null,
+     "hiddenCanvas2dOverlayUsed": null,
+     "lastRenderError": null,
+     "imageFailures": null,
+     "imageCacheEntries": null
+    }
+   }
+  ]
+ },
+ "candidate": {
+  "wasm_sha256": "2271d283287447778a6d6e2e7f6a236c2c5f4d7990abfac5708c8ba7b07ec9c7",
+  "fonts": 1635,
+  "requested": "canvaskit",
+  "selected": "canvaskit",
+  "fallback": null,
+  "resource_error": null,
+  "preflight": {
+   "scannedPages": 154,
+   "scannedWorkUnits": 378707,
+   "status": "eligible",
+   "eligible": true,
+   "summary": {
+    "totalItems": 29479,
+    "directItems": 29479,
+    "directRequiredItems": 0,
+    "compatOverlayItems": 0,
+    "textFallbackItems": 0,
+    "unsupportedItems": 0,
+    "hiddenOverlayViolations": 0
+   },
+   "blockers": []
+  },
+  "pages": [
+   {
+    "page": 24,
+    "selected": "canvaskit",
+    "diagnostics": {
+     "passesRuntimeReadinessGate": true,
+     "hiddenCanvas2dOverlayUsed": false,
+     "lastRenderError": null,
+     "imageFailures": [],
+     "imageCacheEntries": 13
+    }
+   },
+   {
+    "page": 98,
+    "selected": "canvaskit",
+    "diagnostics": {
+     "passesRuntimeReadinessGate": true,
+     "hiddenCanvas2dOverlayUsed": false,
+     "lastRenderError": null,
+     "imageFailures": [],
+     "imageCacheEntries": 22
+    }
+   },
+   {
+    "page": 115,
+    "selected": "canvaskit",
+    "diagnostics": {
+     "passesRuntimeReadinessGate": true,
+     "hiddenCanvas2dOverlayUsed": false,
+     "lastRenderError": null,
+     "imageFailures": [],
+     "imageCacheEntries": 24
+    }
+   }
+  ]
+ }
+}
