@@ -574,7 +574,9 @@ impl LayoutEngine {
                         y_offset = y_offset.max(text_end);
                     }
                 } else {
-                    // TAC Picture: layout_paragraph에서 인라인 배치
+                    // 그림과 같은 줄의 인라인 도형도 도형 전용 분기와 같은 키로 찾는다.
+                    let mixed = para.controls.iter().any(|c| matches!(c, Control::Shape(s) if s.common().treat_as_char));
+                    let (section, paragraph) = if mixed { (usize::MAX, i) } else { (0, usize::MAX - i) };
                     y_offset = self.layout_paragraph(
                         tree,
                         area_node,
@@ -583,8 +585,8 @@ impl LayoutEngine {
                         styles,
                         area,
                         y_offset,
-                        0,
-                        usize::MAX - i,
+                        section,
+                        paragraph,
                         Some(bin_data_content),
                         None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                     );
@@ -592,8 +594,8 @@ impl LayoutEngine {
                         tree,
                         area_node,
                         para,
-                        usize::MAX - i,
-                        0,
+                        paragraph,
+                        section,
                         &CellContext { parent_para_index: i, path: Vec::new(), in_textbox: false },
                         styles,
                         area,
@@ -711,7 +713,11 @@ impl LayoutEngine {
                     .iter()
                     .enumerate()
                     .filter_map(|(ci, control)| match control {
-                        Control::Shape(shape) if !shape.common().treat_as_char => Some(ci),
+                        Control::Shape(shape)
+                            if !shape.common().treat_as_char || (has_picture && !has_table) =>
+                        {
+                            Some(ci)
+                        }
                         _ => None,
                     })
                     .collect();
@@ -750,7 +756,7 @@ impl LayoutEngine {
                             folded.as_deref().unwrap_or(hf_paragraphs),
                             i,
                             ci,
-                            0,
+                            if common.treat_as_char { usize::MAX } else { 0 },
                             styles,
                             area,
                             &frame,

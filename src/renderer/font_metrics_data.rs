@@ -67,6 +67,68 @@ pub(crate) fn old_hangul_syllable_advance_em(
     Some(f64::from(width) / f64::from(found.metric.em_size))
 }
 
+/// 2020 Print의 첫가끝 조합. 호환 글리프가 없는 음절은 초성만 전진하고
+/// 중성·종성은 같은 자리에 겹친다. 현대 음절과 고립 자모는 여기서 선택하지 않는다.
+pub(crate) fn legacy_jamo_supplier(
+    style: &super::TextStyle,
+    cluster: &str,
+) -> Option<(MetricLookupDecision<'static>, char, f64)> {
+    if style.hangul2024_layout
+        || style.source_font_is_hft
+        || style.italic
+        || style.glyph_fallback_advance_explicit
+    {
+        return None;
+    }
+    let mut chars = cluster.chars();
+    let lead = chars.next()?;
+    if !super::conjoining_jamo::is_hangul_choseong(lead)
+        || !super::conjoining_jamo::is_hangul_jungseong(chars.next()?)
+        || chars
+            .next()
+            .is_some_and(|c| !super::conjoining_jamo::is_hangul_jongseong(c))
+        || chars.next().is_some()
+    {
+        return None;
+    }
+    let mapped = super::pua_glyph::candidate(cluster);
+    if mapped.is_some_and(|glyph| {
+        !super::pua_oldhangul::is_pua_old_hangul(glyph)
+            || style
+                .native_otf_metrics
+                .as_ref()
+                .is_some_and(|font| font.primary_has_glyph(glyph) == Some(true))
+    }) {
+        return None;
+    }
+    let primary = style
+        .font_family
+        .split(',')
+        .next()?
+        .trim()
+        .trim_matches(['\'', '"']);
+    let face = match primary {
+        "Malgun Gothic" | "맑은 고딕" => "HCR Dotum",
+        "NanumGothic" | "나눔고딕" if mapped.is_none() => "HCR Dotum",
+        "Haansoft Batang" | "한컴바탕" | "NanumSquareRound Bold" | "나눔스퀘어라운드 Bold"
+            if mapped.is_none() =>
+        {
+            "HCR Batang"
+        }
+        _ => return None,
+    };
+    let selected = find_metric_decision(face, style.bold, false)?;
+    let width = match mapped {
+        Some(glyph) => hangul_jamo::compatibility_syllable_width(selected.metric, glyph)?,
+        None => hangul_jamo::width(selected.metric, lead)?,
+    };
+    Some((
+        selected,
+        mapped.unwrap_or(lead),
+        f64::from(width) / f64::from(selected.metric.em_size),
+    ))
+}
+
 /// 원본 주 프로그램의 cmap과 문서가 지정한 바로 다음 face의 hmtx로
 /// 옛한글 한 음절의 공급자를 결정한다. 미등록 프로그램은 결측으로 간주하지 않는다.
 pub(crate) fn declared_old_hangul_fallback(

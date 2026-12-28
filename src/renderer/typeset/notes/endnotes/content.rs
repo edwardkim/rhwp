@@ -117,7 +117,9 @@ pub(in crate::renderer::typeset) fn prepend_endnote_marker_text(
         marker_char_shape_id
     };
     if leading_spaces > 0 {
-        para.delete_text_at(0, leading_spaces);
+        // 표시용 사본에서 자리표와 번호가 소유한 8유닛을 함께 걷어낸다.
+        // 번호만 남으면 첫 수식의 슬롯을 번호가 가져간다.
+        para.delete_text_at_removing_owned_controls(0, leading_spaces);
     }
     let prefix = endnote_marker_prefix(endnote);
     let prefix_len = prefix.chars().count();

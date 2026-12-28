@@ -2497,28 +2497,19 @@ fn measure_scalar_advance<'a>(
             && !style.italic);
         // 표시할 옛한글 한 음절에 원 프로그램의 가시 호환 글리프가 있으면
         // 다음 글자도 그 글리프의 hmtx 뒤에서 시작한다. 자모 주소는 유지한다.
-        let cluster_glyph = (cluster_len[i] > 1)
-            .then(|| {
-                crate::renderer::pua_glyph::candidate(
-                    &chars[i..i + usize::from(cluster_len[i])]
-                        .iter()
-                        .collect::<String>(),
-                )
-            })
-            .flatten();
-        // 표시용 원 glyph를 선택해도 저장 HFT의 전진폭 계약은 유지한다.
-        // 실제 프로그램의 hmtx는 자연 메트릭을 요청했거나 HFT가 아닌 경로에서만 쓴다.
-        let old_glyph_metric = (cluster_len[i] > 1
-            && (!style.source_font_is_hft || style.natural_program_metrics))
-            .then(|| {
-                crate::renderer::pua_glyph::source_program_glyph(
-                    style,
-                    &chars[i..i + usize::from(cluster_len[i])]
-                        .iter()
-                        .collect::<String>(),
-                )
-            })
-            .flatten()
+        let cluster = (cluster_len[i] > 1).then(|| {
+            chars[i..i + usize::from(cluster_len[i])]
+                .iter()
+                .collect::<String>()
+        });
+        let cluster_glyph = cluster
+            .as_deref()
+            .and_then(crate::renderer::pua_glyph::candidate);
+        // 원 프로그램이 공급한 호환 글리프가 있으면 그 폭을 먼저 쓴다.
+        let old_glyph_metric = cluster
+            .as_deref()
+            .filter(|_| !style.source_font_is_hft || style.natural_program_metrics)
+            .and_then(|text| crate::renderer::pua_glyph::source_program_glyph(style, text))
             .map(|(glyph, advance)| (glyph, advance, None))
             .or_else(|| {
                 cluster_glyph
@@ -2543,6 +2534,13 @@ fn measure_scalar_advance<'a>(
                                     .map(|(metric, em)| (glyph, em, Some(metric)))
                             })
                     })
+            })
+            .or_else(|| {
+                if latin.is_some() {
+                    return None;
+                }
+                font_metrics_data::legacy_jamo_supplier(style, cluster.as_deref()?)
+                    .map(|(metric, glyph, em)| (glyph, em, Some(metric)))
             });
         let metric_character = cluster_glyph
             .filter(|glyph| ('가'..='힣').contains(glyph))

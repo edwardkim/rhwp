@@ -207,6 +207,15 @@ impl Tokenizer {
             }
         }
 
+        // astB처럼 한 글자 피연산자가 붙어도 연산자다. 긴 식별자(astral 등)는 보존한다.
+        if self.matches_at_ascii_ci("ast")
+            && self.peek(3).is_some_and(|c| c.is_ascii_alphanumeric())
+            && !self.peek(4).is_some_and(|c| c.is_ascii_alphabetic())
+        {
+            self.pos += 3;
+            return Token::new(TokenType::Command, "ast", start);
+        }
+
         // 글꼴 전환은 붙은 식별자에서도 parser와 같은 대소문자 규칙을 쓴다.
         // 토큰의 원래 철자는 보존하고 나머지 피연산자만 다음 토큰으로 남긴다.
         for kw in [
@@ -586,7 +595,8 @@ impl Tokenizer {
 
         // Unicode 산술·관계·논리 기호는 비-ASCII 피연산자와 붙어도 독립 기호다.
         if !ch.is_ascii()
-            && (super::symbols::is_relation_symbol(&ch.to_string())
+            && (ch == '□'
+                || super::symbols::is_relation_symbol(&ch.to_string())
                 || super::symbols::is_binary_symbol(&ch.to_string())
                 || super::symbols::is_logical_symbol(&ch.to_string()))
         {
@@ -601,6 +611,7 @@ impl Tokenizer {
                 if c.is_ascii()
                     || c == ' '
                     || (c == '″' && self.document_commands && !self.legacy_document_commands)
+                    || c == '□'
                     || super::symbols::is_relation_symbol(&c.to_string())
                     || super::symbols::is_binary_symbol(&c.to_string())
                     || super::symbols::is_logical_symbol(&c.to_string())

@@ -3859,10 +3859,11 @@ impl Renderer for SvgRenderer {
                 super::measured_glyph_supplier::family(style, cluster_str).map(|family| {
                     super::render_font_family_chain_for_weight(family, style.is_visually_bold())
                 });
-            let cluster_font_family = if source_coverage
-                .glyph(&style.font_family, cluster_str)
-                .is_none()
+            let cluster_font_family = if measured_family.is_none()
                 && super::contains_old_hangul_jamo(&glyph)
+                && source_coverage
+                    .glyph(&style.font_family, cluster_str)
+                    .is_none()
             {
                 &old_hangul_font_family
             } else {

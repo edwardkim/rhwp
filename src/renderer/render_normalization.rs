@@ -16,6 +16,7 @@ use crate::model::table::{Cell, Table};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+pub(crate) mod line_grid;
 pub(crate) mod math_table;
 pub(crate) mod math_textbox;
 pub(crate) mod pushed_square_host;

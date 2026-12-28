@@ -3150,10 +3150,11 @@ impl Renderer for WebCanvasRenderer {
                     let glyph_text = source_glyph.as_deref().unwrap_or(cluster_str);
                     let supplied = super::measured_glyph_supplier::canvas_paint(style, glyph_text);
                     let paint_style = supplied.as_ref().map_or(style, |(paint, _)| paint);
-                    if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
-                        self.ctx.set_font(old_hangul_font);
-                    } else if let Some((_, descriptor)) = &supplied {
+                    if let Some((_, descriptor)) = &supplied {
                         self.ctx.set_font(descriptor);
+                    } else if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text)
+                    {
+                        self.ctx.set_font(old_hangul_font);
                     } else {
                         if !was_selected {
                             self.ctx.set_font(font);
@@ -4211,10 +4212,10 @@ impl WebCanvasRenderer {
                 let glyph_text = source_glyph.as_deref().unwrap_or(cs);
                 let supplied = super::measured_glyph_supplier::canvas_paint(style, glyph_text);
                 let paint_style = supplied.as_ref().map_or(style, |(paint, _)| paint);
-                if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
-                    ctx.set_font(old_hangul_font);
-                } else if let Some((_, descriptor)) = &supplied {
+                if let Some((_, descriptor)) = &supplied {
                     ctx.set_font(descriptor);
+                } else if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
+                    ctx.set_font(old_hangul_font);
                 } else {
                     if !was_selected {
                         ctx.set_font(font);

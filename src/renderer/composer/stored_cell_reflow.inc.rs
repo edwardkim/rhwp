@@ -90,7 +90,7 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
             && (para.controls.is_empty()
                 || (!stored_geometry_policy.preserve_hwp3_origins
                     && (line_breaking::supports_tac_table_band_frame_controls(para)
-                        || line_breaking::is_footnote_text_host(para))))
+                        || line_breaking::supports_inline_note_host(para))))
             && crate::renderer::para_has_no_stored_line_segs(para)
         {
             let mut body = storage.clone_paragraph(para)?;
@@ -143,6 +143,7 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
             .count()
             == 1;
         let frame_admits_controls = line_breaking::supports_cached_body_frame_controls(para)
+        || (para.line_segs.is_empty() && line_breaking::supports_inline_note_host(para))
         || inline_frame_admission::supports_uncached_inline_host(para)
         || (crate::renderer::para_has_no_stored_line_segs(para)
             && line_breaking::supports_inline_form_frame_controls(para))

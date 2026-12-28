@@ -3561,6 +3561,8 @@ pub(crate) fn declared_column_type_at(
 
 #[derive(Clone, Copy)]
 pub(crate) enum InlineHeadingBoundary {
+    /// 한 단을 차지하는 자리차지 표의 물리 높이와 바깥 여백(HU).
+    BlockTable(i32),
     Heading,
     Notice,
     /// 일반 다단 구역이 다단 나누기로 다음 일반 다단 구역에 이어진다. 구역 정의의
@@ -3587,6 +3589,41 @@ pub(crate) fn inline_heading_boundary(
     let previous = paragraphs[..next]
         .iter()
         .rposition(|para| column_count(para).is_some())?;
+    let host = &paragraphs[previous];
+    if next_count > 1
+        && next == previous + 1
+        && column_count(host) == Some(1)
+        && host.text.trim().is_empty()
+        && crate::renderer::para_has_no_stored_line_segs(host)
+        && host.controls.iter().all(|c| {
+            matches!(
+                c,
+                Control::SectionDef(_) | Control::ColumnDef(_) | Control::Table(_)
+            )
+        })
+    {
+        let mut tables = host.controls.iter().filter_map(|control| match control {
+            Control::Table(t) => Some(t),
+            _ => None,
+        });
+        if let (Some(t), None) = (tables.next(), tables.next()) {
+            let c = &t.common;
+            if !c.treat_as_char
+                && c.text_wrap == TextWrap::TopAndBottom
+                && c.vert_rel_to == crate::model::shape::VertRelTo::Para
+                && c.vert_align == crate::model::shape::VertAlign::Top
+                && c.vertical_offset == 0
+                && t.caption.is_none()
+                && c.height > 0
+            {
+                let height = i32::try_from(c.height)
+                    .ok()?
+                    .saturating_add(i32::from(t.outer_margin_top))
+                    .saturating_add(i32::from(t.outer_margin_bottom));
+                return Some(InlineHeadingBoundary::BlockTable(height));
+            }
+        }
+    }
     let is_heading = |index: usize| {
         let host = &paragraphs[index];
         column_count(host).is_some_and(|count| count > 1)
