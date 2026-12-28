@@ -2651,6 +2651,19 @@ struct TableRowFrame {
     scalar_single_row_continuation: bool,
 }
 
+/// 셀 컨트롤 arm들이 공유하는 가변 커서 묶음(#11046 2단계). match arm 호출
+/// 지점에서 지역 변수의 &mut 재차용으로 조립해, 루프 본문의 개명 없이 arm을
+/// 핸들러로 옮긴다. Picture/Table arm 추출 시 필드가 늘어난다.
+struct CellParaCursors<'a> {
+    para_y: &'a mut f64,
+    inline_x: &'a mut f64,
+    tac_img_y: &'a mut f64,
+    tac_seq_index: &'a mut usize,
+    current_tac_line: &'a mut usize,
+    prev_tac_text_pos: &'a mut usize,
+    rendered_top_and_bottom_non_inline: &'a mut bool,
+}
+
 /// 셀 세로 정렬용 콘텐츠 높이·저장 흐름 신뢰 판정 결과(#11046).
 struct CellAlignmentMetrics {
     total_content_height: f64,
@@ -8966,6 +8979,92 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 셀 컨트롤 루프의 수식 arm — 글자처럼 인라인 배치(#11046 2단계 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn layout_cell_inline_equation(
+        &self,
+        tree: &mut PageLayoutContext,
+        cell_node: &mut RenderNode,
+        eq: &crate::model::control::Equation,
+        para: &crate::model::paragraph::Paragraph,
+        cell_context: &Option<CellContext>,
+        section_index: usize,
+        table_meta: Option<(usize, usize)>,
+        cell_idx: usize,
+        cp_idx: usize,
+        ctrl_idx: usize,
+        para_y_before_compose: f64,
+        cursors: CellParaCursors<'_>,
+    ) {
+        // 수식 컨트롤: 글자처럼 인라인 배치
+        let eq_w = hwpunit_to_px(
+            crate::renderer::equation::inline_box::horizontal_metrics(eq).occupied_width_hwp(),
+            self.dpi,
+        );
+
+        // 수식이 텍스트 run 사이에 인라인으로 배치되는 경우
+        // layout_composed_paragraph에서 이미 렌더링됨 → 건너뛰기
+        let has_text_in_para = para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}');
+        // 빈 runs 셀 + TAC 수식: paragraph_layout(Task #287 경로)이 이미
+        // 렌더 후 set_inline_shape_position 호출. 중복 emit 방지(Issue #301).
+        let already_rendered_inline = tree
+            .get_inline_shape_position(section_index, cp_idx, ctrl_idx, cell_context.as_ref())
+            .is_some();
+        if has_text_in_para || already_rendered_inline {
+            // paragraph_layout 경로에서 이미 렌더됨
+            *cursors.inline_x += eq_w;
+        } else {
+            // 수식만 있는 문단: 여기서 직접 렌더링
+            let eq_h = hwpunit_to_px(
+                crate::renderer::equation::flow_height_hwp(eq) as i32,
+                self.dpi,
+            );
+            let eq_x = {
+                let x = *cursors.inline_x;
+                *cursors.inline_x += eq_w;
+                x
+            };
+            let eq_y = para_y_before_compose;
+
+            let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
+            let super::super::equation::PaintParts {
+                layout_box,
+                color_str,
+                svg_content,
+            } = super::super::equation::paint_parts(eq, self.dpi);
+
+            let eq_node = RenderNode::new(
+                tree.next_id(),
+                RenderNodeType::Equation(EquationNode {
+                    svg_content,
+                    layout_box,
+                    color_str,
+                    color: eq.color,
+                    script: eq.script.clone(),
+                    font_size: font_size_px,
+                    section_index: Some(section_index),
+                    para_index: table_meta.map(|(pi, _)| pi),
+                    control_index: Some(ctrl_idx),
+                    cell_index: Some(cell_idx),
+                    cell_para_index: Some(cp_idx),
+                    note_ref: None,
+                }),
+                BoundingBox::new(
+                    crate::renderer::equation::inline_box::horizontal_metrics(eq)
+                        .content_origin_x(eq_x, self.dpi),
+                    eq_y,
+                    hwpunit_to_px(
+                        crate::renderer::equation::inline_box::horizontal_metrics(eq)
+                            .content_width_hwp,
+                        self.dpi,
+                    ),
+                    eq_h,
+                ),
+            );
+            cell_node.children.push(eq_node);
+        }
+    }
+
     fn layout_horizontal_cell_paragraphs(
         &self,
         tree: &mut PageLayoutContext,
@@ -11578,82 +11677,29 @@ content_cell_y + pad_top + match cell.vertical_align {
                         }
                     }
                     Control::Equation(eq) => {
-                        // 수식 컨트롤: 글자처럼 인라인 배치
-                        let eq_w = hwpunit_to_px(
-                            crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                                .occupied_width_hwp(),
-                            self.dpi,
+                        self.layout_cell_inline_equation(
+                            tree,
+                            cell_node,
+                            eq,
+                            para,
+                            &cell_context,
+                            section_index,
+                            table_meta,
+                            cell_idx,
+                            cp_idx,
+                            ctrl_idx,
+                            para_y_before_compose,
+                            CellParaCursors {
+                                para_y: &mut para_y,
+                                inline_x: &mut inline_x,
+                                tac_img_y: &mut tac_img_y,
+                                tac_seq_index: &mut tac_seq_index,
+                                current_tac_line: &mut current_tac_line,
+                                prev_tac_text_pos: &mut prev_tac_text_pos,
+                                rendered_top_and_bottom_non_inline:
+                                    &mut rendered_top_and_bottom_non_inline,
+                            },
                         );
-
-                        // 수식이 텍스트 run 사이에 인라인으로 배치되는 경우
-                        // layout_composed_paragraph에서 이미 렌더링됨 → 건너뛰기
-                        let has_text_in_para =
-                            para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}');
-                        // 빈 runs 셀 + TAC 수식: paragraph_layout(Task #287 경로)이 이미
-                        // 렌더 후 set_inline_shape_position 호출. 중복 emit 방지(Issue #301).
-                        let already_rendered_inline = tree
-                            .get_inline_shape_position(
-                                section_index,
-                                cp_idx,
-                                ctrl_idx,
-                                cell_context.as_ref(),
-                            )
-                            .is_some();
-                        if has_text_in_para || already_rendered_inline {
-                            // paragraph_layout 경로에서 이미 렌더됨
-                            inline_x += eq_w;
-                        } else {
-                            // 수식만 있는 문단: 여기서 직접 렌더링
-                            let eq_h = hwpunit_to_px(
-                                crate::renderer::equation::flow_height_hwp(eq) as i32,
-                                self.dpi,
-                            );
-                            let eq_x = {
-                                let x = inline_x;
-                                inline_x += eq_w;
-                                x
-                            };
-                            let eq_y = para_y_before_compose;
-
-                            let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
-                            let super::super::equation::PaintParts {
-                                layout_box,
-                                color_str,
-                                svg_content,
-                            } = super::super::equation::paint_parts(eq, self.dpi);
-
-                            let eq_node = RenderNode::new(
-                                tree.next_id(),
-                                RenderNodeType::Equation(EquationNode {
-                                    svg_content,
-                                    layout_box,
-                                    color_str,
-                                    color: eq.color,
-                                    script: eq.script.clone(),
-                                    font_size: font_size_px,
-                                    section_index: Some(section_index),
-                                    para_index: table_meta.map(|(pi, _)| pi),
-                                    control_index: Some(ctrl_idx),
-                                    cell_index: Some(cell_idx),
-                                    cell_para_index: Some(cp_idx),
-                                    note_ref: None,
-                                }),
-                                BoundingBox::new(
-                                    crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                                        .content_origin_x(eq_x, self.dpi),
-                                    eq_y,
-                                    hwpunit_to_px(
-                                        crate::renderer::equation::inline_box::horizontal_metrics(
-                                            eq,
-                                        )
-                                        .content_width_hwp,
-                                        self.dpi,
-                                    ),
-                                    eq_h,
-                                ),
-                            );
-                            cell_node.children.push(eq_node);
-                        }
                     }
                     Control::Table(nested_table) => {
                         let inline_body_height_hu = composed
