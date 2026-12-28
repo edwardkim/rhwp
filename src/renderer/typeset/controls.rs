@@ -57,6 +57,7 @@ use crate::renderer::composer::ComposedParagraph;
 use crate::renderer::float_placement::FloatLaneSet;
 use crate::renderer::height_measurer::MeasuredTable;
 use crate::renderer::hwpunit_to_px;
+use crate::renderer::layout::TacNextLineShapeOrigin;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
 /// 저장 밴드 적용 → 자기 anchor 등록 → 비활성 상태의 유도 lane 준비.
@@ -662,6 +663,20 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     }
     let stored_owner = super::stored_control_only_reset_host(para, st.profile);
     let mut flow = shape_flow::prepare(ctrl, para, ctrl_idx, dpi, stored_owner);
+    // [#8435] 앞 TAC 줄 뒤 줄에 앵커된 도형의 원점은 문단 첫 줄이 아니라 앵커 줄 자리다.
+    let next_line_origin = match ctrl {
+        Control::Shape(shape) => {
+            crate::renderer::layout::tac_next_line_shape_origin_hu(para, shape.common(), ctrl_idx)
+        }
+        _ => None,
+    };
+    if matches!(
+        next_line_origin,
+        Some(TacNextLineShapeOrigin::PushedLine(_))
+    ) {
+        // 어울림 도형도 앵커 줄을 민 만큼 본문 흐름을 차지한다.
+        flow.reserve_pushing_shape(ctrl, dpi);
+    }
     // [#8458] 자기 줄이 이미 글줄 항목으로 이 쪽에 놓였으면 그 줄 높이는 소비됐다.
     // 글자처럼 취급한 개체는 그 줄 안에 있으므로 줄 높이를 다시 판정·누적하지 않는다
     // (156759019 pi=29 줄1: 공백 글자 + TAC 로고, 글줄 53.1px 를 두 번 세어 로고만 다음 쪽).
@@ -689,14 +704,23 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
         });
     // [#8491] 자기 저장 줄들 아래에서 시작하는 개체는 자기 줄을 밀지 않고
     // 개체 띠를 뒤 문단의 배제 영역으로 남긴다.
-    let below_own_lines = if unpushed_top.is_none() {
+    let below_own_lines = if unpushed_top.is_some() {
+        None
+    } else if let Some(TacNextLineShapeOrigin::BelowLine(hu)) = next_line_origin {
+        flow.non_tac_pushdown_h
+            .zip(shape_flow::para_offset_top_px(ctrl, dpi))
+            .map(|(height, top)| {
+                let anchor = para_start_height + crate::renderer::hwpunit_to_px(hu, dpi);
+                (anchor, anchor + top, height)
+            })
+            // 이 쪽에 다 들어가지 않으면 종전 이월 판정을 따른다.
+            .filter(|(_, top, height)| top + height <= st.available_height() + 0.5)
+    } else {
         flow.non_tac_pushdown_h
             .and_then(|height| {
                 shape_flow::below_own_lines_top_px(ctrl, para, dpi).map(|top| (top, height))
             })
-            .map(|(top, height)| (para_start_height + top, height))
-    } else {
-        None
+            .map(|(top, height)| (para_start_height, para_start_height + top, height))
     };
     if unpushed_top.is_some() || below_own_lines.is_some() {
         flow.non_tac_pushdown_h = None;
@@ -752,23 +776,15 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     // TAC 줄의 흐름 전진은 마지막 줄 간격을 쓸 수 있어 그 자리와 다를 수 있다.
     // 떠나는 쪽에 남긴 개체의 앵커 줄은 앞 줄 바로 뒤에 놓일 줄이다. 세로 오프셋도 거기서
     // 잰다(문서 이슈 #81 2쪽: 표 줄 끝 + 오프셋 262 = 한/글의 로고 글상자 위끝).
-    let pushed_anchor_origin = match ctrl {
-        Control::Shape(shape)
+    let pushed_anchor_origin = match (ctrl, next_line_origin) {
+        (Control::Shape(shape), _)
             if spills_to_leaving_page
                 && shape.common().vert_align == crate::model::shape::VertAlign::Top =>
         {
             Some(st.current_height)
         }
-        Control::Shape(shape) => {
-            let common = shape.common();
-            crate::renderer::layout::stored_pushed_anchor_line_offset_hu(
-                para,
-                common,
-                i64::from(common.margin.top) + i64::from(common.margin.bottom),
-                ctrl_idx,
-            )
-            .filter(|_| crate::renderer::layout::has_line_taking_tac_sibling_before(para, ctrl_idx))
-            .map(|hu| para_start_height + crate::renderer::hwpunit_to_px(hu, dpi))
+        (_, Some(TacNextLineShapeOrigin::PushedLine(hu))) => {
+            Some(para_start_height + crate::renderer::hwpunit_to_px(hu, dpi))
         }
         _ => None,
     };
@@ -778,9 +794,9 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
             top,
             st.current_height,
         ))
-    } else if let Some((top, _)) = below_own_lines {
+    } else if let Some((anchor, top, _)) = below_own_lines {
         Some(shape_flow::below_own_lines_frame(
-            para_start_height,
+            anchor,
             top,
             st.current_height,
         ))
@@ -791,7 +807,7 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
         }
     };
     st.commit_table_host_shape_with_storage(para_idx, ctrl_idx, flow, accepted_frame, storage)?;
-    if let Some((top, height)) = below_own_lines {
+    if let Some((_, top, height)) = below_own_lines {
         st.add_visible_float_exclusion(super::VisibleFloatExclusion {
             para_index: para_idx,
             table_index: None,
