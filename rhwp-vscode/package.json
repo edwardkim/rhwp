@@ -119,7 +119,7 @@
     "null-loader": "^4.0.1",
     "ts-loader": "^10.0.0",
     "typescript": "^7.1.2",
-    "webpack": "^5.114.0",
+    "webpack": "^5.114.4",
     "webpack-cli": "^7.3.3",
     "ajv": "file:../vendor/npm/ajv"
   },
