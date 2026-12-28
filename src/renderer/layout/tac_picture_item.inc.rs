@@ -17,6 +17,7 @@ impl LayoutEngine {
     ) -> f64 {
         let ColumnItemCtx {
             page_content,
+            paragraphs,
             composed,
             styles,
             bin_data_content,
@@ -38,7 +39,33 @@ impl LayoutEngine {
                 &para.controls,
                 0,
             );
-        let sibling_reserved_px = hwpunit_to_px(sibling_reserved_hu, self.dpi);
+        // 앞 쪽에 그린 형제 그림은 이 쪽의 줄을 밀지 않는다.
+        let line_moved_past_siblings = !page_content
+            .column_contents
+            .iter()
+            .flat_map(|column| &column.items)
+            .any(|item| match item {
+                PageItem::FullParagraph { para_index: owner }
+                | PageItem::PartialParagraph {
+                    para_index: owner, ..
+                }
+                | PageItem::Table {
+                    para_index: owner, ..
+                }
+                | PageItem::PartialTable {
+                    para_index: owner, ..
+                } => *owner == para_index,
+                PageItem::Shape {
+                    para_index: owner,
+                    control_index: other,
+                } => *owner == para_index && *other != control_index,
+                _ => false,
+            });
+        let sibling_reserved_px = if line_moved_past_siblings {
+            0.0
+        } else {
+            hwpunit_to_px(sibling_reserved_hu, self.dpi)
+        };
 
         // [Task #1151 v9 결함 D] sibling TAC picture 시퀀스 위치 판별.
         // 한컴 native 정합: 동일 paragraph 안 sibling tac=true picture 들이
@@ -117,12 +144,52 @@ impl LayoutEngine {
                 reserved_based
             }
         };
+        // 문단의 첫 항목인 그림 줄은 문단 위 간격 아래에서 시작한다. 저장 첫 줄 원점이
+        // 앞 문단 끝 + 위 간격과 같을 때만 그 간격을 그림 원점에 더한다.
+        let stored_spacing_before = if owner_line == Some(0)
+            && sibling_reserved_px == 0.0
+            && para_start_y
+                .get(&para_index)
+                .is_none_or(|start| (start - y_offset).abs() <= 0.5)
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && page_content.column_contents.iter().any(|column| {
+                column.items.windows(2).any(|pair| {
+                    matches!(&pair[1], PageItem::Shape { para_index: owner, control_index: control }
+                        if (*owner, *control) == (para_index, control_index))
+                        && matches!(&pair[0], PageItem::FullParagraph { para_index: before }
+                            if before + 1 == para_index)
+                })
+            }) {
+            let spacing_before = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, |style| style.spacing_before.max(0.0));
+            para_index
+                .checked_sub(1)
+                .and_then(|before| paragraphs.get(before))
+                .and_then(|before| {
+                    let after = styles
+                        .para_styles
+                        .get(before.para_shape_id as usize)
+                        .map_or(0.0, |style| style.spacing_after.max(0.0));
+                    let last = before.line_segs.last()?;
+                    let end = last.vertical_pos + last.line_height + last.line_spacing;
+                    let line = para.line_segs.first()?.vertical_pos;
+                    ((hwpunit_to_px(line - end, self.dpi) - after - spacing_before).abs() <= 0.02)
+                        .then_some(spacing_before)
+                })
+                .unwrap_or(0.0)
+        } else {
+            0.0
+        };
         // [#8441] 저장 줄 사다리로 정한 줄 위치가 있으면 그것이 원점이다.
         let default_pic_y = if restarted_line.is_some() || composed_picture_line.is_some() {
             y_offset
         } else {
             stored_line_y.unwrap_or_else(|| {
                 self.compute_tac_picture_shape_y(para, comp, styles, para_y_for_pic, pic_h)
+                    + stored_spacing_before
             })
         };
         let para_style_id = comp

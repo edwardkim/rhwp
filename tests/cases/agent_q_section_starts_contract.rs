@@ -5,8 +5,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string())
+    test_cli!("rhwp-q").to_owned()
 }
 
 fn sample() -> String {
@@ -78,7 +77,8 @@ fn missing_file_is_runtime() {
 
 #[test]
 fn source_never_calls_mutators() {
-    let src = include_str!("../../src/bin/rhwp-q/commands/rhwp-q-section-starts.rs");
+    let src =
+        include_str!("../../crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-section-starts.rs");
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(
             !src.contains(needle),

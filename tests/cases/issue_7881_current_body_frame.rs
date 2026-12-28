@@ -27,9 +27,7 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 fn binary() -> PathBuf {
-    std::env::var_os("CARGO_BIN_EXE_rhwp")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_rhwp")))
+    PathBuf::from(test_cli!("rhwp"))
 }
 fn output(label: &str) -> PathBuf {
     let path = root().join("output").join(format!(

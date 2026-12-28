@@ -24,6 +24,54 @@ pub(in crate::renderer::typeset) fn stored_page_boundary_invalidated_at_current_
         )
 }
 
+/// 되감긴 첫 줄의 저장 vpos 가 바로 앞 저장 줄들의 전진 합과 같은가.
+///
+/// 새 쪽의 첫 줄은 0(또는 제 문단 앞 간격)에서 시작한다. 되감긴 값이 앞 줄 k 개의 전진 합이면
+/// 저장 사다리는 그 k 줄을 이미 새 쪽에 두고 센 것이고, 쪽 경계는 이 문단 앞이 아니라 k 줄
+/// 앞이다. 그 줄들은 앞 쪽 좌표를 그대로 갖고 있어 이 문단 앞에서만 되감긴 것으로 보인다.
+/// 이 자리는 저장본의 쪽 경계가 아니므로 문단이 들어가면 이어 놓는다
+/// (156242702 문단 70~72: 62400, 64800 뒤 4800 = 2400 × 2. 한/글은 6쪽에 이어 인쇄한다).
+pub(in crate::renderer::typeset) fn stored_restart_counts_preceding_lines(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    spacing_before: f64,
+    dpi: f64,
+) -> bool {
+    let stored = |line: &&crate::model::paragraph::LineSeg| {
+        !crate::renderer::typeset::is_synthetic_line_seg(line)
+    };
+    let Some(para) = paragraphs.get(para_idx) else {
+        return false;
+    };
+    let Some(restart) = para.line_segs.iter().find(stored).map(|l| l.vertical_pos) else {
+        return false;
+    };
+    if restart <= crate::renderer::px_to_hwpunit(spacing_before, dpi) {
+        return false;
+    }
+    let restart = i64::from(restart);
+    let mut counted = 0_i64;
+    let mut below: Option<i32> = None;
+    for line in paragraphs[..para_idx]
+        .iter()
+        .rev()
+        .flat_map(|para| para.line_segs.iter().rev())
+    {
+        let advance = line.line_height.saturating_add(line.line_spacing);
+        let end = line.vertical_pos.saturating_add(advance);
+        // 앞 줄들끼리는 한 사다리로 이어져야 한다(간격·개체가 끼면 세지 않는다).
+        if !stored(&line) || advance <= 0 || below.is_some_and(|top| top != end) {
+            return false;
+        }
+        counted += i64::from(advance);
+        if counted >= restart {
+            return counted == restart;
+        }
+        below = Some(line.vertical_pos);
+    }
+    false
+}
+
 /// A page starting in the middle of a continuous saved text ladder has a
 /// different physical origin. A subsequent saved zero is stale if the first
 /// line fits. Explicit breaks, objects and previously stored internal resets
@@ -42,6 +90,21 @@ pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
     let Some(para) = paragraphs.get(para_idx) else {
         return false;
     };
+    if col_count == 1
+        && displaced_ladder_end_is_not_reached(
+            profile,
+            items,
+            paragraphs,
+            para_idx,
+            current_height,
+            dpi,
+        )
+        && para.line_segs.first().is_some_and(|line| {
+            current_height + crate::renderer::hwpunit_to_px(line.line_height, dpi) < available
+        })
+    {
+        return true;
+    }
     col_count == 1
         && profile.hwpx_stored_layout()
         && para.column_type == crate::model::paragraph::ColumnBreakType::None
@@ -79,6 +142,73 @@ pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
                 && current_height + crate::renderer::hwpunit_to_px(line.line_height, dpi)
                     < available
         })
+}
+
+/// 앞 문단의 저장 줄이 지금 쪽 안에서 어긋난 사다리에 있고, 흐름이 그 끝에 이르지 않았는가.
+///
+/// 그 사다리가 센 앞부분은 이 쪽에 없으므로, 사다리의 끝이 쪽 바닥이어도 지금 흐름은 거기까지
+/// 오지 않았다. 이어지는 자동 되감김은 이 쪽의 경계가 아니다(#10986: 7쪽 첫 문단 65060 다음이
+/// 25680 이고, 한/글은 되감긴 문단 112~114 를 같은 쪽에 채운다). 흐름이 저장 끝까지 왔으면
+/// 경계를 그대로 쓴다.
+fn displaced_ladder_end_is_not_reached(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    current_height: f64,
+    dpi: f64,
+) -> bool {
+    use crate::renderer::hwpunit_to_px;
+    use crate::renderer::pagination::PageItem;
+    if profile.session_edited()
+        || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        || !paragraphs.get(para_idx).is_some_and(|para| {
+            para.column_type == crate::model::paragraph::ColumnBreakType::None
+                && para.controls.is_empty()
+        })
+    {
+        return false;
+    }
+    let Some(previous) = para_idx.checked_sub(1) else {
+        return false;
+    };
+    let Some(start) = crate::renderer::height_cursor::displaced_ladder_start(paragraphs, previous)
+    else {
+        return false;
+    };
+    // 되감김의 앞뒤 문단이 모두 이 쪽에 있어야 쪽 안에서 어긋난 것이다.
+    let on_page = |index: usize| {
+        items.iter().any(
+            |item| matches!(item, PageItem::FullParagraph { para_index } if *para_index == index),
+        )
+    };
+    if !(start - 1..=previous).all(on_page) {
+        return false;
+    }
+    // 되감긴 자리보다 위에 저장된 글이 이 쪽에 있으면 사다리의 앞부분은 이 쪽에 있다. 쪽 끝에
+    // 감춘 빈 줄이 바닥에 멈췄다가 조금 되감긴 것이므로 뒤의 되감김은 새 쪽을 연다.
+    let restart = paragraphs[start].line_segs[0].vertical_pos;
+    let head_is_on_page = items.iter().any(|item| {
+        let (PageItem::FullParagraph { para_index }
+        | PageItem::PartialParagraph { para_index, .. }) = item
+        else {
+            return false;
+        };
+        *para_index < start
+            && paragraphs[*para_index]
+                .line_segs
+                .first()
+                .is_some_and(|line| line.vertical_pos < restart)
+    });
+    if head_is_on_page {
+        return false;
+    }
+    let Some((stored_end, advance)) = stored_tail_end_and_advance_hu(&paragraphs[previous]) else {
+        return false;
+    };
+    let missing_head = hwpunit_to_px(restart, dpi);
+    let ahead = hwpunit_to_px(stored_end, dpi) - current_height;
+    ahead > hwpunit_to_px(advance.max(0), dpi) * 1.5 && ahead <= missing_head
 }
 
 /// A blank at an automatic reset may fit at the end of a shortened body frame.
@@ -754,9 +884,9 @@ pub(in crate::renderer::typeset) fn stored_page_boundary_invalidated_by_reflow(
             });
             return !boundary_matches_actual_flow;
         }
-        if !para.text.trim().is_empty() {
-            return false;
-        }
+        // 저장 줄이 있는 글 문단은 앞의 재조판을 지우지 않는다. 그 저장 위치도 옛 높이만큼
+        // 밀려 있으므로 같은 쪽의 저장 줄 없는 문단까지 거슬러 올라가 실제 흐름과 견준다
+        // (문서 이슈 #991 4쪽: 저장 끝 924px, 실제 흐름 860px).
     }
     false
 }

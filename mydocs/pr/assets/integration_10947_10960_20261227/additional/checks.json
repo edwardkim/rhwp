@@ -1,0 +1,196 @@
+{
+  "native_hwp5_low_style_ratio": {
+    "hwp": "samples/issue7035/native_hwp5_low_style_ratio.hwp",
+    "pdf": "pdf/issue7035/native_hwp5_low_style_ratio-2020.pdf",
+    "hwp_sha256": "ee7f5a335495608f251eba2aefc570f83e6612860dcf3f0584f54d9751b257b4",
+    "pdf_sha256": "9bf34a7d2acf4f47c73507510674851a1c36e979631ffa28470af91ed833b834",
+    "pages": 27,
+    "print": {
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+    },
+    "fonts": {
+      "H2GTRE.TTF": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "H2GTRM.TTF": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "H2HDRM.TTF": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+      "H2MJRE.TTF": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "H2MJSM.TTF": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "HANBatang.ttf": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "HBATANG.TTF": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "HDOTUM.TTF": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+      "HMKMG_MAC.TTF": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8",
+      "HMKMM_MAC.TTF": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+      "gulim.ttc": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "malgun.ttf": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    "native": {
+      "latest-all": {
+        "input_commit": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+        "tsv_sha256": "48c4552aded3fec8f9df67644a5bce5315990f130cf0a3543de5deb2f6fd9177",
+        "manifest_sha256": "77bb331e51de132ae47d1ee6ca95df3323299e20ae3822d594dc19a0f38abbdd",
+        "minimum": 96.17
+      },
+      "source-all": {
+        "input_commit": "f548b710a72c7a6dab89a2f50ffcb419cf0b65cc",
+        "tsv_sha256": "70069c1b593cd889a9a5682f22e9ac31413829a5166bb2f8de1c79919a88e518",
+        "manifest_sha256": "ef4eb075ae34a2ef10c25e3a50fe0120fa2148ba9e4a41ea637f4d5b69662b59",
+        "minimum": 98.05
+      },
+      "post-all": {
+        "input_commit": "de57376f03a5334741283321bf12b5bebf47db56",
+        "tsv_sha256": "70069c1b593cd889a9a5682f22e9ac31413829a5166bb2f8de1c79919a88e518",
+        "manifest_sha256": "3700521346d8f743ea35bebcc61844fbde740f8226d742f015466dd88d0f85d3",
+        "minimum": 98.05
+      },
+      "source_candidate_identical_png": true
+    },
+    "wasm": {
+      "latest-all": {
+        "input_commit": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+        "tsv_sha256": "6346bc864658d936b65fb86a8b1fb9f75d48d9bc9d9108ec87832082b201704f",
+        "manifest_sha256": "517dfa750a12a5767bea4ce184bb123a435f09aa0260699d55dd8ae7a4dda021",
+        "minimum": 96.29
+      },
+      "source-all": {
+        "input_commit": "f548b710a72c7a6dab89a2f50ffcb419cf0b65cc",
+        "tsv_sha256": "b27c65e2590c39ac5f4fa9a972c17a7527f566d1213dfeb46c715e812cb51115",
+        "manifest_sha256": "f3a26d23010eec891e7fb5d347bb202cb23a158026f73007b229898e55e237c8",
+        "minimum": 98.1
+      },
+      "post-all": {
+        "input_commit": "de57376f03a5334741283321bf12b5bebf47db56",
+        "tsv_sha256": "b27c65e2590c39ac5f4fa9a972c17a7527f566d1213dfeb46c715e812cb51115",
+        "manifest_sha256": "3bc10a6f12c14b4578c8ca6d04e10690db5ac535eb264686f9aac6f39e219c98",
+        "minimum": 98.1
+      },
+      "source_candidate_identical_png": true
+    }
+  },
+  "148733091-briefing-stenographic-record": {
+    "hwp": "samples/issue6921/148733091-briefing-stenographic-record.hwp",
+    "pdf": "pdf/issue6921/148733091-briefing-stenographic-record-2024.pdf",
+    "hwp_sha256": "99a4eb493e6415069d51c14a7f9219c98a1c21ff348999a172ae82bbbb66022b",
+    "pdf_sha256": "1ee68011957688399595d87fd554e0cc49ca2485b038d1761d35a79b460019f5",
+    "pages": 36,
+    "print": {
+      "engine": "2024",
+      "hancom_version": "13.0.0.4225",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up"
+    },
+    "fonts": {
+      "H2GTRE.TTF": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "H2GTRM.TTF": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "H2HDRM.TTF": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+      "H2MJRE.TTF": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "H2MJSM.TTF": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "HANBatang.ttf": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "HBATANG.TTF": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "HDOTUM.TTF": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+      "HMKMG_MAC.TTF": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8",
+      "HMKMM_MAC.TTF": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+      "gulim.ttc": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "malgun.ttf": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    "native": {
+      "latest-all": {
+        "input_commit": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+        "tsv_sha256": "f0fa6cd42f71dd14c4a41ebff214521c37587d001c41c831ef4ee28771a02713",
+        "manifest_sha256": "c8e4f579bc40b6c31832e363f884d00394cd2301bb0b3b28bc53643369f36abb",
+        "minimum": 95.75
+      },
+      "source-all": {
+        "input_commit": "f548b710a72c7a6dab89a2f50ffcb419cf0b65cc",
+        "tsv_sha256": "dc3b81790c4bf087d215bb440ddcc7cdeb420f7910513448d56948cc27e50a11",
+        "manifest_sha256": "15afb38b36126c45909008a7d46549cac98e80e3a14dc965e2a91f4b38519dcc",
+        "minimum": 99.66
+      },
+      "post-all": {
+        "input_commit": "de57376f03a5334741283321bf12b5bebf47db56",
+        "tsv_sha256": "dc3b81790c4bf087d215bb440ddcc7cdeb420f7910513448d56948cc27e50a11",
+        "manifest_sha256": "bf60c260dad46a9d4538a717f2bc787cdb1c424a45b87405ecfe3eb71194e36b",
+        "minimum": 99.66
+      },
+      "source_candidate_identical_png": true
+    },
+    "wasm": {
+      "latest-all": {
+        "input_commit": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+        "tsv_sha256": "3ab345b7f9db40ab5909a6c393c569fc40b7ae20c75f43e2239239ddcf271685",
+        "manifest_sha256": "ae1d5629282b4fcd9fb3a21ee1b1c94647dbd3063a9e17e64606eb7f41cfbd79",
+        "minimum": 95.9
+      },
+      "source-all": {
+        "input_commit": "f548b710a72c7a6dab89a2f50ffcb419cf0b65cc",
+        "tsv_sha256": "4b4f20fca2399f096ddf0a893e616c91511e7e38b6cf5a271492ca09acbe0833",
+        "manifest_sha256": "3902934b78c4905b741ea93b67ce64f0f7ace115ddc77d4661341c4fccbd459d",
+        "minimum": 99.62
+      },
+      "post-all": {
+        "input_commit": "de57376f03a5334741283321bf12b5bebf47db56",
+        "tsv_sha256": "4b4f20fca2399f096ddf0a893e616c91511e7e38b6cf5a271492ca09acbe0833",
+        "manifest_sha256": "1bd2f5fd7abf73d820c22ff7513d6ac87c832d0e5d85dd405c7c9d11b5fd39de",
+        "minimum": 99.62
+      },
+      "source_candidate_identical_png": true
+    }
+  },
+  "251926": {
+    "hwp": "samples/aggregate-capacity/251926.hwp",
+    "pdf": "pdf/aggregate-capacity/251926-2024.pdf",
+    "hwp_sha256": "61bf3fbf8b7ee37d8d393b2aac77453ffb1e3db59adde3f96a6f54446e222596",
+    "pdf_sha256": "9f857a15c8a906a0289256b8f973c588ce0264cec8d8d7cce6fa91457639b2b0",
+    "pages": 4,
+    "fonts": {
+      "HMFMMUEX.TTC": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+      "HYGPRM_MAC.TTF": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+      "HYWULB.TTF": "c48939f1dac8d1946d64d2063adf6e47c6dcecfb978548d52d9e47d1f70ff61a",
+      "malgun.ttf": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+      "malgunbd.ttf": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+    },
+    "native": {
+      "latest-all": {
+        "input_commit": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+        "tsv_sha256": "fce3d77123550fd457ee7ddf440a0f2f75347aacb72d705d95aaaaf97f9e5dd0",
+        "manifest_sha256": "fccf957a972e2369953f380d909c0433b5dd73c8a12612230a4ee63cca4ecc3c",
+        "minimum": 98.39
+      },
+      "source-all": {
+        "input_commit": "f548b710a72c7a6dab89a2f50ffcb419cf0b65cc",
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "manifest_sha256": "d8849b661211b3e818e5db8ff8e74c3455ae0793feb7b96c1098494a39b62d0d",
+        "minimum": 100.0
+      },
+      "post-all": {
+        "input_commit": "de57376f03a5334741283321bf12b5bebf47db56",
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "manifest_sha256": "88aa2d7f5aee9210f4383defd51e8989992119c94ff5b8b0f56aaaff091372e7",
+        "minimum": 100.0
+      },
+      "source_candidate_identical_png": true
+    },
+    "wasm": {
+      "latest-all": {
+        "input_commit": "459b81bd16e189cff2e0bf623b572d94583b47c7",
+        "tsv_sha256": "ccfe55aaee3e9a18cf2dc73c3efddac5a279338c30b7e40203b5834c5c49576e",
+        "manifest_sha256": "077eedaae39f8ae07b534c9d021d935a9287a9e7ad6c5d260650a45b69d425de",
+        "minimum": 98.37
+      },
+      "source-all": {
+        "input_commit": "f548b710a72c7a6dab89a2f50ffcb419cf0b65cc",
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "manifest_sha256": "2a9e92f20fe5c0ee5580b493a7cb38d2cbb66943ce01ddd7545652e93352408c",
+        "minimum": 100.0
+      },
+      "post-all": {
+        "input_commit": "de57376f03a5334741283321bf12b5bebf47db56",
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "manifest_sha256": "58d85c03dfb20fc5f741d74efaa3f0b25e36d2dd56013e3569b0b257b467dd96",
+        "minimum": 100.0
+      },
+      "source_candidate_identical_png": true
+    }
+  }
+}

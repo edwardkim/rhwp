@@ -28,13 +28,10 @@ fn temp_out(tag: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(
-        std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned()),
-    )
-    .args(args)
-    .output()
-    .expect("rhwp 실행 실패")
+    Command::new(test_cli!("rhwp"))
+        .args(args)
+        .output()
+        .expect("rhwp 실행 실패")
 }
 
 #[test]

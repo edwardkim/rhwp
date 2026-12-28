@@ -326,7 +326,7 @@ impl Drop for Scratch {
 }
 
 fn run(input: &Path, output: &Path, config: &Path, extra: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .arg("import-pdf")
         .arg(input)
         .arg(output)
@@ -338,7 +338,7 @@ fn run(input: &Path, output: &Path, config: &Path, extra: &[&str]) -> Output {
 
 #[test]
 fn worker_endpoint_rejects_direct_unsupervised_invocation() {
-    let result = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let result = Command::new(test_cli!("rhwp"))
         .arg("__pdf-import-worker-v1")
         .env_remove("RHWP_PDF_WORKER_NONCE")
         .stdin(std::process::Stdio::null())

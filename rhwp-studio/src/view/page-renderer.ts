@@ -268,6 +268,8 @@ export class PageRenderer {
       layers.flowRawSvgCount === 0 &&
       flowImages.length === layers.flowImageCount &&
       flowImages.length > 0 &&
+      // 한 쪽에서 DOM과 정적 캔버스를 섞으면 그림의 겹침 순서가 바뀐다.
+      !flowImages.some((image) => image.requiresCanvasPaint) &&
       // [#5780] 그라데이션/이미지 쪽 배경은 DIV 로 못 싣는다 — Background plane 을
       // 포함하는 flow-static canvas 갈래로 폴백한다.
       !layers.pageBackgroundComplex;

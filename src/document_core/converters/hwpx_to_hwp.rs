@@ -3436,6 +3436,7 @@ mod tests {
             .controls
             .push(Control::HiddenComment(Box::new(HiddenComment {
                 paragraphs: vec![hidden_comment_para],
+                ..Default::default()
             })));
         let mut group_caption_para = Paragraph::default();
         group_caption_para
@@ -5668,6 +5669,7 @@ mod tests {
             .push(Control::Picture(Box::new(inner_pic)));
         let comment = crate::model::control::HiddenComment {
             paragraphs: vec![inner_para],
+            ..Default::default()
         };
         let mut ctrl = Control::HiddenComment(Box::new(comment));
 
@@ -5739,6 +5741,7 @@ mod tests {
         comment_para.controls.push(Control::Picture(Box::new(pic)));
         let ctrl = Control::HiddenComment(Box::new(HiddenComment {
             paragraphs: vec![comment_para],
+            ..Default::default()
         }));
 
         let mut order = Vec::new();

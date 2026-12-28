@@ -1,7 +1,12 @@
-//! 연결선 계산 직후 미리보기와 두 저장 형식의 끝점이 일치하는지 확인한다.
+//! 관계형·고정형. 연결선 미리보기와 저장한 끝점, 평행 이동 전후의 원본 변환을 검사한다.
+//! 주석 갱신 2026-12-29T22:13:08+09:00. 직전 파일 변경 2026-12-02T22:05:47+09:00 (ead55c8cb989b30802c6a6f3c1b3abf9663b8db6).
+//! #9745 꺾은선·곡선 각 1쪽, HWP·HWPX 한컴 2020 Print 96 DPI, 2px raw 실루엣.
+//! 2026-12-02 검증 당시 Native·fresh WASM 각각 전쪽 최저 100.00%.
+//! mydocs/pr/assets/turbobit-20261202/pr-9745/comparison.tsv
+//! #5890의 합성 입력은 저장 바이트의 관계형 검사다. 상쇄되는 이동 성분은 화면상 구분되지 않는다.
 use rhwp::document_core::DocumentCore;
 use rhwp::model::control::Control;
-use rhwp::model::shape::{ConnectorData, LinkLineType, ShapeObject};
+use rhwp::model::shape::{ConnectorData, LineShape, LinkLineType, ShapeObject};
 use serde_json::{json, Value};
 
 fn connected_rectangles() -> (DocumentCore, usize) {
@@ -87,14 +92,19 @@ fn endpoints(doc: &DocumentCore, index: usize) -> [f64; 4] {
     ["x1", "y1", "x2", "y2"].map(|field| line[field].as_f64().unwrap())
 }
 
-fn control_points(doc: &DocumentCore, index: usize) -> Vec<(i32, i32, u16)> {
+fn connector_line(doc: &DocumentCore, index: usize) -> &LineShape {
     let Control::Shape(shape) = &doc.document().sections[0].paragraphs[0].controls[index] else {
         panic!("연결선이 아니다");
     };
     let ShapeObject::Line(line) = shape.as_ref() else {
         panic!("연결선이 아니다");
     };
-    line.connector
+    line
+}
+
+fn control_points(doc: &DocumentCore, index: usize) -> Vec<(i32, i32, u16)> {
+    connector_line(doc, index)
+        .connector
         .as_ref()
         .unwrap()
         .control_points
@@ -110,7 +120,18 @@ fn connected_line_preview_matches_the_saved_endpoints() {
     let before_svg = doc.render_page_svg_native(0).unwrap();
     assert_eq!(before, [80.0, 80.0, 106.7, 106.7]);
 
+    // 이 입력은 로컬 크기까지 바뀌므로 이전 행렬을 유지하면 안 된다.
+    assert!(!connector_line(&doc, connector)
+        .drawing
+        .shape_attr
+        .raw_rendering
+        .is_empty());
     doc.update_connectors_in_section(0);
+    assert!(connector_line(&doc, connector)
+        .drawing
+        .shape_attr
+        .raw_rendering
+        .is_empty());
     let current = endpoints(&doc, connector);
     let expected = [93.3, 80.0, 146.7, 120.0];
     for bytes in [
@@ -127,6 +148,51 @@ fn connected_line_preview_matches_the_saved_endpoints() {
     doc.update_connectors_in_section(0);
     assert_eq!(endpoints(&doc, connector), current);
     assert_eq!(doc.render_page_svg_native(0).unwrap(), updated_svg);
+}
+
+#[test]
+fn translated_connector_preserves_local_transform_across_saves() {
+    let shifted = include_bytes!("../fixtures/issue_9692/connector-stroke.hwpx");
+    let mut source = DocumentCore::from_bytes(shifted).unwrap();
+    let Control::Shape(shape) = &mut source.document_mut().sections[0].paragraphs[0].controls[3]
+    else {
+        panic!("연결선이 아니다");
+    };
+    // 생성 시 크기의 두 배로 확대한 꺾은선. 두 행렬의 +10과 −10은 합성하면
+    // 사라지므로 합성값에서 재생성한 행렬과 원본의 바이트가 다르다.
+    let attr = shape.shape_attr_mut();
+    attr.original_width = attr.current_width / 2;
+    attr.original_height = attr.current_height / 2;
+    attr.render_sx = 2.0;
+    attr.render_sy = 2.0;
+    let matrices = [
+        [1.0, 0.0, 10.0, 0.0, 1.0, 0.0],
+        [2.0, 0.0, -10.0, 0.0, 2.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+    ];
+    let mut raw = 1u16.to_le_bytes().to_vec();
+    raw.extend(matrices.into_iter().flatten().flat_map(f64::to_le_bytes));
+    attr.raw_rendering = raw.clone();
+    let original_size = (attr.original_width, attr.original_height);
+    let check_transform = |doc: &DocumentCore| {
+        let line = connector_line(doc, 3);
+        let attr = &line.drawing.shape_attr;
+        assert_eq!((attr.original_width, attr.original_height), original_size);
+        assert_eq!(attr.raw_rendering, raw);
+        (line.common.horizontal_offset, line.common.vertical_offset)
+    };
+    for save in [
+        DocumentCore::export_hwp_with_adapter_snapshot,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let mut doc = DocumentCore::from_bytes(&save(&source).unwrap()).unwrap();
+        let shifted_position = check_transform(&doc);
+        doc.update_connectors_in_section(0);
+        let moved = check_transform(&doc);
+        assert_ne!(moved, shifted_position);
+        let reopened = DocumentCore::from_bytes(&save(&doc).unwrap()).unwrap();
+        assert_eq!(check_transform(&reopened), moved);
+    }
 }
 
 #[test]

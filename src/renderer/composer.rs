@@ -156,7 +156,7 @@ impl ComposedTextRun {
         }
         if mapped_symbol_fonts::owns_mapped_symbol_font(self) {
             // 표시 기호 한 글자만 실제 프로그램을 선택한다. 본문과 IR의 글꼴은 보존한다.
-            let mut family = storage.string(mapped_symbol_fonts::MAPPED_SYMBOL_FONT)?;
+            let mut family = storage.string(MAPPED_SYMBOL_FONT)?;
             storage.push_char(&mut family, ',')?;
             storage.push_str(&mut family, &style.font_family)?;
             style.font_family = family;
@@ -210,6 +210,7 @@ pub(crate) use conjoining_jamo::{
 mod equation_line_metrics;
 pub(crate) use equation_line_metrics::saved_single_equation_owns_line;
 mod mapped_symbol_fonts;
+pub(crate) use mapped_symbol_fonts::MAPPED_SYMBOL_FONT;
 mod stored_row_fragments;
 mod text_metric_origin;
 pub(crate) use stored_row_fragments::crosses_physical_frame as stored_rows_cross_physical_frame;
@@ -397,10 +398,10 @@ pub(crate) use line_breaking::{
 mod picture_anchor_projection;
 pub(crate) use line_breaking::{
     can_break_after_text_token, control_is_line_content_marker, control_is_square_float_object,
-    control_is_width_neutral_marker, frame_metrics_for_line, is_footnote_text_host,
-    line_flow_advance_hu, paragraph_end_font_size_px, text_word_ranges,
-    text_word_ranges_with_storage, unstored_bordered_empty_row,
-    word_compat_empty_paragraph_font_size, word_compat_line_font_size,
+    control_is_width_neutral_marker, frame_metrics_for_line, inline_control_occupied_size_hwp,
+    is_footnote_text_host, line_flow_advance_hu, paragraph_end_font_size_px,
+    supports_inline_note_host, text_word_ranges, text_word_ranges_with_storage,
+    unstored_bordered_empty_row, word_compat_empty_paragraph_font_size, word_compat_line_font_size,
 };
 pub mod lineseg_compare;
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """[#5293] rhwp-mcp-session 레퍼런스·픽스처 생성기.
 
-도구 이름은 src/agent_profiles.rs 의 ALL_SESSION_TOOLS 와 src/main.rs 의
+도구 이름은 crates/rhwp-cli/src/agent_profiles.rs 의 ALL_SESSION_TOOLS 와 crates/rhwp-cli/src/cli/metadata/mcp/mod.rs 의
 mcp_tool_definitions() 에서만 읽는다. 새 도구를 여기서 발명하지 않는다.
 """
 
@@ -9,16 +9,21 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "tools"))
+from cli_source_inventory import SOURCE, stateless_tools
+sys.path.pop(0)
+
 SKILL = Path(__file__).resolve().parents[1]
 REF = SKILL / "references"
 FIXT = REF / "fixtures"
 
 
 def extract_session_tools() -> list[str]:
-    text = (ROOT / "src" / "agent_profiles.rs").read_text(encoding="utf-8")
+    text = (SOURCE / "agent_profiles.rs").read_text(encoding="utf-8")
     block = re.search(r"ALL_SESSION_TOOLS:.*?= &\[(.*?)\];", text, re.S)
     if not block:
         raise SystemExit("ALL_SESSION_TOOLS 를 찾지 못했다")
@@ -26,7 +31,7 @@ def extract_session_tools() -> list[str]:
 
 
 def extract_read_tools() -> list[str]:
-    text = (ROOT / "src" / "agent_profiles.rs").read_text(encoding="utf-8")
+    text = (SOURCE / "agent_profiles.rs").read_text(encoding="utf-8")
     block = re.search(r"SESSION_READ_TOOLS:.*?= &\[(.*?)\];", text, re.S)
     if not block:
         raise SystemExit("SESSION_READ_TOOLS 를 찾지 못했다")
@@ -34,27 +39,11 @@ def extract_read_tools() -> list[str]:
 
 
 def extract_stateless_tools() -> list[str]:
-    text = (ROOT / "src" / "main.rs").read_text(encoding="utf-8")
-    start = text.find("fn mcp_tool_definitions()")
-    if start < 0:
-        raise SystemExit("mcp_tool_definitions 를 찾지 못했다")
-    chunk = text[start:]
-    names = re.findall(
-        r'tool(?:_with_optional_args)?\(\s*"(hwp_[a-z0-9_]+)"',
-        chunk,
-    )
-    # 선언 순서를 유지한 채 중복만 제거
-    seen: set[str] = set()
-    out: list[str] = []
-    for name in names:
-        if name not in seen:
-            seen.add(name)
-            out.append(name)
-    return out
+    return [tool["name"] for tool in stateless_tools()]
 
 
 def extract_profiles() -> list[dict]:
-    text = (ROOT / "src" / "agent_profiles.rs").read_text(encoding="utf-8")
+    text = (SOURCE / "agent_profiles.rs").read_text(encoding="utf-8")
     names = re.findall(r'name: "([^"]+)"', text)
     # PROFILES 배열만 — 파일 앞쪽 상수 이름은 제외
     start = text.find("pub const PROFILES")
@@ -366,8 +355,8 @@ def build_allowlist(session: list[str], stateless: list[str], read: list[str]) -
     return {
         "issue": 5293,
         "ssot": {
-            "stateless": "rhwp capabilities --mcp  (src/main.rs mcp_tool_definitions)",
-            "session": "mcp-serve tools/list  (src/agent_profiles.rs ALL_SESSION_TOOLS)",
+            "stateless": "rhwp capabilities --mcp  (crates/rhwp-cli/src/cli/metadata/mcp/mod.rs mcp_tool_definitions)",
+            "session": "mcp-serve tools/list  (crates/rhwp-cli/src/agent_profiles.rs ALL_SESSION_TOOLS)",
             "rule": "문서의 개수·이름이 바이너리와 다르면 바이너리가 이긴다. 도구를 발명하지 않는다.",
         },
         "session_tools": session,
@@ -1031,7 +1020,7 @@ def write_markdown_files(session: list[str], stateless: list[str], read: list[st
     (REF / "session_lifecycle.md").write_text(
         f"""# 세션 수명 — hwp_open → hwp_doc_* → hwp_close
 
-권위: `src/mcp_serve.rs` 세션 핸들, `src/agent_profiles.rs` ALL_SESSION_TOOLS.
+권위: `crates/rhwp-cli/src/mcp_serve.rs` 세션 핸들, `crates/rhwp-cli/src/agent_profiles.rs` ALL_SESSION_TOOLS.
 도구 목록의 정본은 `mcp-serve` 의 `tools/list` 다. `capabilities --mcp` 는 무상태 선언만 낸다.
 
 ## 한 줄 계약
@@ -1157,7 +1146,7 @@ NDJSON 으로 파싱한다. `batch convert` 는 MCP 에 없다 —
     (REF / "capabilities_ssot.md").write_text(
         """# 단일 출처 — `capabilities --mcp`
 
-도구 정의는 `src/main.rs` 의 `mcp_tool_definitions()` **한 곳**에서 나온다.
+도구 정의는 `crates/rhwp-cli/src/cli/metadata/mcp/mod.rs` 의 `mcp_tool_definitions()` **한 곳**에서 나온다.
 
 | 표면 | 무엇이 나오나 | 무엇이 안 나오나 |
 |---|---|---|
@@ -1486,7 +1475,7 @@ def main() -> None:
         FIXT / "profiles.json",
         {
             "names": [p["name"] for p in extract_profiles()],
-            "note": "프로필 이름은 src/agent_profiles.rs PROFILES 가 정본.",
+            "note": "프로필 이름은 crates/rhwp-cli/src/agent_profiles.rs PROFILES 가 정본.",
         },
     )
 

@@ -109,7 +109,7 @@ fn cli_insert_reports_normalized_text_including_dry_run() {
     let output = dir.join("output.hwp");
     std::fs::write(&input, document("원문 끝.").export_hwp_native().unwrap()).unwrap();
     for dry_run in [true, false] {
-        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_rhwp"));
+        let mut command = std::process::Command::new(test_cli!("rhwp"));
         command
             .args(["edit", "insert-text"])
             .arg(&input)

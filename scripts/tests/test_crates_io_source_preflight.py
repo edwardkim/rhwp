@@ -9,10 +9,59 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
 from scripts.crates_io_source_preflight import PreflightError, build_report, select_files
+
+
+class CliDistributionTests(unittest.TestCase):
+    def test_offline_reference_sources_follow_the_cli(self):
+        from tools.cli_source_inventory import SOURCE, cli_commands, stateless_tools
+
+        self.assertTrue((SOURCE / "agent_profiles.rs").is_file())
+        self.assertIn("info", {cmd["name"] for cmd in cli_commands()})
+        self.assertIn("hwp_info", {tool["name"] for tool in stateless_tools()})
+
+    def test_cli_resources_must_match_at_the_packaged_ref(self):
+        from scripts.crates_io_source_preflight import check_cli_resources
+
+        files = {p: f"crates/rhwp-cli/{p}" for p in ("LICENSE", "THIRD_PARTY_LICENSES.md", "llms.txt")}
+        runtime = {"files": [{"consumer": "crates/rhwp-cli/src/mcp_serve.rs", "path": files["llms.txt"]}]}
+        tree = {path: ("100644", source) for source, copy in files.items() for path in (source, copy)}
+        check_cli_resources(tree, files, runtime)
+        for source in files:
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(PreflightError, "stale CLI resource"):
+                    check_cli_resources({**tree, source: ("100644", "updated")}, files, runtime)
+                with self.assertRaisesRegex(PreflightError, "CLI resource omitted"):
+                    check_cli_resources(tree, {k: v for k, v in files.items() if k != source}, runtime)
+
+    def test_standalone_cli_matches_root_and_embedded_resources(self):
+        from scripts.sync_cli_resources import PACKAGE, ROOT, resources, sync
+        sync(ROOT)
+        policy_dir = ROOT / "packaging/crates-io"
+        runtime = json.loads((policy_dir / "runtime-files.json").read_text())
+        copies = list(resources(runtime))
+        self.assertEqual(len(set(copies)), 13)  # Eleven MCP resources and two notices.
+        specs = json.loads((policy_dir / "source-policy.json").read_text())["packages"]
+        target, = [s for s in specs if s["source"] == PACKAGE.as_posix()]
+        manifest = tomllib.loads((ROOT / PACKAGE / "Cargo.toml").read_text())
+        core = tomllib.loads((ROOT / "Cargo.toml").read_text())
+        self.assertFalse(core.get("bin"))
+        self.assertNotIn("rhwp-cli", core["dependencies"])
+        self.assertEqual(manifest["dependencies"]["rhwp"]["version"], "=" + core["package"]["version"])
+        self.assertFalse(manifest["dependencies"]["rhwp"]["default-features"])
+        self.assertEqual(manifest["package"]["version"], core["package"]["version"])
+        self.assertEqual(manifest["features"]["default"], core["features"]["default"])
+        for name in core["features"].keys() - {"default", "subsecond-dev"}:
+            self.assertIn("rhwp/" + name, manifest["features"][name])
+        self.assertEqual(target["include"], [p.removeprefix("/") for p in manifest["package"]["include"]])
+        for path in copies:
+            self.assertIn(path.as_posix(), target["include"])
+            if path.name not in {"LICENSE", "THIRD_PARTY_LICENSES.md"}:
+                self.assertNotIn("/" + path.as_posix(), core["package"]["include"])
 
 
 class PackageExclusionTests(unittest.TestCase):

@@ -4,6 +4,10 @@
 //! 규약이 이 target의 배선을 자동으로 강제한다.
 #![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 
+#[macro_use]
+#[path = "support/test_cli.rs"]
+mod test_cli;
+
 #[path = "support/cli_exit_code_support.rs"]
 mod cli_exit_code_support;
 

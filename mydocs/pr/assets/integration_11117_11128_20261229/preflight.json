@@ -1,0 +1,228 @@
+[
+  {
+    "source": "b78af57713de426435b7f939435432655a3c060e",
+    "wasm_sha256": "d9c46aae84560dff3be14b7ec0520bbe1a1f148bc5992e7193118954db6b36ce",
+    "work_limit": {
+      "maxPages": 2000,
+      "maxWorkUnits": 400000,
+      "maxBlockers": 32,
+      "maxRequiredFontFamilies": 256
+    },
+    "complete": 50,
+    "checked": 52,
+    "details": [
+      {
+        "key": "leave-substitute-staffing",
+        "mode": "default",
+        "complete": false,
+        "pages": 208,
+        "scanned": 163,
+        "units": 400000,
+        "ms": 1367,
+        "wasmMemory": 210567168,
+        "firstBlocker": {
+          "pageIndex": 27,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        }
+      },
+      {
+        "key": "leave-substitute-staffing",
+        "mode": "compat",
+        "complete": false,
+        "pages": 208,
+        "scanned": 163,
+        "units": 400000,
+        "ms": 1099,
+        "wasmMemory": 210567168,
+        "firstBlocker": {
+          "pageIndex": 27,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        }
+      }
+    ],
+    "studio": [
+      {
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "trial": 1,
+        "load_and_first_render_ms": 2793.4,
+        "error": null
+      },
+      {
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "trial": 1,
+        "load_and_first_render_ms": 3216.8,
+        "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다"
+      },
+      {
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "trial": 1,
+        "load_and_first_render_ms": 2953.2,
+        "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다"
+      },
+      {
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "trial": 2,
+        "load_and_first_render_ms": 1973.1,
+        "error": null
+      },
+      {
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "trial": 2,
+        "load_and_first_render_ms": 4092.1,
+        "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다"
+      },
+      {
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "trial": 2,
+        "load_and_first_render_ms": 2872.8,
+        "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다"
+      }
+    ]
+  },
+  {
+    "source": "353bb94396a209e885c89f2da53bed2620a6421b",
+    "wasm_sha256": "43337d2a5469a6135b394dbb40ae7a35f7141044b03274ef60e4ec8a5cb0d0cd",
+    "work_limit": {
+      "maxPages": 4000,
+      "maxWorkUnits": 800000,
+      "maxBlockers": 32,
+      "maxRequiredFontFamilies": 256
+    },
+    "complete": 52,
+    "checked": 52,
+    "details": [
+      {
+        "key": "leave-substitute-staffing",
+        "mode": "default",
+        "complete": true,
+        "pages": 208,
+        "scanned": 208,
+        "units": 518889,
+        "ms": 2009,
+        "wasmMemory": 224854016,
+        "firstBlocker": {
+          "pageIndex": 27,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        }
+      },
+      {
+        "key": "leave-substitute-staffing",
+        "mode": "compat",
+        "complete": true,
+        "pages": 208,
+        "scanned": 208,
+        "units": 518889,
+        "ms": 1885,
+        "wasmMemory": 224854016,
+        "firstBlocker": {
+          "pageIndex": 27,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "image",
+          "detail": "resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom"
+        }
+      }
+    ],
+    "studio": [
+      {
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "trial": 1,
+        "load_and_first_render_ms": 2140.2,
+        "error": null
+      },
+      {
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "trial": 1,
+        "load_and_first_render_ms": 7093.9,
+        "error": null
+      },
+      {
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "trial": 1,
+        "load_and_first_render_ms": 3357.8,
+        "error": "CanvasKit cannot replay page 28 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)"
+      },
+      {
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "trial": 2,
+        "load_and_first_render_ms": 2548.2,
+        "error": null
+      },
+      {
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "trial": 2,
+        "load_and_first_render_ms": 7462.2,
+        "error": null
+      },
+      {
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "trial": 2,
+        "load_and_first_render_ms": 2878.4,
+        "error": "CanvasKit cannot replay page 28 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)"
+      }
+    ]
+  },
+  {
+    "source": "56ff248701d05bdbc2c2b958cfc1c25feb8d7bfc",
+    "wasm_sha256": "5b7de01054c2691efda7a98b7733a4741a7def0a5f821df331ffb2f9774ccf57",
+    "work_limit": {
+      "maxPages": 4000,
+      "maxWorkUnits": 800000,
+      "maxBlockers": 32,
+      "maxRequiredFontFamilies": 256
+    },
+    "complete": 52,
+    "checked": 52,
+    "details": [
+      {
+        "key": "leave-substitute-staffing",
+        "mode": "default",
+        "complete": true,
+        "pages": 208,
+        "scanned": 208,
+        "units": 518924,
+        "ms": 1541,
+        "wasmMemory": 224854016,
+        "firstBlocker": {
+          "pageIndex": 72,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "equation",
+          "detail": "unsupportedSemanticLayout"
+        }
+      },
+      {
+        "key": "leave-substitute-staffing",
+        "mode": "compat",
+        "complete": true,
+        "pages": 208,
+        "scanned": 208,
+        "units": 518924,
+        "ms": 1283,
+        "wasmMemory": 224854016,
+        "firstBlocker": {
+          "pageIndex": 72,
+          "code": "hiddenCanvas2dOverlayRequired",
+          "opType": "equation",
+          "detail": "unsupportedSemanticLayout"
+        }
+      }
+    ]
+  }
+]

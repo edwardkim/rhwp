@@ -1235,7 +1235,7 @@ impl WebCanvasRenderer {
             // 아니다. 다만 기존 비-RealPic 워터마크는 legacy opacity 계약을 유지한다.
             let needs_watermark_opacity = preserve_color_watermark
                 || (!matches!(img.effect, crate::model::image::ImageEffect::RealPic)
-                    && img.is_watermark());
+                    && img.is_watermark_preset());
             if needs_watermark_opacity {
                 let opacity = if preserve_color_watermark {
                     REAL_PICTURE_WATERMARK_PAGE_OPACITY
@@ -1674,8 +1674,11 @@ impl WebCanvasRenderer {
         // 빈 payload는 원본 그림 칸만 보존하며 decode할 이미지 자원이 아니다.
         // 비어 있지 않은 손상 데이터는 기존 decode/오류 경로를 그대로 거친다.
         if let Some(data) = img.data.as_ref().filter(|data| !data.is_empty()) {
-            let preserve_color_watermark = img.is_real_picture_watermark_tone_preset();
-            let is_watermark_image = crate::renderer::image_resolver::is_watermark_image(img);
+            let direct_tone = img.uses_direct_png_tone();
+            let preserve_color_watermark =
+                !direct_tone && img.is_real_picture_watermark_tone_preset();
+            let is_watermark_image =
+                !direct_tone && crate::renderer::image_resolver::is_watermark_image(img);
             let mut baked_watermark = false;
             let render_data: std::borrow::Cow<[u8]> = if preserve_color_watermark {
                 match crate::renderer::image_resolver::real_picture_watermark_fill_bytes_to_hancom_tone_png_bytes(
@@ -1730,8 +1733,9 @@ impl WebCanvasRenderer {
             if let Some(ref f) = filter_str {
                 self.ctx.set_filter(f);
             }
-            let needs_watermark_opacity =
-                preserve_color_watermark || (is_watermark_image && !baked_watermark);
+            // 밝기·대비를 조금 바꾼 그림은 필터만 적용하고 불투명하게 둔다(한컴과 같다).
+            let needs_watermark_opacity = preserve_color_watermark
+                || (is_watermark_image && img.is_watermark_preset() && !baked_watermark);
             let watermark_opacity = if needs_watermark_opacity {
                 if preserve_color_watermark {
                     REAL_PICTURE_WATERMARK_FILL_OPACITY
@@ -3152,10 +3156,11 @@ impl Renderer for WebCanvasRenderer {
                     let glyph_text = source_glyph.as_deref().unwrap_or(cluster_str);
                     let supplied = super::measured_glyph_supplier::canvas_paint(style, glyph_text);
                     let paint_style = supplied.as_ref().map_or(style, |(paint, _)| paint);
-                    if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
-                        self.ctx.set_font(old_hangul_font);
-                    } else if let Some((_, descriptor)) = &supplied {
+                    if let Some((_, descriptor)) = &supplied {
                         self.ctx.set_font(descriptor);
+                    } else if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text)
+                    {
+                        self.ctx.set_font(old_hangul_font);
                     } else {
                         if !was_selected {
                             self.ctx.set_font(font);
@@ -4213,10 +4218,10 @@ impl WebCanvasRenderer {
                 let glyph_text = source_glyph.as_deref().unwrap_or(cs);
                 let supplied = super::measured_glyph_supplier::canvas_paint(style, glyph_text);
                 let paint_style = supplied.as_ref().map_or(style, |(paint, _)| paint);
-                if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
-                    ctx.set_font(old_hangul_font);
-                } else if let Some((_, descriptor)) = &supplied {
+                if let Some((_, descriptor)) = &supplied {
                     ctx.set_font(descriptor);
+                } else if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
+                    ctx.set_font(old_hangul_font);
                 } else {
                     if !was_selected {
                         ctx.set_font(font);

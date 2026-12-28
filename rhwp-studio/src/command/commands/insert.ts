@@ -750,8 +750,7 @@ function recordObjectMutation(
   //
   // 한컴 2024 실측: 개체 선택은 캐럿을 앵커로 끌고 가고, 캐럿을 다른 문단으로 옮기면 선택이
   // 풀린다 — "캐럿은 딴 곳, 개체는 선택" 이라는 상태 자체가 없다. 삭제·undo·redo 내내 캐럿은
-  // 개체 인접 문단에 머문다. Delete 키 경로(`performDelete`)가 이미 그렇게 하고 있으므로
-  // 메뉴 경로도 같은 자리를 기록한다.
+  // 개체가 놓인 자리에 머문다. Delete 키 경로(`performDelete`)와 같은 자리를 기록한다.
   const pos = ih.getPositionOutsideSelectedPicture() ?? ih.getCursorPosition();
   ih.executeOperation({
     kind: 'snapshot',
@@ -809,7 +808,7 @@ function changeZOrder(
   });
   // 참고: 무변경(이미 맨 앞/뒤)일 때도 command 분기는 반환 위치로 커서를 앵커에
   // 맞춘다 — 종전 snapshot 경로의 조기 break 와 다른 유일한 동작 델타로, 개체
-  // 선택 UX(캐럿이 개체 인접에 머무른다, #3351)와 같은 자리라 의도적으로 둔다.
+  // 선택 UX(캐럿이 개체 자리에 머무른다, #3351)와 같은 자리라 의도적으로 둔다.
   ih.exitPictureObjectSelectionAndAfterEdit();
 }
 

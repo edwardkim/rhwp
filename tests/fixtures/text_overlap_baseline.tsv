@@ -65,6 +65,11 @@ hwpx/opengov/36385226_결재문서본문_제2처리장 슬러지인발용 에어
 hwpx/opengov/36387103_결재문서본문_수질검사 신청 민원 처리 결과 안내.hwpx	4
 hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 issue-986-receipt.hwp	4
+# #10964 공개 서식의 「구리시장」 끝 글자와 그 위에 놓인 「직인」 상자 글자. 원본이 겹쳐 둔 것으로
+# 한컴 2020 Print 도 같은 자리에 겹쳐 인쇄한다(1쪽 raw 100.00).
+# 근거: mydocs/pr/assets/issue_10964/card-review.png.
+issue10964/donor_courtesy_card.hwp	1
+issue10964/donor_courtesy_card_following_text.hwpx	1
 issue1549_multipositive_float_tables.hwpx	6
 issue1858_paper_anchor_float_stack.hwpx	6
 issue1891/80168_regulatory_analysis.hwpx	2
@@ -232,9 +237,20 @@ issue10235/lips_small_business_loan_notice.hwp	5
 # base 0f0eeca90 과 후보의 경로·건수가 같고, 한컴 Print 에서도 같은 여섯 줄의 글자가 겹친다.
 issue10691/float-table-crosses-band-first-allows-overlap.hwpx	6
 issue10691/float-table-crosses-band-not-restricted.hwpx	6
+# #10886 새 표본(2쪽, 한/글 2020 Print 기준): 1쪽 제목 칸 첫 두 줄 사이 26.4px 가 글자 상자 높이 29.33px 보다 좁아 생긴 2.93px 겹침 3건.
+# base 55b98d26fb 와 후보의 경로·건수가 같고 1쪽 raw Native 99.98·fresh WASM 99.98 로 한컴 Print 와 일치한다.
+issue10886/goods_inspection_record.hwpx	3
 docs1095/1057198.hwp	4
 docs1095/10607.hwp	3
 # #10736 신규 공식 원본/한컴 저장 대조본의 기존 글자 겹침 각 1건. 기준 devel과 후보의 전쪽 SVG·진단 좌표 일치.
 # 근거: mydocs/pr/assets/issues-oldest-batch29-20261224/new-sample-ratchet-comparison.json.
 pr10736/3068005-han.hwp	1
 pr10736/3068005.hwpx	1
+# 문서 #1252 새 표본(82쪽, 한/글 2020 Print 기준): 16쪽 왼쪽 좁은 칸의 "증감률" 세 줄 사이 13.6px 가 글자 상자 높이 16px 보다 좁아 생긴 2.4px 겹침 2건.
+# 수정 전 빌드와 후보의 쪽·경로·건수가 같고 한컴 Print 에서도 같은 세 글자가 겹친다. 16쪽 raw Native 99.69·fresh WASM 99.92.
+docs1252/industrial-activity-201103.hwp	2
+# 문서 #862 새 표본(134쪽, 한/글 2020 Print 기준): 꼬리말의 쪽 번호 필드와 자동 쪽 번호가 같은 자리에 찍혀 생긴 쪽마다 1건.
+# 한컴 Print 도 같은 128쪽에서 쪽 번호 글자 객체 둘을 겹쳐 찍는다(35쪽 원점 x 499.0pt 동일, 세로 0.6pt 차이).
+docs862/refugee-adjustment-program-manual.hwp	128
+# 문서 #835 새 표본(113쪽, 한/글 2020 Print 기준) 46쪽: 표 뒤 주석 줄이 표 마지막 행과 겹치게 저장되었고 인쇄본도 같은 자리에 겹쳐 찍는다(칸 두 개라 2건).
+docs835/mid-sized-enterprise-traits.hwp	2

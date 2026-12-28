@@ -67,8 +67,7 @@ fn direct_backend_reports_missing_native_skia_feature() {
     assert!(!output_path.exists());
 }
 
-/// [#3289] 아카이브 실행 시 컴파일타임 경로는 빌드 러너 전용이므로,
-/// nextest가 런타임에 재매핑해 주입하는 CARGO_BIN_EXE_rhwp를 우선한다.
+/// [#3289] 아카이브를 옮긴 뒤에도 실행 환경에서 확인한 CLI를 사용한다.
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }

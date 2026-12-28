@@ -758,14 +758,14 @@ pub(crate) fn faux_bold_stroke_width(style: &TextStyle, font_size: f64) -> Optio
 }
 
 impl TextStyle {
-    /// 명시한 한컴바탕 대체가 기호 전진과 잉크에 함께 적용되는 경우다.
+    /// 명시한 한컴바탕 대체가 기호 전진과 잉크에 함께 적용되는 경우다. 기호 슬롯에 직접 선언한
+    /// 공급자는 영문 슬롯을 굴림이 공급한다는 간접 근거(#10127)보다 앞선다.
     pub(crate) fn explicit_batang_symbol_supplier(&self) -> bool {
         self.glyph_fallback_advance_explicit
             && self.source_font_is_hft
             && !self.source_hwp3_hft_bold
             && !self.natural_program_metrics
             && !self.italic
-            && !self.latin_slot_gulim_supply
             && self
                 .original_glyph_metric_family
                 .as_deref()
@@ -2813,8 +2813,8 @@ fn para_text_is_picture_only_host(para: &crate::model::paragraph::Paragraph) -> 
     })
 }
 
-/// 원본의 다음 줄 원점이 닫는 안내 줄 슬롯. 문단 전체 그림 높이를
-/// 앞 안내 줄의 소유로 취급하지 않는다. 같은 text_start의 그림 줄과
+/// 원본의 다음 줄 원점이 닫는 안내 줄 슬롯. 다음 줄 그림·도형의 높이를
+/// 앞 안내 줄의 소유로 취급하지 않는다. 같은 text_start의 개체 줄과
 /// 재조판 줄은 이 계약으로 축소하지 않는다.
 pub(crate) fn stored_picture_guide_line_height_px(
     para: &crate::model::paragraph::Paragraph,
@@ -2822,11 +2822,21 @@ pub(crate) fn stored_picture_guide_line_height_px(
     line_index: usize,
     dpi: f64,
 ) -> Option<f64> {
+    picture_guide_height_for_lines(para, composed.lines.len(), line_index, dpi)
+}
+
+// 높이 측정과 강제 쪽 경계가 같은 저장 줄과 개체의 소유 관계를 판정한다.
+fn picture_guide_height_for_lines(
+    para: &crate::model::paragraph::Paragraph,
+    line_count: usize,
+    line_index: usize,
+    dpi: f64,
+) -> Option<f64> {
     use crate::model::{control::Control, paragraph::LineSeg};
 
     if para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
-        || composed.lines.len() != para.line_segs.len()
+        || line_count != para.line_segs.len()
     {
         return None;
     }
@@ -2846,26 +2856,30 @@ pub(crate) fn stored_picture_guide_line_height_px(
     {
         return None;
     }
-    let mut next_picture_owns_height = false;
+    if next.line_height != line.line_height {
+        return None;
+    }
+    let mut next_owns_height = false;
     for (index, control) in para.controls.iter().enumerate() {
-        let owner = layout::control_line_seg_index(para, index);
-        let inline = match control {
-            Control::Picture(picture) => picture.common.treat_as_char,
-            Control::Shape(shape) => shape.common().treat_as_char,
-            Control::Table(table) => table.common.treat_as_char,
-            _ => false,
+        // 전면 개체의 쪽 분할과 마찬가지로 그림과 글상자 등 도형을 함께 본다.
+        let common = match control {
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            Control::Table(table) => &table.common,
+            _ => continue,
         };
-        if inline && owner == Some(line_index) {
+        if !common.treat_as_char {
+            continue;
+        }
+        let owner = layout::control_line_seg_index(para, index);
+        if owner == Some(line_index) {
             return None;
         }
-        if let Control::Picture(picture) = control {
-            next_picture_owns_height |= picture.common.treat_as_char
-                && owner == Some(line_index + 1)
-                && i64::from(picture.common.height) == i64::from(line.line_height)
-                && next.line_height == line.line_height;
-        }
+        next_owns_height |= owner == Some(line_index + 1)
+            && !matches!(control, Control::Table(_))
+            && i64::from(common.height) == i64::from(line.line_height);
     }
-    next_picture_owns_height.then(|| hwpunit_to_px(line.text_height, dpi))
+    next_owns_height.then(|| hwpunit_to_px(line.text_height, dpi))
 }
 
 /// 쪽 분할 칸의 그림-only 문단에서, 합성 줄이 담은 TAC 그림의 흐름 높이.
@@ -3561,6 +3575,8 @@ pub(crate) fn declared_column_type_at(
 
 #[derive(Clone, Copy)]
 pub(crate) enum InlineHeadingBoundary {
+    /// 한 단을 차지하는 자리차지 표의 물리 높이와 바깥 여백(HU).
+    BlockTable(i32),
     Heading,
     Notice,
     /// 일반 다단 구역이 다단 나누기로 다음 일반 다단 구역에 이어진다. 구역 정의의
@@ -3587,6 +3603,41 @@ pub(crate) fn inline_heading_boundary(
     let previous = paragraphs[..next]
         .iter()
         .rposition(|para| column_count(para).is_some())?;
+    let host = &paragraphs[previous];
+    if next_count > 1
+        && next == previous + 1
+        && column_count(host) == Some(1)
+        && host.text.trim().is_empty()
+        && crate::renderer::para_has_no_stored_line_segs(host)
+        && host.controls.iter().all(|c| {
+            matches!(
+                c,
+                Control::SectionDef(_) | Control::ColumnDef(_) | Control::Table(_)
+            )
+        })
+    {
+        let mut tables = host.controls.iter().filter_map(|control| match control {
+            Control::Table(t) => Some(t),
+            _ => None,
+        });
+        if let (Some(t), None) = (tables.next(), tables.next()) {
+            let c = &t.common;
+            if !c.treat_as_char
+                && c.text_wrap == TextWrap::TopAndBottom
+                && c.vert_rel_to == crate::model::shape::VertRelTo::Para
+                && c.vert_align == crate::model::shape::VertAlign::Top
+                && c.vertical_offset == 0
+                && t.caption.is_none()
+                && c.height > 0
+            {
+                let height = i32::try_from(c.height)
+                    .ok()?
+                    .saturating_add(i32::from(t.outer_margin_top))
+                    .saturating_add(i32::from(t.outer_margin_bottom));
+                return Some(InlineHeadingBoundary::BlockTable(height));
+            }
+        }
+    }
     let is_heading = |index: usize| {
         let host = &paragraphs[index];
         column_count(host).is_some_and(|count| count > 1)
@@ -3892,6 +3943,27 @@ pub(crate) fn solo_zone_trailing_spacing_px(
     if column_count != 1 {
         return 0.0;
     }
+    // 여러 칸 본문 표 한 줄로 닫힌 구간도 표 줄 뒤의 줄간격은 다음 구간 간격과 겹친다(문서 이슈
+    // #565 88쪽: 34012 + 간격 1134, 줄간격 1020 은 세지 않는다). 한 칸 띠 표는 따로 예약한다.
+    if let Some(pagination::PageItem::Table {
+        para_index,
+        control_index,
+    }) = items.last()
+    {
+        let Some(para) = paragraphs.get(*para_index) else {
+            return 0.0;
+        };
+        let closes_with_body_table = para.text.trim().is_empty()
+            && !para.stored_text_partition_is_dirty()
+            && matches!(para.controls.get(*control_index), Some(Control::Table(table))
+                if table.common.treat_as_char && !is_header_band_table(table));
+        return match para.line_segs.as_slice() {
+            [line] if closes_with_body_table && line.line_height > 0 && line.line_spacing > 0 => {
+                hwpunit_to_px(line.line_spacing, dpi)
+            }
+            _ => 0.0,
+        };
+    }
     let Some(pagination::PageItem::FullParagraph { para_index }) = items.last() else {
         return 0.0;
     };
@@ -3977,6 +4049,18 @@ pub(crate) fn parallel_blank_tail_spacing_excess_px(
         .unwrap_or(0)
         .max(0);
     hwpunit_to_px(excess_hu, dpi)
+}
+
+/// 영역을 닫는 한 칸짜리 띠 표인가. 여러 칸 표는 띠가 아니라 본문이라 저장 줄이 소비한 높이와
+/// 구역의 단 사이 간격만 남긴다(문서 이슈 #565 88쪽: 20행 표 아래 593.3 + 1134HU = 608.4px).
+pub(crate) fn is_header_band_table(table: &crate::model::table::Table) -> bool {
+    table.common.treat_as_char
+        && matches!(
+            table.common.text_wrap,
+            crate::model::shape::TextWrap::TopAndBottom
+        )
+        && table.row_count <= 1
+        && table.col_count <= 1
 }
 
 /// 한 줄 표 헤더 뒤의 예약 높이. 아래 바깥여백은 저장 줄에서 이미 소비했다.
@@ -5433,6 +5517,95 @@ pub(crate) fn absorbed_host_line_return_px(
         - margin_top
 }
 
+/// 앞 문단의 위아래 그림 띠가 이 문단의 앞 간격을 삼킨 높이(px).
+///
+/// 문단 위끝은 앞 host 줄 뒤에 있고, 띠가 첫 줄만 띠 아래끝으로 밀어낸다. 그래서 저장 줄이 띠
+/// 아래끝에 앞 간격 없이 붙어 있으면 문단 위끝은 띠 아래끝보다 앞 간격만큼 위다. 문단 기준
+/// 개체는 그 위끝에서 잰다(문서 이슈 #831 87쪽 문단 626: 그림 띠 끝 23962 = 줄 23962, 앞 간격
+/// 200·표 오프셋 834·높이 6600 → 다음 줄 31196, 한/글 2020 Print 표 위끝 = 23762 + 834).
+pub(crate) fn spacing_before_absorbed_by_previous_band_px(
+    prev: Option<&crate::model::paragraph::Paragraph>,
+    para: &crate::model::paragraph::Paragraph,
+    spacing_before_px: f64,
+) -> f64 {
+    use crate::model::control::Control;
+    use crate::model::paragraph::LineSeg;
+
+    let (Some(prev), Some(line)) = (prev, para.line_segs.first()) else {
+        return 0.0;
+    };
+    let ([Control::Picture(_)], [host]) = (prev.controls.as_slice(), prev.line_segs.as_slice())
+    else {
+        return 0.0;
+    };
+    let synthetic = |seg: &LineSeg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0;
+    if spacing_before_px <= 0.0
+        || synthetic(line)
+        || synthetic(host)
+        || prev.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+        || stored_flow_end_hu(prev) != Some(line.vertical_pos)
+        || host
+            .vertical_pos
+            .saturating_add(host.line_height)
+            .saturating_add(host.line_spacing)
+            >= line.vertical_pos
+    {
+        return 0.0;
+    }
+    spacing_before_px
+}
+
+/// 글이 있는 host 의 줄이 모두 자기 위아래 그림 띠 위에 있고, 다음 저장 줄이 띠 아래끝에서
+/// 시작한다고 저장 사다리가 증언하는가. 그때 다음 문단은 `문단 위끝 + 오프셋 + 띠` 에서 시작하고
+/// 줄 끝과 띠 사이의 빈자리도 흐름이 소비한다(문서 이슈 #831 116쪽 문단 906: 줄 25279, 앞 간격
+/// 200, 오프셋 1846, 그림 12835 → 다음 줄 39760 = 25079 + 1846 + 12835).
+pub(crate) fn stored_text_host_line_above_topbottom_float(
+    para: &crate::model::paragraph::Paragraph,
+    next: Option<&crate::model::paragraph::Paragraph>,
+    common: &crate::model::shape::CommonObjAttr,
+    spacing_before_px: f64,
+    next_spacing_before_px: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertRelTo};
+
+    let (Some(first), Some(last)) = (para.line_segs.first(), para.line_segs.last()) else {
+        return false;
+    };
+    let Some(next_line) = next.and_then(|next| next.line_segs.first()) else {
+        return false;
+    };
+    if common.treat_as_char
+        || para.controls.len() != 1
+        || !matches!(common.text_wrap, TextWrap::TopAndBottom)
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || !para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+        || para
+            .line_segs
+            .iter()
+            .chain([next_line])
+            .any(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return false;
+    }
+    let top = first
+        .vertical_pos
+        .saturating_sub(px_to_hwpunit(spacing_before_px, dpi));
+    let band_top = top.saturating_add(crate::renderer::float_placement::signed_hwpunit(
+        common.vertical_offset,
+    ));
+    let band_bottom = band_top
+        .saturating_add(common.height as i32)
+        .saturating_add(i32::from(common.margin.bottom));
+    last.vertical_pos.saturating_add(last.line_height) <= band_top
+        && (next_line.vertical_pos
+            - band_bottom
+            - px_to_hwpunit(next_spacing_before_px.max(0.0), dpi))
+        .abs()
+            <= 2
+}
+
 /// 앞 문단이 저장 사다리에서 차지한 끝 — 마지막 줄 아래끝과, 앞 문단 자신의 문단 기준
 /// 위아래(TopAndBottom) 개체가 저장 좌표에서 차지한 띠 아래끝 중 큰 값.
 ///
@@ -5446,10 +5619,13 @@ pub(crate) fn stored_previous_flow_end_hu(
     paragraphs: &[crate::model::paragraph::Paragraph],
     para_index: usize,
 ) -> Option<i32> {
+    stored_flow_end_hu(paragraphs.get(para_index.checked_sub(1)?)?)
+}
+
+fn stored_flow_end_hu(prev: &crate::model::paragraph::Paragraph) -> Option<i32> {
     use crate::model::control::Control;
     use crate::model::shape::{TextWrap, VertRelTo};
 
-    let prev = paragraphs.get(para_index.checked_sub(1)?)?;
     let line_end = prev
         .line_segs
         .last()

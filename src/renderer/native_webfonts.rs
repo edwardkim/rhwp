@@ -18,7 +18,7 @@ const GENERIC_SERIF_WEBFONT: &str = "fonts/NotoSerifKR-Regular.woff2";
 const PROJECT_FONT_COMMIT: &str = "7d06d5c706f1d89f1662e739abf2b1b25d2a98e4";
 const NOTO_SERIF: &str = "https://cdn.jsdelivr.net/gh/google/fonts@2fe1e8c6b137fb13041a7cfca6fdcd8a910ea4dc/ofl/notoserif/NotoSerif%5Bwdth,wght%5D.ttf";
 const HANCOM_BATANG: &str =
-    "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff";
+    "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff";
 
 /// 실제 공급 결과. 미지원·네트워크 실패는 출력하지 못한 이름으로 구분한다.
 #[derive(Debug, Default, Serialize)]
@@ -222,8 +222,11 @@ fn source_url(source: &str) -> Option<String> {
     None
 }
 
-fn expected_kopub_hash(url: &str) -> Option<&'static str> {
+fn expected_font_hash(url: &str) -> Option<&'static str> {
     match url.rsplit('/').next()? {
+        "HANBatang.woff" => {
+            Some("b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c")
+        }
         "KoPubBatang-Light.ttf" => {
             Some("b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f")
         }
@@ -295,7 +298,7 @@ fn prepare_resource(source: &str, cache: &Path) -> Result<(PathBuf, String), Str
         (receipt.url == url
             && receipt.native_bytes == data.len()
             && receipt.native_sha256 == hex(&data)
-            && expected_kopub_hash(&url).is_none_or(|expected| receipt.source_sha256 == expected)
+            && expected_font_hash(&url).is_none_or(|expected| receipt.source_sha256 == expected)
             && decode_font(&data).is_ok())
         .then_some(data)
     })();
@@ -306,7 +309,7 @@ fn prepare_resource(source: &str, cache: &Path) -> Result<(PathBuf, String), Str
                 return Err("오프라인 모드이며 검증된 캐시가 없습니다".into());
             }
             let bytes = download_font(&url)?;
-            if expected_kopub_hash(&url).is_some_and(|expected| hex(&bytes) != expected) {
+            if expected_font_hash(&url).is_some_and(|expected| hex(&bytes) != expected) {
                 return Err("공개 원본 글꼴의 SHA-256이 다릅니다".into());
             }
             let data = decode_font(&bytes)?;
@@ -544,7 +547,7 @@ fn prepare_with_inventory(
                 // KoPub의 고정 원본 TTF는 같은 프로그램의 공급이다. 전역 치환으로
                 // 표시하면 원본 조판 메트릭의 소유가 대체 글꼴로 바뀐다.
                 let original_kopub = source_url(url).as_deref().is_some_and(|url| {
-                    url.contains("/fonts-archive/KoPub") && expected_kopub_hash(url).is_some()
+                    url.contains("/fonts-archive/KoPub") && expected_font_hash(url).is_some()
                 });
                 if original_kopub {
                     for alias in std::iter::once(&source).chain(primary.iter()) {

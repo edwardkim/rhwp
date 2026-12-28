@@ -53,9 +53,13 @@ JBIG2, JPEG 2000 and ICC, with password authentication, resource profiles and ca
 Follow the [PDF quick start](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_developer_onboarding_EN.md) for builds, conversion and Worker hosting.
 See [0.9.3 release notes and credits](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3_EN.md).
 **crates.io distribution started with 0.9.0** for Rust library and CLI users. Add
-`rhwp = "0.9.3"` to `Cargo.toml` or install the CLI with `cargo install rhwp --version 0.9.3 --locked --bin rhwp`.
+`rhwp = "0.9.3"` to `Cargo.toml` or install the CLI with `cargo install rhwp --version '=0.9.3' --locked --bin rhwp`.
 See the [Rust API, features and CLI guide](https://github.com/edwardkim/rhwp/blob/v0.9.3/packaging/crates-io/README_PACKAGE.md).
 Add `--features native-skia` for PNG/PDF export, Sixel or Kitty graphics.
+
+On the development branch, [rhwp-cli](crates/rhwp-cli/README.md) builds all three commands.
+From the repository root, run `cargo install --locked --path crates/rhwp-cli --root "$HOME/rhwp-next"`
+to install `rhwp`, `rhwp-q` and `rhwp-agent` alongside the released version. The Rust library keeps the name `rhwp`.
 
 ## Roadmap
 

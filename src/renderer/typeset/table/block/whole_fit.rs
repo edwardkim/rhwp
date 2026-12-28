@@ -589,6 +589,47 @@ impl TypesetEngine {
         (placement.table_top >= 0.0).then_some(placement)
     }
 
+    /// 앞 문단의 저장 줄 끝에서 되감긴 host 가 쪽을 여는 표 아래의 글줄을 저장했는지 확인한다.
+    /// 되감김은 원본이 이 문단에서 새 쪽을 열었다는 근거이고, 표 바깥 상자·host 줄·다음 줄이
+    /// 닫는 등식은 그 쪽 위끝부터 표 전체가 놓였다는 근거다(문서 이슈 #867 76쪽).
+    pub(super) fn stored_opening_host_frame_restarts_page(
+        &self,
+        st: &TypesetState,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        para_idx: usize,
+        ctrl_idx: usize,
+        table: &crate::model::table::Table,
+        effective_height: f64,
+    ) -> bool {
+        let Some([previous, para, next]) = para_idx
+            .checked_sub(1)
+            .and_then(|start| paragraphs.get(start..start + 3))
+        else {
+            return false;
+        };
+        let (Some(line), Some(before)) = (para.line_segs.first(), previous.line_segs.last()) else {
+            return false;
+        };
+        st.col_count == 1
+            && st.current_height > 0.5
+            && !st.current_items.is_empty()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !st.profile.session_edited()
+            && !self.render_normalization.table_text_reflowed(table)
+            && !is_synthetic_line_seg(before)
+            && line.vertical_pos < before.vertical_pos.saturating_add(before.line_height)
+            && effective_height <= st.base_available_height()
+            && crate::renderer::float_placement::stored_opening_table_before_host_frame(
+                para,
+                next,
+                table,
+                ctrl_idx,
+                effective_height,
+                self.dpi,
+            )
+            .is_some()
+    }
+
     /// 폭0 개체 앵커는 표·캡션 바깥 상자를 소유한다. 선언된 표 높이만으로
     /// 본문 예산을 넘는 캡션을 수용할 수 없다.
     pub(in crate::renderer::typeset) fn query_captioned_column_rowbreak_placement(
@@ -831,10 +872,24 @@ impl TypesetEngine {
                     top_hu.saturating_add(table.common.height.min(i32::MAX as u32) as i32);
                 hwpunit_to_px(bottom_hu, self.dpi) <= available
             });
+        // 저장 개체 높이가 앞 행 몇 개의 합과 정확히 같으면 그 높이는 표 전체가 아니라
+        // 첫 조각의 프레임이다. 전체 행이 남은 본문을 넘을 때 이 값으로 통째 수용하면
+        // 다음 쪽이 소유한 행까지 본문 아래에 그린다.
+        let declared_height_is_first_fragment =
+            st.current_height + table_total - host_spacing_total > available + 0.5
+                && mt.as_ref().is_some_and(|measured| {
+                    leading_rows_own_declared_height(
+                        &measured.row_heights,
+                        measured.cell_spacing,
+                        hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi),
+                        hwpunit_to_px(1, self.dpi),
+                    )
+                });
         let declared_fit_scope_ok = match table.layout_page_break() {
             crate::model::table::TablePageBreak::None => true,
             crate::model::table::TablePageBreak::RowBreak => {
-                rowbreak_at_fragment_start || midpage_rowbreak_has_saved_object_bottom
+                !declared_height_is_first_fragment
+                    && (rowbreak_at_fragment_start || midpage_rowbreak_has_saved_object_bottom)
             }
             crate::model::table::TablePageBreak::CellBreak => false,
         };
@@ -1012,6 +1067,7 @@ impl TypesetEngine {
             && ft.table_footnotes.is_empty()
             && signed_hwpunit(table.common.vertical_offset) <= 0
             && next_starts_new_page
+            && !declared_height_is_first_fragment
             // [#7336] 저장 object frame 은 **현재 쪽**의 소유권만 말한다. 선언
             // `common.height` 가 첫 조각만 뜻할 수 있다는 위 계약은 그대로 두되,
             // 실측 표가 본문 한 쪽에도 들어가지 않으면 그 표는 반드시 여러 조각으로
@@ -1101,4 +1157,22 @@ impl TypesetEngine {
             closed_source_frame_placement,
         }
     }
+}
+
+/// 저장 개체 높이가 마지막 행을 뺀 앞쪽 행들의 합과 일치하는지 본다.
+/// 행 높이는 HWPUNIT 정수를 px로 바꾼 값이므로 행마다 1 HWPUNIT의 오차만 허용한다.
+fn leading_rows_own_declared_height(
+    row_heights: &[f64],
+    cell_spacing: f64,
+    declared: f64,
+    unit: f64,
+) -> bool {
+    let Some((_, leading)) = row_heights.split_last() else {
+        return false;
+    };
+    let mut end = 0.0;
+    leading.iter().enumerate().any(|(row, height)| {
+        end += height + if row > 0 { cell_spacing } else { 0.0 };
+        (end - declared).abs() <= (row + 1) as f64 * unit
+    })
 }

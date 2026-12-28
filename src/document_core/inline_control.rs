@@ -430,6 +430,7 @@ fn sync_markpen_marks(para: &mut Paragraph, extras: Vec<MarkpenMark>) {
 }
 
 /// 문단에서 뗀 8유닛 컨트롤 슬롯. 글자 모양·영역은 슬롯 시작 기준 좌표다.
+#[derive(Clone)]
 pub(crate) struct Slot {
     pub(crate) control: Control,
     pub(crate) data: Option<Vec<u8>>,
@@ -746,6 +747,7 @@ impl DocumentCore {
             true,
         )?;
         let (mut raw, mut ci) = caret_slot(destination_para, destination.char_offset)?;
+        let destination_path_before = destination_address.path.clone();
         adjust_path_after_remove(
             &mut destination_address,
             &source_address,
@@ -815,13 +817,6 @@ impl DocumentCore {
             let end = crate::renderer::composer::paragraph_flow_end(paragraph);
             flow_starts.push((*section, root, end));
         }
-        // #10426. 대상 칸의 내용 높이 변화가 바깥 표와 그 뒤 문단에도
-        // 반영돼야 한다. 본문 이동과 개체를 공유하는 표는 한 번만 측정한다.
-        let receiving_cell = !destination_address.path.is_empty()
-            && (source_address.section != destination_address.section
-                || source_address.root != destination_address.root
-                || source_address.path.first().map(|s| s.0)
-                    != destination_address.path.first().map(|s| s.0));
         let apply = |core: &mut Self| {
             // 복제본과 같은 입력을 다시 적용해 살아 있는 Box 식별자와 조판 캐시를 보존한다.
             let source_para = paragraph_mut(
@@ -845,16 +840,150 @@ impl DocumentCore {
             }
             Ok(())
         };
-        if receiving_cell {
-            self.with_path_heights(
-                destination_address.section,
-                destination_address.root,
-                &destination_address.path,
-                apply,
-            )?;
-        } else {
+        // #10426. 받는 표만 늘리면 원래 칸으로 되돌릴 때마다 저장 높이가 누적된다.
+        // 독립된 표는 출발·도착 양쪽의 증감을 반영하고, 같은 표 안의 이동은 중복 측정하지 않는다.
+        let same_outer = source_address.section == destination_address.section
+            && source_address.root == destination_address.root
+            && source_address.path.first().map(|step| step.0)
+                == destination_path_before.first().map(|step| step.0);
+        if same_outer {
             apply(self)?;
+        } else {
+            self.with_reindexed_path_heights(
+                source_address.section,
+                source_address.root,
+                &source_address.path,
+                &source_reflow_address.path,
+                |core| {
+                    core.with_reindexed_path_heights(
+                        destination_address.section,
+                        destination_address.root,
+                        &destination_path_before,
+                        &destination_address.path,
+                        apply,
+                    )
+                },
+            )?;
         }
+        self.finish_inline_control_edit(flow_starts);
+        let address = InlineControlAddress {
+            owner: destination.owner.with_address(&destination_address),
+            control_index: ci,
+        };
+        self.event_log
+            .push(crate::model::event::DocumentEvent::InlineControlMoved {
+                source: source.clone(),
+                destination: address.clone(),
+            });
+        Ok(InlineControlMoveResult {
+            changed: true,
+            address,
+            char_offset,
+        })
+    }
+
+    /// 글자처럼 취급하는 개체와 같은 개체를 캐럿 자리에 하나 더 넣는다. 원본은 그대로 둔다.
+    /// 복제본에서 넣을 자리를 모두 검증한 뒤 문서를 바꾸고, 사본의 식별 번호는 새로 매긴다.
+    /// 옮기기와 달리 원본을 빼지 않으므로 표를 자기 칸 안에 복사할 수 있다.
+    pub fn copy_inline_control_native(
+        &mut self,
+        source: &InlineControlAddress,
+        destination: &InlineControlCaret,
+    ) -> Result<InlineControlMoveResult, HwpError> {
+        if self.document.header.distribution {
+            return Err(invalid("배포용 문서의 개체를 복사할 수 없습니다"));
+        }
+        let source_address = source.owner.resolve(self)?;
+        let destination_address = destination.owner.resolve(self)?;
+        let missing = || invalid("구역 주소가 잘못되었습니다");
+        let sections = &self.document.sections;
+        let mut source_section = sections
+            .get(source_address.section)
+            .ok_or_else(missing)?
+            .clone();
+        let mut destination_section = sections
+            .get(destination_address.section)
+            .ok_or_else(missing)?
+            .clone();
+        let source_para = paragraph_mut(&mut source_section, &source_address, true)?;
+        let control = source_para
+            .controls
+            .get(source.control_index)
+            .ok_or_else(|| invalid("개체 주소가 잘못되었습니다"))?;
+        if locked(control) {
+            return Err(invalid("잠긴 개체를 복사할 수 없습니다"));
+        }
+        if !control.is_treat_as_char_object() {
+            return Err(invalid(
+                "글자처럼 취급하는 표·그림·도형·수식만 복사할 수 있습니다",
+            ));
+        }
+        caret_slot(source_para, 0)?;
+        // 글자 모양·영역까지 한 슬롯으로 떼어 옮기기와 같은 규칙으로 넣는다.
+        let (mut slot, _) = remove_slot(source_para, source.control_index)?;
+        let mut staged = [Paragraph {
+            controls: vec![slot.control],
+            ctrl_data_records: vec![slot.data],
+            ..Default::default()
+        }];
+        super::commands::clone_identity::reidentify_clipboard(&self.document, &mut staged)?;
+        let [Paragraph {
+            mut controls,
+            mut ctrl_data_records,
+            ..
+        }] = staged;
+        slot.control = controls.remove(0);
+        slot.data = ctrl_data_records.remove(0);
+
+        let destination_para = paragraph_mut(&mut destination_section, &destination_address, true)?;
+        let (raw, ci) = caret_slot(destination_para, destination.char_offset)?;
+        insert_slot(destination_para, raw, ci, slot.clone())?;
+        let actual = control_stream_slots(destination_para)[ci]
+            .ok_or_else(|| invalid("복사한 개체 슬롯을 검증할 수 없습니다"))?
+            .0;
+        if actual != raw {
+            return Err(invalid("대상 캐럿에 개체 슬롯을 보존할 수 없습니다"));
+        }
+
+        let Address { section, root, .. } = destination_address;
+        let paragraph = &self.document.sections[section].paragraphs[root];
+        let flow_end = crate::renderer::composer::paragraph_flow_end(paragraph);
+        let apply = |core: &mut Self| {
+            let para = paragraph_mut(
+                &mut core.document.sections[section],
+                &destination_address,
+                false,
+            )
+            .expect("검증한 대상 주소");
+            insert_slot(para, raw, ci, slot).expect("검증한 대상 슬롯");
+            core.document.sections[section].raw_stream = None;
+            core.reflow_inline_control_owner(&destination_address);
+            Ok(())
+        };
+        if destination_address.path.is_empty() {
+            apply(self)?;
+        } else {
+            self.with_path_heights(section, root, &destination_address.path, apply)?;
+        }
+        self.finish_inline_control_edit(vec![(section, root, flow_end)]);
+        let address = InlineControlAddress {
+            owner: destination.owner.clone(),
+            control_index: ci,
+        };
+        self.event_log
+            .push(crate::model::event::DocumentEvent::InlineControlCopied {
+                source: source.clone(),
+                destination: address.clone(),
+            });
+        Ok(InlineControlMoveResult {
+            changed: true,
+            address,
+            char_offset: destination.char_offset,
+        })
+    }
+
+    /// 개체 슬롯을 바꾼 구역마다 `(구역, 첫 문단, 바꾸기 전 줄 끝)`부터 흐름을 다시 잡는다.
+    fn finish_inline_control_edit(&mut self, flow_starts: Vec<(usize, usize, Option<i32>)>) {
         let hwp3 = self.document.layout_profile().hwp3_layout();
         for (section_index, root, old_end) in flow_starts {
             crate::renderer::composer::recalculate_section_vpos(
@@ -871,19 +1000,5 @@ impl DocumentCore {
         self.active_field = None;
         self.paginate_if_needed();
         self.invalidate_page_tree_cache();
-        let address = InlineControlAddress {
-            owner: destination.owner.with_address(&destination_address),
-            control_index: ci,
-        };
-        self.event_log
-            .push(crate::model::event::DocumentEvent::InlineControlMoved {
-                source: source.clone(),
-                destination: address.clone(),
-            });
-        Ok(InlineControlMoveResult {
-            changed: true,
-            address,
-            char_offset,
-        })
     }
 }

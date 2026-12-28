@@ -43,8 +43,7 @@ fn check_axis_labels(height_hu: u32) {
         NEXT_OUTPUT.fetch_add(1, Ordering::Relaxed)
     )));
     std::fs::create_dir(&output.0).unwrap();
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let actual = Command::new(binary)
         .arg("export-svg")
         .arg(&input)

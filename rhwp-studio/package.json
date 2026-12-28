@@ -32,6 +32,7 @@
     "e2e:field-events": "node e2e/embed-field-events.test.mjs --mode=headless",
     "e2e:save-shortcut": "node e2e/run-with-vite.mjs -- node e2e/save-shortcut-browser-default.test.mjs --mode=headless",
     "e2e:page-shortcut": "node e2e/run-with-vite.mjs -- node e2e/page-shortcut-browser-default.test.mjs --mode=headless",
+    "e2e:picture-corner-resize": "node e2e/run-with-vite.mjs -- node e2e/picture-corner-resize-ratio-issue10851.test.mjs --mode=headless",
     "e2e:table-delete-selection": "node e2e/run-with-vite.mjs -- node e2e/table-delete-row-selection.test.mjs --mode=headless",
     "e2e:cell-block-delete-keys": "node e2e/run-with-vite.mjs -- node e2e/cell-block-delete-keys.test.mjs --mode=headless",
     "e2e:bridge-perf": "node e2e/bridge-perf.test.mjs --mode=headless",
@@ -132,7 +133,7 @@
     "@types/chrome": "^0.3.10",
     "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1",
     "ajv": "file:../vendor/npm/ajv"
@@ -146,8 +147,8 @@
     "brace-expansion": "5.0.12"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.22.0",
-    "@noble/hashes": "^2.5.0",
+    "@anthropic-ai/sdk": "1.25.0",
+    "@noble/hashes": "^2.5.1",
     "canvaskit-wasm": "^0.42.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0"

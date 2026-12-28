@@ -45,8 +45,9 @@ impl TypesetEngine {
         let relax_terminal_table_footnote_fit = input.prepared.relax_terminal_table_footnote_fit;
         let cursor_row = input.start.cursor_row;
         let is_continuation = input.start.is_continuation;
-        let terminal_host_spacing = input.prepared.terminal_host_spacing
-            + crate::renderer::layout::stored_unconsumed_rowbreak_host_advance_hu(
+        // 저장 사다리가 끝 조각 뒤에 둔 host 줄의 전진량. 흐름과 확정 배치가 같은 값을 쓴다.
+        let stored_host_line_advance =
+            crate::renderer::layout::stored_unconsumed_rowbreak_host_advance_hu(
                 st.profile.hwp5_stored_pagination_layout(),
                 input.source.paragraph,
                 table,
@@ -64,6 +65,7 @@ impl TypesetEngine {
                     }),
             )
             .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi));
+        let terminal_host_spacing = input.prepared.terminal_host_spacing + stored_host_line_advance;
         let start_cut_is_block = input.start.start_cut_is_block;
         let start_row_height_override = input.start.start_row_height_override;
         let start_cut = &input.start.start_cut;
@@ -489,6 +491,48 @@ impl TypesetEngine {
                 partial_height = height;
             }
         }
+        // 가운데 조각이 있으면 첫 상자만 빼서는 종료 조각을 알 수 없다. 가운데 조각들이 쪽 전체
+        // 상자로 정확히 나뉘는 저장 표만 뒤 문단의 저장 원점으로 닫는다.
+        let paged_closing_frame = (is_continuation
+            && !st.previous_table_fragment_is_opening(para_idx, ctrl_idx)
+            && cursor_row + 1 == end_row
+            && end_row == row_count
+            && split_end_cut.is_empty()
+            && start_cut.iter().any(|&cut| cut > 0)
+            && end_row_height_override.is_none()
+            && std::ptr::eq(table, row_geometry_table)
+            && !st.profile.session_edited()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !self.render_normalization.table_text_reflowed(table)
+            && table_footnotes.is_empty())
+        .then(|| {
+            let next = input.source.paragraphs_all.get(para_idx + 1)?;
+            let to_hu = |px: f64| (px * 7200.0 / self.dpi).round() as i64;
+            let leading_rows = table
+                .get_raw_row_heights()
+                .iter()
+                .zip(&mt.row_heights)
+                .take(cursor_row)
+                .map(|(&declared, &measured)| match declared {
+                    0 => to_hu(measured),
+                    declared => i64::from(declared),
+                })
+                .sum();
+            crate::renderer::float_placement::stored_rowbreak_paged_closing_frame_height(
+                input.source.paragraph,
+                next,
+                table,
+                leading_rows,
+                to_hu(st.layout.body_area.height),
+                self.dpi,
+            )
+        })
+        .flatten()
+        .filter(|height| *height >= partial_height && *height <= avail_for_rows);
+        if let Some(height) = paged_closing_frame {
+            end_row_height_override = Some(height);
+            partial_height = height;
+        }
         // 원본 누적 좌표가 닫는 첫 물리 프레임은 내용 컷과 별도로 소유한다.
         // 첫 조각과 이어받기 조각에 같은 행 높이 경계를 전달한다.
         let cumulative_opening_frame = (!is_continuation
@@ -594,6 +638,11 @@ impl TypesetEngine {
                 end_row.saturating_sub(1),
                 &split_end_cut,
                 styles,
+            ) || layout_engine.row_cut_ends_before_deferred_band_frame(
+                table,
+                end_row.saturating_sub(1),
+                &split_end_cut,
+                styles,
             ) || input
                 .source
                 .paragraphs_all
@@ -694,7 +743,6 @@ impl TypesetEngine {
             && cursor_row == 0
             && start_cut.is_empty()
             && !split_end_cut.is_empty()
-            && end_row_height_override.is_none()
             && table_footnotes.is_empty()
             && !st.profile.session_edited()
             && !self.render_normalization.table_text_reflowed(table)
@@ -712,8 +760,11 @@ impl TypesetEngine {
                         (table.row_count == 1 && table.col_count == 1 && table.cells.len() == 1)
                             .then(|| hwpunit_to_px(table.common.height as i32, self.dpi))
                     });
-                if let Some(frame_height) = first_frame {
-                    let last_row = end_row.saturating_sub(1);
+                let last_row = end_row.saturating_sub(1);
+                // 내용이 끝난 행의 빈 띠에서 갈린 첫 조각은 다음 저장 줄이 상자를 닫는다.
+                let successor_frame =
+                    self.stored_first_frame_closed_by_successor(st, input, last_row);
+                if let Some(frame_height) = first_frame.or(successor_frame) {
                     // 저장 프레임이 컷 상자보다 큰 몫은 컷이 뺀 되감김 앞 줄간격 안이어야 한다.
                     // 그보다 크면 프레임은 이 컷 하나의 상자가 아니다(hwpctl 문단 176: 차 2.6 ≤
                     // 줄간격, 편람 부록 행 5: 차 4.6 ≤ 6.3).
@@ -731,21 +782,37 @@ impl TypesetEngine {
                     // 본문을 채우는 원본 프레임은 첫 조각 빈 밴드 경로가 상자와 이어받기를 함께
                     // 소유한다(form-002 hwpx 7→8쪽: 이어받는 행 상자 = 저장 행 − 첫 프레임).
                     // 같은 저장 구조면 원본 형식과 무관하다(form-002 hwp·hwpx 쌍둥이 정본이 같다).
-                    if !body_filling_source_frame
+                    let closed_by_successor = successor_frame.is_some()
                         && frame_height > partial_height + 0.5
-                        && frame_height <= partial_height + reset_trim + 0.5
-                        && frame_height <= avail_for_rows + 0.5
-                        && layout_engine.row_cut_ends_at_stored_page_reset(
+                        && st.current_height
+                            + host_before_overhead
+                            + vert_offset_overhead
+                            + frame_height
+                            <= st.available_height() + 0.5
+                        && layout_engine.row_cut_consumes_all_ordinary_units(
                             table,
                             last_row,
-                            if last_row == cursor_row {
-                                start_cut.as_slice()
-                            } else {
-                                &[]
-                            },
                             &split_end_cut,
                             styles,
-                        )
+                        );
+                    // 남은 쪽 공간까지 늘린 상자도 다음 저장 줄이 닫은 프레임에는 양보한다.
+                    if closed_by_successor
+                        || end_row_height_override.is_none()
+                            && !body_filling_source_frame
+                            && frame_height > partial_height + 0.5
+                            && frame_height <= partial_height + reset_trim + 0.5
+                            && frame_height <= avail_for_rows + 0.5
+                            && layout_engine.row_cut_ends_at_stored_page_reset(
+                                table,
+                                last_row,
+                                if last_row == cursor_row {
+                                    start_cut.as_slice()
+                                } else {
+                                    &[]
+                                },
+                                &split_end_cut,
+                                styles,
+                            )
                     {
                         let before_last = cut_row_h.iter().take(last_row).sum::<f64>()
                             + mt.cell_spacing * last_row.saturating_sub(1) as f64;
@@ -753,7 +820,7 @@ impl TypesetEngine {
                         if last_height > 0.0 {
                             end_row_height_override = Some(last_height);
                             partial_height = frame_height;
-                            source_frame_trailing_trim_applied = true;
+                            source_frame_trailing_trim_applied = !closed_by_successor;
                         }
                     }
                 }
@@ -1217,6 +1284,13 @@ impl TypesetEngine {
                             input.prepared.host_spacing_after_only
                         } else {
                             0.0
+                        }
+                        // 끝 조각 아래에 저장된 host 줄도 상자 뒤 흐름이다. 점유 바닥으로 다시
+                        // 맞추며 이 줄을 버리면 다음 문단이 그만큼 올라간다(문서 #848 52쪽).
+                        + if terminal && placement.stored_successor_line_origin.is_none() {
+                            stored_host_line_advance
+                        } else {
+                            0.0
                         },
                 ));
                 if terminal {
@@ -1270,6 +1344,11 @@ impl TypesetEngine {
                 && mt.allows_row_break_split()
                 && caption_overhead <= 0.5
                 && partial_height < MIN_TOP_KEEP_PX
+                && !layout_engine.carried_span_has_visible_content(
+                    row_geometry_table,
+                    straddle_page_bands,
+                    styles,
+                )
                 && (cursor_row..end_row).all(|r| {
                     let su: &[usize] = if r == cursor_row { &start_cut } else { &[] };
                     !layout_engine.row_cut_range_has_visible_content(
@@ -1391,16 +1470,21 @@ impl TypesetEngine {
                     let line = next.line_segs.first()?;
                     let cell = &table.cells[0];
                     let &start = start_cut.first()?;
+                    // 이월된 띠가 연 조각은 원본 저장 프레임이 그 띠로 증명된다. 다음 문단은
+                    // 새 쪽을 여는 원점 0 이면 되고 개체만 있어도 된다(docs#897 73쪽).
+                    let deferred_band = layout_engine
+                        .cell_unit_opens_deferred_band_frame(cell, table, styles, start);
                     (!st.profile.session_edited()
                         && st.col_count == 1
                         && !next.stored_text_partition_is_dirty()
                         && !next.cell_format_vpos_dirty
                         && !is_synthetic_line_seg(line)
                         && line.vertical_pos == 0
-                        && next.controls.is_empty()
-                        && !next.text.trim().is_empty()
-                        && layout_engine
-                            .cell_unit_opens_stored_page_frame(cell, table, styles, start)
+                        && (deferred_band
+                            || next.controls.is_empty()
+                                && !next.text.trim().is_empty()
+                                && layout_engine
+                                    .cell_unit_opens_stored_page_frame(cell, table, styles, start))
                         && remainder <= avail_for_rows)
                         .then_some(avail_for_rows - partial_height)
                 });

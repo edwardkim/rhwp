@@ -29,6 +29,7 @@ pub(in crate::renderer::typeset) struct EmptyFloatPage<'a> {
     pub visible_float_exclusions: &'a [super::super::VisibleFloatExclusion],
     pub original_column_origin: bool,
     pub source_prefix_origin_hu: Option<i32>,
+    pub left_stored_ladder: bool,
 }
 
 pub(in crate::renderer::typeset) struct EmptyFloatPlacement {
@@ -37,6 +38,71 @@ pub(in crate::renderer::typeset) struct EmptyFloatPlacement {
     pub raw_top: f64,
     pub reserved_height: f64,
     pub resolved: Option<crate::renderer::float_placement::ParagraphFloatPlacement>,
+}
+
+/// #11068 다단 수용 높이는 문단 끝 간격을 뺀다. 단 첫 글줄부터 저장 줄이
+/// 끊김 없이 이어질 때만 실제 글줄의 끝을 다음 표의 원점으로 돌려준다.
+pub(super) fn stored_column_text_end(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    host: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    if st.col_count <= 1 || st.current_items.is_empty() || st.vpos_ladder_dirty {
+        return None;
+    }
+    let frame = st.stored_tac_page(paragraphs).stored_text_column_frame?;
+    let start = host.checked_sub(st.current_items.len())?;
+    let mut expected = frame.source_origin_hu;
+    for (offset, item) in st.current_items.iter().enumerate() {
+        let index = start + offset;
+        if !matches!(item, PageItem::FullParagraph { para_index } if *para_index == index) {
+            return None;
+        }
+        let text = paragraphs.get(index)?;
+        let style = styles.para_styles.get(text.para_shape_id as usize)?;
+        if text.line_segs.is_empty()
+            || text.stored_text_partition_is_dirty()
+            || text.cell_format_vpos_dirty
+            || text.source_line_seg_vertical_pos.is_some()
+            || style.spacing_before != 0.0
+            || style.spacing_after != 0.0
+            || text
+                .controls
+                .iter()
+                .any(|control| !matches!(control, Control::SectionDef(_) | Control::ColumnDef(_)))
+        {
+            return None;
+        }
+        for line in &text.line_segs {
+            if is_synthetic_line_seg(line)
+                || line.vertical_pos != expected
+                || line.line_height <= 0
+                || line.line_spacing < 0
+            {
+                return None;
+            }
+            expected = expected
+                .checked_add(line.line_height)?
+                .checked_add(line.line_spacing)?;
+        }
+    }
+    let para = paragraphs.get(host)?;
+    let [anchor] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let origin =
+        frame.column_anchor_y + hwpunit_to_px(expected.checked_sub(frame.source_origin_hu)?, dpi);
+    (anchor.vertical_pos == expected
+        && origin > st.current_height
+        && para.source_line_seg_vertical_pos.is_none()
+        && styles
+            .para_styles
+            .get(para.para_shape_id as usize)?
+            .spacing_before
+            == 0.0)
+        .then_some(origin)
 }
 
 /// 예산 조회는 기존 수평 범위 계산 뒤에만 실행한다. 거절된 후보에는 상태 효과가 없다.
@@ -56,6 +122,7 @@ pub(super) fn prepare(
     page: EmptyFloatPage<'_>,
     table_reflowed: bool,
     preceding_fragment_reflowed: bool,
+    stored_text_end: impl FnOnce() -> Option<f64>,
     available_height: impl FnOnce() -> f64,
     dpi: f64,
 ) -> Option<EmptyFloatPlacement> {
@@ -172,7 +239,15 @@ pub(super) fn prepare(
                 para,
                 next_para?,
                 table,
-                rewound_host_origin.unwrap_or(para_start_height),
+                // 다음 저장 줄이 표 외곽 상자를 정확히 닫을 때만 이 원점이 채택된다.
+                rewound_host_origin.or_else(stored_text_end).unwrap_or_else(|| {
+                    para_start_height
+                        - crate::renderer::spacing_before_absorbed_by_previous_band_px(
+                            prev_para,
+                            para,
+                            para_style.map_or(0.0, |style| style.spacing_before),
+                        )
+                }),
                 para_style.map_or(0.0, |style| style.spacing_before),
                 ft.effective_height,
                 false,
@@ -266,6 +341,27 @@ pub(super) fn prepare(
     {
         return None;
     }
+    // 바로 앞 글 문단의 저장 줄 끝이 이 앵커에 닿으면 둘은 같은 사다리의 이웃이다. 그 문단을
+    // 이미 저장 위치보다 아래에 수용했으면 앵커도 같은 만큼 내려온다. 앵커만 저장 위치에 두면
+    // 표가 앞 문단 글줄을 덮는다(문서 이슈 #711 106쪽: 앞 표의 끝 조각이 저장 때보다 다섯 줄 길다).
+    let ladder_displacement = (!page.profile.session_edited()
+        && page.left_stored_ladder
+        && matches!(page.current_items.last(), Some(PageItem::FullParagraph { para_index })
+            if *para_index + 1 == para_idx))
+    .then(|| {
+        crate::renderer::float_placement::stored_anchor_displacement(
+            prev_para,
+            para,
+            page.current_height,
+            page.source_prefix_origin_hu.unwrap_or(0),
+            dpi,
+        )
+    })
+    .flatten();
+    let legacy_stored_top = match (legacy_stored_top, ladder_displacement) {
+        (Some(top), Some(displacement)) => Some(top + displacement),
+        (top, _) => top,
+    };
     // 다음 저장 위치와의 차이는 높이 증거이며 절대 쪽 원점의 증거가 아니다.
     // 새로 수용하는 바깥 상자는 현재 문단의 흐름 원점에서 배치한다.
     let mut restored_stored_outer_box = false;
@@ -875,4 +971,68 @@ pub(super) fn prepare(
         reserved_height: resolved.map_or(reserved_height, |p| p.occupied_bottom - lane_top),
         resolved,
     })
+}
+
+/// 현재 쪽이 저장 때와 다른 자리에서 나뉘었는가. 앞 쪽에서 이어진 표 조각으로 시작했거나,
+/// 저장 때 쪽을 나눈 표와 그 뒤 문단을 한 쪽에 함께 놓은 쪽이다. 뒤의 저장 줄은 이 쪽 위치가
+/// 아니다.
+pub(in crate::renderer::typeset) fn page_left_stored_ladder(
+    items: &[PageItem],
+    paragraphs: &[Paragraph],
+) -> bool {
+    if matches!(
+        items.first(),
+        Some(PageItem::PartialTable {
+            is_continuation: true,
+            ..
+        })
+    ) {
+        return true;
+    }
+    items.windows(2).any(|pair| {
+        let (PageItem::Table { para_index, .. }, PageItem::FullParagraph { para_index: next }) =
+            (&pair[0], &pair[1])
+        else {
+            return false;
+        };
+        *next == para_index + 1
+            && paragraphs
+                .get(*para_index)
+                .zip(paragraphs.get(*next))
+                .is_some_and(|(host, next)| {
+                    crate::renderer::height_cursor::paragraph_origin_rewinds(host, next)
+                })
+    })
+}
+
+/// 쪽을 연 표 꼬리가 저장 때는 나뉘지 않은 표인지 확인한다. 나뉜 표 뒤의 저장 줄은 새 쪽
+/// 원점으로 되돌아가고, 통째 놓인 표 뒤의 저장 줄은 표 아래에서 이어진다.
+pub(in crate::renderer::typeset) fn page_opens_with_stored_whole_table(
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[crate::model::paragraph::Paragraph],
+) -> bool {
+    let Some(crate::renderer::pagination::PageItem::PartialTable {
+        para_index,
+        control_index,
+        is_continuation: true,
+        ..
+    }) = items.first()
+    else {
+        return false;
+    };
+    let Some((host, next)) = paragraphs
+        .get(*para_index)
+        .zip(paragraphs.get(para_index + 1))
+    else {
+        return false;
+    };
+    let Some(crate::model::control::Control::Table(table)) = host.controls.get(*control_index)
+    else {
+        return false;
+    };
+    let (Some(anchor), Some(successor)) = (host.line_segs.first(), next.line_segs.first()) else {
+        return false;
+    };
+    let height = i64::from(table.common.height as i32);
+    height > 0 && i64::from(successor.vertical_pos) >= i64::from(anchor.vertical_pos) + height
 }

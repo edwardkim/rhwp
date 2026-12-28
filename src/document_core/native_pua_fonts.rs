@@ -96,6 +96,50 @@ impl DocumentCore {
         requests.into_values().collect()
     }
 
+    /// Skia 없는 CLI에서도 명시한 원본 TrueType의 폭을 쪽 나눔 전에 적용한다.
+    /// 대체 글꼴이나 다른 family의 표시 이름을 조판 근거로 쓰지 않는다.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn prepare_pdf_custom_fonts(
+        &mut self,
+        paths: &[std::path::PathBuf],
+    ) -> Result<bool, HwpError> {
+        use crate::renderer::font_paths;
+        use usvg::fontdb::{Database, Family, Query, Style};
+        let dirs = font_paths::custom_font_dirs(paths);
+        if dirs.is_empty() {
+            return Ok(false);
+        }
+        let mut db = Database::new();
+        for path in font_paths::scan_native_custom_font_files(&dirs)
+            .files
+            .into_iter()
+            .flatten()
+        {
+            let _ = db.load_font_file(path);
+        }
+        font_paths::retain_fontdb_family_aliases(&mut db);
+        self.prepare_native_otf_fonts_with(|request| {
+            if !request.source_ttf {
+                return None;
+            }
+            let name = request.family.split(',').next()?.trim();
+            let id = db.query(&Query {
+                families: &[Family::Name(name)],
+                style: if request.italic {
+                    Style::Italic
+                } else {
+                    Style::Normal
+                },
+                ..Query::default()
+            })?;
+            db.with_face_data(id, |bytes, index| {
+                (bytes.len() <= 32 * 1024 * 1024
+                    && !crate::renderer::native_pua_fonts::is_cff_program(bytes, index))
+                .then(|| (bytes.to_vec(), index))
+            })?
+        })
+    }
+
     /// 원본 HFT 슬롯에서 paint가 실제 선택한 OTF만 세션에 등록한다.
     pub fn prepare_native_otf_fonts_with(
         &mut self,

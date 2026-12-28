@@ -28,7 +28,7 @@ const ANNOTATION_FIELDS: [&str; 4] = [
 ];
 
 fn run_json(args: &[&str]) -> serde_json::Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .args(args)
         .output()
         .expect("rhwp 실행 실패");
@@ -197,7 +197,7 @@ struct Server {
 
 impl Server {
     fn started() -> Server {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let mut child = Command::new(test_cli!("rhwp"))
             .arg("mcp-serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

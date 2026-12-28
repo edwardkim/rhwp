@@ -37,7 +37,7 @@ impl Drop for OutputFile {
 }
 
 fn run(input: &str, args: &[&str], output: &OutputFile) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    Command::new(test_cli!("rhwp"))
         .args(["edit", "insert-table"])
         .arg(source(input))
         .args(["--rows", "2", "--cols", "3"])
@@ -225,7 +225,7 @@ fn invalid_options_and_dry_run_never_write() {
 fn mcp_call_passes_options_and_false_values_to_the_cli() {
     let out = OutputFile::new("hwp");
     let dry = OutputFile::new("hwp");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

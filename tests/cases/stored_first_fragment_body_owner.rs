@@ -17,9 +17,7 @@ use serde_json::Value;
 const INPUT: &str = "samples/issue8842/1351000-201800239_hpv_cohort_final_report.hwp";
 
 fn binary() -> PathBuf {
-    std::env::var_os("CARGO_BIN_EXE_rhwp")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_rhwp")))
+    PathBuf::from(test_cli!("rhwp"))
 }
 
 struct TreeOutput(PathBuf);

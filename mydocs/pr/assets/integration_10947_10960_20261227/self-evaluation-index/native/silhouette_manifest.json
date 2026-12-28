@@ -1,0 +1,2126 @@
+{
+  "key": "self-evaluation-index",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+  ],
+  "missing_pages": [],
+  "tsv": "run/post-all/native/self-evaluation-index/silhouette.tsv",
+  "tsv_sha256": "522995c5cecfc296b6fe0d08a1040fea78bfbc6a783a346484463063045e6c14",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "538805866accd39ea57659eb4135f1ff7990ff08f14bac02fb4866731dd5c663",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-001.png",
+      "pdf_sha256": "eb5262291c6e9e8ef5973ae7280e09aa196389634d72024da01d1e286f896e76"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "5b30bf22e9058c8f34657031a23d879e62980f488b020c15d63c93e18326d6ca",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-002.png",
+      "pdf_sha256": "ecfce7b43c14137a1d845afab4e0c5df4c0a79628f47f2d6209eadd1678891c9"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "fbb653561855374f040fde6805ac5441b589c60652f1cc50c77066474e657975",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-003.png",
+      "pdf_sha256": "1977897990baa1b06b4e13425e5de5370be9fb7d1dc1d2f5a5f429f096a67973"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "d28f036cbc188b918df63b7d1b3e1d445b5535b9335946724aec6e91ccc697f7",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-004.png",
+      "pdf_sha256": "c7308a81facd14dc98eb98c4025e639d88192d0506265798d4f1d8e1343b3312"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "f199f5ac6c6094c1ee3d6b88a30af8f6daba36b6361589155e5f239992ed5ccc",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-005.png",
+      "pdf_sha256": "266fd882ae350859c81a81a0347d0fa5068336005969be2789b55ebb9d11ebbd"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "2c247f4ee18869e5eca3ce46753c706d44a6ecec3fe7e63866712919b400f173",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-006.png",
+      "pdf_sha256": "b91cb5b776ca969cfd83ab33a647c846ef425874d069a1221b5659fda605b094"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "c1b54161516fa74cb6540d4ec15dc0dde742c93766729b7f416a6e65ad734add",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-007.png",
+      "pdf_sha256": "59751efecc55c98ee1b59f4ca0bf143bf7c5a96425f457104d641ad256ad6353"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "228af2c81bab9c15d9016b0145be84de59efe189efce362c6fd8e0b8c4b822f7",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-008.png",
+      "pdf_sha256": "5859a8b673c92b6921a4e1fa627e6843b426e04e2310dc4d73c81c040563ba2b"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "d75cf5eed35ccd32a131cf1b59c54a56cfbada5619840cf97422429d6da38772",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-009.png",
+      "pdf_sha256": "d290a84d5c497f4952c43f811700a1a239de13b40c215b56cfbb6c6f74ac12ac"
+    },
+    {
+      "page": 10,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_010.png",
+      "rhwp_sha256": "ac4b73b243636778a44f8a8816851cc7e8725cdb504d63cc50cd8984eb1b21ff",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-010.png",
+      "pdf_sha256": "0a6885e152b38a42bc2840e154e58fbe0244338aa4b26bfe354bbd490e4e235f"
+    },
+    {
+      "page": 11,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_011.png",
+      "rhwp_sha256": "22b867b07f5f231488fe0dcce9d0f04c197624d5acc9874672f38ca66e7db3ce",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-011.png",
+      "pdf_sha256": "7914831f89b5a5c03a2af381cb3883cbbf56fd1dfdba012d5f741e36f35fe0ba"
+    },
+    {
+      "page": 12,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_012.png",
+      "rhwp_sha256": "1eae462e78b1744a07f52c76dd67c0ac51da7d7990019e0b4b6b12fa6457e8bc",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-012.png",
+      "pdf_sha256": "c32271e4b3137136952cd78e633d1344681a8e850889780e435ee6e570b63bd9"
+    },
+    {
+      "page": 13,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_013.png",
+      "rhwp_sha256": "b436bd053c183795fab001d43b30985dd283d3479f880e4df0716b2936e861f6",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-013.png",
+      "pdf_sha256": "71960b08a17d66c6f8e34d71c19a48b6807c4ee9660ecfd86aa8cbcd9d9072e5"
+    },
+    {
+      "page": 14,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_014.png",
+      "rhwp_sha256": "b64e520b155573c9b74faa47311cb77e696aa284c7671e874396a08c040d7c1f",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-014.png",
+      "pdf_sha256": "794b4f62ea8b9fc79cd07f682c4735f22f72d054925b908efa904ff4f3ade022"
+    },
+    {
+      "page": 15,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_015.png",
+      "rhwp_sha256": "eb347f14a0f1cefd05d24ab7a49e6194c954d06290990b2e70a5300ea0e55fbf",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-015.png",
+      "pdf_sha256": "9fbbfaa9cd8dd147daa03ffacd7e369c3e43a075116dcbcd349d66f97e79bd33"
+    },
+    {
+      "page": 16,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_016.png",
+      "rhwp_sha256": "11048e289ee8efa7f43838729db6a2b736fdbb9466c75198aaa8ac0b3449791b",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-016.png",
+      "pdf_sha256": "697f6c92cca52e2193fd833b354d38109eba62370ffeb3a54f3f328aa6d2cc4e"
+    },
+    {
+      "page": 17,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_017.png",
+      "rhwp_sha256": "65f7b09c3611c7aa40722e4cf4118755c46b954375a5d66878bf66bcb71a709e",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-017.png",
+      "pdf_sha256": "a9a8650a85a99aac9feada6a55839138987429d3a5af5d01ffaac536276130e7"
+    },
+    {
+      "page": 18,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_018.png",
+      "rhwp_sha256": "c3ac9feb9acdd5867e7d38f0422eb970a16d863d82774091fe545e53f1d0e89b",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-018.png",
+      "pdf_sha256": "45f26ae4da6cd9cbfac5103183f0515a8ea0052b42760f2f49b34284856468dd"
+    },
+    {
+      "page": 19,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_019.png",
+      "rhwp_sha256": "ffcb28eedd341fdef223ffd4d8713d44a1fb25c014ac12eb2582cd8683e5a2b9",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-019.png",
+      "pdf_sha256": "4b4a2aa69cf02901425b37e4a8f36f748f2319de6787c90a51c42295cae385e0"
+    },
+    {
+      "page": 20,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_020.png",
+      "rhwp_sha256": "8bbc6a0222e6b028e61e5894deebda5944717dd4b6617d93c96c8d6384b5d896",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-020.png",
+      "pdf_sha256": "0b903d982f0ebac733e543464e1408d71990dceb3b07700fec759ab810f337de"
+    },
+    {
+      "page": 21,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_021.png",
+      "rhwp_sha256": "0a4f0a9d5cce8eb6635fb6984c143d6e209f8ae12fb9a8d0f27b08b8530ab939",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-021.png",
+      "pdf_sha256": "880b25e675f94d306c268090a6306a51c50cc99ab0c08718337723aff157c86d"
+    },
+    {
+      "page": 22,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_022.png",
+      "rhwp_sha256": "057826231055b11e7ca5394f74e2c8028df4b391316da701a898a7bee4711bbe",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-022.png",
+      "pdf_sha256": "5af5bcfb680044e5379942868f7911c894108188a8badb4faff68a79bb3f9c86"
+    },
+    {
+      "page": 23,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_023.png",
+      "rhwp_sha256": "0686e2cc81474ebbb1f88b76af4f8ffea1f9fae74c70d0ee0eefa0e3fdb68ef9",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-023.png",
+      "pdf_sha256": "8d41d8d67339ede7c424629a7d6903bce93ed382f5930e20963ce635ca4668bb"
+    },
+    {
+      "page": 24,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_024.png",
+      "rhwp_sha256": "b156ec191c80475d9e0569868d20d2bdfc9dacec6a7c844829d6b342ba3ffe81",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-024.png",
+      "pdf_sha256": "55800b9fc969814827e661f32cb65eba0b8a31dfe90de5fcefeb9a965250414f"
+    },
+    {
+      "page": 25,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_025.png",
+      "rhwp_sha256": "897564913115834a4de08494ddbccd5c1e65facb5348af8c96f034e44790d246",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-025.png",
+      "pdf_sha256": "2e8715bb75916eb04e1dbd6eff9952202f6bc348ed0e2904c89bf8edca37892a"
+    },
+    {
+      "page": 26,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_026.png",
+      "rhwp_sha256": "cd9e662a695b7e169c96e52387d01efb72a57e73cff61f4f569d4ede826cbeea",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-026.png",
+      "pdf_sha256": "be5ab7d5c2cf87db815422c308371db8396812683c7a12a6b22a61e185c38e1a"
+    },
+    {
+      "page": 27,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_027.png",
+      "rhwp_sha256": "84994f302711ae405b81e0cce4d78d16bb7f484e927d635ec4f12607ea5c55c8",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-027.png",
+      "pdf_sha256": "798ea31dfdc2b4be95263594e0426359e106eec7ffd33d56e6027b108bb03fa7"
+    },
+    {
+      "page": 28,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_028.png",
+      "rhwp_sha256": "50b837f288216d063b91c1522833d417dbc1cf2fc28e024785b862a0d4b3465f",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-028.png",
+      "pdf_sha256": "18fae9c34878e20ae7ed13412bf8f80a237648b7f3a5ecd7bc9b546b8b7b1114"
+    },
+    {
+      "page": 29,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_029.png",
+      "rhwp_sha256": "e54a1bab78c8c8f5c7d2727c711af9fb2ebe2af6a5f2c94037943cd9e403bc08",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-029.png",
+      "pdf_sha256": "8bd4e9f5f0b99ab9b39cab22df5a5b8527fe6970c7b800d51656df840efa2045"
+    },
+    {
+      "page": 30,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_030.png",
+      "rhwp_sha256": "36b597ef36e8f7d1c4727756612a9321b70045713a90376ea258531c93e0e42b",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-030.png",
+      "pdf_sha256": "f52050f70d4f6232dc7a9ed8d0b72a0f540ade4b0c123d7278ecf5c3f3ee5bf8"
+    },
+    {
+      "page": 31,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_031.png",
+      "rhwp_sha256": "1bcd3c3931027c02293dd762d2df59e0f7417f62cfa531255f27c7dd19e40467",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-031.png",
+      "pdf_sha256": "5417ccfbaa4202fee34d1b8b8f020c768c576b19082c376599607fa8461023d8"
+    },
+    {
+      "page": 32,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_032.png",
+      "rhwp_sha256": "8745d0b9cbfee7ec069d45bf0aa4d0098f63cac84892e0e9e72f653efe196398",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-032.png",
+      "pdf_sha256": "22b1e2027af67ac050ec6529adb5d9a11663617ed3818fe19e842d1e6e720764"
+    },
+    {
+      "page": 33,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_033.png",
+      "rhwp_sha256": "a4cd3ec0bf345bce1aeab2f62221f5c3e118b4af103dbf0728293656246b0495",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-033.png",
+      "pdf_sha256": "5eee92d8f0134617b2d12759d76b7ab2d438b81a4e9a49051e81567b6839e98a"
+    },
+    {
+      "page": 34,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_034.png",
+      "rhwp_sha256": "659ef3184fed9f89bed8b106e72aa47880549396f9ce1fea77f7c9eb6ba74d5c",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-034.png",
+      "pdf_sha256": "95caf46131d2b40bfc9b593b43e4e664f4ff4485addb1cf522a58c8f7ce164a3"
+    },
+    {
+      "page": 35,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_035.png",
+      "rhwp_sha256": "71bcda3884b9ec929d0105a908812dc64723a8ea80f1d6ae1eca97b2c2012205",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-035.png",
+      "pdf_sha256": "aa1b9d0a561fbaae7545f577e9aaeaf318e1fb809fea219cba400522a51fe796"
+    },
+    {
+      "page": 36,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_036.png",
+      "rhwp_sha256": "3f8d65c5d85ad7741c559d7fb04b0f6a3edf8e1d8e1646126db8cd8ca984df67",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-036.png",
+      "pdf_sha256": "edac43088601a72660ff51ac82d2f299fee8154299e22c9328de5b4e47c96c29"
+    },
+    {
+      "page": 37,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_037.png",
+      "rhwp_sha256": "86f106f8a741968d9e1e5a5baa12989c7ae056e61c37c5e7bbfcabca6b704c3e",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-037.png",
+      "pdf_sha256": "37d4f69713dbb372f4d19a5c6305887ff0d1ddc3177a495fe37b9c1a1174de70"
+    },
+    {
+      "page": 38,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_038.png",
+      "rhwp_sha256": "d293e5bb058c4b413a7824860e1fe5f0e81060138373e3f9506ee39c5276367e",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-038.png",
+      "pdf_sha256": "3460494969e7b111455e4e3a419089fc2a12a5645632dcc69ea84cebd8b9b3f5"
+    },
+    {
+      "page": 39,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_039.png",
+      "rhwp_sha256": "d0300f46fde24b4dbe8d632fe685c3e00c6dc45c545050c5b8c5812172a1ef5d",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-039.png",
+      "pdf_sha256": "c7cfd2318596a8fdbdb4115ffea54c8e2f3203752e0b4b3014194fcb0be7cb07"
+    },
+    {
+      "page": 40,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_040.png",
+      "rhwp_sha256": "eb7f8a4f70afd6f2072f0fec0ca0820f66c5454bfa577fa565997523a39486dc",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-040.png",
+      "pdf_sha256": "198a30f98f41f0a6adaaf6877e678df2525df1b185ac82275f7596584b810081"
+    },
+    {
+      "page": 41,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_041.png",
+      "rhwp_sha256": "e3a7f08fa006a244888c4c7ae4c0d4310ee717e216716e3f8be6449232a1f56e",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-041.png",
+      "pdf_sha256": "2a393a9def5b80df8185406572ad7c9247ce19de5e6fce56454eb7db715a9af0"
+    },
+    {
+      "page": 42,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_042.png",
+      "rhwp_sha256": "548bffb568c13bb4df66b26db2cc7c26fd29d08e8b87d5e4f1732fc8112a6566",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-042.png",
+      "pdf_sha256": "68fe6afc710b263a1171d13537e7d52f3d4ceab3d131ae3d5d3143e045b22c63"
+    },
+    {
+      "page": 43,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_043.png",
+      "rhwp_sha256": "c070f913dbee0a56ed18c1fd0f711bfd1dbd0cfc807b7c6952108004e17e52bb",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-043.png",
+      "pdf_sha256": "a1810664665827878a97eafa027ad0d68855dd7a06c898f90db9fe009c764d22"
+    },
+    {
+      "page": 44,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_044.png",
+      "rhwp_sha256": "6a2ff3c56994852e709e57cfc2cc904fb862120caffb780a7fcff14b45f500ba",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-044.png",
+      "pdf_sha256": "c3028eddb4f280c67c768e44d7c4ac617f47e0f0fa3c54021e2c9eaf40e906a3"
+    },
+    {
+      "page": 45,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_045.png",
+      "rhwp_sha256": "8c6259f25d7d6b7a5e4b269716c3e1a49b4903b237c64b17bad197ee2db9b97f",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-045.png",
+      "pdf_sha256": "3c465c573fd2e0eac60aed7262b4e6a622f7b1f558cb1e21641d14643c78cb7f"
+    },
+    {
+      "page": 46,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_046.png",
+      "rhwp_sha256": "08a076b08d09a641e171bbf803269f4ed315967a5281ff7f589f7dcca868032f",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-046.png",
+      "pdf_sha256": "7c05b0f2a44387357c9208fdabfce7e5519f910e14580ec1baac9bd77f464311"
+    },
+    {
+      "page": 47,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_047.png",
+      "rhwp_sha256": "32e90926d7691d8c2b4ac96b225969a8fb01e997390fbee02b1555317ab6f117",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-047.png",
+      "pdf_sha256": "3daaf975ccd5183a2e00fdffd231425b5846d62b585697501a06f1f0e8839103"
+    },
+    {
+      "page": 48,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_048.png",
+      "rhwp_sha256": "d85b3630826c1d8f79f240171955cc286bb2cb8dad8719c4537f389f1a28ab99",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-048.png",
+      "pdf_sha256": "2c0da3f222f17226cae397d2dc8415c916092cb6c5607a923f05942d68ca5e7b"
+    },
+    {
+      "page": 49,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_049.png",
+      "rhwp_sha256": "1fc4f41b6f2a5ed4ab8b34359ffaecbf5c9e2ce57f138c9eb685e277a83a34f2",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-049.png",
+      "pdf_sha256": "55cd1d6c4229077fd0930dc50d5c9619b3d9463790ba99865b9ff3ac699a29d0"
+    },
+    {
+      "page": 50,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_050.png",
+      "rhwp_sha256": "80bbac594fb1db71256d26ccc7dfea931987a5d2635a2a06504cb4395cfb171d",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-050.png",
+      "pdf_sha256": "bd1f0437f36e2bf2ffad9735fb8380d1fca3f4588c49c3906989382110eab986"
+    },
+    {
+      "page": 51,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_051.png",
+      "rhwp_sha256": "6ddf667ca17f397ddab03a64c16a925c3f3634ab10e97fc70bf2653851cb8202",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-051.png",
+      "pdf_sha256": "c08d46042aae7d50ed17e294acaea063b80d9b6464905b3ef76aa4cecdeb3ccd"
+    },
+    {
+      "page": 52,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_052.png",
+      "rhwp_sha256": "14bf5607fa462e86916f3a59b46a7e219bfd8437c922abfbc2602bdcfa44e448",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-052.png",
+      "pdf_sha256": "27c3ff2a5150ac2857d9af4af42a6448dbc5b108b8eb70d7f39cf5b0260ff93c"
+    },
+    {
+      "page": 53,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_053.png",
+      "rhwp_sha256": "68b23d3b8e6e7cfe297fda36055efee91147ed795770be34024b887d3d73a74e",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-053.png",
+      "pdf_sha256": "23063d9651d86a3c79171cc5226809a608b7b9115922d1d13ee38c97a2bfacd8"
+    },
+    {
+      "page": 54,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_054.png",
+      "rhwp_sha256": "3471a0d349e9c3908db5c449245efacd7382a3c9d405feb25b6ef7f5a7f4289a",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-054.png",
+      "pdf_sha256": "ac29fa19ce5d67b5b5ff9b0120aa96a45b50e642984875a26c8941d3834aa848"
+    },
+    {
+      "page": 55,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_055.png",
+      "rhwp_sha256": "d0f816f06838f96ef3e69412ac3ec634b46d31b0c66a370c152cb3768abd9f8a",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-055.png",
+      "pdf_sha256": "59703531c53edbc2b5f054178ebddc472b76dfe402d6c3d96ff148560798977d"
+    },
+    {
+      "page": 56,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_056.png",
+      "rhwp_sha256": "23e0cfc107ce6b9c94a235b8bc69e12ade8a035255f3ccc2383278e97f61d810",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-056.png",
+      "pdf_sha256": "49536be519c0a3f40a7b74f6c8ef6f8d02739cf4914fba6ac1c4b3f7b7959e0e"
+    },
+    {
+      "page": 57,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_057.png",
+      "rhwp_sha256": "22cf06e5a884effbf1a0607056c37090fb287af2f8b96706c7d2ecac7e19a1a5",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-057.png",
+      "pdf_sha256": "2199826141dfed2824a31462c6d65b59f2a00f81153be640b090c5fe136cbefe"
+    },
+    {
+      "page": 58,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_058.png",
+      "rhwp_sha256": "6d00c60191d3692258f1793ae55f8abea97803298acaf6c0fe44e7440c166c54",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-058.png",
+      "pdf_sha256": "6c77353f7e9115a8532ce29d40019367aff8533e6b75ba6737ea3f8893c40c5c"
+    },
+    {
+      "page": 59,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_059.png",
+      "rhwp_sha256": "5c9fde8de82732911e7f3190c810625423b15eaccc5b5ad094ce2551d50bd999",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-059.png",
+      "pdf_sha256": "ad97ad6172c4d2e0614af609ce5b9c5ad9442b12798157f9465af6e623f20e88"
+    },
+    {
+      "page": 60,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_060.png",
+      "rhwp_sha256": "a76d5c55eab7596afb9f8b668f7f00586707aff2cc8981261cc34fbb9895792c",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-060.png",
+      "pdf_sha256": "3943400fce772a5023ea977581257a362f036faafd6d9acc80e639e404b1f123"
+    },
+    {
+      "page": 61,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_061.png",
+      "rhwp_sha256": "7fbf2e88b1359f680b3743f4999ffd906dadafe8a22907c3b841e023f7135583",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-061.png",
+      "pdf_sha256": "9bfc67c5c071d58b8af5da5f1184eafe04d4d27404dc91917f4a745980aff73b"
+    },
+    {
+      "page": 62,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_062.png",
+      "rhwp_sha256": "690afbf5927690bdefb819825d6ffdc115103cceb91a768f3342f9e4f2658ab5",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-062.png",
+      "pdf_sha256": "b2f430e58e383a32ac3db8e20a123339c0eb640435d3a9cee3fe763bb1356700"
+    },
+    {
+      "page": 63,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_063.png",
+      "rhwp_sha256": "c41b7616c1ff10b44d298660f9d0d66bdefb0830a308acc512532f8e7cb07916",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-063.png",
+      "pdf_sha256": "5f6dcf716de30bb932e903bd5698f172b0c93cea730cce6d378940a5fcbc2b50"
+    },
+    {
+      "page": 64,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_064.png",
+      "rhwp_sha256": "96930d6ab2dcc26f18aae085bef21675a20d68a9d3473800f00b7a2b4580f6dc",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-064.png",
+      "pdf_sha256": "c743ee228465601fc506f23e26d1fa664772e63aadee2225a109a7d077cbcad9"
+    },
+    {
+      "page": 65,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_065.png",
+      "rhwp_sha256": "a549ed6bba53d6d7b1ba0f3c97d18d1859c5277ebf37765ae233d682e2c6d652",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-065.png",
+      "pdf_sha256": "44783bb8ccd6258274a0b7dafd02f0ac30021c05b051fddfe797fe63aedc07ba"
+    },
+    {
+      "page": 66,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_066.png",
+      "rhwp_sha256": "0367854d3234bf1de94695fe3cae1347588bdf9ae0ce32de4484d83410802cfe",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-066.png",
+      "pdf_sha256": "d13227b3df6dbc33ac13a8e782777b19a392e3f16015f7a212af394fbe156629"
+    },
+    {
+      "page": 67,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_067.png",
+      "rhwp_sha256": "aaf5f8aa0e6e6860c2e985e49f107ad77a867f7f24390034f2ebde8a8b3d70f3",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-067.png",
+      "pdf_sha256": "3b08720a8b7d9c774a640232cad576dc48271d979cb290e6a22b26048bef9fe2"
+    },
+    {
+      "page": 68,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_068.png",
+      "rhwp_sha256": "25f668b4d275b339f6f2f0086f20eb6c2a46a490d1d36df1122934227cf012f1",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-068.png",
+      "pdf_sha256": "e5cd477a89dcadb64fc1e5ca67d1d566012009cda567805a7736d3b76a04490e"
+    },
+    {
+      "page": 69,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_069.png",
+      "rhwp_sha256": "18c9f7ccb27e3f17250ff15f501042b54a30f3280fc2f678af43d0cc79a588be",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-069.png",
+      "pdf_sha256": "bfeeb3b439c516ecc1fa8557b2d0b643cfd262e3cf765cc030ed3fedb089f3b1"
+    },
+    {
+      "page": 70,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_070.png",
+      "rhwp_sha256": "3f70c6cfcf61362a3739d0ac5697c4493f8e39b58a0f7acd489b6a6616f3e1d2",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-070.png",
+      "pdf_sha256": "f0527e5c21ba5c5b45193ad08d39405cada82d8f60fadfc0a09885acda2ee792"
+    },
+    {
+      "page": 71,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_071.png",
+      "rhwp_sha256": "4ec597ea1ece3a3aa753673a78cc6f06b2986e1144cb9bb0ad3ce79c0e7e9566",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-071.png",
+      "pdf_sha256": "8b205d35f0f49c73aae13d4fd0471199a9e5d8ee3c804ce77e9f67df2c71e017"
+    },
+    {
+      "page": 72,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_072.png",
+      "rhwp_sha256": "122115014cbf3891a7ee00d5a4a0ce1b8cc3040211254c4211234576a8ed6649",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-072.png",
+      "pdf_sha256": "aa17fe494da8fb07ed356cbbb3a5e9cb535d2228d7f2bcb35965295a982aa0ca"
+    },
+    {
+      "page": 73,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_073.png",
+      "rhwp_sha256": "e08a93e4f70c191df6e74747862303aa61fc4d76e86b37f7a2206fb0841241bd",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-073.png",
+      "pdf_sha256": "38e01cf58e42632914f382108c2e2f3abb46c3fa48841dc8825bf56f333627ac"
+    },
+    {
+      "page": 74,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_074.png",
+      "rhwp_sha256": "cd115454864c3d457eadf98801eefdc115c81bbfdaff0dc73bbf03a8220b105e",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-074.png",
+      "pdf_sha256": "c3c216d4a5afb14015dbc10df16a105049a9c7d4d716a73b0cdabaceddbea218"
+    },
+    {
+      "page": 75,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_075.png",
+      "rhwp_sha256": "137ccef065b3ceb6a440a9bb2ce006980e6a827989b01897a4cb915bbd8c4170",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-075.png",
+      "pdf_sha256": "9929d3ac1776c953d15e0293f3d1ad5bc484aab72be2e6347abe274aeac677f7"
+    },
+    {
+      "page": 76,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_076.png",
+      "rhwp_sha256": "c8e90f637c25295af27b62e31733978d58130e43de2393667bcceb25f37d8f59",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-076.png",
+      "pdf_sha256": "224cc2de04c24f47c4a532a433d0c7dbf90528162148c4ea7800352db1be9ada"
+    },
+    {
+      "page": 77,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_077.png",
+      "rhwp_sha256": "44ea6f25638f8204c428713dfd1e04f1d0b547bcf9ae2fc229f1138e2c3324f5",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-077.png",
+      "pdf_sha256": "c010643188ab8e8a6594342e205dafce2be7019eb1e40a9a31579451cd23892b"
+    },
+    {
+      "page": 78,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_078.png",
+      "rhwp_sha256": "7ccc3a093cab65f5e7d1446f5995b838f402e6b56557cebb90132ef3d9108b60",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-078.png",
+      "pdf_sha256": "9078146a20a84c3ac99557d6f78579fb64cd482e5d0f88bfee4f0141b8a4bbef"
+    },
+    {
+      "page": 79,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_079.png",
+      "rhwp_sha256": "63c018c45f53da9272c838ba298b11e3d1654e61cd95da53b3ecf99bc6fa8993",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-079.png",
+      "pdf_sha256": "507302e59b614c7f9822ce6d83f919cf976ec20cddf7ba9a46e799d1a7068de1"
+    },
+    {
+      "page": 80,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_080.png",
+      "rhwp_sha256": "57473e2e572c308f63a9bc8603d45c07dfa48d743ad8f80a29879e75aa8fc792",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-080.png",
+      "pdf_sha256": "b65d70a95b655368b19fef403f6cc7c0c816e7853642a057ecb6df7ae669d00d"
+    },
+    {
+      "page": 81,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_081.png",
+      "rhwp_sha256": "2e2a7f034ab8925d06d21e5fd7c75938db7e6b71288f1da24b66b8fa9e0ffa84",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-081.png",
+      "pdf_sha256": "ea5ec3b027dfc42be9cae4c33a2bf2301eb89331d2e1a1f5423b101fc82313b1"
+    },
+    {
+      "page": 82,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_082.png",
+      "rhwp_sha256": "edf44bd09c538a0d74ebcfa2b2d689fa7138e4dfdbab39a48400557f512190d7",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-082.png",
+      "pdf_sha256": "bffdcb6a0dee30ec5d6d2c90b72d12b20fd678713ed24314021d187bb4cd1cd6"
+    },
+    {
+      "page": 83,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_083.png",
+      "rhwp_sha256": "462028651ebb942be0a2df6c2bf3934d7d9c97c5440e4692dd8c4212dadfab78",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-083.png",
+      "pdf_sha256": "29ab3537e72814fe91647170c19df525537dbfbeab26c3a388e35cc8405f844f"
+    },
+    {
+      "page": 84,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_084.png",
+      "rhwp_sha256": "3eb9e0aeb7fd4e6f0c38b2459ce6d7cb0f1e7004c12cc634c1a9afe2e3c0f147",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-084.png",
+      "pdf_sha256": "28fb92033c59ed2133c4830fb4af109d61fe0bbb034f9949ce03ac53e72b6cc4"
+    },
+    {
+      "page": 85,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_085.png",
+      "rhwp_sha256": "fc06c4b138ca9ef000ce97f625b7ed665ca68cc04987385b4f4c80b49664a5b2",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-085.png",
+      "pdf_sha256": "844c13df4261eb552c5363d5359ca2942498b8d15dd6cd5642e4be62a1f6f8af"
+    },
+    {
+      "page": 86,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_086.png",
+      "rhwp_sha256": "fe0139569ddadff4abc1db3595b6b7210e7d371f65fff3b58c017a02adc09fd7",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-086.png",
+      "pdf_sha256": "be34caf075d7c1c70fece0e4744a5aee636cea66984d0b9118f81e16c046d6fc"
+    },
+    {
+      "page": 87,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_087.png",
+      "rhwp_sha256": "af0f81ba39d6c3b6b42abcb1a56fbe8ec744532ce865bcb02eda9a7f3fd317e8",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-087.png",
+      "pdf_sha256": "0e0b8cc9278d5c8b30b4ee8a50b33a9490aae32ae6fd5f7b835c39de44757959"
+    },
+    {
+      "page": 88,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_088.png",
+      "rhwp_sha256": "928068fce917bba735fa1dfeb97bd22c68bf83ae664c3ed84eac2ffd2af033a4",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-088.png",
+      "pdf_sha256": "e58010b8eec806c058d6131791c5a64e53343c8987b4cbd2ee9908866e416623"
+    },
+    {
+      "page": 89,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_089.png",
+      "rhwp_sha256": "1dc81f356c6dbde2a2599226a43d81b7087933e14e378796de81b7dfa89c7990",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-089.png",
+      "pdf_sha256": "8c1cad6838bfbd126408e08fe36306c03a30b01cc59f95da6c6b08921c0ad56d"
+    },
+    {
+      "page": 90,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_090.png",
+      "rhwp_sha256": "8fc43d3c9b6a3676d5dc40d33f76cabf3f2657bedc470a508ddbff538b251f83",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-090.png",
+      "pdf_sha256": "c950c68167e71832c3f3c4a37500808cc55b4bf15e9900510d797570d11d5608"
+    },
+    {
+      "page": 91,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_091.png",
+      "rhwp_sha256": "2b82e29f74739cddb0319ddf6d7da17308c517181f1da0df3133d9b43bbb0b36",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-091.png",
+      "pdf_sha256": "b8222aa7e77519d44b99b03cbd47073d87473345ccac6c63ff73365bf8e8a557"
+    },
+    {
+      "page": 92,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_092.png",
+      "rhwp_sha256": "e61a48240f9fe24de403289e093f24884ce8d3a37d29ca4fe431ccd3d2993949",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-092.png",
+      "pdf_sha256": "f0b6573d895d1a0fea04774ea930b2a4d2b34d3a4b4c3ccf26970d674df30421"
+    },
+    {
+      "page": 93,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_093.png",
+      "rhwp_sha256": "2dc192fce38f0916090b39244c7e8d3487aaac942c08675d8d49989f53924d1a",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-093.png",
+      "pdf_sha256": "29730a01c5b458c48368b0d946797375d7916ba87f620da5defff45e5ee57af0"
+    },
+    {
+      "page": 94,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_094.png",
+      "rhwp_sha256": "2380acb9d833cae2dd9f74b3378ff2d883adb8c265338ece5ad3cbffd461a96c",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-094.png",
+      "pdf_sha256": "857534f0af9f77c565a1b0e11d2933830c43b0238ee5ef0b85b0d12596c56c4a"
+    },
+    {
+      "page": 95,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_095.png",
+      "rhwp_sha256": "c76694328b3592b85d06742f5a584d310a5fdc6c46a3e0de41874f72fd1778e9",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-095.png",
+      "pdf_sha256": "aaca94b88e4c005c97ce8d0b5c6068e2474fb526379afceac08d02d4795d1bee"
+    },
+    {
+      "page": 96,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_096.png",
+      "rhwp_sha256": "e6ff66b04316ed5b972450aaf004071e74044fb720a108fcae351eb05131b614",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-096.png",
+      "pdf_sha256": "f90d3883a6ed3c7c3f5468648dd817633783986babbe775f7d69fef6ec3245b7"
+    },
+    {
+      "page": 97,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_097.png",
+      "rhwp_sha256": "7ae468526575c7b42c4262be4aa4a432e9942c0118604f3e1d051fec2d4a8f45",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-097.png",
+      "pdf_sha256": "62da305fd92b74201dd35f403a97d3ad13f373f9810ac64e15bf41b100bd7efc"
+    },
+    {
+      "page": 98,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_098.png",
+      "rhwp_sha256": "e57e9462bf84a5042a95baedbec3cede6ecee58bfeee9711f79c1719cce0f50c",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-098.png",
+      "pdf_sha256": "a03339a01eca2f2fd8c93ad610af01e47b7f7c76285fd0bd3f6911c10668d62a"
+    },
+    {
+      "page": 99,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_099.png",
+      "rhwp_sha256": "6a7c906a8bdd3a383c16cd1a589b97dec2c9912b4243c8017b53307ae73c1de6",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-099.png",
+      "pdf_sha256": "83fc970cd7e7ad24b6b482c6ac9451ca6922305d157579e232475dca2d192068"
+    },
+    {
+      "page": 100,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_100.png",
+      "rhwp_sha256": "8ecfd3949115373436e8ed47bab605ee62e65b39f86458a65081b671be1d5638",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-100.png",
+      "pdf_sha256": "db4a30fa17d86b0e7ed5a053899753f586e8a575ca6f19424cc9ed242228e286"
+    },
+    {
+      "page": 101,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_101.png",
+      "rhwp_sha256": "9c29a6773a8ca772fa9b4d2f639806824aa8887c86211c89b1753d5b5b061382",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-101.png",
+      "pdf_sha256": "09c63e15132757cace37dac45953a9a0cd875223d330831db405de794b78ba59"
+    },
+    {
+      "page": 102,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_102.png",
+      "rhwp_sha256": "1cbd2f71ae50c1629caabe66d2b6794842e4742603a867ca0d29086acaef981d",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-102.png",
+      "pdf_sha256": "1a9b98474f6cb059ac9033d429f3c55dba0d9fcd9d3a9e57dc556ce1882519bc"
+    },
+    {
+      "page": 103,
+      "rhwp_png": "run/post-all/native/self-evaluation-index/rhwp_png/rhwp_103.png",
+      "rhwp_sha256": "4f28944ab50314d58ac36679fdb764c27ce8d43216b83ef048294e17c1d6e302",
+      "pdf_png": "run/post-all/native/self-evaluation-index/pdf_png/pdf-103.png",
+      "pdf_sha256": "98f3377a04726d4d14bbf1d161c51f5a06f138e1c59b6b45d0d86a384b6411cc"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98152,
+      "silhouette_raw_unmatched_pixels": 6,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 32474,
+      "tolerant_content_match_percent": 99.98152
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97474,
+      "silhouette_raw_unmatched_pixels": 5,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 19795,
+      "tolerant_content_match_percent": 99.97474
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98971,
+      "silhouette_raw_unmatched_pixels": 5,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 48611,
+      "tolerant_content_match_percent": 99.98971
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98702,
+      "silhouette_raw_unmatched_pixels": 3,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 23115,
+      "tolerant_content_match_percent": 99.98702
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 53932,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95286,
+      "silhouette_raw_unmatched_pixels": 34,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 72130,
+      "tolerant_content_match_percent": 99.95286
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 158758,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97075,
+      "silhouette_raw_unmatched_pixels": 21,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 71804,
+      "tolerant_content_match_percent": 99.97075
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98056,
+      "silhouette_raw_unmatched_pixels": 18,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 92570,
+      "tolerant_content_match_percent": 99.98056
+    },
+    {
+      "page": 10,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86333,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 11,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9911,
+      "silhouette_raw_unmatched_pixels": 13,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 146076,
+      "tolerant_content_match_percent": 99.9911
+    },
+    {
+      "page": 12,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.89553,
+      "silhouette_raw_unmatched_pixels": 50,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47859,
+      "tolerant_content_match_percent": 99.89553
+    },
+    {
+      "page": 13,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 53133,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 14,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96805,
+      "silhouette_raw_unmatched_pixels": 40,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 125187,
+      "tolerant_content_match_percent": 99.96805
+    },
+    {
+      "page": 15,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93028,
+      "silhouette_raw_unmatched_pixels": 70,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 100406,
+      "tolerant_content_match_percent": 99.93028
+    },
+    {
+      "page": 16,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.90459,
+      "silhouette_raw_unmatched_pixels": 56,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 58697,
+      "tolerant_content_match_percent": 99.90459
+    },
+    {
+      "page": 17,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.92497,
+      "silhouette_raw_unmatched_pixels": 17,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 22659,
+      "tolerant_content_match_percent": 99.92497
+    },
+    {
+      "page": 18,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 53254,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 19,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95536,
+      "silhouette_raw_unmatched_pixels": 25,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56001,
+      "tolerant_content_match_percent": 99.95536
+    },
+    {
+      "page": 20,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.92935,
+      "silhouette_raw_unmatched_pixels": 35,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 49541,
+      "tolerant_content_match_percent": 99.92935
+    },
+    {
+      "page": 21,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 53156,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 22,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.86418,
+      "silhouette_raw_unmatched_pixels": 101,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 74361,
+      "tolerant_content_match_percent": 99.86418
+    },
+    {
+      "page": 23,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93271,
+      "silhouette_raw_unmatched_pixels": 97,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 144156,
+      "tolerant_content_match_percent": 99.93271
+    },
+    {
+      "page": 24,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.88864,
+      "silhouette_raw_unmatched_pixels": 63,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56571,
+      "tolerant_content_match_percent": 99.88864
+    },
+    {
+      "page": 25,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9094,
+      "silhouette_raw_unmatched_pixels": 46,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50771,
+      "tolerant_content_match_percent": 99.9094
+    },
+    {
+      "page": 26,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.94886,
+      "silhouette_raw_unmatched_pixels": 50,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 97767,
+      "tolerant_content_match_percent": 99.94886
+    },
+    {
+      "page": 27,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 124550,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 28,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.91342,
+      "silhouette_raw_unmatched_pixels": 78,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 90086,
+      "tolerant_content_match_percent": 99.91453
+    },
+    {
+      "page": 29,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.88904,
+      "silhouette_raw_unmatched_pixels": 86,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77506,
+      "tolerant_content_match_percent": 99.88904
+    },
+    {
+      "page": 30,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9946,
+      "silhouette_raw_unmatched_pixels": 7,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 129605,
+      "tolerant_content_match_percent": 99.9946
+    },
+    {
+      "page": 31,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 94490,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 32,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.88627,
+      "silhouette_raw_unmatched_pixels": 107,
+      "silhouette_boundary_reconciled_pixels": 2,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 94081,
+      "tolerant_content_match_percent": 99.88839
+    },
+    {
+      "page": 33,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93466,
+      "silhouette_raw_unmatched_pixels": 54,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82649,
+      "tolerant_content_match_percent": 99.93587
+    },
+    {
+      "page": 34,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93858,
+      "silhouette_raw_unmatched_pixels": 68,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 110722,
+      "tolerant_content_match_percent": 99.93949
+    },
+    {
+      "page": 35,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95291,
+      "silhouette_raw_unmatched_pixels": 44,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 93434,
+      "tolerant_content_match_percent": 99.95291
+    },
+    {
+      "page": 36,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9166,
+      "silhouette_raw_unmatched_pixels": 63,
+      "silhouette_boundary_reconciled_pixels": 2,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75537,
+      "tolerant_content_match_percent": 99.91924
+    },
+    {
+      "page": 37,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.85616,
+      "silhouette_raw_unmatched_pixels": 96,
+      "silhouette_boundary_reconciled_pixels": 3,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 66739,
+      "tolerant_content_match_percent": 99.86065
+    },
+    {
+      "page": 38,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95972,
+      "silhouette_raw_unmatched_pixels": 25,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 62058,
+      "tolerant_content_match_percent": 99.95972
+    },
+    {
+      "page": 39,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99723,
+      "silhouette_raw_unmatched_pixels": 3,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 108250,
+      "tolerant_content_match_percent": 99.99723
+    },
+    {
+      "page": 40,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95435,
+      "silhouette_raw_unmatched_pixels": 51,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 111724,
+      "tolerant_content_match_percent": 99.95435
+    },
+    {
+      "page": 41,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95354,
+      "silhouette_raw_unmatched_pixels": 41,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 88247,
+      "tolerant_content_match_percent": 99.95354
+    },
+    {
+      "page": 42,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95213,
+      "silhouette_raw_unmatched_pixels": 48,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 100263,
+      "tolerant_content_match_percent": 99.95213
+    },
+    {
+      "page": 43,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95628,
+      "silhouette_raw_unmatched_pixels": 44,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 100640,
+      "tolerant_content_match_percent": 99.95628
+    },
+    {
+      "page": 44,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.84134,
+      "silhouette_raw_unmatched_pixels": 89,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56096,
+      "tolerant_content_match_percent": 99.84134
+    },
+    {
+      "page": 45,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.84731,
+      "silhouette_raw_unmatched_pixels": 88,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 57632,
+      "tolerant_content_match_percent": 99.84731
+    },
+    {
+      "page": 46,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.77954,
+      "silhouette_raw_unmatched_pixels": 48,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 21773,
+      "tolerant_content_match_percent": 99.77954
+    },
+    {
+      "page": 47,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 90625,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 48,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.91258,
+      "silhouette_raw_unmatched_pixels": 78,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 89226,
+      "tolerant_content_match_percent": 99.9137
+    },
+    {
+      "page": 49,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.89476,
+      "silhouette_raw_unmatched_pixels": 63,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 59863,
+      "tolerant_content_match_percent": 99.89476
+    },
+    {
+      "page": 50,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.89901,
+      "silhouette_raw_unmatched_pixels": 93,
+      "silhouette_boundary_reconciled_pixels": 4,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 92091,
+      "tolerant_content_match_percent": 99.90336
+    },
+    {
+      "page": 51,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97639,
+      "silhouette_raw_unmatched_pixels": 14,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 59288,
+      "tolerant_content_match_percent": 99.97639
+    },
+    {
+      "page": 52,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95378,
+      "silhouette_raw_unmatched_pixels": 50,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 108189,
+      "tolerant_content_match_percent": 99.95378
+    },
+    {
+      "page": 53,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93011,
+      "silhouette_raw_unmatched_pixels": 72,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 103019,
+      "tolerant_content_match_percent": 99.93011
+    },
+    {
+      "page": 54,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99101,
+      "silhouette_raw_unmatched_pixels": 3,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 33369,
+      "tolerant_content_match_percent": 99.99101
+    },
+    {
+      "page": 55,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.88179,
+      "silhouette_raw_unmatched_pixels": 88,
+      "silhouette_boundary_reconciled_pixels": 3,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 74445,
+      "tolerant_content_match_percent": 99.88582
+    },
+    {
+      "page": 56,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93516,
+      "silhouette_raw_unmatched_pixels": 22,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 33930,
+      "tolerant_content_match_percent": 99.93516
+    },
+    {
+      "page": 57,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99538,
+      "silhouette_raw_unmatched_pixels": 5,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 108220,
+      "tolerant_content_match_percent": 99.99538
+    },
+    {
+      "page": 58,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95435,
+      "silhouette_raw_unmatched_pixels": 51,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 111719,
+      "tolerant_content_match_percent": 99.95435
+    },
+    {
+      "page": 59,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.85558,
+      "silhouette_raw_unmatched_pixels": 119,
+      "silhouette_boundary_reconciled_pixels": 5,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82397,
+      "tolerant_content_match_percent": 99.86165
+    },
+    {
+      "page": 60,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95922,
+      "silhouette_raw_unmatched_pixels": 9,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 22072,
+      "tolerant_content_match_percent": 99.95922
+    },
+    {
+      "page": 61,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 127407,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 62,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 94065,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 63,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.92105,
+      "silhouette_raw_unmatched_pixels": 43,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 54465,
+      "tolerant_content_match_percent": 99.92105
+    },
+    {
+      "page": 64,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95441,
+      "silhouette_raw_unmatched_pixels": 29,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 63609,
+      "tolerant_content_match_percent": 99.95598
+    },
+    {
+      "page": 65,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97218,
+      "silhouette_raw_unmatched_pixels": 28,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 100646,
+      "tolerant_content_match_percent": 99.97218
+    },
+    {
+      "page": 66,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.8484,
+      "silhouette_raw_unmatched_pixels": 97,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 63984,
+      "tolerant_content_match_percent": 99.8484
+    },
+    {
+      "page": 67,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.89425,
+      "silhouette_raw_unmatched_pixels": 58,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 54844,
+      "tolerant_content_match_percent": 99.89425
+    },
+    {
+      "page": 68,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.84562,
+      "silhouette_raw_unmatched_pixels": 54,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 34978,
+      "tolerant_content_match_percent": 99.84562
+    },
+    {
+      "page": 69,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82268,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 70,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95022,
+      "silhouette_raw_unmatched_pixels": 45,
+      "silhouette_boundary_reconciled_pixels": 5,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 90401,
+      "tolerant_content_match_percent": 99.95575
+    },
+    {
+      "page": 71,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9954,
+      "silhouette_raw_unmatched_pixels": 3,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 65260,
+      "tolerant_content_match_percent": 99.99694
+    },
+    {
+      "page": 72,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99148,
+      "silhouette_raw_unmatched_pixels": 11,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 129126,
+      "tolerant_content_match_percent": 99.99148
+    },
+    {
+      "page": 73,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 95043,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 74,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.89186,
+      "silhouette_raw_unmatched_pixels": 118,
+      "silhouette_boundary_reconciled_pixels": 3,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 109117,
+      "tolerant_content_match_percent": 99.89461
+    },
+    {
+      "page": 75,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.61625,
+      "silhouette_raw_unmatched_pixels": 292,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 76091,
+      "tolerant_content_match_percent": 99.61625
+    },
+    {
+      "page": 76,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95995,
+      "silhouette_raw_unmatched_pixels": 28,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 69907,
+      "tolerant_content_match_percent": 99.95995
+    },
+    {
+      "page": 77,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.83153,
+      "silhouette_raw_unmatched_pixels": 123,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 73011,
+      "tolerant_content_match_percent": 99.83153
+    },
+    {
+      "page": 78,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9972,
+      "silhouette_raw_unmatched_pixels": 3,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 107173,
+      "tolerant_content_match_percent": 99.9972
+    },
+    {
+      "page": 79,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95318,
+      "silhouette_raw_unmatched_pixels": 53,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 113191,
+      "tolerant_content_match_percent": 99.95318
+    },
+    {
+      "page": 80,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9329,
+      "silhouette_raw_unmatched_pixels": 45,
+      "silhouette_boundary_reconciled_pixels": 1,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 67069,
+      "tolerant_content_match_percent": 99.9344
+    },
+    {
+      "page": 81,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 54112,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 82,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99233,
+      "silhouette_raw_unmatched_pixels": 5,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 65198,
+      "tolerant_content_match_percent": 99.99233
+    },
+    {
+      "page": 83,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 106594,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 84,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99613,
+      "silhouette_raw_unmatched_pixels": 4,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 103361,
+      "tolerant_content_match_percent": 99.99613
+    },
+    {
+      "page": 85,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 123325,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 86,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96904,
+      "silhouette_raw_unmatched_pixels": 27,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 87211,
+      "tolerant_content_match_percent": 99.96904
+    },
+    {
+      "page": 87,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 148540,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 88,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 183102,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 89,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 101614,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 90,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9946,
+      "silhouette_raw_unmatched_pixels": 8,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 148217,
+      "tolerant_content_match_percent": 99.9946
+    },
+    {
+      "page": 91,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 112294,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 92,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 105375,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 93,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 104235,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 94,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 110597,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 95,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 121297,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 96,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97987,
+      "silhouette_raw_unmatched_pixels": 26,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 129185,
+      "tolerant_content_match_percent": 99.97987
+    },
+    {
+      "page": 97,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 102772,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 98,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 78451,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 99,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 101038,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 100,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 113825,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 101,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 122599,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 102,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 85835,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 103,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97096,
+      "silhouette_raw_unmatched_pixels": 6,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 20660,
+      "tolerant_content_match_percent": 99.97096
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 103,
+      "pdf": 103
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "run/inputs/samples/docs897/self-evaluation-index.hwp",
+      "sha256": "6ba5e5a01c182ce245bad6895b677d3dfd6134db06c8efd044b7b8e9ba1c6b7c"
+    },
+    "pdf": {
+      "path": "run/inputs/pdf/docs897/self-evaluation-index-2020.pdf",
+      "sha256": "fca9cf891ad2a1f11a9e59caee410ca8cae400f2db3a2206a31c7510f03e3955"
+    },
+    "git_head": "de57376f03a5334741283321bf12b5bebf47db56",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "run/post/rhwp",
+      "path": "run/post/rhwp",
+      "sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b"
+    },
+    "native_webfont_fallback": {
+      "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
+      "mappings": {
+        "산돌고딕 M": "한컴바탕",
+        "산돌고딕B": "한컴바탕"
+      },
+      "document_glyph_fallbacks": [],
+      "unmapped_sources": [
+        "-윤고딕140",
+        "HY각헤드라인M",
+        "산돌고딕 M",
+        "산돌고딕B"
+      ],
+      "local_document_substitutes": [
+        "-윤고딕140",
+        "HY각헤드라인M"
+      ],
+      "display_alias_substitutes": [],
+      "resources": [],
+      "module_sha256": "582ccba22d85d7f9307478f23f61af87b9ca282dff64fa51ad11df95849192f4"
+    },
+    "raster_backend": "native-skia",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_environment": {
+      "path": "output/pr-review/native-webfont-cache/environments/12d99d86515119ef2109f0768eab61522b9928ce61bc211be070c6e7804f0856.json",
+      "sha256": "12d99d86515119ef2109f0768eab61522b9928ce61bc211be070c6e7804f0856"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "run/fonts/docs897/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "run/fonts/docs897/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "run/fonts/docs897/H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "path": "run/fonts/docs897/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "run/fonts/docs897/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "run/fonts/docs897/HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "path": "run/fonts/docs897/HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "path": "run/fonts/docs897/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "run/fonts/docs897/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "run/fonts/docs897/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        }
+      ]
+    }
+  },
+  "checkpoint": "run/post-all/native/self-evaluation-index/silhouette-checkpoint.json"
+}

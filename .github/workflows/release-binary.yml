@@ -109,7 +109,7 @@ jobs:
             fonts-dejavu-core libfontconfig1-dev libfreetype6-dev
 
       - name: Build release binary
-        run: cargo build --locked --release --bin rhwp --features native-skia --target ${{ matrix.target }}
+        run: cargo build --locked --release -p rhwp-cli --bin rhwp --features native-skia --target ${{ matrix.target }}
 
       - name: Verify binary (Linux/macOS)
         if: matrix.archive == 'tar.gz'
@@ -171,7 +171,7 @@ jobs:
             --sample samples/issue2527_empty_linesegs.hwpx
 
       - name: Upload artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.ARCHIVE_NAME }}
           path: ${{ env.ARCHIVE_NAME }}
@@ -206,7 +206,7 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: Attach to release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           files: |

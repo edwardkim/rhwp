@@ -1,0 +1,35 @@
+{
+  "copy": [
+    "{\"changed\":true,\"address\":{\"owner\":{\"kind\":\"body\",\"sectionIndex\":0,\"paragraphIndex\":1,\"cellPath\":[]},\"controlIndex\":0},\"charOffset\":0}",
+    [
+      0,
+      1
+    ]
+  ],
+  "edge": [
+    "{\"ok\":true,\"changed\":true,\"rowCount\":3,\"colCount\":2,\"cellMap\":[0,1,3,2]}",
+    "{\"ok\":true,\"changed\":false}"
+  ],
+  "floating": [
+    "{\"cellPath\":[],\"controlIdx\":0,\"ok\":true,\"paraIdx\":1,\"sec\":0}",
+    [
+      [
+        1,
+        133.2,
+        197.4
+      ]
+    ],
+    true
+  ],
+  "formula": [
+    "{\"ok\":true,\"result\":35,\"formula\":\"=A1+B1\"}",
+    "35"
+  ],
+  "paste": [
+    "{\"ok\":true,\"cellParaIdx\":1,\"charOffset\":3}",
+    [
+      "앞가나다라",
+      "둘째줄뒤"
+    ]
+  ]
+}

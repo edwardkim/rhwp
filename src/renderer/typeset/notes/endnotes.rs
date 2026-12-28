@@ -70,25 +70,22 @@ impl TypesetEngine {
             let separator_origin = if st.current_footnote_height > 0.0 {
                 st.force_new_page();
                 Some(st.current_height)
-            } else if let Some(crate::renderer::pagination::PageItem::FullParagraph {
-                para_index,
-            }) = st.current_items.last()
-            {
-                let index = *para_index;
+            } else if let Some(index) = endnote_body_tail(&st.current_items, paragraphs) {
                 paragraphs
                     .get(index)
                     .filter(|para| {
                         crate::renderer::para_has_no_stored_line_segs(para)
-                            && !para.controls.iter().any(|control| {
-                                matches!(
-                                    control,
-                                    crate::model::control::Control::Table(_)
-                                        | crate::model::control::Control::Picture(_)
-                                        | crate::model::control::Control::Shape(_)
-                                        | crate::model::control::Control::Equation(_)
-                                        | crate::model::control::Control::Form(_)
-                                )
-                            })
+                            && (crate::renderer::composer::supports_inline_note_host(para)
+                                || !para.controls.iter().any(|control| {
+                                    matches!(
+                                        control,
+                                        crate::model::control::Control::Table(_)
+                                            | crate::model::control::Control::Picture(_)
+                                            | crate::model::control::Control::Shape(_)
+                                            | crate::model::control::Control::Equation(_)
+                                            | crate::model::control::Control::Form(_)
+                                    )
+                                }))
                     })
                     .map(|para| {
                         let fmt = self.format_paragraph(
@@ -228,4 +225,36 @@ impl TypesetEngine {
             }
         }
     }
+}
+
+/// 인라인 수식의 그리기 항목은 줄 안에 이미 들어 있다. 같은 호스트의
+/// 수식만 건너뛰고 부동 개체, 다른 문단, 잘린 문단을 넘어서지 않는다.
+fn endnote_body_tail(
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[crate::model::paragraph::Paragraph],
+) -> Option<usize> {
+    use crate::model::control::Control;
+    use crate::renderer::pagination::PageItem;
+    let mut host = None;
+    for item in items.iter().rev() {
+        match *item {
+            PageItem::FullParagraph { para_index } => {
+                return host.is_none_or(|i| i == para_index).then_some(para_index);
+            }
+            PageItem::Shape {
+                para_index,
+                control_index,
+            } => {
+                let paragraph = paragraphs.get(para_index)?;
+                if host.is_some_and(|i| i != para_index)
+                    || !matches!(paragraph.controls.get(control_index), Some(Control::Equation(eq)) if eq.common.treat_as_char)
+                {
+                    return None;
+                }
+                host = Some(para_index);
+            }
+            _ => return None,
+        }
+    }
+    None
 }

@@ -3,7 +3,7 @@
 use super::{ComposedParagraph, ComposedTextRun};
 use unicode_segmentation::UnicodeSegmentation;
 
-pub(super) const MAPPED_SYMBOL_FONT: &str = "Noto Sans Symbols2";
+pub(crate) const MAPPED_SYMBOL_FONT: &str = "Noto Sans Symbols2";
 
 fn mapped_symbol(source: &str, display: &str) -> bool {
     matches!(

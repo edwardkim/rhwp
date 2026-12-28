@@ -91,7 +91,9 @@ impl DocumentCore {
                             })
                         })
                         .filter(|_| {
+                            // 새 표는 글을 넣지 않아도 높이가 어림값이다.
                             table.has_edited_cell_text()
+                                || is_new_table_laid_out_by_rows(table)
                                 || self.table_text_reflowed_path_exists(
                                     section_idx,
                                     para_idx,

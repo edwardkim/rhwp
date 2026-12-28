@@ -8,8 +8,7 @@ const SAMPLE: &str = "samples/form-01.hwp";
 const TOOL: &str = "rhwp-q-text-layout";
 
 fn tool_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string())
+    test_cli!("rhwp-q").to_owned()
 }
 
 fn sample(rel: &str) -> PathBuf {
@@ -121,7 +120,7 @@ fn out_of_range_page_is_runtime() {
 
 #[test]
 fn source_never_calls_mutators() {
-    let src = include_str!("../../src/bin/rhwp-q/commands/rhwp-q-text-layout.rs");
+    let src = include_str!("../../crates/rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-text-layout.rs");
     for needle in [".apply_", ".insert_", ".delete_", ".set_"] {
         assert!(
             !src.contains(needle),

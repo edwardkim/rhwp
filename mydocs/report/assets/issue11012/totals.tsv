@@ -1,0 +1,7 @@
+profile	target	package	features	archives	project_archives	project_bytes	registry_archives	registry_bytes	total_bytes
+minimal	x86_64-unknown-linux-gnu	rhwp	--no-default-features	224	8	9499853	216	20280500	29780353
+default	x86_64-unknown-linux-gnu	rhwp	default	293	14	16783419	279	38054389	54837808
+native-skia	x86_64-unknown-linux-gnu	rhwp	--features native-skia	332	14	16783419	318	48705548	65488967
+wasm	wasm32-unknown-unknown	rhwp	default	244	13	16722268	231	22326388	39048656
+cli	x86_64-unknown-linux-gnu	rhwp-cli	default	294	15	17473016	279	38054389	55527405
+cli-skia	x86_64-unknown-linux-gnu	rhwp-cli	--features native-skia	333	15	17473016	318	48705548	66178564

@@ -345,14 +345,36 @@ impl DocumentCore {
         path: &CellPath,
         edit: impl FnOnce(&mut Self) -> Result<R, HwpError>,
     ) -> Result<R, HwpError> {
+        self.with_reindexed_path_heights(section_idx, parent_para_idx, path, path, edit)
+    }
+
+    /// 본문 개체를 빼거나 넣으면 같은 표의 컨트롤 번호가 달라질 수 있다.
+    /// 편집 전후에 같은 깊이의 같은 표를 각각 그때의 경로로 측정한다.
+    pub(crate) fn with_reindexed_path_heights<R>(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        previous: &CellPath,
+        path: &CellPath,
+        edit: impl FnOnce(&mut Self) -> Result<R, HwpError>,
+    ) -> Result<R, HwpError> {
+        debug_assert_eq!(previous.len(), path.len());
+        if path.is_empty() {
+            return edit(self);
+        }
         let measurer = self.table_content_measurer();
         let before: Vec<Option<(i64, i64)>> = (0..path.len())
             .map(|depth| {
                 let declared = self
-                    .path_table(section_idx, parent_para_idx, path, depth)
+                    .path_table(section_idx, parent_para_idx, previous, depth)
                     .map(|table| i64::from(table.common.height))?;
-                let content =
-                    self.path_table_content(section_idx, parent_para_idx, path, depth, &measurer)?;
+                let content = self.path_table_content(
+                    section_idx,
+                    parent_para_idx,
+                    previous,
+                    depth,
+                    &measurer,
+                )?;
                 Some((declared, content))
             })
             .collect();
@@ -1456,13 +1478,54 @@ impl DocumentCore {
         }
         let json =
             without_caption_keys(json, self.nested_table(section_idx, parent_para_idx, path)?)?;
+        let inline_width_before =
+            self.nested_inline_table_width(section_idx, parent_para_idx, path)?;
         let response =
             self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
                 doc.set_table_properties_edit(section_idx, parent_para_idx, control_idx, &json)
             })?;
         self.document.sections[section_idx].raw_stream = None;
+        // 줄에서 차지하는 폭이 달라졌으면 본문 표처럼 줄을 다시 나눈다(#10969). 높이만 달라진
+        // 줄은 `with_nested_table`이 이미 옮겼다.
+        let inline_width = self.nested_inline_table_width(section_idx, parent_para_idx, path)?;
+        if inline_width != inline_width_before {
+            let (steps, _) = split_path(path)?;
+            if let Some(&(_, _, host_idx)) = steps.last() {
+                self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, steps, host_idx);
+                self.recalculate_cell_paragraph_vpos_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    steps,
+                    host_idx,
+                    None,
+                );
+            }
+        }
         self.finish_nested_table_edit(section_idx, parent_para_idx, path);
         Ok(response)
+    }
+
+    /// 글자처럼 취급한 안쪽 표가 줄에서 차지하는 폭. 떠 있는 표는 줄에 자리가 없다.
+    fn nested_inline_table_width(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+    ) -> Result<Option<i32>, HwpError> {
+        let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
+        let control = &host.controls[control_idx];
+        Ok(
+            matches!(control, Control::Table(table) if table.common.treat_as_char)
+                .then(|| {
+                    crate::renderer::composer::inline_control_occupied_size_hwp(
+                        control,
+                        &self.styles,
+                        self.dpi,
+                    )
+                })
+                .flatten()
+                .map(|(width, _)| width),
+        )
     }
 
     /// 경로가 가리키는 표의 행 내용 높이(HWPUNIT). 측정기는 행을 표 높이(sz)까지 늘려

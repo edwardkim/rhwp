@@ -70,6 +70,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `glyph-outline-portable-geometry.test.mjs` | 상시 | active | #536 strict outline의 유효 좌표 replay와 f32 범위 초과 시 전체 TextRun fallback 픽셀 보존 | 합성 outline·TextRun | npm e2e:glyph-outline-portable-geometry | Chromium software CanvasKit, run-with-vite.mjs 경유 |
 | `issue-7442-nested-table-pointer.test.mjs` | 상시 | active | #7442 F5 선택 후 드래그·일반 hover/resize·Undo·블록 선택·외곽선 클릭 | basic/issue1994_behindtext_table_20200830.hwp | 수동 | fresh WASM 필수 |
 | `table-handle-resize-issue10403.test.mjs` | 상시 | active | #10403 표 개체 오른쪽 아래 손잡이 끌기 크기 조절·Undo·끄는 중 Esc 취소 | tests/fixtures/issue_10403/table_handle_A.hwpx | 수동 | fresh WASM 필수 |
+| `floating-table-page-drag.test.mjs` | 상시 | active | 떠 있는 표를 다른 쪽에 놓으면 그 쪽 문단으로 옮겨 붙기·Undo | 합성 문서 | 수동 | 실제 마우스, 붙을 문단은 표 없는 배치에서 셈 |
 | `ios-fallback-history-issue3415.test.mjs` | 상시 | active | #3415 iOS 폴백 입력의 확정 음절 이력·본문·머리말·꼬리말·각주 Undo 복원 | 합성 문서 | 수동 | 실제 iOS 입력 순서를 Studio/WASM에서 재생 |
 | `issue-7623-symbol-supplier.test.mjs` | 상시 | active | #7623 CanvasKit 화면의 측정된 기호 공급자와 실제 localFonts 선택 | issue7623/issue7623.hwp | 수동 | software surface, 로컬 글꼴 감지 권한 |
 | `issue-6806-zero-shape-resize-undo.test.mjs` | 상시 | active | #6806 저장 높이 0 도형의 실제 WASM 리사이즈·Studio undo/redo | issue6023/30269_reform_recommendation.hwp | 수동 | 기존 누락 항목 등록 |
@@ -85,10 +86,14 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `cell-block-delete-keys.test.mjs` | 상시 | active | 셀 블록 지우기 키 — Backspace/Delete 내용 지우기와 Cmd+Backspace/Cmd+E 구조 삭제 확인·Undo | — | npm e2e:cell-block-delete-keys | 합성 keydown, run-with-vite.mjs 경유 |
 | `cell-block-shape-shortcuts.test.mjs` | 상시 | active | F5 셀 블록에서 Ctrl+B·Alt+L·Alt+T가 블록을 둔 채 고른 칸 모두에 적용, 되돌리기 | 새 빈 문서 | 수동 | 실제 키와 대화상자 조작 |
 | `cell-border-inside.test.mjs` | 상시 | active | 셀 테두리/배경 창의 [안쪽]·[바깥쪽]이 고른 범위의 안쪽 선과 둘레를 따로 바꾸는지, 표 안의 표·되돌리기 포함 | 새 문서 | 수동 | — |
+| `nested-table-formula.test.mjs` | 상시 | active | 본문 표와 표 안의 표에서 계산식 창·블록 합계의 결과 셀, 합친 칸이 있는 표, 바깥 표 보존, 되돌리기 | 새 빈 문서 | 수동 | 실제 키와 대화상자 조작 |
 | `cell-block-equalize-issue9767.test.mjs` | 상시 | active | #9767 본문·중첩 표 실제 F5 H/W 조작과 Undo 복원 | 새 빈 문서 | 수동 | 실제 키·Chromium |
 | `cell-plain-text-paste-issue6638.test.mjs` | 상시 | active | #6638 셀 평문 붙여넣기 빈 문단·끝 개행·커서·undo/redo 보존 | — | npm e2e:issue-6638 | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `plain-text-paste-over-selection-undo.test.mjs` | 상시 | active | 고른 글 위에 서식 없는 글을 붙인 뒤 되돌리기 한 번에 고른 글까지 복원(본문·표 칸) | 새 빈 문서 | 수동 | 합성 paste 이벤트, OS 클립보드 미사용 |
+| `word-move-inline-objects.test.mjs` | 상시 | active | 글자처럼 취급한 그림이 있는 문단에서 Ctrl+←/→·Ctrl+Backspace/Delete 가 단어 경계를 지킴(본문·표 칸) | 새 빈 문서 | 수동 | 멈추는 자리는 한/글 2022 실측값 |
+| `deleted-object-caret.test.mjs` | 상시 | active | 마우스로 고른 그림을 지우거나 그 위에 붙인 뒤 캐럿이 그림이 있던 자리에 남음·undo/redo(본문·표 칸·표 안의 표) | 새 빈 문서 | 수동 | 자리는 한/글 2022 실측값, 합성 paste 이벤트 |
 | `hwpjson-paste-in-cell-issue7943.test.mjs` | 상시 | active | #7943 표 칸 안에 한글 클립보드(문서 모델 주석이 든 HTML)를 붙이면 그 칸에 들어가고 캐럿이 칸에 남음·undo | — | npm e2e:issue-7943 | 합성 paste 이벤트, OS 클립보드 미사용 |
+| `hwpjson-paste-in-cell-styles-issue7944.test.mjs` | 상시 | active | #7944 한글 클립보드의 글자 모양·정렬·딸린 표가 본문 표·안쪽 표의 칸에 그대로 들어감·고른 글 위에 붙이기·undo/redo | — | 수동 | 한/글 2022 클립보드 문서모델 fixture, 합성 paste 이벤트 |
 | `paste-invisible-text-color.test.mjs` | 상시 | active | 외부 HTML 붙여넣기에서 흰 종이에 안 보이는 기본 글자색·어두운 배경 제거, 명시한 유채색 보존 | 새 빈 문서 | npm e2e:paste-invisible-text-color | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `office-clipboard-objects.test.mjs` | 상시 | active | Word 의 RTF 그림 붙이기와, 본문을 드래그해 복사한 HTML 의 표·그림 보존과 순서 | 새 빈 문서 | npm e2e:office-clipboard-objects | 합성 paste·copy 이벤트, OS 클립보드 미사용 |
 | `toolbar-clipboard-buttons.test.mjs` | 상시 | active | 도구 상자 오려두기·복사하기·붙이기 단추와 편집 메뉴 붙이기, 클립보드 읽기 권한이 없을 때 내부 복사본 붙이기 | 새 빈 문서 | 수동 | 임시 headless 프로필의 실제 클립보드 |
@@ -197,6 +202,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `pdf-page-progress-issue8413.test.mjs` | 상시 | active | #8413 실제 PDF 쪽 진행률·취소·기존 문서 보존 | pdf/issue8413/resource-policy/resource-8k.pdf | 수동 | RHWP_PDF_PROGRESS_INPUT/PAGES로 37쪽 실물 검증도 수행 |
 | `pdf-password-issue8415.test.mjs` | 상시 | active | #8415 암호 입력·재시도·취소 | pdf/issue8415/authentication/password-r6.pdf | 수동 | 실제 Worker 인증·기존 문서 보존 |
 | `pdf-render-diff-report.mjs` | 상시 | active | Report-only visual diff between browser Canvas output and SVG-deri | — | npm+CI | legacy-name |
+| `picture-corner-resize-ratio-issue10851.test.mjs` | 상시 | active | #10851 그림 모서리 조절점의 비율 유지, 가운데 조절점의 한 방향 조절, 넘겨 끌기·최소 크기·Undo | 새 문서 | npm e2e:picture-corner-resize | 실제 마우스 드래그, run-with-vite.mjs |
 | `plugin-lifecycle.test.mjs` | 상시 | active | 플러그인 호스트 — allowlist·트랜잭션 1스냅샷·롤백·unload 회수 | — | npm e2e:plugin-lifecycle |  |
 | `print-pdf-issue3126.test.mjs` | 상시 | active | #3126 same-origin iframe 인쇄/PDF UX, 상태 불변, #2524/#2525 browser PDF 회귀 | render-p35-font-native-bitmap.hwpx, hwpx/hwpx-02.hwpx | 수동 | native dialog는 Chrome/Edge 수동 절차 병행 |
 | `equation-host-glyph-replay.mjs` | 상시 | active | 수식 글꼴 공급 여부에 따른 Canvas2D 화면·인쇄·복원, 독립 SVG와 CanvasKit 대조 | eq-01.hwp | 수동 | legacy-name · HYHWPEQ.TTF 1.13 공급 시 추가 검사 |
@@ -242,6 +248,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `textbox-picture-1171.test.mjs` | 상시 | active | E2E 테스트 (Issue #1171): 사각형 글상자(Shape text_box) 안 picture | tac-img-02.hwp | 수동 |  |
 | `textbox-picture-insert-1171.test.mjs` | 상시 | active | E2E 테스트 (Issue #1171 v2): 사각형 글상자 위에 이미지 드롭 → 본문(body) sibling 삽입 | tac-img-02.hwp | 수동 |  |
 | `textbox-picture-ops-1273.test.mjs` | 상시 | active | E2E 테스트 (Issue #1273): 사각형 글상자(Shape text_box) 안 picture 의 / 마우스 드 | tac-img-02.hwp | 수동 |  |
+| `inline-control-ctrl-drag-copy.test.mjs` | 상시 | active | 글자처럼 취급하는 표·그림을 Ctrl 을 누른 채 끌어 복사 — 원본 보존, 자기 칸 안 복사, 한 번에 되돌리기, Ctrl 없이 끌면 옮기기 | — | 수동 | dev server 필요 — run-with-vite.mjs 경유 |
 | `theme-auto-dark.test.mjs` | 상시 | active | Chrome Auto Dark Mode 대응 | — | 수동 |  |
 | `theme-bootstrap.test.mjs` | 상시 | active | 초기 테마 bootstrap | — | 수동 |  |
 | `theme-mode.test.mjs` | 상시 | active | 보기 > 테마 | — | 수동 |  |
@@ -279,3 +286,4 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `browser-local-program-layout-issues8143-8320.test.mjs` | 상시 | active | #8143·#8320 Canvas2D·CanvasKit 공통 원본 TrueType 전진 | `tests/fixtures/fonts/RHWPHostFixture-Regular.ttf` | 수동 | OS 설치 글꼴 없이 실제 900 HU 원본 전진을 검증 |
 | `special-space-shortcuts.test.mjs` | 상시 | active | 한컴 호환 고정폭 빈칸(반띄움: Win/Linux Ctrl+Space · macOS Alt+Space · 보조 Alt+Shift+Space, IME 유령 입력 중복 방지) · 묶음 빈칸(Ctrl+Alt+Space / Ctrl+Shift+Space) 입력·조판 폭·선택 치환·Undo/Redo(본문·머리말·각주)·복사/붙여넣기 출처 승계·선택 보호·HWPX `<hp:fwSpace/>`/`<hp:nbSpace/>` 및 HWP 왕복 | 새 문서 | npm e2e:special-space-shortcuts | dev server 필요 — run-with-vite.mjs 경유 |
 | `hangul-2022-shortcuts.test.mjs` | 상시 | active | 한컴 2022 단축키 번들(Alt+L/Ctrl+G,P 두벌식 오타 수정, Ctrl+K,E/M,K/M,F/M,T/M,E chord·IME·Escape 취소, Ctrl+F10, Alt+Shift+P/S, Ctrl+Shift+Insert, F5·표 개체 P, Ctrl+Shift+Delete 회귀 방지) | 새 문서 | npm e2e:hangul-2022-shortcuts | dev server 필요 — run-with-vite.mjs 경유 |
+| `row-line-drag-content-floor.test.mjs` | 상시 | active | 표 안쪽 가로선 끌기 — 줄어드는 줄이 내용 높이에서 멈추고 표 높이가 보존되는지, 한 번에 되돌려지는지 검증(본문 표·표 안의 표) | — | 수동 | dev server 필요 — run-with-vite.mjs 경유 |

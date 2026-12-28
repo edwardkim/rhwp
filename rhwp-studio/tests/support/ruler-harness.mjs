@@ -41,7 +41,9 @@ class FakeCanvas extends FakeTarget {
     super();
     this.rect = { left, top };
     this.record = record;
-    this.style = new Proxy({}, {
+    this.style = new Proxy({
+      setProperty(name, value) { this[name] = value; },
+    }, {
       set: (style, property, value) => {
         style[property] = value;
         if (property === 'width' || property === 'height') record('css', { property, value });
@@ -141,7 +143,7 @@ export function rulerFixture(t, { initialize = true, context = true, width = 355
   const h = new FakeCanvas(20, 0, record('h'));
   const v = new FakeCanvas(0, 20, record('v'));
   const scrollContent = { offsetLeft: 0 };
-  const container = { clientWidth: width, clientHeight: height, querySelector: () => scrollContent };
+  const container = { clientWidth: width, clientHeight: height, scrollWidth: width, querySelector: () => scrollContent };
   const page = {
     width: 300, height: 600, bodyLeft: 40, bodyRight: 260,
     marginTop: 40, marginBottom: 40, marginHeader: 0, marginFooter: 0,

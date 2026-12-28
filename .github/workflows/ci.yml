@@ -1368,6 +1368,10 @@ jobs:
       # PR base와 HEAD의 3-way diff 정책은 공통 조상이 필요하다. shallow checkout에서는
       # base SHA만 별도 fetch해도 merge-base가 없어 정책 검사가 fail-closed 된다.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # 180초 동안 초당 1 KiB 미만이면 Git이 실패를 반환해 checkout이 fetch를 총 3회까지 시도한다.
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "180"
         with:
           fetch-depth: 0
 
@@ -1387,7 +1391,7 @@ jobs:
         run: df -h || true
 
       - name: Rust build cache
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2.9.3 이후 workspace root key 보정
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-lint
           save-if: ${{ env.SEED_RUST_CACHE }}
@@ -1687,7 +1691,7 @@ jobs:
       # Linux-cargo-* namespace 대신 Native Skia 전용 shared key를 사용한다.
       # PR은 읽기 전용이며 신뢰 브랜치의 명시적 수동 실행만 캐시를 저장한다.
       - name: Rust build cache
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2.9.3 이후 workspace root key 보정
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-native-skia
           save-if: ${{ env.SEED_RUST_CACHE }}
@@ -1852,7 +1856,7 @@ jobs:
       - name: Upload Native Skia promotion evidence
         if: ${{ steps.native-skia-promotion-evidence.outputs.artifact_name != '' }}
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.native-skia-promotion-evidence.outputs.artifact_name }}
           path: ${{ runner.temp }}/native-skia-promotion-tree.txt
@@ -1877,7 +1881,7 @@ jobs:
 
       - name: Upload devel regression evidence
         if: ${{ steps.devel-regression-evidence.outputs.artifact_name != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.devel-regression-evidence.outputs.artifact_name }}
           path: ${{ runner.temp }}/devel-regression-tree.txt
@@ -2077,7 +2081,7 @@ jobs:
 
       - name: Upload shared standard WASM
         if: ${{ github.event_name == 'pull_request' && steps.frontend_standard_wasm.outputs.bundle_ready == 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
         with:
           name: rhwp-standard-wasm-${{ github.run_id }}-${{ github.run_attempt }}
@@ -2177,7 +2181,7 @@ jobs:
 
       - name: Upload frontend Canvas evidence
         if: ${{ always() && needs.preflight.outputs.frontend_canvas_required == 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-canvas-evidence
           path: |
@@ -2287,7 +2291,7 @@ jobs:
           echo "worker=a-1 filter=all() partition=hash:1/1 run=${EXECUTED}"
           echo "$EXECUTED" > shard-count-a-1.txt
       - name: Upload Archive A count
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shard-count-a-1
           path: shard-count-a-1.txt
@@ -2486,7 +2490,7 @@ jobs:
 
       - name: Upload workflow promotion evidence
         if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: workflow-promotion-evidence-${{ github.run_id }}
           path: ${{ runner.temp }}/workflow-promotion
@@ -2505,7 +2509,7 @@ jobs:
 
       - name: Upload promotion tree evidence
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-regression-promotion-v1-${{ github.event.pull_request.number }}-${{ github.run_attempt }}-${{ github.sha }}
           path: ${{ runner.temp }}/workflow-promotion/verdict.json
@@ -2818,7 +2822,7 @@ jobs:
         run: wasm-pack build --target web --release
 
       - name: Upload WASM artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rhwp-wasm-pkg
           path: pkg/

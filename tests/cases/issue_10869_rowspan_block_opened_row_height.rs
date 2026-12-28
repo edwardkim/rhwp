@@ -24,7 +24,7 @@ const SAMPLE: &str = "samples/issue10869/design_service_capability_eval.hwpx";
 const DPI: f64 = 96.0;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn repo_root() -> std::path::PathBuf {

@@ -250,8 +250,59 @@ impl DocumentCore {
             section.raw_stream = None;
         }
     }
+
+    // 연결선의 SubjectID는 SC ID 또는 CTRL_HEADER의 원본·변환 ID다.
+    pub(crate) fn connector_subject_ids(common: u32, drawing: u32) -> [u32; 3] {
+        [
+            drawing,
+            common,
+            if common == 0 {
+                0
+            } else {
+                (common & 0x3fff_ffff) + 1
+            },
+        ]
+    }
+
+    pub(crate) fn has_connector(
+        section: &crate::model::document::Section,
+        subject: impl Fn(u32) -> bool,
+    ) -> bool {
+        section
+            .paragraphs
+            .iter()
+            .flat_map(|p| &p.controls)
+            .any(|ctrl| {
+                let Control::Shape(s) = ctrl else {
+                    return false;
+                };
+                let ShapeObject::Line(line) = s.as_ref() else {
+                    return false;
+                };
+                line.connector
+                    .as_ref()
+                    .is_some_and(|c| subject(c.start_subject_id) || subject(c.end_subject_id))
+            })
+    }
+
     /// 구역 내 모든 연결선을 스캔하여 연결된 도형의 현재 위치에 맞게 갱신한다.
     pub fn update_connectors_in_section(&mut self, section_idx: usize) {
+        // 연결선 없는 구역은 이전처럼 저널 없이 이동하고 앵커 맵도 만들지 않는다.
+        if self
+            .document
+            .sections
+            .get(section_idx)
+            .is_some_and(|s| Self::has_connector(s, |_| true))
+        {
+            self.update_connectors_for_move(section_idx, |_, _, _| {});
+        }
+    }
+
+    pub(crate) fn update_connectors_for_move(
+        &mut self,
+        section_idx: usize,
+        mut before_change: impl FnMut(usize, usize, &LineShape),
+    ) {
         let section = match self.document.sections.get(section_idx) {
             Some(s) => s,
             None => return,
@@ -284,14 +335,10 @@ impl DocumentCore {
                 let cx = x + w / 2;
                 let cy = y + h / 2;
                 let pts = [(cx, y), (x + w, cy), (cx, y + h), (x, cy)];
-                // SC inst_id (= SubjectID) 등록
-                if inst_id != 0 {
-                    conn_points.insert(inst_id, pts);
-                }
-                // CTRL_HEADER instance_id로도 등록 (폴백)
-                if common.instance_id != 0 {
-                    conn_points.insert(common.instance_id, pts);
-                    conn_points.insert((common.instance_id & 0x3FFFFFFF) + 1, pts);
+                for id in Self::connector_subject_ids(common.instance_id, inst_id) {
+                    if id != 0 {
+                        conn_points.insert(id, pts);
+                    }
                 }
             }
         }
@@ -356,6 +403,11 @@ impl DocumentCore {
                     && points
                         .last()
                         .is_some_and(|p| p.point_type != 26 || (p.x, p.y) == end);
+                // 한쪽 이동은 로컬 변환뿐 아니라 사용자가 고친 꺾임도 바꾼다.
+                // 좌표나 경로가 바뀌는 선만 최초 대입 전에 저널에 넘긴다.
+                if !unchanged || (needs_route && !preserve_route) {
+                    before_change(pi, ci, line);
+                }
                 if needs_route && !preserve_route {
                     routing_targets.push((pi, ci, si as u32, ei as u32));
                 }
@@ -365,6 +417,12 @@ impl DocumentCore {
 
                 line.common.horizontal_offset = min_x as u32;
                 line.common.vertical_offset = min_y as u32;
+                geometry_updated = true;
+                // #5890 평행 이동은 공통 위치만 바꾼다. 로컬 끝점과 크기가 그대로면
+                // 생성 시 크기와 저장 행렬을 재구성할 이유가 없다.
+                if same_local_geometry {
+                    continue;
+                }
                 line.common.width = new_w;
                 line.common.height = new_h;
 
@@ -380,7 +438,6 @@ impl DocumentCore {
                 line.drawing.shape_attr.rotation_center.x = new_w as i32 / 2;
                 line.drawing.shape_attr.rotation_center.y = new_h as i32 / 2;
                 line.drawing.shape_attr.raw_rendering = Vec::new();
-                geometry_updated = true;
             }
         }
         // [#2698] bbox/로컬좌표를 실제로 갱신한 경우에만 구역 패스스루를 무효화한다.

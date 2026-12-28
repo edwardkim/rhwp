@@ -32,7 +32,7 @@ SCHEMA = "1.0"
 HT_SRC = "src/document_core/queries/hidden_text.rs"
 INJ_SRC = "src/document_core/queries/injection_scan.rs"
 UNI_SRC = "src/document_core/text_security.rs"
-CLI_SRC = "src/main.rs"
+CLI_SRC = "crates/rhwp-cli/src/main.rs"
 
 HIDDEN_KINDS = [
     {

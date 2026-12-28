@@ -1,0 +1,115 @@
+key	case	page	layout	metric	base	before	after	expected_source	after_matches_expected
+docs848	#848	7	default-2022	bullets	7	7	7	base	1
+docs848	#848	7	default-2022	first_text_x_px	353.1	353.1	353.1	base	1
+docs848	#848	7	default-2022	second_continuation_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	continuation_abs_dx_px	0.0	11.6	0.0	base	1
+docs848	#848	7	default-2022	marker_abs_dy_px	0.0	0.0	0.0	base	1
+docs848	#848	7	default-2022	marker_end_minus_text_x_px	-13.9	-13.9	-13.9	base	1
+docs848	#848	7	default-2022	item1_bullet_x_px	333.1	333.1	333.1	base	1
+docs848	#848	7	default-2022	item1_line1_x_px	353.1	353.1	353.1	base	1
+docs848	#848	7	default-2022	item2_bullet_x_px	333.1	321.5	333.1	base	1
+docs848	#848	7	default-2022	item2_line1_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item2_line2_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item3_bullet_x_px	333.1	321.5	333.1	base	1
+docs848	#848	7	default-2022	item3_line1_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item3_line2_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item4_bullet_x_px	333.1	333.1	333.1	base	1
+docs848	#848	7	default-2022	item4_line1_x_px	353.1	353.1	353.1	base	1
+docs848	#848	7	default-2022	item5_bullet_x_px	333.1	321.5	333.1	base	1
+docs848	#848	7	default-2022	item5_line1_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item5_line2_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item6_bullet_x_px	333.1	333.1	333.1	base	1
+docs848	#848	7	default-2022	item6_line1_x_px	353.1	353.1	353.1	base	1
+docs848	#848	7	default-2022	item7_bullet_x_px	333.1	321.5	333.1	base	1
+docs848	#848	7	default-2022	item7_line1_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	item7_line2_x_px	353.1	341.5	353.1	base	1
+docs848	#848	7	default-2022	criterion	True	False	True	base	1
+giant	#7140	44	default-2022	5x1_pi0_y_px	77.5	77.5	77.5	base	1
+giant	#7140	44	default-2022	5x1_pi0_bottom_px	1071.3	1081.6	1071.3	base	1
+giant	#7140	44	default-2022	5x1_pi0_visible_rows	4	4	4	base	1
+giant	#7140	44	default-2022	5x1_pi0_last_h_px	993.8	1004.1	993.8	base	1
+giant	#7140	44	default-2022	1x1_pi652_y_px	83.1	83.1	83.1	base	1
+giant	#7140	44	default-2022	1x1_pi652_bottom_px	1067.9	1075.9	1067.9	base	1
+giant	#7140	44	default-2022	1x1_pi652_visible_rows	0	0	0	base	1
+giant	#7140	44	default-2022	1x1_pi652_last_h_px	984.8	992.8	984.8	base	1
+giant	#7140	44	default-2022	26x9_pi20_y_px	86.9	86.9	86.9	base	1
+giant	#7140	44	default-2022	26x9_pi20_bottom_px	1067.9	1072.4	1067.9	base	1
+giant	#7140	44	default-2022	26x9_pi20_visible_rows	0,1,21,22,23,24	0,1,21,22,23,24	0,1,21,22,23,24	base	1
+giant	#7140	44	default-2022	26x9_pi20_last_h_px	575.0	579.5	575.0	base	1
+giant	#7140	44	default-2022	closing_abs_gap_px	0.0	3.5	0.0	base	1
+giant	#7140	44	default-2022	criterion	True	False	True	base	1
+giant-2024	#7140	44	2024	5x1_pi0_y_px	77.5	77.5	77.5	base	1
+giant-2024	#7140	44	2024	5x1_pi0_bottom_px	1071.3	1081.6	1071.3	base	1
+giant-2024	#7140	44	2024	5x1_pi0_visible_rows	4	4	4	base	1
+giant-2024	#7140	44	2024	5x1_pi0_last_h_px	993.8	1004.1	993.8	base	1
+giant-2024	#7140	44	2024	1x1_pi652_y_px	83.1	83.1	83.1	base	1
+giant-2024	#7140	44	2024	1x1_pi652_bottom_px	1067.9	1075.9	1067.9	base	1
+giant-2024	#7140	44	2024	1x1_pi652_visible_rows	0	0	0	base	1
+giant-2024	#7140	44	2024	1x1_pi652_last_h_px	984.8	992.8	984.8	base	1
+giant-2024	#7140	44	2024	26x9_pi20_y_px	86.9	86.9	86.9	base	1
+giant-2024	#7140	44	2024	26x9_pi20_bottom_px	1067.9	1072.4	1067.9	base	1
+giant-2024	#7140	44	2024	26x9_pi20_visible_rows	0,1,21,22,23,24	0,1,21,22,23,24	0,1,21,22,23,24	base	1
+giant-2024	#7140	44	2024	26x9_pi20_last_h_px	575.0	579.5	575.0	base	1
+giant-2024	#7140	44	2024	closing_abs_gap_px	0.0	3.5	0.0	base	1
+giant-2024	#7140	44	2024	criterion	True	False	True	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line1_end	규정된 절	에 규정된	규정된 절	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line2_end	대응하여야 한다.	대응하여야 한다.	대응하여야 한다.	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line3_end	심각한 상	심각한 상	심각한 상	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line4_end	따라 융통	따라 융통	따라 융통	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line5_end	적으로 대응한다.	적으로 대응한다.	적으로 대응한다.	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line6_end	예찰 방법	예찰 방법	예찰 방법	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line7_end	발생 및	발생 및	발생 및	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	line8_end	수정․보완되어야 한다.	수정․보완되어야 한다.	수정․보완되어야 한다.	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	matched_line_ends	8	7	8	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	extra_short_line	False	False	False	base	1
+manual	grouped_textbox_font_reflow	3	default-2022	criterion	True	False	True	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line1_end	규정된 절	에 규정된	규정된 절	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line2_end	대응하여야 한다.	대응하여야 한다.	대응하여야 한다.	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line3_end	심각한 상	심각한 상	심각한 상	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line4_end	따라 융통	따라 융통	따라 융통	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line5_end	적으로 대응한다.	적으로 대응한다.	적으로 대응한다.	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line6_end	예찰 방법	예찰 방법	예찰 방법	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line7_end	발생 및	발생 및	발생 및	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	line8_end	수정․보완되어야 한다.	수정․보완되어야 한다.	수정․보완되어야 한다.	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	matched_line_ends	8	7	8	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	extra_short_line	False	False	False	base	1
+short2	grouped_textbox_font_reflow	2	default-2022	criterion	True	False	True	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line1_end	규정된 절	규정된 절	규정된 절	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line2_end	대응하여야 한다.	대응하여야 한다.	대응하여야 한다.	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line3_end	심각한 상	심각한 상	심각한 상	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line4_end	따라 융통	따라 융통	따라 융통	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line5_end	적으로 대응한다.	적으로 대응한다.	적으로 대응한다.	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line6_end	예찰 방법	예찰 방법	예찰 방법	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line7_end	발생 및	발생 및	발생 및	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	line8_end	수정․보완되어야 한다.	수정․보완되어야 한다.	수정․보완되어야 한다.	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	matched_line_ends	8	8	8	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	extra_short_line	False	False	False	base	1
+short3	grouped_textbox_font_reflow	3	default-2022	criterion	True	True	True	base	1
+reg	#11078	4	default-2022	2x2_pi25_y_px	77.5	77.5	77.5	before	1
+reg	#11078	4	default-2022	2x2_pi25_bottom_px	1052.0	1042.1	1042.1	before	1
+reg	#11078	4	default-2022	2x2_pi25_visible_rows	0,1	0,1	0,1	before	1
+reg	#11078	4	default-2022	2x2_pi25_last_h_px	941.0	931.9	931.9	before	1
+reg	#11078	4	default-2022	18x5_pi12_y_px	141.1	113.7	113.7	before	1
+reg	#11078	4	default-2022	18x5_pi12_bottom_px	1051.9	1040.0	1040.0	before	1
+reg	#11078	4	default-2022	18x5_pi12_visible_rows	5,6,7,8,9,10,11,12,13	5,6,7,8,9,10,11,12,13	5,6,7,8,9,10,11,12,13	before	1
+reg	#11078	4	default-2022	18x5_pi12_last_h_px	142.4	157.9	157.9	before	1
+reg	#11078	4	default-2022	18x5_pi11_y_px	141.1	113.7	113.7	before	1
+reg	#11078	4	default-2022	18x5_pi11_bottom_px	1050.8	1023.4	1023.4	before	1
+reg	#11078	4	default-2022	18x5_pi11_visible_rows	5,6,7,8,9,10,11,12,13	5,6,7,8,9,10,11,12,13	5,6,7,8,9,10,11,12,13	before	1
+reg	#11078	4	default-2022	18x5_pi11_last_h_px	142.4	142.4	142.4	before	1
+690	#11069	2	default-2022	6x3_pi7_y_px	115.2	115.2	115.2	before	1
+690	#11069	2	default-2022	6x3_pi7_bottom_px	312.6	312.6	312.6	before	1
+690	#11069	2	default-2022	6x3_pi7_visible_rows	0,1,2,3,4,5	0,1,2,3,4,5	0,1,2,3,4,5	before	1
+690	#11069	2	default-2022	6x3_pi7_last_h_px	26.2	26.2	26.2	before	1
+690	#11069	2	default-2022	2x1_pi17_y_px	708.1	694.6	694.6	before	1
+690	#11069	2	default-2022	2x1_pi17_bottom_px	1007.2	1007.3	1007.3	before	1
+690	#11069	2	default-2022	2x1_pi17_visible_rows	0,1	0,1	0,1	before	1
+690	#11069	2	default-2022	2x1_pi17_last_h_px	17.1	17.1	17.1	before	1
+690	#11069	2	default-2022	1x1_pi0_y_px	711.9	698.3	698.3	before	1
+690	#11069	2	default-2022	1x1_pi0_bottom_px	826.2	812.6	812.6	before	1
+690	#11069	2	default-2022	1x1_pi0_visible_rows	0	0	0	before	1
+690	#11069	2	default-2022	1x1_pi0_last_h_px	114.3	114.3	114.3	before	1
+690	#11069	2	default-2022	10x34_pi0_y_px	749.2	735.7	735.7	before	1
+690	#11069	2	default-2022	10x34_pi0_bottom_px	979.1	986.4	986.4	before	1
+690	#11069	2	default-2022	10x34_pi0_visible_rows	0,1,2,3,4,5,6,7,8	0,1,2,3,4,5,6,7,8,9	0,1,2,3,4,5,6,7,8,9	before	1
+690	#11069	2	default-2022	10x34_pi0_last_h_px	20.9	20.9	20.9	before	1

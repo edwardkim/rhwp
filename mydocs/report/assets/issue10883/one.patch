@@ -1,0 +1,1214 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0c5b03debb..3744058b1f 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1014,6 +1014,15 @@ version = "0.2.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
++[[package]]
++name = "font-metric-gen"
++version = "0.9.3"
++dependencies = [
++ "serde",
++ "serde_json",
++ "sha2",
++]
++
+ [[package]]
+ name = "font-types"
+ version = "0.11.3"
+@@ -2299,6 +2308,23 @@ dependencies = [
+  "zip 9.10.0",
+ ]
+
++[[package]]
++name = "rhwp-cli"
++version = "0.9.3"
++dependencies = [
++ "base64 0.23.1",
++ "blake3",
++ "ed25519-dalek",
++ "getrandom 0.4.4",
++ "image",
++ "rhwp",
++ "rhwp-password-crypto",
++ "serde",
++ "serde_json",
++ "sha2",
++ "zip 9.10.0",
++]
++
+ [[package]]
+ name = "rhwp-codec-resource"
+ version = "0.1.1"
+diff --git a/Cargo.toml b/Cargo.toml
+index e23adea2e1..2dad6b5ac7 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -47,7 +47,6 @@ include = [
+     "!/src/wasm_api/tests.rs",
+     "/LICENSE",
+     "/THIRD_PARTY_LICENSES.md",
+-    "/llms.txt",
+     "/saved/blank2010.hwp",
+     "/assets/fonts/enclosed-pua-metrics.json",
+     "/assets/fonts/LatinModernMath-VariableOutline-subset.otf",
+@@ -60,23 +59,13 @@ include = [
+     "/scripts/generate-paragraph-mark-font.py",
+     "/assets/font-rules/font_rule_registry_v2.json",
+     "/data/font-metrics/nimbus-roman/**",
+-    "/mydocs/manual/agent_knowledge_map.md",
+-    "/mydocs/manual/agent_troubleshooting_guide.md",
+-    "/mydocs/manual/gym_optional_tool.md",
+-    "/mydocs/manual/recipes/01_fill_form_and_submit.md",
+-    "/mydocs/manual/recipes/02_table_csv_roundtrip.md",
+-    "/mydocs/manual/recipes/03_redact_before_sharing.md",
+-    "/mydocs/manual/recipes/04_safety_check_untrusted_doc.md",
+-    "/mydocs/manual/recipes/05_mail_merge_batch_fill.md",
+-    "/mydocs/manual/recipes/06_visual_regression_before_after.md",
+-    "/mydocs/tech/agent_roadmap/atlas_r1_r200.md",
+     "/packaging/crates-io/README_PACKAGE.md",
+     "/packaging/crates-io/examples/pdf_isolation_host.rs"
+ ]
+
+ [workspace]
+ exclude = ["vendor/rhwp-pdf-import-backend", "vendor/rhwp-qcms", "vendor/rhwp-zune-jpeg", "vendor/rhwp-jpeg-decoder", "vendor/rhwp-jpeg-encoder", "vendor/svg2pdf", "vendor/rhwp-codec-resource", "vendor/rhwp-hayro-jbig2", "vendor/rhwp-hayro-jpeg2000", "vendor/rhwp-hayro-ccitt"]
+-members = ["crates/*", "tools/rhwp-subsecond", "bindings/Native", "tools/batch-convert", "tools/llm_verifier/verdict_protocol", "tools/llm_verifier/claim_bind", "tools/llm_verifier/criteria_decomp"]
++members = ["packaging/lab-*", "crates/*", "tools/rhwp-subsecond", "bindings/Native", "tools/batch-convert", "tools/llm_verifier/verdict_protocol", "tools/llm_verifier/claim_bind", "tools/llm_verifier/criteria_decomp"]
+ default-members = [".", "crates/*"]
+ resolver = "2"
+
+@@ -87,25 +76,6 @@ resolver = "2"
+ # (버전은 여기 적지 않는다. 유일한 사본은 아래 `subsecond` 의 정확 핀이다 — #4580.)
+ crate-type = ["rlib", "cdylib"]
+
+-[[bin]]
+-name = "rhwp"
+-path = "src/main.rs"
+-# CLI 는 `wasm_api::HwpDocument` 를 쓴다 — 아래 `wasm-api` feature 참고.
+-required-features = ["wasm-api"]
+-
+-[[bin]]
+-name = "rhwp-q"
+-path = "src/bin/rhwp-q/main.rs"
+-
+-[[bin]]
+-name = "rhwp-agent"
+-path = "src/bin/rhwp-agent/main.rs"
+-
+-[[bin]]
+-name = "font-metric-gen"
+-path = "src/tools/font_metric_gen.rs"
+-required-features = ["dev-tools"]
+-
+ # BEGIN RHWP GENERATED TEST TARGETS
+ # tests/suites/manifest.json에서 생성한다. 직접 수정하지 않는다.
+
+@@ -417,7 +387,7 @@ native-skia-metal = ["native-skia", "skia-safe/ganesh", "skia-safe/metal"]
+ native-skia-d3d = ["native-skia", "skia-safe/d3d", "dep:windows"]
+ subsecond-dev = ["dep:subsecond", "dep:wasm-bindgen"]
+ # 릴리즈 CLI 설치에서 제외하는 저장소 개발 도구.
+-dev-tools = []
++
+
+ # Native 요청 감독의 OS 제한과 process group.
+ [target.'cfg(unix)'.dependencies]
+diff --git a/packaging/lab-font-metric-gen/Cargo.toml b/packaging/lab-font-metric-gen/Cargo.toml
+new file mode 100644
+index 0000000000..e69de008dd
+--- /dev/null
++++ b/packaging/lab-font-metric-gen/Cargo.toml
+@@ -0,0 +1,23 @@
++[package]
++name = "font-metric-gen"
++version = "0.9.3"
++edition = "2021"
++rust-version = "1.93.1"
++license = "MIT"
++autobins = false
++description = "Local rhwp CLI packaging study"
++repository = "https://github.com/edwardkim/rhwp"
++publish = false
++
++[[bin]]
++name = "font-metric-gen"
++path = "src/tools/font_metric_gen.rs"
++required-features = ["dev-tools"]
++
++[dependencies]
++serde = { version = "1", features = ["derive"] }
++serde_json = { version = "1", features = ["raw_value"] }
++sha2 = "0.11"
++
++[features]
++dev-tools = []
+diff --git a/src/tools/font_metric_gen.rs b/packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs
+similarity index 100%
+rename from src/tools/font_metric_gen.rs
+rename to packaging/lab-font-metric-gen/src/tools/font_metric_gen.rs
+diff --git a/packaging/lab-rhwp-cli/Cargo.toml b/packaging/lab-rhwp-cli/Cargo.toml
+new file mode 100644
+index 0000000000..6d04a45698
+--- /dev/null
++++ b/packaging/lab-rhwp-cli/Cargo.toml
+@@ -0,0 +1,51 @@
++[package]
++name = "rhwp-cli"
++version = "0.9.3"
++edition = "2021"
++rust-version = "1.93.1"
++license = "MIT"
++autobins = false
++description = "Local rhwp CLI packaging study"
++repository = "https://github.com/edwardkim/rhwp"
++publish = ["crates-io"]
++
++[[bin]]
++name = "rhwp"
++path = "src/main.rs"
++required-features = ["wasm-api"]
++
++[[bin]]
++name = "rhwp-q"
++path = "src/bin/rhwp-q/main.rs"
++
++[[bin]]
++name = "rhwp-agent"
++path = "src/bin/rhwp-agent/main.rs"
++
++[dependencies]
++rhwp = { version = "=0.9.3", path = "../..", default-features = false }
++base64 = "0.23"
++blake3 = "1"
++ed25519-dalek = "3"
++getrandom = { version = "0.4", features = ["wasm_js"] }
++image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
++rhwp-password-crypto = { path = "../../crates/rhwp-password-crypto", version = "0.1.1" }
++serde = { version = "1", features = ["derive"] }
++serde_json = { version = "1", features = ["raw_value"] }
++sha2 = "0.11"
++zip = { version = "9.0", default-features = false, features = ["deflate"] }
++
++[features]
++default = ["console_error_panic_hook", "pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc", "wasm-api", "native-webfont-download"]
++console_error_panic_hook = ["rhwp/console_error_panic_hook"]
++native-skia = ["rhwp/native-skia"]
++native-skia-d3d = ["rhwp/native-skia-d3d"]
++native-skia-gl = ["rhwp/native-skia-gl"]
++native-skia-metal = ["rhwp/native-skia-metal"]
++native-skia-vulkan = ["rhwp/native-skia-vulkan"]
++native-webfont-download = ["rhwp/native-webfont-download"]
++pdf-icc = ["rhwp/pdf-icc"]
++pdf-import = ["rhwp/pdf-import"]
++pdf-jbig2 = ["rhwp/pdf-jbig2"]
++pdf-jpeg2000 = ["rhwp/pdf-jpeg2000"]
++wasm-api = ["rhwp/wasm-api"]
+diff --git a/LICENSE b/packaging/lab-rhwp-cli/LICENSE
+similarity index 100%
+copy from LICENSE
+copy to packaging/lab-rhwp-cli/LICENSE
+diff --git a/THIRD_PARTY_LICENSES.md b/packaging/lab-rhwp-cli/THIRD_PARTY_LICENSES.md
+similarity index 100%
+copy from THIRD_PARTY_LICENSES.md
+copy to packaging/lab-rhwp-cli/THIRD_PARTY_LICENSES.md
+diff --git a/llms.txt b/packaging/lab-rhwp-cli/llms.txt
+similarity index 100%
+copy from llms.txt
+copy to packaging/lab-rhwp-cli/llms.txt
+diff --git a/mydocs/manual/agent_knowledge_map.md b/packaging/lab-rhwp-cli/mydocs/manual/agent_knowledge_map.md
+similarity index 100%
+copy from mydocs/manual/agent_knowledge_map.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/agent_knowledge_map.md
+diff --git a/mydocs/manual/agent_troubleshooting_guide.md b/packaging/lab-rhwp-cli/mydocs/manual/agent_troubleshooting_guide.md
+similarity index 100%
+copy from mydocs/manual/agent_troubleshooting_guide.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/agent_troubleshooting_guide.md
+diff --git a/mydocs/manual/gym_optional_tool.md b/packaging/lab-rhwp-cli/mydocs/manual/gym_optional_tool.md
+similarity index 100%
+copy from mydocs/manual/gym_optional_tool.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/gym_optional_tool.md
+diff --git a/mydocs/manual/recipes/01_fill_form_and_submit.md b/packaging/lab-rhwp-cli/mydocs/manual/recipes/01_fill_form_and_submit.md
+similarity index 100%
+copy from mydocs/manual/recipes/01_fill_form_and_submit.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/recipes/01_fill_form_and_submit.md
+diff --git a/mydocs/manual/recipes/02_table_csv_roundtrip.md b/packaging/lab-rhwp-cli/mydocs/manual/recipes/02_table_csv_roundtrip.md
+similarity index 100%
+copy from mydocs/manual/recipes/02_table_csv_roundtrip.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/recipes/02_table_csv_roundtrip.md
+diff --git a/mydocs/manual/recipes/03_redact_before_sharing.md b/packaging/lab-rhwp-cli/mydocs/manual/recipes/03_redact_before_sharing.md
+similarity index 100%
+copy from mydocs/manual/recipes/03_redact_before_sharing.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/recipes/03_redact_before_sharing.md
+diff --git a/mydocs/manual/recipes/04_safety_check_untrusted_doc.md b/packaging/lab-rhwp-cli/mydocs/manual/recipes/04_safety_check_untrusted_doc.md
+similarity index 100%
+copy from mydocs/manual/recipes/04_safety_check_untrusted_doc.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/recipes/04_safety_check_untrusted_doc.md
+diff --git a/mydocs/manual/recipes/05_mail_merge_batch_fill.md b/packaging/lab-rhwp-cli/mydocs/manual/recipes/05_mail_merge_batch_fill.md
+similarity index 100%
+copy from mydocs/manual/recipes/05_mail_merge_batch_fill.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/recipes/05_mail_merge_batch_fill.md
+diff --git a/mydocs/manual/recipes/06_visual_regression_before_after.md b/packaging/lab-rhwp-cli/mydocs/manual/recipes/06_visual_regression_before_after.md
+similarity index 100%
+copy from mydocs/manual/recipes/06_visual_regression_before_after.md
+copy to packaging/lab-rhwp-cli/mydocs/manual/recipes/06_visual_regression_before_after.md
+diff --git a/mydocs/tech/agent_roadmap/atlas_r1_r200.md b/packaging/lab-rhwp-cli/mydocs/tech/agent_roadmap/atlas_r1_r200.md
+similarity index 100%
+copy from mydocs/tech/agent_roadmap/atlas_r1_r200.md
+copy to packaging/lab-rhwp-cli/mydocs/tech/agent_roadmap/atlas_r1_r200.md
+diff --git a/src/agent_profiles.rs b/packaging/lab-rhwp-cli/src/agent_profiles.rs
+similarity index 100%
+rename from src/agent_profiles.rs
+rename to packaging/lab-rhwp-cli/src/agent_profiles.rs
+diff --git a/src/anchor_log.rs b/packaging/lab-rhwp-cli/src/anchor_log.rs
+similarity index 100%
+rename from src/anchor_log.rs
+rename to packaging/lab-rhwp-cli/src/anchor_log.rs
+diff --git a/src/atomic_file.rs b/packaging/lab-rhwp-cli/src/atomic_file.rs
+similarity index 100%
+rename from src/atomic_file.rs
+rename to packaging/lab-rhwp-cli/src/atomic_file.rs
+diff --git a/src/audit_standard.rs b/packaging/lab-rhwp-cli/src/audit_standard.rs
+similarity index 100%
+rename from src/audit_standard.rs
+rename to packaging/lab-rhwp-cli/src/audit_standard.rs
+diff --git a/src/bin/rhwp-agent/caps.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/caps.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/caps.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/caps.rs
+diff --git a/src/bin/rhwp-agent/chunkplan.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/chunkplan.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/chunkplan.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/chunkplan.rs
+diff --git a/src/bin/rhwp-agent/compare.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/compare.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/compare.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/compare.rs
+diff --git a/src/bin/rhwp-agent/contextcost.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/contextcost.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/contextcost.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/contextcost.rs
+diff --git a/src/bin/rhwp-agent/difftext.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/difftext.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/difftext.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/difftext.rs
+diff --git a/src/bin/rhwp-agent/doctor.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/doctor.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/doctor.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/doctor.rs
+diff --git a/src/bin/rhwp-agent/envelope.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/envelope.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/envelope.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/envelope.rs
+diff --git a/src/bin/rhwp-agent/envlint.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/envlint.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/envlint.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/envlint.rs
+diff --git a/src/bin/rhwp-agent/evidence.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/evidence.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/evidence.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/evidence.rs
+diff --git a/src/bin/rhwp-agent/explaincmd.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/explaincmd.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/explaincmd.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/explaincmd.rs
+diff --git a/src/bin/rhwp-agent/explorecmd.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/explorecmd.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/explorecmd.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/explorecmd.rs
+diff --git a/src/bin/rhwp-agent/fields.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/fields.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/fields.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/fields.rs
+diff --git a/src/bin/rhwp-agent/files.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/files.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/files.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/files.rs
+diff --git a/src/bin/rhwp-agent/fingerprint.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/fingerprint.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/fingerprint.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/fingerprint.rs
+diff --git a/src/bin/rhwp-agent/grepcmd.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/grepcmd.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/grepcmd.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/grepcmd.rs
+diff --git a/src/bin/rhwp-agent/harvest.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/harvest.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/harvest.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/harvest.rs
+diff --git a/src/bin/rhwp-agent/inspect.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/inspect.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/inspect.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/inspect.rs
+diff --git a/src/bin/rhwp-agent/locate.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/locate.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/locate.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/locate.rs
+diff --git a/src/bin/rhwp-agent/lookups.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/lookups.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/lookups.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/lookups.rs
+diff --git a/src/bin/rhwp-agent/main.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/main.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/main.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/main.rs
+diff --git a/src/bin/rhwp-agent/piiscan.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/piiscan.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/piiscan.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/piiscan.rs
+diff --git a/src/bin/rhwp-agent/planlint.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/planlint.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/planlint.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/planlint.rs
+diff --git a/src/bin/rhwp-agent/safety.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/safety.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/safety.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/safety.rs
+diff --git a/src/bin/rhwp-agent/scan.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/scan.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/scan.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/scan.rs
+diff --git a/src/bin/rhwp-agent/searchcmd.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/searchcmd.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/searchcmd.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/searchcmd.rs
+diff --git a/src/bin/rhwp-agent/stats.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/stats.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/stats.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/stats.rs
+diff --git a/src/bin/rhwp-agent/structurecmd.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/structurecmd.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/structurecmd.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/structurecmd.rs
+diff --git a/src/bin/rhwp-agent/tables.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/tables.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/tables.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/tables.rs
+diff --git a/src/bin/rhwp-agent/verify.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-agent/verify.rs
+similarity index 100%
+rename from src/bin/rhwp-agent/verify.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-agent/verify.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-char-shape.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-char-shape.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-char-shape.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-char-shape.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-control-layout.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-control-layout.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-control-layout.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-control-layout.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-cursor-model.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-cursor-model.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-cursor-model.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-cursor-model.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-cursor-rect.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-cursor-rect.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-cursor-rect.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-cursor-rect.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-font-layout-evidence.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-font-layout-evidence.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-font-layout-evidence.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-font-layout-evidence.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-font-trace.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-font-trace.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-font-trace.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-font-trace.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-form-info.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-form-info.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-form-info.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-form-info.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-hit-test.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-hit-test.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-hit-test.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-hit-test.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-markdown.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-markdown.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-markdown.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-markdown.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-object-cycle.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-object-cycle.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-object-cycle.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-object-cycle.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-objects.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-objects.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-objects.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-objects.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-page-caret.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-caret.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-page-caret.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-caret.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-page-def.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-def.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-page-def.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-def.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-page-images.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-images.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-page-images.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-images.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-page-items.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-items.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-page-items.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-page-items.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-para-shape.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-para-shape.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-para-shape.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-para-shape.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-scan-items.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-scan-items.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-scan-items.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-scan-items.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-section-starts.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-section-starts.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-section-starts.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-section-starts.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-text-file.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-text-file.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-text-file.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-text-file.rs
+diff --git a/src/bin/rhwp-q/commands/rhwp-q-text-layout.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-text-layout.rs
+similarity index 100%
+rename from src/bin/rhwp-q/commands/rhwp-q-text-layout.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/commands/rhwp-q-text-layout.rs
+diff --git a/src/bin/rhwp-q/help.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/help.rs
+similarity index 100%
+rename from src/bin/rhwp-q/help.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/help.rs
+diff --git a/src/bin/rhwp-q/help_catalog.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/help_catalog.rs
+similarity index 100%
+rename from src/bin/rhwp-q/help_catalog.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/help_catalog.rs
+diff --git a/src/bin/rhwp-q/kit/auto_numbers.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/auto_numbers.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/auto_numbers.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/auto_numbers.rs
+diff --git a/src/bin/rhwp-q/kit/bin_data.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/bin_data.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/bin_data.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/bin_data.rs
+diff --git a/src/bin/rhwp-q/kit/canvaskit_preflight.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/canvaskit_preflight.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/canvaskit_preflight.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/canvaskit_preflight.rs
+diff --git a/src/bin/rhwp-q/kit/caret_stops.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/caret_stops.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/caret_stops.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/caret_stops.rs
+diff --git a/src/bin/rhwp-q/kit/cell_shape.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cell_shape.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/cell_shape.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cell_shape.rs
+diff --git a/src/bin/rhwp-q/kit/char_index.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/char_index.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/char_index.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/char_index.rs
+diff --git a/src/bin/rhwp-q/kit/chart_csv.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/chart_csv.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/chart_csv.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/chart_csv.rs
+diff --git a/src/bin/rhwp-q/kit/chart_list.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/chart_list.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/chart_list.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/chart_list.rs
+diff --git a/src/bin/rhwp-q/kit/covering_pages.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/covering_pages.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/covering_pages.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/covering_pages.rs
+diff --git a/src/bin/rhwp-q/kit/cur_field_state.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cur_field_state.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/cur_field_state.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cur_field_state.rs
+diff --git a/src/bin/rhwp-q/kit/cursor_in_cell.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_cell.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/cursor_in_cell.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_cell.rs
+diff --git a/src/bin/rhwp-q/kit/cursor_in_footnote.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_footnote.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/cursor_in_footnote.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_footnote.rs
+diff --git a/src/bin/rhwp-q/kit/cursor_in_hf.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_hf.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/cursor_in_hf.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_hf.rs
+diff --git a/src/bin/rhwp-q/kit/cursor_in_note.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_note.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/cursor_in_note.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/cursor_in_note.rs
+diff --git a/src/bin/rhwp-q/kit/empty_doc.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/empty_doc.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/empty_doc.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/empty_doc.rs
+diff --git a/src/bin/rhwp-q/kit/envelope.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/envelope.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/envelope.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/envelope.rs
+diff --git a/src/bin/rhwp-q/kit/equations.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/equations.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/equations.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/equations.rs
+diff --git a/src/bin/rhwp-q/kit/field_by_id.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/field_by_id.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/field_by_id.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/field_by_id.rs
+diff --git a/src/bin/rhwp-q/kit/field_info_at.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/field_info_at.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/field_info_at.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/field_info_at.rs
+diff --git a/src/bin/rhwp-q/kit/field_list_json.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/field_list_json.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/field_list_json.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/field_list_json.rs
+diff --git a/src/bin/rhwp-q/kit/flow_images.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/flow_images.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/flow_images.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/flow_images.rs
+diff --git a/src/bin/rhwp-q/kit/fn_selection_rects.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/fn_selection_rects.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/fn_selection_rects.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/fn_selection_rects.rs
+diff --git a/src/bin/rhwp-q/kit/footnote_footholds.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/footnote_footholds.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/footnote_footholds.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/footnote_footholds.rs
+diff --git a/src/bin/rhwp-q/kit/footnote_hit.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/footnote_hit.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/footnote_hit.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/footnote_hit.rs
+diff --git a/src/bin/rhwp-q/kit/footnote_info.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/footnote_info.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/footnote_info.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/footnote_info.rs
+diff --git a/src/bin/rhwp-q/kit/form_at.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/form_at.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/form_at.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/form_at.rs
+diff --git a/src/bin/rhwp-q/kit/form_value.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/form_value.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/form_value.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/form_value.rs
+diff --git a/src/bin/rhwp-q/kit/hf_edit_target.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hf_edit_target.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hf_edit_target.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hf_edit_target.rs
+diff --git a/src/bin/rhwp-q/kit/hidden_comments.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hidden_comments.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hidden_comments.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hidden_comments.rs
+diff --git a/src/bin/rhwp-q/kit/hit_fn_marker.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_fn_marker.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hit_fn_marker.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_fn_marker.rs
+diff --git a/src/bin/rhwp-q/kit/hit_header.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_header.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hit_header.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_header.rs
+diff --git a/src/bin/rhwp-q/kit/hit_in_footnote.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_in_footnote.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hit_in_footnote.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_in_footnote.rs
+diff --git a/src/bin/rhwp-q/kit/hit_in_hf.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_in_hf.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hit_in_hf.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hit_in_hf.rs
+diff --git a/src/bin/rhwp-q/kit/hyperlinks.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hyperlinks.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/hyperlinks.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/hyperlinks.rs
+diff --git a/src/bin/rhwp-q/kit/index_marks.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/index_marks.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/index_marks.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/index_marks.rs
+diff --git a/src/bin/rhwp-q/kit/layer_tree.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/layer_tree.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/layer_tree.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/layer_tree.rs
+diff --git a/src/bin/rhwp-q/kit/line_starts.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/line_starts.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/line_starts.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/line_starts.rs
+diff --git a/src/bin/rhwp-q/kit/main.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/main.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/main.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/main.rs
+diff --git a/src/bin/rhwp-q/kit/note_edit_info.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/note_edit_info.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/note_edit_info.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/note_edit_info.rs
+diff --git a/src/bin/rhwp-q/kit/overflow_cells.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/overflow_cells.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/overflow_cells.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/overflow_cells.rs
+diff --git a/src/bin/rhwp-q/kit/overlay_images.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/overlay_images.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/overlay_images.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/overlay_images.rs
+diff --git a/src/bin/rhwp-q/kit/page_border_fill.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/page_border_fill.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/page_border_fill.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/page_border_fill.rs
+diff --git a/src/bin/rhwp-q/kit/page_hide.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/page_hide.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/page_hide.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/page_hide.rs
+diff --git a/src/bin/rhwp-q/kit/page_text.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/page_text.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/page_text.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/page_text.rs
+diff --git a/src/bin/rhwp-q/kit/para_bounds.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/para_bounds.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/para_bounds.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/para_bounds.rs
+diff --git a/src/bin/rhwp-q/kit/pictures.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/pictures.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/pictures.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/pictures.rs
+diff --git a/src/bin/rhwp-q/kit/ruby.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/ruby.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/ruby.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/ruby.rs
+diff --git a/src/bin/rhwp-q/kit/search_all.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/search_all.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/search_all.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/search_all.rs
+diff --git a/src/bin/rhwp-q/kit/source_image_bytes.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/source_image_bytes.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/source_image_bytes.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/source_image_bytes.rs
+diff --git a/src/bin/rhwp-q/kit/table_overlaps.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/table_overlaps.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/table_overlaps.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/table_overlaps.rs
+diff --git a/src/bin/rhwp-q/kit/word_end.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/word_end.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/word_end.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/word_end.rs
+diff --git a/src/bin/rhwp-q/kit/word_starts.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/word_starts.rs
+similarity index 100%
+rename from src/bin/rhwp-q/kit/word_starts.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/kit/word_starts.rs
+diff --git a/src/bin/rhwp-q/main.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/main.rs
+similarity index 100%
+rename from src/bin/rhwp-q/main.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/main.rs
+diff --git a/src/bin/rhwp-q/more/envelope.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/more/envelope.rs
+similarity index 100%
+rename from src/bin/rhwp-q/more/envelope.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/more/envelope.rs
+diff --git a/src/bin/rhwp-q/more/inventory.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/more/inventory.rs
+similarity index 100%
+rename from src/bin/rhwp-q/more/inventory.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/more/inventory.rs
+diff --git a/src/bin/rhwp-q/more/main.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/more/main.rs
+similarity index 100%
+rename from src/bin/rhwp-q/more/main.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/more/main.rs
+diff --git a/src/bin/rhwp-q/more/probe.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/more/probe.rs
+similarity index 100%
+rename from src/bin/rhwp-q/more/probe.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/more/probe.rs
+diff --git a/src/bin/rhwp-q/pack/envelope.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/envelope.rs
+similarity index 100%
+rename from src/bin/rhwp-q/pack/envelope.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/envelope.rs
+diff --git a/src/bin/rhwp-q/pack/inventory.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/inventory.rs
+similarity index 100%
+rename from src/bin/rhwp-q/pack/inventory.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/inventory.rs
+diff --git a/src/bin/rhwp-q/pack/main.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/main.rs
+similarity index 100%
+rename from src/bin/rhwp-q/pack/main.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/main.rs
+diff --git a/src/bin/rhwp-q/pack/probe.rs b/packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/probe.rs
+similarity index 100%
+rename from src/bin/rhwp-q/pack/probe.rs
+rename to packaging/lab-rhwp-cli/src/bin/rhwp-q/pack/probe.rs
+diff --git a/src/capsule_sign.rs b/packaging/lab-rhwp-cli/src/capsule_sign.rs
+similarity index 100%
+rename from src/capsule_sign.rs
+rename to packaging/lab-rhwp-cli/src/capsule_sign.rs
+diff --git a/src/cli/batch/mod.rs b/packaging/lab-rhwp-cli/src/cli/batch/mod.rs
+similarity index 100%
+rename from src/cli/batch/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/batch/mod.rs
+diff --git a/src/cli/batch/ordered.rs b/packaging/lab-rhwp-cli/src/cli/batch/ordered.rs
+similarity index 100%
+rename from src/cli/batch/ordered.rs
+rename to packaging/lab-rhwp-cli/src/cli/batch/ordered.rs
+diff --git a/src/cli/batch/query.rs b/packaging/lab-rhwp-cli/src/cli/batch/query.rs
+similarity index 100%
+rename from src/cli/batch/query.rs
+rename to packaging/lab-rhwp-cli/src/cli/batch/query.rs
+diff --git a/src/cli/catalog.rs b/packaging/lab-rhwp-cli/src/cli/catalog.rs
+similarity index 100%
+rename from src/cli/catalog.rs
+rename to packaging/lab-rhwp-cli/src/cli/catalog.rs
+diff --git a/src/cli/commands/batch_convert.rs b/packaging/lab-rhwp-cli/src/cli/commands/batch_convert.rs
+similarity index 100%
+rename from src/cli/commands/batch_convert.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/batch_convert.rs
+diff --git a/src/cli/commands/batch_fill.rs b/packaging/lab-rhwp-cli/src/cli/commands/batch_fill.rs
+similarity index 100%
+rename from src/cli/commands/batch_fill.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/batch_fill.rs
+diff --git a/src/cli/commands/caption_validation.rs b/packaging/lab-rhwp-cli/src/cli/commands/caption_validation.rs
+similarity index 100%
+rename from src/cli/commands/caption_validation.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/caption_validation.rs
+diff --git a/src/cli/commands/conversion.rs b/packaging/lab-rhwp-cli/src/cli/commands/conversion.rs
+similarity index 100%
+rename from src/cli/commands/conversion.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/conversion.rs
+diff --git a/src/cli/commands/edit/bookmarks.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/bookmarks.rs
+similarity index 100%
+rename from src/cli/commands/edit/bookmarks.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/bookmarks.rs
+diff --git a/src/cli/commands/edit/cell_paragraphs.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/cell_paragraphs.rs
+similarity index 100%
+rename from src/cli/commands/edit/cell_paragraphs.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/cell_paragraphs.rs
+diff --git a/src/cli/commands/edit/cells.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/cells.rs
+similarity index 100%
+rename from src/cli/commands/edit/cells.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/cells.rs
+diff --git a/src/cli/commands/edit/controls.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/controls.rs
+similarity index 100%
+rename from src/cli/commands/edit/controls.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/controls.rs
+diff --git a/src/cli/commands/edit/document_objects.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/document_objects.rs
+similarity index 100%
+rename from src/cli/commands/edit/document_objects.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/document_objects.rs
+diff --git a/src/cli/commands/edit/document_text.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/document_text.rs
+similarity index 100%
+rename from src/cli/commands/edit/document_text.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/document_text.rs
+diff --git a/src/cli/commands/edit/equations.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/equations.rs
+similarity index 100%
+rename from src/cli/commands/edit/equations.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/equations.rs
+diff --git a/src/cli/commands/edit/fields.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/fields.rs
+similarity index 100%
+rename from src/cli/commands/edit/fields.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/fields.rs
+diff --git a/src/cli/commands/edit/formatting.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/formatting.rs
+similarity index 100%
+rename from src/cli/commands/edit/formatting.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/formatting.rs
+diff --git a/src/cli/commands/edit/header_footer_content.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/header_footer_content.rs
+similarity index 100%
+rename from src/cli/commands/edit/header_footer_content.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/header_footer_content.rs
+diff --git a/src/cli/commands/edit/header_footer_properties.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/header_footer_properties.rs
+similarity index 100%
+rename from src/cli/commands/edit/header_footer_properties.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/header_footer_properties.rs
+diff --git a/src/cli/commands/edit/media.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/media.rs
+similarity index 100%
+rename from src/cli/commands/edit/media.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/media.rs
+diff --git a/src/cli/commands/edit/mod.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/mod.rs
+similarity index 100%
+rename from src/cli/commands/edit/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/mod.rs
+diff --git a/src/cli/commands/edit/note_content.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/note_content.rs
+similarity index 100%
+rename from src/cli/commands/edit/note_content.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/note_content.rs
+diff --git a/src/cli/commands/edit/notes.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/notes.rs
+similarity index 100%
+rename from src/cli/commands/edit/notes.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/notes.rs
+diff --git a/src/cli/commands/edit/page.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/page.rs
+similarity index 100%
+rename from src/cli/commands/edit/page.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/page.rs
+diff --git a/src/cli/commands/edit/privacy.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/privacy.rs
+similarity index 100%
+rename from src/cli/commands/edit/privacy.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/privacy.rs
+diff --git a/src/cli/commands/edit/runtime.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/runtime.rs
+similarity index 100%
+rename from src/cli/commands/edit/runtime.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/runtime.rs
+diff --git a/src/cli/commands/edit/shapes.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/shapes.rs
+similarity index 100%
+rename from src/cli/commands/edit/shapes.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/shapes.rs
+diff --git a/src/cli/commands/edit/tables/coordinates.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/tables/coordinates.rs
+similarity index 100%
+rename from src/cli/commands/edit/tables/coordinates.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/tables/coordinates.rs
+diff --git a/src/cli/commands/edit/tables/grid.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/tables/grid.rs
+similarity index 100%
+rename from src/cli/commands/edit/tables/grid.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/tables/grid.rs
+diff --git a/src/cli/commands/edit/tables/insert.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/tables/insert.rs
+similarity index 100%
+rename from src/cli/commands/edit/tables/insert.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/tables/insert.rs
+diff --git a/src/cli/commands/edit/tables/layout.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/tables/layout.rs
+similarity index 100%
+rename from src/cli/commands/edit/tables/layout.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/tables/layout.rs
+diff --git a/src/cli/commands/edit/tables/mod.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/tables/mod.rs
+similarity index 100%
+rename from src/cli/commands/edit/tables/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/tables/mod.rs
+diff --git a/src/cli/commands/edit/tables/structure.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/tables/structure.rs
+similarity index 100%
+rename from src/cli/commands/edit/tables/structure.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/tables/structure.rs
+diff --git a/src/cli/commands/edit/text.rs b/packaging/lab-rhwp-cli/src/cli/commands/edit/text.rs
+similarity index 100%
+rename from src/cli/commands/edit/text.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/edit/text.rs
+diff --git a/src/cli/commands/generation.rs b/packaging/lab-rhwp-cli/src/cli/commands/generation.rs
+similarity index 100%
+rename from src/cli/commands/generation.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/generation.rs
+diff --git a/src/cli/commands/ingest_media.rs b/packaging/lab-rhwp-cli/src/cli/commands/ingest_media.rs
+similarity index 100%
+rename from src/cli/commands/ingest_media.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/ingest_media.rs
+diff --git a/src/cli/commands/internal_validation.rs b/packaging/lab-rhwp-cli/src/cli/commands/internal_validation.rs
+similarity index 100%
+rename from src/cli/commands/internal_validation.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/internal_validation.rs
+diff --git a/src/cli/commands/mod.rs b/packaging/lab-rhwp-cli/src/cli/commands/mod.rs
+similarity index 100%
+rename from src/cli/commands/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/mod.rs
+diff --git a/src/cli/commands/pdf_import.rs b/packaging/lab-rhwp-cli/src/cli/commands/pdf_import.rs
+similarity index 100%
+rename from src/cli/commands/pdf_import.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/pdf_import.rs
+diff --git a/src/cli/commands/pdf_import/resources.rs b/packaging/lab-rhwp-cli/src/cli/commands/pdf_import/resources.rs
+similarity index 100%
+rename from src/cli/commands/pdf_import/resources.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/pdf_import/resources.rs
+diff --git a/src/cli/commands/pdf_import/worker.rs b/packaging/lab-rhwp-cli/src/cli/commands/pdf_import/worker.rs
+similarity index 100%
+rename from src/cli/commands/pdf_import/worker.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/pdf_import/worker.rs
+diff --git a/src/cli/commands/tabular_import.rs b/packaging/lab-rhwp-cli/src/cli/commands/tabular_import.rs
+similarity index 100%
+rename from src/cli/commands/tabular_import.rs
+rename to packaging/lab-rhwp-cli/src/cli/commands/tabular_import.rs
+diff --git a/src/cli/document_io.rs b/packaging/lab-rhwp-cli/src/cli/document_io.rs
+similarity index 100%
+rename from src/cli/document_io.rs
+rename to packaging/lab-rhwp-cli/src/cli/document_io.rs
+diff --git a/src/cli/integrity.rs b/packaging/lab-rhwp-cli/src/cli/integrity.rs
+similarity index 100%
+rename from src/cli/integrity.rs
+rename to packaging/lab-rhwp-cli/src/cli/integrity.rs
+diff --git a/src/cli/metadata/capabilities/core.rs b/packaging/lab-rhwp-cli/src/cli/metadata/capabilities/core.rs
+similarity index 100%
+rename from src/cli/metadata/capabilities/core.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/capabilities/core.rs
+diff --git a/src/cli/metadata/capabilities/extended.rs b/packaging/lab-rhwp-cli/src/cli/metadata/capabilities/extended.rs
+similarity index 100%
+rename from src/cli/metadata/capabilities/extended.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/capabilities/extended.rs
+diff --git a/src/cli/metadata/capabilities/mod.rs b/packaging/lab-rhwp-cli/src/cli/metadata/capabilities/mod.rs
+similarity index 100%
+rename from src/cli/metadata/capabilities/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/capabilities/mod.rs
+diff --git a/src/cli/metadata/help/diagnostics.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/diagnostics.rs
+similarity index 100%
+rename from src/cli/metadata/help/diagnostics.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/diagnostics.rs
+diff --git a/src/cli/metadata/help/edit.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/edit.rs
+similarity index 100%
+rename from src/cli/metadata/help/edit.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/edit.rs
+diff --git a/src/cli/metadata/help/metadata.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/metadata.rs
+similarity index 100%
+rename from src/cli/metadata/help/metadata.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/metadata.rs
+diff --git a/src/cli/metadata/help/mod.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/mod.rs
+similarity index 100%
+rename from src/cli/metadata/help/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/mod.rs
+diff --git a/src/cli/metadata/help/protocol.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/protocol.rs
+similarity index 100%
+rename from src/cli/metadata/help/protocol.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/protocol.rs
+diff --git a/src/cli/metadata/help/public.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/public.rs
+similarity index 100%
+rename from src/cli/metadata/help/public.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/public.rs
+diff --git a/src/cli/metadata/help/sink.rs b/packaging/lab-rhwp-cli/src/cli/metadata/help/sink.rs
+similarity index 100%
+rename from src/cli/metadata/help/sink.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/help/sink.rs
+diff --git a/src/cli/metadata/mcp/advanced.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/advanced.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/advanced.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/advanced.rs
+diff --git a/src/cli/metadata/mcp/edit_content.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/edit_content.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/edit_content.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/edit_content.rs
+diff --git a/src/cli/metadata/mcp/edit_format.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/edit_format.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/edit_format.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/edit_format.rs
+diff --git a/src/cli/metadata/mcp/edit_structure.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/edit_structure.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/edit_structure.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/edit_structure.rs
+diff --git a/src/cli/metadata/mcp/exchange.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/exchange.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/exchange.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/exchange.rs
+diff --git a/src/cli/metadata/mcp/mod.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/mod.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/mod.rs
+diff --git a/src/cli/metadata/mcp/protocol.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/protocol.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/protocol.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/protocol.rs
+diff --git a/src/cli/metadata/mcp/read.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mcp/read.rs
+similarity index 100%
+rename from src/cli/metadata/mcp/read.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mcp/read.rs
+diff --git a/src/cli/metadata/mod.rs b/packaging/lab-rhwp-cli/src/cli/metadata/mod.rs
+similarity index 100%
+rename from src/cli/metadata/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/metadata/mod.rs
+diff --git a/src/cli/mod.rs b/packaging/lab-rhwp-cli/src/cli/mod.rs
+similarity index 100%
+rename from src/cli/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/mod.rs
+diff --git a/src/cli/outputs/doclang.rs b/packaging/lab-rhwp-cli/src/cli/outputs/doclang.rs
+similarity index 100%
+rename from src/cli/outputs/doclang.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/doclang.rs
+diff --git a/src/cli/outputs/kitty.rs b/packaging/lab-rhwp-cli/src/cli/outputs/kitty.rs
+similarity index 100%
+rename from src/cli/outputs/kitty.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/kitty.rs
+diff --git a/src/cli/outputs/mod.rs b/packaging/lab-rhwp-cli/src/cli/outputs/mod.rs
+similarity index 100%
+rename from src/cli/outputs/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/mod.rs
+diff --git a/src/cli/outputs/pdf.rs b/packaging/lab-rhwp-cli/src/cli/outputs/pdf.rs
+similarity index 100%
+rename from src/cli/outputs/pdf.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/pdf.rs
+diff --git a/src/cli/outputs/preview.rs b/packaging/lab-rhwp-cli/src/cli/outputs/preview.rs
+similarity index 100%
+rename from src/cli/outputs/preview.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/preview.rs
+diff --git a/src/cli/outputs/raster.rs b/packaging/lab-rhwp-cli/src/cli/outputs/raster.rs
+similarity index 100%
+rename from src/cli/outputs/raster.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/raster.rs
+diff --git a/src/cli/outputs/sixel.rs b/packaging/lab-rhwp-cli/src/cli/outputs/sixel.rs
+similarity index 100%
+rename from src/cli/outputs/sixel.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/sixel.rs
+diff --git a/src/cli/outputs/tabular.rs b/packaging/lab-rhwp-cli/src/cli/outputs/tabular.rs
+similarity index 100%
+rename from src/cli/outputs/tabular.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/tabular.rs
+diff --git a/src/cli/outputs/text.rs b/packaging/lab-rhwp-cli/src/cli/outputs/text.rs
+similarity index 100%
+rename from src/cli/outputs/text.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/text.rs
+diff --git a/src/cli/outputs/vector.rs b/packaging/lab-rhwp-cli/src/cli/outputs/vector.rs
+similarity index 100%
+rename from src/cli/outputs/vector.rs
+rename to packaging/lab-rhwp-cli/src/cli/outputs/vector.rs
+diff --git a/src/cli/protocol/capsule/audit.rs b/packaging/lab-rhwp-cli/src/cli/protocol/capsule/audit.rs
+similarity index 100%
+rename from src/cli/protocol/capsule/audit.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/capsule/audit.rs
+diff --git a/src/cli/protocol/capsule/lineage.rs b/packaging/lab-rhwp-cli/src/cli/protocol/capsule/lineage.rs
+similarity index 100%
+rename from src/cli/protocol/capsule/lineage.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/capsule/lineage.rs
+diff --git a/src/cli/protocol/capsule/mod.rs b/packaging/lab-rhwp-cli/src/cli/protocol/capsule/mod.rs
+similarity index 100%
+rename from src/cli/protocol/capsule/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/capsule/mod.rs
+diff --git a/src/cli/protocol/capsule/replay.rs b/packaging/lab-rhwp-cli/src/cli/protocol/capsule/replay.rs
+similarity index 100%
+rename from src/cli/protocol/capsule/replay.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/capsule/replay.rs
+diff --git a/src/cli/protocol/capsule/signing.rs b/packaging/lab-rhwp-cli/src/cli/protocol/capsule/signing.rs
+similarity index 100%
+rename from src/cli/protocol/capsule/signing.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/capsule/signing.rs
+diff --git a/src/cli/protocol/exchange/bundle.rs b/packaging/lab-rhwp-cli/src/cli/protocol/exchange/bundle.rs
+similarity index 100%
+rename from src/cli/protocol/exchange/bundle.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/exchange/bundle.rs
+diff --git a/src/cli/protocol/exchange/disclosure.rs b/packaging/lab-rhwp-cli/src/cli/protocol/exchange/disclosure.rs
+similarity index 100%
+rename from src/cli/protocol/exchange/disclosure.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/exchange/disclosure.rs
+diff --git a/src/cli/protocol/exchange/mod.rs b/packaging/lab-rhwp-cli/src/cli/protocol/exchange/mod.rs
+similarity index 100%
+rename from src/cli/protocol/exchange/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/exchange/mod.rs
+diff --git a/src/cli/protocol/exchange/settlement.rs b/packaging/lab-rhwp-cli/src/cli/protocol/exchange/settlement.rs
+similarity index 100%
+rename from src/cli/protocol/exchange/settlement.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/exchange/settlement.rs
+diff --git a/src/cli/protocol/harness.rs b/packaging/lab-rhwp-cli/src/cli/protocol/harness.rs
+similarity index 100%
+rename from src/cli/protocol/harness.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/harness.rs
+diff --git a/src/cli/protocol/mod.rs b/packaging/lab-rhwp-cli/src/cli/protocol/mod.rs
+similarity index 100%
+rename from src/cli/protocol/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/mod.rs
+diff --git a/src/cli/protocol/plan/condition.rs b/packaging/lab-rhwp-cli/src/cli/protocol/plan/condition.rs
+similarity index 100%
+rename from src/cli/protocol/plan/condition.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/plan/condition.rs
+diff --git a/src/cli/protocol/plan/execution.rs b/packaging/lab-rhwp-cli/src/cli/protocol/plan/execution.rs
+similarity index 100%
+rename from src/cli/protocol/plan/execution.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/plan/execution.rs
+diff --git a/src/cli/protocol/plan/import.rs b/packaging/lab-rhwp-cli/src/cli/protocol/plan/import.rs
+similarity index 100%
+rename from src/cli/protocol/plan/import.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/plan/import.rs
+diff --git a/src/cli/protocol/plan/mod.rs b/packaging/lab-rhwp-cli/src/cli/protocol/plan/mod.rs
+similarity index 100%
+rename from src/cli/protocol/plan/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/plan/mod.rs
+diff --git a/src/cli/protocol/plan/template.rs b/packaging/lab-rhwp-cli/src/cli/protocol/plan/template.rs
+similarity index 100%
+rename from src/cli/protocol/plan/template.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/plan/template.rs
+diff --git a/src/cli/protocol/trust/anchor.rs b/packaging/lab-rhwp-cli/src/cli/protocol/trust/anchor.rs
+similarity index 100%
+rename from src/cli/protocol/trust/anchor.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/trust/anchor.rs
+diff --git a/src/cli/protocol/trust/gate.rs b/packaging/lab-rhwp-cli/src/cli/protocol/trust/gate.rs
+similarity index 100%
+rename from src/cli/protocol/trust/gate.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/trust/gate.rs
+diff --git a/src/cli/protocol/trust/governance.rs b/packaging/lab-rhwp-cli/src/cli/protocol/trust/governance.rs
+similarity index 100%
+rename from src/cli/protocol/trust/governance.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/trust/governance.rs
+diff --git a/src/cli/protocol/trust/mod.rs b/packaging/lab-rhwp-cli/src/cli/protocol/trust/mod.rs
+similarity index 100%
+rename from src/cli/protocol/trust/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/protocol/trust/mod.rs
+diff --git a/src/cli/queries/control_dump/mod.rs b/packaging/lab-rhwp-cli/src/cli/queries/control_dump/mod.rs
+similarity index 100%
+rename from src/cli/queries/control_dump/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/control_dump/mod.rs
+diff --git a/src/cli/queries/control_dump/shape.rs b/packaging/lab-rhwp-cli/src/cli/queries/control_dump/shape.rs
+similarity index 100%
+rename from src/cli/queries/control_dump/shape.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/control_dump/shape.rs
+diff --git a/src/cli/queries/control_dump/story.rs b/packaging/lab-rhwp-cli/src/cli/queries/control_dump/story.rs
+similarity index 100%
+rename from src/cli/queries/control_dump/story.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/control_dump/story.rs
+diff --git a/src/cli/queries/control_dump/table.rs b/packaging/lab-rhwp-cli/src/cli/queries/control_dump/table.rs
+similarity index 100%
+rename from src/cli/queries/control_dump/table.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/control_dump/table.rs
+diff --git a/src/cli/queries/data_extraction.rs b/packaging/lab-rhwp-cli/src/cli/queries/data_extraction.rs
+similarity index 100%
+rename from src/cli/queries/data_extraction.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/data_extraction.rs
+diff --git a/src/cli/queries/diagnostics.rs b/packaging/lab-rhwp-cli/src/cli/queries/diagnostics.rs
+similarity index 100%
+rename from src/cli/queries/diagnostics.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/diagnostics.rs
+diff --git a/src/cli/queries/digest.rs b/packaging/lab-rhwp-cli/src/cli/queries/digest.rs
+similarity index 100%
+rename from src/cli/queries/digest.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/digest.rs
+diff --git a/src/cli/queries/document_inventory.rs b/packaging/lab-rhwp-cli/src/cli/queries/document_inventory.rs
+similarity index 100%
+rename from src/cli/queries/document_inventory.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/document_inventory.rs
+diff --git a/src/cli/queries/explain.rs b/packaging/lab-rhwp-cli/src/cli/queries/explain.rs
+similarity index 100%
+rename from src/cli/queries/explain.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/explain.rs
+diff --git a/src/cli/queries/explore.rs b/packaging/lab-rhwp-cli/src/cli/queries/explore.rs
+similarity index 100%
+rename from src/cli/queries/explore.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/explore.rs
+diff --git a/src/cli/queries/info.rs b/packaging/lab-rhwp-cli/src/cli/queries/info.rs
+similarity index 100%
+rename from src/cli/queries/info.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/info.rs
+diff --git a/src/cli/queries/ir_comparison.rs b/packaging/lab-rhwp-cli/src/cli/queries/ir_comparison.rs
+similarity index 100%
+rename from src/cli/queries/ir_comparison.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/ir_comparison.rs
+diff --git a/src/cli/queries/mod.rs b/packaging/lab-rhwp-cli/src/cli/queries/mod.rs
+similarity index 100%
+rename from src/cli/queries/mod.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/mod.rs
+diff --git a/src/cli/queries/page_dump.rs b/packaging/lab-rhwp-cli/src/cli/queries/page_dump.rs
+similarity index 100%
+rename from src/cli/queries/page_dump.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/page_dump.rs
+diff --git a/src/cli/queries/position_diagnostics.rs b/packaging/lab-rhwp-cli/src/cli/queries/position_diagnostics.rs
+similarity index 100%
+rename from src/cli/queries/position_diagnostics.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/position_diagnostics.rs
+diff --git a/src/cli/queries/scan.rs b/packaging/lab-rhwp-cli/src/cli/queries/scan.rs
+similarity index 100%
+rename from src/cli/queries/scan.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/scan.rs
+diff --git a/src/cli/queries/search.rs b/packaging/lab-rhwp-cli/src/cli/queries/search.rs
+similarity index 100%
+rename from src/cli/queries/search.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/search.rs
+diff --git a/src/cli/queries/security_inspection.rs b/packaging/lab-rhwp-cli/src/cli/queries/security_inspection.rs
+similarity index 100%
+rename from src/cli/queries/security_inspection.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/security_inspection.rs
+diff --git a/src/cli/queries/structure.rs b/packaging/lab-rhwp-cli/src/cli/queries/structure.rs
+similarity index 100%
+rename from src/cli/queries/structure.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/structure.rs
+diff --git a/src/cli/queries/structured_objects.rs b/packaging/lab-rhwp-cli/src/cli/queries/structured_objects.rs
+similarity index 100%
+rename from src/cli/queries/structured_objects.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/structured_objects.rs
+diff --git a/src/cli/queries/verification.rs b/packaging/lab-rhwp-cli/src/cli/queries/verification.rs
+similarity index 100%
+rename from src/cli/queries/verification.rs
+rename to packaging/lab-rhwp-cli/src/cli/queries/verification.rs
+diff --git a/src/cli/units.rs b/packaging/lab-rhwp-cli/src/cli/units.rs
+similarity index 100%
+rename from src/cli/units.rs
+rename to packaging/lab-rhwp-cli/src/cli/units.rs
+diff --git a/src/disclose.rs b/packaging/lab-rhwp-cli/src/disclose.rs
+similarity index 100%
+rename from src/disclose.rs
+rename to packaging/lab-rhwp-cli/src/disclose.rs
+diff --git a/src/lineage_bundle.rs b/packaging/lab-rhwp-cli/src/lineage_bundle.rs
+similarity index 100%
+rename from src/lineage_bundle.rs
+rename to packaging/lab-rhwp-cli/src/lineage_bundle.rs
+diff --git a/src/main.rs b/packaging/lab-rhwp-cli/src/main.rs
+similarity index 100%
+rename from src/main.rs
+rename to packaging/lab-rhwp-cli/src/main.rs
+diff --git a/src/mcp_serve.rs b/packaging/lab-rhwp-cli/src/mcp_serve.rs
+similarity index 100%
+rename from src/mcp_serve.rs
+rename to packaging/lab-rhwp-cli/src/mcp_serve.rs
+diff --git a/src/policy_gate.rs b/packaging/lab-rhwp-cli/src/policy_gate.rs
+similarity index 100%
+rename from src/policy_gate.rs
+rename to packaging/lab-rhwp-cli/src/policy_gate.rs
+diff --git a/src/settle.rs b/packaging/lab-rhwp-cli/src/settle.rs
+similarity index 100%
+rename from src/settle.rs
+rename to packaging/lab-rhwp-cli/src/settle.rs

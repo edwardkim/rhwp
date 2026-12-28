@@ -1,8 +1,9 @@
 //! 관계형: 확인된 HFT 선언과 실제 CFF 공급자가 굵기 전진을 소유하고 가운데 정렬을 보존한다.
-//! 주석 갱신: 2026-11-12T01:03:06+09:00. 신규 검사.
+//! 주석 갱신: 2026-12-29T04:39:03+09:00. 신원 없는 표시 글꼴 검사 추가(직전 변경 2026-12-22T13:41:05+09:00 ef9e25efc0).
 //! 측정: 2026-11-12, 96 DPI, PDFium 독립 한컴 2024 Print, raw 2px 실루엣.
 //! strawberry-tracking.hwpx 전체 1쪽: Native/fresh WASM 모두 89.84% → 100.00%, 전쪽 최저 100.00%.
 //! 12/18/24pt 보통·굵게의 같은 영역을 확대 판독했다. 실제 페이지 px를 고정하지 않는다.
+//! 신원 없는 표시 글꼴의 시각 근거는 문서 #879 전쪽 표 mydocs/pr/assets/issue_879_page_top/ 이다.
 //! 정식 근거: mydocs/pr/assets/issue8957/tracking/ 및 pdf/issue8957/strawberry-tracking-2024.pdf.
 //! 공개 검사에서는 원본 프로그램의 family와 실제 굵기 비트를 읽는다.
 //! 명시적으로 공급한 원래 family의 확대·가운데 정렬은 통합 검증에서 원본으로 대조했다.
@@ -36,6 +37,21 @@ fn render(
     size: i32,
     bold: bool,
 ) -> RenderNode {
+    render_supplied(source, source_type, family, bytes, text, size, bold, true)
+}
+
+/// `identified` 가 거짓이면 환경이 표시 글꼴 이름만 주고 프로그램 신원은 지정하지 않는다.
+#[allow(clippy::too_many_arguments)]
+fn render_supplied(
+    source: &str,
+    source_type: u8,
+    family: &str,
+    bytes: &[u8],
+    text: &str,
+    size: i32,
+    bold: bool,
+    identified: bool,
+) -> RenderNode {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
     let mut doc = core.document().clone();
@@ -64,9 +80,16 @@ fn render(
     let json = format!(
         r#"[{{"query":"{source}","family":"{family}","programId":"{id}","trueType":false,"openTypeCff":true}}]"#
     );
-    let env = FontEnvironment::from_available_programs(&doc.doc_info, &json)
+    let env = if identified {
+        FontEnvironment::from_available_programs(&doc.doc_info, &json)
+            .unwrap()
+            .unwrap()
+    } else {
+        FontEnvironment::from_json(&format!(
+            r#"{{"id":"display-only","preserveSourceMetrics":true,"substitutions":{{"{source}":"{family}"}}}}"#
+        ))
         .unwrap()
-        .unwrap();
+    };
     core.set_document(doc);
     core.insert_text_native(0, 0, 0, text).unwrap();
     core.set_font_environment(Some(env)).unwrap();
@@ -124,6 +147,30 @@ fn fallback_program_does_not_borrow_verified_tracking_in_centered_layout() {
                 EmbeddedTextMeasurer.compute_char_positions(" ", &r.style)
             );
         }
+    }
+}
+
+/// 신원 없이 빌려 온 표시 글꼴은 전진을 소유하지 않아 확인된 선언의 굵기 전진 0.05em이 남는다.
+/// 폭은 인쇄 장치 격자로 반올림되어 0.1px 안에서 비교한다.
+/// 문서 #879 의 신명 태명조·양재 본목각M 이 이 경우다.
+#[test]
+fn display_font_without_identity_keeps_the_declared_tracking() {
+    for source in ["신명 태명조", "양재 본목각M"] {
+        let width = |bold| {
+            let node = render_supplied(source, 2, "Display Only", CFF, "가 가", 1800, bold, false);
+            let RenderNodeType::TextRun(run) = &node.node_type else {
+                unreachable!()
+            };
+            let program = run.style.native_otf_metrics.as_ref().unwrap();
+            assert!(program.needs_faux_bold('가') || !bold);
+            assert!(run.style.source_verified_hft_bold_tracking);
+            (node.bbox.width, run.style.font_size)
+        };
+        let ((regular, _), (bold, em)) = (width(false), width(true));
+        assert!(
+            (bold - regular - 2.0 * 0.05 * em).abs() < 0.1,
+            "{source}: {regular} -> {bold}"
+        );
     }
 }
 

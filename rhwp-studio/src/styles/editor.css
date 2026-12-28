@@ -37,6 +37,40 @@
   cursor: default;
 }
 
+/* #6821 기본 가로 스크롤이 캔버스보다 먼저 표시되는 동안에만 그 차이를 상쇄한다.
+   새 그림이 반영되면 painted-x와 스크롤 위치가 같아져 변환량은 다시 0이다. */
+@supports (animation-timeline: --ruler-x) and (timeline-scope: --ruler-x) and (scroll-timeline: --ruler-x x)
+  and (animation-range-end: calc(100% + 1px)) {
+  #editor-area { timeline-scope: --ruler-x; }
+  #scroll-container { scroll-timeline: --ruler-x x; }
+  /* 이동으로 새로 드러나는 끝부분도 다음 paint까지 기존 눈금자 띠를 유지한다. */
+  @media screen {
+    #editor-area::before {
+      content: '';
+      grid-column: 2;
+      grid-row: 1;
+      background: var(--ruler-bg);
+      border-bottom: 1px solid var(--ui-border-strong);
+      pointer-events: none;
+    }
+  }
+  #ruler-corner { z-index: 1; }
+  #h-ruler {
+    animation: align-ruler-x linear both;
+    animation-timeline: --ruler-x;
+    /* 오른쪽 끝도 진행 구간에 두어 역방향 첫 프레임까지 동기화한다.
+       아래 이동 거리도 같은 만큼 연장해 실제 스크롤과 1:1로 맞춘다. */
+    --ruler-extension: 1px;
+    animation-range-end: calc(100% + var(--ruler-extension));
+  }
+  @keyframes align-ruler-x {
+    from { transform: translateX(var(--ruler-painted-x, 0px)); }
+    to {
+      transform: translateX(calc(var(--ruler-painted-x, 0px) - var(--ruler-scroll-range, 0px) - var(--ruler-extension)));
+    }
+  }
+}
+
 /* 세로 눈금자 */
 #v-ruler {
   display: block;

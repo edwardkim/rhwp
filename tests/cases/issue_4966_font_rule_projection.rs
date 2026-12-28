@@ -3,6 +3,8 @@
 //! 입력·기준: `assets/font-rules/` 레지스트리와 합성 빈 문서.
 //! API·데이터 계약을 검사하며 화면 시각 일치율은 측정하지 않는다.
 //! 주석 갱신: 2026-11-10T07:21:00+09:00. #8856의 기록된 한양해서 메트릭 별칭을 포함한다.
+//! 주석 갱신 2026-12-28T23:14:28+09:00. 직전 변경 2026-12-04T15:03:06+09:00 (`031ee5e79e8d77b60bf783b188538835596ab0d0`).
+//! #11043의 글꼴 공급 근거는 `assets/font-rules/evidence/pr-11043-hanbatang.json`에 기록했다.
 use std::collections::{BTreeMap, BTreeSet};
 
 use rhwp::document_core::DocumentCore;
@@ -150,7 +152,7 @@ fn sealed_v1_semantics_change_only_by_recorded_replacement() {
 
     assert_eq!(v1_rules.len(), 830);
     assert_eq!(v2["summary"]["activeRuleCount"], 856);
-    assert_eq!(v2["summary"]["retiredRuleCount"], 11);
+    assert_eq!(v2["summary"]["retiredRuleCount"], 11 + 2 * 4);
 
     let mut expected_semantics: BTreeMap<_, _> = v1_rules
         .iter()
@@ -323,6 +325,8 @@ fn sealed_v1_semantics_change_only_by_recorded_replacement() {
         include_str!("../../assets/font-rules/changes/issue-1994-hankyoreh-webfont.json"),
         include_str!("../../assets/font-rules/changes/issue-1994-hankyoreh-canvaskit.json"),
         include_str!("../../assets/font-rules/changes/issue-7688-batangche-canvaskit-supply.json"),
+        include_str!("../../assets/font-rules/changes/pr-11043-hanbatang-canvas2d.json"),
+        include_str!("../../assets/font-rules/changes/pr-11043-hanbatang-canvaskit.json"),
     ] {
         let change: serde_json::Value = serde_json::from_str(payload).unwrap();
         let projection = change["expectedDelta"]["projectionId"].as_str().unwrap();
@@ -388,6 +392,31 @@ fn sealed_v1_semantics_change_only_by_recorded_replacement() {
         })
         .collect();
     assert_eq!(v2_semantics, expected_semantics);
+
+    // #11043의 새 규칙은 ID와 다운로드 주소 외에 봉인된 공급 조건을 그대로 유지한다.
+    for (projection, path) in [
+        ("canvas2d-webfont", "/supply/sourceUrl"),
+        ("canvaskit-sfnt", "/supply/online/sources/0/url"),
+    ] {
+        for face in ["함초롬바탕", "함초롱바탕", "한컴바탕", "새바탕"] {
+            let original = v1_rules
+                .iter()
+                .find(|rule| {
+                    rule["sourceFace"] == face && rule["projections"][0]["id"] == projection
+                })
+                .expect("봉인된 함초롬바탕 공급 규칙");
+            let id = &replacements[original["ruleId"].as_str().unwrap()];
+            let mut expected = semantic_rule(original, "studio-supply.font-list");
+            expected["ruleId"] = id.as_str().into();
+            let url = expected.pointer_mut(path).expect("공급 주소");
+            assert_eq!(
+                url.as_str(),
+                Some("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff")
+            );
+            *url = "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff".into();
+            assert_eq!(v2_semantics[id], expected, "{projection} {face}");
+        }
+    }
 
     for projection in [
         "rust-layout-name",

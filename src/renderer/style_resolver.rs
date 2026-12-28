@@ -64,9 +64,9 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     styles.source_hwp3_native = profile.hwp3_native_layout();
     apply_profile_text_metrics(&mut styles, document, profile);
     styles.legacy_body_symbols = document.uses_legacy_body_symbols();
-    // 한컴 2014 계열(9.x) HWP5도 한양신명조 기호 슬롯의 U+2027을 반각으로 전진한다.
-    styles.legacy_hft_symbol_point = document.provenance.format
-        == crate::model::provenance::SourceFormat::Hwp5
+    // 한양신명조 기호 슬롯 U+2027의 반각 전진은 7~9.x HWP5가 저장한 줄의 속성이다.
+    // HWP5에서 내보낸 HWPX도 유지하고, HWPX에서 변환한 HWP의 옛 합성 요약은 제외한다.
+    styles.legacy_hft_symbol_point = profile.hwp5_stored_pagination_layout()
         && matches!(document.provenance.hancom_save_major, Some(7..=9));
     // 한글 5.x 저장본의 혼합 HFT에서 한컴 2020 Print는 기호 슬롯의 •만
     // 한컴바탕으로 대체한다. 전각 원본 대신 이 프로그램 폭에 장평·자간을 적용한다.

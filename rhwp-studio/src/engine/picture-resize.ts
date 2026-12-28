@@ -49,3 +49,15 @@ export function computeArrowResize(
     after: { width: newW, height: newH },
   };
 }
+
+/** 모서리는 두 축, 가운데 손잡이는 해당 축만 바꾼다. 그림 묶음의 모서리만 같은 배율을 쓴다. */
+export function multiResizeScales(
+  dir: string,
+  original: { w: number; h: number },
+  resized: { width: number; height: number },
+  imageCorners: boolean,
+): { sx: number; sy: number } {
+  const sx = dir === 'n' || dir === 's' ? 1 : resized.width / original.w;
+  const sy = dir === 'e' || dir === 'w' ? 1 : resized.height / original.h;
+  return { sx, sy: imageCorners ? sx : sy };
+}

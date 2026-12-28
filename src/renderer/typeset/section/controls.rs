@@ -880,11 +880,28 @@ impl TypesetEngine {
                                 // 따로 있다 — 다음 문단은 문단 시작 + 오프셋 + 띠에서 시작한다
                                 // (배치 `layout_shape_item` 과 같은 판정).
                                 let band_end_above_line = (pic.caption.is_none()
-                                    && crate::renderer::textless_host_line_above_topbottom_float(
+                                    && (crate::renderer::textless_host_line_above_topbottom_float(
                                         paragraphs,
                                         para_idx,
                                         &pic.common,
-                                    )
+                                    ) || (!st.profile.session_edited()
+                                        && (st.profile.hwp5_stored_pagination_layout()
+                                            || st.profile.hwpx_stored_layout())
+                                        && crate::renderer::stored_text_host_line_above_topbottom_float(
+                                            para,
+                                            paragraphs.get(para_idx + 1),
+                                            &pic.common,
+                                            host_spacing_before,
+                                            paragraphs
+                                                .get(para_idx + 1)
+                                                .and_then(|next| {
+                                                    styles
+                                                        .para_styles
+                                                        .get(next.para_shape_id as usize)
+                                                })
+                                                .map_or(0.0, |style| style.spacing_before),
+                                            self.dpi,
+                                        )))
                                     && (st.pages.len(), st.current_column)
                                         == (picture_host_origin.0, picture_host_origin.1))
                                     .then(|| {
@@ -1140,14 +1157,26 @@ impl TypesetEngine {
             .para_styles
             .get(para.para_shape_id as usize)
             .map_or(0.0, |style| style.spacing_after);
+        let stored_ladder_is_source = (st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited();
         let spacing_after = crate::renderer::float_placement::paragraph_float_closing_spacing_after(
-            (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-                && !st.profile.session_edited(),
+            stored_ladder_is_source,
             para,
             paragraphs.get(para_idx + 1),
             spacing_after,
         );
-        st.finish_paragraph_float_flow(para_idx, spacing_after);
+        let closed_stack_lift = stored_ladder_is_source
+            .then(|| {
+                crate::renderer::stored_float_anchor::closed_stack_paragraph_end_lift_px(
+                    para,
+                    paragraphs.get(para_idx + 1),
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten();
+        st.finish_paragraph_float_flow(para_idx, spacing_after, closed_stack_lift);
 
         Ok(())
     }

@@ -1,0 +1,24 @@
+{
+  "source_sha": "cd3e3f6db9c622d514bc6793966c670df180d3e2",
+  "hwp_sha256": "a32e975f26b6afc8fd3437668877c0142a0e6e3e8aab6f8b682d0019c07b2ef7",
+  "pdf_sha256": "c5e350e7ad83f8b60e80a1f1252384b5629cda7e822ea6d02b7d602dd5f2a71d",
+  "affected_pages": [
+    1
+  ],
+  "pdf_fonts": [
+    "pdffonts 1쪽: HCI Poppy, H2hdrM, Type 3",
+    "pdftohtml 1쪽의 날짜가 HCI Poppy로 인쇄됨"
+  ],
+  "rhwp_fonts": [
+    "Canvas 글꼴 결정 추적: HCI Poppy의 원래 진행폭, 그리기 이름은 Palatino Linotype 대체 경로"
+  ],
+  "font_supply_attempts": [
+    "같은 원본의 96 DPI 출력에서 Canvas font-catalog와 기본 웹폰트 공급을 사용. 생성 목록에 HCI Poppy, H2hdrM, HY헤드라인M, Palatino Linotype 원본 face 없음",
+    "한컴 PDF 글꼴 목록, Canvas 글꼴 결정 기록, 양쪽 색상·배치 및 쪽수를 직접 대조"
+  ],
+  "unresolvable_reason": "이 실행 환경의 검증용 글꼴 목록에는 한컴 인쇄의 두 face 원본 프로그램이 없어 같은 획을 공급할 수 없음.",
+  "geometry_review_evidence": "표지의 두 제목 줄, 파란 띠, 부제 한 줄, 날짜, 로고의 페이지·줄 소속과 배치가 같다. 1쪽 차이는 제목과 작은 부제 및 날짜 글자의 획과 잉크 폭에서 보인다. 전쪽 쪽수 37 대 37, 영향 위치 8쪽은 98% 이상.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

@@ -434,6 +434,13 @@ export class InputHandler {
     reorderStandalone?: boolean;
     beforePara?: number;
     hasMoved?: boolean;
+    /** 끌기를 시작한 쪽과 그때의 표 상자(px). 다른 쪽에 놓을 때 자리를 셈한다. */
+    startPageIndex: number;
+    startBox: { x: number; y: number; width: number; height: number };
+    /** 표 안의 표는 놓은 쪽으로 옮겨 붙이지 않는다. */
+    nested: boolean;
+    /** 마우스가 다른 쪽에 있으면 그 쪽과 표 왼쪽 위가 놓일 자리(px). */
+    drop?: { pageIndex: number; x: number; y: number };
   } | null = null;
 
   /**
@@ -505,6 +512,8 @@ export class InputHandler {
     startClientY: number;
     pageIndex: number;
     bbox: { x: number; y: number; w: number; h: number };
+    /** 같은 쪽의 회전 없는 본문 그림을 함께 비례 조절할 때의 배율 하한 */
+    imageGroupMinScale?: number;
     /** 다중 선택 리사이즈 시 각 개체의 원래 크기/위치 */
     multiRefs?: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[];
   } | null = null;
@@ -5375,7 +5384,7 @@ export class InputHandler {
   getSelectedPictureRef(): { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellIdx?: number; cellParaIdx?: number; outerTableControlIdx?: number; cellPath?: Array<{ controlIndex: number; cellIndex: number; cellParaIndex: number }>; noteRef?: any; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } } | null { return this.cursor.getSelectedPictureRef(); }
 
   /**
-   * 선택된 개체 밖(인접 문단)의 위치 — 커서를 옮기지 않는다 (Task #3351).
+   * 선택된 개체가 놓인 캐럿 자리 — 커서를 옮기지 않는다 (Task #3351).
    *
    * 개체 조작을 기록하는 쪽이 "그 조작이 일어난 자리" 를 캐럿으로 남기기 위해 쓴다.
    */

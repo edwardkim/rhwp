@@ -23,7 +23,7 @@ use std::path::Path;
 use std::process::Command;
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned())
+    test_cli!("rhwp").to_owned()
 }
 
 fn pages() -> Value {

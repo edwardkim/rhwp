@@ -1,5 +1,5 @@
 use crate::wmf::converter::{
-    svg::{device_context::BlitDestRect, node::Node, util::url_string, Fill},
+    svg::{device_context::BlitDestRect, node::Node, util::url_string, xor_mask, Fill},
     *,
 };
 
@@ -177,19 +177,38 @@ impl BrushOnlyRopSequence {
         });
     }
 
+    /// 확정한 마스크를 출력 요소로 바꾼다.
+    ///
+    /// 그림으로 넣은 WMF는 비트맵 표면에서 재생되므로 사각형 DPa의 비트가 그대로 남는다.
+    /// OLE 표시 레코드는 인쇄 장치에 직접 재생되고(`direct_playback`), 이 장치는 사각형 DPa의
+    /// 비트를 적용하지 않고 바깥 XOR 사각형을 브러시 색으로 채운다. 도형 마스크의 비트는 두
+    /// 경로가 모두 보존한다. 근거: 한글 2020 인쇄본 `pdf/docs870/safety_diagnosis_ch2-2020.pdf`
+    /// 41~44쪽의 네 그림에서 사각형 57개는 모두 단색 사각형, 도형 71개는 모두 8×8 무늬다.
     pub fn finish(
         self,
         mut definitions: Vec<Node>,
         mut elements: Vec<Node>,
+        direct_playback: bool,
     ) -> (Vec<Node>, Vec<Node>) {
-        let bitmap_masks: Vec<_> = self
-            .bitmap_masks
+        let mut bitmap_masks = self.bitmap_masks;
+        if direct_playback {
+            for (index, color, _) in bitmap_masks.drain(..) {
+                elements[index] = elements[index - 1]
+                    .clone()
+                    .without(xor_mask::ROLE)
+                    .set("fill", color);
+            }
+        }
+        let bitmap_masks: Vec<_> = bitmap_masks
             .into_iter()
             .map(|(index, color, rect)| {
                 let mask = elements[index]
                     .clone()
                     .set("id", format!("rop_bitmap_source{index}"));
-                let paint = elements[index - 1].clone().set("fill", &color);
+                let paint = elements[index - 1]
+                    .clone()
+                    .without(xor_mask::ROLE)
+                    .set("fill", &color);
                 (index, mask, color, rect, Some(paint))
             })
             .collect();
@@ -648,12 +667,17 @@ impl TernaryRasterOperator {
                     return Ok(None);
                 }
 
-                Node::new("rect")
+                let rect = Node::new("rect")
                     .set("x", self.rect.x)
                     .set("y", self.rect.y)
                     .set("width", self.rect.width)
                     .set("height", self.rect.height)
-                    .set("fill", fill.as_str())
+                    .set("fill", fill.as_str());
+                if operation == TernaryRasterOperation::PATINVERT {
+                    xor_mask::tag_solid_invert(rect)
+                } else {
+                    rect
+                }
             }
             operation if operation.use_source() => {
                 info!(

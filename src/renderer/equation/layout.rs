@@ -400,6 +400,11 @@ impl EqLayout {
             EqNode::Function(s) => self.layout_function(s, fs),
             // 인용은 명령 해석만 막고 현재 글꼴 전환은 보존한다.
             EqNode::Quoted(s) => self.layout_literal_text(s, fs),
+            // 선택 문자열을 생략한 HWP5 분수도 같은 구형 분수 프레임을 쓴다(한글 2020 인쇄본의
+            // 분수선 길이·분모 원점: 숫자 폭 + 5/6em, 양 끝 1/8em 안쪽).
+            EqNode::Fraction { numer, denom } if self.implicit_legacy_font => {
+                legacy::fraction(self.layout_node(numer, fs), self.layout_node(denom, fs), fs)
+            }
             EqNode::Fraction { numer, denom } => self.layout_fraction(numer, denom, fs),
             EqNode::Atop { top, bottom } => self.layout_atop(top, bottom, fs),
             EqNode::Binomial { top, bottom } => self.layout_binomial(top, bottom, fs),
@@ -737,6 +742,10 @@ impl EqLayout {
         if self.legacy_ole && text == "|" {
             // 옛 OLE 수식의 vert는 선 자체의 잉크 폭이 아닌 한 em 슬롯을
             // 소비한다. 선을 그 슬롯 가운데에 두고 뒤 분수의 전진을 유지한다.
+            return self.centered_symbol(text, fs, fs);
+        }
+        if self.implicit_legacy_font && matches!(text, "≤" | "≥" | "∴") {
+            // 구형 수식 기호는 한 em 슬롯을 쓴다(한글 2020 인쇄본의 x≤319.2·∴x≤3990 원점 간격).
             return self.centered_symbol(text, fs, fs);
         }
         if (self.hancom_math_face || self.hancom_eqn)
@@ -1178,6 +1187,8 @@ fn estimate_unicode_char_width(ch: char) -> f64 {
         '△' | '▽' | '○' | '◇' | '⋄' => 0.7,
         // CJK — 전각
         '\u{3000}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}' | '\u{AC00}'..='\u{D7AF}' => 1.0,
+        // 전각 형태 — 한컴 Print(`pdf/docs1252` 80쪽)의 `～`는 한글과 같은 1em을 전진한다.
+        '\u{FF01}'..='\u{FF60}' | '\u{FFE0}'..='\u{FFE6}' => 1.0,
         // 기타 비-ASCII — 중간 너비 기본값
         _ => 0.6,
     }

@@ -98,8 +98,8 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
     ) -> Option<RowCutResult> {
         let profile = self.profile.get();
-        if !profile.hwpx_container()
-            || !profile.hwpx_stored_layout()
+        // HWPX→HWP 변환본에서도 저장 줄의 원점과 되감김은 같은 조각 경계를 가리킨다.
+        if !profile.hwpx_stored_layout()
             || profile.hwp5_origin_hwpx()
             || profile.session_edited()
             || table.common.treat_as_char

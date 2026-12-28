@@ -38,8 +38,7 @@ impl Drop for Scratch {
     }
 }
 fn run(args: &[&str]) -> Output {
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     Command::new(binary).args(args).output().unwrap()
 }
 fn path(p: &Path) -> &str {
@@ -239,8 +238,7 @@ fn pdf_cli_password_stdin_retries_without_replacing_output_on_authentication_fai
     );
     assert_eq!(std::fs::read(&output).unwrap(), b"keep destination");
     let with_password = |password: &str| {
-        let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-            .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+        let binary = test_cli!("rhwp").to_owned();
         let mut child = Command::new(binary)
             .args([
                 "import-pdf",

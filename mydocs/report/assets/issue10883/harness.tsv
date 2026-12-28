@@ -1,0 +1,15 @@
+case	test	passed	failed	expect_success
+current	root-agent_context_cost_contract	8	0	1
+current	root-agent_provenance_skill_contract	1	0	1
+current	root-rhwp_q_dispatch_contract	4	0	1
+current	current-rhwp_q_dispatch_contract	1	0	1
+one	root-agent_context_cost_contract	8	0	1
+one	root-agent_provenance_skill_contract	1	0	1
+one	root-rhwp_q_dispatch_contract	4	0	1
+one	one-rhwp_q_dispatch_contract	0	1	0
+three	root-agent_context_cost_contract	8	0	1
+three	root-agent_provenance_skill_contract	1	0	1
+three	root-rhwp_q_dispatch_contract	4	0	1
+three	three-rhwp_q_dispatch_contract	0	1	0
+missing-variable	root-agent_provenance_skill_contract	1	0	1
+invalid-path	root-agent_provenance_skill_contract	0	1	0

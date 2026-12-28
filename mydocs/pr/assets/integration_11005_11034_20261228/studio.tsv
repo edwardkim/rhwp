@@ -1,0 +1,85 @@
+build	local_fonts	case	page	pages	requested	actual	reason	error
+base-browser2	granted	inline-object-baseline	1	1	canvaskit	canvaskit		-
+base-browser2	granted	table-property-rewrap	1	1	canvaskit	canvaskit		-
+base-browser2	granted	petition_review_resolution	1	1	canvaskit	canvaskit		-
+base-browser2	granted	inline-table-line-ending-with-break	2	2	canvaskit	canvaskit		-
+base-browser2	granted	table-line-with-negative-spacing	1	1	canvaskit	canvaskit		-
+base-browser2	granted	policy_review_agenda	8	24	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: #견고딕
+base-browser2	granted	safety_diagnosis_ch2	43	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+base-browser2	granted	safety_diagnosis_ch2	46	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+base-browser2	granted	resettled-housing-report	2	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+base-browser2	granted	resettled-housing-report	22	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+base-browser2	granted	resettled-housing-report	83	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+base-browser2	granted	resettled-housing-report	113	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+base-browser-denied	denied	inline-object-baseline	1	1	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: HyhwpEQ
+base-browser-denied	denied	table-property-rewrap	1	1	canvaskit	canvaskit		-
+base-browser-denied	denied	petition_review_resolution	1	1	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: 한양견고딕
+base-browser-denied	denied	inline-table-line-ending-with-break	2	2	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: 한양신명조
+base-browser-denied	denied	table-line-with-negative-spacing	1	1	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: 한양신명조
+base-browser-denied	denied	policy_review_agenda	8	24	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: #견고딕, 한양신명조, Haansoft Batang
+base-browser-denied	denied	safety_diagnosis_ch2	43	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+base-browser-denied	denied	safety_diagnosis_ch2	46	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+base-browser-denied	denied	resettled-housing-report	2	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+base-browser-denied	denied	resettled-housing-report	22	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+base-browser-denied	denied	resettled-housing-report	83	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+base-browser-denied	denied	resettled-housing-report	113	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+candidate-browser	granted	inline-object-baseline	1	1	canvaskit	canvaskit		-
+candidate-browser	granted	table-property-rewrap	1	1	canvaskit	canvaskit		-
+candidate-browser	granted	petition_review_resolution	1	1	canvaskit	canvaskit		-
+candidate-browser	granted	inline-table-line-ending-with-break	2	2	canvaskit	canvaskit		-
+candidate-browser	granted	table-line-with-negative-spacing	1	1	canvaskit	canvaskit		-
+candidate-browser	granted	policy_review_agenda	8	24	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: #견고딕
+candidate-browser	granted	safety_diagnosis_ch2	43	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+candidate-browser	granted	safety_diagnosis_ch2	46	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+candidate-browser	granted	resettled-housing-report	2	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+candidate-browser	granted	resettled-housing-report	22	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+candidate-browser	granted	resettled-housing-report	83	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+candidate-browser	granted	resettled-housing-report	113	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+candidate-browser	granted	inline-object-baseline	1	1	canvas2d	canvas2d		-
+candidate-browser	granted	table-property-rewrap	1	1	canvas2d	canvas2d		-
+candidate-browser	granted	petition_review_resolution	1	1	canvas2d	canvas2d		-
+candidate-browser	granted	inline-table-line-ending-with-break	2	2	canvas2d	canvas2d		-
+candidate-browser	granted	table-line-with-negative-spacing	1	1	canvas2d	canvas2d		-
+candidate-browser	granted	policy_review_agenda	8	24	canvas2d	canvas2d		-
+candidate-browser	granted	safety_diagnosis_ch2	43	53	canvas2d	canvas2d		-
+candidate-browser	granted	safety_diagnosis_ch2	46	53	canvas2d	canvas2d		-
+candidate-browser	granted	resettled-housing-report	2	165	canvas2d	canvas2d		-
+candidate-browser	granted	resettled-housing-report	22	165	canvas2d	canvas2d		-
+candidate-browser	granted	resettled-housing-report	83	165	canvas2d	canvas2d		-
+candidate-browser	granted	resettled-housing-report	113	165	canvas2d	canvas2d		-
+candidate-browser	granted	inline-object-baseline	1	1	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	table-property-rewrap	1	1	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	petition_review_resolution	1	1	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	inline-table-line-ending-with-break	2	2	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	table-line-with-negative-spacing	1	1	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	policy_review_agenda	8	24	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	safety_diagnosis_ch2	43	53	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	safety_diagnosis_ch2	46	53	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	resettled-housing-report	2	165	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	resettled-housing-report	22	165	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	resettled-housing-report	83	165	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser	granted	resettled-housing-report	113	165	canvas2d	canvas2d	unsupportedRenderBackend	-
+candidate-browser-denied	denied	inline-object-baseline	1	1	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: HyhwpEQ
+candidate-browser-denied	denied	table-property-rewrap	1	1	canvaskit	canvaskit		-
+candidate-browser-denied	denied	petition_review_resolution	1	1	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: 한양견고딕
+candidate-browser-denied	denied	inline-table-line-ending-with-break	2	2	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: 한양신명조
+candidate-browser-denied	denied	table-line-with-negative-spacing	1	1	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: 한양신명조
+candidate-browser-denied	denied	policy_review_agenda	8	24	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: #견고딕, 한양신명조, Haansoft Batang
+candidate-browser-denied	denied	safety_diagnosis_ch2	43	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+candidate-browser-denied	denied	safety_diagnosis_ch2	46	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+candidate-browser-denied	denied	resettled-housing-report	2	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+candidate-browser-denied	denied	resettled-housing-report	22	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+candidate-browser-denied	denied	resettled-housing-report	83	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+candidate-browser-denied	denied	resettled-housing-report	113	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: -2002, 산돌고딕 L, 산돌명조 L, 한양견고딕, 한양신명조, 휴먼고딕, HY울릉도M, RHWP Hancom Legacy Equation
+verified-browser2	granted	inline-object-baseline	1	1	canvaskit	canvaskit		-
+verified-browser2	granted	table-property-rewrap	1	1	canvaskit	canvaskit		-
+verified-browser2	granted	petition_review_resolution	1	1	canvaskit	canvaskit		-
+verified-browser2	granted	inline-table-line-ending-with-break	2	2	canvaskit	canvaskit		-
+verified-browser2	granted	table-line-with-negative-spacing	1	1	canvaskit	canvaskit		-
+verified-browser2	granted	policy_review_agenda	8	24	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: #견고딕
+verified-browser2	granted	safety_diagnosis_ch2	43	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+verified-browser2	granted	safety_diagnosis_ch2	46	53	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다
+verified-browser2	granted	resettled-housing-report	2	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+verified-browser2	granted	resettled-housing-report	22	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+verified-browser2	granted	resettled-housing-report	83	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation
+verified-browser2	granted	resettled-housing-report	113	165	canvaskit	canvas2d	canvaskitResourcePreparationFailed	CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation

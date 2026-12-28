@@ -177,6 +177,7 @@ enum Conversion {
         contrast: i8,
     },
     WmfSvg,
+    WmfPrintSvg,
     OleWmfSvg {
         width: u64,
         height: u64,
@@ -350,7 +351,12 @@ pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::
 
 /// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
 pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
-    convert_wmf(data, false, None)
+    convert_wmf(data, false, None, false)
+}
+
+/// 인쇄 드라이버의 비트맵 클립 처리를 따르는 WMF SVG를 만든다.
+pub(crate) fn convert_wmf_to_print_svg(data: &[u8]) -> Option<Vec<u8>> {
+    convert_wmf(data, false, None, true)
 }
 
 /// Placeable OLE의 목적 extent는 WMF 창을 투영한다. 글자 셀이나 외곽선이
@@ -360,16 +366,23 @@ pub(crate) fn convert_ole_wmf_to_svg(data: &[u8], width: f64, height: f64) -> Op
         data,
         data.starts_with(&[0xD7, 0xCD, 0xC6, 0x9A]),
         Some((width, height)),
+        false,
     )
 }
 
-fn convert_wmf(data: &[u8], fixed_window: bool, extent: Option<(f64, f64)>) -> Option<Vec<u8>> {
+fn convert_wmf(
+    data: &[u8],
+    fixed_window: bool,
+    extent: Option<(f64, f64)>,
+    print: bool,
+) -> Option<Vec<u8>> {
     use crate::wmf::converter::WMFConverter;
     let conversion = match extent {
         Some((width, height)) => Conversion::OleWmfSvg {
             width: width.to_bits(),
             height: height.to_bits(),
         },
+        None if print => Conversion::WmfPrintSvg,
         None => Conversion::WmfSvg,
     };
     memoized(conversion, data, || {
@@ -377,6 +390,9 @@ fn convert_wmf(data: &[u8], fixed_window: bool, extent: Option<(f64, f64)>) -> O
         let mut player = wmf_svg_player(enhanced.as_deref());
         if fixed_window {
             player = player.with_fixed_window();
+        }
+        if print {
+            player = player.with_print_bitmap_clipping();
         }
         if let Some((width, height)) = extent {
             player = player.with_destination_extent(width, height);

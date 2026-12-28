@@ -1,0 +1,266 @@
+{
+  "key": "40174",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "missing_pages": [],
+  "tsv": "silhouette.tsv",
+  "tsv_sha256": "a512f5dc6422efff677c67dc29f7e1833b8c06c534a24ca4673b590f9d10e7e7",
+  "dpi": null,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "rhwp/rhwp_001.png",
+      "rhwp_sha256": "1b744d9a45bb0236790cee8e7deb94bc695b6ef809c0a24fb42c2a328e92a8f6",
+      "pdf_png": "pdf/pdf-001.png",
+      "pdf_sha256": "c95b3025078d733ca19e598d59b407f5014372e327a5003c5d35586b9d55effa"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "rhwp/rhwp_002.png",
+      "rhwp_sha256": "26df9b647c0bf0979a46e102d0f6e201a42bae1473a2fe991a809d654d5bb2f6",
+      "pdf_png": "pdf/pdf-002.png",
+      "pdf_sha256": "7fdd7cd42ef64369d8230ae0c6d53e46d4494f16cdae49671ef95bcee342f6da"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "rhwp/rhwp_003.png",
+      "rhwp_sha256": "930d96e025f9b369a6eb08ded746b01966fc0529fbcedfeac26553c08f56ea0f",
+      "pdf_png": "pdf/pdf-003.png",
+      "pdf_sha256": "d8e7a174b7fe58a8b62289ab4c5297b77392f7a999e1a1a74faaa97e511f78bd"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "rhwp/rhwp_004.png",
+      "rhwp_sha256": "53294eaf0afed9697204382b801be0d27cff17bf9481d5efd3c54d5bbd2636ca",
+      "pdf_png": "pdf/pdf-004.png",
+      "pdf_sha256": "1ede3c45e291263bf454cfa7c554d5816743ac849b21debe3b6cc0d898132c31"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "rhwp/rhwp_005.png",
+      "rhwp_sha256": "b82e7da6904b6142925d6b82a2159bfcc93c2ea0fb586e89b0f69d1c354e981b",
+      "pdf_png": "pdf/pdf-005.png",
+      "pdf_sha256": "3db8998e72507c2d2d1dec29a51a1c4771d9ca3476e6db4fe1d4298c16fa14c5"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "rhwp/rhwp_006.png",
+      "rhwp_sha256": "a1ff49a27177bb632ab1bb5e6d0064634453f43b7a8f0a0ff616ed57295ac798",
+      "pdf_png": "pdf/pdf-006.png",
+      "pdf_sha256": "f416b1f9fc2e86a15e944375670a08b7b97f1cb5af24c28671c8b3b4ef647c2a"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "rhwp/rhwp_007.png",
+      "rhwp_sha256": "cce0761382c1a007d46bdb0d5f680a602f99acf5865cda635c388ef6941e1809",
+      "pdf_png": "pdf/pdf-007.png",
+      "pdf_sha256": "30f03bcaeff391eec41cc4b6b3c63a1c7b70b6a8a0c366360acc982a0bf57db9"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "rhwp/rhwp_008.png",
+      "rhwp_sha256": "e1f5fbad7c0240572e5476ff624a1e784c5300b7acfc5bea5cd1271e0e5d5a6a",
+      "pdf_png": "pdf/pdf-008.png",
+      "pdf_sha256": "5d27aad02ad04c5b944a74f75702eff1ecf30a3f76986504ce624d3bf6888382"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "rhwp/rhwp_009.png",
+      "rhwp_sha256": "09c8b3751c1d9aa8e7215625005fd59b415af4bd0d131c887cfb8231aec20e1f",
+      "pdf_png": "pdf/pdf-009.png",
+      "pdf_sha256": "cbb34b538c34f2bfa2ca13df46bc81fdb4c43fc3d37f9b7204f9cb1c7954b56e"
+    },
+    {
+      "page": 10,
+      "rhwp_png": "rhwp/rhwp_010.png",
+      "rhwp_sha256": "88c98cda21a85e52f0de72b4f6b853417277d3fcb76825aacf10954632bf3162",
+      "pdf_png": "pdf/pdf-010.png",
+      "pdf_sha256": "df0089b4e2f2ecfa4bf41489a57927e59fafecf07fdac2d3f576d9d98f293f26"
+    },
+    {
+      "page": 11,
+      "rhwp_png": "rhwp/rhwp_011.png",
+      "rhwp_sha256": "7bc53e810cc7e7d428348eb5bf81ffef76b14263eac9f00a459635b41389424d",
+      "pdf_png": "pdf/pdf-011.png",
+      "pdf_sha256": "fe94e4f6330e6790b4857474ef47fff5dd4c1703d06357f04d64e6d925c55a4a"
+    },
+    {
+      "page": 12,
+      "rhwp_png": "rhwp/rhwp_012.png",
+      "rhwp_sha256": "ce6519de2c179144d0594a60016eff0e0421753f400fddf170f0179306c4290a",
+      "pdf_png": "pdf/pdf-012.png",
+      "pdf_sha256": "48f6290e01acde6f4772862b006180f155c722cfc3cd621ff94b8e5c64884a02"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 28957,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99486,
+      "silhouette_raw_unmatched_pixels": 4,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77861,
+      "tolerant_content_match_percent": 99.99486
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99745,
+      "silhouette_raw_unmatched_pixels": 2,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 78532,
+      "tolerant_content_match_percent": 99.99745
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99759,
+      "silhouette_raw_unmatched_pixels": 2,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82819,
+      "tolerant_content_match_percent": 99.99759
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99512,
+      "silhouette_raw_unmatched_pixels": 2,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 41007,
+      "tolerant_content_match_percent": 99.99512
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.93071,
+      "silhouette_raw_unmatched_pixels": 53,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 76485,
+      "tolerant_content_match_percent": 99.93071
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.44691,
+      "silhouette_raw_unmatched_pixels": 417,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75394,
+      "tolerant_content_match_percent": 99.44691
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 98.56183,
+      "silhouette_raw_unmatched_pixels": 813,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56530,
+      "tolerant_content_match_percent": 98.56183
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.87732,
+      "silhouette_raw_unmatched_pixels": 71,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 57876,
+      "tolerant_content_match_percent": 99.87732
+    },
+    {
+      "page": 10,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.94766,
+      "silhouette_raw_unmatched_pixels": 32,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 61142,
+      "tolerant_content_match_percent": 99.94766
+    },
+    {
+      "page": 11,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.71215,
+      "silhouette_raw_unmatched_pixels": 138,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47942,
+      "tolerant_content_match_percent": 99.71215
+    },
+    {
+      "page": 12,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9952,
+      "silhouette_raw_unmatched_pixels": 2,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 41697,
+      "tolerant_content_match_percent": 99.9952
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": null,
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  }
+}

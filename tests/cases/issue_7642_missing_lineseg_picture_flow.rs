@@ -8,7 +8,7 @@ use std::{
 };
 
 fn binary() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into())
+    test_cli!("rhwp").to_owned()
 }
 fn capture(name: &str) -> Vec<Value> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));

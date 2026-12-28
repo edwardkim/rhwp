@@ -69,10 +69,9 @@ impl Drop for Workdir {
     }
 }
 
-/// nextest archive 는 런타임에 `CARGO_BIN_EXE_rhwp` 를 주입한다(#3289) — 그 값을 먼저 읽고
-/// 컴파일타임 값을 fallback 으로 쓴다.
+/// 테스트 실행기가 현재 빌드에서 확인한 CLI 경로를 사용한다.
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 /// 임시 작업 폴더를 현재 디렉터리로 삼아 실행한다 — 기본 산출물이 그 안에 떨어진다.

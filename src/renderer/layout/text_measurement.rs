@@ -167,6 +167,15 @@ pub(super) fn inline_tab_type(ext: &[u16; 7]) -> u8 {
     ((ext[2] >> 8) & 0xFF) as u8
 }
 
+/// 저장 줄이 전진을 확정한 채움 오른쪽 탭인가. 이 탭 뒤 내용의 시작은 탭 정지가 아니라
+/// 저장 전진이 정한다(`inline_right_tab::text_start`).
+pub(super) fn tab_ext_is_stored_right_leader(ext: &[u16; 7]) -> bool {
+    ext[2] >> 8 == 2
+        && ext[2] & 0xff != 0
+        && (ext[0] != 0 || ext[1] != 0)
+        && !crate::model::paragraph::tab_ext_is_placeholder(ext)
+}
+
 /// 현재 절대 위치에서 다음 탭 정지를 찾는다.
 ///
 /// Returns (position, tab_type, fill_type).
@@ -2508,28 +2517,19 @@ fn measure_scalar_advance<'a>(
             && !style.italic);
         // 표시할 옛한글 한 음절에 원 프로그램의 가시 호환 글리프가 있으면
         // 다음 글자도 그 글리프의 hmtx 뒤에서 시작한다. 자모 주소는 유지한다.
-        let cluster_glyph = (cluster_len[i] > 1)
-            .then(|| {
-                crate::renderer::pua_glyph::candidate(
-                    &chars[i..i + usize::from(cluster_len[i])]
-                        .iter()
-                        .collect::<String>(),
-                )
-            })
-            .flatten();
-        // 표시용 원 glyph를 선택해도 저장 HFT의 전진폭 계약은 유지한다.
-        // 실제 프로그램의 hmtx는 자연 메트릭을 요청했거나 HFT가 아닌 경로에서만 쓴다.
-        let old_glyph_metric = (cluster_len[i] > 1
-            && (!style.source_font_is_hft || style.natural_program_metrics))
-            .then(|| {
-                crate::renderer::pua_glyph::source_program_glyph(
-                    style,
-                    &chars[i..i + usize::from(cluster_len[i])]
-                        .iter()
-                        .collect::<String>(),
-                )
-            })
-            .flatten()
+        let cluster = (cluster_len[i] > 1).then(|| {
+            chars[i..i + usize::from(cluster_len[i])]
+                .iter()
+                .collect::<String>()
+        });
+        let cluster_glyph = cluster
+            .as_deref()
+            .and_then(crate::renderer::pua_glyph::candidate);
+        // 원 프로그램이 공급한 호환 글리프가 있으면 그 폭을 먼저 쓴다.
+        let old_glyph_metric = cluster
+            .as_deref()
+            .filter(|_| !style.source_font_is_hft || style.natural_program_metrics)
+            .and_then(|text| crate::renderer::pua_glyph::source_program_glyph(style, text))
             .map(|(glyph, advance)| (glyph, advance, None))
             .or_else(|| {
                 cluster_glyph
@@ -2554,6 +2554,13 @@ fn measure_scalar_advance<'a>(
                                     .map(|(metric, em)| (glyph, em, Some(metric)))
                             })
                     })
+            })
+            .or_else(|| {
+                if latin.is_some() {
+                    return None;
+                }
+                font_metrics_data::legacy_jamo_supplier(style, cluster.as_deref()?)
+                    .map(|(metric, glyph, em)| (glyph, em, Some(metric)))
             });
         let metric_character = cluster_glyph
             .filter(|glyph| ('가'..='힣').contains(glyph))
@@ -2621,7 +2628,7 @@ fn measure_scalar_advance<'a>(
                     // 독립 Print의 전진은 HBATANG의 474/1024em이다.
                     || (style.legacy_batang_bullet() && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
-                    && !style.latin_slot_gulim_supply
+                    && (!style.latin_slot_gulim_supply || style.explicit_batang_symbol_supplier())
                     && (supplied_batang
                         || (chars[i] == '\u{2022}' && !style.glyph_fallback_advance_explicit))
             }
@@ -2698,15 +2705,19 @@ fn measure_scalar_advance<'a>(
         // en dash를 한컴바탕으로 인쇄했다. 원본 프로그램이 확인된 슬롯은 보존한다.
         let dash_supplier = (c == '\u{2013}'
             && sinmyeongjo_symbol
-            && (style.hangul2024_layout || style.modern_hft_triangle_advance)
-            && style.bold
-            && !style.glyph_fallback_advance_explicit
-            && !style
-                .native_otf_metrics
-                .as_ref()
-                .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
-        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
-        .flatten();
+            && ((style.bold
+                && (style.hangul2024_layout || style.modern_hft_triangle_advance)
+                && !style.glyph_fallback_advance_explicit
+                && !style
+                    .native_otf_metrics
+                    .as_ref()
+                    .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
+                // 기호 슬롯을 한컴바탕이 공급한다고 선언한 2020 인쇄 환경은 U+2027 처럼
+                // 보통체 en dash 도 그 프로그램으로 그리고 441/1024em 전진한다
+                // (지방공기업 사업별예산제도 보고서 8·183·185쪽, 14.08px 칸에서 6.05px).
+                || (supplied_batang && !style.hangul2024_layout && !style.bold)))
+            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+            .flatten();
         // HFT 한양신명조에는 U+00AD가 없다. 농촌행정 13쪽의 2020 인쇄본은
         // 본문 리터럴만 한컴바탕으로 공급하며 줄 끝 제어는 별도로 처리한다.
         let literal_hyphen_supplier = (c == '\u{00AD}'
@@ -2743,6 +2754,12 @@ fn measure_scalar_advance<'a>(
         let saved_round_marker_em = (sinmyeongjo_symbol
             && round_marker
             && style.preserve_hwp2007_hft_round_marker
+            // 인쇄 환경이 이 슬롯의 공급자를 한컴바탕으로 선언하면 그 프로그램의 폭이다
+            // (문서 #879 36쪽: 11pt·장평 95%·자간 -5% 의 `∙` 6.5px).
+            && !style.explicit_batang_symbol_supplier()
+            // 본문에 붙인 표지와 달리 뒤에 띄어쓰기가 있는 독립 기호는
+            // 2020 인쇄의 한컴바탕 반각 폭을 따른다(기호와 공백 합계 한 칸).
+            && chars.get(i + 1) != Some(&' ')
             && style.letter_spacing < 0.0)
             .then_some(1.0);
         let hangul2024_square_em = if style.hangul2024_layout {
@@ -3160,6 +3177,9 @@ fn measure_scalar_advance<'a>(
         // 합성 좁은 기호 overlay의 폭 hit는 실제 glyph 공급의 증거가 아니다.
         // cmap 결측이 확인되면 paint와 같은 선언 공급자의 자연 전진을 우선한다.
         let verified_fallback_can_advance = verified_primary_missing
+            // [#11058, #8153] 원문 기호가 이미 전진을 정한 경우, 표시용 문자에
+            // 대한 대체 글꼴의 폭으로 덮어쓰지 않는다. 직접 입력한 문자는 그대로 잰다.
+            && (chars[i] == c || implicit_symbol_em.is_none())
             && !c.is_whitespace()
             && !style.hft_hangul_face
             && !style.hft_fullwidth_dot
@@ -3404,8 +3424,24 @@ fn measure_scalar_advance<'a>(
     // 않는다. 특히 유형 미상 원본을 HWPX로 저장해 TTF로 표기해도 폭은 같아야 한다.
     // 굴림으로 인쇄한 한양신명조의 연속 하이픈도 단일 글자와 같은
     // 원본 전진을 쓴다. 줄 나눔과 그리기에서 같은 폭을 유지한다.
+    // 원본 HFT 한양중고딕의 연속 하이픈은 한 글자와 같은 원본 폭(518/1000em)으로
+    // 나아간다(문서 이슈 #328 22쪽 신구 조문 대비표의 줄표, 한/글 2020 Print).
+    let hanyang_gothic_hft_dash = latin
+        .map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft)
+        && character_match == "hit"
+        && width_source == "embeddedMetric"
+        && metric.is_some_and(|found| found.metric.name == "한양중고딕 (HFT)");
+    // HCI Poppy도 같다. 문서 #879 6·7쪽 목차의 11pt 연속 하이픈(장평 95%·자간 -5%)은
+    // 굴림 윤곽으로 찍히고 원점 간격은 HFT 전진 170/512em의 27.3~27.5(1/600인치)이다.
+    let poppy_gulim_leader = dash_leader
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some("HCI Poppy")
+        && css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family)) == "Gulim";
     let clamp_dash_leader = dash_leader
         && !hanyang_gulim_ascii_ink
+        && !hanyang_gothic_hft_dash
+        && !poppy_gulim_leader
         && !(style.natural_program_metrics
             && character_match == "hit"
             && width_source == "embeddedMetric");
@@ -3543,6 +3579,20 @@ fn measure_scalar_advance<'a>(
     // 원본 HFT의 굵기는 intrinsic 글리프 폭을 바꾸지 않고 약0.05em의
     // 추가 전진을 준다. 독립 Print 22행의 굵기·크기·자간 대조를 따른다.
     // 표시용 TTF의 bold 메트릭이나 배분 자간과 구분하고 원본 자간을 함께 소비한다.
+    // 꾸밈 전진을 확인한 원본 선언을 이 장비가 다른 표시 글꼴로 그려도 한글 음절의
+    // 전진은 원본 프로그램의 것이다. 한컴은 그 HFT 프로그램을 직접 가지고 있다.
+    // 환경이 이 선언의 프로그램을 신원까지 지정했거나 원본 이름으로 공급한 프로그램이면
+    // 그 프로그램의 검증 여부가 앞선다. 다른 이름으로 빌려 온 표시 글꼴은 전진을 소유하지 않는다.
+    let declared_hangul_tracking = ('가'..='힣').contains(&c)
+        && latin
+            .map_or(style.selected_primary_font_program, |slot| {
+                slot.selected_primary_font_program
+            })
+            .is_none()
+        && !otf_metrics.is_some_and(|font| font.named_as_verified_hft())
+        && latin.map_or(style.source_verified_hft_bold_tracking, |slot| {
+            slot.source_verified_hft_bold_tracking
+        });
     let font_tracking =
         if include_hft_bold_tracking && style.bold && !c.is_whitespace() && !c.is_control() {
             // #1185 저장 줄 확인용 사본에서만 옛 굵기 전진을 재생한다.
@@ -3565,6 +3615,7 @@ fn measure_scalar_advance<'a>(
                     if style.source_hwp3_hft_bold
                         || source_hft_metric
                         || verified_program
+                        || declared_hangul_tracking
                         || (inferred_hft_fullwidth
                             && !latin
                                 .map_or(style.selected_primary_font_program, |slot| {
@@ -3593,6 +3644,7 @@ fn measure_scalar_advance<'a>(
                     0.0
                 }
             } else if source_hft_metric
+                || declared_hangul_tracking
                 // HCI Poppy의 굵은 가운뎃점은 /Widths 384를 유지하고
                 // 원본 HFT의 굵기 전진만 더한다(#1180 10·11·20쪽).
                 || (c == '·'
@@ -3613,7 +3665,10 @@ fn measure_scalar_advance<'a>(
                         Some("한양중고딕" | "한양중고딕 (HFT)")
                     )
                     && otf_metrics.is_some_and(|font| font.uses_h2gtrm_faux_bold()))))
-                || (style.source_font_is_hft && width_source == "heuristicFullwidth")
+                || (style.source_font_is_hft
+                    && (width_source == "heuristicFullwidth"
+                        // 넓은 기호 묶음의 한점 리더도 제 글리프라 굵기 전진을 함께 받는다.
+                        || (c == '\u{2024}' && width_source == "measuredOriginalGlyph")))
             {
                 font_size * 0.05
             } else {
@@ -3722,12 +3777,12 @@ fn measure_scalar_advance<'a>(
     }
     // 공백 최소값은 원 글자/자간의 측정 뒤에 소비하는 별도 공백 예산이다.
     // 글자 자간의 최소 전진 방어를 다시 걸어 공백을 되늘리지 않는다.
-    if c == ' ' {
-        if let Some(compression) = &style.space_compression {
+    if let Some(compression) = &style.space_compression {
+        if c == ' ' || compression.every_glyph {
             let reduction = compression.reduction_at(i);
             final_width_px -= reduction;
             without_bold_tracking_px -= reduction;
-            debug_assert!(final_width_px >= 0.0);
+            debug_assert!(final_width_px >= 0.0 || compression.every_glyph);
         }
     }
     CharWidthDecision {

@@ -1,0 +1,149 @@
+pr	document	backend	page	flags	reference	same_pixels
+11128	edcf_youth_supporters	native	2			not_compared
+11128	environmental_health_salus	native	2	line_order_overlap	11128	1
+11128	maritime_busan_event	native	1			not_compared
+11128	property_tax_july	native	2			not_compared
+11128	saemangeum_plan	native	2			not_compared
+11128	short_form_report	native	6			not_compared
+11124	sinmyeong-taemyeongjo-ascii	native	5			not_compared
+11124	water-dispenser-scope	native	1			not_compared
+11124	water-dispenser-scope	native	4			not_compared
+11124	water-dispenser-scope	native	5			not_compared
+11121	mid-sized-enterprise-traits	native	6			not_compared
+11121	mid-sized-enterprise-traits	native	12			not_compared
+11121	mid-sized-enterprise-traits	native	36			not_compared
+11121	mid-sized-enterprise-traits	native	46	line_order_overlap,line_band_drift,large_ink_region_drift,legacy_glyph_visual_mismatch	11121	1
+11121	mid-sized-enterprise-traits	native	66			not_compared
+11121	mid-sized-enterprise-traits	native	71			not_compared
+11121	mid-sized-enterprise-traits	native	107	legacy_glyph_visual_mismatch	11121	1
+11121	hiv-cohort-review-report	native	7			not_compared
+11121	hiv-cohort-review-report	native	18			not_compared
+11121	hiv-cohort-review-report	native	46			not_compared
+11121	hiv-cohort-review-report	native	51			not_compared
+11121	hiv-cohort-review-report	native	52			not_compared
+11121	hiv-cohort-review-report	native	54			not_compared
+11117	refugee-adjustment-program-manual	native	5	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	32	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	33	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	35	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	41	line_order_overlap,column_line_band_drift	11117	1
+11117	refugee-adjustment-program-manual	native	58	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	59	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	69	line_order_overlap,column_line_band_drift	11117	1
+11117	refugee-adjustment-program-manual	native	78	line_order_overlap,column_line_band_drift	11117	1
+11117	refugee-adjustment-program-manual	native	96	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	119	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	native	131	line_order_overlap	11117	1
+11117	notice-to-mariners	native	1			not_compared
+11117	notice-to-mariners	native	2			not_compared
+11117	notice-to-mariners	native	8			not_compared
+11117	leave-substitute-staffing	native	10			not_compared
+11117	leave-substitute-staffing	native	28			not_compared
+11117	leave-substitute-staffing	native	31			not_compared
+11117	leave-substitute-staffing	native	33			not_compared
+11117	leave-substitute-staffing	native	42			not_compared
+11117	leave-substitute-staffing	native	65			not_compared
+11117	leave-substitute-staffing	native	71			not_compared
+11117	leave-substitute-staffing	native	72			not_compared
+11117	leave-substitute-staffing	native	73			not_compared
+11117	leave-substitute-staffing	native	183			not_compared
+11117	volunteer-network-research	native	1			not_compared
+11117	volunteer-network-research	native	3			not_compared
+11117	volunteer-network-research	native	6			not_compared
+11117	volunteer-network-research	native	7			not_compared
+11117	volunteer-network-research	native	20			not_compared
+11117	volunteer-network-research	native	21			not_compared
+11117	volunteer-network-research	native	36			not_compared
+11117	volunteer-network-research	native	43			not_compared
+11117	volunteer-network-research	native	60			not_compared
+11117	volunteer-network-research	native	100			not_compared
+11117	volunteer-network-research	native	105			not_compared
+11117	volunteer-network-research	native	139			not_compared
+11117	volunteer-network-research	native	165			not_compared
+11125	bar-on-top-aligned-line	native	2			not_compared
+11125	contents-and-stacked-tables	native	4			not_compared
+11125	float-below-inline-table	native	4			not_compared
+11125	nested-rows-over-page	native	3			not_compared
+11125	one-dot-leaders	native	5			not_compared
+11125	picture-raised-in-cell	native	2			not_compared
+11125	row-ending-above-thin-band	native	2			not_compared
+11125	row-split-in-empty-band	native	5			not_compared
+11125	rows-with-unequal-widths	native	3			not_compared
+11125	text-after-continued-table	native	3			not_compared
+11125	text-between-picture-bands	native	2			not_compared
+11127	postal_rule_amendment	native	6			not_compared
+11127	postal_rule_amendment	native	7			not_compared
+11128	edcf_youth_supporters	wasm	2			not_compared
+11128	environmental_health_salus	wasm	2	line_order_overlap	11128	1
+11128	maritime_busan_event	wasm	1			not_compared
+11128	property_tax_july	wasm	2			not_compared
+11128	saemangeum_plan	wasm	2			not_compared
+11128	short_form_report	wasm	6			not_compared
+11124	sinmyeong-taemyeongjo-ascii	wasm	5			not_compared
+11124	water-dispenser-scope	wasm	1			not_compared
+11124	water-dispenser-scope	wasm	4			not_compared
+11124	water-dispenser-scope	wasm	5			not_compared
+11121	mid-sized-enterprise-traits	wasm	6			not_compared
+11121	mid-sized-enterprise-traits	wasm	12			not_compared
+11121	mid-sized-enterprise-traits	wasm	36			not_compared
+11121	mid-sized-enterprise-traits	wasm	46	line_order_overlap,line_band_drift,large_ink_region_drift,legacy_glyph_visual_mismatch	11121	1
+11121	mid-sized-enterprise-traits	wasm	66			not_compared
+11121	mid-sized-enterprise-traits	wasm	71			not_compared
+11121	mid-sized-enterprise-traits	wasm	107	legacy_glyph_visual_mismatch	11121	1
+11121	hiv-cohort-review-report	wasm	7			not_compared
+11121	hiv-cohort-review-report	wasm	18			not_compared
+11121	hiv-cohort-review-report	wasm	46			not_compared
+11121	hiv-cohort-review-report	wasm	51			not_compared
+11121	hiv-cohort-review-report	wasm	52			not_compared
+11121	hiv-cohort-review-report	wasm	54			not_compared
+11117	refugee-adjustment-program-manual	wasm	5	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	32	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	33	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	35	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	41	line_order_overlap,column_line_band_drift	11117	1
+11117	refugee-adjustment-program-manual	wasm	58	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	59	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	69	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	78	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	96	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	119	line_order_overlap	11117	1
+11117	refugee-adjustment-program-manual	wasm	131	line_order_overlap	11117	1
+11117	notice-to-mariners	wasm	1			not_compared
+11117	notice-to-mariners	wasm	2			not_compared
+11117	notice-to-mariners	wasm	8			not_compared
+11117	leave-substitute-staffing	wasm	10			not_compared
+11117	leave-substitute-staffing	wasm	28			not_compared
+11117	leave-substitute-staffing	wasm	31			not_compared
+11117	leave-substitute-staffing	wasm	33			not_compared
+11117	leave-substitute-staffing	wasm	42			not_compared
+11117	leave-substitute-staffing	wasm	65			not_compared
+11117	leave-substitute-staffing	wasm	71			not_compared
+11117	leave-substitute-staffing	wasm	72			not_compared
+11117	leave-substitute-staffing	wasm	73			not_compared
+11117	leave-substitute-staffing	wasm	183			not_compared
+11117	volunteer-network-research	wasm	1			not_compared
+11117	volunteer-network-research	wasm	3			not_compared
+11117	volunteer-network-research	wasm	6			not_compared
+11117	volunteer-network-research	wasm	7			not_compared
+11117	volunteer-network-research	wasm	20			not_compared
+11117	volunteer-network-research	wasm	21			not_compared
+11117	volunteer-network-research	wasm	36			not_compared
+11117	volunteer-network-research	wasm	43			not_compared
+11117	volunteer-network-research	wasm	60			not_compared
+11117	volunteer-network-research	wasm	100			not_compared
+11117	volunteer-network-research	wasm	105			not_compared
+11117	volunteer-network-research	wasm	139			not_compared
+11117	volunteer-network-research	wasm	165			not_compared
+11125	bar-on-top-aligned-line	wasm	2			not_compared
+11125	contents-and-stacked-tables	wasm	4			not_compared
+11125	float-below-inline-table	wasm	4			not_compared
+11125	nested-rows-over-page	wasm	3			not_compared
+11125	one-dot-leaders	wasm	5			not_compared
+11125	picture-raised-in-cell	wasm	2			not_compared
+11125	row-ending-above-thin-band	wasm	2			not_compared
+11125	row-split-in-empty-band	wasm	5			not_compared
+11125	rows-with-unequal-widths	wasm	3			not_compared
+11125	text-after-continued-table	wasm	3			not_compared
+11125	text-between-picture-bands	wasm	2			not_compared
+11127	postal_rule_amendment	wasm	6			not_compared
+11127	postal_rule_amendment	wasm	7			not_compared

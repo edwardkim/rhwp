@@ -1,3 +1,6 @@
+// 2026-12-30T08:47:16+09:00 #5890 연결선 갱신을 위임하는 두 진입점. 관계형 검사로 실물 좌표는 별도 검증한다.
+// 2026-12-29T02:51:54+09:00 PDF 글꼴 준비의 세션 상태 분류.
+// 직전 변경 2026-12-28T01:49:15+09:00 (7261295721b8dbc4379fc921571a4b04ce48e672).
 // 검사 유형: 관계형 소스 가드의 위임 분류. PDF 일치율·실물 px 기대값은 비해당이다.
 // 주석 갱신: 2026-12-18 10:03 KST.
 /// 무효화하지 않는 `pub fn (&mut self)` 전수 목록 — (파일, 함수, 분류, 근거).
@@ -27,6 +30,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "apply_shape_z_order_pairs_native",
         Exempt::DelegatesTo("write_shape_z_order_pairs"),
         "순위 대입을 위임한다. 대상 검증이 끝난 뒤 대입과 구역 raw_stream 무효화를 함께 수행한다.",
+    ),
+    (
+        "commands/table_ops.rs",
+        "evaluate_table_formula_by_path_native",
+        Exempt::DelegatesTo("apply_cell_text_range"),
+        "결과를 쓸 때만 문서가 바뀌고, 그 쓰기를 맡은 셀 글자 바꾸기가 구역 원본 스트림을 무효화한다.",
     ),
     (
         "commands/table_ops.rs",
@@ -102,6 +111,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     ),
     (
         "native_pua_fonts.rs",
+        "prepare_pdf_custom_fonts",
+        Exempt::SessionState,
+        "원본 글꼴을 prepare_native_otf_fonts_with에 공급해 세션 조판만 갱신한다. pdf_custom_font_preparation_only_changes_session_metrics에서 전진 폭 변화와 문서 IR·HWP 바이트 보존을 검사한다.",
+    ),
+    (
+        "native_pua_fonts.rs",
         "prepare_native_otf_fonts_with",
         Exempt::SessionState,
         "실제 OTF 프로그램과 파생 조판 캐시만 갱신한다. native_pua_host_font_protocol에서 공급·해제 전후 문서 IR과 HWP 저장 바이트 보존을 검사한다.",
@@ -124,6 +139,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "insert_picture_overlay_native",
         Exempt::DelegatesTo("insert_picture_native_anchored"),
         "용지 기준 글 앞으로 그림을 넣는 진입점은 동일한 구역 무효화 및 이미지 자원 등록 공통 구현에 위임한다(#10120).",
+    ),
+    (
+        "commands/object_ops/picture.rs",
+        "relocate_floating_picture_native",
+        Exempt::DelegatesTo("relocate_floating_control_native"),
+        "그림인지 확인한 뒤 옮기기를 위임한다. 출발·도착 구역의 원본 스트림은 위임받은 함수가 무효화한다.",
     ),
     (
         "commands/clipboard.rs",
@@ -675,6 +696,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "discard_section_raw_native",
         Exempt::SessionState,
         "[#5769] 구역 raw 저널에서 항목 제거. 문서 IR 비변경.",
+    ),
+    (
+        "commands/object_ops/connector.rs",
+        "update_connectors_in_section",
+        Exempt::DelegatesTo("update_connectors_for_move"),
+        "[#5890] 실제로 연결선의 끝점이 바뀐 구역은 공통 갱신 함수가 무효화한다.",
+    ),
+    (
+        "commands/picture_transform_journal.rs",
+        "move_connected_object_native",
+        Exempt::DelegatesTo("update_connectors_for_move"),
+        "[#5890] 대상 이동은 도형·그림 속성 setter에, 끝점 변경과 구역 무효화는 공통 갱신 함수에 맡긴다.",
     ),
     (
         "commands/picture_transform_journal.rs",

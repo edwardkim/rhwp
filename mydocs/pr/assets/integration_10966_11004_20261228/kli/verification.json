@@ -1,0 +1,870 @@
+{
+  "original_head": "c9322731c9e5fa9e20af967cac2575a45fff642c",
+  "inputs": {
+    "pdf/kli-tail-pagination/extracted-2020.pdf": {
+      "sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+      "bytes": 44936,
+      "sha1": "793bbde370e1c73fa71c8835a8c02d198ea6f518",
+      "metadata": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "612 x 858 pts",
+        "PDF version": "1.4"
+      }
+    },
+    "pdf/kli-tail-pagination/extracted-hwp5-origin-2020.pdf": {
+      "sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+      "bytes": 44936,
+      "sha1": "fcd20e78d5c56d0a5cc7b424585838c4e3912ae7",
+      "metadata": {
+        "Creator": "Hwp 2020 11.0.0.9172",
+        "Producer": "Hancom PDF 1.3.0.550",
+        "Pages": "1",
+        "Page size": "612 x 858 pts",
+        "PDF version": "1.4"
+      }
+    },
+    "tests/fixtures/kli-tail-pagination/extracted-hwp5-origin.hwpx": {
+      "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+      "bytes": 92792
+    },
+    "tests/fixtures/kli-tail-pagination/extracted.hwp": {
+      "sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+      "bytes": 319488
+    }
+  },
+  "font_programs": {
+    "HBATANG.TTF": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "SPJGT.otf": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+  },
+  "runs": {
+    "base": {
+      "source": "6bd5ec7e85958a73eb64086b8624e3a4d6e680b6",
+      "cli_sha256": "ac2e85c05623ef434a784ee5edcfeb4eb0ced611b8ed3b96fba3f248971fa33b",
+      "wasm_sha256": "9a154eefb188f5531bf9407e980a0f0493979acf9f795c89f4b7c2eb3dcbaaf1",
+      "cli": {
+        "first": {
+          "exit": 4,
+          "verifyPages": {
+            "after": 2,
+            "before": 1,
+            "identical": false
+          },
+          "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889"
+        },
+        "second": {
+          "exit": 0,
+          "verifyPages": {
+            "after": 2,
+            "before": 2,
+            "identical": true
+          },
+          "sha256": "88a6a7069886a609cc18f63c99e2d270992022771dc3cc43b9725349e4fda53d"
+        }
+      },
+      "chrome": {
+        "hwp": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4,
+              1007
+            ]
+          ],
+          "size": 319488,
+          "sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+          "pages": 1,
+          "oecd": [
+            true
+          ]
+        },
+        "hwpx": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4
+            ],
+            [
+              141.7
+            ]
+          ],
+          "size": 92792,
+          "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pages": 2,
+          "oecd": [
+            false,
+            true
+          ]
+        },
+        "first": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4
+            ],
+            [
+              141.7
+            ]
+          ],
+          "size": 92792,
+          "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pages": 2,
+          "oecd": [
+            false,
+            true
+          ]
+        },
+        "second": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4
+            ],
+            [
+              141.7
+            ]
+          ],
+          "size": 92805,
+          "sha256": "88a6a7069886a609cc18f63c99e2d270992022771dc3cc43b9725349e4fda53d",
+          "pages": 2,
+          "oecd": [
+            false,
+            true
+          ]
+        },
+        "unmarked": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4
+            ],
+            [
+              141.7
+            ]
+          ],
+          "size": 92792,
+          "sha256": "0d19e121bfb163c6aacbf5c244e4553a978e38255359bef49f3763b838f5d3d0",
+          "pages": 2,
+          "oecd": [
+            false,
+            true
+          ]
+        },
+        "browser": "Chrome/159.0.8154.113"
+      },
+      "visual": [
+        {
+          "input": "hwp",
+          "mode": "native",
+          "hwp_sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+          "pdf_sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "raster": "native-skia",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "passed",
+          "page_counts": {
+            "rhwp": 1,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 93.14625,
+          "silhouette_raw_match_percent": 99.99956,
+          "visual_accuracy_proxy_percent": 71.84821,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "e02a665bcbef69ec220fbc7819f57b3ba98f830a8f20509c0928d9c03938cea8",
+          "overlay_sha256": "1bb9a5c672baf223bcfc279bd22fbf2c10ea81b96b6be45561d0bcb90423facc",
+          "rgb_source_sha256": "699cd4ae54eb032434a7c2a5d6d5ca3f7fbc0792290a423ea013bdfe4b18d49d",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 1,
+            "boxes": {
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ]
+            },
+            "rhwp": [
+              159,
+              202,
+              204
+            ],
+            "pdf": [
+              247,
+              250,
+              250
+            ]
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+        },
+        {
+          "input": "hwpx",
+          "mode": "native",
+          "hwp_sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pdf_sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+          "tsv_sha256": "0a20b36f36ece0b8eac3a2ef8ea854f6c46bd178b7764bc1bfe5ca886b261b00",
+          "raster": "native-skia",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "re_review_required",
+          "page_counts": {
+            "rhwp": 2,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 92.87545,
+          "silhouette_raw_match_percent": 98.80607,
+          "visual_accuracy_proxy_percent": 70.98786,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "34706c46725800f236ed2492e4b63cb862c4b1e846058626f1797b5cbd66b1eb",
+          "overlay_sha256": "3167a85b30b3dbb0e1bb78995b23643bab083952a8eca0964050598aa9664409",
+          "rgb_source_sha256": "0750b84ed3c7a73a5281a3701dd5cb7dcbdd88595d8ad8135222e168649d728a",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 2737,
+            "boxes": {
+              "page_header": [
+                94,
+                73,
+                699,
+                102
+              ],
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ],
+              "source": [
+                130,
+                1013,
+                295,
+                1025
+              ]
+            }
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+        },
+        {
+          "input": "hwp",
+          "mode": "wasm",
+          "hwp_sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+          "pdf_sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "raster": "wasm-canvas2d",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "passed",
+          "page_counts": {
+            "rhwp": 1,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 93.01203,
+          "silhouette_raw_match_percent": 99.99956,
+          "visual_accuracy_proxy_percent": 71.35914,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "e2414daed3dceb5b15fdbbd99042e76ce2760a806ea7ee89e76a03c13fce5fea",
+          "overlay_sha256": "35536bf0eeeb02534204a3e60055829ad0b621b38766d41c94fd8fad367ea226",
+          "rgb_source_sha256": "8887efa8aa707ad01cf6750bb8ecb3fafa5ec034755aa37e9dedfd1593521198",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 1,
+            "boxes": {
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ]
+            },
+            "rhwp": [
+              164,
+              205,
+              207
+            ],
+            "pdf": [
+              247,
+              250,
+              250
+            ]
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+          "font_loading": [
+            {
+              "family": "Haansoft Batang",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "한컴바탕",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "HY Junggothic",
+              "sourceSha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "faceIndex": 0,
+              "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "weight": 400,
+              "style": "normal"
+            }
+          ]
+        },
+        {
+          "input": "hwpx",
+          "mode": "wasm",
+          "hwp_sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pdf_sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+          "tsv_sha256": "9f7efee19e9897ab233bba59f0ef0541f1d2ead06bdd3c5d1ddd8c49ffca0feb",
+          "raster": "wasm-canvas2d",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "re_review_required",
+          "page_counts": {
+            "rhwp": 2,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 92.48145,
+          "silhouette_raw_match_percent": 98.79949,
+          "visual_accuracy_proxy_percent": 69.38251,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "4da7b7817219804595ce79c46927f44803693d48d21856bf26f03533b4c5fff4",
+          "overlay_sha256": "85a10b517c7249dbf74a8cdb877f9298fc19a47549639c26c3095809c2bede82",
+          "rgb_source_sha256": "5f21b58ed83a0b1399792232adc4b8a61364ad87592048f108ec0ca86d9ddad5",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 2752,
+            "boxes": {
+              "page_header": [
+                94,
+                73,
+                699,
+                102
+              ],
+              "table": [
+                128,
+                250,
+                288,
+                615
+              ],
+              "source": [
+                130,
+                1013,
+                295,
+                1025
+              ]
+            }
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+          "font_loading": [
+            {
+              "family": "Haansoft Batang",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "한컴바탕",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "HY Junggothic",
+              "sourceSha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "faceIndex": 0,
+              "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "한컴바탕",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "source": "f6c071c43d161d68b77876be982bd470f93eb013",
+      "cli_sha256": "029352fddaa921f96c71761eb52dda01a8fbee34dd9f18ad26fbaad713fc3b5b",
+      "wasm_sha256": "36261ad9db9c2ac771307837f9b10607f84419f9d66ce669b1b089a1b0a104db",
+      "cli": {
+        "first": {
+          "exit": 0,
+          "verifyPages": {
+            "after": 1,
+            "before": 1,
+            "identical": true
+          },
+          "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889"
+        },
+        "second": {
+          "exit": 0,
+          "verifyPages": {
+            "after": 1,
+            "before": 1,
+            "identical": true
+          },
+          "sha256": "88a6a7069886a609cc18f63c99e2d270992022771dc3cc43b9725349e4fda53d"
+        }
+      },
+      "chrome": {
+        "hwp": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4,
+              1007
+            ]
+          ],
+          "size": 319488,
+          "sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+          "pages": 1,
+          "oecd": [
+            true
+          ]
+        },
+        "hwpx": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4,
+              1007
+            ]
+          ],
+          "size": 92792,
+          "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pages": 1,
+          "oecd": [
+            true
+          ]
+        },
+        "first": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4,
+              1007
+            ]
+          ],
+          "size": 92792,
+          "sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pages": 1,
+          "oecd": [
+            true
+          ]
+        },
+        "second": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4,
+              1007
+            ]
+          ],
+          "size": 92805,
+          "sha256": "88a6a7069886a609cc18f63c99e2d270992022771dc3cc43b9725349e4fda53d",
+          "pages": 1,
+          "oecd": [
+            true
+          ]
+        },
+        "unmarked": {
+          "tableExtent": {
+            "rows": 36,
+            "cols": 8,
+            "bottom": 935.8
+          },
+          "lines": [
+            [
+              944.5,
+              960.1,
+              975.8,
+              991.4
+            ],
+            [
+              141.7
+            ]
+          ],
+          "size": 92792,
+          "sha256": "0d19e121bfb163c6aacbf5c244e4553a978e38255359bef49f3763b838f5d3d0",
+          "pages": 2,
+          "oecd": [
+            false,
+            true
+          ]
+        },
+        "browser": "Chrome/159.0.8154.113"
+      },
+      "visual": [
+        {
+          "input": "hwp",
+          "mode": "native",
+          "hwp_sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+          "pdf_sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "raster": "native-skia",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "passed",
+          "page_counts": {
+            "rhwp": 1,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 93.14625,
+          "silhouette_raw_match_percent": 99.99956,
+          "visual_accuracy_proxy_percent": 71.84821,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "e02a665bcbef69ec220fbc7819f57b3ba98f830a8f20509c0928d9c03938cea8",
+          "overlay_sha256": "1bb9a5c672baf223bcfc279bd22fbf2c10ea81b96b6be45561d0bcb90423facc",
+          "rgb_source_sha256": "699cd4ae54eb032434a7c2a5d6d5ca3f7fbc0792290a423ea013bdfe4b18d49d",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 1,
+            "boxes": {
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ]
+            },
+            "rhwp": [
+              159,
+              202,
+              204
+            ],
+            "pdf": [
+              247,
+              250,
+              250
+            ]
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+        },
+        {
+          "input": "hwpx",
+          "mode": "native",
+          "hwp_sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pdf_sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "raster": "native-skia",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "passed",
+          "page_counts": {
+            "rhwp": 1,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 93.14625,
+          "silhouette_raw_match_percent": 99.99956,
+          "visual_accuracy_proxy_percent": 71.84821,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "db15004268408f809eeb74c7b46e0042afe3056a938771a3a36e7894d922db59",
+          "overlay_sha256": "4902a4fa6db65640d24ed72d2d2c4559def55fc8987880400654cb816742ee3d",
+          "rgb_source_sha256": "699cd4ae54eb032434a7c2a5d6d5ca3f7fbc0792290a423ea013bdfe4b18d49d",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 1,
+            "boxes": {
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ]
+            },
+            "rhwp": [
+              159,
+              202,
+              204
+            ],
+            "pdf": [
+              247,
+              250,
+              250
+            ]
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+        },
+        {
+          "input": "hwp",
+          "mode": "wasm",
+          "hwp_sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+          "pdf_sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "raster": "wasm-canvas2d",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "passed",
+          "page_counts": {
+            "rhwp": 1,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 93.01203,
+          "silhouette_raw_match_percent": 99.99956,
+          "visual_accuracy_proxy_percent": 71.35914,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "e2414daed3dceb5b15fdbbd99042e76ce2760a806ea7ee89e76a03c13fce5fea",
+          "overlay_sha256": "35536bf0eeeb02534204a3e60055829ad0b621b38766d41c94fd8fad367ea226",
+          "rgb_source_sha256": "8887efa8aa707ad01cf6750bb8ecb3fafa5ec034755aa37e9dedfd1593521198",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 1,
+            "boxes": {
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ]
+            },
+            "rhwp": [
+              164,
+              205,
+              207
+            ],
+            "pdf": [
+              247,
+              250,
+              250
+            ]
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+          "font_loading": [
+            {
+              "family": "Haansoft Batang",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "한컴바탕",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "HY Junggothic",
+              "sourceSha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "faceIndex": 0,
+              "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "weight": 400,
+              "style": "normal"
+            }
+          ]
+        },
+        {
+          "input": "hwpx",
+          "mode": "wasm",
+          "hwp_sha256": "57acb6050c26f8917fc0b6df5fb6a2b9a051672fe7573482f765ec234e096889",
+          "pdf_sha256": "b2e93e326b86b6f35364b5c2f92a6cfeb671f2d664ddff6a3d128d4d550633be",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "raster": "wasm-canvas2d",
+          "profile": "print",
+          "completed_pages": [
+            1
+          ],
+          "gate": "passed",
+          "page_counts": {
+            "rhwp": 1,
+            "pdf": 1
+          },
+          "flagged": 0,
+          "pixel_match_percent": 93.01203,
+          "silhouette_raw_match_percent": 99.99956,
+          "visual_accuracy_proxy_percent": 71.35914,
+          "silhouette_boundary_reconciled_pixels": 0,
+          "review_sha256": "69d88c1f630d8a9d2add0b422b6278a4c716b6a7f8e3e661a7f0499d000cd350",
+          "overlay_sha256": "de219f94c7f059a5a5ce4ef50c92466e77a15bc63fa6b63afb3431bf5d40f535",
+          "rgb_source_sha256": "8887efa8aa707ad01cf6750bb8ecb3fafa5ec034755aa37e9dedfd1593521198",
+          "rgb_reference_sha256": "69619efcfeaf16149ed5de88a622a58cda63a28a5dbd7efd2b938e7e3be2e3a0",
+          "dpi": 96,
+          "compat": 2022,
+          "residual": {
+            "mismatches": 1,
+            "boxes": {
+              "table": [
+                128,
+                250,
+                129,
+                251
+              ]
+            },
+            "rhwp": [
+              164,
+              205,
+              207
+            ],
+            "pdf": [
+              247,
+              250,
+              250
+            ]
+          },
+          "method": "threshold_boundary_color_support_v1",
+          "sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+          "font_loading": [
+            {
+              "family": "Haansoft Batang",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "한컴바탕",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "HY Junggothic",
+              "sourceSha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "faceIndex": 0,
+              "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+              "weight": 400,
+              "style": "normal"
+            },
+            {
+              "family": "한컴바탕",
+              "sourceSha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+              "faceIndex": 0,
+              "sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+              "weight": 400,
+              "style": "normal"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

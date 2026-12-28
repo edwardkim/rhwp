@@ -299,3 +299,29 @@ test('바이트를 받을 수 없으면 URL 을 만들지 않는다', () => {
   assert.equal(cache.urlFor('bin:9:2:src', 'image/png', () => new Uint8Array()), null);
   assert.equal(cache.size, 0);
 });
+
+test('본문 PNG 색조와 WMF 변환 그림은 두 질의에서 모두 정적 캔버스를 사용한다', () => {
+  for (const [overrides, canvas] of [
+    [{ effect: 'grayScale', brightness: 70, contrast: -50 }, true],
+    [{ effect: 'realPic', brightness: 70, contrast: -50 }, true],
+    [{ effect: 'grayScale', brightness: -4, contrast: -25 }, true],
+    [{ effect: 'grayScale', bakedWatermark: true }, false],
+    [{ effect: 'realPic', brightness: 0, contrast: 0 }, false],
+    [{ mime: 'image/jpeg', effect: 'realPic', brightness: 70, contrast: -50 }, false],
+    [{ mime: 'image/svg+xml', sourceImageKey: 'bin:0:2:wmftone_0_0_0' }, true],
+    [{ mime: 'image/svg+xml', sourceImageKey: 'bin:0:2:src' }, false],
+  ] as const) {
+    const json = narrowResponse(overrides);
+    const narrow = flowImageOpsFromNarrowQuery(json, resolveOk);
+    assert.ok(narrow);
+    const op = JSON.parse(json).images[0];
+    const tree = collectFlowImagePaintOps(
+      { kind: 'leaf', ops: [{ ...op, type: 'image', base64: 'AA==' }] },
+      (item) => item.type === 'image',
+    );
+    for (const images of [narrow, tree]) {
+      assert.equal(images.length, 1);
+      assert.equal(images[0].requiresCanvasPaint === true, canvas, JSON.stringify(overrides));
+    }
+  }
+});

@@ -8,8 +8,7 @@ include!(concat!(
 use std::process::{Command, Output};
 
 fn run(args: &[&str]) -> Output {
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string());
+    let binary = test_cli!("rhwp-q").to_owned();
     Command::new(binary)
         .args(args)
         .output()
@@ -203,9 +202,27 @@ fn root_binary_inventory_rejects_extra_replaced_or_automatically_discovered_targ
     let cargo = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
     assert_root_binary_contract(cargo);
     assert_root_binary_contract(&format!("{cargo}\n# [[bin]]은 설명용 주석이다.\n"));
+    let cli = include_str!("../../crates/rhwp-cli/Cargo.toml");
+    let dev = include_str!("../../tools/font-metric-gen/Cargo.toml");
+    for invalid in [
+        cli.replace("src/bin/rhwp-q/main.rs", "src/bin/unapproved/main.rs"),
+        cli.replace("wasm-api", "unused"),
+        cli.replace("autobins = false", "autobins = true"),
+    ] {
+        assert!(
+            std::panic::catch_unwind(|| assert_binary_contracts(cargo, &invalid, dev)).is_err()
+        );
+    }
+    for invalid in [
+        dev.replace("publish = false", "publish = true"),
+        dev.replace("dev-tools", "unused"),
+    ] {
+        assert!(
+            std::panic::catch_unwind(|| assert_binary_contracts(cargo, cli, &invalid)).is_err()
+        );
+    }
     for invalid in [
         cargo.replace("autobins = false", "autobins = true"),
-        cargo.replace("src/bin/rhwp-q/main.rs", "src/bin/unapproved/main.rs"),
         format!("{cargo}\n[[bin]]\nname = \"unapproved\"\npath = \"src/bin/unapproved.rs\"\n"),
     ] {
         assert!(std::panic::catch_unwind(|| assert_root_binary_contract(&invalid)).is_err());

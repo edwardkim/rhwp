@@ -126,11 +126,45 @@ fn save_version(value: &str) -> Option<HancomOfficeSaveVersion> {
 }
 
 fn summary_property_string(data: &[u8], target_pid: u32) -> Option<String> {
+    let (kind, bytes) = string_property_range(data, target_pid)?;
+    match kind {
+        VT_LPWSTR => decode_utf16le(&data[bytes]),
+        VT_LPSTR => decode_lpstr(&data[bytes]),
+        _ => None,
+    }
+}
+
+/// HWPX를 HWP로 쓸 때 사용하는 합성 요약의 저장 버전을 설정한다.
+/// 서식의 2010 버전은 저장 줄을 만든 제품이 아니다. 실제 요약과 나머지 속성은
+/// 건드리지 않고, version.xml에서 판독한 네 숫자만 기존 UTF-16 자리에 쓴다.
+pub(super) fn set_hwpx_fallback_revision(data: &mut [u8], aux: &[(String, Vec<u8>)]) {
+    let Some((VT_LPWSTR, bytes)) = string_property_range(data, REVISION_NUMBER_PID) else {
+        return;
+    };
+    let capacity = bytes.len() / 2;
+    if capacity == 0 {
+        return;
+    }
+    // 자릿수를 잘라 다른 빌드를 만들거나 서식의 버전으로 추정하지 않는다.
+    let version = hwpx_last_saved_with(aux)
+        .map(|v| v.version.replace('.', ", "))
+        .filter(|s| s.len() < capacity)
+        .unwrap_or_default();
+    // 숫자·쉼표·공백뿐이므로 한 바이트가 한 UTF-16 단위다. 길이에 끝 NUL을 포함한다.
+    data[bytes.start - 4..bytes.start].copy_from_slice(&((version.len() + 1) as u32).to_le_bytes());
+    let payload = &mut data[bytes];
+    payload.fill(0);
+    for (unit, byte) in payload.chunks_exact_mut(2).zip(version.bytes()) {
+        unit[0] = byte;
+    }
+}
+
+fn string_property_range(data: &[u8], target_pid: u32) -> Option<(u32, std::ops::Range<usize>)> {
     if data.get(..2) != Some(&[0xFE, 0xFF]) {
         return None;
     }
     let section_offset = u32_at(data, 44)? as usize;
-    let property_count = u32_at(data, section_offset + 4)? as usize;
+    let property_count = u32_at(data, section_offset.checked_add(4)?)? as usize;
     if property_count > 4096
         || section_offset.checked_add(8 + property_count.checked_mul(8)?)? > data.len()
     {
@@ -146,18 +180,15 @@ fn summary_property_string(data: &[u8], target_pid: u32) -> Option<String> {
         let relative_offset = u32_at(data, entry_offset + 4)? as usize;
         let value_offset = section_offset.checked_add(relative_offset)?;
         let value_type = u32_at(data, value_offset)?;
-        let length = u32_at(data, value_offset + 4)? as usize;
-        let payload_offset = value_offset.checked_add(8)?;
-
-        return match value_type {
-            VT_LPWSTR => decode_utf16le(
-                data.get(payload_offset..payload_offset.checked_add(length.checked_mul(2)?)?)?,
-            ),
-            VT_LPSTR => {
-                decode_lpstr(data.get(payload_offset..payload_offset.checked_add(length)?)?)
-            }
-            _ => None,
+        let length = u32_at(data, value_offset.checked_add(4)?)? as usize;
+        let size = match value_type {
+            VT_LPWSTR => length.checked_mul(2)?,
+            VT_LPSTR => length,
+            _ => return None,
         };
+        let start = value_offset.checked_add(8)?;
+        let end = start.checked_add(size)?;
+        return (end <= data.len()).then_some((value_type, start..end));
     }
     None
 }

@@ -6,12 +6,15 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
+import urllib.parse
 import urllib.request
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
 
+HANCOM_BATANG_WEB = 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff'
 DOC = Path('samples/2025 행정업무운영 편람(최종).hwpx')
 PDF = Path('pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf')
 BASELINE = Path('mydocs/pr/assets/visual-protected-baseline/final.tsv')
@@ -125,6 +128,25 @@ def installed_face(family, style, font_paths=()):
                for name, weight in _file_font_inventory(tuple(str(p) for p in roots)))
 
 
+def download_webfont(url, limit):
+    """실제 다운로드 결과를 CI에 남기고 오류와 크기·해시 판정은 호출자에게 전달한다."""
+    result = {'url': url, 'status': None}
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            result['status'] = getattr(response, 'status', None)
+            target = urllib.parse.urlsplit(getattr(response, 'url', url))
+            if target.scheme != 'https' or target.netloc != 'cdn.jsdelivr.net':
+                raise ValueError('웹폰트가 허용되지 않은 서버로 리디렉션됐습니다')
+            data = response.read(limit + 1)
+            result.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+            return data
+    except Exception as error:
+        result.update(status=getattr(error, 'code', result['status']), error=type(error).__name__)
+        raise
+    finally:
+        print('[webfont]', json.dumps(result), file=sys.stderr, flush=True)
+
+
 def supply_webfonts(root, cache, has_face=None, *, font_paths=()):
     """미설치 face만 고정 웹폰트로 보완하고 실제 공급본의 해시를 반환한다."""
     cache = Path(cache)
@@ -135,7 +157,7 @@ def supply_webfonts(root, cache, has_face=None, *, font_paths=()):
         if has_face(family, style):
             continue
         if name == 'HANBatang.woff':
-            url = 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff'
+            url = HANCOM_BATANG_WEB
         elif family in {'KoPubBatang', 'KoPubDotum'}:
             revision = ('7ef37ed4015cf0f638952e3d9937e4192f7cea97' if family == 'KoPubBatang'
                         else '295e0fc83931fda749f129b6690c0fa93f798007')
@@ -148,8 +170,7 @@ def supply_webfonts(root, cache, has_face=None, *, font_paths=()):
         face_cache.mkdir(parents=True, exist_ok=True)
         source = face_cache / name
         if not source.is_file() or sha(source) != expected:
-            with urllib.request.urlopen(url, timeout=60) as response:
-                data = response.read(32 * 1024 * 1024 + 1)
+            data = download_webfont(url, 32 * 1024 * 1024)
             if len(data) > 32 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != expected:
                 raise ValueError(f'웹폰트 원본 해시가 다릅니다: {name}')
             with tempfile.NamedTemporaryFile(dir=face_cache, delete=False) as out:

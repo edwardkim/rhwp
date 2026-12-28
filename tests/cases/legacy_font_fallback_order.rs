@@ -3,6 +3,8 @@
 //! 주석 갱신: 2026-12-23T16:38:57+09:00; 직전 파일 커밋: 2026-11-17T01:57:02+09:00 (`21950b8ab84777fb5642036e5dea9bb0dbf6eac7`).
 //! 입력·기준: 파일 내 글꼴 이름 표본과 대체 목록 API.
 //! 선택 문자열을 검사하며 화면 시각 일치율은 측정하지 않는다.
+//! 옛한글 보강 2026-12-29T02:42:01+09:00. 직전 변경 2026-11-17T01:57:02+09:00 (21950b8ab84777fb5642036e5dea9bb0dbf6eac7).
+//! 합성 첫가끝 자모의 음절 전진과 현대 조합 보존을 비교한다. 실제 글꼴을 배포하지 않는다.
 use rhwp::renderer::{generic_fallback, generic_fallback_for_weight};
 
 /// generic은 본문 후보의 끝이다. 그 뒤에는 그림 문자 face만 온다.
@@ -59,4 +61,44 @@ fn sans_fallback_reaches_linux_noto_cjk_family_like_serif() {
     for source in ["함초롬바탕", "HY신명조", "바탕체"] {
         assert!(generic_fallback(source).contains("'Noto Serif KR','Noto Serif CJK KR',"));
     }
+}
+
+#[test]
+fn legacy_old_hangul_keeps_one_advance_for_the_whole_cluster() {
+    use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
+    use rhwp::renderer::TextStyle;
+
+    let positions = |name: &str, text: &str, modern| {
+        let style = TextStyle {
+            font_family: name.into(),
+            font_size: 24.0,
+            hangul2024_layout: modern,
+            ..Default::default()
+        };
+        EmbeddedTextMeasurer.compute_char_positions(text, &style)
+    };
+    // 호환 음절이 없는 확장 중성·종성도 첫가끝 한 묶음으로 전진한다.
+    let rare = "\u{1100}\u{d7b0}\u{d7fb}";
+    for (requested, supplier) in [
+        ("Malgun Gothic", "HCR Dotum"),
+        ("NanumGothic", "HCR Dotum"),
+        ("Haansoft Batang", "HCR Batang"),
+        ("NanumSquareRound Bold", "HCR Batang"),
+    ] {
+        let actual = positions(requested, rare, false);
+        assert_eq!(actual, positions(supplier, rare, false), "{requested}");
+        assert!(actual[1] > 0.0 && actual[1..].iter().all(|&end| end == actual[1]));
+        assert_ne!(actual, positions(requested, rare, true), "{requested}");
+        // 현대 음절의 자모 표기에는 고어용 폭을 적용하지 않는다.
+        let modern = "\u{1100}\u{1161}\u{11a8}";
+        assert_eq!(
+            positions(requested, modern, false),
+            positions(requested, modern, true)
+        );
+    }
+    let mapped = "\u{1112}\u{119e}\u{11ab}";
+    assert_eq!(
+        positions("Malgun Gothic", mapped, false),
+        positions("HCR Dotum", mapped, false)
+    );
 }

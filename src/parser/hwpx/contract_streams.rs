@@ -101,6 +101,7 @@ pub(super) fn extract_contract_streams(
     reader: &mut HwpxReader,
     max_preview_image_bytes: usize,
     link: LinkInheritance,
+    hwpx_aux_entries: &[(String, Vec<u8>)],
 ) -> ContractStreams {
     let mut streams = Vec::new();
 
@@ -157,10 +158,9 @@ pub(super) fn extract_contract_streams(
     // 정답지의 실제 이름이나, mini_cfb 가 path 형식으로 처리하므로 일반
     // ASCII path 로 작성 후 한컴이 정상 인식. form-01 정답지의 실제 경로
     // `\x05HwpSummaryInformation` 와 byte-level 차이는 Stage 2.3 검증.
-    streams.push((
-        "/HwpSummaryInformation".to_string(),
-        FALLBACK_HWP_SUMMARY.to_vec(),
-    ));
+    let mut summary = FALLBACK_HWP_SUMMARY.to_vec();
+    crate::parser::hwp_summary::set_hwpx_fallback_revision(&mut summary, hwpx_aux_entries);
+    streams.push(("/HwpSummaryInformation".to_string(), summary));
     streams.push((LinkInheritance::STREAM.to_string(), link.stream()));
     streams.push((
         "/Scripts/JScriptVersion".to_string(),

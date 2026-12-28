@@ -1060,8 +1060,14 @@ where
                 .map(|(path, data)| (path.as_str(), data.as_slice())),
         )
         .map_err(storage_error)?;
-    mini_cfb::build_cfb_with_storage(&named_streams, [0; 16], storage, maximum)
-        .map_err(SerializeError::CfbError)
+    mini_cfb::build_cfb_with_storage(
+        &named_streams,
+        [0; 16],
+        storage,
+        maximum,
+        mini_cfb::SectorLayout::AllocationTablesFirst,
+    )
+    .map_err(SerializeError::CfbError)
 }
 
 fn encrypt_if_password(data: Vec<u8>, password: Option<&[u8]>) -> Vec<u8> {

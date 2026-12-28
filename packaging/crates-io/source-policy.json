@@ -15,7 +15,11 @@
         "README.md"
       ],
       "extra_repository_files": {},
-      "local_dependencies": []
+      "local_dependencies": [],
+      "published_origin": {
+        "source_sha": "d29161a12171a8dab4982089752b25414fd2bd4f",
+        "archive_sha256": "362560babeba04d93353ddda5a5dbee0e51224c006af585c57604d3fccba6cc1"
+      }
     },
     {
       "source": "crates/rhwp-ooxml-chart",
@@ -33,7 +37,7 @@
     {
       "source": "crates/rhwp-password-crypto",
       "published_name": "rhwp-password-crypto",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "include": [
         "Cargo.toml",
         "src/**",
@@ -41,11 +45,7 @@
         "README.md"
       ],
       "extra_repository_files": {},
-      "local_dependencies": [],
-      "published_origin": {
-        "source_sha": "c5208776a4d6c53eb228ad240a5253f79934eb19",
-        "archive_sha256": "56e266edea29122eba8af6ce9f5d7266a7588feb1588550f116ba239a2591a72"
-      }
+      "local_dependencies": []
     },
     {
       "source": "vendor/rhwp-jpeg-encoder",
@@ -298,10 +298,10 @@
         "!/src/wasm_api/tests.rs",
         "LICENSE",
         "THIRD_PARTY_LICENSES.md",
-        "llms.txt",
         "saved/blank2010.hwp",
         "assets/fonts/enclosed-pua-metrics.json",
         "assets/fonts/LatinModernMath-VariableOutline-subset.otf",
+        "assets/fonts/NotoSansSymbols2-Regular.ttf",
         "assets/fonts/MANIFEST-RHWP-LMM-VariableOutline.txt",
         "assets/fonts/licenses/*.txt",
         "assets/fonts/licenses/*.md",
@@ -311,16 +311,6 @@
         "scripts/generate-paragraph-mark-font.py",
         "assets/font-rules/font_rule_registry_v2.json",
         "data/font-metrics/nimbus-roman/**",
-        "mydocs/manual/agent_knowledge_map.md",
-        "mydocs/manual/agent_troubleshooting_guide.md",
-        "mydocs/manual/gym_optional_tool.md",
-        "mydocs/manual/recipes/01_fill_form_and_submit.md",
-        "mydocs/manual/recipes/02_table_csv_roundtrip.md",
-        "mydocs/manual/recipes/03_redact_before_sharing.md",
-        "mydocs/manual/recipes/04_safety_check_untrusted_doc.md",
-        "mydocs/manual/recipes/05_mail_merge_batch_fill.md",
-        "mydocs/manual/recipes/06_visual_regression_before_after.md",
-        "mydocs/tech/agent_roadmap/atlas_r1_r200.md",
         "packaging/crates-io/README_PACKAGE.md",
         "packaging/crates-io/examples/pdf_isolation_host.rs"
       ],
@@ -334,6 +324,36 @@
         "rhwp-pdf-import-backend",
         "rhwp-zune-jpeg",
         "rhwp-codec-resource"
+      ]
+    },
+    {
+      "source": "crates/rhwp-cli",
+      "published_name": "rhwp-cli",
+      "version": "0.9.3",
+      "include": [
+        "Cargo.toml",
+        "src/**",
+        "LICENSE",
+        "THIRD_PARTY_LICENSES.md",
+        "README.md",
+        "llms.txt",
+        "mydocs/manual/agent_knowledge_map.md",
+        "mydocs/manual/agent_troubleshooting_guide.md",
+        "mydocs/manual/recipes/01_fill_form_and_submit.md",
+        "mydocs/manual/recipes/02_table_csv_roundtrip.md",
+        "mydocs/manual/recipes/03_redact_before_sharing.md",
+        "mydocs/manual/recipes/04_safety_check_untrusted_doc.md",
+        "mydocs/manual/recipes/05_mail_merge_batch_fill.md",
+        "mydocs/manual/recipes/06_visual_regression_before_after.md",
+        "mydocs/tech/agent_roadmap/atlas_r1_r200.md",
+        "mydocs/manual/gym_optional_tool.md"
+      ],
+      "extra_repository_files": {
+        "Cargo.lock": "Cargo.lock"
+      },
+      "local_dependencies": [
+        "rhwp",
+        "rhwp-password-crypto"
       ]
     }
   ]

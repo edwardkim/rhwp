@@ -96,8 +96,7 @@ struct Fragment {
 
 /// `dump-pages`가 보고하는 한 표의 쪽별 조각(행 범위와 시작·끝 컷).
 fn fragments(name: &str, compat: &str, paragraph: usize) -> Vec<Fragment> {
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     let output = Command::new(binary)
         .arg("dump-pages")
         .arg(root().join("samples").join(name))

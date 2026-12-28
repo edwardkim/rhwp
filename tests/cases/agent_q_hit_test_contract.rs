@@ -8,8 +8,7 @@ const SAMPLE: &str = "samples/form-01.hwp";
 const TOOL: &str = "rhwp-q-hit-test";
 
 fn tool_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string())
+    test_cli!("rhwp-q").to_owned()
 }
 
 fn sample(rel: &str) -> PathBuf {

@@ -44,8 +44,10 @@ type ManagedLineCachePlan = Vec<(usize, Vec<Paragraph>)>;
 mod reparsed_split_cache;
 #[path = "stored_body_frames.rs"]
 mod stored_body_frames;
+mod stored_table_gap;
 mod stored_table_tail;
 mod tac_cache_repair;
+mod tac_host_line_table_heights;
 
 /// HWP 내보내기 + 자기 재로드 검증 결과 (#178 Stage 6).
 ///
@@ -619,6 +621,7 @@ impl DocumentCore {
 
         tac_cache_repair::repair(&mut doc.document, &doc.styles, DEFAULT_DPI);
         doc.refresh_stale_table_heights();
+        doc.refresh_tac_heights_from_host_line();
         doc.rebuild_embedded_exact_font_sources();
         doc.repair_reparsed_split_cell_cache();
         if viewport {
@@ -983,7 +986,7 @@ impl DocumentCore {
             let section_sized = Self::section_has_sized_lineseg(section);
             let unpositioned_body = include_empty
                 && super::source_line_ladder::body_ladder_is_unpositioned(&section.paragraphs);
-            let retain_declared_equation_frames = include_empty
+            let retain_declared_equation_frames = (include_empty || profile.hwp5_container())
                 && !profile.session_edited()
                 && ((unpositioned_body
                     && super::source_line_ladder::body_ladder_has_original_source(
@@ -1053,9 +1056,13 @@ impl DocumentCore {
                     })
                     .collect()
             };
+            let mut after_unstored_table = false;
             for (pi, para) in section.paragraphs.iter_mut().enumerate() {
                 if retain_declared_equation_frames {
-                    super::source_line_ladder::retain_declared_equation_frames(para);
+                    super::source_line_ladder::retain_declared_equation_frames(
+                        para,
+                        profile.hwp5_container(),
+                    );
                 }
                 if unpositioned_body {
                     // 미계산 원점의 캐시를 일부만 재사용하면 낡은 높이·간격이 새
@@ -1102,6 +1109,27 @@ impl DocumentCore {
                     });
                 let current_single_column =
                     single_column_widths[pi].is_some_and(|width| (width - col_width).abs() < 0.5);
+                // #11139 줄 기록이 없는 자리차지 표를 넣으면 그 뒤의 본문도 새 좌표로
+                // 쌓인다. 옛 글자 크기로 만든 단일 줄만 셀과 같은 기준으로 다시 잰다.
+                // 표에 딸린 빈 문단을 지나 정상 저장 줄이나 다른 개체를 만나면 멈춘다.
+                if include_empty
+                    && !profile.session_edited()
+                    && current_single_column
+                    && cell_grid.is_none()
+                {
+                    if after_unstored_table
+                        && Self::stored_plain_line_has_stale_text_height(para, source_doc_info)
+                    {
+                        para.replace_line_segs(Vec::new());
+                    } else if !para.line_segs.is_empty() || !para.text.trim().is_empty() {
+                        after_unstored_table = false;
+                    } else if !para.controls.is_empty() {
+                        after_unstored_table = matches!(para.controls.as_slice(), [Control::Table(table)]
+                            if crate::renderer::float_placement::is_para_topbottom_float(&table.common));
+                    }
+                } else {
+                    after_unstored_table = false;
+                }
                 let stored_for_other_width = !section_has_beside_text_object
                         && !profile.session_edited()
                         // 다시 나누는 상자(`col_width`)가 이 문단의 실제 한 단 폭일 때만 판정한다.
@@ -1139,6 +1167,8 @@ impl DocumentCore {
                         };
                 let para_style = styles.para_styles.get(para.para_shape_id as usize);
                 let paragraph_box = ParagraphBox::body_for_style(col_width, para_style, dpi);
+                // 글자처럼 취급한 표가 든 문단의 줄을 새로 만들면 그 전의 줄 기록을 남긴다.
+                let mut lines_before_rebuild = None;
                 if source_table_frames
                     && current_single_column
                     && !stored_for_other_width
@@ -1170,6 +1200,13 @@ impl DocumentCore {
                     if stored_for_other_width {
                         // 줄 나눔·쪽 경계가 모두 옛 폭의 것이므로 저장 줄을 버린다.
                         para.replace_line_segs(Vec::new());
+                    }
+                    if cell_grid.is_none()
+                        && para.controls.iter().any(|control| {
+                            matches!(control, Control::Table(table) if table.common.treat_as_char)
+                        })
+                    {
+                        lines_before_rebuild = Some(para.line_segs.clone());
                     }
                     // 본문: 열 상자를 그대로 넘긴다 — 렌더가 깎는 상자와 같아야 한다.
                     // 개체 여백은 공통으로 계상하고, 저장 구역의 간격 호환은 전용 진입점에 둔다.
@@ -1322,7 +1359,7 @@ impl DocumentCore {
                                 // 일반 글자 크기를 초과하는 옛 글자 높이는 현재 캐시가 아니다.
                                 // 같은 내용 상자에서 한 번 재구성해 측정과 paint에 공유한다.
                                 if check_cell_text_height
-                                    && Self::stored_plain_cell_line_has_stale_text_height(
+                                    && Self::stored_plain_line_has_stale_text_height(
                                         cell_para,
                                         source_doc_info,
                                     )
@@ -1375,6 +1412,18 @@ impl DocumentCore {
                                 Self::fit_hwpx_rowbreak_synthetic_cell_lines(cell, styles, dpi);
                             }
                         }
+                    }
+                }
+
+                // 위에서 새로 만든 본문 줄은 칸의 빈 문단에 줄이 생기기 전의 표 높이를 실었다.
+                // 칸 줄이 채워져 표가 자랐을 수 있으므로 그 문단만 같은 출발점에서 다시 짠다.
+                if let Some(lines) = lines_before_rebuild {
+                    para.line_segs = lines;
+                    let paragraph_box = ParagraphBox::body_for_style(col_width, para_style, dpi);
+                    if section_sized {
+                        reflow_line_segs_in_stored_section(para, paragraph_box, styles, dpi);
+                    } else {
+                        reflow_line_segs(para, paragraph_box, styles, dpi);
                     }
                 }
             }
@@ -1532,6 +1581,7 @@ impl DocumentCore {
                             .unwrap_or(0)
                     })
                     .collect();
+                let mut previous_table = None;
                 let mut skipped_frame = false;
                 for (pi, para) in section.paragraphs.iter_mut().enumerate() {
                     let was_reflowed = reflowed_paras.contains(&pi);
@@ -1550,6 +1600,7 @@ impl DocumentCore {
                             Some(para.line_segs.iter().map(|s| s.vertical_pos).collect());
                     }
                     if !changed_body_lines[pi] {
+                        previous_table = None;
                         skipped_frame = true;
                         continue;
                     }
@@ -1818,6 +1869,18 @@ impl DocumentCore {
                         .collect();
                     let owns_float_bands = !was_reflowed
                         && crate::renderer::float_placement::owns_embedded_float_bands(para, dpi);
+                    // 앞 TAC 줄 다음 줄을 밀어낸 도형의 상자는 저장 줄 사이 간격에만 남아 있다.
+                    let owns_pushed_shape_line = !was_reflowed
+                        && para.controls.iter().enumerate().any(|(index, control)| {
+                            matches!(control, Control::Shape(shape) if matches!(
+                                crate::renderer::layout::tac_next_line_shape_origin_hu(
+                                    para,
+                                    shape,
+                                    index,
+                                ),
+                                Some(crate::renderer::layout::TacNextLineShapeOrigin::PushedLine(_))
+                            ))
+                        });
                     let preserve_source_frames = !was_reflowed
                         && (text_only_controls || source_tac_frames[pi].is_some())
                         && !para.stored_text_partition_dirty
@@ -1851,7 +1914,7 @@ impl DocumentCore {
                     let mut row: Option<(i32, i32, i32)> = None; // (저장 vpos, 새 vpos, 전진)
                     for (line_index, seg) in para.line_segs.iter_mut().enumerate() {
                         let source_vpos = source_positions[line_index];
-                        if owns_float_bands {
+                        if owns_float_bands || owns_pushed_shape_line {
                             inner_vpos = running_vpos
                                 .saturating_add(source_vpos.saturating_sub(source_positions[0]));
                         }
@@ -1910,9 +1973,21 @@ impl DocumentCore {
                     }
                     // 비-TAC TopAndBottom Picture/Table: 개체 높이를 vpos에 반영
                     let host_first_vpos = running_vpos;
+                    let previous_stored_end = pi
+                        .checked_sub(1)
+                        .map_or(Some(0), |prev| orig_span[prev].map(|(_, end)| end));
+                    let uses_laid_out_height = include_empty
+                        && stored_table_gap::uses_laid_out_height(
+                            para,
+                            previous_table,
+                            &orig_span,
+                            pi,
+                            body_height_hu,
+                            dpi,
+                        );
                     for ctrl in para.controls.iter() {
-                        if owns_float_bands {
-                            // 저장 줄 사이의 띠와 그 뒤 줄을 이미 한 번 예약했다.
+                        if owns_float_bands || uses_laid_out_height {
+                            // 저장 줄 사이나 실제 조판에서 예약한 높이를 중복해서 더하지 않는다.
                             continue;
                         }
                         let (
@@ -1945,7 +2020,16 @@ impl DocumentCore {
                                         crate::model::shape::TextWrap::TopAndBottom
                                     )
                                     && t.common.height > 0
-                                    && t.raw_ctrl_data.is_empty() =>
+                                    // HWPX에서 만든 HWP는 표에 HWP 원본 데이터가 있어도 HWPX와
+                                    // 같은 규칙으로 줄을 쌓으므로 표 높이를 똑같이 더한다.
+                                    && (t.raw_ctrl_data.is_empty()
+                                        || (include_empty
+                                            && !stored_table_gap::next_line_sits_above_table(
+                                                t,
+                                                previous_stored_end,
+                                                orig_span[pi].map(|(first, _)| first),
+                                                orig_span.get(pi + 1..).unwrap_or(&[]),
+                                            ))) =>
                             {
                                 (
                                     t.common.height as i32,
@@ -1992,8 +2076,35 @@ impl DocumentCore {
                         };
                         let object_precedes_host_line =
                             lead.is_some_and(|l| (l - obj_total).abs() <= 60);
+                        // 원본의 다음 문단이 표를 건너뛰고 표가 든 줄이나 앞 개체의 띠에 바로
+                        // 이어지면, 표만 다음 쪽으로 가고 글은 남는 배치다. 높이를 더하면 뒤 글이
+                        // 밀린다. 쪽에 걸쳐 나뉜 표는 다음 문단이 뒤쪽 좌표라 여기에 들지 않는다.
+                        let table_does_not_push_text = include_empty
+                            && matches!(ctrl, Control::Table(_))
+                            && matches!(obj_vert_rel, crate::model::shape::VertRelTo::Para)
+                            && obj_v_offset == 0
+                            && orig_span[pi]
+                                .zip(orig_span.get(pi + 1).copied().flatten())
+                                .is_some_and(|((_, host_end), (next, _))| {
+                                    let band_end = pending_float_band
+                                        .and_then(|(_, _, source_bottom)| source_bottom);
+                                    [Some(host_end), band_end]
+                                        .into_iter()
+                                        .flatten()
+                                        .any(|end| (next - end).abs() <= 60)
+                                });
                         if object_precedes_host_line {
+                            // 원본에서 표 아래에 있던 글줄은 다시 쌓아도 표 아래에 둔다.
+                            // 표 앞 자리에 두면 뒤 표의 줄로 읽혀 글이 그 표와 겹친다.
+                            // 글이 없는 문단의 줄은 그려지지 않으므로 옮기지 않는다.
+                            if matches!(ctrl, Control::Table(_)) && !para.text.trim().is_empty() {
+                                for seg in para.line_segs.iter_mut() {
+                                    seg.vertical_pos = seg.vertical_pos.saturating_add(obj_total);
+                                }
+                            }
                             inner_vpos += obj_total;
+                        } else if table_does_not_push_text {
+                            continue;
                         } else if obj_total > seg_lh_total {
                             if matches!(obj_vert_rel, crate::model::shape::VertRelTo::Para)
                                 && obj_v_offset > 0
@@ -2047,6 +2158,10 @@ impl DocumentCore {
                     if let Some(v) = original_last_vpos {
                         prev_stored_last_vpos = v;
                     }
+                    previous_table = match para.controls.as_slice() {
+                        [Control::Table(table)] => Some(table.as_ref()),
+                        _ => None,
+                    };
                     if !para.line_segs.is_empty() {
                         // [#8894] 합성 글 문단은 위에서 자기 아래 간격을 이미 사다리에 넣었다.
                         previous_spacing_after_hu = Some((
@@ -2205,7 +2320,7 @@ impl DocumentCore {
     /// 단일 일반 글자모양보다 큰 옛 글자 상자가 줄·텍스트 높이에 함께 남은 경우만 재구성한다.
     /// 텍스트 부분 높이는 실제 글꼴 테두리를 포함해 em보다 클 수 있으므로,
     /// 그 값만으로 정상 저장 줄을 무효화하지 않는다.
-    fn stored_plain_cell_line_has_stale_text_height(
+    fn stored_plain_line_has_stale_text_height(
         para: &Paragraph,
         doc_info: &crate::model::document::DocInfo,
     ) -> bool {
@@ -2609,6 +2724,8 @@ impl DocumentCore {
     /// 권위다. 만든 줄은 구현 태그라 HWPX 로 다시 저장해도 실리지 않는다.
     fn project_unstored_float_bands(document: &mut Document, styles: &ResolvedStyleSet, dpi: f64) {
         let hwp3_layout = document.layout_profile().hwp3_layout();
+        let hwpx_body = document.layout_profile().hwpx_container()
+            && document.layout_profile().hwpx_stored_layout();
         for section in &mut document.sections {
             let page_def = section.section_def.page_def.clone();
             let initial_columns = Self::find_initial_column_def(&section.paragraphs);
@@ -2656,8 +2773,24 @@ impl DocumentCore {
                     continue;
                 }
                 let band_paragraphs = &section.paragraphs[range.clone()];
-                // 저장 줄 없는 어울림 **그림** 밴드는 렌더 경로가 이미 따로 소유한다 — 줄을 새로
-                // 발행하는 것은 밴드 소유자가 새로 맡은 어울림 도형이 낀 밴드뿐이다.
+                // #7666 HWPX를 열 때 만든 전폭 줄에는 아직 그림의 위치가 없다.
+                // 단 기준 어울림 그림은 문단 안과 다음 문단의 교차 줄까지 같은
+                // 배제 영역에서 계산한다. HWP의 다단 그림은 기존 조판 경로에 둔다.
+                // 단을 배정하기 전이라 첫 단 폭으로 투영한다. 단별 폭이 다르면
+                // 다음 단에 첫 단의 줄 구분을 고정하지 않는다.
+                let column_picture = hwpx_body
+                    && layout
+                        .column_areas
+                        .iter()
+                        .all(|area| area.width == column_width)
+                    && host.controls.iter().any(|control| {
+                        use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
+                        matches!(control, Control::Picture(picture)
+                        if !picture.common.treat_as_char
+                            && picture.common.text_wrap == TextWrap::Square
+                            && picture.common.horz_rel_to == HorzRelTo::Column
+                            && picture.common.vert_rel_to == VertRelTo::Para)
+                    });
                 let host_has_band_shape =
                     section.paragraphs[host_index]
                         .controls
@@ -2674,7 +2807,7 @@ impl DocumentCore {
                     && band_paragraphs
                         .iter()
                         .all(|paragraph| paragraph.line_segs.is_empty()))
-                    || (host_has_block_picture
+                    || ((host_has_block_picture || column_picture)
                         && band_paragraphs
                             .iter()
                             .all(crate::renderer::para_has_no_stored_line_segs))
@@ -2686,7 +2819,7 @@ impl DocumentCore {
                     {
                         paragraph.publish_float_band_rows(line_segs, space_metrics);
                     }
-                    if host_has_block_picture {
+                    if host_has_block_picture || column_picture {
                         crate::renderer::composer::recalculate_section_vpos(
                             &mut section.paragraphs,
                             range.start,

@@ -158,6 +158,14 @@ struct FlowInlineControl {
     spacing_height_hwp: Option<i32>,
 }
 
+impl FlowInlineControl {
+    /// 이 개체가 기준선 위로 차지하는 거리. 수식·덧말은 제 기준선을, 그 밖의 개체는 높이의 비율을 쓴다.
+    fn ascent_hwp(&self) -> i32 {
+        self.baseline_distance_hwp
+            .unwrap_or_else(|| baseline_distance_hwp(self.height_hwp))
+    }
+}
+
 /// 줄 채움 결과
 #[derive(Debug, Clone, PartialEq)]
 struct LineBreakResult {
@@ -4030,24 +4038,38 @@ pub(super) fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32
 }
 
 fn inline_control_line_height_hwp(para: &Paragraph) -> Option<i32> {
+    inline_control_line_metrics_hwp(para).map(|(height, _)| height)
+}
+
+/// 문단의 글자처럼 취급 개체 가운데 가장 큰 높이와, 기준선 위로 가장 많이 올라가는 거리.
+fn inline_control_line_metrics_hwp(para: &Paragraph) -> Option<(i32, i32)> {
     para.controls
         .iter()
-        .filter_map(|ctrl| match ctrl {
-            Control::Picture(pic) if pic.common.treat_as_char => {
-                Some(super::inline_picture_occupied_size_hu(pic).1)
-            }
-            Control::Shape(shape) if shape.common().treat_as_char => {
-                Some(tac_shape_box_hu(shape).1)
-            }
-            Control::Table(table) if table.common.treat_as_char => Some(table.common.height as i32),
-            Control::Equation(eq) if eq.common.treat_as_char => {
-                Some(crate::renderer::equation::flow_height_hwp(eq) as i32)
-            }
-            Control::Form(form) if form.common.treat_as_char => Some(form.height as i32),
-            _ => None,
+        .filter_map(|ctrl| {
+            let height = inline_control_line_box_height_hwp(ctrl)?;
+            let ascent = flow_inline_baseline_hwp(ctrl, height)
+                .unwrap_or_else(|| baseline_distance_hwp(height));
+            Some((height, ascent))
         })
-        .filter(|height| *height > 0)
-        .max()
+        .reduce(|(height, ascent), (other_height, other_ascent)| {
+            (height.max(other_height), ascent.max(other_ascent))
+        })
+}
+
+fn inline_control_line_box_height_hwp(control: &Control) -> Option<i32> {
+    let height = match control {
+        Control::Picture(pic) if pic.common.treat_as_char => {
+            Some(super::inline_picture_occupied_size_hu(pic).1)
+        }
+        Control::Shape(shape) if shape.common().treat_as_char => Some(tac_shape_box_hu(shape).1),
+        Control::Table(table) if table.common.treat_as_char => Some(table.common.height as i32),
+        Control::Equation(eq) if eq.common.treat_as_char => {
+            Some(crate::renderer::equation::flow_height_hwp(eq) as i32)
+        }
+        Control::Form(form) if form.common.treat_as_char => Some(form.height as i32),
+        _ => None,
+    };
+    height.filter(|height| *height > 0)
 }
 
 fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
@@ -4094,7 +4116,7 @@ pub(crate) fn inline_control_size_hwp_with_storage<S: crate::storage::Storage>(
 
 /// 줄의 점유 상자는 표 본체와 바깥 여백을 함께 포함한다.
 /// 별도 줄의 너비 판정과 같은 줄의 높이 발행이 동일한 메트릭을 소비한다.
-fn inline_control_occupied_size_hwp(
+pub(crate) fn inline_control_occupied_size_hwp(
     control: &Control,
     styles: &ResolvedStyleSet,
     dpi: f64,
@@ -4561,6 +4583,14 @@ pub(super) fn supports_cached_body_frame_controls(para: &Paragraph) -> bool {
 /// 자기 줄을 못 얻어 앞 글자 뒤에 붙는다(`distribution_doc.hwpx` 3쪽). TAC 표는 fill 이
 /// 인라인 토큰으로 폭을 계상하므로 그림과 같은 축이다.
 pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
+    tac_table_band_count(para).is_some_and(|tables| {
+        tables == 1 || (tables > 1 && crate::renderer::para_has_no_stored_line_segs(para))
+    })
+}
+
+/// 글자처럼 취급한 표를 줄 구성이 함께 놓을 수 있는 문단이면 그 표의 수. 다른 배치가 소유하는
+/// 컨트롤이 있으면 `None`.
+fn tac_table_band_count(para: &Paragraph) -> Option<usize> {
     let mut tac_tables = 0usize;
     for control in &para.controls {
         match control {
@@ -4570,11 +4600,44 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
             // 머리말/꼬리말은 본문 바깥의 별도 프레임이다. 본문 줄의 너비·높이를
             // 소비하지 않으므로 NO_LS 인라인 표의 줄 구성에서 사양할 이유가 없다.
             Control::Header(_) | Control::Footer(_) => {}
+            // 각주·미주 내용은 따로 놓이고 참조 번호만 줄 폭을 쓴다. 사양하면 같은 줄의 표가
+            // 줄 높이에서 빠져 뒤 문단이 표와 겹친다.
+            Control::Footnote(_) | Control::Endnote(_) => {}
+            other if control_is_width_neutral_marker(other) => {}
+            _ => return None,
+        }
+    }
+    Some(tac_tables)
+}
+
+/// [#10968] 글자처럼 취급한 표와 글줄 폭을 차지하지 않는 떠 있는 개체가 함께 있는 문단.
+///
+/// 떠 있는 개체는 줄을 나누는 데 관여하지 않으므로, 편집한 줄은 표만 있을 때와 같은 채움으로
+/// 나눈다. 「어울림」 개체는 줄 폭을 바꾸므로 들지 않는다.
+fn has_inline_table_beside_width_neutral_floats(para: &Paragraph) -> bool {
+    use crate::model::shape::TextWrap;
+    let mut inline_tables = 0usize;
+    let mut floats = 0usize;
+    for control in &para.controls {
+        match control {
+            Control::Table(table) if table.common.treat_as_char => inline_tables += 1,
+            Control::Table(table)
+                if matches!(
+                    table.common.text_wrap,
+                    TextWrap::TopAndBottom | TextWrap::BehindText | TextWrap::InFrontOfText
+                ) =>
+            {
+                floats += 1;
+            }
+            other if control_is_line_width_neutral_float_object(other) => floats += 1,
+            Control::Picture(picture) if picture.common.treat_as_char => {}
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            Control::Header(_) | Control::Footer(_) => {}
             other if control_is_width_neutral_marker(other) => {}
             _ => return false,
         }
     }
-    tac_tables == 1 || (tac_tables > 1 && crate::renderer::para_has_no_stored_line_segs(para))
+    inline_tables > 0 && floats > 0
 }
 
 /// [#10183] 첫 TAC 표 앞이 공백뿐이고 그 앞에 다른 글자처럼 취급 개체가 없는지.
@@ -4663,9 +4726,25 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
                 && para.controls.iter().any(control_is_square_float_object)))
 }
 
+/// 각주·미주 본문은 별도 영역에 놓고 번호와 인라인 수식은 본문 줄에서 함께 잰다.
+/// 표, 부동 개체 등 별도 배치 주체가 있으면 기존 경로를 따른다.
+pub(crate) fn supports_inline_note_host(para: &Paragraph) -> bool {
+    let mut note = false;
+    for control in &para.controls {
+        match control {
+            Control::Footnote(_) | Control::Endnote(_) => note = true,
+            Control::Equation(eq) if eq.common.treat_as_char => {}
+            marker if control_is_width_neutral_marker(marker) => {}
+            _ => return false,
+        }
+    }
+    note
+}
+
 /// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
 fn no_ls_inline_object_host_fill(para: &Paragraph) -> bool {
-    (para.line_segs.is_empty() && supports_inline_picture_frame_controls(para))
+    (para.line_segs.is_empty()
+        && (supports_inline_picture_frame_controls(para) || supports_inline_note_host(para)))
         || super::inline_frame_admission::supports_uncached_inline_shape_host(para)
 }
 
@@ -4753,6 +4832,10 @@ fn inline_control_requires_own_line(
     styles: &ResolvedStyleSet,
     space_metric: SpaceMetric,
 ) -> Option<(usize, u32, i32, bool)> {
+    // 표가 둘 이상이면 표마다 줄이 달라질 수 있다. 줄 전체를 다시 나누는 쪽에 맡긴다.
+    if tac_table_band_count(para).is_some_and(|tables| tables > 1) {
+        return None;
+    }
     let text_len = para.text.chars().count();
     let mut candidates = occupied_controls
         .iter()
@@ -4860,53 +4943,58 @@ fn inline_table_row_overflows(
     styles: &ResolvedStyleSet,
     space_metric: SpaceMetric,
 ) -> bool {
-    let table_position = para
+    let tables = para
         .controls
         .iter()
         .zip(para.control_text_positions())
-        .find_map(|(control, position)| {
-            matches!(control, Control::Table(table) if table.common.treat_as_char)
-                .then_some(position)
-        });
-    let Some((line_idx, line)) = table_position.and_then(|position| {
-        line_breaks
+        .filter(
+            |(control, _)| matches!(control, Control::Table(table) if table.common.treat_as_char),
+        )
+        .map(|(_, position)| position)
+        .collect::<Vec<_>>();
+    // 마지막 글자 뒤의 개체도 마지막 줄에 놓인다. 표가 하나이고 글 끝에 있으면 위의 개체 줄 판정이
+    // 이미 다뤘다.
+    let several = tables.len() > 1;
+    let on_line = |line: &LineBreakResult, position: usize| {
+        (line.start_idx..line.end_idx).contains(&position)
+            || (several && position == text_chars.len() && line.end_idx == text_chars.len())
+    };
+    line_breaks.iter().enumerate().any(|(line_idx, line)| {
+        if !tables.iter().any(|&position| on_line(line, position)) {
+            return false;
+        }
+        // 줄 끝 공백은 줄을 넘기지 않는다.
+        let text_end = (line.start_idx..line.end_idx)
+            .rfind(|&index| !text_chars[index].is_whitespace())
+            .map_or(line.start_idx, |index| index + 1);
+        let scope = ParagraphMetricScope::new(text_chars, styles)
+            .with_space_metric(space_metric)
+            .with_source_scalars(SourceScalars::of(para));
+        let text: String = text_chars[line.start_idx..text_end].iter().collect();
+        let text_width = to_hwp(measure_token_width(
+            &scope,
+            &text,
+            line.start_idx,
+            &para.char_offsets,
+            &para.char_shapes,
+            styles,
+            0,
+            &[],
+        ));
+        let object_width: i32 = occupied_controls
             .iter()
-            .enumerate()
-            .find(|(_, line)| line.start_idx <= position && position < line.end_idx)
-    }) else {
-        return false;
-    };
-    // 줄 끝 공백은 줄을 넘기지 않는다.
-    let text_end = (line.start_idx..line.end_idx)
-        .rfind(|&index| !text_chars[index].is_whitespace())
-        .map_or(line.start_idx, |index| index + 1);
-    let scope = ParagraphMetricScope::new(text_chars, styles)
-        .with_space_metric(space_metric)
-        .with_source_scalars(SourceScalars::of(para));
-    let text: String = text_chars[line.start_idx..text_end].iter().collect();
-    let text_width = to_hwp(measure_token_width(
-        &scope,
-        &text,
-        line.start_idx,
-        &para.char_offsets,
-        &para.char_shapes,
-        styles,
-        0,
-        &[],
-    ));
-    let object_width: i32 = occupied_controls
-        .iter()
-        .filter(|(position, ..)| (line.start_idx..line.end_idx).contains(position))
-        .map(|(_, _, width, _)| width)
-        .sum();
-    let indent = if line_idx == 0 {
-        indent_px.max(0.0)
-    } else {
-        (-indent_px).max(0.0)
-    };
-    let available = to_hwp((available_width_px - indent).max(1.0));
-    text_width.saturating_add(object_width)
-        > available.saturating_add(line_break_tolerance_hwp(available))
+            .filter(|(position, ..)| on_line(line, *position))
+            .map(|(_, _, width, _)| width)
+            .sum();
+        let indent = if line_idx == 0 {
+            indent_px.max(0.0)
+        } else {
+            (-indent_px).max(0.0)
+        };
+        let available = to_hwp((available_width_px - indent).max(1.0));
+        text_width.saturating_add(object_width)
+            > available.saturating_add(line_break_tolerance_hwp(available))
+    })
 }
 
 fn char_index_to_utf16_offset(para: &Paragraph, char_index: usize) -> u32 {
@@ -5035,19 +5123,31 @@ fn apply_reflowed_equation_row_metrics(
     dpi: f64,
 ) {
     let mut equations = vec![Vec::new(); segments.len()];
+    let mut object_ascents = vec![0; segments.len()];
     for (ci, control) in para.controls.iter().enumerate() {
-        let Control::Equation(equation) = control else {
-            continue;
+        let equation = match control {
+            Control::Equation(equation) if equation.common.treat_as_char => Some(equation),
+            Control::Equation(_) => continue,
+            _ => None,
         };
-        if !equation.common.treat_as_char {
-            continue;
-        }
+        let object_height = match equation {
+            Some(_) => None,
+            None => match inline_control_occupied_size_hwp(control, styles, dpi) {
+                Some((_, height)) => Some(height),
+                None => continue,
+            },
+        };
         if let Some(line) = super::control_slot_line_index_with_starts(
             para,
             ci,
             segments.iter().map(|seg| seg.text_start),
         ) {
-            equations[line].push(equation.as_ref());
+            if let Some(equation) = equation {
+                equations[line].push(equation.as_ref());
+            }
+            if let Some(height) = object_height {
+                object_ascents[line] = object_ascents[line].max(baseline_distance_hwp(height));
+            }
         }
     }
     let chars: Vec<_> = para.text.chars().collect();
@@ -5096,7 +5196,9 @@ fn apply_reflowed_equation_row_metrics(
             }
         }
         if equation_baseline > 0 {
-            seg.baseline_distance = text_baseline.max(equation_baseline);
+            seg.baseline_distance = text_baseline
+                .max(equation_baseline)
+                .max(object_ascents[line]);
         }
         if affects_spacing {
             seg.line_spacing =
@@ -5105,9 +5207,15 @@ fn apply_reflowed_equation_row_metrics(
     }
 }
 
+/// 줄 높이는 가장 높은 개체가, 기준선은 기준선 위로 가장 많이 올라가는 개체가 정한다. 둘은 다른
+/// 개체일 수 있다 — 분수 수식은 높지만 기준선 아래가 길고, 그보다 낮은 표·그림이 위로 더 올라간다.
 pub(super) fn apply_inline_control_line_height(seg: &mut LineSeg, height_hwp: i32) {
+    let baseline = seg.baseline_distance;
     if height_hwp > seg.line_height {
         set_inline_control_line_height(seg, height_hwp);
+    }
+    if height_hwp > 0 {
+        seg.baseline_distance = baseline.max(baseline_distance_hwp(height_hwp));
     }
 }
 
@@ -5117,11 +5225,15 @@ pub(super) fn set_inline_control_line_height(seg: &mut LineSeg, height_hwp: i32)
     seg.baseline_distance = baseline_distance_hwp(height_hwp);
 }
 
-fn apply_inline_control_frame_height(metrics: &mut FrameRowMetrics, height_hwp: i32) {
+fn apply_inline_control_frame_height(
+    metrics: &mut FrameRowMetrics,
+    height_hwp: i32,
+    ascent_hwp: i32,
+) {
     if height_hwp > metrics.line_height {
         metrics.line_height = height_hwp;
         metrics.text_height = height_hwp;
-        metrics.baseline_distance = baseline_distance_hwp(height_hwp);
+        metrics.baseline_distance = ascent_hwp;
     }
 }
 
@@ -5619,6 +5731,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || supports_overlay_shape_frame_controls(para)
                 || no_ls_inline_object_host_fill(para)
         }
+        FramePurpose::EditedInlineTable => has_inline_table_beside_width_neutral_floats(para),
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
         FramePurpose::StoredNumberedNoteReflow => supports_numbered_note_text_frame(para),
     };
@@ -5631,9 +5744,11 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         FrameStart::Scalar(index) => char_index_to_utf16_offset(para, index),
         FrameStart::SourceUtf16(offset) => offset,
     };
+    let fills_inline_tables = para.line_segs.is_empty()
+        && (purpose == FramePurpose::EditedInlineTable
+            || supports_tac_table_band_frame_controls(para));
     let projected = if (para.line_segs.is_empty()
-        && (supports_tac_table_band_frame_controls(para)
-            || supports_inline_form_frame_controls(para)))
+        && (fills_inline_tables || supports_inline_form_frame_controls(para)))
         || no_ls_inline_object_host_fill(para)
         || remeasured_equation_start_row(para).is_some()
     {
@@ -5711,7 +5826,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         inline_control_flow::measured_flow_controls(para, styles, storage, false)?
     } else if let Some((_, controls)) = projected.as_ref() {
         storage.copy_slice(controls)?
-    } else if para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para) {
+    } else if fills_inline_tables {
         // [#7160] 저장 줄이 없는 TAC 표 host 는 표 폭까지 줄 경계 판정에 넣는다.
         flow_inline_controls_with_tac_tables_with_storage(para, styles, dpi, storage)?
     } else {
@@ -5868,25 +5983,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // accounting path.
     let terminal_inline_metrics = inline_controls
         .is_empty()
-        .then(|| {
-            let height_hwp = inline_control_line_height_hwp(para)?;
-            let baseline_distance_hwp = para
-                .controls
-                .iter()
-                .filter_map(|control| match control {
-                    Control::Equation(equation)
-                        if equation.common.treat_as_char
-                            && crate::renderer::equation::flow_height_hwp(equation) as i32
-                                == height_hwp
-                            && equation.baseline > 0 =>
-                    {
-                        Some(crate::renderer::equation::flow_metrics_hwp(equation).2)
-                    }
-                    _ => None,
-                })
-                .max();
-            Some((height_hwp, baseline_distance_hwp))
-        })
+        .then(|| inline_control_line_metrics_hwp(para))
         .flatten();
     let terminal_inline_spacing_height = terminal_inline_metrics.and_then(|_| {
         para.controls
@@ -6152,22 +6249,13 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                     }) {
                         inline_spacing_height =
                             inline_spacing_height.max(control.spacing_height_hwp);
-                        inline_metrics = match inline_metrics {
-                            Some((height_hwp, baseline_distance_hwp))
-                                if height_hwp > control.height_hwp =>
-                            {
-                                Some((height_hwp, baseline_distance_hwp))
-                            }
-                            Some((height_hwp, baseline_distance_hwp))
-                                if height_hwp == control.height_hwp =>
-                            {
-                                Some((
-                                    height_hwp,
-                                    baseline_distance_hwp.max(control.baseline_distance_hwp),
-                                ))
-                            }
-                            _ => Some((control.height_hwp, control.baseline_distance_hwp)),
-                        };
+                        let ascent_hwp = control.ascent_hwp();
+                        inline_metrics = Some(inline_metrics.map_or(
+                            (control.height_hwp, ascent_hwp),
+                            |(height, ascent): (i32, i32)| {
+                                (height.max(control.height_hwp), ascent.max(ascent_hwp))
+                            },
+                        ));
                     }
                     let text_start =
                         if start_char == 0 && frame.row_count() == first_row && segments.is_empty()
@@ -6231,14 +6319,8 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                         dpi,
                     );
                 }
-                if let Some((height_hwp, baseline_distance_hwp)) = inline_metrics {
-                    let inline_owns_row_height = height_hwp > metrics.line_height;
-                    apply_inline_control_frame_height(&mut metrics, height_hwp);
-                    if inline_owns_row_height {
-                        if let Some(baseline_distance_hwp) = baseline_distance_hwp {
-                            metrics.baseline_distance = baseline_distance_hwp;
-                        }
-                    }
+                if let Some((height_hwp, ascent_hwp)) = inline_metrics {
+                    apply_inline_control_frame_height(&mut metrics, height_hwp, ascent_hwp);
                 }
                 // [#8582] 워드 호환 문서의 문단 마지막 줄 보정은 줄 상자 아래에 더한다.
                 if cursor.finished {
@@ -6315,7 +6397,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         }
         // [#7160] 저장 줄이 없는 TAC 표 host 에서만 말미 공백 줄을 앞 줄이 흡수한다 —
         // 표가 자기 줄을 얻으면서 그 앞에 남던 공백 줄이 한/글에는 없다.
-        if para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para) {
+        if fills_inline_tables {
             frame.try_absorb_whitespace_only_rows(&para.text, first_row, storage)?;
         }
         // 실제 행에 확정한 플래그를 그대로 투영한다. 평탄화한 segment 번호로
@@ -6434,19 +6516,15 @@ fn stored_inline_row_metrics(
         .min()
         .unwrap_or(u32::MAX);
     let mut inline_height = 0;
-    let mut inline_baseline = None;
+    let mut inline_ascent = 0;
     let mut spacing_height = 0;
     for control in controls
         .iter()
         .filter(|control| control.utf16_position >= start && control.utf16_position < end)
     {
         spacing_height = spacing_height.max(control.spacing_height_hwp.unwrap_or(0));
-        if control.height_hwp > inline_height {
-            inline_height = control.height_hwp;
-            inline_baseline = control.baseline_distance_hwp;
-        } else if control.height_hwp == inline_height {
-            inline_baseline = inline_baseline.max(control.baseline_distance_hwp);
-        }
+        inline_height = inline_height.max(control.height_hwp);
+        inline_ascent = inline_ascent.max(control.ascent_hwp());
     }
     if spacing_height > 0 {
         let style = styles.para_styles.get(para.para_shape_id as usize);
@@ -6457,12 +6535,7 @@ fn stored_inline_row_metrics(
             dpi,
         );
     }
-    if inline_height > metrics.line_height {
-        apply_inline_control_frame_height(&mut metrics, inline_height);
-        if let Some(baseline) = inline_baseline {
-            metrics.baseline_distance = baseline;
-        }
-    }
+    apply_inline_control_frame_height(&mut metrics, inline_height, inline_ascent);
     Some(metrics)
 }
 
@@ -7776,7 +7849,13 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // 같은 두 줄을 만든다(container_charts inline-anchor 독립 HWP).
     // 한/글 2020 Print(36383989 pi=7 `[자리차지 표][공백][TAC 표][공백 4]나. …`):
     // 표 뒤 공백 2개가 첫 줄 끝에 걸리고 다음 줄은 공백 2개 + `나.`(x 90.8px)로 시작한다.
-    let inline_controls = if para.line_segs.is_empty()
+    // 자리차지 표는 별도 배치가 높이를 예약한다. 같은 문단의 글자 취급 표는
+    // 앞뒤 글과 함께 줄 폭을 소비하므로 편집 전 줄 기록이 있어도 다시 채운다.
+    let mixed_table_text = text_chars.iter().any(|ch| !ch.is_whitespace())
+        && para.controls.iter().any(|c| matches!(c, Control::Table(t)
+            if !t.common.treat_as_char && t.common.text_wrap == crate::model::shape::TextWrap::TopAndBottom))
+        && supports_tac_table_band_frame_controls_with_floating_tables(para);
+    let inline_controls = if mixed_table_text || para.line_segs.is_empty()
         && ((crate::renderer::tac_table_host_text_is_line_tail(para)
             && text_chars.iter().all(|ch| *ch == ' ')
             && !para.controls.iter().any(
@@ -7983,7 +8062,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // 표 앵커에서 물리 줄을 발행한다. 배치도 그 줄을 소유 줄로 사용한다 (#7491).
     // 기존 셀 분할 경로와 달리 저장본에서 들여쓰지 않은 본문 표 호스트는 새로
     // 발행할 bit20 기록과 같은 폭을 사용한다 (#6190 편집 후 한컴 PDF).
-    let edited_tac_table = supports_tac_table_band_frame_controls(para);
+    let edited_tac_table = tac_table_band_count(para).is_some_and(|tables| tables > 0);
     let table_indent_px = if edited_tac_table
         && reflow_indentation_pattern(para_style, &original_line_segs, seg_width_hwp)
             == (false, false)
@@ -7991,6 +8070,30 @@ fn try_reflow_line_segs_impl<S: Storage>(
         0.0
     } else {
         indent_px
+    };
+    // [#10968] 떠 있는 개체가 함께 있는 표 문단도 표만 있는 문단과 같은 판정으로 나눈다.
+    // 글 속 개체를 모두 놓고 글자 하나가 들어갈 자리도 없으면 표가 글과 줄을 나눠 쓰지 못한다. 개체 자리
+    // 글자가 글에 든 HWP3 문단은 그 글자의 폭까지 센다. 둘 다 기존 줄 나눔에 둔다.
+    let beside_floats = has_inline_table_beside_width_neutral_floats(para)
+        && !text_chars.contains(&'\u{FFFC}')
+        && {
+            let objects: i32 = para
+                .controls
+                .iter()
+                .filter_map(|control| inline_control_occupied_size_hwp(control, styles, dpi))
+                .map(|(width, _)| width)
+                .sum();
+            let letter = to_hwp(paragraph_font_size_px(para, styles).unwrap_or(12.0));
+            objects.saturating_add(letter) <= to_hwp(available_width_px)
+        };
+    let edited_tac_table = edited_tac_table || beside_floats;
+    let table_indent_px = if beside_floats
+        && reflow_indentation_pattern(para_style, &original_line_segs, seg_width_hwp)
+            == (false, false)
+    {
+        0.0
+    } else {
+        table_indent_px
     };
     // 실제 측정한 표 본체와 바깥 여백을 줄 폭과 줄 높이에서 함께 사용한다.
     // 개체 줄은 개체 자신의 원시 위치에서 시작한다. 뒤 글자 위치(`char_offsets`)로
@@ -8039,7 +8142,6 @@ fn try_reflow_line_segs_impl<S: Storage>(
             .flatten();
     // 위 채움은 표 폭을 모른다(#3211). 표 옆 글이 줄을 넘으면 저장 줄이 없는 표 문단과
     // 같은 채움(#7160)으로 다시 나눈다. 표 폭도 줄 폭에 들어가 남은 자리만큼만 담는다.
-    // 저장 줄이 없는 문단은 그릴 때 그 채움으로 다시 나누므로 여기서 고칠 것이 없다.
     // 폭을 채우는 표가 새 줄을 차지해도 그 뒤의 글은 같은 채움이 줄을 정해야 한다.
     // 표 앞에서 한 번 자르기만 하면 표 뒤 공백이 모두 다음 줄로 밀리거나 모두
     // 표에 붙어, 뒤 글줄의 시작 위치와 글자 모양이 입력 길이에 따라 바뀐다.
@@ -8049,11 +8151,27 @@ fn try_reflow_line_segs_impl<S: Storage>(
             .any(|&(at, _, width, _)| at == position && width >= to_hwp(available_width_px))
             && text_chars[position..].iter().any(|ch| !ch.is_whitespace())
     });
+    // 줄 기록이 없는 문단은 표가 글 옆에 놓일 때만 배치가 이 줄을 쓴다. 줄 폭을 거의 채우는
+    // 표는 배치가 블록으로 따로 놓으므로 글 줄을 그대로 둔다.
+    let had_stored_lines = orig
+        .as_ref()
+        .is_some_and(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+    let tables_share_rows = || {
+        para.controls.iter().all(|control| match control {
+            Control::Table(table) if table.common.treat_as_char => {
+                crate::renderer::height_measurer::is_tac_table_inline(
+                    table,
+                    seg_width_hwp,
+                    &para.text,
+                    &para.controls,
+                )
+            }
+            _ => true,
+        })
+    };
     if edited_tac_table
+        && (had_stored_lines || tables_share_rows())
         && !split_stale_cell_reflow
-        && orig
-            .as_ref()
-            .is_some_and(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
         && (full_row_with_tail
             || (forced_inline_line.is_none()
                 && inline_table_row_overflows(
@@ -8077,13 +8195,20 @@ fn try_reflow_line_segs_impl<S: Storage>(
             dpi,
             true,
             FrameStart::Scalar(0),
-            FramePurpose::Body,
+            if beside_floats {
+                FramePurpose::EditedInlineTable
+            } else {
+                FramePurpose::Body
+            },
             storage,
         )? {
             // 위 채움처럼 원래 줄의 표시를 잇는다. 채움이 붙인 구현 표시를 그대로 두면
             // 저장되던 줄이 HWPX에서 빠지고, 그릴 때 줄을 다시 나눠 기록과 어긋난다.
-            for line in &mut lines {
-                line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+            // 저장된 줄이 없던 문단에는 그 표시를 남긴다.
+            if had_stored_lines {
+                for line in &mut lines {
+                    line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                }
             }
             para.replace_line_segs_with_space_metrics(
                 lines,
@@ -8178,7 +8303,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
             let (_, _, height_hwp, _) = forced_inline_line.expect("checked inline control");
             apply_inline_control_line_height(&mut text_seg, height_hwp);
         }
-        if let Some(control) = inline_controls
+        let line_controls = inline_controls
             .iter()
             .filter(|control| {
                 inline_control_flow::owns_line(control, lb, text_len)
@@ -8191,15 +8316,18 @@ fn try_reflow_line_segs_impl<S: Storage>(
                 !forced_inline_line.is_some_and(|(position, start, ..)| {
                     position > lb.start_idx && start == control.utf16_position
                 })
-            })
+            });
+        if let Some(control) = line_controls
+            .clone()
             .max_by_key(|control| (control.height_hwp, control.baseline_distance_hwp))
         {
             let inline_owns_row_height = control.height_hwp > text_seg.line_height;
             apply_inline_control_line_height(&mut text_seg, control.height_hwp);
             if inline_owns_row_height {
-                if let Some(baseline) = control.baseline_distance_hwp {
-                    text_seg.baseline_distance = baseline;
-                }
+                text_seg.baseline_distance = line_controls
+                    .map(FlowInlineControl::ascent_hwp)
+                    .max()
+                    .unwrap_or(text_seg.baseline_distance);
                 // 프레임 채움과 같이 줄 간격에 참여하는 개체(덧말 등)는 그 높이로 간격을 잰다.
                 if let Some(height) = control.spacing_height_hwp {
                     text_seg.line_spacing = compute_line_spacing_hwp(
@@ -8286,8 +8414,34 @@ fn try_reflow_line_segs_impl<S: Storage>(
             }
             width = width.saturating_add(object_width);
         }
-    } else if forced_inline_line.is_none() && inline_controls.is_empty() {
-        for &(position, _, _, height_hwp) in &occupied_controls {
+    } else if forced_inline_line.is_none() {
+        // 표는 글 흐름 목록(`inline_controls`)에 없다. 그 목록에 그림·수식·각주가 있어도 같은
+        // 줄의 표 높이는 여기서 싣는다. 빠지면 줄이 표보다 낮아 뒤 문단이 위로 붙는다.
+        let mut row_heights = Vec::new();
+        if inline_controls.is_empty() {
+            storage.reserve(&mut row_heights, occupied_controls.len())?;
+            row_heights.extend(
+                occupied_controls
+                    .iter()
+                    .map(|&(position, _, _, height)| (position, height)),
+            );
+        } else {
+            for (control, position) in para
+                .controls
+                .iter()
+                .zip(para.try_control_text_positions(storage)?)
+            {
+                if !matches!(control, Control::Table(_)) {
+                    continue;
+                }
+                if let Some((_, height)) =
+                    inline_control_occupied_size_hwp_with_storage(control, styles, dpi, storage)?
+                {
+                    storage.push(&mut row_heights, (position, height))?;
+                }
+            }
+        }
+        for (position, height_hwp) in row_heights {
             // 명시적 개행으로 정해진 개체 줄에 높이를 싣는다. 최초 줄에 일괄
             // 적용하면 표 앞 제목이 표 줄로 오인되어 표 뒤로 재배치된다.
             let line_index = line_breaks
@@ -8508,7 +8662,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
         })
     };
 
+    let mut previous_empty_box = None;
     for pi in start_para..paragraphs.len() {
+        let empty_box = paragraphs[pi].stored_empty_line_box();
+        let shared_origin = empty_box.is_some() && empty_box == previous_empty_box;
+        previous_empty_box = empty_box;
         if paragraphs[pi].line_segs.is_empty() {
             skipped_unlined = true;
             continue;
@@ -8533,7 +8691,10 @@ pub(crate) fn recalculate_section_vpos_with_start(
         } else {
             orig_prev_end
         };
+        // 같은 저장 원점에 놓인 미편집 문단은 앞 문단의 이동량을 함께 받는다.
+        // 쪽 맨 위가 반복되는 0 원점과 명시적 단·쪽 경계는 독립적으로 유지한다.
         let is_reset = is_original_lineseg
+            && (!shared_origin || prev_modified || para_modified)
             && !is_ignored(pi)
             && prev_stored_bound.is_some_and(|bound| current_start < bound);
 
@@ -8561,7 +8722,17 @@ pub(crate) fn recalculate_section_vpos_with_start(
             });
         let retained_start =
             pi == start_para && !is_ignored(pi) && start.retained_origin == Some(current_start);
-        let delta = if is_reset || follows_stored_float || retained_start {
+        // 고친 문단의 글줄이 자기 자리차지 개체 아래에 저장돼 있으면 앞 문단 끝에 다시 잇지 않는다.
+        let below_own_object = pi == start_para
+            && !is_ignored(pi)
+            && start_stored_end.is_some()
+            && !paragraphs[pi].layout_float_band
+            && hosts_para_topbottom_object(&paragraphs[pi])
+            && prev_idx.is_some_and(|owner| {
+                current_start
+                    > next_vpos.saturating_add(boundary_gap(&paragraphs[owner], &paragraphs[pi]))
+            });
+        let delta = if is_reset || follows_stored_float || retained_start || below_own_object {
             // 단/쪽 리셋 또는 편집한 글줄의 표 끝 원점은 저장 좌표를 유지한다.
             0
         } else if skipped_unlined && !para_modified {
@@ -8608,11 +8779,31 @@ pub(crate) fn recalculate_section_vpos_with_start(
             } else {
                 0
             };
-            next_vpos
-                .saturating_add(gap)
-                .saturating_add(occupied)
-                .saturating_add(band_lead)
-                - current_start
+            // 고친 문단이 자리차지 개체를 소유하면 다음 문단은 글줄 끝이 아니라 개체 아래에
+            // 저장돼 있다. 글줄 끝에 다시 이으면 개체 높이를 잃고 개체와 겹친다.
+            let below_own_float = (pi == start_para + 1
+                && prev_idx == Some(start_para)
+                && !para_modified
+                && is_original_lineseg
+                && !is_ignored(start_para))
+            .then(|| {
+                next_vpos_below_own_float(
+                    &paragraphs[start_para],
+                    &paragraphs[pi],
+                    start_stored_end?,
+                    next_vpos,
+                    gap,
+                    hosts_para_topbottom_object(&paragraphs[start_para]),
+                    || section_body_height(&paragraphs[..=start_para]),
+                )
+            })
+            .flatten();
+            below_own_float.unwrap_or_else(|| {
+                next_vpos
+                    .saturating_add(gap)
+                    .saturating_add(occupied)
+                    .saturating_add(band_lead)
+            }) - current_start
         } else {
             // 미변조 연속 경계 — 직전 delta 캐리로 기존 간격을 정확히 보존.
             prev_delta
@@ -8674,6 +8865,85 @@ pub(crate) fn recalculate_section_vpos_with_start(
             }
         }
     }
+}
+
+/// 문단들 가운데 마지막 구역 정의가 정한 본문 높이.
+fn section_body_height(paragraphs: &[Paragraph]) -> Option<i32> {
+    paragraphs
+        .iter()
+        .rev()
+        .flat_map(|para| para.controls.iter().rev())
+        .find_map(|control| match control {
+            Control::SectionDef(section) => {
+                let body =
+                    crate::model::page::PageAreas::from_page_def(&section.page_def).body_area;
+                Some(body.bottom.saturating_sub(body.top))
+            }
+            _ => None,
+        })
+}
+
+/// 자리차지 개체를 소유한 문단을 고쳤을 때, 개체 아래에 저장된 다음 문단의 새 시작 vpos.
+///
+/// 다음 문단이 표의 바깥 상자 끝에 정확히 저장돼 있으면 표 위에 들어가는 글줄은 다음 문단을
+/// 옮기지 않고, 표에 걸리는 글줄부터 표 아래로 내려가 그만큼 민다. 그 밖의 개체는 편집 전
+/// 간격을 그대로 지킨다. 개체 아래에 저장돼 있지 않으면 `None`이다.
+/// 글줄이 표 아래로 내려가 다음 문단이 본문 끝을 넘으면 다음 문단은 다음 쪽에서 시작한다. 이 쪽의
+/// 표 높이를 더한 자리에 두면 한 쪽을 더 건너뛰므로 `None`을 돌려준다.
+fn next_vpos_below_own_float(
+    host: &Paragraph,
+    next: &Paragraph,
+    stored_end: i32,
+    host_end: i32,
+    gap: i32,
+    owns_float: bool,
+    body_height: impl FnOnce() -> Option<i32>,
+) -> Option<i32> {
+    use crate::renderer::float_placement::{
+        is_para_topbottom_float, stored_float_successor_at_box_end,
+    };
+    let next_line = next.line_segs.first()?;
+    let next_start = next_line.vertical_pos;
+    if !owns_float || next_start <= stored_end.saturating_add(gap) {
+        return None;
+    }
+    let table = host.controls.iter().find_map(|control| match control {
+        Control::Table(table)
+            if is_para_topbottom_float(&table.common)
+                && matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+                && stored_float_successor_at_box_end(host, table, next) =>
+        {
+            Some(table)
+        }
+        _ => None,
+    });
+    let Some(table) = table else {
+        return Some(host_end.saturating_add(next_start - stored_end));
+    };
+    let first = host.line_segs.first()?.vertical_pos;
+    let table_top = first.saturating_add(table.common.vertical_offset as i32);
+    let text_only = host.controls.is_empty();
+    let mut pushed = false;
+    let mut end = first;
+    for line in &host.line_segs {
+        if !pushed && end.saturating_add(line.line_height) > table_top {
+            pushed = true;
+            end = next_start;
+        }
+        end = end.saturating_add(line_flow_advance_hu(line, text_only));
+    }
+    let after_text = end.saturating_add(gap);
+    let next_end = after_text.saturating_add(next_line.line_height);
+    if pushed && body_height().is_some_and(|height| next_end > height) {
+        return None;
+    }
+    // 글줄이 줄어 다음 문단까지 표 위에 들어가면 글줄 끝에 잇는다.
+    let fits_above = next_end <= table_top;
+    Some(if pushed || fits_above {
+        after_text
+    } else {
+        next_start
+    })
 }
 
 /// [Task #2299] 문단의 흐름 end (마지막 LineSeg 의 vpos + 전진량, TAC th-관례).

@@ -36,7 +36,7 @@ fn out_dir(tag: &str) -> PathBuf {
 }
 
 fn run_export(kind: &str, dir: &Path) -> String {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .arg(kind)
         .arg(sample_path())
         .arg("-o")

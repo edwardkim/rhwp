@@ -1386,6 +1386,28 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
         st.fill_paragraph_entry_page_tail();
     }
 
+    // 표 편집으로 함께 옮긴 저장 줄은 앞 문단 뒤의 실제 간격도 보존한다.
+    // paint가 그 원점을 쓰므로 fit도 같은 단 좌표에서 검사한다.
+    if para.stored_flow_shifted
+        && st.col_count == 1
+        && !st.vpos_ladder_dirty
+        && st.current_zone_y_offset == 0.0
+        && para.controls.is_empty()
+        && para.column_type == crate::model::paragraph::ColumnBreakType::None
+        && matches!(st.current_items.last(), Some(crate::renderer::pagination::PageItem::FullParagraph { para_index })
+             if *para_index + 1 == para_idx && paragraphs[*para_index].stored_flow_shifted)
+    {
+        if let (Some(base), [line]) = (
+            st.vpos_page_base.or(st.vpos_lazy_base),
+            para.line_segs.as_slice(),
+        ) {
+            let origin =
+                st.vpos_col_anchor + hwpunit_to_px(line.vertical_pos.saturating_sub(base), dpi);
+            if !super::is_synthetic_line_seg(line) && origin > st.current_height {
+                st.align_flow_to(origin);
+            }
+        }
+    }
     // [#2243 진단] 문단 진입 시 누적 높이 — 항목별 실소비 델타 추적용. 동작 불변.
     if std::env::var("RHWP_DIAG_FLOW").is_ok() {
         eprintln!(
@@ -1544,8 +1566,15 @@ pub(super) fn try_absorb_rowbreak_guide_with_storage<S: crate::storage::Storage>
         && st.current_zone_y_offset == 0.0)
         .then_some(st.vpos_page_base)
         .flatten();
+    // 저장 때 통째 놓인 표가 나뉘어 이 쪽을 열었으면, 표 아래 빈 줄은 안내 줄이 아니라 표
+    // 꼬리를 따라 넘어온 줄이다(문서 이슈 #711 114쪽).
+    let guide_after_stored_split = prev_is_partial_table
+        && !super::controls::empty_float::page_opens_with_stored_whole_table(
+            &st.current_items,
+            paragraphs,
+        );
     if empty::hide_rowbreak_guide(
-        prev_is_partial_table,
+        guide_after_stored_split,
         para,
         paragraphs,
         para_idx,

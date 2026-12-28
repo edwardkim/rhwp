@@ -23,6 +23,11 @@ fn atom(node: &EqNode) -> bool {
                         | '('
                         | ')'
                         | '′'
+                        | '<'
+                        | '>'
+                        | '≤'
+                        | '≥'
+                        | '∴'
                 )
         }),
         EqNode::Row(items) => items.iter().all(atom),
@@ -44,6 +49,7 @@ pub(super) fn supports(node: &EqNode, allow_newline: bool) -> bool {
         EqNode::Subscript { base, sub: script } | EqNode::Superscript { base, sup: script } => {
             atom(base) && atom(script)
         }
+        EqNode::Fraction { numer, denom } => atom(numer) && atom(denom),
         EqNode::FontStyle {
             style: super::FontStyleKind::Roman,
             body,

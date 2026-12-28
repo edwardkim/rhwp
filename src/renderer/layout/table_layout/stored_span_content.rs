@@ -235,6 +235,82 @@ impl LayoutEngine {
         })
     }
 
+    /// 일반 칸은 이미 끝나도 병합 칸은 독립적인 시작 유닛을 이어받는다.
+    pub(crate) fn carried_span_has_visible_content(
+        &self,
+        table: &Table,
+        carried: &[crate::renderer::pagination::StraddleCellCarry],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        carried.iter().any(|carry| {
+            let Some((cell, next)) = table.cells.get(carry.cell_index).zip(carry.next_unit) else {
+                return false;
+            };
+            self.cell_units(cell, table, styles)
+                .iter()
+                .skip(next)
+                .any(|unit| Self::cell_unit_has_visible_content(cell, unit))
+        })
+    }
+
+    /// 일반 칸의 완료 컷으로 같은 행을 재개할 때 이번 쪽에 들어갈 글줄만 잰다.
+    /// 남은 모든 글줄이나 쪽의 빈 공간을 조각 높이로 예약하지 않는다.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn carried_span_line_band(
+        &self,
+        table: &Table,
+        row: usize,
+        start_cut: &[usize],
+        start_height: Option<f64>,
+        row_heights: &[f64],
+        carried: &[crate::renderer::pagination::StraddleCellCarry],
+        available: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if carried.is_empty()
+            || !self.row_cut_consumes_all_ordinary_units(table, row, start_cut, styles)
+        {
+            return None;
+        }
+        let mut band = 0.0_f64;
+        let mut advances = false;
+        for carry in carried {
+            let cell = table.cells.get(carry.cell_index)?;
+            if usize::from(cell.row) + usize::from(cell.row_span) != row + 1
+                || cell.paragraphs.iter().any(|p| !p.controls.is_empty())
+            {
+                return None;
+            }
+            let count = self.cell_units(cell, table, styles).len();
+            if carry.next_unit? >= count {
+                continue;
+            }
+            // 일반 칸은 같은 컷을 양쪽에 유지하고, 병합 칸은 실제 수용 공간에서 전진한다.
+            let (start, end) = self.rowbreak_straddle_cut_units(
+                table,
+                cell,
+                row,
+                row + 1,
+                start_cut,
+                false,
+                start_height,
+                start_cut,
+                false,
+                Some(available),
+                available,
+                row_heights,
+                carried,
+                styles,
+            );
+            if end <= start {
+                return None;
+            }
+            advances |= end < count;
+            band = band.max(self.cell_cut_visible_height(cell, table, styles, start, end));
+        }
+        (advances && band > 0.0 && band <= available).then_some(band)
+    }
+
     /// 줄 경계에서 닫힌 끝 병합 칸이 다음 조각 첫머리에 이어받는 상자.
     pub(crate) fn stored_ending_span_line_carry(
         &self,
@@ -247,21 +323,32 @@ impl LayoutEngine {
             .iter()
             .filter_map(|carry| {
                 let cell = table.cells.get(carry.cell_index)?;
-                if usize::from(cell.row) + usize::from(cell.row_span) != end_row
-                    || carry.accepted_before_fragment != Some(0.0)
+                if usize::from(cell.row) + usize::from(cell.row_span) != end_row {
+                    return None;
+                }
+                let (start, end) = carry.fragment_cut?;
+                let before = carry.accepted_before_fragment?;
+                let through = carry.accepted_physical_height?;
+                if before == 0.0 && !self.cell_uses_plain_reflow_units(cell, table) {
+                    let lines =
+                        self.stored_ending_span_fitting_lines(table, cell, through, styles)?;
+                    if lines != end {
+                        return None;
+                    }
+                } else if end <= start
+                    || cell.paragraphs.iter().any(|para| !para.controls.is_empty())
+                    || (before > 0.0
+                        && (carry.next_unit != Some(start)
+                            || (through
+                                - before
+                                - self.cell_cut_visible_height(cell, table, styles, start, end))
+                            .abs()
+                                > 0.1))
                 {
                     return None;
                 }
-                let (_, end) = carry.fragment_cut?;
-                let lines = self.stored_ending_span_fitting_lines(
-                    table,
-                    cell,
-                    carry.accepted_physical_height?,
-                    styles,
-                )?;
                 let count = self.cell_units(cell, table, styles).len();
-                (lines == end && end < count)
-                    .then(|| self.cell_cut_visible_height(cell, table, styles, end, count))
+                (end < count).then(|| self.cell_cut_visible_height(cell, table, styles, end, count))
             })
             .reduce(f64::max)
     }

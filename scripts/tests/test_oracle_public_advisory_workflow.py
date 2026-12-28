@@ -25,7 +25,7 @@ DOCUMENT_COMMANDS_PATH = (
     / "document.rs"
 )
 BLANK_TEMPLATE_PATH = Path(__file__).resolve().parents[2] / "saved" / "blank2010.hwp"
-MCP_SERVE_PATH = Path(__file__).resolve().parents[2] / "src" / "mcp_serve.rs"
+MCP_SERVE_PATH = Path(__file__).resolve().parents[2] / "crates" / "rhwp-cli" / "src" / "mcp_serve.rs"
 MCP_DOCUMENT_PATHS = (
     "mydocs/manual/agent_knowledge_map.md",
     "mydocs/manual/agent_troubleshooting_guide.md",

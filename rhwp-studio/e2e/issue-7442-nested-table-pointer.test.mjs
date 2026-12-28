@@ -22,6 +22,8 @@ runTest('#7442 중첩 표 실제 포인터 조작', async ({ page }) => {
   });
   await openPage.dispose();
   await waitForCanvas(page, 30000);
+  // 캔버스가 먼저 보이면 첫 클릭 후 문서 초기화가 캐럿을 본문으로 돌려 F5가 표 칸에 전달되지 않는다.
+  await page.waitForFunction(() => window.__inputHandler?.isActive(), { timeout: 30000 });
   await settle(page);
   assert.equal(await page.evaluate(() => !!window.__inputHandler.cachedCellBboxes), false, 'cold cache에서 시작');
 
@@ -73,6 +75,8 @@ runTest('#7442 중첩 표 실제 포인터 조작', async ({ page }) => {
   assert.deepEqual((await snapshot()).inner, before.inner, 'F5 resize Undo');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  // Escape 직후 예약된 표 선택 해제와 화면 스크롤이 끝난 뒤 현재 좌표를 구한다.
+  await settle(page);
   // fixture의 빈 영역: 이전 core가 바깥 셀을 반환한 독립 재현 좌표.
   assert.equal(await page.evaluate(() => window.__wasm.hitTest(0, 59.9, 406).cellPath?.length), 2,
     '빈 영역 hit도 안쪽 표에 속한다');

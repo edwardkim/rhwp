@@ -3193,6 +3193,56 @@ fn stored_vpos_rewinds_below_bottom(prev_line: Option<(i32, i32)>, para: &Paragr
     prev_line.is_some_and(|(_, bottom)| nv < bottom && bottom > 5000)
 }
 
+/// 자리차지 개체를 품은 문단 뒤의 문단이 저장본에서 새 쪽 맨 위에 있는가.
+///
+/// 문단 기준 자리차지 개체를 품은 문단도 자기 줄을 가지므로, 같은 단이면 다음 문단의 첫 줄은
+/// 그 줄의 아래끝 뒤에서 시작한다. 다시 0에서 시작한 줄은 새 쪽의 첫 줄이다. 앞 줄도 쪽 맨 위에
+/// 있으면 줄 위치가 되돌아가지 않고 줄 아래끝도 하한 `5000`을 넘지 못하므로 개체의 아래끝으로 잰다
+/// (문서 이슈 #1168: 한 쪽 크기 그림을 품은 줄 vpos 0 뒤의 제목 줄도 vpos 0).
+///
+/// 0이 아닌 자리로 되돌아간 줄은 여러 쪽에 걸친 표의 나머지 조각 아래에 이어진 줄이므로
+/// (`issue8493`, `issue8501`) 이 문단 앞에서 쪽을 나눌 근거가 아니다.
+fn stored_vpos_restarts_after_topbottom_float(
+    previous: Option<&Paragraph>,
+    para: &Paragraph,
+) -> bool {
+    let Some(previous) =
+        previous.filter(|p| !p.stored_text_partition_is_dirty() && !p.cell_format_vpos_dirty)
+    else {
+        return false;
+    };
+    let stored = |s: &&LineSeg| !is_synthetic_line_seg(s);
+    let Some(line) = previous.line_segs.iter().rev().find(stored) else {
+        return false;
+    };
+    let starts_page = para
+        .line_segs
+        .iter()
+        .find(stored)
+        .is_some_and(|next| next.vertical_pos == 0);
+    starts_page
+        && previous
+            .controls
+            .iter()
+            .filter_map(|control| match control {
+                Control::Table(t) => Some(&t.common),
+                Control::Picture(p) => Some(&p.common),
+                Control::Shape(s) => Some(s.common()),
+                _ => None,
+            })
+            .filter(|c| {
+                !c.treat_as_char
+                    && matches!(c.vert_rel_to, crate::model::shape::VertRelTo::Para)
+                    && matches!(c.text_wrap, crate::model::shape::TextWrap::TopAndBottom)
+            })
+            .any(|c| {
+                i64::from(line.vertical_pos)
+                    + i64::from(c.vertical_offset as i32)
+                    + i64::from(c.height)
+                    > 5000
+            })
+}
+
 /// 저장 줄이 쪽 하단까지 찬 직후 `vpos=0`으로 시작하는 문단은 다음 쪽 소유다.
 ///
 /// 일반 되감김 판정은 직전 줄의 *시작* `vpos > 5000`을 요구한다. 거의 한 쪽 높이인
@@ -3719,6 +3769,7 @@ pub(crate) struct DumpFormattedParagraphHeight {
 crate::storage::clone_copy!(DumpFormattedParagraphHeight);
 
 mod controls;
+pub(crate) use controls::order::table_rides_float_host_text;
 #[path = "typeset/inline_flow.rs"]
 mod inline_flow;
 mod notes;
@@ -3893,6 +3944,29 @@ impl Issue2424TypesetProfile {
     fn ms(duration: std::time::Duration) -> f64 {
         duration.as_secs_f64() * 1000.0
     }
+}
+
+/// 글자처럼 취급 표 하나만 든 저장 줄의 번호. 줄 높이가 표 바깥 상자와 같고 그 줄에 보이는
+/// 글자가 없을 때만 돌려준다.
+fn inline_table_line_without_text(
+    para: &Paragraph,
+    control_index: usize,
+    table: &crate::model::table::Table,
+) -> Option<usize> {
+    let line = crate::renderer::layout::control_line_seg_index(para, control_index)?;
+    let own = para.line_segs.get(line)?;
+    let outer = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let end = para
+        .line_segs
+        .get(line + 1)
+        .map_or(u32::MAX, |next| next.text_start);
+    let has_text =
+        para.text.chars().zip(&para.char_offsets).any(|(c, &at)| {
+            at >= own.text_start && at < end && c > '\u{001F}' && !c.is_whitespace()
+        });
+    ((i64::from(own.line_height) - outer).abs() <= 2 && !has_text).then_some(line)
 }
 
 impl TypesetEngine {
@@ -5438,9 +5512,22 @@ impl TypesetEngine {
         } else {
             table_height
         };
+        let unstored_prefix = if side_wrap_placement.is_none() && owned_row.is_none() {
+            controls::tac_flow::unstored_table_prefix(
+                para,
+                ctrl_idx,
+                advance,
+                column.width - left - right,
+                styles,
+                self.dpi,
+            )
+        } else {
+            None
+        };
+        let occupied_height_for_fit = occupied_height_for_fit + unstored_prefix.unwrap_or(0.0);
         let available = st.available_height();
-        let fits_after_overlay_shapes =
-            st.current_column_has_only_overlay_shapes() && table_height <= available + 12.0;
+        let fits_after_overlay_shapes = st.current_column_is_unspent()
+            || (st.current_column_has_only_overlay_shapes() && table_height <= available + 12.0);
         let tac_trailing_spacing_for_fit = if hwpx_rowbreak_tac_missing_owned_line {
             (fmt.total_height - fmt.height_for_fit).max(0.0)
         } else {
@@ -5613,8 +5700,18 @@ impl TypesetEngine {
         } else {
             fmt.spacing_before
         };
-        let owns_flow_origin =
-            reclaimed_frame.is_some() || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+        // 인라인 표 줄이 새 단으로 넘어가도 그 줄에 붙은 부동 표의 앵커 줄은
+        // 유지한다. 앞 인라인 표가 남긴 뒤 간격은 같은 단에서만 소비한다.
+        let unstored_prefix = unstored_prefix.filter(|_| {
+            !st.current_items.is_empty()
+                || matches!(para.controls.get(ctrl_idx.saturating_sub(1)), Some(Control::Table(t)) if !t.common.treat_as_char)
+        });
+        if let Some(leading) = unstored_prefix {
+            st.advance_flow_by(leading);
+        }
+        let owns_flow_origin = unstored_prefix.is_some()
+            || reclaimed_frame.is_some()
+            || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();
@@ -6916,7 +7013,10 @@ impl TypesetEngine {
         let tac_table_count = para
             .controls
             .iter()
-            .filter(|c| matches!(c, Control::Table(t) if self.is_effective_tac_table(para, t, fmt)))
+            .filter(|c| {
+                matches!(c, Control::Table(t) if self.is_effective_tac_table(para, t, fmt)
+                    && !controls::order::table_rides_float_host_text(para, t, fmt.line_heights.len(), col_w_hu, styles))
+            })
             .count();
         let stored_owned_table_line = (!st.profile.session_edited()
             && fmt.line_heights.len() == para.line_segs.len())
@@ -6936,7 +7036,24 @@ impl TypesetEngine {
             // 단일 줄(표줄만)은 건드리지 않아 기존 동작 보존.
             pre_table_end_line + 1
         } else if is_last_table && !is_first_table {
-            0
+            // 앞 형제인 글자처럼 취급 표가 소유한 저장 줄은 그 표가 이미 소비했다. 표 뒤 글은 그
+            // 다음 줄부터 내보낸다(문서 이슈 #281 28쪽: 줄 0 은 요약 상자, 줄 1 이 표 아래 주석).
+            (!st.profile.session_edited() && fmt.line_heights.len() == para.line_segs.len())
+                .then(|| {
+                    para.controls[..ctrl_idx]
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(index, control)| match control {
+                            Control::Table(t) if t.common.treat_as_char => {
+                                inline_table_line_without_text(para, index, t)
+                            }
+                            _ => None,
+                        })
+                        .map(|owner| owner + 1)
+                        .max()
+                })
+                .flatten()
+                .map_or(0, |start| start.min(total_lines))
         } else {
             pre_table_end_line
         };
@@ -7087,6 +7204,22 @@ impl TypesetEngine {
             // 본문에 들어가는 줄을 다음 쪽으로 옮기지 않는다.
             // 표 뒤 첫 글줄이 저장 쪽 리셋이면 한/글은 그 줄부터 다음 쪽에 둔다. 표 줄이
             // 문단 몇 번째 줄이든 같다(표 줄 자체의 리셋은 `needs_stored_line_advance`).
+            // 자리차지 표 아래 첫 글줄이 쪽에 들어가지 않고, 저장 줄 원점도 표가 차지한 띠
+            // 안(표 아래가 아님)이면 그 줄은 다음 쪽 첫 줄이다. 한/글은 표에 밀려 다음 쪽으로
+            // 간 줄의 원점을 새 쪽 기준으로 저장한다. 저장 원점이 표 아래에 있으면 이 쪽에
+            // 놓인 줄이므로 종전 경로에 둔다(문서 #869 표지의 "제Ⅰ부").
+            let host_line_opens_next_page = !self.profile.get().session_edited()
+                && post_table_start == 0
+                && is_first_table
+                && is_visible_para_float
+                && !table.common.treat_as_char
+                && stored_host_origin.is_none()
+                && para.line_segs.first().is_some_and(|line| {
+                    !is_synthetic_line_seg(line)
+                        && i64::from(line.vertical_pos) < i64::from(table.common.height)
+                })
+                && st.current_height + fmt.host_text_bounds(para, 0..1, self.dpi).0
+                    > st.available_height() + 0.5;
             let post_text_restarts_page = !self.profile.get().session_edited()
                 && self
                     .tac_table_line_index(para, table, fmt)
@@ -7097,9 +7230,15 @@ impl TypesetEngine {
             if ((self.tac_table_line_index(para, table, fmt) == Some(0)
                 || session_grown_topbottom_spill)
                 && st.current_height + post_content_height > st.available_height() + 0.5
-                || post_text_restarts_page)
+                || post_text_restarts_page
+                || host_line_opens_next_page)
                 && !st.current_items.is_empty()
             {
+                if host_line_opens_next_page {
+                    // 글줄은 다음 쪽 항목이 소유한다. 표가 남은 쪽의 배치가 같은 줄을 다시
+                    // 그리지 않도록 쪽을 넘어 남는 기록에 올린다.
+                    st.mark_pre_emitted_host(para_idx);
+                }
                 st.advance_column_or_new_page();
             }
             // [#7330] 같은 문단의 자리차지 표가 첫 글줄을 민 경우 앞 간격은 문단 상단에서
@@ -7757,12 +7896,29 @@ impl TypesetEngine {
             .copied()
             .unwrap_or(0.0)
             .max(0.0);
+        let mut host_push = host_push;
         if st.current_height
             + stored_blank_gap.map_or(0.0, |(gap, _)| gap)
             + (host_h - trailing_spacing).max(0.0)
             > st.available_height()
         {
-            return false;
+            // 저장 첫 줄이 쪽 맨 위(vpos 0)면 표는 앞 쪽 끝에서 끝났고 글줄은 새 쪽의 첫
+            // 줄이다. 표 아래 여백은 앞 쪽에 남으므로 글줄은 새 단 윗변에서 시작한다.
+            let host_line_restarts_page = start_line == 0
+                && stored_tail.is_none()
+                && stored_reset_ownership::host_line_opens_page_after_table(
+                    para,
+                    table,
+                    st.profile,
+                    st.col_count,
+                );
+            if !host_line_restarts_page {
+                return false;
+            }
+            st.advance_column_or_new_page();
+            // 글줄을 표와 다른 쪽에 냈으므로 표 끝 조각이 같은 글줄을 다시 그리지 않게 한다.
+            st.mark_pre_emitted_host(para_idx);
+            host_push = 0.0;
         }
         st.append_item(PageItem::PartialParagraph {
             para_index: para_idx,
@@ -7956,11 +8112,24 @@ impl TypesetEngine {
     // ========================================================
 
     /// 문단에 블록 표 컨트롤이 있는지 감지
-    fn paragraph_has_table(&self, para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    ///
+    /// 줄 기록이 없으면 단 폭으로 잰다. 배치도 같은 폭으로 재므로, 폭을 0으로 두면 배치가 글줄에 둘
+    /// 표를 여기서만 블록으로 보아 표 줄의 글을 내보내지 않는다.
+    fn paragraph_has_table(
+        &self,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        column_width: i32,
+    ) -> bool {
         use crate::renderer::height_measurer::{
             is_tac_table_inline_in_styled_para, stored_line_shares_visible_text,
         };
-        let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
+        let seg_width = para
+            .line_segs
+            .first()
+            .map(|s| s.segment_width)
+            .filter(|&width| width > 0)
+            .unwrap_or(column_width);
         // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다.
         // 글자처럼 취급 표가 보이는 글과 저장 줄 하나를 나눠 쓰면 `flowWithText` 가 거짓이라
         // attr 비트가 비어 있어도 글줄 안의 표다. 배치·그리기는 이미 이 증거로 한 줄에 놓으므로

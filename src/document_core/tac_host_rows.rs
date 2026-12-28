@@ -22,33 +22,50 @@ const ROUNDING_HU: i64 = 10;
 pub(crate) type TacHostRowCandidate = (usize, usize, usize, f64);
 
 impl DocumentCore {
+    /// 편집 대상이 알려진 경우 구역을 다시 조합하기 전에 그 표의 직전 측정값만 보관한다.
+    pub(crate) fn tac_host_row_candidate(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        control_idx: usize,
+    ) -> Option<TacHostRowCandidate> {
+        let control = self
+            .document
+            .sections
+            .get(section_idx)?
+            .paragraphs
+            .get(para_idx)?
+            .controls
+            .get(control_idx)?;
+        if !matches!(control, Control::Table(table) if table.common.treat_as_char) {
+            return None;
+        }
+        let previous = self
+            .measured_sections
+            .get(section_idx)?
+            .get_measured_table(para_idx, control_idx)?;
+        Some((section_idx, para_idx, control_idx, previous.total_height))
+    }
+
     /// 이번 쪽 나누기에서 다시 잴, 바뀐 문단의 글자처럼 취급 표와 직전 측정 높이.
     /// 구역 전체를 다시 재는 경우(불러오기 등)는 편집한 표를 가릴 수 없어 넣지 않는다.
     pub(crate) fn tac_host_row_candidates(&self) -> Vec<TacHostRowCandidate> {
         let mut candidates = Vec::new();
         for (section_idx, dirty) in self.dirty_paragraphs.iter().enumerate() {
-            let (Some(dirty), Some(section), Some(measured)) = (
-                dirty.as_deref(),
-                self.document.sections.get(section_idx),
-                self.measured_sections.get(section_idx),
-            ) else {
+            let (Some(dirty), Some(section)) =
+                (dirty.as_deref(), self.document.sections.get(section_idx))
+            else {
                 continue;
             };
             for (para_idx, para) in section.paragraphs.iter().enumerate() {
                 if !dirty.get(para_idx).copied().unwrap_or(false) {
                     continue;
                 }
-                for (control_idx, control) in para.controls.iter().enumerate() {
-                    if !matches!(control, Control::Table(table) if table.common.treat_as_char) {
-                        continue;
-                    }
-                    if let Some(previous) = measured.get_measured_table(para_idx, control_idx) {
-                        candidates.push((
-                            section_idx,
-                            para_idx,
-                            control_idx,
-                            previous.total_height,
-                        ));
+                for control_idx in 0..para.controls.len() {
+                    if let Some(candidate) =
+                        self.tac_host_row_candidate(section_idx, para_idx, control_idx)
+                    {
+                        candidates.push(candidate);
                     }
                 }
             }
@@ -86,7 +103,13 @@ impl DocumentCore {
             let Some(section) = self.document.sections.get(section_idx) else {
                 continue;
             };
-            for para_idx in result.pages.iter().skip(1).filter_map(page_start_paragraph) {
+            for pair in result.pages.windows(2) {
+                // 글줄은 앞 쪽에 남고 자기 표만 넘어온 문단은 이 쪽에서 시작하지 않는다.
+                let Some(para_idx) = page_start_paragraph(&pair[1])
+                    .filter(|&index| !holds_paragraph(&pair[0], index))
+                else {
+                    continue;
+                };
                 if section
                     .paragraphs
                     .get(para_idx)
@@ -373,11 +396,15 @@ fn shift_following(
     delta: i32,
 ) -> Vec<usize> {
     let mut shifted = Vec::new();
+    let mut previous_empty_box = None;
     for (index, next) in paragraphs.iter_mut().enumerate().skip(from) {
+        let empty_box = next.stored_empty_line_box();
+        let shared_origin = empty_box.is_some() && empty_box == previous_empty_box;
+        previous_empty_box = empty_box;
         let Some(first) = next.line_segs.first() else {
             continue;
         };
-        if previous_end.is_some_and(|end| first.vertical_pos < end) {
+        if !shared_origin && previous_end.is_some_and(|end| first.vertical_pos < end) {
             break;
         }
         previous_end = paragraph_flow_end(next);
@@ -407,6 +434,14 @@ fn page_start_paragraph(page: &PageContent) -> Option<usize> {
         } => Some(*para_index),
         _ => None,
     }
+}
+
+/// 쪽에 그 문단의 글이나 개체가 놓였는가.
+fn holds_paragraph(page: &PageContent, para_idx: usize) -> bool {
+    page.column_contents
+        .iter()
+        .flat_map(|column| &column.items)
+        .any(|item| item.para_index() == para_idx)
 }
 
 /// 저장 줄이 앞 문단 흐름에 이어 있으면 (첫 줄 vpos, 앞 문단 끝).

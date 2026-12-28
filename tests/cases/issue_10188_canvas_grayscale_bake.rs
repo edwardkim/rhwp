@@ -1,3 +1,9 @@
+//! #10825 고정형·관계형 검사. 2026-12-29 한컴 2020 HWP·HWPX 및 2024 HWP의 독립 Print.
+//! `samples/gray-picture-opacity/`와 `pdf/gray-picture-opacity/`의 세 조합을 96 DPI에서 검사했다.
+//! Visual Sweep 1쪽 raw는 Native 100.00% 유지, fresh WASM 97.71% → 100.00%.
+//! 7·8번의 흰색·회색·검은색 표본은 각각 255·255·197. 배경 채우기는 별도 대조한다.
+//! 증적 `mydocs/pr/assets/integration_11130_11146_20261229/10825/tone.tsv`
+//!
 //! 고정형 — canvas 출력이 밝기·대비 없는 회색조·흑백 그림을 한컴 가중치(0.299/0.587/0.114)로 픽셀 확정하는지 독립 계산값과 대조한다.
 //! 주석 갱신: 2026-12-11 10:20 KST
 //!
@@ -68,4 +74,93 @@ fn plain_black_white_thresholds_the_hancom_gray() {
 fn real_picture_without_adjustment_keeps_the_original_bytes() {
     let source = png(&[[10, 20, 30]]);
     assert!(effect_baked_picture_bytes(&source, ImageEffect::RealPic, 0, 0).is_none());
+}
+
+use rhwp::model::style::ImageFillMode;
+use rhwp::renderer::render_tree::{
+    BoundingBox, ImageNode, PageBackgroundImage, PageBackgroundNode, PageRenderTree, RenderNode,
+    RenderNodeType,
+};
+use rhwp::renderer::svg::SvgRenderer;
+
+fn render(kind: RenderNodeType) -> String {
+    let mut tree = PageRenderTree::new(0, 200., 100.);
+    tree.root.children.push(RenderNode::new(
+        1,
+        kind,
+        BoundingBox::new(10., 20., 100., 50.),
+    ));
+    let mut renderer = SvgRenderer::new();
+    renderer.render_tree(&tree);
+    let output = renderer.output();
+    assert!(output.contains("<image"), "{output}");
+    output.to_string()
+}
+
+/// #10825·#6895: 회색조 저장 순서와 RealPic 화면 순서가 서로 다르다.
+#[test]
+fn issue_10825_picture_and_background_preserve_only_watermark_opacity() {
+    let picture = png(&[[255; 3], [125; 3], [0; 3]]);
+    for (effect, brightness, contrast, opacity) in [
+        (ImageEffect::GrayScale, -4, -25, None),
+        (ImageEffect::GrayScale, 70, -50, Some("0.17")),
+        (ImageEffect::GrayScale, -50, 70, Some("0.17")),
+        (ImageEffect::RealPic, 70, -50, Some("0.15")),
+        (ImageEffect::RealPic, -50, 70, None),
+    ] {
+        let mut image = ImageNode::new(1, Some(picture.clone()));
+        image.fill_mode = Some(ImageFillMode::FitToSize);
+        image.brightness = brightness;
+        image.contrast = contrast;
+        image.effect = effect;
+        let svg = render(RenderNodeType::Image(image));
+        let actual = svg
+            .split_once("<g opacity=\"")
+            .and_then(|(_, s)| s.split_once('"'))
+            .map(|(n, _)| n);
+        assert_eq!(actual, opacity, "{effect:?} ({brightness}, {contrast})");
+    }
+    let background = PageBackgroundImage {
+        data: picture,
+        fill_mode: ImageFillMode::FitToSize,
+        brightness: -25,
+        contrast: -4,
+        effect: ImageEffect::GrayScale,
+    };
+    let svg = render(RenderNodeType::PageBackground(PageBackgroundNode {
+        background_color: None,
+        border_color: None,
+        border_width: 0.,
+        gradient: None,
+        image: Some(background),
+    }));
+    assert!(!svg.contains("<g opacity="), "{svg}");
+}
+
+#[test]
+fn issue_10825_standalone_png_applies_gray_and_realpic_tone_once() {
+    use base64::Engine as _;
+    let picture = png(&[[255; 3], [125; 3], [0; 3]]);
+    // 같은 프리셋의 본문 PNG는 색조만 적용하고 배경 불투명도를 곱하지 않는다.
+    for effect in [ImageEffect::GrayScale, ImageEffect::RealPic] {
+        let mut image = ImageNode::new(1, Some(picture.clone()));
+        image.effect = effect;
+        image.brightness = 70;
+        image.contrast = -50;
+        let svg = render(RenderNodeType::Image(image));
+        assert!(!svg.contains("<g opacity="), "{effect:?}: {svg}");
+        let (_, contents) = svg
+            .split_once("data:image/png;base64,")
+            .expect("보정된 PNG");
+        let payload = contents.split_once('"').unwrap().0;
+        let adjusted = base64::engine::general_purpose::STANDARD
+            .decode(payload)
+            .unwrap();
+        // 한글 2020·2024 인쇄본의 흰색, 회색, 검은색 띠 중앙. 7번과 8번이 같다.
+        assert_eq!(
+            decoded(&adjusted),
+            [[255; 3], [255; 3], [197; 3]],
+            "{effect:?}"
+        );
+    }
 }

@@ -53,7 +53,7 @@ PDF의 `/Filter /JBIG2Decode`·`/JPXDecode`도 각각 같은 의미입니다.
 
 ```bash
 # 로컬 source에서 기본 기능을 포함한 CLI 설치
-cargo install --path . --locked --bin rhwp
+cargo install --path crates/rhwp-cli --locked --bin rhwp
 
 # 검토용 빌드: 기존 공용 target을 재사용합니다.
 CARGO_TARGET_DIR="${rhwp_review_target_dir:?공용 target의 절대 경로를 먼저 지정하세요}" \

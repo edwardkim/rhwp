@@ -54,6 +54,24 @@ impl Node {
         self.attrs.get(name).map(String::as_str)
     }
 
+    pub(super) fn without(mut self, name: &str) -> Self {
+        self.attrs.remove(name);
+        self
+    }
+
+    /// 레코드 번호로 붙인 id만 다르고 모양·칠이 같은 요소인지 확인한다.
+    pub(super) fn paints_same_as(&self, other: &Self) -> bool {
+        let paint = |node: &Self| {
+            let mut attrs = node.attrs.clone();
+            attrs.remove("id");
+            attrs
+        };
+        matches!((&self.typ, &other.typ), (NodeType::Node(a), NodeType::Node(b)) if a == b)
+            && self.inner.is_empty()
+            && other.inner.is_empty()
+            && paint(self) == paint(other)
+    }
+
     /// The WMF's device coordinates are scaled to the OLE destination. Keep
     /// a thin pen visible at that size. Nested transforms use their own axes.
     pub(super) fn preserve_minimum_stroke_width(&mut self, minimum: f64) {

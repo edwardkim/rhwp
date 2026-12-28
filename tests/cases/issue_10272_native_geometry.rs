@@ -80,6 +80,7 @@ fn scalar_hits_and_backward_selection_match_the_public_body_geometry() {
         paragraph,
         scalar_offset,
         cell_path: vec![],
+        inline_affinity: 0,
     };
     for offset in 0..=4 {
         compare_hit(&doc, &position(0, offset));
@@ -131,6 +132,7 @@ fn nested_cell_geometry_preserves_the_entire_path_and_leaf_paragraph() {
                 paragraph,
             },
         ],
+        inline_affinity: 0,
     };
     let start = position(0, 0);
     compare_hit(&doc, &start);

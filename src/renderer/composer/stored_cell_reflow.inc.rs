@@ -90,7 +90,7 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
             && (para.controls.is_empty()
                 || (!stored_geometry_policy.preserve_hwp3_origins
                     && (line_breaking::supports_tac_table_band_frame_controls(para)
-                        || line_breaking::is_footnote_text_host(para))))
+                        || line_breaking::supports_inline_note_host(para))))
             && crate::renderer::para_has_no_stored_line_segs(para)
         {
             let mut body = storage.clone_paragraph(para)?;
@@ -143,6 +143,7 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
             .count()
             == 1;
         let frame_admits_controls = line_breaking::supports_cached_body_frame_controls(para)
+        || (para.line_segs.is_empty() && line_breaking::supports_inline_note_host(para))
         || inline_frame_admission::supports_uncached_inline_host(para)
         || (crate::renderer::para_has_no_stored_line_segs(para)
             && line_breaking::supports_inline_form_frame_controls(para))
@@ -682,6 +683,93 @@ pub(crate) fn preserve_context_resolved_runs_with_storage<S: crate::storage::Sto
     Ok(())
 }
 
+/// 이전 한/글이 글자처럼 넣은 묶음 도형으로 시작하는 내어쓰기 목록.
+/// 도형과 실제 글자 폭으로 다음 음절까지 들어가면 줄 경계만 다시 정한다.
+/// 저장 높이와 다음 줄 내어쓰기, 원문 제어 위치는 바꾸지 않는다.
+fn refill_group_label_with_storage<S: crate::storage::Storage>(
+    composed: &mut ComposedParagraph,
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let ([(0, width, 0)], [Control::Shape(shape)], [first, last], [a, b]) = (
+        composed.tac_controls.as_slice(),
+        para.controls.as_slice(),
+        composed.lines.as_slice(),
+        para.line_segs.as_slice(),
+    ) else {
+        return Ok(false);
+    };
+    if !matches!(shape.as_ref(), ShapeObject::Group(_))
+        || !shape.common().treat_as_char
+        || *width <= 0
+        || first.has_line_break
+        || a.segment_width <= 0
+        || a.segment_width != b.segment_width
+        || a.column_start != b.column_start
+        || first.char_start != 0
+        || !styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|s| {
+                s.indent < 0.0 && s.alignment == crate::model::style::Alignment::Justify
+            })
+        || para.stored_text_partition_is_dirty()
+        || para.text.contains(['\t', '\n'])
+    {
+        return Ok(false);
+    }
+    let mut room = hwpunit_to_px(a.segment_width - *width, dpi)
+        - estimate_composed_line_width_with_storage(first, styles, storage)?;
+    let mut boundary = last.char_start;
+    let mut moved = false;
+    'runs: for run in &last.runs {
+        let style = run.try_text_style(styles, storage)?;
+        for c in run.text.chars() {
+            if c == ' ' && moved {
+                boundary += 1;
+                break 'runs;
+            }
+            if !('가'..='힣').contains(&c) {
+                break 'runs;
+            }
+            room -= estimate_text_width(c.encode_utf8(&mut [0; 4]), &style);
+            if room < 0.0 {
+                break 'runs;
+            }
+            moved = true;
+            boundary += 1;
+        }
+    }
+    // 닫는 인용 부호 등이 다음 줄 첫 글자가 되면 저장된 경계를 유지한다.
+    if !moved
+        || para
+            .text
+            .chars()
+            .skip(boundary)
+            .find(|c| !c.is_whitespace())
+            .is_none_or(line_breaking::is_line_start_forbidden)
+    {
+        return Ok(false);
+    }
+    let Some(&start) = para.char_offsets.get(boundary) else {
+        return Ok(false);
+    };
+    let mut copy = storage.clone_paragraph(para)?;
+    copy.line_segs[1].text_start = start;
+    let mut rebuilt = try_compose_paragraph_scoped_with_frame_tables(
+        &copy,
+        styles.supplemental_metrics.is_some(),
+        Some(styles),
+        &[],
+        storage,
+    )?;
+    preserve_context_resolved_runs_with_storage(composed, &mut rebuilt, storage)?;
+    *composed = rebuilt;
+    Ok(true)
+}
+
 /// The cell's rebuild, resolved through the physical frame.
 ///
 /// This is not the cell twin of the retired body owner. Every authentic
@@ -802,6 +890,14 @@ pub(crate) fn recompose_cell_lines_in_frame_with_storage<S: crate::storage::Stor
             // HWPX 로드 단계에서 셀 폭/높이/anchor 속성으로 합성한 lineSeg 경계는
             // 이미 문서 속성 기반 보정 결과다. 여기서 다시 폭 기준으로 합치고
             // 재분할하면 RowBreak 표의 쪽 나눔 기준 줄 수가 원본 세로 정보와 어긋난다.
+            return Ok(());
+        }
+        if has_authoritative_line_segs
+            && !cell_box.line_wrap_squeeze()
+            && stored_geometry_policy.hwp5_stored_rows
+            && stored_geometry_policy.stored_rows_before_hancom_2020
+            && refill_group_label_with_storage(composed, para, styles, dpi, storage)?
+        {
             return Ok(());
         }
         let uncached_form_host = crate::renderer::para_has_no_stored_line_segs(para)
@@ -1075,6 +1171,39 @@ pub(crate) fn floored_cell_line_width_padding(
         return (pad_left, pad_right);
     }
     (pad_left, cell_w - pad_left - min_width)
+}
+
+/// 세로쓰기 칸이 행에 요구하는 글줄 높이(px, 안 여백 제외).
+///
+/// 세로쓰기에서 `LineSeg.segment_width` 는 세로줄의 길이이고 칸 높이에서 나온다. 글자가 길어지면
+/// 다음 세로줄로 넘어가므로 행을 밀어 올리지 않는다. 다만 한/글은 이 길이에도 하한
+/// ([`HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT`])을 적용해, 하한으로 저장된 값은 칸 높이가 아니다.
+/// 그런 칸은 글자 한 자의 높이만 요구한다(#11009 의 한컴 2020 Print: 선언 270HU·위아래
+/// 여백 170HU 인 행이 1pt 빈 문단이면 270HU 그대로이고, 10pt 글자면 한 자든 네 자든 1170HU 다).
+pub(crate) fn vertical_cell_text_height(
+    paragraphs: &[Paragraph],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> f64 {
+    let stored = paragraphs
+        .iter()
+        .flat_map(|para| &para.line_segs)
+        .map(|line| line.segment_width)
+        .max()
+        .unwrap_or(0);
+    let owns_inline_object = paragraphs
+        .iter()
+        .flat_map(|para| &para.controls)
+        .any(|control| control.is_treat_as_char_object());
+    if stored > HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT || (stored > 0 && owns_inline_object) {
+        return crate::renderer::hwpunit_to_px(stored, dpi);
+    }
+    paragraphs
+        .iter()
+        .flat_map(|para| &para.char_shapes)
+        .filter_map(|shape| styles.char_styles.get(shape.char_shape_id as usize))
+        .map(|style| style.font_size)
+        .fold(0.0, f64::max)
 }
 
 /// 셀 안 글자 상자의 너비. 최소 줄 너비 하한선을 포함한다.

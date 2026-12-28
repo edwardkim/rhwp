@@ -7,7 +7,7 @@ include = [
     "/README.md"
 ]
 name = "rhwp-password-crypto"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Shared HWP3, HWP5, and HWPX password cryptography for rhwp"
 license = "MIT"
@@ -25,7 +25,7 @@ flate2 = "1.0"
 getrandom = { version = "0.4", features = ["wasm_js"] }
 hmac = "0.13"
 pbkdf2 = "0.13"
-quick-xml = "0.42"
+quick-xml = "0.43"
 roxmltree = "0.21"
 sha1 = "0.11"
 sha2 = "0.11"

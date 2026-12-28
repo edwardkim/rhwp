@@ -77,6 +77,30 @@ export function sanitizeOfficeHtmlForCore(html: string): string {
   return out;
 }
 
+/** #7944. 미리보기 PNG보다 우선할 내용은 병합 없는 텍스트 표 한 개로 한정한다. */
+export function isSingleTextCellGrid(html: string): boolean {
+  if (!/<table\b/i.test(html)) return false;
+  // OS의 CF_HTML 원본에는 HTML 앞에 바이트 위치를 기록한 헤더가 올 수 있다.
+  const body = html.replace(/^\s*Version:[\d.]+\s+StartHTML:[^<]*(?=<html[\s>])/i, '');
+  const template = document.createElement('template');
+  template.innerHTML = sanitizeOfficeHtmlForCore(body);
+  const fragment = template.content;
+  const tables = fragment.querySelectorAll('table');
+  if (tables.length !== 1 || fragment.querySelector(
+    'img, picture, svg, canvas, object, embed, iframe, video, audio, math, input, br, caption',
+  )) return false;
+
+  const table = tables[0];
+  const rows = Array.from(table.rows);
+  const columns = rows[0]?.cells.length ?? 0;
+  if (rows.length * columns < 2 || !table.textContent?.trim()) return false;
+  if (rows.some(row => row.cells.length !== columns ||
+      Array.from(row.cells).some(cell => cell.rowSpan !== 1 || cell.colSpan !== 1 ||
+        cell.querySelectorAll('p').length > 1))) return false;
+  table.remove();
+  return !fragment.textContent?.trim();
+}
+
 /** 테두리 없음의 명시적 지정도 포함한다. collapse와 spacing은 선의 지정이 아니다. */
 const BORDER_DECLARATION = /(?:^|[;{])\s*border(?:-(?!collapse\b|spacing\b)[\w-]+)?\s*:/i;
 

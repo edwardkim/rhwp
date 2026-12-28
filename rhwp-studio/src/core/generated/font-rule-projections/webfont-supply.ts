@@ -25,9 +25,9 @@ export type GeneratedFontRuleProjection = Readonly<{
 export const FONT_RULE_CANVAS2D_WEBFONT_META = Object.freeze({
   "schemaVersion": "1.0",
   "sourceCommit": "a1f9872e28aea6755b656161ed1802f73308da58",
-  "inputSha256": "59bb65f77dc9a5de57db115c05ac56c7902af0be516a14839455e10e9ee33c6c",
+  "inputSha256": "514b62466794e7a3966763fd3f984ce44e43c1030edf4ff1c197691f12c209b4",
   "projectionId": "canvas2d-webfont",
-  "projectionSha256": "3a4759c7b701be8ee9552cf89ab7660abd6812df8990445a4548aa60bc87ad1c",
+  "projectionSha256": "299b7c787a07e57febd0b87a5a2e04084671ec2c321750c7b6f06516e0140859",
   "ruleCount": 159
 });
 
@@ -55,7 +55,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
     }
   },
   {
-    "ruleId": "rule.studio-supply.05ea00b9c9e0a769922f.canvas2d",
+    "ruleId": "rule.studio-supply.hanbatang-11043-1.canvas2d",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -72,7 +72,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
       "fontFamily": "함초롬바탕",
       "format": "woff",
       "kind": "canvas2d-webfont",
-      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
       "unicodeRange": null
     }
   },
@@ -99,7 +99,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
     }
   },
   {
-    "ruleId": "rule.studio-supply.54d07bcc1a0df04ff7dc.canvas2d",
+    "ruleId": "rule.studio-supply.hanbatang-11043-3.canvas2d",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -116,7 +116,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
       "fontFamily": "함초롱바탕",
       "format": "woff",
       "kind": "canvas2d-webfont",
-      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
       "unicodeRange": null
     }
   },
@@ -143,7 +143,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
     }
   },
   {
-    "ruleId": "rule.studio-supply.8f74d729519767fbbf93.canvas2d",
+    "ruleId": "rule.studio-supply.hanbatang-11043-5.canvas2d",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -160,7 +160,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
       "fontFamily": "한컴바탕",
       "format": "woff",
       "kind": "canvas2d-webfont",
-      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
       "unicodeRange": null
     }
   },
@@ -209,7 +209,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
     }
   },
   {
-    "ruleId": "rule.studio-supply.3ff1312cd22c7187e612.canvas2d",
+    "ruleId": "rule.studio-supply.hanbatang-11043-8.canvas2d",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -226,7 +226,7 @@ export const FONT_RULE_CANVAS2D_WEBFONT_RULES: readonly GeneratedFontRuleProject
       "fontFamily": "새바탕",
       "format": "woff",
       "kind": "canvas2d-webfont",
-      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
       "unicodeRange": null
     }
   },

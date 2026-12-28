@@ -59,8 +59,7 @@ const INVENTORY_COMMANDS: &[&str] = &[
 ];
 
 fn bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp-q")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp-q").to_string())
+    test_cli!("rhwp-q").to_owned()
 }
 
 fn sample() -> PathBuf {

@@ -1081,6 +1081,21 @@ impl DocumentCore {
     where
         F: FnOnce(&mut Paragraph),
     {
+        self.try_apply_body_edit_through_picture_band(section_idx, para_idx, |paragraph| {
+            edit(paragraph);
+            Ok(())
+        })
+    }
+
+    fn try_apply_body_edit_through_picture_band<F>(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        edit: F,
+    ) -> Result<bool, HwpError>
+    where
+        F: FnOnce(&mut Paragraph) -> Result<(), HwpError>,
+    {
         // Keep the ordinary scalar path cheap: only build the full staging
         // core after the live state proves this paragraph belongs to a
         // supported Picture band.
@@ -1117,7 +1132,7 @@ impl DocumentCore {
             };
 
             staged
-                .stage_body_edit_through_picture_band(section_idx, host_index, |_| {})?
+                .stage_body_edit_through_picture_band(section_idx, host_index, |_| Ok(()))?
                 .ok_or_else(|| {
                     HwpError::RenderError(format!(
                         "그림 배치 영역({}..)을 새 단 너비로 다시 배치할 수 없습니다",
@@ -1212,7 +1227,7 @@ impl DocumentCore {
         edit: F,
     ) -> Result<Option<(usize, u16)>, HwpError>
     where
-        F: FnOnce(&mut Paragraph),
+        F: FnOnce(&mut Paragraph) -> Result<(), HwpError>,
     {
         let Some((host_index, old_range, column_width_px, paper_origin_px)) =
             self.picture_band_owning_body_paragraph(section_idx, para_idx)
@@ -1230,7 +1245,7 @@ impl DocumentCore {
         let stored_host_end =
             crate::renderer::composer::paragraph_flow_end(&section.paragraphs[host_index]);
         let mut staged_paragraphs = section.paragraphs.clone();
-        edit(&mut staged_paragraphs[para_idx]);
+        edit(&mut staged_paragraphs[para_idx])?;
 
         let Some(new_band) = layout_picture_band(
             &staged_paragraphs,
@@ -1696,6 +1711,13 @@ pub(crate) struct LocalBodyTextEdit {
 fn plain_body_page_reset(para: &Paragraph) -> Option<Option<u16>> {
     match para.controls.as_slice() {
         [] => Some(None),
+        controls
+            if controls
+                .iter()
+                .all(|c| matches!(c, Control::Equation(eq) if eq.common.treat_as_char)) =>
+        {
+            Some(None)
+        }
         [Control::SectionDef(_), Control::ColumnDef(_), Control::Header(_), Control::Endnote(_), Control::Equation(eq)]
             if eq.common.treat_as_char =>
         {
@@ -1735,7 +1757,7 @@ impl BodyEditPage {
         // 먼 쪽의 저장 경계까지 달라질 수 있다. 정책이 달라지면 재조판한다.
         let profile_unchanged = if matches!(
             paragraphs[para_idx].controls.first(),
-            Some(Control::SectionDef(_))
+            Some(Control::SectionDef(_) | Control::Equation(_))
         ) {
             self.profile == profile
         } else {
@@ -1752,6 +1774,64 @@ impl BodyEditPage {
             }))
         .then_some(self.page)
     }
+}
+
+/// Replace a range on the same logical axis used by caret geometry. Source
+/// control identities, field references and their raw slots move together.
+fn replace_paragraph_at_logical_boundary(
+    paragraph: &mut Paragraph,
+    from: usize,
+    to: usize,
+    text: &str,
+    active: Option<usize>,
+) -> Result<usize, HwpError> {
+    if from > to || to > logical_paragraph_length(paragraph) {
+        return Err(HwpError::RenderError(
+            "inline text range is outside the paragraph".into(),
+        ));
+    }
+    let start = logical_to_text_offset(paragraph, from).0;
+    let end = logical_to_text_offset(paragraph, to).0;
+    let affinity = from.saturating_sub(super::super::helpers::text_to_logical_offset(
+        paragraph, start,
+    ));
+    let removed: Vec<usize> = paragraph
+        .controls
+        .iter()
+        .zip(paragraph.logical_control_positions())
+        .enumerate()
+        .filter_map(|(index, (control, slot))| {
+            (control.is_logical_inline() && (from..to).contains(&slot)).then_some(index)
+        })
+        .collect();
+    let active = active.map(|index| {
+        index.saturating_sub(removed.iter().filter(|&&removed| removed < index).count())
+    });
+    for &index in removed.iter().rev() {
+        paragraph.remove_control(index);
+    }
+    let mut at_boundary: Vec<(usize, usize)> = paragraph
+        .controls
+        .iter()
+        .zip(paragraph.logical_control_positions())
+        .zip(paragraph.control_scalar_positions())
+        .enumerate()
+        .filter_map(|(index, ((control, logical), scalar))| {
+            (control.is_logical_inline() && scalar == start).then_some((logical, index))
+        })
+        .collect();
+    at_boundary.sort_unstable();
+    let next_control = at_boundary.get(affinity).map(|(_, index)| *index);
+    paragraph.replace_text_at_control_boundary(
+        start,
+        end - start,
+        text,
+        active,
+        affinity > 0,
+        next_control,
+    );
+    paragraph.invalidate_layout_inputs();
+    Ok(end - start)
 }
 
 impl DocumentCore {
@@ -1776,6 +1856,60 @@ impl DocumentCore {
         delete_count: usize,
         text: &str,
     ) -> Result<LocalBodyTextEdit, HwpError> {
+        self.replace_body_text_local_inner(
+            section_idx,
+            para_idx,
+            char_offset,
+            delete_count,
+            text,
+            None,
+        )
+    }
+
+    /// 같은 글자 자리에 이웃한 인라인 개체까지 구분하는 논리 좌표로 바꾼다.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn replace_body_text_logical(
+        &mut self,
+        section: usize,
+        paragraph: usize,
+        from: usize,
+        to: usize,
+        text: &str,
+    ) -> Result<LocalBodyTextEdit, HwpError> {
+        let value = self
+            .document
+            .sections
+            .get(section)
+            .and_then(|section| section.paragraphs.get(paragraph))
+            .ok_or_else(|| {
+                HwpError::RenderError("inline text paragraph is outside the document".into())
+            })?;
+        if from > to || to > logical_paragraph_length(value) {
+            return Err(HwpError::RenderError(
+                "inline text range is outside the paragraph".into(),
+            ));
+        }
+        let scalar = logical_to_text_offset(value, from).0;
+        let count = logical_to_text_offset(value, to).0.saturating_sub(scalar);
+        self.replace_body_text_local_inner(
+            section,
+            paragraph,
+            scalar,
+            count,
+            text,
+            Some((from, to)),
+        )
+    }
+
+    fn replace_body_text_local_inner(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        delete_count: usize,
+        text: &str,
+        logical_boundary: Option<(usize, usize)>,
+    ) -> Result<LocalBodyTextEdit, HwpError> {
         if section_idx >= self.document.sections.len() {
             return Err(HwpError::RenderError(format!(
                 "구역 인덱스 {} 범위 초과 (총 {}개)",
@@ -1792,8 +1926,7 @@ impl DocumentCore {
             )));
         }
         let new_chars_count = text.chars().count();
-        if delete_count > 8
-            || new_chars_count > 8
+        if (logical_boundary.is_none() && (delete_count > 8 || new_chars_count > 8))
             || text.chars().any(|ch| matches!(ch, '\r' | '\n' | '\t'))
         {
             return Err(HwpError::RenderError(
@@ -1816,26 +1949,33 @@ impl DocumentCore {
             &self.document.sections[section_idx].paragraphs[para_idx],
         );
         let active = active_field_control(self.active_field.as_ref(), section_idx, para_idx, None);
+        // Both paths must edit on the same logical control boundary. In a picture
+        // band the edit is fallible and must succeed before the shadow is committed.
+        let replace = |paragraph: &mut Paragraph| -> Result<usize, HwpError> {
+            if let Some((from, to)) = logical_boundary {
+                replace_paragraph_at_logical_boundary(paragraph, from, to, text, active)
+            } else {
+                Ok(replace_paragraph_text(
+                    paragraph,
+                    char_offset,
+                    delete_count,
+                    text,
+                    active,
+                    false,
+                ))
+            }
+        };
         let mut deleted_count = 0;
         let band_changed = local_page.is_none()
-            && self.apply_body_edit_through_picture_band(section_idx, para_idx, |para| {
-                deleted_count =
-                    replace_paragraph_text(para, char_offset, delete_count, text, active, false);
+            && self.try_apply_body_edit_through_picture_band(section_idx, para_idx, |para| {
+                deleted_count = replace(para)?;
+                Ok(())
             })?;
         let (flow_changed, affected_page_index) = if band_changed {
-            // The band owns all affected rows and pagination, including successors.
             (true, None)
         } else {
+            deleted_count = replace(&mut self.document.sections[section_idx].paragraphs[para_idx])?;
             self.document.sections[section_idx].raw_stream = None;
-
-            deleted_count = replace_paragraph_text(
-                &mut self.document.sections[section_idx].paragraphs[para_idx],
-                char_offset,
-                delete_count,
-                text,
-                active,
-                false,
-            );
 
             self.reflow_paragraph(section_idx, para_idx);
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
@@ -1988,6 +2128,19 @@ impl DocumentCore {
                 return None;
             }
         }
+        // #9663. 글자처럼 배치한 수식만 있는 줄은 기존 글 뒤부터 첫 수식에
+        // 닿기 전까지만 허용한다. 수식의 양쪽 소속과 삭제 경계는 다시 조판한다.
+        let equation_line = matches!(para.controls.first(), Some(Control::Equation(_)));
+        if equation_line
+            && (delete_count != 0
+                || !text.chars().all(char::is_alphanumeric)
+                || para
+                    .control_text_positions()
+                    .iter()
+                    .any(|&pos| pos <= char_offset))
+        {
+            return None;
+        }
         let edit_end = char_offset.checked_add(delete_count)?;
         if page_number_reset.is_some()
             && para
@@ -2055,16 +2208,22 @@ impl DocumentCore {
         };
         let layout = column.zone_layout.as_ref().unwrap_or(&content.layout);
         let pagination = &self.pagination[section_idx];
-        let has_other_owners = if section_opening {
-            // 수식은 같은 단의 별도 Shape 항목이다. 다른 쪽이나 단에 걸친 소유자는 제외한다.
-            let equation = para.controls.len() - 1;
-            !matches!(owners.next(), Some((shape_column, PageItem::Shape { control_index, .. }))
-                if std::ptr::eq(column, shape_column) && *control_index == equation)
-                || owners.next().is_some()
-        } else {
-            owners.next().is_some()
-        };
-        if has_other_owners
+        // 본문 뒤의 수식이 빠짐없이 같은 단을 한 번씩 차지해야 한다.
+        if section_opening || equation_line {
+            let first = if section_opening {
+                para.controls.len() - 1
+            } else {
+                0
+            };
+            for equation in first..para.controls.len() {
+                if !matches!(owners.next(), Some((shape_column, PageItem::Shape { control_index, .. }))
+                    if std::ptr::eq(column, shape_column) && *control_index == equation)
+                {
+                    return None;
+                }
+            }
+        }
+        if owners.next().is_some()
             || column.endnote_flow
             || column.computed_paragraphs.contains_key(&para_idx)
             || column.host_compositions.contains_key(&para_idx)
@@ -2175,6 +2334,45 @@ impl DocumentCore {
         };
         let caret_utf16 = Self::caret_utf16_at(para, char_idx);
         Self::stamp_document_caret(document, section_idx as u32, para_idx as u32, caret_utf16);
+    }
+
+    pub(crate) fn set_document_caret_with_affinity(
+        document: &mut Document,
+        section: usize,
+        paragraph: usize,
+        scalar: usize,
+        affinity: u32,
+    ) -> Result<(), HwpError> {
+        let value = document
+            .sections
+            .get(section)
+            .and_then(|section| section.paragraphs.get(paragraph))
+            .ok_or_else(|| HwpError::RenderError("saved caret is outside the document".into()))?;
+        let length = value.text.chars().count();
+        let slots = value
+            .controls
+            .iter()
+            .zip(value.control_scalar_positions())
+            .filter(|(control, at)| control.is_logical_inline() && *at == scalar)
+            .count();
+        if scalar > length || affinity as usize > slots {
+            return Err(HwpError::RenderError(
+                "saved caret affinity is outside the paragraph".into(),
+            ));
+        }
+        if slots == 0 {
+            Self::set_document_caret_position(document, section, paragraph, scalar);
+            return Ok(());
+        }
+        let raw = Self::caret_utf16_at(value, scalar);
+        let unit = crate::model::control::CTRL_CHAR_CODE_UNITS;
+        let caret = if scalar < length || length == 0 {
+            raw.saturating_sub((slots as u32 - affinity).saturating_mul(unit))
+        } else {
+            raw.saturating_add(affinity.saturating_mul(unit))
+        };
+        Self::stamp_document_caret(document, section as u32, paragraph as u32, caret);
+        Ok(())
     }
 
     pub fn insert_text_native(
@@ -7860,6 +8058,26 @@ impl DocumentCore {
             cell: path[0].1,
         });
         Ok(page)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn replace_cell_text_logical(
+        &mut self,
+        section: usize,
+        paragraph: usize,
+        path: &[(usize, usize, usize)],
+        from: usize,
+        to: usize,
+        text: &str,
+    ) -> Result<String, HwpError> {
+        let active =
+            active_field_control(self.active_field.as_ref(), section, paragraph, Some(path));
+        let leaf = self.get_cell_paragraph_mut_by_path(section, paragraph, path)?;
+        let start = logical_to_text_offset(leaf, from).0;
+        replace_paragraph_at_logical_boundary(leaf, from, to, text, active)?;
+        // Reuse the same reflow, source invalidation and events as scalar cell
+        // edits after the single slot-aware replacement has been performed.
+        self.replace_text_in_cell_by_path(section, paragraph, path, start, 0, "", false)
     }
 
     /// path 기반 셀 내 범위 삭제 (중첩 표 지원). `deleteRangeInCell`(flat)의 cellPath 변형.

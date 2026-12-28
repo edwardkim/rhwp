@@ -7,7 +7,7 @@ use std::{fs, process::Command};
 const ORIGINAL: &[u8] = include_bytes!("../../assets/logo/logo-16.png");
 
 fn bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 #[test]

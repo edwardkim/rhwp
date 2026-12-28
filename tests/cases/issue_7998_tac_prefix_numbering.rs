@@ -21,8 +21,7 @@ fn pages() -> Vec<Value> {
         std::env::temp_dir().join(format!("rhwp-7998-prefix-{}-{stamp}", std::process::id())),
     );
     std::fs::create_dir(&dir.0).unwrap();
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_owned());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-render-tree")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/tac-img-02.hwp"))

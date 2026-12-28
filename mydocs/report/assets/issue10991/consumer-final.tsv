@@ -1,0 +1,6 @@
+mode	features	hwp_pages	hwpx_pages	wasm_bytes	wasm_sha256_or_diagnostics	exports
+full	console_error_panic_hook,default,native-webfont-download,pdf-icc,pdf-import,pdf-jbig2,pdf-jpeg2000,wasm-api	3	1	-	6b7a9458f8e287c2a4585f77d6e5c3c14ee011e067a931e3201bf845efe32976	-
+minimal	-	3	1	-	6b7a9458f8e287c2a4585f77d6e5c3c14ee011e067a931e3201bf845efe32976	-
+facade	wasm-api	3	1	-	6b7a9458f8e287c2a4585f77d6e5c3c14ee011e067a931e3201bf845efe32976	-
+wasm-minimal	-	3	1	23855494	faece0944a797d2a7dc64f71cb7cd6fea545eb8fb0bc8c8ba0c48cb7006ef040	default,initSync,verify
+wasm-facade	wasm-api	3	1	37953649	f0ea52593f55870bf7c1b5cdb6e2541fee3938a80ee05178cb2b3343aba292f2	DocumentExport,HwpDocument,HwpViewer,default,extractThumbnail,fontSymbolUnicodeRange,initSync,init_panic_hook,isPrintMetafile,mapPrintBitmapClip,mapPrintBitmapImage,mapPrintRectangleFill,prepareBitmapRaster,prepareStaticSvgRaster,printPicturePenWidth,rasterizePrintImageRGBA,rasterizePrintMaskedImage,rasterizePrintMetafile,resamplePrintBitmapRgba,resamplePrintFrameRgba,verify,version

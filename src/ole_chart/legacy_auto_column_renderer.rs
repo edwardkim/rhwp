@@ -12,7 +12,7 @@ use super::svg_renderer::{
 };
 use super::OleChart;
 
-fn rgb(value: u32) -> String {
+pub(super) fn rgb(value: u32) -> String {
     format!(
         "#{:02x}{:02x}{:02x}",
         value & 255,
@@ -25,7 +25,7 @@ fn plain(font: &Font) -> bool {
     font.style == 0 && font.effects == 0
 }
 
-fn line(svg: &mut String, bounds: [f64; 4], pen: Pen, dpi: f64, axis: bool) {
+pub(super) fn line(svg: &mut String, bounds: [f64; 4], pen: Pen, dpi: f64, axis: bool) {
     let [x1, y1, x2, y2] = bounds;
     if !pen.enabled {
         return;
@@ -37,7 +37,7 @@ fn line(svg: &mut String, bounds: [f64; 4], pen: Pen, dpi: f64, axis: bool) {
     let _=write!(svg,"<path d=\"M{x1:.4} {y1:.4}L{x2:.4} {y2:.4}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.4}\" shape-rendering=\"crispEdges\"/>",rgb(pen.color));
 }
 
-fn text(svg: &mut String, value: &str, x: f64, y: f64, attrs: &str, anchor: &str) {
+pub(super) fn text(svg: &mut String, value: &str, x: f64, y: f64, attrs: &str, anchor: &str) {
     let _=write!(svg,"<text x=\"{x:.4}\" y=\"{y:.4}\" {attrs} text-anchor=\"{anchor}\" dominant-baseline=\"central\" xml:space=\"preserve\">{}</text>",escape_xml_text(value));
 }
 
@@ -135,13 +135,19 @@ pub(super) fn render(
     {
         return None;
     }
-    let footnote = p.footnote.as_ref()?;
-    let footnote_section = p.footnote_section.as_ref()?;
-    if !footnote_section.visible
-        || !matches!(footnote_section.location, 5 | 8)
-        || !plain(&footnote.font)
-        || footnote.value.len() > 4096
-        || p.plot_section.location != 1
+    let note = match (&p.footnote, &p.footnote_section) {
+        (Some(t), Some(s))
+            if s.visible
+                && matches!(s.location, 5 | 8)
+                && plain(&t.font)
+                && t.value.len() <= 4096 =>
+        {
+            Some((t, s))
+        }
+        (None, Some(s)) if !s.visible => None,
+        _ => return None,
+    };
+    if p.plot_section.location != 1
         || !p.plot_section.visible
         || !p.axis_styles[0].labels_visible
         || p.axis_styles.iter().any(|s| s.minor_grid.enabled)
@@ -156,6 +162,26 @@ pub(super) fn render(
         || !plain(&axis_title.font)
         || !value.metrics.cache_valid
         || !axis_title.metrics.cache_valid
+    {
+        return None;
+    }
+    // #10890: 숨긴 축 제목에도 기본 문자열과 크기는 남지만 배치 원점은 없다.
+    // 제목·각주가 없는 기본형은 축 글꼴과 오른쪽 범례의 실제 점유를 예약한다.
+    let untitled = note.is_none();
+    if untitled
+        && (p
+            .axis_titles
+            .iter()
+            .take(2)
+            .flatten()
+            .any(|t| t.metrics.rect[..2] != [0, 0])
+            || p.series
+                .iter()
+                .any(|s| s.point_labels.iter().any(Option::is_some))
+            || !p.axis_styles[1].labels_visible
+            || p.legend_font.is_none()
+            || !category.metrics.cache_valid
+            || !matches!(p.axis_styles[1].tick_count, 1..=100))
     {
         return None;
     }
@@ -226,6 +252,19 @@ pub(super) fn render(
             })
             * unit;
     let mut top = section[1] + margin * unit + value_size * 0.575;
+    let mut tick_center = 225.0 * unit;
+    if untitled {
+        let gap = -f64::from(value.metrics.paint_rect[2]) * unit;
+        if gap < 0.0 {
+            return None;
+        }
+        // 값 레이블의 저장 사각형 폭은 원래 장치의 캐시다. 현재 크기는 글꼴에서 구한다.
+        let width = text_width_twip(&value.value, &value.font) * unit;
+        tick_center = gap + width / 2.0;
+        let pad = (frame + ext + margin) * unit;
+        left = pad + width + gap;
+        top = pad + value_size * 1.25 / 2.0;
+    }
     let slot = (right - left) / chart.categories.len() as f64;
     if slot <= 0.0 {
         return None;
@@ -238,14 +277,23 @@ pub(super) fn render(
     let longest = labels.iter().map(Vec::len).max()?;
     let category_step = category_size * 1.3;
     let category_gap = SECTION_INTERNAL_TWIP * unit;
-    let mut bottom = section[3]
+    let section_bottom = if untitled {
+        height - (frame + ext) * unit
+    } else {
+        section[3]
+    };
+    let mut bottom = section_bottom
         - margin * unit
         - category_gap
         - category_size
         - category_step * (longest.saturating_sub(1)) as f64;
-    let divisions = ((bottom - top) / (2.0 * value_size))
-        .floor()
-        .clamp(4.0, 10.0) as usize;
+    let divisions = if untitled {
+        usize::from(p.axis_styles[1].tick_count)
+    } else {
+        ((bottom - top) / (2.0 * value_size))
+            .floor()
+            .clamp(4.0, 10.0) as usize
+    };
     let axes_visible = (bottom - top) / divisions as f64 >= value_size * 1.15;
     if !axes_visible {
         let pad = 100.0 * unit;
@@ -290,7 +338,7 @@ pub(super) fn render(
             text(
                 &mut svg,
                 &format_axis_value(number),
-                left - 225.0 * unit,
+                left - tick_center,
                 yy,
                 &attrs,
                 "middle",
@@ -298,14 +346,16 @@ pub(super) fn render(
         }
         line(&mut svg, [left, top, left, bottom], vp.pen, dpi, true);
         line(&mut svg, [left, bottom, right, bottom], hp.pen, dpi, true);
-        text(
-            &mut svg,
-            &axis_title.value,
-            section[0] + margin * unit + title_width / 2.0,
-            (top + bottom) / 2.0,
-            &font_attributes(Some(&axis_title.font), dpi, ""),
-            "middle",
-        );
+        if !untitled {
+            text(
+                &mut svg,
+                &axis_title.value,
+                section[0] + margin * unit + title_width / 2.0,
+                (top + bottom) / 2.0,
+                &font_attributes(Some(&axis_title.font), dpi, ""),
+                "middle",
+            );
+        }
         let attrs = font_attributes(Some(&category.font), dpi, "");
         for (index, label) in labels.iter().enumerate() {
             let x = left + (index as f64 + 0.5) * slot;
@@ -375,12 +425,25 @@ pub(super) fn render(
                 &mut svg,
                 &series.legend.as_ref()?.value,
                 x + marker + (SECTION_PADDING_TWIP + 30.0) * unit,
-                yy,
+                if untitled {
+                    // 자동 오른쪽 범례의 텍스트는 표식의 윗변에 붙이고 첫 행의 내부 여백을 뺀다.
+                    yy - (marker - font.size * dpi / 72.0) / 2.0
+                        - if index == 0 {
+                            SECTION_PADDING_TWIP * unit
+                        } else {
+                            0.0
+                        }
+                } else {
+                    yy
+                },
                 &attrs,
                 "start",
             );
         }
     }
+    let Some((footnote, footnote_section)) = note else {
+        return Some(svg);
+    };
     let x = (footnote_section.rect[0] - p.extent[0]) * sx + (frame + ext) * unit;
     let foot_size = footnote.font.size * dpi / 72.0;
     let step = foot_size * 1.2;

@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 #[test]
 fn unknown_command_hints_closest_and_keeps_exit_2() {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .arg("exprot-svg") // 오타
         .output()
         .expect("rhwp");
@@ -21,7 +21,7 @@ fn unknown_command_hints_closest_and_keeps_exit_2() {
 
 #[test]
 fn gibberish_command_gets_no_hint() {
-    let out = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let out = Command::new(test_cli!("rhwp"))
         .arg("코끼리코끼리")
         .output()
         .expect("rhwp");
@@ -32,7 +32,7 @@ fn gibberish_command_gets_no_hint() {
 
 #[test]
 fn mcp_unknown_tool_reports_did_you_mean_json() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .arg("mcp-serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

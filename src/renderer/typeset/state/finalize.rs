@@ -1,9 +1,30 @@
 //! 확정 페이지의 빈 꼬리·머리말·꼬리말·쪽 번호를 마무리한다.
 use crate::renderer::typeset::paragraph::stored_line_overflows_body;
 use crate::renderer::typeset::{
-    stored_vpos_top_collision, ColumnBreakType, Control, HeaderFooterApply, HeaderFooterRef,
-    PageContent, PageItem, Paragraph,
+    is_synthetic_line_seg, stored_vpos_top_collision, ColumnBreakType, Control, HeaderFooterApply,
+    HeaderFooterRef, PageContent, PageItem, Paragraph,
 };
+/// 저장 줄이 앞 문단보다 위에서 시작하고 자기 줄 상자 안쪽(앞 간격만 지난 자리)에
+/// 놓이면, 한/글이 이 문단을 새 쪽의 첫 줄로 조판했다는 저장 증거다. 쪽 안에서
+/// 앞 문단 뒤의 줄은 앞 문단보다 아래에 놓이므로 되감긴 작은 vpos 는 쪽 경계 말고는
+/// 생기지 않는다. vpos 가 0 인 값은 생성 HWPX 가 흔히 남기므로 증거로 쓰지 않는다.
+fn stored_page_top_restart(prev: &Paragraph, curr: &Paragraph) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let real = |ls: &&LineSeg| {
+        ls.tag & LineSeg::TAG_FIRST_SEGMENT != 0 && ls.segment_width > 0 && ls.line_height > 0
+    };
+    // 앞 문단이 표 호스트이면 저장 줄의 폭이 0 이다. 위치만 쓰므로 폭은 보지 않는다.
+    let (Some(prev_first), Some(curr_first)) = (
+        prev.line_segs.iter().find(|ls| !is_synthetic_line_seg(ls)),
+        curr.line_segs.iter().find(real),
+    ) else {
+        return false;
+    };
+    curr_first.vertical_pos > 0
+        && curr_first.vertical_pos < curr_first.line_height
+        && curr_first.vertical_pos < prev_first.vertical_pos
+}
+
 /// 끝 페이지가 가시 내용이나 명시적인 쪽/구역 나누기 없이 빈 문단만 가진 경우
 /// 제거한다.
 ///
@@ -76,6 +97,10 @@ pub(super) fn discard_terminal_blank_only_page(
                 && paragraphs
                     .get(*para_index - 1)
                     .is_some_and(|prev| stored_vpos_top_collision(prev, para));
+            let opened_by_stored_page_top = *para_index > 0
+                && paragraphs
+                    .get(*para_index - 1)
+                    .is_some_and(|prev| stored_page_top_restart(prev, para));
             let stored_line_overflows_body = stored_line_overflows_body(
                 para,
                 last_page.layout.body_area.height,
@@ -84,6 +109,7 @@ pub(super) fn discard_terminal_blank_only_page(
             no_visible_text
                 && para.controls.is_empty()
                 && !opened_by_stored_vpos_reset
+                && !opened_by_stored_page_top
                 && !stored_line_overflows_body
                 && !matches!(
                     para.column_type,

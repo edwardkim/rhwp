@@ -15,7 +15,7 @@ use rhwp::parser::{record::Record, tags};
 const SAMPLE: &str = "samples/복학원서.hwp";
 
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn sample_path() -> PathBuf {

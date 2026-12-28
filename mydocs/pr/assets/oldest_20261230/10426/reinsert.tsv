@@ -1,0 +1,8 @@
+input	before	after_reinsert
+s28-linehead-X1_cell_wide_short	[0, 8]	[0, 8]
+s28-linehead-X2_cell_wide_long	[0, 8, 23, 38]	[0, 8, 23, 38]
+s28-linehead-X3_cell_narrow_short	[0]	[0]
+s28-linehead-X4_cell_narrow_long	[0, 17, 32]	[0, 17, 32]
+s28-linehead-X5_cell_near_short	[0, 9]	[0, 9]
+s28-linehead-X6_body_wide_short	[0, 24]	[0, 24]
+s28-linehead-X7_body_narrow_long	[0, 62, 107]	[0, 62, 107]

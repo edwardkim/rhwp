@@ -24,9 +24,9 @@ fn sample_path() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE)
 }
 
-/// nextest archive 는 런타임에 `CARGO_BIN_EXE_rhwp`를 주입한다(#3289).
+/// 테스트 실행기가 현재 빌드에서 확인한 CLI 경로를 사용한다.
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 /// 문서 전체에서 "캡션 문단 안에 표를 가진" 표를 찾아 (캡션 문단 수) 목록을 만든다.

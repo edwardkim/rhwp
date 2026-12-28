@@ -72,7 +72,7 @@ def identity(kind: str) -> dict:
                       wasm_pack_binary=digest(Path(shutil.which("wasm-pack"))),
                       command="release standard web locked")
     else:
-        result.update(command="cargo build --features native-skia --bin rhwp --locked",
+        result.update(command="cargo build --features native-skia -p rhwp-cli --bin rhwp --locked",
                       cc=run("cc", "--version"), pkg_config=run("pkg-config", "--modversion", "fontconfig", "freetype2"))
     return result
 

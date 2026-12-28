@@ -449,3 +449,69 @@ fn grid_window_bounds_the_value_scan() {
         "구간 제한이 유효해야 한다 — 무제한 {unbounded} vs 제한 {bounded}"
     );
 }
+
+/// #10890: 정수 셀을 막대로 그리되 8바이트 실수 쓰기 주소로 내보내지 않는다.
+#[test]
+fn legacy_integer_chart_reads_series_and_keeps_double_patch_addresses_separate() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue10890/hwp07_chart.hwp");
+    let contents = legacy_contents(&path);
+    let grid = scan_legacy_grid(&contents).unwrap();
+    assert_eq!((grid.data_rows(), grid.data_cols()), (5, 4));
+    assert_eq!(grid.value_offsets().count(), 0);
+    let chart = parse_ole_chart_contents(&contents).unwrap();
+    assert_eq!(chart.series_axis, SeriesAxis::Columns);
+    assert_eq!(chart.categories, ["행1", "행2", "행3", "행4", "행5"]);
+    let expected = [
+        [92., 16., 47., 38., 38.],
+        [82., 38., 26., 69., 69.],
+        [21., 75., 55., 45., 45.],
+        [45., 21., 21., 21., 88.],
+    ];
+    assert_eq!(chart.series.len(), expected.len());
+    for (series, values) in chart.series.iter().zip(expected) {
+        assert_eq!(series.values, values);
+    }
+    let doc = rhwp::document_core::DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let svg = doc.render_page_svg_native(0).unwrap();
+    assert!(!svg.contains("OLE 차트 미지원"));
+    // 인쇄본의 자동 눈금·오른쪽 범례와 숨긴 기본 제목을 함께 검사한다.
+    assert!(!svg.contains("차트 제목"));
+    assert!(!svg.contains("축 제목"));
+    for value in (0..=100).step_by(10) {
+        assert!(svg.contains(&format!(">{value}</text>")), "눈금 {value}");
+    }
+    for color in ["#73b1d1", "#cd6565", "#ebc452", "#90c968"] {
+        assert_eq!(
+            svg.matches(&format!("fill=\"{color}\"")).count(),
+            6,
+            "막대 다섯 개와 범례 표식"
+        );
+    }
+    for label in ["행1", "행5", "열1", "열4"] {
+        assert!(svg.contains(label), "차트 레이블 누락: {label}");
+    }
+}
+
+/// #10890: 부호, 정수 클래스의 판 번호, 잘린 값의 경계를 검사한다.
+#[test]
+fn integer_grid_rejects_unknown_version_and_truncated_cells() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue10890/hwp07_chart.hwp");
+    let mut contents = legacy_contents(&path);
+    let marker = b"VtInteger\0";
+    let version = contents
+        .windows(marker.len())
+        .position(|s| s == marker)
+        .unwrap()
+        + marker.len();
+    let value = version + 2;
+    assert_eq!(&contents[value..value + 4], &92_i32.to_le_bytes());
+    for n in [-5_i32, 0] {
+        contents[value..value + 4].copy_from_slice(&n.to_le_bytes());
+        let grid = scan_legacy_grid(&contents).unwrap();
+        assert_eq!(grid.number(1, 1), Some(f64::from(n)));
+        assert_eq!(grid.value_offsets().count(), 0);
+    }
+    assert!(scan_legacy_grid(&contents[..value + 3]).is_err());
+    contents[version] = 2;
+    assert!(scan_legacy_grid(&contents).is_err());
+}

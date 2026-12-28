@@ -82,6 +82,38 @@ fn vector_inner_sup_metrics(fs: f64, dpi: f64) -> Option<(f64, f64)> {
     Some((height, height * f64::from(row[2]) / 100.0))
 }
 
+/// 피근호식의 마지막 윗줄 뒤에 붙은 위첨자가 글꼴 그룹 전체를 밑으로
+/// 삼기도 한다. 앞 윗줄의 위첨자와 같은 띠에 놓일 때만 두 항의 높이를
+/// 공유한다. 파싱한 그룹과 첨자의 소속은 바꾸지 않는다.
+fn grouped_bar_sup(base: &LayoutBox, sup: &LayoutBox, fs: f64) -> bool {
+    let LayoutKind::FontStyle { body, .. } = &base.kind else {
+        return false;
+    };
+    let LayoutKind::Row(items) = &body.kind else {
+        return false;
+    };
+    let [first, middle @ .., last] = items.as_slice() else {
+        return false;
+    };
+    let LayoutKind::Superscript {
+        base: head,
+        sup: raised,
+    } = &first.kind
+    else {
+        return false;
+    };
+    let epsilon = f64::EPSILON * fs * 8.0;
+    horizontal_row(body, items)
+        && bar_font_line(head, fs)
+        && bar_font_line(last, fs)
+        && middle.iter().all(|item| font_line(item, fs))
+        && font_line(raised, raised.font_size)
+        && (raised.font_size - sup.font_size).abs() <= epsilon
+        && (raised.y + raised.baseline - first.baseline - (sup.y + sup.baseline - base.baseline))
+            .abs()
+            <= epsilon
+}
+
 /// 마지막 윗줄의 첨자는 앞 항까지 포함하는 그룹에 붙기도 한다.
 /// 앞 항도 같은 기준선의 윗줄 위첨자이면 두 첨자는 같은 세로 공간을 쓴다.
 /// 원본 그룹을 다시 묶거나 이미 지수가 있는 항에 지수를 겹치지 않는다.
@@ -113,7 +145,8 @@ fn bar_sup_radical_body(value: &LayoutBox, fs: f64) -> Option<bool> {
     }
     match &value.kind {
         LayoutKind::Superscript { base, sup }
-            if bar_sup_base(base, fs) && font_line(sup, sup.font_size) =>
+            if (bar_font_line(base, fs) || grouped_bar_sup(base, sup, fs))
+                && font_line(sup, sup.font_size) =>
         {
             Some(true)
         }

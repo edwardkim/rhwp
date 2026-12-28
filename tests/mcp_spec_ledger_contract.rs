@@ -2,7 +2,7 @@
 //!
 //! `mydocs/tech/agent_architecture/mcp_spec_ledger.md` §5 기계 대사 구역이 선언한
 //! 값(구현 개정판·미지 리소스 오류 코드·프로토콜 메서드 전수)을 실물 세 곳과
-//! 대사한다: 살아있는 서버의 응답, `src/mcp_serve.rs` 소스, 그 값을 고정한 계약
+//! 대사한다: 살아있는 서버의 응답, `crates/rhwp-cli/src/mcp_serve.rs` 소스, 그 값을 고정한 계약
 //! 테스트 파일들. 어느 한 곳만 바뀌고 대장이 안 따라오면 여기서 걸린다 —
 //! 스펙 개정을 추종하는 날, 이 테스트가 "바꿀 지점 전부를 바꿨는가"의 체크리스트가
 //! 된다. 문서가 코드를 고정하는 방향이 아니라, **서로가 서로를 고정**하는 방향이다.
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 const LEDGER: &str = "mydocs/tech/agent_architecture/mcp_spec_ledger.md";
-const SERVE_SRC: &str = "src/mcp_serve.rs";
+const SERVE_SRC: &str = "crates/rhwp-cli/src/mcp_serve.rs";
 /// 자기 자신은 -32002 문자열 전수 조사에서 제외한다 — 대장 값을 파싱해 쓰는
 /// 이 파일이 조사 대상이 되면 대장 갱신만으로 집합이 어긋난다.
 const SELF_FILE: &str = "mcp_spec_ledger_contract.rs";
@@ -71,7 +71,7 @@ struct Server {
 
 impl Server {
     fn start() -> Server {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+        let mut child = Command::new(test_cli!("rhwp"))
             .arg("mcp-serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

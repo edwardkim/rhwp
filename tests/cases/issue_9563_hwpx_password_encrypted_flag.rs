@@ -26,9 +26,9 @@ fn document_info(core: &DocumentCore) -> serde_json::Value {
     serde_json::from_str(&core.get_document_info()).expect("문서 정보 JSON")
 }
 
-/// [#3289] nextest 가 런타임에 주입하는 CARGO_BIN_EXE_rhwp 를 우선한다.
+/// 테스트 실행기가 현재 빌드에서 확인한 CLI 경로를 사용한다.
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 #[test]

@@ -80,7 +80,7 @@ fn write_stdin_ignoring_early_exit(child: &mut std::process::Child, body: &str) 
 }
 
 fn run(threads: &str, body: &str) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .args(["batch", "info", "--json", "--threads", threads])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

@@ -14,8 +14,7 @@ fn blank() -> DocumentCore {
 }
 
 fn run(case: &str, core: &DocumentCore, args: &[&str]) -> Output {
-    let bin = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let bin = test_cli!("rhwp").to_owned();
     let path = std::env::temp_dir().join(format!("rhwp-10231-{case}-{}.hwpx", std::process::id()));
     let bytes = core.export_hwpx_native().unwrap();
     fs::write(&path, &bytes).unwrap();
@@ -86,6 +85,35 @@ fn inline_object_only_body_does_not_report_zero_cost_edits() {
     measured(&stdout, "layerTree");
     for name in ["hitTest", "insertText"] {
         assert_eq!(stage(&stdout, name), "미측정 (NoBodyPosition)");
+    }
+}
+
+#[test]
+fn bench_skips_an_editable_inline_paragraph_and_measures_the_next_body_paragraph() {
+    use rhwp::document_core::native_interaction::NativeTextPosition;
+
+    let mut core = blank();
+    core.insert_text_native(0, 0, 0, "수식").unwrap();
+    core.insert_equation_native(0, 0, 0, "x", 1000, 0).unwrap();
+    core.insert_paragraph_native(0, 1).unwrap();
+    core.insert_text_native(0, 1, 0, "본문").unwrap();
+
+    // 편집기는 첫 문단의 수식 앞을 허용한다. 벤치는 다음 일반 문단에서 시작한다.
+    core.check_native_interaction_support(&NativeTextPosition {
+        section: 0,
+        paragraph: 0,
+        scalar_offset: 0,
+        cell_path: Vec::new(),
+        inline_affinity: 0,
+    })
+    .unwrap();
+    let stdout = success(run("mixed-inline", &core, &["--json", "-n", "1"]));
+    let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let sample = &report["samples"][0];
+    assert_eq!(sample["position"]["paragraph"], 1);
+    for name in ["hitTest", "insertText"] {
+        assert!(sample["timings"][name].is_number(), "{sample}");
+        assert!(sample["work"][0][name].is_object(), "{sample}");
     }
 }
 

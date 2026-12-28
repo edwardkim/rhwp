@@ -1,0 +1,106 @@
+{
+  "low_speed_limit_bytes_per_second": 1024,
+  "workflow_seconds": 180,
+  "local_test_seconds": 2,
+  "checkout_action": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+  "lint_fetch": {
+    "normal": {
+      "attempts": 1,
+      "slow": 0,
+      "success": true,
+      "refMatches": true,
+      "exitCode": 0,
+      "elapsedSeconds": 0.366
+    },
+    "recovered": {
+      "attempts": 3,
+      "slow": 2,
+      "success": true,
+      "refMatches": true,
+      "exitCode": 0,
+      "elapsedSeconds": 35.784
+    },
+    "exhausted": {
+      "attempts": 3,
+      "slow": 3,
+      "success": false,
+      "refMatches": false,
+      "exitCode": 128,
+      "elapsedSeconds": 39.464
+    }
+  },
+  "archive_checkout": {
+    "first": {
+      "attempts": 1,
+      "states": [
+        "success",
+        "skipped",
+        "skipped"
+      ],
+      "buildRuns": true,
+      "cancelled": false,
+      "failed": false,
+      "elapsedSeconds": 0.615
+    },
+    "cancel1": {
+      "attempts": 1,
+      "states": [
+        "failure",
+        "skipped",
+        "skipped"
+      ],
+      "buildRuns": false,
+      "cancelled": true,
+      "failed": false,
+      "elapsedSeconds": 3.415
+    },
+    "retry": {
+      "attempts": 2,
+      "states": [
+        "failure",
+        "success",
+        "skipped"
+      ],
+      "buildRuns": true,
+      "cancelled": false,
+      "failed": false,
+      "elapsedSeconds": 3.949
+    },
+    "last": {
+      "attempts": 3,
+      "states": [
+        "failure",
+        "failure",
+        "success"
+      ],
+      "buildRuns": true,
+      "cancelled": false,
+      "failed": false,
+      "elapsedSeconds": 6.157
+    },
+    "cancel2": {
+      "attempts": 2,
+      "states": [
+        "failure",
+        "failure",
+        "skipped"
+      ],
+      "buildRuns": false,
+      "cancelled": true,
+      "failed": false,
+      "elapsedSeconds": 7.016
+    },
+    "exhausted": {
+      "attempts": 3,
+      "states": [
+        "failure",
+        "failure",
+        "failure"
+      ],
+      "buildRuns": false,
+      "cancelled": false,
+      "failed": true,
+      "elapsedSeconds": 9.081
+    }
+  }
+}

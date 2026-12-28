@@ -12,6 +12,8 @@
 /// 장평 100%·자간 0%에서 인접 한글 전진이 약 1.05em이다.
 /// #10515 교원능력평가 보고서 2쪽의 한양그래픽 15pt 굵은 목차에서도
 /// 한컴 2020 Print의 인접 한글 원점 간격은 20.95~21.11px(약 1.05em)이다.
+/// 문서 #879 한컴 2020 Print 1·3쪽의 양재 본목각M 24pt 굵은 제목은 장평 95%·
+/// 자간 2%에서 인접 한글 원점 간격이 32.4~32.6px(1.05em 전진)이다.
 /// HFT 유형이나 CFF 형식만으로 다른 프로그램에 이 계약을 확장하지 않는다.
 pub fn is_verified_family(family: &str) -> bool {
     matches!(
@@ -35,6 +37,8 @@ pub fn is_verified_family(family: &str) -> bool {
             | "HY Gyeonmyeongjo"
             | "한양그래픽"
             | "HY Graphic"
+            | "양재 본목각M"
+            | "YJ Bonmokgak M"
     )
 }
 

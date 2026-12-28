@@ -108,6 +108,9 @@ fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesA
         return None;
     }
     let presentation = super::legacy_presentation::parse(contents)?;
+    if presentation.chart_type == 3 {
+        return stored_label_series_axis(&presentation, grid);
+    }
     if presentation.chart_type != 1 || !presentation.automatic_axes {
         return None;
     }
@@ -135,6 +138,30 @@ fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesA
         }
     }
     Some(axis)
+}
+
+/// 꺾은선 차트는 저장 계열 수와 범주 축의 마지막 레이블로 방향을 정한다.
+/// 범주 축의 텍스트 캐시는 마지막으로 그린 범주이므로 두 값이 함께 맞는 쪽만 쓴다.
+fn stored_label_series_axis(
+    presentation: &super::legacy_presentation::Presentation,
+    grid: &LegacyChartGrid,
+) -> Option<SeriesAxis> {
+    let (rows, cols) = (grid.data_rows(), grid.data_cols());
+    let (axis, last) = if presentation.series.len() == rows {
+        (
+            SeriesAxis::Rows,
+            grid.column_label(grid.data_col_at(cols as u16)),
+        )
+    } else if presentation.series.len() == cols {
+        (
+            SeriesAxis::Columns,
+            grid.row_label(grid.data_row_at(rows as u16)),
+        )
+    } else {
+        return None;
+    };
+    let stored = presentation.labels[0].as_ref()?;
+    (stored.metrics.cache_valid && last?.trim() == stored.value.trim()).then_some(axis)
 }
 
 /// 라벨 레코드가 그리드 뒤에 바이트 그대로 다시 나오는가.

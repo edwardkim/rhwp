@@ -1338,6 +1338,51 @@ impl DocumentCore {
         horz_offset: i32,
         vert_offset: i32,
     ) -> Result<String, HwpError> {
+        let source = self
+            .document
+            .sections
+            .get_mut(src_section)
+            .ok_or_else(|| HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", src_section)))
+            .and_then(|section| {
+                Self::resolve_cell_paragraph_mut(section, src_para, src_cell_path)
+            })?;
+        if !matches!(source.controls.get(src_control), Some(Control::Picture(_))) {
+            return Err(HwpError::RenderError(
+                "지정된 컨트롤이 그림이 아닙니다".to_string(),
+            ));
+        }
+        self.relocate_floating_control_native(
+            src_section,
+            src_para,
+            src_cell_path,
+            src_control,
+            dst_section,
+            dst_para,
+            dst_char_offset,
+            dst_cell_path,
+            horz_offset,
+            vert_offset,
+        )
+    }
+
+    /// 띄운 그림·표(글자처럼 취급 아님)를 다른 문단으로 옮겨 붙이고 위치를 새로 정한다.
+    ///
+    /// 그림의 계약은 [`Self::relocate_floating_picture_native`] 와 같다. 표는 속성 원본
+    /// (`raw_ctrl_data`)에도 같은 값을 적고, 옮기는 표 자신의 셀은 도착 자리로 받지 않는다.
+    #[allow(clippy::too_many_arguments)]
+    pub fn relocate_floating_control_native(
+        &mut self,
+        src_section: usize,
+        src_para: usize,
+        src_cell_path: &[(usize, usize, usize)],
+        src_control: usize,
+        dst_section: usize,
+        dst_para: usize,
+        dst_char_offset: usize,
+        dst_cell_path: &[(usize, usize, usize)],
+        horz_offset: i32,
+        vert_offset: i32,
+    ) -> Result<String, HwpError> {
         if dst_section >= self.document.sections.len() {
             return Err(HwpError::RenderError(format!(
                 "구역 인덱스 {} 범위 초과",
@@ -1358,28 +1403,42 @@ impl DocumentCore {
                 dst_para,
                 dst_cell_path,
             )?;
-        let picture = {
+        let depth = src_cell_path.len();
+        if dst_section == src_section
+            && dst_para == src_para
+            && dst_cell_path.len() > depth
+            && dst_cell_path[..depth] == *src_cell_path
+            && dst_cell_path[depth].0 == src_control
+        {
+            return Err(HwpError::RenderError(
+                "개체를 자기 안으로 옮겨 붙일 수 없습니다".to_string(),
+            ));
+        }
+        let (mut control, ctrl_data) = {
             let section = self.document.sections.get_mut(src_section).ok_or_else(|| {
                 HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", src_section))
             })?;
             let para = Self::resolve_cell_paragraph_mut(section, src_para, src_cell_path)?;
             match para.controls.get(src_control) {
                 Some(Control::Picture(pic)) if !pic.common.treat_as_char => {}
-                Some(Control::Picture(_)) => {
+                Some(Control::Table(table)) if !table.common.treat_as_char => {}
+                Some(Control::Picture(_) | Control::Table(_)) => {
                     return Err(HwpError::RenderError(
-                        "글자처럼 취급하는 그림은 옮겨 붙일 수 없습니다".to_string(),
+                        "글자처럼 취급하는 개체는 옮겨 붙일 수 없습니다".to_string(),
                     ))
                 }
                 _ => {
                     return Err(HwpError::RenderError(
-                        "지정된 컨트롤이 그림이 아닙니다".to_string(),
+                        "지정된 컨트롤이 그림이나 표가 아닙니다".to_string(),
                     ))
                 }
             }
+            // 표 이름처럼 컨트롤에 딸린 기록도 함께 옮긴다.
+            let record = para.ctrl_data_records.get(src_control).cloned().flatten();
             let removed = para.remove_control(src_control);
             Self::reflow_paragraph_line_segs_after_control_delete(para, &self.styles, self.dpi);
             section.raw_stream = None;
-            removed
+            (removed, record)
         };
         if src_cell_path.is_empty() {
             if let Some(active) = self.active_field.as_mut() {
@@ -1397,19 +1456,34 @@ impl DocumentCore {
         } else {
             dst_cell_path.to_vec()
         };
-        let mut picture = picture;
-        if let Control::Picture(pic) = &mut picture {
-            pic.common.horizontal_offset = horz_offset as u32;
-            pic.common.vertical_offset = vert_offset as u32;
+        let common = match &mut control {
+            Control::Picture(pic) => &mut pic.common,
+            Control::Table(table) => &mut table.common,
+            _ => unreachable!("그림·표만 위에서 통과한다"),
+        };
+        common.horizontal_offset = horz_offset as u32;
+        common.vertical_offset = vert_offset as u32;
+        let cell_anchor_attr =
+            |attr: u32| (attr & !((0x3 << 3) | (0x3 << 8))) | (2 << 3) | (2 << 8) | (1 << 13);
+        if into_table_cell {
+            // 표 칸 문단 안 그림은 한컴 저장본처럼 세로 문단·가로 단 기준에 본문 영역 제한(bit 13)을
+            // 켠다. 종이 기준이나 제한 없음이면 한컴은 칸이 아니라 바깥 문단·종이 기준으로 그린다.
+            common.vert_rel_to = crate::model::shape::VertRelTo::Para;
+            common.horz_rel_to = crate::model::shape::HorzRelTo::Column;
+            common.flow_with_text = true;
+            common.attr = cell_anchor_attr(common.attr);
+        }
+        if let Control::Table(table) = &mut control {
+            // 표는 속성 원본을 그대로 저장하므로 바꾼 값을 거기에도 적는다(`move_table_offset_native` 와 같음).
+            // HWPX 로 연 표처럼 원본이 비어 있으면 `common` 에서 만들어 저장한다.
             if into_table_cell {
-                // 표 칸 문단 안 그림은 한컴 저장본처럼 세로 문단·가로 단 기준에 본문 영역 제한(bit 13)을
-                // 켠다. 종이 기준이나 제한 없음이면 한컴은 칸이 아니라 바깥 문단·종이 기준으로 그린다.
-                let common = &mut pic.common;
-                common.vert_rel_to = crate::model::shape::VertRelTo::Para;
-                common.horz_rel_to = crate::model::shape::HorzRelTo::Column;
-                common.flow_with_text = true;
-                common.attr =
-                    (common.attr & !((0x3 << 3) | (0x3 << 8))) | (2 << 3) | (2 << 8) | (1 << 13);
+                table.attr = cell_anchor_attr(table.attr);
+            }
+            let raw = &mut table.raw_ctrl_data;
+            if raw.len() >= common_obj_offsets::H_OFFSET.end {
+                raw[common_obj_offsets::FLAGS].copy_from_slice(&table.attr.to_le_bytes());
+                raw[common_obj_offsets::V_OFFSET].copy_from_slice(&vert_offset.to_le_bytes());
+                raw[common_obj_offsets::H_OFFSET].copy_from_slice(&horz_offset.to_le_bytes());
             }
         }
         let new_ctrl_idx = {
@@ -1418,8 +1492,8 @@ impl DocumentCore {
             let target = Self::resolve_cell_paragraph_mut(section, dst_para, &dst_path)?;
             let new_ctrl_idx = Self::control_insert_index(target, dst_char_offset);
             target.align_ctrl_data_records();
-            target.controls.insert(new_ctrl_idx, picture);
-            target.ctrl_data_records.insert(new_ctrl_idx, None);
+            target.controls.insert(new_ctrl_idx, control);
+            target.ctrl_data_records.insert(new_ctrl_idx, ctrl_data);
             target.shift_for_inline_control_insert(new_ctrl_idx, dst_char_offset);
             target.control_mask |= 0x00000800;
             new_ctrl_idx
@@ -1653,7 +1727,7 @@ impl DocumentCore {
     /// [#4347] 확장 컨트롤이 끼어들 `controls` 자리 — **글자 차례**를 따른다.
     ///
     /// 끝에 붙이면 자리표가 뒤죽박죽이 된다. 새 번호·수식·각주 경로가 쓰는 규약과 같다.
-    fn control_insert_index(
+    pub(super) fn control_insert_index(
         paragraph: &crate::model::paragraph::Paragraph,
         char_offset: usize,
     ) -> usize {
@@ -2122,7 +2196,9 @@ impl DocumentCore {
             + 1;
         self.shift_active_field_for_control_insert(section_idx, para_idx, new_ctrl_idx);
 
-        self.mark_section_dirty(section_idx);
+        // 뒤 개체의 컨트롤 번호가 밀렸다. 줄 구성이 옛 번호를 들고 있으면 새 그림을 뒤 개체
+        // 자리에 한 번 더 그리고 뒤 개체는 자리를 잃으므로, 이 문단을 다시 구성한다.
+        self.recompose_moved_controls(section_idx, para_idx);
         self.paginate_if_needed();
         // [Task #1151 v9 결함 F] page tree cache invalidate (v5 패턴).
         self.invalidate_page_tree_cache();

@@ -10,6 +10,7 @@ pub(super) fn layout_command(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox>
     const BATANG: &str = "Haansoft Batang, 한컴바탕, Batang, 바탕, serif";
     let (display, font_family) = match text {
         "△" => ("∆", BATANG),
+        "□" => ("□", BATANG),
         // Vert·VERT는 AST에서 이중 세로선이다. 한컴 2020·2024 Print는
         // U+2225를 사용하지만, 관계 기호의 양옆 여백은 붙이지 않는다.
         "‖" => ("∥", BATANG),
@@ -19,7 +20,7 @@ pub(super) fn layout_command(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox>
         font_size: fs,
         x: 0.0,
         y: 0.0,
-        // 두 표시 기호 모두 1024/1024 전진이다. 자동 여백은 경계에서만 더한다.
+        // 표시 기호는 모두 1024/1024 전진이다. 자동 여백은 경계에서만 더한다.
         width: scaled_metrics(1024, 0.0, fs, dpi).0,
         height: fs,
         baseline: fs * 0.8,
@@ -57,7 +58,7 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
         "∓" => (1024, 0.14),
         // 독립 9/11/16/22pt Print: BULLET은 U+2219, CDOT은 U+22C5다.
         // 같은 논리 em 전진을 갖지만 CDOT에는 이항 자동 여백이 없다.
-        "∙" | "∘" => (1024, 0.14),
+        "∙" | "∘" | "∗" => (1024, 0.14),
         "⋅" => (1024, 0.0),
         // slash는 이항 연산자 여백이 없는 수학 구분자다.
         "/" => (512, 0.0),
@@ -79,6 +80,9 @@ fn scaled_metrics(advance: u16, padding: f64, fs: f64, dpi: f64) -> (f64, f64) {
 }
 
 pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
+    if text == "□" {
+        return layout_command(text, fs, dpi);
+    }
     if matches!(text, "←" | "→") {
         let em = super::source_roman_advance::em_advance(fs, dpi).unwrap_or(fs);
         return Some(LayoutBox {
@@ -151,7 +155,7 @@ pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
             }),
         });
     }
-    if matches!(text, "±" | "∓" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪") {
+    if matches!(text, "±" | "∓" | "∗" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪") {
         let (width, _) = operator_metrics(text, fs, dpi)?;
         return Some(LayoutBox {
             font_size: fs,

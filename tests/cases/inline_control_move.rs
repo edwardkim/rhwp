@@ -1,4 +1,17 @@
-//! 인라인 이동의 글자·서식·슬롯·소유 주소·저장 계약.
+//! 관계형·고정형. 인라인 이동의 글자·서식·슬롯·소유 주소·저장 계약.
+//! 주석 갱신 2026-12-30 03:51 KST. 직전 파일 변경 2026-12-25 02:11:33 KST (4b3e766fad1b6dcb47dc02f10bcbf48a1934a97b).
+//! #10426 본문 표의 칸 삽입(E_body_to_cell) 선행 검증. 2026-12-25, 한컴 2024 Print,
+//! 96 DPI, 2px 이웃 raw 실루엣, 전 1쪽 최저 Native Skia 100.00%, fresh WASM Canvas2D 100.00%.
+//! 근거 mydocs/pr/assets/oldest-batch34-20261225/10426/analysis.md.
+//! 복귀 및 재삽입은 한글의 이동 전·후 저장본과 비교한다. 시각 검증과 별도로
+//! 외곽 표의 선언 높이, 표를 품은 줄의 높이, 뒤 문단 위치를 확인한다.
+//! 2026-12-30 한글 2020 및 2024 Hancom PDF 인쇄본과 96dpi Visual Sweep raw 실루엣(2px 이웃).
+//! 입력별 전체 쪽을 순서대로 기록했다. 수치는 Native / fresh WASM이며 단위는 %다.
+//! s26-dragout-E_body_to_cell-2020 1쪽 100.00 / 100.00 (최저 100.00 / 100.00).
+//! s26-dragout-E_body_to_cell-after 1쪽 100.00 / 100.00 (최저 100.00 / 100.00).
+//! s26-dragout-E_body_to_cell-after-2020 1쪽 100.00 / 100.00 (최저 100.00 / 100.00).
+//! 근거 mydocs/pr/assets/oldest_20261230/10426/<입력명>/{native,wasm}/silhouette.tsv.
+//! 분석 mydocs/tech/investigations/oldest_20261230/10426.md.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::{
@@ -431,6 +444,109 @@ fn moving_an_inline_table_into_a_cell_updates_height_and_following_lines() {
         assert_eq!(paragraphs[1].line_segs[0].vertical_pos, end(0));
         assert_eq!(paragraphs[2].line_segs[0].vertical_pos, end(1));
     }
+}
+
+#[test]
+fn moving_table_out_and_back_restores_both_saved_heights() {
+    // #10426. 반대 방향 끌기는 Undo와 달리 새 편집이다. 두 한글 저장본과 직접 대조한다.
+    fn geometry(doc: &DocumentCore) -> (u32, i32, i32, usize, usize) {
+        let paragraphs = &doc.document().sections[0].paragraphs;
+        let Control::Table(outer) = &paragraphs[2].controls[0] else {
+            panic!("받는 표가 사라짐");
+        };
+        let tables = |p: &Paragraph| {
+            p.controls
+                .iter()
+                .filter(|c| matches!(c, Control::Table(_)))
+                .count()
+        };
+        let cell_para = &outer.cells[3].paragraphs[0];
+        assert_eq!(cell_para.text, "이22");
+        (
+            outer.common.height,
+            paragraphs[2].line_segs[0].line_height,
+            paragraphs[3].line_segs[0].vertical_pos,
+            tables(&paragraphs[0]),
+            tables(cell_para),
+        )
+    }
+    let mut doc = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10426/s26-dragout-E_body_to_cell.hwpx"
+    ))
+    .unwrap();
+    let inserted = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10426/s26-dragout-E_body_to_cell-after.hwpx"
+    ))
+    .unwrap();
+    let before = geometry(&doc);
+    let after = geometry(&inserted);
+    assert!(after.0 > before.0);
+    let cell = InlineControlOwner::Body {
+        section_index: 0,
+        paragraph_index: 2,
+        cell_path: vec![(0, 3, 0)],
+    };
+    let mut address = source(body(0), 2);
+    for _ in 0..2 {
+        for (target, expected) in [(cell.clone(), after), (body(0), before)] {
+            let moved = doc
+                .move_inline_control_native(&address, &caret(target.clone(), 0))
+                .unwrap();
+            assert!(moved.changed);
+            address = moved.address;
+            assert_eq!(address.owner, target);
+            assert_eq!(geometry(&doc), expected);
+            for hwpx in [false, true] {
+                let reopen = |core: &DocumentCore| {
+                    let bytes = if hwpx {
+                        core.export_hwpx_native()
+                    } else {
+                        core.export_hwp_native()
+                    }
+                    .unwrap();
+                    DocumentCore::from_bytes(&bytes).unwrap()
+                };
+                let reopened = reopen(&doc);
+                assert_eq!(geometry(&reopened), expected);
+                assert_eq!(geometry(&reopen(&reopened)), expected);
+            }
+        }
+    }
+}
+
+#[test]
+fn moving_a_nested_table_before_its_owner_tracks_the_shifted_outer_table() {
+    fn table_size(doc: &DocumentCore, index: usize) -> (u32, u32) {
+        let Control::Table(table) = &doc.document().sections[0].paragraphs[2].controls[index]
+        else {
+            panic!("바깥 표가 사라짐");
+        };
+        (table.common.width, table.common.height)
+    }
+    let original = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10426/s26-dragout-E_body_to_cell.hwpx"
+    ))
+    .unwrap();
+    let mut doc = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10426/s26-dragout-E_body_to_cell-after.hwpx"
+    ))
+    .unwrap();
+    let inserted = table_size(&doc, 0);
+    let cell = |index| InlineControlOwner::Body {
+        section_index: 0,
+        paragraph_index: 2,
+        cell_path: vec![(index, 3, 0)],
+    };
+    let out = doc
+        .move_inline_control_native(&source(cell(0), 0), &caret(body(2), 0))
+        .unwrap();
+    assert_eq!(out.address, source(body(2), 0));
+    assert_eq!(table_size(&doc, 1), table_size(&original, 0));
+    let back = doc
+        .move_inline_control_native(&out.address, &caret(cell(1), 0))
+        .unwrap();
+    assert_eq!(back.address, source(cell(0), 0));
+    assert_eq!(table_size(&doc, 0), inserted);
 }
 
 #[test]

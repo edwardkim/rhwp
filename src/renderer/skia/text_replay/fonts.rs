@@ -237,15 +237,30 @@ pub(super) fn for_text(
         .chars()
         .find(|ch| !crate::renderer::text_glyph_visibility::is_nonprinting_character(*ch))
     {
-        let Some(candidate) = resolve_typeface_for_character(
-            chain,
-            ch,
-            font_mgr,
-            run.font_style,
-            replay.custom_typefaces,
-            replay.bundled_typefaces,
-            replay.font_selection,
-        ) else {
+        // 첫소리만 지원하는 글꼴에서 나머지 옛한글 자모가 낱자로 풀리지 않게
+        // 모아쓰기 단위 전체를 지원하는 첫 후보를 사용한다.
+        let complete = if sample.chars().nth(1).is_some()
+            && crate::renderer::contains_old_hangul_jamo(sample)
+        {
+            chain.iter().find(|candidate| {
+                sample
+                    .chars()
+                    .all(|c| candidate.typeface.unichar_to_glyph(c as i32) != 0)
+            })
+        } else {
+            None
+        };
+        let Some(candidate) = complete.map(std::borrow::Cow::Borrowed).or_else(|| {
+            resolve_typeface_for_character(
+                chain,
+                ch,
+                font_mgr,
+                run.font_style,
+                replay.custom_typefaces,
+                replay.bundled_typefaces,
+                replay.font_selection,
+            )
+        }) else {
             if let Some(observer) = observer {
                 observer.missing(&style.font_family);
             }

@@ -1,0 +1,24 @@
+trial	package	bin	version_arg	exit	stdout_version
+engine-only	rhwp-cli	rhwp	--version =0.10.0	101	-
+engine-old	rhwp	rhwp	--version 0.9.3	0	rhwp v0.9.3
+bare-rhwp	rhwp	rhwp	-	101	-
+pin-rhwp	rhwp	rhwp	--version =0.9.3	0	rhwp v0.9.3
+bare-rhwp-q	rhwp	rhwp-q	-	101	-
+pin-rhwp-q	rhwp	rhwp-q	--version =0.9.3	0	rhwp-q v0.9.3
+bare-rhwp-agent	rhwp	rhwp-agent	-	101	-
+pin-rhwp-agent	rhwp	rhwp-agent	--version =0.9.3	0	rhwp-agent v0.9.3
+old-all	rhwp	all	--version =0.9.3	0	rhwp v0.9.3, rhwp-agent v0.9.3, rhwp-q v0.9.3
+existing	rhwp-cli	rhwp	-	101	-
+new-rhwp	rhwp-cli	rhwp	--version =0.10.0	0	rhwp v0.10.0
+new-rhwp-q	rhwp-cli	rhwp-q	--version =0.10.0	0	rhwp-q v0.10.0
+new-rhwp-agent	rhwp-cli	rhwp-agent	--version =0.10.0	0	rhwp-agent v0.10.0
+new-all	rhwp-cli	all	--version =0.10.0	0	rhwp v0.10.0, rhwp-agent v0.10.0, rhwp-q v0.10.0
+path-old	rhwp	rhwp	-	0	rhwp v0.9.3
+path-old	rhwp	rhwp-q	-	0	rhwp-q v0.9.3
+path-old	rhwp	rhwp-agent	-	0	rhwp-agent v0.9.3
+path-new	rhwp-cli	rhwp	-	0	rhwp v0.10.0
+path-new	rhwp-cli	rhwp-q	-	0	rhwp-q v0.10.0
+path-new	rhwp-cli	rhwp-agent	-	0	rhwp-agent v0.10.0
+path-rollback	rhwp	rhwp	-	0	rhwp v0.9.3
+path-rollback	rhwp	rhwp-q	-	0	rhwp-q v0.9.3
+path-rollback	rhwp	rhwp-agent	-	0	rhwp-agent v0.9.3

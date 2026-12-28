@@ -273,12 +273,13 @@ impl NativeDocumentSession {
             .check_native_interaction_support(focus)
             .map_err(|error| NativeHostError::Unsupported(error.to_string()))?;
         let mut snapshot = self.save_snapshot(format)?;
-        DocumentCore::set_document_caret_position(
+        DocumentCore::set_document_caret_with_affinity(
             &mut snapshot.document,
             focus.section as usize,
             focus.paragraph as usize,
             focus.scalar_offset as usize,
-        );
+            focus.inline_affinity,
+        )?;
         snapshot.metadata.caret_policy = NativeSaveCaretPolicy::CurrentFocus;
         Ok(snapshot)
     }

@@ -12,7 +12,6 @@ type BlockCalculationInput = {
   cells: CellState[][];
   functionName: 'SUM';
   hasExcludedCells?: boolean;
-  nested?: boolean;
 };
 
 type BlockCalculationPlan = {
@@ -124,7 +123,7 @@ test('Recovery R1: 결과 가장자리가 없거나 양축이 모두 비면 문�
   }), null, '오른쪽과 아래가 모두 빈 모호한 선택은 거절');
 });
 
-test('Recovery R1: 단일·불연속·병합·중첩 선택은 fail-closed한다', async () => {
+test('Recovery R1: 단일·불연속·병합 선택은 fail-closed한다', async () => {
   const plan = await planner();
   assert.equal(plan({
     range: { startRow: 0, startCol: 0, endRow: 0, endCol: 0 },
@@ -138,7 +137,6 @@ test('Recovery R1: 단일·불연속·병합·중첩 선택은 fail-closed한다
     functionName: 'SUM',
   };
   assert.equal(plan({ ...horizontal, hasExcludedCells: true }), null, '불연속 선택 거절');
-  assert.equal(plan({ ...horizontal, nested: true }), null, '중첩 표 거절');
   assert.equal(plan({
     ...horizontal,
     cells: [[{ empty: false, colSpan: 2 }, filled(), blank()]],

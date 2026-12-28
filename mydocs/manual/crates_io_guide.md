@@ -2,14 +2,42 @@
 kind: guide
 status: active
 canonical: mydocs/manual/publish_guide.md
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 ---
 
 # crates.io 소비 계약과 초회 수동 게시
 
+## CLI 분리 이후의 설치와 게시 순서
+
+개발 브랜치에서 Rust 라이브러리는 `rhwp`, 세 명령은 `rhwp-cli`가 제공한다.
+개발 도구 `font-metric-gen`은 게시하지 않는다. [실행 예제](../../crates/rhwp-cli/README.md)에서
+설치 경로와 선택 기능을 확인한다. 기존 0.9.3 사용자는 `cargo install rhwp --version '=0.9.3' --locked`로
+버전을 고정하면 세 명령을 유지할 수 있다. 개발판은 별도 `--root`에 설치한다.
+
+분리 전 `rhwp` 의존성의 `features` 목록에 `dev-tools`를 지정했다면 새 엔진으로 전환할 때 그 항목을 제거한다.
+글꼴 메트릭을 생성할 때는 저장소 루트에서 `cargo build --locked -p font-metric-gen --features dev-tools`로
+[개발 도구](../../tools/font-metric-gen/Cargo.toml)를 직접 빌드한다.
+
+1. [정책](../../packaging/crates-io/source-policy.json)의 패키지 버전·원본·해시를 확인한다.
+   `rhwp-contracts 0.1.1`처럼 게시본과 같은 패키지는 그 아카이브를 사용한다.
+   `rhwp-ooxml-chart`는 게시된 0.1.3 이후 소스가 바뀌어 새 버전이 필요하다.
+   `rhwp-password-crypto`는 `quick-xml 0.43`을 사용하므로 0.1.2를 새로 패키징한다.
+   기존 0.1.1 아카이브는 `quick-xml 0.42`를 사용한다.
+2. 정식 버전 결정 후 제품 두 매니페스트와 `Cargo.lock`, 정책에서 엔진과 CLI의 버전을 맞춘다.
+   CLI의 엔진 의존성은 `=<엔진 버전>`을 사용한다. 암호화, 차트, PDF 의존성의 새 버전을 먼저 공급한다.
+3. 엔진을 게시한 뒤 실제 인덱스에 반영된 체크섬이 CLI의 잠금 파일과 같은지 확인한다.
+   CLI를 마지막에 게시한다. 새 이름의 사용 가능 여부와 권한은 게시 직전에 별도로 확인한다.
+4. 새 CLI를 별도 경로에 전체 설치한 뒤 각 `--bin` 단독 설치와 명령별 버전·출력을 대조한다.
+   중간 실패 시 기존 설치 경로를 유지하고 이미 성공한 패키지의 버전과 해시를 재확인한다.
+   같은 버전을 덮어쓰지 않는다. 설치 전환 후 복구할 때는 이전 `bin`을 `PATH` 맨 앞에 두고 세 버전을 확인한다.
+
+`python3 scripts/sync_cli_resources.py`로 CLI가 내장하는 문서 11개와 고지 두 개를 확인한다.
+원본 변경을 반영하려면 `--write`로 복사한 뒤 원본과 복사본을 함께 커밋한다.
+소스 사전 검사도 지정한 Git 커밋에서 원본과 패키지 사본을 대조한다. 작업 폴더에서만 고친 파일은 반영되지 않는다.
+
 ## 0.9.3 이후 PDF 의존성 준비
 
-다음 배포에서는 `rhwp-svg2pdf 0.13.0-rhwp.2`와 `rhwp-pdf-import-backend 0.3.78-rhwp.3`을
+다음 배포에서는 `rhwp-svg2pdf 0.13.0-rhwp.3`와 `rhwp-pdf-import-backend 0.3.78-rhwp.3`을
 루트 `rhwp`보다 먼저 공급한다. 저장소의 경로 의존성은 새 API를 제공해도, Cargo가 포장한
 매니페스트는 정확히 지정된 레지스트리 버전을 사용한다. 기존 가져오기 백엔드
 `0.3.78-rhwp.2`에는 색인 이미지 조각을 처리하는 메서드 두 개와 Type3 문자 필드가 없다.
@@ -55,6 +83,11 @@ Cargo 격리 소비 검사와 실제 게시 후 공개 registry 소비 검사를
 이행 안내로 제공한다. 내부 renderer/layout, JS 제품 facade와 보정 fork의 직접 API까지
 이 계약으로 확대하지 않는다. 출력 보정에 따른 쪽수·픽셀·오류 문구는 별도 검증 대상이다.
 
+개발판의 `serializer::hwpx::utils`에 직접 `Writer`를 전달하는 앱은 `quick-xml = "0.43"`으로
+버전을 맞춘다. 0.42의 `Writer`와 0.43의 `Writer`는 서로 다른 Rust 타입이다. 들여쓰기를 쓸 때는
+`Writer::new_with_indent(Vec::new(), ' ', 2)`처럼 공백을 문자로 전달한다.
+`serialize_hwpx`와 `serialize_hwpx_with_report`만 호출하는 앱은 `Writer`를 만들 필요가 없다.
+
 | 소비 환경 | 공식 검증 구성 | 경계 |
 | --- | --- | --- |
 | Rust Native | Rust 1.93.1, Linux/WSL2 `x86_64-unknown-linux-gnu`; 기본·최소·PDF 제외 구성 | parser/IR·service/core·저장, 오류 표준 연동. `default-features=false`도 parser-only는 아님 |
@@ -80,6 +113,8 @@ Rust 서버의 직접 동기 호출에는 OS 격리가 자동 추가되지 않�
 정본 목록은 [source-policy.json](../../packaging/crates-io/source-policy.json)이다.
 내부 패키지도 공개 의존성으로 배포하되 전체 직접 API의 안정성을 약속하지 않는다.
 모든 후보 manifest는 `publish=["crates-io"]`와 `rust-version="1.93.1"`을 선언한다.
+
+아래 표는 0.9.0 초회 게시 당시의 기록이다. 현재 후보의 15개 패키지와 게시 순서는 위 정책에서 확인한다.
 
 | 순서 묶음 | 이름 | 버전 |
 | --- | --- | --- |
@@ -110,7 +145,8 @@ python3 -m unittest scripts.tests.test_crates_io_source_preflight \
   scripts.tests.test_crates_io_publish_preflight -v
 ```
 
-최종 `.crate` 14개는 깨끗한 동일 source에서 `cargo package --no-verify --registry crates-io`로
+최종 `.crate` 15개 중 기존 게시본은 지정한 원본과 체크섬을 검증한다.
+나머지는 깨끗한 동일 소스에서 `cargo package -p <패키지명> --no-verify --registry crates-io`로
 생성하고 파일·고지·내장 자료·정규화 manifest·VCS SHA·checksum을 대조한다. 자식이 아직 공개되지
 않았으면 검증 전용 loopback sparse registry로 연결해 실제 포장·독립 소비한다. 사용자 전역
 Cargo 설정/cache를 수동 수정하지 않고 소비 workspace에 repository path/patch를 넣지 않는다.
@@ -150,7 +186,7 @@ HEAD가 원장 source와 다르거나 dirty면 재포장한다. digest·version�
 
 ## 실제 게시 승인 뒤 수동 실행
 
-1. 승인된 최종 릴리즈의 소스 SHA, 14개 패키지의 버전·해시, 계정 권한과 실행 순서를 확정한다.
+1. 승인된 최종 릴리즈의 소스 SHA, 15개 패키지의 버전·해시, 계정 권한과 실행 순서를 확정한다.
    이번 릴리즈 범위에 포함된 수동 게시 단계이며, 기존 네 채널의 tag 자동화가 대신 실행하지 않는다.
    토큰 값은 명령 인자·문서·로그로 전달하지 않는다. 제한된 권한의
    Cargo credential provider/환경을 사용하며 스크립트로 credentials 파일을 읽어 출력하지 않는다.

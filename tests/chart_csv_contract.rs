@@ -53,9 +53,9 @@ fn sample(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
 }
 
-/// nextest archive 가 런타임에 주입하는 경로를 먼저 읽는다 (#3289 규약).
+/// [#3289] 테스트 실행기가 현재 실행 환경에서 확인한 CLI를 사용한다.
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn run(args: &[&str]) -> Output {

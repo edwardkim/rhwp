@@ -23,9 +23,9 @@ const FIXTURES: &[(&str, Option<u64>)] = &[
     ("samples/HWP5-password-123456.hwpx", Some(24)),
 ];
 
-// nextest archive의 런타임 실행 경로 재매핑을 우선한다(#3289).
+// [#3289] 실행 환경에서 확인한 CLI를 사용한다.
 fn rhwp_bin() -> String {
-    std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string())
+    test_cli!("rhwp").to_owned()
 }
 
 fn fixture_path(relative: &str) -> PathBuf {

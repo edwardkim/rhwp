@@ -18,7 +18,7 @@ rhwp maintainer, collaborator 또는 MCP 관리자가 별도로 인증한 사용
 | ① 매니페스트 소비 | `capabilities --mcp` 출력(JSON)을 읽어 호스트가 직접 CLI 를 조립·실행 | MCP 가 아닌 함수콜 클라이언트, 자체 러너, 감사 가능한 배선이 필요할 때 |
 | ② 표준 서버 | `rhwp mcp-serve` — stdio JSON-RPC 로 MCP 프로토콜을 직접 처리 (#3140, #3571) | Claude Code 등 MCP 호스트에 설정 한 줄로 붙일 때, 세션(재파싱 회피)이 필요할 때 |
 
-두 경로의 도구 정의는 **단일 출처**(`src/main.rs` 의 `mcp_tool_definitions()`)다.
+두 경로는 [`mcp_tool_definitions()`](../../crates/rhwp-cli/src/cli/metadata/mcp/mod.rs)의 도구 정의를 공유한다.
 ①에서 보이는 선언과 ②가 실행하는 목록은 같은 코드에서 나오며, 계약 테스트
 (`tests/mcp_server_contract.rs::tools_list_matches_capabilities_manifest`)가 어긋남을 잡는다.
 

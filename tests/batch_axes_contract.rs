@@ -40,7 +40,7 @@ fn write_stdin_ignoring_early_exit(child: &mut std::process::Child, stdin_body: 
 }
 
 fn run_with_stdin(args: &[&str], stdin_body: &str) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -53,7 +53,7 @@ fn run_with_stdin(args: &[&str], stdin_body: &str) -> Output {
 
 /// 잘못 해석된 출력 경로가 저장소 루트에 파일을 만들지 않도록 실행 위치를 격리한다.
 fn run_with_stdin_in_dir(args: &[&str], stdin_body: &str, current_dir: &Path) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let mut child = Command::new(test_cli!("rhwp"))
         .args(args)
         .current_dir(current_dir)
         .stdin(Stdio::piped())
@@ -240,7 +240,7 @@ fn batch_existing_axes_still_work() {
 #[test]
 fn capabilities_batch_list_includes_new_axes() {
     // 드리프트 가드: 축을 추가했으면 자기서술도 같이 갱신되어야 한다.
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .args(["capabilities"])
         .output()
         .expect("rhwp 실행 실패");
@@ -265,7 +265,7 @@ fn mcp_batch_tools_are_invocable_from_their_declaration() {
     // search 축을 인자 자리표시자 없이 hwp_batch 의 enum 에만 넣으면, 매니페스트를
     // 따르는 클라이언트가 `batch search --json` 을 만들어 항상 exit 2 를 받는다.
     // 그래서 search 는 전용 도구(hwp_batch_search)로 분리한다.
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .args(["capabilities", "--mcp"])
         .output()
         .expect("rhwp 실행 실패");
@@ -377,7 +377,7 @@ fn batch_convert_record_is_isomorphic_to_single_command_envelope() {
         "--verify-pages",
         "--json",
     ];
-    let single = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let single = Command::new(test_cli!("rhwp"))
         .args(single_args)
         .output()
         .expect("rhwp 실행 실패");
@@ -698,7 +698,7 @@ fn batch_convert_flags_are_axis_scoped() {
 /// "부분 실패"로 오해하지 않는다.
 #[test]
 fn capabilities_batch_declares_convert_axis_and_exit_aggregation() {
-    let output = Command::new(env!("CARGO_BIN_EXE_rhwp"))
+    let output = Command::new(test_cli!("rhwp"))
         .args(["capabilities"])
         .output()
         .expect("rhwp 실행 실패");

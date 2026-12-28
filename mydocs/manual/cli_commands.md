@@ -9,8 +9,12 @@ last_verified: 2026-11-01
 
 별도 조회 도구의 하위 명령·기존 rhwp-q-* 이관은 [rhwp-q 매뉴얼](rhwp_query_cli.md)을 따른다.
 
-`rhwp` 바이너리의 전체 명령을 정리한다. 권위 출처는 `src/main.rs` 의 명령 디스패치이며,
-`rhwp --help` 와 본 문서를 함께 현행화한다.
+`rhwp` 바이너리의 전체 명령을 정리한다. 권위 출처는 [명령 디스패치](../../crates/rhwp-cli/src/main.rs)이며,
+`rhwp --help`와 본 문서를 함께 현행화한다.
+
+개발 브랜치의 [rhwp-cli](../../crates/rhwp-cli/README.md)는 `rhwp`, `rhwp-q`, `rhwp-agent`를 제공한다.
+빌드하려면 저장소 루트에서 `cargo build --locked -p rhwp-cli --bins`를 실행한다.
+기존 게시본만 필요하면 `cargo install rhwp --version '=0.9.3' --locked --bin rhwp`로 버전을 고정한다.
 
 ```
 rhwp <명령> [옵션]
@@ -49,7 +53,7 @@ rhwp inspect hidden-text --help
 - 자동화가 사람이 읽는 도움말을 파싱해서 명령 목록을 얻으면 안 된다. 기계 판독용 목록과
   입출력 계약은 `rhwp capabilities`를 사용한다.
 
-> 빌드: `cargo build --release` 후 `./target/release/rhwp`, 또는 개발 중 `cargo run --bin rhwp -- <명령>`.
+> 빌드: `cargo build --release` 후 `./target/release/rhwp`, 또는 개발 중 `cargo run -p rhwp-cli --bin rhwp -- <명령>`.
 > 네이티브 빌드/실행은 항상 로컬 cargo 사용(Docker 는 WASM 전용).
 
 공통 옵션(다수 export 명령):
@@ -120,7 +124,7 @@ JBIG2·JPEG 2000·ICC CMM과 손상 파일 복구의 제한은
 [보안 제한과 기능 사용 범위](security_feature_limits.md)에 정리했다.
 
 ```bash
-cargo build --locked --profile release-test --bin rhwp \
+cargo build --locked --profile release-test -p rhwp-cli --bin rhwp \
   --target-dir "${rhwp_review_target_dir:?기본 작업공간의 공용 target/pr-review 절대 경로를 지정하세요}"
 
 # 전체 쪽
@@ -2195,7 +2199,7 @@ HWP5 → IR → HWP5 roundtrip 무손실 검증(#1552). 재조립 `.rt.hwp` 와 
 변경 전후를 비교한다. 시간은 성능 회귀의 절대 합격선으로 사용하지 않는다.
 
 ```sh
-cargo run --locked --release --bin rhwp --features native-skia -- bench samples/para-001.hwp -n 5 --json
+cargo run --locked --release -p rhwp-cli --bin rhwp --features native-skia -- bench samples/para-001.hwp -n 5 --json
 inputs=$(mktemp -d)
 cp samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx \
    samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp "$inputs/"
@@ -2406,7 +2410,7 @@ Hancom Office가 저장한 HWP와 rhwp가 생성한 HWP의 DocInfo CHAR_SHAPE를
 - 1mm ≈ 283.46 HWPUNIT, 1px = 75 HWPUNIT
 
 ## 비고
-- 본 문서는 `src/main.rs` 명령 디스패치 기준. CLI 추가/변경 시 `--help` 문자열과 본 문서를 함께 갱신한다.
+- 본 문서는 `crates/rhwp-cli/src/main.rs` 명령 디스패치 기준. CLI 추가/변경 시 `--help` 문자열과 본 문서를 함께 갱신한다.
 - 2026-07-04 현행화: 당시 dispatch 39개 명령을 전수 등재했다. 게이트·공용 명령은 정식 절,
   조사 프로브·개발 보조는 묶음 등재했다.
 - 2026-08-03 현행화: 병합 PR에서 미뤄 뒀던 신규 명령 8종을 실물(`src/main.rs` 디스패치)

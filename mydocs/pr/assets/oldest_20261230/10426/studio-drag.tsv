@@ -1,0 +1,8 @@
+case	from_x	from_y	to_x	to_y	caret_width	caret_height	during_drag	drop	undo	direct_match	reopened_match
+C_in_to_after	568.387	369	400.154	526.744	2	13.296875	unchanged	moved	restored	True	True
+C_in_to_before	568.387	369	400.154	289.548	2	13.296875	unchanged	moved	restored	True	True
+C_in_to_cell23	568.387	369	745.448	408.146	2	13.296875	unchanged	moved	restored	True	True
+C_out_into_self	519.34	312	745.448	408.146	2	13.296875	unchanged	unchanged	-	True	True
+E_body_to_cell	425.598	291	542.852	465.245	2	13.296875	unchanged	moved	restored	True	True
+F_pic_tac_out	431.203	310.647	367.554	403.346	2	13.296875	unchanged	moved	restored	True	True
+H_pic_tac_in	490.703	295.548	378.154	345.747	2	13.296875	unchanged	moved	restored	True	True

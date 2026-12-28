@@ -675,6 +675,26 @@ impl TypesetEngine {
         } else {
             None
         };
+        // 앞 표의 끝 조각이 저장 때보다 길어져 앵커가 내려온 쪽에서는 저장 위치가 통째 이월이나
+        // 독립 프레임의 근거가 아니다. 한/글은 남은 자리에서 행 나눔 표를 나눈다
+        // (문서 이슈 #711 108쪽).
+        let anchor_moved_below_stored_line =
+            matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            ) && crate::renderer::typeset::controls::empty_float::page_left_stored_ladder(
+                &st.current_items,
+                paragraphs_all,
+            ) && crate::renderer::float_placement::stored_anchor_displacement(
+                para_idx
+                    .checked_sub(1)
+                    .and_then(|index| paragraphs_all.get(index)),
+                para,
+                st.current_height,
+                st.vpos_page_base.unwrap_or(0),
+                self.dpi,
+            )
+            .is_some();
         let mut reserve_declared_table_total = false;
         let mut native_hwp5_internal_reset_rewind_needs_anchor_resync = false;
         let mut native_hwp5_multirow_internal_reset_needs_anchor_resync = false;
@@ -829,8 +849,16 @@ impl TypesetEngine {
             });
         if is_rowbreak_para_topbottom_block {
             if let Some(first_seg) = para.line_segs.first() {
+                // 저장 줄 위치는 문단 앞 간격을 이미 지났다. 세로 오프셋은 문단 위끝에서 재므로
+                // 오프셋이 있는 표는 그 간격을 뺀 자리로 맞춘다(문서 이슈 #837 60쪽).
+                let spacing_before = if signed_hwpunit(table.common.vertical_offset) > 0 {
+                    fmt.spacing_before
+                } else {
+                    0.0
+                };
                 let target_y =
-                    crate::renderer::hwpunit_to_px(first_seg.vertical_pos as i32, self.dpi);
+                    crate::renderer::hwpunit_to_px(first_seg.vertical_pos as i32, self.dpi)
+                        - spacing_before;
                 let previous_item_is_continued_paragraph = matches!(
                     st.current_items.last(),
                     Some(PageItem::PartialParagraph { start_line, .. }) if *start_line > 0
@@ -1889,6 +1917,7 @@ impl TypesetEngine {
                 && !single_row_object_declared_fits_current
                 && !native_hwp5_large_single_cell_rowbreak_needs_fragment_scan
                 && !native_hwp5_stored_rowbreak_needs_fragment_scan
+                && !anchor_moved_below_stored_line
                 // 저장 프레임이 그 쪽 본문을 넘으면 원본도 그 자리에서 행을 나눈 것이라 통째
                 // 이월의 근거가 아니다. 한/글은 RowBreak 표를 남은 칸에 첫 행이 들어가는 한 그
                 // 자리에서 나누고, 첫 행도 못 들어갈 때만 통째 넘긴다(#8149 headerrow H04).
@@ -1957,6 +1986,16 @@ impl TypesetEngine {
             fmt.spacing_before,
             styles,
         );
+        // 저장 때 통째 있던 표가 나뉘어 이 쪽을 열었으면 저장된 쪽 바꿈 자리는 이미 지났다.
+        // 남은 자리에 들어가는 표는 한/글도 그 자리에 둔다(문서 이슈 #711 109쪽).
+        let stored_break_already_passed = st.current_height + table_total <= available
+            && crate::renderer::typeset::controls::empty_float::page_opens_with_stored_whole_table(
+                &st.current_items,
+                paragraphs_all,
+            );
+        if anchor_moved_below_stored_line || stored_break_already_passed {
+            original_control_frame = None;
+        }
         crate::renderer::typeset::stored_reset_ownership::record_consumed_prefix_origin(
             st,
             paragraphs_all,
@@ -2059,7 +2098,7 @@ impl TypesetEngine {
                 && !preceding_host_tail_is_free
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
-                && st.current_items.iter().any(|item| {
+                && st.current_items.iter().enumerate().any(|(position, item)| {
                     let (PageItem::Table {
                         para_index,
                         control_index,
@@ -2075,7 +2114,24 @@ impl TypesetEngine {
                     // 흐름 커서에는 표 뒤의 글줄·간격도 포함된다. 이미 확정한
                     // 표의 점유 끝을 넘는 저장 원점은 앞 표와 충돌하지 않는다.
                     // 배치 계획이 없는 표는 기존의 보수적인 이월 판정을 유지한다.
+                    // 앞 표 아래에 놓인 글이 모두 저장 원점 위에서 끝났으면 그 글보다 위에 있는
+                    // 표(배치 계획이 없는 이어받은 조각 포함)도 저장 원점과 만나지 않는다.
+                    let text_below_clears = preceding_text_clears
+                        && st.current_items[position + 1..].iter().any(|below| {
+                            let (PageItem::FullParagraph { para_index: below }
+                            | PageItem::PartialParagraph {
+                                para_index: below, ..
+                            }) = below
+                            else {
+                                return false;
+                            };
+                            *below > *para_index
+                                && paragraphs_all
+                                    .get(*below)
+                                    .is_some_and(para_has_non_whitespace_text)
+                        });
                     *para_index != para_idx
+                        && !text_below_clears
                         && !(preceding_text_clears
                             && st
                                 .paragraph_float_placements
@@ -2109,7 +2165,22 @@ impl TypesetEngine {
                 placement.anchor_y == 0.0
                     && placement.stored_successor_line_origin == Some(placement.occupied_bottom)
             });
-        if complete_source_frame_restarts_page || precedes_reserved_table_flow {
+        // 쪽을 여는 표와 그 아래 host 줄이 원본에서 닫혔는데 앞 내용 뒤에 표가 들어가지 않으면,
+        // 행 스캐너로 넘기기 전에 쪽을 넘겨 새 쪽에서 같은 프레임을 조회한다.
+        let opening_host_frame_restarts_page = original_control_frame.is_none()
+            && st.current_height + ft.effective_height > available
+            && self.stored_opening_host_frame_restarts_page(
+                st,
+                paragraphs_all,
+                para_idx,
+                ctrl_idx,
+                table,
+                ft.effective_height,
+            );
+        if complete_source_frame_restarts_page
+            || precedes_reserved_table_flow
+            || opening_host_frame_restarts_page
+        {
             st.advance_column_or_new_page();
             original_control_frame = self.query_original_control_table_frame(
                 st,
@@ -2160,6 +2231,8 @@ impl TypesetEngine {
                 single_row_object_declared_fits_current,
             },
         );
+        let closed_source_frame_placement = closed_source_frame_placement
+            .filter(|_| !anchor_moved_below_stored_line && !stored_break_already_passed);
         if let Some((source_top, _)) = saved_table_source_frame {
             st.align_flow_to(source_top);
             placement_para_start_height = source_top;
@@ -2715,10 +2788,14 @@ impl TypesetEngine {
             });
         // 저장 줄 없는 문단과 계산 줄은 같은 format 결과를 소비한다. 뒤의
         // 저장 호스트 복원 경로가 계산한 빈 줄 높이를 덮어쓰지 않게 한다.
-        let unconstrained_host_placement =
-            super::computed_host_frame::resolve(input, placement_para_start_height, self.dpi)
-                .or(source_table_before_line)
-                .or(unconstrained_host_placement);
+        let unconstrained_host_placement = super::computed_host_frame::resolve(
+            input,
+            placement_para_start_height,
+            st.available_height(),
+            self.dpi,
+        )
+        .or(source_table_before_line)
+        .or(unconstrained_host_placement);
         // 줄 나눔 뒤 줄에 앵커된 글자 없는 host 의 표는 앵커 줄 자리(앞 줄들의 끝)에서
         // 시작한다. 앞 줄은 글자가 없어도 자기 줄 높이와 줄간격을 점유한다.
         let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {
@@ -2859,9 +2936,19 @@ impl TypesetEngine {
                         table,
                         // 검증된 저장 단의 줄 원점은 앞 간격 뒤에 있다.
                         // 표 프레임은 그 간격 전 원점을 fit·점유·paint가 공유한다.
-                        source_host_origin.map_or(placement_para_start_height, |origin| {
-                            origin - fmt.spacing_before
-                        }),
+                        source_host_origin.map_or_else(
+                            || {
+                                placement_para_start_height
+                                    - crate::renderer::spacing_before_absorbed_by_previous_band_px(
+                                        para_idx
+                                            .checked_sub(1)
+                                            .and_then(|previous| paragraphs_all.get(previous)),
+                                        para,
+                                        fmt.spacing_before,
+                                    )
+                            },
+                            |origin| origin - fmt.spacing_before,
+                        ),
                         // 저장 vpos는 문단 앞 간격 뒤의 줄 원점이다. 표 바깥
                         // 여백을 빼면 같은 프레임을 다른 원점으로 인증하게 된다.
                         fmt.spacing_before,
@@ -3439,12 +3526,29 @@ impl TypesetEngine {
                 }
             }
         }
+        // 확정 원점이 없는 표도 paint 는 문단 윗변에서 양수 세로 오프셋만큼 내려 그린다.
+        // 그 거리를 빼고 수용하면 표가 본문 아래로 넘치고, 페인터가 쪽 안으로 되밀어
+        // 위 캡션을 덮는다.
+        let unplaced_offset = if is_para_topbottom_float(&table.common) {
+            hwpunit_to_px(
+                signed_hwpunit(table.common.vertical_offset).max(0),
+                self.dpi,
+            )
+        } else {
+            0.0
+        };
+        let unplaced_whole_fits = legacy_whole_fits
+            && (st.current_height + unplaced_offset + whole_fit_table_total <= available
+                || fits_after_overlay_shapes
+                || declared_table_whole_fits
+                || saved_host_line_after_stack_fits
+                || saved_table_source_frame.is_some());
         if split_host_fragment.is_none()
             && !stored_cell_frames_require_split
             && (unrestricted_whole_object
                 || (!painted_rowbreak_exceeds_paper
                     && complete_caption_fits
-                    && resolved_host_placement.map_or(legacy_whole_fits, |p| {
+                    && resolved_host_placement.map_or(unplaced_whole_fits, |p| {
                         p.occupied_bottom <= whole_frame_budget
                     // None split 개체의 본체는 종이 안에 들어가면 body 아래 여백을
                     // 사용할 수 있다. 뒤 바깥 여백은 후속 흐름에 예약하지만 본체를

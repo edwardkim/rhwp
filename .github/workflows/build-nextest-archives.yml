@@ -88,13 +88,36 @@ jobs:
               ;;
           esac
 
+      # sparse checkout이 본문을 받는 단계는 초기 fetch의 내장 재시도 범위 밖이다.
+      # 직전 시도가 실패했을 때만 다시 시도하고 마지막 실패는 작업 전체에 전파한다.
+      # 서버가 약 10만 개 파일의 전송 묶음을 만드는 동안에는 정상 실행도 3~4분 동안 응답이 없을 수 있다.
+      # 180초로 두면 같은 시점에 세 번 모두 끊기므로 응답 없는 시간은 600초까지 기다린다.
       - name: Check out test inputs
+        id: checkout_inputs
+        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        env: &archive-git-http
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "600"
+        with: &archive-inputs
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/mydocs/pr/assets/**/*.png
+
+      - name: Retry test input checkout
+        id: retry_inputs
+        if: ${{ !cancelled() && steps.checkout_inputs.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: *archive-git-http
+        with: *archive-inputs
+
+      - name: Final test input checkout
+        if: ${{ !cancelled() && steps.retry_inputs.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: *archive-git-http
+        with: *archive-inputs
 
       # [Task #1109 / #1192 C] ubuntu-latest runner의 미사용 사전 설치 toolchain을 제거해
       # 테스트 빌드 시 디스크 한도 초과를 줄인다.
@@ -129,14 +152,14 @@ jobs:
           toolchain: 1.93.1
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: nextest
 
       # [#2393] 수동 restore/save 캐시를 rust-cache로 관리한다. 저장은 신뢰 브랜치에서 명시적으로 요청한 경우에만 허용한다.
       - name: Rust build cache
         id: rust-cache
-        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2.9.3 이후 workspace root key 보정
+        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-test-archive
           save-if: ${{ env.SEED_RUST_CACHE }}
@@ -281,7 +304,7 @@ jobs:
           set -euo pipefail
           mapfile -d '' -t targets < "$RUNNER_TEMP/integration-args"
           (( ${#targets[@]} > 0 ))
-          cargo nextest run --package rhwp --cargo-profile "${{ inputs.cargo_profile }}" \
+          node scripts/with-test-cli.mjs cargo nextest run --package rhwp --cargo-profile "${{ inputs.cargo_profile }}" \
             "${targets[@]}" --profile ci-duration-observation \
             --filterset 'all()' --partition 'hash:1/1' --no-tests fail 2>&1 | tee nextest-integration.log
           summary=$(sed 's/\x1b\[[0-9;]*m//g' nextest-integration.log | grep -E 'Summary \[' | tail -1)
@@ -296,7 +319,7 @@ jobs:
       # verifier binds the exact PR/run/attempt/tree and validates JSON before use.
       - name: Upload upstream PR B/C/D/E target durations
         if: ${{ success() && github.event_name == 'pull_request' && github.repository == 'edwardkim/rhwp' && github.event.pull_request.base.repo.id == github.repository_id && github.event.pull_request.base.ref == 'devel' && inputs.target_group != 'lib' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nextest-target-durations-${{ github.run_id }}-attempt-${{ github.run_attempt }}-${{ inputs.archive_label }}
           path: target-durations-${{ inputs.archive_label }}.json
@@ -307,7 +330,7 @@ jobs:
       # retained longer so their provenance can be audited after policy refresh.
       - name: Upload devel B/C/D/E target durations
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/devel' && inputs.target_group != 'lib' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nextest-target-durations-${{ github.run_id }}-${{ inputs.archive_label }}
           path: target-durations-${{ inputs.archive_label }}.json
@@ -315,7 +338,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload archive expected count
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archive-expected-${{ github.run_id }}-${{ inputs.archive_label }}
           path: archive-expected-total.txt

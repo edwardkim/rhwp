@@ -740,9 +740,21 @@ impl SvgRenderer {
                 image,
                 resolved,
             } => {
+                // Screen 레이어는 CanvasKit과 SVG가 공유한다. 단일 비트맵 메타파일의
+                // 화면용 PNG 대신 원본을 다시 풀어 SVG의 viewBox와 변환을 보존한다.
+                let resolved = resolved.as_deref().filter(|payload| {
+                    !(self.profile == crate::paint::RenderProfile::Screen
+                        && payload.kind == crate::paint::ResolvedImageKind::OutputDevice
+                        && payload.mime == "image/png"
+                        && image.data.as_deref().is_some_and(|data| {
+                            matches!(
+                                crate::renderer::image_resolver::detect_image_mime_type(data),
+                                "image/x-wmf" | "image/x-emf"
+                            )
+                        }))
+                });
                 let image = crate::renderer::image_resolver::image_node_with_resolved_payload(
-                    image,
-                    resolved.as_deref(),
+                    image, resolved,
                 );
                 self.render_layer_payload_node(node_id, RenderNodeType::Image(image), *bbox, false);
             }
@@ -1610,17 +1622,17 @@ impl SvgRenderer {
         if matches!(node.node_type, RenderNodeType::Column(_)) {
             // 본문은 LayerBuilder와 같은 흐름/앵커 순서를 소비한다.
             for child in crate::renderer::paint_order::children(node) {
-                self.render_node(child);
+                self.render_child(node, child);
             }
         } else if Self::children_need_plane_reorder(node) {
             let mut ordered: Vec<&RenderNode> = node.children.iter().collect();
             ordered.sort_by_key(|c| Self::node_z_sort_key(c));
             for child in ordered {
-                self.render_node(child);
+                self.render_child(node, child);
             }
         } else {
             for child in &node.children {
-                self.render_node(child);
+                self.render_child(node, child);
             }
         }
 
@@ -1683,6 +1695,19 @@ impl SvgRenderer {
         // 페이지 종료 태그
         if matches!(node.node_type, RenderNodeType::Page(_)) {
             self.end_page();
+        }
+    }
+
+    fn render_child(&mut self, parent: &RenderNode, child: &RenderNode) {
+        let matrix = parent.text_box_counter_transform(child, parent.bbox);
+        if let Some([a, b, c, d, e, f]) = matrix {
+            self.output.push_str(&format!(
+                "<g transform=\"matrix({a} {b} {c} {d} {e} {f})\">\n"
+            ));
+        }
+        self.render_node(child);
+        if matrix.is_some() {
+            self.output.push_str("</g>\n");
         }
     }
 
@@ -2255,7 +2280,7 @@ impl SvgRenderer {
         // 워터마크(GrayScale/Pattern 등)는 legacy opacity 계약을 계속 따른다.
         let needs_watermark_opacity = preserve_color_watermark
             || (!matches!(img.effect, crate::model::image::ImageEffect::RealPic)
-                && img.is_watermark());
+                && img.is_watermark_preset());
         if needs_watermark_opacity {
             let opacity = if preserve_color_watermark {
                 REAL_PICTURE_WATERMARK_PAGE_OPACITY
@@ -2427,9 +2452,10 @@ impl SvgRenderer {
         // RealPic 워터마크 프리셋은 한컴의 색상 있는 배경 워터마크에 맞춰
         // 색감을 살린 뒤 반투명으로 합성한다. 표/셀 배경 fill은 쪽 배경보다
         // 더 투명하게 합성되는 샘플이 있어 opacity만 별도 프로파일을 사용한다.
-        let preserve_color_watermark = img.is_real_picture_watermark_tone_preset();
-        // [Issue #1156] 워터마크 판정 = 밝기·대비가 둘 다 0 이 아님 (effect 무관).
-        let is_watermark_image = crate::renderer::image_resolver::is_watermark_image(img);
+        let direct_tone = img.uses_direct_png_tone();
+        let preserve_color_watermark = !direct_tone && img.is_real_picture_watermark_tone_preset();
+        let is_watermark_image =
+            !direct_tone && crate::renderer::image_resolver::is_watermark_image(img);
         let mime_type = detect_image_mime_type(data);
 
         // WMF → SVG 변환 (브라우저는 WMF를 렌더링할 수 없으므로 SVG로 변환)
@@ -2537,8 +2563,9 @@ impl SvgRenderer {
         }
         // 워터마크 반투명 영역. JPEG baked 워터마크는 이미 한컴 톤으로 픽셀화되어
         // 있으므로 추가 opacity를 적용하지 않는다.
-        let needs_watermark_opacity =
-            preserve_color_watermark || (is_watermark_image && !baked_watermark);
+        // 밝기·대비를 조금 바꾼 그림은 필터만 적용하고 불투명하게 둔다(한컴과 같다).
+        let needs_watermark_opacity = preserve_color_watermark
+            || (is_watermark_image && img.is_watermark_preset() && !baked_watermark);
         if needs_watermark_opacity {
             let opacity = if preserve_color_watermark {
                 REAL_PICTURE_WATERMARK_FILL_OPACITY
@@ -2760,8 +2787,11 @@ impl SvgRenderer {
         let slope = (100.0 + contrast as f64) / 100.0;
         let intercept = (0.5 - 0.5 * slope) + b;
 
+        // 선형식은 sRGB 값에 그대로 건다. SVG 필터 기본 색공간(linearRGB)에서 계산하면
+        // 밝기 −4 · 대비 −25 의 회색조 막대가 255 → 235, 125 → 133 으로 한컴(213, 115)보다
+        // 옅게 나온다. sRGB 에서 계산한 값이 한컴 한글 2024 와 같다.
         let def = format!(
-            "<filter id=\"{id}\">\
+            "<filter id=\"{id}\" color-interpolation-filters=\"sRGB\">\
                 <feComponentTransfer>\
                     <feFuncR type=\"linear\" slope=\"{slope:.4}\" intercept=\"{intercept:.4}\"/>\
                     <feFuncG type=\"linear\" slope=\"{slope:.4}\" intercept=\"{intercept:.4}\"/>\
@@ -3835,10 +3865,11 @@ impl Renderer for SvgRenderer {
                 super::measured_glyph_supplier::family(style, cluster_str).map(|family| {
                     super::render_font_family_chain_for_weight(family, style.is_visually_bold())
                 });
-            let cluster_font_family = if source_coverage
-                .glyph(&style.font_family, cluster_str)
-                .is_none()
+            let cluster_font_family = if measured_family.is_none()
                 && super::contains_old_hangul_jamo(&glyph)
+                && source_coverage
+                    .glyph(&style.font_family, cluster_str)
+                    .is_none()
             {
                 &old_hangul_font_family
             } else {

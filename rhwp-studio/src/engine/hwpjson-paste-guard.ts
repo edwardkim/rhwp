@@ -72,6 +72,21 @@ export function unsupportedHwpJsonControls(model: string): string[] | null {
   return [...found];
 }
 
+/** 본문이 없거나 구역·단 정의 외에 표 하나뿐이면 칸에 HTML을 붙인다. */
+export function preferHtmlForCellPaste(model: string): boolean {
+  const body = JSON.parse(model)?.ro;
+  // 코어는 ro.hp로 첫 문단을 찾는다. 본문이 없으면 편집 명령을 열기 전에 HTML로 보낸다.
+  if (typeof body?.hp !== 'string' || !body.hp || !Object.hasOwn(body, body.hp)) return true;
+  const para = body[body.hp];
+  if (!para || typeof para !== 'object' || Array.isArray(para)) return true;
+  if (para.np) return false;
+  const content = (para.ru ?? [])
+    .flatMap((run: { ch?: { t?: string; ci?: number }[] }) => run.ch ?? [])
+    .filter((ch: { t?: string; ci?: number }) =>
+      ch.t === undefined ? ch.ci !== 1_936_024_420 && ch.ci !== 1_668_246_628 : ch.t.trim() !== '');
+  return content.length === 1 && content[0].ci === 1_952_607_264;
+}
+
 function ctrlIdText(ci: number): string {
   const n = ci >>> 0;
   return String.fromCharCode((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);

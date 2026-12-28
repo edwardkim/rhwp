@@ -49,7 +49,11 @@ pub(super) fn try_defer(
     // 계속 흘린다. 이때는 쪽 영역 제한 여부와 무관하다(한컴독스 Print, 생성 대조군
     // `samples/issue7620/b-rowbreak-bottom-margin-overflow.hwp` 1쪽 뒤 문단 · 2쪽 표).
     // 한 행이라도 들어가면 기존 분할 경로가 행 경계에서 나눈다(같은 대조 40행 표).
-    let saved_host = saved_host_matches_current_frame(st, input, dpi);
+    let table_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
+    let bottom =
+        table_top + ft.effective_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
+    let restarted_below = saved_successor_restarts_below_frame(st, input, bottom, dpi);
+    let saved_host = saved_host_matches_current_frame(st, input, dpi) || restarted_below;
     let defer_rowbreak = table.layout_page_break() == TablePageBreak::RowBreak
         && input.mt.is_some_and(|mt| {
             let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
@@ -67,12 +71,9 @@ pub(super) fn try_defer(
                     .get(para_idx + 1)
                     .is_some_and(crate::renderer::layout::para_has_non_whitespace_text)
                 && !crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table);
-            (first_unit_does_not_fit || stored_body_follows_host)
+            (first_unit_does_not_fit || stored_body_follows_host || restarted_below)
                 && whole <= st.base_available_height()
         });
-    let table_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
-    let bottom =
-        table_top + ft.effective_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     // [#10691] 다른 표의 띠 아래로 내려간 표가 남은 자리에 들지 않으면, 한/글은 나눔 속성과 세로
     // offset 에 상관없이 표 전체를 다음 쪽 위로 옮기고 호스트와 뒤 글줄은 현재 쪽에 계속 흘린다.
     // 한 쪽보다 큰 표는 이월 상자로 나눌 수 없어 띠 아래에서 나누는 기존 경로에 둔다.
@@ -125,7 +126,7 @@ pub(super) fn try_defer(
     // 현재 쪽에 들어가는지는 offset 이나 띠를 적용한 실제 현재 쪽 위치로 판정한다.
     let current_page_top = below_crossed_band.unwrap_or(st.current_height + current_page_offset);
     if !bottom.is_finite()
-        || current_page_top + bottom <= available
+        || (!restarted_below && current_page_top + bottom <= available)
         || st.current_height + fmt.height_for_fit > available
     {
         return false;
@@ -134,33 +135,50 @@ pub(super) fn try_defer(
     // 시작하면, 그 문단이 이월 상자의 재시작 줄을 소유한다(`stored_table_next_page_placement`
     // 와 같은 계약). 그 문단의 앞 간격은 상자 아래끝에 다시 붙지 않는다(#8997 식량안보
     // 보고서 s2 문단 893 → 896: 빈 문단 894·895 는 89쪽, 896 의 저장 줄 22586HU = 상자 높이).
-    let restart_para = (saved_host
+    // 띠 아래에서 통째로 넘어가 새 쪽 맨 위를 차지하는 표도 같은 등식으로 재시작 문단을 정한다.
+    // 그 빈 문단이 다음 자리차지 표를 앵커해도 줄의 저장 시작은 앞 표의 바깥 아래끝이다. 이를
+    // 묶지 않으면 다음 표까지 이월돼 두 표가 새 쪽 맨 위에 겹친다(docs#897 문단 598 → 599:
+    // 67805 = 141 + 67523 + 141).
+    let (stacked_page, stacked_top) = if below_crossed_band.is_some() {
+        slot_below_deferred_frames(st, bottom)
+    } else {
+        (None, 0.0)
+    };
+    let restart_para = ((saved_host || below_crossed_band.is_some())
+        && stacked_top == 0.0
         && !st.profile.session_edited()
         && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout()))
     .then(|| {
         let frame_hu = (bottom * 7200.0 / dpi).round() as i64;
-        input
-            .paragraphs_all
+        let following = input.paragraphs_all.get(para_idx + 1..)?;
+        let blanks = following
             .iter()
-            .enumerate()
-            .skip(para_idx + 1)
-            .take_while(|(_, next)| {
+            .take_while(|next| {
                 next.controls.is_empty()
                     && !crate::renderer::layout::para_has_non_whitespace_text(next)
             })
-            .find(|(index, next)| {
-                next.line_segs
-                    .first()
-                    .is_some_and(|line| i64::from(line.vertical_pos) == frame_hu)
-                    && crate::renderer::height_cursor::stored_frame_successor(
-                        para_idx,
-                        *index,
-                        input.paragraphs_all,
-                        bottom,
-                        dpi,
-                    )
-            })
-            .map(|(index, _)| index)
+            .count();
+        let anchors_float = following.get(blanks).is_some_and(|next| {
+            below_crossed_band.is_some()
+                && !crate::renderer::layout::para_has_non_whitespace_text(next)
+                && next.controls.iter().all(|control| {
+                    matches!(control, crate::model::control::Control::Table(float)
+                        if is_para_topbottom_float(&float.common))
+                })
+        });
+        (para_idx + 1..para_idx + 1 + blanks + usize::from(anchors_float)).find(|&index| {
+            input.paragraphs_all[index]
+                .line_segs
+                .first()
+                .is_some_and(|line| i64::from(line.vertical_pos) == frame_hu)
+                && crate::renderer::height_cursor::stored_frame_successor(
+                    para_idx,
+                    index,
+                    input.paragraphs_all,
+                    bottom,
+                    dpi,
+                )
+        })
     })
     .flatten();
     if computed_visible_host {
@@ -173,14 +191,9 @@ pub(super) fn try_defer(
     });
     st.advance_flow_by(fmt.total_height);
     st.mark_pre_emitted_host(para_idx);
-    let (stacked_page, stacked_top) = if below_crossed_band.is_some() {
-        slot_below_deferred_frames(st, bottom)
-    } else {
-        (None, 0.0)
-    };
     st.defer_stored_frame(DeferredStoredFrameControl {
         // 재시작 문단은 표와 같은 다음 쪽에서 시작한다(`entry` 의 저장 이월 경로와 같다).
-        target_page: restart_para.map(|_| st.pages.len() + 1).or(stacked_page),
+        target_page: stacked_page.or(restart_para.map(|_| st.pages.len() + 1)),
         kind: DeferredStoredFrameKind::Table,
         para_index: para_idx,
         control_index: ctrl_idx,
@@ -228,6 +241,67 @@ fn slot_below_deferred_frames(st: &TypesetState, height: f64) -> (Option<usize>,
     } else {
         ((page > next_page).then_some(page), top)
     }
+}
+
+/// 저장 호스트 글줄이 모두 현재 쪽에 남고, 뒤 문단이 표 바깥 상자의 높이에서 새 쪽을 다시
+/// 시작하는지. 표만 남은 자리를 넘겨 새 쪽 맨 위를 차지했다는 기록이다. 표 상자 하나는 남은
+/// 자리에 들어가더라도 글줄과 함께는 들어가지 않을 때만 성립한다(문서 #879 20·21쪽:
+/// 11658 = 283 + 11092 + 283, 한/글 2020 Print 는 호스트 아홉 줄 뒤 표만 21쪽 맨 위에 둔다).
+fn saved_successor_restarts_below_frame(
+    st: &TypesetState,
+    input: BlockTableInput<'_>,
+    frame: f64,
+    dpi: f64,
+) -> bool {
+    let para = input.para;
+    if st.profile.session_edited()
+        || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || !input.is_first_placed
+        || !input.is_last_placed
+        || !crate::renderer::layout::para_has_non_whitespace_text(para)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .controls
+            .iter()
+            .filter(|control| !control_leaves_table_anchor_empty(control))
+            .count()
+            != 1
+        || para.line_segs.len() != input.fmt.line_count()
+        || st.current_height + input.fmt.height_for_fit + frame <= st.available_height()
+    {
+        return false;
+    }
+    let real_line = |line: &crate::model::paragraph::LineSeg| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.vertical_pos >= 0
+            && line.line_height > 0
+    };
+    let Some(next) = input.paragraphs_all.get(input.para_idx + 1) else {
+        return false;
+    };
+    let (Some(first), Some(restart)) = (para.line_segs.first(), next.line_segs.first()) else {
+        return false;
+    };
+    let base = st.vpos_page_base.or(st.vpos_lazy_base).unwrap_or(0);
+    let Some(host_vpos) = first.vertical_pos.checked_sub(base) else {
+        return false;
+    };
+    let host_origin = st.vpos_col_anchor + hwpunit_to_px(host_vpos, dpi);
+    para.line_segs.iter().all(real_line)
+        && real_line(restart)
+        && para.line_segs.windows(2).all(|pair| {
+            i64::from(pair[1].vertical_pos)
+                == i64::from(pair[0].vertical_pos)
+                    + i64::from(pair[0].line_height)
+                    + i64::from(pair[0].line_spacing)
+        })
+        && restart.vertical_pos < first.vertical_pos
+        && i64::from(restart.vertical_pos) == (frame * 7200.0 / dpi).round() as i64
+        && next.column_type == crate::model::paragraph::ColumnBreakType::None
+        && !next.stored_text_partition_is_dirty()
+        && !next.cell_format_vpos_dirty
+        && (host_origin - st.current_height - input.fmt.spacing_before).abs() <= dpi / 7200.0
 }
 
 /// 저장 호스트와 뒤 본문이 같은 쪽의 연속 글줄임을 실제 저장 사다리로 확인한다.

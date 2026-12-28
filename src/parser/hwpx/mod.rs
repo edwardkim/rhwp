@@ -1049,8 +1049,12 @@ fn parse_hwpx_package(
     // 동등 데이터가 없는 contract 스트림 (HwpSummaryInformation, Scripts/JScriptVersion) 은 Stage 2.2 의 blank2010.hwp
     // fallback 으로 보강. cfb_writer (`src/serializer/cfb_writer.rs:155`)
     // 가 Document::extra_streams 를 그대로 OLE 스트림으로 작성.
-    let contract =
-        contract_streams::extract_contract_streams(&mut reader, super::MAX_THUMBNAIL_BYTES, link);
+    let contract = contract_streams::extract_contract_streams(
+        &mut reader,
+        super::MAX_THUMBNAIL_BYTES,
+        link,
+        &hwpx_aux_entries,
+    );
 
     let mut doc = Document {
         memo_parents: Vec::new(),

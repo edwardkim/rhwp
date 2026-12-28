@@ -165,9 +165,10 @@ Linux Snap Chromium의 후보 경로는 `/tmp/snap-private-tmp/snap.chromium/tmp
 ## 네이티브 빌드와 테스트
 
 ```bash
-cargo build
-cargo test
-cargo build --release
+node scripts/rust-test-suite-manifest.mjs --prepare
+cargo build --locked -p rhwp-cli --bins
+cargo test --locked --lib
+cargo build --locked --release -p rhwp-cli --bins
 cargo fmt --all -- --check
 ```
 
@@ -176,7 +177,7 @@ macOS에서 통합 테스트 바이너리별 release LTO 링크가 오래 걸릴
 
 ```bash
 cargo test --release --lib
-cargo nextest run \
+node scripts/with-test-cli.mjs cargo nextest run \
   --cargo-profile release-test \
   --target-dir "${rhwp_review_target_dir:?기본 작업공간에서 공용 target 경로를 먼저 고정하세요}" \
   --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast
@@ -217,8 +218,10 @@ PR CI에서는 같은 검사에 `--base-ref`를 전달해 base 브랜치 source�
 생성물을 함께 커밋해도 실패한다. Git rename으로 확인되고 테스트 수가 늘지 않는 내부 crate
 이동은 허용한다.
 
-workspace의 `default-members`에는 root와 `crates/*`가 포함된다. 따라서 위의 일반 `cargo test`와
-`cargo nextest` 명령은 내부 production crate 테스트도 자동 실행한다. 새 내부 crate는 `crates/` 아래에
+[rhwp-cli](../../crates/rhwp-cli/README.md)가 세 실행 파일을 제공한다. 개발 도구는
+`cargo build --locked -p font-metric-gen --features dev-tools`로 별도 빌드한다.
+CLI가 필요한 통합 검사는 `node scripts/run-rust-test.mjs <case>`로 실행한다.
+워크스페이스의 `default-members`에는 루트와 `crates/*`가 포함된다. 위의 전체 nextest 명령은 내부 크레이트 검사도 실행한다. 새 내부 crate는 `crates/` 아래에
 추가해 이 계약에서 빠지지 않게 한다.
 
 `release-test`는 통합 테스트 시간을 줄이기 위한 프로필이며 실제 release 산출물은 계속
@@ -516,15 +519,11 @@ npm run subsecond:install
 
 ```bash
 cargo clippy -p rhwp --all-targets --features subsecond-dev -- -D warnings
-cargo check --lib --features subsecond-dev --target wasm32-unknown-unknown
+cargo check -p rhwp --lib --features subsecond-dev --target wasm32-unknown-unknown
 ```
 
-wasm32 검사에는 **`--lib` 이 필수다.** 빼면 CLI 바이너리(`src/main.rs`)까지 wasm32 로 컴파일하려
-들고 `populate_external_images_from_dir`·`render_page_svg_with_fonts` 처럼 네이티브에만 있는
-메서드에서 7개 오류로 죽는다. 이것은 `subsecond-dev` 와 무관하다 — feature 없이
-`cargo check --target wasm32-unknown-unknown` 만 돌려도 같은 7개가 난다. CLI 는 wasm32 대상이 아니고
-브라우저에 실리는 것은 `[lib]` 뿐이므로, 라이브러리만 검사하는 쪽이 맞다. CI 의 Lint 잡도 같은
-형태를 쓴다(`.github/workflows/ci.yml`). (#4588)
+브라우저용 엔진은 `-p rhwp --lib`로 지정한다. `rhwp-cli`는 기본 멤버에 포함되고
+파일 시스템과 네이티브 전용 메서드를 사용하므로 WASM 빌드에서 제외한다. (#4588)
 
 ### 기동과 접속
 

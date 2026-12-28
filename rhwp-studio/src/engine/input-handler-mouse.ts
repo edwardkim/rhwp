@@ -16,6 +16,7 @@ import { computeLineEndpointRecord } from './object-drag-record';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { cacheTableCellBboxes, ensureTableCellBboxCache } from './table-bbox-cache';
 import { isNestedCellDescendantOfControl } from './picture-hit-policy';
+import { MIN_SIZE_HWP } from './picture-resize';
 import { shouldStartPersistentTableResize } from './table-resize-updates';
 import {
   isDropInsideView,
@@ -637,6 +638,9 @@ export function onClick(this: any, e: MouseEvent): void {
               totalDeltaH: 0, totalDeltaV: 0,
               pendingEnterCellHit: enterCellHit,
               reorderStandalone: this.wasm.canMoveStandaloneTable?.(ref.sec, ref.ppi, ref.ci) ?? false,
+              startPageIndex: pi,
+              startBox: { x: bbox.x, y: bbox.y, width: bbox.width, height: bbox.height },
+              nested,
             };
             this.container.style.cursor = 'move';
             document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
@@ -693,6 +697,9 @@ export function onClick(this: any, e: MouseEvent): void {
               // 각 개체의 원래 크기/위치/bbox 저장
               const multiResizeRefs: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[] = [];
               let hasSizeProtected = false;
+              // #10851 합산 상자에 들어간 모든 개체를 함께 조절할 수 있어야 한다.
+              let imageCorners = refs.length > 1 && ['nw', 'ne', 'sw', 'se'].includes(dir);
+              let imageScaleFloor = 0;
               for (const r of refs) {
                 try {
                   const p = this.getObjectProperties(r);
@@ -701,7 +708,17 @@ export function onClick(this: any, e: MouseEvent): void {
                     continue;
                   }
                   const bb = this.findPictureBbox(r);
-                  if (!p.treatAsChar && bb) multiResizeRefs.push({ ...r, origWidth: p.width, origHeight: p.height, origHorzOffset: p.horzOffset, origVertOffset: p.vertOffset, bboxX: bb.x, bboxY: bb.y });
+                  if (p.treatAsChar || !bb) continue;
+                  multiResizeRefs.push({ ...r, origWidth: p.width, origHeight: p.height, origHorzOffset: p.horzOffset, origVertOffset: p.vertOffset, bboxX: bb.x, bboxY: bb.y });
+                  if (r.type !== 'image' || r.headerFooter || r.noteRef || r.cellPath?.length || r.cellIdx != null ||
+                      bb.pageIndex !== bboxPage || (p.rotationAngle ?? 0) !== 0 || !(p.width > 0 && p.height > 0)) {
+                    imageCorners = false;
+                  } else {
+                    // 기존 하한보다 얇은 그림은 단일 선택과 같이 긴 변을 기준으로 제한한다.
+                    const short = Math.min(p.width, p.height);
+                    const limit = short < MIN_SIZE_HWP ? Math.max(p.width, p.height) : short;
+                    imageScaleFloor = Math.max(imageScaleFloor, Math.min(1, MIN_SIZE_HWP / limit));
+                  }
                 } catch { /* skip */ }
               }
               if (hasSizeProtected) return;
@@ -717,6 +734,8 @@ export function onClick(this: any, e: MouseEvent): void {
                   pageIndex: bboxPage,
                   bbox: { x: minX, y: minY, w: combinedW, h: combinedH },
                   multiRefs: multiResizeRefs,
+                  imageGroupMinScale: imageCorners && multiResizeRefs.length === refs.length
+                    ? imageScaleFloor : undefined,
                 };
                 document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
                 return;
@@ -1907,6 +1926,8 @@ function updateInlineDrag(this: any, e: MouseEvent) {
   const zoom = this.viewportManager.getZoom();
   const x = (cx - this.virtualScroll.getPageLeftResolved(page, sc.clientWidth)) / zoom;
   const y = (cy - this.virtualScroll.getPageOffset(page)) / zoom;
+  // Ctrl(맥은 Cmd)을 누른 채 끌면 한/글처럼 원본을 두고 복사한다.
+  this.container.style.cursor = e.ctrlKey || e.metaKey ? 'copy' : 'move';
   this.caret.hide();
   if (x < 0 || y < 0 || x > this.virtualScroll.getPageWidth(page) || y > this.virtualScroll.getPageHeight(page)) return null;
   try {
@@ -1930,10 +1951,15 @@ function finishInlineDrag(this: any, e: MouseEvent): void {
   const state = this.inlineDrag;
   const target = updateInlineDrag.call(this, e);
   cancelInlineDrag.call(this);
-  if (!target || insideSource(state.source, target)) return;
+  const copy = e.ctrlKey || e.metaKey;
+  // 옮기기는 자기 칸 안에 놓을 수 없지만, 복사는 원본이 남으므로 한/글처럼 놓을 수 있다.
+  if (!target || (!copy && insideSource(state.source, target))) return;
   let moved: import('./inline-control-drag').InlineMove | undefined;
-  this.executeOperation({ kind: 'snapshot', operationType: 'moveInlineControl', operation: (wasm: WasmBridge) => {
-    const result = wasm.moveInlineControl(state.source, target);
+  const operationType = copy ? 'copyInlineControl' : 'moveInlineControl';
+  this.executeOperation({ kind: 'snapshot', operationType, operation: (wasm: WasmBridge) => {
+    const result = copy
+      ? wasm.copyInlineControl(state.source, target)
+      : wasm.moveInlineControl(state.source, target);
     if (!result.changed) return null;
     if (state.table) {
       this.cursor.exitTableObjectSelection();
@@ -2439,7 +2465,8 @@ function finishMouseUp(this: any, _e: MouseEvent): void {
 
   // 표 이동 드래그 종료
   if (this.isMoveDragging) {
-    if (this.moveDragState?.reorderStandalone) this.updateMoveDrag(_e);
+    // 마지막 움직임이 아직 그려지지 않았어도 실제로 놓은 쪽을 쓴다.
+    if (this.moveDragState?.reorderStandalone || this.moveDragState?.hasMoved) this.updateMoveDrag(_e);
     this.finishMoveDrag();
     return;
   }
@@ -2532,8 +2559,8 @@ function bringShapeToFront(this: any, picHit: any): void {
       // [Task #2759 → #5769 후속] 선택 시 z순서 변경도 문서 뮤테이션 — 메뉴 정렬과 같은
       // SetZOrderCommand 역연산 경로로 기록해 undo 가능·스냅샷 슬롯 무소비를 만든다.
       // UI 후처리(선택 진입·재렌더)는 호출부가 기존대로 수행한다. [Task #3351] 캐럿은
-      // 클릭된 개체 인접을 기록한다 — 이 지점은 선택 진입 전이라 ref 로 위치를 구한다.
-      const pos = this.cursor.positionOutsideObject(picHit.sec, picHit.ppi)
+      // 클릭된 개체가 놓인 자리를 기록한다 — 이 지점은 선택 진입 전이라 ref 로 위치를 구한다.
+      const pos = this.cursor.positionOutsideObject(picHit)
         ?? this.getCursorPosition();
       this.executeOperation({
         kind: 'command',

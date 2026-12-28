@@ -15,6 +15,13 @@ pub(crate) fn wmf_crop_reference(
     crop: Option<(i32, i32, i32, i32)>,
 ) -> Option<(u32, u32)> {
     declared.filter(|&(w, h)| w > 0 && h > 0).or_else(|| {
+        // 창 크기에서 창 원점을 뺀 값을 전체 크기로 적은 그림도 자르지 않은 그림이다.
+        let reduced = wmf.and_then(wmf_origin_reduced_extent_hu);
+        if let (Some((w, h)), Some((0, 0, right, bottom))) = (reduced, crop) {
+            if i64::from(right) == i64::from(w) && i64::from(bottom) == i64::from(h) {
+                return reduced;
+            }
+        }
         let natural = wmf.and_then(wmf_natural_extent_hu);
         Some(
             natural
@@ -49,18 +56,10 @@ pub(crate) fn wmf_crop_reference(
 /// 386×176 → (28980, 13200), 3972×657 → (297900, 49260); Placeable 1580×1590 @1000
 /// → (11400, 11460). 크기를 정할 수 없으면 None.
 pub(crate) fn wmf_natural_extent_hu(data: &[u8]) -> Option<(u32, u32)> {
-    const PLACEABLE_KEY: [u8; 4] = [0xD7, 0xCD, 0xC6, 0x9A];
-    const META_SETWINDOWEXT: u16 = 0x020C;
     let i16_at = |offset: usize| -> Option<i16> {
         Some(i16::from_le_bytes(
             data.get(offset..offset + 2)?.try_into().ok()?,
         ))
-    };
-    // 1/120 인치 반올림(0.5는 0에서 먼) → 60 HU.
-    let hu = |sixscore: f64| -> Option<u32> {
-        let units = sixscore.round();
-        (units.is_finite() && units > 0.0 && units <= f64::from(u32::MAX / 60))
-            .then(|| units as u32 * 60)
     };
     if data.get(..4)? == PLACEABLE_KEY {
         let (left, top, right, bottom) = (i16_at(6)?, i16_at(8)?, i16_at(10)?, i16_at(12)?);
@@ -69,18 +68,67 @@ pub(crate) fn wmf_natural_extent_hu(data: &[u8]) -> Option<(u32, u32)> {
             return None;
         }
         let span = |a: i16, b: i16| (f64::from(b) - f64::from(a)).abs() / f64::from(inch) * 120.0;
-        return Some((hu(span(left, right))?, hu(span(top, bottom))?));
+        return Some((
+            sixscore_to_hu(span(left, right))?,
+            sixscore_to_hu(span(top, bottom))?,
+        ));
     }
+    let (_, (width, height)) = wmf_window(data)?;
+    let px = |v: i16| f64::from(v).abs() * 1.25;
+    Some((sixscore_to_hu(px(width))?, sixscore_to_hu(px(height))?))
+}
+
+/// 한컴이 창 크기를 오른쪽·아래 끝으로 읽어 창 원점을 뺀 값을 원래 크기로 적는 경우의 크기.
+///
+/// 실측(문서 #875 31쪽): 창 원점 (334, 91), 창 크기 4615×4042인 WMF의 자르기가 두 축 모두
+/// (4615−334, 4042−91)인 (321060, 296340)이다. 한/글 2020 Print는 이 그림을 자르지 않고
+/// 창 전체를 틀에 그린다. 원점이 두 축 모두 양수가 아니면 None.
+fn wmf_origin_reduced_extent_hu(data: &[u8]) -> Option<(u32, u32)> {
+    if data.get(..4)? == PLACEABLE_KEY {
+        return None;
+    }
+    let ((left, top), (width, height)) = wmf_window(data)?;
+    if left <= 0 || top <= 0 || width <= left || height <= top {
+        return None;
+    }
+    let reduced = |extent: i16, origin: i16| (f64::from(extent) - f64::from(origin)) * 1.25;
+    Some((
+        sixscore_to_hu(reduced(width, left))?,
+        sixscore_to_hu(reduced(height, top))?,
+    ))
+}
+
+const PLACEABLE_KEY: [u8; 4] = [0xD7, 0xCD, 0xC6, 0x9A];
+
+/// 1/120 인치 반올림(0.5는 0에서 먼) → 60 HU.
+fn sixscore_to_hu(sixscore: f64) -> Option<u32> {
+    let units = sixscore.round();
+    (units.is_finite() && units > 0.0 && units <= f64::from(u32::MAX / 60))
+        .then(|| units as u32 * 60)
+}
+
+/// 표준 WMF의 첫 창 크기와 그 앞에 적힌 창 원점: ((왼쪽, 위), (너비, 높이)).
+fn wmf_window(data: &[u8]) -> Option<((i16, i16), (i16, i16))> {
+    const META_SETWINDOWORG: u16 = 0x020B;
+    const META_SETWINDOWEXT: u16 = 0x020C;
+    // 인자 순서는 y, x다.
+    let pair_at = |offset: usize| -> Option<(i16, i16)> {
+        let raw = data.get(offset..offset + 4)?;
+        Some((
+            i16::from_le_bytes([raw[2], raw[3]]),
+            i16::from_le_bytes([raw[0], raw[1]]),
+        ))
+    };
     // 표준 메타파일 머리(18바이트) 뒤 레코드: [크기(워드) u32][함수 u16][인자…].
     let mut offset = 18usize;
+    let mut origin = (0, 0);
     while let Some(head) = data.get(offset..offset + 6) {
         let words = u32::from_le_bytes(head[0..4].try_into().ok()?) as usize;
         let function = u16::from_le_bytes(head[4..6].try_into().ok()?);
-        if function == META_SETWINDOWEXT {
-            // 인자 순서는 높이(y), 너비(x)다.
-            let (height, width) = (i16_at(offset + 6)?, i16_at(offset + 8)?);
-            let px = |v: i16| f64::from(v).abs() * 1.25;
-            return Some((hu(px(width))?, hu(px(height))?));
+        match function {
+            META_SETWINDOWORG => origin = pair_at(offset + 6)?,
+            META_SETWINDOWEXT => return Some((origin, pair_at(offset + 6)?)),
+            _ => {}
         }
         if words < 3 || function == 0 {
             return None;

@@ -169,8 +169,7 @@ fn completed_note_boundary_keeps_independent_print_origin_in_actual_cli_svg() {
     }
     std::fs::create_dir_all(&dir).unwrap();
     let _cleanup = Cleanup(dir.clone());
-    let binary =
-        std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
+    let binary = test_cli!("rhwp").to_owned();
     let result = std::process::Command::new(binary)
         .args([
             "export-svg",

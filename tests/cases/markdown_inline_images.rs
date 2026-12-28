@@ -46,8 +46,7 @@ fn cli_exports_original_inline_image_bytes() {
     std::fs::create_dir_all(&output_dir).expect("temporary directory");
     let input = output_dir.join("inline-image.hwpx");
     std::fs::write(&input, &bytes).expect("write synthetic input");
-    let binary = std::env::var("CARGO_BIN_EXE_rhwp")
-        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").to_string());
+    let binary = test_cli!("rhwp").to_owned();
     let result = Command::new(binary)
         .arg("export-markdown")
         .arg(&input)

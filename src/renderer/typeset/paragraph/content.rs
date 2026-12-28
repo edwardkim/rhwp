@@ -416,6 +416,30 @@ pub(super) fn stored_successor_flow(
     {
         return None;
     }
+    // 같은 빈 줄을 앞 문단에서 이미 전진했다면 뒤의 저장 원점과 현재
+    // 커서가 일치한다. 두 문단이 같은 단에 수용됐을 때만 그 끝을 공유한다.
+    if let Some((top, height, spacing)) = para.stored_empty_line_box() {
+        let end = top.checked_add(height)?.checked_add(spacing)?;
+        if para_idx > 0
+            && paragraphs[para_idx-1].stored_empty_line_box() == Some((top, height, spacing))
+            && st.current_items.iter().rev().take(2).any(|item| matches!(item, PageItem::FullParagraph { para_index } if *para_index+1==para_idx))
+            && paragraphs.get(para_idx + 1)?.line_segs.first()?.vertical_pos == end
+            && st.vpos_page_base.or(st.vpos_lazy_base).is_some_and(|base| {
+                (st.vpos_col_anchor + hwpunit_to_px(end.saturating_sub(base), dpi)
+                    - st.current_height)
+                    .abs()
+                    <= hwpunit_to_px(1, dpi)
+            })
+        {
+            return Some(
+                crate::renderer::float_placement::StoredParagraphFlowProjection {
+                    content_bottom: st.current_height - hwpunit_to_px(spacing, dpi),
+                    advance_end: st.current_height,
+                    paint_end: Some(st.current_height),
+                },
+            );
+        }
+    }
     let frame = crate::renderer::float_placement::stored_paragraph_successor_flow(
         para,
         paragraphs.get(para_idx + 1)?,

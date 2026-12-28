@@ -377,7 +377,19 @@ pr10736/3248143.hwpx	1
 # #10738·#10739 신규 견본의 표 하단은 수정 전후가 같다. 독립 한컴 2020 Print도 본문 바닥 아래에 인쇄하고(마지막 글자 1039.8px, 아래 괘선 1063.3px) 해당 쪽은 raw 100.00%다. 근거: mydocs/pr/assets/issue_10737/body-overflow-print-proof.json.
 issue10738/approval-heading-before-table.hwpx	1
 issue10739/press-single-row-rowbreak.hwpx	1
+# #10971 신규 견본은 본문보다 큰 글자처럼 취급 표 하나다. 표 하단은 1072.3px, 본문 하단은 1014.0px다. 독립 한컴 2020 Print도 표를 1쪽에 통째 두고 마지막 행 글자를 1070px에 인쇄하며 1쪽은 Native·fresh WASM raw 100.00%다. 근거: mydocs/pr/assets/issue_10970/.
+issue10970/oversized-table-after-zero-height-line.hwp	1
 # #10831 신규 원본 8쪽 표 아래 괘선은 수정 전(devel dd02c9d02b)과 후가 같은 2.61px 넘침이다. 독립 한컴 2020 Print 도 아래 괘선을 1040~1041px(본문 바닥 1039.36px)에 인쇄하고 8쪽 Native raw 99.92다.
 issue10831/public_data_open_plan.hwp	1
+# #11002 신규 견본 2쪽의 로고 글상자는 본문 하단(1028.0px) 아래 1028.8~1081.4px에 놓인다. 독립 한컴 2020 Print도 같은 상자를 1027.5~1080.3px에 인쇄한다. 수정 전에는 앞 표 위에 겹쳐 그려 검출되지 않았다. 근거: mydocs/pr/assets/issue_10999/.
+issue10999/float-box-after-inline-table-line.hwpx	1
 # #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
 issue8114/8114-new.hwp	1
+# 문서 #835 의 6·12쪽 표는 수정 전후 모두 본문 바닥(1046.9px) 아래 1057.6·1053.4px 까지 놓인다. 한글 2020 인쇄본의 아래 괘선도 1056~1057·1052px 이고 두 쪽은 Native·fresh WASM 99.78% 이상이다. mydocs/pr/assets/issue_835_line_chart/
+docs835/mid-sized-enterprise-traits.hwp	2
+# 문서 #861: 15·89·92쪽 표 상자는 수정 전(459b81bd16)과 후가 같은 8.1·26.8·11.8px 넘침이다. 독립 한컴 2020 Print 대조에서 세 쪽 Native raw 는 99.58·100.00·99.48 이다. mydocs/pr/assets/issue_861_table_page_top/
+docs861/resettled-housing-report.hwp	3
+# 문서 #885: 198쪽 표는 수정 전(69efa59271)과 후가 같은 11.45px 넘침이다. 독립 한컴 2020 Print 도 마지막 괘선을 974px(본문 바닥 963.8px)에 인쇄하고, 198쪽 raw 는 Native 99.99 / fresh WASM 100.00 이다.
+docs885/enterprise-budget-report.hwp	1
+# #11057 원본의 용지 규격은 한글 2020 인쇄본에서도 본문 하단 997.80px 아래 1026.79~1037.50px에 있다. 기준판·후보 각 1건, 표 초과 60.79→44.79px. mydocs/tech/investigations/oldest_20261230/11057.md
+issue11057/20359421.hwp	1

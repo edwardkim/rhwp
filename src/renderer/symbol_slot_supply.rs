@@ -104,6 +104,15 @@ impl HftSymbolProgram {
 
     /// 이 프로그램이 `ch` 를 전진시키는 em 비율. 확인하지 않은 글자는 `None` 이다.
     pub(crate) fn advance(self, ch: char, hangul2024: bool) -> Option<HftSymbolAdvance> {
+        // 넓은 묶음은 한점 리더도 제 전각 글리프로 그린다. 한/글 2020 Print 의 #신명조(docs#565)
+        // 176자, 한양신명조(docs#267) 127자, 한양중고딕(docs#275·#683) 40자가 모두 이름 없는
+        // Type3 의 1em 이다. TrueType 슬롯은 한컴바탕·한컴돋움의 좁은 폭을 쓴다.
+        if self == Self::Wide && ch == '\u{2024}' {
+            return Some(HftSymbolAdvance {
+                em: 1.0,
+                own_bold_tracking: true,
+            });
+        }
         if self == Self::Unverified || !font_metrics_data::is_measured_symbol_slot_char(ch) {
             return None;
         }
