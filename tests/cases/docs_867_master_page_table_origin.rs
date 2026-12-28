@@ -156,5 +156,11 @@ fn docs_867_screen_replays_cropped_metafile_bitmaps() {
             }
         }
         assert_eq!(converted, count, "page {page}");
+        // 사전 검사와 화면 재생 후에도 같은 캐시로 SVG를 내보낼 수 있어야 한다.
+        let svg = core.render_page_svg_native(page - 1).unwrap();
+        assert!(
+            svg.matches("data:image/svg+xml;base64,").count() >= count,
+            "missing embedded metafile SVG on page {page}"
+        );
     }
 }
