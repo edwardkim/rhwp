@@ -945,7 +945,11 @@ impl TypesetEngine {
                         table, self.dpi,
                     )
                     .filter(|_| st.current_items.is_empty() && st.current_height < 0.5)
-                    .unwrap_or(0.0)
+                    .unwrap_or_else(|| {
+                        crate::renderer::float_placement::page_anchored_square_first_fragment_advance_px(
+                            table, st.current_height, self.dpi,
+                        )
+                    })
                 }
             };
             // [#8149] 첫 조각 행 예산과 같은 빈 host 바닥 예약으로 첫 행 수용을 판정한다.

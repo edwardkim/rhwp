@@ -715,7 +715,16 @@ impl TypesetEngine {
                 .filter(|_| {
                     start_cut.is_empty() && st.current_items.is_empty() && st.current_height < 0.5
                 })
-                .unwrap_or(0.0)
+                .unwrap_or_else(|| {
+                    // 쪽 중간에서 나뉘는 쪽 기준 어울림 표는 저장 오프셋 자리까지 내려간다.
+                    if start_cut.is_empty() {
+                        crate::renderer::float_placement::page_anchored_square_first_fragment_advance_px(
+                            table, st.current_height, self.dpi,
+                        )
+                    } else {
+                        0.0
+                    }
+                })
             }
         };
         // [Task #1860] 빈 host out-of-flow para float(비-TAC, TopAndBottom,

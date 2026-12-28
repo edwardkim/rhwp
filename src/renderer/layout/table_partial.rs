@@ -8016,7 +8016,17 @@ impl LayoutEngine {
                     && pre_emitted_host_height <= 0.0
                     && (y_start - col_area.y).abs() <= 0.5
             })
-            .unwrap_or(0.0)
+            .unwrap_or_else(|| {
+                if !is_continuation && start_cut.is_empty() && enclosing_cell_ctx.is_none() {
+                    crate::renderer::float_placement::page_anchored_square_first_fragment_advance_px(
+                        table,
+                        y_start - col_area.y,
+                        self.dpi,
+                    )
+                } else {
+                    0.0
+                }
+            })
         };
         // [#2287 후속/1.hwpx p28] 같은 단의 직전 흐름 표와의 미세 겹침 방지
         // 안전망: 자리차지 표의 v_off/outer 흐름 미가산(#2097 반증 기록 축 —

@@ -62,6 +62,75 @@ fn stored_successor_clears_object_band(
     stored + unit >= band && (consumed - stored).abs() <= unit
 }
 
+/// `first` 뒤에 방금 그린 그림을 같은 문단의 앞 자리차지 그림 아래로 내릴 거리(px).
+///
+/// 겹침을 허용하지 않는 문단 기준 자리차지 그림은 서로의 띠를 비켜 선다. 저장 오프셋이
+/// 같은 자리를 가리켜도 한/글은 뒤 그림을 앞 그림 바로 아래에 놓는다. 문서 #806 47~64쪽
+/// 문단 675: 그림 37장의 저장 오프셋이 모두 0 이하인데 인쇄본은 쪽마다 두 장을 본문 위끝과
+/// 그 424.7px 아래에 놓는다. 앞 그림이 없는 쪽이거나 가로로 비켜 있으면 0 이다.
+fn coanchored_picture_stack_shift(
+    children: &[RenderNode],
+    first: usize,
+    para: &Paragraph,
+    section_index: usize,
+    para_index: usize,
+    control_index: usize,
+    dpi: f64,
+) -> f64 {
+    let stacks = |ci: usize| match para.controls.get(ci) {
+        Some(Control::Picture(pic))
+            if !pic.common.treat_as_char
+                && !pic.common.allow_overlap
+                && pic.caption.is_none()
+                && pic.common.text_wrap == TextWrap::TopAndBottom
+                && pic.common.vert_rel_to == VertRelTo::Para =>
+        {
+            Some(pic)
+        }
+        _ => None,
+    };
+    let owner = |node: &RenderNode| match &node.node_type {
+        RenderNodeType::Image(image)
+            if image.section_index == Some(section_index)
+                && image.para_index == Some(para_index) =>
+        {
+            image.control_index
+        }
+        _ => None,
+    };
+    let Some(current) = stacks(control_index) else {
+        return 0.0;
+    };
+    let Some(own) = children[first..]
+        .iter()
+        .find(|node| owner(node) == Some(control_index))
+        .map(|node| &node.bbox)
+    else {
+        return 0.0;
+    };
+    let top = own.y - hwpunit_to_px(i32::from(current.common.margin.top), dpi);
+    let bottom = own.y + own.height;
+    // 앞 그림들이 이미 이룬 스택의 (위끝, 아래끝).
+    let stack = children[..first]
+        .iter()
+        .filter_map(|node| {
+            let sibling = stacks(owner(node).filter(|ci| *ci < control_index)?)?;
+            let overlaps = node.bbox.x < own.x + own.width - 0.5
+                && own.x < node.bbox.x + node.bbox.width - 0.5;
+            let end = node.bbox.y
+                + node.bbox.height
+                + hwpunit_to_px(i32::from(sibling.common.margin.bottom), dpi);
+            overlaps.then_some((node.bbox.y, end))
+        })
+        .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)));
+    match stack {
+        Some((stack_top, stack_end)) if top + 0.5 < stack_end && stack_top + 0.5 < bottom => {
+            stack_end - top
+        }
+        _ => 0.0,
+    }
+}
+
 impl LayoutEngine {
     /// Shape PageItem 레이아웃 (layout_column_item에서 분리)
     #[allow(clippy::too_many_arguments)]
@@ -560,7 +629,8 @@ impl LayoutEngine {
                                     .max(0.0),
                                 height: col_area.height - (pic_y - col_area.y),
                             };
-                            let picture_placement = self.layout_body_picture(
+                            let first_picture_node = col_node.children.len();
+                            let mut picture_placement = self.layout_body_picture(
                                 tree,
                                 col_node,
                                 pic,
@@ -584,6 +654,26 @@ impl LayoutEngine {
                                     .filter(|_| vpos_accounts_for_height)
                                     .map(|line_y| line_y - coanchored_excess),
                             );
+                            // 같은 문단에 함께 걸린 자리차지 그림이 겹치면 뒤 그림은 앞 그림 아래에 선다.
+                            // 쪽 나눔은 이미 두 그림의 높이를 더해 쪽을 채우므로 배치도 같은 스택을 쓴다.
+                            if stored_picture.is_none() && !vpos_accounts_for_height {
+                                let dy = coanchored_picture_stack_shift(
+                                    &col_node.children,
+                                    first_picture_node,
+                                    para,
+                                    page_content.section_index,
+                                    para_index,
+                                    control_index,
+                                    self.dpi,
+                                );
+                                if dy > 0.0 {
+                                    for node in &mut col_node.children[first_picture_node..] {
+                                        Self::translate_subtree_y(node, dy);
+                                    }
+                                    picture_placement.flow_end += dy;
+                                    picture_placement.content_bottom += dy;
+                                }
+                            }
                             result_y = picture_placement.flow_end;
                             if let Some(line_y) =
                                 stored_gap_line_y.filter(|_| vpos_accounts_for_height)
