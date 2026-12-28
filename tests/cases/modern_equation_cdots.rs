@@ -1,11 +1,12 @@
 //! 관계형 검사. 현대 수식의 미세 간격과 구형 수식의 선언 폭에 따른 피연산자 배치를 비교한다.
-//! 주석 갱신 2026-12-28T15:15:49+09:00. 직전 변경 7b37cd446e53ccdcaa4f5dc5345c80514aa6dc6b (2026-12-27T17:01:58+09:00).
+//! 주석 갱신 2026-12-28T15:43:20+09:00. 직전 변경 6c8dc1129c500ea5dd34d8b387a7df70804a2e28 (2026-12-28T15:15:53+09:00).
 //! 2026-12-28, 7e1cd6988eb의 Native Skia와 CI WASM Canvas2D를 한컴 2020 Print와 비교했다.
 //! 각 문서는 전체 1쪽이다. 96 DPI, 반경 2px의 색상 경계 보정 전 실루엣 최저값은 다음과 같다.
 //! - legacy-hy-commands.hwpx 1쪽 Native 97.88588%, WASM 96.74408%.
 //! - legacy-hy-slots.hwpx 1쪽 Native 96.22359%, WASM 94.80737%.
 //! - 10077-equations.hwpx 1쪽 Native 97.80564%, WASM 98.51662%.
 //! - legacy-group-operator-boundaries.hwpx 1쪽 Native 99.80173%, WASM 97.84946%.
+//!
 //! [원본·인쇄본·전쪽 TSV와 명령별 확대 판독](https://github.com/seo-rii/rhwp/tree/dd020ffd05695113e6a36ca6643767858f42bedd/mydocs/pr/assets/issue_536/review-20261228-followup/oldeq)
 //! 구형 합성 입력은 첫 문서 C01~08의 수식과 선언 폭을 사용한다. 대체 글꼴과 인쇄본의 기호 획이
 //! 다르므로 전진 폭과 피연산자 간격의 비율을 검사한다. 현대식 합성 입력은 em 단위의 간격을 검사한다.
