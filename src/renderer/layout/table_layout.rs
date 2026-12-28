@@ -4506,6 +4506,130 @@ impl LayoutEngine {
         )
     }
 
+    /// cellzone 배경과 대각선을 zone 전체 영역에 한 번 렌더링한다(W7, #11046 이동).
+    /// 셀 위에 그릴 대각선 노드와 대각선 origin 커버리지를 돌려준다.
+    #[allow(clippy::too_many_arguments)]
+    fn render_cellzone_backgrounds(
+        &self,
+        tree: &mut PageLayoutContext,
+        table_node: &mut RenderNode,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        row_col_x: &super::border_rendering::RowColumnGeometry,
+        row_y: &[f64],
+        table_x: f64,
+        table_y: f64,
+        col_count: usize,
+        row_count: usize,
+        bin_data_content: &[BinDataContent],
+    ) -> (Vec<RenderNode>, Vec<Vec<bool>>) {
+        let mut cellzone_diagonal_nodes = Vec::new();
+        let mut cellzone_diagonal_origin_covered = vec![vec![false; col_count]; row_count];
+        for zone in &table.zones {
+            if zone.border_fill_id == 0 {
+                continue;
+            }
+            let zone_idx = (zone.border_fill_id as usize).saturating_sub(1);
+            if let Some(zone_bs) = styles.border_styles.get(zone_idx) {
+                // zone 영역의 좌표 계산
+                // 끝 주소는 그리드 좌표가 아니라 칸 주소다(#6619, 테두리와 같은 환산).
+                // 끝 칸이 병합돼 있으면 그 span 끝까지가 배경 영역이다.
+                let end_cell = table.cells.iter().find(|c| {
+                    c.row as usize == zone.end_row as usize
+                        && c.col as usize == zone.end_col as usize
+                });
+                let sc = zone.start_col as usize;
+                let ec = end_cell
+                    .map(|c| c.col as usize + (c.col_span as usize).max(1))
+                    .unwrap_or(zone.end_col as usize + 1)
+                    .min(col_count);
+                let sr = zone.start_row as usize;
+                let er = end_cell
+                    .map(|c| c.row as usize + (c.row_span as usize).max(1))
+                    .unwrap_or(zone.end_row as usize + 1)
+                    .min(row_count);
+                if sc < col_count && sr < row_count {
+                    let zone_x = table_x
+                        + row_col_x
+                            .get(sr)
+                            .and_then(|r| r.get(sc))
+                            .copied()
+                            .unwrap_or(0.0);
+                    let zone_y = table_y + row_y.get(sr).copied().unwrap_or(0.0);
+                    let zone_x_end = table_x
+                        + row_col_x
+                            .get(sr)
+                            .and_then(|r| {
+                                if ec < r.len() {
+                                    Some(r[ec])
+                                } else {
+                                    r.last().map(|&last_x| {
+                                        // 마지막 열 끝 = 마지막 열 시작 + 해당 셀 너비
+                                        let last_col = r.len() - 1;
+                                        table
+                                            .cells
+                                            .iter()
+                                            .find(|c| {
+                                                c.row as usize == sr && c.col as usize == last_col
+                                            })
+                                            .map(|c| {
+                                                last_x + hwpunit_to_px(c.width as i32, self.dpi)
+                                            })
+                                            .unwrap_or(last_x)
+                                    })
+                                }
+                            })
+                            .unwrap_or(0.0);
+                    let zone_y_end = table_y
+                        + row_y.get(er).copied().unwrap_or_else(|| {
+                            // 마지막 행 끝 = 마지막 행 시작 + 해당 행 높이
+                            row_y.get(er - 1).copied().unwrap_or(0.0)
+                                + table
+                                    .row_sizes
+                                    .get(er - 1)
+                                    .map(|&h| hwpunit_to_px(h as i32, self.dpi))
+                                    .unwrap_or(0.0)
+                        });
+                    let zone_w = (zone_x_end - zone_x).max(0.0);
+                    let zone_h = (zone_y_end - zone_y).max(0.0);
+                    // [Task #429] 단색/패턴/그라데이션 + 이미지 채우기 (zone 의 별도 image fill 처리는
+                    // render_cell_background 가 통합 처리하므로 제거)
+                    self.render_cell_background(
+                        tree,
+                        table_node,
+                        Some(zone_bs),
+                        zone_x,
+                        zone_y,
+                        zone_w,
+                        zone_h,
+                        bin_data_content,
+                    );
+                    if border_style_has_diagonal(zone_bs)
+                        && !cellzone_diagonal_fully_overridden_by_cells(
+                            table,
+                            styles,
+                            sr,
+                            er,
+                            sc,
+                            ec,
+                            zone.border_fill_id,
+                        )
+                    {
+                        mark_cellzone_diagonal_origin_coverage(
+                            &mut cellzone_diagonal_origin_covered,
+                            sr,
+                            sc,
+                        );
+                        cellzone_diagonal_nodes.extend(render_cell_diagonal(
+                            tree, zone_bs, zone_x, zone_y, zone_w, zone_h,
+                        ));
+                    }
+                }
+            }
+        }
+        (cellzone_diagonal_nodes, cellzone_diagonal_origin_covered)
+    }
+
     /// row_col_x 격자와 표 폭을 해석하고, 셀 내용 상자를 넘는 다중열 중첩 표를
     /// 가용 폭에 맞춘다(W5, #11046 이동). 격자 구성이 불가능하면 None을 돌려
     /// 호출자가 종전과 같이 조기 반환한다.
@@ -5567,110 +5691,20 @@ impl LayoutEngine {
         }
 
         // ── 4-2. cellzone 배경 렌더링 (zone 전체 영역에 한 번) ──
-        let mut cellzone_diagonal_nodes = Vec::new();
-        let mut cellzone_diagonal_origin_covered = vec![vec![false; col_count]; row_count];
-        for zone in &table.zones {
-            if zone.border_fill_id == 0 {
-                continue;
-            }
-            let zone_idx = (zone.border_fill_id as usize).saturating_sub(1);
-            if let Some(zone_bs) = styles.border_styles.get(zone_idx) {
-                // zone 영역의 좌표 계산
-                // 끝 주소는 그리드 좌표가 아니라 칸 주소다(#6619, 테두리와 같은 환산).
-                // 끝 칸이 병합돼 있으면 그 span 끝까지가 배경 영역이다.
-                let end_cell = table.cells.iter().find(|c| {
-                    c.row as usize == zone.end_row as usize
-                        && c.col as usize == zone.end_col as usize
-                });
-                let sc = zone.start_col as usize;
-                let ec = end_cell
-                    .map(|c| c.col as usize + (c.col_span as usize).max(1))
-                    .unwrap_or(zone.end_col as usize + 1)
-                    .min(col_count);
-                let sr = zone.start_row as usize;
-                let er = end_cell
-                    .map(|c| c.row as usize + (c.row_span as usize).max(1))
-                    .unwrap_or(zone.end_row as usize + 1)
-                    .min(row_count);
-                if sc < col_count && sr < row_count {
-                    let zone_x = table_x
-                        + row_col_x
-                            .get(sr)
-                            .and_then(|r| r.get(sc))
-                            .copied()
-                            .unwrap_or(0.0);
-                    let zone_y = table_y + row_y.get(sr).copied().unwrap_or(0.0);
-                    let zone_x_end = table_x
-                        + row_col_x
-                            .get(sr)
-                            .and_then(|r| {
-                                if ec < r.len() {
-                                    Some(r[ec])
-                                } else {
-                                    r.last().map(|&last_x| {
-                                        // 마지막 열 끝 = 마지막 열 시작 + 해당 셀 너비
-                                        let last_col = r.len() - 1;
-                                        table
-                                            .cells
-                                            .iter()
-                                            .find(|c| {
-                                                c.row as usize == sr && c.col as usize == last_col
-                                            })
-                                            .map(|c| {
-                                                last_x + hwpunit_to_px(c.width as i32, self.dpi)
-                                            })
-                                            .unwrap_or(last_x)
-                                    })
-                                }
-                            })
-                            .unwrap_or(0.0);
-                    let zone_y_end = table_y
-                        + row_y.get(er).copied().unwrap_or_else(|| {
-                            // 마지막 행 끝 = 마지막 행 시작 + 해당 행 높이
-                            row_y.get(er - 1).copied().unwrap_or(0.0)
-                                + table
-                                    .row_sizes
-                                    .get(er - 1)
-                                    .map(|&h| hwpunit_to_px(h as i32, self.dpi))
-                                    .unwrap_or(0.0)
-                        });
-                    let zone_w = (zone_x_end - zone_x).max(0.0);
-                    let zone_h = (zone_y_end - zone_y).max(0.0);
-                    // [Task #429] 단색/패턴/그라데이션 + 이미지 채우기 (zone 의 별도 image fill 처리는
-                    // render_cell_background 가 통합 처리하므로 제거)
-                    self.render_cell_background(
-                        tree,
-                        &mut table_node,
-                        Some(zone_bs),
-                        zone_x,
-                        zone_y,
-                        zone_w,
-                        zone_h,
-                        bin_data_content,
-                    );
-                    if border_style_has_diagonal(zone_bs)
-                        && !cellzone_diagonal_fully_overridden_by_cells(
-                            table,
-                            styles,
-                            sr,
-                            er,
-                            sc,
-                            ec,
-                            zone.border_fill_id,
-                        )
-                    {
-                        mark_cellzone_diagonal_origin_coverage(
-                            &mut cellzone_diagonal_origin_covered,
-                            sr,
-                            sc,
-                        );
-                        cellzone_diagonal_nodes.extend(render_cell_diagonal(
-                            tree, zone_bs, zone_x, zone_y, zone_w, zone_h,
-                        ));
-                    }
-                }
-            }
-        }
+        let (mut cellzone_diagonal_nodes, cellzone_diagonal_origin_covered) = self
+            .render_cellzone_backgrounds(
+                tree,
+                &mut table_node,
+                table,
+                styles,
+                &row_col_x,
+                &row_y,
+                table_x,
+                table_y,
+                col_count,
+                row_count,
+                bin_data_content,
+            );
 
         // ── 5. 셀 레이아웃 ──
         let mut h_edges: Vec<Vec<Option<super::border_rendering::BorderEdge>>> =
