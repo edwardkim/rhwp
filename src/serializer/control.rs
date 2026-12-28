@@ -1558,10 +1558,7 @@ fn serialize_char_overlap(co: &CharOverlap) -> Vec<u8> {
 
     // 겹칠 글자: WCHAR(UTF-16LE) 배열, 서로게이트 쌍 포함. HWP 밖에서 온 겹침은
     // 한컴 저장본처럼 표지(테두리 글자·전각 공백)를 앞에 둔다.
-    let prefix = (!co.hwp_wire_chars)
-        .then(|| co.hwp_prefix())
-        .flatten()
-        .filter(|prefix| co.chars.first() != Some(prefix));
+    let prefix = (!co.hwp_wire_chars).then(|| co.hwp_prefix()).flatten();
     let mut utf16: Vec<u16> = Vec::with_capacity(co.chars.len() + 1);
     let mut buf = [0u16; 2];
     for ch in prefix.into_iter().chain(co.chars.iter().copied()) {
