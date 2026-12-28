@@ -114,6 +114,16 @@
       "changeSetId": "issue-7688.batangche-canvaskit-supply",
       "path": "assets/font-rules/changes/issue-7688-batangche-canvaskit-supply.json",
       "sha256": "088e00d7f6780f1df8192f65055f4bf5d8d05ddd0588843e6fa4b4cef99eeaef"
+    },
+    {
+      "changeSetId": "pr-11043.hanbatang-canvas2d",
+      "path": "assets/font-rules/changes/pr-11043-hanbatang-canvas2d.json",
+      "sha256": "3e39ff42c3224291db3dff9388b8930a26445f5456c71e0054eb7db78cd654c2"
+    },
+    {
+      "changeSetId": "pr-11043.hanbatang-canvaskit",
+      "path": "assets/font-rules/changes/pr-11043-hanbatang-canvaskit.json",
+      "sha256": "9a74986c5dbc5c23f9d305176555f8169063f2e37970f7bbd8145c9ae0412ab5"
     }
   ],
   "evidenceRecords": [
@@ -254,6 +264,16 @@
       "parentEvidenceIds": [],
       "sha256": "44b4e5f7517c86034b800ed307fcbf09dcf7242d342fd5e14ddfca9d22537ec0",
       "source": "pdf/basic/NewYear_s_Day-hwp-2020.pdf"
+    },
+    {
+      "evidenceId": "evidence.pr-11043.hanbatang",
+      "kind": "public-source",
+      "licenseOrProvenance": "기존 공개 웹폰트의 v1.0 태그와 해당 커밋의 WOFF가 동일한 SHA-256과 바이트 수를 갖는다. 글꼴 파일은 저장소에 포함하지 않는다.",
+      "parentEvidenceIds": [
+        "evidence.issue-5955.sealed-v1-registry"
+      ],
+      "sha256": "b12fa1cdd646944ed6bc73ec6067e73f09e80c559c39d43977879381f239aa69",
+      "source": "assets/font-rules/evidence/pr-11043-hanbatang.json"
     }
   ],
   "issue": 5955,
@@ -24246,15 +24266,18 @@
         "w1RuleId": "rule.studio-supply.05ea00b9c9e0a769922f.canvas2d"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvas2d",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-1.canvas2d"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -24270,7 +24293,7 @@
       "selectionTupleSha256": "1aa86ceb35a443ff7cd6aac20fb5026e2142058cb8f5c12caf937baa1e2f4d17",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "함초롬바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "external": true,
         "fontFamily": "함초롬바탕",
@@ -24350,15 +24373,18 @@
         "w1RuleId": "rule.studio-supply.54d07bcc1a0df04ff7dc.canvas2d"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvas2d",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-3.canvas2d"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -24374,7 +24400,7 @@
       "selectionTupleSha256": "236f6ea56722727e1f9b8bd6b08e90cb9d0d0c4db4899e8989b3fac5295729c8",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "함초롱바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "external": true,
         "fontFamily": "함초롱바탕",
@@ -24454,15 +24480,18 @@
         "w1RuleId": "rule.studio-supply.8f74d729519767fbbf93.canvas2d"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvas2d",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-5.canvas2d"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -24478,7 +24507,7 @@
       "selectionTupleSha256": "b7660713613e63668ec0245bbd5fe4884f1431a1239d01413f5aa8286b90d872",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "한컴바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "external": true,
         "fontFamily": "한컴바탕",
@@ -24610,15 +24639,18 @@
         "w1RuleId": "rule.studio-supply.3ff1312cd22c7187e612.canvas2d"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvas2d",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-8.canvas2d"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -24634,7 +24666,7 @@
       "selectionTupleSha256": "4ef67f359f76689c48ad3ca3553182b9e4c1dc3a1bd81515d6f84eb2f6d70fa6",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "새바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "external": true,
         "fontFamily": "새바탕",
@@ -32234,15 +32266,18 @@
         "w1RuleId": "rule.studio-supply.05ea00b9c9e0a769922f.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvaskit",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-1.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -32258,7 +32293,7 @@
       "selectionTupleSha256": "759e20fbf961c5f9ef3d91c3e47d6632b396da9a31bf827d72b3f272a0c5d5f8",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "함초롬바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -32377,15 +32412,18 @@
         "w1RuleId": "rule.studio-supply.54d07bcc1a0df04ff7dc.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvaskit",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-3.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -32401,7 +32439,7 @@
       "selectionTupleSha256": "cfe3a17b9eb240330ccc6ad6251b99c2615de5ee8f6b47d1c4a7a0a8c148bcb5",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "함초롱바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -32520,15 +32558,18 @@
         "w1RuleId": "rule.studio-supply.8f74d729519767fbbf93.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvaskit",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-5.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -32544,7 +32585,7 @@
       "selectionTupleSha256": "e79f967f32b84def6d38884d37f476b3a1be500d2ef5ccd5f7eb15d83e43417e",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "한컴바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -32735,15 +32776,18 @@
         "w1RuleId": "rule.studio-supply.3ff1312cd22c7187e612.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.pr-11043.hanbatang"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "pr-11043.hanbatang-canvaskit",
+        "retirementReason": "기존 글꼴의 바이트와 공급 순서를 유지하고 원본 커밋으로 다운로드 주소를 고정한다.",
+        "successorRuleIds": [
+          "rule.studio-supply.hanbatang-11043-8.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -32759,7 +32803,7 @@
       "selectionTupleSha256": "115006307982980b467c2dc72b4c5762bab4cf4c7aa137b3b9e327300f69f522",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "새바탕",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -45213,9 +45257,437 @@
         "runtimePlanStatus": "planned"
       },
       "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'"
+    },
+    {
+      "conditions": {
+        "profile": "canvas2d-css-woff"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvas2d",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.05ea00b9c9e0a769922f.canvas2d"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 1,
+      "projections": [
+        {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-1.canvas2d",
+      "selectionTupleSha256": "80d9df8070def42ad8446f7928b66ab09f1648b0fb5a66753a361c0050dee2fa",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "함초롬바탕",
+      "status": "active",
+      "supply": {
+        "external": true,
+        "fontFamily": "함초롬바탕",
+        "format": "woff",
+        "kind": "canvas2d-webfont",
+        "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+        "unicodeRange": null
+      },
+      "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvas2d-css-woff"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvas2d",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.54d07bcc1a0df04ff7dc.canvas2d"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 3,
+      "projections": [
+        {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-3.canvas2d",
+      "selectionTupleSha256": "4872bb04f76c52b6fc9ff16979500b0f932edcde0acaab8bef7018b902d0c244",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "함초롱바탕",
+      "status": "active",
+      "supply": {
+        "external": true,
+        "fontFamily": "함초롱바탕",
+        "format": "woff",
+        "kind": "canvas2d-webfont",
+        "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+        "unicodeRange": null
+      },
+      "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvas2d-css-woff"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvas2d",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.8f74d729519767fbbf93.canvas2d"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 5,
+      "projections": [
+        {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-5.canvas2d",
+      "selectionTupleSha256": "9e153ed67de3e2f230bcde6ddf5a5d70e2a11644f8bdd285d7a70b72c5f4e08e",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "한컴바탕",
+      "status": "active",
+      "supply": {
+        "external": true,
+        "fontFamily": "한컴바탕",
+        "format": "woff",
+        "kind": "canvas2d-webfont",
+        "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+        "unicodeRange": null
+      },
+      "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvas2d-css-woff"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvas2d",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.3ff1312cd22c7187e612.canvas2d"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 8,
+      "projections": [
+        {
+          "id": "canvas2d-webfont",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-8.canvas2d",
+      "selectionTupleSha256": "c0376de79977cfcee21cec0090d1c3f1eb0c84f35f27af4b7a312581d0b31e46",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "새바탕",
+      "status": "active",
+      "supply": {
+        "external": true,
+        "fontFamily": "새바탕",
+        "format": "woff",
+        "kind": "canvas2d-webfont",
+        "sourceUrl": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+        "unicodeRange": null
+      },
+      "targetFaceOrPolicy": "CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvaskit",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.05ea00b9c9e0a769922f.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 1,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-1.canvaskit",
+      "selectionTupleSha256": "1a090e4c325080f204cbdb783e0693a2a1206bfda566e54c61aec25dfca513a5",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "함초롬바탕",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "함초롬바탕",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [],
+          "unavailableFonts": [
+            "함초롬바탕"
+          ]
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "새바탕",
+                "한컴바탕",
+                "함초롬바탕",
+                "함초롱바탕"
+              ],
+              "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvaskit",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.54d07bcc1a0df04ff7dc.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 3,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-3.canvaskit",
+      "selectionTupleSha256": "f6612c6890918e918d7a1471f2fa279a0a5bc27d328e63e2e4458fe98686a5b1",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "함초롱바탕",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "함초롱바탕",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [],
+          "unavailableFonts": [
+            "함초롱바탕"
+          ]
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "새바탕",
+                "한컴바탕",
+                "함초롬바탕",
+                "함초롱바탕"
+              ],
+              "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvaskit",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.8f74d729519767fbbf93.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 5,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-5.canvaskit",
+      "selectionTupleSha256": "81d537988faa159253ef08df43458e1bfbca4a33a61c5ba25eb849c187d45055",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "한컴바탕",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "한컴바탕",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [],
+          "unavailableFonts": [
+            "한컴바탕"
+          ]
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "새바탕",
+                "한컴바탕",
+                "함초롬바탕",
+                "함초롱바탕"
+              ],
+              "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.pr-11043.hanbatang"
+      ],
+      "lifecycle": {
+        "introducedBy": "pr-11043.hanbatang-canvaskit",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.3ff1312cd22c7187e612.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 8,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.hanbatang-11043-8.canvaskit",
+      "selectionTupleSha256": "abc6895080b2cd8a3386b3f88b6362c15e7bfb58eb9a9af55bfcc900d60a0453",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "새바탕",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "새바탕",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [],
+          "unavailableFonts": [
+            "새바탕"
+          ]
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "새바탕",
+                "한컴바탕",
+                "함초롬바탕",
+                "함초롱바탕"
+              ],
+              "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for CDN_HAMCHOB_R"
     }
   ],
-  "rulesSha256": "97fd020e6a18309465aeea84272a70754e9129544dc0743242aca121b306f269",
+  "rulesSha256": "37474bbfb2ceec701030a01b1b2d9d455c73e13351e91d5769cffd0799a1450c",
   "schema": {
     "path": "assets/font-rules/font_rule_registry_v2.schema.json",
     "sha256": "e3412357b2943c00c8a5d2fbb5b0371a8c8c9721157c67e5e38d68ae40a7d7b3"
@@ -45235,7 +45707,7 @@
       "rust-layout-metric": 73,
       "rust-layout-name": 179
     },
-    "retiredRuleCount": 11,
-    "ruleCount": 867
+    "retiredRuleCount": 19,
+    "ruleCount": 875
   }
 }

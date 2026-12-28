@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/publish_guide.md
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 ---
 
 # crates.io 소비 계약과 초회 수동 게시
@@ -21,8 +21,10 @@ last_verified: 2026-12-26
 1. [정책](../../packaging/crates-io/source-policy.json)의 패키지 버전·원본·해시를 확인한다.
    `rhwp-contracts 0.1.1`처럼 게시본과 같은 패키지는 그 아카이브를 사용한다.
    `rhwp-ooxml-chart`는 게시된 0.1.3 이후 소스가 바뀌어 새 버전이 필요하다.
+   `rhwp-password-crypto`는 `quick-xml 0.43`을 사용하므로 0.1.2를 새로 패키징한다.
+   기존 0.1.1 아카이브는 `quick-xml 0.42`를 사용한다.
 2. 정식 버전 결정 후 제품 두 매니페스트와 `Cargo.lock`, 정책에서 엔진과 CLI의 버전을 맞춘다.
-   CLI의 엔진 의존성은 `=<엔진 버전>`을 사용한다. 차트와 PDF 의존성의 새 버전을 먼저 공급한다.
+   CLI의 엔진 의존성은 `=<엔진 버전>`을 사용한다. 암호화, 차트, PDF 의존성의 새 버전을 먼저 공급한다.
 3. 엔진을 게시한 뒤 실제 인덱스에 반영된 체크섬이 CLI의 잠금 파일과 같은지 확인한다.
    CLI를 마지막에 게시한다. 새 이름의 사용 가능 여부와 권한은 게시 직전에 별도로 확인한다.
 4. 새 CLI를 별도 경로에 전체 설치한 뒤 각 `--bin` 단독 설치와 명령별 버전·출력을 대조한다.
@@ -80,6 +82,11 @@ Cargo 격리 소비 검사와 실제 게시 후 공개 registry 소비 검사를
 0.9.x 패치는 공식 핵심 진입점의 소스 호환을 유지하고, 깨지는 API 변경은 다음 minor와
 이행 안내로 제공한다. 내부 renderer/layout, JS 제품 facade와 보정 fork의 직접 API까지
 이 계약으로 확대하지 않는다. 출력 보정에 따른 쪽수·픽셀·오류 문구는 별도 검증 대상이다.
+
+개발판의 `serializer::hwpx::utils`에 직접 `Writer`를 전달하는 앱은 `quick-xml = "0.43"`으로
+버전을 맞춘다. 0.42의 `Writer`와 0.43의 `Writer`는 서로 다른 Rust 타입이다. 들여쓰기를 쓸 때는
+`Writer::new_with_indent(Vec::new(), ' ', 2)`처럼 공백을 문자로 전달한다.
+`serialize_hwpx`와 `serialize_hwpx_with_report`만 호출하는 앱은 `Writer`를 만들 필요가 없다.
 
 | 소비 환경 | 공식 검증 구성 | 경계 |
 | --- | --- | --- |

@@ -25,9 +25,9 @@ export type GeneratedFontRuleProjection = Readonly<{
 export const FONT_RULE_CANVASKIT_SFNT_META = Object.freeze({
   "schemaVersion": "1.0",
   "sourceCommit": "a1f9872e28aea6755b656161ed1802f73308da58",
-  "inputSha256": "80134b426b2c95c57eb3c639f4dab7c584c3382e9267bf34ec8271290c3e58b9",
+  "inputSha256": "f33502c064de70f1717042d781c91ed42f44797cd57e25bdd2173064b808f078",
   "projectionId": "canvaskit-sfnt",
-  "projectionSha256": "15f0d7b4f54fe317539e90fde10695049bb77a4bf6cf2fe6a10b6099f18ab636",
+  "projectionSha256": "fd7a69d28c1b0621e41126e10052d9e70c8d72d06cb484505011f5133ada29c7",
   "ruleCount": 164
 });
 
@@ -75,7 +75,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.05ea00b9c9e0a769922f.canvaskit",
+    "ruleId": "rule.studio-supply.hanbatang-11043-1.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -107,7 +107,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
               "함초롬바탕",
               "함초롱바탕"
             ],
-            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff"
+            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
           }
         ],
         "unavailableFonts": []
@@ -158,7 +158,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.54d07bcc1a0df04ff7dc.canvaskit",
+    "ruleId": "rule.studio-supply.hanbatang-11043-3.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -190,7 +190,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
               "함초롬바탕",
               "함초롱바탕"
             ],
-            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff"
+            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
           }
         ],
         "unavailableFonts": []
@@ -241,7 +241,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.8f74d729519767fbbf93.canvaskit",
+    "ruleId": "rule.studio-supply.hanbatang-11043-5.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -273,7 +273,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
               "함초롬바탕",
               "함초롱바탕"
             ],
-            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff"
+            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
           }
         ],
         "unavailableFonts": []
@@ -366,7 +366,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.3ff1312cd22c7187e612.canvaskit",
+    "ruleId": "rule.studio-supply.hanbatang-11043-8.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -398,7 +398,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
               "함초롬바탕",
               "함초롱바탕"
             ],
-            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff"
+            "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff"
           }
         ],
         "unavailableFonts": []

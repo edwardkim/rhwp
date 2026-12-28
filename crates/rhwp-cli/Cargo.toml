@@ -51,7 +51,7 @@ blake3 = "1"
 ed25519-dalek = "3"
 getrandom = { version = "0.4", features = ["wasm_js"] }
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
-rhwp-password-crypto = { path = "../rhwp-password-crypto", version = "0.1.1" }
+rhwp-password-crypto = { path = "../rhwp-password-crypto", version = "0.1.2" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.11"

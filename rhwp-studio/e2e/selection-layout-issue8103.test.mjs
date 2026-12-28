@@ -144,7 +144,7 @@ await runTest(`선택 삭제 Undo의 확정 layout·스크롤·줌·stale fencin
     // TLS 검증으로 내려받은 원본 CDN 바이트를 공급한다. renderer·metrics·선택 rect는 대역하지 않는다.
     await page.setRequestInterception(true);
     page.on('request', request => {
-      if (request.url() === 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff') {
+      if (request.url() === 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff') {
         suppliedFonts++;
         void request.respond({ status: 200, contentType: 'font/woff',
           headers: { 'access-control-allow-origin': '*' }, body: fontBytes });

@@ -519,7 +519,7 @@ function knownCdn(font) {
   if (batang.has(key)) {
     return {
       packageName: 'projectnoonnu/noonfonts_2104',
-      version: '1.0',
+      version: '512436cbf5ffdd5806e355c58586947096016dd5',
       file: 'HANBatang.woff',
       license: '한컴 라이선스(비상업적 사용 허용 문구는 font-loader.ts 참조)',
     };
