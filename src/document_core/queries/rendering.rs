@@ -7409,6 +7409,9 @@ impl DocumentCore {
             let section = &self.document.sections[idx];
             // 원고지 구역은 글 문단을 칸 격자로 짠다(렌더 사본에서만).
             let cell_grid = section.section_def.cell_grid();
+            // 줄 격자만 쓰는 구역은 줄을 격자 자리로 옮긴다(역시 렌더 사본에서만).
+            let line_grid = (cell_grid.is_none() && section.section_def.line_grid > 0)
+                .then_some(i32::from(section.section_def.line_grid));
             let pd = &section.section_def.page_def;
             let relative_tables = crate::renderer::render_normalization::paper_relative_tables::normalize_with_storage(
                 &section.paragraphs, pd, &self.styles, self.dpi, storage,
@@ -7695,6 +7698,7 @@ impl DocumentCore {
                 && !paragraph_geometry_changed
                 && text_metrics.is_none()
                 && cell_grid.is_none()
+                && line_grid.is_none()
             {
                 storage.push(&mut out, None)?;
                 continue;
@@ -7807,13 +7811,23 @@ impl DocumentCore {
                     &mut np[index],
                 );
             }
-            let grid_rows = cell_grid.map_or_else(Vec::new, |grid| {
+            let grid_rows = if let Some(grid) = cell_grid {
                 crate::renderer::cell_grid::project_section_rows(
                     &mut np,
                     &self.document.doc_info.para_shapes,
                     grid,
                 )
-            });
+            } else if let Some(grid) = line_grid {
+                crate::renderer::render_normalization::line_grid::project(
+                    &mut np,
+                    &self.document.doc_info.para_shapes,
+                    &self.styles,
+                    self.dpi,
+                    grid,
+                )
+            } else {
+                Vec::new()
+            };
             if has_cell_stack {
                 for p in np.iter_mut() {
                     reclassify_cell_floating_stacks(p, min_height_hu);
