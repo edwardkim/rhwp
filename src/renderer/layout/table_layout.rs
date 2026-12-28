@@ -2536,6 +2536,18 @@ struct SequentialNestedCellLayout {
     reflowed: Option<crate::renderer::float_placement::ReflowBlockCellFlow>,
 }
 
+/// 셀 문단 compose·overflow 패딩 축소·NO-LS 재구성·쪽번호 치환·프레임 투영의 결과(#11046).
+struct CellParagraphComposition {
+    composed_paras: Vec<ComposedParagraph>,
+    pad_top: f64,
+    inner_x: f64,
+    inner_width: f64,
+    inner_height: f64,
+    /// 새 줄을 그리면서 정렬·저장 extent만 원본 줄로 되돌리지 않는다.
+    stale_recomposed_cell: bool,
+    current_frame_cell: Option<crate::model::table::Cell>,
+}
+
 /// [#2089] 가로쓰기 셀 본문 배치의 셀-스코프 스칼라 묶음.
 #[derive(Clone, Copy)]
 struct HorizontalCellVars {
@@ -12602,6 +12614,171 @@ content_cell_y + pad_top + match cell.vertical_align {
         })
     }
 
+    /// 셀 문단을 compose하고 overflow 패딩 축소·NO-LS 재구성·쪽번호 치환·프레임
+    /// 투영까지 수행한다. 셀 루프 본문(C5~C6)의 동일 로직 이동이다(#11046).
+    #[allow(clippy::too_many_arguments)]
+    fn compose_cell_paragraphs_for_layout(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        row_filter: Option<(usize, usize)>,
+        fragment_para_range: Option<(usize, usize)>,
+        r: usize,
+        cell_x: f64,
+        cell_w: f64,
+        frame_cell_w: f64,
+        cell_h: f64,
+        nested_non_tac_cell_margin_compat: bool,
+    ) -> CellParagraphComposition {
+        // 전체 셀도 부분 컷과 같은 원래 물리 행으로 안 여백을 판단한다.
+        let (mut pad_left, mut pad_right, pad_top, pad_bottom) =
+            self.resolve_stored_nested_cell_padding(cell, table, styles);
+
+        let mut composed_paras: Vec<_> = cell
+            .paragraphs
+            .iter()
+            .map(|p| crate::renderer::composer::compose_paragraph_in_context(p, styles))
+            .collect();
+
+        // [Task #1073] 중첩 표 분할 연속 페이지(row_filter sr>0)에서 분할 시작 행보다
+        // 먼저 시작한 rowspan 셀(r < sr)은 라벨이 이전 페이지에 이미 렌더됨 → 연속
+        // 페이지에선 공란(영역/배경만, 텍스트 미렌더). 외부 표 advance_row_block_cut 의
+        // rs>1 라벨 공란 정합. row_filter 는 중첩 표 분할 전용(외부 표는 별도 경로).
+        // 저장 조각을 골라 넘긴 셀(#4698)은 이 조각이 소유하는 문단만 담고 있으므로
+        // 비우지 않는다 — 비우면 그 문단이 어느 쪽에도 남지 않는다.
+        if let Some((sr, _)) = row_filter {
+            if sr > 0 && r < sr && fragment_para_range.is_none() {
+                composed_paras.clear();
+            }
+        }
+
+        // 텍스트 오버플로우 시 좌우 패딩 축소.
+        // 1443 셀 안여백 샘플처럼 큰 명시 좌우 여백은 한컴과 같이 보존하되,
+        // 기존 문서의 1~4mm급 일반 셀 여백은 종전 오버플로우 방어를 유지한다.
+        let preserve_explicit_horizontal_padding = (cell.apply_inner_margin && cell.padding.left.max(cell.padding.right) >= 1700)
+                // 호환 경로가 선택한 작은 saved margin은 일반 overflow
+                // 추정으로 1px까지 다시 줄이지 않는다. #3128의 장문
+                // content-box child는 compat=false이므로 이 보존 대상이 아니다.
+                || (nested_non_tac_cell_margin_compat
+                    && cell.padding.left.max(cell.padding.right)
+                        > table.padding.left.max(table.padding.right)
+                    && cell.padding.left.max(cell.padding.right) < 2500);
+        let (new_pl, new_pr) = self.shrink_cell_padding_for_overflow(
+            pad_left,
+            pad_right,
+            cell_w,
+            (cell_h - pad_top - pad_bottom).max(0.0),
+            &composed_paras,
+            &cell.paragraphs,
+            styles,
+            preserve_explicit_horizontal_padding,
+            cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
+        );
+        pad_left = new_pl;
+        pad_right = new_pr;
+
+        let inner_x = cell_x + pad_left;
+        let inner_width = crate::renderer::composer::cell_inner_text_width(
+            frame_cell_w,
+            pad_left,
+            pad_right,
+            self.dpi,
+        );
+        let inner_height = (cell_h - pad_top - pad_bottom).max(0.0);
+
+        // [Task #671] line_segs 비어 있는 셀 paragraph 의 단일 ComposedLine 압축
+        // 결과를 셀 가용 너비 (inner_width) 에 맞춰 다중 ComposedLine 으로 재분할.
+        // 한컴이 PARA_LINE_SEG 를 인코딩하지 않은 케이스 (samples/계획서.hwp) 의
+        // 줄겹침 시각 결함 정정. 정상 line_segs 인코딩된 paragraph 는 무영향.
+        for (cpi, para) in cell.paragraphs.iter().enumerate() {
+            if let Some(comp) = composed_paras.get_mut(cpi) {
+                if cell.text_direction == 0 {
+                    crate::renderer::composer::recompose_cell_lines_with_nested_tables(
+                        comp,
+                        para,
+                        inner_width,
+                        styles,
+                        self.dpi,
+                        self.profile.get().stored_geometry_policy(),
+                        self.profile.get().native_hwp5_layout(),
+                        &self.single_line_overflow_cache,
+                        cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
+                        |nested| self.nested_table_body_height(nested, styles),
+                    );
+                } else {
+                    crate::renderer::composer::recompose_cell_lines_in_frame(
+                        comp,
+                        para,
+                        crate::renderer::composer::ParagraphBox::content_width_px(
+                            inner_width,
+                            self.dpi,
+                        ),
+                        styles,
+                        self.dpi,
+                        self.profile.get().stored_geometry_policy(),
+                    );
+                }
+            }
+        }
+
+        // AutoNumber(Page) 치환: 셀 내 쪽번호 필드를 현재 페이지 번호로 변환
+        let current_pn = self.current_page_number.get();
+        if current_pn > 0 {
+            for (cpi, para) in cell.paragraphs.iter().enumerate() {
+                if para.controls.iter().any(|c| {
+                    matches!(c, Control::AutoNumber(an)
+                        if an.number_type == crate::model::control::AutoNumberType::Page)
+                }) {
+                    if let Some(comp) = composed_paras.get_mut(cpi) {
+                        self.substitute_page_auto_numbers_in_composed(para, comp, current_pn);
+                    }
+                }
+            }
+        }
+
+        // AutoNumber(TotalPage) 치환: 셀 내 총쪽수 필드를 문서 전체 쪽수로 변환.
+        // exam_eng.hwp 같은 시험지의 꼬리말 쪽번호 상자는 현재쪽/총쪽수 두 atno를
+        // 같은 셀 안에 서로 다른 문단으로 둔다 — Page만 치환하면 총쪽수 자리에도
+        // 현재 쪽번호가 그려진다 (Task: 꼬리말 총쪽수 필드 미치환 버그).
+        let total_pages = self.total_pages.get();
+        if total_pages != Some(0) {
+            for (cpi, para) in cell.paragraphs.iter().enumerate() {
+                if para.controls.iter().any(|c| {
+                    matches!(c, Control::AutoNumber(an)
+                        if an.number_type == crate::model::control::AutoNumberType::TotalPage)
+                }) {
+                    if let Some(comp) = composed_paras.get_mut(cpi) {
+                        self.substitute_total_page_auto_numbers_in_composed(
+                            para,
+                            comp,
+                            total_pages,
+                        );
+                    }
+                }
+            }
+        }
+
+        let stale_recomposed_cell = self.profile.get().hwpx_stored_layout()
+            && crate::renderer::height_measurer::undersized_plain_stored_cell(table, cell)
+            && composed_paras
+                .iter()
+                .zip(&cell.paragraphs)
+                .any(|(comp, para)| {
+                    !para.line_segs.is_empty() && comp.lines.len() > para.line_segs.len()
+                });
+        let current_frame_cell = ComposedParagraph::cell_with_frame_geometry(&composed_paras, cell);
+        CellParagraphComposition {
+            composed_paras,
+            pad_top,
+            inner_x,
+            inner_width,
+            inner_height,
+            stale_recomposed_cell,
+            current_frame_cell,
+        }
+    }
+
     /// 각 셀 레이아웃 (배경, 패딩, 텍스트, 컨트롤, 테두리)
     #[allow(clippy::too_many_arguments)]
     fn layout_table_cells(
@@ -12778,149 +12955,29 @@ content_cell_y + pad_top + match cell.vertical_align {
                 bin_data_content,
             );
 
-            // 전체 셀도 부분 컷과 같은 원래 물리 행으로 안 여백을 판단한다.
-            let (mut pad_left, mut pad_right, pad_top, pad_bottom) =
-                self.resolve_stored_nested_cell_padding(cell, table, styles);
-
-            let mut composed_paras: Vec<_> = cell
-                .paragraphs
-                .iter()
-                .map(|p| crate::renderer::composer::compose_paragraph_in_context(p, styles))
-                .collect();
-
-            // [Task #1073] 중첩 표 분할 연속 페이지(row_filter sr>0)에서 분할 시작 행보다
-            // 먼저 시작한 rowspan 셀(r < sr)은 라벨이 이전 페이지에 이미 렌더됨 → 연속
-            // 페이지에선 공란(영역/배경만, 텍스트 미렌더). 외부 표 advance_row_block_cut 의
-            // rs>1 라벨 공란 정합. row_filter 는 중첩 표 분할 전용(외부 표는 별도 경로).
-            // 저장 조각을 골라 넘긴 셀(#4698)은 이 조각이 소유하는 문단만 담고 있으므로
-            // 비우지 않는다 — 비우면 그 문단이 어느 쪽에도 남지 않는다.
-            if let Some((sr, _)) = row_filter {
-                if sr > 0 && r < sr && fragment_para_range.is_none() {
-                    composed_paras.clear();
-                }
-            }
-
-            // 텍스트 오버플로우 시 좌우 패딩 축소.
-            // 1443 셀 안여백 샘플처럼 큰 명시 좌우 여백은 한컴과 같이 보존하되,
-            // 기존 문서의 1~4mm급 일반 셀 여백은 종전 오버플로우 방어를 유지한다.
-            let preserve_explicit_horizontal_padding = (cell.apply_inner_margin && cell.padding.left.max(cell.padding.right) >= 1700)
-                    // 호환 경로가 선택한 작은 saved margin은 일반 overflow
-                    // 추정으로 1px까지 다시 줄이지 않는다. #3128의 장문
-                    // content-box child는 compat=false이므로 이 보존 대상이 아니다.
-                    || (nested_non_tac_cell_margin_compat
-                        && cell.padding.left.max(cell.padding.right)
-                            > table.padding.left.max(table.padding.right)
-                        && cell.padding.left.max(cell.padding.right) < 2500);
-            let (new_pl, new_pr) = self.shrink_cell_padding_for_overflow(
-                pad_left,
-                pad_right,
-                cell_w,
-                (cell_h - pad_top - pad_bottom).max(0.0),
-                &composed_paras,
-                &cell.paragraphs,
+            let CellParagraphComposition {
+                composed_paras,
+                pad_top,
+                inner_x,
+                inner_width,
+                inner_height,
+                stale_recomposed_cell,
+                current_frame_cell,
+            } = self.compose_cell_paragraphs_for_layout(
+                cell,
+                table,
                 styles,
-                preserve_explicit_horizontal_padding,
-                cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
-            );
-            pad_left = new_pl;
-            pad_right = new_pr;
-
-            let inner_x = cell_x + pad_left;
-            let inner_width = crate::renderer::composer::cell_inner_text_width(
+                row_filter,
+                fragment_para_range,
+                r,
+                cell_x,
+                cell_w,
                 frame_cell_w,
-                pad_left,
-                pad_right,
-                self.dpi,
+                cell_h,
+                nested_non_tac_cell_margin_compat,
             );
-            let inner_height = (cell_h - pad_top - pad_bottom).max(0.0);
-
-            // [Task #671] line_segs 비어 있는 셀 paragraph 의 단일 ComposedLine 압축
-            // 결과를 셀 가용 너비 (inner_width) 에 맞춰 다중 ComposedLine 으로 재분할.
-            // 한컴이 PARA_LINE_SEG 를 인코딩하지 않은 케이스 (samples/계획서.hwp) 의
-            // 줄겹침 시각 결함 정정. 정상 line_segs 인코딩된 paragraph 는 무영향.
-            for (cpi, para) in cell.paragraphs.iter().enumerate() {
-                if let Some(comp) = composed_paras.get_mut(cpi) {
-                    if cell.text_direction == 0 {
-                        crate::renderer::composer::recompose_cell_lines_with_nested_tables(
-                            comp,
-                            para,
-                            inner_width,
-                            styles,
-                            self.dpi,
-                            self.profile.get().stored_geometry_policy(),
-                            self.profile.get().native_hwp5_layout(),
-                            &self.single_line_overflow_cache,
-                            cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
-                            |nested| self.nested_table_body_height(nested, styles),
-                        );
-                    } else {
-                        crate::renderer::composer::recompose_cell_lines_in_frame(
-                            comp,
-                            para,
-                            crate::renderer::composer::ParagraphBox::content_width_px(
-                                inner_width,
-                                self.dpi,
-                            ),
-                            styles,
-                            self.dpi,
-                            self.profile.get().stored_geometry_policy(),
-                        );
-                    }
-                }
-            }
-
-            // AutoNumber(Page) 치환: 셀 내 쪽번호 필드를 현재 페이지 번호로 변환
-            let current_pn = self.current_page_number.get();
-            if current_pn > 0 {
-                for (cpi, para) in cell.paragraphs.iter().enumerate() {
-                    if para.controls.iter().any(|c| {
-                        matches!(c, Control::AutoNumber(an)
-                            if an.number_type == crate::model::control::AutoNumberType::Page)
-                    }) {
-                        if let Some(comp) = composed_paras.get_mut(cpi) {
-                            self.substitute_page_auto_numbers_in_composed(para, comp, current_pn);
-                        }
-                    }
-                }
-            }
-
-            // AutoNumber(TotalPage) 치환: 셀 내 총쪽수 필드를 문서 전체 쪽수로 변환.
-            // exam_eng.hwp 같은 시험지의 꼬리말 쪽번호 상자는 현재쪽/총쪽수 두 atno를
-            // 같은 셀 안에 서로 다른 문단으로 둔다 — Page만 치환하면 총쪽수 자리에도
-            // 현재 쪽번호가 그려진다 (Task: 꼬리말 총쪽수 필드 미치환 버그).
-            let total_pages = self.total_pages.get();
-            if total_pages != Some(0) {
-                for (cpi, para) in cell.paragraphs.iter().enumerate() {
-                    if para.controls.iter().any(|c| {
-                        matches!(c, Control::AutoNumber(an)
-                            if an.number_type == crate::model::control::AutoNumberType::TotalPage)
-                    }) {
-                        if let Some(comp) = composed_paras.get_mut(cpi) {
-                            self.substitute_total_page_auto_numbers_in_composed(
-                                para,
-                                comp,
-                                total_pages,
-                            );
-                        }
-                    }
-                }
-            }
-
             // 새 줄을 그리면서 정렬·저장 extent만 원본 줄로 되돌리지 않는다.
             let source_cell = cell;
-            let stale_recomposed_cell = self.profile.get().hwpx_stored_layout()
-                && crate::renderer::height_measurer::undersized_plain_stored_cell(
-                    table,
-                    source_cell,
-                )
-                && composed_paras
-                    .iter()
-                    .zip(&source_cell.paragraphs)
-                    .any(|(comp, para)| {
-                        !para.line_segs.is_empty() && comp.lines.len() > para.line_segs.len()
-                    });
-            let current_frame_cell =
-                ComposedParagraph::cell_with_frame_geometry(&composed_paras, cell);
             let cell = current_frame_cell.as_ref().unwrap_or(cell);
 
             // 인라인 이미지/도형 최대 높이
