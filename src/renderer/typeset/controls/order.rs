@@ -543,7 +543,7 @@ pub(in crate::renderer::typeset) fn declared_float_band_overlaps_preceding(
 /// 저장 줄 `n + 1` 의 시작이 `앞 줄 끝 + 표 틀(선언 오프셋·높이·바깥여백)` 과 같으면 한/글이
 /// 표를 앞 줄 아래에 놓고 글을 그 밑으로 내린 결과다. 글자가 있는 문단도 이때는 표를 앞 줄의
 /// 글자처럼 취급 표보다 먼저 놓을 수 없다.
-fn stored_line_follows_float_below_inline_table(para: &Paragraph) -> bool {
+pub(super) fn stored_line_follows_float_below_inline_table(para: &Paragraph) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
         let Control::Table(table) = control else {
             return false;
