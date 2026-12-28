@@ -19,4 +19,4 @@ readme = "README.md"
 too_many_arguments = "allow"
 
 [dependencies]
-quick-xml = "0.42"
+quick-xml = "0.43"
