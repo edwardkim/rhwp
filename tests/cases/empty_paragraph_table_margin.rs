@@ -1,4 +1,12 @@
 //! 관계형 검사. 빈 문단의 표 위 여백을 없앴을 때 원본 여백과 이동량 비교.
+//! 재검증 2026-12-28T12:22:41+09:00. 직전 파일 커밋 59ead7ce28 (2026-12-19T22:22:46+09:00).
+//! 통합본 b8507951a5f에서 한컴 2020 Print와 비교했다. 2022 호환, PDFium 96 DPI,
+//! 색 경계 보정 전 2px 실루엣의 전쪽 최저 일치율이다. 아래 단독 수정본과 구분한다.
+//! institution-098 1쪽 · Native 99.73003%, fresh WASM 99.72160%.
+//! 입력 HWPX 원본의 결과다. 파생 입력의 검사는 아래의 관계 검사를 참조한다.
+//! 원문 TSV와 비교 이미지는 다음 링크에 있다.
+//! https://github.com/seo-rii/rhwp/tree/1461869c508dfffafddd7ef65df3a2b2205454df/mydocs/pr/assets/issue_536/review-20261228/layout
+//!
 //! 주석 갱신 2026-12-19T22:21:09+09:00. 직전 파일 커밋 2026-12-13T11:37:01+09:00 (1a30550a26cba71f08c8b3d41dc9c60baa2cea89).
 //! 이전 단독 수정본의 측정 완료일(KST) Native 2026-12-13, fresh WASM 2026-12-13.
 //! PDFium 96 DPI 인쇄 비교. 색상 경계 보정 전 2px 실루엣 raw (`silhouette_raw_match_percent`).
