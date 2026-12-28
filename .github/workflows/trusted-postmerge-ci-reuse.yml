@@ -168,7 +168,7 @@ jobs:
 
       - name: Upload PR merge-tree evidence
         if: ${{ steps.pr-merge-tree.outputs.artifact_name != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.pr-merge-tree.outputs.artifact_name }}
           path: trusted-postmerge-merge-tree.json
@@ -810,7 +810,7 @@ jobs:
       - name: Publish validated Archive B duration measurement
         id: publish-duration-b
         if: ${{ steps.evaluate.outputs.reuse == 'true' && steps.evaluate.outputs.refresh_duration_data == 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trusted-postmerge-durations-${{ github.run_id }}-${{ github.run_attempt }}-b
           path: ${{ steps.evaluate.outputs.duration_path }}/target-durations-b.json
@@ -820,7 +820,7 @@ jobs:
       - name: Publish validated Archive C duration measurement
         id: publish-duration-c
         if: ${{ steps.evaluate.outputs.reuse == 'true' && steps.evaluate.outputs.refresh_duration_data == 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trusted-postmerge-durations-${{ github.run_id }}-${{ github.run_attempt }}-c
           path: ${{ steps.evaluate.outputs.duration_path }}/target-durations-c.json
@@ -830,7 +830,7 @@ jobs:
       - name: Publish validated Archive D duration measurement
         id: publish-duration-d
         if: ${{ steps.evaluate.outputs.reuse == 'true' && steps.evaluate.outputs.refresh_duration_data == 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trusted-postmerge-durations-${{ github.run_id }}-${{ github.run_attempt }}-d
           path: ${{ steps.evaluate.outputs.duration_path }}/target-durations-d.json
@@ -840,7 +840,7 @@ jobs:
       - name: Publish validated Archive E duration measurement
         id: publish-duration-e
         if: ${{ steps.evaluate.outputs.reuse == 'true' && steps.evaluate.outputs.refresh_duration_data == 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trusted-postmerge-durations-${{ github.run_id }}-${{ github.run_attempt }}-e
           path: ${{ steps.evaluate.outputs.duration_path }}/target-durations-e.json
