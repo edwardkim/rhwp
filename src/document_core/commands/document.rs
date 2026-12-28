@@ -1841,6 +1841,18 @@ impl DocumentCore {
                         .collect();
                     let owns_float_bands = !was_reflowed
                         && crate::renderer::float_placement::owns_embedded_float_bands(para, dpi);
+                    // 앞 TAC 줄 다음 줄을 밀어낸 도형의 상자는 저장 줄 사이 간격에만 남아 있다.
+                    let owns_pushed_shape_line = !was_reflowed
+                        && para.controls.iter().enumerate().any(|(index, control)| {
+                            matches!(control, Control::Shape(shape) if matches!(
+                                crate::renderer::layout::tac_next_line_shape_origin_hu(
+                                    para,
+                                    shape.common(),
+                                    index,
+                                ),
+                                Some(crate::renderer::layout::TacNextLineShapeOrigin::PushedLine(_))
+                            ))
+                        });
                     let preserve_source_frames = !was_reflowed
                         && (text_only_controls || source_tac_frames[pi].is_some())
                         && !para.stored_text_partition_dirty
@@ -1874,7 +1886,7 @@ impl DocumentCore {
                     let mut row: Option<(i32, i32, i32)> = None; // (저장 vpos, 새 vpos, 전진)
                     for (line_index, seg) in para.line_segs.iter_mut().enumerate() {
                         let source_vpos = source_positions[line_index];
-                        if owns_float_bands {
+                        if owns_float_bands || owns_pushed_shape_line {
                             inner_vpos = running_vpos
                                 .saturating_add(source_vpos.saturating_sub(source_positions[0]));
                         }
