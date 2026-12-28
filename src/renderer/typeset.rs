@@ -5175,8 +5175,10 @@ impl TypesetEngine {
             // 같은 문단의 앞 표가 다음 저장 줄까지 이미 점유한 경우에는
             // 표 줄만 배치해도 본문이 당겨지지 않는다. 2024 쪽 경계를 넘겨
             // 다음 쪽 첫 줄을 끌어오는 여유로 이 앞줄을 다시 쓸 수 없다.
-            let closed_by_float = st.profile.hwpx_container()
-                && st.profile.hwpx_stored_layout()
+            // 원본 HWP 5의 저장 줄도 같은 경계를 가진다. HWPX에서 변환한
+            // HWP나 편집으로 새로 조판한 문단의 줄 위치는 여기에 쓰지 않는다.
+            let closed_by_float = (st.profile.native_hwp5_layout()
+                || (st.profile.hwpx_container() && st.profile.hwpx_stored_layout()))
                 && !st.profile.session_edited()
                 && para.controls.iter().take(ctrl_idx).enumerate().any(|(index, ctrl)| {
                     matches!(ctrl, Control::Table(other) if !other.common.treat_as_char)
