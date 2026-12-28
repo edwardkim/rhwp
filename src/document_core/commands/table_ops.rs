@@ -70,22 +70,33 @@ pub(super) struct CellEdgePlan {
 /// 칸 경계를 옮기지 않았을 때(마지막 열·행, 바닥) 응답.
 pub(super) const EDGE_UNCHANGED: &str = "{\"ok\":true,\"changed\":false}";
 
-/// 셀 크기 같게 맞추기 응답. `cellMap[옛 셀 번호]`는 다시 정렬한 뒤의 셀 번호다.
-fn equalize_answer(changed: bool, row_count: u16, col_count: u16, moved_to: &[usize]) -> String {
-    let moved_to: Vec<String> = moved_to.iter().map(usize::to_string).collect();
-    super::super::helpers::json_ok_with(&format!(
-        "\"changed\":{},\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+/// 경계 이동과 크기 맞추기의 공통 응답. 칸 번호마다 문자열을 만들지 않고
+/// 옛 칸 번호에서 새 칸 번호로 가는 대응을 숫자 배열로 바로 직렬화한다.
+fn cell_map_answer(changed: bool, row_count: u16, col_count: u16, cell_map: &[usize]) -> String {
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Answer<'a> {
+        ok: bool,
+        changed: bool,
+        row_count: u16,
+        col_count: u16,
+        cell_map: &'a [usize],
+    }
+
+    serde_json::to_string(&Answer {
+        ok: true,
         changed,
         row_count,
         col_count,
-        moved_to.join(",")
-    ))
+        cell_map,
+    })
+    .expect("serializable cell map")
 }
 
 /// 셀 크기 같게 맞추기에서 표를 그대로 둔 응답 — 기존 호출자가 읽는 크기와 제자리 `cellMap`을 함께 준다.
 pub(super) fn equalize_unchanged(table: &crate::model::table::Table) -> String {
     let same: Vec<usize> = (0..table.cells.len()).collect();
-    equalize_answer(false, table.row_count, table.col_count, &same)
+    cell_map_answer(false, table.row_count, table.col_count, &same)
 }
 
 /// 행·열별 독립 셀 경계는 HWP/HWPX 에 편집 의도를 저장할 수 없다.
@@ -3463,7 +3474,7 @@ impl DocumentCore {
             .map(|i| (i, table.cells[i].paragraphs.len()))
             .collect();
         self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &reflow);
-        Ok(Some(equalize_answer(true, row_count, col_count, &moved_to)))
+        Ok(Some(cell_map_answer(true, row_count, col_count, &moved_to)))
     }
 
     /// 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다
@@ -3756,13 +3767,12 @@ impl DocumentCore {
             }
         };
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        let cell_map: Vec<String> = cell_map.iter().map(usize::to_string).collect();
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"changed\":true,\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+        Ok(cell_map_answer(
+            true,
             table.row_count,
             table.col_count,
-            cell_map.join(",")
-        )))
+            &cell_map,
+        ))
     }
 
     /// 표의 열별 폭(HWPUNIT)을 절대값으로 설정한다 (네이티브).
