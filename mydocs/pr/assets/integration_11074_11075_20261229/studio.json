@@ -1,0 +1,457 @@
+{
+ "browser": "HeadlessChrome/160.0.8195.19",
+ "wasm_sha256": "c9bb9ce9f03bdfdfddf67b84f5eca076b53708626c8ba6aac182ab32251b057f",
+ "localFonts": "granted",
+ "results": [
+  {
+   "sampleId": "bio_aviation_fuel-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "2c86dc36fbb22c1c06a1ac8b4e84dd7ba41f362f1ea8f2dfe52f9317c027170c"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "23500ad73b581b7df3136c1d984e31c383b83525edd0b011282c95eb37494dc1"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "0e0665ea2906e44db2ff2b655fe901980401e9a2fdbffd79c89375e5a6644cc3"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p2",
+   "page": 1,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "27bfa8f7909bb0328ad6fbd74066c9bd61378ef1c055f866885a5e9b4a74f4d9"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p2",
+   "page": 1,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "f944c91d8374146bbf365f92f8d3747dbd229e8d46479b146c0d9e1edaad93a3"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p2",
+   "page": 1,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "208dfd540e130699db890e777f7227dab3e3c79515b7e45c0228985b06f4cbfb"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p3",
+   "page": 2,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "3087d98323b016782de5e4cd364dd637e9aa3e89d7842b6c864b2b95bf66ccdd"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p3",
+   "page": 2,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "ce2b0899b47355a70fc0e24ea5c3177cd2054c7b81b16942eeb0481c0e6b59d9"
+  },
+  {
+   "sampleId": "bio_aviation_fuel-p3",
+   "page": 2,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:3fbd7d147429cf6c47f069de0be3bf4115384b86a94606a7ef84b8647a14c36c",
+   "png_sha256": "365a60b2dfb1426dbdf5ce8f9a6327634fe4fd7b2607d61a347738fb3b3d9783"
+  },
+  {
+   "sampleId": "nuclear_safety_225-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:90b129714095602bb131e708de1300ed3a5f78311ddfc3c67182af6a9075f6b0",
+   "png_sha256": "4c6c3a1cc0524a30a02b8ef6bd041b2a91851736a895ae486587c1919cc8ef2f"
+  },
+  {
+   "sampleId": "nuclear_safety_225-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:90b129714095602bb131e708de1300ed3a5f78311ddfc3c67182af6a9075f6b0",
+   "png_sha256": "b056b03a0689d0237f9e8b7ed0b3ae9b7dc6d34796ec06b892f7133eca78e87e"
+  },
+  {
+   "sampleId": "nuclear_safety_225-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:90b129714095602bb131e708de1300ed3a5f78311ddfc3c67182af6a9075f6b0",
+   "png_sha256": "c0193a1da0ab14e8f6ea97d27748754e6655717b6e62489aa84a58b4f309d156"
+  },
+  {
+   "sampleId": "nuclear_safety_225-p2",
+   "page": 1,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:90b129714095602bb131e708de1300ed3a5f78311ddfc3c67182af6a9075f6b0",
+   "png_sha256": "a750d84ba5e40d34af1931285b9c57131ef4003efb11e41761b0d3a5f47ea0e8"
+  },
+  {
+   "sampleId": "nuclear_safety_225-p2",
+   "page": 1,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:90b129714095602bb131e708de1300ed3a5f78311ddfc3c67182af6a9075f6b0",
+   "png_sha256": "fa820653d6281cf34ccc4dd7b0f765840a8a19e78ccd5761ab38ace96a63cb35"
+  },
+  {
+   "sampleId": "nuclear_safety_225-p2",
+   "page": 1,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:90b129714095602bb131e708de1300ed3a5f78311ddfc3c67182af6a9075f6b0",
+   "png_sha256": "796a0cf6febff35883785db52ebcd3edbeed1f9492aae6ec9526286115bd934c"
+  },
+  {
+   "sampleId": "price_meeting_0418-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:5c1ca39659ad18e98e2e4e54cfa1f2e1d51c9bfd83a79b39647a821acf57e24d",
+   "png_sha256": "f5a63a226fd62a6b8cb8c4b5666cf1350f9579a0f45645d515985893e4bb39d0"
+  },
+  {
+   "sampleId": "price_meeting_0418-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:5c1ca39659ad18e98e2e4e54cfa1f2e1d51c9bfd83a79b39647a821acf57e24d",
+   "png_sha256": "b0cb45b8aec9f86f1c15b413112a47749c200d7131bc1e57eb31051e6245c3ca"
+  },
+  {
+   "sampleId": "price_meeting_0418-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:5c1ca39659ad18e98e2e4e54cfa1f2e1d51c9bfd83a79b39647a821acf57e24d",
+   "png_sha256": "60994a93278b4a390732e98e6e2ce8ac67824da7a3bf2ad0eb7505842f8d46f6"
+  },
+  {
+   "sampleId": "price_meeting_0418-p2",
+   "page": 1,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:5c1ca39659ad18e98e2e4e54cfa1f2e1d51c9bfd83a79b39647a821acf57e24d",
+   "png_sha256": "630ca7ffdc3b094e61a1ad50ece8fee1d8ee9851271a23a47b8ad7f85915085d"
+  },
+  {
+   "sampleId": "price_meeting_0418-p2",
+   "page": 1,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:5c1ca39659ad18e98e2e4e54cfa1f2e1d51c9bfd83a79b39647a821acf57e24d",
+   "png_sha256": "1ba0adc5c9f35a7dbc309ea4cc65e10e2861ca03848f52d084b5b1d265f08db9"
+  },
+  {
+   "sampleId": "price_meeting_0418-p2",
+   "page": 1,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:5c1ca39659ad18e98e2e4e54cfa1f2e1d51c9bfd83a79b39647a821acf57e24d",
+   "png_sha256": "d03a1f28cab20ac9a1b5262cd43e77a160022784ac4a9df5272d2c97ad4970cc"
+  },
+  {
+   "sampleId": "price_meeting_0515-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:411d778e8a26578c3d5595554f1ef7abbe9b4813c41fa31b6e311b5bee808cf5",
+   "png_sha256": "55b6de1aa27c22f7931f039b1d6f67fec78131de6c58bfb5874d798840d7e05c"
+  },
+  {
+   "sampleId": "price_meeting_0515-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:411d778e8a26578c3d5595554f1ef7abbe9b4813c41fa31b6e311b5bee808cf5",
+   "png_sha256": "931bef5de80f029f10e127b6bba8d9b986b7724e163bed8a8c36178046a8120b"
+  },
+  {
+   "sampleId": "price_meeting_0515-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:411d778e8a26578c3d5595554f1ef7abbe9b4813c41fa31b6e311b5bee808cf5",
+   "png_sha256": "deb96079a8434133477cfd4d4558628e18215591fc6f3da06672cf81cb0458f7"
+  },
+  {
+   "sampleId": "price_meeting_0515-p2",
+   "page": 1,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:411d778e8a26578c3d5595554f1ef7abbe9b4813c41fa31b6e311b5bee808cf5",
+   "png_sha256": "7ddb48ca8d1415664d0c67db9e34229c13740ee40d06c6f54e2f7bcb7653a555"
+  },
+  {
+   "sampleId": "price_meeting_0515-p2",
+   "page": 1,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:411d778e8a26578c3d5595554f1ef7abbe9b4813c41fa31b6e311b5bee808cf5",
+   "png_sha256": "52cc25c6f79ce5b67637073cc5d88cad28b4d6d6dfacb943516ea2aca092fb96"
+  },
+  {
+   "sampleId": "price_meeting_0515-p2",
+   "page": 1,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:411d778e8a26578c3d5595554f1ef7abbe9b4813c41fa31b6e311b5bee808cf5",
+   "png_sha256": "d0ddcfc5cbf27f45984f82cd3c72d1e062a7e9a8d6e1b16cd680c1494920f7e4"
+  },
+  {
+   "sampleId": "subsidy_application-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:2ff6a896950cf78ad97c5a37cf039bacd240b6ad950ccce9491f1889db85c9eb",
+   "png_sha256": "ba16e8f15ec92dc63394014083c027053bb36c1da7bdb56dd53aa75a17e703f5"
+  },
+  {
+   "sampleId": "subsidy_application-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:2ff6a896950cf78ad97c5a37cf039bacd240b6ad950ccce9491f1889db85c9eb",
+   "png_sha256": "8196a08251c12fc866867ab1887d52accb142e449796350ea27fe0fe12c5e653"
+  },
+  {
+   "sampleId": "subsidy_application-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:2ff6a896950cf78ad97c5a37cf039bacd240b6ad950ccce9491f1889db85c9eb",
+   "png_sha256": "8196a08251c12fc866867ab1887d52accb142e449796350ea27fe0fe12c5e653"
+  },
+  {
+   "sampleId": "subsidy_application_grid1000-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:40a7918c58732126e3eac19d2fe8de1167cf02d7bf4462ee882aa915639f1d51",
+   "png_sha256": "5b9d4380ad4310f557fe252a1bf1854c88f12efce0cf12de97f741e31d7236ab"
+  },
+  {
+   "sampleId": "subsidy_application_grid1000-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:40a7918c58732126e3eac19d2fe8de1167cf02d7bf4462ee882aa915639f1d51",
+   "png_sha256": "0932038d62a4f1e86532b4ab8d999c5e32c6c3fc1372dbf3a3450b1c698e4460"
+  },
+  {
+   "sampleId": "subsidy_application_grid1000-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:40a7918c58732126e3eac19d2fe8de1167cf02d7bf4462ee882aa915639f1d51",
+   "png_sha256": "0932038d62a4f1e86532b4ab8d999c5e32c6c3fc1372dbf3a3450b1c698e4460"
+  },
+  {
+   "sampleId": "subsidy_application_grid1000-p2",
+   "page": 1,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:40a7918c58732126e3eac19d2fe8de1167cf02d7bf4462ee882aa915639f1d51",
+   "png_sha256": "7719b373145dda1bc896412d0328c1c733b0be24dd4bb74dd6ad2e1775480cab"
+  },
+  {
+   "sampleId": "subsidy_application_grid1000-p2",
+   "page": 1,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:40a7918c58732126e3eac19d2fe8de1167cf02d7bf4462ee882aa915639f1d51",
+   "png_sha256": "faa63b84acea3d3b108223f7c2ca1f78f947264ac2887ef3436002ae23d478f8"
+  },
+  {
+   "sampleId": "subsidy_application_grid1000-p2",
+   "page": 1,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:40a7918c58732126e3eac19d2fe8de1167cf02d7bf4462ee882aa915639f1d51",
+   "png_sha256": "faa63b84acea3d3b108223f7c2ca1f78f947264ac2887ef3436002ae23d478f8"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p1",
+   "page": 0,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "64545820f6faf4a487ba7426b7e899d2ae6b8b72330ed0113563f26e357c22ee"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p1",
+   "page": 0,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "40e46531b7fb03654594c17103de2b7bce4bb202479b0b0758682a9b412d00fe"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p1",
+   "page": 0,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "40e46531b7fb03654594c17103de2b7bce4bb202479b0b0758682a9b412d00fe"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p2",
+   "page": 1,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "a43436edcf7cb5e30a28b39a1fa4e770223dbd8324a6d9e1436a52a4945d80a8"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p2",
+   "page": 1,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "47813b83d11a4e4477f1954047603c65dfd6f074116c676859c0591709a896cc"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p2",
+   "page": 1,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "47813b83d11a4e4477f1954047603c65dfd6f074116c676859c0591709a896cc"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p3",
+   "page": 2,
+   "backend": "canvas2d",
+   "actualBackend": "canvas2d",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "a5384314279253e1e3843d378ff650905b3c555141b107d34c0bff9e06aee252"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p3",
+   "page": 2,
+   "backend": "canvaskit-compat",
+   "actualBackend": "canvaskit-compat",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "faed10e2033317e8294fbff86f9fe80b3e2026d8e16a09fc2d384b4f7a6a9903"
+  },
+  {
+   "sampleId": "subsidy_application_paragraph_gaps-p3",
+   "page": 2,
+   "backend": "canvaskit-default",
+   "actualBackend": "canvaskit-default",
+   "profile": "screen",
+   "actualProfile": "screen",
+   "documentDigest": "sha256:f7181b7b638ff1b8e4c3722b42a1839a8cd4261e2b7ec54d40d78570b92240c6",
+   "png_sha256": "faed10e2033317e8294fbff86f9fe80b3e2026d8e16a09fc2d384b4f7a6a9903"
+  }
+ ]
+}

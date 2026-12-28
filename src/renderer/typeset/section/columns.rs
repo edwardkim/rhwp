@@ -23,6 +23,13 @@ impl TypesetEngine {
                 .filter(|&gap| gap >= 0)?;
             let boundary = crate::renderer::inline_heading_boundary(paragraphs, para_idx)?;
             let bottom = match boundary {
+                crate::renderer::InlineHeadingBoundary::BlockTable(height) => {
+                    // 나뉘지 않고 이 단에 실제로 놓인 표만 다음 단의 원점에 반영한다.
+                    if !st.current_items.iter().any(|item| matches!(item, PageItem::Table { para_index, .. } if *para_index + 1 == para_idx)) {
+                        return None;
+                    }
+                    hwpunit_to_px(height, self.dpi).max(st.current_height)
+                }
                 crate::renderer::InlineHeadingBoundary::Heading => st.inline_box_flow_bottom,
                 crate::renderer::InlineHeadingBoundary::Notice => st
                     .paragraph_fragment_content_bottoms

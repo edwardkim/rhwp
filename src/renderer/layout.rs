@@ -1761,14 +1761,50 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     outer_margin_hu: i64,
     control_index: usize,
 ) -> Option<i32> {
+    if common.text_wrap != crate::model::shape::TextWrap::TopAndBottom {
+        return None;
+    }
+    let anchor = stored_anchor_line_after_previous(para, common, control_index)?;
+    anchor
+        .is_pushed_by(common, outer_margin_hu)
+        .then_some(anchor.origin)
+}
+
+/// 둘째 줄부터의 앵커 줄이 놓일 자리와 저장 사다리에서 그 줄이 밀린 거리.
+struct StoredAnchorLine {
+    /// 앞 줄의 끝(문단 첫 줄 기준 HWPUNIT). 앵커 줄이 밀리기 전 자리다.
+    origin: i32,
+    /// 저장 앵커 줄이 그 자리에서 아래로 밀린 거리.
+    pushed_by: i64,
+    line_height: i32,
+}
+
+impl StoredAnchorLine {
+    /// 밀린 거리가 개체 상자(오프셋 + 바깥 여백 + 높이)와 정확히 같은가.
+    fn is_pushed_by(
+        &self,
+        common: &crate::model::shape::CommonObjAttr,
+        outer_margin_hu: i64,
+    ) -> bool {
+        let frame = i64::from(signed_hwpunit(common.vertical_offset))
+            + outer_margin_hu
+            + i64::from(common.height);
+        frame > 0 && self.pushed_by == frame
+    }
+}
+
+/// 문단 기준·위 정렬·0 이상 오프셋인 개체의 저장 앵커 줄. 편집·재조판한 줄은 쓰지 않는다.
+fn stored_anchor_line_after_previous(
+    para: &Paragraph,
+    common: &crate::model::shape::CommonObjAttr,
+    control_index: usize,
+) -> Option<StoredAnchorLine> {
     use crate::model::paragraph::LineSeg;
-    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
-    let v_off = i64::from(signed_hwpunit(common.vertical_offset));
+    use crate::model::shape::{VertAlign, VertRelTo};
     if common.treat_as_char
-        || common.text_wrap != TextWrap::TopAndBottom
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
-        || v_off < 0
+        || signed_hwpunit(common.vertical_offset) < 0
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
         || para
@@ -1787,11 +1823,49 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     let previous_end = i64::from(previous.vertical_pos)
         + i64::from(previous.line_height)
         + i64::from(previous.line_spacing);
-    let frame = v_off + outer_margin_hu + i64::from(common.height);
-    if frame <= 0 || i64::from(anchor.vertical_pos) - previous_end != frame {
+    Some(StoredAnchorLine {
+        origin: i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()?,
+        pushed_by: i64::from(anchor.vertical_pos) - previous_end,
+        line_height: anchor.line_height,
+    })
+}
+
+/// 앞 TAC 줄 **뒤** 줄에 앵커된 도형의 세로 원점(문단 첫 줄 기준 HWPUNIT).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum TacNextLineShapeOrigin {
+    /// 도형이 앵커 줄을 자기 아래로 밀었다.
+    PushedLine(i32),
+    /// 도형이 앵커 줄 아래에서 시작해 그 줄을 밀지 않았다.
+    BelowLine(i32),
+}
+
+/// 한/글은 문단 기준 세로 오프셋을 앵커 줄이 놓일 자리에서 잰다([#8435]). 글상자는 표와 달리
+/// 어울림으로도 단 폭을 다 차지해 같은 밀림을 만들고, 오프셋이 앵커 줄 높이 이상이면 줄을
+/// 밀지 않은 채 그 아래에 놓인다. 두 저장 형상 모두 원점은 앞 줄의 끝이다.
+///
+/// 156684987 문단 21: 줄0 끝 17916+19346+900 = 38162, 어울림 글상자 724+4552, 줄1 43438.
+/// 156729457 문단 24: 줄0 끝 24772+12608 = 37380 = 줄1(높이 1300), 자리차지 글상자 오프셋 1506.
+pub(crate) fn tac_next_line_shape_origin_hu(
+    para: &Paragraph,
+    common: &crate::model::shape::CommonObjAttr,
+    control_index: usize,
+) -> Option<TacNextLineShapeOrigin> {
+    use crate::model::shape::TextWrap;
+    if !matches!(common.text_wrap, TextWrap::TopAndBottom | TextWrap::Square)
+        || !has_line_taking_tac_sibling_before(para, control_index)
+    {
         return None;
     }
-    i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()
+    let anchor = stored_anchor_line_after_previous(para, common, control_index)?;
+    let margins = i64::from(common.margin.top) + i64::from(common.margin.bottom);
+    if anchor.is_pushed_by(common, margins) {
+        return Some(TacNextLineShapeOrigin::PushedLine(anchor.origin));
+    }
+    (common.text_wrap == TextWrap::TopAndBottom
+        && anchor.pushed_by == 0
+        && anchor.line_height > 0
+        && signed_hwpunit(common.vertical_offset) >= anchor.line_height)
+        .then_some(TacNextLineShapeOrigin::BelowLine(anchor.origin))
 }
 
 /// 그림 위·아래 캡션은 그림과 함께 세로 공간을 차지한다. 좌우 캡션은 제외한다.
@@ -8433,6 +8507,23 @@ impl LayoutEngine {
 
         // 마지막 zone 의 단 구분선 emit.
         if let Some(pz) = prev_zone_layout_for_sep.take() {
+            // 쪽 아래 각주가 한 단을 점유하면 그 단은 각주까지 이어진다.
+            // 쪽 전체 폭 각주와 글 뒤에 붙인 각주는 본문 구분선을 연장하지 않는다.
+            if pz.column_areas.len() > 1
+                && self
+                    .current_footnote_area_tops
+                    .borrow()
+                    .iter()
+                    .any(|&(left, right, top)| {
+                        top >= prev_zone_sep_y_start
+                            && pz.column_areas.iter().any(|column| {
+                                (left - column.x).abs() < 0.01
+                                    && (right - (column.x + column.width)).abs() < 0.01
+                            })
+                    })
+            {
+                prev_zone_sep_y_end = pz.body_area.y + pz.body_area.height;
+            }
             self.emit_zone_column_separators(
                 tree,
                 body_node,

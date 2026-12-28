@@ -1,3 +1,5 @@
+// 2026-12-29T02:51:54+09:00 PDF 글꼴 준비의 세션 상태 분류.
+// 직전 변경 2026-12-28T01:49:15+09:00 (7261295721b8dbc4379fc921571a4b04ce48e672).
 // 검사 유형: 관계형 소스 가드의 위임 분류. PDF 일치율·실물 px 기대값은 비해당이다.
 // 주석 갱신: 2026-12-18 10:03 KST.
 /// 무효화하지 않는 `pub fn (&mut self)` 전수 목록 — (파일, 함수, 분류, 근거).
@@ -105,6 +107,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "set_observed_font_fallbacks_native",
         Exempt::SessionState,
         "공급 관측을 검증한 뒤 같은 세션 환경 갱신 경로에 전달한다. issue_8153_scoped_host_font_selection에서 공개 API 적용 전후 원본 저장 바이트를 대조한다.",
+    ),
+    (
+        "native_pua_fonts.rs",
+        "prepare_pdf_custom_fonts",
+        Exempt::SessionState,
+        "원본 글꼴을 prepare_native_otf_fonts_with에 공급해 세션 조판만 갱신한다. pdf_custom_font_preparation_only_changes_session_metrics에서 전진 폭 변화와 문서 IR·HWP 바이트 보존을 검사한다.",
     ),
     (
         "native_pua_fonts.rs",
