@@ -28,6 +28,7 @@ fn caret(paragraph: u32, scalar_offset: u32) -> NativeTextSelection {
         paragraph,
         scalar_offset,
         cell_path: Vec::new(),
+        inline_affinity: 0,
     };
     NativeTextSelection {
         anchor: point.clone(),
