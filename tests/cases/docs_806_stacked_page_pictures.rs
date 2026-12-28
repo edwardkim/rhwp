@@ -1,9 +1,11 @@
 //! 관계형. 문서 #806의 한 문단에 겹쳐 앉은 자리차지 그림의 순서와, 문서 #850의 쪽 기준 어울림 표가 시작하고 끝나는 자리를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! 주석 갱신 2026-12-29T05:12:45+09:00 (새 파일).
+//! 측정 2026-12-29, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! creative-economy-report.hwp: 전체 65쪽, infection-newsletter-proposal.hwp: 전체 25쪽(모두 한글 2020 인쇄본과 같음).
-//! @@PIC@@
-//! @@PROP@@
+//!   creative-economy-report 대상 쪽 Native / fresh WASM: 47쪽 100.00 / 100.00, 64쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.92(22쪽), fresh WASM 99.93(22쪽).
+//!   infection-newsletter-proposal 대상 쪽 Native / fresh WASM: 5쪽 100.00 / 100.00, 6쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.37(21쪽), fresh WASM 98.59(21쪽).
 //! 증거: mydocs/pr/assets/issue_806_stacked_pictures/, mydocs/pr/assets/issue_850_page_square_table/
 #![cfg(not(target_arch = "wasm32"))]
 
