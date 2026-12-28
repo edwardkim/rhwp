@@ -484,7 +484,9 @@ pub(super) fn fit_paper_text(
         // 빈칸이 없는 연속 대시는 이 여유를 사용할 수 없다.
         if at + 1 == advances.len()
             && p.text.ends_with("---")
-            && advances.iter().any(|&(c, w)| c == '\u{a0}' && x - limit < w)
+            && advances
+                .iter()
+                .any(|&(c, w)| c == '\u{a0}' && x - limit < w)
         {
             seg.segment_width = available;
             continue;

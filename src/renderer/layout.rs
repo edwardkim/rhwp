@@ -4,8 +4,8 @@
 //! 렌더 트리(PageRenderTree)를 생성한다.
 
 mod auto_number_positions;
-mod paper_picture;
 mod decorated_tac_frame;
+mod paper_picture;
 mod table_paint_order;
 mod textless_shape_host;
 use decorated_tac_frame::tac_has_only_in_front_decoration_shapes_before;
