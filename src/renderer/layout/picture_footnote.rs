@@ -2550,6 +2550,41 @@ impl LayoutEngine {
                         marker_para,
                         bin_data_content,
                     );
+                    // 글줄 경로는 글자처럼 취급 도형의 자리를 등록만 하고, 본문에서는
+                    // PageItem::Shape 가 그린다. 각주에는 그 항목이 없으므로 등록된 자리에
+                    // 여기서 그린다(문서 #868: 각주 속 옛 수식 개체가 빈칸으로 남던 것).
+                    for control_index in 0..para.controls.len() {
+                        if tree
+                            .get_inline_shape_position(
+                                marker_section,
+                                marker_para,
+                                control_index,
+                                None,
+                            )
+                            .is_some()
+                            && matches!(&para.controls[control_index],
+                                Control::Shape(shape) if shape.common().treat_as_char)
+                        {
+                            self.layout_host_shape(
+                                tree,
+                                fn_node,
+                                para,
+                                marker_para,
+                                control_index,
+                                marker_section,
+                                styles,
+                                fn_area,
+                                fn_area,
+                                fn_area,
+                                y,
+                                Alignment::Left,
+                                bin_data_content,
+                                &std::collections::HashMap::new(),
+                                false,
+                                None,
+                            );
+                        }
+                    }
                     if is_last_selected_line {
                         // fragment의 마지막 줄은 trailing line-spacing을 쓰지 않는다.
                         let trail_ls = composed
