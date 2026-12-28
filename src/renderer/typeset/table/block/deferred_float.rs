@@ -54,6 +54,12 @@ pub(super) fn try_defer(
         table_top + ft.effective_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let restarted_below = saved_successor_restarts_below_frame(st, input, bottom, dpi);
     let saved_host = saved_host_matches_current_frame(st, input, dpi) || restarted_below;
+    // 글이 없는 호스트의 표는 문단 위 간격 없이 현재 흐름 위치에 바로 놓인다.
+    let host_spacing = if computed_empty_table_host(para, table) {
+        0.0
+    } else {
+        fmt.spacing_before
+    };
     let defer_rowbreak = table.layout_page_break() == TablePageBreak::RowBreak
         && input.mt.is_some_and(|mt| {
             let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
@@ -61,7 +67,7 @@ pub(super) fn try_defer(
             let first_unit = mt.min_first_line_height_for_row(0, 0.0) + mt.max_padding_for_row(0);
             let whole = outer_top + ft.effective_height + outer_bottom;
             let first_unit_does_not_fit = first_unit > 0.0
-                && st.current_height + fmt.spacing_before + outer_top + first_unit + outer_bottom
+                && st.current_height + host_spacing + outer_top + first_unit + outer_bottom
                     > st.available_height();
             // 저장 사다리가 호스트 줄 바로 뒤에 본문이 같은 쪽에 남았음을 증명하면
             // 첫 행만 들어가더라도 개체 전체가 다음 쪽을 소유한다 (#9387).
