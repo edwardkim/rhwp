@@ -108,7 +108,8 @@ fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesA
         return None;
     }
     let presentation = super::legacy_presentation::parse(contents)?;
-    if presentation.chart_type == 3 {
+    // 3 은 꺾은선, 11 은 가로 막대 차트다.
+    if matches!(presentation.chart_type, 3 | 11) {
         return stored_label_series_axis(&presentation, grid);
     }
     if presentation.chart_type != 1 || !presentation.automatic_axes {
@@ -140,8 +141,8 @@ fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesA
     Some(axis)
 }
 
-/// 꺾은선 차트는 저장 계열 수와 범주 축의 마지막 레이블로 방향을 정한다.
-/// 범주 축의 텍스트 캐시는 마지막으로 그린 범주이므로 두 값이 함께 맞는 쪽만 쓴다.
+/// 꺾은선 차트와 값 레이블이 없는 가로 막대 차트는 저장 계열 수와 범주 축의 마지막 레이블로
+/// 방향을 정한다. 범주 축의 텍스트 캐시는 마지막으로 그린 범주이므로 두 값이 함께 맞는 쪽만 쓴다.
 fn stored_label_series_axis(
     presentation: &super::legacy_presentation::Presentation,
     grid: &LegacyChartGrid,

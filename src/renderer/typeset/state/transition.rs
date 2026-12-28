@@ -1154,6 +1154,7 @@ impl TypesetState {
         &mut self,
         para_idx: usize,
         para: &Paragraph,
+        previous: Option<&Paragraph>,
         next: Option<&Paragraph>,
     ) {
         use crate::model::shape::{TextWrap, VertRelTo};
@@ -1175,8 +1176,18 @@ impl TypesetState {
                 && matches!(common.text_wrap, TextWrap::Square)
                 && matches!(common.vert_rel_to, VertRelTo::Para)
                 && self.column_wide_square_band_pushed_reset_line(para, common);
+            // 쪽·종이 기준 어울림 개체도 양옆에 글줄이 설 폭이 없으면 같다. 저장 첫 줄이 새 쪽
+            // 맨 위(0)일 때만 떠나는 쪽의 밴드로 본다.
+            let page_square = matches!(common.text_wrap, TextWrap::Square)
+                && matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)
+                && para
+                    .line_segs
+                    .first()
+                    .is_some_and(|line| line.vertical_pos == 0);
             if common.treat_as_char
-                || !(matches!(common.text_wrap, TextWrap::TopAndBottom) || column_wide_square_band)
+                || !(matches!(common.text_wrap, TextWrap::TopAndBottom)
+                    || column_wide_square_band
+                    || page_square)
             {
                 continue;
             }
@@ -1207,19 +1218,32 @@ impl TypesetState {
                     .first()
                     .map_or(0.0, |seg| hwpunit_to_px(seg.line_height, dpi));
                 let line_top = self.data.current_height;
-                let pushed_by_own_band =
-                    frame
-                        .page_anchored_topbottom_band(ctrl)
-                        .is_some_and(|(top, bottom)| {
-                            let (top, bottom) = (top - column.y, bottom - column.y);
-                            // 밴드가 떠나는 쪽에 이미 놓인 내용 위에서 시작하면 그 쪽에는 이
-                            // 개체가 있을 수 없다 — 있었다면 앞 내용이 밴드 아래로 밀렸어야
-                            // 한다. 그런 개체는 앵커 문단과 함께 다음 쪽으로 간다(6500000-201700118
-                            // 부록: 쪽을 거의 채우는 종이 기준 그림 둘이 한 쪽에 겹치던 것).
-                            top + 0.5 >= line_top
-                                && line_top < bottom
-                                && line_top + first_line > top + 0.5
-                        });
+                let band = if page_square {
+                    frame.page_anchored_square_band(ctrl)
+                } else {
+                    frame.page_anchored_topbottom_band(ctrl)
+                };
+                let pushed_by_own_band = band.is_some_and(|(top, bottom)| {
+                    let (top, bottom) = (top - column.y, bottom - column.y);
+                    // 밴드가 떠나는 쪽에 이미 놓인 내용 위에서 시작하면 그 쪽에는 이
+                    // 개체가 있을 수 없다 — 있었다면 앞 내용이 밴드 아래로 밀렸어야
+                    // 한다. 그런 개체는 앵커 문단과 함께 다음 쪽으로 간다(6500000-201700118
+                    // 부록: 쪽을 거의 채우는 종이 기준 그림 둘이 한 쪽에 겹치던 것).
+                    //
+                    // 앞 글줄 뒤의 줄 간격은 글자가 차지한 자리가 아니므로 밴드는 그 안에서
+                    // 시작할 수 있다. 다만 앞 글줄의 저장 끝이 밴드 위에 있을 때만이다 — 아래에
+                    // 있으면 그 사이에 다른 개체의 밴드가 이미 놓여 있다(같은 부록의 둘째 그림).
+                    let spacing = previous
+                        .and_then(|paragraph| paragraph.line_segs.last())
+                        .filter(|line| {
+                            let end = line.vertical_pos.saturating_add(line.line_height);
+                            hwpunit_to_px(end, dpi) <= top + 0.5
+                        })
+                        .map_or(0.0, |line| hwpunit_to_px(line.line_spacing.max(0), dpi));
+                    top + 0.5 >= line_top - spacing
+                        && line_top < bottom
+                        && line_top + first_line > top + 0.5
+                });
                 if pushed_by_own_band {
                     self.data.current_items.push(PageItem::Shape {
                         para_index: para_idx,

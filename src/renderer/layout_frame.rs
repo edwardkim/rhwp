@@ -6,7 +6,7 @@ use std::ops::Range;
 use crate::model::paragraph::{LineSeg, SpaceMetric};
 
 const SEGMENT_BOUNDARY_TAGS: u32 = LineSeg::TAG_FIRST_SEGMENT | LineSeg::TAG_LAST_SEGMENT;
-const MINIMUM_USABLE_INTERVAL_HWP: i32 = 1_440;
+pub(crate) const MINIMUM_USABLE_INTERVAL_HWP: i32 = 1_440;
 /// The column solver's unconditional inline-extent quantum.
 ///
 /// The recovered column-solver trace records this as a third quantization above
