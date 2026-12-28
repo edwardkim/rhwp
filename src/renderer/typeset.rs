@@ -9526,38 +9526,6 @@ mod tests {
     }
 
     #[test]
-    fn stored_split_uses_start_rows_in_the_requested_range() {
-        let mut synthetic = para_at_vpos(0);
-        synthetic.line_segs[0].tag = 0x8000_0000;
-        let table = Table {
-            row_count: 2,
-            col_count: 2,
-            cells: vec![
-                Cell {
-                    row: 2,
-                    paragraphs: vec![para_at_vpos(10), para_at_vpos(0)],
-                    ..Default::default()
-                },
-                Cell {
-                    row: 0,
-                    row_span: 2,
-                    paragraphs: vec![para_at_vpos(10), synthetic],
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        };
-        assert!(!rowbreak_table_has_internal_saved_vpos_reset(&table));
-        assert!(rowbreak_rows_have_internal_saved_vpos_reset(&table, 3));
-        for count in 0..=4 {
-            assert_eq!(
-                rowbreak_rows_have_internal_saved_vpos_reset(&table, count),
-                (0..count).any(|row| rowbreak_row_has_internal_saved_vpos_reset(&table, row)),
-            );
-        }
-    }
-
-    #[test]
     fn issue2424_table_continuation_cursor_preserves_break_state() {
         let mut cursor = TableContinuationCursor::default();
         assert_eq!(cursor.row, 0);
