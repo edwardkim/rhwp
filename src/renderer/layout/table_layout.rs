@@ -2626,6 +2626,31 @@ struct CellViewportClipState {
     upper_page_clip_line_reservation: f64,
 }
 
+/// 표 격자(열 폭·행 높이·누적 좌표)와 중첩 분할·scalar 플래그의 결과(#11046).
+struct TableRowFrame {
+    col_count: usize,
+    row_count: usize,
+    cell_spacing: f64,
+    col_widths: Vec<f64>,
+    row_heights: Vec<f64>,
+    col_x: Vec<f64>,
+    row_y: Vec<f64>,
+    source_reservation_height: Option<f64>,
+    /// viewport 기하로 추론한 분할. 호출자가 명시 분할과 or 로 다시 묶는다.
+    inferred_split: Option<NestedTableSplit>,
+    repeated_headers: nested_header_frame::NestedHeaderFrame,
+    row_y_shift: f64,
+    split_row_range: Option<(usize, usize)>,
+    split_y_offset: f64,
+    split_terminal: bool,
+    scalar_single_row_fragment: bool,
+    scalar_single_row_continuation_offset: Option<f64>,
+    scalar_single_row_fragment_content_offset: Option<f64>,
+    scalar_force_source_start_cut: bool,
+    scalar_preserve_source_cut_origin: bool,
+    scalar_single_row_continuation: bool,
+}
+
 /// 셀 세로 정렬용 콘텐츠 높이·저장 흐름 신뢰 판정 결과(#11046).
 struct CellAlignmentMetrics {
     total_content_height: f64,
@@ -4481,6 +4506,225 @@ impl LayoutEngine {
         )
     }
 
+    /// 열 폭·행 높이·누적 좌표와 중첩 분할 추론·row_y 시프트·scalar 플래그를
+    /// 계산한다(W3+W4, #11046 이동). 반환한 inferred_split 으로 호출자가
+    /// nested_split 을 다시 묶는다.
+    fn resolve_table_row_frame(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        y_start: f64,
+        measured_table: Option<&MeasuredTable>,
+        depth: usize,
+        table_meta: Option<(usize, usize)>,
+        nested_split: Option<&NestedTableSplit>,
+    ) -> TableRowFrame {
+        let col_count = table.col_count as usize;
+        let row_count = table.row_count as usize;
+        let cell_spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
+
+        // ── 1. 열 폭 + 행 높이 계산 ──
+        let col_widths = self.resolve_column_widths(table, col_count);
+        let row_heights = self.resolve_row_heights(
+            table,
+            col_count,
+            row_count,
+            measured_table,
+            styles,
+            depth > 0 || table.common.treat_as_char,
+        );
+        let mut source_reservation_height = measured_table
+            .and_then(|measured| measured.row_frame_heights.as_ref())
+            .filter(|rows| nested_split.is_none() && rows.len() == row_count)
+            .map(|_| row_heights.iter().sum::<f64>() + cell_spacing * (row_count + 1) as f64);
+        let mut row_heights = measured_table
+            .and_then(|measured| measured.row_frame_heights.as_ref())
+            .filter(|rows| nested_split.is_none() && rows.len() == row_count)
+            .cloned()
+            .unwrap_or(row_heights);
+        if let Some(prefix) = nested_split
+            .is_none()
+            .then(|| self.stored_merged_caption_rows(table, &row_heights))
+            .flatten()
+        {
+            row_heights[..2].copy_from_slice(&prefix);
+        }
+        if let Some(split) = nested_split {
+            for (row, height) in &split.row_growth {
+                if let Some(slot) = row_heights.get_mut(*row) {
+                    *slot += *height;
+                }
+            }
+        }
+        if std::env::var("RHWP_DIAG_TAC").is_ok() {
+            let decl: Vec<f64> = table
+                .cells
+                .iter()
+                .filter(|c| c.row_span == 1)
+                .map(|c| hwpunit_to_px(c.height as i32, self.dpi))
+                .collect();
+            eprintln!(
+                "[DIAG_TAC layout_table] tac={} depth={} mt={} meta={:?} rows={} y_start={:.1} decl_common_h={:.1} row_heights={:?} decl_cell_h={:?}",
+                table.common.treat_as_char,
+                depth,
+                measured_table.is_some(),
+                table_meta,
+                row_count,
+                y_start,
+                hwpunit_to_px(table.common.height as i32, self.dpi),
+                row_heights
+                    .iter()
+                    .map(|h| (h * 10.0).round() / 10.0)
+                    .collect::<Vec<_>>(),
+                decl.iter()
+                    .map(|h| (h * 10.0).round() / 10.0)
+                    .collect::<Vec<_>>(),
+            );
+        }
+
+        // ── 2. 누적 위치 계산 ──
+        let mut col_x = vec![cell_spacing; col_count + 1];
+        for i in 0..col_count {
+            col_x[i + 1] = col_x[i] + col_widths[i] + cell_spacing;
+        }
+        let mut row_y = vec![cell_spacing; row_count + 1];
+        for i in 0..row_count {
+            row_y[i + 1] = row_y[i] + row_heights[i] + cell_spacing;
+        }
+
+        // 부모 셀 조각이 전달한 viewport보다 큰 손자 표는, source-unit split이 따로
+        // 없는 경우에도 이 조각에서 실제 보이는 행까지만 생성한다. 종전에는 이 경우
+        // 전체 행을 RenderTree에 넣은 다음 조상 Cell clip으로만 숨겼다. clip은 SVG
+        // 잉크는 가리지만 쪽 하단 밖 TextLine까지 없애지는 않아, 다음 쪽 소유인 줄이
+        // 현재 쪽의 `LAYOUT_OVERFLOW_CELL`로 계상됐다(#3637 p28).
+        //
+        // 저장된 split은 source 소유를 표현하므로 항상 우선한다. 여기의 geometry
+        // fallback은 split 부재 + 실제 중첩 표(depth>0)로 한정한다. 저장 파일은 이
+        // 크기의 표에도 `treat_as_char` 비트를 남길 수 있으므로 그 비트로 제외하지
+        // 않으며, 다음 조각은 부모 RowBreak viewport가 다시 호출해 소유한다.
+        let inferred_viewport_split = if nested_split.is_none()
+            && depth > 0
+            && col_area.height > 0.0
+            && row_y.last().copied().unwrap_or(0.0) > col_area.height + 0.5
+        {
+            Some(calc_nested_split_rows(
+                &row_heights,
+                cell_spacing,
+                0.0,
+                col_area.height,
+            ))
+        } else {
+            None
+        };
+        if std::env::var("RHWP_DIAG_TAC").is_ok() {
+            eprintln!(
+                "[DIAG_TAC viewport] depth={} meta={:?} col_area=({:.1},{:.1},{:.1},{:.1}) y_start={:.1} row_y_end={:.1} explicit_split={:?} inferred={:?}",
+                depth,
+                table_meta,
+                col_area.x,
+                col_area.y,
+                col_area.width,
+                col_area.height,
+                y_start,
+                row_y.last().copied().unwrap_or(0.0),
+                nested_split.map(|s| (s.start_row, s.end_row, s.visible_height)),
+                inferred_viewport_split
+                    .as_ref()
+                    .map(|s| (s.start_row, s.end_row, s.visible_height)),
+            );
+        }
+        let nested_split = nested_split.or(inferred_viewport_split.as_ref());
+        let repeated_headers = self.nested_header_frame(
+            table,
+            nested_split.map_or(0, |split| split.start_row),
+            &row_heights,
+        );
+
+        // 중첩 표 부분 렌더링: row_y를 시프트하여 보이는 행만 표시
+        let (row_y_shift, split_row_range, split_y_offset) = if let Some(split) = nested_split {
+            let sr = split.start_row.min(row_count);
+            let er = split.end_row.min(row_count);
+            let shift = row_y[sr];
+            let header_end = repeated_headers.rows.last().map_or(0, |row| row + 1);
+            let header_y = row_y[..=header_end].to_vec();
+            // 제목행은 새 조각 상단에 반복하고, 선택한 본문은 그 예약 공간 뒤에서 시작한다.
+            for y in row_y.iter_mut() {
+                *y += repeated_headers.height - shift;
+            }
+            if header_end > 0 {
+                row_y[..=header_end].copy_from_slice(&header_y);
+            }
+            // [#8715] 시작 행 안쪽에서 이어받으면 앞 쪽이 이미 보인 띠만큼 시작 행 상자가
+            // 줄고, 뒤 행은 상자째 그만큼 올라간다. 내용 오프셋은 시작 행 칸에만 준다.
+            if split.offset_within_start > 0.5 && er > sr {
+                let start_top = row_y[sr];
+                for y in row_y.iter_mut().take(row_count + 1).skip(sr + 1) {
+                    *y = (*y - split.offset_within_start).max(start_top);
+                }
+            }
+            // end_row 이후의 모든 row_y를 캡하여 spanning 셀이 보이는 영역을 초과하지 않도록 함
+            let cap_y = if split.visible_height > 0.0 {
+                split.visible_height.min(row_y[er])
+            } else {
+                row_y[er]
+            };
+            for i in er..=row_count {
+                row_y[i] = cap_y;
+            }
+            // start_row 내부 오프셋: 이미 이전 페이지에 표시된 부분만큼 위로 올림
+            (shift, Some((sr, er)), split.offset_within_start)
+        } else {
+            (0.0, None, 0.0)
+        };
+        // [#3658] 종료 조각 여부 — 셀 하단 초과 줄 드롭 예외 판정에 사용.
+        let split_terminal = nested_split.is_some_and(|s| s.terminal);
+        // PR #4122의 재귀 child cursor가 있으면 자식 RowCut이 continuation 소유권을
+        // 직접 결정한다. 기존 1×1 위치/정렬 보정은 그 cursor가 없는 scalar fallback
+        // continuation에서만 적용해 같은 흐름 오프셋을 두 번 소비하지 않는다.
+        let scalar_single_row_fragment = nested_split.is_some_and(|split| {
+            row_count == 1
+                && col_count == 1
+                && split.start_row == 0
+                && split.end_row >= 1
+                && split.recursive_cut.is_none()
+        });
+        let scalar_single_row_continuation_offset = nested_split.and_then(|split| {
+            (scalar_single_row_fragment && split.offset_within_start > 0.5)
+                .then_some(split.offset_within_start)
+        });
+        let scalar_single_row_fragment_content_offset = nested_split
+            .filter(|_| scalar_single_row_fragment)
+            .map(|split| split.content_offset);
+        let scalar_force_source_start_cut = nested_split
+            .is_some_and(|split| scalar_single_row_fragment && split.force_source_start_cut);
+        let scalar_preserve_source_cut_origin = nested_split
+            .is_some_and(|split| scalar_single_row_fragment && split.preserve_source_cut_origin);
+        let scalar_single_row_continuation = scalar_single_row_continuation_offset.is_some();
+        TableRowFrame {
+            col_count,
+            row_count,
+            cell_spacing,
+            col_widths,
+            row_heights,
+            col_x,
+            row_y,
+            source_reservation_height,
+            inferred_split: inferred_viewport_split,
+            repeated_headers,
+            row_y_shift,
+            split_row_range,
+            split_y_offset,
+            split_terminal,
+            scalar_single_row_fragment,
+            scalar_single_row_continuation_offset,
+            scalar_single_row_fragment_content_offset,
+            scalar_force_source_start_cut,
+            scalar_preserve_source_cut_origin,
+            scalar_single_row_continuation,
+        }
+    }
+
     /// 1×1 래퍼 표 감지 — 외곽 표를 무시하고 내부 표를 직접 렌더링하는 펼침
     /// 경로(W2, #11046 이동). 펼침이 적용되면 뒤 흐름의 y 끝을 돌려주고,
     /// 아니면 None으로 일반 표 배치를 계속한다.
@@ -4949,187 +5193,38 @@ impl LayoutEngine {
             return y_end;
         }
 
-        let col_count = table.col_count as usize;
-        let row_count = table.row_count as usize;
-        let cell_spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
-
-        // ── 1. 열 폭 + 행 높이 계산 ──
-        let col_widths = self.resolve_column_widths(table, col_count);
-        let row_heights = self.resolve_row_heights(
-            table,
+        let TableRowFrame {
             col_count,
             row_count,
-            measured_table,
-            styles,
-            depth > 0 || table.common.treat_as_char,
-        );
-        let mut source_reservation_height = measured_table
-            .and_then(|measured| measured.row_frame_heights.as_ref())
-            .filter(|rows| nested_split.is_none() && rows.len() == row_count)
-            .map(|_| row_heights.iter().sum::<f64>() + cell_spacing * (row_count + 1) as f64);
-        let mut row_heights = measured_table
-            .and_then(|measured| measured.row_frame_heights.as_ref())
-            .filter(|rows| nested_split.is_none() && rows.len() == row_count)
-            .cloned()
-            .unwrap_or(row_heights);
-        if let Some(prefix) = nested_split
-            .is_none()
-            .then(|| self.stored_merged_caption_rows(table, &row_heights))
-            .flatten()
-        {
-            row_heights[..2].copy_from_slice(&prefix);
-        }
-        if let Some(split) = nested_split {
-            for (row, height) in &split.row_growth {
-                if let Some(slot) = row_heights.get_mut(*row) {
-                    *slot += *height;
-                }
-            }
-        }
-        if std::env::var("RHWP_DIAG_TAC").is_ok() {
-            let decl: Vec<f64> = table
-                .cells
-                .iter()
-                .filter(|c| c.row_span == 1)
-                .map(|c| hwpunit_to_px(c.height as i32, self.dpi))
-                .collect();
-            eprintln!(
-                "[DIAG_TAC layout_table] tac={} depth={} mt={} meta={:?} rows={} y_start={:.1} decl_common_h={:.1} row_heights={:?} decl_cell_h={:?}",
-                table.common.treat_as_char,
-                depth,
-                measured_table.is_some(),
-                table_meta,
-                row_count,
-                y_start,
-                hwpunit_to_px(table.common.height as i32, self.dpi),
-                row_heights
-                    .iter()
-                    .map(|h| (h * 10.0).round() / 10.0)
-                    .collect::<Vec<_>>(),
-                decl.iter()
-                    .map(|h| (h * 10.0).round() / 10.0)
-                    .collect::<Vec<_>>(),
-            );
-        }
-
-        // ── 2. 누적 위치 계산 ──
-        let mut col_x = vec![cell_spacing; col_count + 1];
-        for i in 0..col_count {
-            col_x[i + 1] = col_x[i] + col_widths[i] + cell_spacing;
-        }
-        let mut row_y = vec![cell_spacing; row_count + 1];
-        for i in 0..row_count {
-            row_y[i + 1] = row_y[i] + row_heights[i] + cell_spacing;
-        }
-
-        // 부모 셀 조각이 전달한 viewport보다 큰 손자 표는, source-unit split이 따로
-        // 없는 경우에도 이 조각에서 실제 보이는 행까지만 생성한다. 종전에는 이 경우
-        // 전체 행을 RenderTree에 넣은 다음 조상 Cell clip으로만 숨겼다. clip은 SVG
-        // 잉크는 가리지만 쪽 하단 밖 TextLine까지 없애지는 않아, 다음 쪽 소유인 줄이
-        // 현재 쪽의 `LAYOUT_OVERFLOW_CELL`로 계상됐다(#3637 p28).
-        //
-        // 저장된 split은 source 소유를 표현하므로 항상 우선한다. 여기의 geometry
-        // fallback은 split 부재 + 실제 중첩 표(depth>0)로 한정한다. 저장 파일은 이
-        // 크기의 표에도 `treat_as_char` 비트를 남길 수 있으므로 그 비트로 제외하지
-        // 않으며, 다음 조각은 부모 RowBreak viewport가 다시 호출해 소유한다.
-        let inferred_viewport_split = if nested_split.is_none()
-            && depth > 0
-            && col_area.height > 0.0
-            && row_y.last().copied().unwrap_or(0.0) > col_area.height + 0.5
-        {
-            Some(calc_nested_split_rows(
-                &row_heights,
-                cell_spacing,
-                0.0,
-                col_area.height,
-            ))
-        } else {
-            None
-        };
-        if std::env::var("RHWP_DIAG_TAC").is_ok() {
-            eprintln!(
-                "[DIAG_TAC viewport] depth={} meta={:?} col_area=({:.1},{:.1},{:.1},{:.1}) y_start={:.1} row_y_end={:.1} explicit_split={:?} inferred={:?}",
-                depth,
-                table_meta,
-                col_area.x,
-                col_area.y,
-                col_area.width,
-                col_area.height,
-                y_start,
-                row_y.last().copied().unwrap_or(0.0),
-                nested_split.map(|s| (s.start_row, s.end_row, s.visible_height)),
-                inferred_viewport_split
-                    .as_ref()
-                    .map(|s| (s.start_row, s.end_row, s.visible_height)),
-            );
-        }
-        let nested_split = nested_split.or(inferred_viewport_split.as_ref());
-        let repeated_headers = self.nested_header_frame(
+            cell_spacing,
+            col_widths,
+            row_heights,
+            col_x,
+            mut row_y,
+            mut source_reservation_height,
+            inferred_split,
+            repeated_headers,
+            row_y_shift,
+            split_row_range,
+            split_y_offset,
+            split_terminal,
+            scalar_single_row_fragment,
+            scalar_single_row_continuation_offset,
+            scalar_single_row_fragment_content_offset,
+            scalar_force_source_start_cut,
+            scalar_preserve_source_cut_origin,
+            scalar_single_row_continuation,
+        } = self.resolve_table_row_frame(
             table,
-            nested_split.map_or(0, |split| split.start_row),
-            &row_heights,
+            styles,
+            col_area,
+            y_start,
+            measured_table,
+            depth,
+            table_meta,
+            nested_split,
         );
-
-        // 중첩 표 부분 렌더링: row_y를 시프트하여 보이는 행만 표시
-        let (row_y_shift, split_row_range, split_y_offset) = if let Some(split) = nested_split {
-            let sr = split.start_row.min(row_count);
-            let er = split.end_row.min(row_count);
-            let shift = row_y[sr];
-            let header_end = repeated_headers.rows.last().map_or(0, |row| row + 1);
-            let header_y = row_y[..=header_end].to_vec();
-            // 제목행은 새 조각 상단에 반복하고, 선택한 본문은 그 예약 공간 뒤에서 시작한다.
-            for y in row_y.iter_mut() {
-                *y += repeated_headers.height - shift;
-            }
-            if header_end > 0 {
-                row_y[..=header_end].copy_from_slice(&header_y);
-            }
-            // [#8715] 시작 행 안쪽에서 이어받으면 앞 쪽이 이미 보인 띠만큼 시작 행 상자가
-            // 줄고, 뒤 행은 상자째 그만큼 올라간다. 내용 오프셋은 시작 행 칸에만 준다.
-            if split.offset_within_start > 0.5 && er > sr {
-                let start_top = row_y[sr];
-                for y in row_y.iter_mut().take(row_count + 1).skip(sr + 1) {
-                    *y = (*y - split.offset_within_start).max(start_top);
-                }
-            }
-            // end_row 이후의 모든 row_y를 캡하여 spanning 셀이 보이는 영역을 초과하지 않도록 함
-            let cap_y = if split.visible_height > 0.0 {
-                split.visible_height.min(row_y[er])
-            } else {
-                row_y[er]
-            };
-            for i in er..=row_count {
-                row_y[i] = cap_y;
-            }
-            // start_row 내부 오프셋: 이미 이전 페이지에 표시된 부분만큼 위로 올림
-            (shift, Some((sr, er)), split.offset_within_start)
-        } else {
-            (0.0, None, 0.0)
-        };
-        // [#3658] 종료 조각 여부 — 셀 하단 초과 줄 드롭 예외 판정에 사용.
-        let split_terminal = nested_split.is_some_and(|s| s.terminal);
-        // PR #4122의 재귀 child cursor가 있으면 자식 RowCut이 continuation 소유권을
-        // 직접 결정한다. 기존 1×1 위치/정렬 보정은 그 cursor가 없는 scalar fallback
-        // continuation에서만 적용해 같은 흐름 오프셋을 두 번 소비하지 않는다.
-        let scalar_single_row_fragment = nested_split.is_some_and(|split| {
-            row_count == 1
-                && col_count == 1
-                && split.start_row == 0
-                && split.end_row >= 1
-                && split.recursive_cut.is_none()
-        });
-        let scalar_single_row_continuation_offset = nested_split.and_then(|split| {
-            (scalar_single_row_fragment && split.offset_within_start > 0.5)
-                .then_some(split.offset_within_start)
-        });
-        let scalar_single_row_fragment_content_offset = nested_split
-            .filter(|_| scalar_single_row_fragment)
-            .map(|split| split.content_offset);
-        let scalar_force_source_start_cut = nested_split
-            .is_some_and(|split| scalar_single_row_fragment && split.force_source_start_cut);
-        let scalar_preserve_source_cut_origin = nested_split
-            .is_some_and(|split| scalar_single_row_fragment && split.preserve_source_cut_origin);
-        let scalar_single_row_continuation = scalar_single_row_continuation_offset.is_some();
+        let nested_split = nested_split.or(inferred_split.as_ref());
         let mut row_col_x = match build_row_col_x(
             table,
             &col_widths,
