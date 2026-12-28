@@ -746,14 +746,14 @@ pub(crate) fn faux_bold_stroke_width(style: &TextStyle, font_size: f64) -> Optio
 }
 
 impl TextStyle {
-    /// 명시한 한컴바탕 대체가 기호 전진과 잉크에 함께 적용되는 경우다.
+    /// 명시한 한컴바탕 대체가 기호 전진과 잉크에 함께 적용되는 경우다. 기호 슬롯에 직접 선언한
+    /// 공급자는 영문 슬롯을 굴림이 공급한다는 간접 근거(#10127)보다 앞선다.
     pub(crate) fn explicit_batang_symbol_supplier(&self) -> bool {
         self.glyph_fallback_advance_explicit
             && self.source_font_is_hft
             && !self.source_hwp3_hft_bold
             && !self.natural_program_metrics
             && !self.italic
-            && !self.latin_slot_gulim_supply
             && self
                 .original_glyph_metric_family
                 .as_deref()
