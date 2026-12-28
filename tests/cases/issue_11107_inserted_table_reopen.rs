@@ -188,3 +188,35 @@ fn text_line_below_its_table_stays_below_it_after_reopening() {
         assert!((top - expected).abs() < 0.5, "{kind}: {top} != {expected}");
     }
 }
+
+/// 문서 맨 앞에 표를 두 개 넣는다.
+fn with_two_leading_tables(name: &str) -> HwpDocument {
+    let path = format!("{}/samples/{name}", env!("CARGO_MANIFEST_DIR"));
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    doc.create_table_native(0, 0, 0, 2, 2).unwrap();
+    doc.create_table_native(0, 2, 0, 2, 2).unwrap();
+    doc
+}
+
+/// 한글 2024 인쇄는 2쪽이다. 글이 없는 표 문단의 줄까지 표 아래로 옮기면 1쪽으로 줄어든다.
+#[test]
+fn table_without_host_text_keeps_the_page_count_after_reopening() {
+    let doc = with_two_leading_tables("issue8855/36388005-host-below-header-table.hwpx");
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+        assert_eq!(reopened.page_count(), 2, "{kind}");
+    }
+}
+
+/// 원본의 다음 문단은 아래로 떨어진 표 위의 빈 공간에 있다. 그 표의 높이를 더하면 마지막 "붙임" 줄이
+/// 1쪽 용지 밖에 그려진다. 한글 2024 인쇄는 2쪽이다.
+#[test]
+fn text_above_an_offset_table_does_not_move_below_it_after_reopening() {
+    let doc = with_two_leading_tables("issue4599/36374873_night_guard_log.hwpx");
+    let reopened =
+        HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+    assert_eq!(reopened.page_count(), 2);
+}
