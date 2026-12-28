@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/publish_guide.md
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 ---
 
 # crates.io 소비 계약과 초회 수동 게시
@@ -21,8 +21,10 @@ last_verified: 2026-12-26
 1. [정책](../../packaging/crates-io/source-policy.json)의 패키지 버전·원본·해시를 확인한다.
    `rhwp-contracts 0.1.1`처럼 게시본과 같은 패키지는 그 아카이브를 사용한다.
    `rhwp-ooxml-chart`는 게시된 0.1.3 이후 소스가 바뀌어 새 버전이 필요하다.
+   `rhwp-password-crypto`는 `quick-xml 0.43`을 사용하므로 0.1.2를 새로 패키징한다.
+   기존 0.1.1 아카이브는 `quick-xml 0.42`를 사용한다.
 2. 정식 버전 결정 후 제품 두 매니페스트와 `Cargo.lock`, 정책에서 엔진과 CLI의 버전을 맞춘다.
-   CLI의 엔진 의존성은 `=<엔진 버전>`을 사용한다. 차트와 PDF 의존성의 새 버전을 먼저 공급한다.
+   CLI의 엔진 의존성은 `=<엔진 버전>`을 사용한다. 암호화, 차트, PDF 의존성의 새 버전을 먼저 공급한다.
 3. 엔진을 게시한 뒤 실제 인덱스에 반영된 체크섬이 CLI의 잠금 파일과 같은지 확인한다.
    CLI를 마지막에 게시한다. 새 이름의 사용 가능 여부와 권한은 게시 직전에 별도로 확인한다.
 4. 새 CLI를 별도 경로에 전체 설치한 뒤 각 `--bin` 단독 설치와 명령별 버전·출력을 대조한다.
