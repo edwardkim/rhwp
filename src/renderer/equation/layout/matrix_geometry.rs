@@ -16,6 +16,29 @@ pub(super) fn is_standalone_eqalign(node: &EqNode) -> bool {
     }
 }
 
+/// 묶음 명령 없이 `#`로 나눈 줄도 내용이 있는 줄마다 `&`가 있으면 EQALIGN 처럼 첫 칸을 공유한다.
+/// `&` 자신은 폭이 없다(문서 #868 131쪽, 한글 2020: `mu &= …# `````` &= …` 다섯 줄의 등호가
+/// 모두 298.6px 이고 첫 칸은 가장 넓은 여섯 공백의 폭이다).
+fn tab_aligned_rows(children: &[EqNode]) -> Option<(Vec<(EqNode, EqNode)>, Vec<bool>)> {
+    let is_tab = |node: &EqNode| matches!(node, EqNode::Space(super::SpaceKind::Tab));
+    let mut rows = Vec::new();
+    let mut marks = Vec::new();
+    for line in children.split(|node| matches!(node, EqNode::Newline)) {
+        if line.is_empty() {
+            rows.push((EqNode::Empty, EqNode::Empty));
+            marks.push(false);
+            continue;
+        }
+        let at = line.iter().position(is_tab)?;
+        rows.push((
+            EqNode::Row(line[..at].to_vec()).simplify(),
+            EqNode::Row(line[at + 1..].to_vec()).simplify(),
+        ));
+        marks.push(true);
+    }
+    marks.contains(&true).then_some((rows, marks))
+}
+
 impl EqLayout {
     pub(super) fn layout_matrix(
         &self,
@@ -277,6 +300,11 @@ impl EqLayout {
     pub(super) fn layout_newline_rows(&self, children: &[EqNode], fs: f64) -> LayoutBox {
         if self.implicit_legacy_font {
             return self.layout_implicit_rows(children, fs);
+        }
+        if self.hancom_math_face {
+            if let Some((rows, marks)) = tab_aligned_rows(children) {
+                return self.layout_aligned_rows(&rows, &marks, fs, 0.0);
+            }
         }
         // 빈 행도 남기고, 일반 줄은 & 정렬 여백 없이 왼쪽 원점을 공유한다.
         let rows: Vec<_> = children
