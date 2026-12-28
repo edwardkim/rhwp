@@ -85,6 +85,27 @@ Issue: #11046 · 2026-12-28 · [수행계획서](../plans/task_m100_11046_impl.m
 
 상세 경계·이름은 착수 시점의 코드로 확정하고 본 문서에 추가 기록한다.
 
+## 3c. 2A 진행 기록 (2026-12-28)
+
+커밋 A~E로 2A의 비보류 추출을 완료했다. 전부 동일 로직 이동이며, 커밋마다 19쪽 소형
+corpus + 편람 2종 766쪽의 debug like-for-like 해시 동등성을 확인했다.
+
+| 커밋 | 내용 |
+| --- | --- |
+| A `72eef23505` | 수식 arm → `layout_cell_inline_equation`, `CellParaCursors`(&mut 재차용 묶음) 도입 |
+| B `c8c20aa6a2` | 도형 arm → `layout_cell_inline_shape`, `CellParaArmContext`(읽기 전용 문맥) 도입. `continue`→`return`(match가 루프 본문의 전부임을 확인) |
+| C `68bf356db8` | 그림 arm(≈1,200줄) → `layout_cell_inline_picture_control`(기존 paragraph_layout 동명 메서드와 구분). 커서 5종·문맥 20종 확장, `ParagraphPictureBand` 재노출 |
+| D `87641f8d52` | P4+P5 → `resolve_cell_para_anchor`(+`CellParaAnchorState` 7종) |
+| E `ffde69b3c4` | P6 → `prepare_cell_tac_rows` |
+
+- `layout_horizontal_cell_paragraphs`: **3,915 → 2,077줄** (남은 주 덩어리는 보류 중인
+  Table arm 935줄 — #11008 병합 후 같은 방식으로 추출하면 1,100줄 안팎).
+- 기계 이동의 함정과 대응을 기록한다: 경로 세그먼트(`::table::`)·구조체 필드 이름·범위
+  `..end`·record-update `..inner_area`·클로저 매개변수 그림자(`|cell|`, `|ctx|`)·포맷
+  문자열 인라인 캡처는 단순 개명으로 깨진다. 가드 정규식(콜론·점·`::` 제외), 문자열
+  마스킹, DIAG 직전 지역 바인딩, 알파 개명으로 처리했고 전부 컴파일러와 해시 동등성이
+  최종 검증했다.
+
 ## 4. 커밋 단위와 검증 (1단계 승계 + 사건 교훈 반영)
 
 - 추출 1건 = 커밋 1개. 커밋마다 `cargo check`/`clippy -p rhwp` + **debug·기본 feature
