@@ -150,7 +150,7 @@ import {
 } from './static-svg-path-layers';
 import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveLocalFont, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
   hasHostFontProvider, loadRendererLocalFont, getHostFontState, type LocalFontRecord } from '@/core/local-fonts';
-import { hostFontStyle } from '@/core/host-font-requests';
+import { hostFontStyle, positionedEquationFamilies } from '@/core/host-font-requests';
 import { canvasKitFontFaceData } from './canvaskit/sfnt-face';
 import { projectedSubstituteTargets } from '@/core/font-rule-runtime';
 import type { CanvasKitBundledFontSource } from '@/core/font-loader';
@@ -5303,7 +5303,7 @@ export class CanvasKitLayerRenderer {
       case 'hancomGlyphs':
         return drawPositionedEquationGlyphs({
           canvasKit: this.canvasKit,
-          typefaces: this.positionedEquationTypefaces(layout.kind.fontFamily ?? 'HyhwpEQ'),
+          typefaces: this.positionedEquationTypefaces(positionedEquationFamilies(layout.kind)),
           maxTextLength: CanvasKitLayerRenderer.MAX_EQUATION_TEXT_LENGTH,
           makeFillPaint: fillColor => this.makeFillPaint(fillColor),
         }, canvas, layout.kind, x, y + layout.baseline, fontSize, color);

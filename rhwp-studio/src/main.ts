@@ -8,7 +8,7 @@ import { isPdfInput, type PdfInputSource } from './core/pdf-open';
 import { showPdfImportDialog, cancelPdfImport } from './ui/pdf-import-dialog';
 import { installCommandErrorGlobalRouting, StudioCommandError, inspectCommandError, type CommandErrorV1 } from '@/core/command-error';
 import { hostFontLayoutEnabled, setHostFontProvider, onHostFontsChanged, hasHostFontProvider, prepareHostFontCatalog, getHostFontState, localFontFaceKey, type LocalFontRecord } from '@/core/local-fonts';
-import { collectHostFontRequests, collectDocumentCanvasKitFontUsage, resolveDocumentCanvasKitFontUsage, type DocumentCanvasKitFontUsage } from '@/core/host-font-requests';
+import { LEGACY_EQUATION_FAMILY, collectHostFontRequests, collectDocumentCanvasKitFontUsage, resolveDocumentCanvasKitFontUsage, type DocumentCanvasKitFontUsage } from '@/core/host-font-requests';
 import { WasmBridge } from '@/core/wasm-bridge';
 import { installDocumentTitle } from '@/ui/document-title';
 import type { CanvasKitDocumentPreflight, DocumentInfo, PageInfo } from '@/core/types';
@@ -85,6 +85,7 @@ import {
   localFontNamesIntersect,
   loadStoredLocalFonts,
   resolveLocalFont,
+  resolveRendererLocalFont,
 } from '@/core/local-fonts';
 import { userSettings } from '@/core/user-settings';
 import { AutosaveManager, type AutosaveScheduleSettings, type AutosaveStatus } from '@/recovery/autosave-manager';
@@ -637,7 +638,11 @@ async function initialize(): Promise<void> {
       if (!report.complete || required.length === 0) return required;
       let usage = documentFontUsage.get(report);
       if (!usage) {
-        if (!wasm.getDocumentInfo().fontSubstitutions?.length) return required;
+        // 설치된 대체 후보가 있을 때만 숫자와 전용 슬롯을 구분한다.
+        const needsEquationUsage = required.includes(LEGACY_EQUATION_FAMILY)
+          && !resolveRendererLocalFont(LEGACY_EQUATION_FAMILY)
+          && !!resolveRendererLocalFont('HyhwpEQ');
+        if (!needsEquationUsage && !wasm.getDocumentInfo().fontSubstitutions?.length) return required;
         function* pageTrees() {
           for (let page = 0; page < wasm.pageCount; page++) {
             yield wasm.getPageLayerTreeObject(page, renderProfile, { forScreenReplay: true });

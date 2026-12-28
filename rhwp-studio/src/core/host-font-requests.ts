@@ -21,6 +21,16 @@ export function resolveLocalFontChain(family: string, style?: LayerTextStyle): L
   return null;
 }
 
+export const LEGACY_EQUATION_FAMILY = 'RHWP Hancom Legacy Equation';
+
+/** 옛 수식의 숫자는 같은 Unicode 숫자를 쓴다. 원본 전진·기울기는 런에 남겨 둔다.
+ * 전용 슬롯과 뺄셈표는 프로그램마다 뜻이 달라 대체하지 않는다. */
+export function positionedEquationFamilies(run: Extract<LayerEquationLayoutBox['kind'], { type: 'hancomGlyphs' }>): string {
+  const family = run.fontFamily ?? 'HyhwpEQ';
+  return family === LEGACY_EQUATION_FAMILY && /^[0-9]+$/.test(run.glyphs)
+    ? `${family}, HyhwpEQ` : family;
+}
+
 export interface DocumentCanvasKitFontUsage {
   family: string;
   bold: boolean;
@@ -37,6 +47,13 @@ export function collectDocumentCanvasKitFontUsage(trees: Iterable<PageLayerTree>
       if (node.kind === 'group') stack.push(...node.children);
       else if (node.kind === 'clipRect' || node.kind === 'clipPath') stack.push(node.child);
       else for (const op of node.ops) {
+        if (op.type === 'equation') {
+          for (const family of hancomEquationFamilies(op.layoutBox)) {
+            if (primaryHostFontFamily(family) !== LEGACY_EQUATION_FAMILY) continue;
+            usages.set(family, { family, bold: false, italic: false });
+          }
+          continue;
+        }
         if (op.type !== 'textRun' && op.type !== 'charOverlap' && op.type !== 'footnoteMarker') continue;
         const style = op.type === 'footnoteMarker' ? (op.style ?? { fontFamily: op.fontFamily }) : op.style;
         const family = style?.fontFamily;
@@ -86,7 +103,7 @@ function hancomEquationFamilies(root: LayerEquationLayoutBox | undefined): Set<s
     seen.add(box);
     const kind = box.kind;
     switch (kind.type) {
-      case 'hancomGlyphs': families.add(kind.fontFamily ?? 'HyhwpEQ'); break;
+      case 'hancomGlyphs': families.add(positionedEquationFamilies(kind)); break;
       case 'fontGlyph': {
         // % 등 낱글자도 글리프 런과 같은 원 face를 사용한다. 공개 윤곽은 글꼴이 필요 없다.
         const family = equationSourceFamily(primaryHostFontFamily(kind.fontFamily));
