@@ -2696,7 +2696,19 @@ fn measure_scalar_advance<'a>(
             && !style.glyph_fallback_advance_explicit)
             .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
             .flatten();
+        // #10833 별지 2쪽 U+2027은 SimSun을 선언했지만 한컴 2020의
+        // 공급 글꼴은 Haansoft Batang이다. 직접 지정한 대체 글꼴은 보존한다.
+        let point_supplier = (c == '\u{2027}'
+            && !style.hangul2024_layout
+            && !style.bold
+            && !style.italic
+            && !source_hft
+            && !style.glyph_fallback_advance_explicit
+            && css_primary_face(measured_family) == "SimSun")
+            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+            .flatten();
         let glyph_supplier = hft_bullet_fallback
+            .or(point_supplier)
             .or(literal_hyphen_supplier)
             .or(dash_supplier)
             .or(hancom2024_glyph_supplier)

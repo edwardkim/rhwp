@@ -403,6 +403,119 @@ pub(super) fn localize_paper_lines(
     Some(paragraphs)
 }
 
+/// 문단마다 한 줄인 용지 좌표 글상자는 저장 폭이 해당 줄의 옛 잉크
+/// 폭이다. 대체 글꼴이 더 넓으면 상자 오른쪽 경계까지 먼저 소비한다.
+/// 새 줄은 저장 줄 높이만큼만 다음 문단의 원점을 민다.
+pub(super) fn fit_paper_text(
+    paragraphs: &mut [crate::model::paragraph::Paragraph],
+    styles: &ResolvedStyleSet,
+    width: i32,
+    dpi: f64,
+) -> i32 {
+    use crate::renderer::layout::estimate_text_width_exact;
+    if paragraphs
+        .iter()
+        .any(|p| p.line_segs.len() != 1 || p.text.contains(['\r', '\n', '\t']))
+    {
+        return 0;
+    }
+    let mut shift = 0i32;
+    for p in paragraphs {
+        let seg = &mut p.line_segs[0];
+        seg.vertical_pos = seg.vertical_pos.saturating_add(shift);
+        if seg.text_start != 0
+            || seg.line_spacing != 0
+            || seg.baseline_distance != seg.text_height
+            || seg.text_height != seg.line_height
+            || seg.line_height <= 0
+            || seg.column_start < 0
+            || seg.column_start >= width
+            || !(p.text.contains("---") || p.text.contains('\u{a0}'))
+            || !styles
+                .para_styles
+                .get(p.para_shape_id as usize)
+                .is_some_and(|s| {
+                    s.alignment == crate::model::style::Alignment::Left && s.indent == 0.0
+                })
+        {
+            continue;
+        }
+        let available = width - seg.column_start;
+        let limit = hwpunit_to_px(available, dpi);
+        let comp = compose_paragraph_in_context(p, styles);
+        let [line] = comp.lines.as_slice() else {
+            continue;
+        };
+        if !line.runs.iter().any(|run| {
+            let style = run.text_style(styles);
+            style.metric_font_family.as_deref() == Some("Haansoft Batang")
+                && (run.text.contains("---") || run.text.contains('\u{a0}'))
+        }) {
+            continue;
+        }
+        // 대시 리더를 줄 나눔용 폭으로 압축하면 자연 폭이 넘친 사실을
+        // 잃는다. 글꼴의 단일 하이픈 전진으로 같은 문자의 반복을 잰다.
+        let mut advances = Vec::new();
+        for run in &line.runs {
+            let style = run.text_style(styles);
+            let hyphen = estimate_text_width_exact("-", &style);
+            let pos = crate::renderer::layout::compute_char_positions(&run.text, &style);
+            for (c, w) in run.text.chars().zip(pos.windows(2)) {
+                advances.push((c, if c == '-' { hyphen } else { w[1] - w[0] }));
+            }
+        }
+        if !advances.iter().map(|a| a.0).eq(p.text.chars()) {
+            continue;
+        }
+        let mut x = 0.0;
+        let overflow = advances.iter().position(|(_, w)| {
+            x += w;
+            x > limit
+        });
+        let seg = &mut p.line_segs[0];
+        let Some(mut at) = overflow else {
+            if x > hwpunit_to_px(seg.segment_width, dpi) {
+                seg.segment_width = available;
+            }
+            continue;
+        };
+        // 번호와 본문 사이의 묶음 빈칸은 영문 글꼴의 공백보다 넓을 수
+        // 있다. 이 빈칸 안에서 마지막 리더만 넘치면 줄 맞춤에 맡긴다.
+        // 빈칸이 없는 연속 대시는 이 여유를 사용할 수 없다.
+        if at + 1 == advances.len()
+            && p.text.ends_with("---")
+            && advances.iter().any(|&(c, w)| c == '\u{a0}' && x - limit < w)
+        {
+            seg.segment_width = available;
+            continue;
+        }
+        // 온전한 대시 묶음이 다음 줄에 들어가면 묶음 앞에서 끊는다.
+        // 묶음 자체가 한 줄보다 길 때만 문자 경계에서 나눈다.
+        if advances[at].0 == '-' {
+            let start = advances[..at]
+                .iter()
+                .rposition(|(c, _)| *c != '-')
+                .map_or(0, |i| i + 1);
+            if start > 0 && advances[start..].iter().map(|a| a.1).sum::<f64>() <= limit {
+                at = start;
+            }
+        }
+        if at == 0 || advances[at..].iter().map(|a| a.1).sum::<f64>() > limit {
+            continue;
+        }
+        let Some(&offset) = p.char_offsets.get(at) else {
+            continue;
+        };
+        seg.segment_width = available;
+        let mut tail = seg.clone();
+        tail.text_start = offset;
+        tail.vertical_pos = seg.vertical_pos.saturating_add(seg.line_height);
+        shift = shift.saturating_add(seg.line_height);
+        p.line_segs.push(tail);
+    }
+    shift
+}
+
 /// 용지 좌표로 확인한 글상자의 렌더용 줄에만 적용한다. #10833 인쇄본에서
 /// 기준선이 줄 맨 아래인 한 줄 문단은 글꼴보다 큰 저장 상자에 맞춰 글자를
 /// 내리지 않는다. #5825의 하강부 복원은 유지하되 글자의 어센트를 사용한다.
@@ -435,33 +548,38 @@ pub(super) fn restore_paper_baselines(
         return;
     }
     for (para, layout) in text_box.paragraphs.iter().zip(composed) {
-        let ([stored], [line]) = (para.line_segs.as_slice(), layout.lines.as_mut_slice()) else {
+        let [stored] = para.line_segs.as_slice() else {
             continue;
         };
-        let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
-            continue;
-        };
-        if style.vertical_alignment != 0
-            || crate::renderer::composer::line_metrics_regenerated(para, 0)
-            || stored.baseline_distance != stored.text_height
-            || stored.text_height != stored.line_height
-            || line.baseline_distance != stored.baseline_distance
-            || line.line_height != stored.line_height
-            || para.text.trim().is_empty()
-        {
+        if layout.lines.len() > 1 && !para.text.contains("---") && !para.text.contains('\u{a0}') {
             continue;
         }
-        let font = crate::renderer::composed_line_max_font_size(line, para, styles);
-        if font > 0.0 {
-            let metrics = crate::renderer::composer::frame_metrics_for_line(
-                font,
-                font,
-                style.line_spacing_type,
-                style.line_spacing,
-                dpi,
-            );
-            if metrics.text_height < stored.text_height {
-                line.baseline_distance = metrics.baseline_distance;
+        for line in &mut layout.lines {
+            let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
+                continue;
+            };
+            if style.vertical_alignment != 0
+                || crate::renderer::composer::line_metrics_regenerated(para, 0)
+                || stored.baseline_distance != stored.text_height
+                || stored.text_height != stored.line_height
+                || line.baseline_distance != stored.baseline_distance
+                || line.line_height != stored.line_height
+                || para.text.trim().is_empty()
+            {
+                continue;
+            }
+            let font = crate::renderer::composed_line_max_font_size(line, para, styles);
+            if font > 0.0 {
+                let metrics = crate::renderer::composer::frame_metrics_for_line(
+                    font,
+                    font,
+                    style.line_spacing_type,
+                    style.line_spacing,
+                    dpi,
+                );
+                if metrics.text_height < stored.text_height {
+                    line.baseline_distance = metrics.baseline_distance;
+                }
             }
         }
     }

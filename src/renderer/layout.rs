@@ -4,6 +4,7 @@
 //! 렌더 트리(PageRenderTree)를 생성한다.
 
 mod auto_number_positions;
+mod paper_picture;
 mod decorated_tac_frame;
 mod table_paint_order;
 mod textless_shape_host;
@@ -6189,6 +6190,10 @@ impl LayoutEngine {
             paragraphs,
             page_content.section_index,
         );
+        let profile = self.profile.get();
+        if profile.hwpx_container() && profile.hwpx_stored_layout() && !profile.session_edited() {
+            paper_picture::wrap_body(&mut body_node, &paper_images, paragraphs, || tree.next_id());
+        }
         tree.root.children.push(body_node);
 
         Self::sort_paper_render_nodes(&mut paper_images);

@@ -9646,7 +9646,12 @@ impl LayoutEngine {
                         condense,
                         stored_textbox_line
                             && profile.hwpx_stored_layout()
-                            && composed.lines.len() == 1
+                            && (composed.lines.len() == 1
+                                || comp_line.runs.iter().any(|run| {
+                                    run.text.contains("---")
+                                        && run.text_style(styles).metric_font_family.as_deref()
+                                            == Some("Haansoft Batang")
+                                }))
                             && para.is_some_and(|p| p.controls.is_empty()),
                         &mut dash_extra_by_run,
                         note_line.trailing_slots,

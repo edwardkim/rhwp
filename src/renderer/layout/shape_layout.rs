@@ -4432,13 +4432,31 @@ impl LayoutEngine {
         } else {
             None
         };
-        let paper_lines =
+        let mut paper_lines =
             if reflowed_textbox_paragraphs.is_none() && !matrix_positioned && !parent_treat_as_char
             {
                 overlay_textbox::localize_paper_lines(common, drawing, textbox_vpos_origin_hu)
             } else {
                 None
             };
+        let mut paper_extra = 0;
+        if let Some(rows) = paper_lines.as_mut() {
+            let profile = self.profile.get();
+            if profile.hwpx_container()
+                && profile.hwpx_stored_layout()
+                && !profile.session_edited()
+                && common.text_wrap == crate::model::shape::TextWrap::Through
+                && !common.size_protect
+                && text_box.paint_clip.is_none()
+                && text_box.vertical_align == crate::model::table::VerticalAlign::Top
+                && text_box.margin_top == 0
+                && text_box.margin_bottom == 0
+                && text_direction == 0
+            {
+                paper_extra =
+                    overlay_textbox::fit_paper_text(rows, styles, common.width as i32, self.dpi);
+            }
+        }
         let textbox_paragraphs = reflowed_textbox_paragraphs
             .as_deref()
             .or(paper_lines.as_deref())
@@ -5829,7 +5847,13 @@ impl LayoutEngine {
                     &mut textbox_node,
                     margin_bottom,
                 );
-                Self::settle_textbox_clip(&mut textbox_node, shape_node.bbox);
+                let mut clip = shape_node.bbox;
+                if paper_extra > 0 {
+                    let extra = hwpunit_to_px(paper_extra, self.dpi);
+                    textbox_node.bbox.height += extra;
+                    clip.height += extra;
+                }
+                Self::settle_textbox_clip(&mut textbox_node, clip);
             }
             shape_node.children.push(textbox_node);
         }
