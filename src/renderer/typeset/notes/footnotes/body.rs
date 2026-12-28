@@ -28,18 +28,14 @@ impl TypesetEngine {
             && !st.profile.session_edited()
             && crate::renderer::stored_footnote_is_bodyless(fn_ctrl)
         {
-            // 같은 호스트의 실제 각주 영역 뒤 빈 줄은 참조 번호와 별개로
-            // 물리 공간을 소유한다. 단독 빈 참조는 새 영역을 만들지 않는다.
-            let follows_same_host_note = st
+            // 이미 열린 각주 영역 뒤의 빈 각주는 참조 번호와 별개로 한 줄의 물리 공간을
+            // 소유한다. 같은 쪽의 앞 각주가 다른 문단에 있어도 같다(문서 #884 30쪽).
+            // 단독 빈 참조는 새 영역을 만들지 않는다.
+            let note_area_is_open = st
                 .pages
                 .last()
-                .and_then(|page| page.footnotes.last())
-                .is_some_and(|note| {
-                    matches!(note.source,
-                    FootnoteSource::Body { para_index, control_index }
-                        if para_index == para_idx && control_index < ctrl_idx)
-                });
-            if follows_same_host_note {
+                .is_some_and(|page| !page.footnotes.is_empty());
+            if note_area_is_open {
                 let line = &fn_ctrl.paragraphs[0].line_segs[0];
                 st.record_current_footnote(FootnoteRef {
                     column_index: 0,
