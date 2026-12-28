@@ -55,6 +55,14 @@ impl HftSymbolProgram {
 
     /// 이 프로그램이 `ch` 를 전진시키는 em 비율. 확인하지 않은 글자는 `None` 이다.
     pub(crate) fn advance(self, ch: char, hangul2024: bool) -> Option<HftSymbolAdvance> {
+        // 넓은 묶음은 한점 리더도 자기 글리프로 1em 전진한다(문서 이슈 #866 45·53·113쪽,
+        // 한컴 2020 Print: `#신명조` 기호 슬롯의 `제․개정`·`분야별․`이 Type3 글리프로 1em).
+        if self == Self::Wide && ch == '\u{2024}' {
+            return Some(HftSymbolAdvance {
+                em: 1.0,
+                own_bold_tracking: true,
+            });
+        }
         if self == Self::Unverified || !font_metrics_data::is_measured_symbol_slot_char(ch) {
             return None;
         }
