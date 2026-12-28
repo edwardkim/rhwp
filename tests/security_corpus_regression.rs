@@ -645,6 +645,35 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
                     }
                 }])
             );
+        } else if *path == repo("samples/docs848/hiv-cohort-review-report.hwp") {
+            // 68쪽 예산표의 부가가치세 칸에 흰색 `(  )%` 다섯 글자가 있다.
+            // 한컴 2020 Print(pdf/docs848/hiv-cohort-review-report-2020.pdf)의 글자 정보도 `( )%`이다.
+            // 탐지는 옳으므로 이 칸만 허용하고 추가 탐지와 탐지 누락은 실패시킨다.
+            use sha2::{Digest, Sha256};
+            use std::fmt::Write as _;
+            let mut digest = String::with_capacity(64);
+            for byte in Sha256::digest(&data) {
+                write!(digest, "{byte:02x}").unwrap();
+            }
+            assert_eq!(
+                digest,
+                "14c6a81e189116d16cce5851d98ea7d295993c8045c7e18e991da6fc5d899160"
+            );
+            assert_eq!(hidden.hidden_char_count, 5);
+            assert_eq!(
+                serde_json::to_value(&hidden.hidden_text).unwrap(),
+                serde_json::json!([{
+                    "kind": "same_as_background",
+                    "section": 2, "paragraph": 152, "page": 67,
+                    "cell": {"control": 0, "cell": 28, "paragraph": 0},
+                    "excerpt": "(  )%", "charCount": 5,
+                    "detail": {
+                        "textColor": "#FFFFFF",
+                        "backgroundColor": "#FFFFFF",
+                        "backgroundSource": "page"
+                    }
+                }])
+            );
         } else if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
             dirty.push(format!(
                 "  - [hidden-text] {name}: {}건",

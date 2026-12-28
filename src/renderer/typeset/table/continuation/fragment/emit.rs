@@ -45,8 +45,9 @@ impl TypesetEngine {
         let relax_terminal_table_footnote_fit = input.prepared.relax_terminal_table_footnote_fit;
         let cursor_row = input.start.cursor_row;
         let is_continuation = input.start.is_continuation;
-        let terminal_host_spacing = input.prepared.terminal_host_spacing
-            + crate::renderer::layout::stored_unconsumed_rowbreak_host_advance_hu(
+        // 저장 사다리가 끝 조각 뒤에 둔 host 줄의 전진량. 흐름과 확정 배치가 같은 값을 쓴다.
+        let stored_host_line_advance =
+            crate::renderer::layout::stored_unconsumed_rowbreak_host_advance_hu(
                 st.profile.hwp5_stored_pagination_layout(),
                 input.source.paragraph,
                 table,
@@ -64,6 +65,7 @@ impl TypesetEngine {
                     }),
             )
             .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi));
+        let terminal_host_spacing = input.prepared.terminal_host_spacing + stored_host_line_advance;
         let start_cut_is_block = input.start.start_cut_is_block;
         let start_row_height_override = input.start.start_row_height_override;
         let start_cut = &input.start.start_cut;
@@ -1220,6 +1222,13 @@ impl TypesetEngine {
                     placement.occupied_bottom
                         + if terminal && !host_after_stays_on_head_page {
                             input.prepared.host_spacing_after_only
+                        } else {
+                            0.0
+                        }
+                        // 끝 조각 아래에 저장된 host 줄도 상자 뒤 흐름이다. 점유 바닥으로 다시
+                        // 맞추며 이 줄을 버리면 다음 문단이 그만큼 올라간다(문서 #848 52쪽).
+                        + if terminal && placement.stored_successor_line_origin.is_none() {
+                            stored_host_line_advance
                         } else {
                             0.0
                         },

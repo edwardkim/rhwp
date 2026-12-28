@@ -2594,10 +2594,9 @@ impl TypesetEngine {
                     .then(|| {
                         // 예산에서 이미 예약한 원점을 paint가 같은 좌표계로 소비한다.
                         // 기존 반복 여백 분기에서 원점을 다시 추정하거나 여백을 중복하지 않는다.
-                        let top = st.current_height
-                            + caption_extra
-                            + host_before_overhead
-                            + vert_offset_overhead;
+                        // 이 원점은 위 캡션까지 담는 상자의 위끝이다. 캡션 높이는 paint 가 상자 안에서 한 번
+                        // 더하므로 여기 넣으면 표가 캡션만큼 한 번 더 내려간다(문서 #848 51쪽).
+                        let top = st.current_height + host_before_overhead + vert_offset_overhead;
                         crate::renderer::float_placement::ParagraphFloatPlacement {
                             flow: crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost,
                             anchor_y: st.current_height,
@@ -2613,10 +2612,7 @@ impl TypesetEngine {
                     grid_fragment_opens_outer_top.then(|| {
                         // 예산에서 연 같은 바깥 원점을 실제 배치에 전달한다.
                         // paint가 행 컷이나 현재 높이로 다시 추측하지 않는다.
-                        let top = st.current_height
-                            + caption_extra
-                            + host_before_overhead
-                            + vert_offset_overhead;
+                        let top = st.current_height + host_before_overhead + vert_offset_overhead;
                         crate::renderer::float_placement::ParagraphFloatPlacement {
                             flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                             anchor_y: st.current_height,
@@ -2630,10 +2626,7 @@ impl TypesetEngine {
                 })
                 .or_else(|| {
                     empty_square_outer_top.or(overlay_first_outer_top).map(|_| {
-                        let top = st.current_height
-                            + caption_extra
-                            + host_before_overhead
-                            + vert_offset_overhead;
+                        let top = st.current_height + host_before_overhead + vert_offset_overhead;
                         crate::renderer::float_placement::ParagraphFloatPlacement {
                             flow: crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost,
                             anchor_y: st.current_height,

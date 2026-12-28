@@ -4171,9 +4171,20 @@ impl LayoutEngine {
                         .first()
                         .copied()
                         .unwrap_or(total_inline_width);
+                    let picture_lines_own_columns =
+                        single_column_flow.as_ref().is_some_and(|flow| {
+                            flow.line_area(cp_idx, 0, &inner_area, self.dpi).is_some()
+                        });
+                    let picture_line_area = |line: usize| {
+                        single_column_flow
+                            .as_ref()
+                            .and_then(|flow| flow.line_area(cp_idx, line, &inner_area, self.dpi))
+                            .unwrap_or(inner_area)
+                    };
                     let mut empty_tac_x = match para_alignment {
                         Alignment::Center | Alignment::Distribute => {
-                            inner_area.x + (inner_area.width - first_tac_width).max(0.0) / 2.0
+                            let line_area = picture_line_area(0);
+                            line_area.x + (line_area.width - first_tac_width).max(0.0) / 2.0
                         }
                         Alignment::Right => {
                             let margin_right = styles
@@ -4303,7 +4314,9 @@ impl LayoutEngine {
                                                         self.dpi,
                                                     )
                                                 })
-                                            });
+                                            })
+                                            // 줄마다 단이 다른 그림은 그 줄의 단 영역이 원점이다.
+                                            .filter(|_| !picture_lines_own_columns);
                                         if all_runs_empty && para.line_segs.len() > 1 {
                                             let target_line = cut_units
                                                 .and_then(|_| {
@@ -4325,19 +4338,20 @@ impl LayoutEngine {
                                                     para_indent,
                                                     target_line,
                                                 );
+                                                let line_area = picture_line_area(target_line);
                                                 empty_tac_x = match para_alignment {
                                                     Alignment::Center | Alignment::Distribute => {
-                                                        inner_area.x
-                                                            + (inner_area.width - line_width)
+                                                        line_area.x
+                                                            + (line_area.width - line_width)
                                                                 .max(0.0)
                                                                 / 2.0
                                                     }
                                                     Alignment::Right => {
-                                                        inner_area.x
-                                                            + (inner_area.width - line_width)
+                                                        line_area.x
+                                                            + (line_area.width - line_width)
                                                                 .max(0.0)
                                                     }
-                                                    _ => inner_area.x + line_margin,
+                                                    _ => line_area.x + line_margin,
                                                 };
                                                 let first_vpos = para
                                                     .line_segs
