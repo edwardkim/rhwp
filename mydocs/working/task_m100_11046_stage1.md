@@ -148,8 +148,10 @@ C1·C2·C4·C5·C12는 루프 골격으로 남긴다. 목표: 루프 본문을 �
   대신 국면별 반환 구조체로 흐름을 명시했다 — 목적(암묵 공유의 시그니처화)은 동일하다.
 - W2 추출에서 `enclosing_cell_ctx`를 참조로 받아 비적용 경로의 복제를 피했고, 펼침
   재귀 인자에서만 clone한다(원래 의미와 동일, 적용 경로 1회 clone 추가).
-- 단계말 게이트(fmt·Clippy 3종·정책 검사·release+skia 785쪽 해시·release-test 전체
-  회귀)는 `output/pr-review/11046/stage1_gate.log`에 기록한다.
+- 단계말 게이트 결과(15:04 완료, `output/pr-review/11046/stage1_gate.log`):
+  fmt·Clippy 3종(48개 통합 타깃 포함)·정책 검사 통과, release+native-skia 재빌드 후
+  **0단계 원장 785쪽 해시 전수 일치**, release-test 전체 회귀 **16,381건 전부 통과**
+  (43건 생략). 1단계는 제출 후보 자격을 충족한다.
 
 ## 5. 중단·보류 조건
 

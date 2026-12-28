@@ -1,0 +1,103 @@
+# #11046 2단계 구현계획서 — 전체 표 경로의 두 거인
+
+Issue: #11046 · 2026-12-28 · [수행계획서](../plans/task_m100_11046_impl.md) · [1단계 기록](task_m100_11046_stage1.md) · 코드 기준 `113d07adf5`(1단계 완료 head)
+
+대상: `src/renderer/layout/table_layout.rs`의
+**2A** `layout_horizontal_cell_paragraphs`(L8955, 3,915줄)와
+**2B** `cell_units_uncached`(L18526, 4,332줄). 1단계와 같은 **동작 보존 리팩토링**이며,
+1단계 단계말 게이트(fmt·Clippy 3종·정책·release 785쪽 해시·전체 회귀 16,381건)를 통과한
+상태에서 출발한다.
+
+## 1. 열린 PR hunk 재대조 (2026-12-28)
+
+리팩토링으로 줄 번호가 밀렸으므로 열린 PR의 hunk는 분해 이전 좌표로 환산해 대조했다.
+
+| PR | 분해 이전 hunk | 2단계 범위와의 관계 |
+| --- | --- | --- |
+| #11008 | 11719 | **2A 컨트롤 루프의 Table arm 내부** → Table arm 추출은 #11008 병합 후 |
+| #11017 | 16895 / 21150 / 28050 | `cell_units_for_row_cut`·**`cell_units_uncached` 본문**·`advance_row_cut_inner` → **2B 전체를 #11017 병합 후 착수** |
+| #11045 | 6695 / 7568 | 2단계 범위 밖 |
+| #11014 | 5598 | 1단계 보류분(W10 캡션) — 2단계와 무관 |
+
+**작업 순서**: 2A-1(상태 구조체 + Picture/Shape/Equation arm) → 2A-2(앵커·TAC 보조 국면)
+→ [#11008 병합 후] 2A-3(Table arm) → [#11017 병합 후] 2B. 각 착수 시점에 재대조한다.
+병합으로 리베이스하면 동등성 기준(debug·release 원장)을 새 head에서 재생성한다.
+
+## 2. 국면 지도
+
+### 2A. `layout_horizontal_cell_paragraphs` (8955–12870)
+
+| 국면 | 줄 범위 | 내용 |
+| --- | --- | --- |
+| S | 9011–9139 | 저장 프레임 조회·fragment cut units·square float 신호·커서 초기화 |
+| P1~P3 | 9145–9276 | 문단 프레임·커서 전진·cell_context·reflow 그림 프레임 |
+| P4 | 9277–9360 | 저장 문단 앵커 판정(`use_saved_cell_para_vpos`) |
+| P5 | 9361–9532 | para_y 결정 사다리(sequential/stored host/단일열/저장 vpos/square stack) |
+| P6 | 9533–9664 | TAC 행·줄별 폭 사전 계산(`unstored_tac_rows` 등) |
+| P7 | 9665–9916 | X 원점·정렬·마진(블록 표 유무 분기 포함) |
+| P8 | 9917–9992 | TAC·float 공유 가변 상태 초기화(10여 개 커서) |
+| **P9** | **9993–12579** | **컨트롤 match 루프 ≈2,587줄** — Picture 9995–11193(≈1,199줄) · Shape 11194–11565(≈372줄) · Equation 11566–11643(≈78줄) · Table 11644–12578(≈935줄) |
+| P10 | 12580–12752 | 조각 그림 높이·TAC 종료 간격·남은 텍스트 |
+| P11~P12 | 12753–12855 | 표 컨트롤 후처리·블록 후속 흐름 |
+| T | 12856–12868 | 테두리 그룹·스코프 복원 |
+
+### 2B. `cell_units_uncached` (18526–22858)
+
+| 국면 | 줄 범위 | 내용 |
+| --- | --- | --- |
+| U1 | 18538–18630 | 조기 반환 2건(단일열 흐름·빈 그림 프레임) |
+| U2 | 18631–19091 | 패딩·폭·저장 프레임 판정자(≈460줄, 140줄 클로저 `is_stored_frame_rewind` 포함) |
+| U3 | 19092–19273 | `append_*` helper 클로저(≈180줄) |
+| **U4** | **19274–22556** | **문단 루프 ≈3,283줄** — 빈 spacer 판정 사다리(≈250줄) · 표+빈 문단 ≈1,220줄 · 표+텍스트 ≈475줄 · 일반 글줄 ≈485줄 |
+| U5 | 22557–22858 | follower 정렬·저장 사다리 종점/스팬 정합(#5885/#5782)·tail frame·보존 units |
+
+## 3. 추출 설계
+
+### 공통 원칙 (1단계와 동일)
+
+코드 이동과 상태의 시그니처화만 한다. 조건·수치·실행 순서를 바꾸지 않는다.
+국면 간 암묵 공유(가변 지역변수)는 반환/상태 구조체로 드러낸다. 전부 같은 파일 `impl` 안.
+
+### 3a. 2A 추출 목록 (작업 순서대로)
+
+| 순서 | 추출(가칭) | 국면 | 비고 |
+| --- | --- | --- | --- |
+| 1 | `CellParaFlowState` 도입 | P8의 공유 가변 커서 | para_y·inline_x·tac_img_y·tac_seq_index·current_tac_line·prev_tac_text_pos·tac_flow_bottom·stored_tac_host_outgrown·prior_float_table_stacked·rendered_top_and_bottom_non_inline·cell_float_lanes·no_overlap placer 2종·picture_slots 등. 정확한 수집 목록은 추출 시 컴파일러 검증으로 확정 |
+| 2 | `layout_cell_inline_equation` | Equation arm(78줄) | 파일럿 — 상태 구조체 소비 방식 확립 |
+| 3 | `layout_cell_inline_shape` | Shape arm(372줄) | |
+| 4 | `layout_cell_inline_picture` | Picture arm(1,199줄) | 2A 최대 덩어리 |
+| 5 | `resolve_cell_para_anchor` | P4+P5(≈250줄) | 반환: para_y 보정·앵커 플래그 묶음 |
+| 6 | `prepare_cell_tac_rows` | P6(≈130줄) | 반환: unstored_tac_rows·row_tops·line_widths |
+| 보류 | `layout_cell_nested_table` | Table arm(935줄) | **#11008 병합 후** 같은 방식으로 추출 |
+
+목표: 컨트롤 루프 본문을 `match ctrl { … => self.handler(…, &mut flow_state) }` 디스패치로
+줄이고, 함수 전체를 1,000줄 미만(Table arm 추출 후 600줄대)으로 낮춘다.
+
+### 3b. 2B 추출 목록 (#11017 병합 후 착수)
+
+| 순서 | 추출(가칭) | 국면 |
+| --- | --- | --- |
+| 1 | U2 판정자 묶음을 명명 함수/구조체(`StoredCellFrameProbe`)로 승격 | U2 |
+| 2 | `CellUnitProduction` 상태(units·누적 커서) 도입 + U3 클로저의 메서드화 | U3 |
+| 3 | 빈 spacer 판정 사다리 추출 | U4 전반 |
+| 4 | 문단 유형별 핸들러 3개(표+빈 / 표+텍스트 / 일반 글줄) | U4 |
+| 5 | 저장 사다리 종점·스팬 정합(#5885/#5782) 등 후처리 추출 | U5 |
+
+상세 경계·이름은 착수 시점의 코드로 확정하고 본 문서에 추가 기록한다.
+
+## 4. 커밋 단위와 검증 (1단계 승계 + 사건 교훈 반영)
+
+- 추출 1건 = 커밋 1개. 커밋마다 `cargo check`/`clippy -p rhwp` + **debug·기본 feature
+  like-for-like** 소형 corpus 19쪽, 그리고 2단계에서는 처음부터 **편람 2종 766쪽**을
+  커밋마다 대조한다(2A·2B 모두 편람이 주 소비 경로다).
+- 동등성 비교는 1단계 사건 기록대로 **프로필·feature 집합이 같은 빌드끼리만** 수행한다.
+- 단계말: release+native-skia 재빌드 → 0단계 785쪽 원장 전수 대조, fmt·Clippy 3종·정책
+  검사, release-test 전체 회귀. 로그는 `output/pr-review/11046/stage2_gate.log`.
+- 분해 전후 함수 길이를 측정 스크립트로 기록한다.
+
+## 5. 중단·보류 조건
+
+1단계와 동일: 원인 불명 해시 불일치 시 중단, 조건 복제가 필요해지면 해당 국면 이동 포기,
+base 변경(#11008·#11017 병합) 시 재대조·기준 재생성 후 계속. Picture arm(1,199줄)은
+내부가 추가로 쪼개질 수 있으나, 이번 단계에서는 arm 단위 이동까지만 하고 내부 세분화는
+수치를 본 뒤 후속 판단한다.
