@@ -1,8 +1,11 @@
-//! 관계형. 합성 문서의 본문 뒤 배치, 홀짝·구역별 적용 및 저장·편집 전후의 내용을 비교한다.
-//! 주석 갱신 2026-12-26T22:58:57+09:00.
-//! 직전 파일 변경 8f99d5d441245de22baabf82bd5efc9c167a1f62 (2026-12-26T22:57:09+09:00).
-//! 빈 문서에 글자와 쪽 나눔을 삽입한 뒤 용지의 중심과 글자 영역의 중심을 대조한다.
-//! 한컴 인쇄본과의 일치율은 이 검사에서 측정하지 않는다.
+//! 관계형. 본문 뒤 워터마크의 배치와 문서 편집 및 저장 전후의 내용을 비교한다.
+//! 주석 갱신 2026-12-28T15:17:44+09:00. 직전 파일 변경 2026-12-27T17:15:43+09:00 a0cdfac5585eb404cf559719e36a0f92624348c2.
+//! 2026-12-28 KST 한컴 Print 대조. 96 dpi, 반경 2px, 실루엣 raw. 측정 코드 f25b2d1a3c7e79cbfd01bd6ef90e5d6c369f788a.
+//! 98-100-draft.hwpx 2쪽. BODY와 PAGE TWO 뒤에 DRAFT를 넣고 저장해 다시 열었다.
+//! 1·2쪽과 전쪽 최저 모두 Native 100.00000%, fresh WASM 100.00000%.
+//! 한컴 인쇄본은 Print 출력에 대응한다. Screen과 구역 경계의 검사는 별도 관계를 확인한다.
+//! 전쪽 수치와 입력·인쇄본 및 빌드 식별자는 measurements.tsv, inputs.tsv, builds.tsv 참조.
+//! https://github.com/seo-rii/rhwp/tree/9cef117da4cffe64c9e9c0b91c00ab56416c556c/mydocs/pr/assets/issue_536/review-20261228-followup/print12
 
 use rhwp::paint::{
     paint_op_replay_plane_with_layer, LayerNode, LayerNodeKind, PaintOp, PaintReplayPlane,
