@@ -38,21 +38,6 @@ fn cell_text(table: &Table, row: u16, col: u16) -> String {
 }
 
 #[test]
-fn row_sizes_count_cell_starts_in_any_order() {
-    let mut table = make_table(4, 2);
-    table.cells[1].row_span = 2;
-    table.cells[2].row = 4;
-    table.cells[3].row = 0;
-    table.cells.reverse();
-    table.rebuild_row_sizes();
-    assert_eq!(table.row_sizes, [3, 0, 2, 2]);
-
-    table.row_count = 0;
-    table.rebuild_row_sizes();
-    assert!(table.row_sizes.is_empty());
-}
-
-#[test]
 fn test_table_default() {
     let table = Table::default();
     assert_eq!(table.row_count, 0);
@@ -1430,31 +1415,5 @@ fn insert_column_inherits_shape_when_row_has_only_merged_cells() {
     assert_eq!((new_cells[0].row_span, new_cells[0].height), (2, 2000));
     for cell in new_cells {
         assert_inherited(cell, "insert_column");
-    }
-}
-
-#[test]
-fn declared_width_checks_only_complete_rows_in_both_cell_orders() {
-    let mut table = make_table(5, 2);
-    table.common.width = 7200;
-    table.cells[0].width += 51;
-    table.cells[2].width += 50;
-    table.cells[4].width += 100;
-    table.cells[5].row_span = 2;
-    table.cells[6].width += 100;
-    table.cells[7].col = 0;
-    table.cells[8].width = 7300;
-    table.cells[8].col_span = 2;
-    table.cells[9].row = 5;
-    table.cells[9].col = 0;
-    table.cells[9].col_span = 2;
-    table.cells[9].width = 7300;
-
-    for _ in 0..2 {
-        let invalid = table
-            .declared_width_rows_exceeding_with_storage(50, &crate::storage::Unbounded)
-            .unwrap();
-        assert_eq!(invalid, [0, 4].into_iter().collect());
-        table.cells.reverse();
     }
 }

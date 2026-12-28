@@ -8994,6 +8994,35 @@ mod tests {
         assert_eq!(previous_vpos, Some(41_645));
         assert!(stored_vpos_rewinds(previous_vpos, &current));
 
+        // 같은 두 문단을 병합 칸에 넣어도 합성 줄의 0은 쪽 경계가 아니다.
+        // 실제 0으로 돌린 다음 칸은 그 시작 행을 포함하는 조각에서만 센다.
+        let table = Table {
+            row_count: 2,
+            col_count: 2,
+            cells: vec![
+                Cell {
+                    row: 2,
+                    paragraphs: vec![current.clone(), para_at_vpos(0)],
+                    ..Default::default()
+                },
+                Cell {
+                    row: 0,
+                    row_span: 2,
+                    paragraphs: paragraphs.clone(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        assert!(!rowbreak_table_has_internal_saved_vpos_reset(&table));
+        assert!(rowbreak_rows_have_internal_saved_vpos_reset(&table, 3));
+        for count in 0..=4 {
+            assert_eq!(
+                rowbreak_rows_have_internal_saved_vpos_reset(&table, count),
+                (0..count).any(|row| rowbreak_row_has_internal_saved_vpos_reset(&table, row)),
+            );
+        }
+
         // 단일 표의 영점 인증을 취소할 때도 합성 줄을 건너뛴다. 단, 앞 문단을
         // 편집하여 저장 줄을 무효화했다면 같은 좌표라도 되감김의 증거가 아니다.
         let previous = &mut paragraphs[0];
@@ -9416,38 +9445,6 @@ mod tests {
                 ..Default::default()
             }],
             ..Default::default()
-        }
-    }
-
-    #[test]
-    fn stored_split_uses_start_rows_in_the_requested_range() {
-        let mut synthetic = para_at_vpos(0);
-        synthetic.line_segs[0].tag = 0x8000_0000;
-        let table = Table {
-            row_count: 2,
-            col_count: 2,
-            cells: vec![
-                Cell {
-                    row: 2,
-                    paragraphs: vec![para_at_vpos(10), para_at_vpos(0)],
-                    ..Default::default()
-                },
-                Cell {
-                    row: 0,
-                    row_span: 2,
-                    paragraphs: vec![para_at_vpos(10), synthetic],
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        };
-        assert!(!rowbreak_table_has_internal_saved_vpos_reset(&table));
-        assert!(rowbreak_rows_have_internal_saved_vpos_reset(&table, 3));
-        for count in 0..=4 {
-            assert_eq!(
-                rowbreak_rows_have_internal_saved_vpos_reset(&table, count),
-                (0..count).any(|row| rowbreak_row_has_internal_saved_vpos_reset(&table, row)),
-            );
         }
     }
 

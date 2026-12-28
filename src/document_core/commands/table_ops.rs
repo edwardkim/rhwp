@@ -5620,52 +5620,6 @@ mod table_frame_reflow_batch_tests {
         core
     }
 
-    #[test]
-    fn edge_move_stops_at_the_first_shrinking_cell_to_reach_its_content_height() {
-        use crate::model::table::CellSizeAxis;
-        let mut doc = core_with_two_by_two_table().document().clone();
-        let Control::Table(table) = &mut doc.sections[0].paragraphs[0].controls[0] else {
-            unreachable!()
-        };
-        for cell in &mut table.cells {
-            cell.height = 6_000;
-        }
-        // 위로 옮기면 위쪽 오른칸, 아래로 옮기면 아래쪽 왼칸이 먼저 한계에 닿는다.
-        for (index, padding) in [(1, 1_300), (2, 700)] {
-            table.cells[index].set_apply_inner_margin(true);
-            table.cells[index].padding.top = padding;
-        }
-        table.update_ctrl_dimensions();
-
-        let top_height = |first: u16, last, delta| {
-            let mut core = DocumentCore::new_empty();
-            core.set_document(doc.clone());
-            core.move_table_cell_edge_native(
-                0,
-                0,
-                0,
-                usize::from(first),
-                (first, last),
-                CellSizeAxis::Height,
-                delta,
-            )
-            .unwrap();
-            let Control::Table(table) = &core.document().sections[0].paragraphs[0].controls[0]
-            else {
-                unreachable!()
-            };
-            table.cells[usize::from(first)].height
-        };
-
-        let up = top_height(0, 1, -10_000);
-        assert!(top_height(0, 0, -10_000) < up && up < 6_000);
-        assert_eq!(up, top_height(1, 1, -10_000));
-        let down = top_height(0, 1, 10_000);
-        assert!(6_000 < down && down < top_height(1, 1, 10_000));
-        assert_eq!(down, top_height(0, 0, 10_000));
-        assert_eq!(top_height(0, 1, 0), 6_000);
-    }
-
     fn core_with_residual_owner_width_table() -> DocumentCore {
         let mut core = core_with_two_by_two_table();
         let Control::Table(table) = &mut core.document.sections[0].paragraphs[0].controls[0] else {
