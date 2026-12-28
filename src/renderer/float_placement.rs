@@ -40,6 +40,7 @@ pub(crate) use stored_picture_stack::{
 };
 
 mod picture_box;
+pub(crate) use picture_box::ParagraphPictureBand;
 mod stored_cell_flow_picture;
 pub(crate) use picture_box::{
     paragraph_picture_band, picture_host_follows_cell_content, picture_outer_box,
