@@ -4780,22 +4780,11 @@ let body_height=match nested_body_heights
                     );
                 let mut square_floor_comps = Vec::new();
                 let text_height: f64 = if cell.text_direction != 0 {
-                    // 세로쓰기: line_seg.segment_width가 열의 세로 길이
-                    // 셀 높이 = 최대 segment_width
-                    let mut max_h: f64 = 0.0;
-                    for p in &cell.paragraphs {
-                        for ls in &p.line_segs {
-                            let h = hwpunit_to_px(ls.segment_width, self.dpi);
-                            if h > max_h {
-                                max_h = h;
-                            }
-                        }
-                    }
-                    if max_h <= 0.0 {
-                        hwpunit_to_px(400, self.dpi)
-                    } else {
-                        max_h
-                    }
+                    crate::renderer::composer::vertical_cell_text_height(
+                        &cell.paragraphs,
+                        styles,
+                        self.dpi,
+                    )
                 } else {
                     // 가로쓰기: spacing + line_height + line_spacing 합산
                     let cell_para_count = cell.paragraphs.len();
@@ -6056,21 +6045,11 @@ let body_height=match nested_body_heights
                     );
                 let mut square_floor_comps = Vec::new();
                 let text_height: f64 = if cell.text_direction != 0 {
-                    // 세로쓰기: max(segment_width)
-                    let mut max_h: f64 = 0.0;
-                    for p in &cell.paragraphs {
-                        for ls in &p.line_segs {
-                            let h = hwpunit_to_px(ls.segment_width, self.dpi);
-                            if h > max_h {
-                                max_h = h;
-                            }
-                        }
-                    }
-                    if max_h <= 0.0 {
-                        hwpunit_to_px(400, self.dpi)
-                    } else {
-                        max_h
-                    }
+                    crate::renderer::composer::vertical_cell_text_height(
+                        &cell.paragraphs,
+                        styles,
+                        self.dpi,
+                    )
                 } else {
                     let cell_para_count = cell.paragraphs.len();
                     cell.paragraphs
