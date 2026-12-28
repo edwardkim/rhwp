@@ -4924,6 +4924,9 @@ let body_height=match nested_body_heights
                     Ok::<f64, S::Error>(sum + extra)
                 })
         };
+        // 저장 줄이 없는 일반 텍스트 칸은 아래 상세 측정에서도 같은 폭으로
+        // 다시 줄을 나눈다. 한 문단 한 줄이면 분할 높이 하나만 보관하면 된다.
+        let mut single_line_cut_heights = Vec::new();
         // 2단계: 셀 내 실제 컨텐츠 높이 계산 (layout_table과 동일)
         for (cell_index, cell) in table.cells.iter().enumerate() {
             if cell.row_span == 1 && (cell.row as usize) < row_count {
@@ -5283,6 +5286,26 @@ let body_height=match nested_body_heights
                                     .filter(|(i, _)| !stored_seg_is_row_fragment(p, *i))
                                     .map(|(_, h)| h)
                                     .sum();
+                                // 상세 측정은 저장 줄·HWP3 원점이 있으면 재조판하지 않는다.
+                                // 프레임 사본이나 좌우 여백이 바뀌어도 그 단계에서 다시 잰다.
+                                if cell_para_count == 1
+                                    && line_count == 1
+                                    && p.controls.is_empty()
+                                    && frame_paragraphs.is_none()
+                                    && !self.stored_geometry_policy.preserve_hwp3_origins
+                                    && crate::renderer::para_has_no_stored_line_segs(p)
+                                    && (!cell.apply_inner_margin || {
+                                        let detail = cell.effective_padding(&table.padding);
+                                        detail.left == eff_pad.left && detail.right == eff_pad.right
+                                    })
+                                {
+                                    if single_line_cut_heights.is_empty() {
+                                        single_line_cut_heights =
+                                            storage.filled(table.cells.len(), None)?;
+                                    }
+                                    single_line_cut_heights[cell_index] =
+                                        Some(lines_total + spacing_before + spacing_after);
+                                }
                                 spacing_before + if reflow_nested_height > 0.0 {
                                     crate::renderer::float_placement::reflow_block_table_host_occupied_height(
                                         p, lines_total, reflow_nested_height,
@@ -7186,6 +7209,11 @@ let body_height=match nested_body_heights
 
                     for (pi, p) in cell.paragraphs.iter().enumerate() {
                         let line_start = line_heights.len();
+                        if let Some(&Some(height)) = single_line_cut_heights.get(cell_index) {
+                            storage.push(&mut line_heights, height)?;
+                            storage.push(&mut para_line_counts, 1)?;
+                            continue;
+                        }
                         let mut comp =
                             crate::renderer::composer::compose_paragraph_in_context_with_storage(p, styles, storage)?;
                         // 상세 컷 원장도 행 높이와 실제 배치가 사용한 셀 너비에서 합성한다.
@@ -8903,6 +8931,61 @@ mod tests {
         assert_eq!(measured.baseline_declared_row_heights.len(), 5);
         for (row, &height) in measured.baseline_declared_row_heights.iter().enumerate() {
             assert_eq!(height, declared_row_height_px(&table, row, measurer.dpi));
+        }
+    }
+
+    #[test]
+    fn unstored_text_cut_heights_follow_detail_width_and_paragraph_boundaries() {
+        let mut styles = ResolvedStyleSet::default();
+        styles.char_styles.push(Default::default());
+        styles.para_styles.push(Default::default());
+        styles.para_styles[0].spacing_before = 2.5;
+        let mut table = make_table_with_cells(4, 2, Vec::new());
+        table.page_break = TablePageBreak::CellBreak;
+        table.padding.left = 4000;
+        table.padding.right = 4000;
+        let text = |row, value: &str| {
+            let mut cell = Cell::new_empty(0, row, 10000, 3000, 1);
+            cell.set_apply_inner_margin(true);
+            let count = value.chars().count() as u32;
+            cell.paragraphs[0] = Paragraph {
+                text: value.to_owned(),
+                char_count: count + 1,
+                char_shapes: vec![Default::default()],
+                char_offsets: (0..count).collect(),
+                ..Default::default()
+            };
+            cell
+        };
+
+        // 오른쪽 병합 칸은 같은 폭의 상세 측정 결과를 독립적으로 제공한다.
+        for row in [0, 2] {
+            let mut plain = text(row, "가 나 다 라 마");
+            if row == 2 {
+                // 음수 여백은 상세 측정에서 표 기본 여백을 사용해 줄이 늘어난다.
+                plain.padding.left = -1;
+                plain.padding.right = -1;
+            }
+            let mut merged = plain.clone();
+            merged.col = 1;
+            merged.row_span = 2;
+            merged.height *= 2;
+            table.cells.extend([plain, merged]);
+            let mut other = text(row + 1, "가");
+            other.paragraphs.push(other.paragraphs[0].clone());
+            table.cells.push(other);
+        }
+
+        let measured = HeightMeasurer::with_default_dpi()
+            .with_native_hwp5(true)
+            .measure_table(&table, 0, 0, &styles);
+        assert_eq!(measured.cells[0].para_line_counts, [1]);
+        assert!(measured.cells[3].line_heights.len() > 1);
+        for group in measured.cells.chunks_exact(3) {
+            assert_eq!(group[0].line_heights, group[1].line_heights);
+            assert_eq!(group[0].para_line_counts, group[1].para_line_counts);
+            assert_eq!(group[0].total_content_height, group[1].total_content_height);
+            assert_eq!(group[2].para_line_counts, [1, 1]);
         }
     }
 
