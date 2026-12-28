@@ -1,9 +1,16 @@
-//! 관계형 검사. 현대 한컴 수식의 점열 전진 폭과 피연산자 경계를 비교한다.
-//! 주석 갱신 2026-12-22T10:26:49+09:00.
-//! 합성 수식으로 명령·원문 기호의 글꼴과 전진 폭, 연산자 간격을 em 단위로 검사한다.
-//! 실제 문서의 쪽이나 픽셀 좌표를 검사하지 않아 합성 입력에 다른 문서의 실루엣 수치를 적용하지 않는다.
-//! 원본 글꼴 전진과 한컴 Print의 관측 근거는 `mydocs/pr/assets/issues-oldest-batch13-20261221/10077/analysis.md`에 있다.
-//! 실문서 대조 입력은 `tests/fixtures/verified_exam_source_pages.tsv`의 all-13이다.
+//! 관계형 검사. 현대 수식의 미세 간격과 구형 수식의 선언 폭에 따른 피연산자 배치를 비교한다.
+//! 주석 갱신 2026-12-28T15:15:49+09:00. 직전 변경 7b37cd446e53ccdcaa4f5dc5345c80514aa6dc6b (2026-12-27T17:01:58+09:00).
+//! 2026-12-28, 7e1cd6988eb의 Native Skia와 CI WASM Canvas2D를 한컴 2020 Print와 비교했다.
+//! 각 문서는 전체 1쪽이다. 96 DPI, 반경 2px의 색상 경계 보정 전 실루엣 최저값은 다음과 같다.
+//! - legacy-hy-commands.hwpx 1쪽 Native 97.88588%, WASM 96.74408%.
+//! - legacy-hy-slots.hwpx 1쪽 Native 96.22359%, WASM 94.80737%.
+//! - 10077-equations.hwpx 1쪽 Native 97.80564%, WASM 98.51662%.
+//! - legacy-group-operator-boundaries.hwpx 1쪽 Native 99.80173%, WASM 97.84946%.
+//! [원본·인쇄본·전쪽 TSV와 명령별 확대 판독](https://github.com/seo-rii/rhwp/tree/dd020ffd05695113e6a36ca6643767858f42bedd/mydocs/pr/assets/issue_536/review-20261228-followup/oldeq)
+//! 구형 합성 입력은 첫 문서 C01~08의 수식과 선언 폭을 사용한다. 대체 글꼴과 인쇄본의 기호 획이
+//! 다르므로 전진 폭과 피연산자 간격의 비율을 검사한다. 현대식 합성 입력은 em 단위의 간격을 검사한다.
+//! 현대식 전진과 간격의 근거는 `mydocs/pr/assets/issues-oldest-batch13-20261221/10077/analysis.md`와
+//! `tests/fixtures/verified_exam_source_pages.tsv`의 all-13을 참고한다.
 
 use rhwp::model::{control::Control, control::Equation, paragraph::Paragraph};
 use rhwp::renderer::equation::layout::{LayoutBox, LayoutKind};
@@ -154,5 +161,40 @@ fn other_dot_commands_and_legacy_cdots_keep_their_existing_glyph_paths() {
             LayoutKind::MathSymbol(text) if text == expected)),
             "{script}: {ink:?}"
         );
+    }
+}
+
+#[test]
+fn legacy_dot_and_set_commands_use_the_declared_char_frame() {
+    for command in ["CDOTS", "LDOTS", "CAP", "CUP"] {
+        for edge in [" ", "+"] {
+            let script = format!("43{edge}{command}{edge}50");
+            let row = layout(&script, "");
+            let mut ink = Vec::new();
+            glyphs(&row, 0.0, &mut ink);
+            let mut origins = Vec::new();
+            for (leaf, x) in ink {
+                match &leaf.kind {
+                    LayoutKind::HancomGlyphs(run) => {
+                        origins.extend(run.positions.iter().map(|p| p + x));
+                    }
+                    LayoutKind::MathSymbol(_) => origins.push(x),
+                    _ => panic!("unexpected glyph for {script}"),
+                }
+            }
+            let mid = if edge == "+" { 3 } else { 2 };
+            assert_eq!(origins.len(), 2 * mid + 1);
+            // Type3의 전각 기호는 반각 숫자 두 자리만큼 전진한다.
+            // 양옆 +가 있으면 각 경계에 첫 여백의 절반을 더 소비한다.
+            let digit = origins[1] - origins[0];
+            let before = origins[mid] - origins[mid - 1];
+            let after = origins[mid + 1] - origins[mid];
+            let gap = if edge == "+" { origins[0] / 2.0 } else { 0.0 };
+            let target = if edge == "+" { after } else { digit };
+            assert!((before / target - 1.0).abs() < 0.02, "{script}");
+            assert!(((after - gap) / digit - 2.0).abs() < 0.02, "{script}");
+            let right = origins.last().unwrap() + digit;
+            assert!((right / (15_629.0 / 75.0) - 1.0).abs() < 0.01, "{script}");
+        }
     }
 }
