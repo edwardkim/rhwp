@@ -162,6 +162,19 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             .map_or(0.0, |style| style.spacing_before);
         st.resolve_computed_float_table_line(para_idx, spacing_before, tac_line_probe);
     }
+    if !st.profile.session_edited()
+        && controls::table_entry::blank_break_line_owns_previous_page(para)
+    {
+        st.append_item_with_storage(
+            crate::renderer::pagination::PageItem::PartialParagraph {
+                para_index: para_idx,
+                start_line: 0,
+                end_line: 1,
+            },
+            storage,
+        )?;
+        st.advance_column_or_new_page_with_storage(storage)?;
+    }
     if st.place_mixed_host_line(para_idx, para, styles, measured_tables, engine.dpi) {
         return Ok(());
     }

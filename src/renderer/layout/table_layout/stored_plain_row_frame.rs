@@ -3,7 +3,7 @@
 use crate::model::paragraph::LineSeg;
 use crate::model::table::{Cell, Table, TablePageBreak};
 
-use super::{LayoutEngine, ResolvedStyleSet};
+use super::{hwpunit_to_px, CellUnit, LayoutEngine, ResolvedStyleSet};
 
 impl LayoutEngine {
     /// 첫 물리 조각이 실제로 소유한 글줄만 확인한다. 다음 쪽의 개체 때문에
@@ -68,6 +68,83 @@ impl LayoutEngine {
                         })
             })
         })
+    }
+
+    /// 저장 쪽 재시작이 없는 칸을 문단 사이에서 자른 컷의 다음 글줄 높이. 개체가 섞인 칸은
+    /// 되감김 대신, 첫 조각 상자의 남은 띠가 이 줄보다 얇은지로 조각 끝을 확인한다.
+    pub(crate) fn row_cut_next_line_height_without_reset(
+        &self,
+        table: &Table,
+        row: usize,
+        cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let owners = self.indexed_row_cut_cell_order(table, row);
+        if table.common.treat_as_char
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || owners.is_empty()
+            || owners.len() != cut.len()
+        {
+            return None;
+        }
+        let mut next_line: Option<f64> = None;
+        for (&index, &end) in owners.iter().zip(cut) {
+            let cell = &table.cells[index];
+            if usize::from(cell.row) != row
+                || cell.row_span != 1
+                || cell.dirty_flag
+                || cell.paragraphs.iter().any(|para| {
+                    para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty
+                })
+            {
+                return None;
+            }
+            let units = self.cell_units(cell, table, styles);
+            if end >= units.len() {
+                continue;
+            }
+            let next = &units[end];
+            // 문단 사이이거나 안쪽 표의 행 사이여야 온전한 조각 끝이다.
+            let ends_between_paragraphs = end > 0
+                && next.vis_start == 0
+                && next.nested_row.is_none()
+                && next.para_idx != units[end - 1].para_idx;
+            if !(ends_between_paragraphs
+                || end > 0 && units[end - 1].closes_whole_nested_row_before(next))
+                || units.iter().enumerate().any(|(index, unit)| {
+                    unit.page_frame_reset_before
+                        && !(index > end
+                            && self
+                                .stored_restart_follows_nested_cut(cell, &units[end - 1..=index]))
+                })
+            {
+                return None;
+            }
+            next_line = Some(next_line.map_or(next.height, |height| height.min(next.height)));
+        }
+        next_line
+    }
+
+    /// 안쪽 표를 행 사이에서 나눈 저장 쪽은 그 표 다음 문단에서야 좌표가 되감긴다. 되감긴 첫 줄이
+    /// 다음 쪽으로 넘어간 안쪽 행들의 높이만큼 내려가 있으면 저장된 쪽도 같은 행에서 나뉜 것이다.
+    /// `units` 는 컷 바로 앞 유닛부터 되감긴 유닛까지다.
+    fn stored_restart_follows_nested_cut(&self, cell: &Cell, units: &[CellUnit]) -> bool {
+        let [before, carried @ .., restart] = units else {
+            return false;
+        };
+        let carried_height: f64 = carried.iter().map(|unit| unit.height).sum();
+        !carried.is_empty()
+            && carried
+                .iter()
+                .all(|unit| unit.para_idx == before.para_idx && unit.nested_row.is_some())
+            && restart.vis_start == 0
+            && restart.para_idx == before.para_idx + 1
+            && cell.paragraphs[restart.para_idx]
+                .line_segs
+                .first()
+                .is_some_and(|line| {
+                    (hwpunit_to_px(line.vertical_pos, self.dpi) - carried_height).abs() <= 1.0
+                })
     }
 
     /// 일반 부분 컷의 저장 글줄은 중첩 개체의 물리 조각을 입증하지 않는다.

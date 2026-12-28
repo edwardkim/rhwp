@@ -180,6 +180,56 @@ impl TypesetEngine {
             .then_some((line.vertical_pos - frame_overhead, body - frame_overhead))
     }
 
+    /// 개체 높이가 첫 조각 상자이고, 선언 행 높이의 합에서 그 상자를 뺀 나머지가 새 쪽의 다음 저장
+    /// 줄에서 닫히면 첫 조각의 상자 높이를 돌려준다. 내용이 끝난 `row` 의 빈 띠가 이 경계에서
+    /// 갈린다(문서 이슈 #826 문단 164: 행 2782+6750+9450+6825, 개체 15741 → 다음 줄 10066).
+    pub(super) fn stored_first_frame_closed_by_successor(
+        &self,
+        st: &TypesetState,
+        input: FragmentInput<'_>,
+        row: usize,
+    ) -> Option<f64> {
+        let source = input.source;
+        let table = source.table;
+        if st.col_count != 1
+            || st.profile.session_edited()
+            || !std::ptr::eq(table, source.row_geometry_table)
+            || !table.leading_header_rows().is_empty()
+            || table.caption.is_some()
+            || table.cell_spacing != 0
+        {
+            return None;
+        }
+        let first = i64::from(table.common.height);
+        let mut total = 0i64;
+        let mut before = 0i64;
+        let mut through = 0i64;
+        for index in 0..usize::from(table.row_count) {
+            if index == row {
+                before = total;
+            }
+            total += i64::from(self.stored_header_ordinary_row_height_hu(table, index)?);
+            if index == row {
+                through = total;
+            }
+        }
+        let host = source.paragraph.line_segs.first()?;
+        let (_, successor) = st.table_flow_successor(source.para_index, source.paragraphs_all)?;
+        let line = successor.line_segs.first()?;
+        if successor.stored_text_partition_is_dirty()
+            || successor.cell_format_vpos_dirty
+            || crate::renderer::typeset::is_synthetic_line_seg(host)
+            || crate::renderer::typeset::is_synthetic_line_seg(line)
+            || line.vertical_pos >= host.vertical_pos
+            || !(before < first && first < through)
+        {
+            return None;
+        }
+        let rest = total - first + i64::from(table.outer_margin_bottom);
+        ((i64::from(line.vertical_pos) - rest).abs() <= 2)
+            .then_some(hwpunit_to_px(table.common.height as i32, self.dpi))
+    }
+
     /// 남은 빈 행 상자와 반복 머리행이 다음 저장 문단의 원점을 닫을 때,
     /// 내용이 소진된 행도 다음 조각에서 그 물리 공간을 소유한다.
     pub(super) fn stored_repeated_header_terminal_tail(

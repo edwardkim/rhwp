@@ -48,7 +48,10 @@ pub(crate) struct PointInk {
 
 pub(crate) fn fullwidth_onepoint_ink(style: &TextStyle, draw_font_size: f64) -> Option<PointInk> {
     let advance = super::layout::char_width_decision(&['․'], &[1], 0, style, true);
-    if advance.width_source != "heuristicFullwidth" {
+    let own_hft_glyph = advance.width_source == "measuredOriginalGlyph"
+        && style.source_font_is_hft
+        && style.hft_symbol_program == super::symbol_slot_supply::HftSymbolProgram::Wide;
+    if advance.width_source != "heuristicFullwidth" && !own_hft_glyph {
         return None;
     }
     // 한컴 Print T1/T2의 중심(500,347.5)/1000와 대칭 cubic의 극값.

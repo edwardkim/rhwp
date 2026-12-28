@@ -396,7 +396,6 @@ fn stored_table_between_host_frames(
                 || (para.line_segs.len() > 1
                     && para.control_text_positions().first().copied() != Some(0))
                 || table.common.vert_align != VertAlign::Top
-                || table.common.vertical_offset != 0
                 || table.outer_margin_top < 0
                 || table.outer_margin_bottom < 0))
         || control_index != 0
@@ -499,9 +498,15 @@ fn stored_table_between_host_frames(
         )
         + style.spacing_after
         + next_style.spacing_before;
+    // 다음 문단이 새 쪽의 저장 프레임을 열면 호스트 줄 끝과 같은 축에 있지 않다. 이때는
+    // 앞 문단 끝 + 표 바깥 상자 = 첫 줄 등식만으로 표가 줄 앞에 있음을 확인한다(문서 이슈 #668
+    // 250쪽: 12888 + 오프셋 154 + 141 + 7128 + 141 = 20452, 다음 문단 0).
+    let next_start = next.line_segs.first()?.vertical_pos;
+    let next_opens_stored_frame =
+        visible_host && previous.is_some() && next_start == 0 && host_last.vertical_pos > 0;
     if (table_height - declared).abs() > epsilon
         || (previous_end + outer - source_host).abs() > epsilon
-        || (host_end - hwpunit_to_px(next.line_segs.first()?.vertical_pos, dpi)).abs() > epsilon
+        || (!next_opens_stored_frame && (host_end - hwpunit_to_px(next_start, dpi)).abs() > epsilon)
     {
         return None;
     }

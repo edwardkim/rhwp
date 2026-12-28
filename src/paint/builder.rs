@@ -739,6 +739,8 @@ impl LayerBuilder {
                 if image_fill_clip.is_none()
                     && !node.layer.as_ref().is_some_and(|layer| layer.master_page)
                     && (self.hancom2024_print_bitmap
+                        // 폭 0 테두리를 채움만으로 쓰는 인쇄 작업은 테두리가 그림 틀을 되묻는다.
+                        || self.fill_only_hairline_picture_borders
                         || frame.x != node.bbox.x
                         || frame.y != node.bbox.y
                         || frame.width != node.bbox.width

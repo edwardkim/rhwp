@@ -507,6 +507,45 @@ pub(in crate::renderer::typeset) fn declared_float_band_overlaps_preceding(
         .any(|earlier| earlier.0 < band.1 && band.0 < earlier.1)
 }
 
+/// 글자처럼 취급 표의 줄 다음 줄에 앵커된 자리차지 표가 그 두 줄 사이를 정확히 채우는가.
+///
+/// 저장 줄 `n + 1` 의 시작이 `앞 줄 끝 + 표 틀(선언 오프셋·높이·바깥여백)` 과 같으면 한/글이
+/// 표를 앞 줄 아래에 놓고 글을 그 밑으로 내린 결과다. 글자가 있는 문단도 이때는 표를 앞 줄의
+/// 글자처럼 취급 표보다 먼저 놓을 수 없다.
+fn stored_line_follows_float_below_inline_table(para: &Paragraph) -> bool {
+    para.controls.iter().enumerate().any(|(index, control)| {
+        let Control::Table(table) = control else {
+            return false;
+        };
+        if !is_para_topbottom_float(&table.common)
+            || signed_hwpunit(table.common.vertical_offset) < 0
+        {
+            return false;
+        }
+        let Some(line) =
+            crate::renderer::layout::control_line_seg_index(para, index).filter(|&line| line > 0)
+        else {
+            return false;
+        };
+        let (Some(above), Some(own)) = (para.line_segs.get(line - 1), para.line_segs.get(line))
+        else {
+            return false;
+        };
+        let above_holds_inline_table = para.controls[..index].iter().enumerate().any(|(ci, c)| {
+            matches!(c, Control::Table(inline) if inline.common.treat_as_char)
+                && crate::renderer::layout::control_line_seg_index(para, ci) == Some(line - 1)
+        });
+        let frame = i64::from(signed_hwpunit(table.common.vertical_offset))
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        let above_end = i64::from(above.vertical_pos)
+            + i64::from(above.line_height)
+            + i64::from(above.line_spacing);
+        above_holds_inline_table && (i64::from(own.vertical_pos) - above_end - frame).abs() <= 2
+    })
+}
+
 /// 세로 오프셋 키가 꺼져도 기존 TAC/비-TAC 보조 키는 유지한다.
 /// 같은 키의 선언 순서는 sort_by_key의 안정 정렬로 보존한다.
 pub(in crate::renderer::typeset) fn for_paragraph(
@@ -736,6 +775,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
     // 같은 줄 안의 기존 정렬과 편집·합성 줄의 기존 경로는 유지한다.
     let stored_control_lines = if !para.stored_text_partition_dirty
         && ((!flow.session_edited() && para.empty_control_stream_position(0).is_some())
+            || (!flow.session_edited() && stored_line_follows_float_below_inline_table(para))
             || (!has_negative_para_float
                 && !para.cell_format_vpos_dirty
                 && fmt.computed_host_lines.is_none()

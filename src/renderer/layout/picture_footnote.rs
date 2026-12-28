@@ -1961,21 +1961,49 @@ impl LayoutEngine {
                 )
                 .max(0.0);
             }
-            let terminal_saved_note = last_note_paragraph
-                && fragment.is_none()
-                && self.profile.get().hwp5_stored_pagination_layout()
-                && !self.profile.get().session_edited()
-                && !para.stored_text_partition_is_dirty()
-                && para.controls.is_empty()
+            // 앞 쪽에서 이어진 각주도 마지막 줄에서 닫히면 문단 뒤 간격을 쓰지 않는다
+            // (oracle10k 08180 86쪽).
+            let stored_lines_are_whole = !para.stored_text_partition_is_dirty()
                 && !para.line_segs.is_empty()
                 && para.line_segs.len() == composed.lines.len()
                 && para
                     .line_segs
                     .iter()
                     .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+            let terminal_saved_note = last_note_paragraph
+                && self.profile.get().hwp5_stored_pagination_layout()
+                && !self.profile.get().session_edited()
+                && para.controls.iter().all(|control| {
+                    matches!(control, Control::AutoNumber(_))
+                        || crate::renderer::cell_control_is_text_metadata(control)
+                })
+                && (selected.start > 0 || stored_lines_are_whole);
             if selected.end == composed.lines.len().max(1) && !terminal_saved_note {
                 spacing.after = style.map_or(0.0, |style| style.spacing_after).max(0.0);
             }
+        }
+        // 각주의 첫 문단도 앞 간격 뒤에서 첫 줄을 연다. 저장 줄 위치가 그 간격을 담고 있다
+        // (문서 이슈 #668 45쪽: 앞 간격 300, 저장 줄 300, 각주 사이 1000 + 283 + 300HU).
+        // 뒤에 문단이 더 있으면 번호 문단도 뒤 간격을 차지한다(같은 문서 87·88쪽: 300 + 200HU).
+        if route == FootnoteParagraphRoute::Numbered && selected.start == 0 {
+            if !last_note_paragraph && selected.end == composed.lines.len().max(1) {
+                spacing.after = styles
+                    .para_styles
+                    .get(composed.para_style_id as usize)
+                    .map_or(0.0, |style| style.spacing_after)
+                    .max(0.0);
+            }
+            let stored = para
+                .line_segs
+                .first()
+                .filter(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+                .map_or(0, |line| line.vertical_pos.max(0));
+            let style = styles.para_styles.get(composed.para_style_id as usize);
+            spacing.before = crate::renderer::hwp3_variant_flow_spacing_before(
+                style.map_or(0.0, |style| style.spacing_before),
+                self.use_hwp3_origin_flow_spacing_before.get(),
+            )
+            .clamp(0.0, hwpunit_to_px(stored, self.dpi));
         }
         if route == FootnoteParagraphRoute::Numbered {
             if let Some(block) = block_table.as_mut() {
@@ -2489,7 +2517,7 @@ impl LayoutEngine {
                         para,
                         styles,
                         fn_area,
-                        y,
+                        y + placement.spacing.before,
                         &number_text,
                         fn_ref.number,
                         marker_section,
@@ -2499,7 +2527,7 @@ impl LayoutEngine {
                         selected_end,
                         is_last_selected_line,
                             shape.number_code_superscript,
-                        );
+                        ) + placement.spacing.after;
                 } else {
                     let composed = numbered.as_ref().unwrap_or(&composed);
                     let first_new_child = fn_node.children.len();

@@ -3945,6 +3945,29 @@ impl Issue2424TypesetProfile {
     }
 }
 
+/// 글자처럼 취급 표 하나만 든 저장 줄의 번호. 줄 높이가 표 바깥 상자와 같고 그 줄에 보이는
+/// 글자가 없을 때만 돌려준다.
+fn inline_table_line_without_text(
+    para: &Paragraph,
+    control_index: usize,
+    table: &crate::model::table::Table,
+) -> Option<usize> {
+    let line = crate::renderer::layout::control_line_seg_index(para, control_index)?;
+    let own = para.line_segs.get(line)?;
+    let outer = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let end = para
+        .line_segs
+        .get(line + 1)
+        .map_or(u32::MAX, |next| next.text_start);
+    let has_text =
+        para.text.chars().zip(&para.char_offsets).any(|(c, &at)| {
+            at >= own.text_start && at < end && c > '\u{001F}' && !c.is_whitespace()
+        });
+    ((i64::from(own.line_height) - outer).abs() <= 2 && !has_text).then_some(line)
+}
+
 impl TypesetEngine {
     pub fn new(dpi: f64) -> Self {
         Self::new_with_render_normalization(
@@ -6986,7 +7009,24 @@ impl TypesetEngine {
             // 단일 줄(표줄만)은 건드리지 않아 기존 동작 보존.
             pre_table_end_line + 1
         } else if is_last_table && !is_first_table {
-            0
+            // 앞 형제인 글자처럼 취급 표가 소유한 저장 줄은 그 표가 이미 소비했다. 표 뒤 글은 그
+            // 다음 줄부터 내보낸다(문서 이슈 #281 28쪽: 줄 0 은 요약 상자, 줄 1 이 표 아래 주석).
+            (!st.profile.session_edited() && fmt.line_heights.len() == para.line_segs.len())
+                .then(|| {
+                    para.controls[..ctrl_idx]
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(index, control)| match control {
+                            Control::Table(t) if t.common.treat_as_char => {
+                                inline_table_line_without_text(para, index, t)
+                            }
+                            _ => None,
+                        })
+                        .map(|owner| owner + 1)
+                        .max()
+                })
+                .flatten()
+                .map_or(0, |start| start.min(total_lines))
         } else {
             pre_table_end_line
         };

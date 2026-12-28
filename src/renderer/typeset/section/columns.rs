@@ -202,13 +202,7 @@ impl TypesetEngine {
                 .find(|&i| !paragraphs[i].line_segs.is_empty())
                 .and_then(|pi| {
                     paragraphs[pi].controls.iter().find_map(|c| match c {
-                        Control::Table(t)
-                            if t.common.treat_as_char
-                                && matches!(
-                                    t.common.text_wrap,
-                                    crate::model::shape::TextWrap::TopAndBottom
-                                ) =>
-                        {
+                        Control::Table(t) if crate::renderer::is_header_band_table(t) => {
                             if paragraphs[pi].line_segs.len() > 1 {
                                 Some(crate::renderer::partial_tac_header_tail_px(
                                     t.common.height,

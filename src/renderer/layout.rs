@@ -309,6 +309,7 @@ fn stored_empty_full_band_tac_table_top(
     para: &Paragraph,
     control_index: usize,
     table: &crate::model::table::Table,
+    previous: Option<(&Paragraph, f64)>,
     col_area: &LayoutRect,
     dpi: f64,
 ) -> Option<f64> {
@@ -316,7 +317,8 @@ fn stored_empty_full_band_tac_table_top(
         || !table.common.treat_as_char
         || !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
         || para.stored_text_partition_dirty
-        || !(tac_has_only_in_front_decoration_shapes_before(para, control_index)
+        || !(anchor_box_flow::stored_lines_start_below_leading_float(previous, para, control_index)
+            || tac_has_only_in_front_decoration_shapes_before(para, control_index)
             // [#9016] 앞 제어 없이 제목 차례 표시만 앞 슬롯을 차지하는 문단도 표가 둘째
             // 저장 줄을 온전히 소유한다(제목 표시 줄은 글자 높이 줄, 표 줄 th = 표 + 여백).
             || (control_index == 0 && para.title_marks.iter().any(|mark| mark.char_idx == 0)))
@@ -8287,27 +8289,19 @@ impl LayoutEngine {
                     if cd_gap_zero {
                         if let Some((band, partial_tail)) =
                             p.controls.iter().find_map(|c| match c {
-                                Control::Table(t)
-                                    if t.common.treat_as_char
-                                        && matches!(
-                                            t.common.text_wrap,
-                                            crate::model::shape::TextWrap::TopAndBottom
-                                        ) =>
-                                {
-                                    Some((
-                                        super::single_tac_header_tail_px(
-                                            t.common.height,
-                                            t.outer_margin_top,
-                                            self.dpi,
-                                        ),
-                                        super::partial_tac_header_tail_px(
-                                            t.common.height,
-                                            t.outer_margin_bottom,
-                                            p.line_segs.last().map_or(0, |line| line.line_spacing),
-                                            self.dpi,
-                                        ),
-                                    ))
-                                }
+                                Control::Table(t) if super::is_header_band_table(t) => Some((
+                                    super::single_tac_header_tail_px(
+                                        t.common.height,
+                                        t.outer_margin_top,
+                                        self.dpi,
+                                    ),
+                                    super::partial_tac_header_tail_px(
+                                        t.common.height,
+                                        t.outer_margin_bottom,
+                                        p.line_segs.last().map_or(0, |line| line.line_spacing),
+                                        self.dpi,
+                                    ),
+                                )),
                                 _ => None,
                             })
                         {
@@ -11844,12 +11838,14 @@ impl LayoutEngine {
                 item,
                 PageItem::FullParagraph { .. } | PageItem::PartialParagraph { start_line: 0, .. }
             ) {
-                let previous_is_partial_table = item_ordinal
-                    .checked_sub(1)
-                    .and_then(|index| col_content.items.get(index))
-                    .is_some_and(|previous| {
-                        matches!(previous, PageItem::PartialTable { para_index, .. } if *para_index < item_para)
-                    });
+                let previous_can_share =
+                    crate::renderer::float_placement::previous_item_can_share_successor_spacing(
+                        item_ordinal
+                            .checked_sub(1)
+                            .and_then(|index| col_content.items.get(index)),
+                        paragraphs,
+                        item_para,
+                    );
                 let spacing_before = styles
                     .para_styles
                     .get(paragraphs[item_para].para_shape_id as usize)
@@ -11885,9 +11881,7 @@ impl LayoutEngine {
                 } else {
                     let absorbed =
                         crate::renderer::float_placement::empty_host_float_successor_absorbed_spacing_px(
-                            item_ordinal
-                                .checked_sub(1)
-                                .and_then(|index| col_content.items.get(index)),
+                            &col_content.items[..item_ordinal],
                             paragraphs,
                             item_para,
                             spacing_before,
@@ -11907,11 +11901,11 @@ impl LayoutEngine {
                 };
                 y_offset -= stored_frame_shared_spacing;
                 let shared_spacing =
-                    crate::renderer::float_placement::stored_after_partial_table_shared_spacing_px(
+                    crate::renderer::float_placement::stored_successor_shared_spacing_px(
                         (self.profile.get().hwpx_stored_layout()
                             || self.profile.get().hwp5_stored_pagination_layout())
                             && !self.profile.get().session_edited(),
-                        previous_is_partial_table,
+                        previous_can_share,
                         &paragraphs[item_para],
                         spacing_before,
                         y_offset - col_area.y,
@@ -14594,6 +14588,45 @@ impl LayoutEngine {
                                         + i64::from(host.line_height)
                                         + i64::from(host.line_spacing);
                                     let gap = i64::from(seg.vertical_pos) - stored_end;
+                                    // 표 줄과 이 줄 사이에 같은 문단의 자리차지 표가 이미
+                                    // 놓였으면 흐름 끝이 그 높이를 지났다. 저장 간격에 든
+                                    // 같은 띠를 다시 더하지 않는다(docs 281 28쪽).
+                                    let placed_floats: i64 = para
+                                        .controls
+                                        .iter()
+                                        .enumerate()
+                                        .filter(|(ci, _)| {
+                                            ctx.page_content.column_contents.iter().any(|column| {
+                                                column.items.iter().any(|item| {
+                                                    matches!(item, PageItem::Table {
+                                                        para_index: owner, control_index }
+                                                        if owner == para_index
+                                                            && control_index == ci)
+                                                })
+                                            })
+                                        })
+                                        .filter_map(|(_, control)| {
+                                            match control {
+                                            Control::Table(t)
+                                                if super::float_placement::is_para_topbottom_float(
+                                                    &t.common,
+                                                ) =>
+                                            {
+                                                Some(
+                                                    i64::from(t.common.height)
+                                                        + i64::from(t.outer_margin_top)
+                                                        + i64::from(t.outer_margin_bottom),
+                                                )
+                                            }
+                                            _ => None,
+                                        }
+                                        })
+                                        .sum();
+                                    let gap = if gap >= placed_floats {
+                                        gap - placed_floats
+                                    } else {
+                                        gap
+                                    };
                                     y_offset + gap as f64 * self.dpi / 7200.0
                                 } else {
                                     para_top
@@ -14747,6 +14780,7 @@ impl LayoutEngine {
                 }
                 self.table_push_floor
                     .set(host_text.map(|(_, _, bottom)| bottom));
+                let first_table_child = col_node.children.len();
                 let out = self.layout_table_item(
                     tree,
                     col_node,
@@ -14759,6 +14793,17 @@ impl LayoutEngine {
                     &ctx,
                     y_offset,
                 );
+                if let Some(para) = paragraphs.get(*para_index) {
+                    self.emit_inline_table_underline(
+                        tree,
+                        col_node,
+                        first_table_child,
+                        para,
+                        *control_index,
+                        col_area,
+                        styles,
+                    );
+                }
                 self.table_push_floor.set(None);
                 self.para_float_host_is_whitespace.set(false);
                 self.para_float_host_spacing_before_hu.set(0);
@@ -16371,13 +16416,33 @@ impl LayoutEngine {
                 .flatten();
                 let table_y_start = if is_tac && inline_pos.is_none() && flow_placement.is_none() {
                     // 확정된 줄 원점에는 그 줄까지의 오프셋이 이미 포함되어 있다.
-                    stored_empty_full_band_tac_table_top(para, control_index, t, col_area, self.dpi)
-                        .or_else(|| {
-                            composed_empty_host_tac_line_offset(para, control_index, self.dpi)
-                                .map(|offset| table_y_start + offset)
-                        })
-                        .or_else(|| text_dominant_tac_line.map(|(lead, _)| table_y_start + lead))
-                        .unwrap_or(table_y_start)
+                    let previous = para_index
+                        .checked_sub(1)
+                        .and_then(|index| paragraphs.get(index))
+                        .map(|previous| {
+                            let after_px = styles
+                                .para_styles
+                                .get(previous.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_after);
+                            (
+                                previous,
+                                after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
+                            )
+                        });
+                    stored_empty_full_band_tac_table_top(
+                        para,
+                        control_index,
+                        t,
+                        previous,
+                        col_area,
+                        self.dpi,
+                    )
+                    .or_else(|| {
+                        composed_empty_host_tac_line_offset(para, control_index, self.dpi)
+                            .map(|offset| table_y_start + offset)
+                    })
+                    .or_else(|| text_dominant_tac_line.map(|(lead, _)| table_y_start + lead))
+                    .unwrap_or(table_y_start)
                 } else {
                     table_y_start
                 };
@@ -19233,9 +19298,53 @@ impl LayoutEngine {
                 } else {
                     None
                 };
+                // 앞 자리차지 그림은 글이 있는 host 줄 위에서 이미 닫혔고 이 표가 문단의 마지막 저장
+                // 줄을 혼자 소유하면, 다음 문단까지의 저장 전진이 그 줄의 줄간격을 확정한다. 컨트롤
+                // 번호로 고른 앞 줄의 간격으로 대신하지 않는다(문서 이슈 #831 111쪽 문단 862:
+                // 39827 + 4990 + 300 + 뒤 400 = 45517).
+                let closing_line_below_float =
+                    control_line_seg_index(para, control_index).and_then(|owner| {
+                        let line = para.line_segs.get(owner)?;
+                        let table_height = match para.controls.get(control_index)? {
+                            Control::Table(table) => i64::from(table.common.height as i32),
+                            _ => return None,
+                        };
+                        let shape_spacing = |shape_id: u16| styles.para_styles.get(shape_id as usize);
+                        let next = paragraphs.get(para_index + 1)?;
+                        (owner > 0
+                            && owner + 1 == para.line_segs.len()
+                            && all_segs_stored
+                            && line.line_spacing > 0
+                            && table_height > 0
+                            && i64::from(line.line_height) >= table_height
+                            && para_has_visible_text(para)
+                            && para.controls.iter().enumerate().all(|(index, control)| {
+                                index == control_index
+                                    || matches!(control, Control::Picture(picture)
+                                        if index < control_index
+                                            && crate::renderer::float_placement::is_para_topbottom_float(
+                                                &picture.common,
+                                            )
+                                            && control_line_seg_index(para, index)
+                                                .is_some_and(|line| line < owner))
+                            })
+                            && crate::renderer::composer::tac_next_line_full_spacing(
+                                para,
+                                Some(next),
+                                shape_spacing(para.para_shape_id)
+                                    .map_or(0.0, |shape| shape.spacing_after),
+                                shape_spacing(next.para_shape_id)
+                                    .map_or(0.0, |shape| shape.spacing_before),
+                                line,
+                                self.profile.get(),
+                                self.dpi,
+                            ))
+                        .then_some(line)
+                    });
                 let host_seg = signed_line
                     .map(|(owner, _)| &para.line_segs[owner])
                     .or(projected_seg)
+                    .or(closing_line_below_float)
                     .or_else(|| para.line_segs.get(control_index))
                     .or_else(|| {
                         if only_invisible_before_tac {

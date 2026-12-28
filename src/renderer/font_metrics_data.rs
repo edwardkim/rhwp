@@ -362,6 +362,10 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 대조군의 독립 한컴2020 Print는 두 문자 모두 HBATANG으로 출력한다.
         // Arial의 다른 문자나 다른 weight/style의 공급자는 변경하지 않는다.
         ("Arial", 2048, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
+        // times.ttf(7.13)의 cmap에는 U+223C가 없다. docs#565 51쪽의 한컴 2020 Print는
+        // 기호 슬롯이 Times New Roman인 `15∼24`의 이 글자만 HBATANG으로 1024/1024em
+        // 전진시킨다. 같은 문서의 굵은·기울인 대조가 없어 보통 글꼴에만 적용한다.
+        ("Times New Roman", 2048, false, false, '\u{223C}') => Some("Haansoft Batang"),
         // gulim.TTC의 DotumChe cmap에는 U+2024가 없다(SHA ed750275…776c).
         // 근린생활시설 표의 독립 Print는 HBATANG의 0.173em 글리프로 출력하며,
         // HBATANG.TTF의 hmtx 178/1024도 같은 자연 전진을 확인한다.

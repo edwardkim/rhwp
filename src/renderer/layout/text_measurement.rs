@@ -3360,8 +3360,16 @@ fn measure_scalar_advance<'a>(
     // 않는다. 특히 유형 미상 원본을 HWPX로 저장해 TTF로 표기해도 폭은 같아야 한다.
     // 굴림으로 인쇄한 한양신명조의 연속 하이픈도 단일 글자와 같은
     // 원본 전진을 쓴다. 줄 나눔과 그리기에서 같은 폭을 유지한다.
+    // 원본 HFT 한양중고딕의 연속 하이픈은 한 글자와 같은 원본 폭(518/1000em)으로
+    // 나아간다(문서 이슈 #328 22쪽 신구 조문 대비표의 줄표, 한/글 2020 Print).
+    let hanyang_gothic_hft_dash = latin
+        .map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft)
+        && character_match == "hit"
+        && width_source == "embeddedMetric"
+        && metric.is_some_and(|found| found.metric.name == "한양중고딕 (HFT)");
     let clamp_dash_leader = dash_leader
         && !hanyang_gulim_ascii_ink
+        && !hanyang_gothic_hft_dash
         && !(style.natural_program_metrics
             && character_match == "hit"
             && width_source == "embeddedMetric");
@@ -3568,7 +3576,10 @@ fn measure_scalar_advance<'a>(
                         Some("한양중고딕" | "한양중고딕 (HFT)")
                     )
                     && otf_metrics.is_some_and(|font| font.uses_h2gtrm_faux_bold()))))
-                || (style.source_font_is_hft && width_source == "heuristicFullwidth")
+                || (style.source_font_is_hft
+                    && (width_source == "heuristicFullwidth"
+                        // 넓은 기호 묶음의 한점 리더도 제 글리프라 굵기 전진을 함께 받는다.
+                        || (c == '\u{2024}' && width_source == "measuredOriginalGlyph")))
             {
                 font_size * 0.05
             } else {

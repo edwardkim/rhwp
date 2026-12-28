@@ -1813,8 +1813,7 @@ impl LayoutEngine {
                         styles,
                     )
                     .is_some();
-            let complete_suffix_frame = is_continuation
-                && start_row_height_override.is_none()
+            let complete_suffix_cut = is_continuation
                 && is_split_start_row
                 && cell.row_span == 1
                 && cell.text_direction == 0
@@ -1842,6 +1841,7 @@ impl LayoutEngine {
                     );
                     start > 0 && end >= units.len()
                 };
+            let complete_suffix_frame = complete_suffix_cut && start_row_height_override.is_none();
             let stored_before_nested_block_height =
                 (is_continuation && !is_block_split && !start_cut_is_block)
                     .then(|| {
@@ -2845,7 +2845,8 @@ impl LayoutEngine {
             // 상자에는 나눌 여분이 없다. 유닛 원장이 마지막 줄 뒤 간격까지 상자에
             // 넣었으므로 정렬 내용도 같은 점유를 쓴다. 줄간격만큼 짧은 가시 높이로
             // 다시 가운데 정렬하면 그 절반만큼 내용이 저장 줄 위치보다 내려간다.
-            let centered_content_height = if complete_suffix_frame
+            // 앞 조각이 넘긴 시작 상자도 유닛 점유와 같으면 여분이 없는 같은 상태다.
+            let centered_content_height = if complete_suffix_cut
                 && atomic_suffix_content_height.is_none()
                 && stored_picture_cut_frame.is_none()
             {
@@ -2853,11 +2854,16 @@ impl LayoutEngine {
                 cut_units
                     .map(|(start, end)| {
                         let (start, end) = (start.min(units.len()), end.min(units.len()));
-                        units[start..end]
+                        let occupied = units[start..end]
                             .iter()
                             .map(|unit| unit.height)
                             .sum::<f64>()
-                            + self.nested_continuation_header_height(cell, &units, start, styles)
+                            + self.nested_continuation_header_height(cell, &units, start, styles);
+                        if start_row_height_override.is_some() {
+                            occupied.max(total_content_height)
+                        } else {
+                            occupied
+                        }
                     })
                     .filter(|&occupied| occupied + 0.5 >= align_inner_height)
                     .map_or(centered_content_height, |occupied| {
@@ -6305,6 +6311,17 @@ cell_y + pad_top + match cell.vertical_align {
                                                     ))
                                                 .max(0.0);
                                                 Some(content + extra.min(spare))
+                                            })
+                                            // 뒤 문단의 저장 줄이 새 쪽에 남은 행 높이를 알려
+                                            // 주면 앞 조각은 그 나머지 높이를 그대로 차지한다.
+                                            .or_else(|| {
+                                                self.stored_split_row_opening_height(
+                                                    cell,
+                                                    cp_idx,
+                                                    nested_table,
+                                                    recursive_cut,
+                                                    styles,
+                                                )
                                             });
                                         let float_closing =
                                             end_row_height_override.and_then(|_| {
@@ -7309,7 +7326,7 @@ cell_y + pad_top + match cell.vertical_align {
             });
             if effective_align == VerticalAlign::Top
                 && cell.vertical_align != VerticalAlign::Top
-                && in_row_block
+                && (in_row_block || table.col_count > 1)
                 && (is_in_split_row || is_rowbreak_straddle)
                 && cut_units.is_some_and(|(start, end)| {
                     let units = self.cell_units(cell, table, styles);
