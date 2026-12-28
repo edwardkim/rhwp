@@ -967,6 +967,40 @@ struct VisibleFloatExclusion {
     owner_stored_origin: Option<(f64, i32)>,
 }
 
+impl LayoutEngine {
+    /// 글줄보다 아래까지 내려간 떠 있는 표가 뒤 문단에 남기는 띠. 어울림 표 옆으로는 본문이 흐른다.
+    fn wrap_zones_below_flow<'a>(
+        &'a self,
+        plan: &'a super::inline_flow::InlineFlowPlan,
+        para: &'a Paragraph,
+        para_index: usize,
+        col_area: &LayoutRect,
+    ) -> impl Iterator<Item = VisibleFloatExclusion> + 'a {
+        let flow_end = col_area.y + plan.end;
+        // 저장된 다음 빈 줄이 표 아래에 있는지 가릴 기준. 이 문단의 첫 줄에서 잰다.
+        let stored_origin = plan
+            .rows
+            .first()
+            .zip(para.line_segs.first())
+            .map(|(row, line)| (col_area.y + row.y, line.vertical_pos));
+        plan.wrap_zones.iter().filter_map(move |(control, zone)| {
+            let Control::Table(table) = para.controls.get(*control)? else {
+                return None;
+            };
+            let bottom = hwpunit_to_px(zone.vertical.end, self.dpi);
+            (bottom > flow_end).then(|| VisibleFloatExclusion {
+                fixed_textbox: false,
+                top: hwpunit_to_px(zone.vertical.start, self.dpi),
+                bottom,
+                owner_para: para_index,
+                owner_table: Some(*control),
+                blocks_text: table.common.text_wrap == TextWrap::TopAndBottom,
+                owner_stored_origin: stored_origin,
+            })
+        })
+    }
+}
+
 /// 그린 노드에서 해당 컨트롤의 페인트 bbox 를 찾는다.
 fn find_painted_control_bbox(
     node: &RenderNode,
@@ -12348,8 +12382,16 @@ impl LayoutEngine {
             if let Some(flow_end) = saved_picture_empty_flow_end {
                 new_y = flow_end;
             }
-            if let PageItem::FullParagraph { para_index } = item {
-                if let Some(plan) = col_content.inline_flow_plans.get(para_index) {
+            if let PageItem::FullParagraph { para_index }
+            | PageItem::PartialParagraph { para_index, .. } = item
+            {
+                if let Some(plan) = col_content
+                    .inline_flow_plans
+                    .get(para_index)
+                    .filter(|plan| {
+                        plan.fragment.is_some() || matches!(item, PageItem::FullParagraph { .. })
+                    })
+                {
                     hcursor.min_flow_floor = hcursor.min_flow_floor.max(col_area.y + plan.end);
                 }
             }
@@ -13326,6 +13368,7 @@ impl LayoutEngine {
             &mut col_node,
             paragraphs,
             &col_content.paragraph_float_placements,
+            &col_content.inline_flow_plans,
         );
 
         // 문단 테두리/배경 연속 그룹 병합 렌더링 — #2120 추출
@@ -13391,6 +13434,7 @@ impl LayoutEngine {
             (usize, usize),
             super::float_placement::ParagraphFloatPlacement,
         >,
+        plans: &std::collections::HashMap<usize, super::inline_flow::InlineFlowPlan>,
     ) {
         // HWPX 도 한글이 저장한 `<hp:linesegarray>` 사다리를 갖는 문서는 같은
         // 서명이 성립한다(영월군 21296471: 앵커 pi5 렌더 237.7 vs 사다리 562.2,
@@ -13419,6 +13463,13 @@ impl LayoutEngine {
                 .any(|(&(host, _), placement)| host == pi && placement.stored_host_origin.is_some())
             {
                 continue; // Already generated from the shared, pre-fit origin.
+            }
+            // 글줄과 떠 있는 표를 한 계획으로 놓은 문단은 줄이 이미 표를 피한 자리에 있다.
+            if plans
+                .get(&pi)
+                .is_some_and(|plan| !plan.wrap_zones.is_empty())
+            {
+                continue;
             }
             let Some(para) = paragraphs.get(pi) else {
                 continue;
@@ -13712,6 +13763,12 @@ impl LayoutEngine {
                         self.stored_textless_host_end
                             .set(Some((*para_index, col_area.y + plan.end)));
                     }
+                    visible_float_exclusions.extend(self.wrap_zones_below_flow(
+                        plan,
+                        para,
+                        *para_index,
+                        col_area,
+                    ));
                     return (col_area.y + plan.end, false);
                 }
                 let deferred_empty_float_text_anchor_y =
@@ -14419,20 +14476,23 @@ impl LayoutEngine {
                 end_line,
             } => {
                 if let Some(plan) = inline_flow_plans.get(para_index).filter(|plan| {
-                    plan.stored_float_host
-                        && *start_line == 0
-                        && plan
-                            .text_rows
-                            .as_ref()
-                            .is_some_and(|rows| rows.len() == *end_line)
+                    plan.fragment.is_some()
+                        || (plan.stored_float_host
+                            && *start_line == 0
+                            && plan
+                                .text_rows
+                                .as_ref()
+                                .is_some_and(|rows| rows.len() == *end_line))
                 }) {
                     let para = &paragraphs[*para_index];
-                    self.apply_paragraph_numbering(
-                        composed.get(*para_index),
-                        para,
-                        styles,
-                        outline_numbering_id,
-                    );
+                    if *start_line == 0 {
+                        self.apply_paragraph_numbering(
+                            composed.get(*para_index),
+                            para,
+                            styles,
+                            outline_numbering_id,
+                        );
+                    }
                     para_start_y.insert(*para_index, col_area.y + plan.start);
                     self.layout_inline_flow_plan(
                         tree,

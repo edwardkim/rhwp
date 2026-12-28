@@ -10420,7 +10420,7 @@ impl ObjectPlacementFrame<'_> {
     }
 }
 
-fn frame_exclusion_policy(flow: TextFlow) -> FrameExclusionPolicy {
+pub(crate) fn frame_exclusion_policy(flow: TextFlow) -> FrameExclusionPolicy {
     match flow {
         TextFlow::BothSides => FrameExclusionPolicy::BothSides,
         TextFlow::LargestOnly => FrameExclusionPolicy::LargestSide,
