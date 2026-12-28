@@ -1432,3 +1432,29 @@ fn insert_column_inherits_shape_when_row_has_only_merged_cells() {
         assert_inherited(cell, "insert_column");
     }
 }
+
+#[test]
+fn declared_width_checks_only_complete_rows_in_both_cell_orders() {
+    let mut table = make_table(5, 2);
+    table.common.width = 7200;
+    table.cells[0].width += 51;
+    table.cells[2].width += 50;
+    table.cells[4].width += 100;
+    table.cells[5].row_span = 2;
+    table.cells[6].width += 100;
+    table.cells[7].col = 0;
+    table.cells[8].width = 7300;
+    table.cells[8].col_span = 2;
+    table.cells[9].row = 5;
+    table.cells[9].col = 0;
+    table.cells[9].col_span = 2;
+    table.cells[9].width = 7300;
+
+    for _ in 0..2 {
+        let invalid = table
+            .declared_width_rows_exceeding_with_storage(50, &crate::storage::Unbounded)
+            .unwrap();
+        assert_eq!(invalid, [0, 4].into_iter().collect());
+        table.cells.reverse();
+    }
+}
