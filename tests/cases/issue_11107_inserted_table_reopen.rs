@@ -157,3 +157,34 @@ fn table_after_a_split_table_stays_on_its_page() {
         );
     }
 }
+
+/// 원본은 글줄이 자기 표 아래에 있다. 한글 2024 인쇄도 "T4"를 넷째 표와 다섯째 표 사이에 둔다.
+/// 줄을 다시 쌓으면서 표 앞으로 옮기면 "T4"가 다섯째 표 안에 겹쳐 그려진다.
+#[test]
+fn text_line_below_its_table_stays_below_it_after_reopening() {
+    let path = format!(
+        "{}/samples/table_merged_grid_column_boundaries.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let text_top = |doc: &HwpDocument| {
+        let layout: serde_json::Value =
+            serde_json::from_str(&doc.get_page_text_layout_native(0).unwrap()).unwrap();
+        layout["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|run| run["text"].as_str().unwrap().trim() == "T4")
+            .and_then(|run| run["y"].as_f64())
+            .unwrap()
+    };
+    doc.insert_equation_native(0, 0, 1, "a+b", 1000, 0).unwrap();
+    let expected = text_top(&doc);
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let top = text_top(&HwpDocument::from_bytes(&bytes).unwrap());
+        assert!((top - expected).abs() < 0.5, "{kind}: {top} != {expected}");
+    }
+}
