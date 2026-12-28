@@ -207,7 +207,10 @@ impl SourceFrameQuery<'_> {
         let saved_zero_origin_frame = match layout_engine.row_saved_zero_origin_text_frame(table, r)
         {
             Some(crate::renderer::layout::SavedZeroOriginWitness::OpeningFrame) => {
-                !profile.session_edited() || row_exceeds_rest
+                // #10555. 제목 편집 후 저장하고 다시 열면 세션 표시는 사라진다.
+                // 이미 다음 쪽으로 이월된 온전한 행은 첫 조각의 선언 높이로
+                // 자르지 않는다. 실제로 남은 자리를 넘기면 원래 분할을 유지한다.
+                (!is_continuation && !profile.session_edited()) || row_exceeds_rest
             }
             Some(crate::renderer::layout::SavedZeroOriginWitness::LaterPage) => row_exceeds_rest,
             None => false,
