@@ -283,6 +283,11 @@ impl LayoutEngine {
         ) else {
             return false;
         };
+        // 표가 통째로 새 쪽을 열었으면 다음 줄이 바깥여백을 품은 표 전체 높이에 놓인다.
+        // 그 쪽의 표는 위끝에서 시작하고 호스트 줄에서 잰 간격을 갖지 않는다.
+        let whole = i64::from(child.common.height)
+            + i64::from(child.outer_margin_top)
+            + i64::from(child.outer_margin_bottom);
         host.text.trim().is_empty()
             && [before, host, next]
                 .into_iter()
@@ -293,6 +298,7 @@ impl LayoutEngine {
             && line.vertical_pos > previous.vertical_pos
             && successor.vertical_pos > 0
             && successor.vertical_pos < line.vertical_pos
+            && i64::from(successor.vertical_pos) < whole
     }
 
     /// 앞 문단의 자식 표가 스스로 쪽을 넘었고, 이 문단이 그 자식의 마지막 쪽 조각 아래에
