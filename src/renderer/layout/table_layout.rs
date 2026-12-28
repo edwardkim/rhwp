@@ -2556,6 +2556,19 @@ struct CellViewportClipState {
     upper_page_clip_line_reservation: f64,
 }
 
+/// 셀 세로 정렬용 콘텐츠 높이·저장 흐름 신뢰 판정 결과(#11046).
+struct CellAlignmentMetrics {
+    total_content_height: f64,
+    trust_stored_cell_flow: bool,
+    has_nested_table: bool,
+    first_line_vpos: Option<f64>,
+    /// 저장 LINE_SEG 흐름 extent(px). C11의 stack_already_holds_lead 판정이 소비한다.
+    stored_flow_extent: f64,
+    paragraph_flow_heights: Option<Vec<f64>>,
+    stored_empty_picture_frame:
+        Option<crate::renderer::float_placement::StoredEmptyPictureCellFrame>,
+}
+
 /// [#2089] 가로쓰기 셀 본문 배치의 셀-스코프 스칼라 묶음.
 #[derive(Clone, Copy)]
 struct HorizontalCellVars {
@@ -12870,6 +12883,477 @@ content_cell_y + pad_top + match cell.vertical_align {
         }
     }
 
+    /// 셀 세로 정렬용 콘텐츠 높이와 저장 흐름 신뢰 판정(C7+C9, #11046 이동).
+    /// composed/vpos/중첩·개체 바닥의 최대와 저장 LINE_SEG 흐름 신뢰 사다리를
+    /// 한 곳에서 계산해 정렬·배치가 같은 결과를 소비하게 한다.
+    #[allow(clippy::too_many_arguments)]
+    fn cell_alignment_metrics(
+        &self,
+        cell: &crate::model::table::Cell,
+        source_cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        composed_paras: &[ComposedParagraph],
+        inner_width: f64,
+        inner_height: f64,
+        row_filter: Option<(usize, usize)>,
+        single_row_fragment: bool,
+        depth: usize,
+        current_frame_cell_absent: bool,
+        stale_recomposed_cell: bool,
+    ) -> CellAlignmentMetrics {
+        // 인라인 이미지/도형 최대 높이
+        let mut max_inline_height: f64 = 0.0;
+        // 저장 줄 없는 칸의 문단 원점(개체 바닥 계산용). 정렬 높이와 같은 원장이다.
+        let paragraph_flow_heights = self.no_ls_cell_paragraph_flow_heights(
+            &composed_paras,
+            &cell.paragraphs,
+            styles,
+            Some(inner_width),
+        );
+
+        // 수직 정렬용 콘텐츠 높이
+        // (A) composed 기반: LINE_SEG line_height 합산 + 비인라인 도형/그림
+        let total_content_height: f64 = {
+            let mut text_height: f64 = self.calc_composed_paras_content_height(
+                &composed_paras,
+                &cell.paragraphs,
+                styles,
+                Some(inner_width),
+            );
+            // 그림 띠 아래 빈 앵커 줄은 문단 글자 크기의 줄이다(행 높이 측정과 같은 판정).
+            // 400HU 자리 줄로 세면 가운데 정렬이 그 차이의 절반만큼 그림을 내린다.
+            if crate::renderer::float_placement::unstored_multi_flow_picture_cell(table, cell) {
+                if let Some(anchor) = crate::renderer::float_placement::unstored_anchor_line_px(
+                    &cell.paragraphs[0],
+                    styles,
+                ) {
+                    text_height = text_height.max(anchor);
+                }
+            }
+            for para in &cell.paragraphs {
+                let band_height = self.cell_paragraph_top_and_bottom_flow_height(
+                    para,
+                    &para.controls,
+                    inner_width,
+                );
+                // 저장된 단독 도형이 빈 호스트 줄을 덮으면 둘은 같은 세로 공간을 쓴다.
+                // 줄 높이를 다시 더하면 가운데 정렬된 도형이 그만큼 위로 밀린다.
+                let absorbed_shape_host = cell.paragraphs.len() == 1
+                    && current_frame_cell_absent
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+                    && !para.cell_lines_edited
+                    && matches!(para.controls.as_slice(), [Control::Shape(shape)]
+                    if crate::renderer::empty_host_line_absorbed_by_topbottom_float(
+                        para, shape.common(),
+                    ));
+                if absorbed_shape_host {
+                    text_height = text_height.max(band_height);
+                } else {
+                    text_height += band_height;
+                }
+                for ctrl in &para.controls {
+                    match ctrl {
+                        Control::Picture(pic) => {
+                            let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
+                            if pic.common.treat_as_char {
+                                if pic_h > max_inline_height {
+                                    max_inline_height = pic_h;
+                                }
+                            }
+                        }
+                        Control::Shape(shape) if shape.common().treat_as_char => {
+                            let shape_h = hwpunit_to_px(
+                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).1,
+                                self.dpi,
+                            );
+                            max_inline_height = max_inline_height.max(shape_h);
+                        }
+                        Control::Equation(eq) => {
+                            let eq_h = hwpunit_to_px(
+                                crate::renderer::equation::flow_height_hwp(eq) as i32,
+                                self.dpi,
+                            );
+                            if eq.common.treat_as_char {
+                                if eq_h > max_inline_height {
+                                    max_inline_height = eq_h;
+                                }
+                            } else {
+                                text_height += eq_h;
+                            }
+                        }
+                        // [Task #1658] 중첩 표 높이를 composed(text_height)에 가산하지 않는다.
+                        // 가산하면 stored vpos(last_seg_end, nested 포함) 및 아래 nested_bottom
+                        // 과 double-count 되어 total_content_height 가 ~2× 과대 → Center/Bottom
+                        // offset≈0 → 상단정렬(valign over-count, kkyu8925 제보). 중첩 표 기여는
+                        // final max 의 vpos_height(B)·nested_bottom 이 담당하며, composed 의
+                        // line_height 가 중첩을 반영하는 케이스는 composed 가, 미반영(과소)
+                        // 케이스는 nested_bottom 이 max 로 보정한다(#44 under-count 가드 보존).
+                        Control::Table(_) => {}
+                        _ => {}
+                    }
+                }
+            }
+            let composed_height = text_height.max(max_inline_height);
+
+            // (B) vpos 기반: 마지막 문단의 vpos_end + 중첩 표 보정
+            // LINE_SEG lh에 중첩 표 높이가 미반영된 경우를 보정
+            // [#7344] 문단 앵커가 끊긴 사다리(둘째 이후 문단의 첫 줄 vpos=0 등)는 배치가
+            // 순차 적층으로 그린다(`cell_vpos_ladder_is_intact`, 아래 저장 흐름 신뢰와 같은
+            // 규약). 그런 사다리의 마지막 vpos 로 정렬 높이를 잡으면 그려지지 않는 줄
+            // 높이만큼 가운데 정렬이 위로 쏠린다(36312980 `내용` 칸: p1·p2 vpos=0,
+            // p3 vpos=7040 → 정렬 높이 108.5px, 실제 적층 85.1px).
+            let vpos_height = if cell.paragraphs.len() > 1
+                && crate::renderer::cell_vpos_ladder_is_intact(&cell.paragraphs)
+            {
+                let last_para = cell.paragraphs.last().unwrap();
+                if let Some(seg) = last_para.line_segs.last() {
+                    let mut last_end = seg.vertical_pos.saturating_add(seg.line_height);
+                    // 마지막 문단에 중첩 표가 있고 lh가 표 높이보다 작으면 보정
+                    // [#6697 후속] 마지막 문단의 문단 기준 어울림 표는 리드만큼 더
+                    // 내려가 그려진다 — `nested_bottom` 과 같은 조건으로 싣는다.
+                    let mut lead_px = 0.0;
+                    for ctrl in &last_para.controls {
+                        if let Control::Table(t) = ctrl {
+                            let table_h = t.common.height as i32;
+                            if table_h > seg.line_height {
+                                last_end += table_h - seg.line_height;
+                            }
+                            lead_px += para_relative_float_table_lead(t, self.dpi);
+                        }
+                    }
+                    hwpunit_to_px(last_end, self.dpi) + lead_px
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            };
+
+            // 정렬과 실제 배치는 같은 원본 선언·현재 구성 줄을 소비한다.
+            // 투영한 높이를 원본 선언처럼 다시 넘기면 저장 host의 초과분을
+            // 잃고 정렬 여백만 생겨 중첩 표가 바깥 칸을 벗어난다(#7872).
+            let nested_bottom = self.calc_nested_controls_bottom_height(
+                table,
+                &composed_paras,
+                &source_cell.paragraphs,
+                styles,
+                Some(inner_width),
+            );
+            let wrap_object_bottom = self
+                .calc_cell_wrap_objects_bottom_height(&cell.paragraphs, styles)
+                .max(self.calc_cell_flow_objects_bottom_height(
+                    &cell.paragraphs,
+                    styles,
+                    paragraph_flow_heights.as_deref(),
+                    FlowObjectScope::InlineOnly,
+                ));
+            if cell.paragraphs.iter().any(|para| {
+                para.controls
+                    .iter()
+                    .any(|control| matches!(control, Control::Table(_)))
+            }) && cell
+                .paragraphs
+                .iter()
+                .all(crate::renderer::para_has_no_stored_line_segs)
+            {
+                // NO_LS text and nested objects share the unit occupancy used
+                // by measurement and cuts (#7418). Synthetic vpos is not
+                // a saved extent; do not rebuild a separate nested sum.
+                self.cell_units_content_height(cell, table, styles)
+                    .max(wrap_object_bottom)
+                    .max(self.cell_overlay_table_reach(cell, table, styles))
+            } else {
+                composed_height
+                    .max(vpos_height)
+                    .max(nested_bottom)
+                    .max(wrap_object_bottom)
+            }
+        };
+
+        // Task #347: HWP는 LineSeg.vertical_pos에 첫 줄의 절대 위치(셀 내부 컨텐츠 상단부터)
+        // 를 기록한다. 다만 이 값을 모든 vertical_align에 곧바로 적용하면 Center/Bottom
+        // 지정 셀도 Top처럼 배치된다. vpos 앵커링은 Top 셀의 세부 줄 위치 보정으로만
+        // 사용하고, Center/Bottom은 전체 콘텐츠 높이 기반의 기존 정렬 계산을 유지한다.
+        // 단, line_segs가 비어있는 Top 케이스는 기존 폴백 유지.
+        // [Task #362] 셀 안에 nested table 이 있는 경우 vpos 적용 제외.
+        // nested table 케이스에서 LineSeg.vpos 가 셀 콘텐츠 시작 오프셋 의미가 아니라
+        // 셀 안의 누적 위치로 사용되어, vpos 를 추가하면 콘텐츠가 표 높이를 초과하여 클립 발생.
+        // (kps-ai p56 case: 외부 셀 vpos=2000HU 가 추가되어 19.5px 클립.)
+        let has_nested_table = cell
+            .paragraphs
+            .iter()
+            .any(|p| p.controls.iter().any(|c| matches!(c, Control::Table(_))));
+        // HWPX block-TAC 셀의 nested table은 예외다. 이 형상은 모든 문단의
+        // 연속된 LineSeg.vpos가 셀 기준 좌표를 보존하며, 이를 무시하면
+        // Center 정렬의 순차 flow가 누적되어 실제로 fit하는 하위 표가 다음
+        // 쪽으로 clip된다 (#3820 production HWPX p144). 아래의 stored-flow
+        // 신뢰 조건(연속 anchor, extent, 비-flow 객체)을 통과한 경우에만 허용해
+        // Task #362의 일반 nested-table 누적-vpos 차단은 유지한다.
+        let hwpx_noninline_tac_nested_stored_flow = self.profile.get().hwpx_stored_layout()
+            && table.common.treat_as_char
+            && !table.common.flow_with_text
+            && matches!(table.layout_page_break(), TablePageBreak::None)
+            && has_nested_table;
+        let first_line_vpos = cell
+            .paragraphs
+            .first()
+            .and_then(|p| p.line_segs.first())
+            .map(|ls| hwpunit_to_px(ls.vertical_pos, self.dpi));
+        // [Task #2211] 저장 LINE_SEG 흐름 extent(각 seg 의 vpos+lh 최댓값)가
+        // 자체 스택 합(total_content_height)보다 작으면 — 예: 악보 셀처럼
+        // 빈 앵커 줄이 TopAndBottom 그림 높이에 흡수된 문서 — 한컴 저장
+        // 지오메트리를 신뢰한다: 정렬 기준 콘텐츠 높이를 저장 extent 로
+        // 바꾸고, 문단 배치도 저장 vpos 스냅을 강제한다 (한컴 실측:
+        // 가사 top = 셀 top + pad + 센터 오프셋(저장 extent 기준) + vpos).
+        let all_paras_have_segs =
+            !cell.paragraphs.is_empty() && cell.paragraphs.iter().all(|p| !p.line_segs.is_empty());
+        let (raw_stored_flow_extent, raw_stored_flow_line_sum) = if all_paras_have_segs {
+            cell.paragraphs
+                .iter()
+                .flat_map(|p| {
+                    p.line_segs
+                        .iter()
+                        .enumerate()
+                        .map(move |(idx, s)| (p, idx, s))
+                })
+                .filter(|(_, _, s)| s.vertical_pos >= 0 && s.line_height > 0)
+                .map(|(p, idx, s)| {
+                    // 워드 호환 문서의 칸은 마지막 줄 간격도 내용이다. 행 높이와 같은 끝으로
+                    // 정렬한다(한컴 2020 인쇄: 줄 1691·간격 2196인 칸의 글은 위 여백에 붙는다).
+                    let trailing = if styles.word_cell_trailing_spacing {
+                        s.line_spacing
+                    } else {
+                        0
+                    };
+                    let end = s.vertical_pos.saturating_add(s.line_height);
+                    (
+                        hwpunit_to_px(end.saturating_add(trailing), self.dpi),
+                        if crate::renderer::height_measurer::stored_seg_is_row_fragment(p, idx) {
+                            0.0
+                        } else {
+                            hwpunit_to_px(s.line_height, self.dpi)
+                        },
+                    )
+                })
+                .fold((0.0f64, 0.0f64), |(ext, sum), (e, h)| (ext.max(e), sum + h))
+        } else {
+            (0.0, 0.0)
+        };
+        // [#5601] 중첩 표를 품은 셀도, **재조판 스택은 셀 안높이를 넘치는데
+        // 저장 사다리는 담기는** 잘림 구조에서는 저장 흐름 후보로 연다. 00451
+        // (협약서 1×1 tac 상자 안에 안내 표): 재조판이 줄간격을 +23px 부풀려
+        // 마지막 줄 "“을” : (인)" 이 셀 clip 밖(845.4 > 843.2)으로 나가 소실
+        // — 한글 2024 PDF·저장 사다리 실측은 그 줄을 셀 안(825.3)에 담는다.
+        // Task #362 의 반증(kps-ai p56: vpos 를 쓰면 +19.5px 클립)은 잘림
+        // 방향이 반대(재조판은 담기고 vpos 가 넘침)라 이 판별자에 안 걸린다.
+        let nested_stored_profile = self.profile.get().hwp5_stored_pagination_layout()
+            || (self.profile.get().hwpx_stored_layout()
+                && !self.profile.get().session_edited()
+                && cell.paragraphs.iter().all(|para| {
+                    !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && !para.line_segs.is_empty()
+                        && para.line_segs.iter().all(|seg| {
+                            seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                == 0
+                        })
+                }));
+        let nested_stored_overflow_rescue = has_nested_table
+            && table.common.treat_as_char
+            && nested_stored_profile
+            && raw_stored_flow_extent > 0.0
+            && raw_stored_flow_extent <= inner_height + 0.5;
+        let saved_picture_flow = crate::renderer::float_placement::stored_cell_flow_picture_extent(
+            &cell.paragraphs,
+            nested_stored_profile && !self.profile.get().session_edited(),
+        );
+        let saved_picture_extent = saved_picture_flow
+            .as_ref()
+            .map(|frame| hwpunit_to_px(frame.content_end_hu, self.dpi))
+            .unwrap_or(0.0);
+        let raw_stored_flow_extent = raw_stored_flow_extent.max(saved_picture_extent);
+        let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
+        let (stored_flow_extent, stored_flow_line_sum) = if let Some(flow) = &single_column_flow {
+            let extent = hwpunit_to_px(flow.content_end_hu, self.dpi);
+            (extent, extent)
+        } else if !has_nested_table
+            || hwpx_noninline_tac_nested_stored_flow
+            || nested_stored_overflow_rescue
+        {
+            (raw_stored_flow_extent, raw_stored_flow_line_sum)
+        } else {
+            (0.0, 0.0)
+        };
+        // Square/중첩 표 등 비-flow 개체의 시각 bottom 은 저장 LINE_SEG 흐름에
+        // 포함되지 않으므로(#1486 p19 Square 그림), 그런 개체가 저장 extent 를
+        // 넘는 셀은 저장 흐름 신뢰 대상이 아니다.
+        //
+        // [#6912] TopAndBottom flow 개체도 여기 넣는다. 종전 계약은 "TopAndBottom
+        // 은 저장 vpos 에 흡수된다(악보 셀)" 였는데, 흡수는 **결과이지 전제가
+        // 아니다** — 흡수했으면 `저장 extent ≥ 개체 띠` 라 아래 비교가 그대로
+        // 통과해 악보 셀 계약이 유지되고, 흡수하지 않았으면 띠가 extent 를
+        // 크게 넘어 신뢰를 접는다. 곧 이 `max` 는 흡수 여부를 스스로 판정한다.
+        // (`calc_non_inline_controls_flow_height` 는 문단별 띠의 **합**이다 — 흡수한
+        // 셀은 문단마다 vpos 가 자기 띠를 지나 있어 저장 extent 가 그 합 이상이다.)
+        //
+        // 156564340 4쪽: 세로 가운데 정렬 칸의 앵커 줄 `vertpos=0`(흡수 안 함)인데
+        // 개체 띠는 854.4px 다. 종전에는 저장 extent 13.33px 를 콘텐츠 높이로
+        // 믿어 빈 줄이 (854.4 − 13.33)/2 = 420.5px 내려가고, `vertRelTo=PARA` 인
+        // 개체가 그 줄을 따라가 칸·쪽 밖으로 나갔다. 한/글 자신의 저장값은 그 띠를
+        // 행 높이에 넣는다 — `tbl sz height 64362` = 63356(개체) + 724(vertOffset)
+        // + 282(`tc cellSz height` = cellMargin top+bottom, 곧 글 내용 높이 0).
+        let non_flow_object_extent = self
+            .calc_nested_controls_bottom_height(
+                table,
+                &composed_paras,
+                &cell.paragraphs,
+                styles,
+                Some(inner_width),
+            )
+            .max(self.calc_cell_wrap_objects_bottom_height(&cell.paragraphs, styles))
+            .max(self.calc_non_inline_controls_flow_height(&cell.paragraphs));
+        // [#2148 #2279] 저장 vpos 흐름이 물리적으로 줄들을 담지 못하는 퇴화
+        // 형상(다문단 전부 vpos=0 등, 36399374 pi=79 병합 셀: extent 35px vs
+        // 줄높이 합 260px)은 신뢰 대상이 아니다 — 전 문단이 셀 상단 한 y 에
+        // 겹쳐 그려진다(한글은 fresh 재적층). 음수 line_spacing 누적 보정용
+        // 정상 vpos 스냅(조직도형·악보 셀)은 extent ≈ 줄높이 합이므로 0.5
+        // 비율 가드에 걸리지 않는다.
+        // 위 비율 가드는 문단이 2개인 셀에서 경계에 정확히 걸려 통과한다
+        // (전 문단 vpos=0, lh 동일 → extent = 줄높이합/2). 그래서 문단 단위
+        // 앵커 유무를 직접 본다: 둘째 이후 문단의 first seg vpos == 0 은
+        // "앵커 없음" 센티널이므로, 그런 문단이 있으면 저장 흐름은 문단 위치를
+        // 구분해 담고 있지 않다. 이때 extent 를 콘텐츠 높이로 받아들이면 세로
+        // 정렬 오프셋과 담을 줄 수가 1줄분으로 굳어 뒤 문단이 셀 밖으로 밀려
+        // 잘리거나 아예 렌더되지 않는다. 배치 쪽 first_seg_vpos_is_anchor 와
+        // 같은 규약을 측정에도 적용한다.
+        let stored_flow_has_para_anchors = single_column_flow.is_some()
+            || crate::renderer::cell_vpos_ladder_is_intact(&cell.paragraphs);
+        // 재정렬 요청의 저장 줄은 재구성한 셀 높이를 다시 축소할 근거가 아니다.
+        // 같은 인증된 그림 프레임을 높이뿐 아니라 온전한 셀의 정렬도 소비한다.
+        // 본문 직속 비-TAC라는 이유로 이 원본 점유를 재조판 스택으로 덮지 않는다.
+        let stored_flow_shape_is_trusted = !self.profile.get().hwp3_external_realign()
+            && (depth > 0 || table.common.treat_as_char || saved_picture_extent > 0.0)
+            && stored_flow_extent > 0.0
+            && non_flow_object_extent <= stored_flow_extent + 0.5
+            // [#6896] TopAndBottom도 빈 anchor 한 줄만 저장된 경우에는
+            // 개체 높이를 품지 않는다. 실제 flow band가 저장 extent보다
+            // 크면 composed 높이를 유지해 가운데 정렬의 아래쪽 이탈을 막는다.
+            && self.calc_non_inline_controls_flow_height(&cell.paragraphs)
+                <= stored_flow_extent + 0.5
+            && stored_flow_extent + 0.5 >= 0.5 * stored_flow_line_sum
+            && stored_flow_has_para_anchors;
+        // 일반 셀은 저장 extent가 자체 측정값보다 실제로 압축된 경우에만
+        // anchor를 신뢰한다. 다만 위의 좁은 HWPX block-TAC nested-table 형상은
+        // extent와 자체 측정값이 같아도 문단별 vpos가 하위 표의 실제 위치를
+        // 담고 있다. 이 경우에는 total height는 변하지 않지만 순차 배치만
+        // 저장 anchor로 복원해야 한다 (#3820 p144).
+        // [#5601] HWP/HWPX TAC 표의 중첩-표 셀에서, 저장 앵커 흐름이 셀
+        // 안높이에 담기고 비-flow 개체도 그 안이면(모든 문단 앵커 유효),
+        // extent==total 이어도 저장 앵커 배치를 신뢰한다 — 재조판 배치는
+        // 줄간격을 부풀려(00451: +23px) 마지막 줄이 셀 clip 밖으로 나가는데
+        // 측정 total 은 정합(753.7)이라 압축 조건으로는 못 잡는다. Task #362
+        // 의 반증(kps-ai p56: 누적 vpos 가 셀을 넘쳐 클립)은 extent 가
+        // inner 를 넘어 이 판별자(ext ≤ inner)에 안 걸린다.
+        let tac_nested_stored_anchor_fits = has_nested_table
+            && table.common.treat_as_char
+            && nested_stored_profile
+            && stored_flow_extent > 0.0
+            && stored_flow_extent <= inner_height + 0.5;
+        let stored_inline_frame = (row_filter.is_none() && !single_row_fragment)
+            .then(|| self.stored_inline_content_frame(cell, table))
+            .flatten();
+        let top_caption_flow_fits = row_filter.is_none()
+            && !single_row_fragment
+            && saved_picture_extent <= inner_height + 0.5
+            && saved_picture_flow.is_some_and(|frame| frame.leading_top_caption);
+        // A replacement inline picture can enlarge its own saved row
+        // while the following empty paragraph retains a pre-replacement
+        // origin. The empty paragraph still occupies a text row; the
+        // stale ladder must not reduce the block used for cell alignment.
+        let stale_picture_successor = cell.paragraphs.windows(2).any(|pair| {
+            let [Control::Picture(picture)] = pair[0].controls.as_slice() else {
+                return false;
+            };
+            let [line] = pair[0].line_segs.as_slice() else {
+                return false;
+            };
+            picture.common.treat_as_char
+                && pair[0].text.is_empty()
+                && pair[1].text.is_empty()
+                && pair[1].controls.is_empty()
+                && line.line_height > 0
+                && line.line_spacing >= 0
+                && i64::from(line.line_height) == i64::from(picture.common.height)
+                && pair[1].line_segs.first().is_some_and(|next| {
+                    next.vertical_pos > line.vertical_pos
+                        && next.vertical_pos < line.vertical_pos.saturating_add(line.line_height)
+                })
+        });
+        let trust_stored_cell_flow = !stale_recomposed_cell
+            && (stored_inline_frame.is_some()
+                || (stored_flow_shape_is_trusted
+                    && !stale_picture_successor
+                    && (stored_flow_extent + 0.5 < total_content_height
+                        || (hwpx_noninline_tac_nested_stored_flow
+                            && (stored_flow_extent - total_content_height).abs() <= 0.5)
+                        || tac_nested_stored_anchor_fits
+                        || top_caption_flow_fits)));
+        let total_content_height =
+            if let Some(frame) = stored_inline_frame.filter(|_| !stale_recomposed_cell) {
+                hwpunit_to_px(frame.content_height_hu, self.dpi)
+            } else if trust_stored_cell_flow {
+                // [#9960] 신뢰 판정은 줄·개체가 뻗은 최댓값으로 하지만, 정렬할 내용
+                // 높이는 흐름의 끝이다. 음수 줄간격 줄(중첩 표 줄 lh 4426·ls -2826)은
+                // 다음 줄과 겹쳐 그 아래로 뻗어도 한/글은 마지막 줄 끝으로 칸을
+                // 정렬한다(2350020 9쪽: 최댓값 35226HU, 마지막 줄 끝 33900HU,
+                // 한/글 Print는 후자). 음수 줄간격이 없으면 둘은 같고, 되감긴 사다리는
+                // 마지막 줄이 흐름 끝이 아니라 종전 값을 쓴다. 저장 그림 프레임의
+                // 끝은 줄이 아니라 개체 점유이므로 그대로 둔다(kps-ai 60쪽: 칸 끝
+                // 빈 줄에 붙은 TopAndBottom 그림 끝 62468HU 까지 정렬 높이에 든다).
+                single_column_flow
+                    .is_none()
+                    .then(|| crate::renderer::stored_cell_monotonic_flow_end_hu(&cell.paragraphs))
+                    .flatten()
+                    .map(|end| hwpunit_to_px(end, self.dpi).max(saved_picture_extent))
+                    .filter(|&end| end > 0.0 && end < stored_flow_extent)
+                    .unwrap_or(stored_flow_extent)
+            } else {
+                total_content_height
+            };
+        let stored_empty_picture_frame = (row_filter.is_none() && !single_row_fragment)
+            .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
+            .flatten()
+            .filter(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5);
+        let reflow_picture_frame = (row_filter.is_none() && !single_row_fragment)
+            .then(|| {
+                crate::renderer::float_placement::reflow_picture_cell_frame(
+                    cell,
+                    inner_width,
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten();
+        let total_content_height = reflow_picture_frame
+            .as_ref()
+            .map(|frame| frame.content_height)
+            .unwrap_or(total_content_height);
+        let total_content_height = stored_empty_picture_frame
+            .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
+            .unwrap_or(total_content_height);
+        CellAlignmentMetrics {
+            total_content_height,
+            trust_stored_cell_flow,
+            has_nested_table,
+            first_line_vpos,
+            stored_flow_extent,
+            paragraph_flow_heights,
+            stored_empty_picture_frame,
+        }
+    }
+
     /// 각 셀 레이아웃 (배경, 패딩, 텍스트, 컨트롤, 테두리)
     #[allow(clippy::too_many_arguments)]
     fn layout_table_cells(
@@ -13071,461 +13555,33 @@ content_cell_y + pad_top + match cell.vertical_align {
             let source_cell = cell;
             let cell = current_frame_cell.as_ref().unwrap_or(cell);
 
-            // 인라인 이미지/도형 최대 높이
-            let mut max_inline_height: f64 = 0.0;
-            // 저장 줄 없는 칸의 문단 원점(개체 바닥 계산용). 정렬 높이와 같은 원장이다.
-            let paragraph_flow_heights = self.no_ls_cell_paragraph_flow_heights(
-                &composed_paras,
-                &cell.paragraphs,
+            let CellAlignmentMetrics {
+                total_content_height,
+                trust_stored_cell_flow,
+                has_nested_table,
+                first_line_vpos,
+                stored_flow_extent,
+                paragraph_flow_heights,
+                stored_empty_picture_frame,
+            } = self.cell_alignment_metrics(
+                cell,
+                source_cell,
+                table,
                 styles,
-                Some(inner_width),
+                &composed_paras,
+                inner_width,
+                inner_height,
+                row_filter,
+                single_row_fragment,
+                depth,
+                current_frame_cell.is_none(),
+                stale_recomposed_cell,
             );
-
-            // 수직 정렬용 콘텐츠 높이
-            // (A) composed 기반: LINE_SEG line_height 합산 + 비인라인 도형/그림
-            let total_content_height: f64 = {
-                let mut text_height: f64 = self.calc_composed_paras_content_height(
-                    &composed_paras,
-                    &cell.paragraphs,
-                    styles,
-                    Some(inner_width),
-                );
-                // 그림 띠 아래 빈 앵커 줄은 문단 글자 크기의 줄이다(행 높이 측정과 같은 판정).
-                // 400HU 자리 줄로 세면 가운데 정렬이 그 차이의 절반만큼 그림을 내린다.
-                if crate::renderer::float_placement::unstored_multi_flow_picture_cell(table, cell) {
-                    if let Some(anchor) = crate::renderer::float_placement::unstored_anchor_line_px(
-                        &cell.paragraphs[0],
-                        styles,
-                    ) {
-                        text_height = text_height.max(anchor);
-                    }
-                }
-                for para in &cell.paragraphs {
-                    let band_height = self.cell_paragraph_top_and_bottom_flow_height(
-                        para,
-                        &para.controls,
-                        inner_width,
-                    );
-                    // 저장된 단독 도형이 빈 호스트 줄을 덮으면 둘은 같은 세로 공간을 쓴다.
-                    // 줄 높이를 다시 더하면 가운데 정렬된 도형이 그만큼 위로 밀린다.
-                    let absorbed_shape_host = cell.paragraphs.len() == 1
-                        && current_frame_cell.is_none()
-                        && !para.stored_text_partition_is_dirty()
-                        && !para.cell_format_vpos_dirty
-                        && !para.cell_lines_edited
-                        && matches!(para.controls.as_slice(), [Control::Shape(shape)]
-                        if crate::renderer::empty_host_line_absorbed_by_topbottom_float(
-                            para, shape.common(),
-                        ));
-                    if absorbed_shape_host {
-                        text_height = text_height.max(band_height);
-                    } else {
-                        text_height += band_height;
-                    }
-                    for ctrl in &para.controls {
-                        match ctrl {
-                            Control::Picture(pic) => {
-                                let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
-                                if pic.common.treat_as_char {
-                                    if pic_h > max_inline_height {
-                                        max_inline_height = pic_h;
-                                    }
-                                }
-                            }
-                            Control::Shape(shape) if shape.common().treat_as_char => {
-                                let shape_h = hwpunit_to_px(
-                                    crate::renderer::composer::inline_shape_occupied_size_hu(shape)
-                                        .1,
-                                    self.dpi,
-                                );
-                                max_inline_height = max_inline_height.max(shape_h);
-                            }
-                            Control::Equation(eq) => {
-                                let eq_h = hwpunit_to_px(
-                                    crate::renderer::equation::flow_height_hwp(eq) as i32,
-                                    self.dpi,
-                                );
-                                if eq.common.treat_as_char {
-                                    if eq_h > max_inline_height {
-                                        max_inline_height = eq_h;
-                                    }
-                                } else {
-                                    text_height += eq_h;
-                                }
-                            }
-                            // [Task #1658] 중첩 표 높이를 composed(text_height)에 가산하지 않는다.
-                            // 가산하면 stored vpos(last_seg_end, nested 포함) 및 아래 nested_bottom
-                            // 과 double-count 되어 total_content_height 가 ~2× 과대 → Center/Bottom
-                            // offset≈0 → 상단정렬(valign over-count, kkyu8925 제보). 중첩 표 기여는
-                            // final max 의 vpos_height(B)·nested_bottom 이 담당하며, composed 의
-                            // line_height 가 중첩을 반영하는 케이스는 composed 가, 미반영(과소)
-                            // 케이스는 nested_bottom 이 max 로 보정한다(#44 under-count 가드 보존).
-                            Control::Table(_) => {}
-                            _ => {}
-                        }
-                    }
-                }
-                let composed_height = text_height.max(max_inline_height);
-
-                // (B) vpos 기반: 마지막 문단의 vpos_end + 중첩 표 보정
-                // LINE_SEG lh에 중첩 표 높이가 미반영된 경우를 보정
-                // [#7344] 문단 앵커가 끊긴 사다리(둘째 이후 문단의 첫 줄 vpos=0 등)는 배치가
-                // 순차 적층으로 그린다(`cell_vpos_ladder_is_intact`, 아래 저장 흐름 신뢰와 같은
-                // 규약). 그런 사다리의 마지막 vpos 로 정렬 높이를 잡으면 그려지지 않는 줄
-                // 높이만큼 가운데 정렬이 위로 쏠린다(36312980 `내용` 칸: p1·p2 vpos=0,
-                // p3 vpos=7040 → 정렬 높이 108.5px, 실제 적층 85.1px).
-                let vpos_height = if cell.paragraphs.len() > 1
-                    && crate::renderer::cell_vpos_ladder_is_intact(&cell.paragraphs)
-                {
-                    let last_para = cell.paragraphs.last().unwrap();
-                    if let Some(seg) = last_para.line_segs.last() {
-                        let mut last_end = seg.vertical_pos.saturating_add(seg.line_height);
-                        // 마지막 문단에 중첩 표가 있고 lh가 표 높이보다 작으면 보정
-                        // [#6697 후속] 마지막 문단의 문단 기준 어울림 표는 리드만큼 더
-                        // 내려가 그려진다 — `nested_bottom` 과 같은 조건으로 싣는다.
-                        let mut lead_px = 0.0;
-                        for ctrl in &last_para.controls {
-                            if let Control::Table(t) = ctrl {
-                                let table_h = t.common.height as i32;
-                                if table_h > seg.line_height {
-                                    last_end += table_h - seg.line_height;
-                                }
-                                lead_px += para_relative_float_table_lead(t, self.dpi);
-                            }
-                        }
-                        hwpunit_to_px(last_end, self.dpi) + lead_px
-                    } else {
-                        0.0
-                    }
-                } else {
-                    0.0
-                };
-
-                // 정렬과 실제 배치는 같은 원본 선언·현재 구성 줄을 소비한다.
-                // 투영한 높이를 원본 선언처럼 다시 넘기면 저장 host의 초과분을
-                // 잃고 정렬 여백만 생겨 중첩 표가 바깥 칸을 벗어난다(#7872).
-                let nested_bottom = self.calc_nested_controls_bottom_height(
-                    table,
-                    &composed_paras,
-                    &source_cell.paragraphs,
-                    styles,
-                    Some(inner_width),
-                );
-                let wrap_object_bottom = self
-                    .calc_cell_wrap_objects_bottom_height(&cell.paragraphs, styles)
-                    .max(self.calc_cell_flow_objects_bottom_height(
-                        &cell.paragraphs,
-                        styles,
-                        paragraph_flow_heights.as_deref(),
-                        FlowObjectScope::InlineOnly,
-                    ));
-                if cell.paragraphs.iter().any(|para| {
-                    para.controls
-                        .iter()
-                        .any(|control| matches!(control, Control::Table(_)))
-                }) && cell
-                    .paragraphs
-                    .iter()
-                    .all(crate::renderer::para_has_no_stored_line_segs)
-                {
-                    // NO_LS text and nested objects share the unit occupancy used
-                    // by measurement and cuts (#7418). Synthetic vpos is not
-                    // a saved extent; do not rebuild a separate nested sum.
-                    self.cell_units_content_height(cell, table, styles)
-                        .max(wrap_object_bottom)
-                        .max(self.cell_overlay_table_reach(cell, table, styles))
-                } else {
-                    composed_height
-                        .max(vpos_height)
-                        .max(nested_bottom)
-                        .max(wrap_object_bottom)
-                }
-            };
-
             let CellViewportClipState {
                 clipped_by_parent_viewport: cell_clipped_by_parent_viewport,
                 clipped_by_page_viewport: cell_clipped_by_page_viewport,
                 upper_page_clip_line_reservation,
             } = self.cell_viewport_clip_state(tree, col_area, depth, table, cell, cell_y, cell_h);
-            // Task #347: HWP는 LineSeg.vertical_pos에 첫 줄의 절대 위치(셀 내부 컨텐츠 상단부터)
-            // 를 기록한다. 다만 이 값을 모든 vertical_align에 곧바로 적용하면 Center/Bottom
-            // 지정 셀도 Top처럼 배치된다. vpos 앵커링은 Top 셀의 세부 줄 위치 보정으로만
-            // 사용하고, Center/Bottom은 전체 콘텐츠 높이 기반의 기존 정렬 계산을 유지한다.
-            // 단, line_segs가 비어있는 Top 케이스는 기존 폴백 유지.
-            // [Task #362] 셀 안에 nested table 이 있는 경우 vpos 적용 제외.
-            // nested table 케이스에서 LineSeg.vpos 가 셀 콘텐츠 시작 오프셋 의미가 아니라
-            // 셀 안의 누적 위치로 사용되어, vpos 를 추가하면 콘텐츠가 표 높이를 초과하여 클립 발생.
-            // (kps-ai p56 case: 외부 셀 vpos=2000HU 가 추가되어 19.5px 클립.)
-            let has_nested_table = cell
-                .paragraphs
-                .iter()
-                .any(|p| p.controls.iter().any(|c| matches!(c, Control::Table(_))));
-            // HWPX block-TAC 셀의 nested table은 예외다. 이 형상은 모든 문단의
-            // 연속된 LineSeg.vpos가 셀 기준 좌표를 보존하며, 이를 무시하면
-            // Center 정렬의 순차 flow가 누적되어 실제로 fit하는 하위 표가 다음
-            // 쪽으로 clip된다 (#3820 production HWPX p144). 아래의 stored-flow
-            // 신뢰 조건(연속 anchor, extent, 비-flow 객체)을 통과한 경우에만 허용해
-            // Task #362의 일반 nested-table 누적-vpos 차단은 유지한다.
-            let hwpx_noninline_tac_nested_stored_flow = self.profile.get().hwpx_stored_layout()
-                && table.common.treat_as_char
-                && !table.common.flow_with_text
-                && matches!(table.layout_page_break(), TablePageBreak::None)
-                && has_nested_table;
-            let first_line_vpos = cell
-                .paragraphs
-                .first()
-                .and_then(|p| p.line_segs.first())
-                .map(|ls| hwpunit_to_px(ls.vertical_pos, self.dpi));
-            // [Task #2211] 저장 LINE_SEG 흐름 extent(각 seg 의 vpos+lh 최댓값)가
-            // 자체 스택 합(total_content_height)보다 작으면 — 예: 악보 셀처럼
-            // 빈 앵커 줄이 TopAndBottom 그림 높이에 흡수된 문서 — 한컴 저장
-            // 지오메트리를 신뢰한다: 정렬 기준 콘텐츠 높이를 저장 extent 로
-            // 바꾸고, 문단 배치도 저장 vpos 스냅을 강제한다 (한컴 실측:
-            // 가사 top = 셀 top + pad + 센터 오프셋(저장 extent 기준) + vpos).
-            let all_paras_have_segs = !cell.paragraphs.is_empty()
-                && cell.paragraphs.iter().all(|p| !p.line_segs.is_empty());
-            let (raw_stored_flow_extent, raw_stored_flow_line_sum) = if all_paras_have_segs {
-                cell.paragraphs
-                    .iter()
-                    .flat_map(|p| {
-                        p.line_segs
-                            .iter()
-                            .enumerate()
-                            .map(move |(idx, s)| (p, idx, s))
-                    })
-                    .filter(|(_, _, s)| s.vertical_pos >= 0 && s.line_height > 0)
-                    .map(|(p, idx, s)| {
-                        // 워드 호환 문서의 칸은 마지막 줄 간격도 내용이다. 행 높이와 같은 끝으로
-                        // 정렬한다(한컴 2020 인쇄: 줄 1691·간격 2196인 칸의 글은 위 여백에 붙는다).
-                        let trailing = if styles.word_cell_trailing_spacing {
-                            s.line_spacing
-                        } else {
-                            0
-                        };
-                        let end = s.vertical_pos.saturating_add(s.line_height);
-                        (
-                            hwpunit_to_px(end.saturating_add(trailing), self.dpi),
-                            if crate::renderer::height_measurer::stored_seg_is_row_fragment(p, idx)
-                            {
-                                0.0
-                            } else {
-                                hwpunit_to_px(s.line_height, self.dpi)
-                            },
-                        )
-                    })
-                    .fold((0.0f64, 0.0f64), |(ext, sum), (e, h)| (ext.max(e), sum + h))
-            } else {
-                (0.0, 0.0)
-            };
-            // [#5601] 중첩 표를 품은 셀도, **재조판 스택은 셀 안높이를 넘치는데
-            // 저장 사다리는 담기는** 잘림 구조에서는 저장 흐름 후보로 연다. 00451
-            // (협약서 1×1 tac 상자 안에 안내 표): 재조판이 줄간격을 +23px 부풀려
-            // 마지막 줄 "“을” : (인)" 이 셀 clip 밖(845.4 > 843.2)으로 나가 소실
-            // — 한글 2024 PDF·저장 사다리 실측은 그 줄을 셀 안(825.3)에 담는다.
-            // Task #362 의 반증(kps-ai p56: vpos 를 쓰면 +19.5px 클립)은 잘림
-            // 방향이 반대(재조판은 담기고 vpos 가 넘침)라 이 판별자에 안 걸린다.
-            let nested_stored_profile = self.profile.get().hwp5_stored_pagination_layout()
-                || (self.profile.get().hwpx_stored_layout()
-                    && !self.profile.get().session_edited()
-                    && cell.paragraphs.iter().all(|para| {
-                        !para.stored_text_partition_is_dirty()
-                            && !para.cell_format_vpos_dirty
-                            && !para.line_segs.is_empty()
-                            && para.line_segs.iter().all(|seg| {
-                                seg.tag
-                                    & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                    == 0
-                            })
-                    }));
-            let nested_stored_overflow_rescue = has_nested_table
-                && table.common.treat_as_char
-                && nested_stored_profile
-                && raw_stored_flow_extent > 0.0
-                && raw_stored_flow_extent <= inner_height + 0.5;
-            let saved_picture_flow =
-                crate::renderer::float_placement::stored_cell_flow_picture_extent(
-                    &cell.paragraphs,
-                    nested_stored_profile && !self.profile.get().session_edited(),
-                );
-            let saved_picture_extent = saved_picture_flow
-                .as_ref()
-                .map(|frame| hwpunit_to_px(frame.content_end_hu, self.dpi))
-                .unwrap_or(0.0);
-            let raw_stored_flow_extent = raw_stored_flow_extent.max(saved_picture_extent);
-            let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
-            let (stored_flow_extent, stored_flow_line_sum) = if let Some(flow) = &single_column_flow
-            {
-                let extent = hwpunit_to_px(flow.content_end_hu, self.dpi);
-                (extent, extent)
-            } else if !has_nested_table
-                || hwpx_noninline_tac_nested_stored_flow
-                || nested_stored_overflow_rescue
-            {
-                (raw_stored_flow_extent, raw_stored_flow_line_sum)
-            } else {
-                (0.0, 0.0)
-            };
-            // Square/중첩 표 등 비-flow 개체의 시각 bottom 은 저장 LINE_SEG 흐름에
-            // 포함되지 않으므로(#1486 p19 Square 그림), 그런 개체가 저장 extent 를
-            // 넘는 셀은 저장 흐름 신뢰 대상이 아니다.
-            //
-            // [#6912] TopAndBottom flow 개체도 여기 넣는다. 종전 계약은 "TopAndBottom
-            // 은 저장 vpos 에 흡수된다(악보 셀)" 였는데, 흡수는 **결과이지 전제가
-            // 아니다** — 흡수했으면 `저장 extent ≥ 개체 띠` 라 아래 비교가 그대로
-            // 통과해 악보 셀 계약이 유지되고, 흡수하지 않았으면 띠가 extent 를
-            // 크게 넘어 신뢰를 접는다. 곧 이 `max` 는 흡수 여부를 스스로 판정한다.
-            // (`calc_non_inline_controls_flow_height` 는 문단별 띠의 **합**이다 — 흡수한
-            // 셀은 문단마다 vpos 가 자기 띠를 지나 있어 저장 extent 가 그 합 이상이다.)
-            //
-            // 156564340 4쪽: 세로 가운데 정렬 칸의 앵커 줄 `vertpos=0`(흡수 안 함)인데
-            // 개체 띠는 854.4px 다. 종전에는 저장 extent 13.33px 를 콘텐츠 높이로
-            // 믿어 빈 줄이 (854.4 − 13.33)/2 = 420.5px 내려가고, `vertRelTo=PARA` 인
-            // 개체가 그 줄을 따라가 칸·쪽 밖으로 나갔다. 한/글 자신의 저장값은 그 띠를
-            // 행 높이에 넣는다 — `tbl sz height 64362` = 63356(개체) + 724(vertOffset)
-            // + 282(`tc cellSz height` = cellMargin top+bottom, 곧 글 내용 높이 0).
-            let non_flow_object_extent = self
-                .calc_nested_controls_bottom_height(
-                    table,
-                    &composed_paras,
-                    &cell.paragraphs,
-                    styles,
-                    Some(inner_width),
-                )
-                .max(self.calc_cell_wrap_objects_bottom_height(&cell.paragraphs, styles))
-                .max(self.calc_non_inline_controls_flow_height(&cell.paragraphs));
-            // [#2148 #2279] 저장 vpos 흐름이 물리적으로 줄들을 담지 못하는 퇴화
-            // 형상(다문단 전부 vpos=0 등, 36399374 pi=79 병합 셀: extent 35px vs
-            // 줄높이 합 260px)은 신뢰 대상이 아니다 — 전 문단이 셀 상단 한 y 에
-            // 겹쳐 그려진다(한글은 fresh 재적층). 음수 line_spacing 누적 보정용
-            // 정상 vpos 스냅(조직도형·악보 셀)은 extent ≈ 줄높이 합이므로 0.5
-            // 비율 가드에 걸리지 않는다.
-            // 위 비율 가드는 문단이 2개인 셀에서 경계에 정확히 걸려 통과한다
-            // (전 문단 vpos=0, lh 동일 → extent = 줄높이합/2). 그래서 문단 단위
-            // 앵커 유무를 직접 본다: 둘째 이후 문단의 first seg vpos == 0 은
-            // "앵커 없음" 센티널이므로, 그런 문단이 있으면 저장 흐름은 문단 위치를
-            // 구분해 담고 있지 않다. 이때 extent 를 콘텐츠 높이로 받아들이면 세로
-            // 정렬 오프셋과 담을 줄 수가 1줄분으로 굳어 뒤 문단이 셀 밖으로 밀려
-            // 잘리거나 아예 렌더되지 않는다. 배치 쪽 first_seg_vpos_is_anchor 와
-            // 같은 규약을 측정에도 적용한다.
-            let stored_flow_has_para_anchors = single_column_flow.is_some()
-                || crate::renderer::cell_vpos_ladder_is_intact(&cell.paragraphs);
-            // 재정렬 요청의 저장 줄은 재구성한 셀 높이를 다시 축소할 근거가 아니다.
-            // 같은 인증된 그림 프레임을 높이뿐 아니라 온전한 셀의 정렬도 소비한다.
-            // 본문 직속 비-TAC라는 이유로 이 원본 점유를 재조판 스택으로 덮지 않는다.
-            let stored_flow_shape_is_trusted = !self.profile.get().hwp3_external_realign()
-                && (depth > 0 || table.common.treat_as_char || saved_picture_extent > 0.0)
-                && stored_flow_extent > 0.0
-                && non_flow_object_extent <= stored_flow_extent + 0.5
-                // [#6896] TopAndBottom도 빈 anchor 한 줄만 저장된 경우에는
-                // 개체 높이를 품지 않는다. 실제 flow band가 저장 extent보다
-                // 크면 composed 높이를 유지해 가운데 정렬의 아래쪽 이탈을 막는다.
-                && self.calc_non_inline_controls_flow_height(&cell.paragraphs)
-                    <= stored_flow_extent + 0.5
-                && stored_flow_extent + 0.5 >= 0.5 * stored_flow_line_sum
-                && stored_flow_has_para_anchors;
-            // 일반 셀은 저장 extent가 자체 측정값보다 실제로 압축된 경우에만
-            // anchor를 신뢰한다. 다만 위의 좁은 HWPX block-TAC nested-table 형상은
-            // extent와 자체 측정값이 같아도 문단별 vpos가 하위 표의 실제 위치를
-            // 담고 있다. 이 경우에는 total height는 변하지 않지만 순차 배치만
-            // 저장 anchor로 복원해야 한다 (#3820 p144).
-            // [#5601] HWP/HWPX TAC 표의 중첩-표 셀에서, 저장 앵커 흐름이 셀
-            // 안높이에 담기고 비-flow 개체도 그 안이면(모든 문단 앵커 유효),
-            // extent==total 이어도 저장 앵커 배치를 신뢰한다 — 재조판 배치는
-            // 줄간격을 부풀려(00451: +23px) 마지막 줄이 셀 clip 밖으로 나가는데
-            // 측정 total 은 정합(753.7)이라 압축 조건으로는 못 잡는다. Task #362
-            // 의 반증(kps-ai p56: 누적 vpos 가 셀을 넘쳐 클립)은 extent 가
-            // inner 를 넘어 이 판별자(ext ≤ inner)에 안 걸린다.
-            let tac_nested_stored_anchor_fits = has_nested_table
-                && table.common.treat_as_char
-                && nested_stored_profile
-                && stored_flow_extent > 0.0
-                && stored_flow_extent <= inner_height + 0.5;
-            let stored_inline_frame = (row_filter.is_none() && !single_row_fragment)
-                .then(|| self.stored_inline_content_frame(cell, table))
-                .flatten();
-            let top_caption_flow_fits = row_filter.is_none()
-                && !single_row_fragment
-                && saved_picture_extent <= inner_height + 0.5
-                && saved_picture_flow.is_some_and(|frame| frame.leading_top_caption);
-            // A replacement inline picture can enlarge its own saved row
-            // while the following empty paragraph retains a pre-replacement
-            // origin. The empty paragraph still occupies a text row; the
-            // stale ladder must not reduce the block used for cell alignment.
-            let stale_picture_successor = cell.paragraphs.windows(2).any(|pair| {
-                let [Control::Picture(picture)] = pair[0].controls.as_slice() else {
-                    return false;
-                };
-                let [line] = pair[0].line_segs.as_slice() else {
-                    return false;
-                };
-                picture.common.treat_as_char
-                    && pair[0].text.is_empty()
-                    && pair[1].text.is_empty()
-                    && pair[1].controls.is_empty()
-                    && line.line_height > 0
-                    && line.line_spacing >= 0
-                    && i64::from(line.line_height) == i64::from(picture.common.height)
-                    && pair[1].line_segs.first().is_some_and(|next| {
-                        next.vertical_pos > line.vertical_pos
-                            && next.vertical_pos
-                                < line.vertical_pos.saturating_add(line.line_height)
-                    })
-            });
-            let trust_stored_cell_flow = !stale_recomposed_cell
-                && (stored_inline_frame.is_some()
-                    || (stored_flow_shape_is_trusted
-                        && !stale_picture_successor
-                        && (stored_flow_extent + 0.5 < total_content_height
-                            || (hwpx_noninline_tac_nested_stored_flow
-                                && (stored_flow_extent - total_content_height).abs() <= 0.5)
-                            || tac_nested_stored_anchor_fits
-                            || top_caption_flow_fits)));
-            let total_content_height = if let Some(frame) =
-                stored_inline_frame.filter(|_| !stale_recomposed_cell)
-            {
-                hwpunit_to_px(frame.content_height_hu, self.dpi)
-            } else if trust_stored_cell_flow {
-                // [#9960] 신뢰 판정은 줄·개체가 뻗은 최댓값으로 하지만, 정렬할 내용
-                // 높이는 흐름의 끝이다. 음수 줄간격 줄(중첩 표 줄 lh 4426·ls -2826)은
-                // 다음 줄과 겹쳐 그 아래로 뻗어도 한/글은 마지막 줄 끝으로 칸을
-                // 정렬한다(2350020 9쪽: 최댓값 35226HU, 마지막 줄 끝 33900HU,
-                // 한/글 Print는 후자). 음수 줄간격이 없으면 둘은 같고, 되감긴 사다리는
-                // 마지막 줄이 흐름 끝이 아니라 종전 값을 쓴다. 저장 그림 프레임의
-                // 끝은 줄이 아니라 개체 점유이므로 그대로 둔다(kps-ai 60쪽: 칸 끝
-                // 빈 줄에 붙은 TopAndBottom 그림 끝 62468HU 까지 정렬 높이에 든다).
-                single_column_flow
-                    .is_none()
-                    .then(|| crate::renderer::stored_cell_monotonic_flow_end_hu(&cell.paragraphs))
-                    .flatten()
-                    .map(|end| hwpunit_to_px(end, self.dpi).max(saved_picture_extent))
-                    .filter(|&end| end > 0.0 && end < stored_flow_extent)
-                    .unwrap_or(stored_flow_extent)
-            } else {
-                total_content_height
-            };
-            let stored_empty_picture_frame = (row_filter.is_none() && !single_row_fragment)
-                .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
-                .flatten()
-                .filter(|frame| {
-                    hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5
-                });
-            let reflow_picture_frame = (row_filter.is_none() && !single_row_fragment)
-                .then(|| {
-                    crate::renderer::float_placement::reflow_picture_cell_frame(
-                        cell,
-                        inner_width,
-                        styles,
-                        self.dpi,
-                    )
-                })
-                .flatten();
-            let total_content_height = reflow_picture_frame
-                .as_ref()
-                .map(|frame| frame.content_height)
-                .unwrap_or(total_content_height);
-            let total_content_height = stored_empty_picture_frame
-                .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
-                .unwrap_or(total_content_height);
             // 행 범위의 아래쪽이 잘려도 전체 내용이 현재 셀 상자에 들어가면
             // 그 상자를 기준으로 선언된 가운데/아래 정렬을 유지한다. 짧은 병합
             // 라벨도 뒤쪽 행을 소유할 수 있으므로 행 컷만으로 내용 잘림을 추정하지 않는다.
