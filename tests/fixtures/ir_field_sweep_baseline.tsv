@@ -44,6 +44,15 @@ hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[]
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	19
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].char_count	7
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].char_offsets[]	18
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	8
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	4
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	1
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].controls[].img_dim[]	72
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	36
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	3
+hwp5rb	docs869/notice-to-mariners.hwp	sections[].paragraphs[].orphan_field_ends.len	7
 hwp5rb	docs875/leave-substitute-staffing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	6
 hwp5rb	docs875/leave-substitute-staffing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	3
 hwp5rb	docs875/leave-substitute-staffing.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	15

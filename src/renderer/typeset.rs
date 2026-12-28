@@ -7141,6 +7141,22 @@ impl TypesetEngine {
             // 본문에 들어가는 줄을 다음 쪽으로 옮기지 않는다.
             // 표 뒤 첫 글줄이 저장 쪽 리셋이면 한/글은 그 줄부터 다음 쪽에 둔다. 표 줄이
             // 문단 몇 번째 줄이든 같다(표 줄 자체의 리셋은 `needs_stored_line_advance`).
+            // 자리차지 표 아래 첫 글줄이 쪽에 들어가지 않고, 저장 줄 원점도 표가 차지한 띠
+            // 안(표 아래가 아님)이면 그 줄은 다음 쪽 첫 줄이다. 한/글은 표에 밀려 다음 쪽으로
+            // 간 줄의 원점을 새 쪽 기준으로 저장한다. 저장 원점이 표 아래에 있으면 이 쪽에
+            // 놓인 줄이므로 종전 경로에 둔다(문서 #869 표지의 "제Ⅰ부").
+            let host_line_opens_next_page = !self.profile.get().session_edited()
+                && post_table_start == 0
+                && is_first_table
+                && is_visible_para_float
+                && !table.common.treat_as_char
+                && stored_host_origin.is_none()
+                && para.line_segs.first().is_some_and(|line| {
+                    !is_synthetic_line_seg(line)
+                        && i64::from(line.vertical_pos) < i64::from(table.common.height)
+                })
+                && st.current_height + fmt.host_text_bounds(para, 0..1, self.dpi).0
+                    > st.available_height() + 0.5;
             let post_text_restarts_page = !self.profile.get().session_edited()
                 && self
                     .tac_table_line_index(para, table, fmt)
@@ -7151,9 +7167,15 @@ impl TypesetEngine {
             if ((self.tac_table_line_index(para, table, fmt) == Some(0)
                 || session_grown_topbottom_spill)
                 && st.current_height + post_content_height > st.available_height() + 0.5
-                || post_text_restarts_page)
+                || post_text_restarts_page
+                || host_line_opens_next_page)
                 && !st.current_items.is_empty()
             {
+                if host_line_opens_next_page {
+                    // 글줄은 다음 쪽 항목이 소유한다. 표가 남은 쪽의 배치가 같은 줄을 다시
+                    // 그리지 않도록 쪽을 넘어 남는 기록에 올린다.
+                    st.mark_pre_emitted_host(para_idx);
+                }
                 st.advance_column_or_new_page();
             }
             // [#7330] 같은 문단의 자리차지 표가 첫 글줄을 민 경우 앞 간격은 문단 상단에서
