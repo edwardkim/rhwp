@@ -1,6 +1,12 @@
-//! 고정형·관계형: 실제 원본 및 독립 기대값 검증.
-//! 주석 갱신 2026-12-22T09:24:39+09:00. 직전 파일 커밋 2026-12-21T04:50:53+09:00 69604b1408d2ba01fb7b45e74d67055624ed8fc6.
-//! 시각 측정: 비해당(문서 편집·반복 저장의 구조 계약). 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9661/analysis.md.
+//! 고정형·관계형. 한 구역 안의 용지 정의와 편집 후 저장된 설정을 확인한다.
+//! 주석 갱신 2026-12-28T15:31:59+09:00. 직전 파일 변경 2026-12-27T20:18:54+09:00 94af954942cd66f2e0bd216c138c1b5d521de201.
+//! 2026-12-28 KST 45e187f43f6, 96 dpi, 반경 2px 실루엣 raw. 독립 한컴 2020 Print.
+//! issue-505-equations.hwp에서 만든 HWPX 4종은 각 4쪽이다. 전쪽 최저 Native / fresh WASM은
+//! 110-varied, 110-notes, 110-master가 각각 45.82004% / 46.72131%, 110-landscape는
+//! 45.92164% / 46.52339%다. 3쪽 수식 높이 차이가 남아 시각 기준에 미달한다.
+//! 저장값 비교로 실제 배치의 일치 여부를 판정할 수 없다. 전쪽 수치는 measurements.tsv를 참조한다.
+//! https://github.com/seo-rii/rhwp/tree/9cef117da4cffe64c9e9c0b91c00ab56416c556c/mydocs/pr/assets/issue_536/review-20261228-followup/print12
+//! 용지 정의 분석은 mydocs/pr/assets/issues-oldest-batch11-20261220/9661/analysis.md에 있다.
 //!
 //! #9661: a section-level page definition edit applies to all its source secd controls.
 use rhwp::{model::control::Control, DocumentCore};
