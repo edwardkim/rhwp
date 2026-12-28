@@ -295,3 +295,66 @@ pub(crate) fn stored_empty_host_line_after_band(
         .checked_add(crate::renderer::px_to_hwpunit(after + before, dpi))?;
     (expected.abs_diff(next_line.vertical_pos) <= 2).then_some(advance)
 }
+
+/// 빈 호스트의 저장 줄과 뒤 문단의 저장 첫 줄이 모두 자리차지 표 위에 들어가는가.
+///
+/// 한/글은 세로 오프셋이 자기 줄 높이 이상인 표를 줄 아래에 놓고 줄을 밀지 않는다. 뒤 문단도
+/// 표 위끝까지 남은 자리에 들어가면 호스트 줄 바로 다음에서 시작한다(156666489 문단 18·19:
+/// 호스트 줄 9600+300+180 = 10080 = 뒤 줄, 뒤 줄 끝 11380 ≤ 표 위끝 9600+1944 = 11544).
+/// 표 높이는 흐름이 아니라 뒤 글줄이 피할 띠로 남는다.
+pub(crate) fn stored_lines_fit_above_empty_host_table(
+    host: &Paragraph,
+    next: &Paragraph,
+    table: &crate::model::table::Table,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let ([host_line], [Control::Table(_)]) = (host.line_segs.as_slice(), host.controls.as_slice())
+    else {
+        return false;
+    };
+    let Some(next_line) = next.line_segs.first() else {
+        return false;
+    };
+    let original = |line: &LineSeg| {
+        line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.vertical_pos >= 0
+            && line.line_height > 0
+            && line.line_spacing >= 0
+    };
+    if !host.text.is_empty()
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || [host, next]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+        || !original(host_line)
+        || !original(next_line)
+    {
+        return false;
+    }
+    let spacing =
+        |para: &Paragraph, pick: fn(&crate::renderer::style_resolver::ResolvedParaStyle) -> f64| {
+            styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, pick)
+        };
+    let between = crate::renderer::px_to_hwpunit(
+        spacing(host, |style| style.spacing_after) + spacing(next, |style| style.spacing_before),
+        dpi,
+    );
+    let offset = i64::from(crate::renderer::float_placement::signed_hwpunit(
+        table.common.vertical_offset,
+    ));
+    let band_top = i64::from(host_line.vertical_pos) + offset;
+    let host_end = i64::from(host_line.vertical_pos)
+        + i64::from(host_line.line_height)
+        + i64::from(host_line.line_spacing)
+        + i64::from(between);
+    offset >= i64::from(host_line.line_height)
+        && (host_end - i64::from(next_line.vertical_pos)).abs() <= 2
+        && i64::from(next_line.vertical_pos) + i64::from(next_line.line_height) <= band_top
+}

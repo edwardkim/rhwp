@@ -2763,10 +2763,14 @@ impl TypesetEngine {
             });
         // 저장 줄 없는 문단과 계산 줄은 같은 format 결과를 소비한다. 뒤의
         // 저장 호스트 복원 경로가 계산한 빈 줄 높이를 덮어쓰지 않게 한다.
-        let unconstrained_host_placement =
-            super::computed_host_frame::resolve(input, placement_para_start_height, self.dpi)
-                .or(source_table_before_line)
-                .or(unconstrained_host_placement);
+        let unconstrained_host_placement = super::computed_host_frame::resolve(
+            input,
+            placement_para_start_height,
+            st.available_height(),
+            self.dpi,
+        )
+        .or(source_table_before_line)
+        .or(unconstrained_host_placement);
         // 줄 나눔 뒤 줄에 앵커된 글자 없는 host 의 표는 앵커 줄 자리(앞 줄들의 끝)에서
         // 시작한다. 앞 줄은 글자가 없어도 자기 줄 높이와 줄간격을 점유한다.
         let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {

@@ -933,6 +933,16 @@ pub(crate) fn composed_tac_line_assignment_with_storage<S: crate::storage::Stora
                 comp.lines
                     .get(owner + 1)
                     .is_some_and(|next| *pos >= next.char_start)
+                    // 블록 표만 담은 앞 줄은 글자가 없어 다음 줄과 같은 위치에서 시작한다.
+                    // 문자 범위로 고르면 다음 줄의 개체가 그 빈 줄의 것이 되어 사라진다
+                    // (156641243 문단 20: 표 줄 0, 묶음 개체와 공백이 줄 8).
+                    || owner.checked_sub(1).is_some_and(|previous| {
+                        let (previous, line) = (&comp.lines[previous], &comp.lines[*owner]);
+                        previous.runs.is_empty()
+                            && previous.char_start == *pos
+                            && line.char_start == *pos
+                            && !line.runs.is_empty()
+                    })
             });
     // 현재 재조판이 발행한 단일 글줄도 제어 슬롯의 소속이 확정돼 있다.
     // 이를 별도 인라인 painter로 보내면 같은 줄의 들여쓰기와 개체 바깥
