@@ -994,6 +994,7 @@ impl LayerBuilder {
                                     node.bbox,
                                     self.metafile_device_pixel_width,
                                     &self.metafile_fonts,
+                                    self.profile == RenderProfile::Print,
                                 )
                             });
                         if self.profile == RenderProfile::Print && !self.hancom2024_print_bitmap {

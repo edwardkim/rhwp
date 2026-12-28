@@ -3880,6 +3880,21 @@ pub(crate) fn vpos_corrected_end_y(
     (end_y, applied)
 }
 
+/// 같은 저장 프레임에 있는 두 문단의 첫 줄 사이 거리(HU). 저장하지 않은 줄이거나 뒤 문단이
+/// 앞 문단보다 위에 있으면(쪽·단이 바뀌면) 거리를 내지 않는다.
+fn stored_line_distance(host: &Paragraph, para: &Paragraph) -> Option<i32> {
+    let stored = |para: &Paragraph| {
+        (!para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty)
+            .then(|| para.line_segs.first())
+            .flatten()
+            .filter(|line| line.tag & crate::renderer::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+            .map(|line| line.vertical_pos)
+    };
+    stored(para)?
+        .checked_sub(stored(host)?)
+        .filter(|distance| *distance > 0)
+}
+
 /// [Task #1027 Stage B] 문단이 vpos 보정을 무효화하는 overlay 개체를 포함하는지.
 /// 글앞으로/글뒤로(InFrontOfText/BehindText) 또는 위아래(TopAndBottom)+vert=Para 인
 /// 비-TAC Shape/Picture 는 vpos 에 개체 높이가 포함되어 과대하므로, 다음 항목의 vpos
@@ -9609,6 +9624,7 @@ impl LayoutEngine {
         // 고정값 줄간격 TAC 표 병행 (Task #9): 표 하단 비교용
         let mut fix_table_start_y: f64 = 0.0;
         let mut fix_table_visual_h: f64 = 0.0;
+        let mut fix_table_host: usize = 0;
         let mut fix_overlay_active = false;
 
         // vpos 보정을 위한 페이지 기준 vpos 계산
@@ -10098,6 +10114,7 @@ impl LayoutEngine {
                     pending_textless_equation_tail_gap_restore,
                     fix_table_start_y,
                     fix_table_visual_h,
+                    fix_table_host,
                     fix_overlay_active,
                     hcursor,
                     square_beside_band,
@@ -10139,6 +10156,7 @@ impl LayoutEngine {
                                 pending_textless_equation_tail_gap_restore.clone(),
                             fix_table_start_y,
                             fix_table_visual_h,
+                            fix_table_host,
                             fix_overlay_active,
                             hcursor: hcursor.clone(),
                             square_beside_band,
@@ -11450,7 +11468,27 @@ impl LayoutEngine {
                     .unwrap_or(false);
                 if !is_fixed && !is_empty_para {
                     let table_bottom = fix_table_start_y + fix_table_visual_h;
-                    if y_offset < table_bottom {
+                    // 저장 줄 사다리가 이 글줄을 표 안쪽 높이에 두면 한/글도 표와 겹쳐 그린다
+                    // (문서 이슈 #835 46쪽: 표 줄 13860, 글줄 48540, 표 높이 35630).
+                    let stored_line_overlaps_table = !self.profile.get().session_edited()
+                        && (self.profile.get().hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
+                        && paragraphs.get(fix_table_host).is_some_and(|host| {
+                            paragraphs.get(item_para).is_some_and(|para| {
+                                let spacing_before = styles
+                                    .para_styles
+                                    .get(para.para_shape_id as usize)
+                                    .map_or(0.0, |style| style.spacing_before);
+                                stored_line_distance(host, para).is_some_and(|distance| {
+                                    (y_offset + spacing_before
+                                        - fix_table_start_y
+                                        - hwpunit_to_px(distance, self.dpi))
+                                    .abs()
+                                        <= 0.5
+                                })
+                            })
+                        });
+                    if y_offset < table_bottom && !stored_line_overlaps_table {
                         y_offset = table_bottom;
                     }
                     fix_overlay_active = false;
@@ -12948,6 +12986,7 @@ impl LayoutEngine {
                                     .max(0.0)
                                 - sa;
                             fix_table_visual_h = hwpunit_to_px(seg.line_height, self.dpi);
+                            fix_table_host = item_para;
                             fix_overlay_active = true;
                         }
                     }

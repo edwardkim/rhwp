@@ -252,3 +252,5 @@ docs1252/industrial-activity-201103.hwp	2
 # 문서 #862 새 표본(134쪽, 한/글 2020 Print 기준): 꼬리말의 쪽 번호 필드와 자동 쪽 번호가 같은 자리에 찍혀 생긴 쪽마다 1건.
 # 한컴 Print 도 같은 128쪽에서 쪽 번호 글자 객체 둘을 겹쳐 찍는다(35쪽 원점 x 499.0pt 동일, 세로 0.6pt 차이).
 docs862/refugee-adjustment-program-manual.hwp	128
+# 문서 #835 새 표본(113쪽, 한/글 2020 Print 기준) 46쪽: 표 뒤 주석 줄이 표 마지막 행과 겹치게 저장되었고 인쇄본도 같은 자리에 겹쳐 찍는다(칸 두 개라 2건).
+docs835/mid-sized-enterprise-traits.hwp	2

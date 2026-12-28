@@ -25,6 +25,17 @@ pub(super) struct Series {
     pub selectors: Vec<i16>,
     pub legend: Option<Text>,
     pub point_labels: Vec<Option<Rc<PointLabel>>>,
+    pub marker: Marker,
+}
+
+/// 계열 점의 표식. `style` 은 VtMarker 의 저장 종류 번호다.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Marker {
+    pub visible: bool,
+    pub pen: Pen,
+    pub size: f64,
+    pub fill: u32,
+    pub style: i16,
 }
 
 /// 저장 글꼴 크기는 포인트 단위이며 차트의 캐시 사각형 크기와 구별한다.
@@ -838,9 +849,22 @@ impl<'a> Reader<'a> {
             // Inline VtMarker v2.
             return Err(());
         }
-        self.skip(34)?;
+        // 윤곽 펜·크기·표시 여부·채움 색, 그림 참조, 종류 번호 순서다.
+        let prefix = self.bytes(34)?;
+        let outline = pen(&prefix[..22])?;
+        let size = f32::from_le_bytes(prefix[22..26].try_into().map_err(|_| ())?) as f64;
+        if !size.is_finite() || size < 0.0 {
+            return Err(());
+        }
         self.object()?;
-        self.skip(2 + 8 + 12)?;
+        let marker = Marker {
+            visible: prefix[26..28] != [0, 0],
+            pen: outline,
+            size,
+            fill: u32::from_le_bytes(prefix[30..34].try_into().map_err(|_| ())?),
+            style: self.i16()?,
+        };
+        self.skip(8 + 12)?;
         let index = self.u16()? as usize;
         let count = self.u16()? as usize;
         if count != 27 {
@@ -865,6 +889,7 @@ impl<'a> Reader<'a> {
             selectors,
             legend,
             point_labels,
+            marker,
         }))
     }
 }
@@ -911,7 +936,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
     let chart_type = reader.i16()?;
     reader.skip(4)?;
     reader.base("VtWindow")?;
-    if !matches!(chart_type, 1 | 9 | 11 | 14) || reader.at != data.len() {
+    if !matches!(chart_type, 1 | 3 | 9 | 11 | 14) || reader.at != data.len() {
         return Err(());
     }
     let Node::Plot(plot) = plot.as_ref() else {
@@ -956,6 +981,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
         let painter = style.selectors[chart_type as usize];
         let supported = match chart_type {
             1 => painter == 1,
+            3 => painter == 6,
             9 => matches!(painter, 1 | 6),
             // 백분율 막대는 눈금이 0~100%로 정해지고, 값 막대는 저장한 수동 축이 있어야 한다.
             11 => {
@@ -1002,8 +1028,8 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
                 divisions: 10,
             }; 2]
         }
-        // 자동 2D 막대 차트에는 수동 축 범위 대신 마지막 눈금의 텍스트 캐시가 있다.
-        1 if axes[1].is_none() && !styles.iter().any(|series| series.secondary) => {
+        // 자동 2D 막대·꺾은선 차트에는 수동 축 범위 대신 마지막 눈금의 텍스트 캐시가 있다.
+        1 | 3 if axes[1].is_none() && !styles.iter().any(|series| series.secondary) => {
             automatic_axes = true;
             [Axis {
                 min: 0.0,

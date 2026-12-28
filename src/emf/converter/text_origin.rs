@@ -39,7 +39,7 @@ fn cell_frame(face: &str) -> (f64, f64) {
 
 /// Wingdings 코드는 글꼴이 없는 환경에서도 보이도록 표준 문자로 옮긴다.
 /// 본문 글머리표와 같은 대응표를 쓰고, 표에 없는 가는 화살표만 여기서 보탠다.
-pub(super) fn display_text<'a>(text: &'a str, face: &str) -> Cow<'a, str> {
+pub(crate) fn display_text<'a>(text: &'a str, face: &str) -> Cow<'a, str> {
     if !face.eq_ignore_ascii_case("Wingdings") {
         return Cow::Borrowed(text);
     }

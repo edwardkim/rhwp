@@ -201,7 +201,13 @@ impl Font {
             // 해석한 결과를 primary 로 사용.
             // (sample16 paragraph 394 WMF 의 facename "굴림체" 가 Latin-1 으로
             // 해석되어 "±¼¸²Ã¼" 깨진 글자로 표시되던 회귀.)
-            if charset != crate::wmf::parser::CharacterSet::ANSI_CHARSET {
+            // 기호 charset은 글자 코드의 해석일 뿐이다. 글꼴 이름까지 Symbol 표로
+            // 옮기면 `Wingdings`가 그리스 글자가 된다.
+            if charset == crate::wmf::parser::CharacterSet::SYMBOL_CHARSET
+                && as_latin1.eq_ignore_ascii_case(WINGDINGS)
+            {
+                (as_latin1.clone(), as_latin1)
+            } else if charset != crate::wmf::parser::CharacterSet::ANSI_CHARSET {
                 (as_charset, as_latin1)
             } else {
                 (as_latin1, as_charset)
@@ -250,6 +256,33 @@ impl Font {
             },
             consumed_bytes,
         ))
+    }
+}
+
+const WINGDINGS: &str = "Wingdings";
+
+impl Font {
+    /// 글자 코드를 Wingdings 배열로 읽어야 하는 글꼴인지 알려준다.
+    pub(in crate::wmf) fn is_wingdings(&self) -> bool {
+        self.charset == crate::wmf::parser::CharacterSet::SYMBOL_CHARSET
+            && self.facename.eq_ignore_ascii_case(WINGDINGS)
+    }
+
+    /// 글자 레코드의 바이트를 표시할 문자열로 푼다. Wingdings 코드는 Symbol 표가 아니라
+    /// EMF와 본문 글머리표가 함께 쓰는 대응표로 옮긴다.
+    pub(in crate::wmf) fn decode_text(
+        &self,
+        bytes: &[u8],
+    ) -> Result<String, crate::wmf::parser::ParseError> {
+        if self.is_wingdings() {
+            let codes: String = bytes
+                .iter()
+                .filter(|&&byte| byte != 0)
+                .map(|&byte| char::from(byte))
+                .collect();
+            return Ok(crate::emf::converter::display_text(&codes, WINGDINGS).into_owned());
+        }
+        crate::wmf::parser::bytes_into_utf8(bytes, self.charset)
     }
 }
 
