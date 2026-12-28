@@ -3350,6 +3350,10 @@ impl LayoutEngine {
             });
             for cp_idx in loop_start..loop_end_excl {
                 let para = &cell.paragraphs[cp_idx];
+                // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다(온전한 칸과 같은 규칙).
+                let inner_area = single_column_flow.as_ref().map_or(inner_area, |flow| {
+                    flow.column_area(cp_idx, &inner_area, self.dpi)
+                });
                 let no_overlap_square_stack = if deferred_opening_picture_height.is_some() {
                     crate::renderer::float_placement::cell_no_overlap_square_stack(
                         &para.controls,

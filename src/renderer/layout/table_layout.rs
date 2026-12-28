@@ -11390,6 +11390,10 @@ impl LayoutEngine {
             .zip(cell.paragraphs.iter())
             .enumerate()
         {
+            // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다.
+            let inner_area = single_column_flow.as_ref().map_or(inner_area, |flow| {
+                flow.column_area(cp_idx, &inner_area, self.dpi)
+            });
             // 재조판 좌표 뷰의 임시 복사본을 원본 주소 기반 캐시에 넘기지 않는다.
             let source_controls = &para.controls;
             let frame_paragraph = composed.paragraph_with_frame_geometry(para);
