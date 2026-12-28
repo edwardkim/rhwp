@@ -62,6 +62,39 @@ fn saved_opening_frame_carries_the_reset_line_in_both_directions() {
     assert_eq!(next_table["startRow"], 0);
 }
 
+#[test]
+fn hwp_export_keeps_the_blank_restart_and_the_next_project_on_their_pages() {
+    let bytes = original()
+        .export_hwp_with_adapter_snapshot()
+        .expect("원본을 HWP로 저장");
+    let core = DocumentCore::from_bytes(&bytes).expect("변환한 HWP 다시 열기");
+    let pages = core.dump_page_items_json(None);
+    let opening = partial_table(&pages[5], 10).expect("6쪽 앞 조각");
+    let continuation = partial_table(&pages[6], 10).expect("7쪽 이어지는 조각");
+    assert_eq!(opening["endCut"], json!([2, 4]), "빈 줄 앞에서 분할");
+    assert_eq!(continuation["startCut"], opening["endCut"]);
+
+    // 한컴 2020 Print에서는 두 형식 모두 8쪽에 과제 제목, 9쪽에 난방 문장이 나온다.
+    // 빈 줄을 6쪽에 포함해도 전체 쪽수는 같으므로 실제 글이 놓인 쪽을 확인한다.
+    for page in 7..=9 {
+        let text = core
+            .extract_page_text_native(page - 1)
+            .expect("과제 표가 있는 쪽의 글")
+            .split_whitespace()
+            .collect::<String>();
+        assert_eq!(
+            text.contains("4.시설원예농가현장애로해결"),
+            page == 8,
+            "{page}쪽 제목"
+        );
+        assert_eq!(
+            text.contains("시설원예농가의난방·환경관리또는"),
+            page == 9,
+            "{page}쪽 난방 문장"
+        );
+    }
+}
+
 fn table_in_fragment(node: &RenderNode, paragraph: usize) -> Option<&RenderNode> {
     if matches!(&node.node_type, RenderNodeType::Table(table)
         if table.para_index == Some(paragraph) && table.control_index == Some(0))

@@ -1256,11 +1256,7 @@ impl TypesetState {
         para_idx: usize,
         dpi: f64,
     ) -> bool {
-        if self.data.col_count != 1
-            || self.data.profile.session_edited()
-            || !(self.data.profile.hwpx_stored_layout()
-                || self.data.profile.hwp5_stored_pagination_layout())
-        {
+        if self.data.col_count != 1 {
             return false;
         }
         let Some(first) = self.data.current_items.first() else {
@@ -1304,7 +1300,30 @@ impl TypesetState {
         // 옛 경계가 낡은 근거: 앞 쪽에서 블록 표가 측정 높이로 자라 흐름을 저장 사다리보다
         // 실제로 밀어 올렸다. 표 자신의 미세한 측정 차로 일반 이월된 쪽은 해당하지 않는다
         // (`tac_group_page_bottom_overflow::sub_pixel_host_spacing_drift_…`).
-        if self.data.block_table_growth_page != Some(self.data.pages.len().saturating_sub(1)) {
+        // 편집으로 함께 이동한 줄의 물리 하단이 본문을 넘어 이미 쪽을 열었으면
+        // 그 뒤의 자동 리셋도 같은 쪽 경계다. 저장 시 실제로 이월한 줄이 원점이 된다.
+        let stored_bottom_px = paragraphs[start]
+            .line_segs
+            .last()
+            .filter(|line| !super::is_synthetic_line_seg(line))
+            .map(|line| {
+                crate::renderer::hwpunit_to_px(
+                    line.vertical_pos.saturating_add(line.line_height),
+                    dpi,
+                )
+            });
+        let shifted_overflow = self.data.profile.session_edited()
+            && paragraphs[start..para_idx]
+                .iter()
+                .all(|p| p.stored_flow_shifted)
+            && stored_bottom_px.is_some_and(|bottom| bottom > self.data.layout.body_area.height);
+        if !shifted_overflow
+            && (self.data.profile.session_edited()
+                || !(self.data.profile.hwpx_stored_layout()
+                    || self.data.profile.hwp5_stored_pagination_layout())
+                || self.data.block_table_growth_page
+                    != Some(self.data.pages.len().saturating_sub(1)))
+        {
             return false;
         }
         let Some(previous_start) = self
@@ -1325,17 +1344,9 @@ impl TypesetState {
         // 저장 사다리상으로 지금 쪽 첫 문단은 앞 쪽 본문 안에 들어 있었어야 한다. 그래야 앞
         // 내용이 저장보다 자라서 넘친 것이다. 저장 사다리 자체가 본문 아래로 이어지는 문서
         // (되감지 않는 HWP3 변환 사다리)는 이 경계를 판정할 근거가 없다.
-        let stored_bottom_px = paragraphs[start]
-            .line_segs
-            .last()
-            .filter(|line| !super::is_synthetic_line_seg(line))
-            .map(|line| {
-                crate::renderer::hwpunit_to_px(
-                    line.vertical_pos.saturating_add(line.line_height),
-                    dpi,
-                )
-            });
-        if !stored_bottom_px.is_some_and(|bottom| bottom <= self.data.layout.body_area.height + 0.5)
+        if !shifted_overflow
+            && !stored_bottom_px
+                .is_some_and(|bottom| bottom <= self.data.layout.body_area.height + 0.5)
         {
             return false;
         }

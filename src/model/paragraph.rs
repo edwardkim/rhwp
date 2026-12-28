@@ -624,6 +624,23 @@ fn keeps_boundary_text_outside(control: Option<&Control>) -> bool {
 }
 
 impl Paragraph {
+    /// 단·쪽 나눔이 없는 빈 문단의 저장 줄 상자. 같은 원점과 전진을
+    /// 공유하는 연속 빈 문단을 옮길 때 쓴다. 반복되는 쪽 첫 줄은 제외한다.
+    pub(crate) fn stored_empty_line_box(&self) -> Option<(i32, i32, i32)> {
+        let [line] = self.line_segs.as_slice() else {
+            return None;
+        };
+        (self.text.is_empty()
+            && self.controls.is_empty()
+            && self.column_type == ColumnBreakType::None
+            && !self.stored_text_partition_is_dirty()
+            && !self.cell_format_vpos_dirty
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.vertical_pos > 0
+            && line.line_height > 0)
+            .then_some((line.vertical_pos, line.line_height, line.line_spacing))
+    }
+
     /// 재구성된 본문 축에서 단일 표가 저장 줄의 물리 상자 전체를 소유한다.
     pub(crate) fn rebased_single_table_row(&self) -> bool {
         self.layout_rebased_body_axis

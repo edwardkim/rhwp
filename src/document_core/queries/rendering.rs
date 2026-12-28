@@ -5441,6 +5441,22 @@ impl DocumentCore {
         self.mark_paragraph_dirty(section_idx, para_idx);
     }
 
+    /// 컨트롤 번호가 밀린 문단의 줄 구성을 새로 한다.
+    ///
+    /// 문서 모델에 문단을 직접 더해 줄 구성이 문단 수와 맞지 않으면 그 문단의 줄 구성이 없거나
+    /// 다른 문단의 것이다. 그때는 구역 전체를 구성한다.
+    pub(crate) fn recompose_moved_controls(&mut self, section_idx: usize, para_idx: usize) {
+        let paragraphs = self.document.sections[section_idx].paragraphs.len();
+        match self.composed.get(section_idx) {
+            // 구역도 직접 더했다. 구성해 둔 것이 없으니 고칠 옛 번호도 없다.
+            None => self.mark_section_dirty(section_idx),
+            Some(composed) if self.viewport_layout.is_none() && composed.len() != paragraphs => {
+                self.recompose_section(section_idx)
+            }
+            Some(_) => self.recompose_paragraph(section_idx, para_idx),
+        }
+    }
+
     pub(crate) fn recompose_body_paragraph_on_page(
         &mut self,
         section_idx: usize,
@@ -6953,19 +6969,12 @@ impl DocumentCore {
             }
 
             // 구역 시작 쪽 번호: 구역 정의의 시작 번호(한/글 [구역 설정]-[시작 쪽 번호]-사용자,
-            // `page_num > 0`)가 있으면 구역 첫 쪽을 그 번호로 매긴다. 없으면 NewNumber(Page)
-            // 컨트롤이 없을 때 이전 구역에서 이어짐.
+            // `page_num > 0`)가 있으면 구역 첫 쪽을 그 번호로 매기고, 없으면 앞 구역에서 이어 매긴다.
+            // 구역 뒤쪽의 NewNumber(Page)는 자기 쪽부터 적용되므로 그 앞 쪽들은 이어 받는다
+            // (문서 #885: 171로 시작하는 새 번호 앞의 99쪽이 1부터 매겨졌다).
             let start_page_num = u32::from(section.section_def.page_num);
-            let has_new_number = {
-                use crate::model::control::{AutoNumberType, Control};
-                section.paragraphs.iter().any(|p|
-                    p.controls.iter().any(|c| matches!(c, Control::NewNumber(nn) if nn.number_type == AutoNumberType::Page))
-                )
-            };
             let page_number_offset = if start_page_num > 0 {
                 start_page_num - 1
-            } else if has_new_number {
-                0
             } else {
                 let carried = if idx > 0 { carry_last_page_number } else { 0 };
                 // 시작 쪽 번호 홀수(1)·짝수(2): 한컴 12.30은 빈 쪽을 넣지 않고, 이어 받을 번호가

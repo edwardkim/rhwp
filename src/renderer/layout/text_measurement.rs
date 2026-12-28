@@ -2687,15 +2687,19 @@ fn measure_scalar_advance<'a>(
         // en dash를 한컴바탕으로 인쇄했다. 원본 프로그램이 확인된 슬롯은 보존한다.
         let dash_supplier = (c == '\u{2013}'
             && sinmyeongjo_symbol
-            && (style.hangul2024_layout || style.modern_hft_triangle_advance)
-            && style.bold
-            && !style.glyph_fallback_advance_explicit
-            && !style
-                .native_otf_metrics
-                .as_ref()
-                .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
-        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
-        .flatten();
+            && ((style.bold
+                && (style.hangul2024_layout || style.modern_hft_triangle_advance)
+                && !style.glyph_fallback_advance_explicit
+                && !style
+                    .native_otf_metrics
+                    .as_ref()
+                    .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
+                // 기호 슬롯을 한컴바탕이 공급한다고 선언한 2020 인쇄 환경은 U+2027 처럼
+                // 보통체 en dash 도 그 프로그램으로 그리고 441/1024em 전진한다
+                // (지방공기업 사업별예산제도 보고서 8·183·185쪽, 14.08px 칸에서 6.05px).
+                || (supplied_batang && !style.hangul2024_layout && !style.bold)))
+            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+            .flatten();
         // HFT 한양신명조에는 U+00AD가 없다. 농촌행정 13쪽의 2020 인쇄본은
         // 본문 리터럴만 한컴바탕으로 공급하며 줄 끝 제어는 별도로 처리한다.
         let literal_hyphen_supplier = (c == '\u{00AD}'
