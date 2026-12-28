@@ -67,3 +67,7 @@
 기여해 주셔서 감사합니다. 격자 간격과 문단 간격을 바꾼 표본까지 확인했고 큰 입력값에 대한 연산도 보완했습니다.
 
 병합 SHA에 고정한 이 검토 기록, 보정 사유, 원 head와 통합 PR, CI 결과, 기준판과 통합판의 비교판·오버레이를 댓글에 첨부한다. 게시 결과와 이미지 접근을 확인한 뒤 원 PR을 종료한다.
+
+## 통합 PR의 코드 검사
+
+[통합 검토서](pr_11113_review.md)의 코드 후보 `7fc0d24d97`에 대해 [CI](https://github.com/edwardkim/rhwp/actions/runs/52363245110)와 [후속 정책 감사](https://github.com/edwardkim/rhwp/actions/runs/52368840713)가 성공했다. 문서 추가 후의 검사와 병합 여부는 [#11113](https://github.com/edwardkim/rhwp/pull/11113)에서 확인한다.
