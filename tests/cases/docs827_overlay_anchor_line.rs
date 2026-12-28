@@ -1,6 +1,12 @@
 //! 관계형·고정형 렌더링 회귀. 문단 기준 글 앞·뒤 개체의 세로 오프셋을 개체가 달린 줄에서 재는지 검사한다.
-//! 주석 갱신 @@STAMP@@. 그림 위끝은 한글 2020 인쇄본에서 읽었고, 나머지는 원본 저장 줄과의 관계다.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-28 10:47 KST. 그림 위끝은 한글 2020 인쇄본에서 읽었고, 나머지는 원본 저장 줄과의 관계다.
+//! 측정 2026-12-28, 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`), 한글 2020 Print PDF와
+//! 전쪽 대조(Native / fresh WASM):
+//! - `pdf/docs827/offshore_service_plan-2020.pdf`: 7쪽 100.00% / 100.00%, 전체 32쪽(PDF 32쪽), 전쪽 최저 99.86% / 99.88%
+//! - `pdf/docs827/customs_press_note-2020.pdf`: 1쪽 100.00% / 99.99%, 전체 1쪽(PDF 1쪽)
+//! - `pdf/docs827/split_paragraph_picture-2020.pdf`: 2쪽 100.00% / 100.00%, 전체 2쪽(PDF 2쪽), 전쪽 최저 100.00% / 100.00%
+//!
+//! 마지막 입력은 한글 2020에서 새로 만들어 저장한 문서다.
 //! 증거는 `mydocs/pr/assets/docs827/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -9,6 +15,7 @@ use rhwp::DocumentCore;
 
 const PLAN: &str = "samples/docs827/offshore_service_plan.hwp";
 const NOTE: &str = "samples/docs827/customs_press_note.hwpx";
+const SPLIT: &str = "samples/docs827/split_paragraph_picture.hwp";
 
 fn open(path: &str) -> DocumentCore {
     DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap()
@@ -76,6 +83,26 @@ fn docs827_front_picture_starts_from_the_line_that_holds_it() {
     );
     // 한글 2020 인쇄본 7쪽에서 그림 위끝(96 DPI px).
     assert!((top - 288.0).abs() <= 2.0, "{top}");
+}
+
+/// 쪽을 넘은 문단의 뒤 조각에 달린 그림은 그 조각의 첫 줄이 아니라 달린 줄에서 잰다.
+#[test]
+fn docs827_picture_on_a_continued_fragment_starts_from_its_own_line() {
+    let core = open(SPLIT);
+    assert_eq!(core.page_count(), 2);
+    assert!(picture(&core, 0, 38).is_empty(), "앞 쪽에는 그림이 없다");
+    let rows = lines(&core, 1, 38);
+    assert_eq!(rows.len(), 8, "문단의 뒤 여덟 줄이 2쪽에 있다");
+    let found = picture(&core, 1, 38);
+    assert_eq!(found.len(), 1);
+    let top = found[0].y;
+    // 그림은 이 조각의 일곱째 줄에 달렸다.
+    assert!(
+        (top - rows[6].y - 1500.0 / HU).abs() < 0.1,
+        "{top} {rows:?}"
+    );
+    // 한글 2020 인쇄본 2쪽에서 그림 위끝(96 DPI px).
+    assert!((top - 280.0).abs() <= 2.0, "{top}");
 }
 
 /// 글자처럼 취급한 담당자 표 다음 줄에 달린 글 앞 글상자는 표를 덮지 않고 그 아래에서 시작한다.
