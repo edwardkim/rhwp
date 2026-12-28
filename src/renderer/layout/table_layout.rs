@@ -10145,11 +10145,17 @@ impl LayoutEngine {
                 );
             // 칸은 그림의 소유 경로일 뿐 `쪽`·`종이` 기준 영역이 아니다(#9833).
             let (page_body_rect, paper_rect) = self.page_reference_rects();
+            let object_area = super::table_cell_content::cell_object_area(
+                &pic.common,
+                actx.para,
+                &cell_area,
+                actx.styles,
+            );
             let (pic_x, pic_y) = self.compute_object_position(
                 positioned_common.as_ref().unwrap_or(&pic.common),
                 picture_box.map_or(pic_w, |frame| frame.width),
                 picture_box.map_or(pic_h, |frame| frame.height),
-                &cell_area,
+                &object_area,
                 &actx.inner_area,
                 &page_body_rect,
                 &paper_rect,

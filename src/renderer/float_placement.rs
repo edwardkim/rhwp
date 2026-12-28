@@ -14062,12 +14062,14 @@ pub(crate) fn topbottom_float_outer_margin_left_hu(table: &Table) -> Option<i32>
 
 /// 오른쪽 정렬 자리차지 표는 기준 영역의 오른끝에서 바깥여백 상자를 닫는다.
 /// 본문/단 기준의 동일 정렬 계약이며 글줄 참여·어울림·가운데 정렬은 별도다.
+/// 쪽(본문) 기준도 같다: 문서 #875의 장 표지 차례 표(오른쪽 여백 140HU)는 본문 오른끝에서
+/// 그 여백만큼 안쪽에 선다(33쪽 한/글 2020 Print 353px).
 pub(crate) fn topbottom_float_outer_margin_right_hu(table: &Table) -> Option<i32> {
     if table.common.treat_as_char
         || table.common.text_wrap != TextWrap::TopAndBottom
         || !matches!(
             table.common.horz_rel_to,
-            HorzRelTo::Para | HorzRelTo::Column
+            HorzRelTo::Para | HorzRelTo::Column | HorzRelTo::Page
         )
         || !matches!(
             table.common.horz_align,

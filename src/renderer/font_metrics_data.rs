@@ -292,6 +292,8 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
+        // 같은 HDOTUM의 한점 리더. 문서 #875 33쪽 제목에서 휴먼모음T의 결측을 채운다.
+        ("Haansoft Dotum", 1024, false, false, '\u{2024}') => Some(178),
         // 한글 2024 Print의 음각 고딕 원문자. HANBatang.ttf 0dbeb7b1과
         // HANBatangB.ttf 91da0dde의 cmap과 hmtx가 모두 970/1000이다.
         ("HCR Batang", 1000, _, false, '\u{278A}'..='\u{2793}') => Some(970),
@@ -329,6 +331,15 @@ pub(crate) fn verified_named_program_has_glyph(
         .or_else(|| cjk_punctuation::primary_has_glyph(family, bold, italic, ch))
         .or_else(|| supplementary_pictographs::primary_has_glyph(family, bold, italic, ch))
         .or_else(|| contextual_scripts::primary_has_glyph(family, bold, italic, ch))
+        .or_else(|| (is_moeum_t(family) && !bold && !italic && ch == '\u{2024}').then_some(false))
+}
+
+/// HMFMMUEX.TTC(be52401e…f7b7) 제0 face 휴먼모음T. cmap에 U+2024가 없고, 문서 #875
+/// 33쪽 제목의 한컴 2020 Print는 이 글자만 Haansoft Dotum(178/1024em)으로 그린다.
+fn is_moeum_t(face: &str) -> bool {
+    // 측정은 선언한 글꼴 체인 전체를 넘긴다. 공급 근거는 첫 face에만 있다.
+    let primary = super::style_resolver::primary_font_name(face);
+    matches!(primary, "휴먼모음T" | "MoeumT R" | "MoeumTR-HM")
 }
 
 /// 확인한 원 프로그램의 결측 글리프 공급 체인. 기본 face의 폭 계약은 바꾸지 않는다.
@@ -336,6 +347,9 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
     // HMKMM.TTF의 cmap에는 U+2024가 없고 HBATANG.TTF에는 있다.
     // 독립 개인정보 Print의 같은 제목도 휴먼명조 사이에서 이 기호만
     // Haansoft Batang으로 출력한다. 이름 별칭은 기존 메트릭 선택기가 해소한다.
+    if is_moeum_t(face) {
+        return &["Haansoft Dotum"];
+    }
     match find_metric(face, false, false).map(|found| found.metric.name) {
         Some(
             "HumanMyeongJo"
