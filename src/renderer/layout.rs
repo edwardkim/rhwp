@@ -1768,7 +1768,7 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     }
     let anchor = stored_anchor_line_after_previous(para, common, control_index)?;
     anchor
-        .is_pushed_by(common, outer_margin_hu)
+        .is_pushed_by(common, i64::from(common.height), outer_margin_hu)
         .then_some(anchor.origin)
 }
 
@@ -1786,11 +1786,10 @@ impl StoredAnchorLine {
     fn is_pushed_by(
         &self,
         common: &crate::model::shape::CommonObjAttr,
+        height_hu: i64,
         outer_margin_hu: i64,
     ) -> bool {
-        let frame = i64::from(signed_hwpunit(common.vertical_offset))
-            + outer_margin_hu
-            + i64::from(common.height);
+        let frame = i64::from(signed_hwpunit(common.vertical_offset)) + outer_margin_hu + height_hu;
         frame > 0 && self.pushed_by == frame
     }
 }
@@ -1849,10 +1848,11 @@ pub(crate) enum TacNextLineShapeOrigin {
 /// 156729457 문단 24: 줄0 끝 24772+12608 = 37380 = 줄1(높이 1300), 자리차지 글상자 오프셋 1506.
 pub(crate) fn tac_next_line_shape_origin_hu(
     para: &Paragraph,
-    common: &crate::model::shape::CommonObjAttr,
+    shape: &ShapeObject,
     control_index: usize,
 ) -> Option<TacNextLineShapeOrigin> {
     use crate::model::shape::TextWrap;
+    let common = shape.common();
     if !matches!(common.text_wrap, TextWrap::TopAndBottom | TextWrap::Square)
         || !has_line_taking_tac_sibling_before(para, control_index)
     {
@@ -1860,7 +1860,9 @@ pub(crate) fn tac_next_line_shape_origin_hu(
     }
     let anchor = stored_anchor_line_after_previous(para, common, control_index)?;
     let margins = i64::from(common.margin.top) + i64::from(common.margin.bottom);
-    if anchor.is_pushed_by(common, margins) {
+    // 저장 틀보다 크게 그려지는 도형은 표시 높이만큼 줄을 민다(156664528 문단 17: 틀 4270,
+    // 표시 높이 5287, 오프셋 181 → 저장 밀림 5468).
+    if anchor.is_pushed_by(common, i64::from(shape.flow_height_hu()), margins) {
         return Some(TacNextLineShapeOrigin::PushedLine(anchor.origin));
     }
     (common.text_wrap == TextWrap::TopAndBottom
@@ -2308,6 +2310,8 @@ fn para_has_visible_inline_control(para: &Paragraph) -> bool {
 /// 대상은 **글앞으로/글뒤로 개체**로 한정한다. 자리차지 개체끼리의 세로 쌓기는 이미
 /// 자기 계약(#2097 가로-컬럼 모델)이 있어 여기서 다시 더하면 이중 계상이고, 어울림
 /// (Square)은 본문 흐름과 함께 배치되는 별개 축이다.
+///
+/// 글줄 높이 이상 내려간 밴드는 글줄 아래에서 시작해 그 글줄을 밀지 않으므로 더하지 않는다.
 fn preceding_topbottom_band_height_px(para: &Paragraph, control_index: usize, dpi: f64) -> f64 {
     use crate::model::shape::TextWrap;
     let current_is_overlay = para
@@ -2340,6 +2344,7 @@ fn preceding_topbottom_band_height_px(para: &Paragraph, control_index: usize, dp
             _ => None,
         })
         .filter(|common| is_para_topbottom_float(common))
+        .filter(|common| !starts_below_host_line(para, common, dpi))
         .map(|common| {
             hwpunit_to_px(common.height as i32, dpi)
                 + hwpunit_to_px(i32::from(common.margin.bottom), dpi)
@@ -2354,14 +2359,6 @@ pub(super) fn host_line_fits_above_offset_float(
     control_index: usize,
     dpi: f64,
 ) -> bool {
-    let Some(line_height) = para
-        .line_segs
-        .iter()
-        .find(|seg| seg.tag & 0x8000_0000 == 0 && seg.line_height > 0)
-        .map(|seg| hwpunit_to_px(seg.line_height, dpi))
-    else {
-        return false;
-    };
     para.controls
         .iter()
         .take(control_index)
@@ -2372,8 +2369,21 @@ pub(super) fn host_line_fits_above_offset_float(
             _ => None,
         })
         .filter(|common| is_para_topbottom_float(common))
-        .any(|common| {
-            hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi) >= line_height - 0.5
+        .any(|common| starts_below_host_line(para, common, dpi))
+}
+
+/// 자리차지 개체의 세로 오프셋이 host 저장 글줄 높이 이상이라 그 줄을 밀지 않는가.
+fn starts_below_host_line(
+    para: &Paragraph,
+    common: &crate::model::shape::CommonObjAttr,
+    dpi: f64,
+) -> bool {
+    para.line_segs
+        .iter()
+        .find(|seg| seg.tag & 0x8000_0000 == 0 && seg.line_height > 0)
+        .is_some_and(|seg| {
+            hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi)
+                >= hwpunit_to_px(seg.line_height, dpi) - 0.5
         })
 }
 

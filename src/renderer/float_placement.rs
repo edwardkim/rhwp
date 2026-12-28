@@ -600,7 +600,7 @@ pub(crate) use topbottom_stack::cell_text_host_topbottom_stack;
 mod empty_successor;
 pub(crate) use empty_successor::{
     stored_empty_host_line_after_band, stored_empty_successor_advance,
-    stored_empty_successor_geometry,
+    stored_empty_successor_geometry, stored_lines_fit_above_empty_host_table,
 };
 
 /// Inline picture ink can contain subsequent empty lines through signed saved

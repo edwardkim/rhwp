@@ -312,6 +312,10 @@ pub(crate) fn declared_hft_glyph_advance_em(
         // Widths 1000, FontMatrix .001. 뒤 공백을 포함해 첫 글자까지 24.6px.
         // 23쪽 일반체도 2020 T7의 00과 2024 T5의 03이 FFED이며 같은 전각이다.
         ("한양중고딕", _, false, '\u{FFED}') => Some(1.0),
+        // 156641243 보도자료 한컴 2020 Print 2쪽 T7에서 두 괘선 글자는 Widths 1000,
+        // FontMatrix .001이다. 13pt에서 다음 한글 원점까지 공백을 포함해 25.9px다.
+        // 규제영향분석서 59043 한컴 2020 Print 9쪽 T14(11pt)의 └ ─ ┘도 Widths 1000이다.
+        ("한양중고딕", false, false, '┌' | '└' | '─' | '┘') => Some(1.0),
         // #8481 재해병사 보고서 한컴 2024 Print 2쪽 T3(19 0 R).
         // ToUnicode와 Widths, 각 CharProc의 d1 및 FontMatrix 0.001이
         // 일치하는 보통체 글자만 사용한다. 공백은 문서의 공백 설정을 따른다.

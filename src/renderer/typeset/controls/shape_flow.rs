@@ -146,6 +146,11 @@ impl TableHostShapeFlow {
         if self.tac_separate_line_h.is_none() && self.non_tac_pushdown_h.is_none() {
             self.non_tac_pushdown_h = topbottom_pushdown_height(shape.common(), dpi);
         }
+        // 저장 틀보다 크게 그려지는 도형은 저장 줄도 표시 높이만큼 민다.
+        if let Some(height) = self.non_tac_pushdown_h.as_mut() {
+            let grown = shape.flow_height_hu() - shape.common().height as i32;
+            *height += hwpunit_to_px(grown.max(0), dpi);
+        }
     }
 
     /// [#8435] 앵커 줄을 밀어낸 개체는 저장 사다리가 앵커 줄 자리(`origin`)를 이미
