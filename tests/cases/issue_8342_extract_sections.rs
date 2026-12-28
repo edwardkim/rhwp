@@ -1,11 +1,12 @@
 //! 고정형·관계형 검사. 발췌 전후의 구역 수·쪽수와 셀 원본 스트림 복원을 비교한다.
-//! 주석 갱신 2026-12-28T15:41:06+09:00. 직전 파일 변경 2026-12-27T13:36:16+09:00 49ad9817aaf205fa4cb479e2c438bfdd3dc039eb.
+//! 주석 갱신 2026-12-28T15:43:59+09:00. 직전 파일 변경 2026-12-28T15:41:47+09:00 ab1f0123bd92d86b9713f890315de16472ee1456.
 //! 2026-12-28 KST, 33779ff74f9의 Native Skia와 CI WASM Canvas2D를 한컴 2020 Print에 대조했다.
 //! 96 DPI, 반경 2px의 색상 경계 보정 전 실루엣 일치율이다. 각 행은 HWP와 HWPX 각각의 결과다.
 //! - 111-a4-s2 전체 2쪽. 1·2쪽과 최저 Native 100.00%, WASM 100.00%.
 //! - 111-a4-s3 전체 3쪽. 1~3쪽과 최저 Native 100.00%, WASM 100.00%.
 //! - 111-a4-s2-page2 전체 1쪽. 1쪽과 최저 Native 100.00%, WASM 100.00%.
 //! - 111-a4-s3-cut 전체 1쪽. 1쪽과 최저 Native 100.00%, WASM 100.00%.
+//!
 //! HWP 인쇄는 scripts_disabled로 기록된 보조 대조다. 전처리 없는 HWPX 인쇄본과 쪽별 PNG 해시가 같다.
 //! [합성 입력, 인쇄본, 해시, 전쪽 TSV와 셀 판독](https://github.com/seo-rii/rhwp/tree/ef0124bd0dd0d90aa2f1a1f52d747e941e408837/mydocs/pr/assets/issue_536/review-20261228-followup/extract)
 //! 기존 CLI 실문서 발췌 근거는 mydocs/pr/assets/issues-oldest-batch07-20261220/issues/8342.md에 있다.
