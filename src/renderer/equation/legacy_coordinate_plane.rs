@@ -39,6 +39,12 @@ fn cjk_letter(character: char) -> bool {
     character.is_alphabetic() && super::text_has_cjk(&character.to_string())
 }
 
+// 빈 버전 HYhwpEQ의 한컴 2020 Print에서 네 명령은 서로 다른 Type3
+// 글꼴로 찍혀도 모두 1000/1000em이다. 논리 전진만 CHAR 평면에 반영한다.
+fn command_advance(character: char) -> Option<f64> {
+    matches!(character, '⋯' | '…' | '∩' | '∪').then_some(9.0 / 2.0)
+}
+
 fn advance(character: char) -> Option<f64> {
     match character {
         'A'..='Z' => Some(UPPER[character as usize - 'A' as usize]),
@@ -48,7 +54,7 @@ fn advance(character: char) -> Option<f64> {
         '%' | '△' | '․' | '=' | '+' | '-' => Some(9.0 / 2.0),
         '/' => Some(9.0 / 4.0),
         c if cjk_letter(c) => Some(9.0 / 2.0),
-        _ => None,
+        _ => command_advance(character),
     }
 }
 
@@ -107,6 +113,16 @@ fn inspect(
                 width += advance(character)?;
             }
             *count += characters;
+            Some(width)
+        }
+        LayoutKind::MathSymbol(text) => {
+            let mut chars = text.chars();
+            let width = command_advance(chars.next()?)?;
+            if chars.next().is_some() {
+                return None;
+            }
+            observe_line(value.font_size, y + value.baseline, frame)?;
+            *count += 1;
             Some(width)
         }
         LayoutKind::Text(text) if !text.is_empty() && text.chars().all(cjk_letter) => {
@@ -199,6 +215,12 @@ fn place_plan(
             run.width = end;
             end
         }
+        LayoutKind::MathSymbol(text) => {
+            let (character, x) = positions.next().expect("대조한 수학 기호");
+            debug_assert_eq!(text.chars().next(), Some(character));
+            value.x = (1.0 + x) * scale;
+            command_advance(character).expect("대조한 기호 전진") * scale
+        }
         LayoutKind::Text(text) => {
             let mut offsets = Vec::with_capacity(text.chars().count());
             let mut end = 0.0;
@@ -227,13 +249,13 @@ fn place_plan(
             let mut end: f64 = 0.0;
             for child in children {
                 place_plan(child, positions, scale);
-                end = end.max(child.width);
+                end = end.max(child.x + child.width);
             }
             end
         }
         LayoutKind::FontStyle { body, .. } => {
             place_plan(body, positions, scale);
-            body.width
+            body.x + body.width
         }
         LayoutKind::Empty => 0.0,
         _ => unreachable!("대조한 단일 글줄의 표시 트리"),
@@ -243,7 +265,7 @@ fn place_plan(
 fn displayed_characters(value: &LayoutBox, out: &mut Vec<char>) {
     match &value.kind {
         LayoutKind::HancomGlyphs(run) => out.extend(run.glyphs.chars()),
-        LayoutKind::Text(text) => out.extend(text.chars()),
+        LayoutKind::Text(text) | LayoutKind::MathSymbol(text) => out.extend(text.chars()),
         LayoutKind::Row(children) => {
             for child in children {
                 displayed_characters(child, out);
