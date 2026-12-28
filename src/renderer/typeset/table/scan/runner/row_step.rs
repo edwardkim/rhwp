@@ -1843,6 +1843,18 @@ impl TypesetEngine {
                 })
                 .filter(|height| *height > split_total);
             // 중첩 표를 가른 조각은 행의 선언 높이가 닿는 한 남은 쪽 공간의 끝에서 닫힌다.
+            // 칸 정렬이 있는 한 칸 표의 중간 조각은 앞 상자들을 뺀 나머지로 닫으므로 여기서
+            // 높이를 고정하지 않는다(문서 이슈 #866 108쪽).
+            let single_cell_box_ledger_owns_band = is_continuation
+                && table.cells.first().is_some_and(|cell| {
+                    layout_engine.aligned_single_cell_cut_splits_nested_tables(
+                        cell,
+                        table,
+                        styles,
+                        row_start_cut,
+                        &res.end_cut,
+                    )
+                });
             let source_blank_band = source_blank_band.or_else(|| {
                 let rest =
                     (v.blank_row_available_height().min(avail_for_rows) - consumed - cs_before)
@@ -1850,6 +1862,7 @@ impl TypesetEngine {
                 (mt.allows_row_break_split()
                     && !table.common.treat_as_char
                     && !rowspan_touched[r]
+                    && !single_cell_box_ledger_owns_band
                     && !st.profile.session_edited()
                     && !self.render_normalization.table_text_reflowed(table)
                     && rest > split_total
