@@ -4340,6 +4340,7 @@ pub(crate) fn block_table_caption_host_spacing_px(
 ) -> f64 {
     if object_only_saved_table_anchor(para, table)
         || textless_single_float_host(para, table)
+        || textless_page_square_table_host(para, table)
         || saved_inline_sibling_owns_caption_host_line(para, table, dpi)
     {
         0.0
@@ -4368,6 +4369,16 @@ pub(crate) fn textless_single_float_host(para: &Paragraph, table: &Table) -> boo
                 )
             })
             .all(|control| matches!(control, Control::Table(t) if std::ptr::eq(t.as_ref(), table)))
+}
+
+/// 글자 없이 쪽 기준 어울림 표 하나만 든 host 도 캡션 아래에 둘 글줄이 없다. host 줄은 표가
+/// 시작한 쪽에 남고, 이어받은 끝 조각의 캡션 바로 아래에서 다음 문단이 시작한다(문서 #850
+/// 6쪽: 캡션 줄 아래끝 827.5px = 문단 18 의 저장 vpos 62066). host 줄간격 720HU 를 캡션에
+/// 더하면 흐름이 9.6px 내려가 빈 문단 18 이 자리를 잃는다.
+fn textless_page_square_table_host(para: &Paragraph, table: &Table) -> bool {
+    page_anchored_square(table)
+        && para.text.is_empty()
+        && matches!(para.controls.as_slice(), [Control::Table(only)] if std::ptr::eq(only.as_ref(), table))
 }
 
 /// 글 없는 host 에 자리차지 표 하나와 글자처럼 취급한 표만 있는지 본다. 앞의 표는 host 줄 위에
@@ -15182,6 +15193,33 @@ pub(crate) fn page_relative_first_fragment_offset_px(table: &Table, dpi: f64) ->
         && matches!(table.common.vert_rel_to, VertRelTo::Page)
         && matches!(table.common.vert_align, VertAlign::Top))
     .then(|| hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi))
+}
+
+/// 쪽 기준 어울림 표의 첫 조각이 흐름 원점에서 더 내려갈 거리(px).
+///
+/// 쪽 기준 오프셋의 원점은 본문 위끝이라, 흐름이 `flow_height` 만큼 내려간 쪽에서 표를
+/// 나누기 시작하면 첫 조각은 흐름 자리가 아니라 저장 오프셋 자리에 놓인다. 분할 예산과
+/// 조각 배치가 같은 값을 소비한다. 문서 #850 5쪽 문단 17: 흐름 680.8px, 오프셋
+/// 53720HU(716.3px)인 33행 표를 한/글은 716.3px 에 놓고 그 쪽에 7행만 담는다.
+/// 흐름이 이미 오프셋을 지났으면 0 을 돌려준다.
+pub(crate) fn page_anchored_square_first_fragment_advance_px(
+    table: &Table,
+    flow_height: f64,
+    dpi: f64,
+) -> f64 {
+    if !page_anchored_square(table) {
+        return 0.0;
+    }
+    (hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi) - flow_height).max(0.0)
+}
+
+/// 쪽 위끝을 기준으로 놓인 어울림 표인가.
+fn page_anchored_square(table: &Table) -> bool {
+    let common = &table.common;
+    !common.treat_as_char
+        && common.text_wrap == TextWrap::Square
+        && common.vert_rel_to == VertRelTo::Page
+        && common.vert_align == VertAlign::Top
 }
 
 /// [#6143] 문단 기준 양수 오프셋이 **쪽 경계에서 이미 소진**됐는지 판정한다.
