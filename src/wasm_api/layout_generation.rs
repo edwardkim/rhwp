@@ -17,6 +17,11 @@ impl HwpDocument {
         self.core.set_print_bmp_full_color(enabled);
     }
 
+    #[wasm_bindgen(js_name = setPrintJpegFullColor)]
+    pub fn set_print_jpeg_full_color(&mut self, enabled: bool) {
+        self.core.set_print_jpeg_full_color(enabled);
+    }
+
     #[wasm_bindgen(js_name = setPrintPngRgb555)]
     pub fn set_print_png_rgb555(&mut self, enabled: bool) {
         self.core.set_print_png_rgb555(enabled);
