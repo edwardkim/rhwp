@@ -1,3 +1,5 @@
+//! 관계형 회귀. 단독 탭 위치의 단위를 두 번 저장한 뒤에도 확인한다.
+//! 주석 갱신 2026-12-29T01:20:13+09:00. 직전 변경 2026-12-22T15:48:56+09:00 aa48eda171f00e41910882e43202cd948a2b3451.
 //! 고정형·관계형 회귀. 문서 #1295의 분기별 고정 줄 간격과 #1281의 탭 위치 단위와 홀수 정밀도를 확인한다.
 //! 주석 갱신 2026-12-22T15:46:22+09:00. 직전 변경 2026-12-22T14:21:34+09:00 9b7c012f3606d8de0a572bc8383e9f599e4b7980.
 //! 2026-12-22 원본 20556445·21364165의 탭 정의 4는 case 200 CHAR와 default 401을 포함한 다섯 쌍이다.
@@ -298,4 +300,34 @@ fn inserting_a_tab_preserves_the_units_of_the_other_positions() {
             ]
         );
     }
+}
+
+#[test]
+fn direct_right_tab_uses_document_units_once_across_saves() {
+    let xml = r#"<hh:head xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head">
+      <hh:tabPr id="0"><hh:tabItem pos="15001" type="RIGHT" leader="CIRCLE"/></hh:tabPr>
+    </hh:head>"#;
+    let (info, _) = parse_hwpx_header(xml).unwrap();
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.document_mut().doc_info.tab_defs = info.tab_defs;
+    for _ in 0..2 {
+        let tabs = &core.document().doc_info.tab_defs[0].tabs;
+        assert_eq!(tabs.len(), 1);
+        assert_eq!(tabs[0].position, 15001 * 2);
+        let bytes = core.export_hwpx_native().unwrap();
+        let header = header_xml(&bytes);
+        let tree = roxmltree::Document::parse(&header).unwrap();
+        let item = tree
+            .descendants()
+            .find(|e| e.has_tag_name("tabItem"))
+            .unwrap();
+        assert_eq!(item.attribute("type"), Some("RIGHT"));
+        assert_eq!(item.attribute("leader"), Some("CIRCLE"));
+        core = DocumentCore::from_bytes(&bytes).unwrap();
+    }
+    assert_eq!(
+        core.document().doc_info.tab_defs[0].tabs[0].position,
+        15001 * 2
+    );
 }

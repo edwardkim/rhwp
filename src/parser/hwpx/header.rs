@@ -2106,7 +2106,8 @@ fn parse_tab_def(
                             // default 값은 이미 2× 스케일
                             default_tabs.push(item);
                         } else {
-                            // switch 바깥의 직접 tabItem (단위 불명, 그대로 사용)
+                            // 직접 지정한 위치는 HWPUNIT이다. switch의 default만 이미 2배 단위다.
+                            item.position = item.position.saturating_mul(2);
                             td.tabs.push(item);
                         }
                     }
