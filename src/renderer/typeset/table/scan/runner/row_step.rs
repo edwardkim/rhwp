@@ -1114,6 +1114,43 @@ impl TypesetEngine {
                     styles,
                 )
             });
+            // 앞에서 시작한 병합 칸이 다음 쪽까지 이어지면 내용이 끝난 저장
+            // 행도 비끝 조각의 닫는 선까지 채운다. 행의 선언 높이가 넘칠 때
+            // 마지막 줄과 안여백이 그 선을 침범하면 같은 물리 상자에서 다시
+            // 자른다. 온전한 행이나 이미 나뉜 글줄의 예산은 바꾸지 않는다.
+            let rest = avail_for_rows - consumed - cs_before;
+            let closing = v.blank_row_available_height().min(avail_for_rows) - consumed - cs_before;
+            if res.fully_consumed
+                && row_total > rest
+                && closing > 0.0
+                && closing < rest
+                && r > cursor_row
+                && r + 1 < row_count
+                && rowspan_touched[r]
+                && plain_body_band
+                && layout_engine.spanning_cells(table).any(|cell| {
+                    let first = usize::from(cell.row);
+                    first < r && first + usize::from(cell.row_span) > r + 1
+                })
+                && layout_engine
+                    .stored_complete_row_cut_band(table, r, &res.end_cut, rest, styles)
+                    .is_some()
+                && layout_engine.row_cut_content_height(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                ) > closing
+            {
+                (res, budget) = layout_engine.advance_row_cut_for_physical_band(
+                    table,
+                    r,
+                    row_start_cut,
+                    closing,
+                    styles,
+                );
+            }
             if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                 eprintln!(
                     "DIAG_SCAN CUT_BASE r={} cursor={} avail={:.3} prior={:.3} cs={:.3} padding={:.3} content_budget={:.3} cut_budget={:.3} height={:.3} fully={} end_cut={:?}",
