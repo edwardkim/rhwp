@@ -129,6 +129,28 @@ C1·C2·C4·C5·C12는 루프 골격으로 남긴다. 목표: 루프 본문을 �
   추가 고정하고 HEAD 를 같은 조건으로 전수 대조한다. 단계말 release+native-skia
   785쪽 대조(0단계 원장)는 그대로 유지한다.
 
+## 4b. 추출 결과 (2026-12-28)
+
+커밋 A~J 10건으로 §3의 추출을 완료했다. 전부 동일 로직 이동이며, 커밋마다
+19쪽 소형 corpus, H부터는 편람 2종 766쪽의 like-for-like 해시 동등성을 확인했다.
+
+| 함수 | 분해 전 | 분해 후 |
+| --- | ---: | ---: |
+| `layout_table_cells` | 1,202줄 | **363줄** |
+| `layout_table_with_wrapper_margin` | 1,318줄 | **649줄** |
+
+- 새 단위: `select_stored_cell_fragment`, `compose_cell_paragraphs_for_layout`(+`CellParagraphComposition`),
+  `cell_viewport_clip_state`(+`CellViewportClipState`), `cell_alignment_metrics`(466줄, +`CellAlignmentMetrics`),
+  `cell_text_origin`, `collect_cell_frame_borders`, `try_layout_unwrapped_single_wrapper`,
+  `resolve_table_row_frame`(+`TableRowFrame`), `resolve_table_grid_width`, `render_cellzone_backgrounds`.
+- 계획 대비 조정 2건: ① 부작용 없는 C8 호출을 metrics 뒤(최초 소비 지점 앞)로 이동,
+  ② W10 캡션 절은 #11014 병합 전까지 보류(계획 그대로). `CellPassContext` 단일 구조체
+  대신 국면별 반환 구조체로 흐름을 명시했다 — 목적(암묵 공유의 시그니처화)은 동일하다.
+- W2 추출에서 `enclosing_cell_ctx`를 참조로 받아 비적용 경로의 복제를 피했고, 펼침
+  재귀 인자에서만 clone한다(원래 의미와 동일, 적용 경로 1회 clone 추가).
+- 단계말 게이트(fmt·Clippy 3종·정책 검사·release+skia 785쪽 해시·release-test 전체
+  회귀)는 `output/pr-review/11046/stage1_gate.log`에 기록한다.
+
 ## 5. 중단·보류 조건
 
 - 동등성 해시 불일치의 원인이 코드 이동 밖(기존 미정의 동작 노출 등)으로 판명되면
