@@ -1,0 +1,20 @@
+{
+ "documentSubstitutions": [],
+ "id": "hwp2020-print-472-benefit",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "HCR Batang",
+  "HCR Dotum"
+ ]
+}
