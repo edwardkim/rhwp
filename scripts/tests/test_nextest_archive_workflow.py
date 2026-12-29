@@ -203,7 +203,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         self.assertIn("id: retry_inputs", second)
         self.assertIn("env: &archive-git-http", first)
         self.assertIn('GIT_HTTP_LOW_SPEED_LIMIT: "1024"', first)
-        self.assertIn('GIT_HTTP_LOW_SPEED_TIME: "180"', first)
+        self.assertIn('GIT_HTTP_LOW_SPEED_TIME: "600"', first)
         self.assertIn("with: &archive-inputs", first)
         checkout = re.search(r"uses: actions/checkout@[a-f0-9]{40}\b", first)
         self.assertIsNotNone(checkout)
