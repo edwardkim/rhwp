@@ -3210,6 +3210,290 @@ impl<'a> StoredCellFrameProbe<'a> {
     }
 }
 
+
+/// 셀 유닛 생산의 좌표·스냅 판정 묶음(#11046 2단계 2B U3 승격).
+/// `cell_units_uncached`의 캡처 클로저 가족을 명명 메서드로 올린 것으로,
+/// 계산 규칙은 이동 전과 같다.
+struct CellUnitProduction<'a> {
+    engine: &'a LayoutEngine,
+    cell: &'a crate::model::table::Cell,
+    probe: &'a StoredCellFrameProbe<'a>,
+    use_vpos_unit_positions: bool,
+    resumed_stored_frame_cell: bool,
+    stored_vpos_frames: &'a [(usize, usize, i32)],
+    vpos_origin: i32,
+    preserve_linear_single_cell_vpos: bool,
+    before_space_proves_local_origin: bool,
+    first_unit_lead: f64,
+}
+
+/// 비-인라인 여분 높이를 TopAndBottom/기타 flow로 나눈다(U3 승격, 캡처 없음).
+fn split_non_inline_extra(extra_h: f64, top_and_bottom_h: f64, other_h: f64) -> (f64, f64) {
+    if extra_h <= 0.5 {
+        return (0.0, 0.0);
+    }
+    if top_and_bottom_h <= 0.5 {
+        return (0.0, extra_h);
+    }
+    if other_h <= 0.5 {
+        return (extra_h, 0.0);
+    }
+    let total_h = top_and_bottom_h + other_h;
+    let top_extra = extra_h * (top_and_bottom_h / total_h);
+    (top_extra, extra_h - top_extra)
+}
+
+/// 16px generic fragment 유닛을 덧붙인다(U3 승격, 캡처 없음).
+fn append_fragment_units(units: &mut Vec<CellUnit>, para_idx: usize, mut non_inline_h: f64) {
+    const FILLER_UNIT_PX: f64 = 16.0;
+    while non_inline_h > 0.5 {
+        let h = non_inline_h.min(FILLER_UNIT_PX);
+        units.push(CellUnit {
+            height: h,
+            following_line_advance: 0.0,
+            reflowed_line_slot: false,
+            hard_break_before: false,
+            stored_frame_break_before: false,
+            page_frame_reset_before: false,
+            vpos_gap_before: false,
+            para_idx,
+            vis_start: 0,
+            vis_end: 0,
+            nested_row: None,
+            nested_row_flow_edges: None,
+            overlay_row: None,
+            nested_table_fragment: None,
+            mixed_nested_fragment: false,
+            mixed_nested_trailing: false,
+            mixed_nested_content_height: 0.0,
+            mixed_nested_recursive: false,
+            mixed_nested_starts_after_table: false,
+            mixed_nested_source_para_idx: None,
+            recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
+            top_and_bottom_flow: false,
+            empty_spacer: false,
+            owns_stored_closing_line: false,
+            displaced_frame_start: false,
+            nested_host_closing_line_height: 0.0,
+            non_inline_control_range: None,
+            host_trailing_spacing_charged: false,
+            carried_float_lead: 0.0,
+            before_reflow_line: None,
+        });
+        non_inline_h -= h;
+    }
+}
+
+/// TopAndBottom 비-인라인 높이를 원자 유닛 하나로 덧붙인다(U3 승격, 캡처 없음).
+fn append_atomic_unit(
+    units: &mut Vec<CellUnit>,
+    para_idx: usize,
+    non_inline_h: f64,
+    tb_range: Option<(usize, usize)>,
+) {
+    if non_inline_h <= 0.5 {
+        return;
+    }
+    units.push(CellUnit {
+        height: non_inline_h,
+        following_line_advance: 0.0,
+        reflowed_line_slot: false,
+        hard_break_before: false,
+        stored_frame_break_before: false,
+        page_frame_reset_before: false,
+        vpos_gap_before: false,
+        para_idx,
+        vis_start: 0,
+        vis_end: 0,
+        nested_row: None,
+        nested_row_flow_edges: None,
+        overlay_row: None,
+        nested_table_fragment: None,
+        mixed_nested_fragment: false,
+        mixed_nested_trailing: false,
+        mixed_nested_content_height: 0.0,
+        mixed_nested_recursive: false,
+        mixed_nested_starts_after_table: false,
+        mixed_nested_source_para_idx: None,
+        recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
+        top_and_bottom_flow: true,
+        empty_spacer: false,
+        owns_stored_closing_line: false,
+        displaced_frame_start: false,
+        // [#4468] 쪽을 걸친 셀에서 TopAndBottom 그림이 앞·뒤 조각에 중복
+        // 페인트되지 않도록, atomic unit 을 control identity 로 표지한다.
+        // Square 경로와 같이 그 control 의 **첫** unit 을 품은 cut 만 emit 한다.
+        nested_host_closing_line_height: 0.0,
+        non_inline_control_range: tb_range,
+        host_trailing_spacing_charged: false,
+        carried_float_lead: 0.0,
+        before_reflow_line: None,
+    });
+}
+
+/// 비-인라인 여분을 flow별로 나눠 fragment/원자 유닛으로 덧붙인다(U3 승격, 캡처 없음).
+fn append_non_inline_units(
+    units: &mut Vec<CellUnit>,
+    para_idx: usize,
+    extra_h: f64,
+    top_and_bottom_h: f64,
+    other_h: f64,
+    tb_range: Option<(usize, usize)>,
+) -> std::ops::Range<usize> {
+    let (top_extra_h, other_extra_h) =
+        split_non_inline_extra(extra_h, top_and_bottom_h, other_h);
+    // TopAndBottom flow 는 그림/도형이 통째로 다음 조각에 넘어가야 해서 atomic 으로
+    // 유지한다. Square/Tight/Through flow 는 텍스트 박스 꼬리가 페이지를 걸쳐
+    // 이어질 수 있으므로 기존 fragment 모델을 유지한다.
+    let other_start = units.len();
+    append_fragment_units(units, para_idx, other_extra_h);
+    let other_end = units.len();
+    append_atomic_unit(units, para_idx, top_extra_h, tb_range);
+    other_start..other_end
+}
+
+/// 기존 16px generic fragment의 높이·개수·순서는 그대로 두고, 각 fragment가
+/// 겹치는 Square/Tight/Through source control range만 복원한다. TopAndBottom
+/// atomic unit 은 `tb_range` 로 control identity 를 붙인다 (#4468).
+fn tag_other_non_inline_control_units(
+    units: &mut [CellUnit],
+    range: std::ops::Range<usize>,
+    controls: &[(usize, f64)],
+) {
+    if range.is_empty() || controls.is_empty() {
+        return;
+    }
+    let source_h: f64 = controls.iter().map(|(_, height)| *height).sum();
+    let represented_h: f64 = units[range.clone()].iter().map(|unit| unit.height).sum();
+    if source_h <= 0.5 || represented_h <= 0.5 {
+        return;
+    }
+    // TopAndBottom과 섞인 문단에서는 기존 비례 분할로 other flow가
+    // 축소되어 있으므로, current unit 좌표를 source other-flow 좌표로
+    // 환산한 뒤 겹치는 control 범위를 기록한다.
+    let scale = represented_h / source_h;
+    let mut rendered_offset = 0.0;
+    for unit in &mut units[range] {
+        let source_start = rendered_offset / scale;
+        let source_end = (rendered_offset + unit.height) / scale;
+        let mut control_start = 0.0;
+        let mut first = None;
+        let mut last = None;
+        for (control_idx, control_h) in controls {
+            let control_end = control_start + control_h;
+            if control_end > source_start + 0.001 && control_start < source_end - 0.001
+            {
+                first.get_or_insert(*control_idx);
+                last = Some(*control_idx);
+            }
+            control_start = control_end;
+        }
+        unit.non_inline_control_range = first.zip(last);
+        rendered_offset += unit.height;
+    }
+}
+
+impl<'a> CellUnitProduction<'a> {
+    /// 저장 vpos를 셀 원점 기준 px로 정규화한다.
+    fn normalized_vpos_px(&self, vertical_pos: i32) -> f64 {
+            hwpunit_to_px((vertical_pos - self.vpos_origin).max(0), self.engine.dpi)
+    }
+
+    /// 저장 줄 기록의 유닛 시작 px(선형 단일 셀 vpos 보존 경로 포함).
+    fn saved_unit_start_px(&self, vertical_pos: i32, first_unit: bool, leading_in_unit: f64) -> f64 {
+                self.normalized_vpos_px(vertical_pos)
+                    - if self.preserve_linear_single_cell_vpos || self.before_space_proves_local_origin {
+                        if first_unit {
+                            self.first_unit_lead
+                        } else {
+                            leading_in_unit
+                        }
+                    } else {
+                        0.0
+                    }
+    }
+
+    /// 해당 줄이 저장 프레임에 스냅되는지.
+    fn snaps_to_stored_frame(&self, para_idx: usize, line_idx: usize) -> bool {
+            self.probe.stored_line_at(para_idx) && self.use_vpos_unit_positions
+                || (self.resumed_stored_frame_cell
+                    && self.stored_vpos_frames
+                        .iter()
+                        .any(|frame| (frame.0, frame.1) <= (para_idx, line_idx)))
+    }
+
+    /// 저장 프레임 원점을 반영한 유닛 시작 px.
+    fn stored_unit_start_px(
+        &self,
+        units: &[CellUnit],
+        vertical_pos: i32,
+        first_unit: bool,
+        leading_in_unit: f64,
+        para_idx: usize,
+        line_idx: usize,
+    ) -> f64 {
+            let Some(&(frame_para, frame_line, origin)) =
+                self.stored_vpos_frames
+                    .iter()
+                    .rev()
+                    .find(|(frame_para, frame_line, _)| {
+                        (*frame_para, *frame_line) <= (para_idx, line_idx)
+                    })
+            else {
+                return self.saved_unit_start_px(vertical_pos, first_unit, leading_in_unit);
+            };
+            let frame_base: f64 = units
+                .iter()
+                .filter(|unit| (unit.para_idx, unit.vis_start) < (frame_para, frame_line))
+                .map(|unit| unit.height)
+                .sum();
+            // 배치 스냅처럼 표 호스트 문단은 앞 간격을 미리 빼지 않는다.
+            let hosts_table = self.cell.paragraphs.get(para_idx).is_some_and(|para| {
+                para.controls
+                    .iter()
+                    .any(|control| matches!(control, Control::Table(_)))
+            });
+            // 프레임 기준과 유닛 누적은 같은 값을 다른 덧셈 순서로 얻는다. 부동소수 끝자리만
+            // 앞선 목표를 저장 간격으로 읽으면 간격 없는 줄에 vpos_gap_before 가 서서 꼬리
+            // 되감기가 조각을 일찍 끊는다(1382000 33쪽 59 → 57).
+            const FRAME_SNAP_FP_EPSILON_PX: f64 = 1e-6;
+            frame_base + hwpunit_to_px((vertical_pos - origin).max(0), self.engine.dpi)
+                - if hosts_table { 0.0 } else { leading_in_unit }
+                - FRAME_SNAP_FP_EPSILON_PX
+    }
+
+    /// 저장 Square 그림의 인접 텍스트 control 범위.
+    fn stored_square_picture_control_range(&self, para_idx: usize) -> Option<(usize, usize)> {
+            let controls = &self.cell.paragraphs[para_idx].controls;
+            let mut first = None;
+            let mut last = None;
+            for (control_idx, _) in controls.iter().enumerate().filter(|(control_idx, _)| {
+                stored_square_picture_has_adjacent_text(self.cell, para_idx, *control_idx)
+            }) {
+                first.get_or_insert(control_idx);
+                last = Some(control_idx);
+            }
+            first.zip(last)
+    }
+
+    /// Square 그림 소유 유닛에 control 범위를 붙인다.
+    fn attach_stored_square_picture_owner(&self, units: &mut [CellUnit], para_idx: usize) {
+            let Some(control_range) = self.stored_square_picture_control_range(para_idx) else {
+                return;
+            };
+            // The source line unit owns the picture. Generic flow filler units are appended
+            // after this point and must not become the picture owner of every continuation.
+            if let Some(unit) = units.iter_mut().find(|unit| {
+                unit.para_idx == para_idx
+                    && unit.vis_start < unit.vis_end
+                    && unit.nested_row.is_none()
+                    && !unit.mixed_nested_fragment
+            }) {
+                unit.non_inline_control_range = Some(control_range);
+            }
+    }
+}
+
 impl LayoutEngine {
     /// Parallel cell cursors can restart at zero even when a page cuts after
     /// their first line. An in-paragraph restart of two distinct text ranges
@@ -19460,24 +19744,8 @@ impl LayoutEngine {
         } else {
             0
         };
-        let normalized_vpos_px = |vertical_pos: i32| -> f64 {
-            hwpunit_to_px((vertical_pos - vpos_origin).max(0), self.dpi)
-        };
         let first_unit_lead =
             hwpunit_to_px(cell_first_vpos.max(0).saturating_sub(vpos_origin), self.dpi);
-        let saved_unit_start_px =
-            |vertical_pos: i32, first_unit: bool, leading_in_unit: f64| -> f64 {
-                normalized_vpos_px(vertical_pos)
-                    - if preserve_linear_single_cell_vpos || before_space_proves_local_origin {
-                        if first_unit {
-                            first_unit_lead
-                        } else {
-                            leading_in_unit
-                        }
-                    } else {
-                        0.0
-                    }
-            };
         // [#7840] 저장 되감김(앞 줄 **시작**보다 앞선 vpos) 뒤의 줄은 새 좌표 프레임이다.
         // 이어받는 조각의 배치(table_partial)는 그 프레임의 첫 줄을 원점으로 저장 vpos 에
         // 줄을 놓는다. 측정이 셀 처음부터의 누적을 프레임 지역 vpos 와 비교하면 되감김 뒤의
@@ -19526,48 +19794,17 @@ impl LayoutEngine {
         } else {
             Vec::new()
         };
-        let snaps_to_stored_frame = |para_idx: usize, line_idx: usize| -> bool {
-            probe.stored_line_at(para_idx) && use_vpos_unit_positions
-                || (resumed_stored_frame_cell
-                    && stored_vpos_frames
-                        .iter()
-                        .any(|frame| (frame.0, frame.1) <= (para_idx, line_idx)))
-        };
-        let stored_unit_start_px = |units: &[CellUnit],
-                                    vertical_pos: i32,
-                                    first_unit: bool,
-                                    leading_in_unit: f64,
-                                    para_idx: usize,
-                                    line_idx: usize|
-         -> f64 {
-            let Some(&(frame_para, frame_line, origin)) =
-                stored_vpos_frames
-                    .iter()
-                    .rev()
-                    .find(|(frame_para, frame_line, _)| {
-                        (*frame_para, *frame_line) <= (para_idx, line_idx)
-                    })
-            else {
-                return saved_unit_start_px(vertical_pos, first_unit, leading_in_unit);
-            };
-            let frame_base: f64 = units
-                .iter()
-                .filter(|unit| (unit.para_idx, unit.vis_start) < (frame_para, frame_line))
-                .map(|unit| unit.height)
-                .sum();
-            // 배치 스냅처럼 표 호스트 문단은 앞 간격을 미리 빼지 않는다.
-            let hosts_table = cell.paragraphs.get(para_idx).is_some_and(|para| {
-                para.controls
-                    .iter()
-                    .any(|control| matches!(control, Control::Table(_)))
-            });
-            // 프레임 기준과 유닛 누적은 같은 값을 다른 덧셈 순서로 얻는다. 부동소수 끝자리만
-            // 앞선 목표를 저장 간격으로 읽으면 간격 없는 줄에 vpos_gap_before 가 서서 꼬리
-            // 되감기가 조각을 일찍 끊는다(1382000 33쪽 59 → 57).
-            const FRAME_SNAP_FP_EPSILON_PX: f64 = 1e-6;
-            frame_base + hwpunit_to_px((vertical_pos - origin).max(0), self.dpi)
-                - if hosts_table { 0.0 } else { leading_in_unit }
-                - FRAME_SNAP_FP_EPSILON_PX
+        let prod = CellUnitProduction {
+            engine: self,
+            cell,
+            probe: &probe,
+            use_vpos_unit_positions,
+            resumed_stored_frame_cell,
+            stored_vpos_frames: &stored_vpos_frames,
+            vpos_origin,
+            preserve_linear_single_cell_vpos,
+            before_space_proves_local_origin,
+            first_unit_lead,
         };
         let para_count = cell.paragraphs.len();
         let cell_has_visible_content = cell
@@ -19678,187 +19915,6 @@ impl LayoutEngine {
                     })
                 });
         let mut units: Vec<CellUnit> = Vec::new();
-        let split_non_inline_extra =
-            |extra_h: f64, top_and_bottom_h: f64, other_h: f64| -> (f64, f64) {
-                if extra_h <= 0.5 {
-                    return (0.0, 0.0);
-                }
-                if top_and_bottom_h <= 0.5 {
-                    return (0.0, extra_h);
-                }
-                if other_h <= 0.5 {
-                    return (extra_h, 0.0);
-                }
-                let total_h = top_and_bottom_h + other_h;
-                let top_extra = extra_h * (top_and_bottom_h / total_h);
-                (top_extra, extra_h - top_extra)
-            };
-        let append_fragment_units =
-            |units: &mut Vec<CellUnit>, para_idx: usize, mut non_inline_h: f64| {
-                const FILLER_UNIT_PX: f64 = 16.0;
-                while non_inline_h > 0.5 {
-                    let h = non_inline_h.min(FILLER_UNIT_PX);
-                    units.push(CellUnit {
-                        height: h,
-                        following_line_advance: 0.0,
-                        reflowed_line_slot: false,
-                        hard_break_before: false,
-                        stored_frame_break_before: false,
-                        page_frame_reset_before: false,
-                        vpos_gap_before: false,
-                        para_idx,
-                        vis_start: 0,
-                        vis_end: 0,
-                        nested_row: None,
-                        nested_row_flow_edges: None,
-                        overlay_row: None,
-                        nested_table_fragment: None,
-                        mixed_nested_fragment: false,
-                        mixed_nested_trailing: false,
-                        mixed_nested_content_height: 0.0,
-                        mixed_nested_recursive: false,
-                        mixed_nested_starts_after_table: false,
-                        mixed_nested_source_para_idx: None,
-                        recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
-                        top_and_bottom_flow: false,
-                        empty_spacer: false,
-                        owns_stored_closing_line: false,
-                        displaced_frame_start: false,
-                        nested_host_closing_line_height: 0.0,
-                        non_inline_control_range: None,
-                        host_trailing_spacing_charged: false,
-                        carried_float_lead: 0.0,
-                        before_reflow_line: None,
-                    });
-                    non_inline_h -= h;
-                }
-            };
-        let append_atomic_unit =
-            |units: &mut Vec<CellUnit>,
-             para_idx: usize,
-             non_inline_h: f64,
-             tb_range: Option<(usize, usize)>| {
-                if non_inline_h <= 0.5 {
-                    return;
-                }
-                units.push(CellUnit {
-                    height: non_inline_h,
-                    following_line_advance: 0.0,
-                    reflowed_line_slot: false,
-                    hard_break_before: false,
-                    stored_frame_break_before: false,
-                    page_frame_reset_before: false,
-                    vpos_gap_before: false,
-                    para_idx,
-                    vis_start: 0,
-                    vis_end: 0,
-                    nested_row: None,
-                    nested_row_flow_edges: None,
-                    overlay_row: None,
-                    nested_table_fragment: None,
-                    mixed_nested_fragment: false,
-                    mixed_nested_trailing: false,
-                    mixed_nested_content_height: 0.0,
-                    mixed_nested_recursive: false,
-                    mixed_nested_starts_after_table: false,
-                    mixed_nested_source_para_idx: None,
-                    recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
-                    top_and_bottom_flow: true,
-                    empty_spacer: false,
-                    owns_stored_closing_line: false,
-                    displaced_frame_start: false,
-                    // [#4468] 쪽을 걸친 셀에서 TopAndBottom 그림이 앞·뒤 조각에 중복
-                    // 페인트되지 않도록, atomic unit 을 control identity 로 표지한다.
-                    // Square 경로와 같이 그 control 의 **첫** unit 을 품은 cut 만 emit 한다.
-                    nested_host_closing_line_height: 0.0,
-                    non_inline_control_range: tb_range,
-                    host_trailing_spacing_charged: false,
-                    carried_float_lead: 0.0,
-                    before_reflow_line: None,
-                });
-            };
-        let append_non_inline_units = |units: &mut Vec<CellUnit>,
-                                       para_idx: usize,
-                                       extra_h: f64,
-                                       top_and_bottom_h: f64,
-                                       other_h: f64,
-                                       tb_range: Option<(usize, usize)>|
-         -> std::ops::Range<usize> {
-            let (top_extra_h, other_extra_h) =
-                split_non_inline_extra(extra_h, top_and_bottom_h, other_h);
-            // TopAndBottom flow 는 그림/도형이 통째로 다음 조각에 넘어가야 해서 atomic 으로
-            // 유지한다. Square/Tight/Through flow 는 텍스트 박스 꼬리가 페이지를 걸쳐
-            // 이어질 수 있으므로 기존 fragment 모델을 유지한다.
-            let other_start = units.len();
-            append_fragment_units(units, para_idx, other_extra_h);
-            let other_end = units.len();
-            append_atomic_unit(units, para_idx, top_extra_h, tb_range);
-            other_start..other_end
-        };
-        // 기존 16px generic fragment의 높이·개수·순서는 그대로 두고, 각 fragment가
-        // 겹치는 Square/Tight/Through source control range만 복원한다. TopAndBottom
-        // atomic unit 은 `tb_range` 로 control identity 를 붙인다 (#4468).
-        let tag_other_non_inline_control_units =
-            |units: &mut [CellUnit], range: std::ops::Range<usize>, controls: &[(usize, f64)]| {
-                if range.is_empty() || controls.is_empty() {
-                    return;
-                }
-                let source_h: f64 = controls.iter().map(|(_, height)| *height).sum();
-                let represented_h: f64 = units[range.clone()].iter().map(|unit| unit.height).sum();
-                if source_h <= 0.5 || represented_h <= 0.5 {
-                    return;
-                }
-                // TopAndBottom과 섞인 문단에서는 기존 비례 분할로 other flow가
-                // 축소되어 있으므로, current unit 좌표를 source other-flow 좌표로
-                // 환산한 뒤 겹치는 control 범위를 기록한다.
-                let scale = represented_h / source_h;
-                let mut rendered_offset = 0.0;
-                for unit in &mut units[range] {
-                    let source_start = rendered_offset / scale;
-                    let source_end = (rendered_offset + unit.height) / scale;
-                    let mut control_start = 0.0;
-                    let mut first = None;
-                    let mut last = None;
-                    for (control_idx, control_h) in controls {
-                        let control_end = control_start + control_h;
-                        if control_end > source_start + 0.001 && control_start < source_end - 0.001
-                        {
-                            first.get_or_insert(*control_idx);
-                            last = Some(*control_idx);
-                        }
-                        control_start = control_end;
-                    }
-                    unit.non_inline_control_range = first.zip(last);
-                    rendered_offset += unit.height;
-                }
-            };
-        let stored_square_picture_control_range = |para_idx: usize| {
-            let controls = &cell.paragraphs[para_idx].controls;
-            let mut first = None;
-            let mut last = None;
-            for (control_idx, _) in controls.iter().enumerate().filter(|(control_idx, _)| {
-                stored_square_picture_has_adjacent_text(cell, para_idx, *control_idx)
-            }) {
-                first.get_or_insert(control_idx);
-                last = Some(control_idx);
-            }
-            first.zip(last)
-        };
-        let attach_stored_square_picture_owner = |units: &mut [CellUnit], para_idx: usize| {
-            let Some(control_range) = stored_square_picture_control_range(para_idx) else {
-                return;
-            };
-            // The source line unit owns the picture. Generic flow filler units are appended
-            // after this point and must not become the picture owner of every continuation.
-            if let Some(unit) = units.iter_mut().find(|unit| {
-                unit.para_idx == para_idx
-                    && unit.vis_start < unit.vis_end
-                    && unit.nested_row.is_none()
-                    && !unit.mixed_nested_fragment
-            }) {
-                unit.non_inline_control_range = Some(control_range);
-            }
-        };
         for (pi, p) in cell.paragraphs.iter().enumerate() {
             let text_reflowed = !probe.stored_line_at(pi);
             let cell_has_local_vpos_origin = cell_has_local_vpos_origin && !text_reflowed;
@@ -21409,13 +21465,13 @@ impl LayoutEngine {
                                             }
                                         }
                                     }
-                                    if snaps_to_stored_frame(pi, 0)
+                                    if prod.snaps_to_stored_frame(pi, 0)
                                         && ri == 0
                                         && fragment_index == 0
                                         && !hard_break_before
                                     {
                                         if let Some(seg) = p.line_segs.first() {
-                                            let mut target_top = stored_unit_start_px(
+                                            let mut target_top = prod.stored_unit_start_px(
                                                 &units,
                                                 seg.vertical_pos,
                                                 pi == 0,
@@ -21523,9 +21579,9 @@ impl LayoutEngine {
                         let hard_break_before =
                             (reset_before && ri == 0) || stored_object_frame_row == Some(ri);
                         let mut vpos_gap_before = vpos_gap_before_para && ri == 0;
-                        if snaps_to_stored_frame(pi, 0) && ri == 0 && !hard_break_before {
+                        if prod.snaps_to_stored_frame(pi, 0) && ri == 0 && !hard_break_before {
                             if let Some(seg) = p.line_segs.first() {
-                                let mut target_top = stored_unit_start_px(
+                                let mut target_top = prod.stored_unit_start_px(
                                     &units,
                                     seg.vertical_pos,
                                     pi == 0,
@@ -21771,7 +21827,7 @@ impl LayoutEngine {
                             last.host_trailing_spacing_charged = true;
                         }
                     }
-                    attach_stored_square_picture_owner(&mut units, pi);
+                    prod.attach_stored_square_picture_owner(&mut units, pi);
                     let non_inline_range = append_non_inline_units(
                         &mut units,
                         pi,
@@ -21994,9 +22050,9 @@ impl LayoutEngine {
                             let hard_break_before =
                                 fragment.hard_break_before || (reset_before && fi == 0);
                             let mut vpos_gap_before = vpos_gap_before_para && fi == 0;
-                            if snaps_to_stored_frame(pi, 0) && fi == 0 && !hard_break_before {
+                            if prod.snaps_to_stored_frame(pi, 0) && fi == 0 && !hard_break_before {
                                 if let Some(seg) = p.line_segs.first() {
-                                    let target_top = stored_unit_start_px(
+                                    let target_top = prod.stored_unit_start_px(
                                         &units,
                                         seg.vertical_pos,
                                         pi == 0,
@@ -22058,7 +22114,7 @@ impl LayoutEngine {
                             });
                             unit_cum += uh;
                         }
-                        attach_stored_square_picture_owner(&mut units, pi);
+                        prod.attach_stored_square_picture_owner(&mut units, pi);
                         let non_inline_range = append_non_inline_units(
                             &mut units,
                             pi,
@@ -22143,10 +22199,10 @@ impl LayoutEngine {
                         if let Some(frame) = stored_before_visible_host.filter(|_| li == 0) {
                             lh -= frame.anchor_y;
                             vpos_gap_before = true;
-                        } else if snaps_to_stored_frame(pi, li) {
+                        } else if prod.snaps_to_stored_frame(pi, li) {
                             if let Some(seg) = p.line_segs.get(li) {
                                 if !line_seg_is_synthetic(seg) {
-                                    let target_top = stored_unit_start_px(
+                                    let target_top = prod.stored_unit_start_px(
                                         &units,
                                         seg.vertical_pos,
                                         pi == 0 && li == 0,
@@ -22537,7 +22593,7 @@ impl LayoutEngine {
                             unit_cum += fragment.height;
                         }
                     }
-                    attach_stored_square_picture_owner(&mut units, pi);
+                    prod.attach_stored_square_picture_owner(&mut units, pi);
                     let non_inline_range = append_non_inline_units(
                         &mut units,
                         pi,
@@ -22760,10 +22816,10 @@ impl LayoutEngine {
                 let hard_break_before = reset_before;
                 let mut para_h = para_h;
                 let mut vpos_gap_before = vpos_gap_before_para;
-                if snaps_to_stored_frame(pi, 0) {
+                if prod.snaps_to_stored_frame(pi, 0) {
                     if let Some(seg) = p.line_segs.first() {
                         if !line_seg_is_synthetic(seg) {
-                            let target_top = stored_unit_start_px(
+                            let target_top = prod.stored_unit_start_px(
                                 &units,
                                 seg.vertical_pos,
                                 pi == 0,
@@ -22959,10 +23015,10 @@ impl LayoutEngine {
                     } else {
                         false
                     };
-                    if snaps_to_stored_frame(pi, li) {
+                    if prod.snaps_to_stored_frame(pi, li) {
                         if let Some(seg) = p.line_segs.get(li) {
                             if !line_seg_is_synthetic(seg) {
-                                let target_top = stored_unit_start_px(
+                                let target_top = prod.stored_unit_start_px(
                                     &units,
                                     seg.vertical_pos,
                                     pi == 0 && li == 0,
@@ -23076,7 +23132,7 @@ impl LayoutEngine {
                     unit_cum += lh;
                 }
             }
-            attach_stored_square_picture_owner(&mut units, pi);
+            prod.attach_stored_square_picture_owner(&mut units, pi);
             // 그림 띠와 호스트 줄은 같은 원점에서 시작한다. 실제로 생산한
             // 호스트 전진을 한 번 빼고 남는 점유만 별도 flow 유닛에 맡긴다.
             let (para_non_inline_extra_h, para_top_and_bottom_h) = if let Some(band) =
@@ -23260,7 +23316,7 @@ impl LayoutEngine {
                 }
             }
             if monotonic && any {
-                let stored_end_px = normalized_vpos_px(stored_end);
+                let stored_end_px = prod.normalized_vpos_px(stored_end);
                 let unit_sum: f64 = units.iter().map(|u| u.height).sum();
                 let shortfall = stored_end_px - unit_sum;
                 // 한 문단 간격 규모만 인정 — 그 이상은 쪽 스케일 사다리 등 다른
