@@ -553,22 +553,22 @@ const ACTIONS = {
   // 이름만 보면 다른 일을 할 것 같은데 아니다.
   // `Cell` 갈래는 **그 칸 하나만** 경계를 옮긴다 — 다른 행·열은 그대로라 격자가 갈라진다
   // (147행 3열에서 한 칸 폭을 늘리면 열이 넷이 된다, 실측 §4.21).
-  TableResizeCellRight: { kind: 'tableEdit', op: 'resizeCellRight' },
-  TableResizeCellLeft: { kind: 'tableEdit', op: 'resizeCellLeft' },
-  TableResizeCellDown: { kind: 'tableEdit', op: 'resizeCellDown' },
-  TableResizeCellUp: { kind: 'tableEdit', op: 'resizeCellUp' },
-  TableResizeRight: { kind: 'tableEdit', op: 'resizeRight' },
-  TableResizeLeft: { kind: 'tableEdit', op: 'resizeLeft' },
-  TableResizeDown: { kind: 'tableEdit', op: 'resizeDown' },
-  TableResizeUp: { kind: 'tableEdit', op: 'resizeUp' },
+  TableResizeCellRight: { kind: 'tableEdit', op: 'resizeCellRight', requiresCellBlock: true },
+  TableResizeCellLeft: { kind: 'tableEdit', op: 'resizeCellLeft', requiresCellBlock: true },
+  TableResizeCellDown: { kind: 'tableEdit', op: 'resizeCellDown', requiresCellBlock: true },
+  TableResizeCellUp: { kind: 'tableEdit', op: 'resizeCellUp', requiresCellBlock: true },
+  TableResizeRight: { kind: 'tableEdit', op: 'resizeRight', requiresCellBlock: true },
+  TableResizeLeft: { kind: 'tableEdit', op: 'resizeLeft', requiresCellBlock: true },
+  TableResizeDown: { kind: 'tableEdit', op: 'resizeDown', requiresCellBlock: true },
+  TableResizeUp: { kind: 'tableEdit', op: 'resizeUp', requiresCellBlock: true },
   TableResizeExRight: { kind: 'tableEdit', op: 'resizeRight' },
   TableResizeExLeft: { kind: 'tableEdit', op: 'resizeLeft' },
   TableResizeExDown: { kind: 'tableEdit', op: 'resizeDown' },
   TableResizeExUp: { kind: 'tableEdit', op: 'resizeUp' },
-  TableResizeLineRight: { kind: 'tableEdit', op: 'resizeLineRight' },
-  TableResizeLineLeft: { kind: 'tableEdit', op: 'resizeLineLeft' },
-  TableResizeLineDown: { kind: 'tableEdit', op: 'resizeLineDown' },
-  TableResizeLineUp: { kind: 'tableEdit', op: 'resizeLineUp' },
+  TableResizeLineRight: { kind: 'tableEdit', op: 'resizeLineRight', requiresCellBlock: true },
+  TableResizeLineLeft: { kind: 'tableEdit', op: 'resizeLineLeft', requiresCellBlock: true },
+  TableResizeLineDown: { kind: 'tableEdit', op: 'resizeLineDown', requiresCellBlock: true },
+  TableResizeLineUp: { kind: 'tableEdit', op: 'resizeLineUp', requiresCellBlock: true },
 
   TableDeleteRow: { kind: 'tableEdit', op: 'deleteRow' },
   TableDeleteColumn: { kind: 'tableEdit', op: 'deleteCol' },
@@ -2415,24 +2415,24 @@ export class HwpCtrl {
     return this.#selection != null;
   }
 
-  /**
-   * 규격 §8.3.38 — 액션을 실행한다. **반환값이 없다**(오라클 `null`).
-   *
-   * 지금 다루는 것은 글자 모양 토글뿐이다(`CharShapeBold`·`Italic`·`Underline`). 한글에서
-   * 이 액션들은 **토글**이다 — 같은 액션을 두 번 걸면 되돌아온다(실측 0→1→0→1).
-   *
-   * 블록이 없으면 한글은 "다음에 칠 글자"의 서식을 대기 상태로 둔다.
-   */
-  /** 현재 선택이 없으면 글자 모양 액션은 문서가 아닌 대기 서식만 바꾼다. */
+  // #8992: 셀 필드를 선택한 경우에도 별도 사각형 없이 칸 블록 모드가 된다.
+  #missingCellBlock(action) {
+    return action?.requiresCellBlock && this.#selectionMode !== SELECTION_TABLE
+      && this.#selectionMode !== SELECTION_TABLE_EXTEND;
+  }
+
+  /** Studio에서 실행 전에 현재 선택으로 문서를 바꿀 수 있는지 판정한다. */
   runChangesDocument(actionID) {
     const action = ACTIONS[actionID];
+    if (this.#missingCellBlock(action)) return false;
     const characterAction = action && ['char', 'toggle', 'charStep', 'charCycle'].includes(action.kind);
     return isRunMutating(actionID) && (!characterAction || this.#selectedRanges().length > 0);
   }
 
+  /** 규격 §8.3.38 — 반환값 없이 콜백에 실행 결과를 전달한다. */
   Run(actionID, callback, callbackUserData, parameterSet) {
-    // 잠긴 액션은 아무 일도 하지 않는다(실측).
-    if (this.#lockedCommands.has(actionID)) {
+    // 실행할 수 없는 요청은 기록을 남기거나 대기 서식을 지우기 전에 거절한다.
+    if (this.#lockedCommands.has(actionID) || this.#missingCellBlock(ACTIONS[actionID])) {
       callback?.(null, false, callbackUserData);
       return;
     }
@@ -3703,8 +3703,8 @@ export class HwpCtrl {
   }
 
   /**
-   * 캐럿을 한 눈금 옮긴 위치. 눈금은 코어가 준다 — 글자마다 하나, 누름틀은 시작 코드 앞과
-   * 내용 시작에 하나씩, 문단 끝에 하나. 끝에서 더 가려 하면 제자리다.
+   * 코어의 눈금으로 한 글자 이동한다. 채운 누름틀의 내용 끝과 끝 코드 뒤는 별개다.
+   * 문단 끝에서 더 가려 하면 제자리다.
    */
   #stepCaret(direction) {
     const stops = parseJson(
