@@ -565,6 +565,15 @@ pub(crate) fn layout_for_paint(
         );
         return result;
     }
+    // 줄이 저장 선언 상자를 그대로 쓰는 옛 분수식은 표시도 그 폭을 채운다.
+    if equation.retains_legacy_source_frame()
+        && flow_metrics_hwp(equation) == declared_flow_metrics(equation)
+    {
+        legacy_coordinate_plane::project_fractions(
+            &mut result,
+            super::hwpunit_to_px(equation.common.width as i32, dpi),
+        );
+    }
     let fs = super::hwpunit_to_px(equation.font_size as i32, dpi);
     if ((declared_frame::retains_unpositioned_host_frame(equation)
         && (is_simple_box_expression(&result)

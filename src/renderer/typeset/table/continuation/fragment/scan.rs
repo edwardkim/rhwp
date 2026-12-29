@@ -6,6 +6,7 @@ use crate::renderer::typeset::{
 };
 
 use super::super::TableContinuationCursor;
+use super::stored_frame_budget::stored_successor_last_fragment_row;
 use super::{FragmentBudget, FragmentInput, FragmentProfile};
 
 // 스캔이 실제 수용한 행 상자에는 내용 컷 밖의 여백·빈 띠도 포함된다.
@@ -319,6 +320,18 @@ impl TypesetEngine {
                 && !is_continuation
                 && cursor_row == 0,
             source_carried_band_row: budget.source_carried_band_row,
+            source_last_fragment_row: (is_continuation && !input.row_cursor_is_nested)
+                .then(|| {
+                    stored_successor_last_fragment_row(
+                        input.source.paragraphs_all,
+                        para_idx,
+                        table,
+                        &input.prepared.cut_row_heights,
+                        cs,
+                        self.dpi,
+                    )
+                })
+                .flatten(),
             unreserved_outer_bottom: (crate::renderer::hwpunit_to_px(
                 i32::from(table.outer_margin_bottom),
                 self.dpi,

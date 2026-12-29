@@ -280,6 +280,42 @@ pub(super) fn project(node: &EqNode, value: &mut LayoutBox, width: f64) -> bool 
     true
 }
 
+/// 글자마다 제 원점을 갖거나 폭으로 자리를 정하는 표시만 가로로 옮길 수 있다.
+/// 괄호·근호·행렬처럼 획 모양이 폭과 묶인 표시는 자연 배치를 그대로 둔다.
+fn scales_horizontally(value: &LayoutBox, fractions: &mut usize) -> bool {
+    match &value.kind {
+        LayoutKind::HancomGlyphs(_)
+        | LayoutKind::Text(_)
+        | LayoutKind::Number(_)
+        | LayoutKind::Symbol(_)
+        | LayoutKind::MathSymbol(_)
+        | LayoutKind::FontGlyph { .. }
+        | LayoutKind::Space(_)
+        | LayoutKind::Empty => true,
+        LayoutKind::Row(items) => items
+            .iter()
+            .all(|item| scales_horizontally(item, fractions)),
+        LayoutKind::Fraction { numer, denom, .. } => {
+            *fractions += 1;
+            scales_horizontally(numer, fractions) && scales_horizontally(denom, fractions)
+        }
+        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+            scales_horizontally(body, fractions)
+        }
+        _ => false,
+    }
+}
+
+/// 한 글줄 평면(`project`)에 들지 않는 옛 분수식도 저장 선언 폭에 가로로 맞춘다.
+/// 한글 2020 인쇄(문서 #759 35쪽, 12pt 분수식 5개)는 분수선·글자 원점이 모두
+/// 선언 폭 / 자연 폭의 비율로 줄고 글자 크기는 그대로다.
+pub(super) fn project_fractions(value: &mut LayoutBox, width: f64) {
+    let mut fractions = 0;
+    if scales_horizontally(value, &mut fractions) && fractions > 0 {
+        project_implicit_rows(value, width);
+    }
+}
+
 /// 선택 문자열을 생략한 수식의 글줄과 첨자가 같은 선언 폭을 사용한다.
 /// 여러 줄은 가장 긴 행의 전진폭을 공유한다.
 /// 행마다 따로 맞추면 짧은 행의 들여쓰기와 아래첨자 원점이 어긋난다.

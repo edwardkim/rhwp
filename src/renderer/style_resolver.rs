@@ -236,16 +236,18 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
 
 /// 문서 최초 열기와 글꼴 환경 재해석 모두 최종 언어별 메트릭에 적용한다.
 pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut ResolvedStyleSet) {
-    // 한컴 2018 이후 HWP5의 한글·영문 슬롯이 모두 원본 한양신명조 HFT일 때,
+    // 한글 2005(6.x) 이후 HWP5의 한글·영문 슬롯이 모두 원본 한양신명조 HFT일 때,
     // useFontSpace의 공백은 표시용 한양신명조 일반 표의 518/1024em과 다르다.
     // 한컴 2020 Print의 강황 표준화 8쪽에서 15pt의 첫 공백이 7.20px이고
     // 자간 -1%인 줄의 여덟 공백은 1/1800인치 인쇄 격자에서 각각 7.147px다.
-    // 구형 저장본(#10032)과 한글 슬롯이 다른 시험지의 반각 공백은 유지한다.
+    // 6.7.5 저장본(문서 #759 13쪽, 12pt 5.8px)과 6.0.5 저장본(#9291 13쪽, 2024 Print 9pt 4.3px)도
+    // 한컴 2020 Print에서 같은 0.36em이다. 이 속성이 없던 한글 2002의 5.7.6 저장본
+    // (#10032 10쪽, 12pt 8.0px)과 한글 슬롯이 다른 시험지의 반각 공백은 유지한다.
     if document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
         && document
             .provenance
             .hancom_save_major
-            .is_some_and(|major| major >= 10)
+            .is_some_and(|major| major >= 6)
         && !styles.hangul2024_layout
         && !styles.word_compat_target
     {
