@@ -605,9 +605,6 @@ const directReplayOps = [
   ['textRun', 'renderTextRun'],
 ];
 const textRunFallbackOps = [];
-const objectFragmentFallbackOps = [
-  ['rawSvg', 'rawSvg:unsupportedDirectReplay'],
-];
 
 for (const [op, renderMethod] of directReplayOps) {
   const caseBody = extractSwitchCaseClusterBody(renderOpBody, op);
@@ -639,20 +636,19 @@ for (const op of textRunFallbackOps) {
   );
 }
 
-for (const [op, unsupportedReason] of objectFragmentFallbackOps) {
-  const caseBody = extractSwitchCaseClusterBody(renderOpBody, op);
-  requireSnippet(caseBody, new RegExp(`case '${op}':`), `${op} should have an explicit CanvasKit fallback case`);
-  requireSnippet(
-    caseBody,
-    new RegExp(`this\\.unsupportedOps\\.add\\('${unsupportedReason}'\\);\\s*return;`),
-    `${op} should report the declared direct replay gap`,
-  );
-  assert.doesNotMatch(
-    caseBody,
-    /this\.render[A-Za-z0-9]+\(/,
-    `${op} fallback case should not direct-render before the fallback policy changes`,
-  );
-}
+// Only the single-image OLE chart recognized during preparation may replay.
+// All other SVG fragments must still report the explicit fallback reason.
+requireSnippet(
+  canvaskitSource,
+  /if \(op\.type === 'rawSvg'\) \{\s*const chart = oleChartImage\(op\);\s*if \(chart\) this\.imageForOp\(chart, pending\);\s*\}/,
+  'rawSvg preparation should use the same chart admission and image cache as replay',
+);
+requireSnippet(
+  extractSwitchCaseClusterBody(renderOpBody, 'rawSvg'),
+  /^\s*case 'rawSvg': \{\s*const chart = oleChartImage\(op\);\s*if \(chart\) this\.renderImage\(canvas, chart, profile\);\s*else this\.unsupportedOps\.add\('rawSvg:unsupportedDirectReplay'\);\s*return;\s*\}\s*$/,
+  'rawSvg should replay admitted OLE charts only and reject other fragments',
+);
+
 for (const expectedUnsupportedToken of [
   'equation:unsupportedDirectReplay',
   'rawSvg:unsupportedDirectReplay',
