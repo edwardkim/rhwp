@@ -660,6 +660,25 @@ impl TypesetEngine {
                     crate::model::shape::TextWrap::TopAndBottom
                 )
                 && Self::row_has_no_text_or_controls(table, r);
+            // 온전한 행이 닫는 선에 닿거나 넘고, 표 뒤 문단의 저장 원점도 이 행부터 끝까지가
+            // 다음 조각이라고 증언하면 이 조각을 앞 행에서 닫는다. 두 근거가 함께 있을 때만
+            // 적용하므로 저장 원점이 다른 온전한 행은 종전대로 받는다(한/글 2020: 문서 #759
+            // 65쪽 102×6 표 — 행 56 은 본문 아래에 든 채 정확히 닫는 선에서 끝나지만 66쪽
+            // 첫머리로 가고, 뒤 문단 원점 59254HU = 46행 × 1282HU + 바깥 여백 282HU 다).
+            if v.source_last_fragment_row == Some(r)
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && consumed + cs_before + row_total + 0.05 >= fragment_closing_avail
+            {
+                end_row = r;
+                return false;
+            }
             let avail_for_rows = if r + 1 < row_count
                 && (!row_start_cut.is_empty() || blank_spacer_row)
                 && mt.allows_row_break_split()
