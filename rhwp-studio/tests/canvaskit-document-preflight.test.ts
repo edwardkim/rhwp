@@ -144,8 +144,21 @@ test('explicit default replay must not drop converted images or raw SVG charts',
       { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 1, opType, detail },
     );
     assert.throws(() => assertCanvasKitImageReplay(report), new RegExp('page 2.*' + opType));
-    assert.doesNotThrow(() => assertCanvasKitImageReplay({ ...report, mode: 'compat' }));
     report.blockers.pop();
     assert.doesNotThrow(() => assertCanvasKitImageReplay(report));
   }
+});
+
+test('compat must not leave a vector chart blank when it cannot replay raw SVG', () => {
+  const report = validReport();
+  report.mode = 'compat';
+  report.status = 'ineligible';
+  report.eligible = false;
+  report.blockers.push(
+    { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 0, opType: 'image', detail: 'unsupportedEncodedImage' },
+    { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 1, opType: 'rawSvg', detail: 'unsupportedDirectReplay' },
+  );
+  assert.throws(() => assertCanvasKitImageReplay(report), /page 2 rawSvg .*unsupportedDirectReplay/);
+  report.blockers.pop();
+  assert.doesNotThrow(() => assertCanvasKitImageReplay(report));
 });

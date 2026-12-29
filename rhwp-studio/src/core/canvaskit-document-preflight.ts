@@ -116,11 +116,11 @@ export function withCanvasKitSurfaceBlockers(
 
 /** 명시적 선택도 직접 재생할 수 없는 그림을 비운 채 문서를 열지 않는다. */
 export function assertCanvasKitImageReplay(report: CanvasKitDocumentPreflight): void {
-  if (report.mode !== 'default') return;
+  // 두 모드 모두 직접 재생만 한다. 미지원 SVG를 넘기면 차트가 통째로 빠진다.
   const blocker = report.blockers.find(({ code, opType, detail }) =>
     code === 'hiddenCanvas2dOverlayRequired' && (
-      (opType === 'image' && detail?.split(';').includes('unsupportedEncodedImage'))
-      || (opType === 'rawSvg' && detail === 'unsupportedDirectReplay')
+      (opType === 'rawSvg' && detail === 'unsupportedDirectReplay')
+      || (report.mode === 'default' && opType === 'image' && detail?.split(';').includes('unsupportedEncodedImage'))
     ));
   if (blocker) {
     throw new Error(
