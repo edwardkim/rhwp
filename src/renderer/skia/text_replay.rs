@@ -1210,6 +1210,7 @@ impl SkiaTextReplay<'_> {
                         2 => lines.styled(x1, line_y, x2, color, 0.5, &[3.0, 3.0], false),
                         3 => {
                             if let Some(dots) = crate::renderer::tab_leader::dot_geometry(
+                                &style.font_family,
                                 font_size as f64,
                                 leader.start_x,
                                 leader_end_x,
@@ -1218,6 +1219,19 @@ impl SkiaTextReplay<'_> {
                                 paint.set_anti_alias(true);
                                 paint.set_color(color);
                                 for center in dots.centers {
+                                    if dots.square {
+                                        let size = (dots.radius * 2.0) as f32;
+                                        canvas.draw_rect(
+                                            skia_safe::Rect::from_xywh(
+                                                (bbox.x + center - dots.radius) as f32,
+                                                (y - dots.rise - dots.radius) as f32,
+                                                size,
+                                                size,
+                                            ),
+                                            &paint,
+                                        );
+                                        continue;
+                                    }
                                     canvas.draw_circle(
                                         ((bbox.x + center) as f32, line_y),
                                         dots.radius as f32,

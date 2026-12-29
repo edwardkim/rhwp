@@ -1091,6 +1091,40 @@ static HANYOONGOTHIC760_HANGUL: HangulMetric = HangulMetric {
     jong_map: &FONT_0_HANGUL_JONG,
     widths: &HANYOONGOTHIC760_HANGUL_WIDTHS,
 };
+// 휴먼엑스포 — HMFMMUEX.TTC 의 두 번째 face(Expo M, upem 512) hmtx 의 ASCII 전량. 숫자 1 과
+// 마침표가 반각보다 훨씬 좁다. 한/글 2020 Print(문서 #646 9쪽 차례, 24px)의 `1`·`.`·`2` 원점
+// 간격 8.8·4.8·15.2px 가 188·104·325/512 em 과 같다. 한글 음절은 모두 1em 이라 표가 없다.
+static HUMAN_EXPO_LATIN_0: [u16; 95] = [
+    205, 154, 161, 394, 313, 468, 367, 84, 122, 122, 197, 274, 104, 280, 104, 207, 442, 188, 325,
+    319, 322, 314, 318, 307, 324, 315, 117, 117, 175, 303, 175, 295, 393, 428, 343, 445, 396, 338,
+    333, 456, 390, 126, 324, 352, 328, 481, 389, 456, 343, 451, 344, 309, 333, 371, 416, 479, 410,
+    379, 319, 154, 232, 154, 256, 256, 84, 364, 361, 328, 366, 333, 203, 364, 343, 117, 137, 337,
+    123, 482, 350, 338, 358, 366, 210, 250, 203, 353, 313, 436, 322, 312, 289, 163, 117, 163, 406,
+];
+// ASCII 밖의 기호는 같은 hmtx 에서 모두 1em 이다. 좁은 문장부호로 어림하던 가운뎃점과
+// 따옴표만 표에 둔다.
+static HUMAN_EXPO_LATIN_RANGES: [LatinRange; 4] = [
+    LatinRange {
+        start: 0x0020,
+        end: 0x007E,
+        widths: &HUMAN_EXPO_LATIN_0,
+    },
+    LatinRange {
+        start: 0x00B7,
+        end: 0x00B7,
+        widths: &[512],
+    },
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[512, 512],
+    },
+    LatinRange {
+        start: 0x201C,
+        end: 0x201D,
+        widths: &[512, 512],
+    },
+];
 // [#7293] 신명 중명조 — 한/글 2020 정본(engine 2020)의 Type3 `/Widths` 실측.
 //
 // 이 face 는 `layout-name`·`paint` 평면에는 규칙이 있는데 **metric 평면에만 없어서**,
@@ -1473,7 +1507,7 @@ static NOTO_SYMBOLS2_CIRCLE_RANGES: [LatinRange; 1] = [LatinRange {
     widths: &NOTO_SYMBOLS2_SHADOWED_CIRCLES,
 }];
 
-static MEASURED_FONT_METRIC_OVERLAYS: [FontMetric; 18] = [
+static MEASURED_FONT_METRIC_OVERLAYS: [FontMetric; 20] = [
     FontMetric {
         name: "HanyangSinMyeongJo",
         bold: false,
@@ -1539,6 +1573,22 @@ static MEASURED_FONT_METRIC_OVERLAYS: [FontMetric; 18] = [
         em_size: 1000,
         latin_ranges: &HANYOONGOTHIC760_LATIN_RANGES,
         hangul: Some(&HANYOONGOTHIC760_HANGUL),
+    },
+    FontMetric {
+        name: "휴먼엑스포",
+        bold: false,
+        italic: false,
+        em_size: 512,
+        latin_ranges: &HUMAN_EXPO_LATIN_RANGES,
+        hangul: None,
+    },
+    FontMetric {
+        name: "Expo M",
+        bold: false,
+        italic: false,
+        em_size: 512,
+        latin_ranges: &HUMAN_EXPO_LATIN_RANGES,
+        hangul: None,
     },
     FontMetric {
         name: "신명 중명조",

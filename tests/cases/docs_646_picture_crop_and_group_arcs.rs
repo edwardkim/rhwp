@@ -1,4 +1,4 @@
-//! 관계형. 문서 #646·#761의 오른쪽·아래쪽을 함께 자른 그림, 로고 칸의 위아래 그림, 글꼴에 없는 점과 영문 슬롯 구두점의 전진폭, 묶음 안 회전한 호의 방향을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
+//! 관계형. 문서 #646·#761의 오른쪽·아래쪽을 함께 자른 그림, 로고 칸의 위아래 그림, 글꼴에 없는 점과 영문 슬롯 구두점의 전진폭, 휴먼엑스포의 숫자 폭과 차례 점선의 점 모양, 묶음 안 회전한 호의 방향을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
 //! 주석 갱신 @@STAMP@@ (새 파일).
 //! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! @@MEASURE@@
@@ -8,6 +8,8 @@
 use std::path::Path;
 
 use rhwp::document_core::DocumentCore;
+use rhwp::paint::RenderProfile;
+use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
 use rhwp::renderer::render_tree::{BoundingBox, PageRenderTree, RenderNode, RenderNodeType};
 
 const REITS: &str = "samples/docs646/listed-reits-press-release.hwp";
@@ -180,4 +182,62 @@ fn docs_761_rotated_group_arcs_keep_their_quadrant_and_arrows() {
         [(true, (-1, 1)), (true, (-1, -1)), (true, (-1, 1))],
         "{arcs:?}"
     );
+}
+
+/// 휴먼엑스포의 차례 점선은 그 글꼴의 네모난 가운뎃점(80/512em, 원점에서 217/512em)이다.
+#[test]
+fn docs_646_human_expo_leader_uses_its_square_dot() {
+    let core = open(REITS, 29);
+    let svg = core
+        .render_page_svg_layer_with_profile_native(8, RenderProfile::Print)
+        .expect("SVG");
+    let value = |tag: &str, key: &str| -> f64 {
+        let at = tag.find(&format!(" {key}=\"")).expect("속성") + key.len() + 3;
+        tag[at..].split('"').next().unwrap().parse().unwrap()
+    };
+    let dots: Vec<(f64, f64)> = svg
+        .split("<rect")
+        .skip(1)
+        .map(|rest| &rest[..rest.find('>').unwrap()])
+        .filter(|tag| {
+            let (width, height) = (value(tag, "width"), value(tag, "height"));
+            width == height && (width - 24.0 * 80.0 / 512.0).abs() < 0.05
+        })
+        .map(|tag| (value(tag, "x"), value(tag, "y")))
+        .collect();
+    let first = dots[0];
+    let row: Vec<f64> = dots
+        .iter()
+        .filter(|dot| dot.1 == first.1)
+        .map(|dot| dot.0)
+        .collect();
+    assert!(row.len() > 30, "{row:?}");
+    let steps: Vec<f64> = row.windows(2).map(|pair| pair[1] - pair[0]).collect();
+    assert!(
+        steps.iter().all(|step| (6.0..6.3).contains(step)),
+        "점은 1/4em 셀에 놓인다: {steps:?}"
+    );
+    assert!(!svg.contains("<circle"), "둥근 점이 남았다");
+}
+
+/// 휴먼엑스포의 숫자와 마침표는 글꼴 프로그램의 폭(188·104/512em)으로 전진한다.
+#[test]
+fn docs_646_human_expo_digits_use_the_program_advances() {
+    let core = open(REITS, 29);
+    let tree = page(&core, 9);
+    let line = line_with(&tree.root, "공모");
+    let runs = pick(line, |node| match &node.node_type {
+        RenderNodeType::TextRun(run) if run.text.starts_with("1.") => Some(run),
+        _ => None,
+    });
+    let positions = EmbeddedTextMeasurer.compute_char_positions(&runs[0].text, &runs[0].style);
+    for (index, width) in [(0, 188.0), (1, 104.0)] {
+        let advance = positions[index + 1] - positions[index];
+        let want = runs[0].style.font_size * width / 512.0;
+        assert!((advance - want).abs() < 0.05, "{index}: {advance} {want}");
+    }
+    // 가운뎃점은 글꼴에 1em 으로 들어 있다. 좁은 문장부호로 어림하지 않는다.
+    let dotted = EmbeddedTextMeasurer.compute_char_positions("공정·갈등", &runs[0].style);
+    let (dot, syllable) = (dotted[3] - dotted[2], dotted[1] - dotted[0]);
+    assert!((dot - syllable).abs() < 0.05, "{dot} {syllable}");
 }

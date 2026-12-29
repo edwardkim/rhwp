@@ -3570,12 +3570,23 @@ impl Renderer for WebCanvasRenderer {
                 2 => draw_line(&self.ctx, ly, 0.5, &[3.0, 3.0]), // 파선
                 3 => {
                     if let Some(dots) = crate::renderer::tab_leader::dot_geometry(
+                        &style.font_family,
                         font_size,
                         leader.start_x,
                         leader_end_x,
                     ) {
                         self.ctx.set_fill_style_str(&stroke_color);
                         for center in dots.centers {
+                            if dots.square {
+                                let size = dots.radius * 2.0;
+                                self.ctx.fill_rect(
+                                    x + center - dots.radius,
+                                    y - dots.rise - dots.radius,
+                                    size,
+                                    size,
+                                );
+                                continue;
+                            }
                             self.ctx.begin_path();
                             let _ = self.ctx.arc(
                                 x + center,

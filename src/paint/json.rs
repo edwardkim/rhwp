@@ -2164,9 +2164,12 @@ fn write_clamped_tab_leaders(buf: &mut String, run: &TextRunNode) -> bool {
             leader.start_x, end_x, leader.fill_type
         );
         if leader.fill_type == 3 {
-            if let Some(dots) =
-                crate::renderer::tab_leader::dot_geometry(font_size, leader.start_x, end_x)
-            {
+            if let Some(dots) = crate::renderer::tab_leader::dot_geometry(
+                &run.style.font_family,
+                font_size,
+                leader.start_x,
+                end_x,
+            ) {
                 let _ = write!(buf, ",\"dotRadius\":{:.6},\"dotCenters\":[", dots.radius);
                 for (index, center) in dots.centers.iter().enumerate() {
                     if index != 0 {

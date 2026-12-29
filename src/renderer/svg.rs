@@ -4437,10 +4437,23 @@ impl Renderer for SvgRenderer {
                     ));
                 }
                 3 => {
-                    if let Some(dots) =
-                        super::tab_leader::dot_geometry(font_size, leader.start_x, leader_end_x)
-                    {
+                    if let Some(dots) = super::tab_leader::dot_geometry(
+                        &style.font_family,
+                        font_size,
+                        leader.start_x,
+                        leader_end_x,
+                    ) {
                         for center in dots.centers {
+                            if dots.square {
+                                self.output.push_str(&format!(
+                                    "<rect x=\"{:.6}\" y=\"{:.6}\" width=\"{2:.6}\" height=\"{2:.6}\" fill=\"{3}\"/>\n",
+                                    x + center - dots.radius,
+                                    y - dots.rise - dots.radius,
+                                    dots.radius * 2.0,
+                                    color,
+                                ));
+                                continue;
+                            }
                             self.output.push_str(&format!(
                                 "<circle cx=\"{:.6}\" cy=\"{:.6}\" r=\"{:.6}\" fill=\"{}\"/>\n",
                                 x + center,

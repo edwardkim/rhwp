@@ -2976,17 +2976,16 @@ fn measure_scalar_advance<'a>(
         // 해소한다. 표시 치환이 원본의 독립 Print 전진을 전각 추정으로 바꾸지 않는다.
         // HFT 원본은 대체 메트릭이 가리키는 TTF 프로그램을 쓰지 않으므로 그 cmap 결측이
         // 공급 근거가 아니다(#8619: `#세고딕` 기호 슬롯은 독립 Print 가 HFT 전각 점을 그린다).
-        // HMFMMUEX.TTC 의 ExpoM-HM 은 폭 표에 등록하지 않은 전각 프로그램이다. 그 cmap 에 없는
-        // U+2024 를 한컴 2020 Print(docs#646 9쪽 `공모․상장`)는 Haansoft Batang 으로 그린다.
-        let unregistered_leader = c == '\u{2024}'
+        // HMFMMUEX.TTC 의 ExpoM-HM 에는 U+2024 가 없다. 이 글자를 한컴 2020 Print
+        // (docs#646 9쪽 `공모․상장`)는 Haansoft Batang 으로 그린다.
+        let expo_leader = c == '\u{2024}'
             && !source_hft
             && !supplied_primary_hit
             && latin.is_none()
             && !style.bold
             && !style.italic
-            && embedded.metric.is_none()
-            && css_primary_face(measured_family) == "휴먼엑스포";
-        let fallback_face = if empty_grave || unregistered_leader {
+            && matches!(css_primary_face(measured_family), "휴먼엑스포" | "Expo M");
+        let fallback_face = if empty_grave || expo_leader {
             Some("Haansoft Batang")
         } else if embedded.width_px.is_none()
             && !supplied_primary_hit
