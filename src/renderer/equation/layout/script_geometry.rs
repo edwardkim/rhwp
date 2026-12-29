@@ -41,6 +41,33 @@ fn last_subscript_baseline(value: &LayoutBox) -> Option<f64> {
     }
 }
 
+/// 아래첨자가 달린 위첨자(`F^{alpha_{1}}`)의 기준선 거리.
+/// 한글 2020 11pt Print(문서 #644 15쪽)에서 이 위첨자는 기준선이 본체보다 0.587em 위에 놓인다.
+/// 단일 위첨자의 0.449em에 아래첨자가 글줄보다 더 내려간 깊이 0.14em을 더한 값이다.
+/// 곧 위첨자 상자의 아래끝이 단일 위첨자와 같은 높이에 놓인다. 괄호 본체도 같다.
+fn subscripted_superscript_shift(
+    base: &LayoutBox,
+    sup: &LayoutBox,
+    fs: f64,
+    dpi: f64,
+) -> Option<f64> {
+    use super::super::{font_frame_metrics, logical_font_frame};
+    let (nucleus, depth) = script_chain(sup, false)?;
+    if depth == 0 || (sup.font_size - fs * 0.68).abs() > f64::EPSILON * fs * 4.0 {
+        return None;
+    }
+    let plain = logical_font_frame::superscript_shift(base, nucleus, fs, dpi).or_else(|| {
+        if !matches!(base.kind, LayoutKind::Paren { .. }) {
+            return None;
+        }
+        let (sup_height, _) = font_frame_metrics::superscript_at_dpi(fs, dpi)?;
+        let (line_height, line_baseline) = font_frame_metrics::line_at_dpi(fs, dpi)?;
+        Some(sup_height - line_height + line_baseline * (1.0 - sup.font_size / fs))
+    })?;
+    let below = |value: &LayoutBox| value.height - value.baseline;
+    Some(plain + (below(sup) - below(nucleus)).max(0.0))
+}
+
 /// 한컴의 Latin 대문자 뒤 위첨자는 정체/이탤릭 모두 0.15em을 예약한다.
 /// 명시 공백 또는 닫는 구분자 뒤에는 이 문자 전진을 중복 추가하지 않는다.
 fn ends_with_uppercase_letter(node: &EqNode) -> bool {
@@ -102,6 +129,9 @@ impl EqLayout {
             return shift;
         }
         if self.hancom_math_face && !self.legacy_math_face {
+            if let Some(shift) = subscripted_superscript_shift(base, sup, fs, self.dpi) {
+                return shift;
+            }
             if let Some((nucleus, depth)) = script_chain(sup, true) {
                 let unit = super::super::font_frame_metrics::base_unit_at_dpi(fs, self.dpi);
                 // 한컴 2024 11pt Print의 중첩 위첨자는 첫 첨자 기준선을

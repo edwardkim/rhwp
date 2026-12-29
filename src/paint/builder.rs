@@ -703,10 +703,10 @@ impl LayerBuilder {
                         })
                     }
                 };
-                if let Some(ring) = image_owner
+                if let Some(bands) = image_owner
                     .and_then(|owner| super::picture_border::cosmetic_ring(owner.paint, &rect))
                 {
-                    Some(vec![ring])
+                    Some(bands)
                 } else if let Some(fill_frame) = fill_frame {
                     let fill = super::rectangle_fill::take_fill(&mut rect);
                     Some(vec![
@@ -1061,7 +1061,8 @@ impl LayerBuilder {
                                 self.image_reference_origin,
                                 // 원본 꼭짓점이 정한 내부 그림 창에 맞춘 장치 표본이다.
                                 // 개체의 흐름 프레임을 쓰면 작은 그림의 가운데 내용이 clip 밖으로 밀린다.
-                                if image.source_rect.is_some() {
+                                // 안쪽 여백이 있는 그림도 여백을 뺀 자리에 놓는다(문서 이슈 #644 13쪽).
+                                if image.source_rect.is_some() || image.content_inset.is_some() {
                                     image.transformed_paint_bbox(&frame)
                                 } else {
                                     node.bbox

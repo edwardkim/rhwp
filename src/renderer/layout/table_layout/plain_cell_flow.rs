@@ -379,6 +379,20 @@ impl super::LayoutEngine {
                 heights[row + span - 1] += required - combined;
             }
         }
+        // 재조판 칸의 요구만 먼저 풀면 선언으로 나눈 병합 잔여가 뒤 행에 남은 채 저장 칸의
+        // 내용이 앞 행을 또 키운다. 모든 요구를 한 번에 풀어 표가 더 짧게 닫히면 그 해를 쓴다
+        // (문서 이슈 #644 6쪽: 행 9~14가 한/글 Print에서 선언 24,124HU로 닫힌다).
+        if plain_overflow || closed_overflow {
+            let mut joint = initial_rows.to_vec();
+            if crate::renderer::height_measurer::solve_rowspan_row_heights(
+                &span_constraints(&is_horizontal),
+                &mut joint,
+            ) && joint.iter().sum::<f64>() + 0.5 < heights.iter().sum::<f64>()
+                && declared_shrink_hu.iter().all(|&shrink| shrink == 0)
+            {
+                return Some(joint);
+            }
+        }
         Some(heights)
     }
 

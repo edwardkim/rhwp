@@ -513,7 +513,10 @@ impl LayoutEngine {
             // 표·그림 +17.9pt). 보통 줄은 baseline < 그림 높이라 두 식이 같다.
             let image_bottom = effective_pic_y + effective_pic_h;
             let cap_y = match caption.direction {
-                CaptionDirection::Bottom => image_bottom + caption_spacing,
+                CaptionDirection::Bottom => {
+                    utils::picture_caption_base_y(pic, effective_pic_y, effective_pic_h)
+                        + caption_spacing
+                }
                 CaptionDirection::Top => effective_pic_y,
                 _ => image_bottom + caption_spacing,
             };
@@ -572,7 +575,8 @@ impl LayoutEngine {
                 p.text.chars().all(|c| c <= '\u{001F}' || c == '\u{FFFC}') && p.controls.is_empty()
             });
             if !caption_is_empty && matches!(caption.direction, CaptionDirection::Bottom) {
-                let cap_bottom = cap_y + caption_h;
+                // 흐름은 저장 줄처럼 안쪽 여백을 포함한 틀 아래끝에서 캡션 띠를 예약한다.
+                let cap_bottom = image_bottom + caption_spacing + caption_h;
                 if cap_bottom > result_y {
                     result_y = cap_bottom;
                 }

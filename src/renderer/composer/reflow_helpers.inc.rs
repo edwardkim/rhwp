@@ -1289,6 +1289,9 @@ pub(crate) fn stored_rows_underfill_inside_token_with_storage<S: crate::storage:
         };
         let first_line_indent = para_style.indent.max(0.0);
         let hanging_indent = (-para_style.indent).max(0.0);
+        // 저장 줄 폭은 글머리표 칸을 포함한다. 줄 나눔·배치와 같은 마커 기하를 빼야
+        // 마커가 차지한 자리를 남은 폭으로 세지 않는다.
+        let marker = crate::renderer::layout::list_marker_geometry(para, styles);
 
         for (idx, (pair, seg)) in composed
             .lines
@@ -1327,7 +1330,8 @@ pub(crate) fn stored_rows_underfill_inside_token_with_storage<S: crate::storage:
             if seg_width_px > inner_width_px + 1.0 {
                 continue;
             }
-            let declared = seg_width_px - indent;
+            let marker_px = marker.as_ref().map_or(0.0, |marker| marker.line_px(idx));
+            let declared = seg_width_px - indent - marker_px;
             let avg_char = used / nchars as f64;
             if declared - used >= avg_char * MIN_SPARE_CHARS {
                 return Ok(true);
