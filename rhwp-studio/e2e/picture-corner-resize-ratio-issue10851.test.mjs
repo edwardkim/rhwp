@@ -84,10 +84,12 @@ await runTest('그림 모서리 조절점의 비율 유지 (#10851)', async ({ p
     assert(fixedX && fixedY, `마주 보는 모서리 고정: ${show(r)}`);
   }
 
-  for (const key of ['Shift', 'Control', 'Alt']) {
+  for (const key of ['Shift', 'Control', 'Alt', 'Meta']) {
     setTestCase(`${key} 를 누르고 모서리 끌기`);
     const r = await drag('se', -80, 0, { key });
-    assert(!near(r.after.w, W) && keepsRatio(r.after), `비율 유지: ${show(r)}`);
+    assert(!near(r.after.w, W) && keepsRatio(r.after), `${key} 비율 유지: ${show(r)}`);
+    // macOS의 Ctrl+클릭은 문맥 메뉴도 열어 다음 조절점을 가린다.
+    if (await page.$('.context-menu')) await page.keyboard.press('Escape');
   }
 
   setTestCase('가운데 조절점은 한 방향만');
@@ -104,7 +106,19 @@ await runTest('그림 모서리 조절점의 비율 유지 (#10851)', async ({ p
 
   setTestCase('마주 보는 모서리까지 줄이기');
   const tiny = await drag('se', -240, -120);
-  assert(tiny.after.w < W / 10 && keepsRatio(tiny.after), `최소 크기에서도 비율 유지: ${show(tiny)}`);
+  assert(tiny.after.w === 566 && tiny.after.h === 283, `최소 크기에서도 비율 유지: ${show(tiny)}`);
+  // 240×53px는 대각선 길이의 반올림 오차로 배율이 아주 작은 음수가 될 수 있다.
+  const onPivot = await drag('se', -240, -53, { height: 53 * 75 });
+  assert(onPivot.after.h === 283 && near(onPivot.after.x, X, 2) && near(onPivot.after.y, Y, 2),
+    `정확히 닿았을 때는 원래 방향 유지: ${show(onPivot)}`);
+
+  setTestCase('마주 보는 모서리를 조금 넘겨 최소 크기로 줄이기');
+  const nearCrossed = await drag('se', -244, -122);
+  assert(nearCrossed.after.w === 566 && nearCrossed.after.h === 283, `최소 크기와 비율 유지: ${show(nearCrossed)}`);
+  for (const p of [nearCrossed.live, nearCrossed.after]) {
+    assert(near(p.x + p.w, X, 2) && near(p.y + p.h, Y, 2),
+      `넘어간 쪽에서 마주 보는 모서리 고정: ${JSON.stringify(p)}`);
+  }
 
   setTestCase('최소 크기보다 얇은 그림도 모서리로 줄어듦');
   const thin = await drag('se', -120, 0, { height: 150 });

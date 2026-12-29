@@ -751,17 +751,14 @@ function calcResizedBboxRotated(
   // 최종 출력용 크기는 절대값 사용 (최소 크기는 아주 작게만 제한)
   const MIN = 1; 
   if (isImageCornerResize(state)) {
-    const signX = dir.includes('e') ? 1 : -1;
-    const signY = dir.includes('s') ? 1 : -1;
-    const diagonal = Math.hypot(w0, h0) || 1;
-    const deltaAlongDiagonal = (signX * localDx * w0 + signY * localDy * h0) / diagonal;
+    // 이동한 대각선을 원래 대각선에 투영한다. 맞은편에 정확히 닿으면 분자가 0이다.
+    const rawScale = (valW * w0 + valH * h0) / (w0 * w0 + h0 * h0 || 1);
     // 저장할 때 축마다 걸리는 하한(MIN_SIZE_HWP)이 비율을 깨지 않도록 배율에서 먼저 막는다.
     // 짧은 변이 처음부터 하한보다 얇은 구분선 같은 그림은 긴 변을 기준으로 막아 계속 줄일 수 있게 한다.
     const floor = MIN_SIZE_HWP / PX_TO_HWP;
     const minScale = Math.min(floor / (Math.min(w0, h0) < floor ? Math.max(w0, h0) : Math.min(w0, h0)), 1);
-    const rawScale = (diagonal + deltaAlongDiagonal) / diagonal;
-    // 음수 배율은 마주 보는 모서리를 넘겨 끈 경우다.
-    const scale = Math.abs(rawScale) < minScale ? minScale : rawScale;
+    // 맞은편을 넘겼다면 최소 크기에서도 음수 방향을 유지한다.
+    const scale = (rawScale < 0 ? -1 : 1) * Math.max(Math.abs(rawScale), minScale);
     valW = w0 * scale;
     valH = h0 * scale;
   }
