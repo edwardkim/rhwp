@@ -22034,6 +22034,324 @@ impl LayoutEngine {
         }
     }
 
+    /// 셀 유닛 생산의 후처리 — 저장 사다리 종점(#5885)·구간 스팬(#5782) 정합과
+    /// 꼬리 프레임 보정(#11046 2단계 2B U5 이동). 규칙은 이동 전과 같다.
+    #[allow(clippy::too_many_arguments)]
+    fn finalize_cell_units(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        probe: &StoredCellFrameProbe<'_>,
+        prod: &CellUnitProduction<'_>,
+        native_hwp5_rowbreak_float_ladder: bool,
+        cell_has_local_vpos_origin: bool,
+        pad_top: f64,
+        pad_bottom: f64,
+        mut units: Vec<CellUnit>,
+    ) -> Vec<CellUnit> {
+        self.order_offset_space_followers_before_float_band(cell, table, styles, &mut units);
+
+        if self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && !self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+        {
+            if let Some(flow) =
+                crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)
+            {
+                // 다음 저장 앵커까지의 전진량은 이미 그림과 빈 줄을 함께 담는다.
+                // 내용·그림 소유 유닛은 유지하고 같은 공간을 다시 더한 몫만 회수한다.
+                for (pi, para) in cell.paragraphs.iter().enumerate() {
+                    let origin = flow.paragraph_origins_hu[pi];
+                    let next = flow
+                        .paragraph_origins_hu
+                        .get(pi + 1)
+                        .copied()
+                        .unwrap_or(flow.content_end_hu);
+                    if origin != para.line_segs[0].vertical_pos && para.controls.len() > 1 {
+                        if let Some(template) = units
+                            .iter()
+                            .find(|unit| {
+                                unit.para_idx == pi && unit.non_inline_control_range.is_some()
+                            })
+                            .cloned()
+                        {
+                            // 첫 그림을 이미 담은 앵커는 공간을 다시 점유하지 않는다.
+                            // 서로 다른 원본 그림은 각각의 컷 소유로 유지한다.
+                            let insertion = units
+                                .iter()
+                                .position(|unit| unit.para_idx > pi)
+                                .unwrap_or(units.len());
+                            let mut replacements = Vec::new();
+                            let mut previous_end = 0;
+                            for (control, picture) in para.controls.iter().enumerate() {
+                                let Control::Picture(picture) = picture else {
+                                    unreachable!();
+                                };
+                                let end = flow.control_offsets_hu[pi][control]
+                                    .saturating_add(picture.common.height as i32)
+                                    .max(previous_end);
+                                let mut unit = template.clone();
+                                unit.height = hwpunit_to_px(end - previous_end, self.dpi);
+                                unit.non_inline_control_range = Some((control, control));
+                                replacements.push(unit);
+                                previous_end = end;
+                            }
+                            units.splice(insertion..insertion, replacements);
+                            units.retain_mut(|unit| {
+                                if unit.para_idx == pi && unit.non_inline_control_range.is_none() {
+                                    unit.height = 0.0;
+                                }
+                                unit.para_idx != pi
+                                    || unit.non_inline_control_range
+                                        != template.non_inline_control_range
+                            });
+                        }
+                    }
+                    let mut remaining = hwpunit_to_px(next - origin, self.dpi);
+                    for unit in units.iter_mut().filter(|unit| unit.para_idx == pi) {
+                        let height = unit.height.min(remaining);
+                        remaining -= height;
+                        unit.height = height;
+                    }
+                    if remaining > 0.0 {
+                        if let Some(unit) = units.iter_mut().rev().find(|unit| unit.para_idx == pi)
+                        {
+                            unit.height += remaining;
+                        }
+                    }
+                }
+            }
+        }
+        let mut units =
+            self.delay_empty_anchor_topandbottom_flow_units_before_hard_break(units, cell, table);
+
+        // [#5885] 저장 사다리 종점 정합 — 중첩 표 호스트 문단이 셀 마지막이면 그
+        // 문단 뒤 간격을 흡수할 다음 유닛이 없어 유닛 합이 저장 종점보다 짧아진다
+        // (3171199 p2: 유닛 521.7 vs 저장 531.4, 행이 9.6px 짧아 바깥 행 구분선이
+        // 중첩 표 마지막 행 한가운데를 가로지르고 다음 행이 겹쳐 그려진다). 한글은
+        // 저장 사다리 종점까지 행을 닫는다. 텍스트-전용 문단 유닛은 corrected
+        // line height 가 문단 간격을 이미 담아 차이가 안 나므로, 마지막 문단이
+        // 중첩 표 호스트이고 사다리가 단조·비합성일 때만 차액을 마지막 유닛에
+        // 가산한다. use_vpos_unit_positions(같은 문단 텍스트+표 셀 한정)가 꺼진
+        // 표에서도 성립하는 물리 계약이라 별도 후처리로 둔다.
+        if native_hwp5_rowbreak_float_ladder
+            && cell_has_local_vpos_origin
+            && cell
+                .paragraphs
+                .last()
+                .is_some_and(|p| p.controls.iter().any(|c| matches!(c, Control::Table(_))))
+        {
+            let mut monotonic = true;
+            let mut prev_vpos = i32::MIN;
+            let mut stored_end = 0i32;
+            let mut any = false;
+            'scan: for p in &cell.paragraphs {
+                for seg in &p.line_segs {
+                    if line_seg_is_synthetic(seg) || seg.vertical_pos < 0 {
+                        monotonic = false;
+                        break 'scan;
+                    }
+                    if seg.vertical_pos < prev_vpos {
+                        monotonic = false;
+                        break 'scan;
+                    }
+                    prev_vpos = seg.vertical_pos;
+                    stored_end = stored_end.max(seg.vertical_pos.saturating_add(seg.line_height));
+                    any = true;
+                }
+            }
+            if monotonic && any {
+                let stored_end_px = prod.normalized_vpos_px(stored_end);
+                let unit_sum: f64 = units.iter().map(|u| u.height).sum();
+                let shortfall = stored_end_px - unit_sum;
+                // 한 문단 간격 규모만 인정 — 그 이상은 쪽 스케일 사다리 등 다른
+                // 축이므로 손대지 않는다.
+                if shortfall > 0.5 && shortfall <= 32.0 {
+                    if let Some(last) = units.last_mut() {
+                        last.height += shortfall;
+                    }
+                }
+            }
+        }
+
+        // [#5782] 저장 사다리 구간별 스팬 정합 — 중첩 표 호스트 유닛은 표 높이
+        // 분해값이라 호스트 문단 뒤 간격이 없다. 텍스트 문단 유닛은 corrected
+        // line height 가 문단 간격을 담아 다음 유닛이 그 갭을 흡수하지만, 호스트
+        // 문단 뒤 갭(특히 lh 미흡수 표: 표가 줄 아래로 흐르고 다음 문단 vpos 가
+        // 그 공간을 증언)은 아무 유닛도 담지 않아 유닛 합이 저장 스팬보다 짧아진다.
+        // 그러면 쪽나눔 회계(유닛 합)와 페인트(저장 vpos)가 어긋나 조각 셀 clip 이
+        // 마지막 글줄과 표 아래 괘선을 삼킨다(2181727 p7: 회계 867.5 vs 저장
+        // 891.1, 19.8px 절단 · 3171199 p3: 7.6px). 한글은 저장 스팬대로 조각을
+        // 닫는다. 저장 vpos 정렬(use_vpos_unit_positions)은 "같은 문단 텍스트+표"
+        // 셀 한정이라 마커-전용 호스트 문단 셀에선 꺼져 있다 — 이 후처리는 그
+        // 형상에서 리셋(쪽 경계) 구간별로 유닛 합을 저장 스팬에 맞춘다.
+        if native_hwp5_rowbreak_float_ladder && cell_has_local_vpos_origin {
+            // 리셋 경계로 (문단, 줄) 키의 구간을 나눈다. 비합성 사다리만 신뢰.
+            // 키는 (para_idx, line_idx) 사전식 — 문단 중간 리셋(쪽 경계가 문단
+            // 안에 있는 흔한 형상)도 줄 단위로 정확히 갈린다.
+            type SegKey = (usize, usize);
+            let mut all_stored = true;
+            // (start_key, end_key_exclusive, first_vpos, end_vpos, has_table_host,
+            //  리셋으로 닫힌 구간인가)
+            let mut spans: Vec<(SegKey, SegKey, i32, i32, bool, bool)> = Vec::new();
+            let mut cur: Option<(SegKey, i32, i32, bool)> = None;
+            let mut previous_segment = None;
+            'seg_scan: for (pi, p) in cell.paragraphs.iter().enumerate() {
+                let hosts_table = p.controls.iter().any(|c| matches!(c, Control::Table(_)));
+                for (si, seg) in p.line_segs.iter().enumerate() {
+                    if line_seg_is_synthetic(seg) || seg.vertical_pos < 0 {
+                        all_stored = false;
+                        break 'seg_scan;
+                    }
+                    // 순방향으로 겹치는 줄 상자는 새 프레임이 아니다.
+                    // 실제 컷과 같은 원본 되감김 판정을 소비한다.
+                    let reset = previous_segment
+                        .is_some_and(|previous| probe.is_stored_frame_rewind(previous, seg, pi, si));
+                    if reset {
+                        if let Some((s, fv, ev, host)) = cur.take() {
+                            // 다음 줄이 위로 되감겼다 = 이 구간은 여기서 닫혔다.
+                            spans.push((s, (pi, si), fv, ev, host, true));
+                        }
+                    }
+                    let end = seg.vertical_pos.saturating_add(seg.line_height);
+                    match &mut cur {
+                        Some((_, _, ev, host)) => {
+                            *ev = (*ev).max(end);
+                            // 컨트롤은 호스트 줄(첫 줄)이 속한 구간에 귀속한다.
+                            *host |= hosts_table && si == 0;
+                        }
+                        None => cur = Some(((pi, si), seg.vertical_pos, end, hosts_table)),
+                    }
+                    previous_segment = Some(seg);
+                }
+            }
+            if let Some((s, fv, ev, host)) = cur.take() {
+                // 마지막 구간은 셀 안에서 닫혔다는 증거가 없다 — 열린 채로 표시한다.
+                spans.push((s, (usize::MAX, 0), fv, ev, host, false));
+            }
+            if all_stored && !spans.is_empty() {
+                // 대상은 **리셋으로 닫힌** 구간 중 표-호스트를 품은 것뿐이다.
+                //
+                // 닫힌 구간은 저장 사다리가 "여기서 조각이 끝났다"를 스스로 증언한다
+                // (다음 줄이 위로 되감겼다). 그 구간의 유닛 합은 한 쪽 조각의 회계
+                // 전부이므로 저장 스팬에 맞춰도 조각이 자기 경계를 넘지 않는다.
+                //
+                // 반면 **마지막 열린 구간**은 셀 안에 끝 증거가 없다. 그 높이는 남은
+                // 흐름이 어디서 잘리는지에 달렸고, 저장 스팬은 이 셀이 쪽 하단까지
+                // 쓸 수 있었을 때의 값이다. 거기에 맞춰 마지막 유닛을 키우면 조각이
+                // 쪽 하단을 넘어 자라, 다음 쪽 소유 줄이 이 쪽 clip 안으로 끌려
+                // 들어온다 — issue3637 `regulatory_impact_nested_table_escape.hwpx`
+                // 에서 p26 이 p27 첫 줄("사업체노동력조사")을 가시 상태로 물고,
+                // 같은 문서에 `LAYOUT_OVERFLOW_CELL` 14줄이 새로 생겼다.
+                //
+                // 셀 **끝**의 종점 정합은 이 후처리의 몫이 아니다. 리셋이 없는
+                // 단조 사다리(단일 구간)에서 마지막 문단이 표 호스트인 경우는 위
+                // #5885 후처리가 셀 종점 기준으로 이미 닫는다. 둘은 겹치지 않는다.
+                for (sk, ek, fv, ev, host, closed) in &spans {
+                    if !*closed {
+                        continue; // 열린 마지막 구간 — 쪽 하단을 넘길 위험
+                    }
+                    if !*host {
+                        continue; // 텍스트-전용 구간은 corrected lh 로 이미 정합
+                    }
+                    let span_px = hwpunit_to_px(ev - fv, self.dpi);
+                    let mut unit_sum = 0.0f64;
+                    let mut last_unit: Option<usize> = None;
+                    for (ui, u) in units.iter().enumerate() {
+                        let key: SegKey = (u.para_idx, u.vis_start);
+                        if key >= *sk && key < *ek {
+                            unit_sum += u.height;
+                            last_unit = Some(ui);
+                        }
+                    }
+                    // 구간 **끝**이 호스트일 때만 보정한다. 이 후처리의 근거는
+                    // "호스트 문단 뒤 갭을 흡수할 유닛이 없다"인데, 호스트 뒤에 같은
+                    // 구간의 텍스트 유닛이 더 있으면 그 갭은 이미 그 유닛의 corrected
+                    // line height 가 담는다 — 그때 차액을 또 얹으면 구간이 실제보다
+                    // 길어져 조각이 쪽 하단을 넘는다. issue3637
+                    // `regulatory_impact_nested_table_escape.hwpx` 의 문단 7~27 구간이
+                    // 그 형상이다(span 941.1 · 유닛 합 922.3 · 차액 18.7, 구간 끝은
+                    // 호스트가 아니라 문단 27 본문). 그 18.7 을 얹으면 p26 조각이
+                    // 8.2px 넘쳐 p27 소유 줄("사업체노동력조사")이 p26 clip 안으로
+                    // 끌려 들어오고 `LAYOUT_OVERFLOW_CELL` 14줄이 새로 생겼다.
+                    let ends_on_host = last_unit.is_some_and(|ui| {
+                        cell.paragraphs.get(units[ui].para_idx).is_some_and(|p| {
+                            p.controls.iter().any(|c| matches!(c, Control::Table(_)))
+                        })
+                    });
+                    if !ends_on_host {
+                        continue;
+                    }
+                    let shortfall = span_px - unit_sum;
+                    // 한두 문단 간격 규모만 인정 — 그 이상은 다른 축.
+                    if shortfall > 0.5 && shortfall <= 32.0 {
+                        if let Some(ui) = last_unit {
+                            units[ui].height += shortfall;
+                        }
+                    }
+                }
+            }
+        }
+
+        let _ = (pad_top, pad_bottom); // [Task #1022] cell.height 필러 제거 — row_cut_content_height 가 셀별 max(cell.height, content+pad) 로 행 단계에서 정합.
+        if std::env::var("RHWP_DIAG_6923").is_ok() && units.len() > 40 {
+            let mut cum = 0.0;
+            for (i, u) in units.iter().enumerate() {
+                cum += u.height;
+                eprintln!(
+                    "DIAG_6923 unit={i} para={} h={:.1} cum={:.1} vis={}..{} nested_row={:?} hard={} stored_frame={} mixed={} atom_lines={}",
+                    u.para_idx, u.height, cum, u.vis_start, u.vis_end, u.nested_row,
+                    u.hard_break_before, u.stored_frame_break_before, u.mixed_nested_fragment,
+                    u.vis_end.saturating_sub(u.vis_start)
+                );
+            }
+        }
+        if self
+            .stored_plain_closed_cell_height(cell, table, styles)
+            .is_some()
+        {
+            if let Some(unit) = units.last_mut() {
+                if let Some(line) = cell.paragraphs[unit.para_idx]
+                    .line_segs
+                    .get(unit.vis_end.saturating_sub(1))
+                {
+                    let spacing = hwpunit_to_px(line.line_spacing, self.dpi);
+                    unit.height -= spacing
+                        .min((unit.height - hwpunit_to_px(line.line_height, self.dpi)).max(0.0));
+                }
+            }
+        }
+        if let Some(frame) = self.stored_editor_tail_frame(cell, table, styles) {
+            let prefix = units
+                .iter()
+                .filter(|unit| unit.para_idx < frame.empty_from)
+                .map(|unit| unit.height)
+                .sum::<f64>();
+            let content_end = hwpunit_to_px(frame.content_end_hu, self.dpi);
+            if prefix <= content_end {
+                let mut available = content_end - prefix;
+                for unit in units
+                    .iter_mut()
+                    .filter(|unit| unit.para_idx >= frame.empty_from)
+                {
+                    // 흐름 전진만 원본 프레임의 남은 몫을 소비한다. 원본 문단 색인과
+                    // 가시 줄 범위·LineSeg·글줄 높이는 삭제하거나 변경하지 않는다.
+                    let advance = unit.height.min(available).max(0.0);
+                    available -= advance;
+                    unit.height = advance;
+                }
+            }
+        }
+        self.preserve_source_page_frame_extents(cell, table, styles, &mut units);
+        self.preserve_stored_blank_opening_frame(cell, table, styles, &mut units);
+        self.append_overlay_table_reach_units(cell, styles, &mut units);
+        units
+    }
+
     fn cell_units_uncached(
         &self,
         cell: &crate::model::table::Cell,
@@ -23540,306 +23858,18 @@ impl LayoutEngine {
                 units.push(band);
             }
         }
-        self.order_offset_space_followers_before_float_band(cell, table, styles, &mut units);
-
-        if self.profile.get().hwp5_stored_pagination_layout()
-            && !self.profile.get().session_edited()
-            && !self
-                .render_normalization
-                .borrow()
-                .cell_frame_reflowed(table, cell)
-        {
-            if let Some(flow) =
-                crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)
-            {
-                // 다음 저장 앵커까지의 전진량은 이미 그림과 빈 줄을 함께 담는다.
-                // 내용·그림 소유 유닛은 유지하고 같은 공간을 다시 더한 몫만 회수한다.
-                for (pi, para) in cell.paragraphs.iter().enumerate() {
-                    let origin = flow.paragraph_origins_hu[pi];
-                    let next = flow
-                        .paragraph_origins_hu
-                        .get(pi + 1)
-                        .copied()
-                        .unwrap_or(flow.content_end_hu);
-                    if origin != para.line_segs[0].vertical_pos && para.controls.len() > 1 {
-                        if let Some(template) = units
-                            .iter()
-                            .find(|unit| {
-                                unit.para_idx == pi && unit.non_inline_control_range.is_some()
-                            })
-                            .cloned()
-                        {
-                            // 첫 그림을 이미 담은 앵커는 공간을 다시 점유하지 않는다.
-                            // 서로 다른 원본 그림은 각각의 컷 소유로 유지한다.
-                            let insertion = units
-                                .iter()
-                                .position(|unit| unit.para_idx > pi)
-                                .unwrap_or(units.len());
-                            let mut replacements = Vec::new();
-                            let mut previous_end = 0;
-                            for (control, picture) in para.controls.iter().enumerate() {
-                                let Control::Picture(picture) = picture else {
-                                    unreachable!();
-                                };
-                                let end = flow.control_offsets_hu[pi][control]
-                                    .saturating_add(picture.common.height as i32)
-                                    .max(previous_end);
-                                let mut unit = template.clone();
-                                unit.height = hwpunit_to_px(end - previous_end, self.dpi);
-                                unit.non_inline_control_range = Some((control, control));
-                                replacements.push(unit);
-                                previous_end = end;
-                            }
-                            units.splice(insertion..insertion, replacements);
-                            units.retain_mut(|unit| {
-                                if unit.para_idx == pi && unit.non_inline_control_range.is_none() {
-                                    unit.height = 0.0;
-                                }
-                                unit.para_idx != pi
-                                    || unit.non_inline_control_range
-                                        != template.non_inline_control_range
-                            });
-                        }
-                    }
-                    let mut remaining = hwpunit_to_px(next - origin, self.dpi);
-                    for unit in units.iter_mut().filter(|unit| unit.para_idx == pi) {
-                        let height = unit.height.min(remaining);
-                        remaining -= height;
-                        unit.height = height;
-                    }
-                    if remaining > 0.0 {
-                        if let Some(unit) = units.iter_mut().rev().find(|unit| unit.para_idx == pi)
-                        {
-                            unit.height += remaining;
-                        }
-                    }
-                }
-            }
-        }
-        let mut units =
-            self.delay_empty_anchor_topandbottom_flow_units_before_hard_break(units, cell, table);
-
-        // [#5885] 저장 사다리 종점 정합 — 중첩 표 호스트 문단이 셀 마지막이면 그
-        // 문단 뒤 간격을 흡수할 다음 유닛이 없어 유닛 합이 저장 종점보다 짧아진다
-        // (3171199 p2: 유닛 521.7 vs 저장 531.4, 행이 9.6px 짧아 바깥 행 구분선이
-        // 중첩 표 마지막 행 한가운데를 가로지르고 다음 행이 겹쳐 그려진다). 한글은
-        // 저장 사다리 종점까지 행을 닫는다. 텍스트-전용 문단 유닛은 corrected
-        // line height 가 문단 간격을 이미 담아 차이가 안 나므로, 마지막 문단이
-        // 중첩 표 호스트이고 사다리가 단조·비합성일 때만 차액을 마지막 유닛에
-        // 가산한다. use_vpos_unit_positions(같은 문단 텍스트+표 셀 한정)가 꺼진
-        // 표에서도 성립하는 물리 계약이라 별도 후처리로 둔다.
-        if native_hwp5_rowbreak_float_ladder
-            && cell_has_local_vpos_origin
-            && cell
-                .paragraphs
-                .last()
-                .is_some_and(|p| p.controls.iter().any(|c| matches!(c, Control::Table(_))))
-        {
-            let mut monotonic = true;
-            let mut prev_vpos = i32::MIN;
-            let mut stored_end = 0i32;
-            let mut any = false;
-            'scan: for p in &cell.paragraphs {
-                for seg in &p.line_segs {
-                    if line_seg_is_synthetic(seg) || seg.vertical_pos < 0 {
-                        monotonic = false;
-                        break 'scan;
-                    }
-                    if seg.vertical_pos < prev_vpos {
-                        monotonic = false;
-                        break 'scan;
-                    }
-                    prev_vpos = seg.vertical_pos;
-                    stored_end = stored_end.max(seg.vertical_pos.saturating_add(seg.line_height));
-                    any = true;
-                }
-            }
-            if monotonic && any {
-                let stored_end_px = prod.normalized_vpos_px(stored_end);
-                let unit_sum: f64 = units.iter().map(|u| u.height).sum();
-                let shortfall = stored_end_px - unit_sum;
-                // 한 문단 간격 규모만 인정 — 그 이상은 쪽 스케일 사다리 등 다른
-                // 축이므로 손대지 않는다.
-                if shortfall > 0.5 && shortfall <= 32.0 {
-                    if let Some(last) = units.last_mut() {
-                        last.height += shortfall;
-                    }
-                }
-            }
-        }
-
-        // [#5782] 저장 사다리 구간별 스팬 정합 — 중첩 표 호스트 유닛은 표 높이
-        // 분해값이라 호스트 문단 뒤 간격이 없다. 텍스트 문단 유닛은 corrected
-        // line height 가 문단 간격을 담아 다음 유닛이 그 갭을 흡수하지만, 호스트
-        // 문단 뒤 갭(특히 lh 미흡수 표: 표가 줄 아래로 흐르고 다음 문단 vpos 가
-        // 그 공간을 증언)은 아무 유닛도 담지 않아 유닛 합이 저장 스팬보다 짧아진다.
-        // 그러면 쪽나눔 회계(유닛 합)와 페인트(저장 vpos)가 어긋나 조각 셀 clip 이
-        // 마지막 글줄과 표 아래 괘선을 삼킨다(2181727 p7: 회계 867.5 vs 저장
-        // 891.1, 19.8px 절단 · 3171199 p3: 7.6px). 한글은 저장 스팬대로 조각을
-        // 닫는다. 저장 vpos 정렬(use_vpos_unit_positions)은 "같은 문단 텍스트+표"
-        // 셀 한정이라 마커-전용 호스트 문단 셀에선 꺼져 있다 — 이 후처리는 그
-        // 형상에서 리셋(쪽 경계) 구간별로 유닛 합을 저장 스팬에 맞춘다.
-        if native_hwp5_rowbreak_float_ladder && cell_has_local_vpos_origin {
-            // 리셋 경계로 (문단, 줄) 키의 구간을 나눈다. 비합성 사다리만 신뢰.
-            // 키는 (para_idx, line_idx) 사전식 — 문단 중간 리셋(쪽 경계가 문단
-            // 안에 있는 흔한 형상)도 줄 단위로 정확히 갈린다.
-            type SegKey = (usize, usize);
-            let mut all_stored = true;
-            // (start_key, end_key_exclusive, first_vpos, end_vpos, has_table_host,
-            //  리셋으로 닫힌 구간인가)
-            let mut spans: Vec<(SegKey, SegKey, i32, i32, bool, bool)> = Vec::new();
-            let mut cur: Option<(SegKey, i32, i32, bool)> = None;
-            let mut previous_segment = None;
-            'seg_scan: for (pi, p) in cell.paragraphs.iter().enumerate() {
-                let hosts_table = p.controls.iter().any(|c| matches!(c, Control::Table(_)));
-                for (si, seg) in p.line_segs.iter().enumerate() {
-                    if line_seg_is_synthetic(seg) || seg.vertical_pos < 0 {
-                        all_stored = false;
-                        break 'seg_scan;
-                    }
-                    // 순방향으로 겹치는 줄 상자는 새 프레임이 아니다.
-                    // 실제 컷과 같은 원본 되감김 판정을 소비한다.
-                    let reset = previous_segment
-                        .is_some_and(|previous| probe.is_stored_frame_rewind(previous, seg, pi, si));
-                    if reset {
-                        if let Some((s, fv, ev, host)) = cur.take() {
-                            // 다음 줄이 위로 되감겼다 = 이 구간은 여기서 닫혔다.
-                            spans.push((s, (pi, si), fv, ev, host, true));
-                        }
-                    }
-                    let end = seg.vertical_pos.saturating_add(seg.line_height);
-                    match &mut cur {
-                        Some((_, _, ev, host)) => {
-                            *ev = (*ev).max(end);
-                            // 컨트롤은 호스트 줄(첫 줄)이 속한 구간에 귀속한다.
-                            *host |= hosts_table && si == 0;
-                        }
-                        None => cur = Some(((pi, si), seg.vertical_pos, end, hosts_table)),
-                    }
-                    previous_segment = Some(seg);
-                }
-            }
-            if let Some((s, fv, ev, host)) = cur.take() {
-                // 마지막 구간은 셀 안에서 닫혔다는 증거가 없다 — 열린 채로 표시한다.
-                spans.push((s, (usize::MAX, 0), fv, ev, host, false));
-            }
-            if all_stored && !spans.is_empty() {
-                // 대상은 **리셋으로 닫힌** 구간 중 표-호스트를 품은 것뿐이다.
-                //
-                // 닫힌 구간은 저장 사다리가 "여기서 조각이 끝났다"를 스스로 증언한다
-                // (다음 줄이 위로 되감겼다). 그 구간의 유닛 합은 한 쪽 조각의 회계
-                // 전부이므로 저장 스팬에 맞춰도 조각이 자기 경계를 넘지 않는다.
-                //
-                // 반면 **마지막 열린 구간**은 셀 안에 끝 증거가 없다. 그 높이는 남은
-                // 흐름이 어디서 잘리는지에 달렸고, 저장 스팬은 이 셀이 쪽 하단까지
-                // 쓸 수 있었을 때의 값이다. 거기에 맞춰 마지막 유닛을 키우면 조각이
-                // 쪽 하단을 넘어 자라, 다음 쪽 소유 줄이 이 쪽 clip 안으로 끌려
-                // 들어온다 — issue3637 `regulatory_impact_nested_table_escape.hwpx`
-                // 에서 p26 이 p27 첫 줄("사업체노동력조사")을 가시 상태로 물고,
-                // 같은 문서에 `LAYOUT_OVERFLOW_CELL` 14줄이 새로 생겼다.
-                //
-                // 셀 **끝**의 종점 정합은 이 후처리의 몫이 아니다. 리셋이 없는
-                // 단조 사다리(단일 구간)에서 마지막 문단이 표 호스트인 경우는 위
-                // #5885 후처리가 셀 종점 기준으로 이미 닫는다. 둘은 겹치지 않는다.
-                for (sk, ek, fv, ev, host, closed) in &spans {
-                    if !*closed {
-                        continue; // 열린 마지막 구간 — 쪽 하단을 넘길 위험
-                    }
-                    if !*host {
-                        continue; // 텍스트-전용 구간은 corrected lh 로 이미 정합
-                    }
-                    let span_px = hwpunit_to_px(ev - fv, self.dpi);
-                    let mut unit_sum = 0.0f64;
-                    let mut last_unit: Option<usize> = None;
-                    for (ui, u) in units.iter().enumerate() {
-                        let key: SegKey = (u.para_idx, u.vis_start);
-                        if key >= *sk && key < *ek {
-                            unit_sum += u.height;
-                            last_unit = Some(ui);
-                        }
-                    }
-                    // 구간 **끝**이 호스트일 때만 보정한다. 이 후처리의 근거는
-                    // "호스트 문단 뒤 갭을 흡수할 유닛이 없다"인데, 호스트 뒤에 같은
-                    // 구간의 텍스트 유닛이 더 있으면 그 갭은 이미 그 유닛의 corrected
-                    // line height 가 담는다 — 그때 차액을 또 얹으면 구간이 실제보다
-                    // 길어져 조각이 쪽 하단을 넘는다. issue3637
-                    // `regulatory_impact_nested_table_escape.hwpx` 의 문단 7~27 구간이
-                    // 그 형상이다(span 941.1 · 유닛 합 922.3 · 차액 18.7, 구간 끝은
-                    // 호스트가 아니라 문단 27 본문). 그 18.7 을 얹으면 p26 조각이
-                    // 8.2px 넘쳐 p27 소유 줄("사업체노동력조사")이 p26 clip 안으로
-                    // 끌려 들어오고 `LAYOUT_OVERFLOW_CELL` 14줄이 새로 생겼다.
-                    let ends_on_host = last_unit.is_some_and(|ui| {
-                        cell.paragraphs.get(units[ui].para_idx).is_some_and(|p| {
-                            p.controls.iter().any(|c| matches!(c, Control::Table(_)))
-                        })
-                    });
-                    if !ends_on_host {
-                        continue;
-                    }
-                    let shortfall = span_px - unit_sum;
-                    // 한두 문단 간격 규모만 인정 — 그 이상은 다른 축.
-                    if shortfall > 0.5 && shortfall <= 32.0 {
-                        if let Some(ui) = last_unit {
-                            units[ui].height += shortfall;
-                        }
-                    }
-                }
-            }
-        }
-
-        let _ = (pad_top, pad_bottom); // [Task #1022] cell.height 필러 제거 — row_cut_content_height 가 셀별 max(cell.height, content+pad) 로 행 단계에서 정합.
-        if std::env::var("RHWP_DIAG_6923").is_ok() && units.len() > 40 {
-            let mut cum = 0.0;
-            for (i, u) in units.iter().enumerate() {
-                cum += u.height;
-                eprintln!(
-                    "DIAG_6923 unit={i} para={} h={:.1} cum={:.1} vis={}..{} nested_row={:?} hard={} stored_frame={} mixed={} atom_lines={}",
-                    u.para_idx, u.height, cum, u.vis_start, u.vis_end, u.nested_row,
-                    u.hard_break_before, u.stored_frame_break_before, u.mixed_nested_fragment,
-                    u.vis_end.saturating_sub(u.vis_start)
-                );
-            }
-        }
-        if self
-            .stored_plain_closed_cell_height(cell, table, styles)
-            .is_some()
-        {
-            if let Some(unit) = units.last_mut() {
-                if let Some(line) = cell.paragraphs[unit.para_idx]
-                    .line_segs
-                    .get(unit.vis_end.saturating_sub(1))
-                {
-                    let spacing = hwpunit_to_px(line.line_spacing, self.dpi);
-                    unit.height -= spacing
-                        .min((unit.height - hwpunit_to_px(line.line_height, self.dpi)).max(0.0));
-                }
-            }
-        }
-        if let Some(frame) = self.stored_editor_tail_frame(cell, table, styles) {
-            let prefix = units
-                .iter()
-                .filter(|unit| unit.para_idx < frame.empty_from)
-                .map(|unit| unit.height)
-                .sum::<f64>();
-            let content_end = hwpunit_to_px(frame.content_end_hu, self.dpi);
-            if prefix <= content_end {
-                let mut available = content_end - prefix;
-                for unit in units
-                    .iter_mut()
-                    .filter(|unit| unit.para_idx >= frame.empty_from)
-                {
-                    // 흐름 전진만 원본 프레임의 남은 몫을 소비한다. 원본 문단 색인과
-                    // 가시 줄 범위·LineSeg·글줄 높이는 삭제하거나 변경하지 않는다.
-                    let advance = unit.height.min(available).max(0.0);
-                    available -= advance;
-                    unit.height = advance;
-                }
-            }
-        }
-        self.preserve_source_page_frame_extents(cell, table, styles, &mut units);
-        self.preserve_stored_blank_opening_frame(cell, table, styles, &mut units);
-        self.append_overlay_table_reach_units(cell, styles, &mut units);
-        units
+        self.finalize_cell_units(
+            cell,
+            table,
+            styles,
+            &probe,
+            &prod,
+            native_hwp5_rowbreak_float_ladder,
+            cell_has_local_vpos_origin,
+            pad_top,
+            pad_bottom,
+            units,
+        )
     }
 
     /// 저장 줄 없는 문단의 글 앞/뒤 중첩 표는 글줄을 밀지 않지만, 표가 글줄보다 길면 칸은
