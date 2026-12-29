@@ -129,7 +129,7 @@ impl AreaSearch {
         for (para_idx, para) in paragraphs.iter().enumerate() {
             self.path.push((control_idx, cell_idx, para_idx));
             if let Some(area) = area {
-                let matches = self.pattern.find_matches(&para.text);
+                let matches = self.pattern.find_matches_in(para);
                 if !matches.is_empty() {
                     self.found.push(AreaParagraph {
                         section: self.section,

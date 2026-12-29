@@ -5,8 +5,8 @@
 use crate::document_core::helpers::get_textbox_from_shape;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
-use crate::model::control::Control;
-use crate::model::paragraph::normalize_text_newlines;
+use crate::model::control::{Control, CTRL_CHAR_CODE_UNITS};
+use crate::model::paragraph::{normalize_text_newlines, Paragraph};
 
 /// 병적으로 깊은 중첩(손상/악의적 문서)에서 순회가 스택을 태우지 않게 하는 상한.
 /// `grep` / `table_extract::MAX_NEST_DEPTH` / `explain` / `hidden_text` / `chart_extract` 와
@@ -81,6 +81,26 @@ pub(crate) struct SearchPattern {
     has_jamo: bool,
 }
 
+/// 바로 앞 글자와의 사이에 컨트롤 문자가 놓인 글자의 번호. 컨트롤 문자는 `text`에 없고
+/// `char_offsets`의 간격으로만 남으므로, 개체뿐 아니라 필드 끝도 여기서 함께 드러난다.
+/// HWP3 개체 표식(`U+FFFC`)은 끊긴 자리가 글에 이미 드러난 것이라 그 옆은 세지 않는다.
+fn control_boundaries(para: &Paragraph) -> Vec<usize> {
+    let is_marker = |ch: char| ch == '\u{FFFC}';
+    para.text
+        .chars()
+        .zip(para.text.chars().skip(1))
+        .zip(para.char_offsets.windows(2))
+        .enumerate()
+        .filter(|(_, ((ch, next), offsets))| {
+            !is_marker(*ch)
+                && !is_marker(*next)
+                && offsets[1].saturating_sub(offsets[0])
+                    >= ch.len_utf16() as u32 + CTRL_CHAR_CODE_UNITS
+        })
+        .map(|(index, _)| index + 1)
+        .collect()
+}
+
 /// 비교 문자열의 한 문자. 한양 PUA 하나에서 나온 자모는 원문에서 따로 지울 수 없다.
 struct SearchChar {
     ch: char,
@@ -144,6 +164,39 @@ impl SearchPattern {
 
     /// 원문 문자 단위의 (시작, 길이). 역순 치환 시 같은 원문을 두 번 지우지 않는다.
     pub(crate) fn find_matches_limited(&self, text: &str, limit: usize) -> Vec<(usize, usize)> {
+        self.find_matches_between(text, &[], limit)
+    }
+
+    pub(crate) fn find_matches_in(&self, para: &Paragraph) -> Vec<(usize, usize)> {
+        self.find_matches_in_limited(para, usize::MAX)
+    }
+
+    /// 문단의 글에서 찾는다. 개체·각주·필드 경계처럼 컨트롤 문자가 사이에 놓인 글자는 이어진
+    /// 낱말이 아니다. 한/글도 `나[그림]나`에서 `나나`를 찾지 않으며, 떠 있는 그림도 같다.
+    pub(crate) fn find_matches_in_limited(
+        &self,
+        para: &Paragraph,
+        limit: usize,
+    ) -> Vec<(usize, usize)> {
+        let matches = self.find_matches_limited(&para.text, limit);
+        if matches.is_empty() {
+            return matches;
+        }
+        let breaks = control_boundaries(para);
+        if breaks.is_empty() {
+            return matches;
+        }
+        self.find_matches_between(&para.text, &breaks, limit)
+    }
+
+    /// `breaks`는 글이 끊기는 원문 문자 위치다. 그 위치를 가로지르는 매치는 세지 않는다.
+    fn find_matches_between(
+        &self,
+        text: &str,
+        breaks: &[usize],
+        limit: usize,
+    ) -> Vec<(usize, usize)> {
+        let is_broken = |start: usize, end: usize| breaks.iter().any(|&at| start < at && at < end);
         let len = self.chars.len();
         if len == 0 || text.is_empty() || limit == 0 {
             return vec![];
@@ -153,7 +206,7 @@ impl SearchPattern {
         if self.case_sensitive && !self.has_jamo {
             let chars: Vec<char> = text.chars().collect();
             for (offset, window) in chars.windows(len).enumerate() {
-                if offset >= match_end && window == self.chars {
+                if offset >= match_end && window == self.chars && !is_broken(offset, offset + len) {
                     results.push((offset, len));
                     if results.len() == limit {
                         break;
@@ -171,7 +224,11 @@ impl SearchPattern {
         for window in chars.windows(len) {
             let start = &window[0];
             let last = &window[len - 1];
-            if start.offset < match_end || !start.can_start || !last.can_end {
+            if start.offset < match_end
+                || !start.can_start
+                || !last.can_end
+                || is_broken(start.offset, last.offset + 1)
+            {
                 continue;
             }
             if window
@@ -195,7 +252,7 @@ fn search_first_body(doc: &DocumentCore, query: &str, case_sensitive: bool) -> O
     let pattern = SearchPattern::new(query, case_sensitive);
     for (sec_idx, section) in doc.document.sections.iter().enumerate() {
         for (para_idx, para) in section.paragraphs.iter().enumerate() {
-            if let Some(&(offset, length)) = pattern.find_matches_limited(&para.text, 1).first() {
+            if let Some(&(offset, length)) = pattern.find_matches_in_limited(para, 1).first() {
                 return Some(SearchHit {
                     sec: sec_idx,
                     para: para_idx,
@@ -224,7 +281,7 @@ fn push_container_hits(
     pattern: &SearchPattern,
     results: &mut Vec<SearchHit>,
 ) {
-    for (offset, length) in pattern.find_matches(&container.text) {
+    for (offset, length) in pattern.find_matches_in(container) {
         results.push(SearchHit {
             sec: sec_idx,
             para: para_idx,
