@@ -2842,7 +2842,20 @@ impl LayoutEngine {
                     Some(&pctx.cell_context),
                 )
                 .is_some();
-            if !will_render_inline {
+            if will_render_inline {
+                self.layout_line_owned_cell_picture_caption(
+                    tree,
+                    cell_node,
+                    pic,
+                    pctx.inner_area,
+                    bin_data_content,
+                    section_index,
+                    cp_idx,
+                    ctrl_idx,
+                    Some(pctx.cell_context),
+                    styles,
+                );
+            } else {
                 // 저장 글줄은 공백과 개체를 함께 소유한다.
                 // 인라인 표와 같은 순서의 펜 위치를 사용하며, 앞 텍스트와
                 // 분리해 그림만 독립적으로 가운데 정렬하지 않는다.
@@ -3516,8 +3529,7 @@ impl LayoutEngine {
             let pic_y = stored_empty_picture_frame
                 .map(|frame| {
                     pctx.text_y_start - hwpunit_to_px(frame.line_offset_hu, self.dpi)
-                        + hwpunit_to_px(frame.picture_band_origin_hu, self.dpi)
-                        + hwpunit_to_px(pic.common.vertical_offset as i32, self.dpi)
+                        + hwpunit_to_px(frame.picture_top_offset_hu(&pic.common), self.dpi)
                 })
                 .unwrap_or(pic_y);
             let deferred_band = self.cell_cut_owns_deferred_picture_band(
