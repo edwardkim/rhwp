@@ -35501,7 +35501,7 @@ impl LayoutEngine {
             };
             let h = if matches!(purpose, row_physical_band::CutHeight::Capacity) {
                 h.max(
-                    self.stored_complete_cell_slot_capacity(cell, table, &units, su, eu)
+                    self.stored_complete_cell_slot_capacity(cell, table, &units, su, eu, styles)
                         .unwrap_or(0.0),
                 )
             } else {

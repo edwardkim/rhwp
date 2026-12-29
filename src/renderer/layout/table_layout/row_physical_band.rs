@@ -278,6 +278,26 @@ impl LayoutEngine {
             })
     }
 
+    /// 셀 전체에 이어진 저장 줄 사다리의 마지막 글줄 끝. 첫 줄은 셀 안쪽 위 끝이나
+    /// 첫 문단의 위 간격 아래에서 시작한다.
+    pub(super) fn stored_cell_ink_height(
+        &self,
+        cell: &Cell,
+        styles: &ResolvedStyleSet,
+    ) -> Option<i32> {
+        let before = cell
+            .paragraphs
+            .first()
+            .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+            .map_or(0, |style| {
+                crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
+            });
+        let ink_height = |origin| {
+            crate::renderer::float_placement::stored_plain_cell_ink_height_from(cell, origin)
+        };
+        ink_height(0).or_else(|| ink_height(before))
+    }
+
     /// 독립 선언 최소 안의 마지막 저장 슬롯은 완결 수용량에 포함한다.
     /// 받아들인 컷의 잉크·안여백은 기존 Occupied 경로가 그대로 측정한다.
     /// 원본 유닛 높이를 늘려 이어받기 쪽에 종료 전진을 다시 더하지 않는다.
@@ -288,6 +308,7 @@ impl LayoutEngine {
         units: &[CellUnit],
         start: usize,
         end: usize,
+        styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         if start != 0
             || end != units.len()
@@ -302,7 +323,8 @@ impl LayoutEngine {
         // 다음 소유자의 전진이다. 선언 높이에 남은 빈 밴드는 내용 컷과
         // 독립적으로 나눌 수 있으므로 그 간격으로 마지막 줄을 밀지 않는다.
         // 문단별 좌표가 재시작해 전체 종점이 없는 경우에만 슬롯을 예약한다.
-        if crate::renderer::float_placement::stored_plain_cell_ink_height(cell).is_some() {
+        // 저장 사다리는 첫 문단의 위 간격만큼 내려서 시작할 수도 있다(#11143 4·6쪽 끝 행).
+        if self.stored_cell_ink_height(cell, styles).is_some() {
             return None;
         }
         let last = units.last()?;

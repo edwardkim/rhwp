@@ -41,20 +41,7 @@ impl LayoutEngine {
                 })
                 .any(|cell| {
                     let padding = i64::from(cell.effective_vertical_padding_hu(&table.padding));
-                    let before = cell
-                        .paragraphs
-                        .first()
-                        .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
-                        .map_or(0, |style| {
-                            crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
-                        });
-                    let ink_height = |origin| {
-                        crate::renderer::float_placement::stored_plain_cell_ink_height_from(
-                            cell, origin,
-                        )
-                    };
-                    ink_height(0)
-                        .or_else(|| ink_height(before))
+                    self.stored_cell_ink_height(cell, styles)
                         .is_some_and(|ink| {
                             (i64::from(ink) + padding - i64::from(cell.height)).abs() <= 1
                         })
