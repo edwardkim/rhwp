@@ -1,11 +1,11 @@
 //! 관계형·고정형 렌더링 회귀. 그림의 이월·캡션과 표 앞뒤 글줄이 인쇄본과 같은 쪽·같은 자리에 놓이는지 검사한다.
-//! 주석 갱신 2026-12-29 14:50 KST. 글줄 기준선과 그림 상자는 한글 2020 인쇄본에서 읽었고, 순서·포함·개수는 관계 검사다.
+//! 주석 갱신 2026-12-29 22:05 KST. 글줄 기준선과 그림 상자는 한글 2020 인쇄본에서 읽었고, 순서·포함·개수는 관계 검사다.
 //! 측정 2026-12-29, 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`), 한글 2020 Print PDF와
 //! 전쪽 대조(Native / fresh WASM):
-//! - `pdf/docs147/seedling_training_notice-2020.pdf`: TODO
-//! - `pdf/docs147/drug_reevaluation-2020.pdf`: TODO
-//! - `pdf/docs147/volunteer_launch-2020.pdf`: TODO
-//! - `pdf/docs147/semiconductor_report-2020.pdf`: TODO
+//! - `pdf/docs147/seedling_training_notice-2020.pdf`: 4쪽 100.00% / 100.00%, 전체 4쪽(PDF 4쪽), 전쪽 최저 99.97% / 99.84%
+//! - `pdf/docs147/drug_reevaluation-2020.pdf`: 1쪽 99.96% / 99.97%, 전체 7쪽(PDF 7쪽), 전쪽 최저 99.85% / 99.91%
+//! - `pdf/docs147/volunteer_launch-2020.pdf`: 7쪽 100.00% / 100.00%, 전체 7쪽(PDF 7쪽), 전쪽 최저 99.28% / 99.25%
+//! - `pdf/docs147/semiconductor_report-2020.pdf`: 2쪽 99.84% / 99.84%, 전체 2쪽(PDF 2쪽), 전쪽 최저 99.84% / 99.84%
 //!
 //! 증거는 `mydocs/pr/assets/docs147/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
