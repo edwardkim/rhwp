@@ -6012,6 +6012,114 @@ impl LayoutEngine {
         col_node.children.push(table_node);
 
         // ── 7. 캡션 렌더링 ──
+        self.render_wrapper_table_caption(
+            tree,
+            col_node,
+            table,
+            styles,
+            col_area,
+            bin_data_content,
+            &enclosing_cell_ctx,
+            section_index,
+            table_meta,
+            render_caption,
+            depth,
+            inline_x_override,
+            resolved_table_origin,
+            table_x,
+            table_width,
+            table_y,
+            table_height,
+            flow_table_y,
+            y_start,
+            caption_height,
+            caption_spacing,
+        );
+
+        // ── 8. 반환값 ──
+        if depth == 0 {
+            // Left/Right 캡션은 표 높이에 영향 없음
+            let is_lr_cap = table.caption.as_ref().map_or(false, |c| {
+                use crate::model::shape::CaptionDirection;
+                matches!(
+                    c.direction,
+                    CaptionDirection::Left | CaptionDirection::Right
+                )
+            });
+            let caption_extra = if is_lr_cap {
+                0.0
+            } else {
+                caption_height
+                    + if caption_height > 0.0 {
+                        caption_spacing
+                    } else {
+                        0.0
+                    }
+            };
+            if matches!(
+                table_text_wrap,
+                crate::model::shape::TextWrap::BehindText
+                    | crate::model::shape::TextWrap::InFrontOfText
+            ) && !table.common.treat_as_char
+            {
+                // 부동 글앞/글뒤 개체만 흐름을 소비하지 않는다. TAC는 줄 점유를 반환한다.
+                y_start
+            } else if matches!(table_text_wrap, crate::model::shape::TextWrap::TopAndBottom)
+                && !table.common.treat_as_char
+            {
+                // 자리차지: 표 아래쪽까지 y_offset 진행 (절대 위치 기준)
+                // table_y already includes the Top caption band. Only a Bottom
+                // caption extends the physical table's lower edge; adding the
+                // Top band again moves following content by a phantom band.
+                let caption_below = caption_extra
+                    - top_caption_flow_extra(&table.caption, caption_height, caption_spacing);
+                let table_bottom =
+                    table_y + source_reservation_height.unwrap_or(table_height) + caption_below;
+                table_bottom.max(y_start)
+            } else {
+                let total_height =
+                    source_reservation_height.unwrap_or(table_height) + caption_extra;
+                y_start + total_height
+            }
+        } else {
+            // 중첩 표: outer_margin 포함 높이 반환
+            let om_top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+            let om_bottom = hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+            (table_height
+                + caption_flow_extra(&table.caption, caption_height, caption_spacing)
+                + om_top
+                + om_bottom)
+                .max(0.0)
+        }
+    }
+
+    /// 둘러싼 여백 경로의 표 캡션 배치(#11046 1단계 W10 이동). 캡션 방향별
+    /// 원점(cap_x·cap_w·cap_y)을 계산해 emit_table_caption으로 방출한다.
+    #[allow(clippy::too_many_arguments)]
+    fn render_wrapper_table_caption(
+        &self,
+        tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        bin_data_content: &[BinDataContent],
+        enclosing_cell_ctx: &Option<CellContext>,
+        section_index: usize,
+        table_meta: Option<(usize, usize)>,
+        render_caption: bool,
+        depth: usize,
+        inline_x_override: Option<f64>,
+        resolved_table_origin: Option<(Option<f64>, f64)>,
+        table_x: f64,
+        table_width: f64,
+        table_y: f64,
+        table_height: f64,
+        flow_table_y: f64,
+        y_start: f64,
+        caption_height: f64,
+        caption_spacing: f64,
+    ) {
         if render_caption {
             if let Some(ref caption) = table.caption {
                 use crate::model::shape::{CaptionDirection, CaptionVertAlign};
@@ -6087,62 +6195,6 @@ impl LayoutEngine {
                     table_meta,
                 );
             }
-        }
-
-        // ── 8. 반환값 ──
-        if depth == 0 {
-            // Left/Right 캡션은 표 높이에 영향 없음
-            let is_lr_cap = table.caption.as_ref().map_or(false, |c| {
-                use crate::model::shape::CaptionDirection;
-                matches!(
-                    c.direction,
-                    CaptionDirection::Left | CaptionDirection::Right
-                )
-            });
-            let caption_extra = if is_lr_cap {
-                0.0
-            } else {
-                caption_height
-                    + if caption_height > 0.0 {
-                        caption_spacing
-                    } else {
-                        0.0
-                    }
-            };
-            if matches!(
-                table_text_wrap,
-                crate::model::shape::TextWrap::BehindText
-                    | crate::model::shape::TextWrap::InFrontOfText
-            ) && !table.common.treat_as_char
-            {
-                // 부동 글앞/글뒤 개체만 흐름을 소비하지 않는다. TAC는 줄 점유를 반환한다.
-                y_start
-            } else if matches!(table_text_wrap, crate::model::shape::TextWrap::TopAndBottom)
-                && !table.common.treat_as_char
-            {
-                // 자리차지: 표 아래쪽까지 y_offset 진행 (절대 위치 기준)
-                // table_y already includes the Top caption band. Only a Bottom
-                // caption extends the physical table's lower edge; adding the
-                // Top band again moves following content by a phantom band.
-                let caption_below = caption_extra
-                    - top_caption_flow_extra(&table.caption, caption_height, caption_spacing);
-                let table_bottom =
-                    table_y + source_reservation_height.unwrap_or(table_height) + caption_below;
-                table_bottom.max(y_start)
-            } else {
-                let total_height =
-                    source_reservation_height.unwrap_or(table_height) + caption_extra;
-                y_start + total_height
-            }
-        } else {
-            // 중첩 표: outer_margin 포함 높이 반환
-            let om_top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
-            let om_bottom = hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
-            (table_height
-                + caption_flow_extra(&table.caption, caption_height, caption_spacing)
-                + om_top
-                + om_bottom)
-                .max(0.0)
         }
     }
 
