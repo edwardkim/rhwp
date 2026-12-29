@@ -552,6 +552,15 @@ pub(crate) fn original_glyph_advance_em(
     italic: bool,
     character: char,
 ) -> Option<f64> {
+    // HMFMMUEX.TTC(Expo M) hmtx 의 가운뎃점과 따옴표는 1em 이다. 한컴 2020 Print
+    // (`pr8036-seoul-official.hwpx` 10쪽 `공정·갈등`, 19pt·장평 95%)도 같은 폭으로 전진한다.
+    // 좁은 문장부호로 어림한 0.3em 을 쓰면 뒤 글자가 16px 당겨진다.
+    if matches!(face, "휴먼엑스포" | "Expo M")
+        && !italic
+        && matches!(character, '·' | '‘' | '’' | '“' | '”')
+    {
+        return Some(1.0);
+    }
     if face == "HCI Tulip" && !bold && !italic {
         return HCI_TULIP_REGULAR_ADVANCES
             .iter()
@@ -1101,30 +1110,11 @@ static HUMAN_EXPO_LATIN_0: [u16; 95] = [
     379, 319, 154, 232, 154, 256, 256, 84, 364, 361, 328, 366, 333, 203, 364, 343, 117, 137, 337,
     123, 482, 350, 338, 358, 366, 210, 250, 203, 353, 313, 436, 322, 312, 289, 163, 117, 163, 406,
 ];
-// ASCII 밖의 기호는 같은 hmtx 에서 모두 1em 이다. 좁은 문장부호로 어림하던 가운뎃점과
-// 따옴표만 표에 둔다.
-static HUMAN_EXPO_LATIN_RANGES: [LatinRange; 4] = [
-    LatinRange {
-        start: 0x0020,
-        end: 0x007E,
-        widths: &HUMAN_EXPO_LATIN_0,
-    },
-    LatinRange {
-        start: 0x00B7,
-        end: 0x00B7,
-        widths: &[512],
-    },
-    LatinRange {
-        start: 0x2018,
-        end: 0x2019,
-        widths: &[512, 512],
-    },
-    LatinRange {
-        start: 0x201C,
-        end: 0x201D,
-        widths: &[512, 512],
-    },
-];
+static HUMAN_EXPO_LATIN_RANGES: [LatinRange; 1] = [LatinRange {
+    start: 0x0020,
+    end: 0x007E,
+    widths: &HUMAN_EXPO_LATIN_0,
+}];
 // [#7293] 신명 중명조 — 한/글 2020 정본(engine 2020)의 Type3 `/Widths` 실측.
 //
 // 이 face 는 `layout-name`·`paint` 평면에는 규칙이 있는데 **metric 평면에만 없어서**,
