@@ -162,3 +162,27 @@ test('compat must not leave a vector chart blank when it cannot replay raw SVG',
   report.blockers.pop();
   assert.doesNotThrow(() => assertCanvasKitImageReplay(report));
 });
+
+test('compat must not drop an unsupported converted image on a later page', () => {
+  const report = validReport();
+  report.mode = 'compat';
+  report.pageCount = 8;
+  report.scannedPages = 8;
+  report.status = 'ineligible';
+  report.eligible = false;
+  // 변환 그림의 자르기만 있거나 다른 그림이 거부된 경우는 구분한다.
+  report.blockers.push(
+    { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 6, opType: 'image', detail: 'resolved=formatConverted;crop' },
+    { code: 'hiddenCanvas2dOverlayRequired', pageIndex: 6, opType: 'image', detail: 'unsupportedEncodedImage' },
+  );
+  assert.doesNotThrow(() => assertCanvasKitImageReplay(report));
+
+  // 과업지시서 8쪽의 WMF 변환 SVG는 직접 재생이 거부되어 그림 전체가 비었다.
+  report.blockers.push({
+    code: 'hiddenCanvas2dOverlayRequired',
+    pageIndex: 7,
+    opType: 'image',
+    detail: 'resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom',
+  });
+  assert.throws(() => assertCanvasKitImageReplay(report), /page 8 image .*unsupportedEncodedImage/);
+});

@@ -116,12 +116,16 @@ export function withCanvasKitSurfaceBlockers(
 
 /** 명시적 선택도 직접 재생할 수 없는 그림을 비운 채 문서를 열지 않는다. */
 export function assertCanvasKitImageReplay(report: CanvasKitDocumentPreflight): void {
-  // 두 모드 모두 직접 재생만 한다. 미지원 SVG를 넘기면 차트가 통째로 빠진다.
-  const blocker = report.blockers.find(({ code, opType, detail }) =>
-    code === 'hiddenCanvas2dOverlayRequired' && (
-      (opType === 'rawSvg' && detail === 'unsupportedDirectReplay')
-      || (report.mode === 'default' && opType === 'image' && detail?.split(';').includes('unsupportedEncodedImage'))
-    ));
+  const blocker = report.blockers.find(({ code, opType, detail }) => {
+    if (code !== 'hiddenCanvas2dOverlayRequired') return false;
+    if (opType === 'rawSvg') return detail === 'unsupportedDirectReplay';
+    if (opType !== 'image') return false;
+    // 변환된 그림은 호환 모드에서도 같은 디코더를 거친다. 거부된 SVG를
+    // 직접 재생하면 해당 그림이 통째로 빠지므로 문서 준비 단계에서 전환한다.
+    const reasons = detail?.split(';');
+    return reasons?.includes('unsupportedEncodedImage')
+      && (report.mode === 'default' || reasons.includes('resolved=formatConverted'));
+  });
   if (blocker) {
     throw new Error(
       `CanvasKit cannot replay page ${blocker.pageIndex + 1} ${blocker.opType} (${blocker.detail})`,
