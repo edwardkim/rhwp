@@ -366,14 +366,30 @@ impl TypesetState {
         (top - self.data.current_height).abs() <= dpi / 7200.0
     }
 
+    /// 앞 쪽에서 이월한 왼쪽 그림이 이미 소유한 줄은 자기 그림의 띠로 다시 등록하지 않는다.
+    /// 저장 줄의 들어감은 이월한 그림이 만든 것이라 호스트 기준 시작 좌표를 잃으면 안 된다.
+    fn register_wrap_anchor(
+        &mut self,
+        para_idx: usize,
+        anchor: crate::renderer::pagination::WrapAnchorRef,
+    ) {
+        let anchors = &mut self.data.current_column_wrap_anchors;
+        if anchor.host_line_start.is_none()
+            && anchors
+                .get(&para_idx)
+                .is_some_and(|owner| owner.host_line_start.is_some())
+        {
+            return;
+        }
+        anchors.insert(para_idx, anchor);
+    }
+
     pub(super) fn register_following_wrap_anchor(
         &mut self,
         para_idx: usize,
         anchor: crate::renderer::pagination::WrapAnchorRef,
     ) {
-        self.data
-            .current_column_wrap_anchors
-            .insert(para_idx, anchor);
+        self.register_wrap_anchor(para_idx, anchor);
     }
 
     pub(super) fn host_wrap_column_width_hu(&self) -> i32 {
@@ -398,9 +414,7 @@ impl TypesetState {
         para_idx: usize,
         anchor: crate::renderer::pagination::WrapAnchorRef,
     ) {
-        self.data
-            .current_column_wrap_anchors
-            .insert(para_idx, anchor);
+        self.register_wrap_anchor(para_idx, anchor);
     }
 
     pub(super) fn arm_derived_host_wrap(&mut self, para_idx: usize, lane: i32) {

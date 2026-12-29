@@ -53,6 +53,8 @@ pub(in crate::renderer::typeset) struct StoredTacPage {
     pub original_object_column_origin: bool,
     /// 실제 첫 저장 글줄이 소유하는 원문 기준축과 물리 단 앵커.
     pub stored_text_column_frame: Option<StoredColumnFrame>,
+    /// 다단은 줄간격을 뺀 수용 높이로 전진한다. 그 누적은 실제 배치 위치보다 작을 수 있다.
+    pub multi_column: bool,
 }
 
 pub(super) struct StoredTacPlan {
@@ -1023,6 +1025,14 @@ pub(super) fn prepare(
                         && para.source_line_seg_vertical_pos.is_none()
                         // 앞 저장 줄보다 위로 되감기면 영점만으로 같은 단임을 입증할 수 없다.
                         // 일반 TAC 경로에서 문단 위 간격과 쪽 경계(#3837)를 함께 판정한다.
+                        && !crate::renderer::typeset::stored_tac_vpos_rewinds(previous_para, para))
+                    // 다단의 누적 높이는 줄 사이 간격을 덜 센 수용용 값이다. 단의 첫 저장 글줄이
+                    // 기준축을 인증했고 표 줄이 그 누적보다 아래면, 저장 원점이 실제 배치 위치다.
+                    // 누적 높이로 표를 놓으면 이미 그린 앞 글줄 위로 올라간다.
+                    || (page.multi_column
+                        && page.stored_text_column_frame.is_some()
+                        && para.source_line_seg_vertical_pos.is_none()
+                        && saved_origin > unreserved_origin
                         && !crate::renderer::typeset::stored_tac_vpos_rewinds(previous_para, para));
                 // 앞 저장 글줄의 후행 간격은 표의 진입 밴드다. 수용 커서가
                 // 그 글줄의 내용 끝에 있으면 같은 좌표축에서 표 원점까지 연결한다.

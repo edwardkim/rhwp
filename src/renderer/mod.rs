@@ -3917,8 +3917,19 @@ pub(crate) fn closing_text_zone_line_metrics(
     }
 }
 
+/// 줄 높이가 개체 상자를 품는, 글자처럼 취급한 그림·도형.
+fn control_is_inline_drawing(control: &crate::model::control::Control) -> bool {
+    use crate::model::control::Control;
+    match control {
+        Control::Picture(picture) => picture.common.treat_as_char,
+        Control::Shape(shape) => shape.common().treat_as_char,
+        _ => false,
+    }
+}
+
 /// 단일 단 구간의 확정 텍스트 끝에서 다음 구간 간격과 중복되는 후행 줄간격.
-/// 구조 제어만 가진 빈 줄도 줄 상자는 보존하며, 개체·부분 문단·재조판 줄은 제외한다.
+/// 구조 제어만 가진 빈 줄과 글자처럼 취급한 그림·도형 줄도 줄 상자는 보존하며,
+/// 떠 있는 개체·부분 문단·재조판 줄은 제외한다.
 pub(crate) fn solo_zone_trailing_spacing_px(
     items: &[pagination::PageItem],
     paragraphs: &[crate::model::paragraph::Paragraph],
@@ -3950,10 +3961,27 @@ pub(crate) fn solo_zone_trailing_spacing_px(
             _ => 0.0,
         };
     }
-    let Some(pagination::PageItem::FullParagraph { para_index }) = items.last() else {
+    // 글자처럼 취급한 개체는 자기 문단 뒤에 별도 항목으로 놓인다. 그 줄의 소유자는 문단이다.
+    let inline_objects = items
+        .iter()
+        .rev()
+        .take_while(|item| {
+            matches!(item, pagination::PageItem::Shape { para_index, control_index }
+                if paragraphs
+                    .get(*para_index)
+                    .and_then(|para| para.controls.get(*control_index))
+                    .is_some_and(control_is_inline_drawing))
+        })
+        .count();
+    let Some(pagination::PageItem::FullParagraph { para_index }) =
+        items[..items.len() - inline_objects].last()
+    else {
         return 0.0;
     };
-    let Some(para) = paragraphs.get(*para_index) else {
+    let owns_inline_objects = items[items.len() - inline_objects..].iter().all(
+        |item| matches!(item, pagination::PageItem::Shape { para_index: owner, .. } if owner == para_index),
+    );
+    let Some(para) = paragraphs.get(*para_index).filter(|_| owns_inline_objects) else {
         return 0.0;
     };
     if para.stored_text_partition_is_dirty()
@@ -3967,7 +3995,7 @@ pub(crate) fn solo_zone_trailing_spacing_px(
                     | Control::Equation(_)
                     | Control::Form(_)
                     | Control::Unknown(_)
-            )
+            ) && !control_is_inline_drawing(control)
         })
         || (para.text.trim_start().starts_with('<')
             && para.controls.iter().any(|control| {

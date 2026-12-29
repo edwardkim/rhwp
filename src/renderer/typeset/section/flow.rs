@@ -188,6 +188,7 @@ impl TypesetEngine {
                                     anchor_cs: crate::renderer::px_to_hwpunit(cs_px, self.dpi),
                                     anchor_sw: crate::renderer::px_to_hwpunit(sw_px, self.dpi),
                                     band_y_range: None,
+                                    host_line_start: None,
                                 },
                             );
                             let margin_left = styles
@@ -283,6 +284,7 @@ impl TypesetEngine {
                                 anchor_cs: crate::renderer::px_to_hwpunit(cs_px, self.dpi),
                                 anchor_sw: crate::renderer::px_to_hwpunit(sw_px, self.dpi),
                                 band_y_range: Some((top - cur, bottom - cur)),
+                                host_line_start: None,
                             },
                         );
                         break;

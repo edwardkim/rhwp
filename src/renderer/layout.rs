@@ -593,14 +593,22 @@ fn deferred_page_start_square_picture_uses_body_top(
                 } => (*para_index, *start_line),
                 _ => return None,
             };
-            if successor != para_index + 1
-                || col_content.wrap_anchors.get(&successor)?.anchor_para_index != para_index
+            let anchor = col_content.wrap_anchors.get(&successor)?;
+            if anchor.anchor_para_index != para_index
+                || (successor != para_index + 1 && anchor.host_line_start.is_none())
             {
                 return None;
             }
-            paragraphs.get(successor)?.line_segs.get(start_line)
+            Some((
+                anchor,
+                paragraphs.get(successor)?.line_segs.get(start_line)?,
+            ))
         })
-        .is_some_and(|seg| {
+        .is_some_and(|(anchor, seg)| {
+            // 단 왼쪽 그림의 이월은 조판이 그림 폭과 저장 줄의 양끝으로 이미 증명했다.
+            if anchor.host_line_start.is_some() {
+                return seg.vertical_pos == 0 && seg.column_start == anchor.anchor_cs;
+            }
             seg.vertical_pos == 0
                 && seg.column_start == 0
                 && seg.segment_width > 0
@@ -19844,6 +19852,29 @@ impl LayoutEngine {
                 // 은 이미 반영됨 — #521 후가산은 그 외 경로에만 적용.
                 if outer_margin_bottom_px > 0.0 && !stored_lh_covers_om {
                     y_offset += outer_margin_bottom_px;
+                }
+                // 표 앞에 글앞·글뒤 그림이 있으면 같은 줄 이중 가산을 막으려고 `host_seg`를 비운다.
+                // 그 그림은 줄을 차지하지 않으므로, 조판과 같은 저장 전진 등식이 표 줄에서 다음
+                // 문단까지 성립하면 음수 줄간격도 그 전진의 일부다. 빼지 않으면 뒤 본문이 내려간다.
+                if host_seg.is_none()
+                    && !self.profile.get().session_edited()
+                    && decorated_tac_frame::tac_follows_overlay_picture(para, control_index)
+                {
+                    if let Some(line) = para.line_segs.first().filter(|line| line.line_spacing < 0)
+                    {
+                        if paragraphs.get(para_index + 1).is_some_and(|next| {
+                            crate::renderer::float_placement::stored_tac_line_successor_advance(
+                                para,
+                                control_index,
+                                next,
+                                styles,
+                                self.dpi,
+                            )
+                            .is_some()
+                        }) {
+                            y_offset += hwpunit_to_px(line.line_spacing, self.dpi);
+                        }
+                    }
                 }
                 // 앞선 글앞 장식 도형은 호스트 줄의 흐름에 참여하지 않아 `host_seg`를
                 // 의도적으로 비운다. 그 경우 물리 표 상자를 포함한 실제 소유 줄의

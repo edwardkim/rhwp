@@ -209,6 +209,34 @@ impl TypesetState {
     ) {
         self.data.deferred_next_page_square_pictures.push(picture);
     }
+    /// 이 쪽 맨 위로 이월한 어울림 그림이 문단의 자기 그림을 밀어 내린 앵커(단 위끝 기준 px).
+    pub(in crate::renderer::typeset) fn anchor_below_page_start_picture(
+        &self,
+        paragraphs: &[Paragraph],
+        (para_index, control_index): (usize, usize),
+        host_top: f64,
+        dpi: f64,
+    ) -> Option<f64> {
+        let Control::Picture(own) = paragraphs.get(para_index)?.controls.get(control_index)? else {
+            return None;
+        };
+        self.data
+            .page_start_square_pictures
+            .iter()
+            .filter(|deferred| deferred.wrap_target_para_indices.contains(&para_index))
+            .find_map(|deferred| {
+                let Control::Picture(opened) = paragraphs
+                    .get(deferred.para_index)?
+                    .controls
+                    .get(deferred.control_index)?
+                else {
+                    return None;
+                };
+                crate::renderer::typeset::controls::deferred_picture::picture_below_page_start_picture(
+                    opened, own, host_top, dpi,
+                )
+            })
+    }
     /// [#10692] 본문 아래 끝을 넘어 다음 쪽 맨 위로 가는 개체의 자리를, 먼저 이월한 개체와 함께 정한다.
     ///
     /// `overflow_para_object_next_page_placement` 는 개체 하나만 보고 다음 쪽 맨 위를 정한다. 한/글은

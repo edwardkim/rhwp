@@ -268,6 +268,7 @@ fn stored_square_picture_wrap_anchor_for_control(
         anchor_cs: first_seg.column_start as i32,
         anchor_sw: first_seg.segment_width as i32,
         band_y_range: None,
+        host_line_start: None,
     };
     if target_para_idx.is_some_and(|target_idx| target_idx != target) {
         return None;

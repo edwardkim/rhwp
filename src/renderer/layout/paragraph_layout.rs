@@ -8939,8 +8939,10 @@ impl LayoutEngine {
                         None
                     };
                     (absorbed_cs, sw_px)
-                } else if let Some((base_cs, base_end)) = para
-                    .and_then(stored_full_width_line_box)
+                } else if let Some((base_cs, base_end)) = anchor
+                    .host_line_start
+                    .map(|start| (start, cs + sw))
+                    .or_else(|| para.and_then(stored_full_width_line_box))
                     .filter(|_| seg.is_some())
                 {
                     // [#7548] 같은 문단의 전폭 저장 줄을 기준으로 이 줄이 얼마나 좁혀졌는지만
@@ -12328,6 +12330,19 @@ impl LayoutEngine {
                                     )
                                 };
                                 let img_y = base_img_y + sibling_reserved_px + margin_top;
+                                let img_y = img_y
+                                    + self.layout_cell_inline_picture_caption(
+                                        tree,
+                                        line_node,
+                                        pic,
+                                        styles,
+                                        col_area,
+                                        cell_ctx.as_ref(),
+                                        (x + margin_left, img_y),
+                                        (pic_w, pic_h),
+                                        bdc,
+                                        (section_index, para_index, tac_ci),
+                                    );
                                 let bin_data_id = pic.image_attr.bin_data_id;
                                 let image_data = find_bin_data_bytes(bdc, bin_data_id);
                                 let crop = pic.render_crop_rect();
@@ -14437,6 +14452,19 @@ impl LayoutEngine {
                                     &pic.common,
                                     p,
                                     self.dpi,
+                                );
+                            let img_y = img_y
+                                + self.layout_cell_inline_picture_caption(
+                                    tree,
+                                    line_node,
+                                    pic,
+                                    styles,
+                                    col_area,
+                                    cell_ctx.as_ref(),
+                                    (img_left, img_y),
+                                    (pic_w, pic_h),
+                                    bdc,
+                                    (vars.section_index, vars.para_index, tac_ci),
                                 );
                             let bin_data_id = pic.image_attr.bin_data_id;
                             let image_data = find_bin_data_bytes(bdc, bin_data_id);

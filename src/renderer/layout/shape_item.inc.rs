@@ -374,6 +374,9 @@ impl LayoutEngine {
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                                 })
                                 .unwrap_or(0.0);
+                            // 새 쪽 맨 위로 이월한 그림의 앵커 줄은 앞 쪽에 있다. 그 줄까지의 거리를 이 쪽에서
+                            // 다시 더하면 그림이 앞 쪽의 줄 수만큼 내려간다.
+                            let pic_y = if deferred_page_start_square { para_base_y } else { pic_y };
                             let saved_y_offset = y_offset;
                             // [Task #1079] 파일 vpos 가 이미 그림 공간을 반영(그림 para 줄 앞
                             // gap ≥ 그림 높이)하면 그림 높이 추가 진행 생략(typeset pushdown
