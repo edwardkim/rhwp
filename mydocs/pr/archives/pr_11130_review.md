@@ -95,3 +95,7 @@
 ## Merge 후 contributor PR comment 계획
 
 그림 한 장의 크기를 조절한 실제 입력, 크기와 방향, 저장·재열기 결과를 설명한다. 화면 조작만 바뀌므로 한컴 인쇄 비교 그림은 사용하지 않는다. 통합 PR과 병합 SHA, CI, 검토 문서 링크를 원 PR의 Comment 리뷰에 넣고 게시 결과를 확인한다.
+
+## 통합 PR 검사
+
+[통합 PR #11159](https://github.com/edwardkim/rhwp/pull/11159)의 [코드와 검토 기록](https://github.com/edwardkim/rhwp/commit/bbcba8899502151888f206b2edb948b90fc955b5)에서 성공 35건, 건너뜀 7건, 중립 0건을 확인했다. [CI 실행 범위 판정](https://github.com/edwardkim/rhwp/actions/runs/52574326233)도 성공했다. [전체 검토 기록](pr_11159_review.md)에 개별 실행과 병합 후 처리 범위를 기록했다.

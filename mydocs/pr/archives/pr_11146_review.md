@@ -171,3 +171,7 @@ PR #11146의 출력 경로별 수치, 이상 후보 쪽 수와 직접 판독 결
 `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_11130_11146_20261229/images/<backend>/<document>/overlay_<NNN>.png`
 
 `--body-file`로 게시하고 API와 GitHub 화면에서 본문과 이미지 표시를 다시 확인한다.
+
+## 통합 PR 검사
+
+[통합 PR #11159](https://github.com/edwardkim/rhwp/pull/11159)의 [코드와 검토 기록](https://github.com/edwardkim/rhwp/commit/bbcba8899502151888f206b2edb948b90fc955b5)에서 성공 35건, 건너뜀 7건, 중립 0건을 확인했다. [CI 실행 범위 판정](https://github.com/edwardkim/rhwp/actions/runs/52574326233)도 성공했다. [전체 검토 기록](pr_11159_review.md)에 개별 실행과 병합 후 처리 범위를 기록했다.
