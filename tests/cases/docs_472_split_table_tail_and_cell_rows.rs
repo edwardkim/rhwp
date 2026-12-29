@@ -1,7 +1,15 @@
 //! 관계형. 문서 #472·#137·#455의 나뉜 어울림 표 뒤 자리차지 표, 첫 문단부터 두 단인 칸, 개행 뒤 표 줄의 자리를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-29T15:00:27+09:00 (새 파일).
+//! 측정 2026-12-29, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #472 outdoor-advertising-penalty-table.hwp: 전체 6쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 5쪽 100.00 / 100.00, 6쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 100.00(1쪽), fresh WASM 100.00(1쪽).
+//! #137 veterans-benefit-rule-amendment.hwpx: 전체 9쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 6쪽 99.98 / 99.98.
+//!   전쪽 최저: Native 99.21(2쪽), fresh WASM 99.23(2쪽).
+//! #455 food-waste-report-form.hwp: 전체 2쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 2쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.99(1쪽), fresh WASM 99.99(1쪽).
 //! 증거: mydocs/pr/assets/{issue_472_split_table_tail,issue_137_cell_columns,issue_455_table_after_line_break}/
 #![cfg(not(target_arch = "wasm32"))]
 
