@@ -1024,6 +1024,55 @@ impl TypesetEngine {
                     content_budget, budget, res.consumed_height, res.fully_consumed, res.end_cut
                 );
             }
+            // 이어받은 조각의 끝에서 온전한 행을 새로 가를 때 앞 조각의 상자는 본문 아래에서
+            // 바깥 아래 여백과 비끝 조각 inset 을 뺀 닫는 선까지다. 고른 첫 컷의 상자가 그 선을
+            // 넘으면 행을 통째로 다음 쪽에서 시작한다(한/글 2020: 직업능력개발훈련 제안서 9쪽
+            // 32×6 표 행 24 — 남은 18.21px 에는 한 줄 상자 1276HU=17.01px 가 들지만 닫는 선까지는
+            // 16.88px 라 10쪽 첫머리로 간다. 인쇄본의 9쪽 아래 괘선이 그 닫는 선이다). 첫 조각은
+            // 예산에서 앵커 줄 높이를 따로 덜어 닫는 선을 여기서 셈할 수 없어 제외한다.
+            // 더 뒤에서 자른 컷은 줄을 덜어 닫는 선 안에 들 수 있으므로 행을 옮길 근거가 아니다
+            // (`samples/issue10191/nested-merged-clean.hwpx` 117쪽: 한/글 2020도 행 130을
+            // 앞 쪽에서 가르고 전체 142쪽이다).
+            let fresh_cut_closing_rest = v.avail_for_rows
+                - v.unreserved_outer_bottom
+                - crate::renderer::hwpunit_to_px(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                    self.dpi,
+                )
+                - consumed
+                - cs_before;
+            if is_continuation
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !res.fully_consumed
+                && !res.hit_hard_break
+                && res.end_cut.iter().all(|&cut| cut <= 1)
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && layout_engine.row_cut_content_height(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                ) > fresh_cut_closing_rest + source_cell_rounding_slack
+            {
+                if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                    eprintln!(
+                        "DIAG_SCAN DEFER_PAST_CLOSING_LINE r={r} rest={fresh_cut_closing_rest:.3} end_cut={:?}",
+                        res.end_cut
+                    );
+                }
+                end_row = r;
+                return false;
+            }
             let source_tail_query = table::scan::source_tail::SourceTailQuery {
                 row: &row_query,
                 row_start_cut,
