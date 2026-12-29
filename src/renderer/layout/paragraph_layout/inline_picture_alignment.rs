@@ -32,7 +32,7 @@ impl LayoutEngine {
         self.inline_object_top(para, styles, line_offsets, line_y, baseline, box_height)
     }
 
-    /// 표 칸의 글줄이 직접 그리는 그림의 위·아래 캡션을 놓고, 그림이 내려갈 거리를 돌려준다.
+    /// 표 칸이나 캡션 문단의 글줄이 직접 그리는 그림의 위·아래 캡션을 놓고, 그림이 내려갈 거리를 돌려준다.
     ///
     /// 줄 상자([`Self::inline_picture_top`])는 이미 캡션을 품는다. 본문 그림은 뒤의 그림 항목이
     /// 캡션을 그리지만, 칸의 그림 패스는 글줄이 그린 그림을 건너뛰므로 여기서 함께 그린다.
@@ -54,10 +54,6 @@ impl LayoutEngine {
         let (Some(cell_ctx), Some(caption)) = (cell_ctx, picture.caption.as_ref()) else {
             return 0.0;
         };
-        // 캡션 문단 안 그림의 아래 캡션은 캡션 조판이 그린다.
-        if super::is_caption_cell_context(Some(cell_ctx)) {
-            return 0.0;
-        }
         let spacing = hwpunit_to_px(i32::from(caption.spacing), self.dpi);
         let (caption_top, picture_shift) = match caption.direction {
             CaptionDirection::Top => (
