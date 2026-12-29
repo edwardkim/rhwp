@@ -2282,11 +2282,21 @@ impl TypesetEngine {
         // an actual row budget, not a nearest-row hint or an overflow waiver.
         // Blank space left in the frame is retained by the spanning-owner
         // ledger; it cannot buy the next row's content.
-        // 저장 상자가 행 끝에 1px 안쪽으로만 모자라면 그 상자는 그 행까지 온전히 담은 조각이다.
-        // 저장 높이를 그대로 예산으로 쓰면 마지막 행이 나뉜 것으로 읽혀 다음 조각이 같은 행을
-        // 처음부터 다시 연다(한/글 2020: 전직시험 자격증 표 74×5, 저장 60063HU, 행 0~11 60093HU).
+        // 저장 상자가 행 끝에 1px 안쪽으로만 모자라고 그 행에서 시작하는 칸이 모두 비었으면 이어 줄
+        // 내용이 없으므로 상자는 그 행까지 온전히 담은 조각이다. 저장 높이를 그대로 예산으로 쓰면
+        // 마지막 행이 나뉜 것으로 읽혀 다음 조각이 같은 행을 처음부터 다시 연다(한/글 2020:
+        // 전직시험 자격증 표 74×5, 저장 60063HU, 행 0~11 60093HU). 글자가 든 행은 통째로 다음
+        // 쪽으로 간다(창호공사 표 46×6).
         let closed_row_frame = saved_first_fragment_source_frame
             .zip(source_first_fragment_row_end)
+            .filter(|&(_, row_end)| {
+                table
+                    .cells
+                    .iter()
+                    .filter(|cell| usize::from(cell.row) + 1 == row_end)
+                    .flat_map(|cell| &cell.paragraphs)
+                    .all(|para| para.controls.is_empty() && para.text.trim().is_empty())
+            })
             .and_then(|((frame_height, _), row_end)| {
                 let rows_height = cut_row_h.iter().take(row_end).sum::<f64>()
                     + cs * row_end.saturating_sub(1) as f64;
