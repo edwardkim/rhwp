@@ -728,6 +728,11 @@ pub(crate) fn stored_complete_row_frame_heights(
             } else {
                 picture_band.is_some()
                     || stored_row_picture_frame::controls_preserve_stored_picture_lines(para)
+                    // 한 단짜리 단 정의는 줄을 옮기지 않으므로 글만 있는 문단과 같다.
+                    || para.controls.iter().all(|control| {
+                        matches!(control, crate::model::control::Control::ColumnDef(def)
+                            if def.column_count <= 1)
+                    })
             };
             for line in &para.line_segs {
                 if line.vertical_pos < 0
@@ -4230,19 +4235,31 @@ pub(crate) fn stored_picture_cell_content_end_hu(
     styles: &super::style_resolver::ResolvedStyleSet,
     dpi: f64,
 ) -> Option<i32> {
-    stored_picture_cell_flow(cell, styles, dpi).map(|flow| {
-        // 가운데·아래 정렬 칸은 첫 그림 위의 음수 앵커를 다시 적용하지 않는다. 그림 하나뿐인 칸의
-        // 행은 칸 내용 위끝에서 그린 그림 전체를 담는다(문서 이슈 #831 209쪽: 그림 4049, 오프셋
-        // -168, 안 여백 282 → 한/글 2020 Print 행 4331).
-        let lift = if matches!(cell.paragraphs.as_slice(), [para] if para.controls.len() == 1)
-            && !matches!(cell.vertical_align, crate::model::table::VerticalAlign::Top)
-        {
-            flow.initial_offset_hu
-        } else {
-            0
-        };
-        flow.content_end_hu - lift
-    })
+    let flow = stored_picture_cell_flow(cell, styles, dpi)?;
+    // 가운데·아래 정렬 칸의 배치는 첫 그림의 음수 오프셋을 프레임 밖으로 적용하지 않는다
+    // (`stored_picture_cut_frame`). 행 높이도 그 그림 전체를 담아야 한다: 문서 #242 13쪽의
+    // 셋째 도표는 오프셋 -3335HU 인데 표 선언 높이는 그림 높이와 안 여백을 그대로 더한 값이다.
+    // 문서 #831 209쪽(그림 4049, 오프셋 -168, 안 여백 282)의 인쇄본 행 높이도 4331HU 다.
+    let first_picture_end = if cell.vertical_align == crate::model::table::VerticalAlign::Top {
+        None
+    } else {
+        cell.paragraphs[0]
+            .controls
+            .iter()
+            .zip(&flow.control_offsets_hu[0])
+            .filter_map(|(control, offset)| match control {
+                Control::Picture(picture) => offset
+                    .checked_sub(flow.initial_offset_hu)?
+                    .checked_add(signed_hwpunit(picture.common.height)),
+                _ => None,
+            })
+            .max()
+    };
+    Some(
+        first_picture_end.map_or(flow.content_end_hu, |picture_end| {
+            flow.content_end_hu.max(picture_end)
+        }),
+    )
 }
 
 pub(crate) struct StoredPictureCellFlow {

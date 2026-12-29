@@ -2222,6 +2222,20 @@ impl TypesetEngine {
                 && res.consumed_height > 0.5
                 && res.end_cut.iter().any(|units| *units > 0)
                 && (avail_for_rows - consumed - cs_before) >= MIN_TOP_KEEP_PX;
+            // 두 칸 이상이 같은 자리에서 처음 되감기고 그 다음 줄이 전진한 저장 쪽 경계다.
+            let joint_first_restart_cut = !st.profile.session_edited()
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && row_start_cut.is_empty()
+                && res.consumed_height > 0.5
+                && !self.render_normalization.table_text_reflowed(table)
+                && layout_engine.row_cut_ends_at_joint_first_restart(
+                    table,
+                    r,
+                    &res.end_cut,
+                    styles,
+                );
             // [#6761] 저장 사다리가 이 행을 **첫 줄 뒤에서** 나눈 자리(셀 첫 줄 `vpos=0` 다음
             // 줄도 0)와 이번 컷이 보이는 모든 셀에서 같은 unit 이면, 한컴이 그 자리에 한 줄만
             // 남긴 분할이다 — 25px 고아 기준은 그 한 줄(10pt 17.6px)을 늘 기각한다.
@@ -2265,6 +2279,7 @@ impl TypesetEngine {
                             &res.end_cut,
                             styles,
                         )
+                        || joint_first_restart_cut
                 };
             // A capacity-selected cut separates complete original line units
             // at a local restart. Do not reject that fitting line merely for
@@ -2378,19 +2393,21 @@ impl TypesetEngine {
                 );
             // 한/글은 그 쪽 끝 조각을 내용과 칸 선언 중 큰 높이로 닫되 쪽 바닥을 넘기지 않는다
             // (#8472 선언 2648HU → 198.6px, 합성 선언 5000HU → 66.7px; 선언이 작으면 내용 18.4px).
-            let (split_total, source_blank_band) =
-                if deferred_picture_band_keep && row_start_cut.is_empty() {
-                    let declared = layout_engine
-                        .cells_starting_on_row(table, r)
-                        .filter(|cell| cell.row_span == 1)
-                        .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
-                        .fold(0.0f64, f64::max);
-                    let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
-                    let band = split_total.max(declared.min(band_rest));
-                    (band, Some(band).filter(|band| *band > split_total))
-                } else {
-                    (split_total, source_blank_band)
-                };
+            let (split_total, source_blank_band) = if (deferred_picture_band_keep
+                || joint_first_restart_cut)
+                && row_start_cut.is_empty()
+            {
+                let declared = layout_engine
+                    .cells_starting_on_row(table, r)
+                    .filter(|cell| cell.row_span == 1)
+                    .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+                    .fold(0.0f64, f64::max);
+                let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
+                let band = split_total.max(declared.min(band_rest));
+                (band, Some(band).filter(|band| *band > split_total))
+            } else {
+                (split_total, source_blank_band)
+            };
             let stored_page_reset_keep = mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && res.consumed_height > 0.5

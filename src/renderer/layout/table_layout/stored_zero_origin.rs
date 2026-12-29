@@ -51,6 +51,58 @@ impl LayoutEngine {
         unfinished
     }
 
+    /// 행의 첫 조각이 저장된 공동 첫 되감김에서 끊기는가.
+    ///
+    /// 문단 앞 간격이 있는 칸은 새 조각의 첫 줄을 0이 아니라 그 간격(예: 50HU)에서
+    /// 다시 시작하므로 원점0 판정으로는 경계가 보이지 않는다. 되감김 자체와 이웃 칸의
+    /// 증언은 줄 단위 컷과 같은 [`Self::stored_row_first_restart_is_joint`]를 쓴다.
+    /// 되감김 없이 이 조각에서 끝난 칸은 경계와 모순되지 않는다. 문단마다 원점을 다시
+    /// 적은 입력과 가르도록, 되감긴 줄 다음 줄이 전진한 칸이 하나는 있어야 한다.
+    pub(crate) fn row_cut_ends_at_joint_first_restart(
+        &self,
+        table: &Table,
+        row: usize,
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let mut cells: Vec<_> = table
+            .cells
+            .iter()
+            .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+            .collect();
+        cells.sort_by_key(|cell| cell.col);
+        let mut advances = false;
+        for (index, cell) in cells.into_iter().enumerate() {
+            let units = self.cell_units(cell, table, styles);
+            let end = end_cut.get(index).copied().unwrap_or(0);
+            if end >= units.len() {
+                continue;
+            }
+            let (Some(closing), Some(next)) = (
+                end.checked_sub(1).and_then(|last| units.get(last)),
+                units.get(end),
+            ) else {
+                return false;
+            };
+            if !self.stored_row_first_restart_is_joint(cell, table, closing, next) {
+                return false;
+            }
+            let mut lines = cell
+                .paragraphs
+                .iter()
+                .skip(next.para_idx)
+                .flat_map(|para| para.line_segs.iter())
+                .skip(next.vis_start);
+            advances |= lines
+                .next()
+                .zip(lines.next())
+                .is_some_and(|(restart, after)| {
+                    after.vertical_pos >= restart.vertical_pos.saturating_add(restart.line_height)
+                });
+        }
+        advances
+    }
+
     pub(crate) fn row_cut_ends_at_shared_zero_origin_frame(
         &self,
         table: &Table,

@@ -882,6 +882,34 @@ pub(crate) fn numbering_head_text(
     ))
 }
 
+/// 번호 형식에 수준 번호(`^N`)가 없는 문단의 머리 문자열. 글머리표처럼 쓰는 고정 문자열이라
+/// 계수기 순서와 무관하다. 문서 순서 번호를 받지 않는 각주 문단이 이 값을 쓴다.
+pub(crate) fn literal_numbering_head_text(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+) -> Option<(String, MarkerHead)> {
+    let para_style = styles.para_styles.get(usize::from(para.para_shape_id))?;
+    if para_style.head_type != HeadType::Number {
+        return None;
+    }
+    let level = usize::from(para_style.para_level).min(crate::model::style::NUMBERING_LEVELS - 1);
+    let format = para_style
+        .numbering_id
+        .checked_sub(1)
+        .and_then(|index| styles.numberings.get(usize::from(index)))
+        .map(|numbering| &numbering.level_formats[level])?;
+    if format.trim().is_empty() || format.contains('^') {
+        return None;
+    }
+    numbering_head_text(
+        para,
+        para_style,
+        styles,
+        0,
+        &mut super::NumberingState::default(),
+    )
+}
+
 /// [#7436] 번호·개요 문단의 번호 문자열을 **문서 순서로 한 번** 계산해 문단에 둔다.
 ///
 /// 줄 나눔은 문단 하나만 보고 줄을 채우므로 계수기를 가질 수 없다. 쪽 나누기 전에 여기서
@@ -4977,6 +5005,17 @@ impl LayoutEngine {
                 first_line_left + (first_line_width - first_row_width).max(0.0) / 2.0
             }
             Alignment::Right => first_line_left + (first_line_width - first_row_width).max(0.0),
+            // 나눔 정렬은 마지막 줄에서도 남는 폭을 공백에 나눈다. 글자 없이 공백 뒤에 표 하나만
+            // 있으면 그 공백이 모두 벌어져 표가 줄 오른쪽 끝에 놓인다(한/글 2020 Print: 문서
+            // #568 1쪽, 공백 다섯 칸 뒤의 안내문 표).
+            Alignment::Split
+                if !text_chars.is_empty()
+                    && text_chars.iter().all(|ch| *ch == ' ')
+                    && matches!(inline_tables.as_slice(), [(control, _)]
+                        if control_positions_for_lead.get(*control) == Some(&text_chars.len())) =>
+            {
+                first_line_left + (first_line_width - first_row_width).max(0.0)
+            }
             _ => first_line_left,
         };
 
