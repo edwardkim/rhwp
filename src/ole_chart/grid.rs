@@ -12,6 +12,7 @@ const GRID_MARKER: &[u8] = b"VtDataGrid\0";
 const MATRIX_MARKER: &[u8] = b"VtMatrix\0";
 const COLLECTION_MARKER: &[u8] = b"VtCollection\0";
 const OBJECT_MARKER: &[u8] = b"VtObject\0";
+const INTEGER_MARKER: &[u8] = b"VtInteger\0";
 const DOUBLE_MARKER: &[u8] = b"VtDouble\0";
 const STRING_MARKER: &[u8] = b"VtString\0";
 const VALUE_MARKER: &[u8] = b"VtValue\0";
@@ -40,6 +41,8 @@ pub enum GridValue {
     /// `offset` 은 f64 8바이트의 시작이다. 길이가 변하지 않으므로 **in-place 패치 주소**로
     /// 그대로 쓸 수 있다 — 레거시 값 쓰기(#4100 후속)가 이 주소를 필요로 한다.
     Number { value: f64, offset: usize },
+    /// VtInteger 셀. 8바이트 실수 패치 주소를 제공하지 않는다.
+    Integer(i32),
     /// 문자 셀.
     ///
     /// `record` 는 `<u16 len>` 접두어를 **포함한** 원본 구간이다. 길이가 바뀌므로 in-place
@@ -110,7 +113,7 @@ impl LegacyChartGrid {
     pub fn row_label(&self, row: u16) -> Option<&str> {
         match &self.cell(row, 0)?.value {
             GridValue::Text { text, .. } => Some(text.as_str()),
-            GridValue::Number { .. } => None,
+            GridValue::Number { .. } | GridValue::Integer(_) => None,
         }
     }
 
@@ -118,22 +121,23 @@ impl LegacyChartGrid {
     pub fn column_label(&self, col: u16) -> Option<&str> {
         match &self.cell(0, col)?.value {
             GridValue::Text { text, .. } => Some(text.as_str()),
-            GridValue::Number { .. } => None,
+            GridValue::Number { .. } | GridValue::Integer(_) => None,
         }
     }
 
     pub fn number(&self, row: u16, col: u16) -> Option<f64> {
         match &self.cell(row, col)?.value {
             GridValue::Number { value, .. } => Some(*value),
+            GridValue::Integer(value) => Some(f64::from(*value)),
             GridValue::Text { .. } => None,
         }
     }
 
-    /// 수치 셀의 `(패치 주소, 값)` 을 인덱스 순서로.
+    /// 8바이트 실수 셀만 `(패치 주소, 값)` 순으로 반환한다.
     pub fn value_offsets(&self) -> impl Iterator<Item = (usize, f64)> + '_ {
         self.cells.iter().filter_map(|cell| match &cell.value {
             GridValue::Number { value, offset } => Some((*offset, *value)),
-            GridValue::Text { .. } => None,
+            GridValue::Text { .. } | GridValue::Integer(_) => None,
         })
     }
 
@@ -146,7 +150,7 @@ impl LegacyChartGrid {
     ) -> Option<&'a [u8]> {
         match &self.cell(row, col)?.value {
             GridValue::Text { record, .. } => contents.get(record.clone()),
-            GridValue::Number { .. } => None,
+            GridValue::Number { .. } | GridValue::Integer(_) => None,
         }
     }
 }
@@ -253,11 +257,11 @@ pub fn scan_legacy_grid(contents: &[u8]) -> Result<LegacyChartGrid, GridScanErro
     // **비어 있는 것**은 정상이므로(코퍼스 74개 중 5개) 개수 일치는 요구하지 않는다.
     let numbers = cells
         .iter()
-        .filter(|cell| matches!(cell.value, GridValue::Number { .. }))
+        .filter(|cell| matches!(cell.value, GridValue::Number { .. } | GridValue::Integer(_)))
         .count();
     let misplaced = cells
         .iter()
-        .filter(|cell| matches!(cell.value, GridValue::Number { .. }))
+        .filter(|cell| matches!(cell.value, GridValue::Number { .. } | GridValue::Integer(_)))
         .filter(|cell| cell.row < label_rows || cell.col < label_cols)
         .count();
     let capacity = usize::from(data_rows) * usize::from(data_cols);
@@ -285,6 +289,7 @@ const KNOWN_CLASSES: &[&[u8]] = &[
     COLLECTION_MARKER,
     OBJECT_MARKER,
     DOUBLE_MARKER,
+    INTEGER_MARKER,
     STRING_MARKER,
     VALUE_MARKER,
 ];
@@ -302,6 +307,7 @@ const KNOWN_CLASSES: &[&[u8]] = &[
 /// VtDataGrid : base VtMatrix ; i16 ×4 (columnLabel, rowLabel, dataColumn, dataRow)
 /// VtMatrix   : base VtCollection ; i16 rowCount ; i16 columnCount ; data[0..rows*cols]
 /// VtCollection: i16 m_count ; base VtObject
+/// VtInteger  : i32 value ; base VtValue
 /// VtDouble   : f64 value ; i16 precision ; base VtValue
 /// VtString   : i16 len ; (len>0) len+1 바이트(NUL 포함) ; base VtValue
 /// VtValue    : base VtObject
@@ -382,7 +388,10 @@ impl<'a> ArchiveReader<'a> {
             .find(|known| *known == raw)
             .ok_or_else(|| self.fail())?;
         self.at += len;
-        let _version = self.u16()?;
+        let version = self.u16()?;
+        if name == INTEGER_MARKER && version != 1 {
+            return Err(self.fail());
+        }
         self.types.push((type_id, name));
         Ok(name)
     }
@@ -425,6 +434,11 @@ impl<'a> ArchiveReader<'a> {
             let _count = self.i16()?;
             self.read_base(OBJECT_MARKER)?;
             return Ok(None);
+        }
+        if name == INTEGER_MARKER {
+            let value = self.i32()?;
+            self.read_base(VALUE_MARKER)?;
+            return Ok(Some(GridValue::Integer(value)));
         }
         if name == DOUBLE_MARKER {
             let (value, offset) = self.f64()?;
@@ -471,7 +485,7 @@ impl<'a> ArchiveReader<'a> {
             return Ok(Some(value.clone()));
         }
         let name = self.read_type()?;
-        if name != DOUBLE_MARKER && name != STRING_MARKER {
+        if name != DOUBLE_MARKER && name != INTEGER_MARKER && name != STRING_MARKER {
             // 기반 클래스 검증만으로는 셀 안의 중첩 VtDataGrid를 막을 수 없다.
             return Err(self.fail());
         }

@@ -403,6 +403,11 @@ impl<'a> Reader<'a> {
                 self.base("VtValue")?;
                 return Ok(Node::String(text));
             }
+            "VtInteger" => {
+                let value = self.i32()?;
+                self.base("VtValue")?;
+                return Ok(Node::Number(f64::from(value)));
+            }
             "VtDouble" => {
                 let bytes = self.bytes(10)?;
                 let value = f64::from_le_bytes(bytes[..8].try_into().map_err(|_| ())?);
