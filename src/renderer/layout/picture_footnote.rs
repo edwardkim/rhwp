@@ -16,7 +16,7 @@ use super::{footnote_separator_length_px, LayoutEngine, ParagraphVerticalSpacing
 use crate::model::bin_data::BinDataContent;
 use crate::model::control::Control;
 use crate::model::footnote::{FootnoteShape, NumberFormat};
-use crate::model::paragraph::{LineSeg, Paragraph};
+use crate::model::paragraph::{LineSeg, NumberingMarker, Paragraph};
 use crate::model::shape::{
     Caption, CaptionDirection, CommonObjAttr, HorzAlign, TextWrap, VertAlign, VertRelTo,
 };
@@ -27,7 +27,7 @@ pub(crate) struct BodyPicturePlacement {
     pub content_bottom: f64,
 }
 
-use crate::model::style::{Alignment, LineSpacingType};
+use crate::model::style::{Alignment, HeadType, LineSpacingType};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FootnoteParagraphRoute {
@@ -2561,7 +2561,29 @@ impl LayoutEngine {
                             shape.number_code_superscript,
                         ) + placement.spacing.after;
                 } else {
-                    let composed = numbered.as_ref().unwrap_or(&composed);
+                    // 번호 문단 뒤에 이어지는 각주 문단도 본문처럼 자기 글머리표를 첫 줄에 싣는다.
+                    // 각주 문단에는 문서 순서 번호가 없으므로, 세는 번호는 그리지 않고 고정 문자열
+                    // 형식만 싣는다(문서 #568 24쪽 각주 7: 4수준 형식이 `․`).
+                    let head_type = styles
+                        .para_styles
+                        .get(usize::from(para.para_shape_id))
+                        .map(|style| style.head_type);
+                    let headed = if numbered.is_some() {
+                        None
+                    } else if head_type == Some(HeadType::Bullet)
+                        || matches!(para.numbering_marker, NumberingMarker::Text(..))
+                    {
+                        self.apply_paragraph_numbering(Some(&composed), para, styles, 0)
+                    } else {
+                        super::paragraph_layout::literal_numbering_head_text(para, styles).map(
+                            |head| {
+                                let mut headed = composed.clone();
+                                headed.numbering_text = Some(head);
+                                headed
+                            },
+                        )
+                    };
+                    let composed = numbered.as_ref().or(headed.as_ref()).unwrap_or(&composed);
                     let first_new_child = fn_node.children.len();
                     // 각주 줄도 원본 인라인 개체와 문서의 BinData를 소비한다.
                     // 텍스트 줄만 전달하면 높이는 예약하면서 TAC 표·그림을

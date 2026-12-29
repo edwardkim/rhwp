@@ -13,6 +13,9 @@ pub(super) fn layout_command(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox>
         // Vert·VERT는 AST에서 이중 세로선이다. 한컴 2020·2024 Print는
         // U+2225를 사용하지만, 관계 기호의 양옆 여백은 붙이지 않는다.
         "‖" => "∥",
+        // HYhwpEQ 1.13의 문자표에는 U+2209만 있고 U+2208이 없다. 한글 2020 Print는
+        // 한컴바탕 글리프를 한 em 전진한다(문서 #568 23·26쪽, 9.9·14.7px).
+        "∈" => "∈",
         _ => return None,
     };
     let em = super::source_roman_advance::em_advance(fs, dpi).unwrap_or(fs);

@@ -358,12 +358,15 @@ fn stored_empty_full_band_tac_table_top(
 }
 
 /// 글자 없는 host 의 저장 줄 하나에 TAC 표 하나만 있고, 그 줄의 글자 높이가 표 띠
-/// (`표 높이 + 위·아래 바깥 여백`)보다 큰 경우 표 아래끝을 그 줄의 기준선에 둔다.
+/// (`표 높이 + 위·아래 바깥 여백`)보다 큰 경우 표 띠를 그 줄의 기준선에 맞춘다.
 ///
-/// 줄 높이는 글자와 개체 중 큰 쪽이 정하고 개체 아래끝은 기준선에 놓인다. 개체가 줄을
+/// 줄 높이는 글자와 개체 중 큰 쪽이 정한다. 개체 띠는 줄과 같은 비율(기준선/줄 높이, 85%)로
+/// 기준선 위아래에 걸친다. 한/글 2020 인쇄본에서 띠 662HU·382HU·982HU·880HU를 1200HU 줄에
+/// 놓으면 표 위끝이 줄 위 590·697·482·412HU이고, 482HU 띠를 1300HU 줄에 놓은 36439173도
+/// 앞 기준선에서 1834HU 아래(비율 계산 1835HU)다. 개체가 줄을
 /// 정한 줄은 한컴이 `text_height`를 표 띠로 저장하므로(같은 쪽의 결재 표 lh=th=7432)
 /// 이 조건에 들지 않는다. 문단 글자 크기가 표보다 큰 빈 문단(36439173: 13pt 빈 줄의
-/// 482HU 구분선 표, lh=th=1300·bl=1105)은 표 위끝이 `bl - 띠`만큼 내려가고 줄은 저장
+/// 482HU 구분선 표, lh=th=1300·bl=1105)은 표 위끝이 그 비율만큼 내려가고 줄은 저장
 /// `line_height` 를 끝까지 점유한다. 문단에 저장 줄이 여럿이면 표가 자기 줄을 홀로
 /// 소유할 때 그 줄로 판정한다(36300012: 둘째 줄의 480HU 띠 표, lh=th=1300·bl=1105).
 /// 반환값은 (줄 맨 위→표 띠 위끝, 줄 높이) px.
@@ -416,11 +419,11 @@ fn text_dominant_empty_tac_line(
     {
         return None;
     }
-    let lead_hu = i64::from(seg.baseline_distance) - band_hu;
-    Some((
-        hwpunit_to_px(lead_hu as i32, dpi),
-        hwpunit_to_px(seg.line_height, dpi),
-    ))
+    // 개체 상자도 줄과 같은 비율로 기준선 위아래에 걸친다(글자처럼 취급 그림과 같은 규칙).
+    let ascent = f64::from(seg.baseline_distance) / f64::from(seg.line_height);
+    let line_height = hwpunit_to_px(seg.line_height, dpi);
+    let band = hwpunit_to_px(band_hu as i32, dpi);
+    Some(((line_height - band) * ascent, line_height))
 }
 
 /// [#8507] 글자 없는 host 의 개체 줄을 rhwp 가 재조판했을 때, 표가 첫 줄이 아닌 자기 줄에
@@ -6175,24 +6178,26 @@ impl LayoutEngine {
                 .iter()
                 .find_map(|child| image_owner(child, para_index, control_index))
         }
-        fn offset_frame(
-            node: &mut RenderNode,
-            owner: crate::renderer::render_tree::NodeId,
-            dy: f64,
-        ) {
-            // 형제 또는 별도 줄 아래에 있는 테두리도 좌표 추정 없이 소유 ID로 찾는다.
-            if node.id == owner
-                || matches!(&node.node_type, RenderNodeType::Rectangle(rect)
-                    if rect.image_frame_owner == Some(owner))
-            {
-                node.bbox.y += dy;
-            }
-            for child in &mut node.children {
-                offset_frame(child, owner, dy);
-            }
-        }
         if let Some(owner) = image_owner(node, para_index, control_index) {
-            offset_frame(node, owner, dy);
+            Self::offset_image_frame_y(node, owner, dy);
+        }
+    }
+
+    /// 그림 노드와 그 그림이 소유한 테두리를 함께 세로로 옮긴다.
+    fn offset_image_frame_y(
+        node: &mut RenderNode,
+        owner: crate::renderer::render_tree::NodeId,
+        dy: f64,
+    ) {
+        // 형제 또는 별도 줄 아래에 있는 테두리도 좌표 추정 없이 소유 ID로 찾는다.
+        if node.id == owner
+            || matches!(&node.node_type, RenderNodeType::Rectangle(rect)
+                if rect.image_frame_owner == Some(owner))
+        {
+            node.bbox.y += dy;
+        }
+        for child in &mut node.children {
+            Self::offset_image_frame_y(child, owner, dy);
         }
     }
 
@@ -10314,6 +10319,7 @@ impl LayoutEngine {
                 paragraphs.get(next)?,
                 styles,
                 self.dpi,
+                col_area.height,
             )
             .map(|spacing| (*first, spacing))
         })();

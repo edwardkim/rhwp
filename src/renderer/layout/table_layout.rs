@@ -10661,6 +10661,19 @@ impl LayoutEngine {
                 (*cursors.inline_x) += margin_l + clamped_w + margin_r;
                 return;
             }
+            if let Some(context) = actx.cell_context.as_ref() {
+                self.layout_inline_picture_caption(
+                    tree,
+                    cell_node,
+                    pic,
+                    (None, ctrl_idx),
+                    0,
+                    context,
+                    actx.styles,
+                    actx.inner_area,
+                    actx.bin_data_content,
+                );
+            }
             (*cursors.inline_x) += pic_w;
         } else {
             // 비-인라인(자리차지/글뒤로/글앞으로) 이미지:

@@ -2786,7 +2786,8 @@ fn measure_scalar_advance<'a>(
             && !style.hangul2024_layout
             && !style.natural_program_metrics
             && matches!(chars[i], '\u{231c}' | '\u{231f}')
-            && original_glyph_face.is_some_and(|face| face == "한양중고딕"))
+            && original_glyph_face
+                .is_some_and(|face| matches!(face.as_str(), "한양중고딕" | "한양신명조")))
         .then_some(1.0);
         // #10522 133쪽 한컴바탕으로 공급된 한컴 인용부호 두 칸은 11.04pt의
         // 원점 간격과 같은 전각이다. 원본 줄 보존 시에도 반각 추정으로 축소하지 않는다.
@@ -3594,6 +3595,27 @@ fn measure_scalar_advance<'a>(
         && latin.map_or(style.source_verified_hft_bold_tracking, |slot| {
             slot.source_verified_hft_bold_tracking
         });
+    // 한양견명조는 원본 HFT 없이 HY견명조로 그려도 전진폭의 소유자는 원본이다. 한컴 2020
+    // Print(#10523 13pt, 문서 #629 15pt)의 음절 전진은 표시 글꼴과 무관하게 0.05em 더 넓다.
+    // HY견명조처럼 이미 굵은 표시 글꼴은 획을 덧그리지 않지만 이 전진은 그대로 남는다.
+    let hanyang_gyeonmyeong_syllable = latin.is_none()
+        && ('가'..='힣').contains(&c)
+        && style.source_verified_hft_bold_tracking
+        && style.metric_font_family.as_deref().map_or_else(
+            // 인쇄 환경이 표시 글꼴을 다시 고르면 측정 이름이 비고 표시 이름에 원본이 남는다.
+            || style.font_family.split(',').next().map(str::trim) == Some("한양견명조"),
+            |face| face == "한양견명조",
+        );
+    // 원본 HFT `명조`의 굵은 음절도 32·24·13pt에서 1.05em씩 전진한다(문서 #630 1·28쪽
+    // 한컴 2020 Print의 Type 3 원점, 보통 굵기 12pt는 1em).
+    let myeongjo_syllable = latin.is_none()
+        && ('가'..='힣').contains(&c)
+        && !style.italic
+        && style.source_font_is_hft
+        && style
+            .original_glyph_metric_family
+            .as_deref()
+            .is_some_and(|face| face == "명조");
     let font_tracking =
         if include_hft_bold_tracking && style.bold && !c.is_whitespace() && !c.is_control() {
             // #1185 저장 줄 확인용 사본에서만 옛 굵기 전진을 재생한다.
@@ -3603,7 +3625,10 @@ fn measure_scalar_advance<'a>(
             } else if otf_advance.is_some() {
                 // 합성 굵기는 실제 글꼴 폭을 바꾸지 않는다. 원본에 독립적으로
                 // 확인된 꾸밈 전진 계약이 있는 경우에만 추가 폭을 적용한다.
-                if otf_metrics.is_some_and(|font| font.needs_faux_bold(c)) {
+                if hanyang_gyeonmyeong_syllable
+                    || myeongjo_syllable
+                    || otf_metrics.is_some_and(|font| font.needs_faux_bold(c))
+                {
                     let verified_source = latin
                         .map_or(style.source_verified_hft_bold_tracking, |slot| {
                             slot.source_verified_hft_bold_tracking
@@ -3615,6 +3640,8 @@ fn measure_scalar_advance<'a>(
                     // 모두 같아야 하며, 결측 글리프의 뒤 프로그램은 이 자격을 빌리지 않는다.
                     if style.source_hwp3_hft_bold
                         || source_hft_metric
+                        || hanyang_gyeonmyeong_syllable
+                        || myeongjo_syllable
                         || verified_program
                         || declared_hangul_tracking
                         || (inferred_hft_fullwidth
@@ -3646,6 +3673,8 @@ fn measure_scalar_advance<'a>(
                 }
             } else if source_hft_metric
                 || declared_hangul_tracking
+                || hanyang_gyeonmyeong_syllable
+                || myeongjo_syllable
                 // HCI Poppy의 굵은 가운뎃점은 /Widths 384를 유지하고
                 // 원본 HFT의 굵기 전진만 더한다(#1180 10·11·20쪽).
                 || (c == '·'
@@ -3681,10 +3710,13 @@ fn measure_scalar_advance<'a>(
     // 한컴 2024 Print의 한양중고딕 굵게·장평 95%에서는 한글 단어 안의
     // 원점은 전각 격자를 따르고 굵기 전진은 단어 경계에서 한 번에 반영된다.
     // 다음 음절이 없을 때만 역순으로 세므로 같은 음절을 두 번 세지 않는다.
+    // 한컴 2020 Print의 한양견명조 굵게·장평 95%(문서 #629 3쪽)도 같다: 7음절 단어 뒤의
+    // 마침표는 음절 격자 끝보다 7×0.05em 오른쪽에서 시작한다.
     let font_tracking = if font_tracking > 0.0
-        && style.hangul2024_layout
-        && style.source_font_is_hft
-        && style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)")
+        && ((style.hangul2024_layout
+            && style.source_font_is_hft
+            && style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)"))
+            || hanyang_gyeonmyeong_syllable)
         && ratio == 0.95
         && letter_spacing == 0.0
         && ('가'..='힣').contains(&c)

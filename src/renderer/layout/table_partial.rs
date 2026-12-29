@@ -3100,6 +3100,17 @@ impl LayoutEngine {
                 (*cursors.inline_x) += margin_l + clamped_w + margin_r;
                 return;
             }
+            self.layout_inline_picture_caption(
+                tree,
+                cell_node,
+                pic,
+                (None, ctrl_idx),
+                0,
+                pctx.cell_context,
+                styles,
+                pctx.inner_area,
+                bin_data_content,
+            );
             (*cursors.inline_x) += pic_w;
         } else {
             // 비인라인 이미지: TopAndBottom+Para 는 row height 증가와
@@ -10039,8 +10050,21 @@ impl LayoutEngine {
                 }
             }
             // 각주 참조 번호
-            for para in &cell.paragraphs {
-                self.add_footnote_superscripts(tree, &mut cell_node, para, styles);
+            // 줄 구성에 번호 자리가 있는 문단은 그 줄을 그릴 때 이미 번호를 넣는다. 본문과 같이
+            // 건너뛰지 않으면 이 조각에 없는 문단의 번호가 다른 문단의 줄 끝에 한 번 더 붙는다.
+            for (para_idx, para) in cell.paragraphs.iter().enumerate() {
+                let has_note = para
+                    .controls
+                    .iter()
+                    .any(|control| matches!(control, Control::Footnote(_) | Control::Endnote(_)));
+                if has_note
+                    && composed_store
+                        .get(para_idx, cell, inner_width, styles, self)
+                        .footnote_positions
+                        .is_empty()
+                {
+                    self.add_footnote_superscripts(tree, &mut cell_node, para, styles);
+                }
             }
 
             // [#4159] `end_cut=[]`인 종료 유닛 창은 이후 continuation이 없다. 재귀

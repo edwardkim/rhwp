@@ -826,11 +826,14 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
         if line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
             && line.line_height > 0
             && line.line_spacing >= 0
-            && ctx.next_stored_vpos().is_some_and(|next| {
-                i64::from(next)
-                    == i64::from(line.vertical_pos)
-                        + i64::from(line.line_height)
-                        + i64::from(line.line_spacing)
+            && ctx.next_stored_line().is_some_and(|next| {
+                let advanced = i64::from(line.vertical_pos)
+                    + i64::from(line.line_height)
+                    + i64::from(line.line_spacing);
+                // 뒤 문단의 첫 저장 줄은 그 문단의 앞 간격까지 지난 자리다(문서 #242 14쪽:
+                // 500 + 1500 + 900 + 앞 간격 500 = 3400).
+                let next_top = i64::from(next.vertical_pos);
+                next_top == advanced || next_top == advanced + i64::from(next.spacing_before)
             }));
     if stored_ladder_advances_anchor_line
         && crate::renderer::layout::para_is_floating_overlay_anchor(para)
