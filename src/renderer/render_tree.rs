@@ -2068,6 +2068,18 @@ impl ImageNode {
         is_hancom_watermark_preset(self.brightness, self.contrast)
     }
 
+    /// #10825: 본문 PNG는 워터마크 값도 밝기·대비로 한 번만 적용한다.
+    /// 배경 채우기의 합성 및 JPEG 전용 변환은 별도 경로를 유지한다.
+    pub(crate) fn uses_direct_png_tone(&self) -> bool {
+        self.fill_mode.is_none()
+            && (self.brightness, self.contrast) == (70, -50)
+            && matches!(self.effect, ImageEffect::GrayScale | ImageEffect::RealPic)
+            && self
+                .data
+                .as_deref()
+                .is_some_and(|data| data.starts_with(b"\x89PNG\r\n\x1a\n"))
+    }
+
     pub fn is_real_picture_watermark_tone_preset(&self) -> bool {
         // `ImageNode` 의 두 필드는 이미 화면 순서다(#6895).
         is_real_picture_watermark_tone_preset(self.effect, self.brightness, self.contrast)

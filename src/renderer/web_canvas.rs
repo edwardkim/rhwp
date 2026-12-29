@@ -1674,8 +1674,11 @@ impl WebCanvasRenderer {
         // 빈 payload는 원본 그림 칸만 보존하며 decode할 이미지 자원이 아니다.
         // 비어 있지 않은 손상 데이터는 기존 decode/오류 경로를 그대로 거친다.
         if let Some(data) = img.data.as_ref().filter(|data| !data.is_empty()) {
-            let preserve_color_watermark = img.is_real_picture_watermark_tone_preset();
-            let is_watermark_image = crate::renderer::image_resolver::is_watermark_image(img);
+            let direct_tone = img.uses_direct_png_tone();
+            let preserve_color_watermark =
+                !direct_tone && img.is_real_picture_watermark_tone_preset();
+            let is_watermark_image =
+                !direct_tone && crate::renderer::image_resolver::is_watermark_image(img);
             let mut baked_watermark = false;
             let render_data: std::borrow::Cow<[u8]> = if preserve_color_watermark {
                 match crate::renderer::image_resolver::real_picture_watermark_fill_bytes_to_hancom_tone_png_bytes(
@@ -1731,8 +1734,8 @@ impl WebCanvasRenderer {
                 self.ctx.set_filter(f);
             }
             // 밝기·대비를 조금 바꾼 그림은 필터만 적용하고 불투명하게 둔다(한컴과 같다).
-            let needs_watermark_opacity =
-                preserve_color_watermark || (img.is_watermark_preset() && !baked_watermark);
+            let needs_watermark_opacity = preserve_color_watermark
+                || (is_watermark_image && img.is_watermark_preset() && !baked_watermark);
             let watermark_opacity = if needs_watermark_opacity {
                 if preserve_color_watermark {
                     REAL_PICTURE_WATERMARK_FILL_OPACITY

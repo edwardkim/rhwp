@@ -2464,9 +2464,10 @@ impl SvgRenderer {
         // RealPic 워터마크 프리셋은 한컴의 색상 있는 배경 워터마크에 맞춰
         // 색감을 살린 뒤 반투명으로 합성한다. 표/셀 배경 fill은 쪽 배경보다
         // 더 투명하게 합성되는 샘플이 있어 opacity만 별도 프로파일을 사용한다.
-        let preserve_color_watermark = img.is_real_picture_watermark_tone_preset();
-        // [Issue #1156] 워터마크 판정 = 밝기·대비가 둘 다 0 이 아님 (effect 무관).
-        let is_watermark_image = crate::renderer::image_resolver::is_watermark_image(img);
+        let direct_tone = img.uses_direct_png_tone();
+        let preserve_color_watermark = !direct_tone && img.is_real_picture_watermark_tone_preset();
+        let is_watermark_image =
+            !direct_tone && crate::renderer::image_resolver::is_watermark_image(img);
         let mime_type = detect_image_mime_type(data);
 
         // WMF → SVG 변환 (브라우저는 WMF를 렌더링할 수 없으므로 SVG로 변환)
@@ -2575,8 +2576,8 @@ impl SvgRenderer {
         // 워터마크 반투명 영역. JPEG baked 워터마크는 이미 한컴 톤으로 픽셀화되어
         // 있으므로 추가 opacity를 적용하지 않는다.
         // 밝기·대비를 조금 바꾼 그림은 필터만 적용하고 불투명하게 둔다(한컴과 같다).
-        let needs_watermark_opacity =
-            preserve_color_watermark || (img.is_watermark_preset() && !baked_watermark);
+        let needs_watermark_opacity = preserve_color_watermark
+            || (is_watermark_image && img.is_watermark_preset() && !baked_watermark);
         if needs_watermark_opacity {
             let opacity = if preserve_color_watermark {
                 REAL_PICTURE_WATERMARK_FILL_OPACITY
