@@ -1,5 +1,5 @@
 {
-  "base_source": "61eb762bc342798ad39dec29cc2dc9d4987badc9",
+  "base_source": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe",
   "candidate_source": "9cdffc15431cea76fe4f676933be68a0993e4162",
   "pages": 1,
   "dpi": 96,
@@ -57,7 +57,7 @@
       },
       "backend": "native-skia",
       "baseline_producer": {
-        "binary_sha256": "2792a7c8ef9653c66c2ebaa3ade525071e7429ab2e766533dd76ad9b49672ad0"
+        "binary_sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
       },
       "candidate_producer": {
         "binary_sha256": "90e7149c7df494ba06f4ac6106cd5ea827ab762b12882084aa7eb66956103c4a"
@@ -113,7 +113,7 @@
           },
           {
             "name": "rhwp_bg.wasm",
-            "sha256": "63e8587657e16f4461d25306b64108a9e79de327fd79a0142be89f4e20d55e29"
+            "sha256": "b201f2f111c9273ada706234f8523060e9d2dbecf56e24fc8cf1b1e2a5252f6e"
           }
         ]
       },
@@ -150,5 +150,10 @@
     "pdf_page_count": 1,
     "pdf_print_method": 0,
     "sha256": "45ef2de18a0700d98dc74955b0d8a1732479e35269f343a27c3aea0e344984a0"
+  },
+  "baseline_wasm_auxiliary_analysis": {
+    "native_source": "61eb762bc342798ad39dec29cc2dc9d4987badc9",
+    "native_sha256": "2792a7c8ef9653c66c2ebaa3ade525071e7429ab2e766533dd76ad9b49672ad0",
+    "scope": "note-structure diagnostics only; all WASM pixels produced by the 00760157 release WASM"
   }
 }
