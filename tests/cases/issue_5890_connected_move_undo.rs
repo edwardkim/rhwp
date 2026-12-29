@@ -1,5 +1,5 @@
 //! 관계형 — #5890 한쪽 앵커 이동과 취소·재실행의 끝점, 경로, 변환 및 저장 바이트.
-//! 주석 갱신 2026-12-30T07:41:19+09:00. 2026-12-30 한컴 2020 Print 96dpi, 2px 이웃 raw 실루엣.
+//! 주석 갱신 2026-12-30T08:47:16+09:00. 2026-12-30 한컴 2020 Print 96dpi, 2px 이웃 raw 실루엣.
 //! connector-stroke.hwp 및 .hwpx 각각 1쪽, 원본·실행 취소 후 저장본 1쪽과 최저 Native 100.00%, fresh WASM 100.00%.
 //! connector-arc.hwp 및 .hwpx 각각 1쪽, 원본·실행 취소 후 저장본 1쪽과 최저 Native 100.00%, fresh WASM 100.00%.
 //! 근거 mydocs/pr/assets/oldest3_20261230/5890/pages.tsv. 그림의 음수 위치와 상쇄 행렬은 좌표와 저장 바이트로 별도 판정.
@@ -83,16 +83,23 @@ fn each_side_restores_route_and_storage_after_repeated_undo_redo() {
         for format in ["hwp", "hwpx"] {
             for ci in [2, 5] {
                 let mut doc = sample(kind, format);
+                let raw = doc.document().sections[0].raw_stream.clone();
+                if format == "hwp" {
+                    assert!(raw.is_some());
+                }
                 let before = save(&doc);
                 let original = connector(&doc).drawing.shape_attr.raw_rendering.clone();
                 let id = move_by(&mut doc, ci, 850);
+                assert!(doc.document().sections[0].raw_stream.is_none());
                 let moved = save(&doc);
                 assert_ne!(before, moved);
                 for _ in 0..2 {
                     doc.swap_picture_transform_native(id).unwrap();
+                    assert!(doc.document().sections[0].raw_stream == raw);
                     assert_eq!(connector(&doc).drawing.shape_attr.raw_rendering, original);
                     assert!(save(&doc) == before, "{kind}.{format} {ci} 취소");
                     doc.swap_picture_transform_native(id).unwrap();
+                    assert!(doc.document().sections[0].raw_stream.is_none());
                     assert!(save(&doc) == moved, "{kind}.{format} {ci} 재실행");
                 }
                 doc.discard_picture_transform_native(id);
