@@ -36,6 +36,7 @@ mod stored_inline_closing_frame;
 mod stored_inline_row_frame;
 mod stored_intra_paragraph_frame;
 mod stored_mixed_opening_frame;
+mod stored_nested_block_cut;
 mod stored_nested_fragment_frame;
 mod stored_nested_frame;
 mod stored_nested_frame_row_end;
@@ -2341,6 +2342,8 @@ struct NestedTableUnitCut {
     start_cut: RowCut,
     end_cut: RowCut,
     terminal: bool,
+    /// 컷이 병합 묶음 `[첫 행, 끝 행)` 의 칸 순서를 가리키면 그 묶음.
+    block: Option<(usize, usize)>,
 }
 
 #[derive(Debug, Clone)]
@@ -17107,6 +17110,7 @@ impl LayoutEngine {
                         start_cut,
                         end_cut: full_cut,
                         terminal: true,
+                        block: None,
                     },
                     height: *rh + row_gap,
                     hard_break_before,
@@ -17181,6 +17185,7 @@ impl LayoutEngine {
                         start_cut,
                         end_cut,
                         terminal,
+                        block: None,
                     },
                     height,
                     hard_break_before: hard || driver_unit.hard_break_before,
@@ -17195,6 +17200,7 @@ impl LayoutEngine {
                         start_cut: full_cut.clone(),
                         end_cut: full_cut,
                         terminal: true,
+                        block: None,
                     },
                     height: frame_tail + row_gap,
                     hard_break_before: false,
@@ -20055,7 +20061,75 @@ impl LayoutEngine {
             let measured_object_frame_row = (!reflow_child_frames)
                 .then(|| self.stored_measured_object_frame_row_count(nt))
                 .flatten();
+            // 원본 줄 재시작으로 나눈 병합 묶음이 이미 내보낸 행.
+            let mut emitted_block_end = 0usize;
             for (ri, rh) in rhs.iter().enumerate() {
+                if ri < emitted_block_end {
+                    continue;
+                }
+                // 병합 칸의 글이 원본에서 쪽을 넘었으면 묶음을 그 줄에서 두 조각으로 나눈다.
+                // 표의 첫 행과 끝 행은 바깥 여백과 host 간격을 함께 소유하므로 아래 경로에 둔다.
+                if let Some(block) = (!reflow_child_frames && ri > 0)
+                    .then(|| self.stored_nested_block_cut(nt, ri, &rhs, styles))
+                    .flatten()
+                    .filter(|block| block.range.1 < nrow)
+                {
+                    let count = block.cut.len();
+                    let pieces = [
+                        (
+                            vec![0; count],
+                            block.cut.clone(),
+                            &block.opening_rows,
+                            false,
+                        ),
+                        (block.cut.clone(), Vec::new(), &block.closing_rows, true),
+                    ];
+                    for (start_cut, end_cut, rows, closing) in pieces {
+                        let height = rows.iter().sum::<f64>();
+                        units.push(CellUnit {
+                            height,
+                            following_line_advance: 0.0,
+                            reflowed_line_slot: false,
+                            hard_break_before: closing,
+                            stored_frame_break_before: closing,
+                            page_frame_reset_before: closing,
+                            vpos_gap_before: false,
+                            para_idx: pi,
+                            vis_start: 0,
+                            vis_end: line_count.max(1),
+                            nested_row: Some(if closing { block.range.1 - 1 } else { ri }),
+                            nested_row_flow_edges: Some(
+                                reflowed_nested_row::NestedRowFlowEdges::default(),
+                            ),
+                            overlay_row: None,
+                            nested_table_fragment: Some(NestedTableUnitCut {
+                                start_cut,
+                                end_cut,
+                                terminal: closing,
+                                block: Some(block.range),
+                            }),
+                            mixed_nested_fragment: false,
+                            mixed_nested_trailing: false,
+                            mixed_nested_content_height: 0.0,
+                            mixed_nested_recursive: false,
+                            mixed_nested_starts_after_table: false,
+                            mixed_nested_source_para_idx: None,
+                            recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
+                            top_and_bottom_flow: false,
+                            empty_spacer: false,
+                            owns_stored_closing_line: false,
+                            displaced_frame_start: false,
+                            nested_host_closing_line_height: 0.0,
+                            non_inline_control_range: None,
+                            host_trailing_spacing_charged: false,
+                            carried_float_lead: 0.0,
+                            before_reflow_line: None,
+                        });
+                        (*unit_cum) += height;
+                    }
+                    emitted_block_end = block.range.1;
+                    continue;
+                }
                 // [#4069] CELL 분할 중첩 표는 큰 행을 단일 atom으로 바깥
                 // 원장에 올리지 않는다. 행에서 콘텐츠가 가장 높은 셀의 unit
                 // 경계를 공통 높이 축으로 삼고, 각 경계에서 모든 셀의 누적
@@ -20123,7 +20197,8 @@ impl LayoutEngine {
                     // 분할이 그 표의 계약이다.
                     let driver_is_nested_table_rows = driver.is_some_and(|driver_index| {
                         let units = &row_units[driver_index];
-                        !units.is_empty() && units.iter().all(|unit| unit.nested_row.is_some())
+                        // 글과 중첩 표가 섞인 칸도 그 표의 행 경계가 같은 계약이다.
+                        units.iter().any(|unit| unit.nested_row.is_some())
                     });
                     // 원본 문단 내부의 재시작 표식을 행 원자로 감추지 않는다.
                     // 같은 셀 유닛의 컷을 상위 예약과 실제 부분 표 배치에 전달한다.
@@ -20314,6 +20389,7 @@ impl LayoutEngine {
                                 start_cut,
                                 end_cut,
                                 terminal,
+                                block: None,
                             };
                             let mut flow_edges = reflowed_nested_row::NestedRowFlowEdges::default();
                             let last_row_fragment = fragment_index + 1 == driver_units.len();
@@ -20714,6 +20790,7 @@ impl LayoutEngine {
                         start_cut: Vec::new(),
                         end_cut: Vec::new(),
                         terminal: true,
+                        block: None,
                     }),
                     mixed_nested_fragment: false,
                     mixed_nested_trailing: false,
@@ -34156,7 +34233,34 @@ impl LayoutEngine {
             && !cut.is_block_split
             && !cut.start_cut_is_block;
         let mut complete_rows = complete_frame.then(|| Vec::with_capacity(cut.end_row));
+        // 병합 묶음 컷은 생산자가 정한 행별 높이를 그대로 예약한다.
+        let block_rows = [
+            cut.start_cut_is_block
+                .then(|| (cut.start_row, cut.start_cut.as_slice(), [].as_slice())),
+            cut.is_block_split
+                .then(|| (cut.end_row - 1, [].as_slice(), cut.end_cut.as_slice())),
+        ]
+        .map(|piece| {
+            piece.and_then(|(row, start, end)| {
+                self.stored_nested_block_fragment_rows(
+                    child,
+                    row,
+                    &resolved_rows,
+                    start,
+                    end,
+                    styles,
+                )
+            })
+        });
         for row in cut.start_row..cut.end_row {
+            if let Some(height) = block_rows
+                .iter()
+                .flatten()
+                .find_map(|(first, rows)| rows.get(row.checked_sub(*first)?).copied())
+            {
+                physical += height;
+                continue;
+            }
             let start_cut = if row == cut.start_row {
                 cut.start_cut.as_slice()
             } else {
