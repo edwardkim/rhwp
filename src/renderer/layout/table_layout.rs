@@ -20946,6 +20946,521 @@ impl LayoutEngine {
         false
     }
 
+    /// 표와 텍스트가 함께 있는 문단의 유닛 생산(#11046 2단계 2B U4 핸들러 이동).
+    /// 반환 true는 이동 전 분기의 continue, false는 뒤 처리로의 통과와 같다.
+    #[allow(clippy::too_many_arguments)]
+    fn produce_units_for_table_with_text(
+        &self,
+        prod: &CellUnitProduction<'_>,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        pi: usize,
+        p: &crate::model::paragraph::Paragraph,
+        comp: &ComposedParagraph,
+        source_controls: &[Control],
+        line_count: usize,
+        text_reflowed: bool,
+        use_vpos_unit_positions: bool,
+        is_block_rowbreak: bool,
+        is_last_para: bool,
+        host_is_cell_last_para: bool,
+        cell_first_vpos: i32,
+        cell_has_stored_square_picture_flow: bool,
+        vpos_gap_threshold_hu: i32,
+        line_core_height: f64,
+        spacing_before: f64,
+        spacing_after: f64,
+        para_non_inline_extra_h: f64,
+        para_other_non_inline_h: f64,
+        para_top_and_bottom_h: f64,
+        para_other_non_inline_controls: &[(usize, f64)],
+        vpos_gap_before_para: bool,
+        stored_frame_break_before: impl Fn(usize) -> bool,
+        line_reset_before: impl Fn(usize) -> bool,
+        corrected_h: impl Fn(&ComposedLine, usize) -> f64,
+        units: &mut Vec<CellUnit>,
+        unit_cum: &mut f64,
+    ) -> bool {
+        let nested_h: f64 = source_controls
+            .iter()
+            .map(|ctrl| {
+                if let Control::Table(t) = ctrl {
+                    self.calc_nested_table_height(t, styles)
+                        + if host_is_cell_last_para {
+                            para_relative_float_table_lead(t, self.dpi)
+                        } else {
+                            0.0
+                        }
+                } else {
+                    0.0
+                }
+            })
+            .sum();
+        if nested_h > 0.0 {
+            let host_unit_start = units.len();
+            let before_host_units = *unit_cum;
+            let stored_before_visible_host = (line_count == p.line_segs.len())
+                .then(|| self.stored_nested_before_visible_host(table, cell, pi, styles))
+                .flatten();
+            let stored_float_frame =
+                source_controls.iter().enumerate().find_map(|(ci, c)| {
+                    let Control::Table(child) = c else {
+                        return None;
+                    };
+                    self.stored_nested_float_placement(
+                        table, cell, pi, child, ci, 0.0, styles,
+                    )
+                });
+            for (li, line) in comp.lines.iter().enumerate() {
+                let h = corrected_h(line, li);
+                let ls = hwpunit_to_px(line.line_spacing, self.dpi);
+                let is_cell_last_line = is_last_para && li + 1 == line_count;
+                // 셀 마지막 줄의 높이는 유지하고, 뒤에 줄이 없으면 줄간격은 제외한다.
+                let include_trailing_ls = !is_cell_last_line;
+                let mut lh = if include_trailing_ls { h + ls } else { h };
+                if li == 0 {
+                    lh += spacing_before;
+                }
+                if li == line_count - 1 {
+                    lh += spacing_after;
+                }
+                let hard_break_before = line_reset_before(li);
+                let mut vpos_gap_before = if li == 0 {
+                    vpos_gap_before_para
+                } else if use_vpos_unit_positions && cell_first_vpos == 0 {
+                    match (p.line_segs.get(li - 1), p.line_segs.get(li)) {
+                        (Some(prev), Some(cur))
+                            if !line_seg_is_synthetic(prev)
+                                && !line_seg_is_synthetic(cur) =>
+                        {
+                            cur.vertical_pos
+                                > prev.vertical_pos
+                                    + prev.line_height
+                                    + prev.line_spacing
+                                    + vpos_gap_threshold_hu
+                        }
+                        _ => false,
+                    }
+                } else {
+                    false
+                };
+                if let Some(frame) = stored_before_visible_host.filter(|_| li == 0) {
+                    lh -= frame.anchor_y;
+                    vpos_gap_before = true;
+                } else if prod.snaps_to_stored_frame(pi, li) {
+                    if let Some(seg) = p.line_segs.get(li) {
+                        if !line_seg_is_synthetic(seg) {
+                            let target_top = prod.stored_unit_start_px(
+                                &units,
+                                seg.vertical_pos,
+                                pi == 0 && li == 0,
+                                if li == 0 { spacing_before } else { 0.0 },
+                                pi,
+                                li,
+                            );
+                            if target_top > (*unit_cum) {
+                                lh += target_top - (*unit_cum);
+                                vpos_gap_before = true;
+                            }
+                        }
+                    }
+                }
+                units.push(CellUnit {
+                    height: lh,
+                    following_line_advance: 0.0,
+                    reflowed_line_slot: false,
+                    hard_break_before,
+                    stored_frame_break_before: stored_frame_break_before(li),
+                    // 일반 글줄 경로와 같이 가시성 게이트 전의 저장
+                    // 되감김을 보존한다. TAC 줄을 포함한 mixed 문단도
+                    // 같은 원본 쪽 프레임 경계를 가진다.
+                    page_frame_reset_before: hard_break_before,
+                    vpos_gap_before,
+                    para_idx: pi,
+                    vis_start: li,
+                    vis_end: li + 1,
+                    nested_row: None,
+                    nested_row_flow_edges: None,
+                    overlay_row: None,
+                    nested_table_fragment: None,
+                    mixed_nested_fragment: false,
+                    mixed_nested_trailing: false,
+                    mixed_nested_content_height: 0.0,
+                    mixed_nested_recursive: false,
+                    mixed_nested_starts_after_table: false,
+                    mixed_nested_source_para_idx: None,
+                    recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
+                    top_and_bottom_flow: false,
+                    empty_spacer: false,
+                    owns_stored_closing_line: false,
+                    displaced_frame_start: false,
+                    nested_host_closing_line_height: 0.0,
+                    non_inline_control_range: None,
+                    host_trailing_spacing_charged: false,
+                    carried_float_lead: 0.0,
+                    before_reflow_line: None,
+                });
+                (*unit_cum) += lh;
+            }
+
+            let has_internal_line_reset = p
+                .line_segs
+                .windows(2)
+                .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos);
+            let stored_square_offset = (self.profile.get().hwp5_stored_pagination_layout()
+                && is_block_rowbreak
+                && cell_has_stored_square_picture_flow)
+                .then(|| {
+                    crate::renderer::height_measurer::stored_square_table_anchor_offset(
+                        cell, pi,
+                    )
+                })
+                .flatten();
+            // 문단에 표가 하나뿐이고 그 표가 글 앞·뒤 개체일 때의 그리기 상자.
+            let overlay_frame = match source_controls
+                .iter()
+                .enumerate()
+                .filter_map(|(control_index, control)| match control {
+                    Control::Table(child) => Some((control_index, child.as_ref())),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .as_slice()
+            {
+                [(control_index, child)] => {
+                    crate::renderer::float_placement::nested_overlay_outer_frame(
+                        p,
+                        *control_index,
+                        child,
+                        0.0,
+                        self.calc_nested_table_height(child, styles),
+                        self.dpi,
+                    )
+                }
+                _ => None,
+            };
+            let target_h = if stored_before_visible_host.is_some()
+                || (!text_reflowed
+                    && !self.profile.get().session_edited()
+                    && ((self.profile.get().hwp5_stored_pagination_layout()
+                        && crate::renderer::float_placement::stored_line_holds_inline_table(p))
+                        || ((self.profile.get().hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
+                            && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p))))
+            {
+                // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
+                0.0
+            } else if let Some(frame) = stored_float_frame {
+                // 위에서 이미 계상한 호스트 줄과 float의 겹치는 예약을 뺀다.
+                // 이 원장과 paint가 동일한 앵커 줄 및 바깥 여백을 소비한다.
+                frame.occupied_bottom - ((*unit_cum) - before_host_units)
+            } else if let Some(offset) = stored_square_offset {
+                // 전체·부분 paint가 사용하는 같은 저장 호스트 원점이다.
+                // 표의 바깥 여백을 포함한 상자는 offset+nested_h에서 끝난다.
+                // 호스트 글줄 뒤에 표와 추정 간격을 다시 더하지 않는다.
+                hwpunit_to_px(offset, self.dpi) + nested_h - ((*unit_cum) - before_host_units)
+            } else if let Some(frame) = overlay_frame {
+                // [#8715] 글 앞·뒤 중첩 표는 그리기와 같은 문단 원점 + 세로 오프셋에
+                // 놓이고, 칸은 그 상자 끝까지 내용을 담는다. 이미 계상한 호스트 줄을 뺀다.
+                (frame.end - ((*unit_cum) - before_host_units)).max(0.0)
+            } else if let Some(offset) = visible_host_table_lead(p, self.dpi) {
+                // nested_h에는 마지막 문단에서만 offset이 포함되어 있다.
+                let body = if host_is_cell_last_para {
+                    nested_h - offset
+                } else {
+                    nested_h
+                };
+                body + (offset + spacing_before - ((*unit_cum) - before_host_units)).max(0.0)
+            } else if has_internal_line_reset {
+                (nested_h + 4.0 - line_core_height).max(0.0)
+            } else {
+                nested_h + 4.0
+            };
+            if target_h > 0.5 {
+                let mut fragment_heights: Vec<NestedFlowFragment> = source_controls
+                    .iter()
+                    .filter_map(|ctrl| {
+                        if let Control::Table(t) = ctrl {
+                            let mut fragments =
+                                self.nested_table_mixed_fragment_heights(t, styles);
+                            if (self.profile.get().hwp5_stored_pagination_layout()
+                                || self.profile.get().hwp5_origin_hwpx())
+                                && !self.profile.get().session_edited()
+                                && t.cells.len() == 1
+                                && (t.cells[0].saved_reset_closes_initial_table_frame(t)
+                                    || self.saved_nested_row_frames(t, styles).is_some())
+                                && fragments.iter().all(|fragment| fragment.recursive)
+                            {
+                                // Each child owns its own outer margins, including
+                                // every source viewport, before fragments concatenate.
+                                for index in 0..fragments.len() {
+                                    let starts = index == 0
+                                        || fragments[index].stored_frame_break_before;
+                                    let ends = fragments
+                                        .get(index + 1)
+                                        .is_none_or(|next| next.stored_frame_break_before);
+                                    fragments[index].height += if starts {
+                                        hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
+                                    } else {
+                                        0.0
+                                    } + if ends {
+                                        hwpunit_to_px(
+                                            t.outer_margin_bottom as i32,
+                                            self.dpi,
+                                        )
+                                    } else {
+                                        0.0
+                                    };
+                                }
+                            }
+                            Some(fragments)
+                        } else {
+                            None
+                        }
+                    })
+                    .flatten()
+                    .collect();
+                let row_fragments = if fragment_heights.is_empty() {
+                    match source_controls
+                        .iter()
+                        .filter_map(|ctrl| match ctrl {
+                            Control::Table(t) => Some(t.as_ref()),
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>()
+                        .as_slice()
+                    {
+                        [nt] => self.text_host_nested_row_fragments(
+                            nt,
+                            styles,
+                            visible_host_table_lead(p, self.dpi).is_some(),
+                        ),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                if let Some(mut rows) = row_fragments {
+                    // 행 조각 합과 이 문단의 표 예약(`target_h`)의 차이는 호스트
+                    // 글줄 끝에서 표 위끝까지의 오프셋과 아래 바깥여백이다. 앞 몫은
+                    // 첫 행 조각이 소유한다(빈 호스트 행 유닛의 om_top 과 같은 자리).
+                    let rows_total: f64 = rows.iter().map(|fragment| fragment.height).sum();
+                    let anchor_line =
+                        Self::nested_table_precedes_host_anchor_line(p, line_count);
+                    let outer_margins = source_controls
+                        .iter()
+                        .find_map(|ctrl| match ctrl {
+                            Control::Table(t) => Some(hwpunit_to_px(
+                                i32::from(t.outer_margin_top)
+                                    + i32::from(t.outer_margin_bottom),
+                                self.dpi,
+                            )),
+                            _ => None,
+                        })
+                        .unwrap_or(0.0);
+                    // A table preceding its anchor line consumes the projected
+                    // rows and both outer margins before the line begins.
+                    // The saved host origin may already be past the table.
+                    let lead = if anchor_line.is_some() {
+                        outer_margins
+                    } else {
+                        (target_h - rows_total).max(0.0)
+                    };
+                    if let Some(first) = rows.first_mut() {
+                        first.height += lead;
+                    }
+                    // 바깥여백을 뺀 나머지가 호스트 글줄 끝→표 위끝 오프셋이다.
+                    let carried_lead = (lead - outer_margins).max(0.0);
+                    for (index, fragment) in rows.into_iter().enumerate() {
+                        let height = fragment.height;
+                        units.push(CellUnit {
+                            height,
+                            following_line_advance: 0.0,
+                            reflowed_line_slot: false,
+                            hard_break_before: fragment.hard_break_before,
+                            stored_frame_break_before: fragment.stored_frame_break_before,
+                            page_frame_reset_before: fragment.hard_break_before,
+                            vpos_gap_before: false,
+                            para_idx: pi,
+                            vis_start: line_count,
+                            vis_end: line_count,
+                            nested_row: Some(fragment.row),
+                            nested_row_flow_edges: None,
+                            overlay_row: None,
+                            nested_table_fragment: Some(fragment.cut),
+                            mixed_nested_fragment: false,
+                            mixed_nested_trailing: false,
+                            mixed_nested_content_height: 0.0,
+                            mixed_nested_recursive: false,
+                            mixed_nested_starts_after_table: false,
+                            mixed_nested_source_para_idx: None,
+                            recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
+                            top_and_bottom_flow: false,
+                            empty_spacer: false,
+                            owns_stored_closing_line: false,
+                            displaced_frame_start: false,
+                            nested_host_closing_line_height: 0.0,
+                            non_inline_control_range: None,
+                            host_trailing_spacing_charged: false,
+                            carried_float_lead: if index == 0 { carried_lead } else { 0.0 },
+                            before_reflow_line: None,
+                        });
+                        (*unit_cum) += height;
+                    }
+                    if let Some(anchor_line) = anchor_line {
+                        let anchor = host_unit_start + anchor_line;
+                        let first_row = host_unit_start + line_count;
+                        let (prefix, rows) = units.split_at_mut(first_row);
+                        let line = &mut prefix[anchor];
+                        if let Some(row) = rows.first_mut() {
+                            // If the source anchor line opens a page, the table
+                            // preceding it opens that same physical frame.
+                            row.hard_break_before |=
+                                std::mem::take(&mut line.hard_break_before);
+                            row.stored_frame_break_before |=
+                                std::mem::take(&mut line.stored_frame_break_before);
+                            row.page_frame_reset_before |=
+                                std::mem::take(&mut line.page_frame_reset_before);
+                        }
+                        units[anchor..].rotate_left(line_count - anchor_line);
+                    }
+                } else if fragment_heights.is_empty() {
+                    const NESTED_FRAGMENT_UNIT_PX: f64 = 16.0;
+                    let mut remaining = target_h;
+                    while remaining > 0.5 {
+                        let h = remaining.min(NESTED_FRAGMENT_UNIT_PX);
+                        fragment_heights.push(NestedFlowFragment {
+                            height: h,
+                            hard_break_before: false,
+                            stored_frame_break_before: false,
+                            trailing: false,
+                            content_height: h,
+                            recursive: false,
+                            starts_after_table: false,
+                            source_para_idx: None,
+                            recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
+                        });
+                        remaining -= h;
+                    }
+                } else if self.profile.get().hwp5_stored_pagination_layout()
+                    && !self.profile.get().session_edited()
+                    && source_controls
+                        .iter()
+                        .filter_map(|ctrl| match ctrl {
+                            Control::Table(table) => Some(table),
+                            _ => None,
+                        })
+                        .all(|table| {
+                            table.cells.len() == 1
+                                && table.cells[0]
+                                    .saved_reset_closes_initial_table_frame(table)
+                        })
+                    && fragment_heights.iter().all(|fragment| fragment.recursive)
+                {
+                    // Source viewport padding and each child's outer margins
+                    // already belong to the projected fragments, not an aggregate
+                    // legacy target that can transfer the final frame into the first.
+                } else {
+                    let current_h: f64 = fragment_heights
+                        .iter()
+                        .map(|fragment| fragment.height)
+                        .sum();
+                    // [Task #1809] top pad 차감(c7dbe8a2, 종전 HWPX 한정)을 소스
+                    // 무관화 — 한글 편집기 대조에서 pad 적용 컷 위치가 정답
+                    // (admrul_0556 p1 조각 하단: 한글 808.8 = pad 적용 808.7,
+                    // 미적용 810.1). HWP5 재파스에도 동일 적용해야 정합.
+                    let hwpx_rowbreak_top_pad = if is_block_rowbreak
+                        && !has_internal_line_reset
+                        && stored_float_frame.is_none()
+                    {
+                        source_controls
+                            .iter()
+                            .filter_map(|ctrl| {
+                                if let Control::Table(t) = ctrl {
+                                    let top_pad = t
+                                        .cells
+                                        .iter()
+                                        .filter(|cell| cell.row == 0)
+                                        .map(|cell| {
+                                            let (_, _, pad_top, _) =
+                                                self.resolve_cell_padding(cell, t);
+                                            pad_top
+                                        })
+                                        .fold(0.0f64, f64::max);
+                                    Some(top_pad)
+                                } else {
+                                    None
+                                }
+                            })
+                            .sum::<f64>()
+                    } else {
+                        0.0
+                    };
+                    let top_up = (target_h - current_h).max(0.0);
+                    let target_h = target_h - hwpx_rowbreak_top_pad.min(top_up);
+                    if target_h > current_h + 0.5 {
+                        if let Some(first) = fragment_heights.first_mut() {
+                            first.height += target_h - current_h;
+                            first.content_height = first.content_height.max(first.height);
+                        }
+                    }
+                }
+                for fragment in fragment_heights {
+                    units.push(CellUnit {
+                        height: fragment.height,
+                        following_line_advance: 0.0,
+                        reflowed_line_slot: false,
+                        hard_break_before: fragment.hard_break_before,
+                        stored_frame_break_before: fragment.stored_frame_break_before,
+                        page_frame_reset_before: false,
+                        vpos_gap_before: false,
+                        para_idx: pi,
+                        vis_start: line_count,
+                        vis_end: line_count,
+                        nested_row: None,
+                        nested_row_flow_edges: None,
+                        overlay_row: None,
+                        nested_table_fragment: None,
+                        mixed_nested_fragment: true,
+                        mixed_nested_trailing: fragment.trailing,
+                        mixed_nested_content_height: fragment.content_height,
+                        mixed_nested_recursive: fragment.recursive,
+                        mixed_nested_starts_after_table: fragment.starts_after_table,
+                        mixed_nested_source_para_idx: fragment.source_para_idx,
+                        recursive_block_prelude_role: fragment.recursive_block_prelude_role,
+                        top_and_bottom_flow: false,
+                        empty_spacer: false,
+                        owns_stored_closing_line: false,
+                        displaced_frame_start: false,
+                        nested_host_closing_line_height: 0.0,
+                        non_inline_control_range: None,
+                        host_trailing_spacing_charged: false,
+                        carried_float_lead: 0.0,
+                        before_reflow_line: None,
+                    });
+                    (*unit_cum) += fragment.height;
+                }
+            }
+            prod.attach_stored_square_picture_owner(units, pi);
+            let non_inline_range = append_non_inline_units(
+                units,
+                pi,
+                para_non_inline_extra_h,
+                para_top_and_bottom_h,
+                para_other_non_inline_h,
+                self.paragraph_cell_top_and_bottom_control_range(&source_controls),
+            );
+            tag_other_non_inline_control_units(
+                units,
+                non_inline_range,
+                &para_other_non_inline_controls,
+            );
+            return true;
+        }
+        false
+    }
+
     fn cell_units_uncached(
         &self,
         cell: &crate::model::table::Cell,
@@ -22231,480 +22746,38 @@ impl LayoutEngine {
                 }
             }
             if has_separate_table_units && !p.text.trim().is_empty() && line_count > 0 {
-                let nested_h: f64 = source_controls
-                    .iter()
-                    .map(|ctrl| {
-                        if let Control::Table(t) = ctrl {
-                            self.calc_nested_table_height(t, styles)
-                                + if host_is_cell_last_para {
-                                    para_relative_float_table_lead(t, self.dpi)
-                                } else {
-                                    0.0
-                                }
-                        } else {
-                            0.0
-                        }
-                    })
-                    .sum();
-                if nested_h > 0.0 {
-                    let host_unit_start = units.len();
-                    let before_host_units = unit_cum;
-                    let stored_before_visible_host = (line_count == p.line_segs.len())
-                        .then(|| self.stored_nested_before_visible_host(table, cell, pi, styles))
-                        .flatten();
-                    let stored_float_frame =
-                        source_controls.iter().enumerate().find_map(|(ci, c)| {
-                            let Control::Table(child) = c else {
-                                return None;
-                            };
-                            self.stored_nested_float_placement(
-                                table, cell, pi, child, ci, 0.0, styles,
-                            )
-                        });
-                    for (li, line) in comp.lines.iter().enumerate() {
-                        let h = corrected_h(line, li);
-                        let ls = hwpunit_to_px(line.line_spacing, self.dpi);
-                        let is_cell_last_line = is_last_para && li + 1 == line_count;
-                        // 셀 마지막 줄의 높이는 유지하고, 뒤에 줄이 없으면 줄간격은 제외한다.
-                        let include_trailing_ls = !is_cell_last_line;
-                        let mut lh = if include_trailing_ls { h + ls } else { h };
-                        if li == 0 {
-                            lh += spacing_before;
-                        }
-                        if li == line_count - 1 {
-                            lh += spacing_after;
-                        }
-                        let hard_break_before = line_reset_before(li);
-                        let mut vpos_gap_before = if li == 0 {
-                            vpos_gap_before_para
-                        } else if use_vpos_unit_positions && cell_first_vpos == 0 {
-                            match (p.line_segs.get(li - 1), p.line_segs.get(li)) {
-                                (Some(prev), Some(cur))
-                                    if !line_seg_is_synthetic(prev)
-                                        && !line_seg_is_synthetic(cur) =>
-                                {
-                                    cur.vertical_pos
-                                        > prev.vertical_pos
-                                            + prev.line_height
-                                            + prev.line_spacing
-                                            + vpos_gap_threshold_hu
-                                }
-                                _ => false,
-                            }
-                        } else {
-                            false
-                        };
-                        if let Some(frame) = stored_before_visible_host.filter(|_| li == 0) {
-                            lh -= frame.anchor_y;
-                            vpos_gap_before = true;
-                        } else if prod.snaps_to_stored_frame(pi, li) {
-                            if let Some(seg) = p.line_segs.get(li) {
-                                if !line_seg_is_synthetic(seg) {
-                                    let target_top = prod.stored_unit_start_px(
-                                        &units,
-                                        seg.vertical_pos,
-                                        pi == 0 && li == 0,
-                                        if li == 0 { spacing_before } else { 0.0 },
-                                        pi,
-                                        li,
-                                    );
-                                    if target_top > unit_cum {
-                                        lh += target_top - unit_cum;
-                                        vpos_gap_before = true;
-                                    }
-                                }
-                            }
-                        }
-                        units.push(CellUnit {
-                            height: lh,
-                            following_line_advance: 0.0,
-                            reflowed_line_slot: false,
-                            hard_break_before,
-                            stored_frame_break_before: stored_frame_break_before(li),
-                            // 일반 글줄 경로와 같이 가시성 게이트 전의 저장
-                            // 되감김을 보존한다. TAC 줄을 포함한 mixed 문단도
-                            // 같은 원본 쪽 프레임 경계를 가진다.
-                            page_frame_reset_before: hard_break_before,
-                            vpos_gap_before,
-                            para_idx: pi,
-                            vis_start: li,
-                            vis_end: li + 1,
-                            nested_row: None,
-                            nested_row_flow_edges: None,
-                            overlay_row: None,
-                            nested_table_fragment: None,
-                            mixed_nested_fragment: false,
-                            mixed_nested_trailing: false,
-                            mixed_nested_content_height: 0.0,
-                            mixed_nested_recursive: false,
-                            mixed_nested_starts_after_table: false,
-                            mixed_nested_source_para_idx: None,
-                            recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
-                            top_and_bottom_flow: false,
-                            empty_spacer: false,
-                            owns_stored_closing_line: false,
-                            displaced_frame_start: false,
-                            nested_host_closing_line_height: 0.0,
-                            non_inline_control_range: None,
-                            host_trailing_spacing_charged: false,
-                            carried_float_lead: 0.0,
-                            before_reflow_line: None,
-                        });
-                        unit_cum += lh;
-                    }
-
-                    let has_internal_line_reset = p
-                        .line_segs
-                        .windows(2)
-                        .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos);
-                    let stored_square_offset = (self.profile.get().hwp5_stored_pagination_layout()
-                        && is_block_rowbreak
-                        && cell_has_stored_square_picture_flow)
-                        .then(|| {
-                            crate::renderer::height_measurer::stored_square_table_anchor_offset(
-                                cell, pi,
-                            )
-                        })
-                        .flatten();
-                    // 문단에 표가 하나뿐이고 그 표가 글 앞·뒤 개체일 때의 그리기 상자.
-                    let overlay_frame = match source_controls
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(control_index, control)| match control {
-                            Control::Table(child) => Some((control_index, child.as_ref())),
-                            _ => None,
-                        })
-                        .collect::<Vec<_>>()
-                        .as_slice()
-                    {
-                        [(control_index, child)] => {
-                            crate::renderer::float_placement::nested_overlay_outer_frame(
-                                p,
-                                *control_index,
-                                child,
-                                0.0,
-                                self.calc_nested_table_height(child, styles),
-                                self.dpi,
-                            )
-                        }
-                        _ => None,
-                    };
-                    let target_h = if stored_before_visible_host.is_some()
-                        || (!text_reflowed
-                            && !self.profile.get().session_edited()
-                            && ((self.profile.get().hwp5_stored_pagination_layout()
-                                && crate::renderer::float_placement::stored_line_holds_inline_table(p))
-                                || ((self.profile.get().hwp5_stored_pagination_layout()
-                                    || self.profile.get().hwpx_stored_layout())
-                                    && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p))))
-                    {
-                        // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
-                        0.0
-                    } else if let Some(frame) = stored_float_frame {
-                        // 위에서 이미 계상한 호스트 줄과 float의 겹치는 예약을 뺀다.
-                        // 이 원장과 paint가 동일한 앵커 줄 및 바깥 여백을 소비한다.
-                        frame.occupied_bottom - (unit_cum - before_host_units)
-                    } else if let Some(offset) = stored_square_offset {
-                        // 전체·부분 paint가 사용하는 같은 저장 호스트 원점이다.
-                        // 표의 바깥 여백을 포함한 상자는 offset+nested_h에서 끝난다.
-                        // 호스트 글줄 뒤에 표와 추정 간격을 다시 더하지 않는다.
-                        hwpunit_to_px(offset, self.dpi) + nested_h - (unit_cum - before_host_units)
-                    } else if let Some(frame) = overlay_frame {
-                        // [#8715] 글 앞·뒤 중첩 표는 그리기와 같은 문단 원점 + 세로 오프셋에
-                        // 놓이고, 칸은 그 상자 끝까지 내용을 담는다. 이미 계상한 호스트 줄을 뺀다.
-                        (frame.end - (unit_cum - before_host_units)).max(0.0)
-                    } else if let Some(offset) = visible_host_table_lead(p, self.dpi) {
-                        // nested_h에는 마지막 문단에서만 offset이 포함되어 있다.
-                        let body = if host_is_cell_last_para {
-                            nested_h - offset
-                        } else {
-                            nested_h
-                        };
-                        body + (offset + spacing_before - (unit_cum - before_host_units)).max(0.0)
-                    } else if has_internal_line_reset {
-                        (nested_h + 4.0 - line_core_height).max(0.0)
-                    } else {
-                        nested_h + 4.0
-                    };
-                    if target_h > 0.5 {
-                        let mut fragment_heights: Vec<NestedFlowFragment> = source_controls
-                            .iter()
-                            .filter_map(|ctrl| {
-                                if let Control::Table(t) = ctrl {
-                                    let mut fragments =
-                                        self.nested_table_mixed_fragment_heights(t, styles);
-                                    if (self.profile.get().hwp5_stored_pagination_layout()
-                                        || self.profile.get().hwp5_origin_hwpx())
-                                        && !self.profile.get().session_edited()
-                                        && t.cells.len() == 1
-                                        && (t.cells[0].saved_reset_closes_initial_table_frame(t)
-                                            || self.saved_nested_row_frames(t, styles).is_some())
-                                        && fragments.iter().all(|fragment| fragment.recursive)
-                                    {
-                                        // Each child owns its own outer margins, including
-                                        // every source viewport, before fragments concatenate.
-                                        for index in 0..fragments.len() {
-                                            let starts = index == 0
-                                                || fragments[index].stored_frame_break_before;
-                                            let ends = fragments
-                                                .get(index + 1)
-                                                .is_none_or(|next| next.stored_frame_break_before);
-                                            fragments[index].height += if starts {
-                                                hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
-                                            } else {
-                                                0.0
-                                            } + if ends {
-                                                hwpunit_to_px(
-                                                    t.outer_margin_bottom as i32,
-                                                    self.dpi,
-                                                )
-                                            } else {
-                                                0.0
-                                            };
-                                        }
-                                    }
-                                    Some(fragments)
-                                } else {
-                                    None
-                                }
-                            })
-                            .flatten()
-                            .collect();
-                        let row_fragments = if fragment_heights.is_empty() {
-                            match source_controls
-                                .iter()
-                                .filter_map(|ctrl| match ctrl {
-                                    Control::Table(t) => Some(t.as_ref()),
-                                    _ => None,
-                                })
-                                .collect::<Vec<_>>()
-                                .as_slice()
-                            {
-                                [nt] => self.text_host_nested_row_fragments(
-                                    nt,
-                                    styles,
-                                    visible_host_table_lead(p, self.dpi).is_some(),
-                                ),
-                                _ => None,
-                            }
-                        } else {
-                            None
-                        };
-                        if let Some(mut rows) = row_fragments {
-                            // 행 조각 합과 이 문단의 표 예약(`target_h`)의 차이는 호스트
-                            // 글줄 끝에서 표 위끝까지의 오프셋과 아래 바깥여백이다. 앞 몫은
-                            // 첫 행 조각이 소유한다(빈 호스트 행 유닛의 om_top 과 같은 자리).
-                            let rows_total: f64 = rows.iter().map(|fragment| fragment.height).sum();
-                            let anchor_line =
-                                Self::nested_table_precedes_host_anchor_line(p, line_count);
-                            let outer_margins = source_controls
-                                .iter()
-                                .find_map(|ctrl| match ctrl {
-                                    Control::Table(t) => Some(hwpunit_to_px(
-                                        i32::from(t.outer_margin_top)
-                                            + i32::from(t.outer_margin_bottom),
-                                        self.dpi,
-                                    )),
-                                    _ => None,
-                                })
-                                .unwrap_or(0.0);
-                            // A table preceding its anchor line consumes the projected
-                            // rows and both outer margins before the line begins.
-                            // The saved host origin may already be past the table.
-                            let lead = if anchor_line.is_some() {
-                                outer_margins
-                            } else {
-                                (target_h - rows_total).max(0.0)
-                            };
-                            if let Some(first) = rows.first_mut() {
-                                first.height += lead;
-                            }
-                            // 바깥여백을 뺀 나머지가 호스트 글줄 끝→표 위끝 오프셋이다.
-                            let carried_lead = (lead - outer_margins).max(0.0);
-                            for (index, fragment) in rows.into_iter().enumerate() {
-                                let height = fragment.height;
-                                units.push(CellUnit {
-                                    height,
-                                    following_line_advance: 0.0,
-                                    reflowed_line_slot: false,
-                                    hard_break_before: fragment.hard_break_before,
-                                    stored_frame_break_before: fragment.stored_frame_break_before,
-                                    page_frame_reset_before: fragment.hard_break_before,
-                                    vpos_gap_before: false,
-                                    para_idx: pi,
-                                    vis_start: line_count,
-                                    vis_end: line_count,
-                                    nested_row: Some(fragment.row),
-                                    nested_row_flow_edges: None,
-                                    overlay_row: None,
-                                    nested_table_fragment: Some(fragment.cut),
-                                    mixed_nested_fragment: false,
-                                    mixed_nested_trailing: false,
-                                    mixed_nested_content_height: 0.0,
-                                    mixed_nested_recursive: false,
-                                    mixed_nested_starts_after_table: false,
-                                    mixed_nested_source_para_idx: None,
-                                    recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
-                                    top_and_bottom_flow: false,
-                                    empty_spacer: false,
-                                    owns_stored_closing_line: false,
-                                    displaced_frame_start: false,
-                                    nested_host_closing_line_height: 0.0,
-                                    non_inline_control_range: None,
-                                    host_trailing_spacing_charged: false,
-                                    carried_float_lead: if index == 0 { carried_lead } else { 0.0 },
-                                    before_reflow_line: None,
-                                });
-                                unit_cum += height;
-                            }
-                            if let Some(anchor_line) = anchor_line {
-                                let anchor = host_unit_start + anchor_line;
-                                let first_row = host_unit_start + line_count;
-                                let (prefix, rows) = units.split_at_mut(first_row);
-                                let line = &mut prefix[anchor];
-                                if let Some(row) = rows.first_mut() {
-                                    // If the source anchor line opens a page, the table
-                                    // preceding it opens that same physical frame.
-                                    row.hard_break_before |=
-                                        std::mem::take(&mut line.hard_break_before);
-                                    row.stored_frame_break_before |=
-                                        std::mem::take(&mut line.stored_frame_break_before);
-                                    row.page_frame_reset_before |=
-                                        std::mem::take(&mut line.page_frame_reset_before);
-                                }
-                                units[anchor..].rotate_left(line_count - anchor_line);
-                            }
-                        } else if fragment_heights.is_empty() {
-                            const NESTED_FRAGMENT_UNIT_PX: f64 = 16.0;
-                            let mut remaining = target_h;
-                            while remaining > 0.5 {
-                                let h = remaining.min(NESTED_FRAGMENT_UNIT_PX);
-                                fragment_heights.push(NestedFlowFragment {
-                                    height: h,
-                                    hard_break_before: false,
-                                    stored_frame_break_before: false,
-                                    trailing: false,
-                                    content_height: h,
-                                    recursive: false,
-                                    starts_after_table: false,
-                                    source_para_idx: None,
-                                    recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
-                                });
-                                remaining -= h;
-                            }
-                        } else if self.profile.get().hwp5_stored_pagination_layout()
-                            && !self.profile.get().session_edited()
-                            && source_controls
-                                .iter()
-                                .filter_map(|ctrl| match ctrl {
-                                    Control::Table(table) => Some(table),
-                                    _ => None,
-                                })
-                                .all(|table| {
-                                    table.cells.len() == 1
-                                        && table.cells[0]
-                                            .saved_reset_closes_initial_table_frame(table)
-                                })
-                            && fragment_heights.iter().all(|fragment| fragment.recursive)
-                        {
-                            // Source viewport padding and each child's outer margins
-                            // already belong to the projected fragments, not an aggregate
-                            // legacy target that can transfer the final frame into the first.
-                        } else {
-                            let current_h: f64 = fragment_heights
-                                .iter()
-                                .map(|fragment| fragment.height)
-                                .sum();
-                            // [Task #1809] top pad 차감(c7dbe8a2, 종전 HWPX 한정)을 소스
-                            // 무관화 — 한글 편집기 대조에서 pad 적용 컷 위치가 정답
-                            // (admrul_0556 p1 조각 하단: 한글 808.8 = pad 적용 808.7,
-                            // 미적용 810.1). HWP5 재파스에도 동일 적용해야 정합.
-                            let hwpx_rowbreak_top_pad = if is_block_rowbreak
-                                && !has_internal_line_reset
-                                && stored_float_frame.is_none()
-                            {
-                                source_controls
-                                    .iter()
-                                    .filter_map(|ctrl| {
-                                        if let Control::Table(t) = ctrl {
-                                            let top_pad = t
-                                                .cells
-                                                .iter()
-                                                .filter(|cell| cell.row == 0)
-                                                .map(|cell| {
-                                                    let (_, _, pad_top, _) =
-                                                        self.resolve_cell_padding(cell, t);
-                                                    pad_top
-                                                })
-                                                .fold(0.0f64, f64::max);
-                                            Some(top_pad)
-                                        } else {
-                                            None
-                                        }
-                                    })
-                                    .sum::<f64>()
-                            } else {
-                                0.0
-                            };
-                            let top_up = (target_h - current_h).max(0.0);
-                            let target_h = target_h - hwpx_rowbreak_top_pad.min(top_up);
-                            if target_h > current_h + 0.5 {
-                                if let Some(first) = fragment_heights.first_mut() {
-                                    first.height += target_h - current_h;
-                                    first.content_height = first.content_height.max(first.height);
-                                }
-                            }
-                        }
-                        for fragment in fragment_heights {
-                            units.push(CellUnit {
-                                height: fragment.height,
-                                following_line_advance: 0.0,
-                                reflowed_line_slot: false,
-                                hard_break_before: fragment.hard_break_before,
-                                stored_frame_break_before: fragment.stored_frame_break_before,
-                                page_frame_reset_before: false,
-                                vpos_gap_before: false,
-                                para_idx: pi,
-                                vis_start: line_count,
-                                vis_end: line_count,
-                                nested_row: None,
-                                nested_row_flow_edges: None,
-                                overlay_row: None,
-                                nested_table_fragment: None,
-                                mixed_nested_fragment: true,
-                                mixed_nested_trailing: fragment.trailing,
-                                mixed_nested_content_height: fragment.content_height,
-                                mixed_nested_recursive: fragment.recursive,
-                                mixed_nested_starts_after_table: fragment.starts_after_table,
-                                mixed_nested_source_para_idx: fragment.source_para_idx,
-                                recursive_block_prelude_role: fragment.recursive_block_prelude_role,
-                                top_and_bottom_flow: false,
-                                empty_spacer: false,
-                                owns_stored_closing_line: false,
-                                displaced_frame_start: false,
-                                nested_host_closing_line_height: 0.0,
-                                non_inline_control_range: None,
-                                host_trailing_spacing_charged: false,
-                                carried_float_lead: 0.0,
-                                before_reflow_line: None,
-                            });
-                            unit_cum += fragment.height;
-                        }
-                    }
-                    prod.attach_stored_square_picture_owner(&mut units, pi);
-                    let non_inline_range = append_non_inline_units(
-                        &mut units,
-                        pi,
-                        para_non_inline_extra_h,
-                        para_top_and_bottom_h,
-                        para_other_non_inline_h,
-                        self.paragraph_cell_top_and_bottom_control_range(&source_controls),
-                    );
-                    tag_other_non_inline_control_units(
-                        &mut units,
-                        non_inline_range,
-                        &para_other_non_inline_controls,
-                    );
+                if self.produce_units_for_table_with_text(
+                    &prod,
+                    cell,
+                    table,
+                    styles,
+                    pi,
+                    p,
+                    &comp,
+                    source_controls,
+                    line_count,
+                    text_reflowed,
+                    use_vpos_unit_positions,
+                    is_block_rowbreak,
+                    is_last_para,
+                    host_is_cell_last_para,
+                    cell_first_vpos,
+                    cell_has_stored_square_picture_flow,
+                    vpos_gap_threshold_hu,
+                    line_core_height,
+                    spacing_before,
+                    spacing_after,
+                    para_non_inline_extra_h,
+                    para_other_non_inline_h,
+                    para_top_and_bottom_h,
+                    &para_other_non_inline_controls,
+                    vpos_gap_before_para,
+                    &stored_frame_break_before,
+                    &line_reset_before,
+                    &corrected_h,
+                    &mut units,
+                    &mut unit_cum,
+                ) {
                     continue;
                 }
             }
