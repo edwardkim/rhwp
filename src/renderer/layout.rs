@@ -18860,11 +18860,9 @@ impl LayoutEngine {
                     .get(para_index + 1)
                     .is_some_and(|next| {
                         para_is_empty_topbottom_table_anchor(next)
-                            && !(self.profile.get().hwp5_stored_pagination_layout()
-                                && !self.profile.get().session_edited()
-                                && crate::renderer::stored_float_anchor::stored_anchor_successor_rewinds(
-                                    para, next,
-                                ))
+                            && !crate::renderer::stored_float_anchor::stored_anchor_successor_rewinds(
+                                self.profile.get(), para, next,
+                            )
                     });
                 let suppress_empty_anchor_spacing =
                     is_current_empty_para_float && !next_is_empty_topbottom_table_anchor;

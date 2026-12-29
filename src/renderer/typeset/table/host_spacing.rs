@@ -199,9 +199,12 @@ pub(super) fn resolve(
             // empty anchor belongs after this table's continuation, so it
             // cannot authenticate leading/trailing host spacing on this page.
             // Preserve the stack rule for edited/reflowed or synthetic input.
-            let source_frame_reset = profile().hwp5_stored_pagination_layout()
-                && !profile().session_edited()
-                && crate::renderer::stored_float_anchor::stored_anchor_successor_rewinds(para, p);
+            let source_frame_reset =
+                crate::renderer::stored_float_anchor::stored_anchor_successor_rewinds(
+                    profile(),
+                    para,
+                    p,
+                );
             is_table_anchor && !source_frame_reset
         })
         .unwrap_or(false);
