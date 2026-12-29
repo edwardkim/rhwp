@@ -116,16 +116,16 @@ venv/bin/python scripts/visual_sweep.py --rhwp-bin "$RHWP" --wasm-pkg "$PKG" --f
 재채점에는 원문을 다시 렌더링하지 않으므로 DPI는 null, 게이트는 `not_evaluated`다.
 `pages.tsv`의 게이트는 각 원문과 인쇄본을 직접 비교한 실행에서 읽었다.
 
-## 최종 빌드의 재검증
+## 중간 빌드의 재검증
 
 [시각 검증 후보](https://github.com/edwardkim/rhwp/commit/d4fb82e33e22e4d14cb49ced2ac66a4b7b724c5a)에서
-[최종 코드](https://github.com/edwardkim/rhwp/commit/9251422cf4468a101037e735cb6dda357f3d7807)까지 바뀐 조판 조건은 단별 폭이 다른 문서의
+[중간 코드](https://github.com/edwardkim/rhwp/commit/9251422cf4468a101037e735cb6dda357f3d7807)까지 바뀐 조판 조건은 단별 폭이 다른 문서의
 그림과 배율이 바뀐 글상자의 줄 처리다. 78건의 편집 전 HWPX 본문은 모두 1단이며 묶음과
-글상자는 없었다. 최종 WASM으로 같은 동작을 다시 실행했다. 각 동작의 끝점·경로와 저장 후
+글상자는 없었다. 중간 WASM으로 같은 동작을 다시 실행했다. 각 동작의 끝점·경로와 저장 후
 다시 연 좌표가 같았고, 여섯 상태의 SVG·HWP·HWPX 총 1,404개는 후보와 바이트가 모두 같았다.
 따라서 [원본과 실행 취소 저장본의 쪽별 판정](pages.tsv)은 위 후보로 실행한 측정을 재사용했다.
 
-[빌드 식별값](reuse-tools.tsv) · [최종 동작별 대조](reuse.tsv)
+[빌드 식별값](reuse-tools.tsv) · [중간 동작별 대조](reuse.tsv)
 
 `ordered_sha256`은 편집 전, 이동, 취소 1, 다시 실행 1, 취소 2, 다시 실행 2 순으로
 각 상태의 SVG·HWP·HWPX 파일 SHA-256을 소문자 16진수로 적고 각 값 뒤에 줄바꿈(LF)을
@@ -134,7 +134,7 @@ venv/bin/python scripts/visual_sweep.py --rhwp-bin "$RHWP" --wasm-pkg "$PKG" --f
 ## 연속 이동 제한을 반영한 Studio
 
 [연속 입력을 네 건씩 묶는 변경](https://github.com/edwardkim/rhwp/commit/bb8ae3cf9b6c0e25095cbe34774bbd9c1728795c)은
-위 최종 빌드에서 Studio의 `command.ts`만 바꾸었다. 같은 WASM에 이 Studio를 연결해
+위 중간 빌드에서 Studio의 `command.ts`만 바꾸었다. 같은 WASM에 이 Studio를 연결해
 78건을 다시 실행했다. 한 번 또는 두 번 누른 뒤의 동작 기록과 1,404개 파일도 모두
 같았다. `reuse.tsv`의 `studio_files_equal`은 해당 조작에서 추가로 확인한 파일 수다.
 
@@ -156,3 +156,20 @@ Studio 이동 함수를 사용하고 명령 시각은 100ms 간격으로 주입�
 도형의 가로 위치가 기대값과 일치했다. 이력 1,000개로 마지막 이동 4,000회를 취소하고
 다시 실행했다. 1,000회마다 읽은 양 끝과 경로, SVG 및 두 형식의 저장 바이트도 해당
 시점과 같았다. 이 검사는 실제 시간당 입력 처리량을 측정하지 않는다.
+
+## 조판 보정 후 최종 재검증
+
+[조판 보정 e792a51024](https://github.com/edwardkim/rhwp/commit/e792a51024b1e28965bd1257c463edc23436429a)에서 새로 만든
+[실행 파일과 WASM](repair-builds.tsv)으로 다시 확인했다. 앞의 검사에서 사용한 기준판과
+한글 2020 인쇄본은 유지했다. 이전에 기록한 빌드 정보와 새 빌드 정보를 구분했다.
+
+- [편집 동작 78건](repair-history.tsv)에서 끝점, 꺾은선과 곡선의 경로, 저장 후 다시 연 위치가 모두 같았다.
+  동작마다 여섯 상태의 SVG·HWP·HWPX 18개씩 총 1,404개가 앞서 확인한 후보 및 Studio 보정판과 바이트 단위로 같았다.
+  `ordered_sha256`의 집계 순서는 [기존 대조](reuse.tsv)와 같다.
+- [연속 입력](repair-long.tsv)은 새 WASM을 유지하고 Studio의 이동 명령만 보정 전후로 바꾸어 대조했다.
+  보정 전에는 4,097번째 이동에서 한도에 닿았다. 보정 후 5,000회 이동, 이력 1,000개 취소와 다시 실행을 완료했고
+  초기화 뒤에는 보관 중인 변환 ID가 없었다. [저장·재열기](repair-saves.tsv)도 1,000회마다 비교했다.
+- 원본 4개와 실행 취소 저장본 4개를 Native·fresh WASM으로 다시 출력했다.
+  [총 16건의 판정과 그림 해시](repair-pages.tsv)에서 모두 raw 100.00%였고 각 입력의 출력 PNG, 기준 PDF 그림, 비교 그림, 오버레이 및 검토 그림이
+  이전 후보의 같은 입력과 모두 일치했다. 해당 표의 `metric_path`는 같은 원본 픽셀 쌍을 가리킨다.
+  대표 그림과 쪽별 판정 파일은 그대로 유지했다.
