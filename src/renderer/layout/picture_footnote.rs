@@ -556,7 +556,10 @@ impl LayoutEngine {
         // 셀 안쪽 폭에 맞춰 비율 축소하지 않으며, 넘치는 오른쪽·아래만 셀 경계에서 자른다.
         // 먼저 축소하면 #7333 31쪽 스크린샷과 그 안의 주석 도형이 함께 작아진다. 그 밖의
         // 그림은 기존처럼 컨테이너를 넘지 않도록 비율 유지 축소한다.
-        let preserve_inline_cell_frame = picture.common.treat_as_char && cell_ctx.is_some();
+        // 글상자 안의 떠 있는 그림도 저장 크기 그대로 그린다. 컨테이너 높이는 앵커 줄
+        // 아래에 남은 높이라, 줄 위로 올려 놓은 그림까지 그 높이로 줄이면 안 된다.
+        let preserve_inline_cell_frame =
+            cell_ctx.is_some_and(|ctx| picture.common.treat_as_char || ctx.in_textbox);
         if !preserve_inline_cell_frame {
             // 회전 프레임과 실제 이미지를 같은 비율로 축소해야 중심/회전축이 유지된다.
             if container.width > 0.0 && frame_width > container.width {

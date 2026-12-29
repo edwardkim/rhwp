@@ -183,6 +183,7 @@ pub(crate) fn stored_text_line_cell_minimum(
                 || paragraph.cell_format_vpos_dirty
                 || paragraph.controls.iter().any(|control| {
                     !matches!(control, Control::Equation(equation) if equation.common.treat_as_char)
+                        && !super::cell_control_is_text_metadata(control)
                 })
                 || paragraph.line_segs.is_empty()
                 || paragraph.line_segs.iter().any(|line| {
@@ -3530,6 +3531,137 @@ pub(crate) fn body_para_topbottom_vertical_offset_hu(common: &CommonObjAttr) -> 
     }
 }
 
+/// 문단이 품은 자리차지 그림·도형이 그 문단의 첫 줄을 아래로 미는 높이(HWPUNIT).
+///
+/// 문단 기준 위쪽 정렬 자리차지 개체 하나만 있을 때만 답한다. 여럿이면 쌓기 규칙이 따로 있고,
+/// 표는 표 띠 규칙이 맡는다. 어울림·글 앞뒤 개체는 줄을 아래로 밀지 않으므로 세지 않는다. 줄이 개체 띠를 온전히 비켜 가는 저장 배치인지는 쓰는 쪽이 저장 줄의
+/// 자리와 견주어 확인한다.
+pub(crate) fn own_flow_object_push_hu(para: &Paragraph) -> Option<i32> {
+    let mut objects = para
+        .controls
+        .iter()
+        .filter_map(|control| match control {
+            Control::Picture(picture) => Some(&picture.common),
+            Control::Shape(shape) => Some(shape.common()),
+            _ => None,
+        })
+        .filter(|common| {
+            common.treat_as_char
+                || !matches!(
+                    common.text_wrap,
+                    TextWrap::Square | TextWrap::BehindText | TextWrap::InFrontOfText
+                )
+        });
+    let common = objects.next()?;
+    if objects.next().is_some()
+        || para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(_)))
+        || common.treat_as_char
+        || common.text_wrap != TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+    {
+        return None;
+    }
+    let height = signed_hwpunit(common.height);
+    (height > 0)
+        .then(|| topbottom_flow_vertical_offset_hu(common).checked_add(height))
+        .flatten()?
+        .checked_add(i32::from(common.margin.top) + i32::from(common.margin.bottom))
+}
+
+/// 칸의 저장 사다리에 자기 문단의 자리차지 개체 바로 아래로 밀린 줄이 있는가.
+///
+/// 앞 문단 끝에 개체 높이를 더한 자리와 저장 줄이 정확히 같을 때만 참이다. 이런 칸은 개체와
+/// 그 아래 줄을 모두 사다리가 품고 있어, 줄을 다시 쌓은 높이로는 밀린 줄이 빠진다.
+/// 156489219 5쪽: 앞 문단 끝 10828 + 그림 16241 = 저장 줄 27069.
+pub(crate) fn stored_cell_has_line_below_own_object(paragraphs: &[Paragraph]) -> bool {
+    (1..paragraphs.len())
+        .any(|index| stored_origin_above_pushed_line_hu(paragraphs, index).is_some())
+}
+
+/// 자기 자리차지 개체가 첫 줄을 아래로 민 문단의 문단 위끝(칸 내용 기준 HWPUNIT).
+///
+/// 저장 줄은 개체 아래끝에 있으므로 문단 위끝은 앞 문단 끝이다. 두 값의 차이가 개체 띠와 정확히
+/// 같을 때만 답한다.
+pub(crate) fn stored_origin_above_pushed_line_hu(
+    paragraphs: &[Paragraph],
+    index: usize,
+) -> Option<i32> {
+    let para = paragraphs.get(index)?;
+    let last = paragraphs.get(index.checked_sub(1)?)?.line_segs.last()?;
+    let origin = last
+        .vertical_pos
+        .checked_add(last.line_height)?
+        .checked_add(last.line_spacing)?;
+    (origin.checked_add(own_flow_object_push_hu(para)?)? == para.line_segs.first()?.vertical_pos)
+        .then_some(origin)
+}
+
+/// 같은 문단의 자리차지 표가 문단 첫 줄을 자기 바로 아래로 밀었고, 글자처럼 취급한 표가 그
+/// 첫 줄에 놓인 저장 사다리인가.
+///
+/// 문단 앞 간격은 문단 윗변에서 잰다. 자리차지 표의 바깥 상자가 그 간격보다 크면 첫 줄은
+/// 상자 아래끝에서 바로 시작하므로 앞 간격이 남지 않는다. 148760848 문단 0: 첫 줄 18447 =
+/// 머리표 상자 18165 + 282, 문단 앞 간격 4000 은 저장 위치에 없다. 한/글 2020 Print 도 제목
+/// 표를 머리표 바로 아래에 그린다. 문단 윗변은 쪽 원점이거나 앞 문단 마지막 줄의 끝이어야 한다.
+pub(crate) fn stored_inline_table_line_closes_own_float_band(
+    para: &Paragraph,
+    control_index: usize,
+    prev: Option<&Paragraph>,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let intact = |p: &Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && p.line_segs
+                .iter()
+                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+    };
+    let Some(first) = para.line_segs.first().filter(|_| intact(para)) else {
+        return false;
+    };
+    if !matches!(para.controls.get(control_index), Some(Control::Table(table)) if table.common.treat_as_char)
+        || crate::renderer::layout::control_line_seg_index(para, control_index) != Some(0)
+    {
+        return false;
+    }
+    let mut floats = para.controls[..control_index].iter().filter(|control| {
+        !matches!(
+            control,
+            Control::SectionDef(_) | Control::ColumnDef(_) | Control::PageNumberPos(_)
+        )
+    });
+    let (Some(Control::Table(float)), None) = (floats.next(), floats.next()) else {
+        return false;
+    };
+    let offset = body_para_topbottom_vertical_offset_hu(&float.common);
+    if !is_para_topbottom_float(&float.common)
+        || float.common.vert_align != VertAlign::Top
+        || float.caption.is_some()
+        || offset < 0
+    {
+        return false;
+    }
+    let origin = i64::from(first.vertical_pos)
+        - i64::from(offset)
+        - i64::from(float.outer_margin_top)
+        - i64::from(float.common.height)
+        - i64::from(float.outer_margin_bottom);
+    origin == 0
+        || prev
+            .filter(|previous| intact(previous))
+            .and_then(|previous| previous.line_segs.last())
+            .is_some_and(|last| {
+                i64::from(last.vertical_pos)
+                    + i64::from(last.line_height)
+                    + i64::from(last.line_spacing)
+                    == origin
+            })
+}
+
 /// 문단 기준 위쪽 정렬 자리차지(TopAndBottom) 그림이 음수 세로 오프셋으로 **문단 위끝보다
 /// 위**로 올라간 몫(px). 한/글은 그 몫을 앞 흐름(쪽 위 여백 등) 위에 겹쳐 그리고, 본문 흐름은
 /// 문단 위끝 아래로 들어온 띠(`오프셋 + 높이 + 아래 여백`)만큼만 민다. 2026-12 산업통상부
@@ -5077,7 +5209,14 @@ pub(crate) fn stored_float_frame_before_tac_line(
     let [line] = host.line_segs.as_slice() else {
         return None;
     };
-    let [Control::Table(a), Control::Table(b)] = host.controls.as_slice() else {
+    // 구역 첫 문단은 표 앞에 구역·단·쪽 번호 정의를 함께 싣는다. 흐름을 차지하지 않는다.
+    let mut hosted = host
+        .controls
+        .iter()
+        .filter(|control| !crate::renderer::control_is_body_flow_neutral_marker(control));
+    let (Some(Control::Table(a)), Some(Control::Table(b)), None) =
+        (hosted.next(), hosted.next(), hosted.next())
+    else {
         return None;
     };
     let tac = if std::ptr::eq(a.as_ref(), table) {
@@ -11155,19 +11294,12 @@ pub(crate) fn stored_single_column_cell_flow(
         })
     };
     let multi_column = definitions().any(|columns| columns.column_count > 1);
-    let changes_column_between_lines = |para: &Paragraph| {
-        para.line_segs
-            .windows(2)
-            .any(|lines| lines[1].vertical_pos <= lines[0].vertical_pos)
-    };
     if section_column_spacing_hu < 0
-        || (!multi_column
-            && !paragraphs.iter().enumerate().any(|(index, para)| {
-                (index > 0 || changes_column_between_lines(para))
-                    && para
-                        .controls
-                        .iter()
-                        .any(|control| matches!(control, Control::ColumnDef(_)))
+        || !(multi_column
+            || paragraphs.iter().skip(1).any(|para| {
+                para.controls
+                    .iter()
+                    .any(|control| matches!(control, Control::ColumnDef(_)))
             }))
     {
         return None;
@@ -12832,7 +12964,50 @@ pub(crate) fn whitespace_host_line_below_float(para: &Paragraph) -> bool {
         && first.line_height > 0
         && i64::from(first.line_height) < band
         && matches!(table.common.vert_align, VertAlign::Top)
-        && signed_hwpunit(table.common.vertical_offset) == 0
+        && {
+            // 단을 여는 host 의 저장 줄이 `오프셋 + 표 바깥 상자` 끝에 있으면 오프셋이 있어도
+            // 그 줄은 표 아래로 밀린 줄이다(지구대기감시 별표 3쪽: 83 + 141 + 20836 + 141 = 21201).
+            let offset = i64::from(signed_hwpunit(table.common.vertical_offset));
+            offset == 0 || (offset > 0 && offset + band == i64::from(first.vertical_pos))
+        }
+}
+
+/// 단을 여는 공백 host 의 자리차지 표가 여럿이고 저장 첫 줄이 그 바깥 상자를 모두 쌓은 끝에 있으면,
+/// 그 줄은 표들 아래에서 제 높이를 차지한다. 그 줄 전진(HWPUNIT)을 돌려준다.
+///
+/// 표들이 나란하거나 오프셋으로 벌어진 host 는 이 합과 맞지 않는다(문서 이슈 #140 1쪽:
+/// 3560 + 3363 + 9458 = 저장 줄 16381, 다음 문단 저장 줄 18633 = 16381 + 1500 + 752).
+pub(crate) fn whitespace_host_line_after_float_stack_hu(para: &Paragraph) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if para.text.is_empty()
+        || para_has_non_whitespace_text(para)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+    {
+        return None;
+    }
+    let mut count = 0;
+    let mut stack = 0i64;
+    for control in &para.controls {
+        let Control::Table(table) = control else {
+            continue;
+        };
+        if !is_para_topbottom_float(&table.common) || table.common.vert_align != VertAlign::Top {
+            return None;
+        }
+        count += 1;
+        stack += i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+    }
+    (count > 1 && stack == i64::from(line.vertical_pos))
+        .then(|| line.line_height.checked_add(line.line_spacing))
+        .flatten()
 }
 
 /// 문단 기준 자리차지 표 가운데 **마지막**(컨트롤 순서) 표인가 — host 줄 상자는 그 표 뒤에서 한 번
@@ -13915,7 +14090,7 @@ fn native_folded_empty_rowbreak_host_advance_hu(
     table: &Table,
     next: &Paragraph,
 ) -> Option<i32> {
-    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true, 0)
+    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true, 0, false)
 }
 
 /// 여러 쪽으로 나뉜 빈 host RowBreak 표가 **끝난 뒤** 흐름에 남는 host 줄 전진량.
@@ -13933,6 +14108,8 @@ pub(crate) fn split_rowbreak_empty_host_terminal_line_advance_hu(
     table: &Table,
     next_para: Option<&Paragraph>,
     host_spacing_after_hu: i32,
+    // 저장 위치가 호스트 줄을 꼬리 조각 아래에 두었는가. 칸 나눔 표도 같은 줄을 잇는다.
+    host_line_follows_tail: bool,
 ) -> Option<i32> {
     rowbreak_empty_host_line_advance_hu(
         native_hwp5_layout,
@@ -13941,6 +14118,7 @@ pub(crate) fn split_rowbreak_empty_host_terminal_line_advance_hu(
         next_para?,
         false,
         host_spacing_after_hu,
+        host_line_follows_tail,
     )
 }
 
@@ -13975,6 +14153,7 @@ fn rowbreak_empty_host_line_advance_hu(
     next: &Paragraph,
     leading_offset_contract: bool,
     host_spacing_after_hu: i32,
+    host_line_follows_tail: bool,
 ) -> Option<i32> {
     if native_hwp5_layout && !leading_offset_contract {
         if let Some(line) = square_split_host_line_after_tail(para, table, next) {
@@ -13982,7 +14161,7 @@ fn rowbreak_empty_host_line_advance_hu(
         }
     }
     let cell_break_tail = !leading_offset_contract
-        && host_spacing_after_hu > 0
+        && (host_spacing_after_hu > 0 || host_line_follows_tail)
         && table.layout_page_break() == TablePageBreak::CellBreak;
     let has_non_whitespace_text = |paragraph: &Paragraph| {
         paragraph
@@ -14015,6 +14194,8 @@ fn rowbreak_empty_host_line_advance_hu(
         // 끝 조각 뒤의 다음 문단이 글자처럼 표 하나만 든 줄이어도 그 저장 줄은 실제
         // 흐름 줄이다(156403546 pi=6: 1×3 글자처럼 표, vpos 20923 = host 17787 + 1900 + 1236).
         || !(has_non_whitespace_text(next)
+            // 꼬리 조각 아래로 확인한 호스트 줄이면 다음 문단이 빈 줄이어도 저장 줄이 이어진다.
+            || (host_line_follows_tail && next.controls.is_empty())
             || (!leading_offset_contract
                 && matches!(next.controls.as_slice(), [Control::Table(inline)]
                     if inline.common.treat_as_char)))
@@ -14052,7 +14233,8 @@ fn rowbreak_empty_host_line_advance_hu(
     let has_saved_after = !leading_offset_contract
         && host_spacing_after_hu > 0
         && (residual - i64::from(host_spacing_after_hu)).abs() <= 1;
-    if !has_saved_after && (cell_break_tail || residual.abs() > 1) {
+    // 꼬리 조각 아래로 확인한 호스트 줄은 문단 뒤 간격이 없어도 정확한 사다리가 증거다.
+    if !has_saved_after && ((cell_break_tail && !host_line_follows_tail) || residual.abs() > 1) {
         return None;
     }
     Some(advance)
@@ -14275,8 +14457,24 @@ fn stored_anchor_band_host_line_from_ladder(
             Control::Shape(shape) => shape.common(),
             _ => continue,
         };
-        if matches!(control, Control::Shape(_) | Control::Picture(_))
-            && stored_empty_host_frame::detached_overlay(common)
+        // 글 앞·글 뒤 개체는 줄 자리도 띠도 차지하지 않으므로 이 판정에 관여하지 않는다.
+        if !common.treat_as_char
+            && matches!(
+                common.text_wrap,
+                TextWrap::InFrontOfText | TextWrap::BehindText
+            )
+        {
+            continue;
+        }
+        // 어울림 개체는 줄 옆에 놓여 줄 폭만 줄인다. 저장 줄이 폭을 갖고 그 옆에 있으면
+        // 줄을 띠 아래로 민 것은 자리차지 개체이므로 이 판정에 관여하지 않는다
+        // (공정위 참고자료 표지: 오른쪽 어울림 로고 + 자리차지 표, 줄 폭 31312).
+        if !common.treat_as_char
+            && common.text_wrap == TextWrap::Square
+            && para.line_segs.first().is_some_and(|line| {
+                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    && line.segment_width > 0
+            })
         {
             continue;
         }
@@ -15329,6 +15527,36 @@ pub(crate) fn page_relative_first_fragment_offset_px(table: &Table, dpi: f64) ->
     .then(|| hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi))
 }
 
+/// 글자처럼 취급 표가 줄 하나를 채우고, 자리차지 표의 제어 문자가 놓인 다음 줄은 저장 위치가
+/// 되감겼는가. 되감긴 줄은 다음 쪽에 있으므로 그 줄에 앵커된 표도 앞 줄의 표보다 먼저 놓이지 않고,
+/// 세로 오프셋은 새 쪽 위끝에서 잰다(문서 이슈 #992 3쪽: 본문 위 + 1124HU + 바깥 위 141HU).
+pub(crate) fn stored_float_line_opens_page_after_inline_table(para: &Paragraph) -> bool {
+    para.controls.iter().enumerate().any(|(index, control)| {
+        let Control::Table(table) = control else {
+            return false;
+        };
+        if !is_para_topbottom_float(&table.common) {
+            return false;
+        }
+        let Some(line) =
+            crate::renderer::layout::control_line_seg_index(para, index).filter(|&line| line > 0)
+        else {
+            return false;
+        };
+        let (Some(above), Some(own)) = (para.line_segs.get(line - 1), para.line_segs.get(line))
+        else {
+            return false;
+        };
+        own.vertical_pos < above.vertical_pos
+            && para.controls[..index].iter().enumerate().any(|(ci, c)| {
+                matches!(c, Control::Table(inline)
+                    if inline.common.treat_as_char
+                        && i64::from(above.line_height) >= i64::from(inline.common.height))
+                    && crate::renderer::layout::control_line_seg_index(para, ci) == Some(line - 1)
+            })
+    })
+}
+
 /// [#6143] 문단 기준 양수 오프셋이 **쪽 경계에서 이미 소진**됐는지 판정한다.
 ///
 /// 오프셋의 기준점은 앵커 문단이 놓인 자리다. 저장 사다리가 준 앵커 자리에 오프셋을
@@ -15366,6 +15594,9 @@ pub(crate) fn para_offset_consumed_by_page_break(
     if !available_height.is_finite() || available_height <= 0.0 {
         return false;
     }
+    if stored_float_line_opens_page_after_inline_table(para) {
+        return false;
+    }
     let anchor_top = para
         .line_segs
         .first()
@@ -15395,9 +15626,47 @@ pub(crate) fn para_offset_consumed_by_page_break(
 
 /// [#8737] 셀 내용의 저장 끝(마지막 문단 마지막 줄의 vpos + 줄 높이, HWPUNIT).
 /// 한/글은 셀 세로 정렬을 이 내용 묶음(자리차지 그림 + 그에 밀린 줄 포함)에 적용한다.
+///
+/// 마지막 문단의 앵커 줄이 폭 0 이면 그 줄은 표를 밀지 않고 표가 문단 위끝을 연다. 내용은 그 표의
+/// 바깥 상자 끝까지다(문서 이슈 #305 6쪽: 줄 41797, 표 9356 + 위아래 여백 566, 한컴 인쇄의 칸 위
+/// 여백 23.4px = (55221 - 51719) / 2).
 pub(crate) fn stored_cell_content_extent_hu(paragraphs: &[Paragraph]) -> Option<i32> {
-    let last = paragraphs.last()?.line_segs.last()?;
-    last.vertical_pos.checked_add(last.line_height)
+    let index = paragraphs.len().checked_sub(1)?;
+    let last = paragraphs[index].line_segs.last()?;
+    let line_end = last.vertical_pos.checked_add(last.line_height)?;
+    let Some(origin) = stored_cell_zero_width_line_origin_hu(paragraphs, index) else {
+        return Some(line_end);
+    };
+    let [Control::Table(table)] = paragraphs[index].controls.as_slice() else {
+        return Some(line_end);
+    };
+    let table_end = origin
+        .checked_add(signed_hwpunit(table.common.vertical_offset).max(0))?
+        .checked_add(i32::from(table.outer_margin_top))?
+        .checked_add(i32::try_from(table.common.height).ok()?)?
+        .checked_add(i32::from(table.outer_margin_bottom))?;
+    Some(line_end.max(table_end))
+}
+
+/// 칸의 둘째 이후 문단이 폭 0 앵커 줄로 표를 열 때 그 문단의 위끝(HWPUNIT, 칸 내용 기준).
+///
+/// 저장 줄이 앞 문단의 끝과 같아야 표에 밀리지 않은 문단 위끝이다.
+pub(crate) fn stored_cell_zero_width_line_origin_hu(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    let para = paragraphs.get(para_index)?;
+    let previous = paragraphs[para_index.checked_sub(1)?].line_segs.last()?;
+    let line = para.line_segs.first()?;
+    (super::zero_width_line_hosts_topbottom_table(para)
+        && previous.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && previous
+            .vertical_pos
+            .checked_add(previous.line_height)?
+            .checked_add(previous.line_spacing)?
+            == line.vertical_pos)
+        .then_some(line.vertical_pos)
 }
 
 /// 첫 줄을 수용한 가로 칸의 같은 줄 사다리가 선언한 칸 끝을 넘어가는지 확인한다.

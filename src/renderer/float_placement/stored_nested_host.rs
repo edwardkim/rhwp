@@ -67,6 +67,7 @@ pub(crate) fn stored_nested_host_content_bottom(
 ) -> f64 {
     let origin = paragraphs
         .get(host_index)
+        .filter(|p| host_index > 0 || !super::super::zero_width_line_hosts_topbottom_table(p))
         .and_then(|p| p.line_segs.first())
         .map_or(0.0, |line| super::hwpunit_to_px(line.vertical_pos, dpi));
     let object_bottom = origin + frame.occupied_bottom;

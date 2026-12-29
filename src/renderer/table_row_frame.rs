@@ -4,7 +4,7 @@
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, LineSeg, Paragraph},
-    shape::{SizeCriterion, TextWrap, VertRelTo},
+    shape::{SizeCriterion, TextWrap, VertAlign, VertRelTo},
     table::Table,
 };
 use crate::renderer::float_placement::ParagraphFloatPlacement;
@@ -547,6 +547,81 @@ pub(crate) fn stored_object_cell_closes_within(
     }
     let content = line_end.max(paragraph_anchored_block_end_hu(&cell.paragraphs));
     content + i64::from(cell.effective_vertical_padding_hu(&table.padding)) <= frame
+}
+
+/// 저장 칸에 문단 기준으로 놓인 어울림 안쪽 표의 끝이 표 선언 높이를 닫는 행을 찾아 키운다.
+///
+/// 어울림 개체는 글줄을 밀지 않으므로 줄 사다리만 잰 행 높이에는 그 끝이 들지 않는다.
+/// 줄·안쪽 표·안 여백으로 계산한 행 높이의 합이 표 선언과 원본 단위로 같을 때에만 그 행이
+/// 모자란 높이를 갖는다. 같지 않으면 호출자가 종전처럼 배분한다.
+pub(crate) fn fit_square_child_rows_to_declared_height(
+    table: &Table,
+    row_heights: &mut [f64],
+    dpi: f64,
+) -> bool {
+    if table.common.treat_as_char
+        || table.common.height_criterion != SizeCriterion::Absolute
+        || table.cell_spacing != 0
+        || row_heights.len() != usize::from(table.row_count)
+    {
+        return false;
+    }
+    let row_with_child = |row: usize| {
+        table
+            .cells
+            .iter()
+            .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1 && !cell.dirty_flag)
+            .filter_map(|cell| {
+                let end = square_child_table_end_hu(&cell.paragraphs)?;
+                Some(end + i64::from(cell.effective_vertical_padding_hu(&table.padding)))
+            })
+            .max()
+            .map(|height| hwpunit_to_px(i32::try_from(height).unwrap_or(i32::MAX), dpi))
+    };
+    let total: f64 = (0..row_heights.len())
+        .map(|row| row_with_child(row).unwrap_or(0.0).max(row_heights[row]))
+        .sum();
+    let declared = hwpunit_to_px(table.common.height as i32, dpi);
+    if (total - declared).abs() >= dpi / 7200.0 {
+        return false;
+    }
+    for (row, height) in row_heights.iter_mut().enumerate() {
+        *height = row_with_child(row).unwrap_or(0.0).max(*height);
+    }
+    true
+}
+
+/// 저장 줄을 가진 칸 문단에 문단 위 기준으로 놓인 어울림 안쪽 표들의 가장 아래 끝(HU).
+pub(crate) fn square_child_table_end_hu(paragraphs: &[Paragraph]) -> Option<i64> {
+    paragraphs
+        .iter()
+        .filter(|paragraph| {
+            !paragraph.cell_format_vpos_dirty && !paragraph.stored_text_partition_is_dirty()
+        })
+        .filter_map(|paragraph| {
+            let origin = i64::from(paragraph.line_segs.first()?.vertical_pos);
+            paragraph
+                .controls
+                .iter()
+                .filter_map(|control| match control {
+                    Control::Table(child)
+                        if !child.common.treat_as_char
+                            && child.common.text_wrap == TextWrap::Square
+                            && child.common.vert_rel_to == VertRelTo::Para
+                            && child.common.vert_align == VertAlign::Top =>
+                    {
+                        Some(
+                            origin
+                                + i64::from(child.common.vertical_offset as i32)
+                                + i64::from(child.common.height)
+                                + i64::from(child.outer_margin_bottom),
+                        )
+                    }
+                    _ => None,
+                })
+                .max()
+        })
+        .max()
 }
 
 /// 원본 저장 줄과 선언 상자로 입증한 마지막 행의 빈 띠만 회수한다.

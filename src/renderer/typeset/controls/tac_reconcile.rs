@@ -633,6 +633,31 @@ pub(super) fn measure(
     } else {
         cap
     };
+    // 저장 줄이 앞 자리차지 표의 바깥 상자 끝에서 시작하면, 상한이 센 줄 위에 그 상자가 더 있다.
+    let cap = if profile.session_edited() {
+        cap
+    } else {
+        cap + para
+            .controls
+            .iter()
+            .enumerate()
+            .find_map(|(index, control)| {
+                let Control::Table(table) = control else {
+                    return None;
+                };
+                let measured = measured_tables.iter().find(|measured| {
+                    measured.para_index == para_idx && measured.control_index == index
+                })?;
+                crate::renderer::float_placement::stored_float_frame_before_tac_line(
+                    para,
+                    index,
+                    table,
+                    measured.total_height,
+                    dpi,
+                )
+            })
+            .map_or(0.0, |frame| frame.occupied_bottom - frame.anchor_y)
+    };
     // [#2279 누적Δ] 저장 ladder 가 host paraPr spacing 을 누락한 기계생성
     // 결재문서(HWPX, 빈 host TAC 표): 저장 스텝(다음 문단 vpos−현 vpos)이
     // fmt.total_height(sb+lh+ls+sa)보다 짧으면 생성기가 sa/sb 를 좌표에

@@ -9,7 +9,7 @@ mod table_paint_order;
 mod textless_shape_host;
 use decorated_tac_frame::tac_has_only_in_front_decoration_shapes_before;
 pub(crate) use decorated_tac_frame::{
-    stored_empty_full_band_tac_successor_vpos_hu,
+    stored_empty_full_band_tac_successor_vpos_hu, stored_empty_tac_table_successor_vpos_hu,
     tac_in_front_decoration_fixed_line_spacing_deduction_hu,
 };
 
@@ -459,9 +459,15 @@ fn stored_empty_full_band_tac_table_flow_end(
     following: &Paragraph,
     col_area: &LayoutRect,
     dpi: f64,
+    hwpx_first_control: bool,
 ) -> Option<f64> {
-    let successor =
-        stored_empty_full_band_tac_successor_vpos_hu(para, control_index, table, following)?;
+    // 표가 줄의 첫 개체인 원본 HWPX 호스트도 같은 사다리를 적는다. 표 앞에 흐름을 미는 개체가 있을
+    // 때만 저장 위치에 그 띠가 섞인다.
+    let successor = if hwpx_first_control {
+        stored_empty_tac_table_successor_vpos_hu(para, control_index, table, following)?
+    } else {
+        stored_empty_full_band_tac_successor_vpos_hu(para, control_index, table, following)?
+    };
     let stored_y = hwpunit_to_px(successor, dpi);
     (stored_y <= col_area.height + 60.0).then_some(col_area.y + stored_y)
 }
@@ -1801,8 +1807,19 @@ impl StoredAnchorLine {
         height_hu: i64,
         outer_margin_hu: i64,
     ) -> bool {
-        let frame = i64::from(signed_hwpunit(common.vertical_offset)) + outer_margin_hu + height_hu;
+        let frame = i64::from(anchor_box_vertical_offset_hu(common)) + outer_margin_hu + height_hu;
         frame > 0 && self.pushed_by == frame
+    }
+}
+
+/// 저장 앵커 줄이 실은 개체 오프셋. 쪽 영역 안으로 제한한 자리차지 개체의 음수 오프셋은
+/// paint와 같이 0으로 본다. 저장 사다리도 그 값으로 적힌다(156600007 문단 37: 오프셋 -231,
+/// 줄1 67185 = 3854 + 63331).
+fn anchor_box_vertical_offset_hu(common: &crate::model::shape::CommonObjAttr) -> i32 {
+    if common.text_wrap == crate::model::shape::TextWrap::TopAndBottom {
+        crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common)
+    } else {
+        signed_hwpunit(common.vertical_offset)
     }
 }
 
@@ -1817,7 +1834,7 @@ fn stored_anchor_line_after_previous(
     if common.treat_as_char
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
-        || signed_hwpunit(common.vertical_offset) < 0
+        || anchor_box_vertical_offset_hu(common) < 0
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
         || para
@@ -4029,6 +4046,61 @@ pub(crate) fn control_line_seg_index_with_storage<S: crate::storage::Storage>(
     })
 }
 
+/// 명시적 쪽 나누기로 새 쪽을 연 문단의 저장 사다리가 되감기지 않았으면 그 첫 줄 좌표를
+/// 돌려준다. 앞 문단의 줄 끝보다 앞서지 않고, 자기 앞 간격이나 자기 자리차지 개체가 민
+/// 거리로 설명되지 않는 값만 쪽 원점이다.
+fn unreset_page_break_vpos_base(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let para = paragraphs.get(para_index)?;
+    let previous = paragraphs.get(para_index.checked_sub(1)?)?;
+    if para.column_type != crate::model::paragraph::ColumnBreakType::Page
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    let authored = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    let line = para
+        .line_segs
+        .first()
+        .filter(|line| line.tag & authored == 0)?;
+    let previous_line = previous
+        .line_segs
+        .last()
+        .filter(|line| line.tag & authored == 0)?;
+    let previous_end = i64::from(previous_line.vertical_pos)
+        + i64::from(previous_line.line_height)
+        + i64::from(previous_line.line_spacing);
+    let spacing = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0, |style| px_to_hwpunit(style.spacing_before, dpi));
+    let pushed_by_own_object = para
+        .controls
+        .iter()
+        .filter_map(LayoutEngine::control_common_attr)
+        .filter(|common| {
+            !common.treat_as_char && matches!(common.text_wrap, TextWrap::TopAndBottom)
+        })
+        .any(|common| {
+            common.vert_rel_to != VertRelTo::Para
+                || i64::from(common.vertical_offset as i32)
+                    + i64::from(common.margin.top)
+                    + i64::from(common.height)
+                    + i64::from(common.margin.bottom)
+                    + i64::from(spacing)
+                    >= i64::from(line.vertical_pos)
+        });
+    (line.vertical_pos > spacing
+        && i64::from(line.vertical_pos) >= previous_end
+        && !pushed_by_own_object)
+        .then_some(line.vertical_pos)
+}
+
 /// [#7702] 쪽 첫 문단이 합성 줄(`TAG_IMPLEMENTATION_PROPERTY`)로 시작하면 쪽 기준점에서
 /// 뺄 문단 앞 간격(HWPUNIT). 저장 줄이 없는 문단은 한/글이 직접 조판하며 쪽 맨 위에서도
 /// 앞 간격을 둔다(그리기 `paragraph_layout` 의 쪽 상단 갈래가 같은 규칙으로 간격을 둔다).
@@ -4671,6 +4743,9 @@ pub struct LayoutEngine {
     /// Set for one column item only; other page-top paragraphs keep their
     /// existing trim contract.
     page_top_float_caption_spacing_para: std::cell::Cell<Option<usize>>,
+    /// 명시적 쪽 나누기 뒤에도 되감기지 않은 저장 사다리의 쪽 시작 좌표(HU).
+    /// 되감긴 쪽은 0이다. 저장 줄 좌표를 단 상단 기준으로 바꿀 때 뺀다.
+    unreset_column_vpos_base_hu: std::cell::Cell<i32>,
     /// 새 축으로 이어지는 첫 저장 본문의 확정 간격. 실제 owner가 한 번 소비한다.
     page_top_axis_restart_spacing: std::cell::Cell<Option<(usize, ParagraphVerticalSpacing)>>,
     /// 측정/원본 사다리가 확인한 현재 문단의 앞 간격을 한 번 소비한다.
@@ -5003,6 +5078,7 @@ impl LayoutEngine {
             page_spanning_float_frames: std::cell::RefCell::new(Default::default()),
             reapply_snap_anchored_spacing_before: std::cell::Cell::new(false),
             page_top_float_caption_spacing_para: std::cell::Cell::new(None),
+            unreset_column_vpos_base_hu: std::cell::Cell::new(0),
             page_top_axis_restart_spacing: std::cell::Cell::new(None),
             confirmed_paragraph_spacing: std::cell::Cell::new(None),
             para_float_host_has_text: std::cell::Cell::new(false),
@@ -9886,6 +9962,17 @@ impl LayoutEngine {
                 }
             })
         };
+        self.unreset_column_vpos_base_hu.set(
+            first_flow_item
+                .and_then(|item| match item {
+                    PageItem::FullParagraph { para_index } => {
+                        unreset_page_break_vpos_base(paragraphs, *para_index, styles, self.dpi)
+                    }
+                    _ => None,
+                })
+                .filter(|base| vpos_page_base_init == Some(*base))
+                .unwrap_or(0),
+        );
         // (base=0 무차별 부여는 다쪽 분할표 연속 컬럼에서 오작동 — HeightCursor 의
         // [Task #1027 Stage C] inter-item VPOS_CORR 상태머신을 HeightCursor 로 캡슐화.
         // vpos_page_base/lazy_base, prev_layout_para, prev_item_was_partial_table(#991:
@@ -13224,7 +13311,15 @@ impl LayoutEngine {
                             &paragraphs[*para_index], table, paragraphs.get(*para_index + 1),
                         )
                 ));
+            // 되감기지 않은 사다리의 쪽 원점은 첫 줄이 확정했다. 도형 뒤에서 흐름 y로 기준을
+            // 역산하면 이미 더한 문단 뒤 간격을 다음 문단에 한 번 더 싣는다.
+            let unreset_ladder_keeps_page_base = matches!(item, PageItem::Shape { .. })
+                && !self.profile.get().session_edited()
+                && hcursor
+                    .vpos_page_base
+                    .is_some_and(|base| base > 0 && base == self.unreset_column_vpos_base_hu.get());
             if !stored_picture_keeps_text_origin
+                && !unreset_ladder_keeps_page_base
                 && !heading_shape_keeps_page_base
                 && !page_topbottom_table_keeps_page_base
                 && !stored_overlay_host_keeps_page_base
@@ -18292,6 +18387,18 @@ impl LayoutEngine {
                 });
             // 항목이 있어도 Square 호스트처럼 실제 글줄 흐름이 생략될 수 있다.
             // 앞뒤 간격은 실제 paragraph layout이 반환한 소비 결과로 각각 판단한다.
+            // 같은 문단의 머리 표가 민 첫 줄의 표는 앞 간격을 다시 열지 않는다. 조판의
+            // `host_spacing`과 같은 판정이다.
+            let below_own_float_band = !self.profile.get().session_edited()
+                && (self.profile.get().hwp5_stored_pagination_layout()
+                    || self.profile.get().hwpx_stored_layout())
+                && crate::renderer::float_placement::stored_inline_table_line_closes_own_float_band(
+                    para,
+                    control_index,
+                    para_index
+                        .checked_sub(1)
+                        .and_then(|index| paragraphs.get(index)),
+                );
             let (host_before_consumed, _, _) = self
                 .paragraph_spacing_consumed
                 .borrow()
@@ -18487,7 +18594,7 @@ impl LayoutEngine {
                                 }
                             }
                         }
-                        if !is_column_top && !host_text_precedes {
+                        if !is_column_top && !host_text_precedes && !below_own_float_band {
                             let spacing_before = styles
                                 .para_styles
                                 .get(ps_id)
@@ -18587,6 +18694,7 @@ impl LayoutEngine {
                     && !is_current_visible_para_float
                     && !is_current_whitespace_para_float
                     && !host_before_consumed
+                    && !below_own_float_band
                     // 폭0의 저장 어울림 앵커는 독립 글줄이 아니다. 표는
                     // 문단 앞 간격 이전 원점에서 바깥 여백을 한 번 소비한다.
                     && !matches!(para.controls.get(control_index), Some(Control::Table(table))
@@ -19607,7 +19715,8 @@ impl LayoutEngine {
                         || shared_row_float_before_tac
                         || visible_before_tac_on_earlier_lines
                         || float_box_closed_above_tac_line
-                        || offset_float_closed_above_tac_line)
+                        || offset_float_closed_above_tac_line
+                        || below_own_float_band)
                 {
                     let table_h = para.controls.get(control_index).and_then(|c| match c {
                         Control::Table(t) if t.common.height < 0x8000_0000 => {
@@ -19918,9 +20027,21 @@ impl LayoutEngine {
                 // 음수 Fixed 줄간격도 누락된다. 표 paint와 outer margin은 위에서 이미
                 // 반영했으므로, 뒤 문단의 흐름에만 이 저장 간격을 더한다(#7333 p13,
                 // p16~21). 양수 간격 및 일반 가시 개체 조합은 기존 분기를 유지한다.
-                if self.profile.get().hwp5_stored_pagination_layout() {
+                // 원본 HWPX 도 같은 저장 사다리를 적는다. 표 문단이 자기 저장 원점에 놓였을 때만
+                // 다음 문단의 저장 위끝을 하한으로 쓴다. 행 실측이 선언 높이보다 낮은 표에서
+                // 뒤 본문이 그 차이만큼 당겨지지 않는다.
+                let hwpx_line_on_stored_origin = self.profile.get().hwpx_stored_layout()
+                    && all_segs_stored
+                    && para.line_segs.first().is_some_and(|line| {
+                        (para_y_for_table - col_area.y - hwpunit_to_px(line.vertical_pos, self.dpi))
+                            .abs()
+                            <= 0.5
+                    });
+                if self.profile.get().hwp5_stored_pagination_layout() || hwpx_line_on_stored_origin
+                {
                     if let Some(deduction_hu) =
                         tac_in_front_decoration_fixed_line_spacing_deduction_hu(para, control_index)
+                            .filter(|_| self.profile.get().hwp5_stored_pagination_layout())
                     {
                         y_offset -= hwpunit_to_px(deduction_hu, self.dpi);
                     }
@@ -19942,6 +20063,7 @@ impl LayoutEngine {
                                             following,
                                             col_area,
                                             self.dpi,
+                                            hwpx_line_on_stored_origin && control_index == 0,
                                         )
                                     })
                                 }
@@ -20421,6 +20543,15 @@ impl LayoutEngine {
                         )
                         && matches!(t.common.vert_rel_to, crate::model::shape::VertRelTo::Para)
                         && (t.common.vertical_offset as i32) > 0)
+                        // 어울림 표도 앵커가 첫 줄이 아니면 그 줄 위끝에서 오프셋을 잰다. 조판
+                        // 예산(`vert_offset_overhead`)이 이미 같은 거리를 셌다. 글줄 끝에서 다시
+                        // 재면 앵커 줄부터의 글 높이만큼 표가 내려간다(문서 이슈 #373 3쪽).
+                        || (!t.common.treat_as_char
+                            && t.common.text_wrap == crate::model::shape::TextWrap::Square
+                            && t.common.vert_rel_to == crate::model::shape::VertRelTo::Para
+                            && (t.common.vertical_offset as i32) > 0
+                            && stored_float_anchor_offset_px(para, t, control_index, self.dpi)
+                                > 0.0)
                     {
                         para_start_y.get(&para_index).copied().unwrap_or(y_offset)
                     } else {

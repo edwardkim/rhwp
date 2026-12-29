@@ -307,7 +307,7 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
 }
 
 /// 함초롬바탕·돋움 일반/굵은체의 cmap과 hmtx에서 공통으로 확인한
-/// 화살표·원문자·도형·단위 기호. 서로 폭이 다른 ㊞ 등은 포함하지 않는다.
+/// 화살표·원문자·괘선·도형·단위 기호. 서로 폭이 다른 ㊞ 등은 포함하지 않는다.
 fn hcr_symbol_advance(metric: &FontMetric, ch: char) -> Option<u16> {
     if metric.em_size != 1000
         || metric.italic
@@ -319,9 +319,21 @@ fn hcr_symbol_advance(metric: &FontMetric, ch: char) -> Option<u16> {
         return None;
     }
     match ch as u32 {
-        0x2190..=0x21FF
-        | 0x2460..=0x24FF
-        | 0x25A0..=0x25FF
+        0x2160..=0x2184
+        | 0x2190..=0x21FF
+        | 0x2460..=0x261B
+        | 0x261F..=0x269C
+        | 0x2701..=0x2704
+        | 0x2706..=0x2709
+        | 0x270C..=0x2727
+        | 0x2729..=0x274B
+        | 0x274D
+        | 0x274F..=0x2752
+        | 0x2756
+        | 0x2758..=0x275E
+        | 0x2761..=0x2794
+        | 0x2798..=0x27AF
+        | 0x27B1..=0x27BE
         | 0x3200..=0x321E
         | 0x3220..=0x3243
         | 0x3250..=0x3298

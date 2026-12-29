@@ -1,7 +1,7 @@
 //! 구역 문단 처리의 place_paragraph_flow 단계. 조건·예약·발행 순서를 유지한다.
 use crate::renderer::typeset::{
     controls::wrap_flow, hwpunit_to_px, is_synthetic_line_seg,
-    native_hwp5_first_footnote_overlap_break_line, notes,
+    native_hwp5_first_footnote_overlap_break_line, next_paragraph_stored_origin, notes,
     original_hwpx_tac_filled_page_keeps_short_trail, synth_square_wrap_rects, ComposedParagraph,
     Control, Issue2424TypesetProfile, MeasuredTable, PageDef, PageItem, Paragraph,
     ResolvedStyleSet, TypesetEngine, TypesetState,
@@ -213,9 +213,7 @@ impl TypesetEngine {
             self.format_next_stored_vpos.set(
                 paragraphs
                     .get(para_idx + 1)
-                    .and_then(|next| next.line_segs.first())
-                    .filter(|line| !is_synthetic_line_seg(line))
-                    .map(|line| line.vertical_pos),
+                    .and_then(|next| next_paragraph_stored_origin(para, next, styles, self.dpi)),
             );
             let formatted = self.format_paragraph_with_known_square_band_with_storage(
                 para,
@@ -559,6 +557,11 @@ impl TypesetEngine {
                 self.vpos_snap_current_height_with_storage(
                     st, para_idx, paragraphs, composed, styles, spacing_before, storage,
                 )?;
+            }
+            if super::page_table_host::place_page_table_before_host_page(
+                st, para_idx, para, paragraphs, self.dpi,
+            ) {
+                return Ok(None);
             }
             // 표 문단: Phase 2에서 전환 예정. 현재는 기존 방식 호환용 stub.
             self.typeset_table_paragraph_with_storage(

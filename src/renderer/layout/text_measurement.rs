@@ -2913,6 +2913,20 @@ fn measure_scalar_advance<'a>(
                 regular_bold_advance,
             )
         };
+        // 한컴 전용 괘선 조각은 표시할 때만 유니코드 괘선을 빌린다. 함초롬 글꼴이 가진 같은
+        // 모양 기호의 폭은 원문 글자의 폭이 아니므로 확인된 반각 전진을 유지한다(#7017).
+        if original_glyph_em.is_none()
+            && c != chars[i]
+            && matches!(c, '\u{2500}'..='\u{257F}')
+            && embedded
+                .metric
+                .is_some_and(|found| matches!(found.metric.name, "HCR Batang" | "HCR Dotum"))
+        {
+            embedded.width_px = None;
+            embedded.em_fraction = None;
+            embedded.width_source = "metricCharacterMiss";
+            embedded.character_match = "miss";
+        }
         if original_glyph_em.is_none() && metric_character != c && embedded.width_px.is_some() {
             embedded.width_source = "canonicalHangulMetric";
             measurement_character = Some(metric_character);

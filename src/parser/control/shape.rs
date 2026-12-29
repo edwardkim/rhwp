@@ -611,9 +611,14 @@ fn parse_shape_component_full(data: &[u8]) -> ShapeComponentParsed {
 
         let translation = read_matrix(&mut r);
         let mut result = translation;
+        let mut unrotated = cnt > 0;
         for _ in 0..cnt {
             let scale = read_matrix(&mut r);
             let rotation = read_matrix(&mut r);
+            unrotated &= rotation[0] == 1.0
+                && rotation[1] == 0.0
+                && rotation[3] == 0.0
+                && rotation[4] == 1.0;
             result = compose(&result, &rotation);
             result = compose(&result, &scale);
         }
@@ -624,6 +629,12 @@ fn parse_shape_component_full(data: &[u8]) -> ShapeComponentParsed {
         attr.render_c = result[3]; // c (회전/전단 성분)
         attr.render_sy = result[4]; // d
         attr.render_ty = result[5]; // ty
+                                    // 한/글은 개체를 회전 행렬로 돌린다. 회전 행렬이 모두 단위 행렬이면 각도 필드에
+                                    // 값이 남아 있어도 돌리지 않는다(5.0.0.6 저장본의 묶음 그림, 한/글 2020 Print).
+                                    // 원래 값은 다시 저장할 때 되돌리도록 따로 둔다.
+        if unrotated {
+            attr.idle_rotation_angle = std::mem::take(&mut attr.rotation_angle);
+        }
     }
 
     // raw_rendering: 렌더링 행렬만 보존 (border/fill/shadow 제외)
@@ -797,6 +808,7 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
                 | tags::HWPTAG_SHAPE_COMPONENT_ARC
                 | tags::HWPTAG_SHAPE_COMPONENT_POLYGON
                 | tags::HWPTAG_SHAPE_COMPONENT_CURVE
+                | tags::HWPTAG_SHAPE_COMPONENT_OLE
                 | tags::HWPTAG_SHAPE_COMPONENT_PICTURE
                 | tags::HWPTAG_SHAPE_COMPONENT_TEXTART => {
                     shape_tag_id = Some(record.tag_id);
@@ -893,59 +905,63 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
         }
 
         // 도형 생성
-        let shape = match shape_tag_id {
-            Some(tags::HWPTAG_SHAPE_COMPONENT_LINE) => {
-                let mut line = LineShape::default();
-                let is_connector = child_drawing.shape_attr.ctrl_id == tags::SHAPE_CONNECTOR_ID;
-                line.drawing = child_drawing;
-                parse_line_shape_data(shape_tag_data, &mut line, is_connector);
-                ShapeObject::Line(line)
-            }
-            Some(tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE) => {
-                let mut rect = RectangleShape::default();
-                rect.drawing = child_drawing;
-                parse_rect_shape_data(shape_tag_data, &mut rect);
-                ShapeObject::Rectangle(rect)
-            }
-            Some(tags::HWPTAG_SHAPE_COMPONENT_ELLIPSE) => {
-                let mut ellipse = EllipseShape::default();
-                ellipse.drawing = child_drawing;
-                parse_ellipse_shape_data(shape_tag_data, &mut ellipse);
-                ShapeObject::Ellipse(ellipse)
-            }
-            Some(tags::HWPTAG_SHAPE_COMPONENT_ARC) => {
-                let mut arc = ArcShape::default();
-                arc.drawing = child_drawing;
-                parse_arc_shape_data(shape_tag_data, &mut arc);
-                ShapeObject::Arc(arc)
-            }
-            Some(tags::HWPTAG_SHAPE_COMPONENT_POLYGON) => {
-                let mut poly = PolygonShape::default();
-                poly.drawing = child_drawing;
-                parse_polygon_shape_data(shape_tag_data, &mut poly);
-                ShapeObject::Polygon(poly)
-            }
-            Some(tags::HWPTAG_SHAPE_COMPONENT_CURVE) => {
-                let mut curve = CurveShape::default();
-                curve.drawing = child_drawing;
-                parse_curve_shape_data(shape_tag_data, &mut curve);
-                ShapeObject::Curve(curve)
-            }
-            Some(tags::HWPTAG_SHAPE_COMPONENT_PICTURE) => {
-                let picture = parse_picture(
-                    CommonObjAttr::default(),
-                    child_drawing.shape_attr.clone(),
-                    shape_tag_data,
-                );
-                ShapeObject::Picture(Box::new(picture))
-            }
-            _ => {
-                let mut rect = RectangleShape::default();
-                rect.drawing = child_drawing;
-                rect.text_art_record = text_art_record(shape_tag_id, shape_tag_data);
-                ShapeObject::Rectangle(rect)
-            }
-        };
+        let shape =
+            match shape_tag_id {
+                Some(tags::HWPTAG_SHAPE_COMPONENT_LINE) => {
+                    let mut line = LineShape::default();
+                    let is_connector = child_drawing.shape_attr.ctrl_id == tags::SHAPE_CONNECTOR_ID;
+                    line.drawing = child_drawing;
+                    parse_line_shape_data(shape_tag_data, &mut line, is_connector);
+                    ShapeObject::Line(line)
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE) => {
+                    let mut rect = RectangleShape::default();
+                    rect.drawing = child_drawing;
+                    parse_rect_shape_data(shape_tag_data, &mut rect);
+                    ShapeObject::Rectangle(rect)
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_ELLIPSE) => {
+                    let mut ellipse = EllipseShape::default();
+                    ellipse.drawing = child_drawing;
+                    parse_ellipse_shape_data(shape_tag_data, &mut ellipse);
+                    ShapeObject::Ellipse(ellipse)
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_ARC) => {
+                    let mut arc = ArcShape::default();
+                    arc.drawing = child_drawing;
+                    parse_arc_shape_data(shape_tag_data, &mut arc);
+                    ShapeObject::Arc(arc)
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_POLYGON) => {
+                    let mut poly = PolygonShape::default();
+                    poly.drawing = child_drawing;
+                    parse_polygon_shape_data(shape_tag_data, &mut poly);
+                    ShapeObject::Polygon(poly)
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_CURVE) => {
+                    let mut curve = CurveShape::default();
+                    curve.drawing = child_drawing;
+                    parse_curve_shape_data(shape_tag_data, &mut curve);
+                    ShapeObject::Curve(curve)
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_PICTURE) => {
+                    let picture = parse_picture(
+                        CommonObjAttr::default(),
+                        child_drawing.shape_attr.clone(),
+                        shape_tag_data,
+                    );
+                    ShapeObject::Picture(Box::new(picture))
+                }
+                Some(tags::HWPTAG_SHAPE_COMPONENT_OLE) => ShapeObject::Ole(Box::new(
+                    parse_ole_shape(CommonObjAttr::default(), child_drawing, shape_tag_data),
+                )),
+                _ => {
+                    let mut rect = RectangleShape::default();
+                    rect.drawing = child_drawing;
+                    rect.text_art_record = text_art_record(shape_tag_id, shape_tag_data);
+                    ShapeObject::Rectangle(rect)
+                }
+            };
 
         children.push(shape);
     }

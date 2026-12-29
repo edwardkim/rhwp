@@ -2248,7 +2248,7 @@ pub(crate) fn cell_first_para_stored_lead(
     spacing_before_px: f64,
     dpi: f64,
 ) -> f64 {
-    if spacing_before_px <= 0.0 {
+    if spacing_before_px <= 0.0 || zero_width_line_hosts_topbottom_table(para) {
         return 0.0;
     }
     let vpos = para
@@ -2260,6 +2260,29 @@ pub(crate) fn cell_first_para_stored_lead(
         return 0.0;
     }
     spacing_before_px.min(vpos)
+}
+
+/// 자리차지 표 하나만 실은 문단의 앵커 줄이 폭 0 으로 저장됐는가.
+///
+/// 줄이 놓일 자리가 없으므로 그 문단은 글줄 없이 표만 연다. 표의 세로 오프셋은 앞 간격을
+/// 더하기 전 문단 위끝에서 재며, 저장 줄의 `vertical_pos`(앞 간격)는 표를 밀지 않는다.
+/// 한컴 인쇄: 앞 간격 200·표 3206HU 칸은 선언 높이 3541 그대로이고, 오프셋 131 인 칸은
+/// 131 + 3206 + 안 여백 282 = 3619HU 로 선언 높이와 같다.
+pub(crate) fn zero_width_line_hosts_topbottom_table(
+    para: &crate::model::paragraph::Paragraph,
+) -> bool {
+    use crate::model::{control::Control, paragraph::LineSeg, shape::VertAlign};
+    let ([Control::Table(table)], [line]) = (para.controls.as_slice(), para.line_segs.as_slice())
+    else {
+        return false;
+    };
+    para.text.is_empty()
+        && line.segment_width == 0
+        && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && float_placement::is_para_topbottom_float(&table.common)
+        && matches!(table.common.vert_align, VertAlign::Top | VertAlign::Inside)
 }
 
 /// 셀 안의 단일 단 정의는 글자·개체를 그리거나 세로 흐름을 전진하지 않는다.
