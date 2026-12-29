@@ -2355,7 +2355,11 @@ pub(crate) fn stored_seg_is_row_fragment(para: &Paragraph, idx: usize) -> bool {
 /// 텍스트가 없고, 글자처럼 취급되는 그림이 그 범위를 소유하며, 모든 저장 줄이 첫
 /// 그림 상자 안에서 서로 겹친다는 세 조건을 요구한다. 일반 다줄 셀·겹친 도형·표는
 /// 이 경로를 사용하지 않는다.
-fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<f64> {
+///
+/// 줄간격 0% 문단은 모든 줄을 같은 위에 놓는다. 음수 줄간격이 그 겹침을 기록하므로 첫 줄이
+/// 가장 큰 그림을 담지 않아도 겹친 범위를 쓴다(#11167). 줄간격이 음수가 아닌 같은 `vpos` 는
+/// 새 쪽의 원점일 수 있어 합치지 않는다. 측정과 배치의 행 높이가 함께 쓴다.
+pub(crate) fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<f64> {
     if !para.text.trim().is_empty() {
         return None;
     }
@@ -2386,6 +2390,19 @@ fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<
 
     let first_top = i64::from(first.vertical_pos);
     let first_bottom = first_top + i64::from(first.line_height);
+    let lines_share_top = segs.iter().all(|seg| {
+        seg.vertical_pos == first.vertical_pos
+            && seg.column_start == first.column_start
+            && seg.line_height > 0
+            && seg.line_spacing < 0
+    });
+    let bottom = segs
+        .iter()
+        .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
+        .max()?;
+    if lines_share_top && bottom - first_top >= picture_height {
+        return Some(hwpunit_to_px((bottom - first_top) as i32, dpi));
+    }
     if i64::from(first.line_height) < picture_height
         || !segs.iter().all(|seg| {
             let top = i64::from(seg.vertical_pos);
@@ -2396,10 +2413,6 @@ fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<
         return None;
     }
 
-    let bottom = segs
-        .iter()
-        .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
-        .max()?;
     Some(hwpunit_to_px((bottom - first_top) as i32, dpi))
 }
 

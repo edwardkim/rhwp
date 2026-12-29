@@ -8504,6 +8504,16 @@ impl LayoutEngine {
             };
             spacing_before + h + spacing_after
         } else {
+            if let Some(extent) = trust_stored_lh
+                .then(|| {
+                    crate::renderer::height_measurer::object_only_tac_picture_line_extent_px(
+                        para, self.dpi,
+                    )
+                })
+                .flatten()
+            {
+                return spacing_before + extent + spacing_after;
+            }
             let cell_ls_val = para_style.map(|s| s.line_spacing).unwrap_or(160.0);
             let cell_ls_type = para_style
                 .map(|s| s.line_spacing_type)
