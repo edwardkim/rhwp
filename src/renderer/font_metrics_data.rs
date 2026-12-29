@@ -477,6 +477,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 광주 재개발 서식 4·7쪽의 한컴 2020 Print: 나눔명조 Regular에 없는
         // U+2024만 HBATANG의 178/1024em으로 전진한다. 원본 cmap과 다음 글자 원점을 확인했다.
         ("NanumMyeongjo", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2GPRM.TTF(HY그래픽)에도 U+2024가 없다. 한자교육 실태조사 보고서 59쪽의
+        // 한컴 2020 Print는 `혼․병용`의 이 글자만 HBATANG으로 178/1024em 전진시킨다.
+        ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
         ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),
