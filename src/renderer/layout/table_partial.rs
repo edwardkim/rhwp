@@ -3265,19 +3265,28 @@ impl LayoutEngine {
                     // 담아(1382000 22쪽) 여유를 잘못 잰다.
                     // 끝 조각은 칸 끝에서 끝나므로 그 자체가 한/글의 마지막 프레임이다.
                     // 1열 표의 나뉜 끝 행은 중첩 표의 온전한 행 경계에서 닫힌 조각만 받는다.
-                    let closes_on_nested_row = pinned_end_cell
-                        && start_unit == 0
-                        && end_unit > 0
-                        && units
-                            .get(end_unit - 1)
-                            .zip(units.get(end_unit))
-                            .is_some_and(|(a, b)| a.closes_whole_nested_row_before(b));
+                    let between_nested_rows = |cut: usize| {
+                        cut.checked_sub(1)
+                            .and_then(|before| units.get(before))
+                            .zip(units.get(cut))
+                            .is_some_and(|(a, b)| a.closes_whole_nested_row_before(b))
+                    };
+                    let closes_on_nested_row =
+                        pinned_end_cell && start_unit == 0 && between_nested_rows(end_unit);
+                    // 쪽 상자로 고정한 1×1 칸은 중첩 표가 온전한 행 사이에서 나뉘어도 그 행까지가
+                    // 한/글 쪽의 내용이다(#11136 1·2쪽).
+                    let single_cell_between_rows =
+                        |cut: usize| center_pinned_single_cell && between_nested_rows(cut);
                     closes_on_nested_row
                         || ((end_unit >= units.len()
+                            || single_cell_between_rows(end_unit)
                             || self
                                 .cell_unit_opens_stored_page_frame(cell, table, styles, end_unit))
-                            && (start_unit == 0 || !cuts_through_table(start_unit - 1, start_unit))
-                            && !cuts_through_table(end_unit - 1, end_unit))
+                            && (start_unit == 0
+                                || !cuts_through_table(start_unit - 1, start_unit)
+                                || single_cell_between_rows(start_unit))
+                            && (!cuts_through_table(end_unit - 1, end_unit)
+                                || single_cell_between_rows(end_unit)))
                 });
             let probe_stop = probe.filter(|_| !centers_pinned_fragment);
             let (loop_start, loop_end_excl) = match (composition_window, probe_stop) {
