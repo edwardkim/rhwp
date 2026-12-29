@@ -41,7 +41,8 @@ enum BrushOnlyRopSequenceState {
     AwaitFinalVectorInvert {
         key: BrushOnlyRopKey,
         expected_element_count: usize,
-        mask: Node,
+        /// 두 XOR 사이에서 이어 그린 도형들. 막대 차트는 막대마다 도형을 따로 적는다.
+        masks: Vec<Node>,
     },
 }
 
@@ -61,19 +62,24 @@ impl BrushOnlyRopSequence {
                 Some(BrushOnlyRopSequenceState::AwaitFinalVectorInvert {
                     key: previous_key,
                     expected_element_count,
-                    mask,
+                    masks,
                 }),
                 TernaryRasterOperation::PATINVERT,
             ) if key == previous_key && element_count == expected_element_count => {
-                // (D ⊕ P) ∧ M ⊕ P는 흰 마스크에서 D, 검은 마스크에서 P다.
-                // 두 바깥 XOR 사각형 대신 같은 윤곽의 역흑백 마스크만 표시한다.
-                self.suppressed_elements.push(element_count - 2);
-                self.vector_masks.push((
-                    element_count - 1,
-                    mask,
-                    previous_key.fill,
-                    previous_key.rect,
-                ));
+                // (D ⊕ P) ∧ M1 ∧ … ∧ Mn ⊕ P는 마스크가 모두 흰 곳에서 D, 하나라도 검은
+                // 곳에서 P다. 두 바깥 XOR 사각형 대신 도형마다 제 윤곽의 역흑백 마스크만
+                // 표시하면 겹친 곳도 같은 P가 남는다.
+                let first = element_count - masks.len();
+                self.suppressed_elements.push(first - 1);
+                self.vector_masks
+                    .extend(masks.into_iter().enumerate().map(|(offset, mask)| {
+                        (
+                            first + offset,
+                            mask,
+                            previous_key.fill.clone(),
+                            previous_key.rect,
+                        )
+                    }));
                 true
             }
             (
@@ -137,12 +143,17 @@ impl BrushOnlyRopSequence {
         clip: (Option<&str>, Option<&Rect>),
         element_count: usize,
     ) {
-        let Some(BrushOnlyRopSequenceState::AwaitDpa {
-            key,
-            expected_element_count,
-        }) = self.state.take()
-        else {
-            return;
+        let (key, expected_element_count, mut masks) = match self.state.take() {
+            Some(BrushOnlyRopSequenceState::AwaitDpa {
+                key,
+                expected_element_count,
+            }) => (key, expected_element_count, Vec::new()),
+            Some(BrushOnlyRopSequenceState::AwaitFinalVectorInvert {
+                key,
+                expected_element_count,
+                masks,
+            }) => (key, expected_element_count, masks),
+            _ => return,
         };
         let (clip_id, clip_rect) = clip;
         let clip_rect = clip_rect.map(|r| {
@@ -170,10 +181,11 @@ impl BrushOnlyRopSequence {
         {
             return;
         }
+        masks.push(mask.clone());
         self.state = Some(BrushOnlyRopSequenceState::AwaitFinalVectorInvert {
             key,
             expected_element_count: element_count + 1,
-            mask: mask.clone(),
+            masks,
         });
     }
 

@@ -1017,8 +1017,14 @@ pub(in crate::renderer::typeset) fn spacing_trim_restorable(
             // 제목 쪽이 아니면 스냅하지 않아 앞 문단의 끝 줄간격이 흐름에서 사라지고, 그 뒤 lazy
             // 원점이 그만큼 어긋나 뒤 자리차지 표 앵커가 위로 간다(성북구 자원순환집행계획
             // 41쪽: 문단 386 끝 줄간격 16px 트림 → [표 2-15] 가 한/글 2020 Print 보다 10px 위).
-            let sole_tac_table_line = para.line_segs.len() == 1
-                && !super::super::para_has_visible_text(para)
+            // 표 앞에 공백 줄이 하나 더 있는 host 도 표 문단 경로를 타므로 스냅하지 않는다
+            // (민군기술협력 서식 37 3쪽: 공백 줄 + 표 줄, 앞 문단 끝 줄간격 10.4px).
+            // 표 줄 뒤에 빈 줄이 오는 host 는 저장 자리로 돌아오므로 해당하지 않는다(성북구
+            // 자원순환집행계획 48쪽: 표 줄 + 빈 줄).
+            let sole_tac_table_line = (1..=2).contains(&para.line_segs.len())
+                && (para.line_segs.len() == 1
+                    || crate::renderer::layout::control_line_seg_index(para, 0) == Some(1))
+                && !super::super::para_has_non_whitespace_text(para)
                 && para.controls.iter().all(|control| {
                     matches!(control, crate::model::control::Control::Table(table)
                         if table.common.treat_as_char)

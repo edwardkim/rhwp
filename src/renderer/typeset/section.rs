@@ -17,6 +17,7 @@ mod entry;
 mod finalize;
 mod flow;
 mod heading;
+mod page_table_host;
 mod post_flow;
 mod stored_reset;
 pub(super) mod table_slice;

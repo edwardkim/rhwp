@@ -1058,10 +1058,17 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
         || !hosts_only_tables(p)
-        || (!single_unstored_inline_table_host(p)
-            && p.controls
-                .iter()
-                .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char)))
+        // 글 앞·글 뒤 표는 줄에 서지도 흐름을 밀지도 않는다. 글자처럼 취급한 표와 같은
+        // 문단에 있어도 그 줄은 여전히 글자처럼 취급한 표만의 줄이다.
+        || p.controls.iter().any(|c| {
+            matches!(c, Control::Table(t) if !t.common.treat_as_char
+                && !crate::renderer::float_placement::nested_table_is_overlay(t)
+                && !crate::renderer::float_placement::nested_table_is_page_overlay(t))
+        })
+        || !p
+            .controls
+            .iter()
+            .any(|c| matches!(c, Control::Table(t) if t.common.treat_as_char))
     {
         return None;
     }
@@ -4475,6 +4482,9 @@ let body_height=match nested_body_heights
                     let para_top = p
                         .line_segs
                         .first()
+                        .filter(|_| {
+                            pidx > 0 || !crate::renderer::zero_width_line_hosts_topbottom_table(p)
+                        })
                         .map(|s| hwpunit_to_px(s.vertical_pos, self.dpi))
                         .unwrap_or(0.0);
                     // 절대배치의 직접 증거는 "표의 공간이 호스트 줄 **위**에 이미
@@ -6955,6 +6965,10 @@ let body_height=match nested_body_heights
                 table,
                 &mut row_heights,
                 common_h - raw_table_height,
+            ) && !crate::renderer::table_row_frame::fit_square_child_rows_to_declared_height(
+                table,
+                &mut row_heights,
+                self.dpi,
             ) {
                 let scale = common_h / raw_table_height;
                 for h in &mut row_heights {

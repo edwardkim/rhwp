@@ -244,6 +244,11 @@ pub(super) fn resolve(
         || has_following_host_float
     {
         0.0
+    } else if let Some(advance) =
+        crate::renderer::float_placement::whitespace_host_line_after_float_stack_hu(para)
+    {
+        // 표들 아래로 밀린 host 줄은 줄간격뿐 아니라 줄 높이도 차지한다.
+        hwpunit_to_px(advance, dpi)
     } else if !is_tac && !is_single_cell_placeholder {
         para.line_segs
             .last()
@@ -338,9 +343,16 @@ pub(super) fn resolve(
     } else {
         0.0
     };
+    let inline_line_closes_float_band = is_tac
+        && (profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout())
+        && !profile().session_edited()
+        && crate::renderer::float_placement::stored_inline_table_line_closes_own_float_band(
+            para, ctrl_idx, prev_para,
+        );
     let before = if closed_onto_by_previous {
         outer_top + closed_onto_overlap
     } else if square_paragraph_origin
+        || inline_line_closes_float_band
         || computed_rowbreak_precedes_text
         || (!is_tac && table_wrap_take_place && !keeps_stack_spacing_before)
     {

@@ -8464,11 +8464,14 @@ impl DocumentCore {
         let next_stored_vpos = (para_index + 1 < body_len)
             .then(|| paragraphs.get(para_index + 1))
             .flatten()
-            .and_then(|next| next.line_segs.first())
-            .filter(|line| {
-                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-            })
-            .map(|line| line.vertical_pos);
+            .and_then(|next| {
+                crate::renderer::typeset::next_paragraph_stored_origin(
+                    para,
+                    next,
+                    &self.styles,
+                    self.dpi,
+                )
+            });
         Some(typesetter.dump_formatted_paragraph_height(
             para,
             composed,

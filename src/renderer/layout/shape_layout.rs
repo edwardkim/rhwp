@@ -1578,8 +1578,14 @@ impl LayoutEngine {
         // 비켜 가지 않는 배치라 조판 점유는 바뀌지 않는다.
         let overlay_offset =
             crate::renderer::float_placement::para_overlay_vertical_offset_hu(common);
-        let clamps_negative_offset =
-            clamp_negative_para_offset || overlay_offset != common.vertical_offset as i32;
+        // 자리차지 도형·묶음도 자리차지 그림(#8852)과 같은 규칙이다. 본문 흐름은 이미 오프셋을
+        // 0 으로 보고 예약하므로 그리는 자리만 앵커 줄로 맞춘다(한/글 2020: 우체국보험 노인
+        // 요양사업 검토 65쪽 그림 두 장 묶음 — 오프셋 -1330HU, 묶음 위끝 94.5px = 본문 위끝).
+        let topbottom_offset =
+            crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common);
+        let clamps_negative_offset = clamp_negative_para_offset
+            || overlay_offset != common.vertical_offset as i32
+            || topbottom_offset != common.vertical_offset as i32;
         let adjusted_common;
         let common_for_position = if self_displacement_offset
             || clamps_negative_offset
@@ -4300,9 +4306,17 @@ impl LayoutEngine {
                     // #10858 확대만으로 목록의 저장 원점을 0으로 바꾸면 한 줄짜리
                     // 항목과 이어지는 줄의 내어쓰기가 달라진다(#848).
                     let style = styles.para_styles.get(para.para_shape_id as usize);
-                    para.line_segs.iter().all(|row| row.column_start == 0)
-                        || ParagraphBox::content_for_style(inner_area.width, style, self.dpi)
-                            .origin_is_derivable()
+                    let frame = ParagraphBox::content_for_style(inner_area.width, style, self.dpi);
+                    // 묶음을 늘인 뒤 저장한 줄은 이미 지금 문단 폭에서 나뉘어 있다.
+                    // 한/글도 그 경계를 그대로 쓰므로 옛 폭에서 나뉜 줄만 다시 나눈다.
+                    // 배율을 곱한 틀은 1 HU쯤 어긋날 수 있어 폭 격자 한 칸까지 같은 폭으로 본다.
+                    let already_in_frame = para.line_segs.iter().all(|row| {
+                        row.segment_width.abs_diff(frame.width_hwp())
+                            <= crate::renderer::layout_frame::COLUMN_WIDTH_QUANTUM_HWP as u32
+                    });
+                    !already_in_frame
+                        && (para.line_segs.iter().all(|row| row.column_start == 0)
+                            || frame.origin_is_derivable())
                 }
                 MatrixTextboxReflow::WiderParagraphs => {
                     // #10858 실제 재조판과 같은 4 HU 격자와 문단 여백을 적용한다.
@@ -4714,6 +4728,19 @@ impl LayoutEngine {
             .map(compose_in_textbox)
             .collect();
 
+        // 글머리표는 글상자 안에서도 본문·표 칸과 같은 자리에 그린다.
+        for (para, comp) in textbox_paragraphs.iter().zip(composed_paras.iter_mut()) {
+            let bullet = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| style.head_type == crate::model::style::HeadType::Bullet);
+            if bullet {
+                if let Some(marked) = self.apply_paragraph_numbering(Some(comp), para, styles, 0) {
+                    *comp = marked;
+                }
+            }
+        }
+
         // AutoNumber(Page) 치환: 글상자 안의 쪽번호 필드를 현재 페이지 번호로 변환
         let current_pn = self.current_page_number.get();
         if current_pn > 0 {
@@ -4892,7 +4919,11 @@ impl LayoutEngine {
         };
 
         let flow_first_child = textbox_node.children.len();
-        let flow_first_border_range = self.para_border_ranges.borrow().len();
+        // 문단 테두리·배경은 표 칸처럼 이 글상자 안에서만 모아 그린다. 글상자를 품은
+        // 칸이나 본문의 묶음에 섞이지 않도록 따로 모으고 되돌린다.
+        let parent_border_ranges = std::mem::take(&mut *self.para_border_ranges.borrow_mut());
+        let parent_border_scope = self.collect_cell_para_borders.replace(true);
+        let parent_border_override = self.border_box_override.replace(None);
         let mut paragraph_origins = Vec::with_capacity(composed_paras.len());
         let mut para_y = inner_area.y + vert_offset;
         // [PK-40987] 빈 앵커 문단의 자리차지 표 띠가 차지한 흐름의 가장 아래끝(글상자 글 영역 기준).
@@ -5004,7 +5035,7 @@ impl LayoutEngine {
                 for node in &mut textbox_node.children[flow_first_child..] {
                     Self::translate_subtree_y(node, vert_offset);
                 }
-                for range in &mut self.para_border_ranges.borrow_mut()[flow_first_border_range..] {
+                for range in &mut self.para_border_ranges.borrow_mut().iter_mut() {
                     range.2 += vert_offset;
                     range.4 += vert_offset;
                     for band in &mut range.10 {
@@ -5033,6 +5064,18 @@ impl LayoutEngine {
                 );
             }
         }
+        self.render_para_border_groups(
+            tree,
+            &composed_paras,
+            &mut textbox_node,
+            styles,
+            &inner_area,
+            bin_data_content,
+            flow_first_child,
+        );
+        *self.para_border_ranges.borrow_mut() = parent_border_ranges;
+        self.collect_cell_para_borders.set(parent_border_scope);
+        self.border_box_override.set(parent_border_override);
 
         // 텍스트 박스 내 인라인 도형 컨트롤 렌더링
         // treat_as_char 도형은 텍스트 흐름 내 문단 시작 위치에 배치

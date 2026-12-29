@@ -3778,6 +3778,7 @@ pub(crate) use notes::endnotes::content::endnote_first_para_render_offset;
 #[doc(hidden)]
 pub use notes::endnotes::replay_resume::{extent_replay_verdict, ExtentReplayProbe};
 mod paragraph;
+pub(crate) use paragraph::context::next_paragraph_stored_origin;
 mod section;
 pub(crate) use section::{SectionLayoutCheckpoint, SectionLayoutCursor, SectionLayoutInput};
 mod state;

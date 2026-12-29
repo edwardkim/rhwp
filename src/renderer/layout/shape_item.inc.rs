@@ -32,9 +32,12 @@ fn placed_first_tac_table_line_y(
 
 /// 글자 없는 host 의 저장 줄에서 다음 문단까지의 저장 거리가 개체 점유 높이 이상이고,
 /// 현재 커서가 이미 그만큼 내려왔는가. 저장 좌표로 확인되지 않으면 `false` 다.
+/// 다음 문단의 저장 줄은 그 문단 앞 간격 아래에서 시작하므로, 앞 간격을 뺀 문단 원점까지
+/// 내려온 커서도 같은 증거다.
 fn stored_successor_clears_object_band(
     para: &Paragraph,
     successor: Option<&Paragraph>,
+    successor_before: f64,
     consumed: f64,
     band: f64,
     dpi: f64,
@@ -59,7 +62,9 @@ fn stored_successor_clears_object_band(
     }
     let unit = dpi / 7200.0;
     let stored = hwpunit_to_px(first.vertical_pos - host.vertical_pos, dpi);
-    stored + unit >= band && (consumed - stored).abs() <= unit
+    [stored, stored - successor_before.max(0.0)]
+        .into_iter()
+        .any(|origin| origin + unit >= band && (consumed - origin).abs() <= unit)
 }
 
 impl LayoutEngine {
@@ -1090,6 +1095,12 @@ impl LayoutEngine {
                                 stored_successor_clears_object_band(
                                     para,
                                     paragraphs.get(para_index + 1),
+                                    paragraphs
+                                        .get(para_index + 1)
+                                        .and_then(|next| {
+                                            styles.para_styles.get(next.para_shape_id as usize)
+                                        })
+                                        .map_or(0.0, |style| style.spacing_before),
                                     y_offset - host_y,
                                     margin_top + shape_h + margin_bottom,
                                     self.dpi,

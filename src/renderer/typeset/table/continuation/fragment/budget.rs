@@ -256,8 +256,30 @@ impl TypesetEngine {
         // 통째 표와 같은 빈 호스트 어울림 상자다. 각 쪽의 실제 조각도 위 여백을
         // 다시 열며, 아래에서 만든 원점을 컷 예산과 최종 배치가 함께 소비한다.
         let empty_square_outer_top =
-            crate::renderer::float_placement::square_float_outer_margin_top_hu(table)
-                .filter(|_| !crate::renderer::typeset::para_has_visible_text(para));
+            crate::renderer::float_placement::square_float_outer_margin_top_hu(table).filter(
+                |_| {
+                    // 글이 있는 호스트의 줄은 앞쪽에 남는다. 이어받는 조각은 새 쪽 위에서
+                    // 빈 호스트와 같은 바깥 상자를 연다.
+                    !crate::renderer::typeset::para_has_visible_text(para)
+                        || (is_continuation
+                            && !detached_child_fragment
+                            && std::ptr::eq(row_geometry_table, table)
+                            && st.current_height <= 0.5
+                            && (st.profile.hwp5_stored_pagination_layout()
+                                || st.profile.hwpx_stored_layout())
+                            && !st.profile.session_edited()
+                            && !para.stored_text_partition_is_dirty()
+                            && !para.line_segs.is_empty()
+                            && para
+                                .line_segs
+                                .iter()
+                                .all(|line| !is_synthetic_line_seg(line)))
+                },
+            );
+        // 글이 있는 호스트는 위에서 만든 원점이 이어받은 조각의 위 여백을 모두 가진다.
+        // 아래 조각 형상 규칙이 같은 여백을 한 번 더 열지 않게 한다.
+        let text_host_reopened_outer_top = empty_square_outer_top.is_some()
+            && crate::renderer::typeset::para_has_visible_text(para);
         // 글 앞·글 뒤 표의 첫 조각도 바깥 상자를 문단 위끝에 맞춘다. 아래에서 만든 원점을
         // 어울림 표처럼 컷 예산과 최종 배치가 함께 소비한다.
         let overlay_first_outer_top = (!is_continuation
@@ -449,6 +471,7 @@ impl TypesetEngine {
                         && start_cut.iter().all(|&unit| unit == 0)
                         && empty_square_outer_top.is_none()
                         && host_before_overhead < 0.5))
+                && !text_host_reopened_outer_top
                 && !strict_following_plain_text_fit
                 && !single_cell_page_fragment
                 && !recursive_overlay_frame
@@ -633,7 +656,10 @@ impl TypesetEngine {
         let anchor_offset_already_spent = !is_continuation
             && st.current_items.is_empty()
             && st.current_height < 1.0
-            && has_earlier_sibling_table;
+            && has_earlier_sibling_table
+            && !crate::renderer::float_placement::stored_float_line_opens_page_after_inline_table(
+                para,
+            );
         let deferred_anchor_consumed = prepared.first_anchor_offset_consumed
             && !is_continuation
             && cursor_row == 0

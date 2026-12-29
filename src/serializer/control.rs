@@ -3180,7 +3180,13 @@ fn write_shape_component_base<W: std::io::Write>(
     };
     w.write_u32(flip)?;
 
-    w.write_i16(attr.rotation_angle)?;
+    // 편집은 저장 행렬을 비우므로, 행렬이 남아 있으면 읽은 각도 값을 그대로 돌려준다.
+    let stored_angle = if attr.rotation_angle == 0 && !attr.raw_rendering.is_empty() {
+        attr.idle_rotation_angle
+    } else {
+        attr.rotation_angle
+    };
+    w.write_i16(stored_angle)?;
     w.write_i32(attr.rotation_center.x)?;
     w.write_i32(attr.rotation_center.y)?;
 

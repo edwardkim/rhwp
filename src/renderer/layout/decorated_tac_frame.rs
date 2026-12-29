@@ -79,11 +79,23 @@ pub(crate) fn stored_empty_full_band_tac_successor_vpos_hu(
     table: &Table,
     following: &Paragraph,
 ) -> Option<i32> {
+    tac_has_only_non_flow_decorations_before(para, control_index)
+        .then(|| stored_empty_tac_table_successor_vpos_hu(para, control_index, table, following))
+        .flatten()
+}
+
+/// 앞 개체와 관계없이, 빈 호스트 줄이 표의 바깥 상자와 같고 다음 문단이 그 줄의 끝에서 이어질 때의
+/// 다음 문단 저장 위치.
+pub(crate) fn stored_empty_tac_table_successor_vpos_hu(
+    para: &Paragraph,
+    control_index: usize,
+    table: &Table,
+    following: &Paragraph,
+) -> Option<i32> {
     if !para.text.trim().is_empty()
         || !table.common.treat_as_char
         || !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
         || para.stored_text_partition_dirty
-        || !tac_has_only_non_flow_decorations_before(para, control_index)
     {
         return None;
     }

@@ -5,8 +5,10 @@
 
 use std::cell::{Cell, Ref, RefCell};
 
+use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::provenance::LayoutCompatibilityProfile;
 use crate::renderer::float_placement::FloatCarveEvidence;
+use crate::renderer::style_resolver::ResolvedStyleSet;
 
 pub(in crate::renderer::typeset) struct ParagraphFormatContext<'a> {
     dpi: f64,
@@ -33,7 +35,8 @@ impl<'a> ParagraphFormatContext<'a> {
         }
     }
 
-    /// 본문 흐름에서 구성 중인 문단 바로 뒤 문단의 첫 저장 줄 vpos(없으면 None).
+    /// 본문 흐름에서 구성 중인 문단 바로 뒤 문단이 시작하는 저장 자리(없으면 None).
+    /// [`next_paragraph_stored_origin`] 이 문단 사이 간격을 뺀 값이다.
     pub(super) fn next_stored_vpos(&self) -> Option<i32> {
         self.next_stored_vpos
     }
@@ -53,4 +56,36 @@ impl<'a> ParagraphFormatContext<'a> {
     pub(super) fn float_carve_evidence(&self) -> Ref<'_, Vec<FloatCarveEvidence>> {
         self.float_carve_evidence.borrow()
     }
+}
+
+/// `para` 바로 뒤 문단 `next` 가 저장 사다리에서 시작하는 자리(HWPUNIT).
+///
+/// 두 저장 줄 사이가 앞 문단의 줄 전진에 앞 문단 뒤 간격과 뒤 문단 앞 간격을 더한 값이면 그
+/// 간격은 줄이 아니라 문단 사이의 몫이므로 뺀다. 그 밖에는 뒤 문단의 첫 저장 줄 자리 그대로다.
+pub(crate) fn next_paragraph_stored_origin(
+    para: &Paragraph,
+    next: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let synthetic = |line: &LineSeg| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0;
+    let next_top = next
+        .line_segs
+        .first()
+        .filter(|line| !synthetic(line))?
+        .vertical_pos;
+    let Some(last) = para.line_segs.last().filter(|line| !synthetic(line)) else {
+        return Some(next_top);
+    };
+    let style = |para: &Paragraph| styles.para_styles.get(usize::from(para.para_shape_id));
+    let spacing = style(para).map_or(0.0, |style| style.spacing_after)
+        + style(next).map_or(0.0, |style| style.spacing_before);
+    let own_end =
+        i64::from(last.vertical_pos) + i64::from(last.line_height) + i64::from(last.line_spacing);
+    let gap = i64::from(next_top) - own_end;
+    let spacing = i64::from(crate::renderer::px_to_hwpunit(spacing, dpi));
+    if gap > 0 && (gap - spacing).abs() <= 1 {
+        return i32::try_from(own_end).ok();
+    }
+    Some(next_top)
 }
