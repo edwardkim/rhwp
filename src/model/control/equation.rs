@@ -66,9 +66,9 @@ pub struct Equation {
     /// 파일 속성이 아니며, 관련 수식 값이 바뀌면 렌더러가 재사용하지 않는다.
     #[serde(skip)]
     pub unpositioned_host_frame_seal: Option<DeclaredEquationFrameSource>,
-    /// 구형 저장 수식의 선언 프레임 출처. 새 IR에는 자동으로 부여하지 않는다.
+    /// 구형 저장 수식의 선언 프레임 출처와 현재 조판 세대. 새 IR에는 자동으로 부여하지 않는다.
     #[serde(skip)]
-    pub legacy_source_frame_seal: Option<[u8; 32]>,
+    pub legacy_source_frame_seal: Option<DeclaredEquationFrameSource>,
     /// 선택 문자열이 생략된 HWP5 수식의 저장 프레임과 현재 조판 세대.
     #[serde(skip)]
     pub implicit_source_frame: Option<DeclaredEquationFrameSource>,
@@ -123,9 +123,13 @@ impl Equation {
         const PIXEL_HU: u64 = 75;
         let height = u64::from(self.common.height);
         let font_size = u64::from(self.font_size);
-        self.legacy_source_frame_seal =
-            (valid && height >= font_size && self.uses_legacy_display())
-                .then(|| self.declared_frame_signature());
+        self.legacy_source_frame_seal = (valid
+            && height >= font_size
+            && self.uses_legacy_display())
+        .then(|| DeclaredEquationFrameSource {
+            signature: self.declared_frame_signature(),
+            legacy_layout: true,
+        });
         // 수식 편집기는 글줄 높이를 75HU(96DPI 한 픽셀) 격자로 저장하므로 글자 크기보다
         // 한 칸까지 작을 수 있다(7pt 675, 10pt 975, 16pt 1575HU). 한글 2020 은 그 상자를 그대로
         // 줄에 놓는다(문서 #861 83쪽: 10pt `x` 600×975HU, 줄 높이 1000HU).
@@ -141,7 +145,17 @@ impl Equation {
     /// 내용·크기·범위가 편집된 개체에는 이전 저장 상자를 적용하지 않는다.
     pub(crate) fn retains_legacy_source_frame(&self) -> bool {
         self.legacy_source_frame_seal
-            .is_some_and(|signature| signature == self.declared_frame_signature())
+            .as_ref()
+            .is_some_and(|source| source.signature == self.declared_frame_signature())
+    }
+
+    /// 저장 상자의 폭에 표시까지 맞추는 것은 한글 2020 세대뿐이다. 한글 2024 는 같은 상자를
+    /// 줄에 놓고 표시는 자연 폭으로 그린다(`hwp3-sample16-hwp5-2024.hwp` 6쪽 2024 Print).
+    pub(crate) fn fills_legacy_source_frame(&self) -> bool {
+        self.legacy_source_frame_seal
+            .as_ref()
+            .is_some_and(|source| source.legacy_layout)
+            && self.retains_legacy_source_frame()
     }
 
     /// 표시 세대는 파일 속성이다. 내용·크기 편집이나 JSON 왕복으로 사라지는

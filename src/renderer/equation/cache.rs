@@ -34,7 +34,7 @@ struct EquationFields {
     width_criterion: std::mem::Discriminant<crate::model::shape::SizeCriterion>,
     host_frame_seal: Option<([u8; 32], bool)>,
     implicit_source_frame: Option<([u8; 32], bool)>,
-    legacy_source_frame_seal: Option<[u8; 32]>,
+    legacy_source_frame_seal: Option<([u8; 32], bool)>,
 }
 
 /// 결과를 정하는 수식 값을 수식에서 빌린 키. 조회는 이 키로 해시하고 비교하므로
@@ -54,7 +54,10 @@ impl<'a> EquationKey<'a> {
             font_name: &equation.font_name,
             version_info: &equation.version_info,
             fields: EquationFields {
-                legacy_source_frame_seal: equation.legacy_source_frame_seal,
+                legacy_source_frame_seal: equation
+                    .legacy_source_frame_seal
+                    .as_ref()
+                    .map(|seal| (seal.signature, seal.legacy_layout)),
                 implicit_legacy_font: equation.implicit_legacy_font,
                 unnamed_legacy_font: equation.unnamed_legacy_font,
                 align_equation_rows_independently: equation.align_equation_rows_independently,
