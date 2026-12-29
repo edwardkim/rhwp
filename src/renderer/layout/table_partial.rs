@@ -1222,6 +1222,1389 @@ impl LayoutEngine {
         cell_node.children.push(eq_node);
     }
 
+    /// 분할 표 셀 컨트롤 루프의 중첩 표(Table) arm(#11046 3단계 이동).
+    /// return은 이동 전 continue와 같다.
+    #[allow(clippy::too_many_arguments)]
+    fn layout_partial_cell_nested_table(
+        &self,
+        tree: &mut PageLayoutContext,
+        table_node: &mut RenderNode,
+        cell_node: &mut RenderNode,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        bin_data_content: &[BinDataContent],
+        nested_table: &crate::model::table::Table,
+        section_index: usize,
+        para_index: usize,
+        control_index: usize,
+        cell_idx: usize,
+        cp_idx: usize,
+        ctrl_idx: usize,
+        pctx: &PartialArmContext<'_>,
+        cursors: PartialArmCursors<'_>,
+        cell_context_opt: &Option<CellContext>,
+        all_runs_empty: bool,
+        collapse_stored_wrap_spacers: bool,
+        pad_bottom: f64,
+        nested_cut_rows: Option<(usize, usize)>,
+        owns_paragraph_entry: bool,
+        para_margin_right: f64,
+        para_y_before_lines: f64,
+        parent_owned: bool,
+        single_column_snap_spacing_before: bool,
+        stored_host_flow_entry: f64,
+        table_host_has_stored_origin: bool,
+        table_host_line_only_fragment: bool,
+        nested_table_continues: &mut bool,
+        cell_float_bands: &mut Vec<std::ops::Range<f64>>,
+        carried_child_host: Option<usize>,
+        first_stored_inline_owner_lead: Option<(usize, f64)>,
+        mixed_nested_split: &Option<NestedTableSplit>,
+        nested_cursor_split: &Option<NestedTableSplit>,
+        projected_table_anchor: Option<usize>,
+        reflow_block_flow: &Option<crate::renderer::float_placement::ReflowBlockCellFlow>,
+        resumed_stored_frame_origin: Option<i32>,
+        stored_before_visible_host: Option<crate::renderer::float_placement::ParagraphFloatPlacement>,
+        stored_host_flow: &Option<StoredNestedHostFlow>,
+        stored_mixed_opening_frame: &Option<super::table_layout::StoredMixedOpeningCellFrame>,
+        stored_nested_block_frame: &Option<(usize, f64)>,
+        stored_exclusion_successor: &mut Option<f64>,
+        cell_spacing: f64,
+        col_count: usize,
+        row_count: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        is_block_split: bool,
+        start_cut_is_block: bool,
+        measured_table: Option<&MeasuredTable>,
+        enclosing_cell_ctx: Option<&CellContext>,
+        external_frame: Option<super::table_layout::ReflowExternalCutFrame>,
+        remaining_child_row: Option<(usize, f64)>,
+        computed_fragment_frame: bool,
+        end_row_height_override: Option<f64>,
+        end_row_owns_stored_frame: bool,
+        outline_numbering_id: u16,
+        clamp_header_negative_para_offset: bool,
+        start_row: usize,
+        end_row: usize,
+    ) {
+        use crate::model::table::VerticalAlign;
+        let _ = &VerticalAlign::Top;
+        // 현재 컷이 글줄에서 끝나면 자식 표는 다음 조각이 배치한다.
+        // 셀 clip은 아직 선택되지 않은 자식의 쪽 소속을 정하지 않는다.
+        if carried_child_host == Some(cp_idx)
+            || (projected_table_anchor.is_some()
+                && nested_cursor_split.is_none())
+        {
+            return;
+        }
+        let frame_owner = pctx.composed
+            .frame_owns_inline_table(ctrl_idx)
+            .then(|| {
+                crate::renderer::composer::control_slot_line_index(
+                    pctx.para, ctrl_idx,
+                )
+            })
+            .flatten();
+        // 텍스트 줄만 선택된 조각은 같은 문단의 다른 저장 줄에
+        // 실린 TAC 표를 소유하지 않는다. 실제 중첩 행·재귀 컷이
+        // 선택된 경우에는 그 컷이 원본 줄 대신 소유권을 정한다.
+        if nested_table.common.treat_as_char
+            && pctx.cut_units.is_some()
+            && nested_cut_rows.is_none()
+            && nested_cursor_split.is_none()
+            && mixed_nested_split.is_none()
+            && stored_control_owned_by_line_window(
+                pctx.para, ctrl_idx, pctx.start_line, pctx.end_line,
+            )
+            .or_else(|| {
+                frame_owner
+                    .map(|owner| pctx.start_line <= owner && owner < pctx.end_line)
+            })
+            .is_some_and(|owned| !owned)
+        {
+            return;
+        }
+        // 글줄 배치가 글자와 함께 이미 그린 표는 온전한 칸과 같이
+        // 다시 그리지 않는다. 그 줄의 전진이 표의 자리를 담는다.
+        if nested_table.common.treat_as_char
+            && tree
+                .get_inline_shape_position(
+                    section_index,
+                    cp_idx,
+                    ctrl_idx,
+                    cell_context_opt.as_ref(),
+                )
+                .is_some()
+        {
+            (*cursors.inline_x) += hwpunit_to_px(
+                i32::from(nested_table.outer_margin_left)
+                    + nested_table.common.width as i32
+                    + i32::from(nested_table.outer_margin_right),
+                self.dpi,
+            );
+            (*cursors.has_preceding_text) = true;
+            return;
+        }
+        let nested_h = self.calc_nested_table_height(nested_table, styles);
+        let stored_line_holds_table = !self.profile.get().session_edited()
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && !self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+            && crate::renderer::float_placement::stored_line_holds_inline_table(pctx.para);
+
+        // [Task #993] 컷 모델: 중첩 표는 atomic 유닛이라
+        // line_ranges 가 가시 여부를 이미 결정했다. 가시
+        // 중첩 표는 전체 렌더하되 셀 가용 공간을 초과하면
+        // calc_nested_split_rows 로 행 범위를 필터한다.
+        {
+            // 중첩 표가 셀 가용 공간을 초과하면 행 범위 필터 적용
+            let stored_square_offset = (collapse_stored_wrap_spacers && pctx.start_line == 0)
+                .then(|| super::super::height_measurer::stored_square_table_anchor_offset(cell, cp_idx))
+                .flatten();
+            let stored_float_frame = stored_mixed_opening_frame.as_ref()
+                .and_then(|frame| frame.placement_for_host(cp_idx, ctrl_idx, pctx.text_y_start))
+                .or_else(|| (pctx.start_line == 0)
+                .then(|| {
+                    // 저장 위치에 맞춘 빈 호스트는 문단 앞 간격
+                    // 뒤의 저장 줄에서 시작한다. 블록 프레임은
+                    // 전체 셀 배치와 같이 그 간격 앞 원점을 쓴다.
+                    let origin = if table_host_line_only_fragment
+                        && (table_host_has_stored_origin
+                            || single_column_snap_spacing_before)
+                    {
+                        para_y_before_lines
+                            - styles
+                                .para_styles
+                                .get(pctx.para.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before)
+                    } else {
+                        para_y_before_lines
+                    };
+                    self.stored_nested_float_placement(
+                        table,
+                        cell,
+                        cp_idx,
+                        nested_table,
+                        ctrl_idx,
+                        origin,
+                        styles,
+                    ).filter(|frame| {
+                        // 표 앞 공간을 역산하는 프레임의 원점은
+                        // 저장 호스트 줄이다. 누적 흐름 커서는
+                        // 아직 자식 표를 소비하지 않았으므로 그
+                        // 커서에서 표 높이를 다시 빼면 앞 행에 겹친다.
+                        !matches!(frame.flow, crate::renderer::float_placement::ParagraphFloatFlow::NextLine)
+                            || (table_host_has_stored_origin
+                                && (pctx.cut_units.is_none()
+                                    || frame.stored_host_origin.is_some()))
+                    })
+                })
+                .flatten())
+                .or_else(|| {
+                    stored_before_visible_host.map(|frame| {
+                        frame.with_cell_host_line_origin(para_y_before_lines)
+                    })
+                })
+                .map(|frame| {
+                    frame.with_cell_column_anchor(
+                        nested_table,
+                        &pctx.inner_area,
+                        hwpunit_to_px(
+                            nested_table.common.width as i32,
+                            self.dpi,
+                        ) * self.render_table_width_scale(nested_table),
+                        self.dpi,
+                    )
+                });
+            // 문단 앞/뒤 개체는 글자 뒤 커서가 아닌 문단 앵커를 쓴다.
+            // 전체 셀과 같은 query를 소비한다. 부분 컷은 이 문단의
+            // 첫 원본 유닛을 소유할 때만 앵커를 새로 연다.
+            let overlay_frame = (owns_paragraph_entry && pctx.start_line == 0)
+                .then(|| crate::renderer::float_placement::nested_overlay_outer_frame(
+                    pctx.para, ctrl_idx, nested_table, para_y_before_lines, nested_h, self.dpi,
+                ))
+                .flatten();
+            let nested_origin = if stored_nested_block_frame
+                .is_some_and(|(host, _)| host == cp_idx)
+            {
+                // 현재 행 조각이 자식 원점과 종료 줄을 함께 소유한다.
+                NestedTableOrigin::Table(pctx.text_y_start)
+            } else if let Some(owner) = frame_owner {
+                let base = pctx.para
+                    .line_segs
+                    .get(pctx.start_line)
+                    .map_or(0, |line| line.vertical_pos);
+                let origin = pctx.para.line_segs[owner].vertical_pos;
+                NestedTableOrigin::Paragraph(
+                    para_y_before_lines
+                        + hwpunit_to_px(origin - base, self.dpi),
+                )
+            } else if matches!(
+                stored_host_flow,
+                Some(StoredNestedHostFlow::BeforeLine { .. })
+            ) {
+                // 앞 간격은 종료 줄을 소유한다. 본체는 앞 유닛이
+                // 끝난 곳에서 시작하고 바깥 여백은 표 배치가 소비한다.
+                NestedTableOrigin::Paragraph(stored_host_flow_entry)
+            } else if let Some(frame) = stored_float_frame {
+                NestedTableOrigin::Table(frame.table_top)
+            } else if let Some(frame) = &overlay_frame {
+                NestedTableOrigin::Table(frame.start)
+            } else if let Some(offset) = stored_square_offset {
+                NestedTableOrigin::Table(
+                    para_y_before_lines + hwpunit_to_px(offset, self.dpi),
+                )
+            } else if let Some((_, lead)) = first_stored_inline_owner_lead
+                .filter(|(owner, _)| {
+                    *owner == cp_idx
+                        && !(*cursors.has_preceding_text)
+                        && table_host_line_only_fragment
+                        && (pctx.cut_units.is_some()
+                            || !table_host_has_stored_origin)
+                })
+            {
+                // 첫 표의 앞 간격은 내용 유닛에 이미 포함되어 있다.
+                // 뒤 문단은 자신의 저장 좌표 스냅을 계속 소비한다.
+                NestedTableOrigin::Paragraph(para_y_before_lines + lead)
+            } else if nested_table.common.treat_as_char
+                && table_host_line_only_fragment
+            {
+                // 앞쪽 원본 줄이 비어 있어도 자신의 슬롯을 소유한다.
+                // 그린 텍스트가 없다는 이유로 저장 개체 줄의 원점을 셀 상단으로 대체하지 않는다.
+                NestedTableOrigin::Paragraph(
+                    para_y_before_lines
+                        + stored_nested_table_line_offset_px(
+                            pctx.para, ctrl_idx, pctx.start_line, self.dpi,
+                        )
+                        .unwrap_or(0.0),
+                )
+            } else if owns_paragraph_entry
+                && super::table_layout::visible_host_table_lead(
+                    pctx.para, self.dpi,
+                )
+                .is_some()
+            {
+                NestedTableOrigin::Paragraph(para_y_before_lines)
+            } else if *cursors.has_preceding_text {
+                NestedTableOrigin::Paragraph(
+                    // 글줄과 같은 조각에 있어도, 표를 품은 저장 줄이
+                    // 표의 자리다. 글줄들 뒤에 표를 다시 쌓지 않는다.
+                    if table_host_line_only_fragment
+                        || stored_line_holds_table
+                    {
+                        // [#6653] 은 "표는 그 줄이 시작한 자리에 놓는다" 인데
+                        // `para_y_before_lines` 는 **문단**의 시작이다.
+                        // [#6923] 저장 사다리가 표를 별도 줄에 적어 둔 문단
+                        // (148738070 p69: ls[0] 글줄 49113HU · ls[1] 표
+                        // 51229HU)에서는 그 둘이 28.2px 다르고, 문단 시작에
+                        // 앉히면 표가 앞 글줄 위로 올라온다(4쪽: 줄
+                        // 735.0..753.7 위에 표 740.0 — 겹침 13건).
+                        // 저장이 말하는 **그 줄**까지의 델타를 더한다.
+                        para_y_before_lines
+                            + stored_nested_table_line_offset_px(
+                                pctx.para, ctrl_idx, pctx.start_line, self.dpi,
+                            )
+                            .unwrap_or(0.0)
+                    } else {
+                        *cursors.para_y
+                    },
+                )
+            } else {
+                // 문단 기준 표는 호스트 문단의 시작에 놓인다. 같은 조각의
+                // 앞 문단이 전진시킨 흐름만큼 칸 위끝에서 내려간다
+                // (docs#715 9쪽: 빈 줄 두 개 뒤의 조직도). 조각의 첫
+                // 문단이면 종전과 같이 칸 위끝이다.
+                NestedTableOrigin::Paragraph(
+                    pctx.inner_area.y
+                        + (pctx.para_y_before_compose - pctx.text_y_start).max(0.0),
+                )
+            };
+            let owns_nested_start = owns_paragraph_entry;
+            let nested_y = nested_origin.resolve(
+                nested_table,
+                self.dpi,
+                owns_nested_start,
+            );
+            // 저장 줄 하나를 다른 글자처럼 취급 표가 소유하면 이 표는 그 표의
+            // 기준선에 앉는다. 온전한 칸과 본문 글줄이 쓰는 규칙과 같다.
+            // 바깥 위 여백은 표 배치가 다시 더하므로 여기서는 뺀다.
+            let nested_y = if nested_table.common.treat_as_char
+                && table_host_line_only_fragment
+                && owns_paragraph_entry
+            {
+                let host_line =
+                    super::control_line_seg_index(pctx.para, ctrl_idx);
+                host_line
+                    .and_then(|line| pctx.para.line_segs.get(line))
+                    .filter(|line| {
+                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    })
+                    .and_then(|line| {
+                        super::stored_tac_frame::line_table_owner(
+                            pctx.para.controls.iter().enumerate().filter_map(
+                                |(index, control)| match control {
+                                    Control::Table(other)
+                                        if index != ctrl_idx
+                                            && other.common.treat_as_char
+                                            && super::control_line_seg_index(
+                                                pctx.para, index,
+                                            ) == host_line =>
+                                    {
+                                        Some(other.as_ref())
+                                    }
+                                    _ => None,
+                                },
+                            ),
+                            hwpunit_to_px(line.line_height, self.dpi),
+                            styles,
+                            self.dpi,
+                        )
+                    })
+                    .map_or(nested_y, |(owner_h, owner_om_top)| {
+                        (super::stored_tac_frame::companion_table_top(
+                            nested_y,
+                            owner_h,
+                            owner_om_top,
+                            // 중첩 표 높이에는 자신의 위아래 바깥 여백이 들어 있다.
+                            nested_h
+                                - hwpunit_to_px(
+                                    i32::from(nested_table.outer_margin_top)
+                                        + i32::from(
+                                            nested_table
+                                                .outer_margin_bottom,
+                                        ),
+                                    self.dpi,
+                                ),
+                        ) - hwpunit_to_px(
+                            i32::from(nested_table.outer_margin_top),
+                            self.dpi,
+                        ))
+                        .max(nested_y)
+                    })
+            } else {
+                nested_y
+            };
+            let available_h =
+                (pctx.inner_area.height - (nested_y - pctx.inner_area.y)).max(0.0);
+            // TAC(글자처럼 취급) 표: 앞 텍스트 너비만큼 x 오프셋 적용.
+            // 분할 표 내부에서는 pctx.composed 텍스트가 이전 줄까지 포함할 수
+            // 있으므로, 표가 남은 폭에 들어가지 않으면 셀 좌측 기준으로
+            // 배치해 페이지 오른쪽 밖으로 밀려나는 것을 막는다.
+            // 이어받은 저장 프레임은 소유 줄의 가로 원점도 유지한다.
+            // 같은 줄에서 이 개체 앞의 텍스트만 기여하며, 뒤따르는 런은 앞부분에 포함하지 않는다.
+            let stored_owner_offset = if resumed_stored_frame_origin
+                .is_some()
+                && nested_table.common.treat_as_char
+                && matches!(
+                    pctx.para_alignment,
+                    Alignment::Left | Alignment::Justify
+                ) {
+                crate::renderer::layout::control_line_seg_index(
+                    pctx.para, ctrl_idx,
+                )
+                .and_then(
+                    |owner| {
+                        let line = pctx.composed.lines.get(owner)?;
+                        let position =
+                            *pctx.para.control_text_positions().get(ctrl_idx)?;
+                        let mut remaining =
+                            position.saturating_sub(line.char_start);
+                        let mut prefix_width = 0.0;
+                        for run in &line.runs {
+                            let prefix: String =
+                                run.text.chars().take(remaining).collect();
+                            remaining = remaining
+                                .saturating_sub(prefix.chars().count());
+                            prefix_width += estimate_text_width(
+                                &prefix,
+                                &run.text_style(styles),
+                            );
+                        }
+                        Some(
+                            effective_margin_left_line(
+                                pctx.para_margin_left,
+                                pctx.para_indent,
+                                owner,
+                            ) + prefix_width,
+                        )
+                    },
+                )
+            } else {
+                None
+            };
+            let tac_text_offset = if let Some(offset) = stored_owner_offset
+            {
+                offset
+            } else if nested_table.common.treat_as_char {
+                let mut text_w = 0.0;
+                for line in &pctx.composed.lines {
+                    for run in &line.runs {
+                        if !run.text.is_empty() {
+                            let ts = run.text_style(styles);
+                            text_w += estimate_text_width(&run.text, &ts);
+                        }
+                    }
+                }
+                text_w
+            } else {
+                0.0
+            };
+            let nested_w = if nested_table.common.width > 0 {
+                hwpunit_to_px(nested_table.common.width as i32, self.dpi)
+                    * self.render_table_width_scale(nested_table)
+            } else {
+                pctx.inner_area.width
+            };
+            let tac_x_offset = if nested_table.common.treat_as_char
+                && tac_text_offset > 0.0
+                && tac_text_offset + nested_w > pctx.inner_area.width + 0.5
+            {
+                0.0
+            } else {
+                tac_text_offset.min(pctx.inner_area.width)
+            };
+            let empty_inline_table = nested_table.common.treat_as_char
+                && table_host_line_only_fragment
+                && all_runs_empty;
+            let stored_inline_left = nested_table
+                .common
+                .treat_as_char
+                .then(|| {
+                    self.stored_inline_control_pen(
+                        pctx.para,
+                        &pctx.composed,
+                        ctrl_idx,
+                        styles,
+                        &pctx.inner_area,
+                    )
+                })
+                .flatten()
+                .map(|pen| {
+                    pen + hwpunit_to_px(
+                        nested_table.outer_margin_left as i32,
+                        self.dpi,
+                    )
+                });
+            if empty_inline_table {
+                let owner = super::control_line_seg_index(pctx.para, ctrl_idx)
+                    .unwrap_or(*cursors.empty_tac_current_line);
+                if owner != (*cursors.empty_tac_current_line) {
+                    (*cursors.empty_tac_current_line) = owner;
+                    let line_width =
+                        pctx.tac_line_widths.get(owner).copied().unwrap_or(0.0);
+                    (*cursors.empty_tac_x) = match pctx.para_alignment {
+                        Alignment::Center | Alignment::Distribute => {
+                            pctx.inner_area.x
+                                + (pctx.inner_area.width - line_width).max(0.0)
+                                    / 2.0
+                        }
+                        Alignment::Right => {
+                            pctx.inner_area.x
+                                + (pctx.inner_area.width - line_width).max(0.0)
+                        }
+                        _ => {
+                            pctx.inner_area.x
+                                + effective_margin_left_line(
+                                    pctx.para_margin_left,
+                                    pctx.para_indent,
+                                    owner,
+                                )
+                        }
+                    };
+                }
+            }
+            // 재귀 컷도 전체 표 경로가 사용하는 인라인 줄 원점을 받는다.
+            // 자식 부분 표의 기본 Left 정렬로 이 원점을 다시 잃지 않는다.
+            let mut ctrl_area = LayoutRect {
+                x: pctx.inner_area.x + tac_x_offset,
+                y: nested_y,
+                width: (pctx.inner_area.width - tac_x_offset).max(0.0),
+                height: available_h,
+            };
+
+            // 중첩 표가 가용 공간을 초과하면 NestedTableSplit 적용
+            let split_info = if let Some(split) =
+                mixed_nested_split.as_ref()
+            {
+                Some(NestedTableSplit {
+                    start_row: split.start_row,
+                    end_row: split.end_row,
+                    visible_height: split.visible_height,
+                    flow_height: split.flow_height,
+                    offset_within_start: split.offset_within_start,
+                    content_offset: split.content_offset,
+                    force_source_start_cut: split.force_source_start_cut,
+                    preserve_source_cut_origin: split
+                        .preserve_source_cut_origin,
+                    terminal: split.terminal,
+                    row_growth: split.row_growth.clone(),
+                    recursive_cut: split.recursive_cut.clone(),
+                })
+            } else if let Some(split) = nested_cursor_split.as_ref() {
+                Some(NestedTableSplit {
+                    start_row: split.start_row,
+                    end_row: split.end_row,
+                    visible_height: split.visible_height,
+                    flow_height: split.flow_height,
+                    offset_within_start: split.offset_within_start,
+                    content_offset: split.content_offset,
+                    force_source_start_cut: split.force_source_start_cut,
+                    preserve_source_cut_origin: split
+                        .preserve_source_cut_origin,
+                    terminal: split.terminal,
+                    row_growth: split.row_growth.clone(),
+                    recursive_cut: split.recursive_cut.clone(),
+                })
+            } else if let Some((row_lo, row_hi)) = nested_cut_rows {
+                // [Task #1073] 페이지네이션 컷의 중첩행 범위로 직접
+                // NestedTableSplit 구성 — 연속 페이지가 start_row 부터
+                // 렌더(available_h 휴리스틱의 row0 재렌더 결함 정정).
+                let ncol = nested_table.col_count as usize;
+                let nrow = nested_table.row_count as usize;
+                let nrow_heights = self.resolve_row_heights(
+                    nested_table,
+                    ncol,
+                    nrow,
+                    None,
+                    styles,
+                    true,
+                );
+                let start_row = row_lo.min(nrow);
+                let end_row = row_hi.min(nrow).max(start_row);
+                // 행 컷이 자식 행을 정한다. 비끝 조각의 상자는 부모 칸
+                // 조각 안의 쪽 프레임에서 닫히고, 앞 조각이 줄인 병합
+                // 칸의 몫은 이번 조각의 마지막 병합 행이 이어받는다.
+                let overlay = self.nested_table_takes_no_flow(cell, cp_idx, nested_table)
+                    && crate::renderer::float_placement::nested_table_is_overlay(nested_table);
+                let page_band = self.nested_row_page_band(
+                    nested_table,
+                    &nrow_heights,
+                    start_row,
+                    end_row,
+                    self.resolved_nested_header_height(
+                        nested_table,
+                        start_row,
+                        styles,
+                    ),
+                    (!overlay).then(|| {
+                        available_h
+                            - hwpunit_to_px(
+                                i32::from(nested_table.outer_margin_top),
+                                self.dpi,
+                            )
+                    }),
+                    measured_table.and_then(|measured| {
+                        Self::incoming_nested_row_trim(
+                            &measured.nested_row_trims,
+                            cell_idx,
+                            cp_idx,
+                            start_row,
+                        )
+                    }),
+                    styles,
+                );
+                let mut vis_h = page_band.visible_height;
+                // The row cut assigns the child rows. Their visible
+                // frame also reserves the child's outer margins inside
+                // the physical fragment of the parent cell.
+                if overlay {
+                    let margins = i32::from(nested_table.outer_margin_top)
+                        + i32::from(nested_table.outer_margin_bottom);
+                    vis_h = vis_h.min(
+                        (available_h - hwpunit_to_px(margins, self.dpi))
+                            .max(0.0),
+                    );
+                }
+                Some(NestedTableSplit {
+                    start_row,
+                    end_row,
+                    row_growth: page_band.row_growth,
+                    visible_height: vis_h,
+                    flow_height: vis_h,
+                    content_offset: 0.0,
+                    force_source_start_cut: false,
+                    preserve_source_cut_origin: false,
+                    // 행 컷은 자식의 마지막 행을 소유하면 종료다.
+                    // 부모 셀의 end_unit 센티널과 구분한다.
+                    terminal: end_row == nrow,
+                    offset_within_start: 0.0,
+                    recursive_cut: None,
+                })
+            } else if nested_h > available_h + 0.5 {
+                let ncol = nested_table.col_count as usize;
+                let nrow = nested_table.row_count as usize;
+                let nrow_heights = self.resolve_row_heights(
+                    nested_table,
+                    ncol,
+                    nrow,
+                    None,
+                    styles,
+                    true,
+                );
+                let ncell_spacing = hwpunit_to_px(
+                    nested_table.cell_spacing as i32,
+                    self.dpi,
+                );
+                Some(calc_nested_split_rows(
+                    &nrow_heights,
+                    ncell_spacing,
+                    0.0,
+                    available_h,
+                ))
+            } else {
+                None
+            };
+            let split_info = split_info.map(|mut split| {
+                if let (Some((row, height)), Some(cut)) =
+                    (remaining_child_row, split.recursive_cut.as_ref())
+                {
+                    if row == cut.start_row
+                        && super::table_layout::visible_host_table_lead(
+                            pctx.para, self.dpi,
+                        )
+                        .is_some()
+                    {
+                        if let Some(estimated) = self.projected_row_tail(
+                            nested_table,
+                            cut,
+                            styles,
+                        ) {
+                            split.flow_height += height - estimated;
+                            split.visible_height += height - estimated;
+                        }
+                    }
+                }
+                self.with_nested_header_reservation(
+                    nested_table,
+                    split,
+                    styles,
+                )
+            });
+            let split_ref = split_info.as_ref().filter(|s| {
+                s.start_row > 0
+                    || s.end_row < nested_table.row_count as usize
+                    || s.offset_within_start > 0.5
+                    || s.visible_height + 0.5 < nested_h
+            });
+            if empty_inline_table
+                && split_info
+                    .as_ref()
+                    .is_some_and(|split| split.recursive_cut.is_some())
+            {
+                ctrl_area.x = (*cursors.empty_tac_x)
+                    + hwpunit_to_px(
+                        nested_table.outer_margin_left as i32,
+                        self.dpi,
+                    );
+            }
+            if split_ref.is_some_and(|s| {
+                s.end_row < nested_table.row_count as usize
+                    || (nested_cursor_split.is_none()
+                        && nested_cut_rows.is_none()
+                        && s.visible_height + 0.5 < nested_h)
+            }) {
+                (*nested_table_continues) = true;
+            }
+
+            let nested_ctx = cell_context_opt.as_ref().map(|ctx| {
+                let mut new_ctx = ctx.clone();
+                new_ctx.path.push(CellPathEntry {
+                    control_index: ctrl_idx,
+                    cell_index: 0,
+                    cell_para_index: 0,
+                    text_direction: 0,
+                });
+                new_ctx
+            });
+            // [#4334] 이 재귀 중첩 표는 `table_meta: None` 이라
+            // TableNode.para_index/control_index 가 항상 비었다 —
+            // 방금 확장한 `nested_ctx` 에서 이 중첩 표 자신의
+            // 좌표를 읽는다. `section_index` 는 이미 항상 채워지는데
+            // pctx.para/control 만 비는 게 #4334 stage3 가 실측한 42개 중
+            // 다수의 원인이었다.
+            let derived_table_meta = nested_ctx
+                .as_ref()
+                .and_then(CellContext::nested_table_meta);
+            // 전체 셀 흐름을 만들 수 없는 혼합 호스트도 같은 컷
+            // 소유를 사용한다. fallback 원점에서 여백을 다시 열지 않는다.
+            let owns_reflow_host_anchor = owns_nested_start
+                && external_frame.is_none_or(|frame| frame.parent_owned);
+            let opens_reflow_outer_frame = owns_reflow_host_anchor
+                || pctx.cut_units.is_some_and(|(start, end)| {
+                    let units = self.cell_units(cell, table, styles);
+                    let start = start.min(units.len());
+                    let end = end.clamp(start, units.len());
+                    Self::reflow_units_open_outer_frame(
+                        &units[start..end],
+                        split_info
+                            .as_ref()
+                            .and_then(|split| split.recursive_cut.as_ref()),
+                    )
+                });
+            let reflow_block_origin =
+                reflow_block_flow.as_ref().and_then(|flow| {
+                    self.reflow_block_fragment_table_origin(
+                        flow,
+                        cp_idx,
+                        ctrl_idx,
+                        nested_table,
+                        ctrl_area.x,
+                        nested_y,
+                        owns_reflow_host_anchor,
+                        opens_reflow_outer_frame,
+                    )
+                });
+            let unrestricted_reflow_block = reflow_block_origin.is_some()
+                && crate::renderer::float_placement::unrestricted_cell_float(
+                    &nested_table.common,
+                );
+            let ctrl_area = reflow_block_origin
+                .filter(|_| unrestricted_reflow_block)
+                .map_or(ctrl_area, |origin| {
+                    self.unrestricted_cell_float_area(&ctrl_area, origin)
+                });
+            let first_new_child = cell_node.children.len();
+            let nested_parent = if unrestricted_reflow_block {
+                &mut *table_node
+            } else {
+                &mut *cell_node
+            };
+            let table_h_rendered = if let Some(recursive_cut) = split_info
+                .as_ref()
+                .and_then(|split| split.recursive_cut.as_ref())
+            {
+                // [#4069] 측정이 자식 표의 행·CellUnit 범위를
+                // 재귀 투영한 경우 렌더도 같은 범위를 부분 표 경로에
+                // 넘긴다. scalar y clip으로 표 전체를 매 쪽 재방출하면
+                // vpos 리셋 프레임의 앞·뒤 문단이 서로 겹치므로, 동일
+                // cursor가 선택한 문단/줄/자식 표만 방출해야 한다.
+                // 이 cursor가 측정한 표는 문서 모델 안의 원본
+                // `nested_table`이다. 매 페이지 clone을 만들면
+                // `cell_units_cache`의 raw cell pointer가 allocator
+                // 재사용으로 다른 clone을 가리킬 수 있다. 일반 wrapper가
+                // 끝낸 table 해석 뒤의 구현을 원본 참조로 직접 호출한다.
+                let source_frame_height = (recursive_cut.start_row == 0
+                    && recursive_cut.end_row == 1
+                    && !recursive_cut.is_block_split
+                    && !recursive_cut.start_cut_is_block)
+                    .then(|| {
+                        self.saved_nested_single_cell_frame_height(
+                            nested_table,
+                            &recursive_cut.start_cut,
+                            &recursive_cut.end_cut,
+                            styles,
+                        )
+                    })
+                    .flatten();
+                let joint_opening_height = (recursive_cut.start_row == 0
+                    && !recursive_cut.is_block_split
+                    && !recursive_cut.start_cut_is_block)
+                    .then(|| {
+                        let rows = self.resolve_row_heights(
+                            nested_table,
+                            nested_table.col_count as usize,
+                            nested_table.row_count as usize,
+                            None,
+                            styles,
+                            true,
+                        );
+                        self.stored_joint_row_opening_height(
+                            nested_table,
+                            recursive_cut.end_row.checked_sub(1)?,
+                            &rows,
+                            &recursive_cut.start_cut,
+                            &recursive_cut.end_cut,
+                            styles,
+                        )
+                        .or_else(|| {
+                            self.stored_nested_opening_cut_frame(
+                                nested_table,
+                                recursive_cut,
+                                styles,
+                            )
+                            .map(|frame| frame.last_row_height)
+                        })
+                    })
+                    .flatten();
+                // 물리 여유와 실제 paint가 같은 최종 원점을 소비한다.
+                // 저장/재조판 경로의 위쪽 바깥 띠를 뒤에서 다시 더하지 않는다.
+                let resolved_nested_table_top = reflow_block_origin
+                            .map(|origin| origin.1)
+                            .or_else(|| source_frame_height
+                            .map(|_| {
+                                nested_y
+                                    + hwpunit_to_px(
+                                        nested_table.outer_margin_top
+                                            as i32,
+                                        self.dpi,
+                                    )
+                            })
+                            .or_else(|| {
+                                stored_float_frame
+                                    .map(|f| f.table_top)
+                                    .or_else(|| overlay_frame.as_ref().map(|frame| {
+                                        frame.start + hwpunit_to_px(nested_table.outer_margin_top as i32, self.dpi)
+                                    }))
+                                    .or_else(|| {
+                                        self.stored_hwpx_cut_owns_outer_frame(pctx.para, nested_table).then(|| nested_y + hwpunit_to_px(nested_table.outer_margin_top as i32, self.dpi))
+                                    })
+                                    .or_else(|| {
+                                        self.reflow_nested_table_origin(
+                                            pctx.para,
+                                            styles,
+                                            nested_table,
+                                            &ctrl_area,
+                                            nested_w,
+                                            nested_y,
+                                            opens_reflow_outer_frame,
+                                        )
+                                        .map(|(_, y)| y)
+                                    })
+                                    .or_else(|| {
+                                        self.stored_wrapper_opening_frame(
+                                            table, start_cut, end_cut, styles,
+                                        )
+                                        .map(|frame| pctx.cell_y + frame.child_top)
+                                    })
+                            })
+                            .or_else(|| {
+                                // 투영된 첫 행 유닛은 이 위쪽 바깥 띠를
+                                // 이미 예약한다. 이어받는 하위 표의 커서는
+                                // 그 띠를 다시 예약하지 않는다.
+                                (recursive_cut.start_row == 0
+                                    && recursive_cut.start_cut.iter().all(|cut| *cut == 0))
+                                .then(|| nested_y + hwpunit_to_px(
+                                    nested_table.outer_margin_top as i32, self.dpi))
+                                .or_else(|| self.nested_row_continuation_outer_top(
+                                    nested_table, recursive_cut,
+                                ).map(|top| nested_y + top))
+                            }));
+                let plain_source_height = recursive_cut
+                    .end_row
+                    .checked_sub(1)
+                    .and_then(|last_row| {
+                        let row_start =
+                            if recursive_cut.start_row == last_row {
+                                recursive_cut.start_cut.as_slice()
+                            } else {
+                                &[]
+                            };
+                        let extra = self.stored_child_cut_frame_extra(
+                            nested_table,
+                            recursive_cut,
+                            styles,
+                        )?;
+                        let content = self.row_cut_content_height(
+                            nested_table,
+                            last_row,
+                            row_start,
+                            &recursive_cut.end_cut,
+                            styles,
+                        );
+                        // 자식 표의 아래 바깥여백도 칸 내용 영역 안에 남는다.
+                        let spare = (pctx.cell_y + pctx.cell_h
+                            - pad_bottom
+                            - resolved_nested_table_top
+                                .unwrap_or(nested_y)
+                            - hwpunit_to_px(
+                                i32::from(nested_table.outer_margin_bottom),
+                                self.dpi,
+                            )
+                            - self.nested_cut_physical_height(
+                                nested_table,
+                                recursive_cut,
+                                styles,
+                            ))
+                        .max(0.0);
+                        Some(content + extra.min(spare))
+                    })
+                    // 뒤 문단의 저장 줄이 새 쪽에 남은 행 높이를 알려
+                    // 주면 앞 조각은 그 나머지 높이를 그대로 차지한다.
+                    .or_else(|| {
+                        self.stored_split_row_opening_height(
+                            cell,
+                            cp_idx,
+                            nested_table,
+                            recursive_cut,
+                            styles,
+                        )
+                    });
+                let float_closing =
+                    end_row_height_override.and_then(|_| {
+                        self.continued_float_rows(
+                            table,
+                            usize::from(cell.row),
+                            start_cut,
+                            end_cut,
+                            pctx.cell_h,
+                            false,
+                            styles,
+                        )
+                        .into_iter()
+                        .find(|band| {
+                            band.cell_index == cell_idx
+                                && band.para_index == cp_idx
+                        })
+                        .map(|band| band.last_row_height)
+                    });
+                let reflow_closing_band = (!is_block_split
+                    && !start_cut_is_block)
+                    .then(|| {
+                        self.reflow_nested_band_at_height(
+                            table,
+                            usize::from(cell.row),
+                            if usize::from(cell.row) == start_row {
+                                start_cut
+                            } else {
+                                &[]
+                            },
+                            if usize::from(cell.row) + 1 == end_row {
+                                end_cut
+                            } else {
+                                &[]
+                            },
+                            pctx.cell_h,
+                            styles,
+                        )
+                    })
+                    .flatten();
+                let stored_page_band = (enclosing_cell_ctx.is_none()
+                    && !is_block_split
+                    && !start_cut_is_block)
+                    .then(|| {
+                        self.stored_nested_page_band_at_height(
+                            table,
+                            usize::from(cell.row),
+                            start_cut,
+                            end_cut,
+                            pctx.cell_h,
+                            remaining_child_row,
+                            styles,
+                        )
+                    })
+                    .flatten();
+                let rendered_bottom = self.layout_partial_table_resolved(
+                    tree,
+                    nested_parent,
+                    nested_table,
+                    PartialTableHostContext {
+                        paragraphs: &[],
+                        para_index: 0,
+                        control_index: 0,
+                        repeat_fragment_outer_margin: false,
+                        pre_emitted_host_height: 0.0,
+                        pre_emitted_host_content_height: 0.0,
+                        host_line_spacing: 0.0,
+                        predecessor_flow_bottom: None,
+                        resolved_table_left: reflow_block_origin
+                            .and_then(|origin| origin.0)
+                            .or(stored_inline_left)
+                            .or_else(|| {
+                                stored_float_frame
+                                    .and_then(|f| f.table_left)
+                            }),
+                        end_row_owns_stored_frame: false,
+                        computed_fragment_frame: false,
+                        remaining_child_row: None,
+                        // 같은 원본 프레임의 바깥여백은 부모 흐름에 예약했다.
+                        // 실제 표 원점에서는 위 여백만 한 번 소비한다.
+                        resolved_table_top: resolved_nested_table_top,
+                    },
+                    section_index,
+                    styles,
+                    outline_numbering_id,
+                    &ctrl_area,
+                    nested_y,
+                    bin_data_content,
+                    recursive_cut.start_row,
+                    recursive_cut.end_row,
+                    recursive_cut.start_row > 0
+                        || !recursive_cut.start_cut.is_empty(),
+                    &recursive_cut.start_cut,
+                    &recursive_cut.end_cut,
+                    recursive_cut.is_block_split,
+                    recursive_cut.start_cut_is_block,
+                    // recursive_cut의 행 cursor는 이미 이 호출의
+                    // `nested_table` 자신의 행 기준(#4069 재귀
+                    // 투영)이다. 투명 래퍼 벗기기는 별개 좌표계
+                    // 판정(#4326)이라 여기서는 항상 false.
+                    false,
+                    stored_page_band
+                        .map(|band| band.last_row_height)
+                        .or(float_closing)
+                        .or(source_frame_height
+                            .filter(|_| !recursive_cut.end_cut.is_empty()))
+                        .or(joint_opening_height)
+                        .or(plain_source_height)
+                        .or_else(|| {
+                            reflow_closing_band
+                                .as_ref()
+                                .map(|band| band.last_row_height)
+                        }),
+                    remaining_child_row
+                        .filter(|(row, _)| {
+                            *row == recursive_cut.start_row
+                                && !recursive_cut.start_cut.is_empty()
+                                && !recursive_cut.start_cut_is_block
+                        })
+                        .map(|(_, height)| height)
+                        .or_else(|| {
+                            super::table_layout::visible_host_table_lead(
+                                pctx.para, self.dpi,
+                            )
+                            .and_then(|_| {
+                                self.projected_row_tail(
+                                    nested_table,
+                                    recursive_cut,
+                                    styles,
+                                )
+                            })
+                        })
+                        .or(source_frame_height.filter(|_| {
+                            !recursive_cut.start_cut.is_empty()
+                        }))
+                        // [#10555] 쪽 나눔이 예약한 부모 원장의 남은 행 상자.
+                        .or_else(|| {
+                            let (su, eu) = pctx.cut_units?;
+                            let accepted = self
+                                .nested_row_ledger_accepted(
+                                    cell,
+                                    table,
+                                    styles,
+                                    su,
+                                    eu,
+                                    cp_idx,
+                                    nested_table,
+                                    recursive_cut.start_row,
+                                    &recursive_cut.start_cut,
+                                )?;
+                            // 한/글: 한 행의 높이는 max(선언, 내용) 이다. 남은 상자는
+                            // 선언에서 앞 쪽 수용분을 뺀 값과 남은 내용 중 큰 쪽이다.
+                            let declared = nested_table
+                                .cells
+                                .iter()
+                                .filter(|c| {
+                                    usize::from(c.row)
+                                        == recursive_cut.start_row
+                                        && c.row_span <= 1
+                                })
+                                .map(|c| {
+                                    hwpunit_to_px(c.height as i32, self.dpi)
+                                })
+                                .fold(0.0, f64::max);
+                            Some((declared - accepted).max(
+                                self.row_cut_content_height(
+                                    nested_table,
+                                    recursive_cut.start_row,
+                                    &recursive_cut.start_cut,
+                                    &[],
+                                    styles,
+                                ),
+                            ))
+                        }),
+                    &[],
+                    &[],
+                    pctx.para_margin_left,
+                    para_margin_right,
+                    None,
+                    nested_ctx.as_ref(),
+                    clamp_header_negative_para_offset,
+                    // [#4149] 프로브는 최외곽 표에만 적용한다.
+                    None,
+                );
+                // [#3820/issue2007 p14] recursive cut은 현재 호출의
+                // source 범위를 제한하지만 parent flow_height는 기존
+                // 조각 높이를 유지한다. 새 child root만 clip에 포섭해
+                // 현재 쪽 마지막 두 줄이 조상 clip에서 소실되지 않게
+                // 하고 pagination cursor에는 영향을 주지 않는다.
+                expand_cell_clip_to_new_source_bounded_children(
+                    &mut *cell_node,
+                    first_new_child,
+                );
+                rendered_bottom - nested_y
+            } else {
+                let saved_opening_top = nested_cut_rows
+                    .and_then(|_| {
+                        self.stored_wrapper_opening_frame(
+                            table, start_cut, end_cut, styles,
+                        )
+                    })
+                    .map(|frame| pctx.cell_y + frame.child_top);
+                let rendered_height = self.layout_table(
+                    tree,
+                    nested_parent,
+                    nested_table,
+                    section_index,
+                    styles,
+                    outline_numbering_id,
+                    &ctrl_area,
+                    nested_y,
+                    bin_data_content,
+                    None,
+                    1,
+                    derived_table_meta,
+                    pctx.para_alignment,
+                    nested_ctx,
+                    pctx.para_margin_left,
+                    para_margin_right,
+                    stored_inline_left.or_else(|| {
+                        empty_inline_table.then(|| {
+                            (*cursors.empty_tac_x)
+                                + hwpunit_to_px(
+                                    nested_table.outer_margin_left as i32,
+                                    self.dpi,
+                                )
+                        })
+                    }),
+                    split_ref,
+                    None,
+                    None,
+                    false,
+                    clamp_header_negative_para_offset,
+                    0.0,
+                    reflow_block_origin
+                        .or_else(|| {
+                            stored_inline_left.map(|left| {
+                                (
+                                    Some(left),
+                                    self.compute_table_y_position(
+                                        nested_table,
+                                        nested_h,
+                                        nested_y,
+                                        &ctrl_area,
+                                        1,
+                                        0.0,
+                                        0.0,
+                                        None,
+                                        None,
+                                        false,
+                                        false,
+                                    ),
+                                )
+                            })
+                        })
+                        .or_else(|| {
+                            empty_inline_table.then(|| {
+                                (
+                                    Some(
+                                        (*cursors.empty_tac_x)
+                                            + hwpunit_to_px(
+                                                nested_table
+                                                    .outer_margin_left
+                                                    as i32,
+                                                self.dpi,
+                                            ),
+                                    ),
+                                    // x만 재사용해도 기존 세로 바깥여백은
+                                    // 전체 표와 같은 원점 계산으로 보존한다.
+                                    self.compute_table_y_position(
+                                        nested_table,
+                                        nested_h,
+                                        nested_y,
+                                        &ctrl_area,
+                                        1,
+                                        0.0,
+                                        0.0,
+                                        None,
+                                        None,
+                                        false,
+                                        false,
+                                    ),
+                                )
+                            })
+                        })
+                        .or_else(|| {
+                            stored_float_frame
+                                .map(|f| (f.table_left, f.table_top))
+                        })
+                        .or_else(|| {
+                            overlay_frame.as_ref().map(|frame| {
+                                (
+                                    None,
+                                    frame.start
+                                        + hwpunit_to_px(
+                                            nested_table.outer_margin_top
+                                                as i32,
+                                            self.dpi,
+                                        ),
+                                )
+                            })
+                        })
+                        .or_else(|| {
+                            self.reflow_nested_table_origin(
+                                pctx.para,
+                                styles,
+                                nested_table,
+                                &ctrl_area,
+                                nested_w,
+                                nested_y,
+                                owns_nested_start,
+                            )
+                            .map(|(x, y)| (Some(x), y))
+                        })
+                        .map(|(x, y)| (x, saved_opening_top.unwrap_or(y)))
+                        .or_else(|| saved_opening_top.map(|y| (None, y))),
+                    Self::standalone_table_char_border_fill(
+                        Some(pctx.para),
+                        nested_table,
+                        styles,
+                    ),
+                );
+                if owns_nested_start {
+                    if let Some(frame) = stored_float_frame.filter(|frame| {
+                        matches!(frame.flow, crate::renderer::float_placement::ParagraphFloatFlow::Exclusion)
+                            && split_ref.is_none_or(|split| {
+                                split.start_row == 0
+                                    && split.end_row == usize::from(nested_table.row_count)
+                                    && split.offset_within_start == 0.0
+                                    && split.content_offset == 0.0
+                                    && split.recursive_cut.is_none()
+                                    && frame.table_top + split.visible_height
+                                        + hwpunit_to_px(i32::from(nested_table.outer_margin_bottom), self.dpi)
+                                        >= frame.occupied_bottom
+                            })
+                    }) {
+                        // 온전한 source child의 Exclusion 상자 끝까지
+                        // clip을 연다. 일부 행/내용 컷의 미소유 꼬리는
+                        // 이 원본 상자를 소유하지 않으므로 열지 않는다.
+                        if matches!(&cell_node.node_type, RenderNodeType::TableCell(cell) if cell.clip) {
+                            cell_node.bbox.height = cell_node.bbox.height
+                                .max(frame.occupied_bottom - cell_node.bbox.y);
+                        }
+                    }
+                }
+                rendered_height
+            };
+            let visible_table_h = split_info
+                .as_ref()
+                .filter(|_| {
+                    mixed_nested_split.is_some()
+                        || nested_cursor_split.is_some()
+                })
+                .map(|split| split.flow_height)
+                .unwrap_or(table_h_rendered);
+            if std::env::var_os("RHWP_DIAG_SCAN").is_some() {
+                let para_alignment = pctx.para_alignment;
+                let tac_line_widths = pctx.tac_line_widths;
+                let empty_tac_x = *cursors.empty_tac_x;
+                eprintln!("DIAG_SCAN INLINE_SLOT parent_pi={} cp={cp_idx} ctrl={ctrl_idx} tac={} table_only={table_host_line_only_fragment} empty_runs={all_runs_empty} alignment={para_alignment:?} recursive={} line={} line_widths={tac_line_widths:?} prepared_x={empty_tac_x:.3} area_x={:.3} area_w={:.3} nested_w={nested_w:.3} painted={:?}", pctx.cell_context.parent_para_index, nested_table.common.treat_as_char, split_info.as_ref().is_some_and(|split| split.recursive_cut.is_some()), (*cursors.empty_tac_current_line), ctrl_area.x, ctrl_area.width, cell_node.children.get(first_new_child).map(|child| child.bbox));
+            }
+            if empty_inline_table {
+                (*cursors.empty_tac_x) += nested_w
+                    + hwpunit_to_px(
+                        nested_table.outer_margin_left as i32
+                            + nested_table.outer_margin_right as i32,
+                        self.dpi,
+                    );
+            }
+            // 컷 없는 저장 떠 있는 개체는 물리 본문과 여백을
+            // 이미 확정했다. 배치가 반환한 전체 띠의 여백을
+            // table_top에서 다시 더하지 않는다.
+            let whole_stored_float_frame =
+                stored_float_frame.filter(|_| {
+                    projected_table_anchor.is_none()
+                        && split_info.as_ref().is_none_or(|split| {
+                            split.start_row == 0
+                                && split.end_row
+                                    == usize::from(nested_table.row_count)
+                                && split.offset_within_start == 0.0
+                                && split.content_offset == 0.0
+                                && split.recursive_cut.as_ref().is_none_or(
+                                    |cut| {
+                                        cut.start_cut
+                                            .iter()
+                                            .all(|n| *n == 0)
+                                            && cut.end_cut.is_empty()
+                                    },
+                                )
+                        })
+                });
+            let flow_end = whole_stored_float_frame
+                .map_or_else(|| {
+                    // 투영한 유닛의 흐름은 종료 호스트와 여백을 이미 소유한다.
+                    // 본체 높이만 받은 경로에서만 같은 원본 종료 슬롯을 더한다.
+                    let trailing_host = (mixed_nested_split.is_none() && nested_cursor_split.is_none()
+                        && split_info.as_ref().is_none_or(|split| {
+                            split.end_row == usize::from(nested_table.row_count)
+                                && split.terminal
+                        }))
+                    .then(|| crate::renderer::float_placement::trailing_whitespace_line_in_flow_hu(&cell.paragraphs, cp_idx, nested_table, ctrl_idx))
+                    .flatten();
+                    // 반환된 표 높이는 바깥여백까지 소유한다.
+                    // 호스트 글줄만 더하고 아래 여백을 다시 소비하지 않는다.
+                    nested_y + visible_table_h + trailing_host.map_or(0.0, |h| {
+                        hwpunit_to_px(h, self.dpi)
+                    })
+                }, |frame| {
+                    if matches!(frame.flow, crate::renderer::float_placement::ParagraphFloatFlow::NextLine) {
+                        frame.paragraph_end(*cursors.para_y, 0.0)
+                    } else {
+                        // 프레임 끝은 다음 글줄 원점이다. 문단 시작으로
+                        // 환산해 다음 문단이 앞 간격을 한 번만 적용한다.
+                        let successor_before = (self.render_normalization.borrow().cell_frame_reflowed(table, cell)
+                            && frame.stored_successor_line_origin.is_some())
+                            .then(|| cell.paragraphs.get(cp_idx + 1))
+                            .flatten()
+                            .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                            .map_or(0.0, |style| style.spacing_before);
+                        frame.occupied_bottom - successor_before
+                    }
+                });
+            let exclusion_band = stored_float_frame.filter(|frame| {
+                frame.flow == crate::renderer::float_placement::ParagraphFloatFlow::Exclusion
+                    && matches!(nested_table.common.text_wrap, crate::model::shape::TextWrap::TopAndBottom)
+            });
+            if let Some(frame) = exclusion_band {
+                // 다음 저장 줄이 표 바깥 상자 끝에서 시작하면 그 끝을
+                // 뒤 문단의 앞 간격 계산에도 전달한다.
+                if whole_stored_float_frame.is_some()
+                    && frame.stored_successor_line_origin == Some(flow_end)
+                {
+                    (*stored_exclusion_successor) = Some(flow_end);
+                }
+                // [#8686] 인증된 자리차지 표는 본문 흐름에서 빠진 배제 띠다.
+                // 흐름은 호스트 문단의 글줄로만 전진하고, 이 조각이 그린
+                // 표 끝까지를 띠로 남긴다.
+                cell_float_bands.push(
+                    frame.table_top
+                        - hwpunit_to_px(
+                            nested_table.outer_margin_top as i32,
+                            self.dpi,
+                        )
+                        ..flow_end,
+                );
+            } else if let Some(offset) =
+                super::table_layout::visible_host_table_lead(pctx.para, self.dpi)
+                    .filter(|_| owns_paragraph_entry)
+            {
+                // 표 위에 수용된 문단은 호스트 줄 뒤에서 전진한다.
+                // 표를 이어받는 조각은 호스트 앞 공간을 다시 열지 않는다.
+                cell_float_bands
+                    .push(para_y_before_lines + offset..flow_end);
+            } else if stored_before_visible_host.is_none()
+                && !self.nested_table_takes_no_flow(
+                    cell,
+                    cp_idx,
+                    nested_table,
+                )
+            {
+                // 저장 호스트가 이미 예약한 표와 흐름 밖의 겹침 표는
+                // 후속 문단의 원점을 한 번 더 전진시키지 않는다.
+                // 표를 품은 저장 줄은 줄간격까지 이미 전진했다.
+                (*cursors.para_y) = if stored_line_holds_table {
+                    (*cursors.para_y).max(flow_end)
+                } else {
+                    flow_end
+                };
+            }
+            (*cursors.has_preceding_text) = true;
+        }
+    }
+
     /// 분할 표 셀 컨트롤 루프의 그림(Picture) arm(#11046 3단계 이동).
     /// return은 이동 전 continue와 같다.
     #[allow(clippy::too_many_arguments)]
@@ -5773,1315 +7156,86 @@ pctx.cell_y + pad_top + match cell.vertical_align {
                                 );
                             }
                             Control::Table(nested_table) => {
-                                // 현재 컷이 글줄에서 끝나면 자식 표는 다음 조각이 배치한다.
-                                // 셀 clip은 아직 선택되지 않은 자식의 쪽 소속을 정하지 않는다.
-                                if carried_child_host == Some(cp_idx)
-                                    || (projected_table_anchor.is_some()
-                                        && nested_cursor_split.is_none())
-                                {
-                                    continue;
-                                }
-                                let frame_owner = composed
-                                    .frame_owns_inline_table(ctrl_idx)
-                                    .then(|| {
-                                        crate::renderer::composer::control_slot_line_index(
-                                            para, ctrl_idx,
-                                        )
-                                    })
-                                    .flatten();
-                                // 텍스트 줄만 선택된 조각은 같은 문단의 다른 저장 줄에
-                                // 실린 TAC 표를 소유하지 않는다. 실제 중첩 행·재귀 컷이
-                                // 선택된 경우에는 그 컷이 원본 줄 대신 소유권을 정한다.
-                                if nested_table.common.treat_as_char
-                                    && cut_units.is_some()
-                                    && nested_cut_rows.is_none()
-                                    && nested_cursor_split.is_none()
-                                    && mixed_nested_split.is_none()
-                                    && stored_control_owned_by_line_window(
-                                        para, ctrl_idx, start_line, end_line,
-                                    )
-                                    .or_else(|| {
-                                        frame_owner
-                                            .map(|owner| start_line <= owner && owner < end_line)
-                                    })
-                                    .is_some_and(|owned| !owned)
-                                {
-                                    continue;
-                                }
-                                // 글줄 배치가 글자와 함께 이미 그린 표는 온전한 칸과 같이
-                                // 다시 그리지 않는다. 그 줄의 전진이 표의 자리를 담는다.
-                                if nested_table.common.treat_as_char
-                                    && tree
-                                        .get_inline_shape_position(
-                                            section_index,
-                                            cp_idx,
-                                            ctrl_idx,
-                                            cell_context_opt.as_ref(),
-                                        )
-                                        .is_some()
-                                {
-                                    inline_x += hwpunit_to_px(
-                                        i32::from(nested_table.outer_margin_left)
-                                            + nested_table.common.width as i32
-                                            + i32::from(nested_table.outer_margin_right),
-                                        self.dpi,
-                                    );
-                                    has_preceding_text = true;
-                                    continue;
-                                }
-                                let nested_h = self.calc_nested_table_height(nested_table, styles);
-                                let stored_line_holds_table = !self.profile.get().session_edited()
-                                    && self.profile.get().hwp5_stored_pagination_layout()
-                                    && !self
-                                        .render_normalization
-                                        .borrow()
-                                        .cell_frame_reflowed(table, cell)
-                                    && crate::renderer::float_placement::stored_line_holds_inline_table(para);
-
-                                // [Task #993] 컷 모델: 중첩 표는 atomic 유닛이라
-                                // line_ranges 가 가시 여부를 이미 결정했다. 가시
-                                // 중첩 표는 전체 렌더하되 셀 가용 공간을 초과하면
-                                // calc_nested_split_rows 로 행 범위를 필터한다.
-                                {
-                                    // 중첩 표가 셀 가용 공간을 초과하면 행 범위 필터 적용
-                                    let stored_square_offset = (collapse_stored_wrap_spacers && start_line == 0)
-                                        .then(|| super::super::height_measurer::stored_square_table_anchor_offset(cell, cp_idx))
-                                        .flatten();
-                                    let stored_float_frame = stored_mixed_opening_frame.as_ref()
-                                        .and_then(|frame| frame.placement_for_host(cp_idx, ctrl_idx, text_y_start))
-                                        .or_else(|| (start_line == 0)
-                                        .then(|| {
-                                            // 저장 위치에 맞춘 빈 호스트는 문단 앞 간격
-                                            // 뒤의 저장 줄에서 시작한다. 블록 프레임은
-                                            // 전체 셀 배치와 같이 그 간격 앞 원점을 쓴다.
-                                            let origin = if table_host_line_only_fragment
-                                                && (table_host_has_stored_origin
-                                                    || single_column_snap_spacing_before)
-                                            {
-                                                para_y_before_lines
-                                                    - styles
-                                                        .para_styles
-                                                        .get(para.para_shape_id as usize)
-                                                        .map_or(0.0, |style| style.spacing_before)
-                                            } else {
-                                                para_y_before_lines
-                                            };
-                                            self.stored_nested_float_placement(
-                                                table,
-                                                cell,
-                                                cp_idx,
-                                                nested_table,
-                                                ctrl_idx,
-                                                origin,
-                                                styles,
-                                            ).filter(|frame| {
-                                                // 표 앞 공간을 역산하는 프레임의 원점은
-                                                // 저장 호스트 줄이다. 누적 흐름 커서는
-                                                // 아직 자식 표를 소비하지 않았으므로 그
-                                                // 커서에서 표 높이를 다시 빼면 앞 행에 겹친다.
-                                                !matches!(frame.flow, crate::renderer::float_placement::ParagraphFloatFlow::NextLine)
-                                                    || (table_host_has_stored_origin
-                                                        && (cut_units.is_none()
-                                                            || frame.stored_host_origin.is_some()))
-                                            })
-                                        })
-                                        .flatten())
-                                        .or_else(|| {
-                                            stored_before_visible_host.map(|frame| {
-                                                frame.with_cell_host_line_origin(para_y_before_lines)
-                                            })
-                                        })
-                                        .map(|frame| {
-                                            frame.with_cell_column_anchor(
-                                                nested_table,
-                                                &inner_area,
-                                                hwpunit_to_px(
-                                                    nested_table.common.width as i32,
-                                                    self.dpi,
-                                                ) * self.render_table_width_scale(nested_table),
-                                                self.dpi,
-                                            )
-                                        });
-                                    // 문단 앞/뒤 개체는 글자 뒤 커서가 아닌 문단 앵커를 쓴다.
-                                    // 전체 셀과 같은 query를 소비한다. 부분 컷은 이 문단의
-                                    // 첫 원본 유닛을 소유할 때만 앵커를 새로 연다.
-                                    let overlay_frame = (owns_paragraph_entry && start_line == 0)
-                                        .then(|| crate::renderer::float_placement::nested_overlay_outer_frame(
-                                            para, ctrl_idx, nested_table, para_y_before_lines, nested_h, self.dpi,
-                                        ))
-                                        .flatten();
-                                    let nested_origin = if stored_nested_block_frame
-                                        .is_some_and(|(host, _)| host == cp_idx)
-                                    {
-                                        // 현재 행 조각이 자식 원점과 종료 줄을 함께 소유한다.
-                                        NestedTableOrigin::Table(text_y_start)
-                                    } else if let Some(owner) = frame_owner {
-                                        let base = para
-                                            .line_segs
-                                            .get(start_line)
-                                            .map_or(0, |line| line.vertical_pos);
-                                        let origin = para.line_segs[owner].vertical_pos;
-                                        NestedTableOrigin::Paragraph(
-                                            para_y_before_lines
-                                                + hwpunit_to_px(origin - base, self.dpi),
-                                        )
-                                    } else if matches!(
-                                        stored_host_flow,
-                                        Some(StoredNestedHostFlow::BeforeLine { .. })
-                                    ) {
-                                        // 앞 간격은 종료 줄을 소유한다. 본체는 앞 유닛이
-                                        // 끝난 곳에서 시작하고 바깥 여백은 표 배치가 소비한다.
-                                        NestedTableOrigin::Paragraph(stored_host_flow_entry)
-                                    } else if let Some(frame) = stored_float_frame {
-                                        NestedTableOrigin::Table(frame.table_top)
-                                    } else if let Some(frame) = &overlay_frame {
-                                        NestedTableOrigin::Table(frame.start)
-                                    } else if let Some(offset) = stored_square_offset {
-                                        NestedTableOrigin::Table(
-                                            para_y_before_lines + hwpunit_to_px(offset, self.dpi),
-                                        )
-                                    } else if let Some((_, lead)) = first_stored_inline_owner_lead
-                                        .filter(|(owner, _)| {
-                                            *owner == cp_idx
-                                                && !has_preceding_text
-                                                && table_host_line_only_fragment
-                                                && (cut_units.is_some()
-                                                    || !table_host_has_stored_origin)
-                                        })
-                                    {
-                                        // 첫 표의 앞 간격은 내용 유닛에 이미 포함되어 있다.
-                                        // 뒤 문단은 자신의 저장 좌표 스냅을 계속 소비한다.
-                                        NestedTableOrigin::Paragraph(para_y_before_lines + lead)
-                                    } else if nested_table.common.treat_as_char
-                                        && table_host_line_only_fragment
-                                    {
-                                        // 앞쪽 원본 줄이 비어 있어도 자신의 슬롯을 소유한다.
-                                        // 그린 텍스트가 없다는 이유로 저장 개체 줄의 원점을 셀 상단으로 대체하지 않는다.
-                                        NestedTableOrigin::Paragraph(
-                                            para_y_before_lines
-                                                + stored_nested_table_line_offset_px(
-                                                    para, ctrl_idx, start_line, self.dpi,
-                                                )
-                                                .unwrap_or(0.0),
-                                        )
-                                    } else if owns_paragraph_entry
-                                        && super::table_layout::visible_host_table_lead(
-                                            para, self.dpi,
-                                        )
-                                        .is_some()
-                                    {
-                                        NestedTableOrigin::Paragraph(para_y_before_lines)
-                                    } else if has_preceding_text {
-                                        NestedTableOrigin::Paragraph(
-                                            // 글줄과 같은 조각에 있어도, 표를 품은 저장 줄이
-                                            // 표의 자리다. 글줄들 뒤에 표를 다시 쌓지 않는다.
-                                            if table_host_line_only_fragment
-                                                || stored_line_holds_table
-                                            {
-                                                // [#6653] 은 "표는 그 줄이 시작한 자리에 놓는다" 인데
-                                                // `para_y_before_lines` 는 **문단**의 시작이다.
-                                                // [#6923] 저장 사다리가 표를 별도 줄에 적어 둔 문단
-                                                // (148738070 p69: ls[0] 글줄 49113HU · ls[1] 표
-                                                // 51229HU)에서는 그 둘이 28.2px 다르고, 문단 시작에
-                                                // 앉히면 표가 앞 글줄 위로 올라온다(4쪽: 줄
-                                                // 735.0..753.7 위에 표 740.0 — 겹침 13건).
-                                                // 저장이 말하는 **그 줄**까지의 델타를 더한다.
-                                                para_y_before_lines
-                                                    + stored_nested_table_line_offset_px(
-                                                        para, ctrl_idx, start_line, self.dpi,
-                                                    )
-                                                    .unwrap_or(0.0)
-                                            } else {
-                                                para_y
-                                            },
-                                        )
-                                    } else {
-                                        // 문단 기준 표는 호스트 문단의 시작에 놓인다. 같은 조각의
-                                        // 앞 문단이 전진시킨 흐름만큼 칸 위끝에서 내려간다
-                                        // (docs#715 9쪽: 빈 줄 두 개 뒤의 조직도). 조각의 첫
-                                        // 문단이면 종전과 같이 칸 위끝이다.
-                                        NestedTableOrigin::Paragraph(
-                                            inner_area.y
-                                                + (para_y_before_compose - text_y_start).max(0.0),
-                                        )
-                                    };
-                                    let owns_nested_start = owns_paragraph_entry;
-                                    let nested_y = nested_origin.resolve(
-                                        nested_table,
-                                        self.dpi,
-                                        owns_nested_start,
-                                    );
-                                    // 저장 줄 하나를 다른 글자처럼 취급 표가 소유하면 이 표는 그 표의
-                                    // 기준선에 앉는다. 온전한 칸과 본문 글줄이 쓰는 규칙과 같다.
-                                    // 바깥 위 여백은 표 배치가 다시 더하므로 여기서는 뺀다.
-                                    let nested_y = if nested_table.common.treat_as_char
-                                        && table_host_line_only_fragment
-                                        && owns_paragraph_entry
-                                    {
-                                        let host_line =
-                                            super::control_line_seg_index(para, ctrl_idx);
-                                        host_line
-                                            .and_then(|line| para.line_segs.get(line))
-                                            .filter(|line| {
-                                                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-                                            })
-                                            .and_then(|line| {
-                                                super::stored_tac_frame::line_table_owner(
-                                                    para.controls.iter().enumerate().filter_map(
-                                                        |(index, control)| match control {
-                                                            Control::Table(other)
-                                                                if index != ctrl_idx
-                                                                    && other.common.treat_as_char
-                                                                    && super::control_line_seg_index(
-                                                                        para, index,
-                                                                    ) == host_line =>
-                                                            {
-                                                                Some(other.as_ref())
-                                                            }
-                                                            _ => None,
-                                                        },
-                                                    ),
-                                                    hwpunit_to_px(line.line_height, self.dpi),
-                                                    styles,
-                                                    self.dpi,
-                                                )
-                                            })
-                                            .map_or(nested_y, |(owner_h, owner_om_top)| {
-                                                (super::stored_tac_frame::companion_table_top(
-                                                    nested_y,
-                                                    owner_h,
-                                                    owner_om_top,
-                                                    // 중첩 표 높이에는 자신의 위아래 바깥 여백이 들어 있다.
-                                                    nested_h
-                                                        - hwpunit_to_px(
-                                                            i32::from(nested_table.outer_margin_top)
-                                                                + i32::from(
-                                                                    nested_table
-                                                                        .outer_margin_bottom,
-                                                                ),
-                                                            self.dpi,
-                                                        ),
-                                                ) - hwpunit_to_px(
-                                                    i32::from(nested_table.outer_margin_top),
-                                                    self.dpi,
-                                                ))
-                                                .max(nested_y)
-                                            })
-                                    } else {
-                                        nested_y
-                                    };
-                                    let available_h =
-                                        (inner_area.height - (nested_y - inner_area.y)).max(0.0);
-                                    // TAC(글자처럼 취급) 표: 앞 텍스트 너비만큼 x 오프셋 적용.
-                                    // 분할 표 내부에서는 composed 텍스트가 이전 줄까지 포함할 수
-                                    // 있으므로, 표가 남은 폭에 들어가지 않으면 셀 좌측 기준으로
-                                    // 배치해 페이지 오른쪽 밖으로 밀려나는 것을 막는다.
-                                    // 이어받은 저장 프레임은 소유 줄의 가로 원점도 유지한다.
-                                    // 같은 줄에서 이 개체 앞의 텍스트만 기여하며, 뒤따르는 런은 앞부분에 포함하지 않는다.
-                                    let stored_owner_offset = if resumed_stored_frame_origin
-                                        .is_some()
-                                        && nested_table.common.treat_as_char
-                                        && matches!(
-                                            para_alignment,
-                                            Alignment::Left | Alignment::Justify
-                                        ) {
-                                        crate::renderer::layout::control_line_seg_index(
-                                            para, ctrl_idx,
-                                        )
-                                        .and_then(
-                                            |owner| {
-                                                let line = composed.lines.get(owner)?;
-                                                let position =
-                                                    *para.control_text_positions().get(ctrl_idx)?;
-                                                let mut remaining =
-                                                    position.saturating_sub(line.char_start);
-                                                let mut prefix_width = 0.0;
-                                                for run in &line.runs {
-                                                    let prefix: String =
-                                                        run.text.chars().take(remaining).collect();
-                                                    remaining = remaining
-                                                        .saturating_sub(prefix.chars().count());
-                                                    prefix_width += estimate_text_width(
-                                                        &prefix,
-                                                        &run.text_style(styles),
-                                                    );
-                                                }
-                                                Some(
-                                                    effective_margin_left_line(
-                                                        para_margin_left,
-                                                        para_indent,
-                                                        owner,
-                                                    ) + prefix_width,
-                                                )
-                                            },
-                                        )
-                                    } else {
-                                        None
-                                    };
-                                    let tac_text_offset = if let Some(offset) = stored_owner_offset
-                                    {
-                                        offset
-                                    } else if nested_table.common.treat_as_char {
-                                        let mut text_w = 0.0;
-                                        for line in &composed.lines {
-                                            for run in &line.runs {
-                                                if !run.text.is_empty() {
-                                                    let ts = run.text_style(styles);
-                                                    text_w += estimate_text_width(&run.text, &ts);
-                                                }
-                                            }
-                                        }
-                                        text_w
-                                    } else {
-                                        0.0
-                                    };
-                                    let nested_w = if nested_table.common.width > 0 {
-                                        hwpunit_to_px(nested_table.common.width as i32, self.dpi)
-                                            * self.render_table_width_scale(nested_table)
-                                    } else {
-                                        inner_area.width
-                                    };
-                                    let tac_x_offset = if nested_table.common.treat_as_char
-                                        && tac_text_offset > 0.0
-                                        && tac_text_offset + nested_w > inner_area.width + 0.5
-                                    {
-                                        0.0
-                                    } else {
-                                        tac_text_offset.min(inner_area.width)
-                                    };
-                                    let empty_inline_table = nested_table.common.treat_as_char
-                                        && table_host_line_only_fragment
-                                        && all_runs_empty;
-                                    let stored_inline_left = nested_table
-                                        .common
-                                        .treat_as_char
-                                        .then(|| {
-                                            self.stored_inline_control_pen(
-                                                para,
-                                                &composed,
-                                                ctrl_idx,
-                                                styles,
-                                                &inner_area,
-                                            )
-                                        })
-                                        .flatten()
-                                        .map(|pen| {
-                                            pen + hwpunit_to_px(
-                                                nested_table.outer_margin_left as i32,
-                                                self.dpi,
-                                            )
-                                        });
-                                    if empty_inline_table {
-                                        let owner = super::control_line_seg_index(para, ctrl_idx)
-                                            .unwrap_or(empty_tac_current_line);
-                                        if owner != empty_tac_current_line {
-                                            empty_tac_current_line = owner;
-                                            let line_width =
-                                                tac_line_widths.get(owner).copied().unwrap_or(0.0);
-                                            empty_tac_x = match para_alignment {
-                                                Alignment::Center | Alignment::Distribute => {
-                                                    inner_area.x
-                                                        + (inner_area.width - line_width).max(0.0)
-                                                            / 2.0
-                                                }
-                                                Alignment::Right => {
-                                                    inner_area.x
-                                                        + (inner_area.width - line_width).max(0.0)
-                                                }
-                                                _ => {
-                                                    inner_area.x
-                                                        + effective_margin_left_line(
-                                                            para_margin_left,
-                                                            para_indent,
-                                                            owner,
-                                                        )
-                                                }
-                                            };
-                                        }
-                                    }
-                                    // 재귀 컷도 전체 표 경로가 사용하는 인라인 줄 원점을 받는다.
-                                    // 자식 부분 표의 기본 Left 정렬로 이 원점을 다시 잃지 않는다.
-                                    let mut ctrl_area = LayoutRect {
-                                        x: inner_area.x + tac_x_offset,
-                                        y: nested_y,
-                                        width: (inner_area.width - tac_x_offset).max(0.0),
-                                        height: available_h,
-                                    };
-
-                                    // 중첩 표가 가용 공간을 초과하면 NestedTableSplit 적용
-                                    let split_info = if let Some(split) =
-                                        mixed_nested_split.as_ref()
-                                    {
-                                        Some(NestedTableSplit {
-                                            start_row: split.start_row,
-                                            end_row: split.end_row,
-                                            visible_height: split.visible_height,
-                                            flow_height: split.flow_height,
-                                            offset_within_start: split.offset_within_start,
-                                            content_offset: split.content_offset,
-                                            force_source_start_cut: split.force_source_start_cut,
-                                            preserve_source_cut_origin: split
-                                                .preserve_source_cut_origin,
-                                            terminal: split.terminal,
-                                            row_growth: split.row_growth.clone(),
-                                            recursive_cut: split.recursive_cut.clone(),
-                                        })
-                                    } else if let Some(split) = nested_cursor_split.as_ref() {
-                                        Some(NestedTableSplit {
-                                            start_row: split.start_row,
-                                            end_row: split.end_row,
-                                            visible_height: split.visible_height,
-                                            flow_height: split.flow_height,
-                                            offset_within_start: split.offset_within_start,
-                                            content_offset: split.content_offset,
-                                            force_source_start_cut: split.force_source_start_cut,
-                                            preserve_source_cut_origin: split
-                                                .preserve_source_cut_origin,
-                                            terminal: split.terminal,
-                                            row_growth: split.row_growth.clone(),
-                                            recursive_cut: split.recursive_cut.clone(),
-                                        })
-                                    } else if let Some((row_lo, row_hi)) = nested_cut_rows {
-                                        // [Task #1073] 페이지네이션 컷의 중첩행 범위로 직접
-                                        // NestedTableSplit 구성 — 연속 페이지가 start_row 부터
-                                        // 렌더(available_h 휴리스틱의 row0 재렌더 결함 정정).
-                                        let ncol = nested_table.col_count as usize;
-                                        let nrow = nested_table.row_count as usize;
-                                        let nrow_heights = self.resolve_row_heights(
-                                            nested_table,
-                                            ncol,
-                                            nrow,
-                                            None,
-                                            styles,
-                                            true,
-                                        );
-                                        let start_row = row_lo.min(nrow);
-                                        let end_row = row_hi.min(nrow).max(start_row);
-                                        // 행 컷이 자식 행을 정한다. 비끝 조각의 상자는 부모 칸
-                                        // 조각 안의 쪽 프레임에서 닫히고, 앞 조각이 줄인 병합
-                                        // 칸의 몫은 이번 조각의 마지막 병합 행이 이어받는다.
-                                        let overlay = self.nested_table_takes_no_flow(cell, cp_idx, nested_table)
-                                            && crate::renderer::float_placement::nested_table_is_overlay(nested_table);
-                                        let page_band = self.nested_row_page_band(
-                                            nested_table,
-                                            &nrow_heights,
-                                            start_row,
-                                            end_row,
-                                            self.resolved_nested_header_height(
-                                                nested_table,
-                                                start_row,
-                                                styles,
-                                            ),
-                                            (!overlay).then(|| {
-                                                available_h
-                                                    - hwpunit_to_px(
-                                                        i32::from(nested_table.outer_margin_top),
-                                                        self.dpi,
-                                                    )
-                                            }),
-                                            measured_table.and_then(|measured| {
-                                                Self::incoming_nested_row_trim(
-                                                    &measured.nested_row_trims,
-                                                    cell_idx,
-                                                    cp_idx,
-                                                    start_row,
-                                                )
-                                            }),
-                                            styles,
-                                        );
-                                        let mut vis_h = page_band.visible_height;
-                                        // The row cut assigns the child rows. Their visible
-                                        // frame also reserves the child's outer margins inside
-                                        // the physical fragment of the parent cell.
-                                        if overlay {
-                                            let margins = i32::from(nested_table.outer_margin_top)
-                                                + i32::from(nested_table.outer_margin_bottom);
-                                            vis_h = vis_h.min(
-                                                (available_h - hwpunit_to_px(margins, self.dpi))
-                                                    .max(0.0),
-                                            );
-                                        }
-                                        Some(NestedTableSplit {
-                                            start_row,
-                                            end_row,
-                                            row_growth: page_band.row_growth,
-                                            visible_height: vis_h,
-                                            flow_height: vis_h,
-                                            content_offset: 0.0,
-                                            force_source_start_cut: false,
-                                            preserve_source_cut_origin: false,
-                                            // 행 컷은 자식의 마지막 행을 소유하면 종료다.
-                                            // 부모 셀의 end_unit 센티널과 구분한다.
-                                            terminal: end_row == nrow,
-                                            offset_within_start: 0.0,
-                                            recursive_cut: None,
-                                        })
-                                    } else if nested_h > available_h + 0.5 {
-                                        let ncol = nested_table.col_count as usize;
-                                        let nrow = nested_table.row_count as usize;
-                                        let nrow_heights = self.resolve_row_heights(
-                                            nested_table,
-                                            ncol,
-                                            nrow,
-                                            None,
-                                            styles,
-                                            true,
-                                        );
-                                        let ncell_spacing = hwpunit_to_px(
-                                            nested_table.cell_spacing as i32,
-                                            self.dpi,
-                                        );
-                                        Some(calc_nested_split_rows(
-                                            &nrow_heights,
-                                            ncell_spacing,
-                                            0.0,
-                                            available_h,
-                                        ))
-                                    } else {
-                                        None
-                                    };
-                                    let split_info = split_info.map(|mut split| {
-                                        if let (Some((row, height)), Some(cut)) =
-                                            (remaining_child_row, split.recursive_cut.as_ref())
-                                        {
-                                            if row == cut.start_row
-                                                && super::table_layout::visible_host_table_lead(
-                                                    para, self.dpi,
-                                                )
-                                                .is_some()
-                                            {
-                                                if let Some(estimated) = self.projected_row_tail(
-                                                    nested_table,
-                                                    cut,
-                                                    styles,
-                                                ) {
-                                                    split.flow_height += height - estimated;
-                                                    split.visible_height += height - estimated;
-                                                }
-                                            }
-                                        }
-                                        self.with_nested_header_reservation(
-                                            nested_table,
-                                            split,
-                                            styles,
-                                        )
-                                    });
-                                    let split_ref = split_info.as_ref().filter(|s| {
-                                        s.start_row > 0
-                                            || s.end_row < nested_table.row_count as usize
-                                            || s.offset_within_start > 0.5
-                                            || s.visible_height + 0.5 < nested_h
-                                    });
-                                    if empty_inline_table
-                                        && split_info
-                                            .as_ref()
-                                            .is_some_and(|split| split.recursive_cut.is_some())
-                                    {
-                                        ctrl_area.x = empty_tac_x
-                                            + hwpunit_to_px(
-                                                nested_table.outer_margin_left as i32,
-                                                self.dpi,
-                                            );
-                                    }
-                                    if split_ref.is_some_and(|s| {
-                                        s.end_row < nested_table.row_count as usize
-                                            || (nested_cursor_split.is_none()
-                                                && nested_cut_rows.is_none()
-                                                && s.visible_height + 0.5 < nested_h)
-                                    }) {
-                                        nested_table_continues = true;
-                                    }
-
-                                    let nested_ctx = cell_context_opt.as_ref().map(|ctx| {
-                                        let mut new_ctx = ctx.clone();
-                                        new_ctx.path.push(CellPathEntry {
-                                            control_index: ctrl_idx,
-                                            cell_index: 0,
-                                            cell_para_index: 0,
-                                            text_direction: 0,
-                                        });
-                                        new_ctx
-                                    });
-                                    // [#4334] 이 재귀 중첩 표는 `table_meta: None` 이라
-                                    // TableNode.para_index/control_index 가 항상 비었다 —
-                                    // 방금 확장한 `nested_ctx` 에서 이 중첩 표 자신의
-                                    // 좌표를 읽는다. `section_index` 는 이미 항상 채워지는데
-                                    // para/control 만 비는 게 #4334 stage3 가 실측한 42개 중
-                                    // 다수의 원인이었다.
-                                    let derived_table_meta = nested_ctx
-                                        .as_ref()
-                                        .and_then(CellContext::nested_table_meta);
-                                    // 전체 셀 흐름을 만들 수 없는 혼합 호스트도 같은 컷
-                                    // 소유를 사용한다. fallback 원점에서 여백을 다시 열지 않는다.
-                                    let owns_reflow_host_anchor = owns_nested_start
-                                        && external_frame.is_none_or(|frame| frame.parent_owned);
-                                    let opens_reflow_outer_frame = owns_reflow_host_anchor
-                                        || cut_units.is_some_and(|(start, end)| {
-                                            let units = self.cell_units(cell, table, styles);
-                                            let start = start.min(units.len());
-                                            let end = end.clamp(start, units.len());
-                                            Self::reflow_units_open_outer_frame(
-                                                &units[start..end],
-                                                split_info
-                                                    .as_ref()
-                                                    .and_then(|split| split.recursive_cut.as_ref()),
-                                            )
-                                        });
-                                    let reflow_block_origin =
-                                        reflow_block_flow.as_ref().and_then(|flow| {
-                                            self.reflow_block_fragment_table_origin(
-                                                flow,
-                                                cp_idx,
-                                                ctrl_idx,
-                                                nested_table,
-                                                ctrl_area.x,
-                                                nested_y,
-                                                owns_reflow_host_anchor,
-                                                opens_reflow_outer_frame,
-                                            )
-                                        });
-                                    let unrestricted_reflow_block = reflow_block_origin.is_some()
-                                        && crate::renderer::float_placement::unrestricted_cell_float(
-                                            &nested_table.common,
-                                        );
-                                    let ctrl_area = reflow_block_origin
-                                        .filter(|_| unrestricted_reflow_block)
-                                        .map_or(ctrl_area, |origin| {
-                                            self.unrestricted_cell_float_area(&ctrl_area, origin)
-                                        });
-                                    let first_new_child = cell_node.children.len();
-                                    let nested_parent = if unrestricted_reflow_block {
-                                        &mut *table_node
-                                    } else {
-                                        &mut cell_node
-                                    };
-                                    let table_h_rendered = if let Some(recursive_cut) = split_info
-                                        .as_ref()
-                                        .and_then(|split| split.recursive_cut.as_ref())
-                                    {
-                                        // [#4069] 측정이 자식 표의 행·CellUnit 범위를
-                                        // 재귀 투영한 경우 렌더도 같은 범위를 부분 표 경로에
-                                        // 넘긴다. scalar y clip으로 표 전체를 매 쪽 재방출하면
-                                        // vpos 리셋 프레임의 앞·뒤 문단이 서로 겹치므로, 동일
-                                        // cursor가 선택한 문단/줄/자식 표만 방출해야 한다.
-                                        // 이 cursor가 측정한 표는 문서 모델 안의 원본
-                                        // `nested_table`이다. 매 페이지 clone을 만들면
-                                        // `cell_units_cache`의 raw cell pointer가 allocator
-                                        // 재사용으로 다른 clone을 가리킬 수 있다. 일반 wrapper가
-                                        // 끝낸 table 해석 뒤의 구현을 원본 참조로 직접 호출한다.
-                                        let source_frame_height = (recursive_cut.start_row == 0
-                                            && recursive_cut.end_row == 1
-                                            && !recursive_cut.is_block_split
-                                            && !recursive_cut.start_cut_is_block)
-                                            .then(|| {
-                                                self.saved_nested_single_cell_frame_height(
-                                                    nested_table,
-                                                    &recursive_cut.start_cut,
-                                                    &recursive_cut.end_cut,
-                                                    styles,
-                                                )
-                                            })
-                                            .flatten();
-                                        let joint_opening_height = (recursive_cut.start_row == 0
-                                            && !recursive_cut.is_block_split
-                                            && !recursive_cut.start_cut_is_block)
-                                            .then(|| {
-                                                let rows = self.resolve_row_heights(
-                                                    nested_table,
-                                                    nested_table.col_count as usize,
-                                                    nested_table.row_count as usize,
-                                                    None,
-                                                    styles,
-                                                    true,
-                                                );
-                                                self.stored_joint_row_opening_height(
-                                                    nested_table,
-                                                    recursive_cut.end_row.checked_sub(1)?,
-                                                    &rows,
-                                                    &recursive_cut.start_cut,
-                                                    &recursive_cut.end_cut,
-                                                    styles,
-                                                )
-                                                .or_else(|| {
-                                                    self.stored_nested_opening_cut_frame(
-                                                        nested_table,
-                                                        recursive_cut,
-                                                        styles,
-                                                    )
-                                                    .map(|frame| frame.last_row_height)
-                                                })
-                                            })
-                                            .flatten();
-                                        // 물리 여유와 실제 paint가 같은 최종 원점을 소비한다.
-                                        // 저장/재조판 경로의 위쪽 바깥 띠를 뒤에서 다시 더하지 않는다.
-                                        let resolved_nested_table_top = reflow_block_origin
-                                                    .map(|origin| origin.1)
-                                                    .or_else(|| source_frame_height
-                                                    .map(|_| {
-                                                        nested_y
-                                                            + hwpunit_to_px(
-                                                                nested_table.outer_margin_top
-                                                                    as i32,
-                                                                self.dpi,
-                                                            )
-                                                    })
-                                                    .or_else(|| {
-                                                        stored_float_frame
-                                                            .map(|f| f.table_top)
-                                                            .or_else(|| overlay_frame.as_ref().map(|frame| {
-                                                                frame.start + hwpunit_to_px(nested_table.outer_margin_top as i32, self.dpi)
-                                                            }))
-                                                            .or_else(|| {
-                                                                self.stored_hwpx_cut_owns_outer_frame(para, nested_table).then(|| nested_y + hwpunit_to_px(nested_table.outer_margin_top as i32, self.dpi))
-                                                            })
-                                                            .or_else(|| {
-                                                                self.reflow_nested_table_origin(
-                                                                    para,
-                                                                    styles,
-                                                                    nested_table,
-                                                                    &ctrl_area,
-                                                                    nested_w,
-                                                                    nested_y,
-                                                                    opens_reflow_outer_frame,
-                                                                )
-                                                                .map(|(_, y)| y)
-                                                            })
-                                                            .or_else(|| {
-                                                                self.stored_wrapper_opening_frame(
-                                                                    table, start_cut, end_cut, styles,
-                                                                )
-                                                                .map(|frame| cell_y + frame.child_top)
-                                                            })
-                                                    })
-                                                    .or_else(|| {
-                                                        // 투영된 첫 행 유닛은 이 위쪽 바깥 띠를
-                                                        // 이미 예약한다. 이어받는 하위 표의 커서는
-                                                        // 그 띠를 다시 예약하지 않는다.
-                                                        (recursive_cut.start_row == 0
-                                                            && recursive_cut.start_cut.iter().all(|cut| *cut == 0))
-                                                        .then(|| nested_y + hwpunit_to_px(
-                                                            nested_table.outer_margin_top as i32, self.dpi))
-                                                        .or_else(|| self.nested_row_continuation_outer_top(
-                                                            nested_table, recursive_cut,
-                                                        ).map(|top| nested_y + top))
-                                                    }));
-                                        let plain_source_height = recursive_cut
-                                            .end_row
-                                            .checked_sub(1)
-                                            .and_then(|last_row| {
-                                                let row_start =
-                                                    if recursive_cut.start_row == last_row {
-                                                        recursive_cut.start_cut.as_slice()
-                                                    } else {
-                                                        &[]
-                                                    };
-                                                let extra = self.stored_child_cut_frame_extra(
-                                                    nested_table,
-                                                    recursive_cut,
-                                                    styles,
-                                                )?;
-                                                let content = self.row_cut_content_height(
-                                                    nested_table,
-                                                    last_row,
-                                                    row_start,
-                                                    &recursive_cut.end_cut,
-                                                    styles,
-                                                );
-                                                // 자식 표의 아래 바깥여백도 칸 내용 영역 안에 남는다.
-                                                let spare = (cell_y + cell_h
-                                                    - pad_bottom
-                                                    - resolved_nested_table_top
-                                                        .unwrap_or(nested_y)
-                                                    - hwpunit_to_px(
-                                                        i32::from(nested_table.outer_margin_bottom),
-                                                        self.dpi,
-                                                    )
-                                                    - self.nested_cut_physical_height(
-                                                        nested_table,
-                                                        recursive_cut,
-                                                        styles,
-                                                    ))
-                                                .max(0.0);
-                                                Some(content + extra.min(spare))
-                                            })
-                                            // 뒤 문단의 저장 줄이 새 쪽에 남은 행 높이를 알려
-                                            // 주면 앞 조각은 그 나머지 높이를 그대로 차지한다.
-                                            .or_else(|| {
-                                                self.stored_split_row_opening_height(
-                                                    cell,
-                                                    cp_idx,
-                                                    nested_table,
-                                                    recursive_cut,
-                                                    styles,
-                                                )
-                                            });
-                                        let float_closing =
-                                            end_row_height_override.and_then(|_| {
-                                                self.continued_float_rows(
-                                                    table,
-                                                    usize::from(cell.row),
-                                                    start_cut,
-                                                    end_cut,
-                                                    cell_h,
-                                                    false,
-                                                    styles,
-                                                )
-                                                .into_iter()
-                                                .find(|band| {
-                                                    band.cell_index == cell_idx
-                                                        && band.para_index == cp_idx
-                                                })
-                                                .map(|band| band.last_row_height)
-                                            });
-                                        let reflow_closing_band = (!is_block_split
-                                            && !start_cut_is_block)
-                                            .then(|| {
-                                                self.reflow_nested_band_at_height(
-                                                    table,
-                                                    usize::from(cell.row),
-                                                    if usize::from(cell.row) == start_row {
-                                                        start_cut
-                                                    } else {
-                                                        &[]
-                                                    },
-                                                    if usize::from(cell.row) + 1 == end_row {
-                                                        end_cut
-                                                    } else {
-                                                        &[]
-                                                    },
-                                                    cell_h,
-                                                    styles,
-                                                )
-                                            })
-                                            .flatten();
-                                        let stored_page_band = (enclosing_cell_ctx.is_none()
-                                            && !is_block_split
-                                            && !start_cut_is_block)
-                                            .then(|| {
-                                                self.stored_nested_page_band_at_height(
-                                                    table,
-                                                    usize::from(cell.row),
-                                                    start_cut,
-                                                    end_cut,
-                                                    cell_h,
-                                                    remaining_child_row,
-                                                    styles,
-                                                )
-                                            })
-                                            .flatten();
-                                        let rendered_bottom = self.layout_partial_table_resolved(
-                                            tree,
-                                            nested_parent,
-                                            nested_table.as_ref(),
-                                            PartialTableHostContext {
-                                                paragraphs: &[],
-                                                para_index: 0,
-                                                control_index: 0,
-                                                repeat_fragment_outer_margin: false,
-                                                pre_emitted_host_height: 0.0,
-                                                pre_emitted_host_content_height: 0.0,
-                                                host_line_spacing: 0.0,
-                                                predecessor_flow_bottom: None,
-                                                resolved_table_left: reflow_block_origin
-                                                    .and_then(|origin| origin.0)
-                                                    .or(stored_inline_left)
-                                                    .or_else(|| {
-                                                        stored_float_frame
-                                                            .and_then(|f| f.table_left)
-                                                    }),
-                                                end_row_owns_stored_frame: false,
-                                                computed_fragment_frame: false,
-                                                remaining_child_row: None,
-                                                // 같은 원본 프레임의 바깥여백은 부모 흐름에 예약했다.
-                                                // 실제 표 원점에서는 위 여백만 한 번 소비한다.
-                                                resolved_table_top: resolved_nested_table_top,
-                                            },
-                                            section_index,
-                                            styles,
-                                            outline_numbering_id,
-                                            &ctrl_area,
-                                            nested_y,
-                                            bin_data_content,
-                                            recursive_cut.start_row,
-                                            recursive_cut.end_row,
-                                            recursive_cut.start_row > 0
-                                                || !recursive_cut.start_cut.is_empty(),
-                                            &recursive_cut.start_cut,
-                                            &recursive_cut.end_cut,
-                                            recursive_cut.is_block_split,
-                                            recursive_cut.start_cut_is_block,
-                                            // recursive_cut의 행 cursor는 이미 이 호출의
-                                            // `nested_table` 자신의 행 기준(#4069 재귀
-                                            // 투영)이다. 투명 래퍼 벗기기는 별개 좌표계
-                                            // 판정(#4326)이라 여기서는 항상 false.
-                                            false,
-                                            stored_page_band
-                                                .map(|band| band.last_row_height)
-                                                .or(float_closing)
-                                                .or(source_frame_height
-                                                    .filter(|_| !recursive_cut.end_cut.is_empty()))
-                                                .or(joint_opening_height)
-                                                .or(plain_source_height)
-                                                .or_else(|| {
-                                                    reflow_closing_band
-                                                        .as_ref()
-                                                        .map(|band| band.last_row_height)
-                                                }),
-                                            remaining_child_row
-                                                .filter(|(row, _)| {
-                                                    *row == recursive_cut.start_row
-                                                        && !recursive_cut.start_cut.is_empty()
-                                                        && !recursive_cut.start_cut_is_block
-                                                })
-                                                .map(|(_, height)| height)
-                                                .or_else(|| {
-                                                    super::table_layout::visible_host_table_lead(
-                                                        para, self.dpi,
-                                                    )
-                                                    .and_then(|_| {
-                                                        self.projected_row_tail(
-                                                            nested_table,
-                                                            recursive_cut,
-                                                            styles,
-                                                        )
-                                                    })
-                                                })
-                                                .or(source_frame_height.filter(|_| {
-                                                    !recursive_cut.start_cut.is_empty()
-                                                }))
-                                                // [#10555] 쪽 나눔이 예약한 부모 원장의 남은 행 상자.
-                                                .or_else(|| {
-                                                    let (su, eu) = cut_units?;
-                                                    let accepted = self
-                                                        .nested_row_ledger_accepted(
-                                                            cell,
-                                                            table,
-                                                            styles,
-                                                            su,
-                                                            eu,
-                                                            cp_idx,
-                                                            nested_table,
-                                                            recursive_cut.start_row,
-                                                            &recursive_cut.start_cut,
-                                                        )?;
-                                                    // 한/글: 한 행의 높이는 max(선언, 내용) 이다. 남은 상자는
-                                                    // 선언에서 앞 쪽 수용분을 뺀 값과 남은 내용 중 큰 쪽이다.
-                                                    let declared = nested_table
-                                                        .cells
-                                                        .iter()
-                                                        .filter(|c| {
-                                                            usize::from(c.row)
-                                                                == recursive_cut.start_row
-                                                                && c.row_span <= 1
-                                                        })
-                                                        .map(|c| {
-                                                            hwpunit_to_px(c.height as i32, self.dpi)
-                                                        })
-                                                        .fold(0.0, f64::max);
-                                                    Some((declared - accepted).max(
-                                                        self.row_cut_content_height(
-                                                            nested_table,
-                                                            recursive_cut.start_row,
-                                                            &recursive_cut.start_cut,
-                                                            &[],
-                                                            styles,
-                                                        ),
-                                                    ))
-                                                }),
-                                            &[],
-                                            &[],
-                                            para_margin_left,
-                                            para_margin_right,
-                                            None,
-                                            nested_ctx.as_ref(),
-                                            clamp_header_negative_para_offset,
-                                            // [#4149] 프로브는 최외곽 표에만 적용한다.
-                                            None,
-                                        );
-                                        // [#3820/issue2007 p14] recursive cut은 현재 호출의
-                                        // source 범위를 제한하지만 parent flow_height는 기존
-                                        // 조각 높이를 유지한다. 새 child root만 clip에 포섭해
-                                        // 현재 쪽 마지막 두 줄이 조상 clip에서 소실되지 않게
-                                        // 하고 pagination cursor에는 영향을 주지 않는다.
-                                        expand_cell_clip_to_new_source_bounded_children(
-                                            &mut cell_node,
-                                            first_new_child,
-                                        );
-                                        rendered_bottom - nested_y
-                                    } else {
-                                        let saved_opening_top = nested_cut_rows
-                                            .and_then(|_| {
-                                                self.stored_wrapper_opening_frame(
-                                                    table, start_cut, end_cut, styles,
-                                                )
-                                            })
-                                            .map(|frame| cell_y + frame.child_top);
-                                        let rendered_height = self.layout_table(
-                                            tree,
-                                            nested_parent,
-                                            nested_table,
-                                            section_index,
-                                            styles,
-                                            outline_numbering_id,
-                                            &ctrl_area,
-                                            nested_y,
-                                            bin_data_content,
-                                            None,
-                                            1,
-                                            derived_table_meta,
-                                            para_alignment,
-                                            nested_ctx,
-                                            para_margin_left,
-                                            para_margin_right,
-                                            stored_inline_left.or_else(|| {
-                                                empty_inline_table.then(|| {
-                                                    empty_tac_x
-                                                        + hwpunit_to_px(
-                                                            nested_table.outer_margin_left as i32,
-                                                            self.dpi,
-                                                        )
-                                                })
-                                            }),
-                                            split_ref,
-                                            None,
-                                            None,
-                                            false,
-                                            clamp_header_negative_para_offset,
-                                            0.0,
-                                            reflow_block_origin
-                                                .or_else(|| {
-                                                    stored_inline_left.map(|left| {
-                                                        (
-                                                            Some(left),
-                                                            self.compute_table_y_position(
-                                                                nested_table,
-                                                                nested_h,
-                                                                nested_y,
-                                                                &ctrl_area,
-                                                                1,
-                                                                0.0,
-                                                                0.0,
-                                                                None,
-                                                                None,
-                                                                false,
-                                                                false,
-                                                            ),
-                                                        )
-                                                    })
-                                                })
-                                                .or_else(|| {
-                                                    empty_inline_table.then(|| {
-                                                        (
-                                                            Some(
-                                                                empty_tac_x
-                                                                    + hwpunit_to_px(
-                                                                        nested_table
-                                                                            .outer_margin_left
-                                                                            as i32,
-                                                                        self.dpi,
-                                                                    ),
-                                                            ),
-                                                            // x만 재사용해도 기존 세로 바깥여백은
-                                                            // 전체 표와 같은 원점 계산으로 보존한다.
-                                                            self.compute_table_y_position(
-                                                                nested_table,
-                                                                nested_h,
-                                                                nested_y,
-                                                                &ctrl_area,
-                                                                1,
-                                                                0.0,
-                                                                0.0,
-                                                                None,
-                                                                None,
-                                                                false,
-                                                                false,
-                                                            ),
-                                                        )
-                                                    })
-                                                })
-                                                .or_else(|| {
-                                                    stored_float_frame
-                                                        .map(|f| (f.table_left, f.table_top))
-                                                })
-                                                .or_else(|| {
-                                                    overlay_frame.as_ref().map(|frame| {
-                                                        (
-                                                            None,
-                                                            frame.start
-                                                                + hwpunit_to_px(
-                                                                    nested_table.outer_margin_top
-                                                                        as i32,
-                                                                    self.dpi,
-                                                                ),
-                                                        )
-                                                    })
-                                                })
-                                                .or_else(|| {
-                                                    self.reflow_nested_table_origin(
-                                                        para,
-                                                        styles,
-                                                        nested_table,
-                                                        &ctrl_area,
-                                                        nested_w,
-                                                        nested_y,
-                                                        owns_nested_start,
-                                                    )
-                                                    .map(|(x, y)| (Some(x), y))
-                                                })
-                                                .map(|(x, y)| (x, saved_opening_top.unwrap_or(y)))
-                                                .or_else(|| saved_opening_top.map(|y| (None, y))),
-                                            Self::standalone_table_char_border_fill(
-                                                Some(para),
-                                                nested_table,
-                                                styles,
-                                            ),
-                                        );
-                                        if owns_nested_start {
-                                            if let Some(frame) = stored_float_frame.filter(|frame| {
-                                                matches!(frame.flow, crate::renderer::float_placement::ParagraphFloatFlow::Exclusion)
-                                                    && split_ref.is_none_or(|split| {
-                                                        split.start_row == 0
-                                                            && split.end_row == usize::from(nested_table.row_count)
-                                                            && split.offset_within_start == 0.0
-                                                            && split.content_offset == 0.0
-                                                            && split.recursive_cut.is_none()
-                                                            && frame.table_top + split.visible_height
-                                                                + hwpunit_to_px(i32::from(nested_table.outer_margin_bottom), self.dpi)
-                                                                >= frame.occupied_bottom
-                                                    })
-                                            }) {
-                                                // 온전한 source child의 Exclusion 상자 끝까지
-                                                // clip을 연다. 일부 행/내용 컷의 미소유 꼬리는
-                                                // 이 원본 상자를 소유하지 않으므로 열지 않는다.
-                                                if matches!(&cell_node.node_type, RenderNodeType::TableCell(cell) if cell.clip) {
-                                                    cell_node.bbox.height = cell_node.bbox.height
-                                                        .max(frame.occupied_bottom - cell_node.bbox.y);
-                                                }
-                                            }
-                                        }
-                                        rendered_height
-                                    };
-                                    let visible_table_h = split_info
-                                        .as_ref()
-                                        .filter(|_| {
-                                            mixed_nested_split.is_some()
-                                                || nested_cursor_split.is_some()
-                                        })
-                                        .map(|split| split.flow_height)
-                                        .unwrap_or(table_h_rendered);
-                                    if std::env::var_os("RHWP_DIAG_SCAN").is_some() {
-                                        eprintln!("DIAG_SCAN INLINE_SLOT parent_pi={} cp={cp_idx} ctrl={ctrl_idx} tac={} table_only={table_host_line_only_fragment} empty_runs={all_runs_empty} alignment={para_alignment:?} recursive={} line={} line_widths={tac_line_widths:?} prepared_x={empty_tac_x:.3} area_x={:.3} area_w={:.3} nested_w={nested_w:.3} painted={:?}", cell_context.parent_para_index, nested_table.common.treat_as_char, split_info.as_ref().is_some_and(|split| split.recursive_cut.is_some()), empty_tac_current_line, ctrl_area.x, ctrl_area.width, cell_node.children.get(first_new_child).map(|child| child.bbox));
-                                    }
-                                    if empty_inline_table {
-                                        empty_tac_x += nested_w
-                                            + hwpunit_to_px(
-                                                nested_table.outer_margin_left as i32
-                                                    + nested_table.outer_margin_right as i32,
-                                                self.dpi,
-                                            );
-                                    }
-                                    // 컷 없는 저장 떠 있는 개체는 물리 본문과 여백을
-                                    // 이미 확정했다. 배치가 반환한 전체 띠의 여백을
-                                    // table_top에서 다시 더하지 않는다.
-                                    let whole_stored_float_frame =
-                                        stored_float_frame.filter(|_| {
-                                            projected_table_anchor.is_none()
-                                                && split_info.as_ref().is_none_or(|split| {
-                                                    split.start_row == 0
-                                                        && split.end_row
-                                                            == usize::from(nested_table.row_count)
-                                                        && split.offset_within_start == 0.0
-                                                        && split.content_offset == 0.0
-                                                        && split.recursive_cut.as_ref().is_none_or(
-                                                            |cut| {
-                                                                cut.start_cut
-                                                                    .iter()
-                                                                    .all(|n| *n == 0)
-                                                                    && cut.end_cut.is_empty()
-                                                            },
-                                                        )
-                                                })
-                                        });
-                                    let flow_end = whole_stored_float_frame
-                                        .map_or_else(|| {
-                                            // 투영한 유닛의 흐름은 종료 호스트와 여백을 이미 소유한다.
-                                            // 본체 높이만 받은 경로에서만 같은 원본 종료 슬롯을 더한다.
-                                            let trailing_host = (mixed_nested_split.is_none() && nested_cursor_split.is_none()
-                                                && split_info.as_ref().is_none_or(|split| {
-                                                    split.end_row == usize::from(nested_table.row_count)
-                                                        && split.terminal
-                                                }))
-                                            .then(|| crate::renderer::float_placement::trailing_whitespace_line_in_flow_hu(&cell.paragraphs, cp_idx, nested_table, ctrl_idx))
-                                            .flatten();
-                                            // 반환된 표 높이는 바깥여백까지 소유한다.
-                                            // 호스트 글줄만 더하고 아래 여백을 다시 소비하지 않는다.
-                                            nested_y + visible_table_h + trailing_host.map_or(0.0, |h| {
-                                                hwpunit_to_px(h, self.dpi)
-                                            })
-                                        }, |frame| {
-                                            if matches!(frame.flow, crate::renderer::float_placement::ParagraphFloatFlow::NextLine) {
-                                                frame.paragraph_end(para_y, 0.0)
-                                            } else {
-                                                // 프레임 끝은 다음 글줄 원점이다. 문단 시작으로
-                                                // 환산해 다음 문단이 앞 간격을 한 번만 적용한다.
-                                                let successor_before = (self.render_normalization.borrow().cell_frame_reflowed(table, cell)
-                                                    && frame.stored_successor_line_origin.is_some())
-                                                    .then(|| cell.paragraphs.get(cp_idx + 1))
-                                                    .flatten()
-                                                    .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
-                                                    .map_or(0.0, |style| style.spacing_before);
-                                                frame.occupied_bottom - successor_before
-                                            }
-                                        });
-                                    let exclusion_band = stored_float_frame.filter(|frame| {
-                                        frame.flow == crate::renderer::float_placement::ParagraphFloatFlow::Exclusion
-                                            && matches!(nested_table.common.text_wrap, crate::model::shape::TextWrap::TopAndBottom)
-                                    });
-                                    if let Some(frame) = exclusion_band {
-                                        // 다음 저장 줄이 표 바깥 상자 끝에서 시작하면 그 끝을
-                                        // 뒤 문단의 앞 간격 계산에도 전달한다.
-                                        if whole_stored_float_frame.is_some()
-                                            && frame.stored_successor_line_origin == Some(flow_end)
-                                        {
-                                            stored_exclusion_successor = Some(flow_end);
-                                        }
-                                        // [#8686] 인증된 자리차지 표는 본문 흐름에서 빠진 배제 띠다.
-                                        // 흐름은 호스트 문단의 글줄로만 전진하고, 이 조각이 그린
-                                        // 표 끝까지를 띠로 남긴다.
-                                        cell_float_bands.push(
-                                            frame.table_top
-                                                - hwpunit_to_px(
-                                                    nested_table.outer_margin_top as i32,
-                                                    self.dpi,
-                                                )
-                                                ..flow_end,
-                                        );
-                                    } else if let Some(offset) =
-                                        super::table_layout::visible_host_table_lead(para, self.dpi)
-                                            .filter(|_| owns_paragraph_entry)
-                                    {
-                                        // 표 위에 수용된 문단은 호스트 줄 뒤에서 전진한다.
-                                        // 표를 이어받는 조각은 호스트 앞 공간을 다시 열지 않는다.
-                                        cell_float_bands
-                                            .push(para_y_before_lines + offset..flow_end);
-                                    } else if stored_before_visible_host.is_none()
-                                        && !self.nested_table_takes_no_flow(
-                                            cell,
-                                            cp_idx,
-                                            nested_table,
-                                        )
-                                    {
-                                        // 저장 호스트가 이미 예약한 표와 흐름 밖의 겹침 표는
-                                        // 후속 문단의 원점을 한 번 더 전진시키지 않는다.
-                                        // 표를 품은 저장 줄은 줄간격까지 이미 전진했다.
-                                        para_y = if stored_line_holds_table {
-                                            para_y.max(flow_end)
-                                        } else {
-                                            flow_end
-                                        };
-                                    }
-                                    has_preceding_text = true;
-                                }
+                                self.layout_partial_cell_nested_table(
+                                    tree,
+                                    table_node,
+                                    &mut cell_node,
+                                    cell,
+                                    table,
+                                    styles,
+                                    bin_data_content,
+                                    nested_table,
+                                    section_index,
+                                    para_index,
+                                    control_index,
+                                    cell_idx,
+                                    cp_idx,
+                                    ctrl_idx,
+                                    &pctx,
+                                    PartialArmCursors {
+                                        para_y: &mut para_y,
+                                        inline_x: &mut inline_x,
+                                        inline_line_start: &mut inline_line_start,
+                                        inline_tac_line: &mut inline_tac_line,
+                                        inline_tac_y: &mut inline_tac_y,
+                                        rendered_top_and_bottom_non_inline:
+                                            &mut rendered_top_and_bottom_non_inline,
+                                        has_preceding_text: &mut has_preceding_text,
+                                        empty_tac_current_line: &mut empty_tac_current_line,
+                                        empty_tac_seq_index: &mut empty_tac_seq_index,
+                                        empty_tac_x: &mut empty_tac_x,
+                                        empty_tac_y: &mut empty_tac_y,
+                                        wrapped_tac_flow_bottom: &mut wrapped_tac_flow_bottom,
+                                        no_overlap_placer: &mut no_overlap_placer,
+                                        no_overlap_topbottom_placer:
+                                            &mut no_overlap_topbottom_placer,
+                                    },
+                                    &cell_context_opt,
+                                    all_runs_empty,
+                                    collapse_stored_wrap_spacers,
+                                    pad_bottom,
+                                    nested_cut_rows,
+                                    owns_paragraph_entry,
+                                    para_margin_right,
+                                    para_y_before_lines,
+                                    parent_owned,
+                                    single_column_snap_spacing_before,
+                                    stored_host_flow_entry,
+                                    table_host_has_stored_origin,
+                                    table_host_line_only_fragment,
+                                    &mut nested_table_continues,
+                                    &mut cell_float_bands,
+                                    carried_child_host,
+                                    first_stored_inline_owner_lead,
+                                    &mixed_nested_split,
+                                    &nested_cursor_split,
+                                    projected_table_anchor,
+                                    &reflow_block_flow,
+                                    resumed_stored_frame_origin,
+                                    stored_before_visible_host,
+                                    &stored_host_flow,
+                                    &stored_mixed_opening_frame,
+                                    &stored_nested_block_frame,
+                                    &mut stored_exclusion_successor,
+                                    cell_spacing,
+                                    col_count,
+                                    row_count,
+                                    start_cut,
+                                    end_cut,
+                                    is_block_split,
+                                    start_cut_is_block,
+                                    measured_table,
+                                    enclosing_cell_ctx,
+                                    external_frame,
+                                    remaining_child_row,
+                                    computed_fragment_frame,
+                                    end_row_height_override,
+                                    end_row_owns_stored_frame,
+                                    outline_numbering_id,
+                                    clamp_header_negative_para_offset,
+                                    start_row,
+                                    end_row,
+                                )
                             }
                             _ => {}
                         }
